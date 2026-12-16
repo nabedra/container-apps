@@ -1,0 +1,80 @@
+{
+ "docker_ps_m2_start": "afa0945064dc nca-web-main-0-g7 172.31.251.29:5000/live/busybox Up 8 seconds\nd25eae609919 nca-caddy caddy:2.10.2 Up 14 minutes\n63002171a8eb nca-caddy-dns coredns/coredns:1.13.1 Up 14 minutes\n",
+ "docker_ps_m3": {
+  "at": 1797429149.1750376,
+  "output": "ec95a2079744 nca-web-main-1-g7 172.31.251.29:5000/live/busybox Up 39 seconds\n",
+  "seconds": 0.099
+ },
+ "fault": {
+  "at": 1797429149.2738786,
+  "cmd": "iptables -I INPUT -s 172.31.251.11 -j DROP && iptables -I OUTPUT -d 172.31.251.11 -j DROP",
+  "err": "",
+  "kind": "iptables cut m3 <-> m1",
+  "out": "",
+  "rc": 0,
+  "returned_after_s": 0.07
+ },
+ "heal": {
+  "at": 1797429331.8065526,
+  "cmd": "iptables -D INPUT -s 172.31.251.11 -j DROP && iptables -D OUTPUT -d 172.31.251.11 -j DROP",
+  "err": "",
+  "out": "",
+  "rc": 0
+ },
+ "loadavg_end": [
+  "7.52",
+  "19.21",
+  "17.68"
+ ],
+ "loadavg_fault": [
+  "30.64",
+  "26.65",
+  "19.09"
+ ],
+ "loadavg_start": [
+  "40.26",
+  "27.74",
+  "19.17"
+ ],
+ "mode": "cut",
+ "name": "cut-6",
+ "placement_ok": true,
+ "pods_before": [
+  {
+   "generation": 7,
+   "id": "web:0:298",
+   "machine": "0000000000000002",
+   "ready": true,
+   "state": "ready"
+  },
+  {
+   "generation": 7,
+   "id": "web:1:298",
+   "machine": "0000000000000003",
+   "ready": true,
+   "state": "ready"
+  }
+ ],
+ "pods_pre_fault": [
+  {
+   "generation": 7,
+   "id": "web:0:298",
+   "machine": "0000000000000002",
+   "ready": true,
+   "state": "ready"
+  },
+  {
+   "generation": 7,
+   "id": "web:1:298",
+   "machine": "0000000000000003",
+   "ready": true,
+   "state": "ready"
+  }
+ ],
+ "t_fault": 1797429149.2738678,
+ "t_load_start": 1797429118.774901,
+ "t_ready": null,
+ "t_stop": 1797429329.2738678,
+ "uptime_end": "14:55:31 up  3:03,  1 user,  load average: 7.52, 19.21, 17.68",
+ "uptime_start": "14:51:58 up  3:00,  1 user,  load average: 40.26, 27.74, 19.17"
+}

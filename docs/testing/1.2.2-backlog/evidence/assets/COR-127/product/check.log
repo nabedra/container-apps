@@ -1,0 +1,53 @@
+[    0.0s load 32.61] start {"host_cpus": 16, "leader": "0000000000000001", "voters": ["0000000000000001", "0000000000000002", "0000000000000004"], "worker_m3_answer": "TransportError(code='transport', message='TLS verification of https://172.31.254.13:7400 failed: self-signed certificate in certificate chain', request_id=None)"}
+[   14.4s load 33.72] deployed and ready {"batch": "d-3"}
+[   14.4s load 33.72] placement {"pods": {"met-burn:0:78": {"machine": "0000000000000001", "max_cpu": 0.5, "state": "ready"}, "met-burn:1:78": {"machine": "0000000000000002", "max_cpu": 0.5, "state": "ready"}, "met-idle:0:78": {"machine": "0000000000000001", "max_cpu": 0.2, "state": "ready"}, "met-auto:0:78": {"machine": "0000000000000001", "max_cpu": 0.2, "state": "ready"}}}
+[   16.9s load 33.72] cgroup samplers started {"cgroups": {"m1": {"met-burn/main/0": "/system.slice/docker-5f29a99483119ac54931c684fb4d2f14fcb16b773e9daf26d1063a626433a909.scope", "met-idle/main/0": "/system.slice/docker-f2fb94af24df4248c25560a00e426cde7c2b492cb147799fa17d24f1a745b31a.scope", "met-auto/main/0": "/system.slice/docker-b621e1d47486641b54279bf4b3eb5e416602bf711a02139f08ceb4d4879ee651.scope"}, "m2": {"met-burn/main/1": "/system.slice/docker-31b3f45b9b1e082dd5f5afab9f334dbea517294a326eef02f1af4c0f201fa62c.scope"}}}
+[   26.0s load 30.91] first complete in-bounds reading {"ctrl": "m1", "since_ready_s": 11.55}
+[   26.0s load 30.91] first complete in-bounds reading {"ctrl": "m2", "since_ready_s": 11.6}
+[   26.1s load 30.91] first complete in-bounds reading {"ctrl": "m4", "since_ready_s": 11.67}
+[   75.5s load 38.63] agreement round {"label": "t+60s"}
+[   95.7s load 39.10] agreement round {"label": "t+80s"}
+[  115.3s load 34.94] agreement round {"label": "t+100s"}
+[  140.1s load 26.86] poll finished {"sweeps": 363}
+CHECK {"check": "A.first_in_bounds_within_90s[m1]", "ok": true, "required": true, "since_ready_s": 11.55}
+CHECK {"check": "A.first_in_bounds_within_90s[m2]", "ok": true, "required": true, "since_ready_s": 11.6}
+CHECK {"check": "A.first_in_bounds_within_90s[m4]", "ok": true, "required": true, "since_ready_s": 11.67}
+CHECK {"check": "A.burner_readings_after_first_in_bounds", "examples": [["m1", 0.382, 270241792], ["m2", 0.382, 270241792], ["m4", 0.382, 270241792], ["m1", 0.382, 270241792], ["m2", 0.382, 270241792], ["m4", 0.382, 270241792], ["m1", 0.382, 270241792], ["m2", 0.382, 270241792]], "ok": false, "outside": 69, "reads": 668, "required": false}
+CHECK {"check": "A.idle_below_0.05", "max_cpu": 0.002, "ok": true, "reads": 342, "required": true}
+CHECK {"check": "A.sweeps_without_error", "errors": 0, "first": [], "ok": true, "required": false}
+[  140.5s load 26.86] independent measurement over the polling window (from ready+20 s) {"values": {"met-auto/main/0": {"cpu_mean_cores": null, "mem_minus_inactive_min_max_MiB": [0.5, 1.0], "anon_max_MiB": 0.2, "samples": 116}, "met-burn/main/0": {"cpu_mean_cores": null, "mem_minus_inactive_min_max_MiB": [257.7, 258.3], "anon_max_MiB": 256.6, "samples": 116}, "met-burn/main/1": {"cpu_mean_cores": null, "mem_minus_inactive_min_max_MiB": [259.9, 260.4], "anon_max_MiB": 256.6, "samples": 120}, "met-idle/main/0": {"cpu_mean_cores": null, "mem_minus_inactive_min_max_MiB": [2.9, 3.3], "anon_max_MiB": 0.2, "samples": 116}}}
+CHECK {"anon_max_MiB": 256.6, "check": "B.load_is_real[met-burn/main/0]", "cpu_mean_cores": null, "mem_minus_inactive_min_max_MiB": [257.7, 258.3], "ok": false, "required": true, "samples": 116}
+CHECK {"anon_max_MiB": 256.6, "check": "B.load_is_real[met-burn/main/1]", "cpu_mean_cores": null, "mem_minus_inactive_min_max_MiB": [259.9, 260.4], "ok": false, "required": true, "samples": 120}
+CHECK {"check": "B.api_vs_cgroup_cpu_within_10pct", "max_rel_diff": 0.161, "median_rel_diff": 0.037, "ok": true, "required": false, "samples": 42}
+CHECK {"check": "B.api_vs_cgroup_mem_within_10pct", "max_rel_diff": 0.0014, "ok": true, "required": false, "samples": 42}
+CHECK {"attempts": 1, "check": "C.views_agree[m1 t+60s]", "error": null, "mismatches": [], "ok": true, "paired": true, "required": true}
+CHECK {"attempts": 1, "check": "C.views_agree[m2 t+60s]", "error": null, "mismatches": [], "ok": true, "paired": true, "required": true}
+CHECK {"attempts": 1, "check": "C.views_agree[m4 t+60s]", "error": null, "mismatches": [], "ok": true, "paired": true, "required": true}
+CHECK {"attempts": 1, "check": "C.views_agree[m1 t+80s]", "error": null, "mismatches": [], "ok": true, "paired": true, "required": true}
+CHECK {"attempts": 1, "check": "C.views_agree[m2 t+80s]", "error": null, "mismatches": [], "ok": true, "paired": true, "required": true}
+CHECK {"attempts": 1, "check": "C.views_agree[m4 t+80s]", "error": null, "mismatches": [], "ok": true, "paired": true, "required": true}
+CHECK {"attempts": 1, "check": "C.views_agree[m1 t+100s]", "error": null, "mismatches": [], "ok": true, "paired": true, "required": true}
+CHECK {"attempts": 1, "check": "C.views_agree[m2 t+100s]", "error": null, "mismatches": [], "ok": true, "paired": true, "required": true}
+CHECK {"attempts": 1, "check": "C.views_agree[m4 t+100s]", "error": null, "mismatches": [], "ok": true, "paired": true, "required": true}
+CHECK {"check": "C.controllers_agree[t+100s]", "disagree": [], "identical": 24, "ok": true, "required": true, "round": "t+100s", "values": 24}
+CHECK {"check": "C.controllers_agree[t+60s]", "disagree": [], "identical": 24, "ok": true, "required": true, "round": "t+60s", "values": 24}
+CHECK {"check": "C.controllers_agree[t+80s]", "disagree": [], "identical": 24, "ok": true, "required": true, "round": "t+80s", "values": 24}
+CHECK {"check": "D.age_estimate_ordinary_within_60s", "max_unchanged_s": 22.25, "ok": true, "pods_measured": 9, "required": true, "skipped_constant": []}
+CHECK {"check": "D.age_estimate_autoscaled_within_15s", "max_unchanged_s": 12.04, "ok": true, "pods_measured": 3, "required": true, "skipped_constant": []}
+[  140.5s load 26.86] custom metric phase {}
+CHECK {"ack_s": 0.003, "check": "E.custom_42_on_every_controller_within_30s", "ok": true, "required": true, "seen": {"m1": 0.005, "m2": 0.009, "m4": 0.013}}
+CHECK {"check": "E.custom_42_still_there_3s_later", "ok": true, "required": true, "values": {"m1": 42.0, "m2": 42.0, "m4": 42.0}}
+CHECK {"check": "E.custom_only_in_its_app_view", "ok": true, "other_views": {"m1": [{}, {}, {}], "m2": [{}, {}, {}], "m4": [{}, {}, {}]}, "required": false}
+CHECK {"ack_s": 0.003, "check": "E.second_push_43_latest_on_every_controller_within_30s", "ok": true, "required": true, "seen": {"m1": 0.007, "m2": 0.011, "m4": 0.014}}
+CHECK {"check": "E.latest_stays_43", "ok": true, "required": true, "values": {"m1": 43.0, "m2": 43.0, "m4": 43.0}}
+CHECK {"check": "E.reading_timestamp_is_push_time", "explicit_push_timestamp": 1797433460.863961, "ok": false, "reading_minus_read_wall_s": {"m1": 0.001, "m2": 0.001, "m4": 0.001}, "reading_timestamps": {"m1": 1797433480.867, "m2": 1797433480.871, "m4": 1797433480.874}, "required": false}
+[  147.6s load 25.19] scale to zero phase {}
+[  212.7s load 12.25] scale to zero finished {"deploy_call_s": 0.12, "gone": {"m1": {"app_view": 0.15, "cluster_view": 0.15, "machine_view:m1": 0.15, "machine_view:m2": 0.15, "pods_listed_no_usage": 1.14, "pods_not_listed": 1.14}, "m2": {"app_view": 0.17, "cluster_view": 0.17, "machine_view:m1": 0.17, "machine_view:m2": 0.17, "pods_listed_no_usage": 1.19, "pods_not_listed": 1.19}, "m4": {"app_view": 0.3, "cluster_view": 0.3, "machine_view:m1": 0.3, "machine_view:m2": 0.3, "pods_listed_no_usage": 1.22, "pods_not_listed": 1.22}}}
+CHECK {"check": "F.entries_gone_within_60s[m1]", "deploy_call_s": 0.12, "final": {"burn_pods": [], "cluster": [0.017, 4132864], "conds": {"app_view": true, "cluster_view": true, "machine_view:m1": true, "machine_view:m2": true, "pods_listed_no_usage": true, "pods_not_listed": true}, "remaining_apps_report": true, "remaining_pods_sum": [0.017, 4132864], "t": 64.13}, "ok": true, "required": true, "since_call_s": {"app_view": 0.15, "cluster_view": 0.15, "machine_view:m1": 0.15, "machine_view:m2": 0.15, "pods_listed_no_usage": 1.14, "pods_not_listed": 1.14}}
+CHECK {"check": "F.stayed_gone_and_others_still_report[m1]", "final": {"burn_pods": [], "cluster": [0.017, 4132864], "conds": {"app_view": true, "cluster_view": true, "machine_view:m1": true, "machine_view:m2": true, "pods_listed_no_usage": true, "pods_not_listed": true}, "remaining_apps_report": true, "remaining_pods_sum": [0.017, 4132864], "t": 64.13}, "ok": true, "required": true}
+CHECK {"check": "F.entries_gone_within_60s[m2]", "deploy_call_s": 0.12, "final": {"burn_pods": [], "cluster": [0.017, 4132864], "conds": {"app_view": true, "cluster_view": true, "machine_view:m1": true, "machine_view:m2": true, "pods_listed_no_usage": true, "pods_not_listed": true}, "remaining_apps_report": true, "remaining_pods_sum": [0.017, 4132864], "t": 64.15}, "ok": true, "required": true, "since_call_s": {"app_view": 0.17, "cluster_view": 0.17, "machine_view:m1": 0.17, "machine_view:m2": 0.17, "pods_listed_no_usage": 1.19, "pods_not_listed": 1.19}}
+CHECK {"check": "F.stayed_gone_and_others_still_report[m2]", "final": {"burn_pods": [], "cluster": [0.017, 4132864], "conds": {"app_view": true, "cluster_view": true, "machine_view:m1": true, "machine_view:m2": true, "pods_listed_no_usage": true, "pods_not_listed": true}, "remaining_apps_report": true, "remaining_pods_sum": [0.017, 4132864], "t": 64.15}, "ok": true, "required": true}
+CHECK {"check": "F.entries_gone_within_60s[m4]", "deploy_call_s": 0.12, "final": {"burn_pods": [], "cluster": [0.017, 4132864], "conds": {"app_view": true, "cluster_view": true, "machine_view:m1": true, "machine_view:m2": true, "pods_listed_no_usage": true, "pods_not_listed": true}, "remaining_apps_report": true, "remaining_pods_sum": [0.017, 4132864], "t": 64.16}, "ok": true, "required": true, "since_call_s": {"app_view": 0.3, "cluster_view": 0.3, "machine_view:m1": 0.3, "machine_view:m2": 0.3, "pods_listed_no_usage": 1.22, "pods_not_listed": 1.22}}
+CHECK {"check": "F.stayed_gone_and_others_still_report[m4]", "final": {"burn_pods": [], "cluster": [0.017, 4132864], "conds": {"app_view": true, "cluster_view": true, "machine_view:m1": true, "machine_view:m2": true, "pods_listed_no_usage": true, "pods_not_listed": true}, "remaining_apps_report": true, "remaining_pods_sum": [0.017, 4132864], "t": 64.16}, "ok": true, "required": true}
+[  212.7s load 12.25] done {}
+[  212.8s load 12.25] required checks failed: ['B.load_is_real[met-burn/main/0]', 'B.load_is_real[met-burn/main/1]']

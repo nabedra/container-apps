@@ -179,6 +179,10 @@ _BY_CODE: Mapping[str, type[ContainerAppsError]] = {
     "cursor_expired": CursorExpiredError,
 }
 
+# The codes the wire contract defines (v2.md §5, kept by v3.md). They are not the peer's free text,
+# so ``Transport.mask_error`` keeps them as received and every decision on a code sees the real one.
+_WIRE_CODES: frozenset[str] = frozenset({*_BY_CODE, "internal"})
+
 
 def error_from_wire(status: int | None, body: Any, *, request_id: str | None = None) -> ContainerAppsError:
     """The exception for an error answer.

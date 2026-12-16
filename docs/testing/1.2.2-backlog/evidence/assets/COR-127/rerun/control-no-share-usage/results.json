@@ -1,0 +1,2893 @@
+{
+ "checks": [
+  {
+   "check": "A.first_in_bounds_within_90s[m1]",
+   "ok": true,
+   "required": true,
+   "since_ready_s": 5.58
+  },
+  {
+   "check": "A.first_in_bounds_within_90s[m2]",
+   "ok": false,
+   "required": true,
+   "since_ready_s": null
+  },
+  {
+   "check": "A.first_in_bounds_within_90s[m4]",
+   "ok": false,
+   "required": true,
+   "since_ready_s": null
+  },
+  {
+   "check": "A.burner_readings_after_first_in_bounds",
+   "examples": [
+    [
+     "m2",
+     null,
+     null
+    ],
+    [
+     "m2",
+     null,
+     null
+    ],
+    [
+     "m4",
+     null,
+     null
+    ],
+    [
+     "m4",
+     null,
+     null
+    ],
+    [
+     "m2",
+     null,
+     null
+    ],
+    [
+     "m2",
+     null,
+     null
+    ],
+    [
+     "m4",
+     null,
+     null
+    ],
+    [
+     "m4",
+     null,
+     null
+    ]
+   ],
+   "ok": false,
+   "outside": 480,
+   "reads": 720,
+   "required": false
+  },
+  {
+   "check": "A.idle_below_0.05",
+   "max_cpu": 0.001,
+   "ok": true,
+   "reads": 120,
+   "required": true
+  },
+  {
+   "check": "A.sweeps_without_error",
+   "errors": 0,
+   "first": [],
+   "ok": true,
+   "required": false
+  },
+  {
+   "anon_max_MiB": 256.6,
+   "check": "B.load_is_real[met-burn/main/0]",
+   "cpu_mean_cores": 0.4999,
+   "mem_minus_inactive_min_max_MiB": [
+    257.7,
+    258.1
+   ],
+   "ok": true,
+   "required": true,
+   "samples": 120
+  },
+  {
+   "anon_max_MiB": 256.6,
+   "check": "B.load_is_real[met-burn/main/1]",
+   "cpu_mean_cores": 0.4999,
+   "mem_minus_inactive_min_max_MiB": [
+    257.7,
+    257.9
+   ],
+   "ok": true,
+   "required": true,
+   "samples": 123
+  },
+  {
+   "check": "B.api_vs_cgroup_cpu_within_10pct",
+   "max_rel_diff": 0.052,
+   "median_rel_diff": 0.02,
+   "ok": true,
+   "required": false,
+   "samples": 12
+  },
+  {
+   "check": "B.api_vs_cgroup_mem_within_10pct",
+   "max_rel_diff": 0.0,
+   "ok": true,
+   "required": false,
+   "samples": 12
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m1 t+60s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m2 t+60s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m4 t+60s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m1 t+80s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m2 t+80s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m4 t+80s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m1 t+100s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m2 t+100s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m4 t+100s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "check": "C.controllers_agree[t+100s]",
+   "disagree": [
+    {
+     "field": "cpu",
+     "values": [
+      0.501,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:0:51"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270295040,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:0:51"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.517,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:1:51"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270274560,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:1:51"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.001,
+      null,
+      null
+     ],
+     "view": "pod:met-idle:0:51"
+    },
+    {
+     "field": "mem",
+     "values": [
+      630784,
+      null,
+      null
+     ],
+     "view": "pod:met-idle:0:51"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.031,
+      null,
+      null
+     ],
+     "view": "pod:met-auto:0:51"
+    },
+    {
+     "field": "mem",
+     "values": [
+      630784,
+      null,
+      null
+     ],
+     "view": "pod:met-auto:0:51"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.198,
+      null,
+      null
+     ],
+     "view": "pod:met-stale:0:51"
+    },
+    {
+     "field": "mem",
+     "values": [
+      135774208,
+      null,
+      null
+     ],
+     "view": "pod:met-stale:0:51"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      1.018,
+      null,
+      null
+     ],
+     "view": "app:met-burn"
+    },
+    {
+     "field": "mem",
+     "values": [
+      540569600,
+      null,
+      null
+     ],
+     "view": "app:met-burn"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.001,
+      null,
+      null
+     ],
+     "view": "app:met-idle"
+    },
+    {
+     "field": "mem",
+     "values": [
+      630784,
+      null,
+      null
+     ],
+     "view": "app:met-idle"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.031,
+      null,
+      null
+     ],
+     "view": "app:met-auto"
+    },
+    {
+     "field": "mem",
+     "values": [
+      630784,
+      null,
+      null
+     ],
+     "view": "app:met-auto"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.198,
+      null,
+      null
+     ],
+     "view": "app:met-stale"
+    },
+    {
+     "field": "mem",
+     "values": [
+      135774208,
+      null,
+      null
+     ],
+     "view": "app:met-stale"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.517,
+      null,
+      null
+     ],
+     "view": "machine:m1"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270274560,
+      null,
+      null
+     ],
+     "view": "machine:m1"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.731,
+      null,
+      null
+     ],
+     "view": "machine:m3"
+    },
+    {
+     "field": "mem",
+     "values": [
+      407330816,
+      null,
+      null
+     ],
+     "view": "machine:m3"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      1.248,
+      null,
+      null
+     ],
+     "view": "cluster:cluster"
+    },
+    {
+     "field": "mem",
+     "values": [
+      677605376,
+      null,
+      null
+     ],
+     "view": "cluster:cluster"
+    }
+   ],
+   "identical": 6,
+   "ok": false,
+   "required": true,
+   "round": "t+100s",
+   "values": 30
+  },
+  {
+   "check": "C.timestamps_agree_where_usage_is_identical[t+100s]",
+   "differ": [],
+   "ok": false,
+   "required": true,
+   "timestamps_compared": 0,
+   "timestamps_identical": 0
+  },
+  {
+   "check": "C.controllers_agree[t+60s]",
+   "disagree": [
+    {
+     "field": "cpu",
+     "values": [
+      0.509,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:0:51"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270266368,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:0:51"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.505,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:1:51"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270254080,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:1:51"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.001,
+      null,
+      null
+     ],
+     "view": "pod:met-idle:0:51"
+    },
+    {
+     "field": "mem",
+     "values": [
+      647168,
+      null,
+      null
+     ],
+     "view": "pod:met-idle:0:51"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.014,
+      null,
+      null
+     ],
+     "view": "pod:met-auto:0:51"
+    },
+    {
+     "field": "mem",
+     "values": [
+      626688,
+      null,
+      null
+     ],
+     "view": "pod:met-auto:0:51"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.203,
+      null,
+      null
+     ],
+     "view": "pod:met-stale:0:51"
+    },
+    {
+     "field": "mem",
+     "values": [
+      135766016,
+      null,
+      null
+     ],
+     "view": "pod:met-stale:0:51"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      1.014,
+      null,
+      null
+     ],
+     "view": "app:met-burn"
+    },
+    {
+     "field": "mem",
+     "values": [
+      540520448,
+      null,
+      null
+     ],
+     "view": "app:met-burn"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.001,
+      null,
+      null
+     ],
+     "view": "app:met-idle"
+    },
+    {
+     "field": "mem",
+     "values": [
+      647168,
+      null,
+      null
+     ],
+     "view": "app:met-idle"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.014,
+      null,
+      null
+     ],
+     "view": "app:met-auto"
+    },
+    {
+     "field": "mem",
+     "values": [
+      626688,
+      null,
+      null
+     ],
+     "view": "app:met-auto"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.203,
+      null,
+      null
+     ],
+     "view": "app:met-stale"
+    },
+    {
+     "field": "mem",
+     "values": [
+      135766016,
+      null,
+      null
+     ],
+     "view": "app:met-stale"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.505,
+      null,
+      null
+     ],
+     "view": "machine:m1"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270254080,
+      null,
+      null
+     ],
+     "view": "machine:m1"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.727,
+      null,
+      null
+     ],
+     "view": "machine:m3"
+    },
+    {
+     "field": "mem",
+     "values": [
+      407306240,
+      null,
+      null
+     ],
+     "view": "machine:m3"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      1.232,
+      null,
+      null
+     ],
+     "view": "cluster:cluster"
+    },
+    {
+     "field": "mem",
+     "values": [
+      677560320,
+      null,
+      null
+     ],
+     "view": "cluster:cluster"
+    }
+   ],
+   "identical": 6,
+   "ok": false,
+   "required": true,
+   "round": "t+60s",
+   "values": 30
+  },
+  {
+   "check": "C.timestamps_agree_where_usage_is_identical[t+60s]",
+   "differ": [],
+   "ok": false,
+   "required": true,
+   "timestamps_compared": 0,
+   "timestamps_identical": 0
+  },
+  {
+   "check": "C.controllers_agree[t+80s]",
+   "disagree": [
+    {
+     "field": "cpu",
+     "values": [
+      0.519,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:0:51"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270274560,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:0:51"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.523,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:1:51"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270270464,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:1:51"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.001,
+      null,
+      null
+     ],
+     "view": "pod:met-idle:0:51"
+    },
+    {
+     "field": "mem",
+     "values": [
+      630784,
+      null,
+      null
+     ],
+     "view": "pod:met-idle:0:51"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.015,
+      null,
+      null
+     ],
+     "view": "pod:met-auto:0:51"
+    },
+    {
+     "field": "mem",
+     "values": [
+      626688,
+      null,
+      null
+     ],
+     "view": "pod:met-auto:0:51"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.205,
+      null,
+      null
+     ],
+     "view": "pod:met-stale:0:51"
+    },
+    {
+     "field": "mem",
+     "values": [
+      135766016,
+      null,
+      null
+     ],
+     "view": "pod:met-stale:0:51"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      1.042,
+      null,
+      null
+     ],
+     "view": "app:met-burn"
+    },
+    {
+     "field": "mem",
+     "values": [
+      540545024,
+      null,
+      null
+     ],
+     "view": "app:met-burn"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.001,
+      null,
+      null
+     ],
+     "view": "app:met-idle"
+    },
+    {
+     "field": "mem",
+     "values": [
+      630784,
+      null,
+      null
+     ],
+     "view": "app:met-idle"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.015,
+      null,
+      null
+     ],
+     "view": "app:met-auto"
+    },
+    {
+     "field": "mem",
+     "values": [
+      626688,
+      null,
+      null
+     ],
+     "view": "app:met-auto"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.205,
+      null,
+      null
+     ],
+     "view": "app:met-stale"
+    },
+    {
+     "field": "mem",
+     "values": [
+      135766016,
+      null,
+      null
+     ],
+     "view": "app:met-stale"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.523,
+      null,
+      null
+     ],
+     "view": "machine:m1"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270270464,
+      null,
+      null
+     ],
+     "view": "machine:m1"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.74,
+      null,
+      null
+     ],
+     "view": "machine:m3"
+    },
+    {
+     "field": "mem",
+     "values": [
+      407298048,
+      null,
+      null
+     ],
+     "view": "machine:m3"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      1.263,
+      null,
+      null
+     ],
+     "view": "cluster:cluster"
+    },
+    {
+     "field": "mem",
+     "values": [
+      677568512,
+      null,
+      null
+     ],
+     "view": "cluster:cluster"
+    }
+   ],
+   "identical": 6,
+   "ok": false,
+   "required": true,
+   "round": "t+80s",
+   "values": 30
+  },
+  {
+   "check": "C.timestamps_agree_where_usage_is_identical[t+80s]",
+   "differ": [],
+   "ok": false,
+   "required": true,
+   "timestamps_compared": 0,
+   "timestamps_identical": 0
+  },
+  {
+   "check": "D.timestamps_never_decrease_in_the_poll",
+   "decreases": {},
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "E.explicit_timestamp_42.visible_on_every_controller_within_30s",
+   "first_seen_after_push_s": {
+    "m1": 0.02,
+    "m2": 0.034,
+    "m4": 0.044
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "E.explicit_timestamp_42.first_reading_carries_push_time",
+   "first_ts": {
+    "m1": 1797437972244,
+    "m2": 1797437972244,
+    "m4": 1797437972244
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "E.explicit_timestamp_42.push_time_is_one_value_on_every_controller",
+   "ok": true,
+   "older": {
+    "m1": 0,
+    "m2": 0,
+    "m4": 0
+   },
+   "push_time_values": [
+    1797437972244
+   ],
+   "required": true
+  },
+  {
+   "at_push_time": {
+    "m1": 65,
+    "m2": 150,
+    "m4": 150
+   },
+   "check": "E.explicit_timestamp_42.push_time_kept_until_a_newer_sample",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "E.explicit_timestamp_42.later_readings_carry_a_newer_usage_sample_time",
+   "first_newer_seen_after_push_s": {
+    "m1": 13.03,
+    "m2": null,
+    "m4": null
+   },
+   "newer": {
+    "m1": 85,
+    "m2": 0,
+    "m4": 0
+   },
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "E.explicit_timestamp_42.newer_sample_time_equal_on_every_controller",
+   "first_newer_ts": [
+    1797437985106
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "E.explicit_timestamp_42.newer_time_is_about_one_sampling_period_after_the_previous",
+   "gaps_s": {
+    "m1": 23.5,
+    "m2": null,
+    "m4": null
+   },
+   "ok": false,
+   "required": false
+  },
+  {
+   "check": "E.explicit_timestamp_42.push_time_equals_requested_ms",
+   "ok": true,
+   "requested_ms": 1797437972244,
+   "required": true,
+   "values": {
+    "m1": [
+     1797437972244
+    ],
+    "m2": [
+     1797437972244
+    ],
+    "m4": [
+     1797437972244
+    ]
+   }
+  },
+  {
+   "check": "E.default_timestamp_42.visible_on_every_controller_within_30s",
+   "first_seen_after_push_s": {
+    "m1": 0.019,
+    "m2": 0.028,
+    "m4": 0.037
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "E.default_timestamp_42.first_reading_carries_push_time",
+   "first_ts": {
+    "m1": 1797438007668,
+    "m2": 1797438007668,
+    "m4": 1797438007668
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "E.default_timestamp_42.push_time_is_one_value_on_every_controller",
+   "ok": true,
+   "older": {
+    "m1": 0,
+    "m2": 0,
+    "m4": 0
+   },
+   "push_time_values": [
+    1797438007668
+   ],
+   "required": true
+  },
+  {
+   "at_push_time": {
+    "m1": 108,
+    "m2": 150,
+    "m4": 150
+   },
+   "check": "E.default_timestamp_42.push_time_kept_until_a_newer_sample",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "E.default_timestamp_42.later_readings_carry_a_newer_usage_sample_time",
+   "first_newer_seen_after_push_s": {
+    "m1": 21.63,
+    "m2": null,
+    "m4": null
+   },
+   "newer": {
+    "m1": 42,
+    "m2": 0,
+    "m4": 0
+   },
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "E.default_timestamp_42.newer_sample_time_equal_on_every_controller",
+   "first_newer_ts": [
+    1797438029106
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "E.default_timestamp_42.newer_time_is_about_one_sampling_period_after_the_previous",
+   "gaps_s": {
+    "m1": 44.0,
+    "m2": null,
+    "m4": null
+   },
+   "ok": false,
+   "required": false
+  },
+  {
+   "check": "E.default_timestamp_42.push_time_inside_the_call",
+   "hi_ms": 1797438007678,
+   "lo_ms": 1797438007664,
+   "ok": true,
+   "required": true,
+   "values": {
+    "m1": [
+     1797438007668
+    ],
+    "m2": [
+     1797438007668
+    ],
+    "m4": [
+     1797438007668
+    ]
+   }
+  },
+  {
+   "check": "E.latest_43.visible_on_every_controller",
+   "first_seen_after_push_s": {
+    "m1": 0.014,
+    "m2": 0.025,
+    "m4": 0.037
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "E.latest_43.first_reading_ts_at_least_push_time_and_not_in_future",
+   "first_ts": {
+    "m1": 1797438037703,
+    "m2": 1797438037703,
+    "m4": 1797438037703
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "E.latest_stays_43_and_42_of_queue2_stays",
+   "ok": true,
+   "required": true,
+   "values": {
+    "m1": {
+     "queue": 43.0,
+     "queue2": 42.0
+    },
+    "m2": {
+     "queue": 43.0,
+     "queue2": 42.0
+    },
+    "m4": {
+     "queue": 43.0,
+     "queue2": 42.0
+    }
+   }
+  },
+  {
+   "check": "E.custom_only_in_its_app_view",
+   "ok": true,
+   "other_views": {
+    "m1": [
+     {},
+     {},
+     {}
+    ],
+    "m2": [
+     {},
+     {},
+     {}
+    ],
+    "m4": [
+     {},
+     {},
+     {}
+    ]
+   },
+   "required": false
+  },
+  {
+   "check": "E.nopod.reading_before_any_push_carries_the_read_time",
+   "ok": true,
+   "readings": {
+    "m1": {
+     "t0_ms": 1797438046846,
+     "t1_ms": 1797438046858,
+     "ts": 1797438046856
+    },
+    "m2": {
+     "t0_ms": 1797438046858,
+     "t1_ms": 1797438046872,
+     "ts": 1797438046870
+    },
+    "m4": {
+     "t0_ms": 1797438046872,
+     "t1_ms": 1797438046883,
+     "ts": 1797438046882
+    }
+   },
+   "required": true
+  },
+  {
+   "check": "E.nopod_past.every_reading_carries_the_pushed_time",
+   "ok": true,
+   "readings": {
+    "m1": 40,
+    "m2": 40,
+    "m4": 40
+   },
+   "requested_ms": 1797438026883,
+   "required": true,
+   "values": {
+    "m1": [
+     1797438026883
+    ],
+    "m2": [
+     1797438026883
+    ],
+    "m4": [
+     1797438026883
+    ]
+   }
+  },
+  {
+   "check": "E.nopod_now.every_reading_carries_the_push_time_and_keeps_it_15s",
+   "first_seen_after_push_s": {
+    "m1": 0.016,
+    "m2": 0.031,
+    "m4": 0.042
+   },
+   "ok": true,
+   "readings": {
+    "m1": 75,
+    "m2": 75,
+    "m4": 75
+   },
+   "required": true,
+   "values": [
+    1797438054905
+   ],
+   "window_ms": [
+    1797438054901,
+    1797438054914
+   ]
+  },
+  {
+   "check": "E.nopod_now.no_usage_in_the_reading",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "F.entries_gone_within_60s[m1]",
+   "deploy_call_s": 0.07,
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     0.207,
+     137023488
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m3": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": true,
+    "remaining_pods_sum": [
+     0.20700000000000002,
+     137023488
+    ],
+    "t": 64.15
+   },
+   "ok": true,
+   "required": true,
+   "since_call_s": {
+    "app_view": 0.21,
+    "cluster_view": 0.21,
+    "machine_view:m1": 0.21,
+    "machine_view:m3": 0.21,
+    "pods_listed_no_usage": 1.16,
+    "pods_not_listed": 1.16
+   }
+  },
+  {
+   "check": "F.stayed_gone_and_others_still_report[m1]",
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     0.207,
+     137023488
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m3": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": true,
+    "remaining_pods_sum": [
+     0.20700000000000002,
+     137023488
+    ],
+    "t": 64.15
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "F.entries_gone_within_60s[m2]",
+   "deploy_call_s": 0.07,
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     null,
+     null
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m3": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": false,
+    "remaining_pods_sum": [
+     0.0,
+     0
+    ],
+    "t": 64.25
+   },
+   "ok": true,
+   "required": true,
+   "since_call_s": {
+    "app_view": 0.34,
+    "cluster_view": 0.34,
+    "machine_view:m1": 0.34,
+    "machine_view:m3": 0.34,
+    "pods_listed_no_usage": 0.34,
+    "pods_not_listed": 1.27
+   }
+  },
+  {
+   "check": "F.stayed_gone_and_others_still_report[m2]",
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     null,
+     null
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m3": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": false,
+    "remaining_pods_sum": [
+     0.0,
+     0
+    ],
+    "t": 64.25
+   },
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "F.entries_gone_within_60s[m4]",
+   "deploy_call_s": 0.07,
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     null,
+     null
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m3": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": false,
+    "remaining_pods_sum": [
+     0.0,
+     0
+    ],
+    "t": 64.35
+   },
+   "ok": true,
+   "required": true,
+   "since_call_s": {
+    "app_view": 0.48,
+    "cluster_view": 0.48,
+    "machine_view:m1": 0.48,
+    "machine_view:m3": 0.48,
+    "pods_listed_no_usage": 0.48,
+    "pods_not_listed": 1.38
+   }
+  },
+  {
+   "check": "F.stayed_gone_and_others_still_report[m4]",
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     null,
+     null
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m3": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": false,
+    "remaining_pods_sum": [
+     0.0,
+     0
+    ],
+    "t": 64.35
+   },
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "D.max_age_app_views_within_60s[m1]",
+   "max_age_s": 22.831,
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "D.max_age_machine_views_within_60s[m1]",
+   "max_age_s": 22.243,
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "D.max_age_cluster_view_within_60s[m1]",
+   "max_age_s": 12.247,
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "D.max_age_autoscaled_app_view_within_15s[m1]",
+   "max_age_s": 12.15,
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "D.max_age_pods_within_60s[m1]",
+   "max_age_s": 22.83133101463318,
+   "ok": true,
+   "pairs": 484,
+   "required": true
+  },
+  {
+   "check": "D.timestamp_is_not_the_read_time[m1]",
+   "met_idle_max_age_s": 21.800294399261475,
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "D.max_age_app_views_within_60s[m2]",
+   "max_age_s": null,
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "D.max_age_machine_views_within_60s[m2]",
+   "max_age_s": null,
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "D.max_age_cluster_view_within_60s[m2]",
+   "max_age_s": null,
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "D.max_age_autoscaled_app_view_within_15s[m2]",
+   "max_age_s": null,
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "D.max_age_pods_within_60s[m2]",
+   "max_age_s": null,
+   "ok": false,
+   "pairs": 0,
+   "required": true
+  },
+  {
+   "check": "D.timestamp_is_not_the_read_time[m2]",
+   "met_idle_max_age_s": null,
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "D.max_age_app_views_within_60s[m4]",
+   "max_age_s": null,
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "D.max_age_machine_views_within_60s[m4]",
+   "max_age_s": null,
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "D.max_age_cluster_view_within_60s[m4]",
+   "max_age_s": null,
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "D.max_age_autoscaled_app_view_within_15s[m4]",
+   "max_age_s": null,
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "D.max_age_pods_within_60s[m4]",
+   "max_age_s": null,
+   "ok": false,
+   "pairs": 0,
+   "required": true
+  },
+  {
+   "check": "D.timestamp_is_not_the_read_time[m4]",
+   "met_idle_max_age_s": null,
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "D.no_timestamp_after_the_end_of_its_request",
+   "future": {},
+   "ok": true,
+   "required": true
+  },
+  {
+   "bad": {},
+   "check": "D.reading_without_sample_carries_the_time_of_the_read",
+   "ok": true,
+   "readings_without_sample": 3191,
+   "required": true
+  },
+  {
+   "check": "G.usage_visible_before_the_pod_goes_stale[m1 pod]",
+   "ok": true,
+   "readings_with_the_pod": 109,
+   "required": true
+  },
+  {
+   "check": "G.null_no_later_than_60s_after_the_sample[m1 pod]",
+   "first_reading_without_the_pod_ended_s_after_S": 60.05,
+   "last_reading_with_the_pod_started_s_after_S": 59.49,
+   "of_which_hold_the_pod": 0,
+   "ok": true,
+   "readings": 144,
+   "readings_before_with_the_pod": 109,
+   "readings_ended_before_S+60_without_the_pod": 0,
+   "readings_started_after_S+60": 28,
+   "required": true
+  },
+  {
+   "check": "G.not_null_earlier_than_60s[m1 pod]",
+   "early": 0,
+   "ok": true,
+   "required": false
+  },
+  {
+   "check": "G.usage_visible_before_the_pod_goes_stale[m1 app]",
+   "ok": true,
+   "readings_with_the_pod": 109,
+   "required": true
+  },
+  {
+   "check": "G.null_no_later_than_60s_after_the_sample[m1 app]",
+   "first_reading_without_the_pod_ended_s_after_S": 60.06,
+   "last_reading_with_the_pod_started_s_after_S": 59.54,
+   "of_which_hold_the_pod": 0,
+   "ok": true,
+   "readings": 144,
+   "readings_before_with_the_pod": 109,
+   "readings_ended_before_S+60_without_the_pod": 0,
+   "readings_started_after_S+60": 29,
+   "required": true
+  },
+  {
+   "check": "G.not_null_earlier_than_60s[m1 app]",
+   "early": 0,
+   "ok": true,
+   "required": false
+  },
+  {
+   "check": "G.usage_visible_before_the_pod_goes_stale[m1 machine]",
+   "ok": true,
+   "readings_with_the_pod": 109,
+   "required": true
+  },
+  {
+   "check": "G.null_no_later_than_60s_after_the_sample[m1 machine]",
+   "first_reading_without_the_pod_ended_s_after_S": 60.06,
+   "last_reading_with_the_pod_started_s_after_S": 59.55,
+   "of_which_hold_the_pod": 0,
+   "ok": true,
+   "readings": 144,
+   "readings_before_with_the_pod": 109,
+   "readings_ended_before_S+60_without_the_pod": 0,
+   "readings_started_after_S+60": 29,
+   "required": true
+  },
+  {
+   "check": "G.not_null_earlier_than_60s[m1 machine]",
+   "early": 0,
+   "ok": true,
+   "required": false
+  },
+  {
+   "check": "G.usage_visible_before_the_pod_goes_stale[m1 cluster]",
+   "ok": true,
+   "readings_with_the_pod": 109,
+   "required": true
+  },
+  {
+   "check": "G.null_no_later_than_60s_after_the_sample[m1 cluster]",
+   "first_reading_without_the_pod_ended_s_after_S": 60.07,
+   "last_reading_with_the_pod_started_s_after_S": 59.56,
+   "of_which_hold_the_pod": 0,
+   "ok": true,
+   "readings": 144,
+   "readings_before_with_the_pod": 109,
+   "readings_ended_before_S+60_without_the_pod": 0,
+   "readings_started_after_S+60": 29,
+   "required": true
+  },
+  {
+   "check": "G.not_null_earlier_than_60s[m1 cluster]",
+   "early": 0,
+   "ok": true,
+   "required": false
+  },
+  {
+   "check": "G.usage_visible_before_the_pod_goes_stale[m2 pod]",
+   "ok": false,
+   "readings_with_the_pod": 0,
+   "required": true
+  },
+  {
+   "check": "G.null_no_later_than_60s_after_the_sample[m2 pod]",
+   "first_reading_without_the_pod_ended_s_after_S": 4.44,
+   "last_reading_with_the_pod_started_s_after_S": null,
+   "of_which_hold_the_pod": 0,
+   "ok": true,
+   "readings": 144,
+   "readings_before_with_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 109,
+   "readings_started_after_S+60": 29,
+   "required": true
+  },
+  {
+   "check": "G.not_null_earlier_than_60s[m2 pod]",
+   "early": 109,
+   "ok": false,
+   "required": false
+  },
+  {
+   "check": "G.usage_visible_before_the_pod_goes_stale[m2 app]",
+   "ok": false,
+   "readings_with_the_pod": 0,
+   "required": true
+  },
+  {
+   "check": "G.null_no_later_than_60s_after_the_sample[m2 app]",
+   "first_reading_without_the_pod_ended_s_after_S": 4.44,
+   "last_reading_with_the_pod_started_s_after_S": null,
+   "of_which_hold_the_pod": 0,
+   "ok": true,
+   "readings": 144,
+   "readings_before_with_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 109,
+   "readings_started_after_S+60": 29,
+   "required": true
+  },
+  {
+   "check": "G.not_null_earlier_than_60s[m2 app]",
+   "early": 109,
+   "ok": false,
+   "required": false
+  },
+  {
+   "check": "G.usage_visible_before_the_pod_goes_stale[m2 machine]",
+   "ok": false,
+   "readings_with_the_pod": 0,
+   "required": true
+  },
+  {
+   "check": "G.null_no_later_than_60s_after_the_sample[m2 machine]",
+   "first_reading_without_the_pod_ended_s_after_S": 4.45,
+   "last_reading_with_the_pod_started_s_after_S": null,
+   "of_which_hold_the_pod": 0,
+   "ok": true,
+   "readings": 144,
+   "readings_before_with_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 109,
+   "readings_started_after_S+60": 29,
+   "required": true
+  },
+  {
+   "check": "G.not_null_earlier_than_60s[m2 machine]",
+   "early": 109,
+   "ok": false,
+   "required": false
+  },
+  {
+   "check": "G.usage_visible_before_the_pod_goes_stale[m2 cluster]",
+   "ok": false,
+   "readings_with_the_pod": 0,
+   "required": true
+  },
+  {
+   "check": "G.null_no_later_than_60s_after_the_sample[m2 cluster]",
+   "first_reading_without_the_pod_ended_s_after_S": 4.46,
+   "last_reading_with_the_pod_started_s_after_S": null,
+   "of_which_hold_the_pod": 0,
+   "ok": true,
+   "readings": 144,
+   "readings_before_with_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 109,
+   "readings_started_after_S+60": 29,
+   "required": true
+  },
+  {
+   "check": "G.not_null_earlier_than_60s[m2 cluster]",
+   "early": 109,
+   "ok": false,
+   "required": false
+  },
+  {
+   "check": "G.usage_visible_before_the_pod_goes_stale[m4 pod]",
+   "ok": false,
+   "readings_with_the_pod": 0,
+   "required": true
+  },
+  {
+   "check": "G.null_no_later_than_60s_after_the_sample[m4 pod]",
+   "first_reading_without_the_pod_ended_s_after_S": 4.51,
+   "last_reading_with_the_pod_started_s_after_S": null,
+   "of_which_hold_the_pod": 0,
+   "ok": true,
+   "readings": 144,
+   "readings_before_with_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 109,
+   "readings_started_after_S+60": 29,
+   "required": true
+  },
+  {
+   "check": "G.not_null_earlier_than_60s[m4 pod]",
+   "early": 109,
+   "ok": false,
+   "required": false
+  },
+  {
+   "check": "G.usage_visible_before_the_pod_goes_stale[m4 app]",
+   "ok": false,
+   "readings_with_the_pod": 0,
+   "required": true
+  },
+  {
+   "check": "G.null_no_later_than_60s_after_the_sample[m4 app]",
+   "first_reading_without_the_pod_ended_s_after_S": 4.52,
+   "last_reading_with_the_pod_started_s_after_S": null,
+   "of_which_hold_the_pod": 0,
+   "ok": true,
+   "readings": 144,
+   "readings_before_with_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 109,
+   "readings_started_after_S+60": 29,
+   "required": true
+  },
+  {
+   "check": "G.not_null_earlier_than_60s[m4 app]",
+   "early": 109,
+   "ok": false,
+   "required": false
+  },
+  {
+   "check": "G.usage_visible_before_the_pod_goes_stale[m4 machine]",
+   "ok": false,
+   "readings_with_the_pod": 0,
+   "required": true
+  },
+  {
+   "check": "G.null_no_later_than_60s_after_the_sample[m4 machine]",
+   "first_reading_without_the_pod_ended_s_after_S": 4.52,
+   "last_reading_with_the_pod_started_s_after_S": null,
+   "of_which_hold_the_pod": 0,
+   "ok": true,
+   "readings": 144,
+   "readings_before_with_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 109,
+   "readings_started_after_S+60": 29,
+   "required": true
+  },
+  {
+   "check": "G.not_null_earlier_than_60s[m4 machine]",
+   "early": 109,
+   "ok": false,
+   "required": false
+  },
+  {
+   "check": "G.usage_visible_before_the_pod_goes_stale[m4 cluster]",
+   "ok": false,
+   "readings_with_the_pod": 0,
+   "required": true
+  },
+  {
+   "check": "G.null_no_later_than_60s_after_the_sample[m4 cluster]",
+   "first_reading_without_the_pod_ended_s_after_S": 4.53,
+   "last_reading_with_the_pod_started_s_after_S": null,
+   "of_which_hold_the_pod": 0,
+   "ok": true,
+   "readings": 144,
+   "readings_before_with_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 109,
+   "readings_started_after_S+60": 29,
+   "required": true
+  },
+  {
+   "check": "G.not_null_earlier_than_60s[m4 cluster]",
+   "early": 109,
+   "ok": false,
+   "required": false
+  },
+  {
+   "S_ms": 1797438141588,
+   "check": "G.timestamp_is_the_last_sample_time_while_the_sample_is_used[m1]",
+   "free_readings": 29,
+   "free_ts_follow_read_time": true,
+   "held_readings": 109,
+   "ok": true,
+   "required": true,
+   "ts_values_while_held": [
+    1797438141588
+   ]
+  },
+  {
+   "check": "G.timestamp_is_the_read_time_when_no_sample_remains[m1]",
+   "free_readings": 29,
+   "free_ts_follow_read_time": true,
+   "held_readings": 109,
+   "ok": true,
+   "required": true,
+   "ts_values_while_held": [
+    1797438141588
+   ]
+  },
+  {
+   "S_ms": 1797438141588,
+   "check": "G.timestamp_is_the_last_sample_time_while_the_sample_is_used[m2]",
+   "free_readings": 29,
+   "free_ts_follow_read_time": true,
+   "held_readings": 0,
+   "ok": false,
+   "required": true,
+   "ts_values_while_held": []
+  },
+  {
+   "check": "G.timestamp_is_the_read_time_when_no_sample_remains[m2]",
+   "free_readings": 29,
+   "free_ts_follow_read_time": true,
+   "held_readings": 0,
+   "ok": true,
+   "required": true,
+   "ts_values_while_held": []
+  },
+  {
+   "S_ms": 1797438141588,
+   "check": "G.timestamp_is_the_last_sample_time_while_the_sample_is_used[m4]",
+   "free_readings": 29,
+   "free_ts_follow_read_time": true,
+   "held_readings": 0,
+   "ok": false,
+   "required": true,
+   "ts_values_while_held": []
+  },
+  {
+   "check": "G.timestamp_is_the_read_time_when_no_sample_remains[m4]",
+   "free_readings": 29,
+   "free_ts_follow_read_time": true,
+   "held_readings": 0,
+   "ok": true,
+   "required": true,
+   "ts_values_while_held": []
+  },
+  {
+   "check": "G.usage_returns_within_60s_of_the_daemon_start[m1 pod]",
+   "ok": true,
+   "required": true,
+   "seconds_after_start": 17.24
+  },
+  {
+   "check": "G.usage_returns_within_60s_of_the_daemon_start[m1 app]",
+   "ok": true,
+   "required": true,
+   "seconds_after_start": 17.25
+  },
+  {
+   "check": "G.usage_returns_within_60s_of_the_daemon_start[m1 machine]",
+   "ok": true,
+   "required": true,
+   "seconds_after_start": 17.26
+  },
+  {
+   "check": "G.usage_returns_within_60s_of_the_daemon_start[m1 cluster]",
+   "ok": true,
+   "required": true,
+   "seconds_after_start": 17.26
+  },
+  {
+   "check": "G.returned_sample_is_newer_than_the_start[m1]",
+   "first_ts_after_return": 1797438233928,
+   "ok": true,
+   "required": true,
+   "start_ms": 1797438217020
+  },
+  {
+   "check": "G.usage_returns_within_60s_of_the_daemon_start[m2 pod]",
+   "ok": false,
+   "required": true,
+   "seconds_after_start": null
+  },
+  {
+   "check": "G.usage_returns_within_60s_of_the_daemon_start[m2 app]",
+   "ok": false,
+   "required": true,
+   "seconds_after_start": null
+  },
+  {
+   "check": "G.usage_returns_within_60s_of_the_daemon_start[m2 machine]",
+   "ok": false,
+   "required": true,
+   "seconds_after_start": null
+  },
+  {
+   "check": "G.usage_returns_within_60s_of_the_daemon_start[m2 cluster]",
+   "ok": false,
+   "required": true,
+   "seconds_after_start": null
+  },
+  {
+   "check": "G.returned_sample_is_newer_than_the_start[m2]",
+   "first_ts_after_return": null,
+   "ok": false,
+   "required": true,
+   "start_ms": 1797438217020
+  },
+  {
+   "check": "G.usage_returns_within_60s_of_the_daemon_start[m4 pod]",
+   "ok": false,
+   "required": true,
+   "seconds_after_start": null
+  },
+  {
+   "check": "G.usage_returns_within_60s_of_the_daemon_start[m4 app]",
+   "ok": false,
+   "required": true,
+   "seconds_after_start": null
+  },
+  {
+   "check": "G.usage_returns_within_60s_of_the_daemon_start[m4 machine]",
+   "ok": false,
+   "required": true,
+   "seconds_after_start": null
+  },
+  {
+   "check": "G.usage_returns_within_60s_of_the_daemon_start[m4 cluster]",
+   "ok": false,
+   "required": true,
+   "seconds_after_start": null
+  },
+  {
+   "check": "G.returned_sample_is_newer_than_the_start[m4]",
+   "first_ts_after_return": null,
+   "ok": false,
+   "required": true,
+   "start_ms": 1797438217020
+  }
+ ],
+ "notes": [
+  {
+   "host_cpus": 16,
+   "leader": "0000000000000001",
+   "note": "start",
+   "uptime": "17:16:41 up  5:24,  1 user,  load average: 17.22, 14.21, 13.70",
+   "voters": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+   ],
+   "worker_m3_answer": "TransportError(code='transport', message='TLS verification of https://172.31.254.13:7400 failed: self-signed certificate in certificate chain', request_id=None)"
+  },
+  {
+   "first_load": 17.22,
+   "limit": 14.0,
+   "load_at_release": 14.0,
+   "note": "load gate",
+   "uptime": "17:17:11 up  5:25,  1 user,  load average: 14.00, 13.70, 13.54",
+   "waited_s": 30.0
+  },
+  {
+   "batch": "d-1",
+   "note": "deployed and ready",
+   "uptime": "17:17:24 up  5:25,  1 user,  load average: 12.45, 13.38, 13.44"
+  },
+  {
+   "note": "placement",
+   "pods": {
+    "met-auto:0:51": {
+     "app": "met-auto",
+     "machine": "0000000000000003",
+     "max_cpu": 0.2,
+     "state": "ready"
+    },
+    "met-burn:0:51": {
+     "app": "met-burn",
+     "machine": "0000000000000003",
+     "max_cpu": 0.5,
+     "state": "ready"
+    },
+    "met-burn:1:51": {
+     "app": "met-burn",
+     "machine": "0000000000000001",
+     "max_cpu": 0.5,
+     "state": "ready"
+    },
+    "met-idle:0:51": {
+     "app": "met-idle",
+     "machine": "0000000000000003",
+     "max_cpu": 0.2,
+     "state": "ready"
+    },
+    "met-stale:0:51": {
+     "app": "met-stale",
+     "machine": "0000000000000003",
+     "max_cpu": 0.2,
+     "state": "ready"
+    }
+   },
+   "uptime": "17:17:24 up  5:25,  1 user,  load average: 12.45, 13.38, 13.44"
+  },
+  {
+   "cgroups": {
+    "m1": {
+     "met-burn/main/1": "/system.slice/docker-060687b47e52a6e81cfd88020945b85e7603bae61199686527f725e062819a21.scope"
+    },
+    "m3": {
+     "met-auto/main/0": "/system.slice/docker-52f4dc5c3390f66923a52e21642e907c94d6e5010a0ca7ca053207a47dbf7b2f.scope",
+     "met-burn/main/0": "/system.slice/docker-ab2155d8feb20c8ae7ad8753e0fbfe5bbcf09b830570dad3c4a50637113627c7.scope",
+     "met-idle/main/0": "/system.slice/docker-42a04bc1b62d82cc04683e8c26eeef45d000b39ba8585204344e14583b5e491b.scope",
+     "met-stale/main/0": "/system.slice/docker-fcdad5c87822ff90251877dae453c085bdf922d731f76533b9f0d0e8bef42012.scope"
+    }
+   },
+   "note": "cgroup samplers started",
+   "uptime": "17:17:27 up  5:25,  1 user,  load average: 13.30, 13.54, 13.49"
+  },
+  {
+   "ctrl": "m1",
+   "note": "first complete in-bounds reading",
+   "since_ready_s": 5.58,
+   "uptime": "17:17:30 up  5:25,  1 user,  load average: 13.30, 13.54, 13.49"
+  },
+  {
+   "label": "t+60s",
+   "note": "agreement round",
+   "uptime": "17:18:26 up  5:26,  1 user,  load average: 14.19, 13.73, 13.56"
+  },
+  {
+   "label": "t+80s",
+   "note": "agreement round",
+   "uptime": "17:18:46 up  5:26,  1 user,  load average: 11.91, 13.25, 13.40"
+  },
+  {
+   "label": "t+100s",
+   "note": "agreement round",
+   "uptime": "17:19:05 up  5:27,  1 user,  load average: 10.52, 12.87, 13.28"
+  },
+  {
+   "note": "poll finished",
+   "sweeps": 369,
+   "uptime": "17:19:30 up  5:27,  1 user,  load average: 10.33, 12.62, 13.18"
+  },
+  {
+   "note": "independent measurement over the polling window (from ready+20 s)",
+   "uptime": "17:19:31 up  5:27,  1 user,  load average: 9.66, 12.44, 13.12",
+   "values": {
+    "met-auto/main/0": {
+     "anon_max_MiB": 0.2,
+     "cpu_mean_cores": 0.019,
+     "mem_minus_inactive_min_max_MiB": [
+      0.5,
+      0.8
+     ],
+     "samples": 120
+    },
+    "met-burn/main/0": {
+     "anon_max_MiB": 256.6,
+     "cpu_mean_cores": 0.4999,
+     "mem_minus_inactive_min_max_MiB": [
+      257.7,
+      258.1
+     ],
+     "samples": 120
+    },
+    "met-burn/main/1": {
+     "anon_max_MiB": 256.6,
+     "cpu_mean_cores": 0.4999,
+     "mem_minus_inactive_min_max_MiB": [
+      257.7,
+      257.9
+     ],
+     "samples": 123
+    },
+    "met-idle/main/0": {
+     "anon_max_MiB": 0.2,
+     "cpu_mean_cores": 0.001,
+     "mem_minus_inactive_min_max_MiB": [
+      0.6,
+      1.0
+     ],
+     "samples": 120
+    },
+    "met-stale/main/0": {
+     "anon_max_MiB": 128.6,
+     "cpu_mean_cores": 0.2,
+     "mem_minus_inactive_min_max_MiB": [
+      129.5,
+      130.1
+     ],
+     "samples": 120
+    }
+   }
+  },
+  {
+   "note": "custom metric phase",
+   "uptime": "17:19:31 up  5:27,  1 user,  load average: 9.66, 12.44, 13.12"
+  },
+  {
+   "P_ms": 1797437972244,
+   "ack_s": 0.012,
+   "analysis": {
+    "m1": {
+     "at_push_time": 65,
+     "cpu_mem_at_first_newer": [
+      0.001,
+      630784
+     ],
+     "first_is_push_time": true,
+     "first_newer_seen_after_push_s": 13.03,
+     "first_newer_ts": 1797437985106,
+     "first_seen_after_push_s": 0.02,
+     "first_ts": 1797437972244,
+     "gap_previous_sample_to_newer_s": 23.5,
+     "monotone": true,
+     "newer": 85,
+     "newer_not_in_future": true,
+     "newer_ts_values": [
+      1797437985106
+     ],
+     "older": 0,
+     "push_time_readings_before_newer": true,
+     "push_time_ts_values": [
+      1797437972244
+     ],
+     "readings": 150,
+     "seen": true
+    },
+    "m2": {
+     "at_push_time": 150,
+     "cpu_mem_at_first_newer": null,
+     "first_is_push_time": true,
+     "first_newer_seen_after_push_s": null,
+     "first_newer_ts": null,
+     "first_seen_after_push_s": 0.034,
+     "first_ts": 1797437972244,
+     "gap_previous_sample_to_newer_s": null,
+     "monotone": true,
+     "newer": 0,
+     "newer_not_in_future": true,
+     "newer_ts_values": [],
+     "older": 0,
+     "push_time_readings_before_newer": true,
+     "push_time_ts_values": [
+      1797437972244
+     ],
+     "readings": 150,
+     "seen": true
+    },
+    "m4": {
+     "at_push_time": 150,
+     "cpu_mem_at_first_newer": null,
+     "first_is_push_time": true,
+     "first_newer_seen_after_push_s": null,
+     "first_newer_ts": null,
+     "first_seen_after_push_s": 0.044,
+     "first_ts": 1797437972244,
+     "gap_previous_sample_to_newer_s": null,
+     "monotone": true,
+     "newer": 0,
+     "newer_not_in_future": true,
+     "newer_ts_values": [],
+     "older": 0,
+     "push_time_readings_before_newer": true,
+     "push_time_ts_values": [
+      1797437972244
+     ],
+     "readings": 150,
+     "seen": true
+    }
+   },
+   "new_sample_seen": true,
+   "note": "push 42 with explicit timestamp",
+   "previous_sample_ts": 1797437961602,
+   "uptime": "17:20:02 up  5:28,  1 user,  load average: 8.32, 11.83, 12.89"
+  },
+  {
+   "analysis": {
+    "m1": {
+     "at_push_time": 108,
+     "cpu_mem_at_first_newer": [
+      0.001,
+      630784
+     ],
+     "first_is_push_time": true,
+     "first_newer_seen_after_push_s": 21.63,
+     "first_newer_ts": 1797438029106,
+     "first_seen_after_push_s": 0.019,
+     "first_ts": 1797438007668,
+     "gap_previous_sample_to_newer_s": 44.0,
+     "monotone": true,
+     "newer": 42,
+     "newer_not_in_future": true,
+     "newer_ts_values": [
+      1797438029106,
+      1797438035285
+     ],
+     "older": 0,
+     "push_time_readings_before_newer": true,
+     "push_time_ts_values": [
+      1797438007668
+     ],
+     "readings": 150,
+     "seen": true
+    },
+    "m2": {
+     "at_push_time": 150,
+     "cpu_mem_at_first_newer": null,
+     "first_is_push_time": true,
+     "first_newer_seen_after_push_s": null,
+     "first_newer_ts": null,
+     "first_seen_after_push_s": 0.028,
+     "first_ts": 1797438007668,
+     "gap_previous_sample_to_newer_s": null,
+     "monotone": true,
+     "newer": 0,
+     "newer_not_in_future": true,
+     "newer_ts_values": [],
+     "older": 0,
+     "push_time_readings_before_newer": true,
+     "push_time_ts_values": [
+      1797438007668
+     ],
+     "readings": 150,
+     "seen": true
+    },
+    "m4": {
+     "at_push_time": 150,
+     "cpu_mem_at_first_newer": null,
+     "first_is_push_time": true,
+     "first_newer_seen_after_push_s": null,
+     "first_newer_ts": null,
+     "first_seen_after_push_s": 0.037,
+     "first_ts": 1797438007668,
+     "gap_previous_sample_to_newer_s": null,
+     "monotone": true,
+     "newer": 0,
+     "newer_not_in_future": true,
+     "newer_ts_values": [],
+     "older": 0,
+     "push_time_readings_before_newer": true,
+     "push_time_ts_values": [
+      1797438007668
+     ],
+     "readings": 150,
+     "seen": true
+    }
+   },
+   "note": "push 42 without timestamp",
+   "uptime": "17:20:37 up  5:28,  1 user,  load average: 7.54, 11.27, 12.67"
+  },
+  {
+   "analysis": {
+    "m1": {
+     "at_push_time": 30,
+     "cpu_mem_at_first_newer": null,
+     "first_is_push_time": true,
+     "first_newer_seen_after_push_s": null,
+     "first_newer_ts": null,
+     "first_seen_after_push_s": 0.014,
+     "first_ts": 1797438037703,
+     "gap_previous_sample_to_newer_s": null,
+     "monotone": true,
+     "newer": 0,
+     "newer_not_in_future": true,
+     "newer_ts_values": [],
+     "older": 0,
+     "push_time_readings_before_newer": true,
+     "push_time_ts_values": [
+      1797438037703
+     ],
+     "readings": 30,
+     "seen": true
+    },
+    "m2": {
+     "at_push_time": 30,
+     "cpu_mem_at_first_newer": null,
+     "first_is_push_time": true,
+     "first_newer_seen_after_push_s": null,
+     "first_newer_ts": null,
+     "first_seen_after_push_s": 0.025,
+     "first_ts": 1797438037703,
+     "gap_previous_sample_to_newer_s": null,
+     "monotone": true,
+     "newer": 0,
+     "newer_not_in_future": true,
+     "newer_ts_values": [],
+     "older": 0,
+     "push_time_readings_before_newer": true,
+     "push_time_ts_values": [
+      1797438037703
+     ],
+     "readings": 30,
+     "seen": true
+    },
+    "m4": {
+     "at_push_time": 30,
+     "cpu_mem_at_first_newer": null,
+     "first_is_push_time": true,
+     "first_newer_seen_after_push_s": null,
+     "first_newer_ts": null,
+     "first_seen_after_push_s": 0.037,
+     "first_ts": 1797438037703,
+     "gap_previous_sample_to_newer_s": null,
+     "monotone": true,
+     "newer": 0,
+     "newer_not_in_future": true,
+     "newer_ts_values": [],
+     "older": 0,
+     "push_time_readings_before_newer": true,
+     "push_time_ts_values": [
+      1797438037703
+     ],
+     "readings": 30,
+     "seen": true
+    }
+   },
+   "note": "push 43",
+   "uptime": "17:20:43 up  5:28,  1 user,  load average: 7.49, 11.20, 12.64"
+  },
+  {
+   "note": "custom metric phase, app without a pod",
+   "uptime": "17:20:46 up  5:28,  1 user,  load average: 7.13, 11.06, 12.58"
+  },
+  {
+   "P_ms": 1797438026883,
+   "analysis": {
+    "m1": {
+     "at_push_time": 40,
+     "cpu_mem_at_first_newer": null,
+     "first_is_push_time": true,
+     "first_newer_seen_after_push_s": null,
+     "first_newer_ts": null,
+     "first_seen_after_push_s": 0.025,
+     "first_ts": 1797438026883,
+     "gap_previous_sample_to_newer_s": null,
+     "monotone": true,
+     "newer": 0,
+     "newer_not_in_future": true,
+     "newer_ts_values": [],
+     "older": 0,
+     "push_time_readings_before_newer": true,
+     "push_time_ts_values": [
+      1797438026883
+     ],
+     "readings": 40,
+     "seen": true
+    },
+    "m2": {
+     "at_push_time": 40,
+     "cpu_mem_at_first_newer": null,
+     "first_is_push_time": true,
+     "first_newer_seen_after_push_s": null,
+     "first_newer_ts": null,
+     "first_seen_after_push_s": 0.035,
+     "first_ts": 1797438026883,
+     "gap_previous_sample_to_newer_s": null,
+     "monotone": true,
+     "newer": 0,
+     "newer_not_in_future": true,
+     "newer_ts_values": [],
+     "older": 0,
+     "push_time_readings_before_newer": true,
+     "push_time_ts_values": [
+      1797438026883
+     ],
+     "readings": 40,
+     "seen": true
+    },
+    "m4": {
+     "at_push_time": 40,
+     "cpu_mem_at_first_newer": null,
+     "first_is_push_time": true,
+     "first_newer_seen_after_push_s": null,
+     "first_newer_ts": null,
+     "first_seen_after_push_s": 0.043,
+     "first_ts": 1797438026883,
+     "gap_previous_sample_to_newer_s": null,
+     "monotone": true,
+     "newer": 0,
+     "newer_not_in_future": true,
+     "newer_ts_values": [],
+     "older": 0,
+     "push_time_readings_before_newer": true,
+     "push_time_ts_values": [
+      1797438026883
+     ],
+     "readings": 40,
+     "seen": true
+    }
+   },
+   "note": "no-pod app, push with a timestamp 20 s in the past",
+   "uptime": "17:20:54 up  5:29,  1 user,  load average: 7.04, 10.98, 12.55"
+  },
+  {
+   "analysis": {
+    "m1": {
+     "at_push_time": 75,
+     "cpu_mem_at_first_newer": null,
+     "first_is_push_time": true,
+     "first_newer_seen_after_push_s": null,
+     "first_newer_ts": null,
+     "first_seen_after_push_s": 0.016,
+     "first_ts": 1797438054905,
+     "gap_previous_sample_to_newer_s": null,
+     "monotone": true,
+     "newer": 0,
+     "newer_not_in_future": true,
+     "newer_ts_values": [],
+     "older": 0,
+     "push_time_readings_before_newer": true,
+     "push_time_ts_values": [
+      1797438054905
+     ],
+     "readings": 75,
+     "seen": true
+    },
+    "m2": {
+     "at_push_time": 75,
+     "cpu_mem_at_first_newer": null,
+     "first_is_push_time": true,
+     "first_newer_seen_after_push_s": null,
+     "first_newer_ts": null,
+     "first_seen_after_push_s": 0.031,
+     "first_ts": 1797438054905,
+     "gap_previous_sample_to_newer_s": null,
+     "monotone": true,
+     "newer": 0,
+     "newer_not_in_future": true,
+     "newer_ts_values": [],
+     "older": 0,
+     "push_time_readings_before_newer": true,
+     "push_time_ts_values": [
+      1797438054905
+     ],
+     "readings": 75,
+     "seen": true
+    },
+    "m4": {
+     "at_push_time": 75,
+     "cpu_mem_at_first_newer": null,
+     "first_is_push_time": true,
+     "first_newer_seen_after_push_s": null,
+     "first_newer_ts": null,
+     "first_seen_after_push_s": 0.042,
+     "first_ts": 1797438054905,
+     "gap_previous_sample_to_newer_s": null,
+     "monotone": true,
+     "newer": 0,
+     "newer_not_in_future": true,
+     "newer_ts_values": [],
+     "older": 0,
+     "push_time_readings_before_newer": true,
+     "push_time_ts_values": [
+      1797438054905
+     ],
+     "readings": 75,
+     "seen": true
+    }
+   },
+   "note": "no-pod app, push without a timestamp",
+   "uptime": "17:21:09 up  5:29,  1 user,  load average: 6.12, 10.59, 12.39"
+  },
+  {
+   "note": "scale to zero phase",
+   "uptime": "17:21:09 up  5:29,  1 user,  load average: 6.12, 10.59, 12.39"
+  },
+  {
+   "deploy_call_s": 0.07,
+   "gone": {
+    "m1": {
+     "app_view": 0.21,
+     "cluster_view": 0.21,
+     "machine_view:m1": 0.21,
+     "machine_view:m3": 0.21,
+     "pods_listed_no_usage": 1.16,
+     "pods_not_listed": 1.16
+    },
+    "m2": {
+     "app_view": 0.34,
+     "cluster_view": 0.34,
+     "machine_view:m1": 0.34,
+     "machine_view:m3": 0.34,
+     "pods_listed_no_usage": 0.34,
+     "pods_not_listed": 1.27
+    },
+    "m4": {
+     "app_view": 0.48,
+     "cluster_view": 0.48,
+     "machine_view:m1": 0.48,
+     "machine_view:m3": 0.48,
+     "pods_listed_no_usage": 0.48,
+     "pods_not_listed": 1.38
+    }
+   },
+   "note": "scale to zero finished",
+   "uptime": "17:22:15 up  5:30,  1 user,  load average: 6.66, 10.01, 12.08"
+  },
+  {
+   "ages": {
+    "app:met-auto m1": {
+     "future": 0,
+     "max_age": 12.15,
+     "min_age": 0.087,
+     "n": 126,
+     "no_sample": 0,
+     "no_sample_bad": 0,
+     "with_usage": 126
+    },
+    "app:met-auto m2": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 126,
+     "no_sample": 126,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "app:met-auto m4": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 126,
+     "no_sample": 126,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "app:met-burn m1": {
+     "future": 0,
+     "max_age": 21.801,
+     "min_age": 0.003,
+     "n": 191,
+     "no_sample": 68,
+     "no_sample_bad": 0,
+     "with_usage": 123
+    },
+    "app:met-burn m2": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 191,
+     "no_sample": 191,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "app:met-burn m4": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 191,
+     "no_sample": 191,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "app:met-idle m1": {
+     "future": 0,
+     "max_age": 21.8,
+     "min_age": 0.147,
+     "n": 126,
+     "no_sample": 3,
+     "no_sample_bad": 0,
+     "with_usage": 123
+    },
+    "app:met-idle m2": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 126,
+     "no_sample": 126,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "app:met-idle m4": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 126,
+     "no_sample": 126,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "app:met-stale m1": {
+     "future": 0,
+     "max_age": 22.831,
+     "min_age": 0.159,
+     "n": 126,
+     "no_sample": 3,
+     "no_sample_bad": 0,
+     "with_usage": 123
+    },
+    "app:met-stale m2": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 126,
+     "no_sample": 126,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "app:met-stale m4": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 126,
+     "no_sample": 126,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "app:met-zero m1": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 3,
+     "no_sample": 3,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "app:met-zero m2": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 3,
+     "no_sample": 3,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "app:met-zero m4": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 3,
+     "no_sample": 3,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "cluster m1": {
+     "future": 0,
+     "max_age": 12.247,
+     "min_age": 0.058,
+     "n": 191,
+     "no_sample": 0,
+     "no_sample_bad": 0,
+     "with_usage": 191
+    },
+    "cluster m2": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 191,
+     "no_sample": 191,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "cluster m4": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 191,
+     "no_sample": 191,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "machine:m1 m1": {
+     "future": 0,
+     "max_age": 22.243,
+     "min_age": 0.028,
+     "n": 191,
+     "no_sample": 68,
+     "no_sample_bad": 0,
+     "with_usage": 123
+    },
+    "machine:m1 m2": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 191,
+     "no_sample": 191,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "machine:m1 m4": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 191,
+     "no_sample": 191,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "machine:m2 m1": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 126,
+     "no_sample": 126,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "machine:m2 m2": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 126,
+     "no_sample": 126,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "machine:m2 m4": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 126,
+     "no_sample": 126,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "machine:m3 m1": {
+     "future": 0,
+     "max_age": 12.258,
+     "min_age": -0.0,
+     "n": 191,
+     "no_sample": 0,
+     "no_sample_bad": 0,
+     "with_usage": 191
+    },
+    "machine:m3 m2": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 191,
+     "no_sample": 191,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "machine:m3 m4": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 191,
+     "no_sample": 191,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "machine:m4 m1": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 126,
+     "no_sample": 126,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "machine:m4 m2": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 126,
+     "no_sample": 126,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    },
+    "machine:m4 m4": {
+     "future": 0,
+     "max_age": null,
+     "min_age": null,
+     "n": 126,
+     "no_sample": 126,
+     "no_sample_bad": 0,
+     "with_usage": 0
+    }
+   },
+   "note": "ages over the whole run (poll, custom, scale to zero)",
+   "uptime": "17:22:15 up  5:30,  1 user,  load average: 6.66, 10.01, 12.08"
+  },
+  {
+   "note": "stale phase: stop the daemon of the worker",
+   "uptime": "17:22:15 up  5:30,  1 user,  load average: 6.66, 10.01, 12.08"
+  },
+  {
+   "containers_after": 3,
+   "containers_before": 3,
+   "host": "m3",
+   "last_view_before_stop": {
+    "cpu": 0.199,
+    "custom": {},
+    "mem": 135761920,
+    "t0": 1797438142.622251,
+    "t1": 1797438142.6290627,
+    "ts": 1797438141588
+   },
+   "note": "daemon stopped",
+   "pod": "met-stale:0:51",
+   "pod_state": "ready",
+   "stop_call_s": 0.18,
+   "uptime": "17:22:22 up  5:30,  1 user,  load average: 5.78, 9.71, 11.96"
+  },
+  {
+   "host": "m3",
+   "note": "daemon started",
+   "start_call_s": 0.08,
+   "uptime": "17:23:37 up  5:31,  1 user,  load average: 15.23, 11.53, 12.40"
+  },
+  {
+   "S_ms": 1797438141588,
+   "controllers": [
+    "m1",
+    "m2",
+    "m4"
+   ],
+   "host": "m3",
+   "mem_stale": 135761920,
+   "note": "stale phase analysed",
+   "pod": "met-stale:0:51",
+   "return_after_start_s": {
+    "m1": {
+     "app": 17.25,
+     "cluster": 17.26,
+     "machine": 17.26,
+     "pod": 17.24
+    },
+    "m2": {},
+    "m4": {}
+   },
+   "timestamps": {
+    "m1": {
+     "free_readings": 29,
+     "free_ts_follow_read_time": true,
+     "held_readings": 109,
+     "ts_values_while_held": [
+      1797438141588
+     ]
+    },
+    "m2": {
+     "free_readings": 29,
+     "free_ts_follow_read_time": true,
+     "held_readings": 0,
+     "ts_values_while_held": []
+    },
+    "m4": {
+     "free_readings": 29,
+     "free_ts_follow_read_time": true,
+     "held_readings": 0,
+     "ts_values_while_held": []
+    }
+   },
+   "uptime": "17:25:37 up  5:33,  1 user,  load average: 13.79, 12.70, 12.75"
+  },
+  {
+   "note": "done",
+   "uptime": "17:25:38 up  5:33,  1 user,  load average: 13.79, 12.70, 12.75"
+  }
+ ]
+}
