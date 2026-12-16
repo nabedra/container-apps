@@ -196,6 +196,18 @@ pub async fn add(r: Req) -> ApiResult {
         warned: None,
     };
     let outcome = propose(&r, Command::PutCertificate { row }, key).await?;
+    // A retry, or the identical certificate already stored, adds nothing.
+    if let Outcome::Certificate {
+        id,
+        created: true,
+        replaced,
+    } = &outcome
+    {
+        r.audit("certificate.added", &format!("certificate/{id}"));
+        for old in replaced {
+            r.audit("certificate.removed", &format!("certificate/{old}"));
+        }
+    }
     let (id, created, replaced) = certificate_outcome(outcome)?;
     super::deploy::read_barrier(&r).await?;
     let (row, routes) = read_one(&r, &id)?;
@@ -255,8 +267,14 @@ pub async fn remove(r: Req) -> ApiResult {
         Some(_) => return Err(Error::invalid_at("force", "must be true or false").into()),
     };
     let key = idempotency_key(&r)?;
+    let subject = format!("certificate/{id}");
     let removed = match propose(&r, Command::DeleteCertificate { id, force }, key).await {
-        Ok(_) => true,
+        Ok(outcome) => {
+            if !matches!(outcome, Outcome::Replayed { .. }) {
+                r.audit("certificate.removed", &subject);
+            }
+            true
+        }
         Err(e) if e.code == ErrorCode::NotFound => false,
         Err(e) => return Err(e.into()),
     };

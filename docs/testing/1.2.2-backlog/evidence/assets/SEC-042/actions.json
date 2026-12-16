@@ -1,0 +1,789 @@
+[
+ {
+  "n": 1,
+  "name": "create read key",
+  "action": "token_created",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "714cee0ef8b9",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": true,
+  "detail": "create 201, confirm 200",
+  "seconds": 0.239,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 0,
+  "window_lines": 0,
+  "matching_records": 0
+ },
+ {
+  "n": 2,
+  "name": "create infrastructure key",
+  "action": "token_created",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "fa5fc91eb595",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": true,
+  "detail": "create 201, confirm 200",
+  "seconds": 0.157,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 0,
+  "window_lines": 0,
+  "matching_records": 0
+ },
+ {
+  "n": 3,
+  "name": "create deploy key",
+  "action": "token_created",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "3b8f9ba50a12",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": true,
+  "detail": "create 201, confirm 200",
+  "seconds": 0.062,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 0,
+  "window_lines": 0,
+  "matching_records": 0
+ },
+ {
+  "n": 4,
+  "name": "create second admin key",
+  "action": "token_created",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "55b02810571b",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": true,
+  "detail": "create 201, confirm 200",
+  "seconds": 0.056,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 0,
+  "window_lines": 0,
+  "matching_records": 0
+ },
+ {
+  "n": 5,
+  "name": "create join-as-worker token (invite)",
+  "action": "token_created",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "1f34c580443b",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": true,
+  "detail": "create 201, confirm 200",
+  "seconds": 0.058,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 0,
+  "window_lines": 0,
+  "matching_records": 0
+ },
+ {
+  "n": 6,
+  "name": "create join-as-controller token (invite)",
+  "action": "token_created",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "68821aac525f",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": true,
+  "detail": "create 201, confirm 200",
+  "seconds": 0.048,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 0,
+  "window_lines": 0,
+  "matching_records": 0
+ },
+ {
+  "n": 7,
+  "name": "create join-as-worker token for the first rejoin (invite)",
+  "action": "token_created",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "9a89ac4457c7",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": true,
+  "detail": "create 201, confirm 200",
+  "seconds": 0.043,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 0,
+  "window_lines": 0,
+  "matching_records": 0
+ },
+ {
+  "n": 8,
+  "name": "create read key (local)",
+  "action": "token_created",
+  "via": "local",
+  "sent_to": "m1",
+  "subject": "d31a411199c5",
+  "actors": [
+   "local"
+  ],
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.108,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 0,
+  "window_lines": 0,
+  "matching_records": 0
+ },
+ {
+  "n": 9,
+  "name": "secret set (remote)",
+  "action": "secret_set",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "s042-remote",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": true,
+  "detail": "200 version 1",
+  "seconds": 0.023,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 0,
+  "window_lines": 0,
+  "matching_records": 0
+ },
+ {
+  "n": 10,
+  "name": "secret set again with a new value (rotation, version 2) (remote)",
+  "action": "secret_set",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "s042-remote",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": true,
+  "detail": "200 version 2",
+  "seconds": 0.019,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 0,
+  "window_lines": 0,
+  "matching_records": 0
+ },
+ {
+  "n": 11,
+  "name": "secret rotate action POST :rotate (remote)",
+  "action": "secret_set",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "s042-remote",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": false,
+  "detail": "405 {'error': {'code': 'invalid', 'message': 'method not allowed: Method Not Allowed",
+  "seconds": 0.003,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 0,
+  "window_lines": 0,
+  "matching_records": 0
+ },
+ {
+  "n": 12,
+  "name": "secret removed (remote)",
+  "action": "secret_removed",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "s042-remote",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": true,
+  "detail": "200 {'removed': True}",
+  "seconds": 0.02,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 1,
+  "window_lines": 14,
+  "matching_records": 0
+ },
+ {
+  "n": 13,
+  "name": "refused: secret write with the read key",
+  "action": "refused",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "714cee0ef8b9",
+  "actors": [
+   "714cee0ef8b9"
+  ],
+  "ok": true,
+  "detail": "403 {'error': {'code': 'forbidden', 'message': 'scope read cannot call PUT /v3/secrets/{name}', 'request",
+  "seconds": 0.004,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 1,
+  "window_lines": 16,
+  "matching_records": 0
+ },
+ {
+  "n": 14,
+  "name": "refused: token creation with the infrastructure key",
+  "action": "refused",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "fa5fc91eb595",
+  "actors": [
+   "fa5fc91eb595"
+  ],
+  "ok": true,
+  "detail": "403 {'error': {'code': 'forbidden', 'message': 'scope infrastructure cannot call POST /v3/tokens', 'requ",
+  "seconds": 0.003,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 1,
+  "window_lines": 16,
+  "matching_records": 0
+ },
+ {
+  "n": 15,
+  "name": "secret set (local)",
+  "action": "secret_set",
+  "via": "local",
+  "sent_to": "m1",
+  "subject": "s042-local",
+  "actors": [
+   "local"
+  ],
+  "ok": true,
+  "detail": "rc 0 ",
+  "seconds": 0.096,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 1,
+  "window_lines": 16,
+  "matching_records": 0
+ },
+ {
+  "n": 16,
+  "name": "secret set again with a new value (rotation, version 2) (local)",
+  "action": "secret_set",
+  "via": "local",
+  "sent_to": "m1",
+  "subject": "s042-local",
+  "actors": [
+   "local"
+  ],
+  "ok": true,
+  "detail": "rc 0 ",
+  "seconds": 0.122,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 1,
+  "window_lines": 16,
+  "matching_records": 0
+ },
+ {
+  "n": 17,
+  "name": "secret removed (local)",
+  "action": "secret_removed",
+  "via": "local",
+  "sent_to": "m1",
+  "subject": "s042-local",
+  "actors": [
+   "local"
+  ],
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.809,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 3,
+  "window_lines": 20,
+  "matching_records": 0
+ },
+ {
+  "n": 18,
+  "name": "backup taken (remote)",
+  "action": "backup",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "cluster",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": true,
+  "detail": "200 897088 bytes",
+  "seconds": 0.108,
+  "fields": {
+   "action": [],
+   "subject": [
+    "n/a: the record lists no subject for a backup"
+   ],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 3,
+  "window_lines": 20,
+  "matching_records": 0
+ },
+ {
+  "n": 19,
+  "name": "backup taken (local)",
+  "action": "backup",
+  "via": "local",
+  "sent_to": "m1",
+  "subject": "cluster",
+  "actors": [
+   "local"
+  ],
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.193,
+  "fields": {
+   "action": [],
+   "subject": [
+    "n/a: the record lists no subject for a backup"
+   ],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 4,
+  "window_lines": 22,
+  "matching_records": 0
+ },
+ {
+  "n": 20,
+  "name": "machine removed (remote, infrastructure key)",
+  "action": "machine_gone",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "0000000000000003",
+  "actors": [
+   "fa5fc91eb595"
+  ],
+  "ok": true,
+  "detail": "200 {'removed': True}",
+  "seconds": 0.045,
+  "fields": {
+   "action": [
+    "event#9:machine.left",
+    "journal m3"
+   ],
+   "subject": [
+    "event#9:machine.left",
+    "journal m3"
+   ],
+   "actor": [],
+   "time": [
+    "event#9:machine.left",
+    "journal m3"
+   ]
+  },
+  "window_events": 7,
+  "window_lines": 32,
+  "matching_records": 6
+ },
+ {
+  "n": 21,
+  "name": "machine joined (join token created remotely)",
+  "action": "machine_joined",
+  "via": "local (join token)",
+  "sent_to": "m2",
+  "subject": "0000000000000005",
+  "actors": [
+   "9a89ac4457c7",
+   "local"
+  ],
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 1.517,
+  "fields": {
+   "action": [
+    "event#10:machine.joined",
+    "journal m3"
+   ],
+   "subject": [
+    "event#10:machine.joined",
+    "journal m3"
+   ],
+   "actor": [],
+   "time": [
+    "event#10:machine.joined",
+    "journal m3"
+   ]
+  },
+  "window_events": 4,
+  "window_lines": 12,
+  "matching_records": 2
+ },
+ {
+  "n": 22,
+  "name": "machine removed (local)",
+  "action": "machine_gone",
+  "via": "local",
+  "sent_to": "m1",
+  "subject": "0000000000000005",
+  "actors": [
+   "local"
+  ],
+  "ok": true,
+  "detail": "rc 0 {'removed': True}",
+  "seconds": 0.132,
+  "fields": {
+   "action": [
+    "event#12:machine.left",
+    "journal m3"
+   ],
+   "subject": [
+    "event#12:machine.left",
+    "journal m3"
+   ],
+   "actor": [],
+   "time": [
+    "event#12:machine.left",
+    "journal m3"
+   ]
+  },
+  "window_events": 3,
+  "window_lines": 21,
+  "matching_records": 6
+ },
+ {
+  "n": 23,
+  "name": "create join-as-worker token (invite, local)",
+  "action": "token_created",
+  "via": "local",
+  "sent_to": "m1",
+  "subject": "e8935c472e41",
+  "actors": [
+   "local"
+  ],
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.12,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 4,
+  "window_lines": 12,
+  "matching_records": 0
+ },
+ {
+  "n": 24,
+  "name": "machine joined (join token created locally)",
+  "action": "machine_joined",
+  "via": "local (join token)",
+  "sent_to": "m2",
+  "subject": "0000000000000006",
+  "actors": [
+   "e8935c472e41",
+   "local"
+  ],
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 1.744,
+  "fields": {
+   "action": [
+    "event#13:machine.joined",
+    "journal m3"
+   ],
+   "subject": [
+    "event#13:machine.joined",
+    "journal m3"
+   ],
+   "actor": [],
+   "time": [
+    "event#13:machine.joined",
+    "journal m3"
+   ]
+  },
+  "window_events": 4,
+  "window_lines": 12,
+  "matching_records": 2
+ },
+ {
+  "n": 25,
+  "name": "machine left (local, machine leave on the machine)",
+  "action": "machine_gone",
+  "via": "local",
+  "sent_to": "m3",
+  "subject": "0000000000000006",
+  "actors": [
+   "local"
+  ],
+  "ok": true,
+  "detail": "rc 0 {'cluster_id': 'd74eb017-eceb-4666-976e-d0e5163141ef', 'machine_id': '0000000000000006', 'state': 'l",
+  "seconds": 4.148,
+  "fields": {
+   "action": [
+    "event#15:machine.left",
+    "journal m3"
+   ],
+   "subject": [
+    "event#15:machine.left",
+    "journal m3"
+   ],
+   "actor": [],
+   "time": [
+    "event#15:machine.left",
+    "journal m3"
+   ]
+  },
+  "window_events": 3,
+  "window_lines": 20,
+  "matching_records": 6
+ },
+ {
+  "n": 26,
+  "name": "revoke read key (remote)",
+  "action": "token_revoked",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "714cee0ef8b9",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": true,
+  "detail": "200 {'revoked': True}",
+  "seconds": 0.039,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 2,
+  "window_lines": 4,
+  "matching_records": 0
+ },
+ {
+  "n": 27,
+  "name": "revoke infrastructure key (remote)",
+  "action": "token_revoked",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "fa5fc91eb595",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": true,
+  "detail": "200 {'revoked': True}",
+  "seconds": 0.02,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 0,
+  "window_lines": 0,
+  "matching_records": 0
+ },
+ {
+  "n": 28,
+  "name": "revoke deploy key (remote)",
+  "action": "token_revoked",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "3b8f9ba50a12",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": true,
+  "detail": "200 {'revoked': True}",
+  "seconds": 0.023,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 0,
+  "window_lines": 0,
+  "matching_records": 0
+ },
+ {
+  "n": 29,
+  "name": "revoke admin key (remote)",
+  "action": "token_revoked",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "55b02810571b",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": true,
+  "detail": "200 {'revoked': True}",
+  "seconds": 0.022,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 0,
+  "window_lines": 0,
+  "matching_records": 0
+ },
+ {
+  "n": 30,
+  "name": "revoke join-as-worker token (remote)",
+  "action": "token_revoked",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "1f34c580443b",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": true,
+  "detail": "200 {'revoked': True}",
+  "seconds": 0.064,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 0,
+  "window_lines": 0,
+  "matching_records": 0
+ },
+ {
+  "n": 31,
+  "name": "revoke join-as-controller token (remote)",
+  "action": "token_revoked",
+  "via": "remote",
+  "sent_to": "m2",
+  "subject": "68821aac525f",
+  "actors": [
+   "26a9136db469"
+  ],
+  "ok": true,
+  "detail": "200 {'revoked': True}",
+  "seconds": 0.035,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 0,
+  "window_lines": 0,
+  "matching_records": 0
+ },
+ {
+  "n": 32,
+  "name": "revoke read key (local)",
+  "action": "token_revoked",
+  "via": "local",
+  "sent_to": "m1",
+  "subject": "d31a411199c5",
+  "actors": [
+   "local"
+  ],
+  "ok": true,
+  "detail": "rc 0 {'revoked': True}",
+  "seconds": 0.095,
+  "fields": {
+   "action": [],
+   "subject": [],
+   "actor": [],
+   "time": []
+  },
+  "window_events": 0,
+  "window_lines": 0,
+  "matching_records": 0
+ }
+]
