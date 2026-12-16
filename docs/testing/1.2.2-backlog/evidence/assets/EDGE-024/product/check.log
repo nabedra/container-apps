@@ -1,0 +1,156 @@
+[   11.2s] edge024-a deploy 104857600 base scale=1 via=sdk: ok=True null
+[   15.7s] edge024-a slot 0 on m1: wrote 62914560 bytes, sha 11a0cdf02d96, rc 0 
+[   19.0s] edge024-a deploy 52428800 changed-S50 scale=1 via=sdk: ok=False {"type": "ValidationError", "code": "invalid", "path": "resources[0].volumes[\"/data\"].size", "status": 400, "message": "resources[0].volumes[\"/data\"].size: cannot shrink volume \"data\" from 104857600 bytes", "request_id": "req_6a1d63766c644247b762ce29bafa542b"}
+[   22.5s] edge024-a deploy 83886080 changed-S80 scale=1 via=sdk: ok=False {"type": "ValidationError", "code": "invalid", "path": "resources[0].volumes[\"/data\"].size", "status": 400, "message": "resources[0].volumes[\"/data\"].size: cannot shrink volume \"data\" from 104857600 bytes", "request_id": "req_00c26070cf194207bf5baf14524ecd11"}
+[   25.6s] edge024-a deploy 52428800 changed-S50C scale=1 via=cli: ok=False {"code": "invalid", "path": "resources[0].volumes[\"/data\"].size", "message": "resources[0].volumes[\"/data\"].size: cannot shrink volume \"data\" from 104857600 bytes (request req_43a70ec661b949409a8cb747d55ab67c)"}
+[   42.0s] edge024-a deploy 463386066944 changed-SFREE scale=1 via=sdk: ok=True null
+[   58.8s] edge024-a deploy 209715200 base scale=1 via=sdk: ok=False {"type": "ValidationError", "code": "invalid", "path": "resources[0].volumes[\"/data\"].size", "status": 400, "message": "resources[0].volumes[\"/data\"].size: cannot shrink volume \"data\" from 463386066944 bytes", "request_id": "req_c57dd2b2f08a450280857e2c2f583dcc"}
+[   73.5s] edge024-b deploy 104857600 base scale=1 via=sdk: ok=True null
+[   78.9s] edge024-b slot 0 on m1: wrote 62914560 bytes, sha a3fabc349278, rc 0 
+[   78.9s] edge024-b deploy 104857600 base scale=0 via=sdk: ok=True null
+[   87.2s] edge024-b deploy 52428800 changed-S50 scale=0 via=sdk: ok=False {"type": "ValidationError", "code": "invalid", "path": "resources[0].volumes[\"/data\"].size", "status": 400, "message": "resources[0].volumes[\"/data\"].size: cannot shrink volume \"data\" from 104857600 bytes", "request_id": "req_70f2b07ec8ec45d79ad6e6d113c27f51"}
+[   88.6s] edge024-b deploy 83886080 changed-S80 scale=0 via=sdk: ok=False {"type": "ValidationError", "code": "invalid", "path": "resources[0].volumes[\"/data\"].size", "status": 400, "message": "resources[0].volumes[\"/data\"].size: cannot shrink volume \"data\" from 104857600 bytes", "request_id": "req_2bb36a2daa8c4ae09e1875a00b89c8e3"}
+[   90.5s] edge024-b deploy 463140327424 changed-SFREE scale=0 via=sdk: ok=True null
+[  102.9s] edge024-b deploy 209715200 base scale=0 via=sdk: ok=False {"type": "ValidationError", "code": "invalid", "path": "resources[0].volumes[\"/data\"].size", "status": 400, "message": "resources[0].volumes[\"/data\"].size: cannot shrink volume \"data\" from 463140327424 bytes", "request_id": "req_e819b81148ef43d9bdfcedea4deb52fd"}
+[  115.8s] edge024-s deploy 104857600 base scale=2 via=sdk: ok=True null
+[  125.9s] edge024-s slot 0 on m1: wrote 62914560 bytes, sha 841af86bdbf5, rc 0 
+[  133.0s] edge024-s slot 1 on m2: wrote 62914560 bytes, sha d3d8f609de2c, rc 0 
+[  141.0s] edge024-s deploy 52428800 changed-S50 scale=2 via=sdk: ok=False {"type": "ValidationError", "code": "invalid", "path": "resources[0].volumes[\"/data\"].size", "status": 400, "message": "resources[0].volumes[\"/data\"].size: cannot shrink volume \"data\" from 104857600 bytes", "request_id": "req_b3c01dc2446f4cf79609d264a3c08163"}
+[  150.3s] edge024-s deploy 83886080 changed-S80 scale=2 via=sdk: ok=False {"type": "ValidationError", "code": "invalid", "path": "resources[0].volumes[\"/data\"].size", "status": 400, "message": "resources[0].volumes[\"/data\"].size: cannot shrink volume \"data\" from 104857600 bytes", "request_id": "req_c1fbf2e6c2af41089a05c85447f99eee"}
+[  158.5s] edge024-s deploy 462410096640 changed-SFREE scale=2 via=sdk: ok=False {"type": "ConflictError", "code": "conflict", "path": "resources[0].volumes[\"/data\"].size", "status": 409, "message": "resources[0].volumes[\"/data\"].size: growing volume \"data\" needs 451469960Ki more disk on machine 0000000000000001, which has 46359807180 free", "request_id": "req_bfdeaf20b567
+[  165.7s] edge024-s deploy 209715200 base scale=2 via=sdk: ok=True null
+[  196.5s] edge024-g deploy 104857600 base scale=1 via=sdk: ok=True null
+[  207.4s] edge024-g slot 0 on m1: wrote 62914560 bytes, sha 8529bbc03710, rc 0 
+[  210.9s] edge024-g deploy 209715200 base scale=1 via=sdk: ok=True null
+[  224.1s] PASS A/S50: refused ok=False
+[  224.1s] PASS A/S50: code invalid code=invalid
+[  224.1s] PASS A/S50: path is volumes[..].size path=resources[0].volumes["/data"].size
+[  224.1s] PASS A/S50: nothing changed (volumes, data, containers, app, revision, events) 
+[  224.1s] PASS A/S50: slot 0 volume stays 100Mi size=104857600 state=available machine=0000000000000001
+[  224.1s] PASS A/S50: declared env TAG stays base TAG=base
+[  224.1s] PASS A/S50: slot 0 data sha256 unchanged (machine disk) {'sha': '11a0cdf02d96c22a7aaeef1824b190b42dd331647ce091b66b27fdaf0908a7bb', 'size': 62914560}
+[  224.1s] PASS A/S50: slot 0 data sha256 unchanged (in the pod) {'sha': '11a0cdf02d96c22a7aaeef1824b190b42dd331647ce091b66b27fdaf0908a7bb'}
+[  224.1s] PASS A/S50: same running containers, same start times 1 -> 1
+[  224.1s] PASS A/S80: refused ok=False
+[  224.1s] PASS A/S80: code invalid code=invalid
+[  224.1s] PASS A/S80: path is volumes[..].size path=resources[0].volumes["/data"].size
+[  224.1s] PASS A/S80: nothing changed (volumes, data, containers, app, revision, events) 
+[  224.1s] PASS A/S80: slot 0 volume stays 100Mi size=104857600 state=available machine=0000000000000001
+[  224.1s] PASS A/S80: declared env TAG stays base TAG=base
+[  224.1s] PASS A/S80: slot 0 data sha256 unchanged (machine disk) {'sha': '11a0cdf02d96c22a7aaeef1824b190b42dd331647ce091b66b27fdaf0908a7bb', 'size': 62914560}
+[  224.1s] PASS A/S80: slot 0 data sha256 unchanged (in the pod) {'sha': '11a0cdf02d96c22a7aaeef1824b190b42dd331647ce091b66b27fdaf0908a7bb'}
+[  224.1s] PASS A/S80: same running containers, same start times 1 -> 1
+[  224.1s] PASS A/S50C: refused ok=False
+[  224.1s] PASS A/S50C: code invalid code=invalid
+[  224.1s] PASS A/S50C: path is volumes[..].size path=resources[0].volumes["/data"].size
+[  224.1s] PASS A/S50C: nothing changed (volumes, data, containers, app, revision, events) 
+[  224.1s] PASS A/S50C: slot 0 volume stays 100Mi size=104857600 state=available machine=0000000000000001
+[  224.1s] PASS A/S50C: declared env TAG stays base TAG=base
+[  224.1s] PASS A/S50C: slot 0 data sha256 unchanged (machine disk) {'sha': '11a0cdf02d96c22a7aaeef1824b190b42dd331647ce091b66b27fdaf0908a7bb', 'size': 62914560}
+[  224.1s] PASS A/S50C: slot 0 data sha256 unchanged (in the pod) {'sha': '11a0cdf02d96c22a7aaeef1824b190b42dd331647ce091b66b27fdaf0908a7bb'}
+[  224.1s] PASS A/S50C: same running containers, same start times 1 -> 1
+[  224.1s] FAIL A/SFREE: refused ok=True
+[  224.1s] FAIL A/SFREE: code conflict code=None
+[  224.1s] FAIL A/SFREE: nothing changed (volumes, data, containers, app, revision, events) app.env.TAG: 'base' -> 'changed-SFREE'; app.version: 1 -> 2; app.volumes./data.size: '100Mi' -> '452525456Ki'; cluster.revision: 1 -> 2; containers: [{'machine': 'm1', 'id': '5f9f63f8c124e8a1f34536f81e5c6286106ea40be3fea5395a6ed42f68e9cf84', 'alloc': 'edge024-a/main/0', 'slot': 0, 'status': 'running', 'started_at': '2026-12-15T20:15:18.78228644Z', 'restarts': 0, 'created': '2026-12-15T20:15:18.252681073Z'}] -> [{'machine': 'm1', 'id': '4ddf1254f3c814038ac2e1132501f965b9c4ba7dd1292de60f10913162212c3a', 'alloc': 'edge024-a/main/0', 'slot': 0, 'status': 'running', 'started_at': '2026-12-15T20:15:
+[  224.1s] FAIL A/SFREE: slot 0 volume stays 100Mi size=463386066944 state=available machine=0000000000000001
+[  224.1s] FAIL A/SFREE: declared env TAG stays base TAG=changed-SFREE
+[  224.1s] PASS A/SFREE: slot 0 data sha256 unchanged (machine disk) {'sha': '11a0cdf02d96c22a7aaeef1824b190b42dd331647ce091b66b27fdaf0908a7bb', 'size': 62914560}
+[  224.1s] PASS A/SFREE: slot 0 data sha256 unchanged (in the pod) {'sha': '11a0cdf02d96c22a7aaeef1824b190b42dd331647ce091b66b27fdaf0908a7bb'}
+[  224.1s] FAIL A/SFREE: same running containers, same start times 1 -> 1
+[  224.1s] FAIL A/S200: succeeds ok=False {"type": "ValidationError", "code": "invalid", "path": "resources[0].volumes[\"/data\"].size", "status": 400, "message": "resources[0].volumes[\"/data\"].size: cannot shrink volume \"data\" from 463386066944 bytes", "request_id": "req_c57dd2b2f08a450280857e2c2f583dcc"}
+[  224.1s] PASS B/S50: refused ok=False
+[  224.1s] PASS B/S50: code invalid code=invalid
+[  224.1s] PASS B/S50: path is volumes[..].size path=resources[0].volumes["/data"].size
+[  224.1s] PASS B/S50: nothing changed (volumes, data, containers, app, revision, events) 
+[  224.1s] PASS B/S50: slot 0 volume stays 100Mi size=104857600 state=detached machine=0000000000000001
+[  224.1s] PASS B/S50: declared env TAG stays base TAG=base
+[  224.1s] PASS B/S50: slot 0 data sha256 unchanged (machine disk) {'sha': 'a3fabc3492787f999d5ba23984a55acdecb515181ff3d45f692d47cba88cb45b', 'size': 62914560}
+[  224.1s] PASS B/S50: same running containers, same start times 0 -> 0
+[  224.1s] PASS B/S80: refused ok=False
+[  224.1s] PASS B/S80: code invalid code=invalid
+[  224.1s] PASS B/S80: path is volumes[..].size path=resources[0].volumes["/data"].size
+[  224.1s] PASS B/S80: nothing changed (volumes, data, containers, app, revision, events) 
+[  224.1s] PASS B/S80: slot 0 volume stays 100Mi size=104857600 state=detached machine=0000000000000001
+[  224.1s] PASS B/S80: declared env TAG stays base TAG=base
+[  224.1s] PASS B/S80: slot 0 data sha256 unchanged (machine disk) {'sha': 'a3fabc3492787f999d5ba23984a55acdecb515181ff3d45f692d47cba88cb45b', 'size': 62914560}
+[  224.1s] PASS B/S80: same running containers, same start times 0 -> 0
+[  224.1s] FAIL B/SFREE: refused ok=True
+[  224.1s] FAIL B/SFREE: code conflict code=None
+[  224.1s] FAIL B/SFREE: nothing changed (volumes, data, containers, app, revision, events) app.env.TAG: 'base' -> 'changed-SFREE'; app.version: 4 -> 5; app.volumes./data.size: '100Mi' -> '452285476Ki'; cluster.revision: 4 -> 5; events: [[1, 'machine.joined', None], [2, 'machine.ready', None], [3, 'machine.joined', None], [4, 'machine.ready', None], [5, 'machine.joined', None], [6, 'machine.ready', None], [7, 'machine.joined', None], [8, 'machine.ready', None], [9, 'app.created', 'edge024-a'], [10, 'pod.scheduled', 'edge024-a'], [11, 'pod.ready', 'edge024-a'], [12, 'app.ready', 'edge024-a'], [13, 'app.updated', 'edge024-a'], [14, 'pod.draining', 'edge024-a'], [15, 'app.degraded', 'ed
+[  224.1s] FAIL B/SFREE: slot 0 volume stays 100Mi size=463140327424 state=detached machine=0000000000000001
+[  224.1s] FAIL B/SFREE: declared env TAG stays base TAG=changed-SFREE
+[  224.1s] PASS B/SFREE: slot 0 data sha256 unchanged (machine disk) {'sha': 'a3fabc3492787f999d5ba23984a55acdecb515181ff3d45f692d47cba88cb45b', 'size': 62914560}
+[  224.1s] PASS B/SFREE: same running containers, same start times 0 -> 0
+[  224.1s] FAIL B/S200: succeeds ok=False {"type": "ValidationError", "code": "invalid", "path": "resources[0].volumes[\"/data\"].size", "status": 400, "message": "resources[0].volumes[\"/data\"].size: cannot shrink volume \"data\" from 463140327424 bytes", "request_id": "req_e819b81148ef43d9bdfcedea4deb52fd"}
+[  224.1s] PASS B/B:start: no pod container running at scale=0 []
+[  224.1s] PASS B/S50:before: no pod container running at scale=0 []
+[  224.1s] PASS B/S50:after: no pod container running at scale=0 []
+[  224.1s] PASS B/S80:before: no pod container running at scale=0 []
+[  224.1s] PASS B/S80:after: no pod container running at scale=0 []
+[  224.1s] PASS B/SFREE:before: no pod container running at scale=0 []
+[  224.1s] PASS B/SFREE:after: no pod container running at scale=0 []
+[  224.1s] PASS B/SFREE:settled: no pod container running at scale=0 []
+[  224.1s] PASS B/S200:before: no pod container running at scale=0 []
+[  224.1s] PASS B/S200:after: no pod container running at scale=0 []
+[  224.1s] PASS S/S50: refused ok=False
+[  224.1s] PASS S/S50: code invalid code=invalid
+[  224.1s] PASS S/S50: path is volumes[..].size path=resources[0].volumes["/data"].size
+[  224.1s] PASS S/S50: nothing changed (volumes, data, containers, app, revision, events) 
+[  224.1s] PASS S/S50: slot 1 volume stays 100Mi size=104857600 state=available machine=0000000000000002
+[  224.1s] PASS S/S50: slot 0 volume stays 100Mi size=104857600 state=available machine=0000000000000001
+[  224.1s] PASS S/S50: declared env TAG stays base TAG=base
+[  224.1s] PASS S/S50: slot 0 data sha256 unchanged (machine disk) {'sha': '841af86bdbf5393b1e689227d3b11734f298330b353ed7916dfdf4bf83dda334', 'size': 62914560}
+[  224.1s] PASS S/S50: slot 0 data sha256 unchanged (in the pod) {'sha': '841af86bdbf5393b1e689227d3b11734f298330b353ed7916dfdf4bf83dda334'}
+[  224.1s] PASS S/S50: slot 1 data sha256 unchanged (machine disk) {'sha': 'd3d8f609de2c54e6dec6cb73fce3d58ea355023cda79764dc196a5b5fec2cc92', 'size': 62914560}
+[  224.1s] PASS S/S50: slot 1 data sha256 unchanged (in the pod) {'sha': 'd3d8f609de2c54e6dec6cb73fce3d58ea355023cda79764dc196a5b5fec2cc92'}
+[  224.1s] PASS S/S50: same running containers, same start times 2 -> 2
+[  224.1s] PASS S/S80: refused ok=False
+[  224.1s] PASS S/S80: code invalid code=invalid
+[  224.1s] PASS S/S80: path is volumes[..].size path=resources[0].volumes["/data"].size
+[  224.1s] PASS S/S80: nothing changed (volumes, data, containers, app, revision, events) 
+[  224.1s] PASS S/S80: slot 1 volume stays 100Mi size=104857600 state=available machine=0000000000000002
+[  224.1s] PASS S/S80: slot 0 volume stays 100Mi size=104857600 state=available machine=0000000000000001
+[  224.1s] PASS S/S80: declared env TAG stays base TAG=base
+[  224.1s] PASS S/S80: slot 0 data sha256 unchanged (machine disk) {'sha': '841af86bdbf5393b1e689227d3b11734f298330b353ed7916dfdf4bf83dda334', 'size': 62914560}
+[  224.1s] PASS S/S80: slot 0 data sha256 unchanged (in the pod) {'sha': '841af86bdbf5393b1e689227d3b11734f298330b353ed7916dfdf4bf83dda334'}
+[  224.1s] PASS S/S80: slot 1 data sha256 unchanged (machine disk) {'sha': 'd3d8f609de2c54e6dec6cb73fce3d58ea355023cda79764dc196a5b5fec2cc92', 'size': 62914560}
+[  224.1s] PASS S/S80: slot 1 data sha256 unchanged (in the pod) {'sha': 'd3d8f609de2c54e6dec6cb73fce3d58ea355023cda79764dc196a5b5fec2cc92'}
+[  224.1s] PASS S/S80: same running containers, same start times 2 -> 2
+[  224.1s] PASS S/SFREE: refused ok=False
+[  224.1s] PASS S/SFREE: code conflict code=conflict
+[  224.1s] PASS S/SFREE: nothing changed (volumes, data, containers, app, revision, events) 
+[  224.1s] PASS S/SFREE: slot 1 volume stays 100Mi size=104857600 state=available machine=0000000000000002
+[  224.1s] PASS S/SFREE: slot 0 volume stays 100Mi size=104857600 state=available machine=0000000000000001
+[  224.1s] PASS S/SFREE: declared env TAG stays base TAG=base
+[  224.1s] PASS S/SFREE: slot 0 data sha256 unchanged (machine disk) {'sha': '841af86bdbf5393b1e689227d3b11734f298330b353ed7916dfdf4bf83dda334', 'size': 62914560}
+[  224.1s] PASS S/SFREE: slot 0 data sha256 unchanged (in the pod) {'sha': '841af86bdbf5393b1e689227d3b11734f298330b353ed7916dfdf4bf83dda334'}
+[  224.1s] PASS S/SFREE: slot 1 data sha256 unchanged (machine disk) {'sha': 'd3d8f609de2c54e6dec6cb73fce3d58ea355023cda79764dc196a5b5fec2cc92', 'size': 62914560}
+[  224.1s] PASS S/SFREE: slot 1 data sha256 unchanged (in the pod) {'sha': 'd3d8f609de2c54e6dec6cb73fce3d58ea355023cda79764dc196a5b5fec2cc92'}
+[  224.1s] PASS S/SFREE: same running containers, same start times 2 -> 2
+[  224.1s] PASS S/S200: succeeds ok=True null
+[  224.1s] PASS S/S200: slot 1 volume is 200Mi size=209715200 state=available
+[  224.1s] PASS S/S200: slot 0 volume is 200Mi size=209715200 state=available
+[  224.1s] PASS S/S200: declared size 200Mi {"/data": {"name": "data", "type": "local", "size": "200Mi"}}
+[  224.1s] PASS S/S200: slot 0 data sha256 unchanged (machine disk) {'sha': '841af86bdbf5393b1e689227d3b11734f298330b353ed7916dfdf4bf83dda334', 'size': 62914560}
+[  224.1s] PASS S/S200: slot 0 data sha256 unchanged (in the pod) {'sha': '841af86bdbf5393b1e689227d3b11734f298330b353ed7916dfdf4bf83dda334'}
+[  224.1s] PASS S/S200: slot 1 data sha256 unchanged (machine disk) {'sha': 'd3d8f609de2c54e6dec6cb73fce3d58ea355023cda79764dc196a5b5fec2cc92', 'size': 62914560}
+[  224.1s] PASS S/S200: slot 1 data sha256 unchanged (in the pod) {'sha': 'd3d8f609de2c54e6dec6cb73fce3d58ea355023cda79764dc196a5b5fec2cc92'}
+[  224.1s] S/S200: containers before ['b72bc11b0e97', 'cc43f9611a54'] after ['b72bc11b0e97', 'cc43f9611a54'] replaced=False
+[  224.1s] PASS G/S200: succeeds ok=True null
+[  224.1s] PASS G/S200: slot 0 volume is 200Mi size=209715200 state=available
+[  224.1s] PASS G/S200: declared size 200Mi {"/data": {"name": "data", "type": "local", "size": "200Mi"}}
+[  224.1s] PASS G/S200: slot 0 data sha256 unchanged (machine disk) {'sha': '8529bbc0371031a340704ab0a17ca4adddedc5e16c4b8bc040ba55df11b13d4a', 'size': 62914560}
+[  224.1s] PASS G/S200: slot 0 data sha256 unchanged (in the pod) {'sha': '8529bbc0371031a340704ab0a17ca4adddedc5e16c4b8bc040ba55df11b13d4a'}
+[  224.1s] G/S200: containers before ['4eab0de0ea7a'] after ['4eab0de0ea7a'] replaced=False
+[  224.1s] PASS S: the two slots are on different machines machines=['m1', 'm2']
+[  224.1s] PASS A: slot 0 wrote 62914560 bytes rc=0 {'sha': '11a0cdf02d96c22a7aaeef1824b190b42dd331647ce091b66b27fdaf0908a7bb', 'size': 62914560}
+[  224.1s] PASS A: slot 0 started with sha256 of the bytes written 
+[  224.1s] PASS B: slot 0 wrote 62914560 bytes rc=0 {'sha': 'a3fabc3492787f999d5ba23984a55acdecb515181ff3d45f692d47cba88cb45b', 'size': 62914560}
+[  224.1s] PASS B: slot 0 started with sha256 of the bytes written 
+[  224.1s] PASS S: slot 0 wrote 62914560 bytes rc=0 {'sha': '841af86bdbf5393b1e689227d3b11734f298330b353ed7916dfdf4bf83dda334', 'size': 62914560}
+[  224.1s] PASS S: slot 0 started with sha256 of the bytes written 
+[  224.1s] PASS S: slot 1 wrote 62914560 bytes rc=0 {'sha': 'd3d8f609de2c54e6dec6cb73fce3d58ea355023cda79764dc196a5b5fec2cc92', 'size': 62914560}
+[  224.1s] PASS S: slot 1 started with sha256 of the bytes written 
+[  224.1s] PASS G: slot 0 wrote 62914560 bytes rc=0 {'sha': '8529bbc0371031a340704ab0a17ca4adddedc5e16c4b8bc040ba55df11b13d4a', 'size': 62914560}
+[  224.1s] PASS G: slot 0 started with sha256 of the bytes written 
+[  224.2s] 116 of 129 checks hold; 13 fail
