@@ -1,0 +1,101 @@
+uptime  19:16:47 up  7:24,  1 user,  load average: 40.19, 31.18, 21.12
+python 3.11.18  package /home/dev/nca123/t3/sdk/python/src/nabedra_container_apps/__init__.py  version 1.2.2  run pe15a25
+pid 207366  host name nca-bl-pyedge001-m2.test -> 172.31.253.12  load (40.185546875, 31.18359375, 21.12109375)
+SENTENCE P1 FAIL: the audit hook records a name lookup and a connect, from the main thread, a second thread, the SDK's resolver thread and a raw socket thread | the three probe threads have 2 different idents
+[  28.91s] 250 secrets set
+[  39.66s] scratch resources, event job run done
+[  57.44s] deployment created ready; 250 secrets listed (250 of this run); long run running; pooled idle 3
+[  57.49s] four streams open
+[ 108.44s] reader-watch-sync: 28 items, silent for 3.1 s, alive True
+[ 108.44s] reader-watch-async: 28 items, silent for 3.1 s, alive True
+[ 108.44s] reader-applog: 14 items, silent for 5.8 s, alive True
+[ 108.44s] reader-runlog: 12 items, silent for 29.9 s, alive True
+SENTENCE E2 FAIL: Deployment, App, 250 secrets, sync Watch, async Watch, app log follow and run log follow are open with items having flowed and every stream silent and blocked at the close | no pooled idle connection
+SENTENCE E3 FAIL: ss shows the open connections of the process to the endpoint before the close | 4 {'ESTAB': 4} (4 streams + 0 pooled idle); to m4 (the second client): 1
+[ 112.10s] close() returned after 0.0001 s
+SENTENCE E4 PASS: the 4 blocked iterator threads end within 2.0 s of close(), by exhaustion or by TransportError saying the client is closed | {"reader-applog": {"class": null, "ended_after_s": 0.07, "items_after_close": 0, "kind": "exhausted", "message": null}, "reader-runlog": {"class": null, "ended_after_s": 0.025, "items_after_close": 0, "kind": "exhausted", "message": null}, "reader-watch-async": {"class": "TransportError", "ended_after_s": 0.024, "items_after_close": 0, "kind": "raised", "message": "transport: the client is closed"}, "reader-watch-sync": {"class": "TransportError", "ended_after_s": 0.024, "items_after_close": 0, "kind": "raised", "message": "transport: the client is closed"}}
+SENTENCE E5 PASS: ss shows 0 connections of the process to the endpoint within 2 s of close() | first 0 at 0.127 s after close() returned; 17 samples, last {}, before {'ESTAB': 4}
+  call status                   TransportError         events 0 sends 0 0.000 s ok
+  call resources                TransportError         events 0 sends 0 0.000 s ok
+  call metrics                  TransportError         events 0 sends 0 0.000 s ok
+  call deploy                   TransportError         events 0 sends 0 0.001 s ok
+  call watch                    TransportError         events 0 sends 0 0.000 s ok
+  call apps.list                TransportError         events 0 sends 0 0.000 s ok
+  call apps.get                 TransportError         events 0 sends 0 0.000 s ok
+  call apps.remove              TransportError         events 0 sends 0 0.000 s ok
+  call apps.sources             TransportError         events 0 sends 0 0.000 s ok
+  call apps.set_max_runtime     TransportError         events 0 sends 0 0.000 s ok
+  call apps.start               TransportError         events 0 sends 0 0.000 s ok
+  call apps.stop                TransportError         events 0 sends 0 0.000 s ok
+  call apps.restart             TransportError         events 0 sends 0 0.000 s ok
+  call apps.rollback            TransportError         events 0 sends 0 0.000 s ok
+  call apps.status              TransportError         events 0 sends 0 0.000 s ok
+  call apps.metrics             TransportError         events 0 sends 0 0.000 s ok
+  call apps.pods                TransportError         events 0 sends 0 0.000 s ok
+  call apps.history             TransportError         events 0 sends 0 0.000 s ok
+  call apps.logs                TransportError         events 0 sends 0 0.000 s ok
+  call apps.metrics_push        TransportError         events 0 sends 0 0.000 s ok
+  call machines.list            TransportError         events 0 sends 0 0.000 s ok
+  call machines.get             TransportError         events 0 sends 0 0.000 s ok
+  call machines.drain_status    TransportError         events 0 sends 0 0.000 s ok
+  call machines.metrics         TransportError         events 0 sends 0 0.000 s ok
+  call machines.pods            TransportError         events 0 sends 0 0.000 s ok
+  call machines.invite          TransportError         events 0 sends 0 0.000 s ok
+  call machines.label           TransportError         events 0 sends 0 0.000 s ok
+  call machines.drain           TransportError         events 0 sends 0 0.000 s ok
+  call machines.remove          TransportError         events 0 sends 0 0.000 s ok
+  call secrets.list             TransportError         events 0 sends 0 0.000 s ok
+  call secrets.get              TransportError         events 0 sends 0 0.000 s ok
+  call secrets.set              TransportError         events 0 sends 0 0.000 s ok
+  call secrets.remove           TransportError         events 0 sends 0 0.000 s ok
+  call volumes.list             TransportError         events 0 sends 0 0.000 s ok
+  call volumes.get              TransportError         events 0 sends 0 0.000 s ok
+  call volumes.remove           TransportError         events 0 sends 0 0.000 s ok
+  call volumes.done             TransportError         events 0 sends 0 0.000 s ok
+  call volumes.failed           TransportError         events 0 sends 0 0.000 s ok
+  call jobs.list                TransportError         events 0 sends 0 0.000 s ok
+  call jobs.get                 TransportError         events 0 sends 0 0.000 s ok
+  call jobs.run                 TransportError         events 0 sends 0 0.000 s ok
+  call jobs.remove              TransportError         events 0 sends 0 0.000 s ok
+  call jobs.pause               TransportError         events 0 sends 0 0.000 s ok
+  call jobs.resume              TransportError         events 0 sends 0 0.000 s ok
+  call jobs.runs.list           TransportError         events 0 sends 0 0.000 s ok
+  call jobs.runs.get            TransportError         events 0 sends 0 0.000 s ok
+  call jobs.runs.cancel         TransportError         events 0 sends 0 0.000 s ok
+  call jobs.runs.wait           TransportError         events 0 sends 0 0.001 s ok
+  call jobs.runs.logs           TransportError         events 0 sends 0 0.000 s ok
+  call tokens.create            TransportError         events 0 sends 0 0.000 s ok
+  call tokens.list              TransportError         events 0 sends 0 0.001 s ok
+  call tokens.revoke            TransportError         events 0 sends 0 0.000 s ok
+  call usage.query              TransportError         events 0 sends 0 0.000 s ok
+  call usage.costs              TransportError         events 0 sends 0 0.000 s ok
+  call prices.get               TransportError         events 0 sends 0 0.000 s ok
+  call prices.remove            TransportError         events 0 sends 0 0.000 s ok
+  call webhooks.list            TransportError         events 0 sends 0 0.000 s ok
+  call webhooks.get             TransportError         events 0 sends 0 0.000 s ok
+  call webhooks.remove          TransportError         events 0 sends 0 0.000 s ok
+  call webhooks.test            TransportError         events 0 sends 0 0.000 s ok
+  call webhooks.deliveries      TransportError         events 0 sends 0 0.000 s ok
+  call certificates.add         TransportError         events 0 sends 0 0.000 s ok
+  call certificates.list        TransportError         events 0 sends 0 0.000 s ok
+  call certificates.get         ValidationError        events 0 sends 0 0.000 s NOT OK
+  call certificates.remove      ValidationError        events 0 sends 0 0.000 s NOT OK
+  call machine_scale.get        TransportError         events 0 sends 0 0.000 s ok
+  call machine_scale.remove     TransportError         events 0 sends 0 0.000 s ok
+  call deploy#preview           TransportError         events 0 sends 0 0.000 s ok
+  call watch#cursor             TransportError         events 0 sends 0 0.000 s ok
+  call apps.logs#follow         TransportError         events 0 sends 0 0.002 s ok
+  call jobs.runs.logs#follow    TransportError         events 0 sends 0 0.000 s ok
+SENTENCE E6 FAIL: every public method of Cluster and its collections raises exactly TransportError saying the client is closed, with no socket event and no send | 67 methods in 71 calls (found 70, excluded ['close', 'from_env', 'resources_from_dict']); not ok [('certificates.get', 'ValidationError', 0), ('certificates.remove', 'ValidationError', 0)]; unlisted []; table names not found []; messages ['id: must be a certificate ID: 12 lowercase hex characters', 'the client is closed']
+  call Deployment.status        TransportError         events 0 sends 0 0.000 s ok
+  call Deployment.wait_ready    TransportError         events 0 sends 0 0.001 s ok
+SENTENCE E7 PASS: Deployment.status, Deployment.wait_ready and the commit of an earlier Preview raise TransportError saying the client is closed, with no socket event and no send | [{"call": "Deployment.status", "events": 0, "message": "the client is closed", "raised": "TransportError", "seconds": 0.0002}, {"call": "Deployment.wait_ready", "events": 0, "message": "the client is closed", "raised": "TransportError", "seconds": 0.001}, {"call": "deploy#preview", "events": 0, "message": "the client is closed", "raised": "TransportError", "seconds": 0.0003}]
+SENTENCE E8 PASS: the list of 250 secrets, the App, the Deployment, the Preview and new specs stay usable, with no socket event | 250 secrets, App pe15a25-web, Deployment d-2
+SENTENCE E9 PASS: a second close() (3 more, one from another thread, and a with block) raises nothing and records no socket event | 3 closes and a with block raised nothing, [0.0, 0.0, 0.0004] s
+SENTENCE W FAIL: from the call of close() until the later Cluster, the process recorded no socket event and no send attempt, from any thread, and ss still shows 0 connections to the endpoint | 0 socket events [], 1 send attempts, ss to m2 {}, ss to m4 (the second client, never closed) {'ESTAB': 1}
+SENTENCE E10 PASS: the cluster is unchanged by the close: revision, versions, pods, runs and containers equal before and after (snapshot by a later Cluster) | revision 2 -> 2 (revision series before [2, 2]), 2 apps, 3 jobs, 2 machine pods, 16 runs, 6 containers, the long run [['r-854be554b2444cdc', 'running']]
+AUDIT events by phase: {'client/socket.__new__': 6, 'client/socket.connect': 3, 'client/socket.getaddrinfo': 6, 'end-window/socket.__new__': 2, 'end-window/socket.connect': 1, 'end-window/socket.getaddrinfo': 2, 'probe/socket.__new__': 5, 'probe/socket.connect': 3, 'probe/socket.getaddrinfo': 5, 'setup/socket.__new__': 2, 'setup/socket.connect': 1, 'setup/socket.getaddrinfo': 1, 'startup/socket.gethostbyname': 1, 'streams/socket.__new__': 6, 'streams/socket.connect': 2, 'streams/socket.getaddrinfo': 4}
+cleanup step: ConflictError conflict: cron "pe15a25-long" has a pending or running run r-854be554b2444cdc; cancel it or wait for
+SUMMARY passed ['E4', 'E5', 'E7', 'E8', 'E9', 'E10'] failed ['P1', 'E2', 'E3', 'E6', 'W'] harness exit 0
+exit 1
+uptime  19:18:52 up  7:26,  1 user,  load average: 25.55, 30.09, 22.09

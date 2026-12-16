@@ -1,0 +1,11 @@
+{
+ "mode": "product",
+ "calls": 314,
+ "refused": 179,
+ "refused_ok": 179,
+ "permitted": 135,
+ "permitted_ok": 134,
+ "checks": 53,
+ "failed": 2,
+ "fatal": null
+}

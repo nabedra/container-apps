@@ -1,0 +1,51 @@
+{
+ "address": "172.31.240.12:7400",
+ "architecture": "amd64",
+ "cloud": null,
+ "daemon_version": "1.2.2",
+ "id": "0000000000000002",
+ "idle_since": null,
+ "ingress": true,
+ "instance_id": null,
+ "instance_type": null,
+ "labels": {
+  "ingress": "true"
+ },
+ "last_seen": 1797445300793,
+ "raft_role": "follower",
+ "resources": {
+  "allocatable": {
+   "cpu": 1.75,
+   "disk": 972991059148,
+   "memory": 2523293287
+  },
+  "allocated": {
+   "cpu": 0.2,
+   "disk": 0,
+   "memory": 67108864
+  },
+  "available": {
+   "cpu": 1.55,
+   "disk": 972991059148,
+   "memory": 2456184423
+  },
+  "capacity": {
+   "cpu": 2.0,
+   "disk": 1081101176832,
+   "memory": 3221225472
+  },
+  "responder_allocated": {
+   "cpu": 0.0,
+   "disk": 0,
+   "memory": 0
+  },
+  "responder_reserved": {
+   "cpu": 0.0,
+   "disk": 0,
+   "memory": 0
+  }
+ },
+ "role": "controller",
+ "state": "active",
+ "zone": null
+}

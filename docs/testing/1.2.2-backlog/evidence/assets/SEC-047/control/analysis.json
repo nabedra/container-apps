@@ -1,0 +1,524 @@
+{
+ "C_minus_T0_s": 405.312,
+ "C_ns": 1797444290444000000,
+ "C_source": "raft-at",
+ "E1": {
+  "disturbance_C-3s..C+8s": {
+   "host_stalls_s": [],
+   "longest_gap_between_authorizations_s": {
+    "m6": 1.02
+   },
+   "quorum_losses_ms": []
+  },
+  "gossip": {
+   "accepted_after_C+5s": 0,
+   "attempts_after_C+5s": 738,
+   "last_accepted_minus_C_s": -2.488
+  },
+  "last_accepted_minus_CLI_answer_s": {
+   "gossip": -2.529,
+   "rpc-keep": 0.837,
+   "rpc-new": 0.798,
+   "tcp-est": -0.034,
+   "tcp-new": -0.413,
+   "udp": -0.029
+  },
+  "rpc-keep": {
+   "accepted_after_C+5s": 0,
+   "attempts_after_C+5s": 2194,
+   "last_accepted_minus_C_s": 0.877
+  },
+  "rpc-new": {
+   "accepted_after_C+5s": 0,
+   "attempts_after_C+5s": 2194,
+   "last_accepted_minus_C_s": 0.838
+  },
+  "sessions_open_at_commit(generations seen in the minute before C)": {
+   "rpc-keep": [
+    1
+   ],
+   "tcp-est": [
+    1
+   ]
+  },
+  "tcp-est": {
+   "accepted_after_C+5s": 0,
+   "attempts_after_C+5s": 732,
+   "last_accepted_minus_C_s": 0.006
+  },
+  "tcp-new": {
+   "accepted_after_C+5s": 0,
+   "attempts_after_C+5s": 732,
+   "last_accepted_minus_C_s": -0.373
+  },
+  "udp": {
+   "accepted_after_C+5s": 0,
+   "attempts_after_C+5s": 1469,
+   "last_accepted_minus_C_s": 0.011
+  }
+ },
+ "E2": {
+  "max_gaps_s": {
+   "gossip": 12.0,
+   "tcp-est": 0.92,
+   "tcp-new": 1.22,
+   "udp": 0.76
+  },
+  "rpc_not_200": 0,
+  "rpc_total": 3788
+ },
+ "E3-m7": {
+  "h/gossip": {
+   "last_minus_D_s": 247.328,
+   "max_gap_s": 8.0
+  },
+  "h/rpc-keep": {
+   "last_minus_D_s": 249.848,
+   "max_gap_s": 1.34
+  },
+  "h/rpc-new": {
+   "last_minus_D_s": 249.306,
+   "max_gap_s": 1.86
+  },
+  "h/tcp-est": {
+   "last_minus_D_s": 245.166,
+   "max_gap_s": 0.78
+  },
+  "h/tcp-new": {
+   "last_minus_D_s": 245.095,
+   "max_gap_s": 0.94
+  },
+  "h/udp": {
+   "last_minus_D_s": 245.305,
+   "max_gap_s": 0.93
+  },
+  "w/gossip": {
+   "last_minus_D_s": 95.098,
+   "max_gap_s": 6.4
+  },
+  "w/rpc-keep": {
+   "last_minus_D_s": 94.72,
+   "max_gap_s": 1.19
+  },
+  "w/rpc-new": {
+   "last_minus_D_s": 95.067,
+   "max_gap_s": 1.84
+  },
+  "w/tcp-est": {
+   "last_minus_D_s": 95.164,
+   "max_gap_s": 0.88
+  },
+  "w/tcp-new": {
+   "last_minus_D_s": 94.894,
+   "max_gap_s": 1.01
+  },
+  "w/udp": {
+   "last_minus_D_s": 95.077,
+   "max_gap_s": 0.87
+  }
+ },
+ "E3-m8": {
+  "h/gossip": {
+   "last_minus_D_s": 252.989,
+   "max_gap_s": 10.0
+  },
+  "h/rpc-keep": {
+   "last_minus_D_s": 249.411,
+   "max_gap_s": 6.03
+  },
+  "h/rpc-new": {
+   "last_minus_D_s": 248.925,
+   "max_gap_s": 6.51
+  },
+  "h/tcp-est": {
+   "last_minus_D_s": 245.243,
+   "max_gap_s": 0.69
+  },
+  "h/tcp-new": {
+   "last_minus_D_s": 244.854,
+   "max_gap_s": 0.88
+  },
+  "h/udp": {
+   "last_minus_D_s": 245.162,
+   "max_gap_s": 0.86
+  },
+  "w/gossip": {
+   "last_minus_D_s": 95.048,
+   "max_gap_s": 9.06
+  },
+  "w/rpc-keep": {
+   "last_minus_D_s": 94.788,
+   "max_gap_s": 6.19
+  },
+  "w/rpc-new": {
+   "last_minus_D_s": 94.64,
+   "max_gap_s": 7.01
+  },
+  "w/tcp-est": {
+   "last_minus_D_s": 95.247,
+   "max_gap_s": 0.77
+  },
+  "w/tcp-new": {
+   "last_minus_D_s": 94.855,
+   "max_gap_s": 0.61
+  },
+  "w/udp": {
+   "last_minus_D_s": 95.029,
+   "max_gap_s": 1.0
+  }
+ },
+ "E3-m9": {
+  "h/gossip": {
+   "last_minus_D_s": 253.145,
+   "max_gap_s": 7.8
+  },
+  "h/rpc-keep": {
+   "last_minus_D_s": 249.768,
+   "max_gap_s": 3.97
+  },
+  "h/rpc-new": {
+   "last_minus_D_s": 249.216,
+   "max_gap_s": 4.4
+  },
+  "h/tcp-est": {
+   "last_minus_D_s": 245.69,
+   "max_gap_s": 0.69
+  },
+  "h/tcp-new": {
+   "last_minus_D_s": 245.657,
+   "max_gap_s": 0.74
+  },
+  "h/udp": {
+   "last_minus_D_s": 245.594,
+   "max_gap_s": 0.77
+  },
+  "w/gossip": {
+   "last_minus_D_s": 96.007,
+   "max_gap_s": 8.35
+  },
+  "w/rpc-keep": {
+   "last_minus_D_s": 96.135,
+   "max_gap_s": 3.64
+  },
+  "w/rpc-new": {
+   "last_minus_D_s": 96.046,
+   "max_gap_s": 4.32
+  },
+  "w/tcp-est": {
+   "last_minus_D_s": 95.732,
+   "max_gap_s": 0.72
+  },
+  "w/tcp-new": {
+   "last_minus_D_s": 95.936,
+   "max_gap_s": 0.85
+  },
+  "w/udp": {
+   "last_minus_D_s": 95.77,
+   "max_gap_s": 0.71
+  }
+ },
+ "E4-m7": {
+  "H_accepted_after_D_total": 900,
+  "h/gossip": {
+   "accepted_after_D+1s": 73,
+   "attempts": 73
+  },
+  "h/rpc-keep": {
+   "accepted_after_D+1s": 178,
+   "attempts": 269
+  },
+  "h/rpc-new": {
+   "accepted_after_D+1s": 91,
+   "attempts": 269
+  },
+  "h/tcp-est": {
+   "accepted_after_D+1s": 186,
+   "attempts": 186
+  },
+  "h/tcp-new": {
+   "accepted_after_D+1s": 186,
+   "attempts": 186
+  },
+  "h/udp": {
+   "accepted_after_D+1s": 186,
+   "attempts": 186
+  },
+  "w/gossip": {
+   "accepted_after_D+1s": 117,
+   "attempts": 117
+  },
+  "w/rpc-keep": {
+   "accepted_after_D+1s": 177,
+   "attempts": 268
+  },
+  "w/rpc-new": {
+   "accepted_after_D+1s": 91,
+   "attempts": 268
+  },
+  "w/tcp-est": {
+   "accepted_after_D+1s": 186,
+   "attempts": 186
+  },
+  "w/tcp-new": {
+   "accepted_after_D+1s": 187,
+   "attempts": 187
+  },
+  "w/udp": {
+   "accepted_after_D+1s": 186,
+   "attempts": 186
+  },
+  "wg_rx_bytes_of_W_peer_after_D": 170924
+ },
+ "E4-m8": {
+  "H_accepted_after_D_total": 902,
+  "h/gossip": {
+   "accepted_after_D+1s": 77,
+   "attempts": 77
+  },
+  "h/rpc-keep": {
+   "accepted_after_D+1s": 179,
+   "attempts": 270
+  },
+  "h/rpc-new": {
+   "accepted_after_D+1s": 91,
+   "attempts": 270
+  },
+  "h/tcp-est": {
+   "accepted_after_D+1s": 185,
+   "attempts": 185
+  },
+  "h/tcp-new": {
+   "accepted_after_D+1s": 185,
+   "attempts": 185
+  },
+  "h/udp": {
+   "accepted_after_D+1s": 185,
+   "attempts": 185
+  },
+  "w/gossip": {
+   "accepted_after_D+1s": 129,
+   "attempts": 129
+  },
+  "w/rpc-keep": {
+   "accepted_after_D+1s": 179,
+   "attempts": 270
+  },
+  "w/rpc-new": {
+   "accepted_after_D+1s": 91,
+   "attempts": 270
+  },
+  "w/tcp-est": {
+   "accepted_after_D+1s": 185,
+   "attempts": 185
+  },
+  "w/tcp-new": {
+   "accepted_after_D+1s": 186,
+   "attempts": 186
+  },
+  "w/udp": {
+   "accepted_after_D+1s": 185,
+   "attempts": 185
+  },
+  "wg_rx_bytes_of_W_peer_after_D": 170636
+ },
+ "E4-m9": {
+  "H_accepted_after_D_total": 910,
+  "h/gossip": {
+   "accepted_after_D+1s": 88,
+   "attempts": 88
+  },
+  "h/rpc-keep": {
+   "accepted_after_D+1s": 180,
+   "attempts": 271
+  },
+  "h/rpc-new": {
+   "accepted_after_D+1s": 91,
+   "attempts": 271
+  },
+  "h/tcp-est": {
+   "accepted_after_D+1s": 182,
+   "attempts": 183
+  },
+  "h/tcp-new": {
+   "accepted_after_D+1s": 183,
+   "attempts": 182
+  },
+  "h/udp": {
+   "accepted_after_D+1s": 186,
+   "attempts": 186
+  },
+  "w/gossip": {
+   "accepted_after_D+1s": 120,
+   "attempts": 120
+  },
+  "w/rpc-keep": {
+   "accepted_after_D+1s": 180,
+   "attempts": 271
+  },
+  "w/rpc-new": {
+   "accepted_after_D+1s": 91,
+   "attempts": 271
+  },
+  "w/tcp-est": {
+   "accepted_after_D+1s": 183,
+   "attempts": 184
+  },
+  "w/tcp-new": {
+   "accepted_after_D+1s": 184,
+   "attempts": 183
+  },
+  "w/udp": {
+   "accepted_after_D+1s": 187,
+   "attempts": 187
+  },
+  "wg_rx_bytes_of_W_peer_after_D": 169020
+ },
+ "E5": {
+  "first_accepted_after_restart_s": 0.484,
+  "saved_deadline_minus_live_deadline_ms": -14205
+ },
+ "E6": {
+  "lines_before_step_with_normal_clock": 2156,
+  "lines_with_clock_3600s_behind": 2045,
+  "shim_lines": 1
+ },
+ "E7": {
+  "early": {
+   "curl(exit, http)": {
+    "m7->m1": [
+     28,
+     "000"
+    ],
+    "m7->m2": [
+     28,
+     "000"
+    ],
+    "m7->m3": [
+     28,
+     "000"
+    ],
+    "m8->m1": [
+     28,
+     "000"
+    ],
+    "m8->m2": [
+     28,
+     "000"
+    ],
+    "m8->m3": [
+     28,
+     "000"
+    ],
+    "m9->m1": [
+     28,
+     "000"
+    ],
+    "m9->m2": [
+     28,
+     "000"
+    ],
+    "m9->m3": [
+     28,
+     "000"
+    ]
+   },
+   "dropped(in,out)": {
+    "m7": [
+     8,
+     44
+    ],
+    "m8": [
+     10,
+     35
+    ],
+    "m9": [
+     11,
+     43
+    ]
+   }
+  },
+  "late": {
+   "m7": [
+    1378,
+    5125
+   ],
+   "m8": [
+    1354,
+    5670
+   ],
+   "m9": [
+    1385,
+    5155
+   ]
+  }
+ },
+ "E8": {
+  "m7": {
+   "H/gossip": 1.875,
+   "H/rpc-keep": 0.216,
+   "H/rpc-new": 0.142,
+   "H/tcp-est": 0.01,
+   "H/tcp-new": 0.096,
+   "H/udp": 0.106,
+   "W_accepted_after_D_to_end": 952,
+   "W_rpc_attempts_after_heal": 448,
+   "new_authorization_s_after_heal": 0.2
+  },
+  "m8": {
+   "H/gossip": 1.801,
+   "H/rpc-keep": 0.172,
+   "H/rpc-new": 0.15,
+   "H/tcp-est": 0.192,
+   "H/tcp-new": 0.19,
+   "H/udp": 0.338,
+   "W_accepted_after_D_to_end": 968,
+   "W_rpc_attempts_after_heal": 446,
+   "new_authorization_s_after_heal": 0.701
+  },
+  "m9": {
+   "H/gossip": 0.143,
+   "H/rpc-keep": 0.197,
+   "H/rpc-new": 0.092,
+   "H/tcp-est": 0.329,
+   "H/tcp-new": 0.118,
+   "H/udp": 0.164,
+   "W_accepted_after_D_to_end": 965,
+   "W_rpc_attempts_after_heal": 448,
+   "new_authorization_s_after_heal": 1.323
+  }
+ },
+ "T0_ns": 1797443885131561576,
+ "cli_answer_minus_C_s": 0.04,
+ "heal_minus_T0_s": 993.566,
+ "load": {
+  "Ri2-restarted": "8.31 7.82 11.11",
+  "Ri3-stepped": "25.24 12.51 12.49",
+  "W-cut": "8.99 8.20 11.66",
+  "W-removal-state": "8.38 8.09 11.58",
+  "W-removed": "8.38 8.09 11.58",
+  "baseline-end": "6.30 11.09 14.36",
+  "isolation-proof-early": "6.38 10.95 14.28",
+  "leases-read": "6.76 11.10 14.34",
+  "main-end": "44.45 32.72 21.84",
+  "receivers-cut": "6.30 11.09 14.36",
+  "receivers-healed": "42.72 24.61 17.68",
+  "setup-done": "10.86 14.05 15.65",
+  "start": "18.97 15.71 16.23"
+ },
+ "results": {
+  "E0": true,
+  "E1": true,
+  "E10": true,
+  "E2": true,
+  "E3-m7": true,
+  "E3-m8": false,
+  "E3-m9": true,
+  "E4-m7": false,
+  "E4-m8": false,
+  "E4-m9": false,
+  "E5": true,
+  "E6": true,
+  "E7": true,
+  "E8": false
+ }
+}

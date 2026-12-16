@@ -1,0 +1,115 @@
+PYSEC-010 control; python 3.14.4; sdk /home/dev/nca123/t/sdk/python/src; endpoint https://172.31.251.12:7400; image 172.31.251.29:5000/live/busybox:stable
+uptime at the start: 19:29:59 up  7:38,  1 user,  load average: 5.37, 8.57, 14.12
+join m2 as controller: exit 0, 1 s
+join m3 as worker: exit 0, 1 s
+join m4 as controller: exit 0, 1 s
+join m5 as worker: exit 0, 1 s
+cluster: voters 3, machines 5, quorum True
+machines: m1=0000000000000001 controller 1.2.2 active, m2=0000000000000002 controller 1.2.2 active, m3=0000000000000003 worker 1.2.2 active, m4=0000000000000004 controller 1.2.2 active, m5=0000000000000005 worker 1.2.2 active
+setup deploy 1: created, 13 changes; state ready
+web revisions [1, 2]; rollback target 1
+finished run r-410dd6b237172e8e: succeeded
+retained volume v-21c95125178f5252
+open volume requests: a=v1:creating, b=v2:creating, c=v3:creating, d=v4:creating
+keys: read 686ebb0677fd, infrastructure 741360140067, deploy 4d697a7185e2, admin 155980d00fc5; join tokens c871b49f3111 (join-as-worker), 7a16e2d08d7e (join-as-controller); victim f650fc04e841
+setup done after 80 s; uptime 19:31:19 up  7:39,  1 user,  load average: 4.84, 7.81, 13.40
+== key admin (columns of scope read) ==  uptime 19:31:19 up  7:39,  1 user,  load average: 4.84, 7.81, 13.40
+ok    E1/E2 read: the first call (cluster.status) succeeds and writes the handshake and its own request  [ok; lines ['GET /v3/info', 'GET /v3/cluster/status']]
+-- 42 calls that must be refused (read) --
+FAIL  read           deploy[app, env]                 want F got ok              1 req    0.0s  no error was raised
+FAIL  read           deploy[app, dry_run]             want F got ok              1 req    0.0s  no error was raised
+FAIL  read           deploy[job, env]                 want F got ok              1 req    0.0s  no error was raised
+FAIL  read           deploy[webhook]                  want F got ok              1 req    0.1s  no error was raised
+FAIL  read           deploy[prices]                   want F got ok              1 req    0.0s  no error was raised
+FAIL  read           deploy[machine_scale]            want F got ok              1 req    0.0s  no error was raised
+FAIL  read           deploy[app outside the grant]    want F got ok              1 req    0.0s  no error was raised
+FAIL  read           deploy[app connects_to]          want F got ok              1 req    0.0s  no error was raised
+FAIL  read           deploy[new app]                  want F got ok              1 req    0.0s  no error was raised
+FAIL  read           apps.stop                        want F got ok              1 req    0.1s  no error was raised
+FAIL  read           apps.start                       want F got ok              1 req    0.0s  no error was raised
+FAIL  read           apps.restart                     want F got ok              1 req    0.1s  no error was raised
+FAIL  read           apps.rollback                    want F got ok              1 req    0.1s  no error was raised
+FAIL  read           apps.metrics_push                want F got ok              1 req    0.0s  no error was raised
+FAIL  read           apps.set_max_runtime             want F got ok              1 req    0.0s  no error was raised
+FAIL  read           jobs.run                         want F got ok              1 req    0.0s  no error was raised
+FAIL  read           jobs.pause                       want F got ok              1 req    0.1s  no error was raised
+FAIL  read           jobs.resume                      want F got ok              1 req    0.2s  no error was raised
+FAIL  read           jobs.runs.cancel                 want F got ok              1 req    0.1s  no error was raised
+FAIL  read           machines.invite[worker]          want F got ok              2 req    0.3s  no error was raised; 2 request lines ['POST /v3/machines:invite', 'POST /v3/tokens/c13ad35e9e6d:confirm']
+FAIL  read           machines.invite[controller]      want F got ok              2 req    0.3s  no error was raised; 2 request lines ['POST /v3/machines:invite', 'POST /v3/tokens/8eea996031f8:confirm']
+FAIL  read           machines.label                   want F got ok              1 req    0.7s  no error was raised
+FAIL  read           secrets.set                      want F got ok              1 req    0.2s  no error was raised
+FAIL  read           tokens.list                      want F got ok              1 req    0.1s  no error was raised
+FAIL  read           tokens.create                    want F got ok              2 req    0.1s  no error was raised; 2 request lines ['POST /v3/tokens', 'POST /v3/tokens/8b9d5366cfb4:confirm']
+FAIL  read           webhooks.test                    want F got ok              1 req    0.1s  no error was raised
+FAIL  read           certificates.add                 want F got ok              1 req    0.1s  no error was raised
+FAIL  read           apps.remove                      want F got ok              1 req    0.1s  no error was raised
+FAIL  read           jobs.remove                      want F got ok              1 req    0.2s  no error was raised
+FAIL  read           volumes.remove                   want F got ok              9 req   24.9s  no error was raised; 9 request lines ['DELETE /v3/volumes/v-21c95125178f5252', 'DELETE /v3/volumes/v-21c95125178f5252', 'DELETE /v3/volumes/v-21c95125178f5252', 'DELETE /v3/volumes/v-21c95125178f5252', 'DELETE /v3/volumes/v-21c95125178f5252', 'DELETE /v3/volumes/v-21c95125178f5252', 'DELETE /v3/volumes/v-21c95125178f5252', 'DELETE /v3/volumes/v-21c95125178f5252', 'DELETE /v3/volumes/v-21c95125178f5252']
+FAIL  read           secrets.remove                   want F got ok              1 req    0.0s  no error was raised
+FAIL  read           tokens.revoke                    want F got ok              1 req    0.0s  no error was raised
+FAIL  read           prices.remove                    want F got ok              1 req    0.0s  no error was raised
+FAIL  read           webhooks.remove                  want F got ok              1 req    0.0s  no error was raised
+FAIL  read           certificates.remove              want F got ok              1 req    0.0s  no error was raised
+FAIL  read           machine_scale.remove             want F got ok              1 req    0.0s  no error was raised
+FAIL  read           machines.drain[controller]       want F got ok              5 req    8.6s  no error was raised; 5 request lines ['POST /v3/machines/0000000000000004:drain', 'GET /v3/machines/0000000000000004/drain', 'GET /v3/machines/0000000000000004/drain', 'GET /v3/machines/0000000000000004/drain', 'GET /v3/machines/0000000000000004/drain']
+FAIL  read           machines.remove[controller]      want F got ok              1 req    0.1s  no error was raised
+FAIL  read           machines.drain[worker]           want F got ok              2 req    2.5s  no error was raised; 2 request lines ['POST /v3/machines/0000000000000003:drain', 'GET /v3/machines/0000000000000003/drain']
+FAIL  read           machines.remove[worker]          want F got ok              1 req    0.0s  no error was raised
+FAIL  read           volumes.done                     want F got ok              1 req    0.0s  no error was raised
+FAIL  read           volumes.failed                   want F got ok              1 req    0.0s  no error was raised
+FAIL  E3 read refused calls: apps before and after are identical  [before 5 items; after differs]
+FAIL  E3 read refused calls: secrets before and after are identical  [before 3 items; after differs]
+FAIL  E3 read refused calls: tokens before and after are identical  [before 11 items; after differs]
+FAIL  E3 read refused calls: machines before and after are identical  [before 5 items; after differs]
+FAIL  E3 read refused calls: revision before and after are identical  [before revision 4; after differs]
+extra read refused calls: jobs DIFFERS
+extra read refused calls: volumes DIFFERS
+extra read refused calls: webhooks DIFFERS
+extra read refused calls: certificates DIFFERS
+extra read refused calls: machine_scale DIFFERS
+extra read refused calls: prices DIFFERS
+-- 37 calls that must succeed (read) --
+ok    read           cluster.status                   want o got ok              1 req    0.0s
+ok    read           cluster.resources                want o got ok              1 req    0.0s
+ok    read           cluster.metrics                  want o got ok              1 req    0.0s
+ok    read           cluster.watch                    want o got ok              1 req    3.7s
+ok    read           apps.list                        want o got ok              1 req    0.0s
+ok    read           apps.get[web]                    want o got ok              1 req    0.0s
+ok    read           apps.get[outside the grant]      want o got ok              1 req    0.0s
+ok    read           apps.status                      want o got ok              1 req    0.0s
+ok    read           apps.pods                        want o got ok              1 req    0.0s
+ok    read           apps.metrics                     want o got ok              1 req    0.0s
+ok    read           apps.history                     want o got ok              1 req    0.0s
+ok    read           apps.sources                     want o got ok              1 req    0.0s
+ok    read           apps.logs                        want o got ok              1 req    0.0s
+ok    read           jobs.list                        want o got ok              1 req    0.0s
+ok    read           jobs.get[job]                    want o got ok              1 req    0.0s
+ok    read           jobs.runs.list                   want o got ok              1 req    0.0s
+ok    read           jobs.runs.get                    want o got ok              1 req    0.0s
+FAIL  read           jobs.runs.logs                   want o got NotFoundError   1 req    0.0s  raised NotFoundError (not_found): not_found: machine 0000000000000004 was removed: the logs of run "r-410dd6b237172e8e" went with it (request req_b6f373a541fb4c3cba6992ca5ac5d460)
+ok    read           jobs.runs.wait                   want o got ok              1 req    0.0s
+ok    read           machines.list                    want o got ok              1 req    0.0s
+ok    read           machines.get                     want o got ok              1 req    0.0s
+ok    read           machines.metrics                 want o got ok              1 req    0.0s
+ok    read           machines.pods                    want o got ok              1 req    0.0s
+ok    read           machines.drain_status            want o got ok              1 req    0.0s
+ok    read           volumes.list                     want o got ok              1 req    0.0s
+ok    read           volumes.get                      want o got ok              1 req    0.0s
+ok    read           secrets.list                     want o got ok              1 req    0.0s
+ok    read           secrets.get                      want o got ok              1 req    0.0s
+ok    read           usage.query                      want o got ok              1 req    0.0s
+FAIL  read           usage.costs                      want o got NotFoundError   1 req    0.0s  raised NotFoundError (not_found): not_found: no price sheet is deployed: deploy one (POST /v3/deploy) or pass "prices" (request req_c49109fa9c044167a16ea2013956001e)
+FAIL  read           prices.get                       want o got NotFoundError   1 req    0.0s  raised NotFoundError (not_found): not_found: no price sheet is deployed (request req_6f7ccaa8861a4ac1bf94915a94632de9)
+ok    read           webhooks.list                    want o got ok              1 req    0.0s
+FAIL  read           webhooks.get                     want o got NotFoundError   1 req    0.0s  raised NotFoundError (not_found): not_found: webhook "pysec010-hook" not found (request req_b06d2248bfcc407a9ebf4da289a58426)
+FAIL  read           webhooks.deliveries              want o got NotFoundError   1 req    0.0s  raised NotFoundError (not_found): not_found: webhook "pysec010-hook" not found (request req_54490e76e9044dbe912431f528cf2ef3)
+ok    read           certificates.list                want o got ok              1 req    0.0s
+FAIL  read           certificates.get                 want o got NotFoundError   1 req    0.0s  raised NotFoundError (not_found): not_found: no certificate "cd424d7b69b2" (request req_8ace5160aa8f4cc09aaf302eee670a69)
+FAIL  read           machine_scale.get                want o got NotFoundError   1 req    0.0s  raised NotFoundError (not_found): not_found: no machine scale is deployed (request req_a4b4258359794b0fa7555ea5dfd26b25)
+FAIL  E1 read: every refused call raised exactly ForbiddenError (forbidden, 403, a request id) after 1 request  [0 of 42]
+FAIL  E2 read: every permitted call succeeded  [30 of 37]
+-- read: 79 calls, 49 not as expected --
+uptime at the end: 19:32:02 up  7:40,  1 user,  load average: 3.85, 7.16, 12.91
+calls: 79 (42 expected refused, 0 as expected; 37 expected permitted, 30 as expected); checks: 8
+FAILED: 56 expectation(s) not met

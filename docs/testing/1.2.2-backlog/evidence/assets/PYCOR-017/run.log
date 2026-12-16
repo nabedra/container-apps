@@ -1,0 +1,10 @@
+commit 0f82abc76043a0f40a14c5e5e1156d960c2ad7eb  python Python 3.14.4  curl curl 8.18.0
+binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+sdk tree sha256 b2c3b01cacf0b68bdc429a144788f192eeed79412e56dcd750bf6621c5d692d0
+uptime  19:16:16 up  7:24,  1 user,  load average: 38.79, 29.95, 20.40
+== scripted part on the SDK of this clone ==
+scripted exit code 0  calls 380; attributes compared 6210; differing 0; refused 0; expected refusals 4 PASS: 0 failing expectations 
+uptime  19:16:19 up  7:24,  1 user,  load average: 38.79, 29.95, 20.40
+== live part on the SDK of this clone ==
+live exit code 1  routes observed 48 of 60; attributes compared 1173; differences 0 (per run {1: 0, 2: 0, 3: 0}) wire fields of raw answers that no row of the table names: [] FAIL: 12 failing expectations 
+uptime  19:19:21 up  7:27,  1 user,  load average: 19.28, 28.12, 21.69

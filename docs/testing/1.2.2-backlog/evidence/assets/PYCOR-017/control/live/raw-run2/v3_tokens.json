@@ -1,0 +1,45 @@
+{
+ "items": [
+  {
+   "bootstrap": null,
+   "expires_at": 1797445858052,
+   "id": "0bef1136f598",
+   "scope": "join-as-worker",
+   "uses_left": 0,
+   "value": null
+  },
+  {
+   "bootstrap": null,
+   "expires_at": 1797531386133,
+   "id": "34284af7330e",
+   "scope": "read",
+   "uses_left": null,
+   "value": null
+  },
+  {
+   "bootstrap": null,
+   "expires_at": 1797445861986,
+   "id": "71d00c2eb24b",
+   "scope": "join-as-controller",
+   "uses_left": 0,
+   "value": null
+  },
+  {
+   "bootstrap": null,
+   "expires_at": null,
+   "id": "c51d0ee7aef8",
+   "scope": "admin",
+   "uses_left": null,
+   "value": null
+  },
+  {
+   "bootstrap": null,
+   "expires_at": 1797445856108,
+   "id": "cc2e020adf60",
+   "scope": "join-as-controller",
+   "uses_left": 0,
+   "value": null
+  }
+ ],
+ "next_page_token": null
+}
