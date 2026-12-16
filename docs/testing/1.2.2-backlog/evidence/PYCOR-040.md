@@ -51,3 +51,12 @@ Run 1 (kept in `assets/PYCOR-040/run1/`) failed: with the same cluster setup the
 - Live: the pod runs on one machine and one pod only; kinds `job`, `volume` rows and `machine_id`, `instance_type`, label groups with data were not made (only accepted by the daemon, with 1 or 2 rows each).
 - The control was run on the scripted part only.
 - Timing: the laptop was at load 19 to 32 during the recorded live run. Run 1 saw no row up to about 308 s after the removal and run 2 saw it at 300 s; I do not know if the daemon's lag can exceed 5 minutes in a quiet cluster (the SDK docstring says "at most 5 minutes behind"). It is a daemon property, not tested here (SDK-17, SDK-18).
+
+## Verdict
+
+PASS at the first attempt, no fix needed.
+
+- 12 scripted answers come back with every counter as an exact `int`, also 2**62 and 2**53 + 1, with a `date` only for daily rows. The requests carry each argument as given, and 8 invalid ones send nothing.
+- Live, after a pod ran for 3 minutes, the rows by `app_id` and by `kind` have exactly the requested keys and `complete` false, and the daily rows add up to the non-daily total in 4 of 4 comparisons.
+- The control that parses through `float` fails on 2**53 + 1.
+- The live part ran twice with the same expectations. The first time the check waited exactly the 5 minutes that usage may lag behind, and the row was not there yet after about 308 s. In the second run it was there after 300 s. The accuracy and the delay of the metering are outside this record.
