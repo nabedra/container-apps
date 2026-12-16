@@ -1,0 +1,1953 @@
+{
+ "mode": "product",
+ "phases": {
+  "S0-baseline": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S1-install": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S2a-after-init-and-joins": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT"
+     ],
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT"
+     ],
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca_boot",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT"
+     ],
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S2b-nca-in-force": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT"
+     ],
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT"
+     ],
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT"
+     ],
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S3-after-50-updates": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT"
+     ],
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT"
+     ],
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT"
+     ],
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S4-after-leave": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT"
+     ],
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT"
+     ],
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S5-after-uninstall": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT"
+     ],
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  }
+ },
+ "updates": [
+  {
+   "k": 1,
+   "toggled_bit": 0,
+   "edges_on": 1,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "c4de77502dd0",
+    "m2": "b72e296d578e",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 2,
+   "toggled_bit": 1,
+   "edges_on": 2,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "ea0b947361bf",
+    "m2": "3e978ab5b0c0",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 3,
+   "toggled_bit": 0,
+   "edges_on": 1,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "e4ee36bd74fe",
+    "m2": "64d9e35f2fed",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 4,
+   "toggled_bit": 2,
+   "edges_on": 2,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "7000b394b2f4",
+    "m2": "b00711f79294",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 5,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "bf70791aa9df",
+    "m2": "2251ce5c38eb",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 6,
+   "toggled_bit": 1,
+   "edges_on": 2,
+   "deploy_s": 0.2,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "cfa6d5e34f8e",
+    "m2": "6d711cde2cf5",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 7,
+   "toggled_bit": 0,
+   "edges_on": 1,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "2b6cb3a40909",
+    "m2": "39d09ff2b92b",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 8,
+   "toggled_bit": 3,
+   "edges_on": 2,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "0b8df5f81836",
+    "m2": "2d081b4fb515",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 9,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.1,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "572d624c3fcb",
+    "m2": "52d2a625d73f",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 10,
+   "toggled_bit": 1,
+   "edges_on": 4,
+   "deploy_s": 0.2,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "c90a33156d12",
+    "m2": "983aa6caa2dd",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 11,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.7,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "2efc22e1991b",
+    "m2": "e1ad222901e7",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 12,
+   "toggled_bit": 2,
+   "edges_on": 2,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "39a698f1c7db",
+    "m2": "218cf868a4ed",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 13,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.4,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "0124d95ced95",
+    "m2": "f367d575c0f5",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 14,
+   "toggled_bit": 1,
+   "edges_on": 2,
+   "deploy_s": 1.7,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "38a26692ca03",
+    "m2": "4acf93493624",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 15,
+   "toggled_bit": 0,
+   "edges_on": 1,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "b02a735c0aca",
+    "m2": "f062429c5d81",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 16,
+   "toggled_bit": 4,
+   "edges_on": 2,
+   "deploy_s": 2.3,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "785881fe946a",
+    "m2": "b9f3b3fa1dae",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 17,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 1.9,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "9f00be0d4fed",
+    "m2": "efc566032c78",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 18,
+   "toggled_bit": 1,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "4de982c3f3a4",
+    "m2": "59df51829576",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 19,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "fd7ccbd7aa61",
+    "m2": "284c2d98acde",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 20,
+   "toggled_bit": 2,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "cf075950c2a6",
+    "m2": "b7a0898136c3",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 21,
+   "toggled_bit": 0,
+   "edges_on": 5,
+   "deploy_s": 0.1,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "0d8c3b15f768",
+    "m2": "c20464537da2",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 22,
+   "toggled_bit": 1,
+   "edges_on": 4,
+   "deploy_s": 0.1,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "9a430cdd8160",
+    "m2": "d801ff0959ea",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 23,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "f86a8089c9e0",
+    "m2": "314ee468b524",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 24,
+   "toggled_bit": 3,
+   "edges_on": 2,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "850a42632fc6",
+    "m2": "83c31c6b69d9",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 25,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "4a55bdd488ec",
+    "m2": "94fa8c7c129b",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 26,
+   "toggled_bit": 1,
+   "edges_on": 4,
+   "deploy_s": 0.2,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "dc34dabe1646",
+    "m2": "a3d2ba05d5c3",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 27,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.1,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "cf07618c3f5c",
+    "m2": "1930107581ee",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 28,
+   "toggled_bit": 2,
+   "edges_on": 2,
+   "deploy_s": 0.4,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "1876250f6e41",
+    "m2": "99b38aae729d",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 29,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.5,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "f03945890038",
+    "m2": "878bab34d1fb",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 30,
+   "toggled_bit": 1,
+   "edges_on": 2,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "1ac2c81a34c8",
+    "m2": "b91b8233112e",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 31,
+   "toggled_bit": 0,
+   "edges_on": 1,
+   "deploy_s": 0.4,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "066c3460e1ef",
+    "m2": "b397d199a3d5",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 32,
+   "toggled_bit": 5,
+   "edges_on": 2,
+   "deploy_s": 1.1,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "d57b730b8c9d",
+    "m2": "71025e6f7947",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 33,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.7,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "161eaa8faf70",
+    "m2": "633710cd2c33",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 34,
+   "toggled_bit": 1,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "66690fc75fc8",
+    "m2": "22d27023a4bb",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 35,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 1.9,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "3b12ae6ba0c4",
+    "m2": "6a87658fab74",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 36,
+   "toggled_bit": 2,
+   "edges_on": 4,
+   "deploy_s": 0.1,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "daee89f6ca95",
+    "m2": "8139068402e7",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 37,
+   "toggled_bit": 0,
+   "edges_on": 5,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "dfaf23f3cf93",
+    "m2": "5fe5290c215c",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 38,
+   "toggled_bit": 1,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "3e2acb46f0b3",
+    "m2": "3b2596adce13",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 39,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "8762b825ec3a",
+    "m2": "5f118cb65c88",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 40,
+   "toggled_bit": 3,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "60b7971ac643",
+    "m2": "ce1501209d27",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 41,
+   "toggled_bit": 0,
+   "edges_on": 5,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "1b67162e1c88",
+    "m2": "952fb71b10c8",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 42,
+   "toggled_bit": 1,
+   "edges_on": 6,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "c7ce3e4491ec",
+    "m2": "e145db96b647",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 43,
+   "toggled_bit": 0,
+   "edges_on": 5,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "86730b295dca",
+    "m2": "01e07a6d40fd",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 44,
+   "toggled_bit": 2,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "73392752f834",
+    "m2": "ee3a008a1581",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 45,
+   "toggled_bit": 0,
+   "edges_on": 5,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "bcfcc6eca412",
+    "m2": "2af016fabf3f",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 46,
+   "toggled_bit": 1,
+   "edges_on": 4,
+   "deploy_s": 0.5,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "8357fe88421d",
+    "m2": "4e79c1f3b7d9",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 47,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.1,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "52498435579a",
+    "m2": "ebc5431c2804",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 48,
+   "toggled_bit": 4,
+   "edges_on": 2,
+   "deploy_s": 0.1,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "9635d482f291",
+    "m2": "072e05af5202",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 49,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "cdff3ae2a012",
+    "m2": "d4bb1f9ddbb3",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  },
+  {
+   "k": 50,
+   "toggled_bit": 1,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "4425c03b3704",
+    "m2": "4700fc672937",
+    "m3": "49e25118888f"
+   },
+   "operator_same": true,
+   "legacy_same": true,
+   "docker_same": true,
+   "structure_same": true,
+   "listener": true
+  }
+ ],
+ "binary_sha256": "01d87abdff71b3959cd21b159262f25ff18287e5dff2aa66062629f9ab325bd9",
+ "facts_m1": "6.18.58.1-microsoft-standard-WSL2\nStatus: auto\nValue: /usr/sbin/iptables-nft\niptables v1.8.11 (nf_tables)\niptables v1.8.11 (legacy)\niptables v1.8.11 (nf_tables)\nnftables v1.1.3 (Commodore Bullmoose #4)\ndocker 26.1.5+dfsg1\nlegacy-chains-docker: 0\nnft-variant-chains-docker: 7\n/etc/alternatives/iptables -> /usr/sbin/iptables-nft\n/usr/sbin/iptables -> /etc/alternatives/iptables\n",
+ "probe_without_drop": {
+  "172.31.236.11": {
+   "attempts": 6,
+   "results": {
+    "open": 6
+   },
+   "first": 1797429371.825,
+   "last": 1797429376.824,
+   "max_gap_s": 1.0,
+   "span_s": 5.0
+  },
+  "172.31.236.12": {
+   "attempts": 6,
+   "results": {
+    "open": 6
+   },
+   "first": 1797429371.826,
+   "last": 1797429376.825,
+   "max_gap_s": 1.0,
+   "span_s": 5.0
+  },
+  "172.31.236.13": {
+   "attempts": 6,
+   "results": {
+    "open": 6
+   },
+   "first": 1797429371.826,
+   "last": 1797429376.825,
+   "max_gap_s": 1.001,
+   "span_s": 5.0
+  }
+ },
+ "docker_churn_control": {
+  "running": {
+   "added": 14,
+   "removed": 0,
+   "same_text": false
+  },
+  "stopped": {
+   "added": 8,
+   "removed": 0,
+   "same_text": false
+  },
+  "removed": {
+   "added": 0,
+   "removed": 0,
+   "same_text": true
+  }
+ },
+ "distinct_nca_tables_m1": 50,
+ "probe_main": {
+  "172.31.236.13": {
+   "attempts": 224,
+   "results": {
+    "timeout": 224
+   },
+   "first": 1797429397.979,
+   "last": 1797429621.596,
+   "max_gap_s": 1.6,
+   "span_s": 223.6,
+   "by_phase": {
+    "baseline": {},
+    "install": {
+     "timeout": 6
+    },
+    "init": {
+     "timeout": 14
+    },
+    "updates": {
+     "timeout": 174
+    },
+    "leave": {
+     "timeout": 11
+    },
+    "uninstall": {
+     "timeout": 12
+    }
+   }
+  },
+  "172.31.236.11": {
+   "attempts": 224,
+   "results": {
+    "timeout": 224
+   },
+   "first": 1797429397.979,
+   "last": 1797429621.596,
+   "max_gap_s": 1.403,
+   "span_s": 223.6,
+   "by_phase": {
+    "baseline": {},
+    "install": {
+     "timeout": 6
+    },
+    "init": {
+     "timeout": 14
+    },
+    "updates": {
+     "timeout": 174
+    },
+    "leave": {
+     "timeout": 11
+    },
+    "uninstall": {
+     "timeout": 12
+    }
+   }
+  },
+  "172.31.236.12": {
+   "attempts": 224,
+   "results": {
+    "timeout": 224
+   },
+   "first": 1797429397.979,
+   "last": 1797429621.596,
+   "max_gap_s": 1.6,
+   "span_s": 223.6,
+   "by_phase": {
+    "baseline": {},
+    "install": {
+     "timeout": 6
+    },
+    "init": {
+     "timeout": 14
+    },
+    "updates": {
+     "timeout": 174
+    },
+    "leave": {
+     "timeout": 11
+    },
+    "uninstall": {
+     "timeout": 12
+    }
+   }
+  }
+ },
+ "phase_windows": {
+  "baseline": [
+   1797429396.716553,
+   1797429397.12164
+  ],
+  "install": [
+   1797429397.12164,
+   1797429403.5854032
+  ],
+  "init": [
+   1797429403.5854032,
+   1797429417.9418972
+  ],
+  "updates": [
+   1797429417.9418972,
+   1797429591.735088
+  ],
+  "leave": [
+   1797429591.735088,
+   1797429603.1557667
+  ],
+  "uninstall": [
+   1797429603.1557667,
+   1797429614.6914012
+  ]
+ },
+ "load_start": "7.60 17.85 17.29",
+ "load_end": "10.41 12.96 15.30",
+ "seconds": 255,
+ "checks": [
+  {
+   "name": "probe control: with the drop rule left out the probe connects to the listener (open on every machine)",
+   "ok": true,
+   "detail": "172.31.236.11: {'open': 6}, 172.31.236.12: {'open': 6}, 172.31.236.13: {'open': 6}"
+  },
+  {
+   "name": "docker control: every iptables line a running container and network add matches the churn pattern",
+   "ok": false,
+   "detail": "14 lines added, 1 not matched"
+  },
+  {
+   "name": "docker control: stopping them leaves only churn lines, none of the first text missing",
+   "ok": true,
+   "detail": "8 lines left after stop"
+  },
+  {
+   "name": "docker control: after removing container and network the text is the first one, byte for byte",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "baseline: the operator table has 5 rules, including `tcp dport 9999 drop`",
+   "ok": true,
+   "detail": "m1=5, m2=5, m3=5"
+  },
+  {
+   "name": "baseline: the legacy INPUT chain has 3 rules",
+   "ok": true,
+   "detail": "m1=3, m2=3, m3=3"
+  },
+  {
+   "name": "baseline: no nca table and no nca iptables line before the install",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "after install: operator table `nft list table inet operfw` byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after install: iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after install: container runtime's chains unchanged (less Docker's own churn)",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after install: tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after install: evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after install: the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "right after init and joins: operator table `nft list table inet operfw` byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "right after init and joins: iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "right after init and joins: container runtime's chains unchanged (less Docker's own churn)",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "right after init and joins: tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "right after init and joins: evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "right after init and joins: the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "with nca's tables in force after init and joins: operator table `nft list table inet operfw` byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "with nca's tables in force after init and joins: iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "with nca's tables in force after init and joins: container runtime's chains unchanged (less Docker's own churn)",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "with nca's tables in force after init and joins: tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "with nca's tables in force after init and joins: evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "with nca's tables in force after init and joins: the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "nca's own rules are in force on every machine at that snapshot (table inet nca and the DOCKER-USER line)",
+   "ok": true,
+   "detail": "m1: tables ['nca', 'nca_overlay_auth'], DOCKER-USER lines 1, m2: tables ['nca', 'nca_overlay_auth'], DOCKER-USER lines 1, m3: tables ['nca', 'nca_overlay_auth'], DOCKER-USER lines 1"
+  },
+  {
+   "name": "50 policy updates each rewrote nca's table (its content changed on at least one machine)",
+   "ok": true,
+   "detail": "changed 50, unchanged 0"
+  },
+  {
+   "name": "50 updates: operator table byte-identical after each update",
+   "ok": true,
+   "detail": "50 of 50"
+  },
+  {
+   "name": "50 updates: legacy iptables byte-identical after each update",
+   "ok": true,
+   "detail": "50 of 50"
+  },
+  {
+   "name": "50 updates: container runtime's chains unchanged after each update",
+   "ok": true,
+   "detail": "50 of 50"
+  },
+  {
+   "name": "50 updates: tables, chains and priorities of the others unchanged after each update",
+   "ok": true,
+   "detail": "50 of 50"
+  },
+  {
+   "name": "50 updates: listener up after each update",
+   "ok": true,
+   "detail": "50 of 50"
+  },
+  {
+   "name": "after 50 policy updates: operator table `nft list table inet operfw` byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after 50 policy updates: iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after 50 policy updates: container runtime's chains unchanged (less Docker's own churn)",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after 50 policy updates: tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after 50 policy updates: evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after 50 policy updates: the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca machine leave (m3): operator table `nft list table inet operfw` byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca machine leave (m3): iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca machine leave (m3): container runtime's chains unchanged (less Docker's own churn)",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca machine leave (m3): tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca machine leave (m3): evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca machine leave (m3): the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "m3 after leave: nca removed its own tables and its DOCKER-USER line",
+   "ok": true,
+   "detail": "tables [], lines 0"
+  },
+  {
+   "name": "after uninstall (m1 and m3 plain, m2 --purge): operator table `nft list table inet operfw` byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after uninstall (m1 and m3 plain, m2 --purge): iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after uninstall (m1 and m3 plain, m2 --purge): container runtime's chains unchanged (less Docker's own churn)",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after uninstall (m1 and m3 plain, m2 --purge): tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after uninstall (m1 and m3 plain, m2 --purge): evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after uninstall (m1 and m3 plain, m2 --purge): the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "m2 after uninstall --purge: nca's tables and DOCKER-USER line are gone",
+   "ok": true,
+   "detail": "tables [], lines 0"
+  },
+  {
+   "name": "probe: no connection to 9999/tcp was ever open",
+   "ok": true,
+   "detail": "672 attempts: {'timeout': 672}"
+  },
+  {
+   "name": "probe: every attempt was refused or timed out (nothing else)",
+   "ok": true,
+   "detail": "{'timeout': 672}"
+  },
+  {
+   "name": "probe: one attempt a second to each machine for the whole run (at least 95 percent of the seconds)",
+   "ok": true,
+   "detail": "172.31.236.13: 224 attempts in 223.6 s, longest gap 1.6 s, 172.31.236.11: 224 attempts in 223.6 s, longest gap 1.403 s, 172.31.236.12: 224 attempts in 223.6 s, longest gap 1.6 s"
+  }
+ ]
+}

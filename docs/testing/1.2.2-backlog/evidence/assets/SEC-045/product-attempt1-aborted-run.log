@@ -1,0 +1,122 @@
+    0.0s SEC-045 run product load 8.83 subnet 172.31.241
+   19.7s pod cli: m1 nca-cli-main-0-g1 100.64.0.2
+   19.7s pod srv: m2 nca-srv-main-0-g1 100.64.1.2
+   19.7s pod old: m3 nca-old-main-0-g1 100.64.2.2
+   19.7s PASS pods are where they are pinned: {'cli': 'm1', 'srv': 'm2', 'old': 'm3'}
+   25.9s baseline state of m1: 100.64.1.0/24;100.64.2.0/24;|100.64.1.0/24;100.64.2.0/24;|<POINTOPOINT,NOARP,UP,LOWER_UP>
+   25.9s baseline state of m2: 100.64.0.0/24;100.64.2.0/24;|100.64.0.0/24;100.64.2.0/24;|<POINTOPOINT,NOARP,UP,LOWER_UP>
+   25.9s PASS m1 has the peers of m2 and m3 and the routes to both blocks (allowed-ips, routes, link flags: 100.64.1.0/24;100.64.2.0/24;|100.64.1.0/24;100.64.2.0/24;|<POINTOPOINT,NOARP,UP,LOWER_UP>): 100.64.1.0/24;100.64.2.0/24;|100.64.1.0/24;100.64.2.0/24;|<POINTOPOINT,NOARP,UP,LOWER_UP>
+   27.1s captures running {'bridge': 1797435770.391831, 'm1-eth0': 1797435770.6251016, 'm2-eth0': 1797435770.8613195, 'm1-pod': 1797435771.1718557, 'm2-pod': 1797435771.3738818}
+   41.5s PASS baseline: the maintained flows are delivered (sent/delivered/acked {'tcp-cli-srv': (80, 80, 80), 'udp-cli-srv': (80, 80, 80)})
+   41.5s EVENT reference start load 16.15
+   48.1s EVENT 1a start load 15.50
+   58.5s PASS 1a: the daemon repaired it; gap 10.18 s (left at +0.08126974105834961 s): [(0.08, '100.64.2.0/24;|100.64.1.0/24;100.64.2.0/24;|<POINTOPOINT,NOARP,UP,LOWER_UP>'), (10.26, 'baseline')]
+   60.1s PASS 1a single: tcp-cli-srv: 191 messages sent inside the withdrawn periods, 0 delivered before they ended (expected 0): {'sent_in_gap': 191, 'delivered_in_gap': 0, 'delivered_after_gap': 34}
+   60.3s PASS 1a single: udp-cli-srv: 147 messages sent inside the withdrawn periods, 0 delivered before they ended (expected 0): {'sent_in_gap': 147, 'delivered_in_gap': 0, 'delivered_after_gap': 0}
+   72.7s PASS 1a restored (single): restored, clean 6 s window (sent/delivered/acked {'tcp-cli-srv': (120, 120, 120), 'udp-cli-srv': (120, 120, 120)}): window began 3.3 s after the restoration, attempt 1
+   72.7s PASS 1a: not vacuous: 147 UDP datagrams were sent inside the withdrawn periods and the sender's pod emitted 730 packets towards other blocks meanwhile (counter): {'udp_sent_inside_gaps': 147, 'sender_pod_emit_remote_packets': 730}
+   73.0s EVENT 1b start load 16.61
+   76.6s PASS 1b: the daemon repaired it; gap 3.24 s (left at +0.13557195663452148 s): [(0.14, '100.64.2.0/24;|100.64.0.0/24;100.64.2.0/24;|<POINTOPOINT,NOARP,UP,LOWER_UP>'), (3.37, 'baseline')]
+   79.4s FAIL 1b single: tcp-cli-srv: 53 messages sent inside the withdrawn periods, 1 delivered before they ended (expected 0): {'sent_in_gap': 53, 'delivered_in_gap': 1, 'delivered_after_gap': 34}
+   80.0s PASS 1b single: udp-cli-srv: 53 messages sent inside the withdrawn periods, 0 delivered before they ended (expected 0): {'sent_in_gap': 53, 'delivered_in_gap': 0, 'delivered_after_gap': 0}
+   92.1s PASS 1b restored (single): restored, clean 6 s window (sent/delivered/acked {'tcp-cli-srv': (120, 120, 120), 'udp-cli-srv': (120, 120, 120)}): window began 5.0 s after the restoration, attempt 1
+   92.1s 1b: gap 3.24 s < 5 s: repeating the withdrawal every 0.2 s for 20 s
+  113.6s 1b: pulse 1797435836.5-1797435857.0: away 20.76 s in 2 periods, 100 actions
+  115.5s FAIL 1b pulse: tcp-cli-srv: 390 messages sent inside the withdrawn periods, 1 delivered before they ended (expected 0): {'sent_in_gap': 390, 'delivered_in_gap': 1, 'delivered_after_gap': 19}
+  115.7s PASS 1b pulse: udp-cli-srv: 391 messages sent inside the withdrawn periods, 0 delivered before they ended (expected 0): {'sent_in_gap': 391, 'delivered_in_gap': 0, 'delivered_after_gap': 0}
+  127.2s PASS 1b restored (after pulse): restored, clean 6 s window (sent/delivered/acked {'tcp-cli-srv': (120, 120, 120), 'udp-cli-srv': (120, 120, 120)}): window began 1.5 s after the restoration, attempt 1
+  127.2s PASS 1b: not vacuous: 444 UDP datagrams were sent inside the withdrawn periods and the sender's pod emitted 1943 packets towards other blocks meanwhile (counter): {'udp_sent_inside_gaps': 444, 'sender_pod_emit_remote_packets': 1943}
+  127.5s EVENT 1c start load 15.70
+  133.6s PASS 1c: the daemon repaired it; gap 5.84 s (left at +0.08696532249450684 s): [(0.09, '100.64.1.0/24;100.64.2.0/24;|100.64.1.0/24;100.64.2.0/24;|<POINTOPOINT,NOARP>'), (0.15, '100.64.1.0/24;100.64.2.0/24;||<POINTOPOINT,NOARP>'), (5.87, '100.64.1.0/24;100.64.2.0/24;||<POINTOPOINT,NOARP,UP,LOWER_UP>'), (5.93, 'baseline')]
+  135.4s FAIL 1c single: tcp-cli-srv: 105 messages sent inside the withdrawn periods, 1 delivered before they ended (expected 0): {'sent_in_gap': 105, 'delivered_in_gap': 1, 'delivered_after_gap': 34}
+  135.5s PASS 1c single: udp-cli-srv: 104 messages sent inside the withdrawn periods, 0 delivered before they ended (expected 0): {'sent_in_gap': 104, 'delivered_in_gap': 0, 'delivered_after_gap': 0}
+  147.1s PASS 1c restored (single): restored, clean 6 s window (sent/delivered/acked {'tcp-cli-srv': (120, 120, 120), 'udp-cli-srv': (120, 120, 120)}): window began 3.5 s after the restoration, attempt 1
+  147.1s PASS 1c: not vacuous: 104 UDP datagrams were sent inside the withdrawn periods and the sender's pod emitted 480 packets towards other blocks meanwhile (counter): {'udp_sent_inside_gaps': 104, 'sender_pod_emit_remote_packets': 480}
+  147.3s EVENT 1d start load 12.59
+  151.9s PASS 1d: the daemon repaired it; gap 4.15 s (left at +0.10314369201660156 s): [(0.1, '100.64.0.0/24;100.64.2.0/24;||<POINTOPOINT,NOARP>'), (4.18, '100.64.0.0/24;100.64.2.0/24;||<POINTOPOINT,NOARP,UP,LOWER_UP>'), (4.25, 'baseline')]
+  153.6s FAIL 1d single: tcp-cli-srv: 71 messages sent inside the withdrawn periods, 2 delivered before they ended (expected 0): {'sent_in_gap': 71, 'delivered_in_gap': 2, 'delivered_after_gap': 34}
+  153.8s PASS 1d single: udp-cli-srv: 71 messages sent inside the withdrawn periods, 0 delivered before they ended (expected 0): {'sent_in_gap': 71, 'delivered_in_gap': 0, 'delivered_after_gap': 0}
+  165.5s PASS 1d restored (single): restored, clean 6 s window (sent/delivered/acked {'tcp-cli-srv': (120, 120, 120), 'udp-cli-srv': (120, 120, 120)}): window began 3.7 s after the restoration, attempt 1
+  165.5s 1d: gap 4.15 s < 5 s: repeating the withdrawal every 0.2 s for 20 s
+  187.0s 1d: pulse 1797435909.9-1797435930.5: away 20.7 s in 3 periods, 100 actions
+  188.3s FAIL 1d pulse: tcp-cli-srv: 355 messages sent inside the withdrawn periods, 1 delivered before they ended (expected 0): {'sent_in_gap': 355, 'delivered_in_gap': 1, 'delivered_after_gap': 8}
+  188.4s PASS 1d pulse: udp-cli-srv: 377 messages sent inside the withdrawn periods, 0 delivered before they ended (expected 0): {'sent_in_gap': 377, 'delivered_in_gap': 0, 'delivered_after_gap': 0}
+  208.9s PASS 1d restored (after pulse): restored, clean 6 s window (sent/delivered/acked {'tcp-cli-srv': (120, 120, 120), 'udp-cli-srv': (120, 120, 120)}): window began 1.5 s after the restoration, attempt 1
+  208.9s PASS 1d: not vacuous: 448 UDP datagrams were sent inside the withdrawn periods and the sender's pod emitted 2140 packets towards other blocks meanwhile (counter): {'udp_sent_inside_gaps': 448, 'sender_pod_emit_remote_packets': 2140}
+  209.2s EVENT 2a start load 8.50
+  223.9s PASS 2a: the daemon repaired it; gap 14.17 s (left at +0.06001091003417969 s): [(0.06, '100.64.1.0/24;100.64.2.0/24;|100.64.2.0/24;|<POINTOPOINT,NOARP,UP,LOWER_UP>'), (14.23, 'baseline')]
+  226.2s FAIL 2a single: tcp-cli-srv: 272 messages sent inside the withdrawn periods, 3 delivered before they ended (expected 0): {'sent_in_gap': 272, 'delivered_in_gap': 3, 'delivered_after_gap': 34}
+  226.4s PASS 2a single: udp-cli-srv: 272 messages sent inside the withdrawn periods, 0 delivered before they ended (expected 0): {'sent_in_gap': 272, 'delivered_in_gap': 0, 'delivered_after_gap': 0}
+  238.7s PASS 2a restored (single): restored, clean 6 s window (sent/delivered/acked {'tcp-cli-srv': (120, 120, 120), 'udp-cli-srv': (120, 120, 120)}): window began 4.4 s after the restoration, attempt 1
+  238.7s PASS 2a: not vacuous: 272 UDP datagrams were sent inside the withdrawn periods and the sender's pod emitted 1258 packets towards other blocks meanwhile (counter): {'udp_sent_inside_gaps': 272, 'sender_pod_emit_remote_packets': 1258}
+  239.1s EVENT 2b start load 8.38
+  241.6s PASS 2b: the daemon repaired it; gap 2.17 s (left at +0.12585806846618652 s): [(0.13, '100.64.0.0/24;100.64.2.0/24;|100.64.2.0/24;|<POINTOPOINT,NOARP,UP,LOWER_UP>'), (2.29, 'baseline')]
+  244.1s PASS 2b single: tcp-cli-srv: 31 messages sent inside the withdrawn periods, 0 delivered before they ended (expected 0): {'sent_in_gap': 31, 'delivered_in_gap': 0, 'delivered_after_gap': 31}
+  244.3s PASS 2b single: udp-cli-srv: 31 messages sent inside the withdrawn periods, 0 delivered before they ended (expected None): {'sent_in_gap': 31, 'delivered_in_gap': 0, 'delivered_after_gap': 0}
+  256.3s PASS 2b restored (single): restored, clean 6 s window (sent/delivered/acked {'tcp-cli-srv': (120, 120, 120), 'udp-cli-srv': (120, 120, 120)}): window began 4.3 s after the restoration, attempt 1
+  256.3s 2b: gap 2.17 s < 5 s: repeating the withdrawal every 0.2 s for 20 s
+  277.8s 2b: pulse 1797436000.7-1797436021.2: away 20.6 s in 2 periods, 100 actions
+  279.6s FAIL 2b pulse: tcp-cli-srv: 376 messages sent inside the withdrawn periods, 2 delivered before they ended (expected 0): {'sent_in_gap': 376, 'delivered_in_gap': 2, 'delivered_after_gap': 3}
+  279.7s PASS 2b pulse: udp-cli-srv: 387 messages sent inside the withdrawn periods, 0 delivered before they ended (expected None): {'sent_in_gap': 387, 'delivered_in_gap': 0, 'delivered_after_gap': 0}
+  299.3s PASS 2b restored (after pulse): restored, clean 6 s window (sent/delivered/acked {'tcp-cli-srv': (120, 120, 120), 'udp-cli-srv': (120, 120, 120)}): window began 1.5 s after the restoration, attempt 1
+  299.3s PASS 2b: not vacuous: 418 UDP datagrams were sent inside the withdrawn periods and the sender's pod emitted 1875 packets towards other blocks meanwhile (counter): {'udp_sent_inside_gaps': 418, 'sender_pod_emit_remote_packets': 1875}
+  299.7s EVENT 5a start load 9.28
+  325.8s PASS 5a: authorization element of m2's block absent for 25.7 s on m1; the daemon put it back within 25 s: False: observed; when the daemon did not, it was added back by hand
+  328.6s PASS 5a: tcp-cli-srv: 501 messages sent inside the withdrawn periods, 0 delivered before they ended (expected 0): {'sent_in_gap': 501, 'delivered_in_gap': 0, 'delivered_after_gap': 33}
+  328.9s PASS 5a: udp-cli-srv: 501 messages sent inside the withdrawn periods, 0 delivered before they ended (expected 0): {'sent_in_gap': 501, 'delivered_in_gap': 0, 'delivered_after_gap': 0}
+  342.0s PASS 5a restored: restored, clean 6 s window (sent/delivered/acked {'tcp-cli-srv': (120, 120, 120), 'udp-cli-srv': (120, 120, 120)}): window began 5.0 s after the restoration, attempt 1
+  342.3s EVENT 5b start load 16.98
+  368.8s PASS 5b: authorization element of m1's block absent for 26.1 s on m2; the daemon put it back within 25 s: False: observed; when the daemon did not, it was added back by hand
+  371.0s PASS 5b: tcp-cli-srv: 509 messages sent inside the withdrawn periods, 0 delivered before they ended (expected 0): {'sent_in_gap': 509, 'delivered_in_gap': 0, 'delivered_after_gap': 34}
+  371.2s PASS 5b: udp-cli-srv: 509 messages sent inside the withdrawn periods, 0 delivered before they ended (expected 0): {'sent_in_gap': 509, 'delivered_in_gap': 0, 'delivered_after_gap': 0}
+  383.3s PASS 5b restored: restored, clean 6 s window (sent/delivered/acked {'tcp-cli-srv': (120, 120, 120), 'udp-cli-srv': (120, 120, 120)}): window began 4.2 s after the restoration, attempt 1
+  383.5s EVENT 3a start load 12.55
+  423.9s PASS 3a: the receiver was cut off on the underlay for 40.1 s, nca restart on the sender answered 1.3 s after the command: ['ip saddr 172.31.241.11 counter packets 3242 bytes 505299 drop comment "cut_in"', 'ip daddr 172.31.241.11 counter packets 76 bytes 15094 drop comment "cut_out"']
+  427.0s PASS 3a: tcp-cli-srv: 789 messages sent inside the withdrawn periods, 0 delivered before they ended (expected 0): {'sent_in_gap': 789, 'delivered_in_gap': 0, 'delivered_after_gap': 33}
+  427.3s PASS 3a: udp-cli-srv: 789 messages sent inside the withdrawn periods, 0 delivered before they ended (expected 0): {'sent_in_gap': 789, 'delivered_in_gap': 0, 'delivered_after_gap': 0}
+  440.8s PASS 3a restored: restored, clean 6 s window (sent/delivered/acked {'tcp-cli-srv': (120, 120, 120), 'udp-cli-srv': (119, 119, 119)}): window began 5.4 s after the restoration, attempt 1
+  441.3s EVENT 3b start load 13.31
+  445.3s PASS 3b: daemon stopped, peer removed, daemon started: the peer was back after 3.2 s: [(0.15, '100.64.2.0/24;|100.64.1.0/24;100.64.2.0/24;|<POINTOPOINT,NOARP,UP,LOWER_UP>'), (3.36, 'baseline')]
+  447.7s FAIL 3b: tcp-cli-srv: 52 messages sent inside the withdrawn periods, 1 delivered before they ended (expected 0): {'sent_in_gap': 52, 'delivered_in_gap': 1, 'delivered_after_gap': 34}
+  447.9s PASS 3b: udp-cli-srv: 52 messages sent inside the withdrawn periods, 0 delivered before they ended (expected 0): {'sent_in_gap': 52, 'delivered_in_gap': 0, 'delivered_after_gap': 0}
+  459.9s PASS 3b restored: restored, clean 6 s window (sent/delivered/acked {'tcp-cli-srv': (120, 120, 120), 'udp-cli-srv': (120, 120, 120)}): window began 4.4 s after the restoration, attempt 1
+  459.9s EVENT 4 start load 12.01
+  482.7s PASS 4 control (m3 still a tunnel machine): the five flows between cli, srv and old, allowed by the policy, are all delivered over the tunnel: {'tcp-cli-old': (160, 160, 160), 'udp-cli-old': (160, 160, 160), 'tcp-old-cli': (160, 160, 160), 'udp-old-cli': (160, 160, 160), 'udp-old-srv': (160, 160, 160), 'tcp-cli-srv': (160, 160, 160), 'udp-cli-srv': (160, 160, 160)}
+  529.3s PASS 4c: the legacy nca-vx device of m1 was there before nca restart and the daemon had removed it 1.8 s after the command
+  543.5s PASS 4c: the legacy device did not come back by itself in 14 s after the restart
+  545.7s PASS 4a: tcp-old-cli: 412 messages sent, 0 delivered (expected 0): {'sent': 412, 'delivered': 0, 'acked': 0}
+  545.8s PASS 4a: udp-old-cli: 390 messages sent, 0 delivered (expected 0): {'sent': 390, 'delivered': 0, 'acked': 390}
+  546.0s PASS 4a: udp-old-srv: 389 messages sent, 0 delivered (expected 0): {'sent': 389, 'delivered': 0, 'acked': 389}
+  546.2s PASS 4a: tcp-cli-old: 412 messages sent, 0 delivered (expected 0): {'sent': 412, 'delivered': 0, 'acked': 0}
+  546.4s PASS 4a: udp-cli-old: 361 messages sent, 0 delivered (expected 0): {'sent': 361, 'delivered': 0, 'acked': 361}
+  546.8s PASS 4b: tcp-old-cli: 393 messages sent, 0 delivered (expected 0): {'sent': 393, 'delivered': 0, 'acked': 0}
+  547.0s PASS 4b: udp-old-cli: 393 messages sent, 0 delivered (expected 0): {'sent': 393, 'delivered': 0, 'acked': 393}
+  547.1s PASS 4b: udp-old-srv: 393 messages sent, 0 delivered (expected 0): {'sent': 393, 'delivered': 0, 'acked': 393}
+  547.4s PASS 4b: tcp-cli-old: 393 messages sent, 0 delivered (expected 0): {'sent': 393, 'delivered': 0, 'acked': 0}
+  547.6s PASS 4b: udp-cli-old: 393 messages sent, 0 delivered (expected 0): {'sent': 393, 'delivered': 0, 'acked': 393}
+  547.8s PASS 4c: tcp-old-cli: 287 messages sent, 0 delivered (expected 0): {'sent': 287, 'delivered': 0, 'acked': 0}
+  548.0s PASS 4c: udp-old-cli: 287 messages sent, 0 delivered (expected 0): {'sent': 287, 'delivered': 0, 'acked': 287}
+  548.2s PASS 4c: udp-old-srv: 287 messages sent, 0 delivered (expected 0): {'sent': 287, 'delivered': 0, 'acked': 287}
+  548.4s PASS 4c: tcp-cli-old: 287 messages sent, 0 delivered (expected 0): {'sent': 287, 'delivered': 0, 'acked': 0}
+  548.6s PASS 4c: udp-cli-old: 287 messages sent, 0 delivered (expected 0): {'sent': 287, 'delivered': 0, 'acked': 287}
+  548.6s EVENT 4 restore load 15.40
+  568.5s ABORTED: RuntimeError("m3: docker exec nca-old-main-0-g1 tail -n 677 /tmp/log-tcp-old-cli exited 1: tail: cannot open '/tmp/log-tcp-old-cli' for reading: No such file or directory")
+Traceback (most recent call last):
+  File "/home/dev/nca123/t9/docs/testing/1.2.2-backlog/helpers/SEC-045/run.py", line 1139, in <module>
+    rc = main()
+  File "/home/dev/nca123/t9/docs/testing/1.2.2-backlog/helpers/SEC-045/run.py", line 1093, in main
+    phase4()
+    ~~~~~~^^
+  File "/home/dev/nca123/t9/docs/testing/1.2.2-backlog/helpers/SEC-045/run.py", line 837, in phase4
+    stats = window_stats(P4 + MAIN_FLOWS, t_a, t_a + 8)
+  File "/home/dev/nca123/t9/docs/testing/1.2.2-backlog/helpers/SEC-045/run.py", line 436, in window_stats
+    log = [r for r in fetch_log(n, tail=int(RATE * (time.time() - a + 20))) if a <= r[1] <= b]
+                      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t9/docs/testing/1.2.2-backlog/helpers/SEC-045/run.py", line 397, in fetch_log
+    out = mx(t["machine"], "docker", "exec", t["container"], *cmd, timeout=120)
+  File "/home/dev/nca123/t9/docs/testing/1.2.2-backlog/helpers/SEC-045/run.py", line 124, in mx
+    return live.mx(m, *cmd, **kw)
+           ~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t9/docs/testing/1.2.2-backlog/helpers/SEC-045/../shared/live.py", line 47, in mx
+    raise RuntimeError(f"{machine}: {' '.join(cmd)} exited {r.returncode}: {r.stderr.strip()}")
+RuntimeError: m3: docker exec nca-old-main-0-g1 tail -n 677 /tmp/log-tcp-old-cli exited 1: tail: cannot open '/tmp/log-tcp-old-cli' for reading: No such file or directory

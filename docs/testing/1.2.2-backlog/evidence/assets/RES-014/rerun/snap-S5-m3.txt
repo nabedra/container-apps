@@ -1,0 +1,33 @@
+## time 1797434511.544487003
+## images (-a, no-trunc): ID|repository:tag|size
+sha256:b5aaef89fced787933c18ebd92751efbcae10119ad514d5794a64d0c3a5c609a|172.31.237.29:5000/live/operator:1|4.42MB
+sha256:4947d4e583432cf0d93d4f6f725fc276e901ce7653fb8de5b5ba7048f5e60dc9|172.31.237.29:5000/live/steady:<none>|4.42MB
+sha256:1ae4679b18440c8ee4b6a3c5bef2ea6009f07eb8cca4b29e17260f99c3fca5ea|keep-by-hand:m3|4.42MB
+sha256:1ae4679b18440c8ee4b6a3c5bef2ea6009f07eb8cca4b29e17260f99c3fca5ea|172.31.237.29:5000/live/rollapp:<none>|4.42MB
+sha256:05765ab159043f35cb67cf218d359edfd1b9da9085c2169469f6030d2f9c3df1|172.31.237.29:5000/live/rollapp:01|4.42MB
+sha256:aac61abc4024c323602ccb9ee38bd68b147601f518626b2a055e06944e01c510|caddy:2.10.2|58.6MB
+sha256:aa5e3ebc0dfed0566805186b9e47110d8f9122291d8bad1497e78873ad291139|coredns/coredns:1.13.1|78.1MB
+sha256:b116e155074440ffd9e449559433feb4cd2341eb3554b1da1c638c976e56451d|172.31.237.29:5000/live/busybox:stable|4.42MB
+## image details: ID|repo digests|repo tags
+sha256:b5aaef89fced787933c18ebd92751efbcae10119ad514d5794a64d0c3a5c609a|[172.31.237.29:5000/live/operator@sha256:7a122dfd4761ece04ef60f9ce6ba2341f95c1af09860748eea5b2176e8dc1ec2]|[172.31.237.29:5000/live/operator:1]
+sha256:4947d4e583432cf0d93d4f6f725fc276e901ce7653fb8de5b5ba7048f5e60dc9|[172.31.237.29:5000/live/steady@sha256:8e7900db795e7b1eb33ef3e5017b93b37eb87bdf6bd68ea09c9f693beffec5a3]|[]
+sha256:1ae4679b18440c8ee4b6a3c5bef2ea6009f07eb8cca4b29e17260f99c3fca5ea|[172.31.237.29:5000/live/rollapp@sha256:4adef84a8a0cb8e4ca8aaf509d2e372a75a0e3e3fe09ea0fa55cfb5e8d961f33]|[keep-by-hand:m3]
+sha256:1ae4679b18440c8ee4b6a3c5bef2ea6009f07eb8cca4b29e17260f99c3fca5ea|[172.31.237.29:5000/live/rollapp@sha256:4adef84a8a0cb8e4ca8aaf509d2e372a75a0e3e3fe09ea0fa55cfb5e8d961f33]|[keep-by-hand:m3]
+sha256:05765ab159043f35cb67cf218d359edfd1b9da9085c2169469f6030d2f9c3df1|[172.31.237.29:5000/live/rollapp@sha256:b4f36f6551062c219b802c5dfe681db7b45ee88a6c8b8b4f7843d95611d65e05]|[172.31.237.29:5000/live/rollapp:01]
+sha256:aac61abc4024c323602ccb9ee38bd68b147601f518626b2a055e06944e01c510|[]|[caddy:2.10.2]
+sha256:aa5e3ebc0dfed0566805186b9e47110d8f9122291d8bad1497e78873ad291139|[]|[coredns/coredns:1.13.1]
+sha256:b116e155074440ffd9e449559433feb4cd2341eb3554b1da1c638c976e56451d|[172.31.237.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f]|[172.31.237.29:5000/live/busybox:stable]
+## dangling images (no repository, no tag): ID
+sha256:4947d4e583432cf0d93d4f6f725fc276e901ce7653fb8de5b5ba7048f5e60dc9
+## containers: ID|name|image id|state|started|finished|exit|restarts|nca.alloc|nca.op
+f489c80ebb032d86dc755e5cae97ea459719774dee7f267172115195b9da1e4a|/nca-steady-main-2-g1|sha256:4947d4e583432cf0d93d4f6f725fc276e901ce7653fb8de5b5ba7048f5e60dc9|running|2026-12-16T14:50:27.659062166Z|0001-01-01T00:00:00Z|0|0|steady/main/2|instance
+## layers: layerdb entries, overlay2 directories, image content entries
+24
+27
+7
+## docker system df
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          7         1         141.2MB   141.2MB (99%)
+Containers      1         1         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B

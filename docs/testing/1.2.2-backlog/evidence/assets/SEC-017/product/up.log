@@ -1,0 +1,4 @@
+commit d25c4b9d6cfd38236c7a66da926d95d1b190d8bb; binary /home/dev/nca123/rel/nca-e7c08286 sha256 86862742d219b63f47c792b560b9000a4c096befc39fc58785a6f0275fe7d812; init flags: --machine-prefix 29
+ 12:54:36 up  1:02,  1 user,  load average: 26.99, 18.47, 14.79
+Prepared nca-bl-sec017 at 172.31.242.29:5000; log /home/dev/nca123/live-nca-bl-sec017/fixture.log
+three machines active;  12:56:01 up  1:04,  1 user,  load average: 23.55, 19.72, 15.57

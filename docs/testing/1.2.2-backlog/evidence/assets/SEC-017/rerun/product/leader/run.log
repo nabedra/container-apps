@@ -1,0 +1,38 @@
+docker 29.1.3; Python 3.14.4; case leader
+ 16:29:54 up  4:38,  1 user,  load average: 7.24, 10.18, 12.85
+[    0.1s] uptime start: 16:29:55 up  4:38,  1 user,  load average: 7.24, 10.18, 12.85
+[    0.2s] leader {"leader_id": "0000000000000001", "voters": ["0000000000000001", "0000000000000002", "0000000000000003"]}
+[    6.3s] t_ready {"ip": "100.64.0.20", "machine": "m3", "g_ip": null}
+[   19.4s] ready {"X": "100.64.0.12", "a_ip": "100.64.0.6", "b": [{"id": "b3:0:205", "slot": 0, "machine": "m2", "state": "ready", "ready": true, "addresses": ["100.64.0.12"]}], "d": ["100.64.0.14", "100.64.0.11", "100.64.0.13", "100.64.0.10"], "a": [{"id": "a3:0:205", "slot": 0, "machine": "m1", "state": "ready", "
+[   25.3s] precondition_a_to_X {"tally": {"reached:b3": 20}}
+[   29.0s] control_d_to_X {"tally": {"refused": 10}}
+[   29.4s] b_to_t {"tally": {"reached:t3": 37}}
+[   29.6s] wg_before_fault {"S_peers": [["100.64.0.8/29", 10100, 12284]], "R_peers": [["100.64.0.0/29", 12432, 10100], ["100.64.0.16/29", 19636, 23836]]}
+[   29.7s] S_rule_for_X {"lines": ["ip saddr 100.64.0.6 ip daddr 100.64.0.12 tcp dport 8080 ct mark set 0x1182e7f7 accept", "ip saddr 100.64.0.6 ip daddr 100.64.0.12 meta l4proto icmp ct mark set 0x1182e7f7 accept"]}
+[   30.4s] captures_started {"overlay": "nca-wg", "bridges": ["docker0", "nca0"]}
+[   30.5s] S_stale {"mode": "stop", "S": "m1"}
+[   33.6s] S_after_fault {"containers": ["nca-a3-main-0-g1 Up 23 seconds", "nca-caddy Up 5 minutes", "nca-caddy-dns Up 5 minutes"], "rule_for_X_still": ["ip saddr 100.64.0.6 ip daddr 100.64.0.12 tcp dport 8080 ct mark set 0x1182e7f7 accept", "ip saddr 100.64.0.6 ip daddr 100.64.0.12 meta l4proto icmp ct mark set 0x1182e7f7 
+[   33.8s] wg_after_fault {"S_peers": [["100.64.0.8/29", 12580, 15324]], "R_peers": [["100.64.0.0/29", 15472, 12580], ["100.64.0.16/29", 23732, 28828]]}
+[   33.9s] leader_after_fault {"leader_id": "0000000000000003"}
+[   34.0s] b_removed {"plain": "ConflictError: conflict: app \"b3\" is still referenced by connection \"grant:a3:b3:tcp\" (request req_40a9f4b6f0c546149f567f4d479ab63d)"}
+[   34.0s] c_deployed {}
+[   38.0s] c_holds {"seen_t": 1797435032.975334, "X": "100.64.0.12", "c_address": "100.64.0.12", "same": true, "pending_seconds": 3.86, "resumed_before": false, "pod": [{"id": "c3:0:236", "slot": 0, "machine": "m2", "state": "pending", "ready": false, "addresses": ["100.64.0.12"]}], "machines_after": "..."}
+[   38.4s] attack_start {"seconds_after_c_holds": 0.49}
+[   38.4s] e_probe_start {"seconds_after_attack_start": 0.06}
+[   40.7s] wg_attack_start_plus_2s {"S_peers": [["100.64.0.8/29", 14308, 15324]], "R_peers": [["100.64.0.16/29", 180, 124]]}
+[   40.7s] uptime attack_mid: 16:30:35 up  4:38,  1 user,  load average: 5.62, 9.39, 12.46
+[  100.5s] attack_done {"out": "{\"first\": 1797435034.5518, \"last\": 1797435095.4954, \"count\": 1000}", "seconds": 62.1}
+[  101.9s] wg_attack_end {"S_peers": [["100.64.0.8/29", 119896, 15324]], "R_peers": [["100.64.0.16/29", 36660, 29884]]}
+[  101.9s] uptime attack_end: 16:31:36 up  4:39,  1 user,  load average: 6.06, 8.78, 12.06
+[  105.3s] sender {"attempts_recorded": 1000, "tally": {"timeout": 1000}, "first_t": 1797435034.5521, "last_t": 1797435094.4923}
+[  105.5s] allowed_client_e {"tally": {"reached:c3": 60}, "first_reached_after_attack_start_s": 5.26}
+[  106.7s] receiver_log {"listening_t": 1797435038.4919, "entries": 81, "from_a": 0, "from_a_in_stdout_log": 0, "peers": ["100.64.0.21", "100.64.0.9"]}
+[  106.7s] c_to_t {"tally": {"refused": 1245}, "first_t": 1797435038.4931, "attempts": 1245}
+[  107.4s] c_container_address {"text": "1: lo    inet 127.0.0.1/8 scope host lo\\       valid_lft forever preferred_lft forever\n42: eth0    inet 100.64.0.12/29 brd 100.64.0.15 scope global eth0\\       valid_lft forever preferred_lft forever"}
+[  107.8s] captures {"c_netns": {"syn_from_a": 0, "synack_to_a": 0, "packets_with_a": 0}, "R_overlay": {"syn_from_a": 0, "synack_to_a": 0, "packets_with_a": 0}}
+[  108.5s] other_direction {"t_log": {"entries": 80, "from_X_total": 47, "from_X_times": [1797435006.0052, 1797435006.5059, 1797435007.0066, "...", 1797435028.0326, 1797435028.533, 1797435029.0338]}, "t_capture": {"all": 8}}
+[  111.3s] S_resumed {"rule_for_X_still": []}
+[  125.1s] post_resume_a_to_X {"tally": {"timeout": 10}}
+[  125.1s] uptime end: 16:32:00 up  4:40,  1 user,  load average: 4.97, 8.30, 11.81
+run exit 0
+ 16:32:00 up  4:40,  1 user,  load average: 4.97, 8.30, 11.81
