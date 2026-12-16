@@ -173,9 +173,12 @@ class Proxy:
                 self.first.setdefault(key, {"method": request.method, "target": request.target, "body": request.body,
                                             "if_match": request.header("If-Match")})
                 self.answers.setdefault(key, []).append((status, body))
-                if self.mode == "every" or (self.mode == "once" and key not in self.dropped):
+                # ``once``: the first answer to each kind of write request of the case (method and path), whatever its key,
+                # so that a client that sends a new key on a retry gets its second answer
+                kind_of_request = (request.method, request.path)
+                if self.mode == "every" or (self.mode == "once" and kind_of_request not in self.dropped):
                     drop = True
-                    self.dropped.add(key)
+                    self.dropped.add(kind_of_request)
             hook, self.hook = (self.hook, None) if drop else (None, self.hook)
             self._log({"method": request.method, "path": request.path, "key": key, "up": host, "status": status,
                        "sha": sha(body), "dropped": drop, "style": self.style if drop else None})
@@ -521,8 +524,8 @@ def run_case(ctx: Ctx, kind: Kind, mode: str, n: int, admin, phase: str):
             path = evs[0]["path"]
             ck(len(evs) == 2 and evs[0]["dropped"] and not evs[1]["dropped"] and evs[0]["status"] == evs[1]["status"] < 300
                and evs[0]["sha"] == evs[1]["sha"],
-               f"O3 {path}: {len(evs)} requests, one key, first dropped (status {evs[0]['status']}), second relayed (status {evs[1]['status']}), "
-               f"same body hash {evs[0]['sha'] == evs[1]['sha']}")
+               f"O3 {path}: {len(evs)} request(s) with this key, (status, dropped) {[(e['status'], e['dropped']) for e in evs]}, "
+               f"same body hash {len({e['sha'] for e in evs}) == 1}")
         ck(ret is not None and ret == want and all(same(getattr(ret, f), getattr(want, f)) for f in ("value", "bootstrap") if getattr(want, f, None)),
            f"O2 the returned {type(ret).__name__} equals the one parsed from the daemon's first answer")
         for cond, text in kind.effect(ctx, rid, m, before, after, want, rev0, rev1):
@@ -530,7 +533,7 @@ def run_case(ctx: Ctx, kind: Kind, mode: str, n: int, admin, phase: str):
     else:
         ck(ret is None and type(exc) is kind.cls_every, f"E1 exactly {kind.cls_every.__name__} (got {cname(exc)})")
         ck(exc is None or not any(leaks(exc, s) for s in secrets), "E1 no token value or bootstrap in the exception")
-        ck(len(groups) == 1, f"E2 one write key in the call ({len(groups)}; a token is never confirmed)")
+        ck(len(groups) == 1, f"E2 one write key in the call ({len(groups)}; a token is never confirmed, so one issue request only)")
         ck(5 <= len(first_evs) <= 6 and all(e["dropped"] for e in first_evs) and all(e["status"] is not None and e["status"] < 300 for e in first_evs)
            and len({e["sha"] for e in first_evs}) == 1,
            f"E2 {len(first_evs)} requests, one key, all forwarded and dropped, daemon answers 2xx with {len({e['sha'] for e in first_evs})} distinct body")
@@ -548,7 +551,10 @@ def run_case(ctx: Ctx, kind: Kind, mode: str, n: int, admin, phase: str):
         ck(st2 == 200 and kind.new(before, now) == {tid}, f"E4 after the replay and a confirmation of the same id (status {st2}): tokens.list() has exactly 1 new token, the original one ({len(kind.new(before, now))})")
     else:
         now = kind.observe(admin, rid)
-        ck(now == after, f"R1 the effect is unchanged after the replay ({json.dumps(now) == json.dumps(after)})")
+        if isinstance(kind, Issue):  # the other token kind runs at the same time: only the tokens of this scope count
+            ck(kind.new(before, now) == kind.new(before, after), f"R1 the tokens of the scope are unchanged after the replay ({len(kind.new(before, now))} new)")
+        else:
+            ck(now == after, f"R1 the effect is unchanged after the replay ({json.dumps(now) == json.dumps(after)})")
     # R2: a new call with a new key and the same arguments
     if isinstance(kind, Issue):
         if n == 0:

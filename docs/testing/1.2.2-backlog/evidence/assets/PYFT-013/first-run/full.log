@@ -1,0 +1,1312 @@
+commit a8a9ee77c979cbe5e5dd65ff52263c251f079e0c  python Python 3.14.4
+binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+uptime  18:44:51 up  6:52,  1 user,  load average: 13.39, 19.38, 18.14
+== check on the SDK of this clone ==
+sdk /home/dev/nca123/t2/sdk/python/src; python 3.14.4; prefix nca-bl-pyft013; uptime ['13.39', '19.38', '18.14']
+ok   preflight: 3 controllers and quorum (voters 3, revision 8)
+== setup ==
+setup done in 1 s
+== phase A: cluster.deploy and apps.rollback, alone on the cluster ==
+ok   A cluster.deploy (new app) once #0 (fin): O1 the call returns normally (none)
+ok   A cluster.deploy (new app) once #0 (fin): O3 1 write key(s) in the call (1)
+ok   A cluster.deploy (new app) once #0 (fin): O3 /v3/deploy: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A cluster.deploy (new app) once #0 (fin): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A cluster.deploy (new app) once #0 (fin): O4 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) once #0 (fin): O4 the entry's id 12 is the revision of the original answer 12
+ok   A cluster.deploy (new app) once #0 (fin): O4 the original answer's action is created
+ok   A cluster.deploy (new app) once #0 (fin): O4 cluster revision 11 -> 12 (+1)
+ok   A cluster.deploy (new app) once #0 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) once #0 (fin): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) once #0 (fin): R2 a new call with the same app: action unchanged, history 1, cluster revision 12 -> 12
+info A cluster.deploy (new app) once #0 (fin): exception none, 0.7 s, requests per key [2], load 13.4
+ok   A cluster.deploy (new app) once #1 (reset): O1 the call returns normally (none)
+ok   A cluster.deploy (new app) once #1 (reset): O3 1 write key(s) in the call (1)
+ok   A cluster.deploy (new app) once #1 (reset): O3 /v3/deploy: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A cluster.deploy (new app) once #1 (reset): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A cluster.deploy (new app) once #1 (reset): O4 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) once #1 (reset): O4 the entry's id 13 is the revision of the original answer 13
+ok   A cluster.deploy (new app) once #1 (reset): O4 the original answer's action is created
+ok   A cluster.deploy (new app) once #1 (reset): O4 cluster revision 12 -> 13 (+1)
+ok   A cluster.deploy (new app) once #1 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) once #1 (reset): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) once #1 (reset): R2 a new call with the same app: action unchanged, history 1, cluster revision 13 -> 13
+info A cluster.deploy (new app) once #1 (reset): exception none, 0.8 s, requests per key [2], load 12.8
+ok   A cluster.deploy (new app) once #2 (tls): O1 the call returns normally (none)
+ok   A cluster.deploy (new app) once #2 (tls): O3 1 write key(s) in the call (1)
+ok   A cluster.deploy (new app) once #2 (tls): O3 /v3/deploy: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A cluster.deploy (new app) once #2 (tls): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A cluster.deploy (new app) once #2 (tls): O4 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) once #2 (tls): O4 the entry's id 14 is the revision of the original answer 14
+ok   A cluster.deploy (new app) once #2 (tls): O4 the original answer's action is created
+ok   A cluster.deploy (new app) once #2 (tls): O4 cluster revision 13 -> 14 (+1)
+ok   A cluster.deploy (new app) once #2 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) once #2 (tls): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) once #2 (tls): R2 a new call with the same app: action unchanged, history 1, cluster revision 14 -> 14
+info A cluster.deploy (new app) once #2 (tls): exception none, 0.7 s, requests per key [2], load 12.8
+ok   A cluster.deploy (new app) once #3 (fin): O1 the call returns normally (none)
+ok   A cluster.deploy (new app) once #3 (fin): O3 1 write key(s) in the call (1)
+ok   A cluster.deploy (new app) once #3 (fin): O3 /v3/deploy: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A cluster.deploy (new app) once #3 (fin): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A cluster.deploy (new app) once #3 (fin): O4 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) once #3 (fin): O4 the entry's id 15 is the revision of the original answer 15
+ok   A cluster.deploy (new app) once #3 (fin): O4 the original answer's action is created
+ok   A cluster.deploy (new app) once #3 (fin): O4 cluster revision 14 -> 15 (+1)
+ok   A cluster.deploy (new app) once #3 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) once #3 (fin): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) once #3 (fin): R2 a new call with the same app: action unchanged, history 1, cluster revision 15 -> 15
+info A cluster.deploy (new app) once #3 (fin): exception none, 0.7 s, requests per key [2], load 12.8
+ok   A cluster.deploy (new app) once #4 (reset): O1 the call returns normally (none)
+ok   A cluster.deploy (new app) once #4 (reset): O3 1 write key(s) in the call (1)
+ok   A cluster.deploy (new app) once #4 (reset): O3 /v3/deploy: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A cluster.deploy (new app) once #4 (reset): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A cluster.deploy (new app) once #4 (reset): O4 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) once #4 (reset): O4 the entry's id 16 is the revision of the original answer 16
+ok   A cluster.deploy (new app) once #4 (reset): O4 the original answer's action is created
+ok   A cluster.deploy (new app) once #4 (reset): O4 cluster revision 15 -> 16 (+1)
+ok   A cluster.deploy (new app) once #4 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) once #4 (reset): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) once #4 (reset): R2 a new call with the same app: action unchanged, history 1, cluster revision 16 -> 16
+info A cluster.deploy (new app) once #4 (reset): exception none, 0.7 s, requests per key [2], load 12.8
+ok   A cluster.deploy (new app) once #5 (tls): O1 the call returns normally (none)
+ok   A cluster.deploy (new app) once #5 (tls): O3 1 write key(s) in the call (1)
+ok   A cluster.deploy (new app) once #5 (tls): O3 /v3/deploy: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A cluster.deploy (new app) once #5 (tls): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A cluster.deploy (new app) once #5 (tls): O4 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) once #5 (tls): O4 the entry's id 17 is the revision of the original answer 17
+ok   A cluster.deploy (new app) once #5 (tls): O4 the original answer's action is created
+ok   A cluster.deploy (new app) once #5 (tls): O4 cluster revision 16 -> 17 (+1)
+ok   A cluster.deploy (new app) once #5 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) once #5 (tls): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) once #5 (tls): R2 a new call with the same app: action unchanged, history 1, cluster revision 17 -> 17
+info A cluster.deploy (new app) once #5 (tls): exception none, 0.6 s, requests per key [2], load 12.8
+ok   A cluster.deploy (new app) once #6 (fin): O1 the call returns normally (none)
+ok   A cluster.deploy (new app) once #6 (fin): O3 1 write key(s) in the call (1)
+ok   A cluster.deploy (new app) once #6 (fin): O3 /v3/deploy: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A cluster.deploy (new app) once #6 (fin): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A cluster.deploy (new app) once #6 (fin): O4 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) once #6 (fin): O4 the entry's id 18 is the revision of the original answer 18
+ok   A cluster.deploy (new app) once #6 (fin): O4 the original answer's action is created
+ok   A cluster.deploy (new app) once #6 (fin): O4 cluster revision 17 -> 18 (+1)
+ok   A cluster.deploy (new app) once #6 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) once #6 (fin): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) once #6 (fin): R2 a new call with the same app: action unchanged, history 1, cluster revision 18 -> 18
+info A cluster.deploy (new app) once #6 (fin): exception none, 0.7 s, requests per key [2], load 12.8
+ok   A cluster.deploy (new app) once #7 (reset): O1 the call returns normally (none)
+ok   A cluster.deploy (new app) once #7 (reset): O3 1 write key(s) in the call (1)
+ok   A cluster.deploy (new app) once #7 (reset): O3 /v3/deploy: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A cluster.deploy (new app) once #7 (reset): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A cluster.deploy (new app) once #7 (reset): O4 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) once #7 (reset): O4 the entry's id 19 is the revision of the original answer 19
+ok   A cluster.deploy (new app) once #7 (reset): O4 the original answer's action is created
+ok   A cluster.deploy (new app) once #7 (reset): O4 cluster revision 18 -> 19 (+1)
+ok   A cluster.deploy (new app) once #7 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) once #7 (reset): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) once #7 (reset): R2 a new call with the same app: action unchanged, history 1, cluster revision 19 -> 19
+info A cluster.deploy (new app) once #7 (reset): exception none, 0.7 s, requests per key [2], load 12.8
+ok   A cluster.deploy (new app) once #8 (tls): O1 the call returns normally (none)
+ok   A cluster.deploy (new app) once #8 (tls): O3 1 write key(s) in the call (1)
+ok   A cluster.deploy (new app) once #8 (tls): O3 /v3/deploy: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A cluster.deploy (new app) once #8 (tls): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A cluster.deploy (new app) once #8 (tls): O4 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) once #8 (tls): O4 the entry's id 20 is the revision of the original answer 20
+ok   A cluster.deploy (new app) once #8 (tls): O4 the original answer's action is created
+ok   A cluster.deploy (new app) once #8 (tls): O4 cluster revision 19 -> 20 (+1)
+ok   A cluster.deploy (new app) once #8 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) once #8 (tls): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) once #8 (tls): R2 a new call with the same app: action unchanged, history 1, cluster revision 20 -> 20
+info A cluster.deploy (new app) once #8 (tls): exception none, 0.7 s, requests per key [2], load 11.9
+ok   A cluster.deploy (new app) once #9 (fin): O1 the call returns normally (none)
+ok   A cluster.deploy (new app) once #9 (fin): O3 1 write key(s) in the call (1)
+ok   A cluster.deploy (new app) once #9 (fin): O3 /v3/deploy: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A cluster.deploy (new app) once #9 (fin): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A cluster.deploy (new app) once #9 (fin): O4 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) once #9 (fin): O4 the entry's id 21 is the revision of the original answer 21
+ok   A cluster.deploy (new app) once #9 (fin): O4 the original answer's action is created
+ok   A cluster.deploy (new app) once #9 (fin): O4 cluster revision 20 -> 21 (+1)
+ok   A cluster.deploy (new app) once #9 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) once #9 (fin): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) once #9 (fin): R2 a new call with the same app: action unchanged, history 1, cluster revision 21 -> 21
+info A cluster.deploy (new app) once #9 (fin): exception none, 0.7 s, requests per key [2], load 11.9
+ok   A cluster.deploy (new app) every #0 (fin): E1 exactly TransportError (got TransportError)
+ok   A cluster.deploy (new app) every #0 (fin): E1 no token value or bootstrap in the exception
+ok   A cluster.deploy (new app) every #0 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   A cluster.deploy (new app) every #0 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A cluster.deploy (new app) every #0 (fin): E3 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) every #0 (fin): E3 the entry's id 22 is the revision of the original answer 22
+ok   A cluster.deploy (new app) every #0 (fin): E3 the original answer's action is created
+ok   A cluster.deploy (new app) every #0 (fin): E3 cluster revision 21 -> 22 (+1)
+ok   A cluster.deploy (new app) every #0 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) every #0 (fin): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) every #0 (fin): R2 a new call with the same app: action unchanged, history 1, cluster revision 22 -> 22
+info A cluster.deploy (new app) every #0 (fin): exception TransportError, 8.9 s, requests per key [5], load 14.0
+ok   A cluster.deploy (new app) every #1 (reset): E1 exactly TransportError (got TransportError)
+ok   A cluster.deploy (new app) every #1 (reset): E1 no token value or bootstrap in the exception
+ok   A cluster.deploy (new app) every #1 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   A cluster.deploy (new app) every #1 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A cluster.deploy (new app) every #1 (reset): E3 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) every #1 (reset): E3 the entry's id 23 is the revision of the original answer 23
+ok   A cluster.deploy (new app) every #1 (reset): E3 the original answer's action is created
+ok   A cluster.deploy (new app) every #1 (reset): E3 cluster revision 22 -> 23 (+1)
+ok   A cluster.deploy (new app) every #1 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) every #1 (reset): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) every #1 (reset): R2 a new call with the same app: action unchanged, history 1, cluster revision 23 -> 23
+info A cluster.deploy (new app) every #1 (reset): exception TransportError, 8.5 s, requests per key [5], load 13.6
+ok   A cluster.deploy (new app) every #2 (tls): E1 exactly TransportError (got TransportError)
+ok   A cluster.deploy (new app) every #2 (tls): E1 no token value or bootstrap in the exception
+ok   A cluster.deploy (new app) every #2 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   A cluster.deploy (new app) every #2 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A cluster.deploy (new app) every #2 (tls): E3 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) every #2 (tls): E3 the entry's id 24 is the revision of the original answer 24
+ok   A cluster.deploy (new app) every #2 (tls): E3 the original answer's action is created
+ok   A cluster.deploy (new app) every #2 (tls): E3 cluster revision 23 -> 24 (+1)
+ok   A cluster.deploy (new app) every #2 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) every #2 (tls): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) every #2 (tls): R2 a new call with the same app: action unchanged, history 1, cluster revision 24 -> 24
+info A cluster.deploy (new app) every #2 (tls): exception TransportError, 8.8 s, requests per key [5], load 12.8
+ok   A cluster.deploy (new app) every #3 (fin): E1 exactly TransportError (got TransportError)
+ok   A cluster.deploy (new app) every #3 (fin): E1 no token value or bootstrap in the exception
+ok   A cluster.deploy (new app) every #3 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   A cluster.deploy (new app) every #3 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A cluster.deploy (new app) every #3 (fin): E3 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) every #3 (fin): E3 the entry's id 25 is the revision of the original answer 25
+ok   A cluster.deploy (new app) every #3 (fin): E3 the original answer's action is created
+ok   A cluster.deploy (new app) every #3 (fin): E3 cluster revision 24 -> 25 (+1)
+ok   A cluster.deploy (new app) every #3 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) every #3 (fin): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) every #3 (fin): R2 a new call with the same app: action unchanged, history 1, cluster revision 25 -> 25
+info A cluster.deploy (new app) every #3 (fin): exception TransportError, 8.4 s, requests per key [5], load 12.2
+ok   A cluster.deploy (new app) every #4 (reset): E1 exactly TransportError (got TransportError)
+ok   A cluster.deploy (new app) every #4 (reset): E1 no token value or bootstrap in the exception
+ok   A cluster.deploy (new app) every #4 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   A cluster.deploy (new app) every #4 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A cluster.deploy (new app) every #4 (reset): E3 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) every #4 (reset): E3 the entry's id 26 is the revision of the original answer 26
+ok   A cluster.deploy (new app) every #4 (reset): E3 the original answer's action is created
+ok   A cluster.deploy (new app) every #4 (reset): E3 cluster revision 25 -> 26 (+1)
+ok   A cluster.deploy (new app) every #4 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) every #4 (reset): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) every #4 (reset): R2 a new call with the same app: action unchanged, history 1, cluster revision 26 -> 26
+info A cluster.deploy (new app) every #4 (reset): exception TransportError, 8.7 s, requests per key [5], load 12.2
+ok   A cluster.deploy (new app) every #5 (tls): E1 exactly TransportError (got TransportError)
+ok   A cluster.deploy (new app) every #5 (tls): E1 no token value or bootstrap in the exception
+ok   A cluster.deploy (new app) every #5 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   A cluster.deploy (new app) every #5 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A cluster.deploy (new app) every #5 (tls): E3 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) every #5 (tls): E3 the entry's id 27 is the revision of the original answer 27
+ok   A cluster.deploy (new app) every #5 (tls): E3 the original answer's action is created
+ok   A cluster.deploy (new app) every #5 (tls): E3 cluster revision 26 -> 27 (+1)
+ok   A cluster.deploy (new app) every #5 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) every #5 (tls): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) every #5 (tls): R2 a new call with the same app: action unchanged, history 1, cluster revision 27 -> 27
+info A cluster.deploy (new app) every #5 (tls): exception TransportError, 8.1 s, requests per key [5], load 11.6
+ok   A cluster.deploy (new app) every #6 (fin): E1 exactly TransportError (got TransportError)
+ok   A cluster.deploy (new app) every #6 (fin): E1 no token value or bootstrap in the exception
+ok   A cluster.deploy (new app) every #6 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   A cluster.deploy (new app) every #6 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A cluster.deploy (new app) every #6 (fin): E3 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) every #6 (fin): E3 the entry's id 28 is the revision of the original answer 28
+ok   A cluster.deploy (new app) every #6 (fin): E3 the original answer's action is created
+ok   A cluster.deploy (new app) every #6 (fin): E3 cluster revision 27 -> 28 (+1)
+ok   A cluster.deploy (new app) every #6 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) every #6 (fin): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) every #6 (fin): R2 a new call with the same app: action unchanged, history 1, cluster revision 28 -> 28
+info A cluster.deploy (new app) every #6 (fin): exception TransportError, 8.5 s, requests per key [5], load 11.8
+ok   A cluster.deploy (new app) every #7 (reset): E1 exactly TransportError (got TransportError)
+ok   A cluster.deploy (new app) every #7 (reset): E1 no token value or bootstrap in the exception
+ok   A cluster.deploy (new app) every #7 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   A cluster.deploy (new app) every #7 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A cluster.deploy (new app) every #7 (reset): E3 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) every #7 (reset): E3 the entry's id 29 is the revision of the original answer 29
+ok   A cluster.deploy (new app) every #7 (reset): E3 the original answer's action is created
+ok   A cluster.deploy (new app) every #7 (reset): E3 cluster revision 28 -> 29 (+1)
+ok   A cluster.deploy (new app) every #7 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) every #7 (reset): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) every #7 (reset): R2 a new call with the same app: action unchanged, history 1, cluster revision 29 -> 29
+info A cluster.deploy (new app) every #7 (reset): exception TransportError, 9.1 s, requests per key [5], load 10.8
+ok   A cluster.deploy (new app) every #8 (tls): E1 exactly TransportError (got TransportError)
+ok   A cluster.deploy (new app) every #8 (tls): E1 no token value or bootstrap in the exception
+ok   A cluster.deploy (new app) every #8 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   A cluster.deploy (new app) every #8 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A cluster.deploy (new app) every #8 (tls): E3 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) every #8 (tls): E3 the entry's id 30 is the revision of the original answer 30
+ok   A cluster.deploy (new app) every #8 (tls): E3 the original answer's action is created
+ok   A cluster.deploy (new app) every #8 (tls): E3 cluster revision 29 -> 30 (+1)
+ok   A cluster.deploy (new app) every #8 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) every #8 (tls): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) every #8 (tls): R2 a new call with the same app: action unchanged, history 1, cluster revision 30 -> 30
+info A cluster.deploy (new app) every #8 (tls): exception TransportError, 8.3 s, requests per key [5], load 10.4
+ok   A cluster.deploy (new app) every #9 (fin): E1 exactly TransportError (got TransportError)
+ok   A cluster.deploy (new app) every #9 (fin): E1 no token value or bootstrap in the exception
+ok   A cluster.deploy (new app) every #9 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   A cluster.deploy (new app) every #9 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A cluster.deploy (new app) every #9 (fin): E3 history of the app 0 -> 1 entries (before 0)
+ok   A cluster.deploy (new app) every #9 (fin): E3 the entry's id 31 is the revision of the original answer 31
+ok   A cluster.deploy (new app) every #9 (fin): E3 the original answer's action is created
+ok   A cluster.deploy (new app) every #9 (fin): E3 cluster revision 30 -> 31 (+1)
+ok   A cluster.deploy (new app) every #9 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A cluster.deploy (new app) every #9 (fin): R1 the effect is unchanged after the replay (True)
+ok   A cluster.deploy (new app) every #9 (fin): R2 a new call with the same app: action unchanged, history 1, cluster revision 31 -> 31
+info A cluster.deploy (new app) every #9 (fin): exception TransportError, 7.9 s, requests per key [5], load 9.5
+ok   A apps.rollback once #0 (fin): O1 the call returns normally (none)
+ok   A apps.rollback once #0 (fin): O3 1 write key(s) in the call (1)
+ok   A apps.rollback once #0 (fin): O3 /v3/apps/p13a-rb-o0:rollback: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A apps.rollback once #0 (fin): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A apps.rollback once #0 (fin): O4 history of the app 2 -> 3 entries
+ok   A apps.rollback once #0 (fin): O4 the new entry's id 32 is the revision of the original answer 32 (was 10)
+ok   A apps.rollback once #0 (fin): O4 cluster revision 31 -> 32 (+1)
+ok   A apps.rollback once #0 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback once #0 (fin): R1 the effect is unchanged after the replay (True)
+info A apps.rollback once #0 (fin): exception none, 0.6 s, requests per key [2], load 9.5
+ok   A apps.rollback once #1 (reset): O1 the call returns normally (none)
+ok   A apps.rollback once #1 (reset): O3 1 write key(s) in the call (1)
+ok   A apps.rollback once #1 (reset): O3 /v3/apps/p13a-rb-o1:rollback: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A apps.rollback once #1 (reset): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A apps.rollback once #1 (reset): O4 history of the app 2 -> 3 entries
+ok   A apps.rollback once #1 (reset): O4 the new entry's id 33 is the revision of the original answer 33 (was 10)
+ok   A apps.rollback once #1 (reset): O4 cluster revision 32 -> 33 (+1)
+ok   A apps.rollback once #1 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback once #1 (reset): R1 the effect is unchanged after the replay (True)
+info A apps.rollback once #1 (reset): exception none, 0.7 s, requests per key [2], load 9.5
+ok   A apps.rollback once #2 (tls): O1 the call returns normally (none)
+ok   A apps.rollback once #2 (tls): O3 1 write key(s) in the call (1)
+ok   A apps.rollback once #2 (tls): O3 /v3/apps/p13a-rb-o2:rollback: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A apps.rollback once #2 (tls): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A apps.rollback once #2 (tls): O4 history of the app 2 -> 3 entries
+ok   A apps.rollback once #2 (tls): O4 the new entry's id 34 is the revision of the original answer 34 (was 10)
+ok   A apps.rollback once #2 (tls): O4 cluster revision 33 -> 34 (+1)
+ok   A apps.rollback once #2 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback once #2 (tls): R1 the effect is unchanged after the replay (True)
+info A apps.rollback once #2 (tls): exception none, 0.7 s, requests per key [2], load 9.5
+ok   A apps.rollback once #3 (fin): O1 the call returns normally (none)
+ok   A apps.rollback once #3 (fin): O3 1 write key(s) in the call (1)
+ok   A apps.rollback once #3 (fin): O3 /v3/apps/p13a-rb-o3:rollback: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A apps.rollback once #3 (fin): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A apps.rollback once #3 (fin): O4 history of the app 2 -> 3 entries
+ok   A apps.rollback once #3 (fin): O4 the new entry's id 35 is the revision of the original answer 35 (was 10)
+ok   A apps.rollback once #3 (fin): O4 cluster revision 34 -> 35 (+1)
+ok   A apps.rollback once #3 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback once #3 (fin): R1 the effect is unchanged after the replay (True)
+info A apps.rollback once #3 (fin): exception none, 0.7 s, requests per key [2], load 9.5
+ok   A apps.rollback once #4 (reset): O1 the call returns normally (none)
+ok   A apps.rollback once #4 (reset): O3 1 write key(s) in the call (1)
+ok   A apps.rollback once #4 (reset): O3 /v3/apps/p13a-rb-o4:rollback: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A apps.rollback once #4 (reset): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A apps.rollback once #4 (reset): O4 history of the app 2 -> 3 entries
+ok   A apps.rollback once #4 (reset): O4 the new entry's id 36 is the revision of the original answer 36 (was 10)
+ok   A apps.rollback once #4 (reset): O4 cluster revision 35 -> 36 (+1)
+ok   A apps.rollback once #4 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback once #4 (reset): R1 the effect is unchanged after the replay (True)
+info A apps.rollback once #4 (reset): exception none, 0.7 s, requests per key [2], load 9.7
+ok   A apps.rollback once #5 (tls): O1 the call returns normally (none)
+ok   A apps.rollback once #5 (tls): O3 1 write key(s) in the call (1)
+ok   A apps.rollback once #5 (tls): O3 /v3/apps/p13a-rb-o5:rollback: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A apps.rollback once #5 (tls): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A apps.rollback once #5 (tls): O4 history of the app 2 -> 3 entries
+ok   A apps.rollback once #5 (tls): O4 the new entry's id 37 is the revision of the original answer 37 (was 10)
+ok   A apps.rollback once #5 (tls): O4 cluster revision 36 -> 37 (+1)
+ok   A apps.rollback once #5 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback once #5 (tls): R1 the effect is unchanged after the replay (True)
+info A apps.rollback once #5 (tls): exception none, 0.7 s, requests per key [2], load 9.7
+ok   A apps.rollback once #6 (fin): O1 the call returns normally (none)
+ok   A apps.rollback once #6 (fin): O3 1 write key(s) in the call (1)
+ok   A apps.rollback once #6 (fin): O3 /v3/apps/p13a-rb-o6:rollback: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A apps.rollback once #6 (fin): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A apps.rollback once #6 (fin): O4 history of the app 2 -> 3 entries
+ok   A apps.rollback once #6 (fin): O4 the new entry's id 38 is the revision of the original answer 38 (was 10)
+ok   A apps.rollback once #6 (fin): O4 cluster revision 37 -> 38 (+1)
+ok   A apps.rollback once #6 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback once #6 (fin): R1 the effect is unchanged after the replay (True)
+info A apps.rollback once #6 (fin): exception none, 0.7 s, requests per key [2], load 9.7
+ok   A apps.rollback once #7 (reset): O1 the call returns normally (none)
+ok   A apps.rollback once #7 (reset): O3 1 write key(s) in the call (1)
+ok   A apps.rollback once #7 (reset): O3 /v3/apps/p13a-rb-o7:rollback: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A apps.rollback once #7 (reset): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A apps.rollback once #7 (reset): O4 history of the app 2 -> 3 entries
+ok   A apps.rollback once #7 (reset): O4 the new entry's id 39 is the revision of the original answer 39 (was 10)
+ok   A apps.rollback once #7 (reset): O4 cluster revision 38 -> 39 (+1)
+ok   A apps.rollback once #7 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback once #7 (reset): R1 the effect is unchanged after the replay (True)
+info A apps.rollback once #7 (reset): exception none, 0.7 s, requests per key [2], load 9.7
+ok   A apps.rollback once #8 (tls): O1 the call returns normally (none)
+ok   A apps.rollback once #8 (tls): O3 1 write key(s) in the call (1)
+ok   A apps.rollback once #8 (tls): O3 /v3/apps/p13a-rb-o8:rollback: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A apps.rollback once #8 (tls): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A apps.rollback once #8 (tls): O4 history of the app 2 -> 3 entries
+ok   A apps.rollback once #8 (tls): O4 the new entry's id 40 is the revision of the original answer 40 (was 10)
+ok   A apps.rollback once #8 (tls): O4 cluster revision 39 -> 40 (+1)
+ok   A apps.rollback once #8 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback once #8 (tls): R1 the effect is unchanged after the replay (True)
+info A apps.rollback once #8 (tls): exception none, 0.6 s, requests per key [2], load 9.7
+ok   A apps.rollback once #9 (fin): O1 the call returns normally (none)
+ok   A apps.rollback once #9 (fin): O3 1 write key(s) in the call (1)
+ok   A apps.rollback once #9 (fin): O3 /v3/apps/p13a-rb-o9:rollback: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   A apps.rollback once #9 (fin): O2 the returned Deployment equals the one parsed from the daemon's first answer
+ok   A apps.rollback once #9 (fin): O4 history of the app 2 -> 3 entries
+ok   A apps.rollback once #9 (fin): O4 the new entry's id 41 is the revision of the original answer 41 (was 10)
+ok   A apps.rollback once #9 (fin): O4 cluster revision 40 -> 41 (+1)
+ok   A apps.rollback once #9 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback once #9 (fin): R1 the effect is unchanged after the replay (True)
+info A apps.rollback once #9 (fin): exception none, 0.7 s, requests per key [2], load 9.7
+ok   A apps.rollback every #0 (fin): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   A apps.rollback every #0 (fin): E1 no token value or bootstrap in the exception
+ok   A apps.rollback every #0 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   A apps.rollback every #0 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A apps.rollback every #0 (fin): E3 history of the app 2 -> 3 entries
+ok   A apps.rollback every #0 (fin): E3 the new entry's id 42 is the revision of the original answer 42 (was 10)
+ok   A apps.rollback every #0 (fin): E3 cluster revision 41 -> 42 (+1)
+ok   A apps.rollback every #0 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback every #0 (fin): R1 the effect is unchanged after the replay (True)
+info A apps.rollback every #0 (fin): exception UnknownOutcomeError, 8.5 s, requests per key [5], load 8.6
+ok   A apps.rollback every #1 (reset): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   A apps.rollback every #1 (reset): E1 no token value or bootstrap in the exception
+ok   A apps.rollback every #1 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   A apps.rollback every #1 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A apps.rollback every #1 (reset): E3 history of the app 2 -> 3 entries
+ok   A apps.rollback every #1 (reset): E3 the new entry's id 43 is the revision of the original answer 43 (was 10)
+ok   A apps.rollback every #1 (reset): E3 cluster revision 42 -> 43 (+1)
+ok   A apps.rollback every #1 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback every #1 (reset): R1 the effect is unchanged after the replay (True)
+info A apps.rollback every #1 (reset): exception UnknownOutcomeError, 9.4 s, requests per key [5], load 8.5
+ok   A apps.rollback every #2 (tls): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   A apps.rollback every #2 (tls): E1 no token value or bootstrap in the exception
+ok   A apps.rollback every #2 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   A apps.rollback every #2 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A apps.rollback every #2 (tls): E3 history of the app 2 -> 3 entries
+ok   A apps.rollback every #2 (tls): E3 the new entry's id 44 is the revision of the original answer 44 (was 10)
+ok   A apps.rollback every #2 (tls): E3 cluster revision 43 -> 44 (+1)
+ok   A apps.rollback every #2 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback every #2 (tls): R1 the effect is unchanged after the replay (True)
+info A apps.rollback every #2 (tls): exception UnknownOutcomeError, 8.9 s, requests per key [5], load 17.7
+ok   A apps.rollback every #3 (fin): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   A apps.rollback every #3 (fin): E1 no token value or bootstrap in the exception
+ok   A apps.rollback every #3 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   A apps.rollback every #3 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A apps.rollback every #3 (fin): E3 history of the app 2 -> 3 entries
+ok   A apps.rollback every #3 (fin): E3 the new entry's id 45 is the revision of the original answer 45 (was 10)
+ok   A apps.rollback every #3 (fin): E3 cluster revision 44 -> 45 (+1)
+ok   A apps.rollback every #3 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback every #3 (fin): R1 the effect is unchanged after the replay (True)
+info A apps.rollback every #3 (fin): exception UnknownOutcomeError, 8.3 s, requests per key [5], load 17.6
+ok   A apps.rollback every #4 (reset): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   A apps.rollback every #4 (reset): E1 no token value or bootstrap in the exception
+ok   A apps.rollback every #4 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   A apps.rollback every #4 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A apps.rollback every #4 (reset): E3 history of the app 2 -> 3 entries
+ok   A apps.rollback every #4 (reset): E3 the new entry's id 46 is the revision of the original answer 46 (was 10)
+ok   A apps.rollback every #4 (reset): E3 cluster revision 45 -> 46 (+1)
+ok   A apps.rollback every #4 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback every #4 (reset): R1 the effect is unchanged after the replay (True)
+info A apps.rollback every #4 (reset): exception UnknownOutcomeError, 8.9 s, requests per key [5], load 16.5
+ok   A apps.rollback every #5 (tls): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   A apps.rollback every #5 (tls): E1 no token value or bootstrap in the exception
+ok   A apps.rollback every #5 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   A apps.rollback every #5 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A apps.rollback every #5 (tls): E3 history of the app 2 -> 3 entries
+ok   A apps.rollback every #5 (tls): E3 the new entry's id 47 is the revision of the original answer 47 (was 10)
+ok   A apps.rollback every #5 (tls): E3 cluster revision 46 -> 47 (+1)
+ok   A apps.rollback every #5 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback every #5 (tls): R1 the effect is unchanged after the replay (True)
+info A apps.rollback every #5 (tls): exception UnknownOutcomeError, 8.4 s, requests per key [5], load 15.5
+ok   A apps.rollback every #6 (fin): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   A apps.rollback every #6 (fin): E1 no token value or bootstrap in the exception
+ok   A apps.rollback every #6 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   A apps.rollback every #6 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A apps.rollback every #6 (fin): E3 history of the app 2 -> 3 entries
+ok   A apps.rollback every #6 (fin): E3 the new entry's id 48 is the revision of the original answer 48 (was 10)
+ok   A apps.rollback every #6 (fin): E3 cluster revision 47 -> 48 (+1)
+ok   A apps.rollback every #6 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback every #6 (fin): R1 the effect is unchanged after the replay (True)
+info A apps.rollback every #6 (fin): exception UnknownOutcomeError, 8.3 s, requests per key [5], load 16.2
+ok   A apps.rollback every #7 (reset): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   A apps.rollback every #7 (reset): E1 no token value or bootstrap in the exception
+ok   A apps.rollback every #7 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   A apps.rollback every #7 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A apps.rollback every #7 (reset): E3 history of the app 2 -> 3 entries
+ok   A apps.rollback every #7 (reset): E3 the new entry's id 49 is the revision of the original answer 49 (was 10)
+ok   A apps.rollback every #7 (reset): E3 cluster revision 48 -> 49 (+1)
+ok   A apps.rollback every #7 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback every #7 (reset): R1 the effect is unchanged after the replay (True)
+info A apps.rollback every #7 (reset): exception UnknownOutcomeError, 8.8 s, requests per key [5], load 15.3
+ok   A apps.rollback every #8 (tls): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   A apps.rollback every #8 (tls): E1 no token value or bootstrap in the exception
+ok   A apps.rollback every #8 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   A apps.rollback every #8 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A apps.rollback every #8 (tls): E3 history of the app 2 -> 3 entries
+ok   A apps.rollback every #8 (tls): E3 the new entry's id 50 is the revision of the original answer 50 (was 10)
+ok   A apps.rollback every #8 (tls): E3 cluster revision 49 -> 50 (+1)
+ok   A apps.rollback every #8 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback every #8 (tls): R1 the effect is unchanged after the replay (True)
+info A apps.rollback every #8 (tls): exception UnknownOutcomeError, 8.8 s, requests per key [5], load 14.5
+ok   A apps.rollback every #9 (fin): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   A apps.rollback every #9 (fin): E1 no token value or bootstrap in the exception
+ok   A apps.rollback every #9 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   A apps.rollback every #9 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   A apps.rollback every #9 (fin): E3 history of the app 2 -> 3 entries
+ok   A apps.rollback every #9 (fin): E3 the new entry's id 51 is the revision of the original answer 51 (was 10)
+ok   A apps.rollback every #9 (fin): E3 cluster revision 50 -> 51 (+1)
+ok   A apps.rollback every #9 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   A apps.rollback every #9 (fin): R1 the effect is unchanged after the replay (True)
+info A apps.rollback every #9 (fin): exception UnknownOutcomeError, 8.6 s, requests per key [5], load 12.7
+info A: 21 audit lines read from the journal of 3 controllers
+ok   A: the audit lines are readable from the journals
+ok   A: every `token.created` line is for an id a proxy captured or a repeat made; 0 created, 0 unknown
+== phase B: jobs.run, secrets.set, tokens.create, machines.invite at the same time ==
+ok   B jobs.run once #0 (fin): O1 the call returns normally (none)
+ok   B jobs.run once #0 (fin): O3 1 write key(s) in the call (1)
+ok   B jobs.run once #0 (fin): O3 /v3/jobs/p13a-job-o0/runs: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B jobs.run once #0 (fin): O2 the returned JobRun equals the one parsed from the daemon's first answer
+ok   B jobs.run once #0 (fin): O4 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B secrets.set (rotation) once #0 (fin): O1 the call returns normally (none)
+ok   B secrets.set (rotation) once #0 (fin): O3 1 write key(s) in the call (1)
+ok   B secrets.set (rotation) once #0 (fin): O3 /v3/secrets/p13a-sec-o0: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B secrets.set (rotation) once #0 (fin): O2 the returned SecretInfo equals the one parsed from the daemon's first answer
+ok   B secrets.set (rotation) once #0 (fin): O4 secret version 1 -> 2, original answer says 2
+ok   B jobs.run once #0 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run once #0 (fin): R1 the effect is unchanged after the replay (True)
+info B jobs.run once #0 (fin): exception none, 0.9 s, requests per key [2], load 12.7
+ok   B secrets.set (rotation) once #0 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) once #0 (fin): R1 the effect is unchanged after the replay (True)
+ok   B secrets.set (rotation) once #0 (fin): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) once #0 (fin): exception none, 1.0 s, requests per key [2], load 12.7
+ok   B tokens.create once #0 (fin): O1 the call returns normally (none)
+ok   B tokens.create once #0 (fin): O3 2 write key(s) in the call (2)
+ok   B tokens.create once #0 (fin): O3 /v3/tokens: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B tokens.create once #0 (fin): O3 /v3/tokens/1a8c24fa50bd:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B tokens.create once #0 (fin): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B tokens.create once #0 (fin): O4 tokens.list() gained 1 token(s) of scope read, the one is the original answer's: True
+ok   B machines.invite once #0 (fin): O1 the call returns normally (none)
+ok   B machines.invite once #0 (fin): O3 2 write key(s) in the call (2)
+ok   B machines.invite once #0 (fin): O3 /v3/machines:invite: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B machines.invite once #0 (fin): O3 /v3/tokens/e2aba8ce0874:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B machines.invite once #0 (fin): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B machines.invite once #0 (fin): O4 tokens.list() gained 1 token(s) of scope join-as-worker, the one is the original answer's: True
+ok   B jobs.run once #1 (reset): O1 the call returns normally (none)
+ok   B jobs.run once #1 (reset): O3 1 write key(s) in the call (1)
+ok   B jobs.run once #1 (reset): O3 /v3/jobs/p13a-job-o1/runs: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B jobs.run once #1 (reset): O2 the returned JobRun equals the one parsed from the daemon's first answer
+ok   B jobs.run once #1 (reset): O4 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B machines.invite once #0 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run once #1 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B tokens.create once #0 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B tokens.create once #0 (fin): R1 the effect is unchanged after the replay (True)
+ok   B machines.invite once #0 (fin): R1 the effect is unchanged after the replay (True)
+ok   B jobs.run once #1 (reset): R1 the effect is unchanged after the replay (True)
+info B jobs.run once #1 (reset): exception none, 0.9 s, requests per key [2], load 12.7
+info B tokens.create once #0 (fin): R2 (recorded, not judged) a new call adds 1 token(s), as every call that creates a credential
+info B tokens.create once #0 (fin): exception none, 1.9 s, requests per key [2, 2], load 12.7
+info B machines.invite once #0 (fin): R2 (recorded, not judged) a new call adds 1 token(s), as every call that creates a credential
+info B machines.invite once #0 (fin): exception none, 1.9 s, requests per key [2, 2], load 12.7
+ok   B secrets.set (rotation) once #1 (reset): O1 the call returns normally (none)
+ok   B secrets.set (rotation) once #1 (reset): O3 1 write key(s) in the call (1)
+ok   B secrets.set (rotation) once #1 (reset): O3 /v3/secrets/p13a-sec-o1: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B secrets.set (rotation) once #1 (reset): O2 the returned SecretInfo equals the one parsed from the daemon's first answer
+ok   B secrets.set (rotation) once #1 (reset): O4 secret version 1 -> 2, original answer says 2
+ok   B secrets.set (rotation) once #1 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) once #1 (reset): R1 the effect is unchanged after the replay (True)
+ok   B jobs.run once #2 (tls): O1 the call returns normally (none)
+ok   B jobs.run once #2 (tls): O3 1 write key(s) in the call (1)
+ok   B jobs.run once #2 (tls): O3 /v3/jobs/p13a-job-o2/runs: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B jobs.run once #2 (tls): O2 the returned JobRun equals the one parsed from the daemon's first answer
+ok   B jobs.run once #2 (tls): O4 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B jobs.run once #2 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B secrets.set (rotation) once #1 (reset): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) once #1 (reset): exception none, 1.8 s, requests per key [2], load 13.1
+ok   B jobs.run once #2 (tls): R1 the effect is unchanged after the replay (True)
+info B jobs.run once #2 (tls): exception none, 1.2 s, requests per key [2], load 13.1
+ok   B secrets.set (rotation) once #2 (tls): O1 the call returns normally (none)
+ok   B secrets.set (rotation) once #2 (tls): O3 1 write key(s) in the call (1)
+ok   B secrets.set (rotation) once #2 (tls): O3 /v3/secrets/p13a-sec-o2: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B secrets.set (rotation) once #2 (tls): O2 the returned SecretInfo equals the one parsed from the daemon's first answer
+ok   B secrets.set (rotation) once #2 (tls): O4 secret version 1 -> 2, original answer says 2
+ok   B jobs.run once #3 (fin): O1 the call returns normally (none)
+ok   B jobs.run once #3 (fin): O3 1 write key(s) in the call (1)
+ok   B jobs.run once #3 (fin): O3 /v3/jobs/p13a-job-o3/runs: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B jobs.run once #3 (fin): O2 the returned JobRun equals the one parsed from the daemon's first answer
+ok   B jobs.run once #3 (fin): O4 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B tokens.create once #1 (reset): O1 the call returns normally (none)
+ok   B tokens.create once #1 (reset): O3 2 write key(s) in the call (2)
+ok   B tokens.create once #1 (reset): O3 /v3/tokens: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B tokens.create once #1 (reset): O3 /v3/tokens/38174a023624:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B tokens.create once #1 (reset): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B tokens.create once #1 (reset): O4 tokens.list() gained 1 token(s) of scope read, the one is the original answer's: True
+ok   B jobs.run once #3 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B secrets.set (rotation) once #2 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) once #2 (tls): R1 the effect is unchanged after the replay (True)
+ok   B jobs.run once #3 (fin): R1 the effect is unchanged after the replay (True)
+info B jobs.run once #3 (fin): exception none, 1.1 s, requests per key [2], load 13.1
+ok   B tokens.create once #1 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B tokens.create once #1 (reset): R1 the effect is unchanged after the replay (True)
+info B tokens.create once #1 (reset): exception none, 2.1 s, requests per key [2, 2], load 13.1
+ok   B secrets.set (rotation) once #2 (tls): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) once #2 (tls): exception none, 1.1 s, requests per key [2], load 13.1
+ok   B machines.invite once #1 (reset): O1 the call returns normally (none)
+ok   B machines.invite once #1 (reset): O3 2 write key(s) in the call (2)
+ok   B machines.invite once #1 (reset): O3 /v3/machines:invite: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B machines.invite once #1 (reset): O3 /v3/tokens/f4d25f99d445:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B machines.invite once #1 (reset): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B machines.invite once #1 (reset): O4 tokens.list() gained 1 token(s) of scope join-as-worker, the one is the original answer's: True
+ok   B secrets.set (rotation) once #3 (fin): O1 the call returns normally (none)
+ok   B secrets.set (rotation) once #3 (fin): O3 1 write key(s) in the call (1)
+ok   B secrets.set (rotation) once #3 (fin): O3 /v3/secrets/p13a-sec-o3: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B secrets.set (rotation) once #3 (fin): O2 the returned SecretInfo equals the one parsed from the daemon's first answer
+ok   B secrets.set (rotation) once #3 (fin): O4 secret version 1 -> 2, original answer says 2
+ok   B jobs.run once #4 (reset): O1 the call returns normally (none)
+ok   B jobs.run once #4 (reset): O3 1 write key(s) in the call (1)
+ok   B jobs.run once #4 (reset): O3 /v3/jobs/p13a-job-o4/runs: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B jobs.run once #4 (reset): O2 the returned JobRun equals the one parsed from the daemon's first answer
+ok   B jobs.run once #4 (reset): O4 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B jobs.run once #4 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B secrets.set (rotation) once #3 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B machines.invite once #1 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B secrets.set (rotation) once #3 (fin): R1 the effect is unchanged after the replay (True)
+ok   B jobs.run once #4 (reset): R1 the effect is unchanged after the replay (True)
+info B jobs.run once #4 (reset): exception none, 1.3 s, requests per key [2], load 13.1
+FAIL B machines.invite once #1 (reset): R1 the effect is unchanged after the replay (False)
+info B machines.invite once #1 (reset): exception none, 3.2 s, requests per key [2, 2], load 13.1
+ok   B secrets.set (rotation) once #3 (fin): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) once #3 (fin): exception none, 1.2 s, requests per key [2], load 13.1
+ok   B tokens.create once #2 (tls): O1 the call returns normally (none)
+ok   B tokens.create once #2 (tls): O3 2 write key(s) in the call (2)
+ok   B tokens.create once #2 (tls): O3 /v3/tokens: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B tokens.create once #2 (tls): O3 /v3/tokens/9b455779ee76:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B tokens.create once #2 (tls): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B tokens.create once #2 (tls): O4 tokens.list() gained 1 token(s) of scope read, the one is the original answer's: True
+ok   B tokens.create once #2 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B tokens.create once #2 (tls): R1 the effect is unchanged after the replay (True)
+info B tokens.create once #2 (tls): exception none, 1.9 s, requests per key [2, 2], load 13.1
+ok   B jobs.run once #5 (tls): O1 the call returns normally (none)
+ok   B jobs.run once #5 (tls): O3 1 write key(s) in the call (1)
+ok   B jobs.run once #5 (tls): O3 /v3/jobs/p13a-job-o5/runs: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B jobs.run once #5 (tls): O2 the returned JobRun equals the one parsed from the daemon's first answer
+ok   B jobs.run once #5 (tls): O4 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B jobs.run once #5 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run once #5 (tls): R1 the effect is unchanged after the replay (True)
+info B jobs.run once #5 (tls): exception none, 0.7 s, requests per key [2], load 13.1
+ok   B secrets.set (rotation) once #4 (reset): O1 the call returns normally (none)
+ok   B secrets.set (rotation) once #4 (reset): O3 1 write key(s) in the call (1)
+ok   B secrets.set (rotation) once #4 (reset): O3 /v3/secrets/p13a-sec-o4: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B secrets.set (rotation) once #4 (reset): O2 the returned SecretInfo equals the one parsed from the daemon's first answer
+ok   B secrets.set (rotation) once #4 (reset): O4 secret version 1 -> 2, original answer says 2
+ok   B secrets.set (rotation) once #4 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) once #4 (reset): R1 the effect is unchanged after the replay (True)
+ok   B secrets.set (rotation) once #4 (reset): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) once #4 (reset): exception none, 0.7 s, requests per key [2], load 13.1
+ok   B machines.invite once #2 (tls): O1 the call returns normally (none)
+ok   B machines.invite once #2 (tls): O3 2 write key(s) in the call (2)
+ok   B machines.invite once #2 (tls): O3 /v3/machines:invite: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B machines.invite once #2 (tls): O3 /v3/tokens/ec0244ea218b:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B machines.invite once #2 (tls): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B machines.invite once #2 (tls): O4 tokens.list() gained 1 token(s) of scope join-as-worker, the one is the original answer's: True
+ok   B jobs.run once #6 (fin): O1 the call returns normally (none)
+ok   B jobs.run once #6 (fin): O3 1 write key(s) in the call (1)
+ok   B jobs.run once #6 (fin): O3 /v3/jobs/p13a-job-o6/runs: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B jobs.run once #6 (fin): O2 the returned JobRun equals the one parsed from the daemon's first answer
+ok   B jobs.run once #6 (fin): O4 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B machines.invite once #2 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+FAIL B machines.invite once #2 (tls): R1 the effect is unchanged after the replay (False)
+info B machines.invite once #2 (tls): exception none, 1.3 s, requests per key [2, 2], load 13.1
+ok   B jobs.run once #6 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run once #6 (fin): R1 the effect is unchanged after the replay (True)
+info B jobs.run once #6 (fin): exception none, 0.8 s, requests per key [2], load 13.1
+ok   B secrets.set (rotation) once #5 (tls): O1 the call returns normally (none)
+ok   B secrets.set (rotation) once #5 (tls): O3 1 write key(s) in the call (1)
+ok   B secrets.set (rotation) once #5 (tls): O3 /v3/secrets/p13a-sec-o5: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B secrets.set (rotation) once #5 (tls): O2 the returned SecretInfo equals the one parsed from the daemon's first answer
+ok   B secrets.set (rotation) once #5 (tls): O4 secret version 1 -> 2, original answer says 2
+ok   B secrets.set (rotation) once #5 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) once #5 (tls): R1 the effect is unchanged after the replay (True)
+ok   B secrets.set (rotation) once #5 (tls): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) once #5 (tls): exception none, 0.7 s, requests per key [2], load 13.1
+ok   B tokens.create once #3 (fin): O1 the call returns normally (none)
+ok   B tokens.create once #3 (fin): O3 2 write key(s) in the call (2)
+ok   B tokens.create once #3 (fin): O3 /v3/tokens: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B tokens.create once #3 (fin): O3 /v3/tokens/c2897534cf69:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B tokens.create once #3 (fin): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B tokens.create once #3 (fin): O4 tokens.list() gained 1 token(s) of scope read, the one is the original answer's: True
+ok   B tokens.create once #3 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run once #7 (reset): O1 the call returns normally (none)
+ok   B jobs.run once #7 (reset): O3 1 write key(s) in the call (1)
+ok   B jobs.run once #7 (reset): O3 /v3/jobs/p13a-job-o7/runs: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B jobs.run once #7 (reset): O2 the returned JobRun equals the one parsed from the daemon's first answer
+ok   B jobs.run once #7 (reset): O4 runs of the job 0 -> 1, the one run is the original answer's: True
+FAIL B tokens.create once #3 (fin): R1 the effect is unchanged after the replay (False)
+info B tokens.create once #3 (fin): exception none, 1.6 s, requests per key [2, 2], load 12.8
+ok   B jobs.run once #7 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run once #7 (reset): R1 the effect is unchanged after the replay (True)
+info B jobs.run once #7 (reset): exception none, 0.7 s, requests per key [2], load 12.8
+ok   B secrets.set (rotation) once #6 (fin): O1 the call returns normally (none)
+ok   B secrets.set (rotation) once #6 (fin): O3 1 write key(s) in the call (1)
+ok   B secrets.set (rotation) once #6 (fin): O3 /v3/secrets/p13a-sec-o6: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B secrets.set (rotation) once #6 (fin): O2 the returned SecretInfo equals the one parsed from the daemon's first answer
+ok   B secrets.set (rotation) once #6 (fin): O4 secret version 1 -> 2, original answer says 2
+ok   B secrets.set (rotation) once #6 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) once #6 (fin): R1 the effect is unchanged after the replay (True)
+ok   B machines.invite once #3 (fin): O1 the call returns normally (none)
+ok   B machines.invite once #3 (fin): O3 2 write key(s) in the call (2)
+ok   B machines.invite once #3 (fin): O3 /v3/machines:invite: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B machines.invite once #3 (fin): O3 /v3/tokens/32519ea31dec:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B machines.invite once #3 (fin): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B machines.invite once #3 (fin): O4 tokens.list() gained 1 token(s) of scope join-as-worker, the one is the original answer's: True
+ok   B jobs.run once #8 (tls): O1 the call returns normally (none)
+ok   B jobs.run once #8 (tls): O3 1 write key(s) in the call (1)
+ok   B jobs.run once #8 (tls): O3 /v3/jobs/p13a-job-o8/runs: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B jobs.run once #8 (tls): O2 the returned JobRun equals the one parsed from the daemon's first answer
+ok   B jobs.run once #8 (tls): O4 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B machines.invite once #3 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run once #8 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B secrets.set (rotation) once #6 (fin): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) once #6 (fin): exception none, 0.8 s, requests per key [2], load 12.8
+FAIL B machines.invite once #3 (fin): R1 the effect is unchanged after the replay (False)
+info B machines.invite once #3 (fin): exception none, 1.6 s, requests per key [2, 2], load 12.8
+ok   B jobs.run once #8 (tls): R1 the effect is unchanged after the replay (True)
+info B jobs.run once #8 (tls): exception none, 0.8 s, requests per key [2], load 12.8
+ok   B tokens.create once #4 (reset): O1 the call returns normally (none)
+ok   B tokens.create once #4 (reset): O3 2 write key(s) in the call (2)
+ok   B tokens.create once #4 (reset): O3 /v3/tokens: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B tokens.create once #4 (reset): O3 /v3/tokens/92e26314378e:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B tokens.create once #4 (reset): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B tokens.create once #4 (reset): O4 tokens.list() gained 1 token(s) of scope read, the one is the original answer's: True
+ok   B tokens.create once #4 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B tokens.create once #4 (reset): R1 the effect is unchanged after the replay (True)
+info B tokens.create once #4 (reset): exception none, 1.6 s, requests per key [2, 2], load 12.8
+ok   B jobs.run once #9 (fin): O1 the call returns normally (none)
+ok   B jobs.run once #9 (fin): O3 1 write key(s) in the call (1)
+ok   B jobs.run once #9 (fin): O3 /v3/jobs/p13a-job-o9/runs: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B jobs.run once #9 (fin): O2 the returned JobRun equals the one parsed from the daemon's first answer
+ok   B jobs.run once #9 (fin): O4 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B jobs.run once #9 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run once #9 (fin): R1 the effect is unchanged after the replay (True)
+info B jobs.run once #9 (fin): exception none, 0.7 s, requests per key [2], load 12.8
+ok   B secrets.set (rotation) once #7 (reset): O1 the call returns normally (none)
+ok   B secrets.set (rotation) once #7 (reset): O3 1 write key(s) in the call (1)
+ok   B secrets.set (rotation) once #7 (reset): O3 /v3/secrets/p13a-sec-o7: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B secrets.set (rotation) once #7 (reset): O2 the returned SecretInfo equals the one parsed from the daemon's first answer
+ok   B secrets.set (rotation) once #7 (reset): O4 secret version 1 -> 2, original answer says 2
+ok   B secrets.set (rotation) once #7 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) once #7 (reset): R1 the effect is unchanged after the replay (True)
+ok   B secrets.set (rotation) once #7 (reset): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) once #7 (reset): exception none, 0.8 s, requests per key [2], load 12.8
+ok   B machines.invite once #4 (reset): O1 the call returns normally (none)
+ok   B machines.invite once #4 (reset): O3 2 write key(s) in the call (2)
+ok   B machines.invite once #4 (reset): O3 /v3/machines:invite: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B machines.invite once #4 (reset): O3 /v3/tokens/1f65d590aecb:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B machines.invite once #4 (reset): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B machines.invite once #4 (reset): O4 tokens.list() gained 1 token(s) of scope join-as-worker, the one is the original answer's: True
+ok   B machines.invite once #4 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B machines.invite once #4 (reset): R1 the effect is unchanged after the replay (True)
+info B machines.invite once #4 (reset): exception none, 1.4 s, requests per key [2, 2], load 12.8
+ok   B secrets.set (rotation) once #8 (tls): O1 the call returns normally (none)
+ok   B secrets.set (rotation) once #8 (tls): O3 1 write key(s) in the call (1)
+ok   B secrets.set (rotation) once #8 (tls): O3 /v3/secrets/p13a-sec-o8: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B secrets.set (rotation) once #8 (tls): O2 the returned SecretInfo equals the one parsed from the daemon's first answer
+ok   B secrets.set (rotation) once #8 (tls): O4 secret version 1 -> 2, original answer says 2
+ok   B secrets.set (rotation) once #8 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) once #8 (tls): R1 the effect is unchanged after the replay (True)
+ok   B secrets.set (rotation) once #8 (tls): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) once #8 (tls): exception none, 0.7 s, requests per key [2], load 12.8
+ok   B tokens.create once #5 (tls): O1 the call returns normally (none)
+ok   B tokens.create once #5 (tls): O3 2 write key(s) in the call (2)
+ok   B tokens.create once #5 (tls): O3 /v3/tokens: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B tokens.create once #5 (tls): O3 /v3/tokens/b9c98d976b8b:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B tokens.create once #5 (tls): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B tokens.create once #5 (tls): O4 tokens.list() gained 1 token(s) of scope read, the one is the original answer's: True
+ok   B tokens.create once #5 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B tokens.create once #5 (tls): R1 the effect is unchanged after the replay (True)
+info B tokens.create once #5 (tls): exception none, 1.3 s, requests per key [2, 2], load 12.8
+ok   B secrets.set (rotation) once #9 (fin): O1 the call returns normally (none)
+ok   B secrets.set (rotation) once #9 (fin): O3 1 write key(s) in the call (1)
+ok   B secrets.set (rotation) once #9 (fin): O3 /v3/secrets/p13a-sec-o9: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B secrets.set (rotation) once #9 (fin): O2 the returned SecretInfo equals the one parsed from the daemon's first answer
+ok   B secrets.set (rotation) once #9 (fin): O4 secret version 1 -> 2, original answer says 2
+ok   B secrets.set (rotation) once #9 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) once #9 (fin): R1 the effect is unchanged after the replay (True)
+ok   B secrets.set (rotation) once #9 (fin): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) once #9 (fin): exception none, 0.7 s, requests per key [2], load 12.8
+ok   B machines.invite once #5 (tls): O1 the call returns normally (none)
+ok   B machines.invite once #5 (tls): O3 2 write key(s) in the call (2)
+ok   B machines.invite once #5 (tls): O3 /v3/machines:invite: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B machines.invite once #5 (tls): O3 /v3/tokens/52f321e3e74e:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B machines.invite once #5 (tls): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B machines.invite once #5 (tls): O4 tokens.list() gained 1 token(s) of scope join-as-worker, the one is the original answer's: True
+ok   B machines.invite once #5 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B machines.invite once #5 (tls): R1 the effect is unchanged after the replay (True)
+info B machines.invite once #5 (tls): exception none, 1.2 s, requests per key [2, 2], load 12.8
+ok   B tokens.create once #6 (fin): O1 the call returns normally (none)
+ok   B tokens.create once #6 (fin): O3 2 write key(s) in the call (2)
+ok   B tokens.create once #6 (fin): O3 /v3/tokens: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B tokens.create once #6 (fin): O3 /v3/tokens/0458b514bf48:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B tokens.create once #6 (fin): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B tokens.create once #6 (fin): O4 tokens.list() gained 1 token(s) of scope read, the one is the original answer's: True
+ok   B tokens.create once #6 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+FAIL B tokens.create once #6 (fin): R1 the effect is unchanged after the replay (False)
+info B tokens.create once #6 (fin): exception none, 1.3 s, requests per key [2, 2], load 12.8
+ok   B machines.invite once #6 (fin): O1 the call returns normally (none)
+ok   B machines.invite once #6 (fin): O3 2 write key(s) in the call (2)
+ok   B machines.invite once #6 (fin): O3 /v3/machines:invite: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B machines.invite once #6 (fin): O3 /v3/tokens/5e60c048fdcb:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B machines.invite once #6 (fin): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B machines.invite once #6 (fin): O4 tokens.list() gained 1 token(s) of scope join-as-worker, the one is the original answer's: True
+ok   B machines.invite once #6 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B machines.invite once #6 (fin): R1 the effect is unchanged after the replay (True)
+info B machines.invite once #6 (fin): exception none, 1.2 s, requests per key [2, 2], load 11.9
+ok   B tokens.create once #7 (reset): O1 the call returns normally (none)
+ok   B tokens.create once #7 (reset): O3 2 write key(s) in the call (2)
+ok   B tokens.create once #7 (reset): O3 /v3/tokens: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B tokens.create once #7 (reset): O3 /v3/tokens/768b08b50f01:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B tokens.create once #7 (reset): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B tokens.create once #7 (reset): O4 tokens.list() gained 1 token(s) of scope read, the one is the original answer's: True
+ok   B tokens.create once #7 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B tokens.create once #7 (reset): R1 the effect is unchanged after the replay (True)
+info B tokens.create once #7 (reset): exception none, 1.4 s, requests per key [2, 2], load 11.9
+ok   B machines.invite once #7 (reset): O1 the call returns normally (none)
+ok   B machines.invite once #7 (reset): O3 2 write key(s) in the call (2)
+ok   B machines.invite once #7 (reset): O3 /v3/machines:invite: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B machines.invite once #7 (reset): O3 /v3/tokens/358c73110ac9:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B machines.invite once #7 (reset): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B machines.invite once #7 (reset): O4 tokens.list() gained 1 token(s) of scope join-as-worker, the one is the original answer's: True
+ok   B machines.invite once #7 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+FAIL B machines.invite once #7 (reset): R1 the effect is unchanged after the replay (False)
+info B machines.invite once #7 (reset): exception none, 1.9 s, requests per key [2, 2], load 11.9
+ok   B tokens.create once #8 (tls): O1 the call returns normally (none)
+ok   B tokens.create once #8 (tls): O3 2 write key(s) in the call (2)
+ok   B tokens.create once #8 (tls): O3 /v3/tokens: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B tokens.create once #8 (tls): O3 /v3/tokens/4b20a1fe8e54:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B tokens.create once #8 (tls): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B tokens.create once #8 (tls): O4 tokens.list() gained 1 token(s) of scope read, the one is the original answer's: True
+ok   B tokens.create once #8 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B tokens.create once #8 (tls): R1 the effect is unchanged after the replay (True)
+info B tokens.create once #8 (tls): exception none, 1.7 s, requests per key [2, 2], load 11.9
+ok   B machines.invite once #8 (tls): O1 the call returns normally (none)
+ok   B machines.invite once #8 (tls): O3 2 write key(s) in the call (2)
+ok   B machines.invite once #8 (tls): O3 /v3/machines:invite: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B machines.invite once #8 (tls): O3 /v3/tokens/2f248b79b5b5:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B machines.invite once #8 (tls): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B machines.invite once #8 (tls): O4 tokens.list() gained 1 token(s) of scope join-as-worker, the one is the original answer's: True
+ok   B machines.invite once #8 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B machines.invite once #8 (tls): R1 the effect is unchanged after the replay (True)
+info B machines.invite once #8 (tls): exception none, 1.2 s, requests per key [2, 2], load 11.9
+ok   B tokens.create once #9 (fin): O1 the call returns normally (none)
+ok   B tokens.create once #9 (fin): O3 2 write key(s) in the call (2)
+ok   B tokens.create once #9 (fin): O3 /v3/tokens: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B tokens.create once #9 (fin): O3 /v3/tokens/12ae89cdb9e0:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B tokens.create once #9 (fin): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B tokens.create once #9 (fin): O4 tokens.list() gained 1 token(s) of scope read, the one is the original answer's: True
+ok   B tokens.create once #9 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+FAIL B tokens.create once #9 (fin): R1 the effect is unchanged after the replay (False)
+info B tokens.create once #9 (fin): exception none, 1.7 s, requests per key [2, 2], load 11.9
+ok   B machines.invite once #9 (fin): O1 the call returns normally (none)
+ok   B machines.invite once #9 (fin): O3 2 write key(s) in the call (2)
+ok   B machines.invite once #9 (fin): O3 /v3/machines:invite: 2 requests, one key, first dropped (status 201), second relayed (status 201), same body hash True
+ok   B machines.invite once #9 (fin): O3 /v3/tokens/5ec523d29fd1:confirm: 2 requests, one key, first dropped (status 200), second relayed (status 200), same body hash True
+ok   B machines.invite once #9 (fin): O2 the returned Token equals the one parsed from the daemon's first answer
+ok   B machines.invite once #9 (fin): O4 tokens.list() gained 1 token(s) of scope join-as-worker, the one is the original answer's: True
+ok   B machines.invite once #9 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B machines.invite once #9 (fin): R1 the effect is unchanged after the replay (True)
+info B machines.invite once #9 (fin): exception none, 1.8 s, requests per key [2, 2], load 11.2
+ok   B jobs.run every #0 (fin): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   B jobs.run every #0 (fin): E1 no token value or bootstrap in the exception
+ok   B jobs.run every #0 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   B jobs.run every #0 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B jobs.run every #0 (fin): E3 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B jobs.run every #0 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run every #0 (fin): R1 the effect is unchanged after the replay (True)
+info B jobs.run every #0 (fin): exception UnknownOutcomeError, 8.5 s, requests per key [5], load 11.2
+ok   B secrets.set (rotation) every #0 (fin): E1 exactly TransportError (got TransportError)
+ok   B secrets.set (rotation) every #0 (fin): E1 no token value or bootstrap in the exception
+ok   B secrets.set (rotation) every #0 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   B secrets.set (rotation) every #0 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B secrets.set (rotation) every #0 (fin): E3 secret version 1 -> 2, original answer says 2
+ok   B secrets.set (rotation) every #0 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) every #0 (fin): R1 the effect is unchanged after the replay (True)
+ok   B secrets.set (rotation) every #0 (fin): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) every #0 (fin): exception TransportError, 8.2 s, requests per key [5], load 11.2
+ok   B tokens.create every #0 (fin): E1 exactly TransportError (got TransportError)
+ok   B tokens.create every #0 (fin): E1 no token value or bootstrap in the exception
+ok   B tokens.create every #0 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   B tokens.create every #0 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B tokens.create every #0 (fin): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B tokens.create every #0 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B tokens.create every #0 (fin): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B tokens.create every #0 (fin): R2 (recorded, not judged) a new call adds 1 token(s), as every call that creates a credential
+info B tokens.create every #0 (fin): exception TransportError, 8.7 s, requests per key [5], load 10.7
+ok   B machines.invite every #0 (fin): E1 exactly TransportError (got TransportError)
+ok   B machines.invite every #0 (fin): E1 no token value or bootstrap in the exception
+ok   B machines.invite every #0 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   B machines.invite every #0 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B machines.invite every #0 (fin): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B machines.invite every #0 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B machines.invite every #0 (fin): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B machines.invite every #0 (fin): R2 (recorded, not judged) a new call adds 1 token(s), as every call that creates a credential
+info B machines.invite every #0 (fin): exception TransportError, 8.7 s, requests per key [5], load 10.7
+ok   B jobs.run every #1 (reset): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   B jobs.run every #1 (reset): E1 no token value or bootstrap in the exception
+ok   B jobs.run every #1 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   B jobs.run every #1 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B jobs.run every #1 (reset): E3 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B jobs.run every #1 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run every #1 (reset): R1 the effect is unchanged after the replay (True)
+info B jobs.run every #1 (reset): exception UnknownOutcomeError, 8.7 s, requests per key [5], load 10.7
+ok   B secrets.set (rotation) every #1 (reset): E1 exactly TransportError (got TransportError)
+ok   B secrets.set (rotation) every #1 (reset): E1 no token value or bootstrap in the exception
+ok   B secrets.set (rotation) every #1 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   B secrets.set (rotation) every #1 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B secrets.set (rotation) every #1 (reset): E3 secret version 1 -> 2, original answer says 2
+ok   B secrets.set (rotation) every #1 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) every #1 (reset): R1 the effect is unchanged after the replay (True)
+ok   B secrets.set (rotation) every #1 (reset): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) every #1 (reset): exception TransportError, 13.6 s, requests per key [5], load 10.3
+ok   B tokens.create every #1 (reset): E1 exactly TransportError (got TransportError)
+ok   B tokens.create every #1 (reset): E1 no token value or bootstrap in the exception
+ok   B tokens.create every #1 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   B tokens.create every #1 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B tokens.create every #1 (reset): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B tokens.create every #1 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B tokens.create every #1 (reset): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B tokens.create every #1 (reset): exception TransportError, 13.8 s, requests per key [5], load 11.1
+ok   B jobs.run every #2 (tls): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   B jobs.run every #2 (tls): E1 no token value or bootstrap in the exception
+ok   B jobs.run every #2 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   B jobs.run every #2 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B jobs.run every #2 (tls): E3 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B jobs.run every #2 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run every #2 (tls): R1 the effect is unchanged after the replay (True)
+info B jobs.run every #2 (tls): exception UnknownOutcomeError, 14.0 s, requests per key [5], load 11.1
+ok   B machines.invite every #1 (reset): E1 exactly TransportError (got TransportError)
+ok   B machines.invite every #1 (reset): E1 no token value or bootstrap in the exception
+ok   B machines.invite every #1 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   B machines.invite every #1 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B machines.invite every #1 (reset): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B machines.invite every #1 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B machines.invite every #1 (reset): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B machines.invite every #1 (reset): exception TransportError, 14.6 s, requests per key [5], load 11.1
+ok   B secrets.set (rotation) every #2 (tls): E1 exactly TransportError (got TransportError)
+ok   B secrets.set (rotation) every #2 (tls): E1 no token value or bootstrap in the exception
+ok   B secrets.set (rotation) every #2 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   B secrets.set (rotation) every #2 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B secrets.set (rotation) every #2 (tls): E3 secret version 1 -> 2, original answer says 2
+ok   B secrets.set (rotation) every #2 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) every #2 (tls): R1 the effect is unchanged after the replay (True)
+ok   B secrets.set (rotation) every #2 (tls): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) every #2 (tls): exception TransportError, 8.9 s, requests per key [5], load 11.1
+ok   B jobs.run every #3 (fin): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   B jobs.run every #3 (fin): E1 no token value or bootstrap in the exception
+ok   B jobs.run every #3 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   B jobs.run every #3 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B jobs.run every #3 (fin): E3 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B jobs.run every #3 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run every #3 (fin): R1 the effect is unchanged after the replay (True)
+info B jobs.run every #3 (fin): exception UnknownOutcomeError, 8.0 s, requests per key [5], load 10.3
+ok   B tokens.create every #2 (tls): E1 exactly TransportError (got TransportError)
+ok   B tokens.create every #2 (tls): E1 no token value or bootstrap in the exception
+ok   B tokens.create every #2 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   B tokens.create every #2 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B tokens.create every #2 (tls): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B tokens.create every #2 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B tokens.create every #2 (tls): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B tokens.create every #2 (tls): exception TransportError, 9.1 s, requests per key [5], load 10.3
+ok   B machines.invite every #2 (tls): E1 exactly TransportError (got TransportError)
+ok   B machines.invite every #2 (tls): E1 no token value or bootstrap in the exception
+ok   B machines.invite every #2 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   B machines.invite every #2 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B machines.invite every #2 (tls): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B machines.invite every #2 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B machines.invite every #2 (tls): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B machines.invite every #2 (tls): exception TransportError, 8.3 s, requests per key [5], load 10.3
+ok   B secrets.set (rotation) every #3 (fin): E1 exactly TransportError (got TransportError)
+ok   B secrets.set (rotation) every #3 (fin): E1 no token value or bootstrap in the exception
+ok   B secrets.set (rotation) every #3 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   B secrets.set (rotation) every #3 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B secrets.set (rotation) every #3 (fin): E3 secret version 1 -> 2, original answer says 2
+ok   B secrets.set (rotation) every #3 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) every #3 (fin): R1 the effect is unchanged after the replay (True)
+ok   B secrets.set (rotation) every #3 (fin): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) every #3 (fin): exception TransportError, 8.5 s, requests per key [5], load 10.3
+ok   B tokens.create every #3 (fin): E1 exactly TransportError (got TransportError)
+ok   B tokens.create every #3 (fin): E1 no token value or bootstrap in the exception
+ok   B tokens.create every #3 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   B tokens.create every #3 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B tokens.create every #3 (fin): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B tokens.create every #3 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B tokens.create every #3 (fin): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B tokens.create every #3 (fin): exception TransportError, 8.1 s, requests per key [5], load 11.3
+ok   B jobs.run every #4 (reset): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   B jobs.run every #4 (reset): E1 no token value or bootstrap in the exception
+ok   B jobs.run every #4 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   B jobs.run every #4 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B jobs.run every #4 (reset): E3 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B jobs.run every #4 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run every #4 (reset): R1 the effect is unchanged after the replay (True)
+info B jobs.run every #4 (reset): exception UnknownOutcomeError, 8.9 s, requests per key [5], load 12.5
+ok   B machines.invite every #3 (fin): E1 exactly TransportError (got TransportError)
+ok   B machines.invite every #3 (fin): E1 no token value or bootstrap in the exception
+ok   B machines.invite every #3 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   B machines.invite every #3 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B machines.invite every #3 (fin): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B machines.invite every #3 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B machines.invite every #3 (fin): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B machines.invite every #3 (fin): exception TransportError, 8.4 s, requests per key [5], load 12.5
+ok   B secrets.set (rotation) every #4 (reset): E1 exactly TransportError (got TransportError)
+ok   B secrets.set (rotation) every #4 (reset): E1 no token value or bootstrap in the exception
+ok   B secrets.set (rotation) every #4 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   B secrets.set (rotation) every #4 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B secrets.set (rotation) every #4 (reset): E3 secret version 1 -> 2, original answer says 2
+ok   B secrets.set (rotation) every #4 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) every #4 (reset): R1 the effect is unchanged after the replay (True)
+ok   B secrets.set (rotation) every #4 (reset): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) every #4 (reset): exception TransportError, 8.8 s, requests per key [5], load 12.5
+ok   B jobs.run every #5 (tls): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   B jobs.run every #5 (tls): E1 no token value or bootstrap in the exception
+ok   B jobs.run every #5 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   B jobs.run every #5 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B jobs.run every #5 (tls): E3 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B jobs.run every #5 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run every #5 (tls): R1 the effect is unchanged after the replay (True)
+info B jobs.run every #5 (tls): exception UnknownOutcomeError, 9.1 s, requests per key [5], load 11.9
+ok   B tokens.create every #4 (reset): E1 exactly TransportError (got TransportError)
+ok   B tokens.create every #4 (reset): E1 no token value or bootstrap in the exception
+ok   B tokens.create every #4 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   B tokens.create every #4 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B tokens.create every #4 (reset): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B tokens.create every #4 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B tokens.create every #4 (reset): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B tokens.create every #4 (reset): exception TransportError, 9.3 s, requests per key [5], load 11.9
+ok   B machines.invite every #4 (reset): E1 exactly TransportError (got TransportError)
+ok   B machines.invite every #4 (reset): E1 no token value or bootstrap in the exception
+ok   B machines.invite every #4 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   B machines.invite every #4 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B machines.invite every #4 (reset): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B machines.invite every #4 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B secrets.set (rotation) every #5 (tls): E1 exactly TransportError (got TransportError)
+ok   B secrets.set (rotation) every #5 (tls): E1 no token value or bootstrap in the exception
+ok   B secrets.set (rotation) every #5 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   B secrets.set (rotation) every #5 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B secrets.set (rotation) every #5 (tls): E3 secret version 1 -> 2, original answer says 2
+ok   B machines.invite every #4 (reset): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B machines.invite every #4 (reset): exception TransportError, 9.3 s, requests per key [5], load 11.5
+ok   B secrets.set (rotation) every #5 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) every #5 (tls): R1 the effect is unchanged after the replay (True)
+ok   B secrets.set (rotation) every #5 (tls): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) every #5 (tls): exception TransportError, 8.0 s, requests per key [5], load 11.5
+ok   B jobs.run every #6 (fin): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   B jobs.run every #6 (fin): E1 no token value or bootstrap in the exception
+ok   B jobs.run every #6 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   B jobs.run every #6 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B jobs.run every #6 (fin): E3 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B jobs.run every #6 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run every #6 (fin): R1 the effect is unchanged after the replay (True)
+info B jobs.run every #6 (fin): exception UnknownOutcomeError, 8.8 s, requests per key [5], load 11.5
+ok   B tokens.create every #5 (tls): E1 exactly TransportError (got TransportError)
+ok   B tokens.create every #5 (tls): E1 no token value or bootstrap in the exception
+ok   B tokens.create every #5 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   B tokens.create every #5 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B tokens.create every #5 (tls): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B tokens.create every #5 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B tokens.create every #5 (tls): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B tokens.create every #5 (tls): exception TransportError, 8.7 s, requests per key [5], load 11.5
+ok   B secrets.set (rotation) every #6 (fin): E1 exactly TransportError (got TransportError)
+ok   B secrets.set (rotation) every #6 (fin): E1 no token value or bootstrap in the exception
+ok   B secrets.set (rotation) every #6 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   B secrets.set (rotation) every #6 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B secrets.set (rotation) every #6 (fin): E3 secret version 1 -> 2, original answer says 2
+ok   B secrets.set (rotation) every #6 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) every #6 (fin): R1 the effect is unchanged after the replay (True)
+ok   B secrets.set (rotation) every #6 (fin): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) every #6 (fin): exception TransportError, 9.3 s, requests per key [5], load 11.2
+ok   B machines.invite every #5 (tls): E1 exactly TransportError (got TransportError)
+ok   B machines.invite every #5 (tls): E1 no token value or bootstrap in the exception
+ok   B machines.invite every #5 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   B machines.invite every #5 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B machines.invite every #5 (tls): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B machines.invite every #5 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B machines.invite every #5 (tls): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B machines.invite every #5 (tls): exception TransportError, 9.7 s, requests per key [5], load 11.2
+ok   B jobs.run every #7 (reset): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   B jobs.run every #7 (reset): E1 no token value or bootstrap in the exception
+ok   B jobs.run every #7 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   B jobs.run every #7 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B jobs.run every #7 (reset): E3 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B jobs.run every #7 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run every #7 (reset): R1 the effect is unchanged after the replay (True)
+info B jobs.run every #7 (reset): exception UnknownOutcomeError, 8.9 s, requests per key [5], load 10.8
+ok   B tokens.create every #6 (fin): E1 exactly TransportError (got TransportError)
+ok   B tokens.create every #6 (fin): E1 no token value or bootstrap in the exception
+ok   B tokens.create every #6 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   B tokens.create every #6 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B tokens.create every #6 (fin): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B tokens.create every #6 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B tokens.create every #6 (fin): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B tokens.create every #6 (fin): exception TransportError, 9.9 s, requests per key [5], load 10.8
+ok   B secrets.set (rotation) every #7 (reset): E1 exactly TransportError (got TransportError)
+ok   B secrets.set (rotation) every #7 (reset): E1 no token value or bootstrap in the exception
+ok   B secrets.set (rotation) every #7 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   B secrets.set (rotation) every #7 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B secrets.set (rotation) every #7 (reset): E3 secret version 1 -> 2, original answer says 2
+ok   B secrets.set (rotation) every #7 (reset): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) every #7 (reset): R1 the effect is unchanged after the replay (True)
+ok   B machines.invite every #6 (fin): E1 exactly TransportError (got TransportError)
+ok   B machines.invite every #6 (fin): E1 no token value or bootstrap in the exception
+ok   B machines.invite every #6 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   B machines.invite every #6 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B machines.invite every #6 (fin): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B secrets.set (rotation) every #7 (reset): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) every #7 (reset): exception TransportError, 8.6 s, requests per key [5], load 10.8
+ok   B machines.invite every #6 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B machines.invite every #6 (fin): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B machines.invite every #6 (fin): exception TransportError, 8.3 s, requests per key [5], load 10.8
+ok   B jobs.run every #8 (tls): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   B jobs.run every #8 (tls): E1 no token value or bootstrap in the exception
+ok   B jobs.run every #8 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   B jobs.run every #8 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B jobs.run every #8 (tls): E3 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B jobs.run every #8 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run every #8 (tls): R1 the effect is unchanged after the replay (True)
+info B jobs.run every #8 (tls): exception UnknownOutcomeError, 9.0 s, requests per key [5], load 10.7
+ok   B secrets.set (rotation) every #8 (tls): E1 exactly TransportError (got TransportError)
+ok   B secrets.set (rotation) every #8 (tls): E1 no token value or bootstrap in the exception
+ok   B secrets.set (rotation) every #8 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   B secrets.set (rotation) every #8 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B secrets.set (rotation) every #8 (tls): E3 secret version 1 -> 2, original answer says 2
+ok   B secrets.set (rotation) every #8 (tls): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) every #8 (tls): R1 the effect is unchanged after the replay (True)
+ok   B tokens.create every #7 (reset): E1 exactly TransportError (got TransportError)
+ok   B tokens.create every #7 (reset): E1 no token value or bootstrap in the exception
+ok   B tokens.create every #7 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   B tokens.create every #7 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B tokens.create every #7 (reset): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B machines.invite every #7 (reset): E1 exactly TransportError (got TransportError)
+ok   B machines.invite every #7 (reset): E1 no token value or bootstrap in the exception
+ok   B machines.invite every #7 (reset): E2 one write key in the call (1; a token is never confirmed)
+ok   B machines.invite every #7 (reset): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B machines.invite every #7 (reset): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B tokens.create every #7 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B secrets.set (rotation) every #8 (tls): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) every #8 (tls): exception TransportError, 8.5 s, requests per key [5], load 10.7
+ok   B machines.invite every #7 (reset): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B tokens.create every #7 (reset): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B tokens.create every #7 (reset): exception TransportError, 8.8 s, requests per key [5], load 10.7
+ok   B machines.invite every #7 (reset): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B machines.invite every #7 (reset): exception TransportError, 8.5 s, requests per key [5], load 10.7
+ok   B jobs.run every #9 (fin): E1 exactly UnknownOutcomeError (got UnknownOutcomeError)
+ok   B jobs.run every #9 (fin): E1 no token value or bootstrap in the exception
+ok   B jobs.run every #9 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   B jobs.run every #9 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B jobs.run every #9 (fin): E3 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   B jobs.run every #9 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B jobs.run every #9 (fin): R1 the effect is unchanged after the replay (True)
+info B jobs.run every #9 (fin): exception UnknownOutcomeError, 9.2 s, requests per key [5], load 10.4
+ok   B tokens.create every #8 (tls): E1 exactly TransportError (got TransportError)
+ok   B tokens.create every #8 (tls): E1 no token value or bootstrap in the exception
+ok   B tokens.create every #8 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   B tokens.create every #8 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B tokens.create every #8 (tls): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B tokens.create every #8 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B secrets.set (rotation) every #9 (fin): E1 exactly TransportError (got TransportError)
+ok   B secrets.set (rotation) every #9 (fin): E1 no token value or bootstrap in the exception
+ok   B secrets.set (rotation) every #9 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   B secrets.set (rotation) every #9 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B secrets.set (rotation) every #9 (fin): E3 secret version 1 -> 2, original answer says 2
+ok   B tokens.create every #8 (tls): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B tokens.create every #8 (tls): exception TransportError, 9.1 s, requests per key [5], load 10.4
+ok   B machines.invite every #8 (tls): E1 exactly TransportError (got TransportError)
+ok   B machines.invite every #8 (tls): E1 no token value or bootstrap in the exception
+ok   B machines.invite every #8 (tls): E2 one write key in the call (1; a token is never confirmed)
+ok   B machines.invite every #8 (tls): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B machines.invite every #8 (tls): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B secrets.set (rotation) every #9 (fin): R1 the same key sent again to the daemon: status 200, same body as the original answer True
+ok   B secrets.set (rotation) every #9 (fin): R1 the effect is unchanged after the replay (True)
+ok   B machines.invite every #8 (tls): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B secrets.set (rotation) every #9 (fin): R2 a new call with the same value: version 2, secret at 2
+info B secrets.set (rotation) every #9 (fin): exception TransportError, 9.2 s, requests per key [5], load 10.4
+ok   B machines.invite every #8 (tls): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B machines.invite every #8 (tls): exception TransportError, 9.2 s, requests per key [5], load 10.4
+ok   B tokens.create every #9 (fin): E1 exactly TransportError (got TransportError)
+ok   B tokens.create every #9 (fin): E1 no token value or bootstrap in the exception
+ok   B tokens.create every #9 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   B tokens.create every #9 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B tokens.create every #9 (fin): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B tokens.create every #9 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B tokens.create every #9 (fin): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B tokens.create every #9 (fin): exception TransportError, 8.1 s, requests per key [5], load 11.1
+ok   B machines.invite every #9 (fin): E1 exactly TransportError (got TransportError)
+ok   B machines.invite every #9 (fin): E1 no token value or bootstrap in the exception
+ok   B machines.invite every #9 (fin): E2 one write key in the call (1; a token is never confirmed)
+ok   B machines.invite every #9 (fin): E2 5 requests, one key, all forwarded and dropped, daemon answers 2xx with 1 distinct body
+ok   B machines.invite every #9 (fin): E3 tokens.list() gained 0 token(s) (the issuance is not confirmed, so it is not listed)
+ok   B machines.invite every #9 (fin): R1 the same key sent again to the daemon: status 201, same body as the original answer True
+ok   B machines.invite every #9 (fin): E4 after the replay and a confirmation of the same id (status 200): tokens.list() has exactly 1 new token, the original one (1)
+info B machines.invite every #9 (fin): exception TransportError, 8.2 s, requests per key [5], load 11.1
+info B: 149 audit lines read from the journal of 3 controllers
+ok   B: the audit lines are readable from the journals
+ok   B secrets.set (rotation) once #0 (fin): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B tokens.create once #0 (fin): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B machines.invite once #0 (fin): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) once #1 (reset): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B tokens.create once #1 (reset): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) once #2 (tls): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B machines.invite once #1 (reset): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) once #3 (fin): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B tokens.create once #2 (tls): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) once #4 (reset): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B machines.invite once #2 (tls): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) once #5 (tls): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B tokens.create once #3 (fin): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) once #6 (fin): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B machines.invite once #3 (fin): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B tokens.create once #4 (reset): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) once #7 (reset): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B machines.invite once #4 (reset): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) once #8 (tls): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B tokens.create once #5 (tls): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) once #9 (fin): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B machines.invite once #5 (tls): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B tokens.create once #6 (fin): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B machines.invite once #6 (fin): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B tokens.create once #7 (reset): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B machines.invite once #7 (reset): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B tokens.create once #8 (tls): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B machines.invite once #8 (tls): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B tokens.create once #9 (fin): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B machines.invite once #9 (fin): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) every #0 (fin): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B tokens.create every #0 (fin): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B machines.invite every #0 (fin): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) every #1 (reset): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B tokens.create every #1 (reset): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B machines.invite every #1 (reset): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) every #2 (tls): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B tokens.create every #2 (tls): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B machines.invite every #2 (tls): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) every #3 (fin): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B tokens.create every #3 (fin): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B machines.invite every #3 (fin): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) every #4 (reset): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B tokens.create every #4 (reset): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B machines.invite every #4 (reset): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) every #5 (tls): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B tokens.create every #5 (tls): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) every #6 (fin): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B machines.invite every #5 (tls): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B tokens.create every #6 (fin): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) every #7 (reset): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B machines.invite every #6 (fin): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) every #8 (tls): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B tokens.create every #7 (reset): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B machines.invite every #7 (reset): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B tokens.create every #8 (tls): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B secrets.set (rotation) every #9 (fin): audit: `secret.set` ok 2 (setup + the case, want 2), unchanged 1 (the R2 repeat, want 1)
+ok   B machines.invite every #8 (tls): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B tokens.create every #9 (fin): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B machines.invite every #9 (fin): audit: `token.created` 1 (want 1), `token.confirmed` 1 (want 1: the SDK's own, or ours after the replay)
+ok   B: every `token.created` line is for an id a proxy captured or a repeat made; 44 created, 0 unknown
+== phase C: the leader changes between the dropped answer and the retry (beyond the record) ==
+info C jobs.run once (leader change): old leader m4 (0000000000000004), new leader 0000000000000002, exception none, 4.2 s, stop took 0.6 s
+ok   C jobs.run once (leader change): L1 the first request was served by the leader m4 (served by 172.31.235.14) and its daemon was stopped before the connection was dropped
+ok   C jobs.run once (leader change): L2 the leader changed: 0000000000000004 -> 0000000000000002
+ok   C jobs.run once (leader change): L3 requests with the key (upstream machine ip, status, dropped): [('172.31.235.14', 201, True), ('172.31.235.11', 201, False)]; every 2xx answer has the original body hash
+ok   C jobs.run once (leader change): L3 the retries were served by controllers other than the stopped leader
+ok   C jobs.run once (leader change): L4 the call returned normally and the result equals the original answer
+ok   C jobs.run once (leader change): L5 runs of the job 0 -> 1, the one run is the original answer's: True
+ok   C jobs.run once (leader change): L6 the same key sent to the new leader's cluster: status 201, original body True
+ok   C jobs.run once (leader change): L6 the effect is unchanged after that replay
+info C secrets.set (rotation) once (leader change): old leader m2 (0000000000000002), new leader 0000000000000001, exception none, 4.0 s, stop took 0.1 s
+ok   C secrets.set (rotation) once (leader change): L1 the first request was served by the leader m2 (served by 172.31.235.12) and its daemon was stopped before the connection was dropped
+ok   C secrets.set (rotation) once (leader change): L2 the leader changed: 0000000000000002 -> 0000000000000001
+ok   C secrets.set (rotation) once (leader change): L3 requests with the key (upstream machine ip, status, dropped): [('172.31.235.12', 200, True), ('172.31.235.11', 200, False)]; every 2xx answer has the original body hash
+ok   C secrets.set (rotation) once (leader change): L3 the retries were served by controllers other than the stopped leader
+ok   C secrets.set (rotation) once (leader change): L4 the call returned normally and the result equals the original answer
+ok   C secrets.set (rotation) once (leader change): L5 secret version 1 -> 2, original answer says 2
+ok   C secrets.set (rotation) once (leader change): L6 the same key sent to the new leader's cluster: status 200, original body True
+ok   C secrets.set (rotation) once (leader change): L6 the effect is unchanged after that replay
+info C cluster.deploy (new app) once (leader change): old leader m1 (0000000000000001), new leader 0000000000000004, exception none, 4.0 s, stop took 0.1 s
+ok   C cluster.deploy (new app) once (leader change): L1 the first request was served by the leader m1 (served by 172.31.235.11) and its daemon was stopped before the connection was dropped
+ok   C cluster.deploy (new app) once (leader change): L2 the leader changed: 0000000000000001 -> 0000000000000004
+ok   C cluster.deploy (new app) once (leader change): L3 requests with the key (upstream machine ip, status, dropped): [('172.31.235.11', 200, True), ('172.31.235.12', 200, False)]; every 2xx answer has the original body hash
+ok   C cluster.deploy (new app) once (leader change): L3 the retries were served by controllers other than the stopped leader
+ok   C cluster.deploy (new app) once (leader change): L4 the call returned normally and the result equals the original answer
+ok   C cluster.deploy (new app) once (leader change): L5 history of the app 0 -> 1 entries (before 0)
+ok   C cluster.deploy (new app) once (leader change): L5 the entry's id 52 is the revision of the original answer 52
+ok   C cluster.deploy (new app) once (leader change): L5 the original answer's action is created
+ok   C cluster.deploy (new app) once (leader change): L6 the same key sent to the new leader's cluster: status 200, original body True
+ok   C cluster.deploy (new app) once (leader change): L6 the effect is unchanged after that replay
+ok   C secrets.set (rotation) once (leader change): audit: `secret.set` ok 2 (setup + the case, want 2)
+load ['13.62', '14.86', '16.46']; 1092 expectations
+FAIL: 7 of 1092 expectations failed
+exit code 1
+uptime  18:50:11 up  6:58,  1 user,  load average: 13.62, 14.86, 16.46
+patched /tmp/nca-bl-pyft013.W4PJmc/src/nabedra_container_apps/_transport.py
+--- sdk/python/src/nabedra_container_apps/_transport.py	2026-12-16 18:25:30.614870606 +0100
++++ /tmp/nca-bl-pyft013.W4PJmc/src/nabedra_container_apps/_transport.py	2026-12-16 18:50:11.993819913 +0100
+@@ -1255,6 +1255,7 @@
+                 if self._closed_event.wait(delay):
+                     raise TransportError("the client is closed")
+             self._check_usable()
++            key = uuid.uuid4().hex if write is not None else None  # CONTROL: a new key for every attempt
+             now = time.monotonic()
+             if now >= call_deadline:
+                 break
+uptime  18:50:12 up  6:58,  1 user,  load average: 13.62, 14.86, 16.46
+sdk /tmp/nca-bl-pyft013.W4PJmc/src; python 3.14.4; prefix nca-bl-pyft013; uptime ['13.62', '14.86', '16.46']
+ok   preflight: 3 controllers and quorum (voters 3, revision 52)
+== setup ==
+setup done in 1 s
+== phase A: cluster.deploy and apps.rollback, alone on the cluster ==
+FAIL A cluster.deploy (new app) once #0 (fin): O1 the call returns normally (TransportError)
+FAIL A cluster.deploy (new app) once #0 (fin): O3 1 write key(s) in the call (5)
+FAIL A cluster.deploy (new app): harness error IndexError: ^
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYFT-013/check.py", line 524, in run_case
+    f"O3 {path}: {len(evs)} requests, one key, first dropped (status {evs[0]['status']}), second relayed (status {evs[1]['status']}), "
+                                                                                                                  ~~~^^^
+IndexError: list index out of range
+
+FAIL A apps.rollback once #0 (fin): O1 the call returns normally (UnknownOutcomeError)
+FAIL A apps.rollback once #0 (fin): O3 1 write key(s) in the call (5)
+FAIL A apps.rollback: harness error IndexError: ^
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYFT-013/check.py", line 524, in run_case
+    f"O3 {path}: {len(evs)} requests, one key, first dropped (status {evs[0]['status']}), second relayed (status {evs[1]['status']}), "
+                                                                                                                  ~~~^^^
+IndexError: list index out of range
+
+info A: 21 audit lines read from the journal of 3 controllers
+ok   A: the audit lines are readable from the journals
+ok   A: every `token.created` line is for an id a proxy captured or a repeat made; 0 created, 0 unknown
+== phase B: jobs.run, secrets.set, tokens.create, machines.invite at the same time ==
+FAIL B machines.invite once #0 (fin): O1 the call returns normally (TransportError)
+FAIL B machines.invite once #0 (fin): O3 2 write key(s) in the call (5)
+FAIL B secrets.set (rotation) once #0 (fin): O1 the call returns normally (TransportError)
+FAIL B secrets.set (rotation) once #0 (fin): O3 1 write key(s) in the call (5)
+FAIL B tokens.create once #0 (fin): O1 the call returns normally (TransportError)
+FAIL B machines.invite: harness error IndexError: ^
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYFT-013/check.py", line 524, in run_case
+    f"O3 {path}: {len(evs)} requests, one key, first dropped (status {evs[0]['status']}), second relayed (status {evs[1]['status']}), "
+                                                                                                                  ~~~^^^
+IndexError: list index out of range
+
+FAIL B secrets.set (rotation): harness error IndexError: ^
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYFT-013/check.py", line 524, in run_case
+    f"O3 {path}: {len(evs)} requests, one key, first dropped (status {evs[0]['status']}), second relayed (status {evs[1]['status']}), "
+                                                                                                                  ~~~^^^
+IndexError: list index out of range
+
+FAIL B tokens.create once #0 (fin): O3 2 write key(s) in the call (5)
+FAIL B tokens.create: harness error IndexError: ^
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYFT-013/check.py", line 524, in run_case
+    f"O3 {path}: {len(evs)} requests, one key, first dropped (status {evs[0]['status']}), second relayed (status {evs[1]['status']}), "
+                                                                                                                  ~~~^^^
+IndexError: list index out of range
+
+FAIL B jobs.run once #0 (fin): O1 the call returns normally (UnknownOutcomeError)
+FAIL B jobs.run once #0 (fin): O3 1 write key(s) in the call (5)
+FAIL B jobs.run: harness error IndexError: ^
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYFT-013/check.py", line 524, in run_case
+    f"O3 {path}: {len(evs)} requests, one key, first dropped (status {evs[0]['status']}), second relayed (status {evs[1]['status']}), "
+                                                                                                                  ~~~^^^
+IndexError: list index out of range
+
+info B: 36 audit lines read from the journal of 3 controllers
+ok   B: the audit lines are readable from the journals
+FAIL B: every `token.created` line is for an id a proxy captured or a repeat made; 10 created, 10 unknown
+load ['14.92', '15.21', '16.52']; 23 expectations
+FAIL: 19 of 23 expectations failed
+exit code 1 (must not be 0)
+uptime  18:50:51 up  6:58,  1 user,  load average: 14.92, 15.21, 16.52
+(an empty list above: the product tree is unchanged)
