@@ -10,10 +10,12 @@ from __future__ import annotations
 
 import re
 import time
+import traceback
 from collections.abc import Iterator, Mapping, Sequence
 from datetime import datetime
+from functools import wraps
 from types import TracebackType
-from typing import Any, Callable, TypeVar
+from typing import Any, Callable, TypeVar, cast
 
 from ._transport import Stream, Transport, retries_exhausted
 from ._units import Timeout, invalid, ms_from_datetime, parse_duration_ms, parse_timeout
@@ -35,6 +37,7 @@ __all__ = [
     "malformed",
     "object_of",
     "pause",
+    "scrubbed",
     "spec_from_wire",
     "timeout_seconds",
     "timestamp_ms",
@@ -47,6 +50,35 @@ _R = TypeVar("_R")
 
 # Server-issued IDs (machine, pod, run, token, deployment, volume, delivery): admin API v3.
 OPAQUE_ID = re.compile(r"[A-Za-z0-9._:-]{1,255}")
+_Call = TypeVar("_Call", bound=Callable[..., Any])
+
+
+def scrubbed(call: _Call) -> _Call:
+    """``call``, for a public entry point whose arguments or answer hold a secret (a secret
+    value, a password, a private key, an API key, an issued token). An exception of any class
+    (``KeyboardInterrupt`` too) that leaves it keeps its class, text, attributes, chain and
+    traceback lines, but every frame below ``call`` in the tracebacks of the exception and of
+    its ``__cause__`` / ``__context__`` chain has its local variables cleared, and the wrapper
+    keeps none of the arguments: a crash reporter that records the locals of a kept exception
+    finds no value. The frames of the caller are not touched."""
+
+    @wraps(call)
+    def scrub(*args: Any, **kwargs: Any) -> Any:
+        try:
+            return call(*args, **kwargs)
+        except BaseException as error:
+            del args, kwargs
+            seen: set[int] = set()
+            chain: list[BaseException | None] = [error]
+            while chain:
+                current = chain.pop()
+                if current is not None and id(current) not in seen:
+                    seen.add(id(current))
+                    traceback.clear_frames(current.__traceback__)  # skips this frame: still running
+                    chain += (current.__cause__, current.__context__)
+            raise
+
+    return cast(_Call, scrub)
 
 
 # ── arguments ───────────────────────────────────────────────────────────────────────────────
