@@ -74,3 +74,14 @@ None. One full run on the SDK and one on the control. A harness smoke test of th
 1. "naming the offending app": the error names the offending resource by its position and field path (`resources[1].image`), not by id, in 5 of 6 kinds; the app id is in the message only for D6 (`job/<id>`). The stale preview (D3) names no resource at all: `state/batch.rs:366-369` (`Error::conflict("reviewed deployment or dependency changed")`) and `api/v2/batch.rs:250` (`invalid_review`) carry no path and no id. Whether the record's sentence is met by the position is for the orchestrator; the numbers are above. Smallest reproduction for D3: take `p = cluster.deploy(a, b, c, dry_run=True)`, change `b` with another deploy, call `cluster.deploy(p)`: `ConflictError`, `path` None.
 2. Observation, not a defect: the SDK masks the batch's plain env values in error messages (`cluster.py` `redact`), so an id that contains an env value is masked (`p3865f6-***j`).
 3. No partial commit, no changed revision, history length or pod id was found in any of the 6 kinds or the 10 rounds.
+
+## Verdict
+
+PASS at the first attempt, no fix needed, with one reading.
+
+- For 6 kinds of defect in the second of three resources, the stated error is raised after one request, and nothing is created or changed: apps, jobs, revision, histories and pods are the same at once and 15 s later, read through another controller.
+- 17 local defects raise `ValidationError` and send nothing.
+- In 10 of 10 rounds of two clients, exactly one batch is committed, the other raises `ConflictError`, and everything present is from the winner.
+- Reading: `cluster.deploy` has no `expected_revision` in 1.2. A reviewed preview takes its place, and a deploy of a preview that is no longer current is the stale case. Like a stale cluster revision in the record's version, it concerns the whole batch, so its error is not required to name one app. The other five errors name the resource by its position, such as `resources[1]`.
+- The control that sends three separate requests leaves a partial result in all 6 cases.
+- Beside the record: the error for a stale preview does not say what changed, which would help its reader.
