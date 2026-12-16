@@ -84,3 +84,13 @@ None found.
 ## Assets
 
 `evidence/assets/PYCOR-018/`: `scripted/` (log, request log of 91 requests, one line per operation), `live/` (X, Y, Z of the first run: `checks.jsonl`, `facts.json`, `summary.json`, `run.log`, `docker-watch.jsonl.gz` with the sweeps and events), `live-z-rerun/`, `control/` (scripted control files) and `control/live/`, `numbers.txt` (output of `summarize.py`).
+
+## Verdict
+
+PASS at the first attempt, no fix needed.
+
+- `stop`, `start` and `restart` send an empty body, and a metrics push sends only the metric. No declaration field goes over the wire.
+- Live, in 10 of 10 runs, a stop by a client that read the app before another client changed its environment keeps the new environment. A stopped app stays stopped after an identical and after a changed redeploy, and `start` brings it up with the new environment.
+- An autoscaled app held at 3 pods by a metric keeps its 3 pods and its revision through an identical redeploy, 10 of 10. A restart raises the generation by 1 with the same revision, 10 of 10.
+- The control whose `stop` writes the whole declaration reverts the other client's change in 10 of 10 runs.
+- One group of runs was repeated because of a wrong argument name in the check.
