@@ -66,3 +66,9 @@ A copy of the package (`cp -rL` into a temporary directory, patched there, remov
 ## Product defects
 
 None against a sentence of the record. For the verdict: the SDK sends no `limit` on any default list call (16 of 16, `_transport.py:1014-1015`), so the task's reading "an integer from 1 to 1,000 on every list call" is false as written while the record's "the `limit` the SDK sends is a positive integer of at most 1,000" is true of every limit sent.
+
+## Verdict
+
+PASS. `secrets.list()` and `jobs.runs.list()` return exactly N distinct items in the order of the raw pages for N of 0, 1, 99, 100, 101, 200 and 201, with 1, 1, 1, 1, 2, 2 and 3 requests. All 16 list calls do the same on the scripted endpoint at every boundary, with pages of 100 and 1,000. An empty page that carries a token is followed, and a repeated token raises `TransportError` instead of a partial list. The control that stops at the first empty page fails in exactly those cases.
+
+The SDK sends a `limit` only when the caller gives one, and then it is from 1 to 1,000. Without it the daemon's page of 100 applies, so L is 100 in the live part (reading table).

@@ -81,6 +81,7 @@ A record can meet a rule that 1.2 changed and the table above does not list. The
 | PYCOR-038 | `cluster.deploy` with `expected_revision=r`, and the error names the offending app | `cluster.deploy` has no `expected_revision`. A preview (`dry_run=True`) is deployed as reviewed and refused when it is no longer current, so it is the stale case. It concerns the whole batch, the other errors name the resource by its position | [API v3](../../api/v3.md), [cluster.md](../../../plans/1.2.0/cluster.md) |
 | PYCOR-021 | `crons.runs.trigger(cron_id)` returns a `CronRun` with `cron_id`; `wait` ends at `succeeded`, `failed` or `cancelled` | `jobs.run(job_id)` returns a `JobRun` with `job_id`. The states `skipped` and `unknown` are new, and `wait` also ends at `skipped` | [API v3](../../api/v3.md), `sdk/python/src/nabedra_container_apps/_jobs.py` |
 | PYCOR-017 | Every attribute of a machine equals the raw answers before and after | `Machine.last_seen` is "the time of the answer" for a machine that is alive, so it is compared as lying between the two raw values. `RegistryInfo` and `Pod.kind` are gone, and a lifecycle `status` is `state` | [API v2](../../api/v2.md) section 9, [API v3](../../api/v3.md) |
+| PYEDGE-008 | L is read from the `limit` the SDK sends | The SDK sends `limit` only when the caller gives one, so L is the page of the daemon, 100 by default and 1,000 at most | [API v3](../../api/v3.md), `sdk/python/src/nabedra_container_apps/_transport.py` |
 
 ## Order
 
