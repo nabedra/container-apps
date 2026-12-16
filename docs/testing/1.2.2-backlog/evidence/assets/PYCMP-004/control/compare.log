@@ -1,0 +1,10 @@
+linux-3.11 (3.11.18): install True, pip list ['nabedra-container-apps', 'pip', 'setuptools'], pip check True, METADATA Requires-Dist 0; suite loaded False, exit 3, e2e result file absent; static scan outside stdlib ['requests']  -> control FAILS THE SUITE as expected
+linux-3.12 (3.12.16): install True, pip list ['nabedra-container-apps', 'pip'], pip check True, METADATA Requires-Dist 0; suite loaded False, exit 3, e2e result file absent; static scan outside stdlib ['requests']  -> control FAILS THE SUITE as expected
+linux-3.13 (3.13.18): install True, pip list ['nabedra-container-apps', 'pip'], pip check True, METADATA Requires-Dist 0; suite loaded False, exit 3, e2e result file absent; static scan outside stdlib ['requests']  -> control FAILS THE SUITE as expected
+linux-3.14 (3.14.4): install True, pip list ['nabedra-container-apps', 'pip'], pip check True, METADATA Requires-Dist 0; suite loaded False, exit 3, e2e result file absent; static scan outside stdlib ['requests']  -> control FAILS THE SUITE as expected
+windows-3.11 (3.11.9): install True, pip list ['nabedra-container-apps', 'pip', 'setuptools'], pip check True, METADATA Requires-Dist 0; suite loaded False, exit 3, e2e result file absent; static scan outside stdlib ['requests']  -> control FAILS THE SUITE as expected
+windows-3.12 (3.12.10): install True, pip list ['nabedra-container-apps', 'pip'], pip check True, METADATA Requires-Dist 0; suite loaded False, exit 3, e2e result file absent; static scan outside stdlib ['requests']  -> control FAILS THE SUITE as expected
+windows-3.13 (3.13.17): install True, pip list ['nabedra-container-apps', 'pip'], pip check True, METADATA Requires-Dist 0; suite loaded False, exit 3, e2e result file absent; static scan outside stdlib ['requests']  -> control FAILS THE SUITE as expected
+windows-3.14 (3.14.11): install True, pip list ['nabedra-container-apps', 'pip'], pip check True, METADATA Requires-Dist 0; suite loaded False, exit 3, e2e result file absent; static scan outside stdlib ['requests']  -> control FAILS THE SUITE as expected
+pass rule: HOLDS
+exit 0

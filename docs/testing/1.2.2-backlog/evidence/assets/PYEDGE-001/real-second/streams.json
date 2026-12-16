@@ -1,0 +1,382 @@
+{
+ "blocked_frames": {
+  "nca-watch#132141347215040": "_transport.py:314 _ready",
+  "reader-applog#132141389178560": "_transport.py:314 _ready",
+  "reader-runlog#132141372393152": "_transport.py:314 _ready",
+  "reader-watch-async#132141380785856": "selectors.py:468 select",
+  "reader-watch-sync#132141364000448": "_transport.py:314 _ready"
+ },
+ "close_called_at": 92.229,
+ "close_returned_at": 92.229,
+ "ends": {
+  "reader-applog": {
+   "class": null,
+   "ended_after_s": 0.027,
+   "items_after_close": 0,
+   "kind": "exhausted",
+   "message": null
+  },
+  "reader-runlog": {
+   "class": null,
+   "ended_after_s": 0.027,
+   "items_after_close": 0,
+   "kind": "exhausted",
+   "message": null
+  },
+  "reader-watch-async": {
+   "class": "TransportError",
+   "ended_after_s": 0.076,
+   "items_after_close": 0,
+   "kind": "raised",
+   "message": "transport: the client is closed"
+  },
+  "reader-watch-sync": {
+   "class": "TransportError",
+   "ended_after_s": 0.074,
+   "items_after_close": 0,
+   "kind": "raised",
+   "message": "transport: the client is closed"
+  }
+ },
+ "items": {
+  "reader-applog": [
+   [
+    66.105,
+    "tick-0"
+   ],
+   [
+    67.105,
+    "tick-1"
+   ],
+   [
+    68.105,
+    "tick-2"
+   ],
+   [
+    69.106,
+    "tick-3"
+   ],
+   [
+    70.106,
+    "tick-4"
+   ],
+   [
+    71.106,
+    "tick-5"
+   ],
+   [
+    72.106,
+    "tick-6"
+   ],
+   [
+    73.559,
+    "tick-7"
+   ],
+   [
+    74.105,
+    "tick-8"
+   ],
+   [
+    75.106,
+    "tick-9"
+   ],
+   [
+    76.107,
+    "tick-10"
+   ],
+   [
+    77.107,
+    "tick-11"
+   ],
+   [
+    78.107,
+    "tick-12"
+   ],
+   [
+    79.107,
+    "tick-13"
+   ]
+  ],
+  "reader-runlog": [
+   [
+    39.411,
+    "jtick-0"
+   ],
+   [
+    40.412,
+    "jtick-1"
+   ],
+   [
+    41.412,
+    "jtick-2"
+   ],
+   [
+    42.412,
+    "jtick-3"
+   ],
+   [
+    43.412,
+    "jtick-4"
+   ],
+   [
+    44.412,
+    "jtick-5"
+   ],
+   [
+    45.412,
+    "jtick-6"
+   ],
+   [
+    46.413,
+    "jtick-7"
+   ],
+   [
+    47.413,
+    "jtick-8"
+   ],
+   [
+    48.413,
+    "jtick-9"
+   ],
+   [
+    49.413,
+    "jtick-10"
+   ],
+   [
+    50.413,
+    "jtick-11"
+   ]
+  ],
+  "reader-watch-async": [
+   [
+    66.709,
+    "run.started"
+   ],
+   [
+    67.591,
+    "run.started"
+   ],
+   [
+    67.979,
+    "run.succeeded"
+   ],
+   [
+    67.986,
+    "run.succeeded"
+   ],
+   [
+    68.766,
+    "run.started"
+   ],
+   [
+    70.035,
+    "run.succeeded"
+   ],
+   [
+    70.171,
+    "run.started"
+   ],
+   [
+    71.198,
+    "run.started"
+   ],
+   [
+    71.404,
+    "run.succeeded"
+   ],
+   [
+    72.146,
+    "run.started"
+   ],
+   [
+    73.61,
+    "run.succeeded"
+   ],
+   [
+    75.198,
+    "run.succeeded"
+   ],
+   [
+    75.896,
+    "run.started"
+   ],
+   [
+    75.94,
+    "run.started"
+   ],
+   [
+    76.873,
+    "run.succeeded"
+   ],
+   [
+    76.967,
+    "run.started"
+   ],
+   [
+    77.989,
+    "run.succeeded"
+   ],
+   [
+    78.718,
+    "run.succeeded"
+   ],
+   [
+    80.593,
+    "run.started"
+   ],
+   [
+    81.416,
+    "run.succeeded"
+   ],
+   [
+    81.957,
+    "run.started"
+   ],
+   [
+    83.764,
+    "run.started"
+   ],
+   [
+    84.233,
+    "run.succeeded"
+   ],
+   [
+    84.441,
+    "run.started"
+   ],
+   [
+    85.637,
+    "run.started"
+   ],
+   [
+    89.274,
+    "run.succeeded"
+   ],
+   [
+    89.356,
+    "run.succeeded"
+   ],
+   [
+    90.398,
+    "run.succeeded"
+   ]
+  ],
+  "reader-watch-sync": [
+   [
+    66.709,
+    "run.started"
+   ],
+   [
+    67.591,
+    "run.started"
+   ],
+   [
+    67.978,
+    "run.succeeded"
+   ],
+   [
+    67.986,
+    "run.succeeded"
+   ],
+   [
+    68.766,
+    "run.started"
+   ],
+   [
+    70.034,
+    "run.succeeded"
+   ],
+   [
+    70.171,
+    "run.started"
+   ],
+   [
+    71.198,
+    "run.started"
+   ],
+   [
+    71.404,
+    "run.succeeded"
+   ],
+   [
+    72.146,
+    "run.started"
+   ],
+   [
+    73.61,
+    "run.succeeded"
+   ],
+   [
+    75.197,
+    "run.succeeded"
+   ],
+   [
+    75.895,
+    "run.started"
+   ],
+   [
+    75.941,
+    "run.started"
+   ],
+   [
+    76.873,
+    "run.succeeded"
+   ],
+   [
+    76.967,
+    "run.started"
+   ],
+   [
+    77.988,
+    "run.succeeded"
+   ],
+   [
+    78.718,
+    "run.succeeded"
+   ],
+   [
+    80.593,
+    "run.started"
+   ],
+   [
+    81.415,
+    "run.succeeded"
+   ],
+   [
+    81.957,
+    "run.started"
+   ],
+   [
+    83.766,
+    "run.started"
+   ],
+   [
+    84.233,
+    "run.succeeded"
+   ],
+   [
+    84.44,
+    "run.started"
+   ],
+   [
+    85.641,
+    "run.started"
+   ],
+   [
+    89.274,
+    "run.succeeded"
+   ],
+   [
+    89.356,
+    "run.succeeded"
+   ],
+   [
+    90.397,
+    "run.succeeded"
+   ]
+  ]
+ },
+ "ss_before": {
+  "ESTAB": 7
+ }
+}

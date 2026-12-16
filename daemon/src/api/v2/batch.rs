@@ -37,7 +37,7 @@ struct Resource {
 #[derive(Serialize, Deserialize)]
 struct Review {
     request: String,
-    dependencies: String,
+    dependencies: BTreeMap<String, Value>,
     pins: Vec<StoredPins>,
 }
 
@@ -248,7 +248,9 @@ async fn measure_growth(r: &Req, batch: &mut DeploymentBatch) -> Result<()> {
 }
 
 fn invalid_review() -> Error {
-    Error::conflict("review token does not match this cluster, caller or deployment")
+    Error::conflict(
+        "review token does not match this cluster, caller or deployment; make the preview again",
+    )
 }
 
 pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
