@@ -81,4 +81,4 @@ None found against the record. One cosmetic point, not a failure: for P3 (a `1.2
 
 SDK tree sha256 `208033a9b0678bed5ac349fe387fb6e04e7331c01c97bf40d3d59ad924636727`. 140 expectations, 10 failing in the first run; after a rerun of L2 (a harness fault: the value `b` was masked inside the code `incompatible_api`), the product failed 5 expectations: the 404 case (F4, a 1.0.0 daemon) named no SDK version ("... does not serve admin API v3. Use a matching 1.2 daemon."), and the `410 incompatible_api` answers of L0, L1, L2, L3 named no version to use. Sentences 1 to 3, 5, 7 and the live part were true; the control (the same `if False and (`) failed 12 more expectations in the same six cases. Side finding: a secret value `b` mangled the code through masking and the client stayed usable. All three are what #329 fixed; the data are in `assets/PYCMP-001/` (outside `rerun/`).
 
-End of work: .
+End of work: load average 3.35, 7.57, 9.56 (1, 5, 15 min).
