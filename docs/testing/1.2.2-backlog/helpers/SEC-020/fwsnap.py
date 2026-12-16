@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""SEC-020: what is snapshotted of a host's firewall, and when two snapshots are "the same".
+
+Standard library only. The same module is used by the live run (`run.py`, machines are containers) and by the
+runner smoke (`smoke.py`). The definitions are fixed here before any run.
+
+Snapshot of one host (COLLECT, a bash script run as root on it):
+  operfw       `nft -s list table inet operfw`, the operator's table (stateless: no counter values)
+  ipt_legacy   `iptables-legacy-save`
+  ipt_nft      `iptables-nft-save`
+  ruleset      `nft -s list ruleset`
+  tables       `nft list tables`
+  nca, nca_boot, nca_overlay_auth   `nft -s list table inet NAME` (what nca owns; its own tables)
+  listener     `ss -ltnH 'sport = :9999'`
+
+Normalisation of an iptables-save text: lines that start with `#` (version and date comments) are dropped and
+the packet and byte counters of the chain headers, `[123:456]`, become `[0:0]`. Nothing else is changed.
+
+How nca's own lines are recognised:
+  * nftables: a table of the family inet named `nca` or starting with `nca_` (`daemon/src/net/policy.rs:22-24`:
+    `nca`, `nca_boot`, `nca_overlay_auth`; the same test as in `daemon/src/install.rs:348`). Nothing else.
+  * iptables: exactly the line `-A DOCKER-USER -i <wireguard_device> -o <bridge_device> -j ACCEPT`
+    (`daemon/src/net/mod.rs:719-741`; the devices of the node config, default `nca-wg` and `nca0`).
+
+How Docker's own churn is told apart from nca's lines and from a change by nca: Docker adds and removes rules
+when a container or a network starts or stops. Those rules name the bridge of the network (`br-<12 hex>`, or `nca0`
+for the network nca makes), a `veth` device, or the address of a container. `run.py` first shows, with no nca on the
+machine, which lines a container and a network add when they start and that the text is again the first one when they
+are gone. CHURN below is the pattern that selects exactly such lines. A "Docker line" of a snapshot is every line of
+`iptables-nft-save` (Docker is the only user of the nf_tables variant on these machines besides nca's one line).
+
+"Equal" is byte equality of the text, after the normalisation above, with nca's lines taken out, and for the Docker
+text also with the churn lines taken out (the baseline is filtered the same way). In addition the unfiltered Docker
+text of a later snapshot must contain every line of the baseline in the same order, and every line it has besides
+those must be nca's or churn: anything else is reported as unexplained.
+"""
+import difflib
+import hashlib
+import re
+
+COLLECT = r"""
+sec() { local n=$1; shift; printf '@@@ BEGIN %s\n' "$n"; "$@" 2>/dev/null; printf '@@@ END %s rc=%d\n' "$n" "$?"; }
+sec operfw nft -s list table inet operfw
+sec ipt_legacy iptables-legacy-save
+sec ipt_nft iptables-nft-save
+sec ruleset nft -s list ruleset
+sec tables nft list tables
+sec nca nft -s list table inet nca
+sec nca_boot nft -s list table inet nca_boot
+sec nca_overlay_auth nft -s list table inet nca_overlay_auth
+sec listener ss -ltnH 'sport = :9999'
+"""
+
+_SEC = re.compile(r"^@@@ BEGIN (\S+)\n(.*?)^@@@ END \1 rc=(\d+)$", re.S | re.M)
+
+
+def parse(output):
+    """{name: (text, rc)} from the output of COLLECT."""
+    return {m.group(1): (m.group(2), int(m.group(3))) for m in _SEC.finditer(output)}
+
+
+def sha(text):
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+_COUNTERS = re.compile(r"\[\d+:\d+\]")
+
+
+def ipt_norm(text):
+    lines = [_COUNTERS.sub("[0:0]", l) for l in text.splitlines() if not l.startswith("#")]
+    return "\n".join(lines) + "\n"
+
+
+def nca_line(wg, br):
+    return f"-A DOCKER-USER -i {wg} -o {br} -j ACCEPT"
+
+
+def split_nca(text, wg, br):
+    """(text without nca's iptables lines, the lines taken out)."""
+    mine = nca_line(wg, br)
+    keep, taken = [], []
+    for l in text.splitlines():
+        (taken if l == mine else keep).append(l)
+    return "\n".join(keep) + "\n", taken
+
+
+# Container addresses: .2 to .254 of Docker's default bridge in the fixture (`bip` 10.210.0.1/24), of the pool
+# 172.17.0.0/16 (the next network a Docker engine makes, and the default bridge on a runner), and the /32 of a
+# pod of nca's network (pod CIDR 100.64.0.0/10). The control in `run.py` shows these are the lines Docker writes.
+_HOST = r"(?:[2-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-4])(?![0-9])"
+CHURN = re.compile(
+    r"\bbr-[0-9a-f]{12}\b|\bnca0\b|\bveth[0-9a-f]+\b"
+    r"|(?<![0-9.])10\.210\.0\." + _HOST +
+    r"|(?<![0-9.])172\.17\.0\." + _HOST +
+    r"|(?<![0-9.])100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]+\.[0-9]+/32"
+)
+
+
+def churn_lines(text, pattern=CHURN):
+    return [l for l in text.splitlines() if pattern.search(l)]
+
+
+def drop_churn(text, pattern=CHURN):
+    return "\n".join(l for l in text.splitlines() if not pattern.search(l)) + "\n"
+
+
+def subsequence(small, big):
+    """Whether every line of `small` appears in `big`, in the same order."""
+    it = iter(big)
+    return all(any(l == b for b in it) for l in small)
+
+
+def docker_compare(base_norm, now_norm, wg, br, pattern=CHURN):
+    """Compare the normalised iptables-nft text of a snapshot with the baseline's.
+
+    Returns a dict: stable_equal (bytes of both texts without nca's lines and without churn),
+    baseline_kept (every baseline line still there, in order), added (lines not in the baseline: each as
+    (line, kind) with kind nca, churn or UNEXPLAINED), removed (baseline lines gone)."""
+    now_rest, now_nca = split_nca(now_norm, wg, br)
+    base_lines, now_lines = base_norm.splitlines(), now_norm.splitlines()
+    sm = difflib.SequenceMatcher(None, base_lines, now_lines, autojunk=False)
+    added, removed = [], []
+    for tag, a0, a1, b0, b1 in sm.get_opcodes():
+        if tag in ("replace", "delete"):
+            removed += base_lines[a0:a1]
+        if tag in ("replace", "insert"):
+            for l in now_lines[b0:b1]:
+                kind = "nca" if l == nca_line(wg, br) else ("churn" if pattern.search(l) else "UNEXPLAINED")
+                added.append((l, kind))
+    return {
+        "stable_equal": drop_churn(base_norm, pattern) == drop_churn(now_rest, pattern),
+        "baseline_kept": subsequence(base_lines, now_lines),
+        "added": added,
+        "removed": removed,
+        "nca_lines": now_nca,
+    }
+
+
+_PRIO = {"raw": -300, "mangle": -150, "dstnat": -100, "filter": 0, "security": 50, "srcnat": 100}
+
+
+def structure(ruleset):
+    """The tables of `nft list ruleset` in listing order, each with its chains in listing order, and for a base
+    chain its type, hook, priority and policy: [(header, [chain lines])]."""
+    tables, cur = [], None
+    for line in ruleset.splitlines():
+        m = re.match(r"^table (\S+) (\S+) \{$", line)
+        if m:
+            cur = (f"table {m.group(1)} {m.group(2)}", [])
+            tables.append(cur)
+            continue
+        m = re.match(r"^\tchain (\S+) \{$", line)
+        if m and cur:
+            cur[1].append(f"chain {m.group(1)}")
+            continue
+        m = re.match(r"^\t\ttype (\S+) hook (\S+) priority ([^;]+); policy (\S+);$", line)
+        if m and cur and cur[1]:
+            cur[1][-1] += f"  type {m.group(1)} hook {m.group(2)} priority {m.group(3)} policy {m.group(4)}"
+    return tables
+
+
+def is_nca_table(header):
+    name = header.split()[-1]
+    return header.startswith("table inet ") and (name == "nca" or name.startswith("nca_"))
+
+
+def structure_text(tables, with_nca=True):
+    out = []
+    for header, chains in tables:
+        if not with_nca and is_nca_table(header):
+            continue
+        out.append(header)
+        out += ["  " + c for c in chains]
+    return "\n".join(out) + "\n"
+
+
+def evaluation_order(tables):
+    """Base chains by hook, then priority, then listing order: the order in which the hooks run them."""
+    rows = []
+    for ti, (header, chains) in enumerate(tables):
+        for ci, c in enumerate(chains):
+            m = re.match(r"chain (\S+)  type (\S+) hook (\S+) priority (\S+) policy (\S+)", c)
+            if not m:
+                continue
+            p = m.group(4)
+            prio = _PRIO.get(p, None)
+            if prio is None:
+                try:
+                    prio = int(p)
+                except ValueError:
+                    prio = 0
+            rows.append((m.group(3), prio, ti, ci, header, m.group(1), p, "nca" if is_nca_table(header) else ""))
+    rows.sort(key=lambda r: r[:4])
+    return "\n".join(f"{h:12s} prio {p:5d} ({ps:8s}) {hd}  {ch} {mark}".rstrip() for h, p, _, _, hd, ch, ps, mark in rows) + "\n"
+
+
+def count_rules(table_listing):
+    """Rule lines of an `nft list table` text: lines of a chain that are not the chain's own `type ...` line."""
+    n = 0
+    for line in table_listing.splitlines():
+        if line.startswith("\t\t") and not line.lstrip().startswith("type "):
+            n += 1
+    return n
