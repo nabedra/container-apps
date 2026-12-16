@@ -1,0 +1,25 @@
+14:26:12 fixtures start; load 6.30 12.12 14.09 4/4642 284632
+14:26:13 contexts: 23 rows with local
+14:26:20 receiver at 172.31.247.30:9443; test CA in the system store of m1..m4
+14:26:20 daemon events on m1: 4
+14:26:27 daemon events on m1: 7
+14:26:35 daemon events on m1: 10
+14:26:43 daemon events on m1: 13
+14:26:50 daemon events on m1: 16
+14:26:57 daemon events on m1: 19
+14:27:05 daemon events on m1: 22
+14:27:14 daemon events on m1: 25
+14:27:15 secrets: wk + 23
+14:27:15 machines other than .13 labelled pool=core
+14:27:15 deployed 78 declarations
+14:27:22 hist23: 23 revisions
+14:27:22 ticker: 3 more revisions (25 app.updated events in all)
+14:27:38 runs23: 23 triggered
+14:27:40 tokens: 23 read keys
+14:27:44 certificates: 23
+14:27:49 local webhooks: 23, 23 test deliveries on lw01
+14:28:35 apps ready, runs finished
+14:28:35 wh01 deliveries: 25 (extra redeploys: 0)
+14:28:36 19 identities enrolled; machines listed 23; states {'active': 4, 'joining': 19}
+14:37:08 usage rows for the labelled apps: 28
+14:37:08 quiet; newest event 353 load 12.90 13.50 13.79 5/4926 527958

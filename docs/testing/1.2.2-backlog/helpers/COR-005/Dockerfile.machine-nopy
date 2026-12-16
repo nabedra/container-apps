@@ -1,0 +1,9 @@
+# The live machine image of the shared fixture (scripts/live/Dockerfile.machine, built as nca-live-machine:1)
+# holds 5 *.py files: the GDB pretty printers of libstdc++ (/usr/share/gcc/python/..., one in
+# /usr/share/gdb/auto-load). It has no python3 binary and no libpython. COR-005 asks for an image with no *.py
+# file, so this one removes them. Nothing else is changed. Build: docker build -t nca-bl-cor005-machine:nopy
+FROM nca-live-machine:1
+
+RUN find / -xdev -name '*.py' -not -path '/proc/*' -delete \
+ && rm -rf /usr/share/gcc/python \
+ && test -z "$(find / -xdev \( -name '*.py' -o -name '*.pyc' -o -name 'python*' -o -name 'libpython*' \) -not -path '/proc/*' 2>/dev/null)"

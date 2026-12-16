@@ -1,0 +1,8 @@
+## m1: proxy log lines that name a certificate authority or an address it dialled (m1's log is that of its last container run)
+lines naming acme-v02.api.letsencrypt.org or acme.zerossl.com: 0
+log lines with 'dial tcp <ip>' towards an address outside the cluster: 0
+log lines 'certificate obtained successfully' by issuer:       1 "identifier":"internal.ft027.test","issuer":"local";
+## m2: proxy log lines that name a certificate authority or an address it dialled (m1's log is that of its last container run)
+lines naming acme-v02.api.letsencrypt.org or acme.zerossl.com: 0
+log lines with 'dial tcp <ip>' towards an address outside the cluster: 0
+log lines 'certificate obtained successfully' by issuer:       1 "identifier":"internal.ft027.test","issuer":"local";

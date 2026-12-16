@@ -1,0 +1,55 @@
+# cap/bridge
+tcpdump: listening on br-cc19afe06c9d, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+138860 packets captured
+138860 packets received by filter
+0 packets dropped by kernel
+# cap/m1
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+120191 packets captured
+120191 packets received by filter
+0 packets dropped by kernel
+# cap/m2
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+40380 packets captured
+40380 packets received by filter
+0 packets dropped by kernel
+# cap/m3
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+116879 packets captured
+116879 packets received by filter
+0 packets dropped by kernel
+# capB/bridge
+tcpdump: listening on br-cc19afe06c9d, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+978 packets captured
+978 packets received by filter
+0 packets dropped by kernel
+# capB/sender-eth0-underlay
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+480 packets captured
+480 packets received by filter
+0 packets dropped by kernel
+# capB/sender-wg
+tcpdump: listening on nca-wg, link-type RAW (Raw IP), snapshot length 262144 bytes
+40 packets captured
+40 packets received by filter
+0 packets dropped by kernel
+# capB/target-eth0-underlay
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+874 packets captured
+874 packets received by filter
+0 packets dropped by kernel
+# capB/target-nca0
+tcpdump: listening on nca0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+107 packets captured
+107 packets received by filter
+0 packets dropped by kernel
+# capB/target-pod
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+107 packets captured
+107 packets received by filter
+0 packets dropped by kernel
+# capB/target-wg
+tcpdump: listening on nca-wg, link-type RAW (Raw IP), snapshot length 262144 bytes
+40 packets captured
+40 packets received by filter
+0 packets dropped by kernel

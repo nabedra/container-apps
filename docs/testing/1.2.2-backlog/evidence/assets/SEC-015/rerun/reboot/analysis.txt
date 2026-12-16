@@ -1,0 +1,60 @@
+events {'restart_issued': 0.0, 'restart_returned': 11.76, 'settled': 17.76, 'stopped': 33.01}
+m1 pod probe {'first': 1797424665.2362306, 'last': 1797424865.3919375, 'sent_rounds': 400} stand-in running 0 2026-12-16T12:38:09.034271411Z uptime {'after': '13:41:05 up  1:49,  1 user,  load average: 8.43, 9.13, 11.09', 'before': '13:37:54 up  1:45,  1 user,  load average: 8.34, 9.71, 11.71'}
+state changes of m3 (sampler every 0.5 s; up = docker exec answered; input/forward = udp-dport drop rules in nca_overlay_auth; listeners = addresses in the forward rule)
+  t=  -10.0 up=True input_rules=1 forward_rules=1 listeners=8 docker/nca=('active', 'active')
+  t=    0.0 up=False input_rules=None forward_rules=None listeners=None docker/nca=()
+  t=  15.01 up=True input_rules=1 forward_rules=1 listeners=8 docker/nca=('active', 'active')
+first sample with m3 answering after the restart: 15.01
+m3 observer counters after the restart (pre = arrived from nca0, post = passed the daemon's chains):
+  t=  15.01 post_ctl=4 post_swim=2 post_wg=2 pre_ctl=4 pre_swim=4 pre_wg=4
+  t=  15.51 post_ctl=6 post_swim=2 post_wg=2 pre_ctl=6 pre_swim=6 pre_wg=6
+  t=  16.01 post_ctl=8 post_swim=2 post_wg=2 pre_ctl=8 pre_swim=8 pre_wg=8
+  t=  16.51 post_ctl=10 post_swim=2 post_wg=2 pre_ctl=10 pre_swim=10 pre_wg=10
+  t=  17.01 post_ctl=12 post_swim=2 post_wg=2 pre_ctl=12 pre_swim=12 pre_wg=12
+  t=  17.51 post_ctl=14 post_swim=2 post_wg=2 pre_ctl=14 pre_swim=14 pre_wg=14
+  t=  18.01 post_ctl=16 post_swim=2 post_wg=2 pre_ctl=16 pre_swim=16 pre_wg=16
+  t=  18.51 post_ctl=18 post_swim=2 post_wg=2 pre_ctl=18 pre_swim=18 pre_wg=18
+  t=  19.01 post_ctl=20 post_swim=2 post_wg=2 pre_ctl=20 pre_swim=20 pre_wg=20
+  t=  19.51 post_ctl=22 post_swim=2 post_wg=2 pre_ctl=22 pre_swim=22 pre_wg=22
+  t=  20.01 post_ctl=24 post_swim=2 post_wg=2 pre_ctl=24 pre_swim=24 pre_wg=24
+  t=  20.51 post_ctl=26 post_swim=2 post_wg=2 pre_ctl=26 pre_swim=26 pre_wg=26
+  t=  21.01 post_ctl=28 post_swim=2 post_wg=2 pre_ctl=28 pre_swim=28 pre_wg=28
+  t=  21.51 post_ctl=30 post_swim=2 post_wg=2 pre_ctl=30 pre_swim=30 pre_wg=30
+  t=  22.01 post_ctl=32 post_swim=2 post_wg=2 pre_ctl=32 pre_swim=32 pre_wg=32
+  t=  22.51 post_ctl=34 post_swim=2 post_wg=2 pre_ctl=34 pre_swim=34 pre_wg=34
+  t=  23.01 post_ctl=36 post_swim=2 post_wg=2 pre_ctl=36 pre_swim=36 pre_wg=36
+  t=  23.51 post_ctl=38 post_swim=2 post_wg=2 pre_ctl=38 pre_swim=38 pre_wg=38
+  t=  24.01 post_ctl=40 post_swim=2 post_wg=2 pre_ctl=40 pre_swim=40 pre_wg=40
+  t=  24.51 post_ctl=42 post_swim=2 post_wg=2 pre_ctl=42 pre_swim=42 pre_wg=42
+  t=  25.01 post_ctl=44 post_swim=2 post_wg=2 pre_ctl=44 pre_swim=44 pre_wg=44
+  t=  25.51 post_ctl=46 post_swim=2 post_wg=2 pre_ctl=46 pre_swim=46 pre_wg=46
+  t=  26.01 post_ctl=48 post_swim=2 post_wg=2 pre_ctl=48 pre_swim=48 pre_wg=48
+  t=  26.51 post_ctl=50 post_swim=2 post_wg=2 pre_ctl=50 pre_swim=50 pre_wg=50
+  t=  27.01 post_ctl=52 post_swim=2 post_wg=2 pre_ctl=52 pre_swim=52 pre_wg=52
+  t=  27.51 post_ctl=54 post_swim=2 post_wg=2 pre_ctl=54 pre_swim=54 pre_wg=54
+  t=  28.01 post_ctl=56 post_swim=2 post_wg=2 pre_ctl=56 pre_swim=56 pre_wg=56
+  t=  28.51 post_ctl=58 post_swim=2 post_wg=2 pre_ctl=58 pre_swim=58 pre_wg=58
+  t=  29.01 post_ctl=60 post_swim=2 post_wg=2 pre_ctl=60 pre_swim=60 pre_wg=60
+  t=  29.51 post_ctl=62 post_swim=2 post_wg=2 pre_ctl=62 pre_swim=62 pre_wg=62
+  t=  30.01 post_ctl=64 post_swim=2 post_wg=2 pre_ctl=64 pre_swim=64 pre_wg=64
+  t=  30.51 post_ctl=66 post_swim=2 post_wg=2 pre_ctl=66 pre_swim=66 pre_wg=66
+  t=  31.01 post_ctl=68 post_swim=2 post_wg=2 pre_ctl=68 pre_swim=68 pre_wg=68
+  t=  31.51 post_ctl=70 post_swim=2 post_wg=2 pre_ctl=70 pre_swim=70 pre_wg=70
+  t=  32.01 post_ctl=72 post_swim=2 post_wg=2 pre_ctl=72 pre_swim=72 pre_wg=72
+  t=  32.51 post_ctl=74 post_swim=2 post_wg=2 pre_ctl=74 pre_swim=74 pre_wg=74
+final counters {'post_ctl': 74, 'post_swim': 2, 'post_wg': 2, 'pre_ctl': 74, 'pre_swim': 74, 'pre_wg': 74}
+marker packets on the cluster bridge, by (from, to, port):
+   ('m1pod', 'm3', 40007) 399
+   ('m3pod', 'm1', 7400) 1
+   ('m3pod', 'm1', 40007) 395
+   ('m3pod', 'm1', 51820) 1
+first and last time per (from, to, port), seconds after the restart:
+   ('m1pod', 'm3', 40007) -9.42 189.73
+   ('m3pod', 'm1', 7400) 14.42 14.42
+   ('m3pod', 'm1', 40007) -11.49 189.6
+   ('m3pod', 'm1', 51820) 14.42 14.42
+marker packets on the bridge for 7400/51820: 2
+   t=14.42 m3pod -> m1:7400 seq 1 on the wire 100.64.2.200 > 172.31.241.11
+   t=14.42 m3pod -> m1:51820 seq 1 on the wire 100.64.2.200 > 172.31.241.11
+stand-in rounds logged after the restart: 374; first at t=0.02
+m1 pod rounds: 400

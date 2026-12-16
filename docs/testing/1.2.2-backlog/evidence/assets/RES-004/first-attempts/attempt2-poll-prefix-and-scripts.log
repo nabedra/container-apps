@@ -1,0 +1,48 @@
+    0.0s uptime at start: 13:24:13 up  1:32,  1 user,  load average: 7.04, 11.28, 13.86
+    0.0s machines: {'0000000000000001': ('m1', 'active'), '0000000000000002': ('m2', 'active'), '0000000000000003': ('m3', 'active')}
+    0.0s PASS precondition: m1, m2, m3 active: {'0000000000000001': ('m1', 'active'), '0000000000000002': ('m2', 'active'), '0000000000000003': ('m3', 'active')}
+    0.0s PASS precondition: m3 is a worker joined with --ingress (machine record ingress true): role worker ingress True
+    0.4s snapshot m3 1-joined: 1083 lines
+    6.8s deployed t1, c1, c2; ready after 6.1 s
+    6.8s placement t1: pod t1:0:110 on m3 addresses ['100.64.2.3'] state ready ready True
+    6.8s placement c1: pod c1:0:110 on m1 addresses ['100.64.0.3'] state ready ready True
+    6.8s placement c2: pod c2:0:110 on m2 addresses ['100.64.1.3'] state ready ready True
+    6.8s PASS precondition: t1's pod is on m3: m3 ['100.64.2.3']
+    8.2s PASS precondition c1 (m1) -> t1 (m3): 5 of 5 requests answered with the identity of t1's pod (t1:0:110 on m3, 100.64.2.3); source seen = caller pod 100.64.0.3: 5 of 5; errors []; resolved ['100.64.2.3']
+    9.3s PASS precondition c2 (m2) -> t1 (m3): 5 of 5 requests answered with the identity of t1's pod (t1:0:110 on m3, 100.64.2.3); source seen = caller pod 100.64.1.3: 5 of 5; errors []; resolved ['100.64.2.3']
+    9.7s snapshot m3 2-precondition: 1116 lines
+   10.0s snapshot m1 2-precondition: 1112 lines
+   10.5s snapshot m2 2-precondition: 1110 lines
+   10.6s m3's block: 100.64.0/24 (nca0 100.64.2.1/24)
+   10.6s PASS precondition m3: bridge device nca0 and overlay device nca-wg: docker0 eth0 lo nca-wg nca0 veth7a12b1c
+   10.6s PASS precondition m3: Docker network nca: bridge bridge local | host host local | nca bridge local | none null local
+   10.6s PASS precondition m3: peer routes (routes towards the blocks of m1 and m2 over nca-wg): 100.64.0.0/24 dev nca-wg scope link src 100.64.2.1 ; 100.64.1.0/24 dev nca-wg scope link src 100.64.2.1 
+   10.6s PASS precondition m3: WireGuard peers for m1 and m2: device nca-wg | YeGHCCj9woxspxNr+by/HmIBz4w6PgmKKqSjh2wpoG8=	100.64.0.0/24 | afZ/eLhhESvVMHJ5FggTvUxcWdJVtxVsAZUwGTyIBTg=	100.64.1.0/24
+   10.6s PASS precondition m3: firewall tables inet nca and inet nca_overlay_auth: table inet nca | table inet nca_overlay_auth | table ip filter | table ip nat
+   10.6s PASS precondition m3: the ingress proxy container (nca-caddy) and its resolver: nca-caddy caddy:2.10.2 Up 10 minutes | nca-caddy-dns coredns/coredns:1.13.1 Up 10 minutes | nca-t1-main-0-g2 172.31.250.29:5000/live/py Up 7 seconds
+   10.6s FAIL precondition m1: route, WireGuard allowed-ips and peer for m3's block 100.64.0/24: routes: 100.64.0.0/24 dev nca0 proto kernel scope link src 100.64.0.1 ; 100.64.2.0/24 dev nca-wg scope link src 100.64.0.1  | allowed-ips: bRtgsC42cNukDaIneVhcnmVlaZ3+b5gtmM1yp3OHwA8=	100.64.2.0/24
+   10.6s FAIL precondition m2: route, WireGuard allowed-ips and peer for m3's block 100.64.0/24: routes: 100.64.1.0/24 dev nca0 proto kernel scope link src 100.64.1.1 ; 100.64.2.0/24 dev nca-wg scope link src 100.64.1.1  | allowed-ips: bRtgsC42cNukDaIneVhcnmVlaZ3+b5gtmM1yp3OHwA8=	100.64.2.0/24
+   13.0s uptime before drain: 13:24:26 up  1:32,  1 user,  load average: 7.18, 11.09, 13.76
+   33.1s drain m3: exit 0 after 20.2 s; {
+  "deadline": null,
+  "machine_id": "0000000000000003",
+  "message": null,
+  "reason": null,
+  "state": "completed",
+  "termination_remaining_ms": 0,
+  "worker_count": 1
+} 
+   33.1s PASS drain of m3 completes (exit 0): exit 0
+   33.2s t1 pods after drain: [('t1:0:129', 'm1')]
+   37.2s leave on m3: exit 0 after 4.1 s; {
+  "cluster_id": "101d494b-8bef-4132-8394-8ea8ef6be115",
+  "machine_id": "0000000000000003",
+  "state": "left"
+} 
+   37.2s PASS leave on m3 answers success (exit 0): exit 0
+   37.2s m3's record is gone from nca machines
+   37.2s uptime at the commit: 13:24:51 up  1:32,  1 user,  load average: 7.24, 10.78, 13.58
+   82.3s PASS a machine.left event for m3 exists: 1
+   82.3s commit (machine.left timestamp) 1797423887.144; record seen gone by this script at 1797423891.157 (+4.013 s)
+   85.0s no poll of nca machines without m3
+   85.0s machine.left received by the follower at ['1797423887.183']

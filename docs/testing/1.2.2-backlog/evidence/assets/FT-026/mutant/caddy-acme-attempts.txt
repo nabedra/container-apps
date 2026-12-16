@@ -1,0 +1,8 @@
+## m1: proxy log lines that name a certificate authority or an address it dialled
+lines naming acme-v02.api.letsencrypt.org, acme-staging or acme.zerossl.com: 0
+log lines with 'dial tcp <ip>' (a connection to an address): 0
+log lines 'certificate obtained successfully' by issuer:       1 "identifier":"web.ft026.test","issuer":"local";
+## m4: proxy log lines that name a certificate authority or an address it dialled
+lines naming acme-v02.api.letsencrypt.org, acme-staging or acme.zerossl.com: 0
+log lines with 'dial tcp <ip>' (a connection to an address): 0
+log lines 'certificate obtained successfully' by issuer:       1 "identifier":"web.ft026.test","issuer":"local";

@@ -1,0 +1,16 @@
+{
+ "data_dir": "local.db\nlocal.db-shm\nlocal.db-wal\ntls\n--",
+ "docker_images": "172.31.235.29:5000/live/busybox:stable\ncaddy:2.10.2\ncoredns/coredns:1.13.1",
+ "docker_networks": "bridge bridge\nhost host\nnone null",
+ "docker_ps_a": "48e665f4cafaed0fdadc5444c9bac5bc89d426a797e1591e33476422c48c4ad0 rec008-plain running 172.31.235.29:5000/live/busybox:stable",
+ "docker_volumes": "",
+ "iptables_nca_lines": "",
+ "links": "lo UNKNOWN\neth0@if718 UP\ndocker0 UP\nveth349a560@if4 UP",
+ "listeners": "tcp 127.0.0.11:38761\ntcp 127.0.0.1:38611\nudp 127.0.0.11:35818",
+ "nca_labels_of_containers": "48e665f4cafaed0fdadc5444c9bac5bc89d426a797e1591e33476422c48c4ad0 /rec008-plain rec008.plain=1",
+ "nft_inet_nca": "Error: No such file or directory\nlist table inet nca\n                ^^^",
+ "nft_inet_nca_overlay_auth": "Error: No such file or directory\nlist table inet nca_overlay_auth\n                ^^^^^^^^^^^^^^^^",
+ "nft_tables": "table ip filter\ntable ip nat",
+ "overlay_routes": "10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1",
+ "wireguard": "Device \"nca-wg\" does not exist."
+}

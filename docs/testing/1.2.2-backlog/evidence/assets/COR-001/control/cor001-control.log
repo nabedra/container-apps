@@ -1,0 +1,107 @@
+== cor001 control at 2026-12-16T13:28:36Z
+== host inventory (before anything of nca is installed)
+runner image: ubuntu24 20261129.29.1
+$ uname -r   -> exit 0
+7.0.0-1020-azure
+$ systemctl --version   -> exit 0
+systemd 255 (255.4-1ubuntu8.19)
++PAM +AUDIT +SELINUX +APPARMOR +IMA +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBFDISK +PCRE2 -PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD -BPF_FRAMEWORK -XKBCOMMON +UTMP +SYSVINIT default-hierarchy=unified
+os: Ubuntu 24.04.5 LTS
+$ docker version --format client {{.Client.Version}} server {{.Server.Version}}   -> exit 0
+client 28.0.4 server 28.0.4
+$ systemctl is-active docker   -> exit 0
+active
+$ sh -c ls -l /var/run/docker.sock   -> exit 0
+srw-rw---- 1 root docker 0 Dec 16 13:28 /var/run/docker.sock
+  systemctl: /usr/bin/systemctl
+  journalctl: /usr/bin/journalctl
+  nft: /usr/sbin/nft
+  ip: /usr/sbin/ip
+  iptables: /usr/sbin/iptables
+  modprobe: /usr/sbin/modprobe
+  wg: absent
+  wg-quick: absent
+  blkid: /usr/sbin/blkid
+  strace: /usr/bin/strace
+  python3: /usr/bin/python3
+  curl: /usr/bin/curl
+  caddy: absent
+  coredns: absent
+$ sh -c lsmod | grep -E 'wireguard|br_netfilter|nf_tables|^nft' || echo 'no wireguard/br_netfilter/nf_tables module loaded'   -> exit 0
+nft_chain_nat          12288  5
+nft_compat             20480  8
+nf_tables             389120  95 nft_compat,nft_chain_nat
+nfnetlink              20480  6 nft_compat,nf_tables,ip_set
+$ sh -c modinfo -F filename wireguard br_netfilter nf_tables 2>&1 | head -5   -> exit 0
+/lib/modules/7.0.0-1020-azure/kernel/drivers/net/wireguard/wireguard.ko.zst
+/lib/modules/7.0.0-1020-azure/kernel/net/bridge/br_netfilter.ko.zst
+/lib/modules/7.0.0-1020-azure/kernel/net/netfilter/nf_tables.ko.zst
+$ sh -c sha256sum /usr/local/bin/nca; file /usr/local/bin/nca; ldd /usr/local/bin/nca   -> exit 0
+a0be0c982833ded402fecb2bf8600376b21a34a5a30406a9a07417fda23f90ff  /usr/local/bin/nca
+/usr/local/bin/nca: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=26611106ea293a949abc93c053c866a2c4bc2551, not stripped
+	linux-vdso.so.1 (0x00007ff98f2be000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007ff98f27e000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007ff98f195000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007ff98cc00000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007ff98f2c0000)
+$ /usr/local/bin/nca version   -> exit 0
+nca 1.2.2 (admin API v3)
+== preconditions: nothing of nca was on the host
+CHECK [criteria] pre: `systemctl list-unit-files nca.service` lists nothing: PASS
+CHECK [criteria] pre: /var/lib/nca does not exist: PASS
+CHECK [criteria] pre: /etc/nca does not exist: PASS
+CHECK [criteria] pre: /run/nca does not exist: PASS
+CHECK [criteria] pre: /etc/systemd/system/nca.service does not exist: PASS
+CHECK [criteria] pre: no nca process: PASS
+CHECK [criteria] pre: no Docker network or device or nftables table of nca: PASS (networks ['bridge', 'host', 'none']; devices ['docker0', 'ens1', 'eth0', 'lo']; tables ['table ip filter', 'table ip nat', 'table ip security', 'table ip6 filter', 'table ip6 nat'])
+CHECK [criteria] pre: no container with an nca.* label: PASS (0 found)
+files named nca* under /etc /var/lib /run /usr/lib/systemd /usr/local /opt /var/log: ['/usr/local/bin/nca']
+CHECK [criteria] pre: the only file named nca* there is the binary just copied to /usr/local/bin/nca: PASS (['/usr/local/bin/nca'])
+== sudo nca install (run under strace so that every program it executes is listed)
+exit 0 after 0.7 s; stdout: installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`); stderr: 
+CHECK [criteria] `sudo nca install` exits 0: PASS
+CHECK [criteria] systemctl is-active nca prints active: PASS (printed 'active'; read 0.7 s after the install command started)
+CHECK [criteria] systemctl is-enabled nca prints enabled: FAIL (printed 'disabled'; read 5.8 s after the install command started)
+CHECK [criteria] the unit file contains Restart=always: PASS (574 bytes)
+CHECK [criteria] /etc/nca/config.json exists (file): PASS (; read 5.8 s after the install command started)
+CHECK [criteria] /var/lib/nca exists (directory): PASS (; read 5.8 s after the install command started)
+CHECK [criteria] /run/nca exists (directory): PASS (; read 5.8 s after the install command started)
+CHECK [criteria] /run/nca/nca.sock exists (socket): PASS (; read 5.8 s after the install command started)
+CHECK [criteria] `nca status --json` reports the daemon running and no cluster: PASS (exit 0, daemon 'running', unit 'active', local.initialised False, cluster None, error {"code": "unavailable", "message": "this daemon is not initialised: run `nca init` or `nca join`"}; read 5.8 s after the install command started)
+CHECK [criteria] `sudo nca machines` exits 1 and names the reason: PASS (exit 1; stderr: error: unavailable: this daemon is not initialised: run `nca init` or `nca join` (request req_f2a04aa216464dd6aee13f74f68805f6); stdout 0 bytes)
+CHECK [extra] `sudo nca cluster status` exits 1 and names the reason: PASS (exit 1; stderr: error: unavailable: this daemon is not initialised: run `nca init` or `nca join` (request req_57ee319bf0c64a6f9d99422e3d4d94dd); stdout 0 bytes)
+CHECK [extra] `sudo nca apps` exits 1 and names the reason: PASS (exit 1; stderr: error: unavailable: this daemon is not initialised: run `nca init` or `nca join` (request req_9b5b989128404f41a0c8a41f64833580); stdout 0 bytes)
+CHECK [extra] `sudo nca jobs` exits 1 and names the reason: PASS (exit 1; stderr: error: unavailable: this daemon is not initialised: run `nca init` or `nca join` (request req_09dd2059ce5f4035b71b0fd6d33288f7); stdout 0 bytes)
+CHECK [extra] `sudo nca volumes` exits 1 and names the reason: PASS (exit 1; stderr: error: unavailable: this daemon is not initialised: run `nca init` or `nca join` (request req_97c98dafe76e41e99ba3863a7688e6d8); stdout 0 bytes)
+CHECK [criteria] `docker ps --filter label=nca.alloc` lists 0 containers: PASS (0 listed)
+CHECK [criteria] no container of any kind was created (docker ps -a equals the list before install): PASS (before 0, now 0)
+CHECK [criteria] every item above was read within 30 s of the install command starting: PASS (5.9 s)
+== summary
+  PASS [criteria] pre: `systemctl list-unit-files nca.service` lists nothing
+  PASS [criteria] pre: /var/lib/nca does not exist
+  PASS [criteria] pre: /etc/nca does not exist
+  PASS [criteria] pre: /run/nca does not exist
+  PASS [criteria] pre: /etc/systemd/system/nca.service does not exist
+  PASS [criteria] pre: no nca process
+  PASS [criteria] pre: no Docker network or device or nftables table of nca
+  PASS [criteria] pre: no container with an nca.* label
+  PASS [criteria] pre: the only file named nca* there is the binary just copied to /usr/local/bin/nca
+  PASS [criteria] `sudo nca install` exits 0
+  PASS [criteria] systemctl is-active nca prints active
+  FAIL [criteria] systemctl is-enabled nca prints enabled
+  PASS [criteria] the unit file contains Restart=always
+  PASS [criteria] /etc/nca/config.json exists (file)
+  PASS [criteria] /var/lib/nca exists (directory)
+  PASS [criteria] /run/nca exists (directory)
+  PASS [criteria] /run/nca/nca.sock exists (socket)
+  PASS [criteria] `nca status --json` reports the daemon running and no cluster
+  PASS [criteria] `sudo nca machines` exits 1 and names the reason
+  PASS [extra] `sudo nca cluster status` exits 1 and names the reason
+  PASS [extra] `sudo nca apps` exits 1 and names the reason
+  PASS [extra] `sudo nca jobs` exits 1 and names the reason
+  PASS [extra] `sudo nca volumes` exits 1 and names the reason
+  PASS [criteria] `docker ps --filter label=nca.alloc` lists 0 containers
+  PASS [criteria] no container of any kind was created (docker ps -a equals the list before install)
+  PASS [criteria] every item above was read within 30 s of the install command starting
+CONTROL: failed as intended ['systemctl is-enabled nca prints enabled']; criteria that should have failed but passed []; criteria that failed outside the target []
+CONTROL BEHAVED AS INTENDED

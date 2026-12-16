@@ -2599,7 +2599,7 @@ async fn sec303_only_the_handler_run_is_allowed_to_the_metadata_address() {
         text.find(needle)
             .unwrap_or_else(|| panic!("no {needle} in\n{text}"))
     };
-    assert!(at("ct state established,related accept") < at("169.254.169.254"));
+    assert!(at("ct state established accept") < at("169.254.169.254"));
     // A rollout starts replacing the pods of the app (three pods take 30 s or more).
     let app_ids = |f: &mach::Fleet| -> Vec<String> {
         f.c.world
