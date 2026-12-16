@@ -1,0 +1,7 @@
+commit 1de888bdeeeb95ec5740d63cf0e1325b8bca89d0; binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+uptime  18:15:10 up  6:23,  1 user,  load average: 27.98, 15.16, 11.90
+Prepared nca-bl-pycor029 at 172.31.249.29:5000; log /home/dev/nca123/live-nca-bl-pycor029/fixture.log
+nca 1.2.2
+Enrolled nca-bl-pycor029, controllers m1/m2/m4 and worker m3
+{'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'machine_count': 4, 'quorum_available': True}
+nca 1.2.2

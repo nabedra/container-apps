@@ -1,0 +1,225 @@
+mode control; uptime 18:22:28 up  6:30,  1 user,  load average: 27.39, 26.88, 19.10
+CA of the key: subject 'CN=nca cluster CA nca-bl-sec201', sha256 0efc788f379443a14288434e4cfd64806ef3ad4c318308327f9358545c9dc648, SKI CB:53:71:AF:A9:9A:67:BC:75:48:20:F9:3F:2D:34:D4:C4:1A:89:DE
+PASS setup: 3 machines, all active controllers, 3 voters: 0000000000000001 controller active, 0000000000000002 controller active, 0000000000000003 controller active
+== m1/initial: address 172.31.247.11, machine id 0000000000000001
+FAIL a1 m1/initial openssl name: 10 of 10 verify OK with -x509_strict: 0 of 10; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS a5 m1/initial openssl name: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a1 m1/initial openssl admin_ip: 10 of 10 verify OK with -x509_strict: 10 of 10; ['Verification: OK', 'Verify return code: 0 (ok)']
+PASS a5 m1/initial openssl admin_ip: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a1 m1/initial openssl advertise_ip: 10 of 10 verify OK with -x509_strict: 10 of 10; ['Verification: OK', 'Verify return code: 0 (ok)']
+PASS a5 m1/initial openssl advertise_ip: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a5 m1/initial the same leaf is presented to all 3 dials and all 30 handshakes: 1 distinct leaf sha256
+PASS a2 m1/initial chain is [leaf, CA]: 2 certificates
+PASS a2 m1/initial last certificate equals the CA of the key: 0efc788f379443a1 vs key 0efc788f379443a1
+PASS a2 m1/initial leaf issuer is the CA subject, AKI equals CA SKI, CA:FALSE: issuer 'CN=nca cluster CA nca-bl-sec201', aki CB:53:71:AF:A9:9A:67:BC:75:48:20:F9:3F:2D:34:D4:C4:1A:89:DE, ski(ca) CB:53:71:AF:A9:9A:67:BC:75:48:20:F9:3F:2D:34:D4:C4:1A:89:DE, ca_false True
+FAIL a2 m1/initial openssl verify -x509_strict with -verify_hostname nca.test: CN=nca admin 0000000000000001
+error 62 at 0 depth lookup: hostname mismatch
+error leaf.pem: verification failed
+PASS a2 m1/initial openssl verify -x509_strict with -verify_ip 10.77.0.50: leaf.pem: OK
+FAIL a3 m1/initial SAN covers DNS:nca.test: [('IP', '10.77.0.50'), ('IP', '172.31.247.11')]
+PASS a3 m1/initial SAN covers IP:10.77.0.50
+PASS a3 m1/initial SAN covers IP:172.31.247.11 (advertise)
+PASS a3 m1/initial SAN does not cover 10.77.0.51 or the bad names
+PASS a4 m1/initial subject is nca admin <machine id of C>: subject 'CN=nca admin 0000000000000001', id 0000000000000001
+PASS c m1/initial openssl other.test: refused 10 of 10, error 62, identical: exit [1]; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS c m1/initial openssl sub.nca.test: refused 10 of 10, error 62, identical: exit [1]; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS c m1/initial openssl 10.77.0.51: refused 10 of 10, error 64, identical: exit [1]; ['Verification error: IP address mismatch', 'Verify return code: 64 (IP address mismatch)', 'verify error:num=64:IP address mismatch']
+PASS b m1/initial nca cluster status on m1 reports the key's cluster id: cli id equal: True
+FAIL a1/b m1/initial SDK name: status() returns the key's cluster id, 10 of 10: ok 0, id equal 0, requests per attempt [0], outcomes ['TransportError']
+PASS a1/b m1/initial SDK admin_ip: status() returns the key's cluster id, 10 of 10: ok 10, id equal 10, requests per attempt [2], outcomes ['ok']
+PASS a1/b m1/initial SDK advertise_ip: status() returns the key's cluster id, 10 of 10: ok 10, id equal 10, requests per attempt [2], outcomes ['ok']
+PASS c m1/initial SDK refused other.test: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://other.test:7400 failed: Hostname mismatch, certificate is not valid for 'other.test'."]
+PASS c m1/initial SDK refused sub.nca.test: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://sub.nca.test:7400 failed: Hostname mismatch, certificate is not valid for 'sub.nca.test'."]
+PASS c m1/initial SDK refused 10.77.0.51: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://10.77.0.51:7400 failed: IP address mismatch, certificate is not valid for '10.77.0.51'."]
+== m2/initial: address 172.31.247.12, machine id 0000000000000002
+FAIL a1 m2/initial openssl name: 10 of 10 verify OK with -x509_strict: 0 of 10; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS a5 m2/initial openssl name: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a1 m2/initial openssl admin_ip: 10 of 10 verify OK with -x509_strict: 10 of 10; ['Verification: OK', 'Verify return code: 0 (ok)']
+PASS a5 m2/initial openssl admin_ip: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a1 m2/initial openssl advertise_ip: 10 of 10 verify OK with -x509_strict: 10 of 10; ['Verification: OK', 'Verify return code: 0 (ok)']
+PASS a5 m2/initial openssl advertise_ip: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a5 m2/initial the same leaf is presented to all 3 dials and all 30 handshakes: 1 distinct leaf sha256
+PASS a2 m2/initial chain is [leaf, CA]: 2 certificates
+PASS a2 m2/initial last certificate equals the CA of the key: 0efc788f379443a1 vs key 0efc788f379443a1
+PASS a2 m2/initial leaf issuer is the CA subject, AKI equals CA SKI, CA:FALSE: issuer 'CN=nca cluster CA nca-bl-sec201', aki CB:53:71:AF:A9:9A:67:BC:75:48:20:F9:3F:2D:34:D4:C4:1A:89:DE, ski(ca) CB:53:71:AF:A9:9A:67:BC:75:48:20:F9:3F:2D:34:D4:C4:1A:89:DE, ca_false True
+FAIL a2 m2/initial openssl verify -x509_strict with -verify_hostname nca.test: CN=nca admin 0000000000000002
+error 62 at 0 depth lookup: hostname mismatch
+error leaf.pem: verification failed
+PASS a2 m2/initial openssl verify -x509_strict with -verify_ip 10.77.0.50: leaf.pem: OK
+FAIL a3 m2/initial SAN covers DNS:nca.test: [('IP', '10.77.0.50'), ('IP', '172.31.247.12')]
+PASS a3 m2/initial SAN covers IP:10.77.0.50
+PASS a3 m2/initial SAN covers IP:172.31.247.12 (advertise)
+PASS a3 m2/initial SAN does not cover 10.77.0.51 or the bad names
+PASS a4 m2/initial subject is nca admin <machine id of C>: subject 'CN=nca admin 0000000000000002', id 0000000000000002
+PASS c m2/initial openssl other.test: refused 10 of 10, error 62, identical: exit [1]; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS c m2/initial openssl sub.nca.test: refused 10 of 10, error 62, identical: exit [1]; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS c m2/initial openssl 10.77.0.51: refused 10 of 10, error 64, identical: exit [1]; ['Verification error: IP address mismatch', 'Verify return code: 64 (IP address mismatch)', 'verify error:num=64:IP address mismatch']
+PASS b m2/initial nca cluster status on m2 reports the key's cluster id: cli id equal: True
+FAIL a1/b m2/initial SDK name: status() returns the key's cluster id, 10 of 10: ok 0, id equal 0, requests per attempt [0], outcomes ['TransportError']
+PASS a1/b m2/initial SDK admin_ip: status() returns the key's cluster id, 10 of 10: ok 10, id equal 10, requests per attempt [2], outcomes ['ok']
+PASS a1/b m2/initial SDK advertise_ip: status() returns the key's cluster id, 10 of 10: ok 10, id equal 10, requests per attempt [2], outcomes ['ok']
+PASS c m2/initial SDK refused other.test: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://other.test:7400 failed: Hostname mismatch, certificate is not valid for 'other.test'."]
+PASS c m2/initial SDK refused sub.nca.test: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://sub.nca.test:7400 failed: Hostname mismatch, certificate is not valid for 'sub.nca.test'."]
+PASS c m2/initial SDK refused 10.77.0.51: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://10.77.0.51:7400 failed: IP address mismatch, certificate is not valid for '10.77.0.51'."]
+== m3/initial: address 172.31.247.13, machine id 0000000000000003
+FAIL a1 m3/initial openssl name: 10 of 10 verify OK with -x509_strict: 0 of 10; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS a5 m3/initial openssl name: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a1 m3/initial openssl admin_ip: 10 of 10 verify OK with -x509_strict: 10 of 10; ['Verification: OK', 'Verify return code: 0 (ok)']
+PASS a5 m3/initial openssl admin_ip: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a1 m3/initial openssl advertise_ip: 10 of 10 verify OK with -x509_strict: 10 of 10; ['Verification: OK', 'Verify return code: 0 (ok)']
+PASS a5 m3/initial openssl advertise_ip: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a5 m3/initial the same leaf is presented to all 3 dials and all 30 handshakes: 1 distinct leaf sha256
+PASS a2 m3/initial chain is [leaf, CA]: 2 certificates
+PASS a2 m3/initial last certificate equals the CA of the key: 0efc788f379443a1 vs key 0efc788f379443a1
+PASS a2 m3/initial leaf issuer is the CA subject, AKI equals CA SKI, CA:FALSE: issuer 'CN=nca cluster CA nca-bl-sec201', aki CB:53:71:AF:A9:9A:67:BC:75:48:20:F9:3F:2D:34:D4:C4:1A:89:DE, ski(ca) CB:53:71:AF:A9:9A:67:BC:75:48:20:F9:3F:2D:34:D4:C4:1A:89:DE, ca_false True
+FAIL a2 m3/initial openssl verify -x509_strict with -verify_hostname nca.test: CN=nca admin 0000000000000003
+error 62 at 0 depth lookup: hostname mismatch
+error leaf.pem: verification failed
+PASS a2 m3/initial openssl verify -x509_strict with -verify_ip 10.77.0.50: leaf.pem: OK
+FAIL a3 m3/initial SAN covers DNS:nca.test: [('IP', '10.77.0.50'), ('IP', '172.31.247.13')]
+PASS a3 m3/initial SAN covers IP:10.77.0.50
+PASS a3 m3/initial SAN covers IP:172.31.247.13 (advertise)
+PASS a3 m3/initial SAN does not cover 10.77.0.51 or the bad names
+PASS a4 m3/initial subject is nca admin <machine id of C>: subject 'CN=nca admin 0000000000000003', id 0000000000000003
+PASS c m3/initial openssl other.test: refused 10 of 10, error 62, identical: exit [1]; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS c m3/initial openssl sub.nca.test: refused 10 of 10, error 62, identical: exit [1]; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS c m3/initial openssl 10.77.0.51: refused 10 of 10, error 64, identical: exit [1]; ['Verification error: IP address mismatch', 'Verify return code: 64 (IP address mismatch)', 'verify error:num=64:IP address mismatch']
+PASS b m3/initial nca cluster status on m3 reports the key's cluster id: cli id equal: True
+FAIL a1/b m3/initial SDK name: status() returns the key's cluster id, 10 of 10: ok 0, id equal 0, requests per attempt [0], outcomes ['TransportError']
+PASS a1/b m3/initial SDK admin_ip: status() returns the key's cluster id, 10 of 10: ok 10, id equal 10, requests per attempt [2], outcomes ['ok']
+PASS a1/b m3/initial SDK advertise_ip: status() returns the key's cluster id, 10 of 10: ok 10, id equal 10, requests per attempt [2], outcomes ['ok']
+PASS c m3/initial SDK refused other.test: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://other.test:7400 failed: Hostname mismatch, certificate is not valid for 'other.test'."]
+PASS c m3/initial SDK refused sub.nca.test: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://sub.nca.test:7400 failed: Hostname mismatch, certificate is not valid for 'sub.nca.test'."]
+PASS c m3/initial SDK refused 10.77.0.51: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://10.77.0.51:7400 failed: IP address mismatch, certificate is not valid for '10.77.0.51'."]
+== restarting the daemon of m1
+PASS d m1: cluster healthy again after the restart of its daemon
+== m1/restarted: address 172.31.247.11, machine id 0000000000000001
+FAIL a1 m1/restarted openssl name: 10 of 10 verify OK with -x509_strict: 0 of 10; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS a5 m1/restarted openssl name: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a1 m1/restarted openssl admin_ip: 10 of 10 verify OK with -x509_strict: 10 of 10; ['Verification: OK', 'Verify return code: 0 (ok)']
+PASS a5 m1/restarted openssl admin_ip: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a1 m1/restarted openssl advertise_ip: 10 of 10 verify OK with -x509_strict: 10 of 10; ['Verification: OK', 'Verify return code: 0 (ok)']
+PASS a5 m1/restarted openssl advertise_ip: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a5 m1/restarted the same leaf is presented to all 3 dials and all 30 handshakes: 1 distinct leaf sha256
+PASS a2 m1/restarted chain is [leaf, CA]: 2 certificates
+PASS a2 m1/restarted last certificate equals the CA of the key: 0efc788f379443a1 vs key 0efc788f379443a1
+PASS a2 m1/restarted leaf issuer is the CA subject, AKI equals CA SKI, CA:FALSE: issuer 'CN=nca cluster CA nca-bl-sec201', aki CB:53:71:AF:A9:9A:67:BC:75:48:20:F9:3F:2D:34:D4:C4:1A:89:DE, ski(ca) CB:53:71:AF:A9:9A:67:BC:75:48:20:F9:3F:2D:34:D4:C4:1A:89:DE, ca_false True
+FAIL a2 m1/restarted openssl verify -x509_strict with -verify_hostname nca.test: CN=nca admin 0000000000000001
+error 62 at 0 depth lookup: hostname mismatch
+error leaf.pem: verification failed
+PASS a2 m1/restarted openssl verify -x509_strict with -verify_ip 10.77.0.50: leaf.pem: OK
+FAIL a3 m1/restarted SAN covers DNS:nca.test: [('IP', '10.77.0.50'), ('IP', '172.31.247.11')]
+PASS a3 m1/restarted SAN covers IP:10.77.0.50
+PASS a3 m1/restarted SAN covers IP:172.31.247.11 (advertise)
+PASS a3 m1/restarted SAN does not cover 10.77.0.51 or the bad names
+PASS a4 m1/restarted subject is nca admin <machine id of C>: subject 'CN=nca admin 0000000000000001', id 0000000000000001
+PASS d m1/restarted certificate made again: serial and sha256 differ from the initial ones: serial 4D0BFEA8F21D.. -> 7477981AC023..
+PASS d m1/restarted SAN set equals the initial one: [('IP', '10.77.0.50'), ('IP', '172.31.247.11')]
+PASS c m1/restarted openssl other.test: refused 10 of 10, error 62, identical: exit [1]; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS c m1/restarted openssl sub.nca.test: refused 10 of 10, error 62, identical: exit [1]; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS c m1/restarted openssl 10.77.0.51: refused 10 of 10, error 64, identical: exit [1]; ['Verification error: IP address mismatch', 'Verify return code: 64 (IP address mismatch)', 'verify error:num=64:IP address mismatch']
+PASS b m1/restarted nca cluster status on m1 reports the key's cluster id: cli id equal: True
+FAIL a1/b m1/restarted SDK name: status() returns the key's cluster id, 10 of 10: ok 0, id equal 0, requests per attempt [0], outcomes ['TransportError']
+PASS a1/b m1/restarted SDK admin_ip: status() returns the key's cluster id, 10 of 10: ok 10, id equal 10, requests per attempt [2], outcomes ['ok']
+PASS a1/b m1/restarted SDK advertise_ip: status() returns the key's cluster id, 10 of 10: ok 10, id equal 10, requests per attempt [2], outcomes ['ok']
+PASS c m1/restarted SDK refused other.test: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://other.test:7400 failed: Hostname mismatch, certificate is not valid for 'other.test'."]
+PASS c m1/restarted SDK refused sub.nca.test: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://sub.nca.test:7400 failed: Hostname mismatch, certificate is not valid for 'sub.nca.test'."]
+PASS c m1/restarted SDK refused 10.77.0.51: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://10.77.0.51:7400 failed: IP address mismatch, certificate is not valid for '10.77.0.51'."]
+PASS d m1: the daemon logged a new `issued the admin certificate` after the restart: 1 lines before, 2 after
+== restarting the daemon of m2
+PASS d m2: cluster healthy again after the restart of its daemon
+== m2/restarted: address 172.31.247.12, machine id 0000000000000002
+FAIL a1 m2/restarted openssl name: 10 of 10 verify OK with -x509_strict: 0 of 10; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS a5 m2/restarted openssl name: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a1 m2/restarted openssl admin_ip: 10 of 10 verify OK with -x509_strict: 10 of 10; ['Verification: OK', 'Verify return code: 0 (ok)']
+PASS a5 m2/restarted openssl admin_ip: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a1 m2/restarted openssl advertise_ip: 10 of 10 verify OK with -x509_strict: 10 of 10; ['Verification: OK', 'Verify return code: 0 (ok)']
+PASS a5 m2/restarted openssl advertise_ip: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a5 m2/restarted the same leaf is presented to all 3 dials and all 30 handshakes: 1 distinct leaf sha256
+PASS a2 m2/restarted chain is [leaf, CA]: 2 certificates
+PASS a2 m2/restarted last certificate equals the CA of the key: 0efc788f379443a1 vs key 0efc788f379443a1
+PASS a2 m2/restarted leaf issuer is the CA subject, AKI equals CA SKI, CA:FALSE: issuer 'CN=nca cluster CA nca-bl-sec201', aki CB:53:71:AF:A9:9A:67:BC:75:48:20:F9:3F:2D:34:D4:C4:1A:89:DE, ski(ca) CB:53:71:AF:A9:9A:67:BC:75:48:20:F9:3F:2D:34:D4:C4:1A:89:DE, ca_false True
+FAIL a2 m2/restarted openssl verify -x509_strict with -verify_hostname nca.test: CN=nca admin 0000000000000002
+error 62 at 0 depth lookup: hostname mismatch
+error leaf.pem: verification failed
+PASS a2 m2/restarted openssl verify -x509_strict with -verify_ip 10.77.0.50: leaf.pem: OK
+FAIL a3 m2/restarted SAN covers DNS:nca.test: [('IP', '10.77.0.50'), ('IP', '172.31.247.12')]
+PASS a3 m2/restarted SAN covers IP:10.77.0.50
+PASS a3 m2/restarted SAN covers IP:172.31.247.12 (advertise)
+PASS a3 m2/restarted SAN does not cover 10.77.0.51 or the bad names
+PASS a4 m2/restarted subject is nca admin <machine id of C>: subject 'CN=nca admin 0000000000000002', id 0000000000000002
+PASS d m2/restarted certificate made again: serial and sha256 differ from the initial ones: serial 213647EADBD0.. -> 0F0A16430369..
+PASS d m2/restarted SAN set equals the initial one: [('IP', '10.77.0.50'), ('IP', '172.31.247.12')]
+PASS c m2/restarted openssl other.test: refused 10 of 10, error 62, identical: exit [1]; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS c m2/restarted openssl sub.nca.test: refused 10 of 10, error 62, identical: exit [1]; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS c m2/restarted openssl 10.77.0.51: refused 10 of 10, error 64, identical: exit [1]; ['Verification error: IP address mismatch', 'Verify return code: 64 (IP address mismatch)', 'verify error:num=64:IP address mismatch']
+PASS b m2/restarted nca cluster status on m2 reports the key's cluster id: cli id equal: True
+FAIL a1/b m2/restarted SDK name: status() returns the key's cluster id, 10 of 10: ok 0, id equal 0, requests per attempt [0], outcomes ['TransportError']
+PASS a1/b m2/restarted SDK admin_ip: status() returns the key's cluster id, 10 of 10: ok 10, id equal 10, requests per attempt [2], outcomes ['ok']
+PASS a1/b m2/restarted SDK advertise_ip: status() returns the key's cluster id, 10 of 10: ok 10, id equal 10, requests per attempt [2], outcomes ['ok']
+PASS c m2/restarted SDK refused other.test: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://other.test:7400 failed: Hostname mismatch, certificate is not valid for 'other.test'."]
+PASS c m2/restarted SDK refused sub.nca.test: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://sub.nca.test:7400 failed: Hostname mismatch, certificate is not valid for 'sub.nca.test'."]
+PASS c m2/restarted SDK refused 10.77.0.51: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://10.77.0.51:7400 failed: IP address mismatch, certificate is not valid for '10.77.0.51'."]
+PASS d m2: the daemon logged a new `issued the admin certificate` after the restart: 1 lines before, 2 after
+== restarting the daemon of m3
+PASS d m3: cluster healthy again after the restart of its daemon
+== m3/restarted: address 172.31.247.13, machine id 0000000000000003
+FAIL a1 m3/restarted openssl name: 10 of 10 verify OK with -x509_strict: 0 of 10; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS a5 m3/restarted openssl name: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a1 m3/restarted openssl admin_ip: 10 of 10 verify OK with -x509_strict: 10 of 10; ['Verification: OK', 'Verify return code: 0 (ok)']
+PASS a5 m3/restarted openssl admin_ip: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a1 m3/restarted openssl advertise_ip: 10 of 10 verify OK with -x509_strict: 10 of 10; ['Verification: OK', 'Verify return code: 0 (ok)']
+PASS a5 m3/restarted openssl advertise_ip: one leaf in 10 handshakes: 1 distinct leaf sha256
+PASS a5 m3/restarted the same leaf is presented to all 3 dials and all 30 handshakes: 1 distinct leaf sha256
+PASS a2 m3/restarted chain is [leaf, CA]: 2 certificates
+PASS a2 m3/restarted last certificate equals the CA of the key: 0efc788f379443a1 vs key 0efc788f379443a1
+PASS a2 m3/restarted leaf issuer is the CA subject, AKI equals CA SKI, CA:FALSE: issuer 'CN=nca cluster CA nca-bl-sec201', aki CB:53:71:AF:A9:9A:67:BC:75:48:20:F9:3F:2D:34:D4:C4:1A:89:DE, ski(ca) CB:53:71:AF:A9:9A:67:BC:75:48:20:F9:3F:2D:34:D4:C4:1A:89:DE, ca_false True
+FAIL a2 m3/restarted openssl verify -x509_strict with -verify_hostname nca.test: CN=nca admin 0000000000000003
+error 62 at 0 depth lookup: hostname mismatch
+error leaf.pem: verification failed
+PASS a2 m3/restarted openssl verify -x509_strict with -verify_ip 10.77.0.50: leaf.pem: OK
+FAIL a3 m3/restarted SAN covers DNS:nca.test: [('IP', '10.77.0.50'), ('IP', '172.31.247.13')]
+PASS a3 m3/restarted SAN covers IP:10.77.0.50
+PASS a3 m3/restarted SAN covers IP:172.31.247.13 (advertise)
+PASS a3 m3/restarted SAN does not cover 10.77.0.51 or the bad names
+PASS a4 m3/restarted subject is nca admin <machine id of C>: subject 'CN=nca admin 0000000000000003', id 0000000000000003
+PASS d m3/restarted certificate made again: serial and sha256 differ from the initial ones: serial 23C2D6948CBB.. -> 25AA9286D4EE..
+PASS d m3/restarted SAN set equals the initial one: [('IP', '10.77.0.50'), ('IP', '172.31.247.13')]
+PASS c m3/restarted openssl other.test: refused 10 of 10, error 62, identical: exit [1]; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS c m3/restarted openssl sub.nca.test: refused 10 of 10, error 62, identical: exit [1]; ['Verification error: hostname mismatch', 'Verify return code: 62 (hostname mismatch)', 'verify error:num=62:hostname mismatch']
+PASS c m3/restarted openssl 10.77.0.51: refused 10 of 10, error 64, identical: exit [1]; ['Verification error: IP address mismatch', 'Verify return code: 64 (IP address mismatch)', 'verify error:num=64:IP address mismatch']
+PASS b m3/restarted nca cluster status on m3 reports the key's cluster id: cli id equal: True
+FAIL a1/b m3/restarted SDK name: status() returns the key's cluster id, 10 of 10: ok 0, id equal 0, requests per attempt [0], outcomes ['TransportError']
+PASS a1/b m3/restarted SDK admin_ip: status() returns the key's cluster id, 10 of 10: ok 10, id equal 10, requests per attempt [2], outcomes ['ok']
+PASS a1/b m3/restarted SDK advertise_ip: status() returns the key's cluster id, 10 of 10: ok 10, id equal 10, requests per attempt [2], outcomes ['ok']
+PASS c m3/restarted SDK refused other.test: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://other.test:7400 failed: Hostname mismatch, certificate is not valid for 'other.test'."]
+PASS c m3/restarted SDK refused sub.nca.test: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://sub.nca.test:7400 failed: Hostname mismatch, certificate is not valid for 'sub.nca.test'."]
+PASS c m3/restarted SDK refused 10.77.0.51: refused 10 of 10, identical, 0 requests written: fail 10, outcomes ['TransportError'], requests [0], reason ["UNEXPECTED: transport: TLS verification of https://10.77.0.51:7400 failed: IP address mismatch, certificate is not valid for '10.77.0.51'."]
+PASS d m3: the daemon logged a new `issued the admin certificate` after the restart: 1 lines before, 2 after
+== 151 of 175 lines passed, 24 failed; uptime 18:23:09 up  6:31,  1 user,  load average: 24.35, 26.18, 19.19
+FAILED a1 m1/initial openssl name: 10 of 10 verify OK with -x509_strict
+FAILED a2 m1/initial openssl verify -x509_strict with -verify_hostname nca.test
+FAILED a3 m1/initial SAN covers DNS:nca.test
+FAILED a1/b m1/initial SDK name: status() returns the key's cluster id, 10 of 10
+FAILED a1 m2/initial openssl name: 10 of 10 verify OK with -x509_strict
+FAILED a2 m2/initial openssl verify -x509_strict with -verify_hostname nca.test
+FAILED a3 m2/initial SAN covers DNS:nca.test
+FAILED a1/b m2/initial SDK name: status() returns the key's cluster id, 10 of 10
+FAILED a1 m3/initial openssl name: 10 of 10 verify OK with -x509_strict
+FAILED a2 m3/initial openssl verify -x509_strict with -verify_hostname nca.test
+FAILED a3 m3/initial SAN covers DNS:nca.test
+FAILED a1/b m3/initial SDK name: status() returns the key's cluster id, 10 of 10
+FAILED a1 m1/restarted openssl name: 10 of 10 verify OK with -x509_strict
+FAILED a2 m1/restarted openssl verify -x509_strict with -verify_hostname nca.test
+FAILED a3 m1/restarted SAN covers DNS:nca.test
+FAILED a1/b m1/restarted SDK name: status() returns the key's cluster id, 10 of 10
+FAILED a1 m2/restarted openssl name: 10 of 10 verify OK with -x509_strict
+FAILED a2 m2/restarted openssl verify -x509_strict with -verify_hostname nca.test
+FAILED a3 m2/restarted SAN covers DNS:nca.test
+FAILED a1/b m2/restarted SDK name: status() returns the key's cluster id, 10 of 10
+FAILED a1 m3/restarted openssl name: 10 of 10 verify OK with -x509_strict
+FAILED a2 m3/restarted openssl verify -x509_strict with -verify_hostname nca.test
+FAILED a3 m3/restarted SAN covers DNS:nca.test
+FAILED a1/b m3/restarted SDK name: status() returns the key's cluster id, 10 of 10
+left with prefix nca-bl-sec201: containers 0, networks 0, volumes 0
+uptime at end:  18:23:23 up  6:31,  1 user,  load average: 23.49, 25.95, 19.19

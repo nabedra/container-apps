@@ -1,0 +1,209 @@
+== negative control: Cluster.from_env falls back to a default endpoint when NCA_ENDPOINT is missing ==
+--- sdk/python/src/nabedra_container_apps/cluster.py	2026-12-15 18:33:00.356045018 +0100
++++ /tmp/nca-bl-pycor029.FYsFbt/src/nabedra_container_apps/cluster.py	2026-12-16 18:13:26.874942279 +0100
+@@ -127,6 +127,8 @@
+         values: dict[str, str] = {}
+         for name in ("NCA_ENDPOINT", "NCA_API_KEY"):
+             value = os.environ.get(name)
++            if name == "NCA_ENDPOINT" and (value is None or not value.strip()):
++                value = "https://127.0.0.1:7400"  # mutant: a default endpoint when NCA_ENDPOINT is missing
+             if value is None or not value.strip():
+                 raise ValidationError(f"{name} is not set", path=name)
+             values[name] = value
+uptime  18:13:26 up  6:21,  1 user,  load average: 16.65, 10.64, 10.31
+{"python": "3.14.4", "sdk_src": "/tmp/nca-bl-pycor029.FYsFbt/src", "load": "16.65 10.64 10.31 2/4322 2723662", "uptime_start": "18:13:27 up  6:21,  1 user,  load average: 16.65, 10.64, 10.31"}
+  environ used in cluster.py: ['value = os.environ.get(name)']
+  environ used in events.py: ['raw = os.environ.get("NCA_EVENT")']
+ok   static: os.environ appears twice in the package (cluster.py, events.py), no getenv, environb, putenv, unsetenv
+ok   strace is available
+ok   [1 all set] event: outcome is ok
+ok   [1 all set] event: key, its parts and markers absent from message, repr, vars, traceback and chain
+ok   [1 all set] event: 0 socket events
+ok   [1 all set] event: 0 open events
+ok   [1 all set] event: no event of a file, process, network or OS family
+ok   [1 all set] event: the recorder bit before the call
+ok   [1 all set] event: variables read are ['NCA_EVENT']
+ok   [1 all set] event: no iteration, copy, length, write or delete of the environment
+ok   [1 all set] cluster: outcome is ok
+ok   [1 all set] cluster: key, its parts and markers absent from message, repr, vars, traceback and chain
+ok   [1 all set] cluster: 0 socket events
+ok   [1 all set] cluster: 0 open events
+ok   [1 all set] cluster: no event of a file, process, network or OS family
+ok   [1 all set] cluster: the recorder bit before the call
+ok   [1 all set] cluster: variables read are ['NCA_API_KEY', 'NCA_ENDPOINT']
+ok   [1 all set] cluster: no iteration, copy, length, write or delete of the environment
+ok   [1 all set] os.environ unchanged, 0 writes
+ok   [1 all set] event fields equal the JSON's, field by field
+ok   [1 all set] cluster endpoint, cluster id match
+ok   [1 all set] event: 0 system calls of file, network, process, ipc families between the strace markers
+ok   [1 all set] cluster: 0 system calls of file, network, process, ipc families between the strace markers
+ok   [1 all set] the scripted endpoint saw 0 requests and 0 connections
+ok   [2 NCA_EVENT missing] event: outcome is raised
+ok   [2 NCA_EVENT missing] event: exactly ValidationError, path NCA_EVENT
+ok   [2 NCA_EVENT missing] event: the message names NCA_EVENT
+ok   [2 NCA_EVENT missing] event: key, its parts and markers absent from message, repr, vars, traceback and chain
+ok   [2 NCA_EVENT missing] event: 0 socket events
+ok   [2 NCA_EVENT missing] event: 0 open events
+ok   [2 NCA_EVENT missing] event: no event of a file, process, network or OS family
+ok   [2 NCA_EVENT missing] event: the recorder bit before the call
+ok   [2 NCA_EVENT missing] event: variables read are ['NCA_EVENT']
+ok   [2 NCA_EVENT missing] event: no iteration, copy, length, write or delete of the environment
+ok   [2 NCA_EVENT missing] cluster: outcome is ok
+ok   [2 NCA_EVENT missing] cluster: key, its parts and markers absent from message, repr, vars, traceback and chain
+ok   [2 NCA_EVENT missing] cluster: 0 socket events
+ok   [2 NCA_EVENT missing] cluster: 0 open events
+ok   [2 NCA_EVENT missing] cluster: no event of a file, process, network or OS family
+ok   [2 NCA_EVENT missing] cluster: the recorder bit before the call
+ok   [2 NCA_EVENT missing] cluster: variables read are ['NCA_API_KEY', 'NCA_ENDPOINT']
+ok   [2 NCA_EVENT missing] cluster: no iteration, copy, length, write or delete of the environment
+ok   [2 NCA_EVENT missing] os.environ unchanged, 0 writes
+ok   [2 NCA_EVENT missing] cluster endpoint, cluster id match
+ok   [2 NCA_EVENT missing] event: 0 system calls of file, network, process, ipc families between the strace markers
+ok   [2 NCA_EVENT missing] cluster: 0 system calls of file, network, process, ipc families between the strace markers
+ok   [2 NCA_EVENT missing] the scripted endpoint saw 0 requests and 0 connections
+ok   [3 NCA_ENDPOINT missing] event: outcome is ok
+ok   [3 NCA_ENDPOINT missing] event: key, its parts and markers absent from message, repr, vars, traceback and chain
+ok   [3 NCA_ENDPOINT missing] event: 0 socket events
+ok   [3 NCA_ENDPOINT missing] event: 0 open events
+ok   [3 NCA_ENDPOINT missing] event: no event of a file, process, network or OS family
+ok   [3 NCA_ENDPOINT missing] event: the recorder bit before the call
+ok   [3 NCA_ENDPOINT missing] event: variables read are ['NCA_EVENT']
+ok   [3 NCA_ENDPOINT missing] event: no iteration, copy, length, write or delete of the environment
+FAIL [3 NCA_ENDPOINT missing] cluster: outcome is raised  {"got": "ok", "type": null, "message": null}
+FAIL [3 NCA_ENDPOINT missing] cluster: exactly ValidationError, path NCA_ENDPOINT  {"type": null, "path": null}
+FAIL [3 NCA_ENDPOINT missing] cluster: the message names NCA_ENDPOINT  {"message": null}
+ok   [3 NCA_ENDPOINT missing] cluster: key, its parts and markers absent from message, repr, vars, traceback and chain
+ok   [3 NCA_ENDPOINT missing] cluster: 0 socket events
+ok   [3 NCA_ENDPOINT missing] cluster: 0 open events
+ok   [3 NCA_ENDPOINT missing] cluster: no event of a file, process, network or OS family
+ok   [3 NCA_ENDPOINT missing] cluster: the recorder bit before the call
+FAIL [3 NCA_ENDPOINT missing] cluster: variables read are ['NCA_ENDPOINT']  {"read": ["NCA_API_KEY", "NCA_ENDPOINT"]}
+ok   [3 NCA_ENDPOINT missing] cluster: no iteration, copy, length, write or delete of the environment
+ok   [3 NCA_ENDPOINT missing] os.environ unchanged, 0 writes
+ok   [3 NCA_ENDPOINT missing] event fields equal the JSON's, field by field
+FAIL [3 NCA_ENDPOINT missing] cluster endpoint, cluster id match  {"endpoint": "https://127.0.0.1:7400"}
+ok   [3 NCA_ENDPOINT missing] event: 0 system calls of file, network, process, ipc families between the strace markers
+ok   [3 NCA_ENDPOINT missing] cluster: 0 system calls of file, network, process, ipc families between the strace markers
+ok   [3 NCA_ENDPOINT missing] the scripted endpoint saw 0 requests and 0 connections
+ok   [4 NCA_API_KEY missing] event: outcome is ok
+ok   [4 NCA_API_KEY missing] event: key, its parts and markers absent from message, repr, vars, traceback and chain
+ok   [4 NCA_API_KEY missing] event: 0 socket events
+ok   [4 NCA_API_KEY missing] event: 0 open events
+ok   [4 NCA_API_KEY missing] event: no event of a file, process, network or OS family
+ok   [4 NCA_API_KEY missing] event: the recorder bit before the call
+ok   [4 NCA_API_KEY missing] event: variables read are ['NCA_EVENT']
+ok   [4 NCA_API_KEY missing] event: no iteration, copy, length, write or delete of the environment
+ok   [4 NCA_API_KEY missing] cluster: outcome is raised
+ok   [4 NCA_API_KEY missing] cluster: exactly ValidationError, path NCA_API_KEY
+ok   [4 NCA_API_KEY missing] cluster: the message names NCA_API_KEY
+ok   [4 NCA_API_KEY missing] cluster: key, its parts and markers absent from message, repr, vars, traceback and chain
+ok   [4 NCA_API_KEY missing] cluster: 0 socket events
+ok   [4 NCA_API_KEY missing] cluster: 0 open events
+ok   [4 NCA_API_KEY missing] cluster: no event of a file, process, network or OS family
+ok   [4 NCA_API_KEY missing] cluster: the recorder bit before the call
+ok   [4 NCA_API_KEY missing] cluster: variables read are ['NCA_API_KEY', 'NCA_ENDPOINT']
+ok   [4 NCA_API_KEY missing] cluster: no iteration, copy, length, write or delete of the environment
+ok   [4 NCA_API_KEY missing] os.environ unchanged, 0 writes
+ok   [4 NCA_API_KEY missing] event fields equal the JSON's, field by field
+ok   [4 NCA_API_KEY missing] event: 0 system calls of file, network, process, ipc families between the strace markers
+ok   [4 NCA_API_KEY missing] cluster: 0 system calls of file, network, process, ipc families between the strace markers
+ok   [4 NCA_API_KEY missing] the scripted endpoint saw 0 requests and 0 connections
+ok   [5 NCA_EVENT empty] event: outcome is raised
+ok   [5 NCA_EVENT empty] event: exactly ValidationError, path NCA_EVENT
+ok   [5 NCA_EVENT empty] event: the message names NCA_EVENT
+ok   [5 NCA_EVENT empty] event: key, its parts and markers absent from message, repr, vars, traceback and chain
+ok   [5 NCA_EVENT empty] event: 0 socket events
+ok   [5 NCA_EVENT empty] event: 0 open events
+ok   [5 NCA_EVENT empty] event: no event of a file, process, network or OS family
+ok   [5 NCA_EVENT empty] event: the recorder bit before the call
+ok   [5 NCA_EVENT empty] event: variables read are ['NCA_EVENT']
+ok   [5 NCA_EVENT empty] event: no iteration, copy, length, write or delete of the environment
+ok   [5 NCA_EVENT empty] cluster: outcome is ok
+ok   [5 NCA_EVENT empty] cluster: key, its parts and markers absent from message, repr, vars, traceback and chain
+ok   [5 NCA_EVENT empty] cluster: 0 socket events
+ok   [5 NCA_EVENT empty] cluster: 0 open events
+ok   [5 NCA_EVENT empty] cluster: no event of a file, process, network or OS family
+ok   [5 NCA_EVENT empty] cluster: the recorder bit before the call
+ok   [5 NCA_EVENT empty] cluster: variables read are ['NCA_API_KEY', 'NCA_ENDPOINT']
+ok   [5 NCA_EVENT empty] cluster: no iteration, copy, length, write or delete of the environment
+ok   [5 NCA_EVENT empty] os.environ unchanged, 0 writes
+ok   [5 NCA_EVENT empty] cluster endpoint, cluster id match
+ok   [5 NCA_EVENT empty] event: 0 system calls of file, network, process, ipc families between the strace markers
+ok   [5 NCA_EVENT empty] cluster: 0 system calls of file, network, process, ipc families between the strace markers
+ok   [5 NCA_EVENT empty] the scripted endpoint saw 0 requests and 0 connections
+ok   [6 NCA_EVENT a JSON array] event: outcome is raised
+ok   [6 NCA_EVENT a JSON array] event: exactly ValidationError, path NCA_EVENT
+ok   [6 NCA_EVENT a JSON array] event: the message names NCA_EVENT
+ok   [6 NCA_EVENT a JSON array] event: key, its parts and markers absent from message, repr, vars, traceback and chain
+ok   [6 NCA_EVENT a JSON array] event: 0 socket events
+ok   [6 NCA_EVENT a JSON array] event: 0 open events
+ok   [6 NCA_EVENT a JSON array] event: no event of a file, process, network or OS family
+ok   [6 NCA_EVENT a JSON array] event: the recorder bit before the call
+ok   [6 NCA_EVENT a JSON array] event: variables read are ['NCA_EVENT']
+ok   [6 NCA_EVENT a JSON array] event: no iteration, copy, length, write or delete of the environment
+ok   [6 NCA_EVENT a JSON array] cluster: outcome is ok
+ok   [6 NCA_EVENT a JSON array] cluster: key, its parts and markers absent from message, repr, vars, traceback and chain
+ok   [6 NCA_EVENT a JSON array] cluster: 0 socket events
+ok   [6 NCA_EVENT a JSON array] cluster: 0 open events
+ok   [6 NCA_EVENT a JSON array] cluster: no event of a file, process, network or OS family
+ok   [6 NCA_EVENT a JSON array] cluster: the recorder bit before the call
+ok   [6 NCA_EVENT a JSON array] cluster: variables read are ['NCA_API_KEY', 'NCA_ENDPOINT']
+ok   [6 NCA_EVENT a JSON array] cluster: no iteration, copy, length, write or delete of the environment
+ok   [6 NCA_EVENT a JSON array] os.environ unchanged, 0 writes
+ok   [6 NCA_EVENT a JSON array] cluster endpoint, cluster id match
+ok   [6 NCA_EVENT a JSON array] event: 0 system calls of file, network, process, ipc families between the strace markers
+ok   [6 NCA_EVENT a JSON array] cluster: 0 system calls of file, network, process, ipc families between the strace markers
+ok   [6 NCA_EVENT a JSON array] the scripted endpoint saw 0 requests and 0 connections
+ok   [7 NCA_EVENT invalid JSON] event: outcome is raised
+ok   [7 NCA_EVENT invalid JSON] event: exactly ValidationError, path NCA_EVENT
+ok   [7 NCA_EVENT invalid JSON] event: the message names NCA_EVENT
+FAIL [7 NCA_EVENT invalid JSON] event: key, its parts and markers absent from message, repr, vars, traceback and chain  {"leaks": ["event_bad"]}
+ok   [7 NCA_EVENT invalid JSON] event: 0 socket events
+ok   [7 NCA_EVENT invalid JSON] event: 0 open events
+ok   [7 NCA_EVENT invalid JSON] event: no event of a file, process, network or OS family
+ok   [7 NCA_EVENT invalid JSON] event: the recorder bit before the call
+ok   [7 NCA_EVENT invalid JSON] event: variables read are ['NCA_EVENT']
+ok   [7 NCA_EVENT invalid JSON] event: no iteration, copy, length, write or delete of the environment
+ok   [7 NCA_EVENT invalid JSON] cluster: outcome is ok
+ok   [7 NCA_EVENT invalid JSON] cluster: key, its parts and markers absent from message, repr, vars, traceback and chain
+ok   [7 NCA_EVENT invalid JSON] cluster: 0 socket events
+ok   [7 NCA_EVENT invalid JSON] cluster: 0 open events
+ok   [7 NCA_EVENT invalid JSON] cluster: no event of a file, process, network or OS family
+ok   [7 NCA_EVENT invalid JSON] cluster: the recorder bit before the call
+ok   [7 NCA_EVENT invalid JSON] cluster: variables read are ['NCA_API_KEY', 'NCA_ENDPOINT']
+ok   [7 NCA_EVENT invalid JSON] cluster: no iteration, copy, length, write or delete of the environment
+ok   [7 NCA_EVENT invalid JSON] os.environ unchanged, 0 writes
+ok   [7 NCA_EVENT invalid JSON] cluster endpoint, cluster id match
+ok   [7 NCA_EVENT invalid JSON] event: 0 system calls of file, network, process, ipc families between the strace markers
+ok   [7 NCA_EVENT invalid JSON] cluster: 0 system calls of file, network, process, ipc families between the strace markers
+ok   [7 NCA_EVENT invalid JSON] the scripted endpoint saw 0 requests and 0 connections
+ok   [8 NCA_API_KEY malformed] event: outcome is ok
+ok   [8 NCA_API_KEY malformed] event: key, its parts and markers absent from message, repr, vars, traceback and chain
+ok   [8 NCA_API_KEY malformed] event: 0 socket events
+ok   [8 NCA_API_KEY malformed] event: 0 open events
+ok   [8 NCA_API_KEY malformed] event: no event of a file, process, network or OS family
+ok   [8 NCA_API_KEY malformed] event: the recorder bit before the call
+ok   [8 NCA_API_KEY malformed] event: variables read are ['NCA_EVENT']
+ok   [8 NCA_API_KEY malformed] event: no iteration, copy, length, write or delete of the environment
+ok   [8 NCA_API_KEY malformed] cluster: outcome is raised
+ok   [8 NCA_API_KEY malformed] cluster: exactly ValidationError, path api_key
+ok   [8 NCA_API_KEY malformed] cluster: the message names api_key
+ok   [8 NCA_API_KEY malformed] cluster: key, its parts and markers absent from message, repr, vars, traceback and chain
+ok   [8 NCA_API_KEY malformed] cluster: 0 socket events
+ok   [8 NCA_API_KEY malformed] cluster: 0 open events
+ok   [8 NCA_API_KEY malformed] cluster: no event of a file, process, network or OS family
+ok   [8 NCA_API_KEY malformed] cluster: the recorder bit before the call
+ok   [8 NCA_API_KEY malformed] cluster: variables read are ['NCA_API_KEY', 'NCA_ENDPOINT']
+ok   [8 NCA_API_KEY malformed] cluster: no iteration, copy, length, write or delete of the environment
+ok   [8 NCA_API_KEY malformed] os.environ unchanged, 0 writes
+ok   [8 NCA_API_KEY malformed] event fields equal the JSON's, field by field
+ok   [8 NCA_API_KEY malformed] event: 0 system calls of file, network, process, ipc families between the strace markers
+ok   [8 NCA_API_KEY malformed] cluster: 0 system calls of file, network, process, ipc families between the strace markers
+ok   [8 NCA_API_KEY malformed] the scripted endpoint saw 0 requests and 0 connections
+ok   from_env == constructor: type, endpoint, key cluster id, timeout, attribute names
+ok   from_env == constructor: GET /v3/cluster/status gives equal answers
+ok   from_env == constructor: the same requests (handshake and call; every header but the ids; bearer equals the key)
+ok   Event.from_env() == the event cluster.watch() yields from the same JSON, all 10 fields
+{"failures": ["[3 NCA_ENDPOINT missing] cluster: outcome is raised", "[3 NCA_ENDPOINT missing] cluster: exactly ValidationError, path NCA_ENDPOINT", "[3 NCA_ENDPOINT missing] cluster: the message names NCA_ENDPOINT", "[3 NCA_ENDPOINT missing] cluster: variables read are ['NCA_ENDPOINT']", "[3 NCA_ENDPOINT missing] cluster endpoint, cluster id match", "[7 NCA_EVENT invalid JSON] event: key, its parts and markers absent from message, repr, vars, traceback and chain"], "checks": 190, "uptime_end": "18:13:33 up  6:21,  1 user,  load average: 16.28, 10.67, 10.32"}
+exit code 1 (must not be 0)
+(an empty list above: the product tree is unchanged)
