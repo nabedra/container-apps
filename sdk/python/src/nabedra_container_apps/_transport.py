@@ -83,6 +83,7 @@ from .errors import (
     UnavailableError,
     UnknownOutcomeError,
     ValidationError,
+    _WIRE_CODES,
     _malformed_answer,
     error_from_wire,
 )
@@ -116,6 +117,7 @@ MAX_IDLE_CONNECTIONS = 8
 _POLL = 0.1
 _READ = 65536
 _SDK_MAJOR = int(__version__.split(".", 1)[0])
+_SDK_LINE = ".".join(__version__.split(".")[:2])
 
 WriteKind = Literal["repeatable", "non_repeatable"]
 QueryValue = Union[str, int, float, bool, None, Sequence[Union[str, int, float, bool]]]
@@ -453,7 +455,7 @@ class _Conn:
         self.cancelled = cancelled
         self.buf = bytearray()
         self.checked = False
-        self.received = 0
+        self.received = 0  # bytes of the answer to the current request
 
     def send_all(self, head: bytes, body: bytes | None, deadline: float | None) -> None:
         for data in (head, body):
@@ -1191,6 +1193,7 @@ class Transport:
             except (OSError, ValueError, _Deadline, _Protocol) as error:
                 failure = _AttemptFailed(f"cannot connect to {self.endpoint}: {_describe(error)}", sent=False)
             if conn is not None:
+                conn.received = 0
                 conn.send_all(self._head(method, target, payload, key, if_match, stream), payload, deadline)
                 sent = True
                 status, headers, http11 = _read_head(conn, deadline)
@@ -1245,6 +1248,10 @@ class Transport:
         last_error: ContainerAppsError | None = None  # the error of the last answer (503 or 504)
         unknown_answer: ContainerAppsError | None = None  # the error of the last 504 answer
         verify_failure: str | None = None
+        # One free resend per call. Its failed request is not an attempt, but whether it may
+        # have reached the daemon still decides the class of the error.
+        fresh_used = False
+        free: list[str] = []
         while len(outcomes) < attempts:
             if outcomes:
                 delay = BACKOFF_SECONDS[min(len(outcomes), len(BACKOFF_SECONDS)) - 1] * (1 + random.uniform(0, JITTER))
@@ -1258,7 +1265,6 @@ class Transport:
                 break
             deadline = min(now + self.timeout, call_deadline)
             answer: _Answer | None = None
-            fresh_used = False
             cancelled = False
             while True:
                 try:
@@ -1266,6 +1272,7 @@ class Transport:
                 except _AttemptFailed as failure:
                     if failure.fresh and not fresh_used and time.monotonic() < deadline:
                         fresh_used = True
+                        free.append("reached" if failure.sent else "unreached")
                         continue
                     outcomes.append("reached" if failure.sent else "unreached")
                     last_detail = failure.detail
@@ -1318,7 +1325,8 @@ class Transport:
             raise _exhausted(
                 TransportError(f"{method} {path}: the call's time budget ran out before an attempt to {self.endpoint}")
             )
-        if all(outcome == "unavailable" for outcome in outcomes) and last_error is not None:
+        known = outcomes + free
+        if all(outcome == "unavailable" for outcome in known) and last_error is not None:
             if isinstance(last_error, UnavailableError):
                 raise _exhausted(last_error)
             raise _exhausted(
@@ -1327,7 +1335,7 @@ class Transport:
                 )
             )
         request_id = last_error.request_id if last_error is not None else None
-        if write == "non_repeatable" and "reached" in outcomes:
+        if write == "non_repeatable" and "reached" in known:
             if unknown_answer is not None:
                 # The daemon itself said the outcome is unknown (504): its answer is the error,
                 # with its code, message, request ID and status.
@@ -1367,10 +1375,11 @@ class Transport:
         :meth:`mask`. A careless daemon or a proxy may quote a secret value, a password, a token
         or the key in any of them (an envelope field, an ``X-Request-Id`` header, a status
         message), and each one reaches ``str()``, ``repr()`` or an attribute of the exception.
+        A ``code`` the contract defines (``errors._WIRE_CODES``) is kept as received.
         Masks ``error`` in place and returns it; masking twice changes nothing."""
         message = self.mask(error.message, redact)
         error.message = message
-        if error.code:
+        if error.code and error.code not in _WIRE_CODES:
             error.code = self.mask(error.code, redact)
         error.path = None if error.path is None else self.mask(error.path, redact)
         error.request_id = None if error.request_id is None else self.mask(error.request_id, redact)
@@ -1380,15 +1389,33 @@ class Transport:
     def _wire_error(
         self, status: int | None, decoded: Any, request_id: str | None, redact: Sequence[str]
     ) -> ContainerAppsError:
-        error = self.mask_error(error_from_wire(status, decoded, request_id=request_id), redact)
-        message = error.message
-        if error.code == "incompatible_api":
-            return self._poison(
-                UnavailableError,
-                "incompatible_api",
-                f"{message} (this SDK is nabedra-container-apps {__version__} and speaks admin API version {API_VERSION})",
-            )
+        error = error_from_wire(status, decoded, request_id=request_id)
+        incompatible = error.code == "incompatible_api"  # decided on the code as received
+        self.mask_error(error, redact)
+        if incompatible:
+            info = self._info or {}
+            return self._incompatible(error.message, info.get("daemon_version"))
         return error
+
+    def _incompatible(self, cause: str, daemon_version: object) -> ContainerAppsError:
+        """Makes the client unusable with the ``incompatible_api`` error: ``cause`` (masked
+        already), the daemon's version when it reported one, the SDK's, and the releases to use.
+        An SDK and a daemon of one release line share the major and the admin API version; the
+        SDK knows its own line and the daemon's, never which releases exist."""
+        shown = daemon_version if isinstance(daemon_version, str) and daemon_version else None
+        text = cause.rstrip(" .") + "."
+        if shown is not None:
+            text += f" The daemon reported nca {shown}."
+        text += f" This SDK is nabedra-container-apps {__version__} with admin API version {API_VERSION}."
+        text += f" Run an nca {_SDK_LINE} release on the daemon"
+        match = None if shown is None else re.match(r"v?([0-9]+\.[0-9]+)", shown)
+        if match is None:
+            text += ", or use the nabedra-container-apps release line of the daemon's version (nca version)."
+        elif match.group(1) != _SDK_LINE:
+            text += f", or use a nabedra-container-apps {match.group(1)} release with this daemon."
+        else:
+            text += "."
+        return self._poison(UnavailableError, "incompatible_api", self.mask(text))
 
     def _success(self, answer: _Answer, write: WriteKind | None, redact: Sequence[str] = ()) -> Response:
         request_id = answer.headers.get("x-request-id")
@@ -1430,17 +1457,12 @@ class Transport:
                     raise
                 missing = True
             if missing:
-                raise self._poison(
-                    UnavailableError,
-                    "incompatible_api",
-                    f"the daemon at {self.endpoint} does not serve admin API v3. Use a matching 1.2 daemon.",
-                )
+                raise self._incompatible(f"the daemon at {self.endpoint} does not serve admin API v{API_VERSION}", None)
             info = self._success(answer, None).data
             if not isinstance(info, dict):
                 raise _malformed_answer(f"the /v3/info answer of {self.endpoint} is malformed: expected a JSON object")
             api_version = info.get("api_version")
             daemon_version = info.get("daemon_version")
-            shown = daemon_version if isinstance(daemon_version, str) else "unknown"
             daemon_major = _major(daemon_version)
             if (
                 not isinstance(api_version, int)
@@ -1448,14 +1470,8 @@ class Transport:
                 or api_version != API_VERSION
                 or (daemon_major is not None and daemon_major != _SDK_MAJOR)
             ):
-                raise self._poison(
-                    UnavailableError,
-                    "incompatible_api",
-                    self.mask(
-                        f"the daemon at {self.endpoint} runs nca {shown} with admin API version {api_version!r}, "
-                        f"and this SDK is nabedra-container-apps {__version__} (admin API version {API_VERSION}); "
-                        f"use the nabedra-container-apps release that matches nca {shown}"
-                    ),
+                raise self._incompatible(
+                    f"the daemon at {self.endpoint} serves admin API version {api_version!r}", daemon_version
                 )
             cluster_id = info.get("cluster_id")
             if not isinstance(cluster_id, str) or not cluster_id:

@@ -1,0 +1,35 @@
+commit 126729c2b767a7412b049c217156befccc759ff4
+uptime  18:48:59 up  6:57,  1 user,  load average: 11.32, 15.24, 16.72
+== part wf (well-formed unknown IDs) ==
+sdk /home/dev/nca123/t12/sdk/python/src/nabedra_container_apps/__init__.py version 1.2.2; python 3.14.4; image 172.31.239.29:5000/live/busybox:stable; tag 30e771
+load (11.32373046875, 15.23779296875, 16.7158203125)
+== wf: never existed, well-formed unknown IDs (read on A, B and C) ==
+ok   wf machines never existed (well-formed) m1 get(00000000000000ff): NotFoundError 404 req_ebfb6589db934b8383d8cb9fae7c4a03 8 ms
+ok   wf machines never existed (well-formed) m2 get(00000000000000ff): NotFoundError 404 req_d12dc3fcbe954e62a1080058a900b798 5 ms
+ok   wf machines never existed (well-formed) m4 get(00000000000000ff): NotFoundError 404 req_629dd57caeca4cc381dd866ca15b165a 9 ms
+ok   wf volumes never existed (well-formed) m1 get(v-00000000000000ff): NotFoundError 404 req_5cb78194e4864a63be38b5a62d71e787 2 ms
+ok   wf volumes never existed (well-formed) m2 get(v-00000000000000ff): NotFoundError 404 req_13e4f2c618c9440f80cf1795e6b473d3 3 ms
+ok   wf volumes never existed (well-formed) m4 get(v-00000000000000ff): NotFoundError 404 req_4fc0570539084ef497111e126c28f345 3 ms
+ok   wf jobs.runs never existed (well-formed) m1 get(r-00000000000000ff): NotFoundError 404 req_ad8db5b867284d8b86cb0985527cb9c5 3 ms
+ok   wf jobs.runs never existed (well-formed) m2 get(r-00000000000000ff): NotFoundError 404 req_66e8ac49c69d49a7a1458f5123acd163 3 ms
+ok   wf jobs.runs never existed (well-formed) m4 get(r-00000000000000ff): NotFoundError 404 req_a8b6d03b804645a9a21c7dee50a5b414 2 ms
+== wf: removals of a well-formed unknown name ==
+ok   wf machines.remove: no error (none)
+ok   wf machines.remove: returns None (returned NoneType None)
+ok   wf machines.remove: revision 26 == 26
+ok   wf machines.remove: every list equal (differing [])
+ok   wf machines.remove(force=True): no error (none)
+ok   wf machines.remove(force=True): returns None (returned NoneType None)
+ok   wf machines.remove(force=True): revision 26 == 26
+ok   wf machines.remove(force=True): every list equal (differing [])
+ok   wf tokens.revoke: no error (none)
+ok   wf tokens.revoke: returns None (returned NoneType None)
+ok   wf tokens.revoke: revision 26 == 26
+ok   wf tokens.revoke: every list equal (differing [])
+ok   [extra] wf volumes missing name (well-formed) m1 volumes.remove: NotFoundError 404 req_20c43cd098a241ddb54c6fd70fd7e79b 78 ms
+ok   [extra] wf jobs.runs missing name (well-formed) m1 jobs.runs.cancel: NotFoundError 404 req_db6b4dac13044fccb147b5a05688bce6 11 ms
+load (11.32373046875, 15.23779296875, 16.7158203125)
+rows 14; failures 0
+PASS: 0 failures
+exit code 0
+uptime  18:48:59 up  6:57,  1 user,  load average: 12.50, 15.42, 16.77

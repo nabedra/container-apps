@@ -1,0 +1,68 @@
+PYCOR-030: expectations, written before the first run (never edited afterwards)
+
+READING OF THE RECORD (1.2.2): `usage.costs` is POST /v3/usage:costs, its body carries start, end, group_by, labels, daily, prices.
+Units and rates are read from plans/1.1.0/cluster/usage.md and docs/api/v2.md 7.5 and 11.12 (v3.md keeps them):
+  - usage rows are integers: core-ms and MiB-ms.
+  - cpu_core_hour is per core-hour = 3,600,000 core-ms; memory_gib_hour per GiB-hour = 1024 MiB x 3,600,000 ms;
+    disk_gib_month per GiB-month, a month being 730 hours = 730 x 3,600,000 ms.
+  - basis reserved: reserved quantities; used: used quantities; reserved+burst: reserved + burst quantities.
+    Disk is the row's disk_mib_ms in every basis.
+  - a row's rule is the first rule whose match labels are all labels of the row's machine; the last rule matches all.
+  - money is exact decimals, rounded once per returned row to the currency's minor unit (USD, EUR 2 digits, JPY 0).
+    The rounding mode is not written in any document I may read for this record: a value is accepted when it equals the
+    exact amount rounded half-even or half-up, and the report says which mode each row distinguished (if any).
+    Each of cpu, memory, disk is the exact amount of its own field rounded once. For `total` two readings are accepted:
+    (a) round(exact cpu + exact memory + exact disk), (b) rounded cpu + rounded memory + rounded disk. The report says
+    which one was observed. Separately, `total == cpu + memory + disk` is reported for every live row as observed.
+
+SCRIPTED (helpers/PYCOR-030/scripted.py, scripted HTTPS endpoint, SDK of the clone):
+ S1 exact values: answers hold 0.1, 0.2, 0.000000000000000001, 123456789012345678.123456789 and the 40-digit value
+    1234567890123456789012345678901234567890, each in cpu, in memory, in disk and in total (15 rows), plus 5 rows of sums
+    (0.1+0.2=0.3; 1e-18 x3; big fraction + 0.1 + 0.2; 40-digit + 1e-18 + 0.1; strings with trailing zeros such as "12.40").
+    Pass: every field is a decimal.Decimal; Decimal == Decimal(wire string); str(field) == the wire string (nothing rounded or
+    normalised by the SDK); total == cpu + memory + disk, the sum taken in a context of precision 200 (no rounding).
+    Same under the caller's context decimal.getcontext().prec = 3: the values read are still equal to the exact values.
+    currency and complete are the answer's (rows with USD, JPY, EUR, True, False); group and day are the answer's.
+    A second page (next_page_token) is followed and its rows are decoded the same way.
+ S2 the 8 argument combinations, each one POST /v3/usage:costs whose JSON body equals exactly (key order ignored):
+    1 defaults, start 2026-01-05, end 2026-12-09  -> {"start":"2026-01-05","end":"2026-12-09","group_by":["app_id"],"labels":{},"daily":false,"prices":null}
+    2 same day 2028-02-29..2028-02-29
+    3 group_by of all six keys kind, app_id, job_id, volume, machine_id, instance_type
+    4 group_by ("label:team", "machine_label:tier")
+    5 labels={"team":"weather","env":"prod"}
+    6 daily=True
+    7 prices=PriceSheet(currency EUR, basis used, a rule with match {"zone":"a"} and a default rule): "prices" equals sheet.to_dict()
+    8 everything together: group_by ["app_id","label:team"], labels, daily=True, prices
+    Each is exactly 1 request after the connection check; no query string on the first request.
+ S3 5 invalid arguments, each ValidationError and 0 requests (the endpoint's log stays empty): start after end;
+    a non-date start ("2026-12-01" string); empty group_by (); unknown group_by key "nonsense"; prices={"currency":"USD"} (a dict).
+ S4 a 404 not_found answer raises NotFoundError (status 404, code not_found).
+ NEGATIVE CONTROL: a copy of the SDK (cp -rL) in which _Wire.money parses through float: `Decimal(str(float(value)))`.
+    Expected: S1 fails (the 18-fraction-digit value, the 40-digit value, and the sums that hold them), and S2-S4 still pass.
+    The control must exit non-zero and name the failing S1 rows.
+
+LIVE (helpers/PYCOR-030/live.py, 3 controllers m1 m2 m4 + worker m3, release nca-99c364ed):
+ L0 before any sheet: usage.costs(today, today) with no prices= raises NotFoundError; prices.get raises NotFoundError.
+ Setup: machine m3 labelled tier=gold, m4 labelled tier=std. App A (requires tier=gold, reserved_cpu 0.1, max_cpu 0.3, busy loop, reserved_memory
+    256Mi, local volume 64Mi retain=False) and app B (requires tier=std, reserved_cpu 0.05, max_cpu 0.1, busy loop, 128Mi). Both labelled
+    {"pycor030": TAG}. Deployed together with sheet S1 in one cluster.deploy(...). Pods measured for 180 s from both being ready,
+    then both apps are removed (their pods stop and settle at once) and the volume is deleted.
+ COMPARABLE READS: a bracket is usage.query(...) then the costs call(s) then usage.query(...) again; it is valid only when both
+    queries are equal. After the removal the bracket is repeated every 20 s, at most 30 times, until valid. A run whose bracket never
+    becomes valid is reported as not observed. All comparisons use the valid bracket's query rows.
+ Sheets (all rates have at least 6 fraction digits, so a row's exact amount has many more digits than the minor unit):
+    S1 USD reserved+burst, one rule: cpu 1234.567891, memory 2345.678912345, disk 345678.912345678 per its unit.
+    S2 USD used, one rule: cpu 987.654321, memory 1357.246801357, disk 24680.135792468.
+    S3 USD reserved+burst with [match {tier:gold}: cpu 4321.987654, memory 1111.222233, disk 765432.123456] then default
+       [cpu 100.000001, memory 200.000002, disk 300.000003]. (A is priced by the first rule, B by the default.)
+    S4 (via prices=, not deployed) JPY reserved, one rule: cpu 150000.123456, memory 90000.654321, disk 50000.111111; minor unit 0 digits.
+ For each of S1, S2, S3 deployed in turn (deploy the sheet, then a valid bracket) and for S4 and the S1-while-S3-deployed
+    prices= call: usage.costs(today, today, group_by=G, labels={"pycor030":TAG}) equals the independent computation, for
+    G in [("app_id",), ("app_id","machine_id"), ("kind","app_id","machine_id")] : same number of rows, same group keys, and every
+    CostRow field (currency, cpu, memory, disk, total, complete, day None) equals the computation (rounded once).
+ Rows and values far from zero: every priced cpu and memory amount of A and B under S1 at least 0.50 in USD; and at least one row of
+    S1 has an exact amount that is not on a cent, so rounding is visible (reported as the largest rounding difference).
+ complete is False on every row (the range includes today).
+ After deploying S2 the same range gives costs equal to the S2 computation and different from the S1 costs.
+ usage.query rows must show pod_ms >= 180000 for A and for B.
+ Not covered by this record's live part: idle machine capacity rows (filtered out by the label filter).

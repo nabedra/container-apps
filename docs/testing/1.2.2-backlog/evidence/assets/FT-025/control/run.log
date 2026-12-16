@@ -1,0 +1,25 @@
+[    0.1s] start {"machines": {"0000000000000001": "m1", "0000000000000002": "m2", "0000000000000003": "m4", "0000000000000004": "m3", "0000000000000005": "m5"}, "version": "nca 1.2.2"}
+[    0.1s] uptime {"tag": "start", "uptime": "18:48:52 up  6:56,  1 user,  load average: 10.31, 15.11, 16.68"}
+[   31.9s] settled {"why": "deploy", "seconds": 31.7}
+[   31.9s] ready {"seconds": 31.7, "placed": {"srv1": "m5", "srv2": "m3", "den1": "m5", "den2": "m3", "cli1": "m3", "cli2": "m5"}, "as_wanted": true}
+[   31.9s] targets {"gen": 1, "why": "setup", "map": {"cli1": {"AX1": "100.64.4.4", "AS1": "100.64.3.4", "DX1": "100.64.4.3", "DS1": "100.64.3.3"}, "cli2": {"AX2": "100.64.3.4", "AS2": "100.64.4.4", "DX2": "100.64.3.3", "DS2": "100.64.4.3"}}}
+[   40.2s] check-recent {"why": "setup baseline", "seconds": 15, "good": true, "per_label": {"AX2": {"n": 24, "ok": 24}, "AS2": {"n": 24, "ok": 24}, "DX2": {"n": 12, "ok": 0}, "DS2": {"n": 11, "ok": 0}, "AX1": {"n": 24, "ok": 24}, "AS1": {"n": 24, "ok": 24}, "DX1": {"n": 12, "ok": 0}
+[   40.2s] baseline-start {}
+[   70.2s] baseline-end {}
+[   70.2s] check-recent {"why": "baseline", "seconds": 25, "good": true, "per_label": {"AX2": {"n": 96, "ok": 96}, "AS2": {"n": 96, "ok": 96}, "DX2": {"n": 47, "ok": 0}, "DS2": {"n": 48, "ok": 0}, "AX1": {"n": 96, "ok": 96}, "AS1": {"n": 96, "ok": 96}, "DS1": {"n": 47, "ok": 0}, "DX1
+[   70.2s] uptime {"tag": "control-start", "uptime": "18:50:02 up  6:58,  1 user,  load average: 12.41, 14.68, 16.42"}
+[   71.4s] auth-fresh {"why": "before control", "lines": {"m3": {"logged_at": 1797443402.669794, "issued_at": 1797443402666, "started_ms": 25087936, "deadline_ms": 25987936, "boot_offset": 1797418314.7249696, "deadline_wall": 1797444302.661, "started_wall": 1797443402.661}, "m5": {
+[   71.4s] control-fault-start {"kind": "isolate"}
+[   71.9s] control-cut-done {"drops": {"m3": 14, "m5": 14}}
+[   71.9s] control-fault-in-place {}
+[  120.7s] control-proof-early {"view": {"m3": {"view_age_ms": 57642, "view_cursor": 79, "leader": "0000000000000001"}, "m5": {"view_age_ms": 57702, "view_cursor": 79, "leader": "0000000000000001"}}, "drops": {"m3": 14, "m5": 14}, "counters": {"m3": ["111", "195"], "m5": ["112", "191"]}, "v
+[  131.7s] control-restart-cmd {"m": "m3"}
+[  137.6s] control-restart-returned {"m": "m3"}
+[  138.4s] control-socket-back {"m": "m3", "t_socket": 1797443470.5552804, "drops": 14}
+[  210.9s] control-proof-late {"view": {"m3": {"view_age_ms": 147591, "view_cursor": 79, "leader": "0000000000000001"}, "m5": {"view_age_ms": 147685, "view_cursor": 79, "leader": "0000000000000001"}}, "drops": {"m3": 14, "m5": 14}, "counters": {"m3": ["310", "664"], "m5": ["313", "610"]}, 
+[  241.7s] uptime {"tag": "control-end", "uptime": "18:52:53 up  7:00,  1 user,  load average: 11.77, 13.80, 15.84"}
+[  241.7s] control-heal-cmd {}
+[  242.5s] control-healed {"drops": {"m3": 2, "m5": 2}}
+[  244.6s] control-recovery {"t_heal": 1797443573.991, "accepted_after": {"m3": {"first_seen": 1797443574.9644403, "logged_at": 1797443574.7942, "issued_at": 1797443574785, "started_ms": 25260037, "deadline_ms": 26160037, "boot_offset": 1797418314.724692, "deadline_wall": 1797444474.762,
+[  265.9s] uptime {"tag": "end", "uptime": "18:53:18 up  7:01,  1 user,  load average: 11.68, 13.60, 15.72"}
+[  269.0s] end {}

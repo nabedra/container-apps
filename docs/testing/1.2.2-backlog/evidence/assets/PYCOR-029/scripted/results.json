@@ -1,0 +1,1334 @@
+{
+ "header": {
+  "python": "3.14.4",
+  "sdk_src": "/home/dev/nca123/t14/sdk/python/src",
+  "load": "12.90 9.20 9.86 9/4194 2706158",
+  "uptime_start": "18:12:36 up  6:20,  1 user,  load average: 12.90, 9.20, 9.86"
+ },
+ "footer": {
+  "failures": [
+   "[7 NCA_EVENT invalid JSON] event: key, its parts and markers absent from message, repr, vars, traceback and chain"
+  ],
+  "checks": 189,
+  "uptime_end": "18:12:41 up  6:20,  1 user,  load average: 12.75, 9.23, 9.87"
+ },
+ "results": [
+  {
+   "check": "static: os.environ appears twice in the package (cluster.py, events.py), no getenv, environb, putenv, unsetenv",
+   "ok": true,
+   "uses": {
+    "os.environ": 2,
+    "getenv": 0,
+    "environb": 0,
+    "putenv": 0,
+    "unsetenv": 0
+   }
+  },
+  {
+   "check": "strace is available",
+   "ok": true
+  },
+  {
+   "check": "[1 all set] event: outcome is ok",
+   "ok": true,
+   "got": "ok",
+   "type": null,
+   "message": null
+  },
+  {
+   "check": "[1 all set] event: key, its parts and markers absent from message, repr, vars, traceback and chain",
+   "ok": true,
+   "leaks": []
+  },
+  {
+   "check": "[1 all set] event: 0 socket events",
+   "ok": true,
+   "events": {}
+  },
+  {
+   "check": "[1 all set] event: 0 open events",
+   "ok": true,
+   "opened": []
+  },
+  {
+   "check": "[1 all set] event: no event of a file, process, network or OS family",
+   "ok": true,
+   "forbidden": [],
+   "events": {}
+  },
+  {
+   "check": "[1 all set] event: the recorder bit before the call",
+   "ok": true,
+   "bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   }
+  },
+  {
+   "check": "[1 all set] event: variables read are ['NCA_EVENT']",
+   "ok": true,
+   "read": [
+    "NCA_EVENT"
+   ]
+  },
+  {
+   "check": "[1 all set] event: no iteration, copy, length, write or delete of the environment",
+   "ok": true,
+   "kinds": []
+  },
+  {
+   "check": "[1 all set] cluster: outcome is ok",
+   "ok": true,
+   "got": "ok",
+   "type": null,
+   "message": null
+  },
+  {
+   "check": "[1 all set] cluster: key, its parts and markers absent from message, repr, vars, traceback and chain",
+   "ok": true,
+   "leaks": []
+  },
+  {
+   "check": "[1 all set] cluster: 0 socket events",
+   "ok": true,
+   "events": {}
+  },
+  {
+   "check": "[1 all set] cluster: 0 open events",
+   "ok": true,
+   "opened": []
+  },
+  {
+   "check": "[1 all set] cluster: no event of a file, process, network or OS family",
+   "ok": true,
+   "forbidden": [],
+   "events": {}
+  },
+  {
+   "check": "[1 all set] cluster: the recorder bit before the call",
+   "ok": true,
+   "bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   }
+  },
+  {
+   "check": "[1 all set] cluster: variables read are ['NCA_API_KEY', 'NCA_ENDPOINT']",
+   "ok": true,
+   "read": [
+    "NCA_API_KEY",
+    "NCA_ENDPOINT"
+   ]
+  },
+  {
+   "check": "[1 all set] cluster: no iteration, copy, length, write or delete of the environment",
+   "ok": true,
+   "kinds": []
+  },
+  {
+   "check": "[1 all set] os.environ unchanged, 0 writes",
+   "ok": true,
+   "writes": []
+  },
+  {
+   "check": "[1 all set] event fields equal the JSON's, field by field",
+   "ok": true,
+   "got": {
+    "id": 42,
+    "cursor": 42,
+    "type": "app.created",
+    "timestamp": "2025-12-16T15:48:43.456000+00:00",
+    "cluster_id": "3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10",
+    "app_id": "web",
+    "machine_id": null,
+    "data": {
+     "app_id": "web",
+     "revision": 7,
+     "nested": {
+      "a": [
+       1,
+       2,
+       {
+        "b": null
+       }
+      ]
+     }
+    },
+    "job_id": null,
+    "run_id": null
+   }
+  },
+  {
+   "check": "[1 all set] cluster endpoint, cluster id match",
+   "ok": true,
+   "endpoint": "https://127.0.0.1:40977"
+  },
+  {
+   "check": "[1 all set] event: 0 system calls of file, network, process, ipc families between the strace markers",
+   "ok": true,
+   "between": []
+  },
+  {
+   "check": "[1 all set] cluster: 0 system calls of file, network, process, ipc families between the strace markers",
+   "ok": true,
+   "between": []
+  },
+  {
+   "check": "[1 all set] the scripted endpoint saw 0 requests and 0 connections",
+   "ok": true,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ]
+  },
+  {
+   "check": "[2 NCA_EVENT missing] event: outcome is raised",
+   "ok": true,
+   "got": "raised",
+   "type": "nabedra_container_apps.errors.ValidationError",
+   "message": "invalid: NCA_EVENT is not set"
+  },
+  {
+   "check": "[2 NCA_EVENT missing] event: exactly ValidationError, path NCA_EVENT",
+   "ok": true,
+   "type": "nabedra_container_apps.errors.ValidationError",
+   "path": "NCA_EVENT"
+  },
+  {
+   "check": "[2 NCA_EVENT missing] event: the message names NCA_EVENT",
+   "ok": true,
+   "message": "invalid: NCA_EVENT is not set"
+  },
+  {
+   "check": "[2 NCA_EVENT missing] event: key, its parts and markers absent from message, repr, vars, traceback and chain",
+   "ok": true,
+   "leaks": []
+  },
+  {
+   "check": "[2 NCA_EVENT missing] event: 0 socket events",
+   "ok": true,
+   "events": {}
+  },
+  {
+   "check": "[2 NCA_EVENT missing] event: 0 open events",
+   "ok": true,
+   "opened": []
+  },
+  {
+   "check": "[2 NCA_EVENT missing] event: no event of a file, process, network or OS family",
+   "ok": true,
+   "forbidden": [],
+   "events": {}
+  },
+  {
+   "check": "[2 NCA_EVENT missing] event: the recorder bit before the call",
+   "ok": true,
+   "bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   }
+  },
+  {
+   "check": "[2 NCA_EVENT missing] event: variables read are ['NCA_EVENT']",
+   "ok": true,
+   "read": [
+    "NCA_EVENT"
+   ]
+  },
+  {
+   "check": "[2 NCA_EVENT missing] event: no iteration, copy, length, write or delete of the environment",
+   "ok": true,
+   "kinds": []
+  },
+  {
+   "check": "[2 NCA_EVENT missing] cluster: outcome is ok",
+   "ok": true,
+   "got": "ok",
+   "type": null,
+   "message": null
+  },
+  {
+   "check": "[2 NCA_EVENT missing] cluster: key, its parts and markers absent from message, repr, vars, traceback and chain",
+   "ok": true,
+   "leaks": []
+  },
+  {
+   "check": "[2 NCA_EVENT missing] cluster: 0 socket events",
+   "ok": true,
+   "events": {}
+  },
+  {
+   "check": "[2 NCA_EVENT missing] cluster: 0 open events",
+   "ok": true,
+   "opened": []
+  },
+  {
+   "check": "[2 NCA_EVENT missing] cluster: no event of a file, process, network or OS family",
+   "ok": true,
+   "forbidden": [],
+   "events": {}
+  },
+  {
+   "check": "[2 NCA_EVENT missing] cluster: the recorder bit before the call",
+   "ok": true,
+   "bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   }
+  },
+  {
+   "check": "[2 NCA_EVENT missing] cluster: variables read are ['NCA_API_KEY', 'NCA_ENDPOINT']",
+   "ok": true,
+   "read": [
+    "NCA_API_KEY",
+    "NCA_ENDPOINT"
+   ]
+  },
+  {
+   "check": "[2 NCA_EVENT missing] cluster: no iteration, copy, length, write or delete of the environment",
+   "ok": true,
+   "kinds": []
+  },
+  {
+   "check": "[2 NCA_EVENT missing] os.environ unchanged, 0 writes",
+   "ok": true,
+   "writes": []
+  },
+  {
+   "check": "[2 NCA_EVENT missing] cluster endpoint, cluster id match",
+   "ok": true,
+   "endpoint": "https://127.0.0.1:40977"
+  },
+  {
+   "check": "[2 NCA_EVENT missing] event: 0 system calls of file, network, process, ipc families between the strace markers",
+   "ok": true,
+   "between": []
+  },
+  {
+   "check": "[2 NCA_EVENT missing] cluster: 0 system calls of file, network, process, ipc families between the strace markers",
+   "ok": true,
+   "between": []
+  },
+  {
+   "check": "[2 NCA_EVENT missing] the scripted endpoint saw 0 requests and 0 connections",
+   "ok": true,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ]
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] event: outcome is ok",
+   "ok": true,
+   "got": "ok",
+   "type": null,
+   "message": null
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] event: key, its parts and markers absent from message, repr, vars, traceback and chain",
+   "ok": true,
+   "leaks": []
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] event: 0 socket events",
+   "ok": true,
+   "events": {}
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] event: 0 open events",
+   "ok": true,
+   "opened": []
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] event: no event of a file, process, network or OS family",
+   "ok": true,
+   "forbidden": [],
+   "events": {}
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] event: the recorder bit before the call",
+   "ok": true,
+   "bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   }
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] event: variables read are ['NCA_EVENT']",
+   "ok": true,
+   "read": [
+    "NCA_EVENT"
+   ]
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] event: no iteration, copy, length, write or delete of the environment",
+   "ok": true,
+   "kinds": []
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] cluster: outcome is raised",
+   "ok": true,
+   "got": "raised",
+   "type": "nabedra_container_apps.errors.ValidationError",
+   "message": "invalid: NCA_ENDPOINT is not set"
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] cluster: exactly ValidationError, path NCA_ENDPOINT",
+   "ok": true,
+   "type": "nabedra_container_apps.errors.ValidationError",
+   "path": "NCA_ENDPOINT"
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] cluster: the message names NCA_ENDPOINT",
+   "ok": true,
+   "message": "invalid: NCA_ENDPOINT is not set"
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] cluster: key, its parts and markers absent from message, repr, vars, traceback and chain",
+   "ok": true,
+   "leaks": []
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] cluster: 0 socket events",
+   "ok": true,
+   "events": {}
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] cluster: 0 open events",
+   "ok": true,
+   "opened": []
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] cluster: no event of a file, process, network or OS family",
+   "ok": true,
+   "forbidden": [],
+   "events": {}
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] cluster: the recorder bit before the call",
+   "ok": true,
+   "bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   }
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] cluster: variables read are ['NCA_ENDPOINT']",
+   "ok": true,
+   "read": [
+    "NCA_ENDPOINT"
+   ]
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] cluster: no iteration, copy, length, write or delete of the environment",
+   "ok": true,
+   "kinds": []
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] os.environ unchanged, 0 writes",
+   "ok": true,
+   "writes": []
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] event fields equal the JSON's, field by field",
+   "ok": true,
+   "got": {
+    "id": 42,
+    "cursor": 42,
+    "type": "app.created",
+    "timestamp": "2025-12-16T15:48:43.456000+00:00",
+    "cluster_id": "3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10",
+    "app_id": "web",
+    "machine_id": null,
+    "data": {
+     "app_id": "web",
+     "revision": 7,
+     "nested": {
+      "a": [
+       1,
+       2,
+       {
+        "b": null
+       }
+      ]
+     }
+    },
+    "job_id": null,
+    "run_id": null
+   }
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] event: 0 system calls of file, network, process, ipc families between the strace markers",
+   "ok": true,
+   "between": []
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] cluster: 0 system calls of file, network, process, ipc families between the strace markers",
+   "ok": true,
+   "between": []
+  },
+  {
+   "check": "[3 NCA_ENDPOINT missing] the scripted endpoint saw 0 requests and 0 connections",
+   "ok": true,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ]
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] event: outcome is ok",
+   "ok": true,
+   "got": "ok",
+   "type": null,
+   "message": null
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] event: key, its parts and markers absent from message, repr, vars, traceback and chain",
+   "ok": true,
+   "leaks": []
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] event: 0 socket events",
+   "ok": true,
+   "events": {}
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] event: 0 open events",
+   "ok": true,
+   "opened": []
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] event: no event of a file, process, network or OS family",
+   "ok": true,
+   "forbidden": [],
+   "events": {}
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] event: the recorder bit before the call",
+   "ok": true,
+   "bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   }
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] event: variables read are ['NCA_EVENT']",
+   "ok": true,
+   "read": [
+    "NCA_EVENT"
+   ]
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] event: no iteration, copy, length, write or delete of the environment",
+   "ok": true,
+   "kinds": []
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] cluster: outcome is raised",
+   "ok": true,
+   "got": "raised",
+   "type": "nabedra_container_apps.errors.ValidationError",
+   "message": "invalid: NCA_API_KEY is not set"
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] cluster: exactly ValidationError, path NCA_API_KEY",
+   "ok": true,
+   "type": "nabedra_container_apps.errors.ValidationError",
+   "path": "NCA_API_KEY"
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] cluster: the message names NCA_API_KEY",
+   "ok": true,
+   "message": "invalid: NCA_API_KEY is not set"
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] cluster: key, its parts and markers absent from message, repr, vars, traceback and chain",
+   "ok": true,
+   "leaks": []
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] cluster: 0 socket events",
+   "ok": true,
+   "events": {}
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] cluster: 0 open events",
+   "ok": true,
+   "opened": []
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] cluster: no event of a file, process, network or OS family",
+   "ok": true,
+   "forbidden": [],
+   "events": {}
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] cluster: the recorder bit before the call",
+   "ok": true,
+   "bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   }
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] cluster: variables read are ['NCA_API_KEY', 'NCA_ENDPOINT']",
+   "ok": true,
+   "read": [
+    "NCA_API_KEY",
+    "NCA_ENDPOINT"
+   ]
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] cluster: no iteration, copy, length, write or delete of the environment",
+   "ok": true,
+   "kinds": []
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] os.environ unchanged, 0 writes",
+   "ok": true,
+   "writes": []
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] event fields equal the JSON's, field by field",
+   "ok": true,
+   "got": {
+    "id": 42,
+    "cursor": 42,
+    "type": "app.created",
+    "timestamp": "2025-12-16T15:48:43.456000+00:00",
+    "cluster_id": "3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10",
+    "app_id": "web",
+    "machine_id": null,
+    "data": {
+     "app_id": "web",
+     "revision": 7,
+     "nested": {
+      "a": [
+       1,
+       2,
+       {
+        "b": null
+       }
+      ]
+     }
+    },
+    "job_id": null,
+    "run_id": null
+   }
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] event: 0 system calls of file, network, process, ipc families between the strace markers",
+   "ok": true,
+   "between": []
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] cluster: 0 system calls of file, network, process, ipc families between the strace markers",
+   "ok": true,
+   "between": []
+  },
+  {
+   "check": "[4 NCA_API_KEY missing] the scripted endpoint saw 0 requests and 0 connections",
+   "ok": true,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ]
+  },
+  {
+   "check": "[5 NCA_EVENT empty] event: outcome is raised",
+   "ok": true,
+   "got": "raised",
+   "type": "nabedra_container_apps.errors.ValidationError",
+   "message": "invalid: NCA_EVENT is not set"
+  },
+  {
+   "check": "[5 NCA_EVENT empty] event: exactly ValidationError, path NCA_EVENT",
+   "ok": true,
+   "type": "nabedra_container_apps.errors.ValidationError",
+   "path": "NCA_EVENT"
+  },
+  {
+   "check": "[5 NCA_EVENT empty] event: the message names NCA_EVENT",
+   "ok": true,
+   "message": "invalid: NCA_EVENT is not set"
+  },
+  {
+   "check": "[5 NCA_EVENT empty] event: key, its parts and markers absent from message, repr, vars, traceback and chain",
+   "ok": true,
+   "leaks": []
+  },
+  {
+   "check": "[5 NCA_EVENT empty] event: 0 socket events",
+   "ok": true,
+   "events": {}
+  },
+  {
+   "check": "[5 NCA_EVENT empty] event: 0 open events",
+   "ok": true,
+   "opened": []
+  },
+  {
+   "check": "[5 NCA_EVENT empty] event: no event of a file, process, network or OS family",
+   "ok": true,
+   "forbidden": [],
+   "events": {}
+  },
+  {
+   "check": "[5 NCA_EVENT empty] event: the recorder bit before the call",
+   "ok": true,
+   "bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   }
+  },
+  {
+   "check": "[5 NCA_EVENT empty] event: variables read are ['NCA_EVENT']",
+   "ok": true,
+   "read": [
+    "NCA_EVENT"
+   ]
+  },
+  {
+   "check": "[5 NCA_EVENT empty] event: no iteration, copy, length, write or delete of the environment",
+   "ok": true,
+   "kinds": []
+  },
+  {
+   "check": "[5 NCA_EVENT empty] cluster: outcome is ok",
+   "ok": true,
+   "got": "ok",
+   "type": null,
+   "message": null
+  },
+  {
+   "check": "[5 NCA_EVENT empty] cluster: key, its parts and markers absent from message, repr, vars, traceback and chain",
+   "ok": true,
+   "leaks": []
+  },
+  {
+   "check": "[5 NCA_EVENT empty] cluster: 0 socket events",
+   "ok": true,
+   "events": {}
+  },
+  {
+   "check": "[5 NCA_EVENT empty] cluster: 0 open events",
+   "ok": true,
+   "opened": []
+  },
+  {
+   "check": "[5 NCA_EVENT empty] cluster: no event of a file, process, network or OS family",
+   "ok": true,
+   "forbidden": [],
+   "events": {}
+  },
+  {
+   "check": "[5 NCA_EVENT empty] cluster: the recorder bit before the call",
+   "ok": true,
+   "bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   }
+  },
+  {
+   "check": "[5 NCA_EVENT empty] cluster: variables read are ['NCA_API_KEY', 'NCA_ENDPOINT']",
+   "ok": true,
+   "read": [
+    "NCA_API_KEY",
+    "NCA_ENDPOINT"
+   ]
+  },
+  {
+   "check": "[5 NCA_EVENT empty] cluster: no iteration, copy, length, write or delete of the environment",
+   "ok": true,
+   "kinds": []
+  },
+  {
+   "check": "[5 NCA_EVENT empty] os.environ unchanged, 0 writes",
+   "ok": true,
+   "writes": []
+  },
+  {
+   "check": "[5 NCA_EVENT empty] cluster endpoint, cluster id match",
+   "ok": true,
+   "endpoint": "https://127.0.0.1:40977"
+  },
+  {
+   "check": "[5 NCA_EVENT empty] event: 0 system calls of file, network, process, ipc families between the strace markers",
+   "ok": true,
+   "between": []
+  },
+  {
+   "check": "[5 NCA_EVENT empty] cluster: 0 system calls of file, network, process, ipc families between the strace markers",
+   "ok": true,
+   "between": []
+  },
+  {
+   "check": "[5 NCA_EVENT empty] the scripted endpoint saw 0 requests and 0 connections",
+   "ok": true,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ]
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] event: outcome is raised",
+   "ok": true,
+   "got": "raised",
+   "type": "nabedra_container_apps.errors.ValidationError",
+   "message": "invalid: NCA_EVENT: an event must be a JSON object"
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] event: exactly ValidationError, path NCA_EVENT",
+   "ok": true,
+   "type": "nabedra_container_apps.errors.ValidationError",
+   "path": "NCA_EVENT"
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] event: the message names NCA_EVENT",
+   "ok": true,
+   "message": "invalid: NCA_EVENT: an event must be a JSON object"
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] event: key, its parts and markers absent from message, repr, vars, traceback and chain",
+   "ok": true,
+   "leaks": []
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] event: 0 socket events",
+   "ok": true,
+   "events": {}
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] event: 0 open events",
+   "ok": true,
+   "opened": []
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] event: no event of a file, process, network or OS family",
+   "ok": true,
+   "forbidden": [],
+   "events": {}
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] event: the recorder bit before the call",
+   "ok": true,
+   "bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   }
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] event: variables read are ['NCA_EVENT']",
+   "ok": true,
+   "read": [
+    "NCA_EVENT"
+   ]
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] event: no iteration, copy, length, write or delete of the environment",
+   "ok": true,
+   "kinds": []
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] cluster: outcome is ok",
+   "ok": true,
+   "got": "ok",
+   "type": null,
+   "message": null
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] cluster: key, its parts and markers absent from message, repr, vars, traceback and chain",
+   "ok": true,
+   "leaks": []
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] cluster: 0 socket events",
+   "ok": true,
+   "events": {}
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] cluster: 0 open events",
+   "ok": true,
+   "opened": []
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] cluster: no event of a file, process, network or OS family",
+   "ok": true,
+   "forbidden": [],
+   "events": {}
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] cluster: the recorder bit before the call",
+   "ok": true,
+   "bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   }
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] cluster: variables read are ['NCA_API_KEY', 'NCA_ENDPOINT']",
+   "ok": true,
+   "read": [
+    "NCA_API_KEY",
+    "NCA_ENDPOINT"
+   ]
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] cluster: no iteration, copy, length, write or delete of the environment",
+   "ok": true,
+   "kinds": []
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] os.environ unchanged, 0 writes",
+   "ok": true,
+   "writes": []
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] cluster endpoint, cluster id match",
+   "ok": true,
+   "endpoint": "https://127.0.0.1:40977"
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] event: 0 system calls of file, network, process, ipc families between the strace markers",
+   "ok": true,
+   "between": []
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] cluster: 0 system calls of file, network, process, ipc families between the strace markers",
+   "ok": true,
+   "between": []
+  },
+  {
+   "check": "[6 NCA_EVENT a JSON array] the scripted endpoint saw 0 requests and 0 connections",
+   "ok": true,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ]
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] event: outcome is raised",
+   "ok": true,
+   "got": "raised",
+   "type": "nabedra_container_apps.errors.ValidationError",
+   "message": "invalid: NCA_EVENT is not valid JSON: it is not valid JSON"
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] event: exactly ValidationError, path NCA_EVENT",
+   "ok": true,
+   "type": "nabedra_container_apps.errors.ValidationError",
+   "path": "NCA_EVENT"
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] event: the message names NCA_EVENT",
+   "ok": true,
+   "message": "invalid: NCA_EVENT is not valid JSON: it is not valid JSON"
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] event: key, its parts and markers absent from message, repr, vars, traceback and chain",
+   "ok": false,
+   "leaks": [
+    "event_bad"
+   ]
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] event: 0 socket events",
+   "ok": true,
+   "events": {}
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] event: 0 open events",
+   "ok": true,
+   "opened": []
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] event: no event of a file, process, network or OS family",
+   "ok": true,
+   "forbidden": [],
+   "events": {}
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] event: the recorder bit before the call",
+   "ok": true,
+   "bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   }
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] event: variables read are ['NCA_EVENT']",
+   "ok": true,
+   "read": [
+    "NCA_EVENT"
+   ]
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] event: no iteration, copy, length, write or delete of the environment",
+   "ok": true,
+   "kinds": []
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] cluster: outcome is ok",
+   "ok": true,
+   "got": "ok",
+   "type": null,
+   "message": null
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] cluster: key, its parts and markers absent from message, repr, vars, traceback and chain",
+   "ok": true,
+   "leaks": []
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] cluster: 0 socket events",
+   "ok": true,
+   "events": {}
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] cluster: 0 open events",
+   "ok": true,
+   "opened": []
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] cluster: no event of a file, process, network or OS family",
+   "ok": true,
+   "forbidden": [],
+   "events": {}
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] cluster: the recorder bit before the call",
+   "ok": true,
+   "bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   }
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] cluster: variables read are ['NCA_API_KEY', 'NCA_ENDPOINT']",
+   "ok": true,
+   "read": [
+    "NCA_API_KEY",
+    "NCA_ENDPOINT"
+   ]
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] cluster: no iteration, copy, length, write or delete of the environment",
+   "ok": true,
+   "kinds": []
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] os.environ unchanged, 0 writes",
+   "ok": true,
+   "writes": []
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] cluster endpoint, cluster id match",
+   "ok": true,
+   "endpoint": "https://127.0.0.1:40977"
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] event: 0 system calls of file, network, process, ipc families between the strace markers",
+   "ok": true,
+   "between": []
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] cluster: 0 system calls of file, network, process, ipc families between the strace markers",
+   "ok": true,
+   "between": []
+  },
+  {
+   "check": "[7 NCA_EVENT invalid JSON] the scripted endpoint saw 0 requests and 0 connections",
+   "ok": true,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ]
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] event: outcome is ok",
+   "ok": true,
+   "got": "ok",
+   "type": null,
+   "message": null
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] event: key, its parts and markers absent from message, repr, vars, traceback and chain",
+   "ok": true,
+   "leaks": []
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] event: 0 socket events",
+   "ok": true,
+   "events": {}
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] event: 0 open events",
+   "ok": true,
+   "opened": []
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] event: no event of a file, process, network or OS family",
+   "ok": true,
+   "forbidden": [],
+   "events": {}
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] event: the recorder bit before the call",
+   "ok": true,
+   "bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   }
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] event: variables read are ['NCA_EVENT']",
+   "ok": true,
+   "read": [
+    "NCA_EVENT"
+   ]
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] event: no iteration, copy, length, write or delete of the environment",
+   "ok": true,
+   "kinds": []
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] cluster: outcome is raised",
+   "ok": true,
+   "got": "raised",
+   "type": "nabedra_container_apps.errors.ValidationError",
+   "message": "invalid: api_key is not a valid nca_v1 key: ca_certificate is neither PEM nor base64 DER"
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] cluster: exactly ValidationError, path api_key",
+   "ok": true,
+   "type": "nabedra_container_apps.errors.ValidationError",
+   "path": "api_key"
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] cluster: the message names api_key",
+   "ok": true,
+   "message": "invalid: api_key is not a valid nca_v1 key: ca_certificate is neither PEM nor base64 DER"
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] cluster: key, its parts and markers absent from message, repr, vars, traceback and chain",
+   "ok": true,
+   "leaks": []
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] cluster: 0 socket events",
+   "ok": true,
+   "events": {}
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] cluster: 0 open events",
+   "ok": true,
+   "opened": []
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] cluster: no event of a file, process, network or OS family",
+   "ok": true,
+   "forbidden": [],
+   "events": {}
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] cluster: the recorder bit before the call",
+   "ok": true,
+   "bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   }
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] cluster: variables read are ['NCA_API_KEY', 'NCA_ENDPOINT']",
+   "ok": true,
+   "read": [
+    "NCA_API_KEY",
+    "NCA_ENDPOINT"
+   ]
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] cluster: no iteration, copy, length, write or delete of the environment",
+   "ok": true,
+   "kinds": []
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] os.environ unchanged, 0 writes",
+   "ok": true,
+   "writes": []
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] event fields equal the JSON's, field by field",
+   "ok": true,
+   "got": {
+    "id": 42,
+    "cursor": 42,
+    "type": "app.created",
+    "timestamp": "2025-12-16T15:48:43.456000+00:00",
+    "cluster_id": "3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10",
+    "app_id": "web",
+    "machine_id": null,
+    "data": {
+     "app_id": "web",
+     "revision": 7,
+     "nested": {
+      "a": [
+       1,
+       2,
+       {
+        "b": null
+       }
+      ]
+     }
+    },
+    "job_id": null,
+    "run_id": null
+   }
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] event: 0 system calls of file, network, process, ipc families between the strace markers",
+   "ok": true,
+   "between": []
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] cluster: 0 system calls of file, network, process, ipc families between the strace markers",
+   "ok": true,
+   "between": []
+  },
+  {
+   "check": "[8 NCA_API_KEY malformed] the scripted endpoint saw 0 requests and 0 connections",
+   "ok": true,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ]
+  },
+  {
+   "check": "from_env == constructor: type, endpoint, key cluster id, timeout, attribute names",
+   "ok": true,
+   "timeouts": [
+    30.0,
+    30.0
+   ]
+  },
+  {
+   "check": "from_env == constructor: GET /v3/cluster/status gives equal answers",
+   "ok": true
+  },
+  {
+   "check": "from_env == constructor: the same requests (handshake and call; every header but the ids; bearer equals the key)",
+   "ok": true,
+   "requests": [
+    [
+     "GET",
+     "/v3/info"
+    ],
+    [
+     "GET",
+     "/v3/cluster/status"
+    ]
+   ]
+  },
+  {
+   "check": "Event.from_env() == the event cluster.watch() yields from the same JSON, all 10 fields",
+   "ok": true,
+   "differing": []
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+uptime start: 18:24:09 up  6:32,  1 user,  load average: 22.08, 25.16, 19.28
+python 3.14.4 sdk /home/dev/nca123/t4/sdk/python/src/nabedra_container_apps/__init__.py sha256(tree) 8800171fc2e30996360dc06bcd3029ebfb13f28b1fc45f647afe890363362300
+CHECK {"accept": "application/x-ndjson", "check": "B-app-request-defaults", "ok": true, "query": "", "requests": 1}
+CHECK {"accept": "application/x-ndjson", "check": "B-app-request-follow=True", "ok": true, "query": "follow=true", "requests": 1}
+CHECK {"accept": "application/x-ndjson", "check": "B-app-request-follow=False", "ok": true, "query": "", "requests": 1}
+CHECK {"accept": "application/x-ndjson", "check": "B-app-request-tail=0", "ok": true, "query": "tail=0", "requests": 1}
+CHECK {"accept": "application/x-ndjson", "check": "B-app-request-tail=7", "ok": true, "query": "tail=7", "requests": 1}
+CHECK {"accept": "application/x-ndjson", "check": "B-app-request-pod_id", "ok": true, "query": "pod_id=web%3A0%3A4711", "requests": 1}
+CHECK {"accept": "application/x-ndjson", "check": "B-app-request-stream=stderr", "ok": true, "query": "stream=stderr", "requests": 1}
+CHECK {"accept": "application/x-ndjson", "check": "B-app-request-stream=stdout", "ok": true, "query": "stream=stdout", "requests": 1}
+CHECK {"accept": "application/x-ndjson", "check": "B-app-request-stream=all", "ok": true, "query": "", "requests": 1}
+CHECK {"accept": "application/x-ndjson", "check": "B-app-request-all four", "ok": true, "query": "follow=true&pod_id=web%3A0%3A4711&tail=5&stream=stderr", "requests": 1}
+CHECK {"accept": "application/x-ndjson", "check": "B-run-request-defaults", "ok": true, "query": "", "requests": 1}
+CHECK {"accept": "application/x-ndjson", "check": "B-run-request-attempt=2", "ok": true, "query": "attempt=2", "requests": 1}
+CHECK {"accept": "application/x-ndjson", "check": "B-run-request-follow=True", "ok": true, "query": "follow=true", "requests": 1}
+CHECK {"accept": "application/x-ndjson", "check": "B-run-request-tail=3", "ok": true, "query": "tail=3", "requests": 1}
+CHECK {"accept": "application/x-ndjson", "check": "B-run-request-all", "ok": true, "query": "attempt=2&follow=true&tail=3", "requests": 1}
+CHECK {"check": "B-app-invalid-{'tail': -1}", "ok": true, "outcome": "ValidationError", "requests": 0}
+CHECK {"check": "B-app-invalid-{'tail': 1.5}", "ok": true, "outcome": "ValidationError", "requests": 0}
+CHECK {"check": "B-app-invalid-{'tail': True}", "ok": true, "outcome": "ValidationError", "requests": 0}
+CHECK {"check": "B-app-invalid-{'tail': '3'}", "ok": true, "outcome": "ValidationError", "requests": 0}
+CHECK {"check": "B-app-invalid-{'stream': 'both'}", "ok": true, "outcome": "ValidationError", "requests": 0}
+CHECK {"check": "B-app-invalid-{'follow': 'yes'}", "ok": true, "outcome": "ValidationError", "requests": 0}
+CHECK {"check": "B-run-invalid-{'tail': -1}", "ok": true, "outcome": "ValidationError", "requests": 0}
+CHECK {"check": "B-run-invalid-{'tail': '3'}", "ok": true, "outcome": "ValidationError", "requests": 0}
+CHECK {"check": "C-app-follow-latency", "error": null, "load_after": 22.1923828125, "load_before": 22.08349609375, "max_ms": 7.81, "min_ms": 0.24, "n": 100, "ok": true, "p50_ms": 0.37, "p90_ms": 1.14, "p99_ms": 7.81, "query": "follow=true&pod_id=web%3A0%3A4711&tail=3&stream=stdout"}
+CHECK {"check": "C-run-follow-latency", "error": null, "load_after": 20.66650390625, "load_before": 22.1923828125, "max_ms": 1.39, "min_ms": 0.23, "n": 100, "ok": true, "p50_ms": 0.33, "p90_ms": 0.65, "p99_ms": 1.39, "query": "attempt=2&follow=true&tail=3"}
+CHECK {"check": "D-record-in-two-halves", "got": ["zero", "one-in-two-halves", "two"], "ok": true, "one_after_half_ms": 250.5, "one_after_rest_ms": 0.4, "zero_ms": 0.1}
+CHECK {"after_end": "STOP", "check": "D-last-record-without-terminator-and-server-end", "got": ["first", "last-no-terminator"], "ok": true}
+CHECK {"check": "D-caller-stops-by-close", "first": ["open 0", "open 1", "open 2"], "next_after_close": "STOP", "ok": true, "server_saw_hangup_after_s": 0.0}
+CHECK {"check": "D-caller-stops-by-with", "first": ["open 0", "open 1", "open 2"], "next_after_close": "STOP", "ok": true, "server_saw_hangup_after_s": 0.0}
+CHECK {"check": "A-app-D1-one-chunk-per-record", "cut_offsets": 0, "cut_offsets_seen_as_read_ends": 0, "error": null, "first_diff": null, "ok": true, "pieces": 10000, "records": 10000, "requests": 1, "seconds": 0.55, "want": 10000}
+CHECK {"check": "A-app-D2-awkward-chunks", "cut_offsets": 39753, "cut_offsets_seen_as_read_ends": 39753, "error": null, "first_diff": null, "ok": true, "pieces": 40117, "records": 10000, "requests": 1, "seconds": 1.41, "want": 10000}
+CHECK {"check": "A-app-D3-awkward-pieces-in-one-chunk", "cut_offsets": 39753, "cut_offsets_seen_as_read_ends": 39753, "error": null, "first_diff": null, "ok": true, "pieces": 40117, "records": 10000, "requests": 1, "seconds": 1.38, "want": 10000}
+CHECK {"check": "A-app-D4-one-byte-pieces", "cut_offsets": 43012, "cut_offsets_seen_as_read_ends": 43012, "error": null, "first_diff": null, "ok": true, "pieces": 43013, "records": 80, "requests": 1, "seconds": 1.35, "want": 80}
+CHECK {"check": "A-app-D4b-one-byte-chunks", "cut_offsets": 43012, "cut_offsets_seen_as_read_ends": 43012, "error": null, "first_diff": null, "ok": true, "pieces": 43013, "records": 80, "requests": 1, "seconds": 1.01, "want": 80}
+CHECK {"check": "A-app-B1-keepalives-one-chunk-per-record", "cut_offsets": 0, "cut_offsets_seen_as_read_ends": 0, "error": null, "first_diff": null, "ok": true, "pieces": 10104, "records": 10000, "requests": 1, "seconds": 0.49, "want": 10000}
+CHECK {"check": "A-app-B2-keepalives-awkward-chunks", "cut_offsets": 39553, "cut_offsets_seen_as_read_ends": 39553, "error": null, "first_diff": null, "ok": true, "pieces": 39934, "records": 10000, "requests": 1, "seconds": 1.4, "want": 10000}
+CHECK {"check": "A-run-D1-one-chunk-per-record", "cut_offsets": 0, "cut_offsets_seen_as_read_ends": 0, "error": null, "first_diff": null, "ok": true, "pieces": 10000, "records": 10000, "requests": 1, "seconds": 0.37, "want": 10000}
+CHECK {"check": "A-run-D2-awkward-chunks", "cut_offsets": 39753, "cut_offsets_seen_as_read_ends": 39753, "error": null, "first_diff": null, "ok": true, "pieces": 40212, "records": 10000, "requests": 1, "seconds": 1.13, "want": 10000}
+CHECK {"check": "A-run-D3-awkward-pieces-in-one-chunk", "cut_offsets": 39753, "cut_offsets_seen_as_read_ends": 39753, "error": null, "first_diff": null, "ok": true, "pieces": 40212, "records": 10000, "requests": 1, "seconds": 1.45, "want": 10000}
+CHECK {"check": "A-run-D4-one-byte-pieces", "cut_offsets": 45892, "cut_offsets_seen_as_read_ends": 45892, "error": null, "first_diff": null, "ok": true, "pieces": 45893, "records": 80, "requests": 1, "seconds": 1.2, "want": 80}
+CHECK {"check": "A-run-D4b-one-byte-chunks", "cut_offsets": 45892, "cut_offsets_seen_as_read_ends": 45892, "error": null, "first_diff": null, "ok": true, "pieces": 45893, "records": 80, "requests": 1, "seconds": 1.34, "want": 80}
+CHECK {"check": "A-run-B1-keepalives-one-chunk-per-record", "cut_offsets": 0, "cut_offsets_seen_as_read_ends": 0, "error": null, "first_diff": null, "ok": true, "pieces": 10104, "records": 10000, "requests": 1, "seconds": 0.78, "want": 10000}
+CHECK {"check": "A-run-B2-keepalives-awkward-chunks", "cut_offsets": 39553, "cut_offsets_seen_as_read_ends": 39553, "error": null, "first_diff": null, "ok": true, "pieces": 40024, "records": 10000, "requests": 1, "seconds": 1.32, "want": 10000}
+uptime end: 18:24:46 up  6:32,  1 user,  load average: 21.99, 24.77, 19.36
+scripted part: 43 checks, 0 failed, 38 s

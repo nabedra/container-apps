@@ -1,0 +1,127 @@
+[
+ {
+  "case": "S1",
+  "daemon": "1.2.2",
+  "api": 3,
+  "result": "success",
+  "message": ""
+ },
+ {
+  "case": "S2",
+  "daemon": "1.2.7",
+  "api": 3,
+  "result": "success",
+  "message": ""
+ },
+ {
+  "case": "S3",
+  "daemon": "1.4.0",
+  "api": 3,
+  "result": "success",
+  "message": ""
+ },
+ {
+  "case": "F4",
+  "daemon": null,
+  "api": null,
+  "result": "UnavailableError",
+  "code": "incompatible_api",
+  "message": "incompatible_api: the daemon at https://127.0.0.1:44619 does not serve admin API v3. This SDK is nabedra-container-apps 1.2.2 with admin API version 3. Run an nca 1.2 release on the daemon, or use the nabedra-container-apps release line of the daemon's version (nca version)."
+ },
+ {
+  "case": "F5",
+  "daemon": "0.9.0",
+  "api": 2,
+  "result": "proceeded",
+  "code": null,
+  "message": ""
+ },
+ {
+  "case": "F6",
+  "daemon": "2.0.0",
+  "api": 4,
+  "result": "proceeded",
+  "code": null,
+  "message": ""
+ },
+ {
+  "case": "F7",
+  "daemon": "3.1.0",
+  "api": 5,
+  "result": "proceeded",
+  "code": null,
+  "message": ""
+ },
+ {
+  "case": "P1",
+  "daemon": "2.0.0",
+  "api": 3,
+  "result": "proceeded",
+  "code": null,
+  "message": ""
+ },
+ {
+  "case": "P2",
+  "daemon": "0.9.0",
+  "api": 3,
+  "result": "proceeded",
+  "code": null,
+  "message": ""
+ },
+ {
+  "case": "P3",
+  "daemon": "1.2.2",
+  "api": 4,
+  "result": "proceeded",
+  "code": null,
+  "message": ""
+ },
+ {
+  "case": "L0",
+  "daemon": "answers 410",
+  "api": "",
+  "result": "UnavailableError",
+  "code": "incompatible_api",
+  "message": "incompatible_api: this daemon serves admin API version 3; the request asked for another version. This SDK is nabedra-container-apps 1.2.2 with admin API version 3. Run an nca 1.2 release on the daemon, or use the nabedra-container-apps release line of the daemon's version (nca version)."
+ },
+ {
+  "case": "L1",
+  "daemon": "answers 410",
+  "api": "",
+  "result": "UnavailableError",
+  "code": "incompatible_api",
+  "message": "incompatible_api: this daemon serves admin API version 3; the request asked for another version. The daemon reported nca 1.2.2. This SDK is nabedra-container-apps 1.2.2 with admin API version 3. Run an nca 1.2 release on the daemon."
+ },
+ {
+  "case": "L2",
+  "daemon": "answers 410",
+  "api": "",
+  "result": "UnavailableError",
+  "code": "incompatible_api",
+  "message": "incompatible_api: this daemon serves admin API version 3; the request asked for another version. The daemon reported nca 1.2.2. This SDK is nabedra-container-apps 1.2.2 with admin API version 3. Run an nca 1.2 release on the daemon."
+ },
+ {
+  "case": "L3",
+  "daemon": "answers 410",
+  "api": "",
+  "result": "UnavailableError",
+  "code": "incompatible_api",
+  "message": "incompatible_api: this daemon serves admin API version 3; the request asked for another version. The daemon reported nca 1.2.2. This SDK is nabedra-container-apps 1.2.2 with admin API version 3. Run an nca 1.2 release on the daemon."
+ },
+ {
+  "case": "L2b",
+  "daemon": "answers 410",
+  "api": "",
+  "result": "UnavailableError",
+  "code": "incompatible_api",
+  "message": "incompatible_api: this daemon serves admin API version 3; the request asked for another version The rejected value was \"***\". The daemon reported nca 1.2.2. This SDK is nabedra-container-apps 1.2.2 with admin API version 3. Run an nca 1.2 release on the daemon."
+ },
+ {
+  "case": "L2c",
+  "daemon": "answers 410",
+  "api": "",
+  "result": "UnavailableError",
+  "code": "incompatible_api",
+  "message": "incompatible_api: this daemon serves admin API version 3; the request asked for another version The rejected value was \"***\". The daemon reported nca 1.2.2. This SDK is nabedra-container-apps 1.2.2 with admin API version 3. Run an nca 1.2 release on the daemon."
+ }
+]

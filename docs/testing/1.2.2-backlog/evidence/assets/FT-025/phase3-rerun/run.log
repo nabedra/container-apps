@@ -1,0 +1,28 @@
+[    0.1s] start {"machines": {"0000000000000001": "m1", "0000000000000002": "m2", "0000000000000003": "m4", "0000000000000004": "m3", "0000000000000005": "m5"}, "version": "nca 1.2.2"}
+[    0.1s] uptime {"tag": "start", "uptime": "18:24:28 up  6:32,  1 user,  load average: 20.67, 24.67, 19.24"}
+[   16.5s] settled {"why": "deploy", "seconds": 16.3}
+[   16.5s] ready {"seconds": 16.3, "placed": {"srv1": "m5", "srv2": "m3", "den1": "m5", "den2": "m3", "cli1": "m3", "cli2": "m5"}, "as_wanted": true}
+[   16.5s] targets {"gen": 1, "why": "setup", "map": {"cli1": {"AX1": "100.64.4.10", "AS1": "100.64.3.10", "DX1": "100.64.4.9", "DS1": "100.64.3.9"}, "cli2": {"AX2": "100.64.3.10", "AS2": "100.64.4.10", "DX2": "100.64.3.9", "DS2": "100.64.4.9"}}}
+[   25.0s] check-recent {"why": "setup baseline", "seconds": 15, "good": true, "per_label": {"AX1": {"n": 28, "ok": 28}, "AS1": {"n": 28, "ok": 28}, "DX1": {"n": 13, "ok": 0}, "DS1": {"n": 14, "ok": 0}, "AX2": {"n": 28, "ok": 28}, "AS2": {"n": 28, "ok": 28}, "DX2": {"n": 13, "ok": 0}
+[   25.0s] baseline-start {}
+[   55.0s] baseline-end {}
+[   55.0s] check-recent {"why": "baseline", "seconds": 25, "good": true, "per_label": {"AX1": {"n": 96, "ok": 96}, "AS1": {"n": 96, "ok": 96}, "DX1": {"n": 48, "ok": 0}, "DS1": {"n": 47, "ok": 0}, "AX2": {"n": 96, "ok": 96}, "AS2": {"n": 96, "ok": 96}, "DX2": {"n": 47, "ok": 0}, "DS2
+[   55.0s] uptime {"tag": "phase3-start", "uptime": "18:25:23 up  6:33,  1 user,  load average: 19.31, 23.74, 19.24"}
+[   56.1s] auth-fresh {"why": "before phase3", "lines": {"m3": {"logged_at": 1797441924.137555, "issued_at": 1797441924136, "started_ms": 23609408, "deadline_ms": 24509408, "boot_offset": 1797418314.7252285, "deadline_wall": 1797442824.133, "started_wall": 1797441924.133}, "m5": {"
+[   56.1s] phase3-fault-start {"kind": "isolate"}
+[   56.5s] phase3-cut-done {"drops": {"m3": 14, "m5": 14}}
+[   56.5s] phase3-fault-in-place {}
+[   58.2s] phase3-expiry-computed {"expiry_wall": {"m3": 1797442824.137, "m5": 1797442824.873}, "in_seconds": 897.1}
+[  105.4s] phase3-proof-early {"view": {"m3": {"view_age_ms": 34648, "view_cursor": 248, "leader": "0000000000000002"}, "m5": {"view_age_ms": 34737, "view_cursor": 248, "leader": "0000000000000002"}}, "drops": {"m3": 14, "m5": 14}, "counters": {"m3": ["115", "189"], "m5": ["115", "190"]}, 
+[ 1125.4s] phase3-proof-late {"view": {"m3": {"view_age_ms": 1054175, "view_cursor": 248, "leader": "0000000000000002"}, "m5": {"view_age_ms": 1054287, "view_cursor": 248, "leader": "0000000000000002"}}, "drops": {"m3": 14, "m5": 14}, "counters": {"m3": ["2305", "5211"], "m5": ["2291", "5
+[ 1155.0s] uptime {"tag": "phase3-end", "uptime": "18:43:43 up  6:51,  1 user,  load average: 25.69, 22.53, 18.98"}
+[ 1155.0s] phase3-heal-cmd {}
+[ 1155.9s] phase3-healed {"drops": {"m3": 2, "m5": 2}}
+[ 1167.9s] targets {"gen": 2, "why": "updater", "map": {"cli1": {"AX1": "100.64.4.13", "AS1": "100.64.3.13", "DX1": "100.64.4.12", "DS1": "100.64.3.12"}, "cli2": {"AX2": "100.64.3.13", "AS2": "100.64.4.13", "DX2": "100.64.3.12", "DS2": "100.64.4.12"}}}
+[ 1225.0s] phase3-recovery {"t_heal": 1797443023.882, "accepted_after": {"m3": {"first_seen": 1797443024.8374631, "logged_at": 1797443024.746381, "issued_at": 1797443024739, "started_ms": 24710010, "deadline_ms": 25610010, "boot_offset": 1797418314.7314093, "deadline_wall": 1797443924.7
+[ 1246.2s] settled {"why": "after phase 3", "seconds": 20.2}
+[ 1264.3s] settled {"why": "after phase 3 (map updated)", "seconds": 10.1}
+[ 1264.4s] check-recent {"why": "after phase 3", "seconds": 15, "good": true, "per_label": {"AX2": {"n": 56, "ok": 56}, "AS2": {"n": 56, "ok": 56}, "DX2": {"n": 28, "ok": 0}, "DS2": {"n": 27, "ok": 0}, "AX1": {"n": 56, "ok": 56}, "AS1": {"n": 56, "ok": 56}, "DX1": {"n": 28, "ok": 0},
+[ 1264.4s] run-end {}
+[ 1265.7s] uptime {"tag": "end", "uptime": "18:45:34 up  6:53,  1 user,  load average: 12.27, 18.35, 17.84"}
+[ 1267.6s] end {}

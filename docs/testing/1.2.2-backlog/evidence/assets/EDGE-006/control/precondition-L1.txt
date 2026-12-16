@@ -1,0 +1,10 @@
+nca-e6c-main-5-g1|172.31.252.29:5000/live/busybox|Up 10 seconds
+nca-e6c-main-0-g1|172.31.252.29:5000/live/busybox|Up 10 seconds
+nca-e6b-main-0-g1|172.31.252.29:5000/live/busybox|Up 13 seconds
+nca-e6a-main-0-g1|172.31.252.29:5000/live/busybox|Up 13 seconds
+nca-e6b-main-5-g1|172.31.252.29:5000/live/busybox|Up 13 seconds
+nca-e6a-main-5-g1|172.31.252.29:5000/live/busybox|Up 13 seconds
+nca-caddy|caddy:2.10.2|Up 28 seconds
+nca-caddy-dns|coredns/coredns:1.13.1|Up 28 seconds
+ready pods by the API on m1: 6
+busybox containers by docker ps: 6
