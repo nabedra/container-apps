@@ -1,0 +1,202 @@
+[
+ {
+  "mode": "remote",
+  "case": 1,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 186,
+  "value_in_stdout": 0,
+  "value_in_stderr": 1,
+  "stderr_first_line": "error: unexpected argument '<X1>' found"
+ },
+ {
+  "mode": "remote",
+  "case": 2,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 186,
+  "value_in_stdout": 0,
+  "value_in_stderr": 1,
+  "stderr_first_line": "error: unexpected argument '<X2>' found"
+ },
+ {
+  "mode": "remote",
+  "case": 3,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 230,
+  "value_in_stdout": 0,
+  "value_in_stderr": 1,
+  "stderr_first_line": "error: unexpected value '<X3>' for '--value-stdin' found; no more were expected"
+ },
+ {
+  "mode": "remote",
+  "case": 4,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 184,
+  "value_in_stdout": 0,
+  "value_in_stderr": 0,
+  "stderr_first_line": "error: unexpected argument '--value' found"
+ },
+ {
+  "mode": "remote",
+  "case": 5,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 184,
+  "value_in_stdout": 0,
+  "value_in_stderr": 0,
+  "stderr_first_line": "error: unexpected argument '--value' found"
+ },
+ {
+  "mode": "remote",
+  "case": 6,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 125,
+  "value_in_stdout": 0,
+  "value_in_stderr": 0,
+  "stderr_first_line": "error: unrecognized subcommand 'rotate'"
+ },
+ {
+  "mode": "remote",
+  "case": 7,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 186,
+  "value_in_stdout": 0,
+  "value_in_stderr": 1,
+  "stderr_first_line": "error: unexpected argument '<X7>' found"
+ },
+ {
+  "mode": "remote",
+  "case": 8,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 186,
+  "value_in_stdout": 0,
+  "value_in_stderr": 1,
+  "stderr_first_line": "error: unexpected argument '<X8>' found"
+ },
+ {
+  "mode": "remote",
+  "case": 9,
+  "exit": "1",
+  "stdout_bytes": 0,
+  "stderr_bytes": 41,
+  "value_in_stdout": 0,
+  "value_in_stderr": 0,
+  "stderr_first_line": "error: invalid: no secret value on stdin"
+ },
+ {
+  "mode": "remote",
+  "case": 10,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 169,
+  "value_in_stdout": 0,
+  "value_in_stderr": 0,
+  "stderr_first_line": "error: unexpected argument '-v' found"
+ },
+ {
+  "mode": "local",
+  "case": 1,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 177,
+  "value_in_stdout": 0,
+  "value_in_stderr": 1,
+  "stderr_first_line": "error: unexpected argument '<X1>' found"
+ },
+ {
+  "mode": "local",
+  "case": 2,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 177,
+  "value_in_stdout": 0,
+  "value_in_stderr": 1,
+  "stderr_first_line": "error: unexpected argument '<X2>' found"
+ },
+ {
+  "mode": "local",
+  "case": 3,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 221,
+  "value_in_stdout": 0,
+  "value_in_stderr": 1,
+  "stderr_first_line": "error: unexpected value '<X3>' for '--value-stdin' found; no more were expected"
+ },
+ {
+  "mode": "local",
+  "case": 4,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 175,
+  "value_in_stdout": 0,
+  "value_in_stderr": 0,
+  "stderr_first_line": "error: unexpected argument '--value' found"
+ },
+ {
+  "mode": "local",
+  "case": 5,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 175,
+  "value_in_stdout": 0,
+  "value_in_stderr": 0,
+  "stderr_first_line": "error: unexpected argument '--value' found"
+ },
+ {
+  "mode": "local",
+  "case": 6,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 116,
+  "value_in_stdout": 0,
+  "value_in_stderr": 0,
+  "stderr_first_line": "error: unrecognized subcommand 'rotate'"
+ },
+ {
+  "mode": "local",
+  "case": 7,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 177,
+  "value_in_stdout": 0,
+  "value_in_stderr": 1,
+  "stderr_first_line": "error: unexpected argument '<X7>' found"
+ },
+ {
+  "mode": "local",
+  "case": 8,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 177,
+  "value_in_stdout": 0,
+  "value_in_stderr": 1,
+  "stderr_first_line": "error: unexpected argument '<X8>' found"
+ },
+ {
+  "mode": "local",
+  "case": 9,
+  "exit": "1",
+  "stdout_bytes": 0,
+  "stderr_bytes": 41,
+  "value_in_stdout": 0,
+  "value_in_stderr": 0,
+  "stderr_first_line": "error: invalid: no secret value on stdin"
+ },
+ {
+  "mode": "local",
+  "case": 10,
+  "exit": "2",
+  "stdout_bytes": 0,
+  "stderr_bytes": 160,
+  "value_in_stdout": 0,
+  "value_in_stderr": 0,
+  "stderr_first_line": "error: unexpected argument '-v' found"
+ }
+]
