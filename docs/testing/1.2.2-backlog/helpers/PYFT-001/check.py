@@ -368,13 +368,13 @@ def write_sequence(name, make, t_zero, delay):
     """The record's sequence. ``make(n)`` is the n-th call."""
     time.sleep(delay)
     rows = []
-    row1, _ = run_call(f"{name}#1", lambda: make(1), seq=1)
+    row1, _ = run_call(f"{name}#1", make(1), seq=1)
     rows.append(row1)
     if row1["ok"]:
         ok = row1["t1"] - t_zero <= WRITE_FIRST_BOUND
         verdict = "success at call 1" + ("" if ok else f" but after {row1['t1'] - t_zero:.1f} s")
     elif type(row1["exc_exact"]) is errors.UnavailableError:
-        row2, _ = run_call(f"{name}#2", lambda: make(2), seq=2)
+        row2, _ = run_call(f"{name}#2", make(2), seq=2)
         rows.append(row2)
         ok = (row1["t1"] - t_zero <= WRITE_FIRST_BOUND) and row2["ok"] and (row2["t1"] - row1["t1"] <= WRITE_NEXT_BOUND)
         verdict = f"UnavailableError at call 1, call 2 {'succeeded' if row2['ok'] else 'raised ' + str(row2['exc'])}"
@@ -578,6 +578,7 @@ def episode(fault, rnd, index):
     for n, res in results.items():
         check(f"{ep}: {n} succeeded, or UnavailableError then success (35 s / 30 s)", res["ok"], res["verdict"])
         for row in res["rows"]:
+            check(f"{ep}: {row['label']} sent at least one request (harness guard)", row["n_attempts"] >= 1 and len(row["keys"]) == 1, f"attempts {row['n_attempts']}, keys {len(row['keys'])}")
             if row["n_attempts"] > 1 and row["keys"]:
                 check(f"{ep}: {row['label']} one Idempotency-Key on all {row['n_attempts']} attempts", len(row["keys"]) == 1, str(row["keys"]))
     check(f"{ep}: leader_id differs and names the new leader", bool(new_leader) and st_after.leader_id == new_leader
