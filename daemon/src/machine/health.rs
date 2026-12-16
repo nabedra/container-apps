@@ -310,7 +310,12 @@ async fn restart(ctx: &super::MachineContext, alloc: &ViewAllocation, id: &Conta
     };
     let key = super::reconciler::AllocKey::of(alloc);
     match super::start_occurrences::start_existing(ctx, &key, id, prepare).await {
-        Ok(true) => {}
+        // A restarted container has a new interface: bound before anything else.
+        Ok(true) => {
+            ctx.net
+                .guard_pods(&[(id.clone(), alloc.record.ip)], true)
+                .await
+        }
         Ok(false) => return,
         Err(e) => {
             tracing::warn!(instance = %alloc.record.instance, "restart failed: {e}");

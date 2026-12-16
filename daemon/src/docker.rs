@@ -899,6 +899,20 @@ impl Docker {
         serde_json::from_slice(&bytes).map_err(|e| Error::internal(format!("docker json: {e}")))
     }
 
+    /// (1.2.2) The host process id of a running container's first process (`State.Pid`), for
+    /// `net` to find the host end of its network interface.
+    pub async fn pid(&self, id: &str) -> Result<u32> {
+        let id = check_name(id)?;
+        let info = self
+            .call_json("GET", &format!("/containers/{id}/json"), None)
+            .await?;
+        info.pointer("/State/Pid")
+            .and_then(Value::as_u64)
+            .and_then(|pid| u32::try_from(pid).ok())
+            .filter(|pid| *pid > 0)
+            .ok_or_else(|| Error::unavailable(format!("container {id} is not running")))
+    }
+
     /// Creates the `nca` bridge network for this machine's block (bridge `nca0`, gateway
     /// `.1`, masquerade off) if missing. Called by `net` before `HostNet::ensure` routes.
     pub async fn ensure_network(&self, name: &str, bridge: &str, block: Ipv4Net) -> Result<()> {
