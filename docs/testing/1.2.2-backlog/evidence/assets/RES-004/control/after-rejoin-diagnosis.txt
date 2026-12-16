@@ -1,0 +1,9 @@
+ID        SLOT  MACHINE           STATE   READY  GEN  ADDRESSES       CPU  MESSAGE
+t3:0:116  0     0000000000000005  failed  false  1    ["100.64.3.2"]  -    start failed: docker: 400 invalid config for network nca: i…
+100.64.2.0/24 gw 100.64.2.1
+4: nca0    inet 100.64.2.1/24 brd 100.64.2.255 scope global nca0\       valid_lft forever preferred_lft forever
+ID                ROLE        RAFT     STATE   ADDRESS             ZONE  ARCH   VERSION  INGRESS  LAST_SEEN
+0000000000000001  controller  leader   active  172.31.250.11:7400  -     amd64  1.2.2    true     2026-12-16T12:56:43Z
+0000000000000002  controller  learner  active  172.31.250.12:7400  -     amd64  1.2.2    true     2026-12-16T12:56:43Z
+0000000000000004  worker      -        active  172.31.250.14:7400  -     amd64  1.2.2    false    2026-12-16T12:56:43Z
+0000000000000005  worker      -        active  172.31.250.13:7400  -     amd64  1.2.2    true     2026-12-16T12:56:43Z

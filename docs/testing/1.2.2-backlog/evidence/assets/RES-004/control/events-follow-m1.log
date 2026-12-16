@@ -1,0 +1,2 @@
+1797425369.059603415 {"app_id":null,"cluster_id":"d69f670c-f0bf-4f85-8193-8fb7197963f2","cursor":27,"data":{"machine_id":"0000000000000003"},"id":27,"machine_id":"0000000000000003","timestamp":1797425366895,"type":"machine.drained"}
+1797425371.534190363 {"app_id":null,"cluster_id":"d69f670c-f0bf-4f85-8193-8fb7197963f2","cursor":28,"data":{"machine_id":"0000000000000003"},"id":28,"machine_id":"0000000000000003","timestamp":1797425371494,"type":"machine.left"}

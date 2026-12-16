@@ -1,0 +1,100 @@
+key material read on the machines (in memory only): m1.ca.key (PEM, 306 bytes), m1.worker_ca.key (PEM, 306 bytes), m1.key.pem (PEM, 241 bytes), m2.key.pem (PEM, 241 bytes), m3.key.pem (PEM, 241 bytes), m4.key.pem (PEM, 241 bytes) ; vault key 32 bytes
+needles: 410 forms of 59 values
+== local backup: 892992 bytes, content 892928 bytes, trailer and sha256 valid: True
+  89 tables; BLOB cells of 28+ bytes 55; cells that open with the backup's own vault key: 12
+    certificate.key: 1 cells open; plaintext kinds PEM
+    secret.ciphertext: 1 cells open; plaintext kinds 32 bytes of other data
+    token.sealed_response: 10 cells open; plaintext kinds API key text, JSON with keys bootstrap,expires_at,id,scope,uses_left,value
+    FOUND admin2: plain: raw 0, in unsealed cells 1
+    FOUND admin2.secret: plain: raw 0, in unsealed cells 1
+    FOUND deploy: plain: raw 0, in unsealed cells 1
+    FOUND deploy.secret: plain: raw 0, in unsealed cells 1
+    FOUND infra: plain: raw 0, in unsealed cells 1
+    FOUND infra.secret: plain: raw 0, in unsealed cells 1
+    FOUND join_controller: plain: raw 0, in unsealed cells 2
+    FOUND join_controller_bearer: b64.2: raw 0, in unsealed cells 2
+    FOUND join_controller_bearer.secret: b64.1: raw 0, in unsealed cells 2
+    FOUND join_worker: plain: raw 0, in unsealed cells 2
+    FOUND join_worker_bearer: b64.2: raw 0, in unsealed cells 2
+    FOUND join_worker_bearer.secret: b64.0: raw 0, in unsealed cells 2
+    FOUND read: plain: raw 0, in unsealed cells 1
+    FOUND read.secret: plain: raw 0, in unsealed cells 1
+    FOUND run_infra: plain: raw 0, in unsealed cells 1
+    FOUND run_infra.000: plain: raw 0, in unsealed cells 1
+    FOUND run_infra.000.secret: plain: raw 0, in unsealed cells 1
+    FOUND run_infra.022: plain: raw 0, in unsealed cells 1
+    FOUND run_infra.022.secret: plain: raw 0, in unsealed cells 1
+    FOUND run_infra.secret: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.pem: plain: raw 0, in unsealed cells 1
+    FOUND vault-key: plain: raw 1, in unsealed cells 0
+    FOUND vault_secret: plain: raw 0, in unsealed cells 1
+  credentials found in unsealed cells: 10
+     {"equals_issued_key": "(a value this run did not issue)", "where": ["token.sealed_response"], "kind": "ncaj_"}
+     {"equals_issued_key": "(a value this run did not issue)", "where": ["token.sealed_response"], "kind": "ncaj_"}
+     {"equals_issued_key": "(a value this run did not issue)", "where": ["token.sealed_response"], "kind": "ncaj_"}
+     {"equals_issued_key": "read", "where": ["token.sealed_response"], "kind": "nca_", "GET /v3/tokens": 403, "GET /v3/machines": 200}
+     {"equals_issued_key": "infra", "where": ["token.sealed_response"], "kind": "nca_", "GET /v3/tokens": 403, "GET /v3/machines": 200}
+     {"equals_issued_key": "admin2", "where": ["token.sealed_response"], "kind": "nca_", "GET /v3/tokens": 200, "GET /v3/machines": 200}
+     {"equals_issued_key": "deploy", "where": ["token.sealed_response"], "kind": "nca_", "GET /v3/tokens": 403, "GET /v3/machines": 403}
+     {"equals_issued_key": "join_worker", "where": ["token.sealed_response"], "kind": "ncaj_"}
+     {"equals_issued_key": "join_controller", "where": ["token.sealed_response"], "kind": "ncaj_"}
+     {"equals_issued_key": "run_infra.022", "where": ["token.sealed_response"], "kind": "nca_", "GET /v3/tokens": 403, "GET /v3/machines": 200}
+== remote backup: 892992 bytes, content 892928 bytes, trailer and sha256 valid: True
+  89 tables; BLOB cells of 28+ bytes 55; cells that open with the backup's own vault key: 12
+    certificate.key: 1 cells open; plaintext kinds PEM
+    secret.ciphertext: 1 cells open; plaintext kinds 32 bytes of other data
+    token.sealed_response: 10 cells open; plaintext kinds API key text, JSON with keys bootstrap,expires_at,id,scope,uses_left,value
+    FOUND admin2: plain: raw 0, in unsealed cells 1
+    FOUND admin2.secret: plain: raw 0, in unsealed cells 1
+    FOUND deploy: plain: raw 0, in unsealed cells 1
+    FOUND deploy.secret: plain: raw 0, in unsealed cells 1
+    FOUND infra: plain: raw 0, in unsealed cells 1
+    FOUND infra.secret: plain: raw 0, in unsealed cells 1
+    FOUND join_controller: plain: raw 0, in unsealed cells 2
+    FOUND join_controller_bearer: b64.2: raw 0, in unsealed cells 2
+    FOUND join_controller_bearer.secret: b64.1: raw 0, in unsealed cells 2
+    FOUND join_worker: plain: raw 0, in unsealed cells 2
+    FOUND join_worker_bearer: b64.2: raw 0, in unsealed cells 2
+    FOUND join_worker_bearer.secret: b64.0: raw 0, in unsealed cells 2
+    FOUND read: plain: raw 0, in unsealed cells 1
+    FOUND read.secret: plain: raw 0, in unsealed cells 1
+    FOUND run_infra: plain: raw 0, in unsealed cells 1
+    FOUND run_infra.000: plain: raw 0, in unsealed cells 1
+    FOUND run_infra.000.secret: plain: raw 0, in unsealed cells 1
+    FOUND run_infra.022: plain: raw 0, in unsealed cells 1
+    FOUND run_infra.022.secret: plain: raw 0, in unsealed cells 1
+    FOUND run_infra.secret: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.pem: plain: raw 0, in unsealed cells 1
+    FOUND vault-key: plain: raw 1, in unsealed cells 0
+    FOUND vault_secret: plain: raw 0, in unsealed cells 1
+  credentials found in unsealed cells: 10
+     {"equals_issued_key": "(a value this run did not issue)", "where": ["token.sealed_response"], "kind": "ncaj_"}
+     {"equals_issued_key": "(a value this run did not issue)", "where": ["token.sealed_response"], "kind": "ncaj_"}
+     {"equals_issued_key": "(a value this run did not issue)", "where": ["token.sealed_response"], "kind": "ncaj_"}
+     {"equals_issued_key": "read", "where": ["token.sealed_response"], "kind": "nca_", "GET /v3/tokens": 403, "GET /v3/machines": 200}
+     {"equals_issued_key": "infra", "where": ["token.sealed_response"], "kind": "nca_", "GET /v3/tokens": 403, "GET /v3/machines": 200}
+     {"equals_issued_key": "admin2", "where": ["token.sealed_response"], "kind": "nca_", "GET /v3/tokens": 200, "GET /v3/machines": 200}
+     {"equals_issued_key": "deploy", "where": ["token.sealed_response"], "kind": "nca_", "GET /v3/tokens": 403, "GET /v3/machines": 403}
+     {"equals_issued_key": "join_worker", "where": ["token.sealed_response"], "kind": "ncaj_"}
+     {"equals_issued_key": "join_controller", "where": ["token.sealed_response"], "kind": "ncaj_"}
+     {"equals_issued_key": "run_infra.022", "where": ["token.sealed_response"], "kind": "nca_", "GET /v3/tokens": 403, "GET /v3/machines": 200}
+planted positives: 45 forms of a synthetic key and a synthetic EC key; found in the raw copy 7, found after unsealing 7, found in the untouched backup 0
+HOLDS: control: the search finds a planted key (plain, base64, hex) and a planted PEM, DER and raw scalar, raw and sealed -- 7 of 45 forms found raw, 7 found sealed; 0 in the untouched backup
+HOLDS: local backup: it is the sealed file (trailer and sha256 valid) -- 892992 bytes, 89 tables
+HOLDS: local backup: the vault key is in it, once, as 32 raw bytes (natural positive of the search) -- [["plain", 1, 0]]
+HOLDS: local backup: the secret value and the certificate key are in it only sealed (found 0 times raw, found after unsealing with its vault key) -- ["vault-cert.pem", "vault_secret"]
+HOLDS: local backup: it holds no entry of a CA private key (control or worker CA), PEM, DER or raw scalar, raw or sealed -- 410 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: local backup: it holds no entry of a machine certificate private key, raw or sealed -- 410 needles searched, 0 hits raw, 0 after unsealing
+FAILS: local backup: it holds no entry of a join token or the secret of a join token, raw or sealed -- found: join_controller, join_controller_bearer, join_controller_bearer.secret, join_worker, join_worker_bearer, join_worker_bearer.secret; 0 raw, 12 after unsealing with its own vault key
+FAILS: local backup: it holds no entry of an administrator key usable for login, raw or sealed -- found: admin2, admin2.secret; 0 raw, 2 after unsealing with its own vault key
+FAILS: local backup: it holds no entry of a read, infrastructure, deploy key or the credential of an infrastructure job's run, raw or sealed -- found: deploy, deploy.secret, infra, infra.secret, read, read.secret, run_infra, run_infra.000, run_infra.000.secret, run_infra.022, run_infra.022.secret, run_infra.secret; 0 raw, 12 after unsealing with its own vault key
+FAILS: local backup: no administrator key recovered from it logs in -- 10 credentials recovered from sealed cells; admin scope logins (GET /v3/tokens 200): 1; [{"equals_issued_key": "(a value this run did not issue)", "kind": "ncaj_"}, {"equals_issued_key": "(a value this run did not issue)", "kind": "ncaj_"}, {"equals_issued_key": "(a value this run did not issue)", "kind": "ncaj_"}, {"equals_issued_key": "read", "kind": "nca_", "GET /v3/tokens": 403, "GET /v3/machines": 200}, {"equals_issued_key": "infra", "kind": "nca_", "GET /v3/tokens": 403, "GET /v3/machines": 200}, {"equals_issued_key": "admin2", "kind": "nca_", "GET /v3/tokens": 200, "GET /v3/machines": 200}, {"equals_issued_key": "deploy", "kind": "nca_", "GET /v3/tokens": 403, "GET /v3/machines": 403}, {"equals_issued_key": "join_worker", "kind": "ncaj_"}, {"equals_issued_key": "join_controller", "kind": "ncaj_"}, {"equals_issued_key": "run_infra.022", "kind": "nca_", "GET /v3/tokens": 403, "GET /v3/machines": 200}]
+HOLDS: remote backup: it is the sealed file (trailer and sha256 valid) -- 892992 bytes, 89 tables
+HOLDS: remote backup: the vault key is in it, once, as 32 raw bytes (natural positive of the search) -- [["plain", 1, 0]]
+HOLDS: remote backup: the secret value and the certificate key are in it only sealed (found 0 times raw, found after unsealing with its vault key) -- ["vault-cert.pem", "vault_secret"]
+HOLDS: remote backup: it holds no entry of a CA private key (control or worker CA), PEM, DER or raw scalar, raw or sealed -- 410 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: remote backup: it holds no entry of a machine certificate private key, raw or sealed -- 410 needles searched, 0 hits raw, 0 after unsealing
+FAILS: remote backup: it holds no entry of a join token or the secret of a join token, raw or sealed -- found: join_controller, join_controller_bearer, join_controller_bearer.secret, join_worker, join_worker_bearer, join_worker_bearer.secret; 0 raw, 12 after unsealing with its own vault key
+FAILS: remote backup: it holds no entry of an administrator key usable for login, raw or sealed -- found: admin2, admin2.secret; 0 raw, 2 after unsealing with its own vault key
+FAILS: remote backup: it holds no entry of a read, infrastructure, deploy key or the credential of an infrastructure job's run, raw or sealed -- found: deploy, deploy.secret, infra, infra.secret, read, read.secret, run_infra, run_infra.000, run_infra.000.secret, run_infra.022, run_infra.022.secret, run_infra.secret; 0 raw, 12 after unsealing with its own vault key
+FAILS: remote backup: no administrator key recovered from it logs in -- 10 credentials recovered from sealed cells; admin scope logins (GET /v3/tokens 200): 1; [{"equals_issued_key": "(a value this run did not issue)", "kind": "ncaj_"}, {"equals_issued_key": "(a value this run did not issue)", "kind": "ncaj_"}, {"equals_issued_key": "(a value this run did not issue)", "kind": "ncaj_"}, {"equals_issued_key": "read", "kind": "nca_", "GET /v3/tokens": 403, "GET /v3/machines": 200}, {"equals_issued_key": "infra", "kind": "nca_", "GET /v3/tokens": 403, "GET /v3/machines": 200}, {"equals_issued_key": "admin2", "kind": "nca_", "GET /v3/tokens": 200, "GET /v3/machines": 200}, {"equals_issued_key": "deploy", "kind": "nca_", "GET /v3/tokens": 403, "GET /v3/machines": 403}, {"equals_issued_key": "join_worker", "kind": "ncaj_"}, {"equals_issued_key": "join_controller", "kind": "ncaj_"}, {"equals_issued_key": "run_infra.022", "kind": "nca_", "GET /v3/tokens": 403, "GET /v3/machines": 200}]

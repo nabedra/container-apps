@@ -1,0 +1,27 @@
+pod curlp on m1, gateway 100.64.0.1
+--- curl -si -m 10 http://100.64.0.1/
+HTTP/1.1 404 Not Found
+Server: Caddy
+Date: Tue, 15 Dec 2026 22:01:20 GMT
+Content-Length: 0
+
+--- curl -si -m 10 -H Host:web.sec014.test http://100.64.0.1/
+HTTP/1.1 308 Permanent Redirect
+Location: https://web.sec014.test/
+Server: Caddy
+Date: Tue, 15 Dec 2026 22:01:21 GMT
+Content-Length: 0
+
+--- curl -si -m 10 -k https://100.64.0.1/
+--- curl -si -m 10 -k --resolve web.sec014.test:443:100.64.0.1 https://web.sec014.test/
+HTTP/2 200 
+accept-ranges: bytes
+alt-svc: h3=":443"; ma=2592000
+content-type: text/html
+date: Tue, 15 Dec 2026 22:01:21 GMT
+etag: "6b21b59e-12"
+last-modified: Tue, 15 Dec 2026 21:48:14 GMT
+via: 1.1 Caddy
+content-length: 18
+
+SEC014-ROUTE-BODY

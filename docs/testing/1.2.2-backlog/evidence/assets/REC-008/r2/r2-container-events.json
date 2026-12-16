@@ -1,0 +1,65 @@
+[
+ {
+  "action": "kill",
+  "exit": null,
+  "name": "nca-term-main-1-g2",
+  "signal": "9",
+  "t_from_gone": 0.24
+ },
+ {
+  "action": "die",
+  "exit": "137",
+  "name": "nca-term-main-1-g2",
+  "signal": null,
+  "t_from_gone": 0.68
+ },
+ {
+  "action": "destroy",
+  "exit": null,
+  "name": "nca-term-main-1-g2",
+  "signal": null,
+  "t_from_gone": 0.73
+ },
+ {
+  "action": "kill",
+  "exit": null,
+  "name": "nca-stubborn-main-0-g2",
+  "signal": "9",
+  "t_from_gone": 0.78
+ },
+ {
+  "action": "die",
+  "exit": "137",
+  "name": "nca-stubborn-main-0-g2",
+  "signal": null,
+  "t_from_gone": 1.3
+ },
+ {
+  "action": "destroy",
+  "exit": null,
+  "name": "nca-stubborn-main-0-g2",
+  "signal": null,
+  "t_from_gone": 1.34
+ },
+ {
+  "action": "kill",
+  "exit": null,
+  "name": "nca-term-main-0-g2",
+  "signal": "9",
+  "t_from_gone": 1.4
+ },
+ {
+  "action": "die",
+  "exit": "137",
+  "name": "nca-term-main-0-g2",
+  "signal": null,
+  "t_from_gone": 1.86
+ },
+ {
+  "action": "destroy",
+  "exit": null,
+  "name": "nca-term-main-0-g2",
+  "signal": null,
+  "t_from_gone": 1.91
+ }
+]

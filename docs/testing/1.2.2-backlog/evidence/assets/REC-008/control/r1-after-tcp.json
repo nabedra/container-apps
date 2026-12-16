@@ -1,0 +1,20 @@
+{
+ "host_curl_rc": 0,
+ "host_devtcp": {
+  "err": "",
+  "rc": 0
+ },
+ "inside_devtcp": {
+  "err": "",
+  "rc": 0
+ },
+ "inside_loopback_curl_rc": 0,
+ "inside_own_ip_curl_rc": 0,
+ "m1_curl_rc": 0,
+ "m1_devtcp": {
+  "err": "",
+  "rc": 0
+ },
+ "ss_listen_7400": "LISTEN 0      128    0.0.0.0:7400 0.0.0.0:*",
+ "ss_listen_udp_7400": "UNCONN 0      0      0.0.0.0:7400 0.0.0.0:*"
+}

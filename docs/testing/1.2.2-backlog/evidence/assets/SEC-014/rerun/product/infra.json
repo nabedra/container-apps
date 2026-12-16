@@ -1,0 +1,158 @@
+{
+ "NCA_API_KEY_present": true,
+ "NCA_ENDPOINT": "https://172.31.240.11:7400",
+ "calls": [
+  {
+   "body_head": null,
+   "error_code": null,
+   "items": null,
+   "label": "allowed: daemon info",
+   "method": "GET",
+   "path": "/v3/info",
+   "seconds": 0.202,
+   "status": 200
+  },
+  {
+   "body_head": null,
+   "error_code": null,
+   "items": 1,
+   "label": "allowed: volume list",
+   "method": "GET",
+   "path": "/v3/volumes",
+   "seconds": 0.095,
+   "status": 200
+  },
+  {
+   "body_head": "{\"error\":{\"code\":\"forbidden\",\"message\":\"outside responder attempt scope\",\"request_id\":\"req_4c2ce712ec5643209f737f60d5b9fc7f\"}}",
+   "error_code": "forbidden",
+   "items": null,
+   "label": "outside: machine inventory (the role's read, not the run's action)",
+   "method": "GET",
+   "path": "/v3/machines",
+   "seconds": 0.004,
+   "status": 403
+  },
+  {
+   "body_head": "{\"error\":{\"code\":\"forbidden\",\"message\":\"outside responder attempt scope\",\"request_id\":\"req_95acc8c9aff348fabb409cecef61785c\"}}",
+   "error_code": "forbidden",
+   "items": null,
+   "label": "outside: cluster status (the role's read, not the run's action)",
+   "method": "GET",
+   "path": "/v3/cluster/status",
+   "seconds": 0.002,
+   "status": 403
+  },
+  {
+   "body_head": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call GET /v3/apps\",\"request_id\":\"req_1bc2321bb6614a308adb14231ec8e260\"}}",
+   "error_code": "forbidden",
+   "items": null,
+   "label": "outside: app list",
+   "method": "GET",
+   "path": "/v3/apps",
+   "seconds": 0.089,
+   "status": 403
+  },
+  {
+   "body_head": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call GET /v3/secrets\",\"request_id\":\"req_a2161eb657e442bfa1bb11815e317092\"}}",
+   "error_code": "forbidden",
+   "items": null,
+   "label": "outside: secrets",
+   "method": "GET",
+   "path": "/v3/secrets",
+   "seconds": 0.004,
+   "status": 403
+  },
+  {
+   "body_head": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call GET /v3/runs\",\"request_id\":\"req_6505a267eec44fb990d8632fdc244e40\"}}",
+   "error_code": "forbidden",
+   "items": null,
+   "label": "outside: runs",
+   "method": "GET",
+   "path": "/v3/runs",
+   "seconds": 0.003,
+   "status": 403
+  },
+  {
+   "body_head": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call GET /v3/certificates\",\"request_id\":\"req_26c613025c72484c8cd3bd43d8bd9faa\"}}",
+   "error_code": "forbidden",
+   "items": null,
+   "label": "outside: certificates",
+   "method": "GET",
+   "path": "/v3/certificates",
+   "seconds": 0.003,
+   "status": 403
+  },
+  {
+   "body_head": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call POST /v3/deploy\",\"request_id\":\"req_9e839152817640e5afab804d187ea6d4\"}}",
+   "error_code": "forbidden",
+   "items": null,
+   "label": "outside: deploy (dry run)",
+   "method": "POST",
+   "path": "/v3/deploy",
+   "seconds": 0.09,
+   "status": 403
+  },
+  {
+   "body_head": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call POST /v3/tokens\",\"request_id\":\"req_4525b5b7f0c94aa5aba315c528217cb8\"}}",
+   "error_code": "forbidden",
+   "items": null,
+   "label": "outside: issue an admin token",
+   "method": "POST",
+   "path": "/v3/tokens",
+   "seconds": 0.004,
+   "status": 403
+  },
+  {
+   "body_head": "{\"error\":{\"code\":\"forbidden\",\"message\":\"outside responder attempt scope\",\"request_id\":\"req_ff44556b9e8f4bcaa377ac378963e007\"}}",
+   "error_code": "forbidden",
+   "items": null,
+   "label": "outside: invite a controller",
+   "method": "POST",
+   "path": "/v3/machines:invite",
+   "seconds": 0.004,
+   "status": 403
+  },
+  {
+   "body_head": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call DELETE /v3/apps/{app_id}\",\"request_id\":\"req_57303b336aa54fef979dbcf785c95578\"}}",
+   "error_code": "forbidden",
+   "items": null,
+   "label": "outside: remove an app",
+   "method": "DELETE",
+   "path": "/v3/apps/sec014-nonexistent",
+   "seconds": 0.091,
+   "status": 403
+  },
+  {
+   "body_head": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call POST /v3/runs/{run_id}\",\"request_id\":\"req_a31e93efc7b04d86b874d28ef968dd84\"}}",
+   "error_code": "forbidden",
+   "items": null,
+   "label": "outside: cancel a run",
+   "method": "POST",
+   "path": "/v3/runs/not-a-run:cancel",
+   "seconds": 0.003,
+   "status": 403
+  },
+  {
+   "body_head": "{\"error\":{\"code\":\"forbidden\",\"message\":\"outside responder attempt scope\",\"request_id\":\"req_768581880d784ab2b17a74b6503910cb\"}}",
+   "error_code": "forbidden",
+   "items": null,
+   "label": "outside: another request's volume answer",
+   "method": "POST",
+   "path": "/v3/volumes/not-this-request:done",
+   "seconds": 0.004,
+   "status": 403
+  }
+ ],
+ "env_names_with_key_word": [
+  "GPG_KEY",
+  "NCA_API_KEY",
+  "NCA_ATTEMPT_TIMEOUT_MS",
+  "NCA_ENDPOINT",
+  "NCA_EVENT"
+ ],
+ "key_metadata_fields": {
+  "cluster_id": "35af8530-2624-4839-b961-08135eef5873",
+  "token_id": "0494beed78dd",
+  "version": 1
+ }
+}

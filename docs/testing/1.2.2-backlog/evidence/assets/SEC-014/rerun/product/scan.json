@@ -1,0 +1,318 @@
+{
+ "m1": {
+  "tcp": {
+   "batch": 2000,
+   "host": "100.64.0.1",
+   "open": [
+    53,
+    7400
+   ],
+   "other_results": {
+    "ECONNREFUSED": 65533
+   },
+   "ports_tried": 65535,
+   "seconds": 28.1,
+   "timeout_ports_first50": [],
+   "timeouts": 0
+  },
+  "udp": [
+   {
+    "host": "100.64.0.1",
+    "port": 53,
+    "result": "reply:108",
+    "seconds": 0.124
+   },
+   {
+    "host": "100.64.0.1",
+    "port": 123,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.0.1",
+    "port": 161,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.0.1",
+    "port": 443,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.0.1",
+    "port": 2053,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.0.1",
+    "port": 5353,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.0.1",
+    "port": 7400,
+    "result": "silent",
+    "seconds": 1.201
+   },
+   {
+    "host": "100.64.0.1",
+    "port": 51820,
+    "result": "silent",
+    "seconds": 1.2
+   },
+   {
+    "host": "100.64.0.1",
+    "port": 1900,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.0.1",
+    "port": 69,
+    "result": "refused",
+    "seconds": 0.0
+   }
+  ]
+ },
+ "m2": {
+  "tcp": {
+   "batch": 2000,
+   "host": "100.64.1.1",
+   "open": [
+    53,
+    7400
+   ],
+   "other_results": {
+    "ECONNREFUSED": 65533
+   },
+   "ports_tried": 65535,
+   "seconds": 30.8,
+   "timeout_ports_first50": [],
+   "timeouts": 0
+  },
+  "udp": [
+   {
+    "host": "100.64.1.1",
+    "port": 53,
+    "result": "reply:108",
+    "seconds": 0.027
+   },
+   {
+    "host": "100.64.1.1",
+    "port": 123,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.1.1",
+    "port": 161,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.1.1",
+    "port": 443,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.1.1",
+    "port": 2053,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.1.1",
+    "port": 5353,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.1.1",
+    "port": 7400,
+    "result": "silent",
+    "seconds": 1.201
+   },
+   {
+    "host": "100.64.1.1",
+    "port": 51820,
+    "result": "silent",
+    "seconds": 1.201
+   },
+   {
+    "host": "100.64.1.1",
+    "port": 1900,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.1.1",
+    "port": 69,
+    "result": "refused",
+    "seconds": 0.0
+   }
+  ]
+ },
+ "m3": {
+  "tcp": {
+   "batch": 2000,
+   "host": "100.64.2.1",
+   "open": [
+    53,
+    7400
+   ],
+   "other_results": {
+    "ECONNREFUSED": 65533
+   },
+   "ports_tried": 65535,
+   "seconds": 25.4,
+   "timeout_ports_first50": [],
+   "timeouts": 0
+  },
+  "udp": [
+   {
+    "host": "100.64.2.1",
+    "port": 53,
+    "result": "reply:108",
+    "seconds": 0.022
+   },
+   {
+    "host": "100.64.2.1",
+    "port": 123,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.2.1",
+    "port": 161,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.2.1",
+    "port": 443,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.2.1",
+    "port": 2053,
+    "result": "refused",
+    "seconds": 0.001
+   },
+   {
+    "host": "100.64.2.1",
+    "port": 5353,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.2.1",
+    "port": 7400,
+    "result": "silent",
+    "seconds": 1.201
+   },
+   {
+    "host": "100.64.2.1",
+    "port": 51820,
+    "result": "silent",
+    "seconds": 1.201
+   },
+   {
+    "host": "100.64.2.1",
+    "port": 1900,
+    "result": "refused",
+    "seconds": 0.091
+   },
+   {
+    "host": "100.64.2.1",
+    "port": 69,
+    "result": "refused",
+    "seconds": 0.0
+   }
+  ]
+ },
+ "m4": {
+  "tcp": {
+   "batch": 2000,
+   "host": "100.64.3.1",
+   "open": [
+    53,
+    7400
+   ],
+   "other_results": {
+    "ECONNREFUSED": 65533
+   },
+   "ports_tried": 65535,
+   "seconds": 31.8,
+   "timeout_ports_first50": [],
+   "timeouts": 0
+  },
+  "udp": [
+   {
+    "host": "100.64.3.1",
+    "port": 53,
+    "result": "reply:108",
+    "seconds": 0.025
+   },
+   {
+    "host": "100.64.3.1",
+    "port": 123,
+    "result": "refused",
+    "seconds": 0.091
+   },
+   {
+    "host": "100.64.3.1",
+    "port": 161,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.3.1",
+    "port": 443,
+    "result": "refused",
+    "seconds": 0.093
+   },
+   {
+    "host": "100.64.3.1",
+    "port": 2053,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.3.1",
+    "port": 5353,
+    "result": "refused",
+    "seconds": 0.0
+   },
+   {
+    "host": "100.64.3.1",
+    "port": 7400,
+    "result": "silent",
+    "seconds": 1.201
+   },
+   {
+    "host": "100.64.3.1",
+    "port": 51820,
+    "result": "silent",
+    "seconds": 1.202
+   },
+   {
+    "host": "100.64.3.1",
+    "port": 1900,
+    "result": "refused",
+    "seconds": 0.001
+   },
+   {
+    "host": "100.64.3.1",
+    "port": 69,
+    "result": "refused",
+    "seconds": 0.0
+   }
+  ]
+ }
+}
