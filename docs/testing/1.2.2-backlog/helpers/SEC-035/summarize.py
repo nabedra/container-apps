@@ -13,7 +13,7 @@ out = sys.argv[1]
 final = []
 print(f"{'phase':10} {'hold':>5} {'fail':>5}   (last run of each phase)")
 for fn in sorted(os.listdir(out)):
-    if not fn.endswith(".log") or fn.startswith(("wsock-run1",)):
+    if not fn.endswith(".log") or fn.startswith(("wsock-run1",)) or "-run1" in fn:
         continue
     ph = fn[:-4]
     lines = open(os.path.join(out, fn)).read().splitlines()

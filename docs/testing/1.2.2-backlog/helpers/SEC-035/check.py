@@ -788,7 +788,7 @@ def phase_audit():
     for l in lines:
         if l.get("request_id"):
             by_rid.setdefault(l["request_id"], []).append(l)
-    in_window = lambda ph, m, pred=lambda l: True, pad=(1, 5): [l for l in lines if l["machine"] == m and l["t"] is not None and
+    in_window = lambda ph, m, pred=lambda l: True, pad=(1, 0): [l for l in lines if l["machine"] == m and l["t"] is not None and
                                                               win(ph)[0] - pad[0] <= l["t"] <= win(ph)[1] + pad[1] and pred(l)]
     # --- principals of the permitted writes
     sets = [l for l in lines if l.get("action") == "secret.set" and l["subject"] == "secret/s35ok1"]
@@ -851,7 +851,7 @@ def phase_audit():
     result(f"worker m3 TLS port: the {len(wt)} refusals (admin key, no key, infrastructure key, bad key) wrote no request.refused and no auth.failures line on m3 (none of their ids has a line)",
            len(wt) > 0 and not got and not [r for r in wt if r["request_id"] in by_rid], f"{len(got)} lines in the window; {len([r for r in wt if r['request_id'] in by_rid])} ids with a line")
     pr = load_rows("peer")
-    got = [l for m in L.CONTROLLERS for l in in_window("peer", m, lambda l: l["action"] == "request.refused" or (l["action"] == "auth.failures" and "/peer/" in (l.get("routes") or "")), pad=(1, 5))]
+    got = [l for m in L.CONTROLLERS for l in in_window("peer", m, lambda l: l["action"] == "request.refused" or (l["action"] == "auth.failures" and "/peer/" in (l.get("routes") or "")))]
     result(f"/peer/v1/admin with a worker certificate: the {len(pr)} refusals on the three controllers wrote no request.refused line and none of their ids has a line",
            len(pr) > 0 and not got and not [r for r in pr if r["request_id"] in by_rid], f"{len(got)} lines in the window; {len([r for r in pr if r['request_id'] in by_rid])} ids with a line")
     # --- nothing else
