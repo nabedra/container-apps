@@ -1,0 +1,145 @@
+{
+ "odd_app": [
+  [
+   "stdout",
+   "first",
+   5
+  ],
+  [
+   "stdout",
+   "",
+   0
+  ],
+  [
+   "stdout",
+   "crlf-line",
+   9
+  ],
+  [
+   "stdout",
+   "",
+   0
+  ],
+  [
+   "stdout",
+   "   ",
+   3
+  ],
+  [
+   "stdout",
+   "mid\rcr-kept",
+   11
+  ],
+  [
+   "stdout",
+   "bad-\ufffd\ufffd-bytes",
+   12
+  ],
+  [
+   "stdout",
+   "lone-\ufffd-cont-\ufffd-c0",
+   16
+  ],
+  [
+   "stdout",
+   "h\u00e9llo \u2603 \u65e5\u672c\u8a9e \ud83d\ude00",
+   13
+  ],
+  [
+   "stderr",
+   "err-line",
+   8
+  ],
+  [
+   "stdout",
+   "Sxxxxxxxxxxxxxxxxxxx...(16384 chars)...xxxxxxxxxxxxxxxxxxxE",
+   16384
+  ],
+  [
+   "stderr",
+   "err-crlf",
+   8
+  ]
+ ],
+ "job_run": [
+  [
+   "stdout",
+   "first",
+   5
+  ],
+  [
+   "stdout",
+   "",
+   0
+  ],
+  [
+   "stdout",
+   "crlf-line",
+   9
+  ],
+  [
+   "stdout",
+   "",
+   0
+  ],
+  [
+   "stdout",
+   "   ",
+   3
+  ],
+  [
+   "stdout",
+   "mid\rcr-kept",
+   11
+  ],
+  [
+   "stdout",
+   "bad-\ufffd\ufffd-bytes",
+   12
+  ],
+  [
+   "stdout",
+   "lone-\ufffd-cont-\ufffd-c0",
+   16
+  ],
+  [
+   "stdout",
+   "h\u00e9llo \u2603 \u65e5\u672c\u8a9e \ud83d\ude00",
+   13
+  ],
+  [
+   "stdout",
+   "Sxxxxxxxxxxxxxxxxxxx...(16384 chars)...xxxxxxxxxxxxxxxxxxxE",
+   16384
+  ],
+  [
+   "stderr",
+   "err-line",
+   8
+  ],
+  [
+   "stderr",
+   "err-crlf",
+   8
+  ],
+  [
+   "stdout",
+   "last-no-terminator",
+   18
+  ]
+ ],
+ "odd_follow_5s": [
+  "first",
+  "",
+  "crlf-line",
+  "",
+  "   ",
+  "mid\rcr-kept",
+  "bad-\ufffd\ufffd-bytes",
+  "lone-\ufffd-cont-\ufffd-c0",
+  "h\u00e9llo \u2603 \u65e5\u672c\u8a9e \ud83d\ude00",
+  "err-line",
+  "Sxxxxxxxxxxxxxxxxxxx...(16384 chars)...xxxxxxxxxxxxxxxxxxxE",
+  "err-crlf"
+ ]
+}

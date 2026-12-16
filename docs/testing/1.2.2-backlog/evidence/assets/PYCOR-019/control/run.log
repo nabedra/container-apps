@@ -1,0 +1,90 @@
+uptime start:  18:31:02 up  6:39,  1 user,  load average: 11.82, 14.54, 16.42
+--- a/sdk/python/src/nabedra_container_apps/_common.py
++++ b/sdk/python/src/nabedra_container_apps/_common.py
+@@ -291,10 +291,13 @@
+             self.close()
+             raise
+         try:
+-            return Log._from_wire(value)
++            log = Log._from_wire(value)
+         except ContainerAppsError:
+             self.close()
+             raise
++        if log.message == "":  # MUTANT: a build that drops empty lines
++            return self.__next__()
++        return log
+ 
+     def close(self) -> None:
+         """Releases the connection; idempotent and safe from any thread."""
+git diff of the product tree above (empty = untouched)
+CHECK {"check": "B-app-invalid-{'stream': 'both'}", "ok": true, "outcome": "ValidationError", "requests": 0}
+CHECK {"check": "B-app-invalid-{'follow': 'yes'}", "ok": true, "outcome": "ValidationError", "requests": 0}
+CHECK {"check": "B-run-invalid-{'tail': -1}", "ok": true, "outcome": "ValidationError", "requests": 0}
+CHECK {"check": "B-run-invalid-{'tail': '3'}", "ok": true, "outcome": "ValidationError", "requests": 0}
+CHECK {"check": "C-app-follow-latency", "error": null, "load_after": 13.259765625, "load_before": 11.81884765625, "max_ms": 1.03, "min_ms": 0.23, "n": 100, "ok": true, "p50_ms": 0.32, "p90_ms": 0.46, "p99_ms": 1.03, "query": "follow=true&pod_id=web%3A0%3A4711&tail=3&stream=stdout"}
+CHECK {"check": "C-run-follow-latency", "error": null, "load_after": 14.3408203125, "load_before": 13.259765625, "max_ms": 1.76, "min_ms": 0.23, "n": 100, "ok": true, "p50_ms": 0.36, "p90_ms": 0.56, "p99_ms": 1.76, "query": "attempt=2&follow=true&tail=3"}
+CHECK {"check": "D-record-in-two-halves", "got": ["zero", "one-in-two-halves", "two"], "ok": true, "one_after_half_ms": 250.4, "one_after_rest_ms": 0.3, "zero_ms": 0.1}
+CHECK {"after_end": "STOP", "check": "D-last-record-without-terminator-and-server-end", "got": ["first", "last-no-terminator"], "ok": true}
+CHECK {"check": "D-caller-stops-by-close", "first": ["open 0", "open 1", "open 2"], "next_after_close": "STOP", "ok": true, "server_saw_hangup_after_s": 0.0}
+CHECK {"check": "D-caller-stops-by-with", "first": ["open 0", "open 1", "open 2"], "next_after_close": "STOP", "ok": true, "server_saw_hangup_after_s": 0.0}
+CHECK {"check": "A-app-D1-one-chunk-per-record", "cut_offsets": 0, "cut_offsets_seen_as_read_ends": 0, "error": null, "first_diff": [1, "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4713', stream='stdout...(219 chars)", "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4712', stream='stdout...(214 chars)"], "ok": f
+CHECK {"check": "A-app-D2-awkward-chunks", "cut_offsets": 39753, "cut_offsets_seen_as_read_ends": 39753, "error": null, "first_diff": [1, "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4713', stream='stdout...(219 chars)", "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4712', stream='stdout...(214 chars)"], "ok":
+CHECK {"check": "A-app-D3-awkward-pieces-in-one-chunk", "cut_offsets": 39753, "cut_offsets_seen_as_read_ends": 39753, "error": null, "first_diff": [1, "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4713', stream='stdout...(219 chars)", "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4712', stream='stdout...(214 ch
+CHECK {"check": "A-app-D4-one-byte-pieces", "cut_offsets": 43012, "cut_offsets_seen_as_read_ends": 43012, "error": null, "first_diff": [1, "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4713', stream='stdout...(219 chars)", "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4712', stream='stdout...(214 chars)"], "ok"
+CHECK {"check": "A-app-D4b-one-byte-chunks", "cut_offsets": 43012, "cut_offsets_seen_as_read_ends": 43012, "error": null, "first_diff": [1, "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4713', stream='stdout...(219 chars)", "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4712', stream='stdout...(214 chars)"], "ok
+CHECK {"check": "A-app-B1-keepalives-one-chunk-per-record", "cut_offsets": 0, "cut_offsets_seen_as_read_ends": 0, "error": null, "first_diff": [1, "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4713', stream='stdout...(219 chars)", "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4712', stream='stdout...(214 chars)
+CHECK {"check": "A-app-B2-keepalives-awkward-chunks", "cut_offsets": 39553, "cut_offsets_seen_as_read_ends": 39553, "error": null, "first_diff": [1, "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4713', stream='stdout...(219 chars)", "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4712', stream='stdout...(214 char
+CHECK {"check": "A-run-D1-one-chunk-per-record", "cut_offsets": 0, "cut_offsets_seen_as_read_ends": 0, "error": null, "first_diff": [1, "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(226 chars)", "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(221 chars)"], "ok": f
+CHECK {"check": "A-run-D2-awkward-chunks", "cut_offsets": 39753, "cut_offsets_seen_as_read_ends": 39753, "error": null, "first_diff": [1, "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(226 chars)", "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(221 chars)"], "ok":
+CHECK {"check": "A-run-D3-awkward-pieces-in-one-chunk", "cut_offsets": 39753, "cut_offsets_seen_as_read_ends": 39753, "error": null, "first_diff": [1, "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(226 chars)", "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(221 ch
+CHECK {"check": "A-run-D4-one-byte-pieces", "cut_offsets": 45892, "cut_offsets_seen_as_read_ends": 45892, "error": null, "first_diff": [1, "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(226 chars)", "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(221 chars)"], "ok"
+CHECK {"check": "A-run-D4b-one-byte-chunks", "cut_offsets": 45892, "cut_offsets_seen_as_read_ends": 45892, "error": null, "first_diff": [1, "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(226 chars)", "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(221 chars)"], "ok
+CHECK {"check": "A-run-B1-keepalives-one-chunk-per-record", "cut_offsets": 0, "cut_offsets_seen_as_read_ends": 0, "error": null, "first_diff": [1, "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(226 chars)", "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(221 chars)
+CHECK {"check": "A-run-B2-keepalives-awkward-chunks", "cut_offsets": 39553, "cut_offsets_seen_as_read_ends": 39553, "error": null, "first_diff": [1, "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(226 chars)", "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(221 char
+uptime end: 18:31:46 up  6:39,  1 user,  load average: 11.45, 14.24, 16.24
+scripted part: 43 checks, 14 failed, 43 s
+FAILED A-app-D1-one-chunk-per-record
+FAILED A-app-D2-awkward-chunks
+FAILED A-app-D3-awkward-pieces-in-one-chunk
+FAILED A-app-D4-one-byte-pieces
+FAILED A-app-D4b-one-byte-chunks
+FAILED A-app-B1-keepalives-one-chunk-per-record
+FAILED A-app-B2-keepalives-awkward-chunks
+FAILED A-run-D1-one-chunk-per-record
+FAILED A-run-D2-awkward-chunks
+FAILED A-run-D3-awkward-pieces-in-one-chunk
+FAILED A-run-D4-one-byte-pieces
+FAILED A-run-D4b-one-byte-chunks
+FAILED A-run-B1-keepalives-one-chunk-per-record
+FAILED A-run-B2-keepalives-awkward-chunks
+CHECK {"check": "m4-N2-stream-stdout", "ok": true, "pods": ["pycor019-num:0:48", "pycor019-num:1:48"], "records": 800, "streams": ["stdout"]}
+CHECK {"check": "m4-N3-tail10-stderr", "ok": true, "per_pod": {"pycor019-num:0:48": [391, 392, 393, 394, 395, 396, 397, 398, 399, 400], "pycor019-num:1:48": [391, 392, 393, 394, 395, 396, 397, 398, 399, 400]}, "records": 20}
+CHECK {"check": "m4-N3-tail10-all-streams", "ok": true, "per_pod_tail": {"pycor019-num:0:48": ["s 0396", "s 0396", "s 0397", "s 0397", "s 0398", "s 0398", "s 0399", "s 0399", "s 0400", "s 0400"], "pycor019-num:1:48": ["s 0396", "s 0396", "s 0397", "s 0397", "s 0398", "s 0398", "s 0399", "s 0399", "s 0400", "s 0400"]}, "records": 20}
+CHECK {"check": "m4-N4-pod_id-pycor019-num:0:48", "ok": true, "other_tags": ["eaf89983667f"], "records": 800, "tag": "0786bf189853"}
+CHECK {"check": "m4-N4-pod_id-pycor019-num:0:48-stderr-tail10", "numbers": [391, 392, 393, 394, 395, 396, 397, 398, 399, 400], "ok": true, "records": 10}
+CHECK {"check": "m4-N4-pod_id-pycor019-num:1:48", "ok": true, "other_tags": ["0786bf189853"], "records": 800, "tag": "eaf89983667f"}
+CHECK {"check": "m4-N4-pod_id-pycor019-num:1:48-stderr-tail10", "numbers": [391, 392, 393, 394, 395, 396, 397, 398, 399, 400], "ok": true, "records": 10}
+CHECK {"check": "m4-N5-unknown-pod", "ok": true, "outcome": "NotFoundError"}
+CHECK {"check": "m4-N6-follow-tail10", "ended": ["end"], "extra": 0, "first_10_after_s": 0.0, "ok": true, "still_open_after_3s": true}
+CHECK {"check": "m4-O-odd-app", "ok": false, "records": 10, "stderr": ["err-line", "err-crlf"], "stdout": ["first", "crlf-line", "   ", "mid\rcr-kept", "bad-\ufffd\ufffd-bytes", "lone-\ufffd-cont-\ufffd-c0", "h\u00e9llo \u2603 \u65e5\u672c\u8a9e \ud83d\ude00", "Sxxxxxxxxxxxxxxxxxxx...(16384 chars)...xxxxxxxxxxxxxxxxxxxE"], "stdout_diff": [[1, "crlf-line", ""], [2, "   ", "crlf-line"], [3, "mid\rcr-kept", ""], [4, "bad-\ufffd\ufffd-bytes", "   "]]}
+CHECK {"check": "m4-O-odd-app-stream-stdout", "ok": false, "records": 8}
+CHECK {"check": "m4-O-odd-app-stream-stderr", "ok": true, "records": 2}
+[   25.8s] m4 informational: follow of the odd app yielded 10 records in 5 s, last-no-terminator absent
+CHECK {"check": "m4-J-job-run-logs", "fields": [["pycor019-job", "r-8f5e67f7c075056e", 1, null, "_crons:pycor019-job.r-8f5e67f7c075056e:1"]], "ok": false, "records": 11, "state": "succeeded", "stderr": ["err-line", "err-crlf"], "stdout": ["first", "crlf-line", "   ", "mid\rcr-kept", "bad-\ufffd\ufffd-bytes", "lone-\ufffd-cont-\ufffd-c0", "h\u00e9llo \u2603 \u65e5\u672c\u8a9e \ud83d\ude00", "Sxxxxxxxxxxxxxxxxxxx...(16384 chars)...xxxxxxxxxxxxxxxxxxxE", "last-no-terminator"], "stdout_diff": [[1, "
+CHECK {"check": "X-same-through-3-controllers-full", "merged_order_identical": false, "ok": true, "per_pod_stream_equal": true, "records": {"m1": 1600, "m2": 1600, "m4": 1600}}
+CHECK {"check": "X-same-through-3-controllers-stderr", "merged_order_identical": false, "ok": true, "per_pod_stream_equal": true, "records": {"m1": 800, "m2": 800, "m4": 800}}
+CHECK {"check": "X-same-through-3-controllers-stdout", "merged_order_identical": false, "ok": true, "per_pod_stream_equal": true, "records": {"m1": 800, "m2": 800, "m4": 800}}
+CHECK {"check": "X-same-through-3-controllers-odd", "merged_order_identical": true, "ok": true, "per_pod_stream_equal": true, "records": {"m1": 10, "m2": 10, "m4": 10}}
+CHECK {"check": "X-same-through-3-controllers-job", "merged_order_identical": true, "ok": true, "per_pod_stream_equal": true, "records": {"m1": 11, "m2": 11, "m4": 11}}
+uptime end: 18:32:12 up  6:40,  1 user,  load average: 9.41, 13.53, 15.95
+live part: 50 checks, 9 failed
+FAILED m1-O-odd-app
+FAILED m1-O-odd-app-stream-stdout
+FAILED m1-J-job-run-logs
+FAILED m2-O-odd-app
+FAILED m2-O-odd-app-stream-stdout
+FAILED m2-J-job-run-logs
+FAILED m4-O-odd-app
+FAILED m4-O-odd-app-stream-stdout
+FAILED m4-J-job-run-logs
+uptime end:  18:32:12 up  6:40,  1 user,  load average: 9.41, 13.53, 15.95

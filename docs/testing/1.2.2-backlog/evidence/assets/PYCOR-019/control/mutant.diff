@@ -1,0 +1,17 @@
+--- a/sdk/python/src/nabedra_container_apps/_common.py
++++ b/sdk/python/src/nabedra_container_apps/_common.py
+@@ -291,10 +291,13 @@
+             self.close()
+             raise
+         try:
+-            return Log._from_wire(value)
++            log = Log._from_wire(value)
+         except ContainerAppsError:
+             self.close()
+             raise
++        if log.message == "":  # MUTANT: a build that drops empty lines
++            return self.__next__()
++        return log
+ 
+     def close(self) -> None:
+         """Releases the connection; idempotent and safe from any thread."""
