@@ -15,7 +15,9 @@
 //!   reference the daemon pulled leaves no trace in Docker and cannot be told apart.
 //! - Use. Every allocation the view lists, whatever its state and whatever its container's
 //!   (running, restarting, pulling, stopped, a job run), uses its pinned image, and so does every
-//!   handler image the view asks a controller to pre-pull. A container of any kind, `nca`'s or
+//!   handler image the view asks a controller to pre-pull. A start since the collector's last
+//!   tick is a use too (a short job run comes and goes between two ticks of the view). A
+//!   container of any kind, `nca`'s or
 //!   not, keeps its image as well: a removal is never forced, Docker refuses it while a
 //!   container uses the image, and the refusal counts as a use.
 //! - Clock. Unused time runs on the monotonic clock, only between two collector ticks that both
@@ -105,6 +107,9 @@ struct Locks {
     held: BTreeMap<String, usize>,
     /// The reference being removed, if any (one removal at a time).
     removing: Option<String>,
+    /// References a start held since the collector's last tick: a job run that comes and goes
+    /// between two ticks is a use too.
+    started: BTreeSet<String>,
 }
 
 /// A start's hold on its image reference; released when dropped.
@@ -134,6 +139,7 @@ impl ImageLocks {
                 return None;
             }
             *locks.held.entry(r.clone()).or_default() += 1;
+            locks.started.insert(r.clone());
         }
         Some(ImageHold {
             locks: self.clone(),
@@ -141,11 +147,21 @@ impl ImageLocks {
         })
     }
 
-    /// Begins the removal of `reference` when no start holds it and `unused` (the newest view
-    /// does not list it) says so, both under the lock a start takes.
+    /// The references started since the last call (the collector's tick).
+    fn take_started(&self) -> BTreeSet<String> {
+        std::mem::take(&mut self.lock().started)
+    }
+
+    /// Begins the removal of `reference` when no start holds it or held it since the last
+    /// tick and `unused` (the newest view does not list it) says so, all under the lock a
+    /// start takes.
     fn begin_removal(&self, reference: &str, unused: impl FnOnce() -> bool) -> Option<Removal> {
         let mut locks = self.lock();
-        if locks.removing.is_some() || locks.held.contains_key(reference) || !unused() {
+        if locks.removing.is_some()
+            || locks.held.contains_key(reference)
+            || locks.started.contains(reference)
+            || !unused()
+        {
             return None;
         }
         locks.removing = Some(reference.to_string());
@@ -350,7 +366,8 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         let view = ctx.view.current();
         let fresh = view.is_some() && ctx.view.fresh(fresh_within);
         let elapsed = clock.tick(Instant::now(), fresh, every * 2);
-        let in_use = view.as_deref().map(used).unwrap_or_default();
+        let mut in_use = view.as_deref().map(used).unwrap_or_default();
+        in_use.extend(ctx.images.take_started());
         let due = match tick_db(&ctx.local, &in_use, elapsed, retention) {
             Ok(due) => due,
             Err(e) => {
@@ -574,6 +591,13 @@ mod tests {
                 .is_none()
         );
         drop(hold);
+        assert!(
+            locks
+                .begin_removal(&format!("busybox@{d}"), || true)
+                .is_none(),
+            "a start since the last tick is a use"
+        );
+        assert!(locks.take_started().contains(&format!("busybox@{d}")));
         let removal = locks.begin_removal(&format!("busybox@{d}"), || true);
         assert!(removal.is_some());
         assert!(
