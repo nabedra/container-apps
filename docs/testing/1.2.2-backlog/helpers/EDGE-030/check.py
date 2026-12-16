@@ -9,7 +9,9 @@ What it does, in order:
   2. snapshots every machine twice, 65 s apart, with no attempt in between, to find what the daemon writes by itself;
   3. restore attempts with the daemon running: m1 and m2 of A, each with backup A and backup B (4 attempts);
   4. the same four attempts with the daemon stopped (`nca stop`), then `nca start` and a check that the machine is back;
-  5. shuts B down, restores B's backup on the fresh m5, then two more attempts on m5 (backup B, backup A).
+  5. shuts B down, restores B's backup on the fresh m5, stops m5's daemon at once and makes one attempt with it
+     stopped (the machine's name may not be cached yet: see cached_name), starts it again, then two attempts on m5
+     with the daemon running (backup B, backup A).
 Before and after each attempt it snapshots the machine (tls hashes, every file of /var/lib/nca with its hash,
 identity rows, replicated log prefix, cluster and machine id, containers with start times, daemon pid), and after each
 it makes a write through that machine and reads it back from another machine. Exit status 0 only when every
@@ -240,6 +242,69 @@ def compare(b, a, vol, strict=False, daemon_same=True):
     return d
 
 
+# What a stop and start of the daemon rewrites by itself (measured by cycle.py on the first attempt: the same set with
+# and without stopped restore attempts in between). The four databases change byte for byte at every start; their
+# content that matters is compared through the identity rows and the log prefix instead. `last_leader` is the leader the
+# machine saw last, `worker_authorization_lease` is renewed by the daemon.
+RESTART_DB = [f"/var/lib/nca/{n}" for n in ("local.db", "raft.db", "state.db", "usage.db")]
+RESTART_WALSHM = {p + s for p in RESTART_DB for s in ("-wal", "-shm")}
+RESTART_FILES = set(RESTART_DB) | RESTART_WALSHM
+RESTART_IDENTITY = {"last_leader", "worker_authorization_lease"}
+
+
+def compare_restart(b, a):
+    """Differences between two snapshots that span a stop and start of the daemon, or any long stretch of its running.
+    Like compare(), but the four databases are not compared byte for byte (the identity rows other than the two the
+    daemon rewrites, and the log prefix, stand for them) and the two rewritten identity keys are left out."""
+    d = []
+    hb = {p: h for p, h in b["hashes"].items() if p not in RESTART_FILES}
+    ha = {p: h for p, h in a["hashes"].items() if p not in RESTART_FILES}
+    if hb != ha:
+        d.append(("files", sorted(p for p in set(hb) | set(ha) if hb.get(p) != ha.get(p))))
+    lb = sorted(l for l in b["list"] if l.split(" ", 2)[2] not in RESTART_WALSHM)
+    la = sorted(l for l in a["list"] if l.split(" ", 2)[2] not in RESTART_WALSHM)
+    if lb != la:
+        d.append(("listing", sorted(set(lb) ^ set(la))))
+    if b["tls"] != a["tls"]:
+        d.append(("tls", sorted(p for p in set(b["tls"]) | set(a["tls"]) if b["tls"].get(p) != a["tls"].get(p))))
+    ib, ia = b["db"].get("identity"), a["db"].get("identity")
+    if ib is None or ia is None:
+        d.append(("identity", "unreadable"))
+    else:
+        fb = {k: v for k, v in ib.items() if k not in RESTART_IDENTITY}
+        fa = {k: v for k, v in ia.items() if k not in RESTART_IDENTITY}
+        if fb != fa:
+            d.append(("identity", sorted(k for k in set(fb) | set(fa) if fb.get(k) != fa.get(k))))
+    rb, ra = b["db"].get("raft"), a["db"].get("raft")
+    if rb is None or ra is None or rb["sha256"] != ra["sha256"] or rb["entries"] != ra["entries"]:
+        d.append(("raft", [rb, ra]))
+    if b["containers"] != a["containers"]:
+        d.append(("containers", sorted(set(map(str, b["containers"].items())) ^ set(map(str, a["containers"].items())))))
+    sb, sa = b.get("status"), a.get("status")
+    if sb is not None and sa is not None and sb != sa:
+        d.append(("status", [sb, sa]))
+    if sb is not None and sa is None:
+        d.append(("status", "unreadable after"))
+    return d
+
+
+def cached_name(m):
+    """The cluster name the machine's local.db caches in its view row (what the CLI of a stopped daemon can read), or
+    None when the row or the name is not there. Reads a copy; touches nothing on the machine."""
+    d = tempfile.mkdtemp()
+    try:
+        for f in ("local.db", "local.db-wal", "local.db-shm"):
+            sh(["docker", "cp", f"{P}-{m}:/var/lib/nca/{f}", d])
+        c = sqlite3.connect(os.path.join(d, "local.db"))
+        row = c.execute("select json_extract(body, '$.settings.name') from view where id = 1").fetchone()
+        c.close()
+        return row[0] if row else None
+    except Exception:
+        return None
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 # ------------------------------------------------------------------ writes
 SEQ = {"n": 0}
 
@@ -289,7 +354,15 @@ def attempt(label, m, backup, expect, vol, stopped=False):
         record(f"{label}: message names the cluster of the machine", names,
                f"expects {own!r}: {names}; text {text[:200]!r}")
     else:
-        info.append((label, f"stopped daemon: message {text[:200]!r}; names own cluster: {own in text}"))
+        # The CLI reads the cluster from the machine's local.db: by name and id when the view row caches the name,
+        # by id alone when it does not (daemon/src/cli/mod.rs refused_when_stopped, cluster_label).
+        cached = cached_name(m)
+        want = own if cached is not None else f"cluster {cid}"
+        ok = want in text and cached in (None, name)
+        record(f"{label}: message names the cluster of the machine", ok,
+               f"local.db caches the name {cached!r}; expects {want!r}: {want in text}; text {text[:240]!r}")
+        info.append((label, f"stopped daemon: cached name {cached!r}; form seen: "
+                            f"{'name and id' if own in text else 'id alone' if f'cluster {cid}' in text else 'no cluster'}"))
     d = compare(before, after, vol, daemon_same=True)
     if stopped:
         info.append((label + ": every file, not excluding the files the running daemon writes", compare(before, after, vol, strict=True, daemon_same=True)))
@@ -408,10 +481,10 @@ def main():
         r = nca(m, "start", timeout=150)
         ok = back_in_cluster(m, "", IDS["A"])
         after = snapshot(m, upto=before["db"].get("raft", {}).get("upto"))
-        d = compare(before, after, vol[m], daemon_same=False)
+        d = compare_restart(before, after)
         dc = [x for x in d if x[0] == "containers"]
         dn = [x for x in d if x[0] != "containers"]
-        record(f"stopped {m}: after `nca start` the machine is back in cluster A with the same tls files, identity and log prefix", r.returncode == 0 and ok and not dn,
+        record(f"stopped {m}: after `nca start` the machine is back in cluster A with the same tls files, identity rows (not last_leader, worker_authorization_lease), log prefix, files outside the four databases and status", r.returncode == 0 and ok and not dn,
                f"start exit {r.returncode}; status back: {ok}; differences to before the stop: {dn}")
         record(f"stopped {m}: after `nca start` every container has the same id and start time", not dc, f"{len(before['containers'])} containers; differences: {dc}")
         ok, detail = write_through(m)
@@ -432,6 +505,19 @@ def main():
     say(f"restore of B on m5: exit {r.returncode} in {time.time() - t0:.1f}s; cluster id {cid}")
     record("restore of B's backup on the fresh m5 succeeds with B's cluster id", r.returncode == 0 and cid == IDS["B"],
            f"exit {r.returncode}, cluster id {cid}, B's {IDS['B']}")
+    # The cluster's name may not be in m5's local.db yet (the view row is written once a voter has produced a view).
+    # Stop the daemon at once and look; whether the name is cached or not, one attempt is made and judged by what
+    # local.db holds (attempt() reads it). Nothing is edited by hand.
+    r = nca("m5", "stop", timeout=150)
+    stopped = wait_until(60, lambda: mx("m5", "systemctl", "is-active", "nca").stdout.strip() != "active", 2)
+    record("stopped m5 right after its restore: `nca stop` stops the daemon", r.returncode == 0 and stopped, f"exit {r.returncode}")
+    cn = cached_name("m5")
+    info.append(("m5 stopped right after the restore: name cached in local.db", cn))
+    say(f"m5 stopped right after the restore: name cached in local.db: {cn!r}")
+    attempt("stopped m5 (just restored) restore A", "m5", "a", (NAMES["B"], IDS["B"]), {"files": [], "identity": []}, stopped=True)
+    r = nca("m5", "start", timeout=150)
+    ok = wait_until(150, lambda: status_parts("m5")["cluster"]["id"] == IDS["B"], 3)
+    record("m5 is back in B's cluster after `nca start`", r.returncode == 0 and ok, f"start exit {r.returncode}; status back: {ok}")
     ok = wait_until(180, lambda: status_parts("m5")["cluster"]["id"] == IDS["B"] and
                     any(v[0].startswith("/nca-edge030-app") and v[1] == "true" for v in snapshot_pods("m5")), 3)
     info.append(("m5 serves the restored app pod", ok))
@@ -450,6 +536,10 @@ def main():
     for backup in ("b", "a"):
         attempt(f"running m5 (restored) restore {backup.upper()}", "m5", backup, expect["m5"], vol["m5"])
 
+    spans = {l: compare_restart(v["before"], v["after"]) for l, v in all_snaps.items() if l.startswith("running ")}
+    info.append(("compare_restart applied to each running attempt: differences", spans))
+    say("compare_restart on the running attempts:", {l: [x[0] for x in dd] for l, dd in spans.items()})
+
     # ---- final state of every running machine
     final = snapshot_all(["m1", "m2", "m3", "m5"])
     for m in ("m1", "m2", "m3"):
@@ -460,8 +550,8 @@ def main():
             record(f"{m}: still in cluster A at the end", st["cluster_id"] == IDS["A"] and st["cluster"]["machine_count"] == 3 and
                    len(st["cluster"]["voter_ids"]) == 3 and all(x[3] == "active" for x in st["machines"]),
                    f"cluster {st['cluster_id']}, machine {st['machine']} (was {base_final[m]['status']['machine']}), {st['cluster']['machine_count']} machines")
-        d = [x for x in compare(base_final[m], final[m], vol[m], daemon_same=False) if x[0] in ("tls", "identity", "containers")]
-        record(f"{m}: tls files, identity rows and containers at the end equal those before the first attempt",
+        d = [x for x in compare_restart(base_final[m], final[m]) if x[0] in ("tls", "identity", "containers")]
+        record(f"{m}: tls files, identity rows (not last_leader, worker_authorization_lease) and containers at the end equal those before the first attempt",
                not d, f"differences: {d}")
     try:
         pods_a = nca_json("m1", "app", "pods", "edge030-app")["items"]

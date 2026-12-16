@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # EDGE-030 live run. Usage: run.sh product|control|cycle OUT_DIR
 #   cycle: the product binary, cycle.py instead of check.py (what `nca stop` and `nca start` change by themselves).
-#   product: NCA_BIN (default ~/nca123/rel/nca-4d75c7d5), the product binary.
-#   control: ~/nca123/rel/mut-EDGE-030, built with ~/nca123/bin/mutant from no-state-check.patch (ref 4d75c7d5).
+#   product: NCA_BIN (default ~/nca123/rel/nca-e7c08286), the product binary.
+#   control: ~/nca123/rel/mut-EDGE-030, built with ~/nca123/bin/mutant from no-state-check.patch (ref e7c08286).
 # Set LIVE_PREFIX, LIVE_SUBNET_PREFIX and LIVE_CLONE (defaults below). A fresh set of five machines is made for every
 # run (up.sh) and removed afterwards unless KEEP=1. Exit 0 when every check holds.
 set -uo pipefail
@@ -10,7 +10,7 @@ export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-edge030} LIVE_SUBNET_PREFIX=${LIVE_SUBN
 SELF=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 MODE=${1:?usage: run.sh product|control|cycle OUT_DIR}
 OUT=$(realpath -m "${2:?usage: run.sh product|control|cycle OUT_DIR}")
-if [ "$MODE" = control ]; then export NCA_BIN=$HOME/nca123/rel/mut-EDGE-030; else export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-4d75c7d5}; fi
+if [ "$MODE" = control ]; then export NCA_BIN=$HOME/nca123/rel/mut-EDGE-030; else export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-e7c08286}; fi
 mkdir -p "$OUT"
 cd "$SELF/../../../../.."
 "$HOME/nca123/bin/live" clean >/dev/null 2>&1
