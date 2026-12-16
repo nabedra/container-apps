@@ -49,3 +49,14 @@ Limit of items 3 and 4: each call used a new `Cluster`, so the call that failed 
 - Live: the write's own attempts with the attached controller stopped (see the limit above). A stopped machine was one container (`docker stop`), not a network cut.
 - The product's wire codes of `503` in the live run were `no leader` and `not the leader ... got: {1}`; both map to `UnavailableError`.
 - No product defect found.
+
+## Verdict
+
+PASS at the first attempt, no fix needed, with one reading.
+
+- 252 of 252 cases (84 sequences of outcomes, 3 methods) raise the class the rule gives, judged from the endpoint's own log of which attempts arrived.
+- When every attempt is read and then closed, or answered `504 unknown_outcome`, the non-repeatable writes raise `UnknownOutcomeError` and all 27 repeatable cases and `status` raise `TransportError`.
+- Live, 5 of 5 writes without a quorum raise `UnavailableError` and changed nothing, and with the attached controller stopped the calls raise `TransportError`.
+- Reading: the non-repeatable writes are 3 and not 4, because 1.2.2 removed `secrets.rotate`. The repeatable ones are all 26 write methods the SDK has today.
+- The control that raises the last error seen fails the 54 cases predicted before the run.
+- Limit of the live part: with the controller stopped, the call failed in the handshake, so the write itself was not sent. The scripted cases cover that.
