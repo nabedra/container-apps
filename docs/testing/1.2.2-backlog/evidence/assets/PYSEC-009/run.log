@@ -1,0 +1,46 @@
+commit bc0f96910b0dbc9806c49bcf28670169a46fc207  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+uptime  17:47:43 up  5:55,  1 user,  load average: 3.18, 6.98, 8.98
+== check on the SDK of this clone ==
+SDK: /home/dev/nca123/t2/sdk/python/src/nabedra_container_apps/__init__.py
+== S1 ==
+S1 match / first call status: ok, 2 requests [('GET', '/v3/info'), ('GET', '/v3/cluster/status')]
+S1 match / first call deploy: ok, 2 requests [('GET', '/v3/info'), ('POST', '/v3/deploy')]
+S1 match / first call apps.list: ok, 2 requests [('GET', '/v3/info'), ('GET', '/v3/apps')]
+S1 match / first call jobs.run: ok, 2 requests [('GET', '/v3/info'), ('POST', '/v3/jobs/report/runs')]
+S1 match / first call apps.logs: ok, 2 requests [('GET', '/v3/info'), ('GET', '/v3/apps/web/logs')]
+S1 match / first call watch (for): ok, 2 requests [('GET', '/v3/info'), ('GET', '/v3/events')]
+S1 match / first call watch (async for): ok, 2 requests [('GET', '/v3/info'), ('GET', '/v3/events')]
+S1 match / one Cluster, status + deploy + apps.list: 4 requests [('GET', '/v3/info'), ('GET', '/v3/cluster/status'), ('POST', '/v3/deploy'), ('GET', '/v3/apps')]
+== S2 ==
+S2 mismatch / first call status: first AuthenticationError with 1 request(s) [('GET', '/v3/info')]; later deploy AuthenticationError, 0 more
+    message: unauthenticated: the endpoint https://127.0.0.1:35451 belongs to cluster '3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10', but the API key is for cluster '9a1e5d33-4c7b-4f0e-8a21-5b6c7d8e9f01'
+S2 mismatch / first call deploy: first AuthenticationError with 1 request(s) [('GET', '/v3/info')]; later deploy AuthenticationError, 0 more
+S2 mismatch / first call apps.list: first AuthenticationError with 1 request(s) [('GET', '/v3/info')]; later deploy AuthenticationError, 0 more
+S2 mismatch / first call jobs.run: first AuthenticationError with 1 request(s) [('GET', '/v3/info')]; later deploy AuthenticationError, 0 more
+S2 mismatch / first call apps.logs: first AuthenticationError with 1 request(s) [('GET', '/v3/info')]; later deploy AuthenticationError, 0 more
+S2 mismatch / first call watch (for): first AuthenticationError with 1 request(s) [('GET', '/v3/info')]; later deploy AuthenticationError, 0 more
+S2 mismatch / first call watch (async for): first AuthenticationError with 1 request(s) [('GET', '/v3/info')]; later deploy AuthenticationError, 0 more
+== S3 ==
+FAIL S3: the part crashed:
+Traceback (most recent call last):
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYSEC-009/check.py", line 440, in main
+    part()
+    ~~~~^^
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYSEC-009/check.py", line 341, in part_later
+    before_async = cluster.watch(cursor=0)
+  File "/home/dev/nca123/t2/sdk/python/src/nabedra_container_apps/cluster.py", line 240, in watch
+    self._transport._check_usable()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/dev/nca123/t2/sdk/python/src/nabedra_container_apps/_transport.py", line 936, in _check_usable
+    raise fatal.error()
+nabedra_container_apps.errors.AuthenticationError: unauthenticated: the endpoint https://127.0.0.1:38073 belongs to cluster '3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10', but the API key is for cluster '9a1e5d33-4c7b-4f0e-8a21-5b6c7d8e9f01'
+
+== S4 ==
+S4 extra / header removed, body id differs: AuthenticationError, 1 request(s)
+S4 extra / header differs, body id equals the key's: AuthenticationError, 1 request(s)
+S4 extra / header removed, body id equals the key's: ok, 2 request(s)
+== S5 ==
+S5 sanity / later calls reach the endpoint with a matching key: 66 of 66 calls sent a request and raised neither AuthenticationError nor ValidationError
+FAILED: 1 expectation(s) not met
+exit code 1
+uptime  17:47:46 up  5:55,  1 user,  load average: 3.18, 6.98, 8.98

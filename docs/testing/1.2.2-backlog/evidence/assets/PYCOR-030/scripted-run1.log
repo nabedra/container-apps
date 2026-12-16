@@ -1,0 +1,22 @@
+sdk: /home/dev/nca123/t/sdk/python/src/nabedra_container_apps/__init__.py
+ok    S1 20 rows, exact values, default context
+ok    S1 two pages followed (default context)
+ok    S1 20 rows, exact values, caller context prec=3
+ok    S1 two pages followed (caller context prec=3)
+ok    S2 PriceSheet.to_dict is the literal wire form
+ok    S2 combination 1 defaults: one POST /v3/usage:costs, body as given
+ok    S2 combination 2 same day: one POST /v3/usage:costs, body as given
+ok    S2 combination 3 six group keys: one POST /v3/usage:costs, body as given
+ok    S2 combination 4 label groups: one POST /v3/usage:costs, body as given
+ok    S2 combination 5 labels: one POST /v3/usage:costs, body as given
+ok    S2 combination 6 daily: one POST /v3/usage:costs, body as given
+ok    S2 combination 7 prices: one POST /v3/usage:costs, body as given
+ok    S2 combination 8 all together: one POST /v3/usage:costs, body as given
+ok    S3 start after end: ValidationError, 0 requests
+ok    S3 non-date start: ValidationError, 0 requests
+ok    S3 empty group_by: ValidationError, 0 requests
+ok    S3 unknown group_by key: ValidationError, 0 requests
+ok    S3 prices is a dict: ValidationError, 0 requests
+ok    S3b (beside the 5) a datetime start: ValidationError, 0 requests
+ok    S4 not_found answer raises NotFoundError
+20 ok, 0 failed

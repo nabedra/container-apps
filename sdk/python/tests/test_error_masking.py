@@ -295,5 +295,20 @@ class HeaderRequestIdMaskingTests(FakeCase):
         self.assertEqual(raised.exception.status, 200)
 
 
+class ContractCodeTests(FakeCase):
+    def test_pycmp_001_a_secret_inside_a_contract_code_neither_masks_it_nor_hides_the_decision(self) -> None:
+        """A write whose secret value is ``b`` answered ``410 incompatible_api``: the code stays as received and the
+        client becomes unusable; the message is masked, and so is a code outside the contract."""
+        transport = self.cluster()._transport
+        other = transport._wire_error(409, {"error": {"code": "x_b", "message": "rejected b"}}, None, ("b",))
+        self.assertEqual((other.code, other.message), ("x_***", "rejected ***"))
+        error = transport._wire_error(410, {"error": {"code": "incompatible_api", "message": "rejected b"}}, None, ("b",))
+        self.assertIs(type(error), nca.UnavailableError)
+        self.assertEqual(error.code, "incompatible_api")
+        self.assertTrue(error.message.startswith("rejected ***."), error.message)
+        with self.assertRaises(nca.UnavailableError):
+            transport._check_usable()
+
+
 if __name__ == "__main__":
     unittest.main()

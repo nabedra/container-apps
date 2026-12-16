@@ -1,0 +1,45 @@
+S1	S1 #00 apps n=1 framing=stream	1	apps	stream	1	StopIteration	0.001	0.005
+S1	S1 #01 runs n=2 framing=A	2	runs	A	2	StopIteration	0.000	0.005
+S1	S1 #02 apps n=3 framing=B	3	apps	B	3	StopIteration	0.000	0.007
+S1	S1 #03 runs n=4 framing=C	4	runs	C	4	StopIteration	0.000	0.008
+S1	S1 #04 apps n=5 framing=stream	5	apps	stream	5	StopIteration	0.007	0.007
+S1	S1 #05 runs n=8 framing=A	8	runs	A	8	StopIteration	0.001	0.008
+S1	S1 #06 apps n=10 framing=B	10	apps	B	10	StopIteration	0.000	0.007
+S1	S1 #07 runs n=16 framing=C	16	runs	C	16	StopIteration	0.001	0.009
+S1	S1 #08 apps n=25 framing=stream	25	apps	stream	25	StopIteration	0.031	0.006
+S1	S1 #09 runs n=50 framing=A	50	runs	A	50	StopIteration	0.001	0.005
+S1	S1 #10 apps n=100 framing=B	100	apps	B	100	StopIteration	0.001	0.005
+S1	S1 #11 runs n=150 framing=C	150	runs	C	150	StopIteration	0.002	0.007
+S1	S1 #12 apps n=300 framing=stream	300	apps	stream	300	StopIteration	0.018	0.007
+S1	S1 #13 runs n=500 framing=A	500	runs	A	500	StopIteration	0.008	0.007
+S1	S1 #14 apps n=800 framing=B	800	apps	B	800	StopIteration	0.012	0.006
+S1	S1 #15 runs n=1000 framing=C	1000	runs	C	1000	StopIteration	0.008	0.005
+S1	S1 #16 apps n=2000 framing=stream	2000	apps	stream	2000	StopIteration	0.119	0.005
+S1	S1 #17 runs n=3000 framing=A	3000	runs	A	3000	StopIteration	0.031	0.005
+S1	S1 #18 apps n=4000 framing=B	4000	apps	B	4000	StopIteration	0.026	0.005
+S1	S1 #19 runs n=5000 framing=C	5000	runs	C	5000	StopIteration	0.040	0.005
+S1	S1 extra #20 apps n=0 framing=stream	0	apps	stream	0	StopIteration	0.000	0.005
+S2	S2 #00 apps A chunk+line boundary after line 12 [fin] at 2085 of 5515	30	apps	A	12	TransportError	0.000	0.005	12	fin
+S2	S2 #01 runs A chunk+line boundary after line 12 [reset] at 2709 of 7083	30	runs	A	12	TransportError	0.050	0.005	12	reset
+S2	S2 #02 apps A after the data of chunk 20, before its CRLF [fin] at 3923 of 7650	40	apps	A	20	TransportError	0.000	0.006	20	fin
+S2	S2 #03 runs A mid-line 8 [fin] at 1537 of 9744	40	runs	A	7	TransportError	0.000	0.005	7	fin
+S2	S2 #04 apps A mid-line 34 [reset] at 6094 of 7650	40	apps	A	33	TransportError	0.050	0.008	33	reset
+S2	S2 #05 runs A one line, cut inside it [fin] at 184 of 347	1	runs	A	0	TransportError	0.000	0.009	0	fin
+S2	S2 #06 apps A inside the chunk-size line of chunk 16 [fin] at 2724 of 7650	40	apps	A	15	TransportError	0.000	0.007	15	fin
+S2	S2 #07 runs A inside the chunk-size line of chunk 16 [reset] at 3506 of 9744	40	runs	A	15	TransportError	0.050	0.005	15	reset
+S2	S2 #08 apps A all 25 lines sent, terminator missing [fin] at 4708 of 4713	25	apps	A	25	TransportError	0.000	0.005	25	fin
+S2	S2 #09 runs A all 25 lines sent, terminator missing [reset] at 6016 of 6021	25	runs	A	25	TransportError	0.050	0.005	25	reset
+S2	S2 #10 apps A 5000 lines sent, terminator missing [fin] at 956110 of 956115	5000	apps	A	5000	TransportError	0.036	0.005	5000	fin
+S2	S2 #11 runs A mid-line 1501 of 2000 [reset] at 364801 of 486348	2000	runs	A	1500	TransportError	0.051	0.005	1500	reset
+S2	S2 #12 apps B line boundary inside chunk 4 (after line 56) [fin] at 10109 of 18260	100	apps	B	56	TransportError	0.001	0.005	56	fin
+S2	S2 #13 runs B line boundary inside chunk 4 (after line 56) [reset] at 13022 of 23461	100	runs	B	56	TransportError	0.050	0.007	56	reset
+S2	S2 #14 apps B mid-line 71 inside a chunk [fin] at 12773 of 18260	100	apps	B	70	TransportError	0.001	0.007	70	fin
+S2	S2 #15 runs B inside the terminator after '0' [fin] at 15295 of 15299	64	runs	B	64	TransportError	0.001	0.006	64	fin
+S2	S2 #16 apps C middle of the data of chunk 11 [fin] at 7595 of 55952	300	apps	C	40	TransportError	0.000	0.005	40	fin
+S2	S2 #17 runs C inside the terminator after '0\r\n' [reset] at 71710 of 71712	300	runs	C	300	TransportError	0.050	0.005	300	reset
+S2	S2 #18 apps A right after the head, zero lines [fin] at 170 of 1695	10	apps	A	0	TransportError	0.000	0.005	0	fin
+S2	S2 #19 runs B inside the terminator after '0\r\n\r' [reset] at 11612 of 11613	50	runs	B	50	TransportError	0.050	0.005	50	reset
+S2	S2 extra #20 apps X A terminator missing, TLS close_notify [tls] at 4708 of 4713	25	apps	A	25	TransportError	0.043		25	tls
+S2	S2 extra #21 runs X A mid-line 8, TLS close_notify [tls] at 1537 of 9744	40	runs	A	7	TransportError	0.043		7	tls
+S2	S2 extra #22 apps X B line boundary inside chunk 4, TLS close_notify [tls] at 10109 of 18260	100	apps	B	56	TransportError	0.047		56	tls
+S2	S2 extra #23 runs X C right after the head, TLS close_notify [tls] at 170 of 4899	20	runs	C	0	TransportError	0.043		0	tls
