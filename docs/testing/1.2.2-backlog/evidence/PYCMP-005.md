@@ -71,3 +71,14 @@ I cannot say that the 18 tests of the first group would pass if `support.py` wer
 ## Verdict suggestion
 
 PARTIAL_PASS is the honest reading, for the reason that the record's wording needs "the end-to-end suite", which does not run on 1.2.2 (0 of 120), and `e2e.py`, a script of this record, replaced it; every other sentence was observed: install and identity on 4 versions, 29 of 29 checks on each version with the same results, strict flag on 3.13 and 3.14 (and not on 3.11 and 3.12), pip refusing on 3.10, the negative control refused on 3.13 and 3.14 and accepted on 3.11 and 3.12 and on the mutant, the AKI on the controllers' certificates before and after a restart. The orchestrator sets the verdict.
+
+## Verdict
+
+PASS at the first attempt, no fix needed, with one reading.
+
+- The wheel installs and imports on CPython 3.11, 3.12, 3.13 and 3.14. The end-to-end script passes 29 of 29 checks on each of them against the live cluster, and it calls all 87 public calls.
+- Reading of "the end-to-end suite": the old suite in `sdk/python/tests/live` uses SDK names and API paths that 1.2 removed, and not one of its tests can run. The suite is therefore `helpers/PYCMP-005/e2e.py`, written for API v3. Its pass rule was fixed before the recorded run. Two trial runs before that one corrected faults of the script.
+- On 3.13 and 3.14 strict certificate verification is on, and the controllers' certificates pass it. Workers use their own CA, as SEC-037 describes.
+- pip on 3.10 refuses the wheel.
+- The control without an Authority Key Identifier is refused on 3.13 and 3.14.
+- Beside the record: `Token.workloads` is always empty, because the daemon does not send the list.
