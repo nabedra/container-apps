@@ -1051,6 +1051,21 @@ fn build_sections(
                 }
             }
         }
+    } else {
+        // Elsewhere the routes of this machine's apps: its policy admits the ingress proxies
+        // to their pods (`net::policy_from_view`).
+        for (app, r) in &route_specs {
+            let Some(a) = r.app.as_deref().filter(|a| !a.is_empty()).or(*app) else {
+                continue;
+            };
+            if own.contains(a) {
+                let mut r = r.clone();
+                r.app = Some(a.to_string());
+                if !routes.contains(&r) {
+                    routes.push(r);
+                }
+            }
+        }
     }
 
     // Ingress machines proxying to this machine's pods need a route back: if a route
