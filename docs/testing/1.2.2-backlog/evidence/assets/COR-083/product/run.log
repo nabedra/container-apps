@@ -1,0 +1,199 @@
+    0.0s machines: [{"name": "m1", "id": "0000000000000001", "address": "172.31.244.11:7400", "role": "controller", "ingress": true, "state": "active"}, {"name": "m2", "id": "0000000000000002", "address": "172.31.244.12:7400", "role": "controller", "ingress": true, "state": "active"}, {"name": "m3", "id": "0000000000000003", "address": "172.31.244.13:7400", "role": "worker", "ingress": false, "state": "active"}]
+    0.0s PASS m1 and m2 are ingress machines, m3 is not (machine list): m1=True, m2=True, m3=False
+    0.1s client c1: fixed address 172.31.244.41, docker says 172.31.244.41, inside the container: ['172.31.244.41', 'no-nca', "ls: cannot access '/run/nca': No such file or directory", '0', '']
+    0.3s client c2: fixed address 172.31.244.42, docker says 172.31.244.42, inside the container: ['172.31.244.42', 'no-nca', "ls: cannot access '/run/nca': No such file or directory", '0', '']
+    0.3s PASS two client containers have the fixed addresses and are not cluster machines: {'c1': '172.31.244.41', 'c2': '172.31.244.42'}; machines ['172.31.244.11', '172.31.244.12', '172.31.244.13']
+    0.3s m1: nat rules with DNAT/SNAT/MASQUERADE/REDIRECT: 5; touching port 80 or 443: []
+    0.4s m2: nat rules with DNAT/SNAT/MASQUERADE/REDIRECT: 5; touching port 80 or 443: []
+    0.4s routes of echo: [('plain.test/', False), ('secure.test/', 'internal')]
+   13.5s echo deployed, 2 pods ready after 13.1 s
+   13.5s pods of echo: [{"id": "echo:0:39", "machine": "m1", "state": "ready", "ready": true, "addresses": ["100.64.0.2"]}, {"id": "echo:1:39", "machine": "m2", "state": "ready", "ready": true, "addresses": ["100.64.1.2"]}]
+   13.5s placement seen from each ingress machine: {'m1': {'local': 1, 'remote': 1}, 'm2': {'local': 1, 'remote': 1}}
+   13.5s PASS each ingress machine has a ready pod of echo on its own machine and one on another machine: {'m1': {'local': 1, 'remote': 1}, 'm2': {'local': 1, 'remote': 1}}
+   13.6s probes: 4 requests from the host, ready: {'m1/plain': True, 'm1/secure': True, 'm2/plain': True, 'm2/secure': True}
+   16.7s ss on m1 while a client holds a request open on port 80: ['0      0      [::ffff:172.31.244.11]:80 [::ffff:172.31.244.41]:58378 users:(("caddy",pid=676,fd=4))']
+   16.7s ss on m2 while a client holds a request open on port 443: ['0      0      [::ffff:172.31.244.12]:443 [::ffff:172.31.244.42]:33728 users:(("caddy",pid=670,fd=4))']
+   20.1s PASS proxy connection: ss on the ingress machine shows the held connection, peer = the client's address, process caddy: {'m1': ['0      0      [::ffff:172.31.244.11]:80 [::ffff:172.31.244.41]:58378 users:(("caddy",pid=676,fd=4))'], 'm2': ['0      0      [::ffff:172.31.244.12]:443 [::ffff:172.31.244.42]:33728 users:(("caddy",pid=670,fd=4))']}
+   27.4s client c1: 200 requests in 5.2 s
+   33.0s client c2: 200 requests in 5.6 s
+   36.2s group table: client route machine | sent forged | GOOD | pods local/remote | forged present at pod
+   36.2s   c1 plain  m1 | 50 25 | 50 | 25/25 | 0
+   36.2s   c1 plain  m2 | 50 25 | 50 | 25/25 | 0
+   36.2s   c1 secure m1 | 50 25 | 50 | 25/25 | 0
+   36.2s   c1 secure m2 | 50 25 | 50 | 25/25 | 0
+   36.2s   c2 plain  m1 | 50 25 | 50 | 25/25 | 0
+   36.2s   c2 plain  m2 | 50 25 | 50 | 25/25 | 0
+   36.2s   c2 secure m1 | 50 25 | 50 | 25/25 | 0
+   36.2s   c2 secure m2 | 50 25 | 50 | 25/25 | 0
+   36.2s PASS 400 requests sent (200 with the forged header, 200 without): 400 sent, 200 forged
+   36.2s PASS 400 of 400 requests GOOD (last X-Forwarded-For entry = the client's address, forged value not last, X-Forwarded-Proto = scheme): 400 of 400
+   36.2s PASS 200 of 200 forged requests GOOD: 200 of 200
+   36.2s PASS 200 of 200 requests without the header GOOD: 200 of 200
+   36.2s PASS m1: 200 of 200 GOOD: 200 of 200
+   36.2s PASS m2: 200 of 200 GOOD: 200 of 200
+   36.2s PASS c1 (address 172.31.244.41): 200 of 200 GOOD: 200 of 200
+   36.2s PASS c2 (address 172.31.244.42): 200 of 200 GOOD: 200 of 200
+   36.2s PASS route plain (plain.test): 200 of 200 GOOD, X-Forwarded-Proto http in 200 of 200: 200 of 200
+   36.2s PASS route secure (secure.test): 200 of 200 GOOD, X-Forwarded-Proto https in 200 of 200: 200 of 200
+   36.2s PASS the client's socket address was the fixed address in 400 of 400 requests: 400 of 400
+   36.2s forged value present anywhere in X-Forwarded-For at the pod: 0 of 200 forged requests, 0 of 200 others
+   36.2s number of X-Forwarded-For lines at the pod: {1: 400} entries: {1: 400}
+   36.2s   m1 pod on this machine, forged: 50 requests, GOOD 50
+   36.2s   m1 pod on this machine, not forged: 50 requests, GOOD 50
+   36.2s   m1 pod on another machine, forged: 50 requests, GOOD 50
+   36.2s   m1 pod on another machine, not forged: 50 requests, GOOD 50
+   36.2s PASS m1: requests served by a pod on the same machine (100) and by a pod on another machine (100) both occur, all GOOD: local GOOD 100/100, remote GOOD 100/100
+   36.2s   m2 pod on this machine, forged: 48 requests, GOOD 48
+   36.2s   m2 pod on this machine, not forged: 52 requests, GOOD 52
+   36.2s   m2 pod on another machine, forged: 52 requests, GOOD 52
+   36.2s   m2 pod on another machine, not forged: 48 requests, GOOD 48
+   36.2s PASS m2: requests served by a pod on the same machine (100) and by a pod on another machine (100) both occur, all GOOD: local GOOD 100/100, remote GOOD 100/100
+   36.2s PASS every answering pod address maps to a pod listed by the API: 0 unmapped
+   36.2s pod peer address (what the pod saw on its connection): {('m1', 'remote', '100.64.0.1'): 100, ('m1', 'local', '100.64.0.1'): 100, ('m2', 'remote', '100.64.1.1'): 100, ('m2', 'local', '100.64.1.1'): 100}
+   36.2s PASS capture on m1: a SYN from the client's own address and port exists for 200 of 200 requests; sources seen {'172.31.244.42': 100, '172.31.244.41': 100}: 200 of 200; other sources: []
+   36.2s PASS capture on m2: a SYN from the client's own address and port exists for 200 of 200 requests; sources seen {'172.31.244.41': 100, '172.31.244.42': 100}: 200 of 200; other sources: []
+   36.2s PASS the two pods of echo stayed ready on the same machines during the 400: [('echo:0:39', 'm1', True), ('echo:1:39', 'm2', True)]
+   36.2s load average at the start of the 400 ['9.61', '13.73', '11.44'], after ['9.94', '13.67', '11.45']
+   40.1s variants (reported, not counted): label | route | machine | rep | status | per sent line: classification | X-Forwarded-For lines received | X-Forwarded-Proto | other forwarding lines received
+   40.1s   v | forged XFF (the plain value) | plain | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | forged XFF (the plain value) | plain | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | two X-Forwarded-For lines | plain | m1 | 1 | 200 | ['name present, value different', 'name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | two X-Forwarded-For lines | plain | m1 | 2 | 200 | ['name present, value different', 'name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | list of values in one line | plain | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | list of values in one line | plain | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | empty value | plain | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | empty value | plain | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | lower case name | plain | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | lower case name | plain | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | forged X-Forwarded-Proto | plain | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | forged X-Forwarded-Proto | plain | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | forged X-Real-IP | plain | m1 | 1 | 200 | ['same value, name written differently'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test', 'X-Real-Ip: 192.0.2.7']
+   40.1s   v | forged X-Real-IP | plain | m1 | 2 | 200 | ['same value, name written differently'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test', 'X-Real-Ip: 192.0.2.7']
+   40.1s   v | forged Forwarded | plain | m1 | 1 | 200 | ['identical'] | ['172.31.244.41'] | ['http'] | ['Forwarded: for=192.0.2.8;proto=https;by=192.0.2.9', 'Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | forged Forwarded | plain | m1 | 2 | 200 | ['identical'] | ['172.31.244.41'] | ['http'] | ['Forwarded: for=192.0.2.8;proto=https;by=192.0.2.9', 'Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | IPv6 looking value | plain | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | IPv6 looking value | plain | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | IPv6 with brackets and port | plain | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | IPv6 with brackets and port | plain | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | IPv4-mapped IPv6 value | plain | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | IPv4-mapped IPv6 value | plain | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | forged X-Forwarded-Host | plain | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | forged X-Forwarded-Host | plain | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | all of them together | plain | m1 | 1 | 200 | ['name present, value different', 'name present, value different', 'same value, name written differently', 'identical', 'name present, value different'] | ['172.31.244.41'] | ['http'] | ['Forwarded: for=192.0.2.8', 'Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test', 'X-Real-Ip: 192.0.2.7']
+   40.1s   v | all of them together | plain | m1 | 2 | 200 | ['name present, value different', 'name present, value different', 'same value, name written differently', 'identical', 'name present, value different'] | ['172.31.244.41'] | ['http'] | ['Forwarded: for=192.0.2.8', 'Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test', 'X-Real-Ip: 192.0.2.7']
+   40.1s   v | forged XFF (the plain value) | secure | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | forged XFF (the plain value) | secure | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | two X-Forwarded-For lines | secure | m1 | 1 | 200 | ['name present, value different', 'name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | two X-Forwarded-For lines | secure | m1 | 2 | 200 | ['name present, value different', 'name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | list of values in one line | secure | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | list of values in one line | secure | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | empty value | secure | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | empty value | secure | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | lower case name | secure | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | lower case name | secure | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | forged X-Forwarded-Proto | secure | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | forged X-Forwarded-Proto | secure | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | forged X-Real-IP | secure | m1 | 1 | 200 | ['same value, name written differently'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test', 'X-Real-Ip: 192.0.2.7']
+   40.1s   v | forged X-Real-IP | secure | m1 | 2 | 200 | ['same value, name written differently'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test', 'X-Real-Ip: 192.0.2.7']
+   40.1s   v | forged Forwarded | secure | m1 | 1 | 200 | ['identical'] | ['172.31.244.41'] | ['https'] | ['Forwarded: for=192.0.2.8;proto=https;by=192.0.2.9', 'Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | forged Forwarded | secure | m1 | 2 | 200 | ['identical'] | ['172.31.244.41'] | ['https'] | ['Forwarded: for=192.0.2.8;proto=https;by=192.0.2.9', 'Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | IPv6 looking value | secure | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | IPv6 looking value | secure | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | IPv6 with brackets and port | secure | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | IPv6 with brackets and port | secure | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | IPv4-mapped IPv6 value | secure | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | IPv4-mapped IPv6 value | secure | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | forged X-Forwarded-Host | secure | m1 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | forged X-Forwarded-Host | secure | m1 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | all of them together | secure | m1 | 1 | 200 | ['name present, value different', 'name present, value different', 'same value, name written differently', 'identical', 'name present, value different'] | ['172.31.244.41'] | ['https'] | ['Forwarded: for=192.0.2.8', 'Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test', 'X-Real-Ip: 192.0.2.7']
+   40.1s   v | all of them together | secure | m1 | 2 | 200 | ['name present, value different', 'name present, value different', 'same value, name written differently', 'identical', 'name present, value different'] | ['172.31.244.41'] | ['https'] | ['Forwarded: for=192.0.2.8', 'Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test', 'X-Real-Ip: 192.0.2.7']
+   40.1s   v | forged XFF (the plain value) | plain | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | forged XFF (the plain value) | plain | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | two X-Forwarded-For lines | plain | m2 | 1 | 200 | ['name present, value different', 'name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | two X-Forwarded-For lines | plain | m2 | 2 | 200 | ['name present, value different', 'name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | list of values in one line | plain | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | list of values in one line | plain | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | empty value | plain | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | empty value | plain | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | lower case name | plain | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | lower case name | plain | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | forged X-Forwarded-Proto | plain | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | forged X-Forwarded-Proto | plain | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | forged X-Real-IP | plain | m2 | 1 | 200 | ['same value, name written differently'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test', 'X-Real-Ip: 192.0.2.7']
+   40.1s   v | forged X-Real-IP | plain | m2 | 2 | 200 | ['same value, name written differently'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test', 'X-Real-Ip: 192.0.2.7']
+   40.1s   v | forged Forwarded | plain | m2 | 1 | 200 | ['identical'] | ['172.31.244.41'] | ['http'] | ['Forwarded: for=192.0.2.8;proto=https;by=192.0.2.9', 'Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | forged Forwarded | plain | m2 | 2 | 200 | ['identical'] | ['172.31.244.41'] | ['http'] | ['Forwarded: for=192.0.2.8;proto=https;by=192.0.2.9', 'Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | IPv6 looking value | plain | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | IPv6 looking value | plain | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | IPv6 with brackets and port | plain | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | IPv6 with brackets and port | plain | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | IPv4-mapped IPv6 value | plain | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | IPv4-mapped IPv6 value | plain | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | forged X-Forwarded-Host | plain | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | forged X-Forwarded-Host | plain | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['http'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test']
+   40.1s   v | all of them together | plain | m2 | 1 | 200 | ['name present, value different', 'name present, value different', 'same value, name written differently', 'identical', 'name present, value different'] | ['172.31.244.41'] | ['http'] | ['Forwarded: for=192.0.2.8', 'Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test', 'X-Real-Ip: 192.0.2.7']
+   40.1s   v | all of them together | plain | m2 | 2 | 200 | ['name present, value different', 'name present, value different', 'same value, name written differently', 'identical', 'name present, value different'] | ['172.31.244.41'] | ['http'] | ['Forwarded: for=192.0.2.8', 'Via: 1.1 Caddy', 'X-Forwarded-Host: plain.test', 'X-Real-Ip: 192.0.2.7']
+   40.1s   v | forged XFF (the plain value) | secure | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | forged XFF (the plain value) | secure | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | two X-Forwarded-For lines | secure | m2 | 1 | 200 | ['name present, value different', 'name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | two X-Forwarded-For lines | secure | m2 | 2 | 200 | ['name present, value different', 'name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | list of values in one line | secure | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | list of values in one line | secure | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | empty value | secure | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | empty value | secure | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | lower case name | secure | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | lower case name | secure | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | forged X-Forwarded-Proto | secure | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | forged X-Forwarded-Proto | secure | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | forged X-Real-IP | secure | m2 | 1 | 200 | ['same value, name written differently'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test', 'X-Real-Ip: 192.0.2.7']
+   40.1s   v | forged X-Real-IP | secure | m2 | 2 | 200 | ['same value, name written differently'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test', 'X-Real-Ip: 192.0.2.7']
+   40.1s   v | forged Forwarded | secure | m2 | 1 | 200 | ['identical'] | ['172.31.244.41'] | ['https'] | ['Forwarded: for=192.0.2.8;proto=https;by=192.0.2.9', 'Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | forged Forwarded | secure | m2 | 2 | 200 | ['identical'] | ['172.31.244.41'] | ['https'] | ['Forwarded: for=192.0.2.8;proto=https;by=192.0.2.9', 'Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | IPv6 looking value | secure | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | IPv6 looking value | secure | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | IPv6 with brackets and port | secure | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | IPv6 with brackets and port | secure | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | IPv4-mapped IPv6 value | secure | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | IPv4-mapped IPv6 value | secure | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | forged X-Forwarded-Host | secure | m2 | 1 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | forged X-Forwarded-Host | secure | m2 | 2 | 200 | ['name present, value different'] | ['172.31.244.41'] | ['https'] | ['Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test']
+   40.1s   v | all of them together | secure | m2 | 1 | 200 | ['name present, value different', 'name present, value different', 'same value, name written differently', 'identical', 'name present, value different'] | ['172.31.244.41'] | ['https'] | ['Forwarded: for=192.0.2.8', 'Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test', 'X-Real-Ip: 192.0.2.7']
+   40.1s   v | all of them together | secure | m2 | 2 | 200 | ['name present, value different', 'name present, value different', 'same value, name written differently', 'identical', 'name present, value different'] | ['172.31.244.41'] | ['https'] | ['Forwarded: for=192.0.2.8', 'Via: 1.1 Caddy', 'X-Forwarded-Host: secure.test', 'X-Real-Ip: 192.0.2.7']
+   40.1s variants: last X-Forwarded-For entry received per variant and route: {'forged XFF (the plain value) / plain': {'172.31.244.41': 4}, 'two X-Forwarded-For lines / plain': {'172.31.244.41': 4}, 'list of values in one line / plain': {'172.31.244.41': 4}, 'empty value / plain': {'172.31.244.41': 4}, 'lower case name / plain': {'172.31.244.41': 4}, 'forged X-Forwarded-Proto / plain': {'172.31.244.41': 4}, 'forged X-Real-IP / plain': {'172.31.244.41': 4}, 'forged Forwarded / plain': {'172.31.244.41': 4}, 'IPv6 looking value / plain': {'172.31.244.41': 4}, 'IPv6 with brackets and port / plain': {'172.31.244.41': 4}, 'IPv4-mapped IPv6 value / plain': {'172.31.244.41': 4}, 'forged X-Forwarded-Host / plain': {'172.31.244.41': 4}, 'all of them together / plain': {'172.31.244.41': 4}, 'forged XFF (the plain value) / secure': {'172.31.244.41': 4}, 'two X-Forwarded-For lines / secure': {'172.31.244.41': 4}, 'list of values in one line / secure': {'172.31.244.41': 4}, 'empty value / secure': {'172.31.244.41': 4}, 'lower case name / secure': {'172.31.244.41': 4}, 'forged X-Forwarded-Proto / secure': {'172.31.244.41': 4}, 'forged X-Real-IP / secure': {'172.31.244.41': 4}, 'forged Forwarded / secure': {'172.31.244.41': 4}, 'IPv6 looking value / secure': {'172.31.244.41': 4}, 'IPv6 with brackets and port / secure': {'172.31.244.41': 4}, 'IPv4-mapped IPv6 value / secure': {'172.31.244.41': 4}, 'forged X-Forwarded-Host / secure': {'172.31.244.41': 4}, 'all of them together / secure': {'172.31.244.41': 4}}
+   40.1s variants: 104 requests, statuses {'200': 104}
+   44.9s acme deployed after 4.1 s; pods [{'id': 'acme:0:55', 'machine': 'm1', 'state': 'ready', 'ready': True, 'addresses': ['100.64.0.3']}]
+   49.6s   redirect | True route, HTTP | m1 | c1 | status 308 | Location ['https://acme.test/redir?c=c1&m=m1'] | echo present False
+   49.6s   redirect | internal route, HTTP | m1 | c1 | status 308 | Location ['https://secure.test/redir?c=c1&m=m1'] | echo present False
+   49.6s   redirect | True route, HTTP | m2 | c1 | status 308 | Location ['https://acme.test/redir?c=c1&m=m2'] | echo present False
+   49.6s   redirect | internal route, HTTP | m2 | c1 | status 308 | Location ['https://secure.test/redir?c=c1&m=m2'] | echo present False
+   49.6s   redirect | True route, HTTP | m1 | c2 | status 308 | Location ['https://acme.test/redir?c=c2&m=m1'] | echo present False
+   49.6s   redirect | internal route, HTTP | m1 | c2 | status 308 | Location ['https://secure.test/redir?c=c2&m=m1'] | echo present False
+   49.6s   redirect | True route, HTTP | m2 | c2 | status 308 | Location ['https://acme.test/redir?c=c2&m=m2'] | echo present False
+   49.6s   redirect | internal route, HTTP | m2 | c2 | status 308 | Location ['https://secure.test/redir?c=c2&m=m2'] | echo present False
+   49.6s   TLS to the True route on m1 -> SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)
+   49.6s   TLS to the True route on m2 -> SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)
+   49.6s REQ lines in the logs of the acme pod: before 2, after 2; of echo pods: before 528, after 534
+   49.6s FAIL reported: HTTP requests to the https=True and the internal routes got a redirect and no pod answered: statuses {308: 8}
+   52.6s sleepy deployed
+   94.0s sleepy at zero pods after 41 s
+   99.4s wake round via m1 from c1: asleep before=True, 4 requests done in 5.4 s
+   99.4s   wake | c1 m1 plain forged | status 200 | 5281.7 ms | pod main-0 | raw headers at the pod: ['Host: sleepy.test', 'User-Agent: cor083', 'Via: 1.1 Caddy', 'X-Forwarded-For: 172.31.244.41', 'X-Forwarded-Host: sleepy.test', 'X-Forwarded-Proto: http', 'Accept-Encoding: gzip']
+   99.4s         judged like the 400: GOOD
+   99.4s   wake | c1 m1 plain plain | status 200 | 5281.2 ms | pod main-0 | raw headers at the pod: ['Host: sleepy.test', 'User-Agent: cor083', 'Via: 1.1 Caddy', 'X-Forwarded-For: 172.31.244.41', 'X-Forwarded-Host: sleepy.test', 'X-Forwarded-Proto: http', 'Accept-Encoding: gzip']
+   99.4s         judged like the 400: GOOD
+   99.4s   wake | c1 m1 secure forged | status 200 | 5281.4 ms | pod main-0 | raw headers at the pod: ['Host: sleepy-s.test', 'User-Agent: cor083', 'Via: 1.1 Caddy', 'X-Forwarded-For: 172.31.244.41', 'X-Forwarded-Host: sleepy-s.test', 'X-Forwarded-Proto: https', 'Accept-Encoding: gzip']
+   99.4s         judged like the 400: GOOD
+   99.4s   wake | c1 m1 secure plain | status 200 | 5278.3 ms | pod main-0 | raw headers at the pod: ['Host: sleepy-s.test', 'User-Agent: cor083', 'Via: 1.1 Caddy', 'X-Forwarded-For: 172.31.244.41', 'X-Forwarded-Host: sleepy-s.test', 'X-Forwarded-Proto: https', 'Accept-Encoding: gzip']
+   99.4s         judged like the 400: GOOD
+  161.1s sleepy at zero pods after 62 s
+  166.1s wake round via m2 from c2: asleep before=True, 4 requests done in 5.1 s
+  166.1s   wake | c2 m2 plain forged | status 200 | 4912.2 ms | pod main-0 | raw headers at the pod: ['Host: sleepy.test', 'User-Agent: cor083', 'Via: 1.1 Caddy', 'X-Forwarded-For: 172.31.244.42', 'X-Forwarded-Host: sleepy.test', 'X-Forwarded-Proto: http', 'Accept-Encoding: gzip']
+  166.1s         judged like the 400: GOOD
+  166.1s   wake | c2 m2 plain plain | status 200 | 4914.7 ms | pod main-0 | raw headers at the pod: ['Host: sleepy.test', 'User-Agent: cor083', 'Via: 1.1 Caddy', 'X-Forwarded-For: 172.31.244.42', 'X-Forwarded-Host: sleepy.test', 'X-Forwarded-Proto: http', 'Accept-Encoding: gzip']
+  166.1s         judged like the 400: GOOD
+  166.1s   wake | c2 m2 secure forged | status 200 | 4914.3 ms | pod main-0 | raw headers at the pod: ['Host: sleepy-s.test', 'User-Agent: cor083', 'Via: 1.1 Caddy', 'X-Forwarded-For: 172.31.244.42', 'X-Forwarded-Host: sleepy-s.test', 'X-Forwarded-Proto: https', 'Accept-Encoding: gzip']
+  166.1s         judged like the 400: GOOD
+  166.1s   wake | c2 m2 secure plain | status 200 | 4913.2 ms | pod main-0 | raw headers at the pod: ['Host: sleepy-s.test', 'User-Agent: cor083', 'Via: 1.1 Caddy', 'X-Forwarded-For: 172.31.244.42', 'X-Forwarded-Host: sleepy-s.test', 'X-Forwarded-Proto: https', 'Accept-Encoding: gzip']
+  166.1s         judged like the 400: GOOD
+  166.1s checks: 21 passed, 1 FAILED
+  166.1s FAILED: reported: HTTP requests to the https=True and the internal routes got a redirect and no pod answered | statuses {308: 8}

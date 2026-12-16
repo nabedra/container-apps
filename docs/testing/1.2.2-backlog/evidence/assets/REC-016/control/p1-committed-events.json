@@ -1,0 +1,20 @@
+[
+ {
+  "at": null,
+  "data": {
+   "machine_id": "0000000000000004"
+  },
+  "id": 22,
+  "subject": null,
+  "type": "machine.suspected"
+ },
+ {
+  "at": null,
+  "data": {
+   "machine_id": "0000000000000004"
+  },
+  "id": 23,
+  "subject": null,
+  "type": "machine.suspected"
+ }
+]

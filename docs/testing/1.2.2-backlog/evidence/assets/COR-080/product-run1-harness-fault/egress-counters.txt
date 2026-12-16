@@ -1,0 +1,34 @@
+# counters of the rule at the end of the run (pkts bytes target ...)
+## m1
+Chain NCA_BL_EGRESS (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+     624   393849 RETURN     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           
+    1759   694987 RETURN     all  --  *      *       0.0.0.0/0            172.31.253.0/24     
+     288    21036 RETURN     all  --  *      *       0.0.0.0/0            100.64.0.0/10       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            10.210.0.0/24       
+       2      120 REJECT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            reject-with icmp-net-unreachable
+Chain OUTPUT (policy ACCEPT 0 packets, 0 bytes)
+    pkts      bytes target     prot opt in     out     source               destination         
+      32     2256 REJECT     all  --  *      !lo     ::/0                 ::/0                 reject-with icmp6-port-unreachable
+## m2
+Chain NCA_BL_EGRESS (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+     359   155737 RETURN     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           
+    1631   456767 RETURN     all  --  *      *       0.0.0.0/0            172.31.253.0/24     
+     238    17750 RETURN     all  --  *      *       0.0.0.0/0            100.64.0.0/10       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            10.210.0.0/24       
+       2      120 REJECT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            reject-with icmp-net-unreachable
+Chain OUTPUT (policy ACCEPT 0 packets, 0 bytes)
+    pkts      bytes target     prot opt in     out     source               destination         
+      23     1656 REJECT     all  --  *      !lo     ::/0                 ::/0                 reject-with icmp6-port-unreachable
+## m3
+Chain NCA_BL_EGRESS (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 RETURN     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           
+     226    67969 RETURN     all  --  *      *       0.0.0.0/0            172.31.253.0/24     
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            100.64.0.0/10       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            10.210.0.0/24       
+       0        0 REJECT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            reject-with icmp-net-unreachable
+Chain OUTPUT (policy ACCEPT 0 packets, 0 bytes)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 REJECT     all  --  *      !lo     ::/0                 ::/0                 reject-with icmp6-port-unreachable

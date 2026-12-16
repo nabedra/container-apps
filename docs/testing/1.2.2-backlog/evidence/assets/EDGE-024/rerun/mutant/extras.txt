@@ -1,0 +1,30 @@
+== docs/testing/1.2.2-backlog/evidence/assets/EDGE-024/rerun/mutant/raw.json label=mutant
+A/S50: ok=True seconds=15.6 code=None path=None
+    allocated.disk before {'m1': 104857600} after {'m1': 52428800}
+A/S80: ok=True seconds=14.2 code=None path=None
+    allocated.disk before {'m1': 52428800} after {'m1': 83886080}
+A/S50C: ok=True seconds=0.2 code=None path=None
+    allocated.disk before {'m1': 83886080} after {'m1': 83886080}
+A/SFREE: ok=False seconds=0.1 code=conflict path=resources[0].volumes["/data"].size
+    message: resources[0].volumes["/data"].size: growing volume "data" needs 455442704Ki more disk on machine 0000000000000001, whose file system has 454440856Ki free
+    allocated.disk before {'m1': 52428800} after {'m1': 52428800}
+A/S200: ok=True seconds=17.1 code=None path=None
+    allocated.disk before {'m1': 52428800} after {'m1': 209715200}
+B/S50: ok=True seconds=1.2 code=None path=None
+    allocated.disk before {'m1': 314572800} after {'m1': 262144000}
+B/S80: ok=True seconds=1.0 code=None path=None
+    allocated.disk before {'m1': 262144000} after {'m1': 293601280}
+B/SFREE: ok=False seconds=0.1 code=conflict path=resources[0].volumes["/data"].size
+    message: resources[0].volumes["/data"].size: growing volume "data" needs 451728848Ki more disk on machine 0000000000000001, whose file system has 450737356Ki free
+    allocated.disk before {'m1': 293601280} after {'m1': 293601280}
+B/S200: ok=True seconds=0.1 code=None path=None
+    allocated.disk before {'m1': 293601280} after {'m1': 419430400}
+S/S50: ok=True seconds=17.3 code=None path=None
+    allocated.disk before {'m1': 524288000, 'm2': 104857600} after {'m1': 471859200, 'm2': 52428800}
+S/S80: ok=True seconds=18.3 code=None path=None
+    allocated.disk before {'m1': 471859200, 'm2': 52428800} after {'m1': 503316480, 'm2': 83886080}
+S/SFREE: ok=False seconds=0.1 code=conflict path=resources[0].volumes["/data"].size
+    message: resources[0].volumes["/data"].size: growing volume "data" needs 451866048Ki more disk on machine 0000000000000001, whose file system has 450877116Ki free
+    allocated.disk before {'m1': 503316480, 'm2': 83886080} after {'m1': 503316480, 'm2': 83886080}
+S/S200: ok=True seconds=18.3 code=None path=None
+    allocated.disk before {'m1': 503316480, 'm2': 83886080} after {'m1': 629145600, 'm2': 209715200}
