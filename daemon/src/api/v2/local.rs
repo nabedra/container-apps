@@ -153,7 +153,14 @@ pub async fn init(r: Req) -> ApiResult {
         .as_ref()
         .ok_or_else(|| Error::unavailable("enrolment is not available on this daemon"))?;
     let opts: crate::cluster::InitOptions = crate::api::http::parse_body(&r.body)?;
-    ok(&enrol.init(opts).await?)
+    let action = if opts.restore.is_some() {
+        "cluster.restored"
+    } else {
+        "cluster.initialised"
+    };
+    let result = enrol.init(opts).await?;
+    r.audit(action, &format!("cluster/{}", result.cluster_id));
+    ok(&result)
 }
 
 /// `POST /v2/local/join`.
@@ -246,6 +253,9 @@ pub async fn leave(r: Req) -> ApiResult {
         Some(raft) => {
             leave_keeps_quorum(raft, me)?;
             raft.propose(command, None).await??;
+            // A voter decides its own leave. The leave of any other machine is decided, and
+            // written, by the voter that takes it (`api::peer::propose`).
+            r.audit("machine.left", &format!("machine/{me}"));
         }
         None => forward_to_voters(&r, cluster, command).await?,
     }
@@ -348,6 +358,10 @@ pub async fn backup(r: Req) -> ApiResult {
         .into());
     }
     crate::cluster::backup(cluster, &b.path).await?;
+    r.audit(
+        "backup.taken",
+        &format!("cluster/{}", cluster.identity.cluster),
+    );
     ok(&json!({"path": b.path}))
 }
 
@@ -372,6 +386,10 @@ pub async fn backup_download(r: Req) -> ApiResult {
     };
     let _ = tokio::fs::remove_file(&path).await;
     let file = file.map_err(|e| Error::internal(format!("backup file: {e}")))?;
+    r.audit(
+        "backup.taken",
+        &format!("cluster/{}", cluster.identity.cluster),
+    );
     let stream = futures_util::stream::unfold(file, |mut f| async move {
         use tokio::io::AsyncReadExt;
         let mut buf = vec![0u8; 64 * 1024];
@@ -396,5 +414,10 @@ pub async fn backup_download(r: Req) -> ApiResult {
 /// current signed restore authority. Admin only (router gate); a voter.
 pub async fn restore_authority(r: Req) -> ApiResult {
     let (cluster, _) = super::voter(&r.ctx)?;
-    ok(&crate::cluster::export_restore_authority(cluster).await?)
+    let authority = crate::cluster::export_restore_authority(cluster).await?;
+    r.audit(
+        "restore-authority.issued",
+        &format!("cluster/{}", cluster.identity.cluster),
+    );
+    ok(&authority)
 }

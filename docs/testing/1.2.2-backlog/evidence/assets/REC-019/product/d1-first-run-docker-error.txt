@@ -1,0 +1,28 @@
+Lines of the daemon journal and of the inner Docker's journal on machine 1, read after the first run, while its cluster was
+still up (copied from the terminal; the machine containers were removed afterwards). d1 was the first reboot of the machine
+container of that run, issued at about 21:08:03 UTC (the unit nca was active again 12.8 s later, run.log line DAEMON).
+
+nca.service, ActiveEnterTimestamp 21:08:16.027994 UTC, NRestarts=0, ActiveState=active.
+
+First "proxy load failed" after that reboot:
+2026-12-15T21:08:17+00:00 m1 nca[333]: 2026-12-15T21:08:17.363023Z  WARN nabedra_container_apps::machine: proxy load failed: invalid: docker: 400 failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: error setting cgroup config for procHooks process: openat2 /sys/fs/cgroup/system.slice/docker-ad8eb3e4064ff9232bbf9a24ae48f4ff2408c17477ec4d88796bda7d9dee9e2c.scope/pids.max: no such file or directory: unknown
+
+The same warning followed every 4 to 6 s from 21:08:17 until at least 21:15:22 (the 25 last lines read are 4 to 6 s apart;
+the last one read was at 21:15:22.945041Z). Docker's journal at the same time:
+2026-12-15T21:08:16+00:00 m1 dockerd[115]: level=error msg="stream copy error: reading from a closed fifo"
+2026-12-15T21:08:16+00:00 m1 dockerd[115]: level=error msg="3adb92e1... cleanup: failed to delete container from containerd: ... in namespace \"moby\": not found"
+2026-12-15T21:08:17+00:00 m1 dockerd[115]: level=error msg="stream copy error: reading from a closed fifo"
+
+State read at 21:15:59 UTC, 30 s after the run had ended (the run ended 21:15:27 and killed the sampler loop in the machine):
+nca-caddy-dns  Up 30 seconds
+nca-caddy      Up 30 seconds
+nca-ra-main-0-g3  Exited (127) 7 minutes ago
+nca-rb-main-0-g3  Exited (127) 7 minutes ago
+A GET of both routes through m1 and through m2 answered 200 (4 of 4) at that moment.
+
+Reading of it (a diagnosis, not an isolated test): the sampler of that run was a shell loop started with `docker exec` into
+machine 1. It was relaunched 0.2 s after the machine container came back, before systemd in it had moved itself out of the
+container's root cgroup, so it sat in the root cgroup. systemd could not then hand the pids controller to the cgroups below,
+and the inner Docker could not create any container until the loop ended. The rerun of the reboot used a sampler that runs on
+the host in the machine's network namespace and ran nothing inside the machine until the window was over: 3 of 3 reboots
+passed.

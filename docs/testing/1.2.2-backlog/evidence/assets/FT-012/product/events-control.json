@@ -1,0 +1,64 @@
+[
+ {
+  "id": 103,
+  "cursor": 103,
+  "type": "app.degraded",
+  "timestamp": 1797370262908,
+  "cluster_id": "22c1e2c7-09ee-44c7-8997-a1411e779c83",
+  "app_id": "ft012a",
+  "machine_id": null,
+  "data": {
+   "app_id": "ft012a",
+   "desired_pods": 2,
+   "generation": 4,
+   "message": "1 of 2 pods ready",
+   "ready_pods": 1
+  }
+ },
+ {
+  "id": 104,
+  "cursor": 104,
+  "type": "pod.failed",
+  "timestamp": 1797370262971,
+  "cluster_id": "22c1e2c7-09ee-44c7-8997-a1411e779c83",
+  "app_id": "ft012a",
+  "machine_id": "0000000000000002",
+  "data": {
+   "app_id": "ft012a",
+   "exit_code": null,
+   "generation": 4,
+   "machine_id": "0000000000000002",
+   "message": "pull failed: docker: 500 received unexpected HTTP status: 503 Service Unavailable",
+   "pod_id": "ft012a:1:240"
+  }
+ },
+ {
+  "id": 105,
+  "cursor": 105,
+  "type": "pod.ready",
+  "timestamp": 1797370392904,
+  "cluster_id": "22c1e2c7-09ee-44c7-8997-a1411e779c83",
+  "app_id": "ft012a",
+  "machine_id": "0000000000000002",
+  "data": {
+   "app_id": "ft012a",
+   "generation": 4,
+   "machine_id": "0000000000000002",
+   "pod_id": "ft012a:1:240"
+  }
+ },
+ {
+  "id": 106,
+  "cursor": 106,
+  "type": "app.ready",
+  "timestamp": 1797370392904,
+  "cluster_id": "22c1e2c7-09ee-44c7-8997-a1411e779c83",
+  "app_id": "ft012a",
+  "machine_id": null,
+  "data": {
+   "app_id": "ft012a",
+   "generation": 4,
+   "ready_pods": 2
+  }
+ }
+]

@@ -1,0 +1,11 @@
+--- a/daemon/src/docker.rs
++++ b/daemon/src/docker.rs
+@@ -1285,7 +1285,7 @@
+         if let Some(shares) = cpu_shares(spec.cpu_reserved_milli) {
+             host["CpuShares"] = json!(shares);
+         }
+-        if spec.memory_bytes > 0 {
++        if false && spec.memory_bytes > 0 {
+             host["Memory"] = json!(spec.memory_bytes);
+             // The limit is hard: no swap on top of it.
+             host["MemorySwap"] = json!(spec.memory_bytes);

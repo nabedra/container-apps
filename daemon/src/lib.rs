@@ -831,6 +831,7 @@ impl Node {
                 cfg.ecr_endpoint.clone(),
                 cfg.metadata_url.clone(),
             )),
+            job_started: Arc::new(tokio::sync::watch::channel(0).0),
         };
         tasks.extend(machine::start(mctx.clone(), shutdown_rx.clone()).await?);
         {

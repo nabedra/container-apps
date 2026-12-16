@@ -1,0 +1,4 @@
+rep 1: FAIL  P1=ok P2=ok P3=ok P4=ok P5=ok P6=FAIL C1=FAIL C2=ok C3=ok C4=ok
+    P6: {"ok": false, "base": 4, "before_kill": 24, "while_dead": 24, "after": 27, "newest_subscribed": 27}
+    C1: {"ok": false, "subscribed": 23, "accepted": 1, "missing": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26], "bad": []}
+0 of 1 repetitions hold every required check

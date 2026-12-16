@@ -1,0 +1,11 @@
+--- a/daemon/src/api/client.rs	2026-12-15 22:44:45.247901299 +0100
++++ b/daemon/src/api/client.rs	2026-12-15 22:44:45.251854274 +0100
+@@ -145,7 +145,7 @@
+                 server_name: host,
+             },
+             token: Some(key.raw.clone()),
+-            tls: Some(key.tls()?),
++            tls: Some(native_tls()?),
+             bind: None,
+         })
+     }

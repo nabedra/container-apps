@@ -1018,9 +1018,11 @@ async fn propose(
     state: State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
     control: Option<axum::Extension<PeerControl>>,
+    request_id: Option<axum::Extension<http::RequestId>>,
     body: Bytes,
 ) -> Response<Body> {
-    match take_proposal(state, me, control, body).await {
+    let request_id = request_id.map(|r| r.0.0).unwrap_or_default();
+    match take_proposal(state, me, control, &request_id, body).await {
         Ok(r) => r,
         Err(e) => proposal_answer(e.0),
     }
@@ -1045,6 +1047,7 @@ async fn take_proposal(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
     control: Option<axum::Extension<PeerControl>>,
+    request_id: &str,
     body: Bytes,
 ) -> ApiResult {
     let from = caller(me)?;
@@ -1089,8 +1092,22 @@ async fn take_proposal(
             return Err(refusal.into());
         }
     }
+    // A voter's own leave comes here too, as Raft forwards its proposal to the leader: that
+    // voter writes the audit line itself (`v2::local::leave`).
+    let voter = raft.membership().voters.contains(&from);
     let resp: crate::raft::ForwardAnswer =
         raft.handle_forward(req.command, req.idempotency).await?;
+    if own_leave && !voter && resp.response.is_ok() {
+        // The leave a worker or a standby controller was asked on its own Unix socket: this
+        // voter decided it, for that machine's local operator.
+        crate::api::audit::record(
+            "machine.left",
+            &format!("machine/{from}"),
+            "local",
+            "ok",
+            request_id,
+        );
+    }
     ok(&resp)
 }
 

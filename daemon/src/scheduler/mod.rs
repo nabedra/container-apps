@@ -309,16 +309,19 @@ impl<'a> Index<'a> {
         // Local persistent volumes keep their disk reserved on the machine storing them
         // while their replica runs elsewhere or not at all, retained volumes of removed apps
         // included (P7: the same rows as the apply-side `machines::homed_volume_disk`; a
-        // replica with a row there counts its volumes in its own request instead).
-        for (i, home, bytes) in &snap.volume_home_disk {
+        // replica with a row there counts the volumes its pod mounts in its own request, and
+        // only the ones it no longer mounts, such as a dropped retained declaration, here).
+        for (i, home, bytes, unmounted) in &snap.volume_home_disk {
             let Some(&n) = pos.get(home) else {
                 continue;
             };
-            if model.rows_of(i).iter().any(|r| r.machine == *home) {
-                continue;
-            }
+            let bytes = if model.rows_of(i).iter().any(|r| r.machine == *home) {
+                *unmounted
+            } else {
+                *bytes
+            };
             if let Some(slot) = slots.get_mut(n) {
-                slot.disk = slot.disk.saturating_add(*bytes);
+                slot.disk = slot.disk.saturating_add(bytes);
             }
         }
         Index { slots, domains }

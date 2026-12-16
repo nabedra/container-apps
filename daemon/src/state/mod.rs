@@ -963,11 +963,13 @@ pub struct ClusterSnapshot {
     /// slot's pod runs only in that zone.
     #[serde(default)]
     pub volume_zones: Vec<(String, String, u32, String)>,
-    /// (instance, machine, bytes): the declared size of the local persistent volumes each
-    /// instance stores on its home machine (retained volumes of removed apps included). It is
-    /// reserved there while the instance has no allocation on that machine.
+    /// (instance, machine, bytes, unmounted bytes): the declared size of the local persistent
+    /// volumes each instance stores on its home machine (retained volumes of removed apps
+    /// included), and the part of it the instance's pod does not mount now. All of it is
+    /// reserved there while the instance has no allocation on that machine, the unmounted
+    /// part while it has one.
     #[serde(default)]
-    pub volume_home_disk: Vec<(InstanceId, MachineId, u64)>,
+    pub volume_home_disk: Vec<(InstanceId, MachineId, u64, u64)>,
     // extend here: decision 56 (1.1.0) the leader's liveness view (`machines::liveness`),
     // leader memory, never committed; empty on any other node.
     /// Machines the leader's failure detection suspects, or has not heard from within one
