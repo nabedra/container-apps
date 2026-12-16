@@ -1,0 +1,4 @@
+# paths present after the uninstall and not before the install
+/usr/local/bin/nca
+# paths present before and gone after
+

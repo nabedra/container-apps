@@ -1,0 +1,5 @@
+ 13:40:46 up  1:48,  1 user,  load average: 9.38, 9.35, 11.20
+4a9b0e9c18648f36752937ce9a86aca7587119291c520a5bbab1f4d90af66f38  /home/dev/nca123/rel/mut-REC-008
+4a9b0e9c18648f36752937ce9a86aca7587119291c520a5bbab1f4d90af66f38  /usr/local/bin/nca
+nca 1.2.2
+ 13:43:23 up  1:51,  1 user,  load average: 7.72, 9.06, 10.83

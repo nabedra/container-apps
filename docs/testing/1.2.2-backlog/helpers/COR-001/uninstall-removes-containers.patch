@@ -1,0 +1,13 @@
+diff --git a/daemon/src/install.rs b/daemon/src/install.rs
+--- a/daemon/src/install.rs
++++ b/daemon/src/install.rs
+@@ -250,6 +250,9 @@ pub async fn uninstall_async(purge: bool) -> Result<Vec<String>> {
+         purge_docker(&cfg, &mut removed, &mut failed).await;
+         purge_host_network(&cfg, &mut removed, &mut failed).await;
+     }
++    if !purge {
++        purge_docker(&cfg, &mut removed, &mut failed).await;
++    }
+     let mut dirs: Vec<PathBuf> = vec![PathBuf::from(RUN_DIR)];
+     if let Some(dir) = cfg.socket_path.parent() {
+         dirs.push(dir.to_path_buf());
