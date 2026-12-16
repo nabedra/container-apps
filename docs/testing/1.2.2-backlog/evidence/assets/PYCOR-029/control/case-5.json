@@ -1,0 +1,102 @@
+{
+ "case": "5 NCA_EVENT empty",
+ "env_names": [
+  "HOME",
+  "HTTPS_PROXY",
+  "NCA_API_KEY",
+  "NCA_API_KEY_FILE",
+  "NCA_CONTEXT",
+  "NCA_ENDPOINT",
+  "NCA_EVENT",
+  "NCA_TOKEN",
+  "NCA_URL",
+  "SSL_CERT_FILE"
+ ],
+ "result": {
+  "cluster": {
+   "attributes": [
+    "_transport",
+    "apps",
+    "certificates",
+    "jobs",
+    "machine_scale",
+    "machines",
+    "prices",
+    "secrets",
+    "tokens",
+    "usage",
+    "volumes",
+    "webhooks"
+   ],
+   "cluster_id": "3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10",
+   "endpoint": "https://127.0.0.1:40205",
+   "events": {},
+   "forbidden_events": [],
+   "leaks": [],
+   "log": [
+    [
+     "get",
+     "NCA_ENDPOINT"
+    ],
+    [
+     "get",
+     "NCA_API_KEY"
+    ]
+   ],
+   "names_read": [
+    "NCA_API_KEY",
+    "NCA_ENDPOINT"
+   ],
+   "open_events": [],
+   "other_log_kinds": [],
+   "outcome": "ok",
+   "recorder_bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   },
+   "socket_events": 0,
+   "timeout": 30.0
+  },
+  "env_unchanged": true,
+  "env_writes": [],
+  "event": {
+   "chain": [
+    "ValidationError"
+   ],
+   "events": {},
+   "exact_validation_error": true,
+   "forbidden_events": [],
+   "leaks": [],
+   "log": [
+    [
+     "get",
+     "NCA_EVENT"
+    ]
+   ],
+   "message": "invalid: NCA_EVENT is not set",
+   "names_read": [
+    "NCA_EVENT"
+   ],
+   "open_events": [],
+   "other_log_kinds": [],
+   "outcome": "raised",
+   "path": "NCA_EVENT",
+   "recorder_bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   },
+   "socket_events": 0,
+   "type": "nabedra_container_apps.errors.ValidationError"
+  },
+  "python": "3.14.4",
+  "recorder_events_after": 13
+ }
+}
