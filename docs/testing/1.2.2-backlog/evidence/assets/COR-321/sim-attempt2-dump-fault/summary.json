@@ -1,0 +1,303 @@
+{
+ "checks": {
+  "E1[c321/data]": {
+   "ok": false,
+   "text": "no placement or deletion entry found for every slot: [{'instance': 'c321/main/0', 'machine': '0000000000000001', 't_c': 1797439852523, 't_d': None, 't_rm': 1797439900413, 'volume_id': 'v-4c06a50fb6cab469'}, {'instance': 'c321/main/1', 'machine': '0000000000000002', 't_c': None, 't_d': None, 't_rm': 1797439900413, 'volume_id': 'v-2bb1b563588cafb6'}]"
+  },
+  "E1[pend/data]": {
+   "ok": false,
+   "text": "no placement or deletion entry found for every slot: [{'instance': 'pend/main/0', 'machine': '0000000000000001', 't_c': None, 't_d': None, 't_rm': 1797439852521, 'volume_id': 'v-ec6a59ef4638080e'}]"
+  },
+  "E1[short/data]": {
+   "ok": false,
+   "text": "no placement or deletion entry found for every slot: [{'instance': 'short/main/0', 'machine': '0000000000000001', 't_c': 1797439912899, 't_d': None, 't_rm': 1797439912983, 'volume_id': 'v-5626c3446dba49ce'}]"
+  },
+  "E2": {
+   "ok": false,
+   "text": "stopped window 24048 ms (12.0 settle periods): 0 consecutive committed states grew by rate*time within 25 ms per slot, 0 did not (needs at least 6); skipped 22; bad []"
+  },
+  "E3": {
+   "ok": false,
+   "text": "scale-1 window 47975 ms: 0 consecutive states ok, 0 not (needs at least 11); skipped 44; bad []"
+  },
+  "E4": {
+   "ok": false,
+   "text": "last deletion at 0; watch 1797439924412 ms = 898719962.2 settle periods, 73 record_usage entries after it; rows written after a deletion: [('c321/data', 'c321/main/0', 'never deleted'), ('c321/data', 'c321/main/1', 'never deleted'), ('pend/data', 'pend/main/0', 'never deleted'), ('short/data', 'short/main/0', 'never deleted')]"
+  },
+  "E5": {
+   "ok": true,
+   "text": "volume rows seen: ['c321/data', 'pend/data', 'short/data']; rows for ephemeral volumes []; max disk in rows of other kinds 0"
+  },
+  "E6": {
+   "ok": true,
+   "text": "label sets seen on c321/data rows ['{\"team\": \"cor321\", \"tier\": \"c321\"}']; the app's {\"team\": \"cor321\", \"tier\": \"c321\"}"
+  },
+  "E7": {
+   "ok": false,
+   "text": "pend window 48122 ms: 0 consecutive states ok, 0 not; skipped 24; pods of pend after start: [['pend:0:pending', 'pending', None]]; bad []"
+  },
+  "E8": {
+   "ok": false,
+   "text": "short/data lived None ms (settle 2000 ms), record_usage entries inside its life: 0; charged exactly for its time (E1): False; observed rows {'0000000000000001': 980992}"
+  },
+  "E9": {
+   "ok": true,
+   "text": "never-placed slot unplaced/data: rows []; homes []"
+  }
+ },
+ "hour_ms": 24000,
+ "settle_ms": 2000,
+ "usage_api_labels": {
+  "items": [
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 49,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 0,
+    "group": {
+     "kind": "app",
+     "label:team": null,
+     "label:tier": null,
+     "volume": null
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 15920,
+    "memory_used_mib_ms": 0,
+    "pod_ms": 995
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 9856,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 0,
+    "group": {
+     "kind": "app",
+     "label:team": "cor321",
+     "label:tier": "c321",
+     "volume": null
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 3154256,
+    "memory_used_mib_ms": 3152976,
+    "pod_ms": 197141
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 7611,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 0,
+    "group": {
+     "kind": "app",
+     "label:team": "cor321",
+     "label:tier": "eph",
+     "volume": null
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 2435760,
+    "memory_used_mib_ms": 2434752,
+    "pod_ms": 152235
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 1715,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 0,
+    "group": {
+     "kind": "app",
+     "label:team": "cor321",
+     "label:tier": "pend",
+     "volume": null
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 548832,
+    "memory_used_mib_ms": 548576,
+    "pod_ms": 34302
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 7242180,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 0,
+    "group": {
+     "kind": "machine",
+     "label:team": null,
+     "label:tier": null,
+     "volume": null
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 10284382812,
+    "memory_used_mib_ms": 0,
+    "pod_ms": 0
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 0,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 2761758720,
+    "group": {
+     "kind": "volume",
+     "label:team": "cor321",
+     "label:tier": "c321",
+     "volume": "c321/data"
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 0,
+    "memory_used_mib_ms": 0,
+    "pod_ms": 0
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 0,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 381952,
+    "group": {
+     "kind": "volume",
+     "label:team": null,
+     "label:tier": null,
+     "volume": "pend/data"
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 0,
+    "memory_used_mib_ms": 0,
+    "pod_ms": 0
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 0,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 82768896,
+    "group": {
+     "kind": "volume",
+     "label:team": "cor321",
+     "label:tier": "pend",
+     "volume": "pend/data"
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 0,
+    "memory_used_mib_ms": 0,
+    "pod_ms": 0
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 0,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 980992,
+    "group": {
+     "kind": "volume",
+     "label:team": null,
+     "label:tier": null,
+     "volume": "short/data"
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 0,
+    "memory_used_mib_ms": 0,
+    "pod_ms": 0
+   }
+  ],
+  "next_page_token": null
+ },
+ "volumes": {
+  "c321/data": {
+   "alt_declaration_commit": null,
+   "alt_removal_commit": null,
+   "diff": {},
+   "expected": null,
+   "from_first_pass": {},
+   "lag_ms_per_slot": null,
+   "observed": {
+    "0000000000000001": 1435678720,
+    "0000000000000002": 1326080000
+   },
+   "slots": [
+    {
+     "instance": "c321/main/0",
+     "machine": "0000000000000001",
+     "t_c": 1797439852523,
+     "t_d": null,
+     "t_rm": 1797439900413,
+     "volume_id": "v-4c06a50fb6cab469"
+    },
+    {
+     "instance": "c321/main/1",
+     "machine": "0000000000000002",
+     "t_c": null,
+     "t_d": null,
+     "t_rm": 1797439900413,
+     "volume_id": "v-2bb1b563588cafb6"
+    }
+   ],
+   "tolerance": {
+    "0000000000000001": 256000,
+    "0000000000000002": 256000
+   }
+  },
+  "pend/data": {
+   "alt_declaration_commit": null,
+   "alt_removal_commit": null,
+   "diff": {},
+   "expected": null,
+   "from_first_pass": {},
+   "lag_ms_per_slot": null,
+   "observed": {
+    "0000000000000001": 83150848
+   },
+   "slots": [
+    {
+     "instance": "pend/main/0",
+     "machine": "0000000000000001",
+     "t_c": null,
+     "t_d": null,
+     "t_rm": 1797439852521,
+     "volume_id": "v-ec6a59ef4638080e"
+    }
+   ],
+   "tolerance": {
+    "0000000000000001": 25600
+   }
+  },
+  "short/data": {
+   "alt_declaration_commit": null,
+   "alt_removal_commit": {
+    "0000000000000001": 43008
+   },
+   "diff": {},
+   "expected": null,
+   "from_first_pass": {},
+   "lag_ms_per_slot": null,
+   "observed": {
+    "0000000000000001": 980992
+   },
+   "slots": [
+    {
+     "instance": "short/main/0",
+     "machine": "0000000000000001",
+     "t_c": 1797439912899,
+     "t_d": null,
+     "t_rm": 1797439912983,
+     "volume_id": "v-5626c3446dba49ce"
+    }
+   ],
+   "tolerance": {
+    "0000000000000001": 12800
+   }
+  }
+ }
+}
