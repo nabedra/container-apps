@@ -22,12 +22,14 @@
 //!   container uses the image, and the refusal counts as a use.
 //! - Clock. Unused time runs on the monotonic clock, only between two collector ticks that both
 //!   saw a fresh view (`ViewCache::fresh`: confirmed by a voter in this run and answered
-//!   recently). It never runs while the daemon starts, while the machine is cut off from the
-//!   voters, or while the daemon is down, and a wall clock that jumps changes nothing. The time
-//!   is kept in `local.db`, so a restart goes on from it (at most one tick is lost). Before it
-//!   removes anything, the collector also asks a voter for the view through a read barrier (a
-//!   quorum read, as at boot confirmation): a controller cut off from the others answers its own
-//!   polls from a stale state, and only a quorum says that nothing new uses the image.
+//!   recently). It never runs while the daemon starts or is down, nor while a worker is cut off
+//!   from the voters, and a wall clock that jumps changes nothing. The time is kept in
+//!   `local.db`, so a restart goes on from it (at most one tick is lost). An image is due one
+//!   tick after the retention: a use is seen only at a tick. Before it removes anything, the
+//!   collector also asks a voter for the view through a read barrier (a quorum read, as at boot
+//!   confirmation): a controller cut off from the others answers its own polls from a stale
+//!   state, so its time may run on, and only a quorum says that nothing new uses the image. Such
+//!   a controller removes nothing until the cut ends.
 //! - Races. A start holds its image reference from the image check until its container exists
 //!   ([`ImageLocks::hold`]); a removal begins only while no start holds the reference and the
 //!   newest view does not list it, and a start that finds its image being removed is retried
@@ -368,7 +370,9 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         let elapsed = clock.tick(Instant::now(), fresh, every * 2);
         let mut in_use = view.as_deref().map(used).unwrap_or_default();
         in_use.extend(ctx.images.take_started());
-        let due = match tick_db(&ctx.local, &in_use, elapsed, retention) {
+        // A use is seen only at a tick, and the tick that first misses it adds a whole tick:
+        // an image is due one tick after the retention, never before it.
+        let due = match tick_db(&ctx.local, &in_use, elapsed, retention + every) {
             Ok(due) => due,
             Err(e) => {
                 tracing::debug!("image collection: local.db: {e}");
