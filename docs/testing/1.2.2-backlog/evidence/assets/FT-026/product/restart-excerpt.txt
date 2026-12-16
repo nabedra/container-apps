@@ -1,0 +1,44 @@
+restart begin 13:06:05.780 returned 13:06:11.236 (UTC)
+
+## proxy log (docker logs nca-caddy on m4): /load posts and their results, 3 s before the stop to 12 s after the start
+13:06:11.385 received request /load
+13:06:11.385 config is unchanged 
+13:06:11.385 load complete 
+13:06:16.389 received request /load
+13:06:16.389 config is unchanged 
+13:06:16.389 load complete 
+13:06:21.393 received request /load
+13:06:21.393 config is unchanged 
+13:06:21.393 load complete 
+
+## daemon journal of m4 (debug level), same stretch
+2026-12-16T13:06:05.927094+00:00 m4 nca[979]: 2026-12-16T13:06:05.926421Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+2026-12-16T13:06:11.273184+00:00 m4 nca[18360]: 2026-12-16T13:06:11.273114Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+2026-12-16T13:06:11.343266+00:00 m4 nca[18360]: 2026-12-16T13:06:11.343192Z  INFO nabedra_container_apps: daemon started machine=0000000000000004
+2026-12-16T13:06:11.343266+00:00 m4 nca[18360]: 2026-12-16T13:06:11.343256Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-16T13:06:11.386136+00:00 m4 nca[18360]: 2026-12-16T13:06:11.386077Z DEBUG nabedra_container_apps::proxy: Caddy config loaded routes=2
+2026-12-16T13:06:16.389939+00:00 m4 nca[18360]: 2026-12-16T13:06:16.389878Z DEBUG nabedra_container_apps::proxy: Caddy config loaded routes=2
+2026-12-16T13:06:21.394061+00:00 m4 nca[18360]: 2026-12-16T13:06:21.394000Z DEBUG nabedra_container_apps::proxy: Caddy config loaded routes=2
+
+## configuration samples inside m4 (time, curl exit, sha256 of the loaded configuration, bytes, sha256 of the upstream file): the 6 before the stop, the gap, the 6 after
+13:06:04.463 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+13:06:04.694 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+13:06:04.922 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+13:06:05.149 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+13:06:05.379 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+13:06:05.607 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+...    
+13:06:05.833 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+13:06:06.056 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+13:06:06.282 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+13:06:06.509 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+13:06:06.733 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+13:06:06.956 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+13:06:07.186 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+13:06:07.422 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+13:06:07.658 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+13:06:07.896 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+13:06:08.122 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+13:06:08.353 0 b27ce4cc1d6c4809 3602 a510e3f714ac6bac
+samples from 5 s before the stop to 30 s after the start: 169 ; distinct configurations: 1 ; longest gap 0.42 s at 13:06:39.828
+the six longest gaps between samples in the whole run (s, at UTC): [(5.25, '13:17:33.585'), (4.35, '13:22:23.316'), (3.12, '13:18:40.734'), (2.31, '13:11:45.929'), (2.27, '13:00:41.237'), (1.96, '13:06:56.507')]
