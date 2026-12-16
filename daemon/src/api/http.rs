@@ -486,17 +486,62 @@ pub struct UnixSocketListener {
 }
 
 impl UnixSocketListener {
+    /// The file is created at mode `0600` whatever the umask, with no other mode before: the
+    /// mode is set on the socket before `bind`, and Linux creates the file with the socket's
+    /// mode minus the umask. A directory that does not exist is created at `0700`; the mode of
+    /// one that exists (systemd's `RuntimeDirectory`) is left alone.
     pub fn bind(path: &std::path::Path) -> crate::Result<UnixSocketListener> {
-        use std::os::unix::fs::PermissionsExt;
+        use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+        use std::os::unix::ffi::OsStrExt;
+        use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
         if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
+            std::fs::DirBuilder::new()
+                .recursive(true)
+                .mode(0o700)
+                .create(dir)?;
         }
         match std::fs::remove_file(path) {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(e) => return Err(e.into()),
         }
-        let inner = tokio::net::UnixListener::bind(path)?;
+        // SAFETY: a zeroed `sockaddr_un` is valid (an empty path).
+        let mut addr: libc::sockaddr_un = unsafe { std::mem::zeroed() };
+        addr.sun_family = libc::AF_UNIX as libc::sa_family_t;
+        let bytes = path.as_os_str().as_bytes();
+        if bytes.is_empty() || bytes.len() >= addr.sun_path.len() || bytes.contains(&0) {
+            return Err(Error::invalid(format!(
+                "socket path {} is empty or too long",
+                path.display()
+            )));
+        }
+        for (to, from) in addr.sun_path.iter_mut().zip(bytes) {
+            *to = *from as libc::c_char;
+        }
+        let len = std::mem::offset_of!(libc::sockaddr_un, sun_path) + bytes.len() + 1;
+        let os = |r: libc::c_int| {
+            if r < 0 {
+                Err(std::io::Error::last_os_error())
+            } else {
+                Ok(r)
+            }
+        };
+        // SAFETY: system calls on a descriptor this function owns, with a valid address.
+        let fd = unsafe {
+            let flags = libc::SOCK_STREAM | libc::SOCK_CLOEXEC | libc::SOCK_NONBLOCK;
+            let fd = OwnedFd::from_raw_fd(os(libc::socket(libc::AF_UNIX, flags, 0))?);
+            os(libc::fchmod(fd.as_raw_fd(), 0o600))?;
+            os(libc::bind(
+                fd.as_raw_fd(),
+                (&raw const addr).cast(),
+                len as libc::socklen_t,
+            ))?;
+            // The standard library's and tokio's backlog: the system's maximum.
+            os(libc::listen(fd.as_raw_fd(), -1))?;
+            fd
+        };
+        let inner = tokio::net::UnixListener::from_std(std::os::unix::net::UnixListener::from(fd))?;
+        // Only a umask that clears owner bits leaves the file below 0600.
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
         Ok(UnixSocketListener { inner })
     }

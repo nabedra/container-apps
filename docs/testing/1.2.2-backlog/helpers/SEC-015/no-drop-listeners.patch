@@ -1,0 +1,19 @@
+--- a/daemon/src/net/policy.rs	2026-12-16 13:29:37.228731657 +0100
++++ b/daemon/src/net/policy.rs	2026-12-16 13:29:37.242332909 +0100
+@@ -214,14 +214,14 @@
+         if egress {
+             let _ = writeln!(out, "\t\toifname \"{overlay}\" ip daddr != @permitted drop");
+         }
+-        if chain == "input" {
++        if false && chain == "input" {
+             let _ = writeln!(
+                 out,
+                 "\t\tiifname \"{bridge}\" udp dport {} drop",
+                 set(&ports)
+             );
+         }
+-        if chain == "forward" && !listeners.is_empty() {
++        if false && chain == "forward" && !listeners.is_empty() {
+             let items: Vec<String> = listeners
+                 .iter()
+                 .map(|l| format!("{} . {}", l.ip(), l.port()))

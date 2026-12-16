@@ -1,0 +1,16 @@
+diff --git a/daemon/src/net/policy.rs b/daemon/src/net/policy.rs
+index 9bc0697..b9015b1 100644
+--- a/daemon/src/net/policy.rs
++++ b/daemon/src/net/policy.rs
+@@ -315,6 +315,11 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
+         out,
+         "\t\ttype nat hook postrouting priority srcnat; policy accept;"
+     );
++    let _ = writeln!(
++        out,
++        "\t\tip saddr {block} ip daddr {cidr} snat ip to {}",
++        super::gateway(block)
++    );
+     let _ = writeln!(out, "\t\tip saddr {block} ip daddr != {cidr} masquerade");
+     let _ = writeln!(out, "\t}}");
+     if devices.is_some() {

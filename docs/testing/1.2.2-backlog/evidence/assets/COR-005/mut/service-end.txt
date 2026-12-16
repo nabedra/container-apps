@@ -1,0 +1,44 @@
+== m1 14:05:54
+MainPID=1598
+NRestarts=0
+ExecMainStartTimestamp=Wed 2026-12-16 14:01:25 UTC
+ControlGroup=/system.slice/nca.service
+KillMode=mixed
+ActiveState=active
+processes in the cgroup of nca.service (pid, command line):
+1598 /usr/local/bin/nca daemon 
+mappings of the daemon naming python:
+0 of 97 mappings; exe /usr/local/bin/nca
+== m2 14:05:54
+MainPID=1596
+NRestarts=0
+ExecMainStartTimestamp=Wed 2026-12-16 14:01:26 UTC
+ControlGroup=/system.slice/nca.service
+KillMode=mixed
+ActiveState=active
+processes in the cgroup of nca.service (pid, command line):
+1596 /usr/local/bin/nca daemon 
+mappings of the daemon naming python:
+0 of 73 mappings; exe /usr/local/bin/nca
+== m3 14:05:55
+MainPID=1600
+NRestarts=0
+ExecMainStartTimestamp=Wed 2026-12-16 14:01:28 UTC
+ControlGroup=/system.slice/nca.service
+KillMode=mixed
+ActiveState=active
+processes in the cgroup of nca.service (pid, command line):
+1600 /usr/local/bin/nca daemon 
+mappings of the daemon naming python:
+0 of 71 mappings; exe /usr/local/bin/nca
+== m4 14:05:55
+MainPID=1600
+NRestarts=0
+ExecMainStartTimestamp=Wed 2026-12-16 14:01:29 UTC
+ControlGroup=/system.slice/nca.service
+KillMode=mixed
+ActiveState=active
+processes in the cgroup of nca.service (pid, command line):
+1600 /usr/local/bin/nca daemon 
+mappings of the daemon naming python:
+0 of 51 mappings; exe /usr/local/bin/nca

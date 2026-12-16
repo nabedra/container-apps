@@ -1,0 +1,3 @@
+net.ipv4.conf.nca0.route_localnet = 0
+net.ipv4.conf.nca0.route_localnet = 0
+0

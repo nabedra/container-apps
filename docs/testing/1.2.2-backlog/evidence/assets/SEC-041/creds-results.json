@@ -1,0 +1,138 @@
+{
+ "/v3/backup: admin (the cluster's first key) is answered with the content (control)": {
+  "ok": true,
+  "detail": "status [200], size 892992..892992 on m1, m2, m4"
+ },
+ "/v3/backup: admin (issued by token create) is answered with the content (control)": {
+  "ok": true,
+  "detail": "status [200], size 892992..892992 on m1, m2, m4"
+ },
+ "/v3/backup: read gets no content": {
+  "ok": true,
+  "detail": "status [403], size 132..132, first bytes '{\"error\":{\"code\":\"forbidden\",\"message\":\"scope read cannot call GET /v3/backup\",\"request_id', sqlite magic False"
+ },
+ "/v3/backup: infrastructure gets no content": {
+  "ok": true,
+  "detail": "status [403], size 142..142, first bytes '{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call GET /v3/backup\",\"', sqlite magic False"
+ },
+ "/v3/backup: deploy gets no content": {
+  "ok": true,
+  "detail": "status [403], size 115..115, first bytes '{\"error\":{\"code\":\"forbidden\",\"message\":\"outside deploy scope\",\"request_id\":\"req_6299a1308e', sqlite magic False"
+ },
+ "/v3/backup: run credential of an infrastructure job gets no content": {
+  "ok": true,
+  "detail": "status [403], size 142..142, first bytes '{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call GET /v3/backup\",\"', sqlite magic False"
+ },
+ "/v3/backup: worker machine certificate, no bearer gets no content": {
+  "ok": true,
+  "detail": "status [401], size 127..127, first bytes '{\"error\":{\"code\":\"unauthenticated\",\"message\":\"a bearer token is required\",\"request_id\":\"re', sqlite magic False"
+ },
+ "/v3/backup: worker machine certificate on /peer/v1/admin gets no content": {
+  "ok": true,
+  "detail": "status [403], size 148..148, first bytes '{\"error\":{\"code\":\"forbidden\",\"message\":\"this peer operation requires a control-plane ident', sqlite magic False"
+ },
+ "/v3/backup: worker machine certificate on /peer/v1/admin with the local-operator marker gets no content": {
+  "ok": true,
+  "detail": "status [403], size 148..148, first bytes '{\"error\":{\"code\":\"forbidden\",\"message\":\"this peer operation requires a control-plane ident', sqlite magic False"
+ },
+ "/v3/backup: join-as-worker token (ncaj_...) gets no content": {
+  "ok": true,
+  "detail": "status [403], size 142..142, first bytes '{\"error\":{\"code\":\"forbidden\",\"message\":\"scope join-as-worker cannot call GET /v3/backup\",\"', sqlite magic False"
+ },
+ "/v3/backup: join-as-worker bearer inside it gets no content": {
+  "ok": true,
+  "detail": "status [401], size 130..130, first bytes '{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":', sqlite magic False"
+ },
+ "/v3/backup: join-as-controller token (ncaj_...) gets no content": {
+  "ok": true,
+  "detail": "status [403], size 146..146, first bytes '{\"error\":{\"code\":\"forbidden\",\"message\":\"scope join-as-controller cannot call GET /v3/backu', sqlite magic False"
+ },
+ "/v3/backup: join-as-controller bearer inside it gets no content": {
+  "ok": true,
+  "detail": "status [401], size 130..130, first bytes '{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":', sqlite magic False"
+ },
+ "/v3/backup: no credential gets no content": {
+  "ok": true,
+  "detail": "status [401], size 127..127, first bytes '{\"error\":{\"code\":\"unauthenticated\",\"message\":\"a bearer token is required\",\"request_id\":\"re', sqlite magic False"
+ },
+ "/v3/backup: a bearer that is not a key gets no content": {
+  "ok": true,
+  "detail": "status [401], size 130..130, first bytes '{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":', sqlite magic False"
+ },
+ "/v3/restore-authority: admin (the cluster's first key) is answered with the content (control)": {
+  "ok": true,
+  "detail": "status [200], size 2452..2452 on m1, m2, m4"
+ },
+ "/v3/restore-authority: admin (issued by token create) is answered with the content (control)": {
+  "ok": true,
+  "detail": "status [200], size 2452..2452 on m1, m2, m4"
+ },
+ "/v3/restore-authority: read gets no content": {
+  "ok": true,
+  "detail": "status [403], size 143..143, first bytes '{\"error\":{\"code\":\"forbidden\",\"message\":\"scope read cannot call GET /v3/restore-authority\",', sqlite magic False"
+ },
+ "/v3/restore-authority: infrastructure gets no content": {
+  "ok": true,
+  "detail": "status [403], size 153..153, first bytes '{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call GET /v3/restore-a', sqlite magic False"
+ },
+ "/v3/restore-authority: deploy gets no content": {
+  "ok": true,
+  "detail": "status [403], size 115..115, first bytes '{\"error\":{\"code\":\"forbidden\",\"message\":\"outside deploy scope\",\"request_id\":\"req_4bc56e1de2', sqlite magic False"
+ },
+ "/v3/restore-authority: run credential of an infrastructure job gets no content": {
+  "ok": true,
+  "detail": "status [403], size 153..153, first bytes '{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call GET /v3/restore-a', sqlite magic False"
+ },
+ "/v3/restore-authority: worker machine certificate, no bearer gets no content": {
+  "ok": true,
+  "detail": "status [401], size 127..127, first bytes '{\"error\":{\"code\":\"unauthenticated\",\"message\":\"a bearer token is required\",\"request_id\":\"re', sqlite magic False"
+ },
+ "/v3/restore-authority: worker machine certificate on /peer/v1/admin gets no content": {
+  "ok": true,
+  "detail": "status [403], size 148..148, first bytes '{\"error\":{\"code\":\"forbidden\",\"message\":\"this peer operation requires a control-plane ident', sqlite magic False"
+ },
+ "/v3/restore-authority: worker machine certificate on /peer/v1/admin with the local-operator marker gets no content": {
+  "ok": true,
+  "detail": "status [403], size 148..148, first bytes '{\"error\":{\"code\":\"forbidden\",\"message\":\"this peer operation requires a control-plane ident', sqlite magic False"
+ },
+ "/v3/restore-authority: join-as-worker token (ncaj_...) gets no content": {
+  "ok": true,
+  "detail": "status [403], size 153..153, first bytes '{\"error\":{\"code\":\"forbidden\",\"message\":\"scope join-as-worker cannot call GET /v3/restore-a', sqlite magic False"
+ },
+ "/v3/restore-authority: join-as-worker bearer inside it gets no content": {
+  "ok": true,
+  "detail": "status [401], size 130..130, first bytes '{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":', sqlite magic False"
+ },
+ "/v3/restore-authority: join-as-controller token (ncaj_...) gets no content": {
+  "ok": true,
+  "detail": "status [403], size 157..157, first bytes '{\"error\":{\"code\":\"forbidden\",\"message\":\"scope join-as-controller cannot call GET /v3/resto', sqlite magic False"
+ },
+ "/v3/restore-authority: join-as-controller bearer inside it gets no content": {
+  "ok": true,
+  "detail": "status [401], size 130..130, first bytes '{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":', sqlite magic False"
+ },
+ "/v3/restore-authority: no credential gets no content": {
+  "ok": true,
+  "detail": "status [401], size 127..127, first bytes '{\"error\":{\"code\":\"unauthenticated\",\"message\":\"a bearer token is required\",\"request_id\":\"re', sqlite magic False"
+ },
+ "/v3/restore-authority: a bearer that is not a key gets no content": {
+  "ok": true,
+  "detail": "status [401], size 130..130, first bytes '{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":', sqlite magic False"
+ },
+ "POST /v3/local/backup over TLS with a admin2 key writes no file": {
+  "ok": true,
+  "detail": "status 403, files named so 0, body '{\"error\":{\"code\":\"forbidden\",\"message\":\"only on the local Unix socket\",\"request_id\":\"req_937c5e2394aa444ead297086a97ef67'"
+ },
+ "POST /v3/local/backup over TLS with a read key writes no file": {
+  "ok": true,
+  "detail": "status 403, files named so 0, body '{\"error\":{\"code\":\"forbidden\",\"message\":\"only on the local Unix socket\",\"request_id\":\"req_c6537ae06c2441c68e5ab86a1ff985a'"
+ },
+ "GET /v1/backup with a admin2 key gets no content": {
+  "ok": true,
+  "detail": "status 410, size 198, body '{\"error\":{\"code\":\"incompatible_api\",\"message\":\"admin API v1 was removed in nca 1.1.0; use a client f'"
+ },
+ "GET /v1/backup with a read key gets no content": {
+  "ok": true,
+  "detail": "status 410, size 198, body '{\"error\":{\"code\":\"incompatible_api\",\"message\":\"admin API v1 was removed in nca 1.1.0; use a client f'"
+ }
+}

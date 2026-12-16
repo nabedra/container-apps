@@ -1,0 +1,20 @@
+{
+ "host_curl_rc": 7,
+ "host_devtcp": {
+  "err": "bash: connect: Connection refused\nbash: line 1: /dev/tcp/172.31.235.12/7400: Connection refused",
+  "rc": 1
+ },
+ "inside_devtcp": {
+  "err": "bash: connect: Connection refused\nbash: line 1: /dev/tcp/172.31.235.12/7400: Connection refused",
+  "rc": 1
+ },
+ "inside_loopback_curl_rc": 7,
+ "inside_own_ip_curl_rc": 7,
+ "m1_curl_rc": 7,
+ "m1_devtcp": {
+  "err": "bash: connect: Connection refused\nbash: line 1: /dev/tcp/172.31.235.12/7400: Connection refused",
+  "rc": 1
+ },
+ "ss_listen_7400": "",
+ "ss_listen_udp_7400": ""
+}

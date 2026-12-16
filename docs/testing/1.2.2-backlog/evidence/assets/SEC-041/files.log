@@ -1,0 +1,57 @@
+contexts on m4 : CURRENT  NAME      ENDPOINT                    CLUSTER                               KEY           NOTE | -        local     /run/nca/nca.sock           -                                     -             - | *        s41admin  https://172.31.245.12:7400  e1181202-da2a-46b6-a237-96d2d2613933  981e343e7685  - | -        s41read   https://172.31.245.12:7400  e1181202-da2a-46b6-a237-96d2d2613933  6f1e54789fb2  -
+load 6.20
+== 022: daemon umask 022, CLI umask 022, load 6.20
+  run credential of the infrastructure job read from ('m1', 'nca-_crons-s41infra.hr-278ae5b78447c5d1-1-g1'): GET /v3/machines before the backups: 200
+  [daemon] /srv/s41/bk/.backup-828b1b66-3137-40d4-a96d-be731b2591ca.db: openat mode argument 0o600 umask 0o22 -> 0o600; then linkat, unlink
+  [daemon] /srv/s41/bk/.backup-828b1b66-3137-40d4-a96d-be731b2591ca.db-journal: openat mode argument 0o600 umask 0o22 -> 0o600; then unlink, unlink, unlink, unlink
+  [daemon] /srv/s41/bk/loc-022.db: linkat mode argument None umask 0o22 -> 0o600 (inherited from /srv/s41/bk/.backup-828b1b66-3137-40d4-a96d-be731b2591ca.db); then linkat
+  CLI of the local backup: exit 0 in 0.3 s; files it created under /srv/s41/bk: 0
+  sampler: 3 backup files seen, modes ['0o600']; final stat ['600 root 892992 /srv/s41/bk/loc-022.db']
+HOLDS: local backup, daemon umask 022: every file the daemon created is 0600 from creation -- 3 files (.backup-828b1b66-3137-40d4-a96d-be731b2591ca.db, .backup-828b1b66-3137-40d4-a96d-be731b2591ca.db-journal, loc-022.db); all 0600, no chmod
+HOLDS: local backup, umask 022: the CLI exits 0 and the final file is 0600 (end state) -- exit 0, stat ['600 root 892992 /srv/s41/bk/loc-022.db']
+HOLDS: local backup, umask 022: the sampler saw only 0600 on every backup file it caught -- 3 names, modes ['0o600']
+  [daemon] /var/lib/nca/.backup-07ed4495-aac0-4b0c-bf80-0d5b6eef4620.db: openat mode argument 0o600 umask 0o22 -> 0o600; then linkat, unlink
+  [daemon] /var/lib/nca/.backup-07ed4495-aac0-4b0c-bf80-0d5b6eef4620.db-journal: openat mode argument 0o600 umask 0o22 -> 0o600; then unlink, unlink, unlink, unlink
+  [daemon] /var/lib/nca/backup-1cf0b09276ca4dfda1babc50b40fe795.tmp: linkat mode argument None umask 0o22 -> 0o600 (inherited from /var/lib/nca/.backup-07ed4495-aac0-4b0c-bf80-0d5b6eef4620.db); then linkat, unlink
+  [CLI] /srv/s41/bk/.rem-022.db.tmp: openat mode argument 0o600 umask 0o22 -> 0o600; then rename
+  [CLI] /srv/s41/bk/rem-022.db: rename mode argument None umask 0o22 -> 0o600 (inherited from /srv/s41/bk/.rem-022.db.tmp); then rename
+  remote CLI: exit 0 in 0.3 s; sampler on the daemon dir saw 3 backup files, on the CLI dir 2; modes ['0o600']; final stat ['600 root 892992 /srv/s41/bk/rem-022.db']
+HOLDS: remote backup, daemon umask 022: every file the daemon created is 0600 from creation -- 3 files (.backup-07ed4495-aac0-4b0c-bf80-0d5b6eef4620.db, .backup-07ed4495-aac0-4b0c-bf80-0d5b6eef4620.db-journal, backup-1cf0b09276ca4dfda1babc50b40fe795.tmp); all 0600, no chmod
+HOLDS: remote backup, CLI umask 022: its temporary file and its final file are 0600 from creation -- 2 files; created 0600, renamed into place
+HOLDS: remote backup, CLI umask 022: exit 0 and the final file is 0600 (end state), no temporary file left -- exit 0, stat ['600 root 892992 /srv/s41/bk/rem-022.db']
+HOLDS: remote backup, umask 022: the sampler saw only 0600 on every backup file it caught -- daemon dir 3 names, CLI dir 2 names, modes ['0o600']
+  the same run credential after the backups: 200
+  existing 0644 target, local: CLI exit 1, stderr 'error: conflict: /srv/s41/bk/exist-loc.db already exists'; before ['644 root 11 /srv/s41/bk/exist-loc.db'] after ['644 root 11 /srv/s41/bk/exist-loc.db'], inode 5059346->5059346, content 'KEEP-LOCAL', stage files left 0, daemon opens in dir 0
+HOLDS: local backup to a path that holds a 0644 file: refused, the file is unchanged (mode, inode, content), no stage left -- exit 1, 'error: conflict: /srv/s41/bk/exist-loc.db already exists', still ['644 root 11 /srv/s41/bk/exist-loc.db']
+  existing 0644 target, raw call to the daemon: 'HTTP/1.1 409 Conflict {"error":{"code":"conflict","message":"backup file already exists","request_id":"req_12079c5a8e8e445499c54b74d298b471"}}'
+HOLDS: POST /v3/local/backup (socket) to a path that holds a 0644 file: refused with a conflict, the file is unchanged -- 'HTTP/1.1 409 Conflict {"error":{"code":"conflict","message":"backup file already exists","request_id":"req_12079c5a8e8e445499c54b74d298b471"', still ['644 root 11 /srv/s41/bk/exist-loc.db']
+  existing 0644 target, remote: CLI exit 1, stderr '{"error":{"code":"conflict","message":"/srv/s41/bk/exist-rem.db already exists","path":null}}'; before ['644 root 12 /srv/s41/bk/exist-rem.db'] after ['644 root 12 /srv/s41/bk/exist-rem.db'], inode 4997416->4997416, temp files 0
+HOLDS: remote backup to a path that holds a 0644 file: refused, the file is unchanged (mode, inode, content), no temporary file -- exit 1, '{"error":{"code":"conflict","message":"/srv/s41/bk/exist-rem.db already exists","path":null}}', still ['644 root 12 /srv/s41/bk/exist-rem.db']
+  [CLI] /srv/s41/bk/.stale-rem.db.tmp: openat mode argument 0o600 umask 0o22 -> 0o600; then unlink, rename
+  [CLI] /srv/s41/bk/stale-rem.db: rename mode argument None umask 0o22 -> 0o600 (inherited from /srv/s41/bk/.stale-rem.db.tmp); then rename
+  stale 0644 temporary file at the CLI's temporary path: CLI exit 0, unlinked it first True, final stat ['600 root 892992 /srv/s41/bk/stale-rem.db']
+HOLDS: remote backup with a stale 0644 temporary file at its path: the file is removed and re-created 0600, final 0600 -- exit 0, stat ['600 root 892992 /srv/s41/bk/stale-rem.db']; creation 0600
+  CLI with a read key: exit 1, stderr '{"error":{"code":"forbidden","message":"scope read cannot call GET /v3/backup (request req_08fd18df51c44dd49281bb00f98aaaca)","path":null}}', files named denied left 0, creating opens 0
+HOLDS: CLI with a read key: exit non-zero, no file and no temporary file is created -- exit 1, '{"error":{"code":"forbidden","message":"scope read cannot call GET /v3/backup (request req_08fd18df5'
+  daemon of m2 restarted with UMask=0000: cluster healthy again True, daemon umask 000
+== 000: daemon umask 000, CLI umask 000, load 6.98
+  run credential of the infrastructure job read from ('m1', 'nca-_crons-s41infra.hr-278ae5b78447c5d1-1-g1'): GET /v3/machines before the backups: 200
+  [daemon] /srv/s41/bk/.backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db: openat mode argument 0o600 umask 0o0 -> 0o600; then linkat, unlink
+  [daemon] /srv/s41/bk/.backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db-journal: openat mode argument 0o600 umask 0o0 -> 0o600; then unlink, unlink, unlink, unlink
+  [daemon] /srv/s41/bk/loc-000.db: linkat mode argument None umask 0o0 -> 0o600 (inherited from /srv/s41/bk/.backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db); then linkat
+  CLI of the local backup: exit 0 in 0.4 s; files it created under /srv/s41/bk: 0
+  sampler: 3 backup files seen, modes ['0o600']; final stat ['600 root 892992 /srv/s41/bk/loc-000.db']
+HOLDS: local backup, daemon umask 000: every file the daemon created is 0600 from creation -- 3 files (.backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db, .backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db-journal, loc-000.db); all 0600, no chmod
+HOLDS: local backup, umask 000: the CLI exits 0 and the final file is 0600 (end state) -- exit 0, stat ['600 root 892992 /srv/s41/bk/loc-000.db']
+HOLDS: local backup, umask 000: the sampler saw only 0600 on every backup file it caught -- 3 names, modes ['0o600']
+  [daemon] /var/lib/nca/.backup-58004813-5ad0-45c9-bb9f-3bdb2fdb1de4.db: openat mode argument 0o600 umask 0o0 -> 0o600; then linkat, unlink
+  [daemon] /var/lib/nca/.backup-58004813-5ad0-45c9-bb9f-3bdb2fdb1de4.db-journal: openat mode argument 0o600 umask 0o0 -> 0o600; then unlink, unlink, unlink, unlink
+  [daemon] /var/lib/nca/backup-c60ef3020d9046298a6fb7eb184948f7.tmp: linkat mode argument None umask 0o0 -> 0o600 (inherited from /var/lib/nca/.backup-58004813-5ad0-45c9-bb9f-3bdb2fdb1de4.db); then linkat, unlink
+  [CLI] /srv/s41/bk/.rem-000.db.tmp: openat mode argument 0o600 umask 0o0 -> 0o600; then rename
+  [CLI] /srv/s41/bk/rem-000.db: rename mode argument None umask 0o0 -> 0o600 (inherited from /srv/s41/bk/.rem-000.db.tmp); then rename
+  remote CLI: exit 0 in 0.4 s; sampler on the daemon dir saw 3 backup files, on the CLI dir 2; modes ['0o600']; final stat ['600 root 892992 /srv/s41/bk/rem-000.db']
+HOLDS: remote backup, daemon umask 000: every file the daemon created is 0600 from creation -- 3 files (.backup-58004813-5ad0-45c9-bb9f-3bdb2fdb1de4.db, .backup-58004813-5ad0-45c9-bb9f-3bdb2fdb1de4.db-journal, backup-c60ef3020d9046298a6fb7eb184948f7.tmp); all 0600, no chmod
+HOLDS: remote backup, CLI umask 000: its temporary file and its final file are 0600 from creation -- 2 files; created 0600, renamed into place
+HOLDS: remote backup, CLI umask 000: exit 0 and the final file is 0600 (end state), no temporary file left -- exit 0, stat ['600 root 892992 /srv/s41/bk/rem-000.db']
+HOLDS: remote backup, umask 000: the sampler saw only 0600 on every backup file it caught -- daemon dir 3 names, CLI dir 2 names, modes ['0o600']
+  the same run credential after the backups: 200

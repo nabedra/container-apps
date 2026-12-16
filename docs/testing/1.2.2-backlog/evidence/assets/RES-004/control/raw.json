@@ -1,0 +1,432 @@
+{
+ "mode": "control",
+ "uptime_start": "13:48:18 up  1:56,  1 user,  load average: 14.55, 9.88, 10.53",
+ "t1_pod": {
+  "id": "t1:0:43",
+  "addresses": [
+   "100.64.2.2"
+  ]
+ },
+ "probes": [
+  {
+   "label": "precondition c1 (m1) -> t1 (m3)",
+   "caller": "c1:0:43",
+   "caller_machine": "m1",
+   "caller_address": [
+    "100.64.0.2"
+   ],
+   "target": "t1:0:43",
+   "target_machine": "m3",
+   "target_address": [
+    "100.64.2.2"
+   ],
+   "target_nonce": "12a65a1d6d610010",
+   "result": {
+    "target": "t1",
+    "answers": [
+     {
+      "status": 200,
+      "app": "t1",
+      "nonce": "12a65a1d6d610010",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.0.2"
+     },
+     {
+      "status": 200,
+      "app": "t1",
+      "nonce": "12a65a1d6d610010",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.0.2"
+     },
+     {
+      "status": 200,
+      "app": "t1",
+      "nonce": "12a65a1d6d610010",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.0.2"
+     },
+     {
+      "status": 200,
+      "app": "t1",
+      "nonce": "12a65a1d6d610010",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.0.2"
+     },
+     {
+      "status": 200,
+      "app": "t1",
+      "nonce": "12a65a1d6d610010",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.0.2"
+     }
+    ],
+    "errors": [],
+    "resolved": [
+     "100.64.2.2"
+    ]
+   }
+  },
+  {
+   "label": "precondition c2 (m2) -> t1 (m3)",
+   "caller": "c2:0:43",
+   "caller_machine": "m2",
+   "caller_address": [
+    "100.64.1.2"
+   ],
+   "target": "t1:0:43",
+   "target_machine": "m3",
+   "target_address": [
+    "100.64.2.2"
+   ],
+   "target_nonce": "12a65a1d6d610010",
+   "result": {
+    "target": "t1",
+    "answers": [
+     {
+      "status": 200,
+      "app": "t1",
+      "nonce": "12a65a1d6d610010",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.1.2"
+     },
+     {
+      "status": 200,
+      "app": "t1",
+      "nonce": "12a65a1d6d610010",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.1.2"
+     },
+     {
+      "status": 200,
+      "app": "t1",
+      "nonce": "12a65a1d6d610010",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.1.2"
+     },
+     {
+      "status": 200,
+      "app": "t1",
+      "nonce": "12a65a1d6d610010",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.1.2"
+     },
+     {
+      "status": 200,
+      "app": "t1",
+      "nonce": "12a65a1d6d610010",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.1.2"
+     }
+    ],
+    "errors": [],
+    "resolved": [
+     "100.64.2.2"
+    ]
+   }
+  },
+  {
+   "label": "block reuse: c1 (m1) -> t4 (m4, block 100.64.2.0/24, m3's old block was 100.64.2.0/24)",
+   "caller": "c1:0:43",
+   "caller_machine": "m1",
+   "caller_address": [
+    "100.64.0.2"
+   ],
+   "target": "t4:0:97",
+   "target_machine": "m4",
+   "target_address": [
+    "100.64.2.2"
+   ],
+   "target_nonce": "b2d60c296a9f4ec5",
+   "result": {
+    "target": "t4",
+    "answers": [
+     {
+      "status": 200,
+      "app": "t4",
+      "nonce": "b2d60c296a9f4ec5",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.0.2"
+     },
+     {
+      "status": 200,
+      "app": "t4",
+      "nonce": "b2d60c296a9f4ec5",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.0.2"
+     },
+     {
+      "status": 200,
+      "app": "t4",
+      "nonce": "b2d60c296a9f4ec5",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.0.2"
+     },
+     {
+      "status": 200,
+      "app": "t4",
+      "nonce": "b2d60c296a9f4ec5",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.0.2"
+     },
+     {
+      "status": 200,
+      "app": "t4",
+      "nonce": "b2d60c296a9f4ec5",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.0.2"
+     }
+    ],
+    "errors": [],
+    "resolved": [
+     "100.64.2.2"
+    ]
+   }
+  },
+  {
+   "label": "block reuse: c2 (m2) -> t4 (m4, block 100.64.2.0/24, m3's old block was 100.64.2.0/24)",
+   "caller": "c2:0:43",
+   "caller_machine": "m2",
+   "caller_address": [
+    "100.64.1.2"
+   ],
+   "target": "t4:0:97",
+   "target_machine": "m4",
+   "target_address": [
+    "100.64.2.2"
+   ],
+   "target_nonce": "b2d60c296a9f4ec5",
+   "result": {
+    "target": "t4",
+    "answers": [
+     {
+      "status": 200,
+      "app": "t4",
+      "nonce": "b2d60c296a9f4ec5",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.1.2"
+     },
+     {
+      "status": 200,
+      "app": "t4",
+      "nonce": "b2d60c296a9f4ec5",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.1.2"
+     },
+     {
+      "status": 200,
+      "app": "t4",
+      "nonce": "b2d60c296a9f4ec5",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.1.2"
+     },
+     {
+      "status": 200,
+      "app": "t4",
+      "nonce": "b2d60c296a9f4ec5",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.1.2"
+     },
+     {
+      "status": 200,
+      "app": "t4",
+      "nonce": "b2d60c296a9f4ec5",
+      "own": [
+       "100.64.2.2"
+      ],
+      "hostname": "main-0",
+      "peer": "100.64.1.2"
+     }
+    ],
+    "errors": [],
+    "resolved": [
+     "100.64.2.2"
+    ]
+   }
+  }
+ ],
+ "block_m3": "100.64.2.0/24",
+ "m3_public_key": "Jdf4YzDmfiUxjURe9G77HDQyGzYfRWSiWMFTqccTkFM=",
+ "pre_entries": {
+  "m1": {
+   "routes": [
+    "100.64.2.0/24 dev nca-wg scope link src 100.64.0.1 "
+   ],
+   "allowed": [
+    "Jdf4YzDmfiUxjURe9G77HDQyGzYfRWSiWMFTqccTkFM=\t100.64.2.0/24"
+   ],
+   "neigh": []
+  },
+  "m2": {
+   "routes": [
+    "100.64.2.0/24 dev nca-wg scope link src 100.64.1.1 "
+   ],
+   "allowed": [
+    "Jdf4YzDmfiUxjURe9G77HDQyGzYfRWSiWMFTqccTkFM=\t100.64.2.0/24"
+   ],
+   "neigh": []
+  }
+ },
+ "events_machine": [
+  {
+   "id": 1,
+   "type": "machine.joined",
+   "machine_id": "0000000000000001",
+   "timestamp": 1797425285852
+  },
+  {
+   "id": 2,
+   "type": "machine.ready",
+   "machine_id": "0000000000000001",
+   "timestamp": 1797425285852
+  },
+  {
+   "id": 3,
+   "type": "machine.joined",
+   "machine_id": "0000000000000002",
+   "timestamp": 1797425292504
+  },
+  {
+   "id": 4,
+   "type": "machine.ready",
+   "machine_id": "0000000000000002",
+   "timestamp": 1797425292504
+  },
+  {
+   "id": 5,
+   "type": "machine.joined",
+   "machine_id": "0000000000000003",
+   "timestamp": 1797425296287
+  },
+  {
+   "id": 6,
+   "type": "machine.ready",
+   "machine_id": "0000000000000003",
+   "timestamp": 1797425296287
+  },
+  {
+   "id": 27,
+   "type": "machine.drained",
+   "machine_id": "0000000000000003",
+   "timestamp": 1797425366895
+  },
+  {
+   "id": 28,
+   "type": "machine.left",
+   "machine_id": "0000000000000003",
+   "timestamp": 1797425371494
+  }
+ ],
+ "commit": {
+  "event_timestamp": 1797425371.494,
+  "script_saw_gone": 1797425379.4791634,
+  "first_poll_without_m3": 1797425371.6340423,
+  "follower_received": [
+   1797425371.5341904
+  ],
+  "t_leave_call": 1797425371.1256304
+ },
+ "poll_summary": {
+  "m1": {
+   "samples": 613,
+   "last_present_rel_commit": -2.337775945663452,
+   "first_zero_rel_commit": -2.1741724014282227,
+   "longest_gap": 0.6383535861968994,
+   "nft_last_rel_commit": -2.486767292022705,
+   "F_values": [
+    1,
+    2
+   ]
+  },
+  "m2": {
+   "samples": 615,
+   "last_present_rel_commit": -2.4138591289520264,
+   "first_zero_rel_commit": -2.255432605743408,
+   "longest_gap": 0.6413016319274902,
+   "nft_last_rel_commit": -2.4138591289520264,
+   "F_values": [
+    1
+   ]
+  }
+ },
+ "leftover_files": [
+  "/usr/local/bin/nca"
+ ],
+ "binary_after": "-rwx------ 1 1000 1000 101778472 Dec 16 12:47 /usr/local/bin/nca\nc7b04fc640670f4b542d396c47db9f07f83c5a7085ba26482fbff2fa1c2ca4cb",
+ "modules": {
+  "before": "br_netfilter\nbridge\nip_tables\nwireguard",
+  "after": "br_netfilter\nbridge\nip_tables\nwireguard"
+ },
+ "uninstall": {
+  "exit": 0,
+  "stdout": "removed unit /etc/systemd/system/nca.service\nremoved directory /var/lib/nca\nremoved directory /etc/nca\nuninstalled and purged: this machine can be installed and enrolled again",
+  "stderr": ""
+ },
+ "m4": {
+  "id": "0000000000000004",
+  "nca0": "100.64.2.1/24"
+ },
+ "m3_rejoin": {
+  "id": "0000000000000005",
+  "nca0": "100.64.2.1/24",
+  "same_block": true,
+  "took": 1.743222634000631
+ },
+ "uptime_end": "13:56:19 up  2:04,  1 user,  load average: 14.82, 14.44, 13.06"
+}

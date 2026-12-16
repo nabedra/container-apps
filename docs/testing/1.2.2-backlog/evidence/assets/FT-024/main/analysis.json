@@ -1,0 +1,322 @@
+{
+ "containers_sampled": {
+  "m3": {
+   "first_diff_after_heal_s": 16.546000003814697,
+   "identical": 41,
+   "phase1_samples": 41
+  },
+  "m5": {
+   "first_diff_after_heal_s": 6.652000188827515,
+   "identical": 42,
+   "phase1_samples": 42
+  }
+ },
+ "control": false,
+ "dns_server_ft024_queries": 3150,
+ "external": {
+  "answered": 2557,
+  "outside_window_answered": 2552,
+  "outside_window_total": 2552,
+  "total": 2562
+ },
+ "fine": {
+  "internal": 500,
+  "kinds": {
+   "ok": 396,
+   "servfail": 7,
+   "timeout": 97
+  },
+  "window_kinds": {
+   "ok": 96,
+   "servfail": 7,
+   "timeout": 97
+  }
+ },
+ "fine_serving_again_after_cmd": 5.309999942779541,
+ "fine_serving_again_after_start": 0.5148730278015137,
+ "internal_outside_window": {
+  "bad": {},
+  "correct": 5104,
+  "total": 5104
+ },
+ "latency": {
+  "external|after": {
+   "max": 16.7,
+   "median": 2.0,
+   "n": 73,
+   "p99": 16.7
+  },
+  "external|baseline": {
+   "max": 401.0,
+   "median": 1.7,
+   "n": 122,
+   "p99": 229.1
+  },
+  "external|between": {
+   "max": 1884.5,
+   "median": 3.1,
+   "n": 75,
+   "p99": 1884.5
+  },
+  "external|phase1": {
+   "max": 1598.5,
+   "median": 2.4,
+   "n": 1235,
+   "p99": 44.2
+  },
+  "external|phase2": {
+   "max": 2698.1,
+   "median": 1.6,
+   "n": 1200,
+   "p99": 880.1
+  },
+  "external|warmup": {
+   "max": 8.8,
+   "median": 2.2,
+   "n": 44,
+   "p99": 8.8
+  },
+  "internal|after": {
+   "max": 21.0,
+   "median": 2.0,
+   "n": 146,
+   "p99": 13.8
+  },
+  "internal|baseline": {
+   "max": 398.9,
+   "median": 1.7,
+   "n": 244,
+   "p99": 24.2
+  },
+  "internal|between": {
+   "max": 1884.5,
+   "median": 2.2,
+   "n": 150,
+   "p99": 1883.5
+  },
+  "internal|phase1": {
+   "max": 1590.5,
+   "median": 2.0,
+   "n": 2470,
+   "p99": 40.1
+  },
+  "internal|phase2": {
+   "max": 2678.1,
+   "median": 1.5,
+   "n": 2400,
+   "p99": 756.9
+  },
+  "internal|warmup": {
+   "max": 9.2,
+   "median": 1.7,
+   "n": 88,
+   "p99": 9.2
+  }
+ },
+ "nxdomain_servfail_internal": {
+  "all": 0,
+  "in_window": 0
+ },
+ "pods": {
+  "baseline": {
+   "failed": 0,
+   "not_ready": 0,
+   "ok": 6,
+   "samples": 6,
+   "set_changed": 0
+  },
+  "between": {
+   "failed": 0,
+   "not_ready": 2,
+   "ok": 4,
+   "samples": 4,
+   "set_changed": 2
+  },
+  "containers_unchanged_m3": false,
+  "containers_unchanged_m5": false,
+  "phase1": {
+   "failed": 0,
+   "not_ready": 38,
+   "ok": 42,
+   "samples": 42,
+   "set_changed": 38
+  },
+  "phase2": {
+   "failed": 9,
+   "not_ready": 0,
+   "ok": 0,
+   "samples": 9,
+   "set_changed": 0
+  }
+ },
+ "probes": {
+  "m3": {
+   "n": 14,
+   "other_ok": 14,
+   "voter_ok": 0
+  },
+  "m5": {
+   "n": 14,
+   "other_ok": 14,
+   "voter_ok": 0
+  }
+ },
+ "restart": {
+  "dns_serving_logged": 1797426709.873707,
+  "first_ok_after_cmd": {
+   "web1.internal": 5.4079999923706055,
+   "web2.internal": 5.408999919891357
+  },
+  "first_ok_after_start": {
+   "web1.internal": 0.6128730773925781,
+   "web2.internal": 0.6138730049133301
+  },
+  "last_bad_after_cmd": 4.408999919891357,
+  "systemd_started": 1797426709.387127,
+  "t_cmd": 1797426704.592,
+  "window_outcomes": {
+   "ok": 15,
+   "timeout": 15
+  },
+  "window_queries": 30
+ },
+ "table1": {
+  "cli-a|after|external": {
+   "ok": 35,
+   "total": 35
+  },
+  "cli-a|after|internal": {
+   "ok": 70,
+   "total": 70
+  },
+  "cli-a|baseline|external": {
+   "ok": 61,
+   "total": 61
+  },
+  "cli-a|baseline|internal": {
+   "ok": 122,
+   "total": 122
+  },
+  "cli-a|between|external": {
+   "ok": 36,
+   "total": 36
+  },
+  "cli-a|between|internal": {
+   "ok": 46,
+   "total": 72,
+   "wrong_set": 26
+  },
+  "cli-a|phase1|external": {
+   "ok": 610,
+   "total": 610
+  },
+  "cli-a|phase1|internal": {
+   "ok": 1220,
+   "total": 1220
+  },
+  "cli-a|phase2|external": {
+   "ok": 600,
+   "total": 600
+  },
+  "cli-a|phase2|internal": {
+   "ok": 1200,
+   "total": 1200
+  },
+  "cli-a|warmup|external": {
+   "ok": 22,
+   "total": 22
+  },
+  "cli-a|warmup|internal": {
+   "ok": 34,
+   "total": 44,
+   "wrong_set": 10
+  },
+  "cli-a|window|external": {
+   "ok": 5,
+   "timeout": 5,
+   "total": 10
+  },
+  "cli-a|window|internal": {
+   "ok": 10,
+   "timeout": 10,
+   "total": 20
+  },
+  "cli-b|after|external": {
+   "ok": 38,
+   "total": 38
+  },
+  "cli-b|after|internal": {
+   "ok": 76,
+   "total": 76
+  },
+  "cli-b|baseline|external": {
+   "ok": 61,
+   "total": 61
+  },
+  "cli-b|baseline|internal": {
+   "ok": 122,
+   "total": 122
+  },
+  "cli-b|between|external": {
+   "ok": 39,
+   "total": 39
+  },
+  "cli-b|between|internal": {
+   "nxdomain": 2,
+   "ok": 46,
+   "total": 78,
+   "wrong_set": 30
+  },
+  "cli-b|phase1|external": {
+   "ok": 620,
+   "total": 620
+  },
+  "cli-b|phase1|internal": {
+   "ok": 1240,
+   "total": 1240
+  },
+  "cli-b|phase2|external": {
+   "ok": 600,
+   "total": 600
+  },
+  "cli-b|phase2|internal": {
+   "ok": 1200,
+   "total": 1200
+  },
+  "cli-b|warmup|external": {
+   "ok": 22,
+   "total": 22
+  },
+  "cli-b|warmup|internal": {
+   "ok": 34,
+   "total": 44,
+   "wrong_set": 10
+  }
+ },
+ "view_age": {
+  "m3": {
+   "baseline_max_ms": 25666,
+   "phase1_max_ms": 692855,
+   "phase1_samples": 81,
+   "phase2_max_ms": 28093
+  },
+  "m5": {
+   "baseline_max_ms": 25800,
+   "phase1_max_ms": 632973,
+   "phase1_samples": 82,
+   "phase2_max_ms": 26818
+  }
+ },
+ "writes": [
+  {
+   "accepted": false,
+   "error": "UnavailableError: unavailable: not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} (request req_392f6d9450ed45ba9d3d0e38987ab53f)",
+   "tag": "start"
+  },
+  {
+   "accepted": false,
+   "error": "UnavailableError: unavailable: not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} (request req_b88359e375e641daa2536498ba8ec9a6)",
+   "tag": "end"
+  }
+ ]
+}

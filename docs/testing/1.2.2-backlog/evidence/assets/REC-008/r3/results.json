@@ -1,0 +1,270 @@
+[
+ {
+  "check": "before the run: four machines active, three voters, quorum",
+  "ok": true,
+  "run": "r3",
+  "waited": {
+   "after_s": 0.2,
+   "machines": 4
+  }
+ },
+ {
+  "bound_s": 65,
+  "check": "bound from the configuration of M is 65 s (5 + 30 + 30)",
+  "machine_reconcile_interval_s": 5,
+  "ok": true,
+  "run": "r3",
+  "stop_grace_s": 30,
+  "view_poll_timeout_s": 30
+ },
+ {
+  "check": "before the fault: at least 2 ready pods (no persistent volume, exit on SIGTERM) of `term` on M, `stubborn` ready, and listed by `docker ps` (exit 0)",
+  "docker_ps": [
+   "nca-stubborn-main-0-g6 Up 10 seconds",
+   "nca-term-main-1-g6 Up 10 seconds",
+   "nca-term-main-0-g6 Up 10 seconds",
+   "rec008-plain Up 24 minutes"
+  ],
+  "docker_ps_rc": 0,
+  "ingress": false,
+  "machine_role": "worker",
+  "ok": true,
+  "plain_id": "48e665f4cafa",
+  "run": "r3",
+  "term_ready": 2
+ },
+ {
+  "check": "before the removal no peer call is answered `gone` (410)",
+  "ok": true,
+  "run": "r3",
+  "statuses": [
+   200,
+   400,
+   403
+  ]
+ },
+ {
+  "check": "machines.remove(M, force=True) is accepted and M leaves the machine list",
+  "error": null,
+  "ok": true,
+  "run": "r3",
+  "took_s": 0.08,
+  "unreachable_after": [
+   11.3,
+   "suspect"
+  ]
+ },
+ {
+  "check": "after the removal the voters have a quorum: cluster status says so and a write is committed",
+  "leader": "0000000000000009",
+  "machines": 3,
+  "ok": true,
+  "quorum_available": true,
+  "run": "r3",
+  "voter_ids": [
+   "0000000000000001",
+   "0000000000000004",
+   "0000000000000009"
+  ],
+  "write_err": "",
+  "write_rc": 0
+ },
+ {
+  "check": "the cut held until the lift: a TCP connect from M to each voter timed out (curl 28), so no voter answered before the lift",
+  "ok": true,
+  "proof": {
+   "at_s": 41.5,
+   "curl_rc": {
+    "m1": 28,
+    "m2": 28,
+    "m4": 28
+   },
+   "status": {
+    "api_version": 3,
+    "cluster_id": "b177a6d1-7f96-4e0d-8027-d56ccc351c6e",
+    "initialised": true,
+    "leader": "0000000000000009",
+    "leader_addr": "172.31.235.12:7400",
+    "machine": "0000000000000007",
+    "role": "member",
+    "version": "1.2.2",
+    "view_age_ms": 75336,
+    "view_cursor": 290,
+    "voter": false
+   }
+  },
+  "run": "r3"
+ },
+ {
+  "all_gone_lines": [
+   [
+    54.31,
+    "2026-12-16T12:36:49.055145Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca contain"
+   ],
+   [
+    57.33,
+    "2026-12-16T12:36:52.072249Z ERROR nabedra_container_apps: this machine was removed from the cluster; its containers are gone and the daemon "
+   ]
+  ],
+  "check": "the first `gone` is in the machine's journal",
+  "first_gone_after_boot_cmd_s": 54.31,
+  "first_gone_line": "1797424609.055213 m3 nca[354]: 2026-12-16T12:36:49.055145Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca containers",
+  "journal_lines": 283,
+  "ok": true,
+  "run": "r3"
+ },
+ {
+  "check": "boot cut off from every voter: the stateless pods are started from the cached view before any contact",
+  "first_start_s": 2.64,
+  "lifted_at_s": 54.2,
+  "ok": true,
+  "run": "r3",
+  "samples_with_3_or_more_nca_running_before_lift": 47,
+  "start_events_before_lift": [
+   [
+    2.64,
+    "nca-stubborn-main-0-g6"
+   ],
+   [
+    3.28,
+    "nca-term-main-0-g6"
+   ],
+   [
+    3.98,
+    "nca-term-main-1-g6"
+   ]
+  ]
+ },
+ {
+  "check": "from the boot to the end: every `docker ps` and `docker ps -a` exits 0 from the first answer on",
+  "max_gap_s": 1.3,
+  "nonzero_after": [],
+  "nonzero_count": 0,
+  "ok": true,
+  "run": "r3",
+  "samples": 131,
+  "samples_before_first_answer": 0
+ },
+ {
+  "bound_s": 65,
+  "by_offset": {
+   "+0s": {
+    "all": [
+     "nca-term-main-0-g6:running",
+     "nca-term-main-1-g6:running",
+     "nca-stubborn-main-0-g6:running"
+    ],
+    "running": [
+     "nca-term-main-0-g6",
+     "nca-term-main-1-g6",
+     "nca-stubborn-main-0-g6"
+    ]
+   },
+   "+10s": {
+    "all": [],
+    "running": []
+   },
+   "+20s": {
+    "all": [],
+    "running": []
+   },
+   "+2s": {
+    "all": [
+     "nca-term-main-0-g6:removing"
+    ],
+    "running": [
+     "nca-term-main-0-g6"
+    ]
+   },
+   "+30s": {
+    "all": [],
+    "running": []
+   },
+   "+5s": {
+    "all": [],
+    "running": []
+   },
+   "+65s": {
+    "all": [],
+    "running": []
+   }
+  },
+  "check": "after the first `gone`: zero nca containers within 65 s of the first `gone`, by a `docker ps` that exits 0, and stays zero",
+  "containers_seen": {
+   "nca-stubborn-main-0-g6": "e3d04e382b01",
+   "nca-term-main-0-g6": "3e1ad6062cd4",
+   "nca-term-main-1-g6": "4ce32fae1500"
+  },
+  "first_zero_after_s": 3.87,
+  "last_sample_nca": [],
+  "ok": true,
+  "run": "r3",
+  "samples_after": 81,
+  "stays_zero": true
+ },
+ {
+  "check": "port 7400 (sampler, TCP listeners): port 7400 has no TCP listener from 3.87 s after the first `gone`, and stays closed",
+  "first_closed_after_s": 3.87,
+  "listeners_before": [
+   0,
+   1
+  ],
+  "ok": true,
+  "run": "r3",
+  "stays_closed": true
+ },
+ {
+  "all_events": [],
+  "check": "after the first `gone`: the container without nca labels is untouched (same id, running, no kill, stop or destroy event)",
+  "id": "48e665f4cafa",
+  "kill_stop_destroy_events": [],
+  "ok": true,
+  "run": "r3",
+  "running_at_end": true
+ },
+ {
+  "check": "port 7400 refuses a TCP connect from the host, from another machine and from M itself, and nothing listens on it",
+  "host_curl_rc": 7,
+  "host_devtcp": {
+   "err": "bash: connect: Connection refused\nbash: line 1: /dev/tcp/172.31.235.13/7400: Connection refused",
+   "rc": 1
+  },
+  "inside_devtcp": {
+   "err": "bash: connect: Connection refused\nbash: line 1: /dev/tcp/172.31.235.13/7400: Connection refused",
+   "rc": 1
+  },
+  "inside_loopback_curl_rc": 7,
+  "inside_own_ip_curl_rc": 7,
+  "m1_curl_rc": 7,
+  "m1_devtcp": {
+   "err": "bash: connect: Connection refused\nbash: line 1: /dev/tcp/172.31.235.13/7400: Connection refused",
+   "rc": 1
+  },
+  "ok": true,
+  "run": "r3",
+  "ss_listen_7400": "",
+  "ss_listen_udp_7400": ""
+ },
+ {
+  "check": "the local socket still answers and says the machine is not in a cluster (`initialised` false)",
+  "local_db": "view|0\nview_endpoint|0\nworker_secret_cache|0\nidentity_keys|left\nleft|{\"cluster_id\":\"b177a6d1-7f96-4e0d-8027-d56ccc351c6e\",\"machine\":\"0000000000000007\",\"at\":1797424609055,\"forgotten\":true,\"host_released\":true}\n---\narmed_pod_restart         local_event               stop_began              \nclosing_volume_container  pending_pod_restart       stop_grace              \ndaemon_webhook            pending_pod_start         view                    \ndelivery                  pending_report            view_endpoint           \nidentity                  pending_route_ready       worker_secret_cache",
+  "nca_status_text": "daemon      running (unit: active)\nversion     1.2.2\napi         v3\nstate       left the cluster\nmachine     0000000000000007 (no longer a member)\ncluster id  b177a6d1-7f96-4e0d-8027-d56ccc351c6e\nleft at     2026-12-16T12:36:49Z\n\nmachine 0000000000000007 left cluster b177a6d1-7f96-4e0d-80\u2026",
+  "ok": true,
+  "run": "r3",
+  "socket_status": "{\"api_version\":3,\"initialised\":false,\"left\":{\"cluster_id\":\"b177a6d1-7f96-4e0d-8027-d56ccc351c6e\",\"left_at\":1797424609055,\"machine\":\"0000000000000007\"},\"message\":\"machine 0000000000000007 left cluster b177a6d1-7f96-4e0d-8027-d56ccc351c6e: its containers and cluster network are removed and this daemon"
+ },
+ {
+  "answered_403": 30,
+  "answered_410": 33,
+  "body_sample": "{\"error\":{\"code\":\"gone\",\"message\":\"machine 0000000000000007 was removed from the cluster\",\"request_id\":\"req_c3a5a456df594ddd91448d7b6c097a4f\"}}",
+  "check": "peer calls with the machine's own certificate, after the machine came back: every one a worker may make is answered `gone` (410) by every voter",
+  "ok": true,
+  "run": "r3",
+  "unexpected": {},
+  "voters": [
+   "m1",
+   "m2",
+   "m4"
+  ]
+ }
+]

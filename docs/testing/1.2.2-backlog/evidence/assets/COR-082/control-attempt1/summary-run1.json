@@ -1,0 +1,462 @@
+{
+ "run": 1,
+ "requests": 9066,
+ "requests_in_rollout_window": 4557,
+ "kinds": {
+  "ok": 9066
+ },
+ "kinds_by_ingress": {
+  "m1": {
+   "ok": 4534
+  },
+  "m2": {
+   "ok": 4532
+  }
+ },
+ "failed": 0,
+ "rate_per_ingress": {
+  "m1": 50.0,
+  "m2": 50.0
+ },
+ "late_over_50ms": 0,
+ "late_over_250ms": 0,
+ "lag_max_ms": 46.7,
+ "lag_p99_ms": 2.7,
+ "answer_ms_median": 3.4,
+ "answer_ms_p99": 22.0,
+ "answer_ms_max": 1048.1,
+ "t_update": 1797423946.3641512,
+ "t_done_lo": 1797423990.9529564,
+ "t_done_hi": 1797423991.9285495,
+ "rollout_s": 45.56,
+ "run_s": 90.7,
+ "versions_in_rollout": {
+  "v1": 2886,
+  "v2": 1671
+ },
+ "versions_all": {
+  "v1": 4382,
+  "v2": 4684
+ },
+ "last_v1_send_minus_done_lo": -0.78,
+ "last_v1_send_minus_done_hi": -1.76,
+ "first_v2_send_minus_update": 13.31,
+ "tail_25s_requests": 2499,
+ "tail_25s_not_v2": 0,
+ "after_5s_requests": 2611,
+ "after_5s_v1": 0,
+ "load_start": "11.75",
+ "load_end": "14.90",
+ "load_max": 15.85,
+ "new_pods": [
+  {
+   "boot": "419e47d1",
+   "addr": "100.64.0.3",
+   "machine": "m1",
+   "start": 1797423948.746,
+   "probe_ready": 1797423949.31,
+   "first_request": 1797423959.748,
+   "sigterm": null,
+   "first_request_minus_probe": 10.44
+  },
+  {
+   "boot": "87cf724f",
+   "addr": "100.64.0.4",
+   "machine": "m1",
+   "start": 1797423963.695,
+   "probe_ready": 1797423965.402,
+   "first_request": 1797423975.748,
+   "sigterm": null,
+   "first_request_minus_probe": 10.35
+  },
+  {
+   "boot": "cbbb6da2",
+   "addr": "100.64.1.3",
+   "machine": "m2",
+   "start": 1797423979.218,
+   "probe_ready": 1797423980.093,
+   "first_request": 1797423990.496,
+   "sigterm": null,
+   "first_request_minus_probe": 10.4
+  }
+ ],
+ "old_pods_sigterm": [],
+ "pod_transitions": {
+  "web:0:40": {
+   "gen": 1,
+   "addr": [
+    "100.64.0.2"
+   ],
+   "machine": "0000000000000001",
+   "tr": [
+    [
+     1797423925.27,
+     "ready",
+     true
+    ],
+    [
+     1797423959.79,
+     "draining",
+     false
+    ]
+   ]
+  },
+  "web:1:40": {
+   "gen": 1,
+   "addr": [
+    "100.64.1.2"
+   ],
+   "machine": "0000000000000002",
+   "tr": [
+    [
+     1797423925.27,
+     "ready",
+     true
+    ],
+    [
+     1797423975.66,
+     "draining",
+     false
+    ]
+   ]
+  },
+  "web:2:40": {
+   "gen": 1,
+   "addr": [
+    "100.64.2.2"
+   ],
+   "machine": "0000000000000003",
+   "tr": [
+    [
+     1797423925.27,
+     "ready",
+     true
+    ],
+    [
+     1797423990.6,
+     "draining",
+     false
+    ]
+   ]
+  },
+  "web:0:61": {
+   "gen": 2,
+   "addr": [
+    "100.64.0.3"
+   ],
+   "machine": "0000000000000001",
+   "tr": [
+    [
+     1797423946.78,
+     "starting",
+     false
+    ],
+    [
+     1797423947.78,
+     "running",
+     false
+    ],
+    [
+     1797423949.78,
+     "ready",
+     true
+    ]
+   ]
+  },
+  "web:1:90": {
+   "gen": 2,
+   "addr": [
+    "100.64.0.4"
+   ],
+   "machine": "0000000000000001",
+   "tr": [
+    [
+     1797423960.62,
+     "pending",
+     false
+    ],
+    [
+     1797423960.83,
+     "starting",
+     false
+    ],
+    [
+     1797423961.79,
+     "running",
+     false
+    ],
+    [
+     1797423965.79,
+     "ready",
+     true
+    ]
+   ]
+  },
+  "web:2:118": {
+   "gen": 2,
+   "addr": [
+    "100.64.1.3"
+   ],
+   "machine": "0000000000000002",
+   "tr": [
+    [
+     1797423976.65,
+     "pending",
+     false
+    ],
+    [
+     1797423977.26,
+     "starting",
+     false
+    ],
+    [
+     1797423978.15,
+     "running",
+     false
+    ],
+    [
+     1797423980.17,
+     "ready",
+     true
+    ]
+   ]
+  }
+ },
+ "polls_deployment": [
+  [
+   1797423989.923,
+   1797423989.929,
+   "rolling_out"
+  ],
+  [
+   1797423990.179,
+   1797423990.189,
+   "rolling_out"
+  ],
+  [
+   1797423990.439,
+   1797423990.447,
+   "rolling_out"
+  ],
+  [
+   1797423990.697,
+   1797423990.703,
+   "rolling_out"
+  ],
+  [
+   1797423990.953,
+   1797423991.668,
+   "rolling_out"
+  ],
+  [
+   1797423991.918,
+   1797423991.929,
+   "ready"
+  ]
+ ],
+ "deployment_state_changes": [
+  [
+   1797423946.444,
+   "pending"
+  ],
+  [
+   1797423946.701,
+   "rolling_out"
+  ],
+  [
+   1797423991.929,
+   "ready"
+  ]
+ ],
+ "clients": {
+  "c1": {
+   "ip": "172.31.253.11",
+   "started": 4534,
+   "recorded": 4534,
+   "t0": 1797423931.3636866,
+   "t_stop": 1797424022.024904,
+   "kinds": {
+    "ok": 4534
+   },
+   "rate": 50.0
+  },
+  "c2": {
+   "ip": "172.31.253.12",
+   "started": 4532,
+   "recorded": 4532,
+   "t0": 1797423931.4524884,
+   "t_stop": 1797424022.0736992,
+   "kinds": {
+    "ok": 4532
+   },
+   "rate": 50.0
+  }
+ },
+ "events": [
+  {
+   "local": 1797423946.429,
+   "type": "app.updated",
+   "pod": null,
+   "machine": null
+  },
+  {
+   "local": 1797423946.499,
+   "type": "pod.scheduled",
+   "pod": "web:0:61",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797423947.173,
+   "type": "pod.started",
+   "pod": "web:0:61",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797423949.401,
+   "type": "pod.ready",
+   "pod": "web:0:61",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797423959.437,
+   "type": "pod.draining",
+   "pod": "web:0:40",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797423960.153,
+   "type": "pod.stopped",
+   "pod": "web:0:40",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797423960.219,
+   "type": "pod.scheduled",
+   "pod": "web:1:90",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797423961.53,
+   "type": "pod.started",
+   "pod": "web:1:90",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797423965.513,
+   "type": "pod.ready",
+   "pod": "web:1:90",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797423975.504,
+   "type": "pod.draining",
+   "pod": "web:1:40",
+   "machine": "0000000000000002"
+  },
+  {
+   "local": 1797423976.584,
+   "type": "pod.stopped",
+   "pod": "web:1:40",
+   "machine": "0000000000000002"
+  },
+  {
+   "local": 1797423976.64,
+   "type": "pod.scheduled",
+   "pod": "web:2:118",
+   "machine": "0000000000000002"
+  },
+  {
+   "local": 1797423977.692,
+   "type": "pod.started",
+   "pod": "web:2:118",
+   "machine": "0000000000000002"
+  },
+  {
+   "local": 1797423980.161,
+   "type": "pod.ready",
+   "pod": "web:2:118",
+   "machine": "0000000000000002"
+  },
+  {
+   "local": 1797423990.174,
+   "type": "pod.draining",
+   "pod": "web:2:40",
+   "machine": "0000000000000003"
+  },
+  {
+   "local": 1797423991.808,
+   "type": "pod.stopped",
+   "pod": "web:2:40",
+   "machine": "0000000000000003"
+  }
+ ],
+ "pods_backend": {
+  "c39139cb": {
+   "boot": "c39139cb",
+   "version": "v1",
+   "machine": "m1",
+   "start": 1797423906.054,
+   "host": "main-0",
+   "addr": "100.64.0.2",
+   "probe_ready": 1797423907.141,
+   "first_request": 1797423907.889,
+   "probe_live": 1797423917.143
+  },
+  "87cf724f": {
+   "boot": "87cf724f",
+   "version": "v2",
+   "machine": "m1",
+   "start": 1797423963.695,
+   "host": "main-1",
+   "addr": "100.64.0.4",
+   "probe_ready": 1797423965.402,
+   "probe_live": 1797423975.406,
+   "first_request": 1797423975.748
+  },
+  "419e47d1": {
+   "boot": "419e47d1",
+   "version": "v2",
+   "machine": "m1",
+   "start": 1797423948.746,
+   "host": "main-0",
+   "addr": "100.64.0.3",
+   "probe_ready": 1797423949.31,
+   "probe_live": 1797423959.316,
+   "first_request": 1797423959.748
+  },
+  "cbbb6da2": {
+   "boot": "cbbb6da2",
+   "version": "v2",
+   "machine": "m2",
+   "start": 1797423979.218,
+   "host": "main-2",
+   "addr": "100.64.1.3",
+   "probe_ready": 1797423980.093,
+   "probe_live": 1797423990.096,
+   "first_request": 1797423990.496
+  },
+  "4138cfba": {
+   "boot": "4138cfba",
+   "version": "v1",
+   "machine": "m2",
+   "start": 1797423905.931,
+   "host": "main-1",
+   "addr": "100.64.1.2",
+   "probe_ready": 1797423907.769,
+   "first_request": 1797423909.954,
+   "probe_live": 1797423917.771
+  },
+  "d6264cd4": {
+   "boot": "d6264cd4",
+   "version": "v1",
+   "machine": "m3",
+   "start": 1797423906.039,
+   "host": "main-2",
+   "addr": "100.64.2.2",
+   "probe_ready": 1797423907.239,
+   "first_request": 1797423907.887,
+   "probe_live": 1797423917.242
+  }
+ },
+ "failure_timeline": []
+}

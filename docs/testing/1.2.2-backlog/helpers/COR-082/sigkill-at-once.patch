@@ -1,0 +1,43 @@
+--- a/daemon/src/docker.rs
++++ b/daemon/src/docker.rs
+@@ -1429,7 +1429,7 @@
+             let resp = self
+                 .send(
+                     "POST",
+-                    &format!("/containers/{id}/stop?t={secs}&signal=SIGTERM"),
++                    &format!("/containers/{id}/stop?t=0&signal=SIGKILL"),
+                     None,
+                     &[],
+                 )
+--- a/daemon/src/machine/reconciler.rs
++++ b/daemon/src/machine/reconciler.rs
+@@ -192,7 +192,7 @@
+         }
+         let (first, released) = memory.gate_seen.get(&key).copied().unwrap_or((now, false));
+         let end = first.saturating_add(crate::state::STOP_GATE_MS);
+-        if (!gate.passed || loaded < gate.withdrawn_at) && now < end {
++        if (!gate.passed || loaded < gate.withdrawn_at) && now < end && false {
+             seen.insert(key.clone(), (first, released));
+             held.insert(key);
+             until = Some(until.map_or(end, |u| u.min(end)));
+--- a/daemon/src/reconciler/rollout.rs
++++ b/daemon/src/reconciler/rollout.rs
+@@ -83,7 +83,7 @@
+     if r.status == CommittedStatus::Ready {
+         rows.iter().filter(|q| replaces(q)).any(|q| {
+             let key = detail_key(q);
+-            q.status == CommittedStatus::Ready
++            true || q.status == CommittedStatus::Ready
+                 && !inputs.traffic_holds.contains_key(&key)
+                 && PodDetail::held(inputs.details.get(&key), now)
+         })
+--- a/daemon/src/state/alloc.rs
++++ b/daemon/src/state/alloc.rs
+@@ -960,6 +960,7 @@
+             )
+         })
+         && !can_retire_ready_generation(ctx, a)?
++        && false
+     {
+         return Ok(Outcome::Ignored);
+     }

@@ -1,0 +1,17 @@
+{"label": "control", "uptime_start": "13:53:38 up  2:01,  1 user,  load average: 19.41, 17.00, 13.60", "prefix": "nca-bl-sec043", "subnet": "172.31.251", "binary_sha256": "481e85573e76915d6b67edf1b205c987e3a5a6b0c4a1265a7be3d11232db8cd1", "version": "nca 1.2.2 (admin API v3)"}
+launching at 1797425638.0; load: 13:53:58 up  2:02,  1 user,  load average: 15.97, 16.37, 13.46
+senders done; waiting 75 s for the last window to end; load 13:56:58 up  2:05,  1 user,  load average: 17.68, 15.05, 13.31
+Traceback (most recent call last):
+  File "/home/dev/nca123/t/docs/testing/1.2.2-backlog/helpers/SEC-043/check.py", line 709, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca123/t/docs/testing/1.2.2-backlog/helpers/SEC-043/check.py", line 617, in main
+    sys.exit(main_phase(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "product"))
+             ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t/docs/testing/1.2.2-backlog/helpers/SEC-043/check.py", line 452, in main_phase
+    lines = [line for m in machines for line in failure_lines(m, journals[m])]
+                                                ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t/docs/testing/1.2.2-backlog/helpers/SEC-043/check.py", line 252, in failure_lines
+    routes[name] += int(n)
+                    ~~~^^^
+ValueError: invalid literal for int() with base 10: 'GET /v3/apps/{app_id}/status'
