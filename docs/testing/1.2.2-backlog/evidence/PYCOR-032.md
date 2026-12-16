@@ -48,3 +48,14 @@ Counts are expectations of `check.py` that held: scripted 110 of 110 (`scripted-
 - One controller (m1) was the upstream of the proxy; the other two were not asked by the SDK.
 - No `Token.workloads` or deploy-key issuance was run.
 - No product defect found.
+
+## Verdict
+
+PASS at the first attempt, no fix needed, with one reading.
+
+- The confirm is sent only after the value has arrived, and it names the token id. When every answer to the first request is cut, the call raises `TransportError` with 0 confirms, and a second call ends with exactly one usable token.
+- Live, 20 of 20 calls whose first answer is cut return one confirmed token each, because the SDK repeats the request inside the call and the daemon answers with the same issuance. The captured value is then the returned value, so it works.
+- When every answer of the first call is cut, the captured value is refused with `AuthenticationError` in 10 of 10 cases, and the second call adds exactly one token in 20 of 20.
+- Reading: in 1.2 join tokens come only from `machines.invite`, so the join scopes, `labels` and `max_uses` no longer exist on `tokens.create`.
+- The control that never confirms returns tokens that fail as `api_key`.
+- The scripted part ran twice because the check sent a date in the wrong form.
