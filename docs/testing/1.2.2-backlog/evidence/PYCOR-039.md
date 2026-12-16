@@ -68,3 +68,7 @@ After every increase made by the autoscaler, `AppStatus.state` reads `rolling_ou
     bash docs/testing/1.2.2-backlog/helpers/PYCOR-039/run.sh down         # removes cluster and mutant; must list nothing
 
 Raw data: `assets/PYCOR-039/scripted/` and `control/scripted/` (`run.log`, `results-scripted.json`, every push body in `push-bodies.jsonl`, the two deploy bodies in `deploy-bodies.json`), `live/` and `control/live/` (`run.log`, `results-live.json`, `timeline-asq.tsv` with one row a second, `pushes-asq.tsv`, `phases-asq.tsv`; the product run also `timeline-asc.tsv` and `cpu-usage-asc.jsonl`), `states-not-ready.txt` (made by `helpers/PYCOR-039/states.py`). One run of each part; no rerun.
+
+## Verdict
+
+PASS. Every sentence of the PASS criteria was observed on a live cluster of three controllers and a worker and against the scripted endpoint. The control drops `max_age`; the daemon then uses its default of 60 s, and a sample 35 s old scales the app down, which the product refuses to do. The failed poll of the control's redeploy check comes from the check's settle time and is explained above. That the app reads `rolling_out` for about 10 s after each increase by the autoscaler contradicts `docs/api/v2.md` section 10.2 but no sentence of this record; it is listed with the open findings.
