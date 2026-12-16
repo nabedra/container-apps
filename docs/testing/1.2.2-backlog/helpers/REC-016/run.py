@@ -157,7 +157,7 @@ def proofs(tag):
     local = nca(M, "status")["json"]
     loc = (local or {}).get("local", {})
     return {"tag": tag, "at": time.time(), "curl_rc": common.curl_voters(), "drop_counters": common.drop_counters(),
-            "sent_to_voters": common.counters(), "view_age_ms": loc.get("view_age_ms"), "view_cursor": loc.get("view_cursor"),
+            "sent_to_voters": common.counters(), "sent_by_kind": common.counters_by_kind(), "stamps": systemd_stamps(), "view_age_ms": loc.get("view_age_ms"), "view_cursor": loc.get("view_cursor"),
             "load": uptime()}
 
 

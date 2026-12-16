@@ -164,6 +164,24 @@ def install_counters():
     for v in VOTERS:
         live.mx(v, "sh", "-c", f"iptables -C INPUT -s {live.ip_of(M)} -m comment --comment rec016-count 2>/dev/null || "
                                f"iptables -I INPUT 1 -s {live.ip_of(M)} -m comment --comment rec016-count")
+        # The same packets split by kind (added after run 1 of the product showed one packet at each voter): a TCP SYN is a
+        # connection attempt; the other kinds are replies the kernel of M gives to what a voter sent it.
+        for tag, match in (("syn", "-p tcp --syn"), ("tcp", "-p tcp ! --syn"), ("udp", "-p udp"), ("icmp", "-p icmp")):
+            live.mx(v, "sh", "-c", f"iptables -C INPUT -s {live.ip_of(M)} {match} -m comment --comment rec016-{tag} 2>/dev/null || "
+                                   f"iptables -I INPUT 1 -s {live.ip_of(M)} {match} -m comment --comment rec016-{tag}")
+
+
+def counters_by_kind():
+    out = {}
+    for v in VOTERS:
+        text = live.mx(v, "iptables", "-nvxL", "INPUT")
+        d = {}
+        for line in text.splitlines():
+            for tag in ("syn", "tcp", "udp", "icmp"):
+                if f"rec016-{tag} " in line + " ":
+                    d[tag] = int(line.split()[0])
+        out[v] = d
+    return out
 
 
 def zero_counters():
