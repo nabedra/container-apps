@@ -1,0 +1,12 @@
+[    0.0s] uptime start: 13:14:58 up  1:23,  1 user,  load average: 14.82, 17.06, 16.51
+[    0.0s] machines: [["01", "172.31.244.11:7400", true, "active"], ["02", "172.31.244.12:7400", true, "active"], ["03", "172.31.244.13:7400", false, "active"]]
+[    0.2s] leader m1, log index 37, event seq 6 before the deploy
+[    0.2s] mark deploy3 {}
+[   23.9s] pods: [{"id": "web:0:39", "slot": 0, "machine": "m1", "state": "ready", "ready": true, "addresses": ["100.64.0.2"], "generation": 1}, {"id": "web:1:39", "slot": 1, "machine": "m2", "state": "ready", "ready": true, "addresses": ["100.64.1.2"], "generation": 1}, {"id": "web:2:39", "slot": 2, "machine": "m1", "state": "ready", "ready": true, "addresses": ["100.64.0.3"], "generation": 1}]
+Traceback (most recent call last):
+  File "/home/dev/nca123/t3/docs/testing/1.2.2-backlog/helpers/COR-081/run.py", line 388, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca123/t3/docs/testing/1.2.2-backlog/helpers/COR-081/run.py", line 288, in main
+    raise RuntimeError(f"placement: slot 0 on {ing_machine}, pods on m3: {len(m3_pods)}")
+RuntimeError: placement: slot 0 on m1, pods on m3: 0
