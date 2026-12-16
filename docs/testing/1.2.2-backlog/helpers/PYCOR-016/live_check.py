@@ -257,12 +257,26 @@ def main() -> int:
         pool.extend(A.apps.pods(WEB))
         pool.extend(A.apps.history(WEB))
         pool.extend(A.jobs.runs.list(JOB))
-        watch = A.watch(cursor=0)
-        try:
-            for _ in range(30):
-                pool.append(next(iter(watch)))
-        finally:
-            watch.close()
+        # The events come from the direct client (the proxy buffers whole answers and cannot carry a stream). A new
+        # cluster holds about 23 events, so the pull is bounded by a count (30) and by time (8 s), not by a count alone.
+        watch = D.watch(cursor=0)
+        events: list = []
+
+        def pull():
+            try:
+                for event in watch:
+                    events.append(event)
+                    if len(events) >= 30:
+                        return
+            except Exception:  # noqa: BLE001
+                return
+
+        puller = threading.Thread(target=pull, daemon=True)
+        puller.start()
+        puller.join(8.0)
+        watch.close()
+        say(f"L3 events pulled from the direct client: {len(events)}")
+        pool.extend(events)
         objects, seen = [], set()
         for o in pool:
             if type(o).__module__.startswith(PKG) and id(o) not in seen:
@@ -274,6 +288,8 @@ def main() -> int:
             if per[type(o).__name__] < 8:
                 per[type(o).__name__] += 1
                 picked.append(o)
+        taken = {id(o) for o in picked}
+        picked += [o for o in objects if id(o) not in taken]  # then the rest of the pool, so that the 50 are reached
         picked = picked[:50]
         say(f"L3 pool: {len(objects)} distinct result objects of {len(by_class)} classes; the 50 picked: {dict(collections.Counter(type(o).__name__ for o in picked))}")
         check(len(picked) == 50, f"L3 50 result objects were picked ({len(picked)})")

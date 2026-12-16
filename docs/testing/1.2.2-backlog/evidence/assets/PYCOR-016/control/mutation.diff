@@ -1,0 +1,18 @@
+--- sdk/python/src/nabedra_container_apps/_apps.py	2026-12-15 18:17:07.747822777 +0100
++++ ~/nca123/rel/mut-PYCOR-016/nabedra_container_apps/_apps.py	2026-12-16 19:47:54.396398426 +0100
+@@ -121,7 +121,14 @@
+ 
+     def status(self, app_id: str) -> AppStatus:
+         """The app's reconciliation state for its current generation."""
+-        return AppStatus._from_wire(self._transport.request("GET", _path(app_id, "/status")))
++        import time as _t
++        _cache = globals().setdefault("_MUTANT_CACHE", {})
++        _hit = _cache.get((id(self._transport), app_id))
++        if _hit is not None and _t.monotonic() - _hit[0] < 5.0:
++            return _hit[1]
++        _value = AppStatus._from_wire(self._transport.request("GET", _path(app_id, "/status")))
++        _cache[(id(self._transport), app_id)] = (_t.monotonic(), _value)
++        return _value
+ 
+     def metrics(self, app_id: str) -> Metrics:
+         """Observed usage summed over the app's pods; ``custom`` holds the latest sample per name."""
