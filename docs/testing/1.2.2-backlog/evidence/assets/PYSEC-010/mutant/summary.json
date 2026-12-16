@@ -1,0 +1,11 @@
+{
+ "mode": "mutant",
+ "calls": 79,
+ "refused": 42,
+ "refused_ok": 0,
+ "permitted": 37,
+ "permitted_ok": 37,
+ "checks": 8,
+ "failed": 43,
+ "fatal": null
+}
