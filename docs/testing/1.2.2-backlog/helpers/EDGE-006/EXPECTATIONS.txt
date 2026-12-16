@@ -1,0 +1,87 @@
+EDGE-006 Leaving the machine serving the request: expectations, fixed before any run.
+
+Reading (README "How a 1.1 record is read on 1.2.2", row RES-004, and docs/api/v3.md "Command line"):
+  `nca machine leave ID` is read as `nca machine leave`, which takes no ID and acts on the machine it runs on:
+  CLI -> POST /v3/local/leave on the machine's own Unix socket, then GET /v3/local/status every 2 s until the
+  daemon reports `left` (daemon/src/cli/mod.rs `leave`, LEAVE_WAIT 15 minutes). "From its own shell" is
+  `docker exec <machine container> nca machine leave`. "Through its own Unix socket" is what that command does.
+  "nca machines on another machine" is `nca machines` (GET /v3/machines) on another controller; a machine that
+  left is removed from that list (v2.md: "a removed machine is 404"), so "shows it left" is read as: the
+  machine is absent from the list, or listed with state `left`. Which of the two is observed is reported.
+  The table does not say whether the CLI returns at acceptance or at the end. The CLI of 1.2.2 returns at the end
+  (after `left`), so the 5 s bound is measured on the whole command, and the acceptance is measured apart, as the
+  time of the first line of its output (the "is leaving the cluster ... waiting" line, printed after the
+  daemon accepted `POST /v3/local/leave` with state `leaving`). Both numbers are reported; the sentence "each
+  command exits 0 within 5 s" is judged on the whole command.
+  The refusal rule of the documents (docs/api/v2.md `POST /v2/local/leave`, still applying in v3): 409 conflict,
+  nothing changed, while the machine stores a local persistent volume, and while the machine is a voter and the
+  other voters that still answer the leader's Raft heartbeats would not be a majority of the voters left.
+  The product's own comment (daemon/src/cluster/mod.rs `decide_after`) says that without a caught-up standby a
+  leaving voter still goes as long as a voter stays; the record's sentence says "when it is a voter and a
+  caught-up standby exists". I predict the product follows the documents, not the record's sentence (see R2).
+
+Cluster: 5 Docker machines m1..m5 (fixture of `live`), all joined as controllers (m1 init, m2..m5 `nca join` as
+  controller, one after the other). Prediction: voters m1, m2, m3; standbys (Raft role learner) m4, m5; leader m1.
+  Three apps e6a, e6b, e6c, scale 6 each (18 pods), busybox from the fixture registry, no port, reserved_cpu
+  0.05, reserved_memory 32Mi, command traps SIGTERM and exits 0 (`trap 'exit 0' TERM; sleep 3600 & wait`),
+  stop_timeout 20 s (so a pod that did not react to SIGTERM would show as a stop of about 20 s or a SIGKILL).
+
+Sequence and what is measured:
+  Leave 1: on the voter that is the leader (predicted m1), from its own shell.
+  Leave 2: on the standby that remains after leave 1, from its own shell, once leave 1 ended `left` and the
+  cluster is steady (3 voters, 4 machines active, 18 pods ready).
+  Refusal R1: with 3 machines left (all voters, no standby), one other voter's daemon stopped
+  (`systemctl stop nca`), `nca machine leave` on a voter that is up. Prediction: refused with 409 conflict
+  (message "cannot leave: only 1 of the other 2 voters answer the leader"), non-zero exit, within about 5 s, the
+  machine stays `active`, voters unchanged. Then the stopped daemon is started again.
+  Refusal R2: with all 3 voters up and no standby, `nca machine leave` on a voter (not the leader). Prediction
+  by the documents and the code comment: accepted, ends `left`, 2 voters remain. If it is refused instead, that
+  is reported as the record's sentence being met.
+  R1 and R2 are not in the PASS text; they answer "the refusal case from the SPEC".
+
+Expectations of each leave (1 and 2), each a check in run.py:
+  E1  Precondition: immediately before the command, the machine hosts at least 2 ready pods by the API
+      (GET /v3/apps/{id}/pods, state ready, machine_id the machine) and at least 2 busybox containers in its own
+      Docker (`docker ps` on the machine).
+  E2  The command exits 0.
+  E3  It exits within 5.0 s of its start (wall clock, measured outside around `docker exec`, so including the
+      docker exec start-up; the command's own clock is not available).
+  E4  Its output is complete: the first line (acceptance, "is leaving the cluster") comes within 5.0 s, before the
+      final line, and the final line is "machine <id> left cluster <id>: it is no longer in nca machines, its
+      containers and cluster network are removed ..." (exit 0 after it). The acceptance arrives before the
+      daemon stops serving: first line time < time of the daemon's restart into the left state.
+  E5  Within 120 s of the start of the command, `nca machines` on another machine (m2, a controller that stays)
+      does not list the machine, or lists it `left`.
+  E6  Within 120 s of the start, every one of the 18 pods is ready (API, through m3) on a machine other than the
+      one that left, and no pod is listed on the machine that left.
+  E7  After leave 1, `nca cluster status` on another machine lists exactly 3 voter ids, none of them the machine
+      that left. (After leave 2 the same: 3 voters, voter set unchanged from after leave 1.)
+  E8  Order (leave 1 only, the leaver is a voter): sampled from m2 every 250 ms at most: the standby that takes
+      the seat is a voter (in voter_ids, or Raft role follower/leader) before the leaver leaves the voter set;
+      no successful sample shows fewer than 3 voters from the start of the command to the end; the leaver's
+      machine record is gone (or `left`) after it left the voter set and after its last pod left it. The order of
+      the first draining pod relative to the voter change is reported (the record's words: "its pods are drained
+      and placed elsewhere, a voter is replaced first, and the machine ends left" do not fix it).
+      For leave 2 (a standby): the voter set is the same in every sample.
+  E9  What is left on the machine that left: `nca status` of the machine itself reports it left (the `left`
+      object, cluster id); no nca container and no pod container exists in its Docker (`docker ps -a`); its
+      daemon unit is active and its socket answers; /var/lib/nca and /etc/nca still exist (RES-004 observed this);
+      no nca-wg and nca0 device. Observed and listed; the judgement is "nothing of the cluster still runs".
+  E10 A request to any other machine works throughout: two read loops, one on m2 (GET /v3/cluster/status) and one
+      on m3 (GET /v3/machines), every 250 ms, from before leave 1 until after leave 2 (a gap between the two is not
+      watched). Every request answers 2xx within 5 s. Failures and their times are listed. Leaving a leader may make
+      a follower answer `unavailable` for the length of an election (about 1 to 3 s): I do not predict that it
+      does not; any failure is reported as observed false for "works throughout", with its time and length.
+  E11 The pods stop on SIGTERM: in `docker events` of the leaving machine, each pod container gets `kill` with
+      signal 15 and `die` with exitCode 0, with no signal 9, and each stops within 5 s of its kill.
+
+Negative control (declared before the run): mutant `mut-EDGE-006` = promote-after-removal.patch: in
+  daemon/src/cluster/mod.rs `decide_after` the step "promote a caught-up standby first, then remove the
+  leaving voter" is switched off (`if false && staying_voters < target.max(1) ...`), so a leaving voter is
+  removed from the voter set before any standby is promoted (the grow-to-target step 3 promotes afterwards).
+  The same run.py runs against it. Expected: E8 fails (a sample with 2 voters, or the standby promoted after the
+  leaver left the voter set); E2 to E7, E9 and E11 are expected to hold as on the product, so the control shows
+  that E8 can fail and is not a vacuous check. If leave 1 does not fail E8 on the mutant, the control has failed
+  and is reported so.
+
+Reruns: only for a harness fault, once, named in the note. Nothing is loosened after a failure.
