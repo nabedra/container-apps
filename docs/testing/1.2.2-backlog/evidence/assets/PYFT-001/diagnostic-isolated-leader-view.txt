@@ -1,0 +1,139 @@
+uptime:  20:34:49 up  8:42,  1 user,  load average: 7.20, 12.75, 12.36
+leader before: m2
+--- own view of m2, call 1 at 20:34:50
+{
+  "app_count": 1,
+  "id": "e49738c3-6512-47c9-8466-096ce5c59e54",
+  "leader_id": "0000000000000002",
+  "machine_count": 4,
+  "name": "nca-bl-pyft001",
+  "pod_count": 0,
+  "quorum_available": true,
+  "revision": 26,
+  "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+  ]
+}
+(exit 0)
+--- own view of m2, call 2 at 20:34:51
+{
+  "app_count": 1,
+  "id": "e49738c3-6512-47c9-8466-096ce5c59e54",
+  "leader_id": "0000000000000002",
+  "machine_count": 4,
+  "name": "nca-bl-pyft001",
+  "pod_count": 0,
+  "quorum_available": false,
+  "revision": 26,
+  "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+  ]
+}
+(exit 0)
+--- own view of m2, call 3 at 20:34:52
+{
+  "app_count": 1,
+  "id": "e49738c3-6512-47c9-8466-096ce5c59e54",
+  "leader_id": "0000000000000002",
+  "machine_count": 4,
+  "name": "nca-bl-pyft001",
+  "pod_count": 0,
+  "quorum_available": false,
+  "revision": 26,
+  "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+  ]
+}
+(exit 0)
+--- own view of m2, call 4 at 20:34:53
+{
+  "app_count": 1,
+  "id": "e49738c3-6512-47c9-8466-096ce5c59e54",
+  "leader_id": "0000000000000002",
+  "machine_count": 4,
+  "name": "nca-bl-pyft001",
+  "pod_count": 0,
+  "quorum_available": false,
+  "revision": 26,
+  "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+  ]
+}
+(exit 0)
+--- own view of m2, call 6 at 20:34:54
+{
+  "app_count": 1,
+  "id": "e49738c3-6512-47c9-8466-096ce5c59e54",
+  "leader_id": "0000000000000002",
+  "machine_count": 4,
+  "name": "nca-bl-pyft001",
+  "pod_count": 0,
+  "quorum_available": false,
+  "revision": 26,
+  "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+  ]
+}
+(exit 0)
+--- own view of m2, call 8 at 20:34:55
+{
+  "app_count": 1,
+  "id": "e49738c3-6512-47c9-8466-096ce5c59e54",
+  "leader_id": "0000000000000002",
+  "machine_count": 4,
+  "name": "nca-bl-pyft001",
+  "pod_count": 0,
+  "quorum_available": false,
+  "revision": 26,
+  "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+  ]
+}
+(exit 0)
+--- own view of m2, call 10 at 20:34:56
+{
+  "app_count": 1,
+  "id": "e49738c3-6512-47c9-8466-096ce5c59e54",
+  "leader_id": "0000000000000002",
+  "machine_count": 4,
+  "name": "nca-bl-pyft001",
+  "pod_count": 0,
+  "quorum_available": false,
+  "revision": 26,
+  "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+  ]
+}
+(exit 0)
+--- own view of m2, call 14 at 20:34:57
+{
+  "app_count": 1,
+  "id": "e49738c3-6512-47c9-8466-096ce5c59e54",
+  "leader_id": "0000000000000002",
+  "machine_count": 4,
+  "name": "nca-bl-pyft001",
+  "pod_count": 0,
+  "quorum_available": false,
+  "revision": 26,
+  "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+  ]
+}
+(exit 0)
+rules left: 0
