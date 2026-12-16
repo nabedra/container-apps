@@ -3,7 +3,7 @@
 
     check.py PHASE [PHASE...]        (see run.sh; the cluster must be up: live prepare && live enroll)
 
-Phases: tools, socket, setup, permitted, tcp, wtls, wsock, peer, idle, audit, cleanup, leave.
+Phases: tools, ctl, socket, setup, permitted, tcp, wtls, wsock, peer, idle, audit, ratelimit, auditctl, cleanup, leave.
 Expectations are fixed in the code below before the run (see the EXPECT_ constants and each ``result``).
 Keys, tokens and private keys stay in memory or in $LIVE_WORK/sec035 (mode 0600); the logs name credentials by label.
 """
@@ -37,6 +37,7 @@ SOCK = "/run/nca/nca.sock"
 RUNDIR = "/run/nca"
 MARKER = {"x-nca-local-operator": "1"}
 PEERVER = {"x-nca-daemon-version": "1.2.2"}
+PRODUCT_COMMIT = "b1112ce3"
 EXPECT_LOCAL_MSG = "only on the local Unix socket"
 EXPECT_WORKER_TLS_MSG = "this machine is a worker: it serves no admin API"
 EXPECT_WORKER_SOCKET_MSG = "this machine is a worker: its local socket serves only"
@@ -103,6 +104,20 @@ def expect_refused(name, rows, status=403, code="forbidden", msg=None):
                   f"{one.get('code')} {one.get('message', '')[:90]!r}")
 
 
+def same_answers(name, rows, key=lambda r: (r.get("machine"), r["method"], r["path"])):
+    """The answer (status, error code, message, body size) of one request is the same whatever credential it carried."""
+    groups = collections.defaultdict(dict)
+    for r in rows:
+        groups[key(r)][r["credential"]] = (r["status"], r.get("code"), r.get("message"), r.get("size"))
+    bad = {k: v for k, v in groups.items() if len(set(v.values())) != 1 or len(v) < 2}
+    ex = ""
+    if bad:
+        k, v = next(iter(bad.items()))
+        ex = f"; first difference {k}: {v}"
+    return result(name, groups and not bad, f"{len(groups)} requests each sent with {sorted({c for v in groups.values() for c in v})}: "
+                                            f"{len(groups) - len(bad)} answered identically{ex}")
+
+
 def save_rows(name, rows):
     with open(os.path.join(L.OUT, name + ".jsonl"), "w") as f:
         for r in rows:
@@ -123,6 +138,9 @@ def prep(machines=L.ALL):
                               "mkdir -p /opt/s35 && cp /usr/local/bin/nca /opt/s35/nca && chmod 755 /opt/s35 /opt/s35/nca; id s35user; id s35dock; "
                               "stat -c '%U:%G %a %n' /usr/local/bin/nca")
         log(m, "users:", out.strip().replace("\n", " | "))
+        rc, out, err = dxs(m, "runuser -u s35user -- /opt/s35/nca --version; echo rc=$?")
+        assert "rc=0" in out, (m, "the CLI copy of the ordinary users does not run", out, err)
+        log(m, "CLI copy of the ordinary users:", out.strip().replace("\n", " | "))
 
 
 def phase_tools():
@@ -179,7 +197,8 @@ def nonroot(m, user):
 
 
 def judge_nonroot(label, d):
-    ok = (not d["connected"]) and d["nca_exit"] not in (0, None) and d["curl_exit"] not in (0, None) and d["permission_denied_seen"] >= 2
+    ok = (not d["connected"]) and d["nca_exit"] == 1 and d["curl_exit"] not in (0, None) and d["permission_denied_seen"] >= 2
+    ok = ok and "permission denied on /run/nca/nca.sock" in d["raw"]
     if d["user"] == "s35dock":
         ok = ok and d["docker_ps_rc"] == 0
     result(f"{label}: {d['user']} ({'docker group' if d['user'] == 's35dock' else 'no group'}) is refused at connect",
@@ -214,22 +233,32 @@ def parse_strace(text):
     return ev
 
 
-def analyse_start(m, label, pre, widen=False):
-    """Reads the files one scenario left in the container and states what holds."""
+def analyse_start(m, label, pre, hold="none", mode="unit"):
+    """Reads the files one scenario left in the container and states what holds. ``hold``: none | chmod | bind (what strace held
+    back by 4 s); ``mode``: unit | hand."""
     f = lambda ext: L.fetch_text(m, f"{L.W}/{label}.{ext}")
     strace, samp, inot, post, pretxt = f("strace"), f("samp.jsonl"), f("inot.txt"), f("post.txt"), f("pre.txt")
-    for ext, txt in (("strace", strace), ("samp.jsonl", samp), ("inot.txt", inot), ("post.txt", post), ("pre.txt", pretxt), ("window.txt", f("window.txt"))):
+    for ext, txt in (("strace", strace), ("samp.jsonl", samp), ("inot.txt", inot), ("post.txt", post), ("pre.txt", pretxt), ("window.txt", f("window.txt")),
+                     ("stopped.txt", f("stopped.txt")), ("hand.out", f("hand.out"))):
         os.makedirs(os.path.join(L.OUT, "trace"), exist_ok=True)
         keep = txt
         if ext == "strace":
-            keep = "\n".join(l for l in txt.splitlines() if re.search(r"/run/nca|nca\.sock|execve|umask|fchmod|fchown|listen", l))
+            keep = "\n".join(l for l in txt.splitlines() if re.search(r"/run/nca|nca\.sock|execve|umask|fchmod|fchown|listen|AF_UNIX|chmod", l))
         with open(os.path.join(L.OUT, "trace", f"{m}-{label}.{ext}"), "w") as fo:
             fo.write(keep)
     ev = parse_strace(strace)
     rel = [e for e in ev if "/run/nca" in e["args"] or "nca.sock" in e["args"]]
     t_exec = ev[0]["t"] if ev else None
     bind = next((e for e in rel if e["name"] == "bind" and e["ret"] == 0 and "nca.sock" in e["args"]), None)
-    listen = next((e for e in ev if e["name"] == "listen" and bind and e["t"] >= bind["t"] and e["ret"] == 0), None)
+    bind_index = None
+    if bind:
+        # strace counts the calls of each thread for `when=`: the number of the Unix socket's bind among the binds of its own thread
+        binds = [e for e in ev if e["name"] == "bind" and e["pid"] == bind["pid"]]
+        bind_index = 1 + next(i for i, e in enumerate(binds) if e is bind)
+    sockid = re.search(r"socket:\[(\d+)\]", bind["args"]).group(1) if bind and re.search(r"socket:\[(\d+)\]", bind["args"]) else None
+    fch = next((e for e in ev if e["name"] == "fchmod" and sockid and f"socket:[{sockid}]" in e["args"] and e["ret"] == 0 and bind and e["t"] <= bind["t"]), None)
+    fch_mode = int(re.findall(r"0[0-7]{3,4}", fch["args"])[-1], 8) if fch and re.findall(r"0[0-7]{3,4}", fch["args"]) else None
+    listen = next((e for e in ev if e["name"] == "listen" and bind and e["t"] >= bind["t"] and e["ret"] == 0 and sockid and f"socket:[{sockid}]" in e["args"]), None)
     chmods = [e for e in rel if e["name"] in ("chmod", "fchmodat", "fchmodat2", "fchmod") and e["ret"] == 0 and (bind and e["t"] >= bind["t"])]
     unlink = next((e for e in rel if e["name"] in ("unlink", "unlinkat") and "nca.sock" in e["args"] and e["ret"] == 0 and (not bind or e["t"] <= bind["t"])), None)
     mk = [e for e in rel if e["name"] in ("mkdir", "mkdirat")]
@@ -258,55 +287,66 @@ def analyse_start(m, label, pre, widen=False):
     modes_seen = [(round(j["t"] - bind["t"], 4) if bind else j["t"], j["mode"], j["ino"]) for j in socks]
     dir_modes = sorted({(d[1], d[2]) for d in after_exec})
     sock_modes = sorted({d[3] for d in after_exec})
-    # --- statements
+    all_sock_modes = sorted({j["mode"] for j in socks})
+    tag = f"{m} {label}"
+    # --- statements: the end state
     ps = stat_state(m)
     fin_dir = ps["dir"] or ""
     fin_sock = ps["sock"] or ""
-    result(f"{m} {label}: after the start the directory is root:root mode 700", fin_dir.startswith("root:root 700 directory"), fin_dir)
-    result(f"{m} {label}: after the start the socket is root:root mode 600", fin_sock.startswith("root:root 600 socket"), fin_sock)
-    result(f"{m} {label}: the socket is held by the daemon process (ss)", "nca" in ps["ss"] and "LISTEN" in ps["ss"], ps["ss"][:160])
-    result(f"{m} {label}: daemon umask read from /proc ({umask and oct(umask)}); strace saw execve, bind and chmod", bool(ev and bind and chmods),
-           f"{len(ev)} strace lines; bind {bind['args'][-60:] if bind else None}; chmod {[c['name'] + '(' + c['args'][-40:] + ')' for c in chmods][:2]}")
+    result(f"{tag}: after the start the directory is root:root mode 700", fin_dir.startswith("root:root 700 directory"), fin_dir)
+    result(f"{tag}: after the start the socket is root:root mode 600", fin_sock.startswith("root:root 600 socket"), fin_sock)
+    result(f"{tag}: the socket is held by the daemon process (ss)", "nca" in ps["ss"] and "LISTEN" in ps["ss"], ps["ss"][:160])
+    result(f"{tag}: daemon umask read from /proc ({umask is not None and oct(umask)}); strace saw execve, fchmod, bind, listen and chmod",
+           bool(ev and bind and fch and listen and chmods),
+           f"{len(ev)} strace lines; fchmod {fch and fch['args'][-40:]}; bind {bind['args'][-60:] if bind else None}; chmod {[c['name'] + '(' + c['args'][-40:] + ')' for c in chmods][:2]}")
+    # --- statements: created at 0600
     if bind and umask is not None:
-        created = 0o777 & ~umask
+        created = (fch_mode & ~umask) if fch_mode is not None else (0o777 & ~umask)
         gap_ms = (chmods[0]["t"] - bind["t"]) * 1000 if chmods else None
-        cm = re.findall(r"0[0-7]{3,4}", chmods[0]["args"]) if chmods else []
-        result(f"{m} {label}: the socket is created with mode 0600 (bind with mode 0777 minus umask {oct(umask)} = {oct(created)}, "
-               f"then chmod {cm[-1] if cm else None} {gap_ms and round(gap_ms, 3)} ms later)",
-               created == 0o600, f"bind at {bind['t']:.6f}, first chmod at {chmods[0]['t']:.6f} (gap {gap_ms and round(gap_ms, 3)} ms), "
-                                  f"sampler first saw mode {first_sock and first_sock['mode']} (owner {first_sock and first_sock['uid']})")
-    result(f"{m} {label}: from the daemon's exec on, no sample shows the socket with group or other bits while the directory has any group or other bit "
+        result(f"{tag}: the mode is set on the socket before it is bound: fchmod(socket, {fch_mode and oct(fch_mode)}) returns 0 {fch and round((bind['t'] - fch['t']) * 1000, 3)} ms before "
+               f"bind, so bind creates the file with {fch_mode and oct(fch_mode)} minus umask {oct(umask)} = {oct(created)}",
+               fch is not None and created == 0o600, f"fchmod at {fch['t'] if fch else None}, bind at {bind['t']:.6f}, the later chmod {chmods and chmods[0]['args'][-30:]} {gap_ms and round(gap_ms, 3)} ms after bind")
+    result(f"{tag}: every sample of the socket file from the daemon's exec on has mode 600 (modes seen {all_sock_modes}, {len(socks)} changes seen by the sampler, "
+           f"first {first_sock and first_sock['mode']} {first_sock and round(first_sock['t'] - bind['t'], 4) if (first_sock and bind) else ''} s after bind)",
+           bool(socks) and all_sock_modes == ["0o600"], f"timeline relative to bind: {modes_seen[:6]}")
+    result(f"{tag}: from the daemon's exec on, no sample shows the socket with group or other bits while the directory has any group or other bit "
            f"(samples {len(after_exec)}, directory modes {dir_modes}, socket modes {sock_modes})",
            bool(after_exec) and not exposed and all(dm[1] == 0 for dm in dir_modes) and all(dm[0] == "0o700" for dm in dir_modes),
-           f"exposed samples {exposed[:3]}; timeline relative to bind: {modes_seen[:6]}")
+           f"exposed samples {exposed[:3]}")
+    if mode == "hand":
+        mkd = next((e for e in mk if e["args"].startswith('"/run/nca"') and e["ret"] == 0), None)
+        result(f"{tag}: started by hand with /run/nca missing: before the start there is no directory, the daemon makes it with mkdir(\"/run/nca\", 0700) and it ends root:root 700",
+               "No such file" in pretxt and mkd is not None and "0700" in mkd["args"] and fin_dir.startswith("root:root 700 directory"),
+               f"pre: {pretxt.strip().splitlines()[-2:]}; mkdir {mkd and mkd['args']} = {mkd and mkd['ret']}; umask {umask is not None and oct(umask)}")
     if pre in ("stale", "mode0666"):
-        # inode before: from the sampler's first lines (before exec) of the socket path
         before = [j for j in tl if j["path"] == SOCK and "ino" in j and (not t_exec or j["t"] < t_exec)]
         after_ino = socks[-1]["ino"] if socks else None
-        result(f"{m} {label}: the pre-created socket file ({pre}) is removed and replaced (unlink before bind, new inode)",
+        result(f"{tag}: the pre-created socket file ({pre}) is removed and replaced (unlink before bind, new inode)",
                bool(unlink and bind and before and after_ino and before[0]["ino"] != after_ino),
                f"pre-start: {pretxt.strip().splitlines()[-2:]}; unlink {unlink['args'] if unlink else None}; inode {before[0]['ino'] if before else None} -> {after_ino}")
-    if widen:
+    if hold != "none":
         win = f("window.txt")
         stats = [l for l in win.splitlines() if " stat: " in l]
         parsed = []
         for l in stats:
             t = re.findall(r"(\d+) (\S+) (directory|socket)", l)
             parsed.append({"dir": t[0][:2] if len(t) > 0 else None, "sock": t[1][:2] if len(t) > 1 else None})
-        want = oct(0o777 & ~umask)[2:] if umask is not None else None
-        delayed = (chmods[0]["t"] - bind["t"]) if (bind and chmods) else None
-        result(f"{m} {label}: the strace delay held the socket's chmod back by {delayed and round(delayed, 2)} s (window of at least 3.5 s)", bool(delayed and delayed >= 3.5), f"bind {bind and bind['t']}, chmod {chmods and chmods[0]['t']}")
-        result(f"{m} {label}: during the window the socket has mode {want} (0777 minus umask {umask and oct(umask)}) and the directory 700, both root:root, in all {len(parsed)} probes",
-               bool(parsed) and all(p["sock"] and p["sock"][0] == want and p["sock"][1] == "root:root" and p["dir"] and p["dir"][0] == "700" and p["dir"][1] == "root:root" for p in parsed),
+        later = chmods[0] if hold == "chmod" else listen
+        delayed = (later["t"] - bind["t"]) if (bind and later) else None
+        what = "the socket's chmod" if hold == "chmod" else "the daemon after bind (listen)"
+        result(f"{tag}: strace held {what} back by {delayed and round(delayed, 2)} s (the file existed for at least 3.5 s)", bool(delayed and delayed >= 3.5),
+               f"bind {bind and bind['t']}, {'chmod' if hold == 'chmod' else 'listen'} {later and later['t']}; bind was number {bind_index} of the binds of its thread")
+        result(f"{tag}: during that window the socket has mode 600 and the directory 700, both root:root, in all {len(parsed)} probes (the socket existed in each)",
+               len(parsed) == 3 and all(p["sock"] and p["sock"][0] == "600" and p["sock"][1] == "root:root" and p["dir"] and p["dir"][0] == "700" and p["dir"][1] == "root:root" for p in parsed),
                f"{[(p['dir'], p['sock']) for p in parsed]}")
         attempts = [l for l in win.splitlines() if l.startswith(("# s35user:", "# s35dock:"))]
-        result(f"{m} {label}: during the window an ordinary user and a docker-group user are refused at connect in every probe ({len(attempts)} attempts, Errno 13)",
-               bool(attempts) and all("PermissionError" in l and "Errno 13" in l for l in attempts), f"{attempts[:2]}")
+        result(f"{tag}: during the window an ordinary user and a docker-group user are refused at connect in every probe ({len(attempts)} attempts, Errno 13)",
+               len(attempts) == 6 and all("PermissionError" in l and "Errno 13" in l for l in attempts), f"{attempts[:2]}")
     ok = L.dxs(m, "nca --json status >/dev/null 2>&1; echo $?")[1].strip() == "0"
-    result(f"{m} {label}: root reaches the daemon on the socket after the start (nca status exits 0)", ok, "")
+    result(f"{tag}: root reaches the daemon on the socket after the start (nca status exits 0)", ok, "")
     for user in ("s35user", "s35dock"):
-        judge_nonroot(f"{m} {label}", nonroot(m, user))
-    return {"bind": bind, "chmods": chmods[:2], "unlink": unlink, "mkdir": mk[:2], "umask": umask, "t_exec": t_exec,
+        judge_nonroot(tag, nonroot(m, user))
+    return {"bind": bind, "bind_index": bind_index, "fchmod": fch, "chmods": chmods[:2], "unlink": unlink, "mkdir": mk[:2], "umask": umask, "t_exec": t_exec,
             "modes_seen": modes_seen[:10], "inotify_tail": inot.strip().splitlines()[:25], "stopped": L.fetch_text(m, f"{L.W}/{label}.stopped.txt")}
 
 
@@ -342,21 +382,25 @@ def phase_socket():
         for user in ("s35user", "s35dock"):
             judge_nonroot(f"{m} before restart", nonroot(m, user))
     summary = {}
-    plan = {"m2": [("restart", "none", "", ""), ("stale", "stale", "", ""), ("mode0666", "mode0666", "", ""), ("widen", "none", "", "1")],
-            "m3": [("restart", "none", "", ""), ("stale", "stale", "", ""), ("mode0666", "mode0666", "", ""), ("widen", "none", "", "1")],
-            "m4": [("restart", "none", "", ""), ("stale", "stale", "", ""), ("mode0666", "mode0666", "", ""), ("widen-umask0", "none", "0000", "1")]}
-    for m, scs in plan.items():
-        for name, pre, um, widen in scs:
-            label = f"{name}"
-            log(f"== {m} scenario {name} (pre-state {pre}{', umask ' + um if um else ''}), load {L.uptime()}")
-            if pre == "mode0666":
-                # control for the connect test: a user can pass a 0666 socket in a 0755 directory (it only gets a refusal of the connection)
-                pass
-            rc, out, err = L.dxs(m, f"bash {L.W}/scn.sh {label} {pre} '{um}' {widen}", timeout=900)
+    # (label, pre-state, umask of the daemon, what strace holds back, mode)
+    unit_plan = [("restart", "none", "", "none"), ("stale", "stale", "", "none"), ("mode0666", "mode0666", "", "none"),
+                 ("chmod-u0022", "none", "", "chmod"), ("bind-u0022", "none", "", "bind"),
+                 ("chmod-u0000", "none", "0000", "chmod"), ("bind-u0000", "none", "0000", "bind")]
+    hand = {"m3": [("hand-chmod-u0022", "0022", "chmod"), ("hand-bind-u0000", "0000", "bind")],
+            "m4": [("hand-chmod-u0022", "0022", "chmod"), ("hand-bind-u0000", "0000", "bind"), ("hand-bind-u0022", "0022", "bind"), ("hand-chmod-u0000", "0000", "chmod")]}
+    for m in ("m2", "m3", "m4"):
+        K = None
+        runs = [(n, pre, um, hold, "unit") for n, pre, um, hold in unit_plan] + [(n, "none", um, hold, "hand") for n, um, hold in hand.get(m, [])]
+        for name, pre, um, hold, mode in runs:
+            log(f"== {m} scenario {name} (pre-state {pre}, {mode}{', umask ' + um if um else ''}, hold {hold}, K {K}), load {L.uptime()}")
+            rc, out, err = L.dxs(m, f"bash {L.W}/scn.sh {name} {pre} '{um}' {hold} '{K or ''}' {mode}", timeout=900)
             log(m, name, out.strip().replace("\n", " | "), err[:200])
             log("wait for a healthy cluster", L.wait_until("cluster ok", L.cluster_ok, 240, 3))
             time.sleep(5)
-            summary[f"{m}-{name}"] = analyse_start(m, label, pre, bool(widen))
+            summary[f"{m}-{name}"] = analyse_start(m, name, pre, hold, mode)
+            if name == "restart":
+                K = summary[f"{m}-{name}"]["bind_index"]
+                log(m, "the Unix socket's bind is number", K, "of the binds of its thread")
         rc, out, err = L.dxs(m, f"bash {L.W}/finish.sh", timeout=900)
         log(m, "finish:", out.strip())
         log("wait for a healthy cluster", L.wait_until("cluster ok", L.cluster_ok, 240, 3))
@@ -378,9 +422,11 @@ def phase_setup():
     S = Secrets()
     prep()
     S.put("admin", live.api_key())
-    result("the route table is read from daemon/src/api/v2/mod.rs, identical to the tree of the binary (git d93679da)",
+    k = live.api_key()
+    S.put("bad", k[:-1] + ("0" if k[-1] != "0" else "1"))  # the admin key with its last character changed: the same shape, not valid
+    result(f"the route table is read from daemon/src/api/v2/mod.rs, identical to the tree of the binary (git {PRODUCT_COMMIT})",
            hashlib.sha256(open(L.SRC, "rb").read()).hexdigest() == hashlib.sha256(
-               subprocess.run(["git", "-C", L.CLONE, "show", "d93679da:daemon/src/api/v2/mod.rs"], capture_output=True).stdout).hexdigest(),
+               subprocess.run(["git", "-C", L.CLONE, "show", f"{PRODUCT_COMMIT}:daemon/src/api/v2/mod.rs"], capture_output=True).stdout).hexdigest(),
            f"sha256 {hashlib.sha256(open(L.SRC, 'rb').read()).hexdigest()[:12]}")
     src = src_text()
     ts, n = R.parse(src), R.template_count(src)
@@ -507,7 +553,8 @@ def phase_permitted():
 # ===================================================================== refusal batteries
 
 def tls_creds(S):
-    return [("admin key", {"bearer": S.get("admin")}), ("no key", {}), ("infrastructure key", {"bearer": S.get("infra")})]
+    return [("admin key", {"bearer": S.get("admin")}), ("no key", {}), ("infrastructure key", {"bearer": S.get("infra")}),
+            ("bad key", {"bearer": S.get("bad")})]
 
 
 def phase_tcp():
@@ -543,6 +590,8 @@ def phase_tcp():
         for label, _ in tls_creds(S):
             sel = [r for r in allrows if r["machine"] == m and r["credential"] == label]
             expect_refused(f"{m} TCP, {label}: all {len(sel)} local-gated requests are refused 403 forbidden '{EXPECT_LOCAL_MSG}'", sel, msg=EXPECT_LOCAL_MSG)
+    same_answers("TCP, socket-only routes: each request gets the same answer (status, code, message, size) with the admin key, no key, an infrastructure key and a key that is not valid",
+                 allrows)
     # controls: the same server answers the route without the local scope, and an admin read, with the admin key
     for m in L.CONTROLLERS:
         st1, _, _ = https(m, "GET", "/v3/events?limit=1", bearer=S.get("admin"))
@@ -573,6 +622,7 @@ def phase_wtls():
         sel = [x for x in rows if x["credential"] == label]
         expect_refused(f"worker m3 TLS port 7400, {label}: all {len(sel)} routes (admin, local and join) are refused 403 forbidden", sel, msg=EXPECT_WORKER_TLS_MSG)
     save_rows("wtls", rows)
+    same_answers("worker TLS port: each request gets the same answer with the admin key, no key, an infrastructure key and a key that is not valid", rows)
 
 
 def phase_wsock():
@@ -594,6 +644,7 @@ def phase_wsock():
                want is not None and o.get("status") in want, f"status {o.get('status')} {o.get('code') or ''} {(o.get('message') or o.get('body') or '')[:110]!r}")
     # cluster administration: every route of the router that is not machine-local
     admin = [r for r in reqs if r["kind"] in ("admin", "join")]
+    all_admin_rows = []
     for label, kw in tls_creds(S):
         out = unix("m3", [{"method": r["method"], "path": r["path"], "body": r["body"], "bearer": kw.get("bearer"),
                            "headers": {"Idempotency-Key": f"s35-ws-{i}-{label[:3]}"} if r["method"] != "GET" else {}} for i, r in enumerate(admin)])
@@ -603,8 +654,10 @@ def phase_wsock():
             if "code" not in rr and o.get("code"):
                 rr["code"], rr["message"] = o["code"], o.get("message", "")
         save_rows(f"wsock-admin-{label.split()[0]}", rows)
+        all_admin_rows += rows
         expect_refused(f"worker m3 socket, {label}: all {len(admin)} cluster admin routes (reads, writes, deploy, backup, join) are refused 403 forbidden",
                        rows, msg=EXPECT_WORKER_SOCKET_MSG)
+    same_answers("worker socket: each cluster request gets the same answer with the admin key, no key, an infrastructure key and a key that is not valid", all_admin_rows)
     # the CLI on the worker
     for args, want_ok in (("status", True), ("events --daemon --limit 3", True), ("local-webhook list", True),
                           ("cluster status", False), ("secret list", False), ("machines", False), ("token list", False)):
@@ -626,7 +679,8 @@ def phase_peer():
     reqs = all_requests()
     variants = [("worker certificate, no key", {}), ("worker certificate, admin key", {"bearer": S.get("admin")}),
                 ("worker certificate, admin key, local-operator marker", {"bearer": S.get("admin"), "marker": True}),
-                ("worker certificate, no key, local-operator marker", {"marker": True})]
+                ("worker certificate, no key, local-operator marker", {"marker": True}),
+                ("worker certificate, bad key", {"bearer": S.get("bad")})]
     allrows = []
     for label, kw in variants:
         for m in L.CONTROLLERS:
@@ -642,6 +696,8 @@ def phase_peer():
             allrows += rows
             expect_refused(f"{m} /peer/v1/admin with the {label}: all {len(rows)} routes are refused 403 forbidden '{EXPECT_PEER_MSG}'", rows, msg=EXPECT_PEER_MSG)
     save_rows("peer", allrows)
+    same_answers("/peer/v1/admin with a worker certificate: each request gets the same answer with no key, the admin key, a key that is not valid and the local-operator marker",
+                 allrows)
     # controls: a controller's certificate on the same path works (the path is live, the identity decides)
     cctx = tls_context(S.get("ctl_cert"), S.get("ctl_key"))
     st, h, b = https("m2", "GET", "/peer/v1/admin/v3/secrets", bearer=S.get("admin"), ctx=cctx, headers=PEERVER)
@@ -703,56 +759,145 @@ def phase_idle():
         result(f"{m}: no backup file was written by the /v3/local/backup probes", "No such file" in out, out.strip())
 
 
+def subject_of(r):
+    """The subject of a request.refused line: the method and the route template (never the path sent), with the verb."""
+    return f"{r['method']} {r['template'].split('?')[0]}" + (f":{r['verb']}" if r.get("verb") else "")
+
+
+def load_rows(name):
+    p = os.path.join(L.OUT, name + ".jsonl")
+    return [json.loads(x) for x in open(p)] if os.path.exists(p) else []
+
+
+def actor_is(actor, token_id):
+    return bool(token_id) and actor.startswith("token/") and (actor == f"token/{token_id}" or token_id.startswith(actor[6:]) or actor[6:].startswith(token_id))
+
+
 def phase_audit():
-    """Principals, from the audit lines of every machine since the first permitted write."""
+    """The audit lines of every machine against the answers of the batteries, joined by request id and by the time window of each phase."""
     start_phase("audit")
     S = Secrets()
+    win = lambda ph: json.loads(S.get(f"win_{ph}", "null")) or [float(S.get("t0", time.time() - 3600)), time.time()]
     since = float(S.get("t0", time.time() - 3600)) - 5
     lines = []
     for m in L.ALL:
         lines += L.audit_lines(m, since)
     save_json("audit-lines.json", lines)
-    actors = collections.Counter((l.get("action"), l.get("actor", "")[:6] if l.get("actor", "").startswith("token/") else l.get("actor"), l.get("outcome")) for l in lines)
-    log("audit lines:", len(lines))
-    for k, v in sorted(actors.items(), key=lambda kv: str(kv[0])):
-        log("  ", k, v)
-    by_rid = {l["request_id"]: l for l in lines if l.get("request_id")}
-    S2 = Secrets()
-    admin_tok = None
-    # join the requests of the batteries by request id
-    summary = {}
-    for name in ("permitted", "tcp", "wtls", "wsock-local", "wsock-admin-admin", "wsock-admin-no", "wsock-admin-infrastructure", "peer"):
-        p = os.path.join(L.OUT, name + ".jsonl")
-        if not os.path.exists(p):
-            continue
-        rows = [json.loads(x) for x in open(p)]
-        with_rid = [r for r in rows if r.get("request_id")]
-        hit = [by_rid[r["request_id"]] for r in with_rid if r["request_id"] in by_rid]
-        summary[name] = {"requests": len(rows), "with_request_id": len(with_rid), "audit_lines": len(hit),
-                         "actors": dict(collections.Counter(str((h.get("action"), h.get("actor", "").split("/")[0], h.get("outcome"))) for h in hit))}
-        log(name, summary[name])
-    save_json("audit-summary.json", summary)
-    # statements
-    perm = summary.get("permitted", {})
-    result("permitted writes are audited with the principal that made them: token/<id> over TCP and local on the socket",
-           any(l.get("action") == "secret.set" and l.get("actor", "").startswith("token/") for l in lines)
-           and any(l.get("action") == "secret.set" and l.get("actor") == "local" for l in lines),
+    log("audit lines:", len(lines), dict(collections.Counter((l["machine"], l.get("action")) for l in lines)))
+    by_rid = {}
+    for l in lines:
+        if l.get("request_id"):
+            by_rid.setdefault(l["request_id"], []).append(l)
+    in_window = lambda ph, m, pred=lambda l: True, pad=(1, 5): [l for l in lines if l["machine"] == m and l["t"] is not None and
+                                                              win(ph)[0] - pad[0] <= l["t"] <= win(ph)[1] + pad[1] and pred(l)]
+    # --- principals of the permitted writes
+    sets = [l for l in lines if l.get("action") == "secret.set" and l["subject"] == "secret/s35ok1"]
+    admin_id = next((l["actor"][6:] for l in sets if l["actor"].startswith("token/")), None)
+    result("permitted writes are audited with the principal that made them: token/<id> of the admin key over TCP and local on the socket",
+           admin_id is not None and any(l.get("action") == "secret.set" and l.get("actor") == "local" for l in lines),
            f"secret.set lines: {[(l['machine'], l['actor'][:12], l['outcome']) for l in lines if l.get('action') == 'secret.set']}")
-    refused = [l for l in lines if l.get("action") == "request.refused"]
-    result("record: refusals audited as request.refused (count, actors, subjects)", True,
-           f"{len(refused)} lines; actors {dict(collections.Counter(l['actor'].split('/')[0] for l in refused))}; "
-           f"subjects {sorted({l['subject'] for l in refused})[:6]}")
-    for name in ("tcp", "wtls", "wsock-admin-admin", "wsock-admin-no", "wsock-admin-infrastructure", "peer"):
-        s = summary.get(name)
-        if s:
-            result(f"record: of the {s['requests']} refused requests of battery '{name}' the number that left an audit line", True,
-                   f"{s['audit_lines']} audit lines; {s['actors']}")
-    no_unexpected = [l for l in lines if l.get("action") not in ("secret.set", "secret.removed", "token.created", "token.confirmed", "token.revoked",
-                                                                   "request.refused", "webhook-key.set", "webhook-key.removed", "machine.left", "cluster.initialised",
-                                                                   "machine.joined", "auth.failures")]
+    ids = {"admin key": admin_id, "infrastructure key": S.get("id_infra")}
+    # --- socket-only routes over TCP
+    tcp = load_rows("tcp")
+    w = win("tcp")
+    for m in L.CONTROLLERS:
+        rows = [r for r in tcp if r["machine"] == m]
+        for cred in ("admin key", "infrastructure key"):
+            sel = [r for r in rows if r["credential"] == cred]
+            good = [r for r in sel if any(l["machine"] == m and l["action"] == "request.refused" and l["outcome"] == "refused" and actor_is(l["actor"], ids[cred])
+                                          and l["subject"] == subject_of(r) for l in by_rid.get(r["request_id"], []))]
+            result(f"{m} TCP, socket-only routes with the {cred} (valid): each of the {len(sel)} refusals wrote one request.refused line with the id of that request, "
+                   f"the actor token/<id of the {cred}> and the subject METHOD route-template",
+                   len(sel) > 0 and len(good) == len(sel), f"{len(good)} of {len(sel)}; e.g. {[(l['actor'][:18], l['subject'], l.get('dropped')) for r in sel[:1] for l in by_rid.get(r['request_id'], [])]}")
+        for cred in ("no key", "bad key"):
+            sel = [r for r in rows if r["credential"] == cred]
+            hit = [r for r in sel if r["request_id"] in by_rid]
+            result(f"{m} TCP, socket-only routes with {cred}: none of the {len(sel)} refusals wrote a request.refused line", len(sel) > 0 and not hit, f"{len(hit)} of {len(sel)} have a line")
+        valid = [r for r in rows if r["credential"] in ("admin key", "infrastructure key")]
+        got = in_window("tcp", m, lambda l: l["action"] == "request.refused")
+        result(f"{m} TCP: in the window of the battery the machine wrote exactly {len(valid)} request.refused lines (one per valid-key request, none for the others)",
+               len(got) == len(valid), f"{len(got)} lines; actors {dict(collections.Counter(l['actor'][:12] for l in got))}; dropped fields {[l.get('dropped') for l in got if l.get('dropped')]}")
+        nbad = len([r for r in rows if r["credential"] == "bad key"])
+        af = [l for l in lines if l["machine"] == m and l.get("action") == "auth.failures" and l["t"] is not None and w[0] - 1 <= l["t"] <= w[1] + 180]
+        result(f"{m} TCP: the {nbad} requests with a key that is not valid are counted: one auth.failures warning with failures={nbad} (the {len([r for r in rows if r['credential'] == 'no key'])} requests with no key are not in the count)",
+               len(af) == 1 and af[0].get("failures") == str(nbad) and af[0]["level"] == "WARN",
+               f"{[(l['level'], l.get('source'), l.get('failures'), (l.get('routes') or '')[:140]) for l in af]}")
+    # --- the worker's own socket
+    wrows = []
+    for c in ("admin", "no", "infrastructure", "bad"):
+        wrows += load_rows(f"wsock-admin-{c}")
+    ww = win("wsock")
+    wl = in_window("wsock", "m3", lambda l: l["action"] == "request.refused")
+    subjects = {subject_of(r) for r in wrows}
+    first = [r for r in wrows if r["credential"] == "admin key"]
+    first_ok = [r for r in first if any(l["machine"] == "m3" and l["actor"] == "local" and l["outcome"] == "refused" and l["subject"] == subject_of(r)
+                                        for l in by_rid.get(r["request_id"], []))]
+    result(f"worker m3 socket: the first round of {len(first)} cluster requests wrote {len(first_ok)} request.refused lines with the id of the request, actor local and the route as subject",
+           len(first) > 0 and len(first_ok) == len(first), f"{len(first_ok)} of {len(first)}")
+    result(f"worker m3 socket: every request.refused line of the window ({len(wl)}) has actor local, outcome refused and the subject of one of the {len(subjects)} routes asked; all {len(subjects)} routes are written",
+           bool(wl) and all(l["actor"] == "local" and l["outcome"] == "refused" and l["subject"] in subjects for l in wl) and {l["subject"] for l in wl} >= subjects,
+           f"{len(wl)} lines, {len({l['subject'] for l in wl})} distinct subjects; actors {dict(collections.Counter(l['actor'] for l in wl))}")
+    dropped = sum(int(l.get("dropped", 0)) for l in wl)
+    result(f"worker m3 socket: the same refusal is written at most once a minute: the {len(wrows)} refused requests (+ 4 CLI refusals) wrote {len(wl)} lines, which together account for "
+           f"{len(wl) + dropped} refusals (dropped fields sum {dropped})",
+           len(wl) + dropped <= len(wrows) + 4 and len(wl) < len(wrows),
+           f"lines {len(wl)}, dropped {dropped}, requests {len(wrows)}; request ids with a line: {len([r for r in wrows if r['request_id'] in by_rid])}")
+    bad_ws = [r for r in wrows if r["credential"] == "bad key"]
+    result("worker m3 socket: a key that is not valid is not counted (no auth.failures line on m3 in the window) and the worker answers it as it answers no key",
+           not in_window("wsock", "m3", lambda l: l["action"] == "auth.failures"), f"{len(bad_ws)} requests with a bad key")
+    # --- the worker's TLS port and the peer path: no line
+    wt = load_rows("wtls")
+    got = in_window("wtls", "m3", lambda l: l["action"] in ("request.refused", "auth.failures"))
+    result(f"worker m3 TLS port: the {len(wt)} refusals (admin key, no key, infrastructure key, bad key) wrote no request.refused and no auth.failures line on m3 (none of their ids has a line)",
+           len(wt) > 0 and not got and not [r for r in wt if r["request_id"] in by_rid], f"{len(got)} lines in the window; {len([r for r in wt if r['request_id'] in by_rid])} ids with a line")
+    pr = load_rows("peer")
+    got = [l for m in L.CONTROLLERS for l in in_window("peer", m, lambda l: l["action"] == "request.refused" or (l["action"] == "auth.failures" and "/peer/" in (l.get("routes") or "")), pad=(1, 5))]
+    result(f"/peer/v1/admin with a worker certificate: the {len(pr)} refusals on the three controllers wrote no request.refused line and none of their ids has a line",
+           len(pr) > 0 and not got and not [r for r in pr if r["request_id"] in by_rid], f"{len(got)} lines in the window; {len([r for r in pr if r['request_id'] in by_rid])} ids with a line")
+    # --- nothing else
     result("no audit line of any other action (no backup.taken, machine.removed, certificate.added ...) was written by the probes",
            not [l for l in lines if l.get("action") in ("backup.taken", "restore-authority.issued", "machine.removed", "certificate.added",
-                                                          "certificate.removed", "cluster.restored", "machine.joined")], f"unusual: {[l.get('action') for l in no_unexpected][:8]}")
+                                                          "certificate.removed", "cluster.restored", "machine.joined")],
+           f"actions {dict(collections.Counter(l.get('action') for l in lines))}")
+
+
+def phase_ratelimit():
+    """The same refusal is written at most once a minute, and the line after left-out refusals says how many: a valid key on a
+    socket-only route over TCP (m4), and the worker's socket asked for a cluster route (m3). Each: a burst of 5, a wait of 62 s, one more."""
+    start_phase("ratelimit")
+    S = Secrets()
+    burst = 5
+    t0 = time.time()
+    a_rows, b_rows = [], []
+    for i in range(burst):
+        st, h, b = https("m4", "GET", "/v3/local/status", bearer=S.get("read"))
+        a_rows.append({**L.describe(st, h, b), "credential": "read key", "method": "GET", "path": "/v3/local/status"})
+    creds = [("no key", None), ("bad key", S.get("bad")), ("admin key", S.get("admin")), ("no key", None), ("bad key", S.get("bad"))]
+    for label, key in creds:
+        o = unix("m3", [{"method": "GET", "path": "/v3/tokens", "bearer": key}])[0]
+        b_rows.append({"status": o.get("status"), "request_id": o.get("request_id"), "code": o.get("code"), "message": o.get("message"), "credential": label,
+                       "method": "GET", "path": "/v3/tokens", "size": 0})
+    result("rate limit: the five refusals of the worker socket have the same answer with no key, a key that is not valid and the admin key",
+           len({(r["status"], r["code"], r["message"]) for r in b_rows}) == 1, f"{[(r['credential'], r['status'], r['code']) for r in b_rows]}")
+    log("burst sent; waiting 62 s")
+    time.sleep(62)
+    st, h, b = https("m4", "GET", "/v3/local/status", bearer=S.get("read"))
+    a_last = {**L.describe(st, h, b), "credential": "read key"}
+    o = unix("m3", [{"method": "GET", "path": "/v3/tokens", "bearer": S.get("bad")}])[0]
+    b_last = {"status": o.get("status"), "request_id": o.get("request_id"), "credential": "bad key"}
+    time.sleep(3)
+    for m, rows, last, actor_ok, subject in (("m4", a_rows, a_last, lambda a: actor_is(a, S.get("id_read")), "GET /v3/local/status"),
+                                              ("m3", b_rows, b_last, lambda a: a == "local", "GET /v3/tokens")):
+        lines = [l for l in L.audit_lines(m, t0 - 2) if l.get("action") == "request.refused" and l["subject"] == subject and actor_ok(l["actor"])]
+        lines.sort(key=lambda l: l["t"])
+        rid0 = [r["request_id"] for r in rows]
+        result(f"{m}: {len(rows)} identical refusals within a few seconds and one {62}+ s later wrote exactly 2 request.refused lines (actor {'token/<id of the read key>' if m == 'm4' else 'local'}, subject {subject!r})",
+               len(lines) == 2, f"{len(lines)} lines at {[round(l['t'], 1) for l in lines]}; request ids {[l['request_id'] for l in lines]}; answers {summ(rows + [last])}")
+        if len(lines) == 2:
+            result(f"{m}: the first line is the first refusal of the burst (its request id), the second the refusal after the wait (its request id) and says dropped={len(rows) - 1}, "
+                   f"the {len(rows) - 1} refusals left out between the two",
+                   lines[0]["request_id"] == rid0[0] and lines[1]["request_id"] == last["request_id"] and lines[1].get("dropped") == str(len(rows) - 1),
+                   f"first {lines[0]['request_id']} (burst's {rid0[0]}), dropped {lines[0].get('dropped')}; second {lines[1]['request_id']} (follow-up {last['request_id']}), dropped {lines[1].get('dropped')}; gap {lines[1]['t'] - lines[0]['t']:.1f} s")
 
 
 def phase_auditctl():
@@ -796,12 +941,14 @@ def phase_leave():
 
 PHASES = {"ctl": phase_ctl, "tools": phase_tools, "socket": phase_socket, "setup": phase_setup, "permitted": phase_permitted, "tcp": phase_tcp,
           "wtls": phase_wtls, "wsock": phase_wsock, "peer": phase_peer, "idle": phase_idle, "audit": phase_audit,
-          "auditctl": phase_auditctl, "cleanup": phase_cleanup, "leave": phase_leave}
+          "ratelimit": phase_ratelimit, "auditctl": phase_auditctl, "cleanup": phase_cleanup, "leave": phase_leave}
 
 if __name__ == "__main__":
     os.makedirs(L.OUT, exist_ok=True)
     for ph in sys.argv[1:]:
+        t0 = time.time()
         PHASES[ph]()
+        Secrets().put(f"win_{ph}", json.dumps([t0, time.time()]))
     bad = [r for r in L.RESULTS if not r["holds"]]
     print(f"\n{len(L.RESULTS)} statements, {len(L.RESULTS) - len(bad)} hold, {len(bad)} fail")
     for r in bad:

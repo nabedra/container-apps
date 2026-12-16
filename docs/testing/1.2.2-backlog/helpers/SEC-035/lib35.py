@@ -184,7 +184,12 @@ def https(machine, method, path, bearer=None, ctx=None, headers=None, body=None,
     if isinstance(body, str):
         body = body.encode()
     try:
-        conn.request(method, path, body=body, headers=h)
+        try:
+            conn.request(method, path, body=body, headers=h)
+        except OSError:
+            # the daemon answered (403) before it read the body and closed the connection: the answer is in the buffer;
+            # if it is not, getresponse() raises and the error reaches the caller
+            pass
         r = conn.getresponse()
         data = r.read()
         return r.status, {k.lower(): v for k, v in r.getheaders()}, data
@@ -264,7 +269,7 @@ AUDIT_RE = None
 def audit_lines(machine, since_epoch):
     """Parsed `audit action=...` lines the daemon of ``machine`` wrote since ``since_epoch``."""
     import re
-    rc, out, err = dxs(machine, f"journalctl -u nca --no-pager -o cat --since @{int(since_epoch)} | grep 'audit action=' || true")
+    rc, out, err = dxs(machine, f"journalctl -u nca --no-pager -o short-unix --since @{int(since_epoch)} | grep 'audit action=' || true")
     rows = []
     for line in out.splitlines():
         if "nca::audit" not in line:
@@ -272,6 +277,10 @@ def audit_lines(machine, since_epoch):
         d = dict(re.findall(r'(\w+)=("(?:[^"\\]|\\.)*"|\S+)', line.split("nca::audit:", 1)[1]))
         d = {k: v.strip('"') for k, v in d.items()}
         d["machine"] = machine
+        try:
+            d["t"] = float(line.split()[0])
+        except ValueError:
+            d["t"] = None
         d["level"] = "WARN" if " WARN " in line else "INFO"
         rows.append(d)
     return rows
