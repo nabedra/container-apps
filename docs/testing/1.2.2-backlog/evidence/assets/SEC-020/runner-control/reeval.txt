@@ -1,0 +1,5 @@
+S0-baseline                  -    same: all; nca tables [], nca iptables lines 0, docker churn lines 0, unexplained 0, baseline lines gone 0
+S1-install                   -    same: all; nca tables [], nca iptables lines 0, docker churn lines 0, unexplained 0, baseline lines gone 0
+S2a-after-init               -    same: NOT operator_table,docker_chains,ruleset_tables_chains,hook_order; nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 0, docker churn lines 0, unexplained 1, baseline lines gone 35
+S2b-nca-in-force             -    same: NOT operator_table,docker_chains,ruleset_tables_chains,hook_order; nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 0, docker churn lines 0, unexplained 1, baseline lines gone 35
+4 snapshots read, 2 differ from the baseline

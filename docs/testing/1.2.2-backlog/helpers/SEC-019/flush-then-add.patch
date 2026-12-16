@@ -1,0 +1,11 @@
+--- a/daemon/src/net/mod.rs
++++ b/daemon/src/net/mod.rs
+@@ -292,6 +292,8 @@
+         if installed_as(policy::TABLE, &fingerprint, Some(policy::STARTUP_TABLE)).await {
+             return Ok(());
+         }
++        // control: flush as a command of its own, then add
++        let _ = run("nft", &argv(&["delete", "table", "inet", policy::TABLE]), None).await;
+         run(
+             "nft",
+             &["-f".to_string(), "-".to_string()],

@@ -1,0 +1,105 @@
+row	credential	expected	observed	match	state changed
+view (own)	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	200	NO	-
+view (own)	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+view (own)	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	200	NO	-
+view (own)	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+view (names another machine)	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	403 forbidden a machine may only read its own view	NO	-
+view (names another machine)	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+view (names another machine)	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden a machine may only read its own view	NO	-
+view (names another machine)	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+ping	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	200	NO	-
+ping	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+ping	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	200	NO	-
+ping	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+authorization (renewal)	worker CA claims controller m2's name and unit	410 `recipient identity was removed`	410 gone this machine's recipient identity was removed	yes	-
+authorization (renewal)	worker CA claims controller m2's name, no unit	410 `recipient identity was removed`	410 gone this machine's recipient identity was removed	yes	-
+authorization (renewal)	worker CA, worker m3's name and the control unit	410 `recipient identity was removed`	410 gone this machine's recipient identity was removed	yes	-
+authorization (renewal)	worker CA, worker m3's name, another key	410 `recipient identity was removed`	410 gone this machine's recipient identity was removed	yes	-
+overlay (invalid identity)	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	400 invalid overlay identity requires a WireGuard public key and UDP port	NO	unchanged
+overlay (invalid identity)	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+overlay (invalid identity)	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	400 invalid overlay identity requires a WireGuard public key and UDP port	NO	unchanged
+overlay (invalid identity)	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+assignment-secrets (the allocation on worker m3)	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	403 forbidden the TLS key is not the committed recipient	NO	unchanged
+assignment-secrets (the allocation on worker m3)	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+assignment-secrets (the allocation on worker m3)	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden the TLS key is not the committed recipient	NO	unchanged
+assignment-secrets (the allocation on worker m3)	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+ingress-certificate-keys	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	403 forbidden the TLS key is not the committed recipient	NO	unchanged
+ingress-certificate-keys	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+ingress-certificate-keys	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden the TLS key is not the committed recipient	NO	unchanged
+ingress-certificate-keys	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+status (own report)	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	200	NO	unchanged
+status (own report)	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+status (own report)	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	200	NO	unchanged
+status (own report)	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+status (report names another machine)	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	403 forbidden a machine may only report its own instances	NO	unchanged
+status (report names another machine)	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+status (report names another machine)	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden a machine may only report its own instances	NO	unchanged
+status (report names another machine)	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+raft (ReadIndex to the leader)	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	200	NO	unchanged
+raft (ReadIndex to the leader)	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+raft (ReadIndex to the leader)	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	200	NO	unchanged
+raft (ReadIndex to the leader)	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+propose	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	200	NO	moved: index 81->82, tables none, entries set_machine_state
+propose	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+propose	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	200	NO	moved: index 82->83, tables none, entries set_machine_state
+propose	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+wake	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	200	NO	moved: index 83->85, tables none, entries wake_app,batch[record_pod_detail,record_status]
+wake	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+wake	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden only an ingress machine may wake an app	NO	unchanged
+wake	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+usage (voter to voter)	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	200	NO	unchanged
+usage (voter to voter)	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+usage (voter to voter)	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	403 forbidden only a voter hands usage on	NO	unchanged
+usage (voter to voter)	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+metric (voter to voter)	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	400 invalid json: missing field `app` at line 1 column 2	NO	unchanged
+metric (voter to voter)	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+metric (voter to voter)	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	403 forbidden only a voter hands custom metrics on	NO	unchanged
+metric (voter to voter)	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+usage-report (own)	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	200	NO	unchanged
+usage-report (own)	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	moved: index 85->87, tables none, entries expire_idempotency,webhook_protocol (cluster's own)
+usage-report (own)	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	200	NO	unchanged
+usage-report (own)	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+usage-report (names another machine)	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	403 forbidden a machine may only report its own usage	NO	unchanged
+usage-report (names another machine)	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+usage-report (names another machine)	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden a machine may only report its own usage	NO	unchanged
+usage-report (names another machine)	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+webhook-protocol	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	200	NO	-
+webhook-protocol	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+webhook-protocol	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	200	NO	-
+webhook-protocol	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+instance logs	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	404 not_found no container for s36none/web/0 on this machine	NO	-
+instance logs	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+instance logs	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	404 not_found no container for s36none/web/0 on this machine	NO	-
+instance logs	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+instance exec	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	404 not_found no container for s36none/web/0 on this machine	NO	unchanged
+instance exec	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+instance exec	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	404 not_found no container for s36none/web/0 on this machine	NO	unchanged
+instance exec	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+job logs	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	404 not_found no log kept for s36none/job/1 on this machine	NO	-
+job logs	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+job logs	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	404 not_found no log kept for s36none/job/1 on this machine	NO	-
+job logs	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+volumes/usage	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	400 invalid scope: unknown variant `z`, expected one of `pod`, `machine`, `app`, `cluster`	NO	-
+volumes/usage	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+volumes/usage	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	400 invalid scope: unknown variant `z`, expected one of `pod`, `machine`, `app`, `cluster`	NO	-
+volumes/usage	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+termination	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	200	NO	-
+termination	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+termination	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	200	NO	-
+termination	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, no key	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	401 unauthenticated a bearer token is required	NO	-
+admin relay, no key	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, no key	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	401 unauthenticated a bearer token is required	NO	-
+admin relay, no key	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, valid admin key	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	200	NO	-
+admin relay, valid admin key	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, valid admin key	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	200	NO	-
+admin relay, valid admin key	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, local-operator header, no key	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	200	NO	-
+admin relay, local-operator header, no key	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, local-operator header, no key	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	200	NO	-
+admin relay, local-operator header, no key	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, write with valid admin key	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	200	NO	unchanged
+admin relay, write with valid admin key	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+admin relay, write with valid admin key	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	200	NO	unchanged
+admin relay, write with valid admin key	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged

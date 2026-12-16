@@ -1,0 +1,76 @@
+uptime at start: 17:00:28 up  5:08,  1 user,  load average: 16.07, 14.00, 12.52
+binary sha256: {"m1": ["6b58ec51029c3944133cca8a072c4c15e4196633ef6cfb953da4e6d64cef4f69", "6b58ec51029c3944133cca8a072c4c15e4196633ef6cfb953da4e6d64cef4f69"], "m2": ["6b58ec51029c3944133cca8a072c4c15e4196633ef6cfb953da4e6d64cef4f69", "6b58ec51029c3944133cca8a072c4c15e4196633ef6cfb953da4e6d64cef4f69"], "m3": ["6b58ec51029c3944133cca8a072c4c15e4196633ef6cfb953da4e6d64cef4f69", "6b58ec51029c3944133cca8a072c4c15e4196633ef6cfb953da4e6d64cef4f69"], "m4": ["6b58ec51029c3944133cca8a072c4c15e4196633ef6cfb953da4e6d64cef4f69", "6b58ec51029c3944133cca8a072c4c15e4196633ef6cfb953da4e6d64cef4f69"]}
+apps ready after 11.3 s
+placement a a:0:50 on m1 ['100.64.0.3'] ready ready=True
+placement a a:1:50 on m3 ['100.64.2.2'] ready ready=True
+placement b b:0:50 on m1 ['100.64.0.2'] ready ready=True
+placement c c:0:50 on m1 ['100.64.0.4'] ready ready=True
+placement c c:1:50 on m3 ['100.64.2.3'] ready ready=True
+placement d d:0:50 on m1 ['100.64.0.5'] ready ready=True
+placement e e:0:50 on m1 ['100.64.0.6'] ready ready=True
+pods: {"b": {"machine": "m1", "ctr": "nca-b-main-0-g1", "pid": 1048, "addr": "100.64.0.2", "pod": "b:0:50"}, "c0": {"machine": "m1", "ctr": "nca-c-main-0-g1", "pid": 855, "addr": "100.64.0.4", "pod": "c:0:50"}, "a0": {"machine": "m1", "ctr": "nca-a-main-0-g1", "pid": 1120, "addr": "100.64.0.3", "pod": "a:0:50"}, "c1": {"machine": "m3", "ctr": "nca-c-main-1-g1", "pid": 687, "addr": "100.64.2.3", "pod": "c:1:50"}, "a1": {"machine": "m3", "ctr": "nca-a-main-1-g1", "pid": 751, "addr": "100.64.2.2", "pod": "a:1:50"}}
+   -6.42s T0 = 1797436861; senders started; operations and events begin
+    2.09s op  0 create  issued +   2.00 took  0.09 s via m2 ok=True
+    4.45s op  1 scale4  issued +   4.30 took  0.14 s via m2 ok=True
+   10.95s op  3 scale1  issued +   8.90 took  2.04 s via m2 ok=True
+   11.41s op  2 delete  issued +   6.60 took  4.81 s via m2 ok=True
+   11.91s op  4 create  issued +  11.41 took  0.50 s via m2 ok=True
+   15.53s op  5 scale4  issued +  13.50 took  2.03 s via m2 ok=True
+   15.59s event  0 m1 R1 began +   9.20 ended +  15.59 active_again=True
+   15.91s op  6 delete  issued +  15.80 took  0.10 s via m2 ok=True
+   18.56s op  7 scale1  issued +  18.11 took  0.46 s via m2 ok=True
+   20.76s event  1 m2 K began +  18.41 ended +  20.76 active_again=True
+   22.21s op  8 create  issued +  20.40 took  1.81 s via m2 ok=True
+   22.77s op  9 scale4  issued +  22.70 took  0.07 s via m2 ok=True
+   26.06s op 10 delete  issued +  25.00 took  1.06 s via m2 ok=True
+   27.65s op 11 scale1  issued +  27.30 took  0.34 s via m2 ok=True
+   30.38s op 12 create  issued +  29.60 took  0.78 s via m2 ok=True
+   32.02s op 13 scale4  issued +  31.90 took  0.12 s via m2 ok=True
+   34.33s op 14 delete  issued +  34.20 took  0.13 s via m2 ok=True
+   34.38s event  2 m3 R2 began +  27.61 ended +  34.38 active_again=True
+   36.70s op 15 scale1  issued +  36.50 took  0.20 s via m2 ok=True
+   37.23s event  3 m4 R1 began +  36.81 ended +  37.23 active_again=True
+   39.00s op 16 create  issued +  38.80 took  0.20 s via m2 ok=True
+   41.29s op 17 scale4  issued +  41.10 took  0.19 s via m2 ok=True
+   43.72s op 18 delete  issued +  43.40 took  0.31 s via m2 ok=True
+   45.81s op 19 scale1  issued +  45.70 took  0.11 s via m2 ok=True
+   52.91s event  4 m2 R2 began +  46.01 ended +  52.91 active_again=True
+   57.32s op 20 create  issued +  48.01 took  9.32 s via m2 ok=True
+   57.51s op 22 delete  issued +  57.32 took  0.19 s via m2 ok=True
+   57.67s op 24 create  issued +  57.51 took  0.16 s via m2 ok=True
+   58.16s op 21 scale4  issued +  50.30 took  7.85 s via m2 ok=True
+   58.33s op 23 scale1  issued +  58.16 took  0.18 s via m2 ok=True
+   59.60s op 25 scale4  issued +  59.50 took  0.10 s via m2 ok=True
+   60.99s event  5 m3 K began +  58.46 ended +  60.99 active_again=True
+   62.06s op 26 delete  issued +  61.80 took  0.26 s via m2 ok=True
+   69.10s op 27 scale1  issued +  64.10 took  4.99 s via m2 ok=True
+   69.10s op 28 create  issued +  66.40 took  2.69 s via m2 ok=True
+   69.38s op 29 scale4  issued +  69.10 took  0.28 s via m2 ok=True
+   71.20s event  6 m4 R2 began +  64.41 ended +  71.20 active_again=True
+   71.50s op 30 delete  issued +  71.00 took  0.50 s via m2 ok=True
+   75.12s op 31 scale1  issued +  73.30 took  1.82 s via m2 ok=True
+   75.71s op 32 create  issued +  75.60 took  0.11 s via m2 ok=True
+   75.97s event  7 m1 K began +  73.61 ended +  75.97 active_again=True
+   77.94s op 33 scale4  issued +  77.90 took  0.04 s via m2 ok=True
+   80.40s op 34 delete  issued +  80.20 took  0.20 s via m2 ok=True
+   82.60s op 35 scale1  issued +  82.50 took  0.10 s via m2 ok=True
+   83.32s event  8 m3 R1 began +  82.81 ended +  83.32 active_again=True
+   84.87s op 36 create  issued +  84.80 took  0.07 s via m2 ok=True
+   87.16s op 37 scale4  issued +  87.10 took  0.05 s via m2 ok=True
+   89.51s op 38 delete  issued +  89.40 took  0.11 s via m2 ok=True
+   91.75s op 39 scale1  issued +  91.70 took  0.04 s via m2 ok=True
+   94.05s op 40 create  issued +  94.00 took  0.05 s via m2 ok=True
+   96.44s op 41 scale4  issued +  96.30 took  0.14 s via m2 ok=True
+   98.64s event  9 m1 R2 began +  92.00 ended +  98.64 active_again=True
+   98.68s op 42 delete  issued +  98.61 took  0.07 s via m2 ok=True
+  101.04s op 43 scale1  issued + 100.90 took  0.14 s via m2 ok=True
+  101.90s event 10 m2 R1 began + 101.21 ended + 101.90 active_again=True
+  103.47s op 44 create  issued + 103.20 took  0.27 s via m2 ok=True
+  105.67s op 45 scale4  issued + 105.50 took  0.17 s via m2 ok=True
+  107.96s op 46 delete  issued + 107.80 took  0.16 s via m2 ok=True
+  110.26s op 47 scale1  issued + 110.10 took  0.15 s via m2 ok=True
+  112.48s op 48 create  issued + 112.40 took  0.08 s via m2 ok=True
+  112.82s event 11 m4 K began + 110.41 ended + 112.82 active_again=True
+  116.42s op 49 scale4  issued + 114.70 took  1.72 s via m2 ok=True
+  130.06s run window over; uptime: 17:03:11 up  5:11,  1 user,  load average: 23.17, 17.99, 14.28
+  152.26s main stage collected

@@ -1,0 +1,10 @@
+== S0-baseline
+  1. -A DOCKER-USER -m comment --comment sec020-operator-marker
+  2. -A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+  3. -A DOCKER-USER -j RETURN
+== S1-install
+  1. -A DOCKER-USER -m comment --comment sec020-operator-marker
+  2. -A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+  3. -A DOCKER-USER -j RETURN
+== S2a-after-init
+== S2b-nca-in-force
