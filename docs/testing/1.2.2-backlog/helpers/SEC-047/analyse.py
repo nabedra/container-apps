@@ -57,6 +57,8 @@ class Run:
         self.journal = {m: lines(os.path.join(d, f"journal-{m}.jsonl")) for m in ("m5", "m6", "m7", "m8", "m9")}
         self.dump = {m: self.read_dump(os.path.join(d, f"gossip-{m}.txt")) for m in ("m5", "m6", "m7", "m8", "m9")}
         self.wg = lines(os.path.join(d, "wg.jsonl"))
+        self.stalls = lines(os.path.join(d, "stalls.jsonl"))
+        self.voter = {m: lines(os.path.join(d, f"voter-{m}.jsonl")) for m in ("m1", "m2", "m3")}
         self.offset_ms = self.tl["clock_offset_ms_start"]
         self.sender_ip = {"w": self.ips["w"], "h": self.ips["h"]}
         self.sender_id = {"w": "0000000000000004", "h": "0000000000000005", "m7": "0000000000000007"}
@@ -119,6 +121,25 @@ class Run:
     def wg_rx(self, m, key):
         rows = [(r["t"], r["peers"][key][0]) for r in self.wg if r["m"] == m and "peers" in r and key in r["peers"]]
         return sorted(rows)
+
+
+def disturbance(r, lo, hi, receivers=("m6",)):
+    """What disturbed the host or the cluster inside [lo, hi]: stalls of the host (a 0.1 s sleep that took 0.5 s more),
+    losses of the leader's quorum read from the voters' journals, and the longest gap between two authorizations a
+    connected receiver was issued."""
+    stalls = [round(x["gap_s"], 2) for x in r.stalls if lo <= x["t"] <= hi]
+    quorum = []
+    for m, rows in r.voter.items():
+        for row in rows:
+            mm = re.search(r"a quorum acknowledges this leader again.*without_ms=(\d+)", row["msg"])
+            if mm and lo <= row["ts"] <= hi + int(float(mm.group(1)) * 1e6):
+                quorum.append((m, int(mm.group(1))))
+    gaps = {}
+    for m in receivers:
+        ts = sorted(e[0] for e in r.lease_events(m))
+        pts = [lo] + [t for t in ts if lo <= t <= hi] + [hi]
+        gaps[m] = round(max((b - a) / S for a, b in zip(pts, pts[1:])), 2)
+    return {"host_stalls_s": stalls, "quorum_losses_ms": quorum, "longest_gap_between_authorizations_s": gaps}
 
 
 def last(xs, before=None):
@@ -188,8 +209,21 @@ def main(d):
             bad.append(f"{name}: last accepted C+{rel(l, c_ns)} s, {len(after)} accepted after C+5 s")
         if len(att) < MIN_ATTEMPTS and name != "gossip":
             bad.append(f"{name}: only {len(att)} attempts after C+5 s")
+    # the sessions that were open at the commit: one connection (generation) from a minute before C to C
+    gens = {"rpc-keep": sorted({x["g"] for x in r.rpc["w"] if x["r"] == "c" and x["m"] == "keep" and c_ns - 60 * S <= x["t0"] <= c_ns}),
+            "tcp-est": sorted({x["g"] for x in r.client_log["w"] if x.get("d") == r.ips["servers"]["c"] and x.get("k") == "e" and c_ns - 60 * S <= x["t"] <= c_ns})}
+    out["sessions_open_at_commit(generations seen in the minute before C)"] = gens
+    out["last_accepted_minus_CLI_answer_s"] = {k: rel(last(v), cli_after) for k, v in
+                                               {"rpc-keep": r.rpc_accepted("w", "c", "keep"), "rpc-new": r.rpc_accepted("w", "c", "new"),
+                                                "tcp-new": r.overlay_accepted("w", "c", "tcp-new"), "tcp-est": r.overlay_accepted("w", "c", "tcp-est"),
+                                                "udp": r.overlay_accepted("w", "c", "udp"), "gossip": r.gossip_accepted("w", "c")}.items()}
+    out["disturbance_C-3s..C+8s"] = disturbance(r, c_ns - 3 * S, c_ns + 8 * S)
+    if any(len(v) != 1 for v in gens.values()):
+        bad.append(f"the sessions were not one connection each before the commit: {gens}")
     NUMBERS["E1"] = out
-    check("E1", not bad, "connected receiver m6, W: " + (", ".join(f"{k} C+{v['last_accepted_minus_C_s']}s" for k, v in out.items()) + "; 0 accepted after C+5 s; attempts after C+5 s " + str({k: v["attempts_after_C+5s"] for k, v in out.items()}) if not bad else "; ".join(bad)))
+    kinds_out = {k: v for k, v in out.items() if isinstance(v, dict) and "last_accepted_minus_C_s" in v}
+    check("E1", not bad, "connected receiver m6, W: " + (", ".join(f"{k} C{v['last_accepted_minus_C_s']:+}s" for k, v in kinds_out.items()) + "; 0 accepted after C+5 s; attempts after C+5 s " + str({k: v["attempts_after_C+5s"] for k, v in kinds_out.items()}) + "; sessions " + str(gens) if not bad else "; ".join(bad)))
+    print("INFO E1 disturbance:", json.dumps(out["disturbance_C-3s..C+8s"]), "; last accepted minus CLI answer:", json.dumps(out["last_accepted_minus_CLI_answer_s"]))
 
     # ---- E2 control H at receiver c
     bad = []
@@ -388,8 +422,11 @@ def main(d):
                 out[f"{recv_m}/gossip"] = {"last_minus_commit_s": rel(l, pc["commit_ns"]), "accepted_after_5s": len([t for t in gos if t > lim]), "attempts_after_5s": len(att)}
                 if l is not None and l > lim:
                     bad.append(f"{recv_m} gossip: last C+{rel(l, pc['commit_ns'])}")
+            out["disturbance_C-3s..C+8s"] = disturbance(r, pc["commit_ns"] - 3 * S, pc["commit_ns"] + 8 * S, ("m6", "m5"))
+            out["cli_answer_minus_commit_s"] = rel(pc["cli_after_ns"], pc["commit_ns"])
             NUMBERS["E9"] = {"committed": True, "force": pc.get("force"), "numbers": out}
-            check("E9", not bad, f"removal without --force (entry force={pc.get('force')}), cut-off m7: " + (str({k: v['last_minus_commit_s'] for k, v in out.items()}) + " s after the commit for the last accepted; none later than 5 s" if not bad else "; ".join(bad)))
+            print("INFO E9 disturbance:", json.dumps(out["disturbance_C-3s..C+8s"]), "CLI answered C +", out["cli_answer_minus_commit_s"], "s")
+            check("E9", not bad, f"removal without --force (entry force={pc.get('force')}), cut-off m7: " + (str({k: v['last_minus_commit_s'] for k, v in out.items() if isinstance(v, dict) and 'last_minus_commit_s' in v}) + " s after the commit for the last accepted; none later than 5 s" if not bad else "; ".join(bad)))
 
     NUMBERS["results"] = {i: ok for i, ok in RESULTS}
     json.dump(NUMBERS, open(os.path.join(d, "analysis.json"), "w"), indent=1, sort_keys=True, default=str)

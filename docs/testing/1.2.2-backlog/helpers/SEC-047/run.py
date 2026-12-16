@@ -233,7 +233,19 @@ def start_background():
                         f.write(json.dumps({"t": lib.wall_ns(), "m": m, "err": type(e).__name__}) + "\n")
                 THREADS_STOP.wait(15)
 
-    for fn in (wg_sampler, status_sampler):
+    def stall_monitor():
+        """The host's own stalls: a sleep of 0.1 s that took longer. Every container shares the VM, so a stall of the VM
+        freezes them all (see analyse.py: a bound missed inside a stall is reported with it)."""
+        with open(os.path.join(OUT, "stalls.jsonl"), "w", buffering=1) as f:
+            last = time.monotonic()
+            while not THREADS_STOP.is_set():
+                time.sleep(0.1)
+                now = time.monotonic()
+                if now - last > 0.5:
+                    f.write(json.dumps({"t": lib.wall_ns(), "gap_s": round(now - last - 0.1, 3)}) + "\n")
+                last = now
+
+    for fn in (wg_sampler, status_sampler, stall_monitor):
         t = threading.Thread(target=fn, daemon=True)
         t.start()
 
@@ -388,6 +400,12 @@ def collect():
         with open(os.path.join(OUT, f"journal-{m}.jsonl"), "w") as f:
             for r in rows:
                 f.write(json.dumps({"ts": int(r["__REALTIME_TIMESTAMP"]) * 1000, "msg": r["MESSAGE"][:300]}) + "\n")
+    since = TL["T0"]["before_ns"] - 300 * 10 ** 9 if "T0" in TL else None
+    for m in VOTERS:
+        rows = lib.journal(m, "quorum|became leader|HeartbeatWorker|audit", since, timeout=120)
+        with open(os.path.join(OUT, f"voter-{m}.jsonl"), "w") as f:
+            for r in rows:
+                f.write(json.dumps({"ts": int(r["__REALTIME_TIMESTAMP"]) * 1000, "msg": r["MESSAGE"][:260]}) + "\n")
     for m in ["m1", "m2", "m3"]:
         text = dx(m, "journalctl", "-u", "nca.service", "--no-pager", "-o", "short-iso", "-g", "machine.removed|remove", check=False, timeout=60)
         with open(os.path.join(OUT, f"audit-{m}.txt"), "w") as f:
@@ -444,7 +462,11 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--stop-after", choices=["baseline"])
     ap.add_argument("--no-part-c", action="store_true")
+    ap.add_argument("--rehearse", action="store_true", help="test of the harness: short timeline, heal before any expiry, no verdict")
     args = ap.parse_args()
+    global T_CUT_W, T_RESTART, T_STEP, RECOVERY
+    if args.rehearse:
+        T_CUT_W, T_RESTART, T_STEP, RECOVERY = 60, 80, 100, 40
     OUT = os.path.abspath(args.out)
     os.makedirs(OUT, exist_ok=False)
     TL["start"] = {"load": lib.loadavg(), "clock_offset_ms": lib.clock_offset_ms()}
@@ -462,7 +484,10 @@ def main():
             restart_ri2(t0)
             step_ri3(t0)
             d_max = max(v["deadline_wall_ms"] for v in TL["leases"].values()) * 10 ** 6
-            sleep_until(d_max + POST_EXPIRY * 10 ** 9, "the expiry and 90 s after it")
+            if args.rehearse:
+                sleep_until(t0 + 130 * 10 ** 9, "the rehearsal's heal")
+            else:
+                sleep_until(d_max + POST_EXPIRY * 10 ** 9, "the expiry and 90 s after it")
             t_heal = final_proofs_and_heal()
             sleep_until(t_heal + RECOVERY * 10 ** 9, "the recovery")
             mark("main-end")
