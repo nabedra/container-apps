@@ -64,3 +64,7 @@ Every expectation held on the fifth fleet; the four before it ended for faults o
 - The 5 snapshots (apps, secrets, tokens, machines, revision) are identical before and after the refused calls of all 3 lesser keys.
 - A join token as `api_key` raises `ValidationError` from the constructor with 0 requests and no echo; as a raw bearer 20 of 20 calls were answered `403 forbidden`.
 - The control with the admin key fails 56 expectations (0 of 42 refused); the extra control with a wrong error class fails 43.
+
+## Verdict
+
+PASS. 179 of 179 calls that a `read`, `deploy` or `infrastructure` key may not make raise exactly `ForbiddenError` with a request id, after one request, and leave the cluster unchanged. All 135 permitted calls succeed. A join token is refused as an `api_key` before any request, and as a raw bearer it is refused on 20 of 20 calls. With the admin key in place of the `read` key none of the 42 refusals happens, and the check fails.
