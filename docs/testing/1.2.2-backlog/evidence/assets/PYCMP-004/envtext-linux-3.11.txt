@@ -1,0 +1,10 @@
+$ python -m pip list
+Package                Version
+---------------------- -------
+nabedra-container-apps 1.2.2
+pip                    26.3
+setuptools             79.0.1
+
+$ python -m pip check
+No broken requirements found.
+(exit 0)

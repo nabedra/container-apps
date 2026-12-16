@@ -266,8 +266,9 @@ fn adoption_changes(c: &Db, batch: &DeploymentBatch) -> Result<Vec<wire::Change>
 }
 
 /// Read only dependency versions, ownership and absence. Never bind a preview to the
-/// global revision, placement decisions, autoscaled counts or the wall clock.
-fn dependencies(c: &Db, batch: &DeploymentBatch) -> Result<String> {
+/// global revision, placement decisions, autoscaled counts or the wall clock. Keyed by
+/// what each input is (`app/web`, `secret/x`), so that a mismatch can be named.
+fn dependencies(c: &Db, batch: &DeploymentBatch) -> Result<BTreeMap<String, Value>> {
     let mut inputs = BTreeMap::new();
     inputs.insert(
         "responders".to_owned(),
@@ -311,11 +312,25 @@ fn dependencies(c: &Db, batch: &DeploymentBatch) -> Result<String> {
             inputs.insert(format!("retained/{}/{name}", d.id), json!(retained));
         }
     }
-    let bytes = serde_json::to_vec(&inputs)?;
-    Ok(hex::encode(ring::digest::digest(
-        &ring::digest::SHA256,
-        &bytes,
-    )))
+    Ok(inputs)
+}
+
+/// A reviewed input changed between preview and commit. Name it, with the position of
+/// the resource in the request when it is one of the batch.
+fn stale(batch: &DeploymentBatch, key: &str) -> Error {
+    let message = format!("{key} changed after the preview; make the preview again");
+    let at = batch
+        .resources
+        .iter()
+        .position(|(kind, d)| name(*kind, &d.id) == key)
+        .and_then(|j| batch.positions.get(j));
+    match at {
+        Some(i) => {
+            let path = format!("resources[{i}]");
+            Error::conflict(format!("{path}: {message}")).with_path(path)
+        }
+        None => Error::conflict(message),
+    }
 }
 
 /// Use the same state transitions and diff generation as apply. The private transaction
@@ -323,7 +338,7 @@ fn dependencies(c: &Db, batch: &DeploymentBatch) -> Result<String> {
 pub(crate) fn preview(
     state: &StateReader,
     batch: &DeploymentBatch,
-) -> Result<(Vec<wire::Change>, Vec<StoredPins>, String)> {
+) -> Result<(Vec<wire::Change>, Vec<StoredPins>, BTreeMap<String, Value>)> {
     let mut conn = super::lock(&state.conn)?;
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     let ctx = Ctx {
@@ -363,10 +378,15 @@ pub(super) fn apply(ctx: &Ctx<'_>, batch: &DeploymentBatch) -> Response {
 fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
     let c = outer.c;
     authorize(c, batch, outer.at)?;
-    if let Some(expected) = &batch.expected
-        && expected != &dependencies(c, batch)?
-    {
-        return Err(Error::conflict("reviewed deployment or dependency changed"));
+    if let Some(expected) = &batch.expected {
+        let now = dependencies(c, batch)?;
+        if let Some(key) = expected
+            .keys()
+            .chain(now.keys())
+            .find(|k| expected.get(*k) != now.get(*k))
+        {
+            return Err(stale(batch, key));
+        }
     }
     let mut changes = adoption_changes(c, batch)?;
     let base = deploy::cluster_revision(c)?;

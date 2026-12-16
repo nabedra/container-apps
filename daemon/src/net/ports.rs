@@ -7,12 +7,15 @@
 //! and MAC, and ARP that announces that address (or 0.0.0.0, a probe) with that MAC; it
 //! drops everything else the pod sends: other sources, VLAN-tagged frames, IPv6, other
 //! protocols. So a pod can neither borrow another pod's grants nor take its address over on
-//! the bridge.
+//! the bridge. IPv4 to a broadcast or multicast MAC or address is dropped too: the `inet`
+//! policy passes destinations outside the pod CIDR, so the bridge would hand such a packet
+//! to the pods of other apps. Pods talk by unicast and ARP; nothing else needs those.
 //!
 //! The chain is named after the device and ends with a rule whose comment (the marker) names
-//! the address, the MAC, the device's index and the container, so the reconcile pass reads
-//! the kernel's table once and writes only what is missing: a guard is added at once after a
-//! container starts, and again where the table lost it. The host end is found from the
+//! a fingerprint of the chain's rules, the address, the MAC, the device's index and the
+//! container, so the reconcile pass reads the kernel's table once and writes only what is
+//! missing: a guard is added at once after a container starts, and again where the table
+//! lost it or holds rules of another version. The host end is found from the
 //! kernel, never from the pod's file system: Docker names the container's init process, and
 //! `ip` in that process's network namespace (`nsenter --net`, a child process) reports the
 //! index of the peer of its veth (`eth0@ifN`), which must be a port of the pod bridge.
@@ -57,8 +60,21 @@ pub(super) struct Memory {
     warned: bool,
 }
 
+/// The accept rules of a port's chain. IPv4 passes only to a unicast MAC (the low bit of the
+/// first byte clear) and not to a multicast or the broadcast address.
+fn rules(port: &Port) -> String {
+    let Port {
+        device: d, ip, mac, ..
+    } = port;
+    format!(
+        "add rule netdev {TABLE} {d} ether saddr {mac} ether daddr & 01:00:00:00:00:00 == 00:00:00:00:00:00 ether type ip ip saddr {ip} ip daddr != {{ 224.0.0.0/4, 255.255.255.255 }} accept\n\
+         add rule netdev {TABLE} {d} ether saddr {mac} ether type arp arp saddr ether {mac} arp saddr ip {{ 0.0.0.0, {ip} }} accept\n"
+    )
+}
+
 /// One chain as an `nft -f` text that replaces whatever the chain held (atomic within its
-/// transaction: the hook stays registered while its rules change).
+/// transaction: the hook stays registered while its rules change). The marker starts with a
+/// fingerprint of the rules, so a chain that another version wrote is replaced.
 fn render(container: &str, port: &Port) -> String {
     let Port {
         device: d,
@@ -66,29 +82,25 @@ fn render(container: &str, port: &Port) -> String {
         ip,
         mac,
     } = port;
+    let rules = rules(port);
+    let fingerprint = super::policy::fingerprint_of(&rules);
     let mut out = String::new();
     let _ = writeln!(
         out,
         "add chain netdev {TABLE} {d} {{ type filter hook ingress device \"{d}\" priority filter; policy accept; }}"
     );
     let _ = writeln!(out, "flush chain netdev {TABLE} {d}");
+    out.push_str(&rules);
     let _ = writeln!(
         out,
-        "add rule netdev {TABLE} {d} ether saddr {mac} ether type ip ip saddr {ip} accept"
-    );
-    let _ = writeln!(
-        out,
-        "add rule netdev {TABLE} {d} ether saddr {mac} ether type arp arp saddr ether {mac} arp saddr ip {{ 0.0.0.0, {ip} }} accept"
-    );
-    let _ = writeln!(
-        out,
-        "add rule netdev {TABLE} {d} drop comment \"{MARKER}{ip} {mac} {ifindex} {container}\""
+        "add rule netdev {TABLE} {d} drop comment \"{MARKER}{fingerprint} {ip} {mac} {ifindex} {container}\""
     );
     out
 }
 
 /// The chains in the output of `nft list table netdev nca_ports`, by name: the container and
-/// port of its marker, `None` for a chain without one (its rules were flushed).
+/// port of its marker, `None` for a chain without one (its rules were flushed) or whose
+/// fingerprint is not that of this version's rules.
 fn installed(listing: &str) -> BTreeMap<String, Option<(String, Port)>> {
     let mut out = BTreeMap::new();
     let mut chain: Option<String> = None;
@@ -111,19 +123,19 @@ fn installed(listing: &str) -> BTreeMap<String, Option<(String, Port)>> {
         let marker = &line[at + "comment \"".len() + MARKER.len()..];
         let mut words = marker.trim_end_matches('"').split_whitespace();
         let parsed = (|| {
+            let fingerprint = words.next()?;
             let ip = words.next()?.parse().ok()?;
             let mac = words.next()?.to_string();
             let ifindex = words.next()?.parse().ok()?;
             let container = words.next()?.to_string();
-            Some((
-                container,
-                Port {
-                    device: name.clone(),
-                    ifindex,
-                    ip,
-                    mac,
-                },
-            ))
+            let port = Port {
+                device: name.clone(),
+                ifindex,
+                ip,
+                mac,
+            };
+            (super::policy::fingerprint_of(&rules(&port)) == fingerprint)
+                .then_some((container, port))
         })();
         out.insert(name.clone(), parsed);
     }
@@ -382,31 +394,42 @@ mod tests {
 
     /// The rendered chain admits only the pod's address and MAC, and its listing (as `nft`
     /// prints it) gives the same port back; a flushed chain has no marker.
+    /// A chain whose marker lacks this version's fingerprint (an older guard) has none either.
     #[test]
     fn chain_round_trips_through_the_listing() {
         let text = render("c0ffee", &port());
-        assert!(
-            text.contains("ether saddr 02:42:64:40:00:03 ether type ip ip saddr 100.64.0.3 accept")
-        );
+        assert!(text.contains(
+            "ether saddr 02:42:64:40:00:03 ether daddr & 01:00:00:00:00:00 == 00:00:00:00:00:00 \
+             ether type ip ip saddr 100.64.0.3 ip daddr != { 224.0.0.0/4, 255.255.255.255 } accept"
+        ));
         assert!(text.contains("arp saddr ip { 0.0.0.0, 100.64.0.3 } accept"));
         assert!(text.contains("policy accept;"));
+        let fingerprint = super::super::policy::fingerprint_of(&rules(&port()));
+        let marker = format!("nca {fingerprint} 100.64.0.3 02:42:64:40:00:03 45 c0ffee");
         assert!(
             text.trim_end()
-                .ends_with("drop comment \"nca 100.64.0.3 02:42:64:40:00:03 45 c0ffee\"")
+                .ends_with(&format!("drop comment \"{marker}\""))
         );
-        let listing = "table netdev nca_ports {\n\
-            \tchain veth1a2b3c4 {\n\
+        let listing = format!(
+            "table netdev nca_ports {{\n\
+            \tchain veth1a2b3c4 {{\n\
             \t\ttype filter hook ingress device \"veth1a2b3c4\" priority filter; policy accept;\n\
             \t\tether saddr 02:42:64:40:00:03 ip saddr 100.64.0.3 accept\n\
-            \t\tdrop comment \"nca 100.64.0.3 02:42:64:40:00:03 45 c0ffee\"\n\
-            \t}\n\
-            \tchain vethflushed {\n\
+            \t\tdrop comment \"{marker}\"\n\
+            \t}}\n\
+            \tchain vethflushed {{\n\
             \t\ttype filter hook ingress device \"vethflushed\" priority filter; policy accept;\n\
-            \t}\n}\n";
-        let chains = installed(listing);
-        assert_eq!(chains.len(), 2);
+            \t}}\n\
+            \tchain vethold {{\n\
+            \t\ttype filter hook ingress device \"vethold\" priority filter; policy accept;\n\
+            \t\tdrop comment \"nca 100.64.0.3 02:42:64:40:00:03 45 c0ffee\"\n\
+            \t}}\n}}\n"
+        );
+        let chains = installed(&listing);
+        assert_eq!(chains.len(), 3);
         assert_eq!(chains["veth1a2b3c4"], Some(("c0ffee".into(), port())));
         assert_eq!(chains["vethflushed"], None);
+        assert_eq!(chains["vethold"], None);
     }
 
     /// The pod's veth is the one link whose peer is in another namespace.

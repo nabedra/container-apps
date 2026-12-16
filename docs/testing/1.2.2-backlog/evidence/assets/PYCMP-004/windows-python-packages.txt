@@ -1,0 +1,36 @@
+python 3.11.9  nupkg 17478009 bytes  sha256 9283876d58c017e0e846f95b490da3bca0fc0a6ee1134b2870677cfb7eec3c67  from https://api.nuget.org/v3-flatcontainer/python/3.11.9/python.3.11.9.nupkg
+   python.exe  sha256 21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082  Authenticode Valid  signer CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+   pythonw.exe  sha256 e07f37e7dc34d8bd0208ecda202d6c75b3a12ab3f376fdc7ee50214c8c0fd50b  Authenticode Valid  signer CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+   python.exe  sha256 5f7b89a612c9b8af1d6456cdfcd1dbe5ca630849e79aebced9bee9a6694952ec  Authenticode Valid  signer CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+   python311.dll  sha256 0817a2a657a24c0d5fbb60df56960f42fc66b3039d522ec952dab83e2d869364  Authenticode Valid  signer CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+   pythonw.exe  sha256 d5355e1de2a5195dccb1ba524b146aa7705be71af18d876819756838251b37b3  Authenticode Valid  signer CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+   14 files: NotSigned -
+   2 files: Valid CN=Microsoft Windows Software Compatibility Publisher
+   30 files: Valid CN=Python Software Foundation
+   not signed (not run unless Python loads them): Lib\site-packages\pip\_vendor\distlib\t32.exe, Lib\site-packages\pip\_vendor\distlib\t64-arm.exe, Lib\site-packages\pip\_vendor\distlib\t64.exe, Lib\site-packages\pip\_vendor\distlib\w32.exe, Lib\site-packages\pip\_vendor\distlib\w64-arm.exe, Lib\site-packages\pip\_vendor\distlib\w64.exe, Lib\site-packages\setuptools\cli-32.exe, Lib\site-packages\setuptools\cli-64.exe, Lib\site-packages\setuptools\cli-arm64.exe, Lib\site-packages\setuptools\cli.exe, Lib\site-packages\setuptools\gui-32.exe, Lib\site-packages\setuptools\gui-64.exe, Lib\site-packages\setuptools\gui-arm64.exe, Lib\site-packages\setuptools\gui.exe
+python 3.12.10  nupkg 14515433 bytes  sha256 0eb85c2dfccccf1b17352de4c397f69194035b7d37149eacc16f1147d93de3b8  from https://api.nuget.org/v3-flatcontainer/python/3.12.10/python.3.12.10.nupkg
+   python.exe  sha256 0b471133e110cfb53a061cad528ce8e517d7b9ac41a0a396c39ad795a487fc14  Authenticode Valid  signer CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+   pythonw.exe  sha256 c946a75fdc676012b084f6dc056506bfca5098dad04c407419ce7605bd85108c  Authenticode Valid  signer CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+   python.exe  sha256 4d6f5f81a4bca11191c4c7c6b43632694d0a4ce74e068619d8fdc161d469859a  Authenticode Valid  signer CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+   python312.dll  sha256 9a0e3435aaa680d868150f87ab3e388ad2eebc22f87e036155c7b4eda8cd2120  Authenticode Valid  signer CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+   pythonw.exe  sha256 d72294fb338bc2fc8896d25a7395a4db466425427e1559e77185d5135a830681  Authenticode Valid  signer CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+   6 files: NotSigned -
+   2 files: Valid CN=Microsoft Windows Software Compatibility Publisher
+   31 files: Valid CN=Python Software Foundation
+   not signed (not run unless Python loads them): Lib\site-packages\pip\_vendor\distlib\t32.exe, Lib\site-packages\pip\_vendor\distlib\t64-arm.exe, Lib\site-packages\pip\_vendor\distlib\t64.exe, Lib\site-packages\pip\_vendor\distlib\w32.exe, Lib\site-packages\pip\_vendor\distlib\w64-arm.exe, Lib\site-packages\pip\_vendor\distlib\w64.exe
+python 3.13.17  nupkg 14826465 bytes  sha256 dce409744b088f94c6e37ba41f8100c384c27e029e843237364c602d30d475e5  from https://api.nuget.org/v3-flatcontainer/python/3.13.17/python.3.13.17.nupkg
+   python.exe  sha256 7c2fc2b303a4ee3cc14cc17b47bc6e8bca98c78792edd123b846a560da44b203  Authenticode Valid  signer CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+   python313.dll  sha256 26026530507a7389e7892ce130e7c1753b32a2df03ec3721d45ad8c1705d40eb  Authenticode Valid  signer CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+   pythonw.exe  sha256 9c1437a2e692e9ec9d8b9eb0fd8a6432f8376510ac81b174437ad6a216c2c84b  Authenticode Valid  signer CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+   6 files: NotSigned -
+   2 files: Valid CN=Microsoft Windows
+   30 files: Valid CN=Python Software Foundation
+   not signed (not run unless Python loads them): Lib\site-packages\pip\_vendor\distlib\t32.exe, Lib\site-packages\pip\_vendor\distlib\t64-arm.exe, Lib\site-packages\pip\_vendor\distlib\t64.exe, Lib\site-packages\pip\_vendor\distlib\w32.exe, Lib\site-packages\pip\_vendor\distlib\w64-arm.exe, Lib\site-packages\pip\_vendor\distlib\w64.exe
+python 3.14.11  nupkg 15875752 bytes  sha256 8a4fa1ea5416120d30b6488ac4757cd0ccca3f132e3b7da22d696ccad30090ae  from https://api.nuget.org/v3-flatcontainer/python/3.14.11/python.3.14.11.nupkg
+   python.exe  sha256 fc50e7da042c5afdf66de615ddeb8aeea12bbfe098edd81b82340dbd9d8d0da6  Authenticode Valid  signer CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+   python314.dll  sha256 b197419fe856549a3615d2040de386aca089b8c4a76905079dd2fed2bad528b4  Authenticode Valid  signer CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+   pythonw.exe  sha256 ded23cc34eed29089e009f385faa0e94eb85d3a46d19a909a48679807cf0b73f  Authenticode Valid  signer CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+   6 files: NotSigned -
+   2 files: Valid CN=Microsoft Windows
+   33 files: Valid CN=Python Software Foundation
+   not signed (not run unless Python loads them): Lib\site-packages\pip\_vendor\distlib\t32.exe, Lib\site-packages\pip\_vendor\distlib\t64-arm.exe, Lib\site-packages\pip\_vendor\distlib\t64.exe, Lib\site-packages\pip\_vendor\distlib\w32.exe, Lib\site-packages\pip\_vendor\distlib\w64-arm.exe, Lib\site-packages\pip\_vendor\distlib\w64.exe
