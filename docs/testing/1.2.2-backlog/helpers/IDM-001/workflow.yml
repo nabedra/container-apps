@@ -1,3 +1,4 @@
+# Moved here after the runs. To run it again, copy it to .github/workflows/idm001-install-smoke.yml on branch bl/IDM-001 and push.
 # IDM-001 (`nca install` run twice changes nothing) on fresh GitHub-hosted runners with real systemd. One build of the
 # product commit, one build of the control (an install that rewrites config.json with defaults), then two smoke jobs:
 # the product (installs 1 to 5, init, one app with 2 instances, a control window without an install) and the
