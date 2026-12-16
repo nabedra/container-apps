@@ -1,0 +1,55 @@
+# cap/bridge
+tcpdump: listening on br-a8bc10dfa4cf, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+136320 packets captured
+136320 packets received by filter
+0 packets dropped by kernel
+# cap/m1
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+107278 packets captured
+107278 packets received by filter
+0 packets dropped by kernel
+# cap/m2
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+50197 packets captured
+50197 packets received by filter
+0 packets dropped by kernel
+# cap/m3
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+114777 packets captured
+114777 packets received by filter
+0 packets dropped by kernel
+# capB/bridge
+tcpdump: listening on br-a8bc10dfa4cf, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+940 packets captured
+940 packets received by filter
+0 packets dropped by kernel
+# capB/sender-eth0-underlay
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+602 packets captured
+602 packets received by filter
+0 packets dropped by kernel
+# capB/sender-wg
+tcpdump: listening on nca-wg, link-type RAW (Raw IP), snapshot length 262144 bytes
+30 packets captured
+30 packets received by filter
+0 packets dropped by kernel
+# capB/target-eth0-underlay
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+491 packets captured
+491 packets received by filter
+0 packets dropped by kernel
+# capB/target-nca0
+tcpdump: listening on nca0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+74 packets captured
+74 packets received by filter
+0 packets dropped by kernel
+# capB/target-pod
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+74 packets captured
+74 packets received by filter
+0 packets dropped by kernel
+# capB/target-wg
+tcpdump: listening on nca-wg, link-type RAW (Raw IP), snapshot length 262144 bytes
+30 packets captured
+30 packets received by filter
+0 packets dropped by kernel
