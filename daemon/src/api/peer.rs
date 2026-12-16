@@ -89,6 +89,14 @@ async fn peer_auth(
         .get::<ConnectInfo<ConnInfo>>()
         .and_then(|c| c.0.peer.clone());
     let Some((machine, control, key_id)) = peer else {
+        // The only `401` of the peer API: every handler behind this layer has a verified
+        // machine. A relayed admin request with a bad key is counted by the controller the
+        // client reached (`v2::auth`), never here.
+        let remote = req
+            .extensions()
+            .get::<ConnectInfo<ConnInfo>>()
+            .and_then(|c| c.0.remote);
+        crate::api::audit::unauthenticated(remote, &peer_route(&req));
         return ApiError(Error::unauthenticated(
             "the peer API requires a client certificate from the cluster CA",
         ))
@@ -172,6 +180,27 @@ async fn peer_auth(
             _ = tokio::time::sleep(std::time::Duration::from_millis(auth.remaining_ms())) => {}
         }
     }
+}
+
+/// The method and route template of a peer request, as an audit line names it: an admin
+/// request relayed to `/peer/v1/admin` (routed further inside) is `/peer/v1/admin/{*path}`,
+/// and a method no peer route has is `OTHER`, so the set of routes stays small.
+fn peer_route(req: &Request<Body>) -> String {
+    use axum::http::Method;
+    let method = match *req.method() {
+        Method::GET => "GET",
+        Method::HEAD => "HEAD",
+        Method::POST => "POST",
+        Method::PUT => "PUT",
+        Method::DELETE => "DELETE",
+        Method::PATCH => "PATCH",
+        _ => "OTHER",
+    };
+    let template = req
+        .extensions()
+        .get::<axum::extract::MatchedPath>()
+        .map_or("/peer/v1/admin/{*path}", |m| m.as_str());
+    format!("{method} {template}")
 }
 
 fn worker_expired() -> Response<Body> {
