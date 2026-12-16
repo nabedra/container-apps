@@ -185,10 +185,13 @@ pub trait HostNet: Send + Sync + 'static {
         Ok(())
     }
     /// Applies a kernel deadline to the worker prefixes in the current sparse view.
+    /// `listeners`: every enrolled machine's gossip and WireGuard endpoint, which this
+    /// machine's pods may not send to.
     async fn apply_overlay_authorization(
         &self,
         _prefixes: &[(Ipv4Net, bool)],
         _worker_ms: u64,
+        _listeners: &[std::net::SocketAddrV4],
     ) -> Result<()> {
         Ok(())
     }

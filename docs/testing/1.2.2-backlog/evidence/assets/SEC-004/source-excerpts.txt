@@ -1,0 +1,206 @@
+# git show e7c08286:daemon/src/auth/mod.rs (PinnedCa, pinned_client_config)
+706: 
+707: /// Client config for a joiner: no client certificate, and the server chain must contain the
+708: /// CA whose SHA-256 is `ca_fingerprint` and be signed by it.
+709: pub fn pinned_client_config(ca_fingerprint: &str) -> Result<Arc<rustls::ClientConfig>> {
+710:     let verifier = Arc::new(PinnedCa {
+711:         fingerprint: ca_fingerprint.to_ascii_lowercase(),
+712:         provider: provider(),
+713:     });
+714:     let mut client = rustls::ClientConfig::builder_with_provider(provider())
+715:         .with_safe_default_protocol_versions()
+716:         .map_err(tls_err)?
+717:         .dangerous()
+718:         .with_custom_certificate_verifier(verifier)
+719:         .with_no_client_auth();
+720:     client.alpn_protocols = vec![b"http/1.1".to_vec()];
+721:     Ok(Arc::new(client))
+722: }
+723: 
+724: /// Client config trusting the cluster CA only, without a client certificate (contexts, CLI).
+725: pub fn ca_client_config(ca_pem: &str) -> Result<Arc<rustls::ClientConfig>> {
+726:     let mut roots = rustls::RootCertStore::empty();
+727:     roots.add(first_cert_der(ca_pem)?).map_err(tls_err)?;
+728:     let mut client = rustls::ClientConfig::builder_with_provider(provider())
+729:         .with_safe_default_protocol_versions()
+730:         .map_err(tls_err)?
+731:         .with_root_certificates(roots)
+732:         .with_no_client_auth();
+733:     client.alpn_protocols = vec![b"http/1.1".to_vec()];
+734:     Ok(Arc::new(client))
+735: }
+736: 
+737: #[derive(Debug)]
+738: struct PinnedCa {
+739:     fingerprint: String,
+740:     provider: Arc<rustls::crypto::CryptoProvider>,
+741: }
+742: 
+743: impl rustls::client::danger::ServerCertVerifier for PinnedCa {
+744:     fn verify_server_cert(
+745:         &self,
+746:         end_entity: &CertificateDer<'_>,
+747:         intermediates: &[CertificateDer<'_>],
+748:         server_name: &ServerName<'_>,
+749:         ocsp_response: &[u8],
+750:         now: UnixTime,
+751:     ) -> std::result::Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
+752:         let ca = intermediates
+753:             .iter()
+754:             .find(|c| {
+755:                 ct_eq(
+756:                     fingerprint_der(c.as_ref()).as_bytes(),
+757:                     self.fingerprint.as_bytes(),
+758:                 )
+759:             })
+760:             .ok_or(rustls::Error::InvalidCertificate(
+761:                 rustls::CertificateError::UnknownIssuer,
+762:             ))?;
+763:         let mut roots = rustls::RootCertStore::empty();
+764:         roots.add(ca.clone().into_owned()).map_err(|_| {
+765:             rustls::Error::InvalidCertificate(rustls::CertificateError::BadEncoding)
+766:         })?;
+767:         let inner = rustls::client::WebPkiServerVerifier::builder_with_provider(
+768:             Arc::new(roots),
+769:             self.provider.clone(),
+770:         )
+771:         .build()
+772:         .map_err(|e| rustls::Error::General(e.to_string()))?;
+773:         inner.verify_server_cert(end_entity, &[], server_name, ocsp_response, now)
+774:     }
+775:     fn verify_tls12_signature(
+
+# git show e7c08286:daemon/src/cluster/mod.rs (join, foreign_ca)
+974: /// Joiner side: persists `install_id` first, dials `peer` pinning the CA fingerprint from
+975: /// the token, retries until it has an identity, then stores it in `local.db`. The first
+976: /// peer call with the machine certificate marks it joined (`SetMachineState { joined }`).
+977: pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
+978:     let local = &node.local;
+979:     if let Some(id) = get_str(local, keys::MACHINE_ID)? {
+980:         return id.parse();
+981:     }
+982:     let own_admin_sans = auth::admin_cert::normalize_sans(&opts.admin_sans)?;
+983:     let install = install_id(local)?;
+984:     let private_key = match get_str(local, keys::KEY)? {
+985:         Some(key) => key,
+986:         None => {
+987:             let key = auth::machine_key()?;
+988:             local.put(keys::KEY, key.as_bytes())?;
+989:             key
+990:         }
+991:     };
+992:     let token = auth::JoinToken::decode(&opts.token)?;
+993:     let tls = auth::pinned_client_config(&token.ca_fingerprint)?;
+994:     let mut targets = vec![opts.peer];
+995:     for p in &token.peers {
+996:         if !targets.contains(p) {
+997:             targets.push(*p);
+998:         }
+999:     }
+1000:     let port = node
+1043:                         e.code,
+1044:                         ErrorCode::Unauthenticated
+1045:                             | ErrorCode::Forbidden
+1046:                             | ErrorCode::Invalid
+1047:                             | ErrorCode::Conflict
+1048:                             | ErrorCode::Gone
+1049:                             | ErrorCode::IncompatibleApi
+1050:                     ) =>
+1051:                 {
+1052:                     return Err(e);
+1053:                 }
+1054:                 Ok(Err(e)) => {
+1055:                     // A peer whose certificate the token's pinned CA did not sign answers the
+1056:                     // same way every time: the token is not this cluster's. Fail now.
+1057:                     if foreign_ca(&tls, client.bind, *addr).await {
+1058:                         return Err(Error::forbidden(format!(
+1059:                             "the join token does not belong to this cluster or is no longer \
+1060:                              valid: the peer {addr} presented a certificate from another \
+1061:                              cluster CA (a token issued before a restore, or by another \
+1062:                              cluster); create a new token with nca machine invite"
+1063:                         )));
+1064:                     }
+1065:                     last = e
+1066:                 }
+1067:                 Err(_) => last = Error::unavailable("join request timed out"),
+1068:             }
+1069:         }
+1070:         tracing::warn!(attempt, error = %last, "join attempt failed; retrying");
+1118:         },
+1119:     };
+1120:     auth::PeerTls::new(&identity)?;
+1121:     write_ca_pem(&node.cfg, &identity.keys.ca.cert_pem)?;
+1122:     store_identity(local, &identity, r.block, advertise, &r.voters)?;
+1123:     tracing::info!(machine = %r.machine, "joined the cluster");
+1124:     Ok(r.machine)
+1125: }
+1126: 
+1127: /// Whether the peer at `addr` completes a TCP connection but presents a certificate that the
+1128: /// join token's pinned CA (`tls`) did not issue: the token belongs to another cluster, or to
+1129: /// this cluster before a restore gave it a new CA. A peer that is down or slow is `false`.
+1130: async fn foreign_ca(
+1131:     tls: &std::sync::Arc<rustls::ClientConfig>,
+1132:     bind: Option<std::net::IpAddr>,
+1133:     addr: std::net::SocketAddr,
+1134: ) -> bool {
+1135:     use rustls::CertificateError;
+1136:     let Ok(name) = rustls::pki_types::ServerName::try_from(addr.ip().to_string()) else {
+1137:         return false;
+1138:     };
+1139:     let probe = async {
+1140:         let tcp = crate::api::client::connect_tcp(bind, addr).await?;
+1141:         tokio_rustls::TlsConnector::from(tls.clone())
+1142:             .connect(name, tcp)
+1143:             .await
+1144:     };
+1145:     match tokio::time::timeout(Duration::from_secs(10), probe).await {
+1146:         Ok(Err(e)) => e
+1147:             .get_ref()
+1148:             .and_then(|inner| inner.downcast_ref::<rustls::Error>())
+1149:             .is_some_and(|e| {
+1150:                 matches!(
+1151:                     e,
+1152:                     rustls::Error::InvalidCertificate(
+1153:                         CertificateError::UnknownIssuer | CertificateError::BadSignature
+1154:                     )
+1155:                 )
+1156:             }),
+1157:         _ => false,
+1158:     }
+1159: }
+1160: 
+
+# git show e7c08286:daemon/src/api/v2/tokens.rs (bootstrap_script, issue_join)
+200:     let (cluster, state) = voter(&r.ctx)?;
+201:     let raft = raft_of(cluster)?;
+202:     let data_key = cluster.identity.keys.vault_key()?;
+203:     let ca = &cluster.identity.keys.ca;
+204:     let owner = r.caller.token_id();
+205:     let (id, hash, value, bootstrap) = if scope::is_join_scope(scope) {
+206:         let join = keys::issue_join_bearer();
+207:         let peers = voter_peers(raft, state)?;
+208:         let fingerprint = ca.fingerprint();
+209:         let token = join.token(&fingerprint, peers.clone());
+210:         let peer = bootstrap_peer(r, &peers)?;
+211:         let script = bootstrap_script(cluster.identity.cluster, &fingerprint, peer, scope, &token);
+212:         (join.id.clone(), join.hash.clone(), token, Some(script))
+334: /// The join token is the only secret it holds.
+335: pub fn bootstrap_script(
+336:     cluster: uuid::Uuid,
+337:     ca_fingerprint: &str,
+338:     peer: SocketAddr,
+339:     scope: Scope,
+340:     token: &str,
+341: ) -> String {
+342:     let role = if scope == Scope::JoinAsController {
+343:         "controller"
+344:     } else {
+345:         "worker"
+346:     };
+347:     let version = crate::VERSION;
+348:     format!(
+349:         r#"#!/bin/sh
+350: # nca bootstrap: joins this host to cluster {cluster} as a {role}.
+351: # The join token below pins the cluster CA (SHA-256 {ca_fingerprint}).
+352: # Run as root (cloud-init user-data, or `sh` on the host). NCA_INSTALL_URL overrides where nca
+353: # is downloaded from when the host has none.

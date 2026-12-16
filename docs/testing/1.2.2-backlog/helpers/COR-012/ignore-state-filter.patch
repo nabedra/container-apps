@@ -1,0 +1,13 @@
+diff --git a/daemon/src/api/v2/machines.rs b/daemon/src/api/v2/machines.rs
+index ddd96d1..cf2bbb8 100644
+--- a/daemon/src/api/v2/machines.rs
++++ b/daemon/src/api/v2/machines.rs
+@@ -460,7 +460,7 @@ pub async fn list(r: Req) -> ApiResult {
+         }
+         let idle_since = idle.get(&m.id).map(|e| e.since);
+         let dto = machine_dto(&r, cluster, m, *controller, res, idle_since);
+-        if status.is_some_and(|s| s != dto.status) {
++        if false && status.is_some_and(|s| s != dto.status) {
+             continue;
+         }
+         if items.len() == limit {

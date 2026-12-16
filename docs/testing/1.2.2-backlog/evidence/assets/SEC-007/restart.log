@@ -1,0 +1,6 @@
+restart started 2026-12-16T11:46:38Z;  12:46:38 up 54 min,  1 user,  load average: 10.40, 13.08, 11.82
+m1: MainPID 489 -> 1411; ActiveEnterTimestamp=Wed 2026-12-16 11:46:38 UTC
+m2: MainPID 498 -> 1362; ActiveEnterTimestamp=Wed 2026-12-16 11:46:42 UTC
+m4: MainPID 499 -> 965; ActiveEnterTimestamp=Wed 2026-12-16 11:46:46 UTC
+m3: MainPID 502 -> 953; ActiveEnterTimestamp=Wed 2026-12-16 11:46:50 UTC
+restart finished 2026-12-16T11:46:53Z;  12:46:53 up 54 min,  1 user,  load average: 10.75, 13.04, 11.82

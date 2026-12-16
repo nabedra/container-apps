@@ -1,0 +1,47 @@
+[
+ {
+  "name": "every machine runs one daemon binary (sha256 of /proc/<pid>/exe)",
+  "ok": true,
+  "detail": "m1=5974dc5c9c82, m2=5974dc5c9c82, m3=5974dc5c9c82, m4=5974dc5c9c82"
+ },
+ {
+  "name": "precondition: the 3 pods of echo run on 3 different machines",
+  "ok": true,
+  "detail": "echo:0:48@m1, echo:1:48@m2, echo:2:48@m3"
+ },
+ {
+  "name": "precondition: the 3 pods of client run on 3 different machines",
+  "ok": true,
+  "detail": "client:0:48@m1, client:1:48@m2, client:2:48@m3"
+ },
+ {
+  "name": "18 exchanges were made",
+  "ok": true,
+  "detail": "18"
+ },
+ {
+  "name": "at least 12 of the 18 exchanges cross machines",
+  "ok": true,
+  "detail": "12 cross, 6 same machine"
+ },
+ {
+  "name": "the source the echo recorded equals the client's own address in 18 of 18 (API, in-pod, socket)",
+  "ok": false,
+  "detail": "0 of 18"
+ },
+ {
+  "name": "the call back reaches the same client pod (nonce) in 18 of 18",
+  "ok": false,
+  "detail": "0 of 18"
+ },
+ {
+  "name": "18 of 18 exchanges pass both",
+  "ok": false,
+  "detail": "0 of 18"
+ },
+ {
+  "name": "outside: traffic from a pod to an address outside the pod CIDR leaves with the machine's address (TCP and UDP, 3 pods)",
+  "ok": true,
+  "detail": "6 of 6"
+ }
+]

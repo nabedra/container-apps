@@ -1,0 +1,56 @@
+[
+ [
+  "force flags in help text",
+  {
+   "--help": [],
+   "init --help": [],
+   "join --help": [],
+   "cluster --help": [],
+   "machine --help": [],
+   "uninstall --help": []
+  }
+ ],
+ [
+  "lines in README and API documents that name force or overwrite together with init, restore or join",
+  [
+   "docs/api/v2.md:596",
+   "docs/api/v2.md:1059"
+  ]
+ ],
+ [
+  "stopped m1 restore A",
+  "stopped daemon: message 'error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root?'; names own cluster: False"
+ ],
+ [
+  "stopped m1 restore A: every file, not excluding the files the running daemon writes",
+  []
+ ],
+ [
+  "stopped m1 restore B",
+  "stopped daemon: message 'error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root?'; names own cluster: False"
+ ],
+ [
+  "stopped m1 restore B: every file, not excluding the files the running daemon writes",
+  []
+ ],
+ [
+  "stopped m2 restore A",
+  "stopped daemon: message 'error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root?'; names own cluster: False"
+ ],
+ [
+  "stopped m2 restore A: every file, not excluding the files the running daemon writes",
+  []
+ ],
+ [
+  "stopped m2 restore B",
+  "stopped daemon: message 'error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root?'; names own cluster: False"
+ ],
+ [
+  "stopped m2 restore B: every file, not excluding the files the running daemon writes",
+  []
+ ],
+ [
+  "m5 serves the restored app pod",
+  true
+ ]
+]

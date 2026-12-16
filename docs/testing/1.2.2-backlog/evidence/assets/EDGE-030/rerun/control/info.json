@@ -1,0 +1,729 @@
+[
+ [
+  "force flags in help text",
+  {
+   "--help": [],
+   "init --help": [],
+   "join --help": [],
+   "cluster --help": [],
+   "machine --help": [],
+   "uninstall --help": []
+  }
+ ],
+ [
+  "lines in README and API documents that name force or overwrite together with init, restore or join",
+  [
+   "docs/api/v2.md:601",
+   "docs/api/v2.md:1072"
+  ]
+ ],
+ [
+  "stopped m1 restore A",
+  "stopped daemon: cached name 'nca-bl-edge030-b'; form seen: no cluster"
+ ],
+ [
+  "stopped m1 restore A: every file, not excluding the files the running daemon writes",
+  []
+ ],
+ [
+  "stopped m1 restore B",
+  "stopped daemon: cached name 'nca-bl-edge030-b'; form seen: no cluster"
+ ],
+ [
+  "stopped m1 restore B: every file, not excluding the files the running daemon writes",
+  []
+ ],
+ [
+  "stopped m2 restore A",
+  "stopped daemon: cached name 'nca-bl-edge030-b'; form seen: no cluster"
+ ],
+ [
+  "stopped m2 restore A: every file, not excluding the files the running daemon writes",
+  []
+ ],
+ [
+  "stopped m2 restore B",
+  "stopped daemon: cached name 'nca-bl-edge030-b'; form seen: no cluster"
+ ],
+ [
+  "stopped m2 restore B: every file, not excluding the files the running daemon writes",
+  []
+ ],
+ [
+  "m5 stopped right after the restore: name cached in local.db",
+  "nca-bl-edge030-b"
+ ],
+ [
+  "stopped m5 (just restored) restore A",
+  "stopped daemon: cached name 'nca-bl-edge030-b'; form seen: name and id"
+ ],
+ [
+  "stopped m5 (just restored) restore A: every file, not excluding the files the running daemon writes",
+  []
+ ],
+ [
+  "m5 serves the restored app pod",
+  true
+ ],
+ [
+  "compare_restart applied to each running attempt: differences",
+  {
+   "running m1 restore A": [
+    [
+     "files",
+     [
+      "/var/lib/nca/overlay.key",
+      "/var/lib/nca/snapshot.db",
+      "/var/lib/nca/tls/ca.pem"
+     ]
+    ],
+    [
+     "listing",
+     [
+      "f 600 /var/lib/nca/overlay.key",
+      "f 600 /var/lib/nca/state.db",
+      "f 644 /var/lib/nca/snapshot.db",
+      "f 644 /var/lib/nca/state.db"
+     ]
+    ],
+    [
+     "tls",
+     [
+      "/var/lib/nca/tls/ca.pem"
+     ]
+    ],
+    [
+     "identity",
+     [
+      "block",
+      "ca.key",
+      "ca.pem",
+      "cert.pem",
+      "install_id",
+      "key.pem",
+      "machine_id",
+      "voters",
+      "worker_authorization_roster",
+      "worker_ca.key",
+      "worker_ca.pem",
+      "worker_secret_cache_key"
+     ]
+    ],
+    [
+     "raft",
+     [
+      {
+       "upto": 59,
+       "entries": 60,
+       "max_idx_now": 59,
+       "sha256": "ed3b122cbf57b74cc80729a9343452456b4564f00a572b3b61cad0b98392a8ec"
+      },
+      {
+       "upto": 59,
+       "entries": 11,
+       "max_idx_now": 17,
+       "sha256": "374800c1adfa8f22b5341b6e8f09b09116c55271bb06114588c38e079db25761"
+      }
+     ]
+    ],
+    [
+     "containers",
+     [
+      "('283ee15592f0804249dc2600518e884f9e368618611a5390d8b7a23eec8a2031', ['/nca-edge030-app-main-0-g1', 'true', '2026-12-16T11:11:30.885902795Z'])"
+     ]
+    ],
+    [
+     "status",
+     [
+      {
+       "cluster_id": "9328bc4f-769d-4216-a5b9-cf5451e2bd4c",
+       "machine": "0000000000000001",
+       "role": "voter",
+       "initialised": true,
+       "cluster": {
+        "id": "9328bc4f-769d-4216-a5b9-cf5451e2bd4c",
+        "name": "nca-bl-edge030-a",
+        "machine_count": 3,
+        "voter_ids": [
+         "0000000000000001",
+         "0000000000000002",
+         "0000000000000003"
+        ],
+        "quorum_available": true
+       },
+       "machines": [
+        [
+         "0000000000000001",
+         "172.31.247.11:7400",
+         "controller",
+         "active"
+        ],
+        [
+         "0000000000000002",
+         "172.31.247.12:7400",
+         "controller",
+         "active"
+        ],
+        [
+         "0000000000000003",
+         "172.31.247.13:7400",
+         "controller",
+         "active"
+        ]
+       ]
+      },
+      {
+       "cluster_id": "9328bc4f-769d-4216-a5b9-cf5451e2bd4c",
+       "machine": "0000000000000004",
+       "role": "voter",
+       "initialised": true,
+       "cluster": {
+        "id": "9328bc4f-769d-4216-a5b9-cf5451e2bd4c",
+        "name": "nca-bl-edge030-a",
+        "machine_count": 1,
+        "voter_ids": [
+         "0000000000000004"
+        ],
+        "quorum_available": true
+       },
+       "machines": [
+        [
+         "0000000000000004",
+         "172.31.247.11:7400",
+         "controller",
+         "active"
+        ]
+       ]
+      }
+     ]
+    ]
+   ],
+   "running m1 restore B": [
+    [
+     "files",
+     [
+      "/var/lib/nca/snapshot.db",
+      "/var/lib/nca/tls/ca.pem"
+     ]
+    ],
+    [
+     "tls",
+     [
+      "/var/lib/nca/tls/ca.pem"
+     ]
+    ],
+    [
+     "identity",
+     [
+      "block",
+      "ca.key",
+      "ca.pem",
+      "cert.pem",
+      "cluster_id",
+      "data_key",
+      "install_id",
+      "key.pem",
+      "machine_id",
+      "worker_authorization_roster",
+      "worker_ca.key",
+      "worker_ca.pem",
+      "worker_secret_cache_key"
+     ]
+    ],
+    [
+     "raft",
+     [
+      {
+       "upto": 32,
+       "entries": 26,
+       "max_idx_now": 32,
+       "sha256": "acdb6b0906f285578212f1f7cecd02fe1568c443b676424ac7239838b7bc6d9a"
+      },
+      {
+       "upto": 32,
+       "entries": 8,
+       "max_idx_now": 14,
+       "sha256": "49b3c15eb985bf362ebfa3aac22ed10104e3ead12bf444962780d0f67cf1bfcd"
+      }
+     ]
+    ],
+    [
+     "status",
+     [
+      {
+       "cluster_id": "9328bc4f-769d-4216-a5b9-cf5451e2bd4c",
+       "machine": "0000000000000004",
+       "role": "voter",
+       "initialised": true,
+       "cluster": {
+        "id": "9328bc4f-769d-4216-a5b9-cf5451e2bd4c",
+        "name": "nca-bl-edge030-a",
+        "machine_count": 1,
+        "voter_ids": [
+         "0000000000000004"
+        ],
+        "quorum_available": true
+       },
+       "machines": [
+        [
+         "0000000000000004",
+         "172.31.247.11:7400",
+         "controller",
+         "active"
+        ]
+       ]
+      },
+      {
+       "cluster_id": "969f2f17-ca64-49e5-b035-5a60ef9d49b9",
+       "machine": "0000000000000002",
+       "role": "voter",
+       "initialised": true,
+       "cluster": {
+        "id": "969f2f17-ca64-49e5-b035-5a60ef9d49b9",
+        "name": "nca-bl-edge030-b",
+        "machine_count": 1,
+        "voter_ids": [
+         "0000000000000002"
+        ],
+        "quorum_available": true
+       },
+       "machines": [
+        [
+         "0000000000000002",
+         "172.31.247.11:7400",
+         "controller",
+         "active"
+        ]
+       ]
+      }
+     ]
+    ]
+   ],
+   "running m2 restore A": [
+    [
+     "files",
+     [
+      "/var/lib/nca/caddy/config/caddy/autosave.json",
+      "/var/lib/nca/caddy/data/caddy/instance.uuid",
+      "/var/lib/nca/caddy/data/caddy/last_clean.json",
+      "/var/lib/nca/caddy/upstreams/Corefile",
+      "/var/lib/nca/caddy/upstreams/hosts",
+      "/var/lib/nca/overlay.key",
+      "/var/lib/nca/snapshot.db",
+      "/var/lib/nca/tls/ca.pem"
+     ]
+    ],
+    [
+     "listing",
+     [
+      "d 700 /var/lib/nca/caddy/certs",
+      "d 700 /var/lib/nca/caddy/config/caddy",
+      "d 700 /var/lib/nca/caddy/data/caddy",
+      "d 700 /var/lib/nca/caddy/data/caddy/locks",
+      "d 755 /var/lib/nca/caddy",
+      "d 755 /var/lib/nca/caddy/config",
+      "d 755 /var/lib/nca/caddy/data",
+      "d 755 /var/lib/nca/caddy/upstreams",
+      "f 600 /var/lib/nca/caddy/config/caddy/autosave.json",
+      "f 600 /var/lib/nca/caddy/data/caddy/instance.uuid",
+      "f 600 /var/lib/nca/caddy/data/caddy/last_clean.json",
+      "f 600 /var/lib/nca/overlay.key",
+      "f 600 /var/lib/nca/state.db",
+      "f 644 /var/lib/nca/caddy/upstreams/Corefile",
+      "f 644 /var/lib/nca/caddy/upstreams/hosts",
+      "f 644 /var/lib/nca/snapshot.db",
+      "f 644 /var/lib/nca/state.db"
+     ]
+    ],
+    [
+     "tls",
+     [
+      "/var/lib/nca/tls/ca.pem"
+     ]
+    ],
+    [
+     "identity",
+     [
+      "block",
+      "ca.key",
+      "ca.pem",
+      "cert.pem",
+      "install_id",
+      "key.pem",
+      "machine_id",
+      "voters",
+      "worker_authorization_roster",
+      "worker_ca.key",
+      "worker_ca.pem",
+      "worker_secret_cache_key"
+     ]
+    ],
+    [
+     "raft",
+     [
+      {
+       "upto": 79,
+       "entries": 80,
+       "max_idx_now": 79,
+       "sha256": "1d31b2bf840b0bb3c6b11d53001ba6caab8d85520b0232cb206444ec7081302f"
+      },
+      {
+       "upto": 79,
+       "entries": 10,
+       "max_idx_now": 16,
+       "sha256": "c4780bd394844eee11240b7b2368c6a52ccbe560aa49a7910c3c1f1a01c25edc"
+      }
+     ]
+    ],
+    [
+     "containers",
+     [
+      "('0d7d32eaaadb9dc29465e3363f9e1415afea558a9ca2daba9c4a8570afce71a2', ['/nca-edge030-app-main-0-g1', 'true', '2026-12-16T11:14:25.201620656Z'])",
+      "('25308416a48d66906473c5b5c29c3b6671f76a52d1e221eaf53bcf54c1ea4546', ['/nca-edge030-app-main-1-g1', 'true', '2026-12-16T11:11:30.985920863Z'])",
+      "('31ca0786e406fb4c3c55ad6c53daefae6960ef17ef37c20f1c17bffd44179c22', ['/nca-caddy', 'true', '2026-12-16T11:15:37.416335311Z'])",
+      "('a11c862aac97620636df7e1dac94a4aae3b6048ff3b9df7b811fbe8a952eccd7', ['/nca-caddy-dns', 'true', '2026-12-16T11:15:36.971129723Z'])"
+     ]
+    ],
+    [
+     "status",
+     [
+      {
+       "cluster_id": "9328bc4f-769d-4216-a5b9-cf5451e2bd4c",
+       "machine": "0000000000000002",
+       "role": "voter",
+       "initialised": true,
+       "cluster": {
+        "id": "9328bc4f-769d-4216-a5b9-cf5451e2bd4c",
+        "name": "nca-bl-edge030-a",
+        "machine_count": 3,
+        "voter_ids": [
+         "0000000000000001",
+         "0000000000000002",
+         "0000000000000003"
+        ],
+        "quorum_available": true
+       },
+       "machines": [
+        [
+         "0000000000000001",
+         "172.31.247.11:7400",
+         "controller",
+         "unreachable"
+        ],
+        [
+         "0000000000000002",
+         "172.31.247.12:7400",
+         "controller",
+         "active"
+        ],
+        [
+         "0000000000000003",
+         "172.31.247.13:7400",
+         "controller",
+         "active"
+        ]
+       ]
+      },
+      {
+       "cluster_id": "9328bc4f-769d-4216-a5b9-cf5451e2bd4c",
+       "machine": "0000000000000004",
+       "role": "voter",
+       "initialised": true,
+       "cluster": {
+        "id": "9328bc4f-769d-4216-a5b9-cf5451e2bd4c",
+        "name": "nca-bl-edge030-a",
+        "machine_count": 1,
+        "voter_ids": [
+         "0000000000000004"
+        ],
+        "quorum_available": true
+       },
+       "machines": [
+        [
+         "0000000000000004",
+         "172.31.247.12:7400",
+         "controller",
+         "active"
+        ]
+       ]
+      }
+     ]
+    ]
+   ],
+   "running m2 restore B": [
+    [
+     "files",
+     [
+      "/var/lib/nca/snapshot.db",
+      "/var/lib/nca/tls/ca.pem"
+     ]
+    ],
+    [
+     "tls",
+     [
+      "/var/lib/nca/tls/ca.pem"
+     ]
+    ],
+    [
+     "identity",
+     [
+      "block",
+      "ca.key",
+      "ca.pem",
+      "cert.pem",
+      "cluster_id",
+      "data_key",
+      "install_id",
+      "key.pem",
+      "machine_id",
+      "worker_authorization_roster",
+      "worker_ca.key",
+      "worker_ca.pem",
+      "worker_secret_cache_key"
+     ]
+    ],
+    [
+     "raft",
+     [
+      {
+       "upto": 34,
+       "entries": 28,
+       "max_idx_now": 34,
+       "sha256": "456277eea63ca5684458ce5adefa7f6d752b7eeac44e10cd242b83f5ea922185"
+      },
+      {
+       "upto": 34,
+       "entries": 11,
+       "max_idx_now": 17,
+       "sha256": "2c90b863597d132e49219e4d8a6512b5b053ba670b12aedb185faca9c89eff18"
+      }
+     ]
+    ],
+    [
+     "containers",
+     [
+      "('8a6e6f1e8c545c49bd2b9a65f76ad32b659da521db3439b99e871b4f5651edfd', ['/nca-edge030-app-main-0-g1', 'true', '2026-12-16T11:16:49.454961459Z'])"
+     ]
+    ],
+    [
+     "status",
+     [
+      {
+       "cluster_id": "9328bc4f-769d-4216-a5b9-cf5451e2bd4c",
+       "machine": "0000000000000004",
+       "role": "voter",
+       "initialised": true,
+       "cluster": {
+        "id": "9328bc4f-769d-4216-a5b9-cf5451e2bd4c",
+        "name": "nca-bl-edge030-a",
+        "machine_count": 1,
+        "voter_ids": [
+         "0000000000000004"
+        ],
+        "quorum_available": true
+       },
+       "machines": [
+        [
+         "0000000000000004",
+         "172.31.247.12:7400",
+         "controller",
+         "active"
+        ]
+       ]
+      },
+      {
+       "cluster_id": "969f2f17-ca64-49e5-b035-5a60ef9d49b9",
+       "machine": "0000000000000002",
+       "role": "voter",
+       "initialised": true,
+       "cluster": {
+        "id": "969f2f17-ca64-49e5-b035-5a60ef9d49b9",
+        "name": "nca-bl-edge030-b",
+        "machine_count": 1,
+        "voter_ids": [
+         "0000000000000002"
+        ],
+        "quorum_available": true
+       },
+       "machines": [
+        [
+         "0000000000000002",
+         "172.31.247.12:7400",
+         "controller",
+         "active"
+        ]
+       ]
+      }
+     ]
+    ]
+   ],
+   "running m5 (restored) restore B": [
+    [
+     "files",
+     [
+      "/var/lib/nca/overlay.key",
+      "/var/lib/nca/snapshot.db",
+      "/var/lib/nca/tls/ca.pem"
+     ]
+    ],
+    [
+     "listing",
+     [
+      "f 600 /var/lib/nca/overlay.key"
+     ]
+    ],
+    [
+     "tls",
+     [
+      "/var/lib/nca/tls/ca.pem"
+     ]
+    ],
+    [
+     "identity",
+     [
+      "ca.key",
+      "ca.pem",
+      "cert.pem",
+      "install_id",
+      "key.pem",
+      "worker_authorization_roster",
+      "worker_ca.key",
+      "worker_ca.pem",
+      "worker_secret_cache_key"
+     ]
+    ],
+    [
+     "raft",
+     [
+      {
+       "upto": 24,
+       "entries": 18,
+       "max_idx_now": 24,
+       "sha256": "2d0603efc38eaf7f87eaa3b7e0d1243ccafbb1613cd77f9d0e27004677866bba"
+      },
+      {
+       "upto": 24,
+       "entries": 10,
+       "max_idx_now": 16,
+       "sha256": "e033f9d1552ee45926a276c6cbbb4c3c49eb9293c4fb0370b22e90b7a30e49bc"
+      }
+     ]
+    ],
+    [
+     "containers",
+     [
+      "('88e2a0992da9a59274c4c5a9c7165ce723ea3d42d5580ee6f3109608f9de3e28', ['/nca-edge030-app-main-0-g1', 'true', '2026-12-16T11:25:55.840678697Z'])",
+      "('fc78f323598c6f82725801e754934a636e031f2c63fbd73681ff9ae85b0fc880', ['/nca-edge030-app-main-0-g1', 'true', '2026-12-16T11:27:21.429685574Z'])"
+     ]
+    ]
+   ],
+   "running m5 (restored) restore A": [
+    [
+     "files",
+     [
+      "/var/lib/nca/snapshot.db",
+      "/var/lib/nca/tls/ca.pem"
+     ]
+    ],
+    [
+     "tls",
+     [
+      "/var/lib/nca/tls/ca.pem"
+     ]
+    ],
+    [
+     "identity",
+     [
+      "block",
+      "ca.key",
+      "ca.pem",
+      "cert.pem",
+      "cluster_id",
+      "data_key",
+      "install_id",
+      "key.pem",
+      "machine_id",
+      "worker_authorization_roster",
+      "worker_ca.key",
+      "worker_ca.pem",
+      "worker_secret_cache_key"
+     ]
+    ],
+    [
+     "raft",
+     [
+      {
+       "upto": 18,
+       "entries": 12,
+       "max_idx_now": 18,
+       "sha256": "670a0c099ef81db6644a9bfc3b03a662207a51c7337c98f53fbdb49824a16030"
+      },
+      {
+       "upto": 18,
+       "entries": 12,
+       "max_idx_now": 19,
+       "sha256": "18b3d7570a87dc37857be9be38d92a530dfe4b37ddee187b7e25af70091dea56"
+      }
+     ]
+    ],
+    [
+     "containers",
+     [
+      "('fc78f323598c6f82725801e754934a636e031f2c63fbd73681ff9ae85b0fc880', ['/nca-edge030-app-main-0-g1', 'true', '2026-12-16T11:27:21.429685574Z'])"
+     ]
+    ],
+    [
+     "status",
+     [
+      {
+       "cluster_id": "969f2f17-ca64-49e5-b035-5a60ef9d49b9",
+       "machine": "0000000000000002",
+       "role": "voter",
+       "initialised": true,
+       "cluster": {
+        "id": "969f2f17-ca64-49e5-b035-5a60ef9d49b9",
+        "name": "nca-bl-edge030-b",
+        "machine_count": 1,
+        "voter_ids": [
+         "0000000000000002"
+        ],
+        "quorum_available": true
+       },
+       "machines": [
+        [
+         "0000000000000002",
+         "172.31.247.15:7400",
+         "controller",
+         "active"
+        ]
+       ]
+      },
+      {
+       "cluster_id": "9328bc4f-769d-4216-a5b9-cf5451e2bd4c",
+       "machine": "0000000000000004",
+       "role": "voter",
+       "initialised": true,
+       "cluster": {
+        "id": "9328bc4f-769d-4216-a5b9-cf5451e2bd4c",
+        "name": "nca-bl-edge030-a",
+        "machine_count": 1,
+        "voter_ids": [
+         "0000000000000004"
+        ],
+        "quorum_available": true
+       },
+       "machines": [
+        [
+         "0000000000000004",
+         "172.31.247.15:7400",
+         "controller",
+         "active"
+        ]
+       ]
+      }
+     ]
+    ]
+   ]
+  }
+ ]
+]

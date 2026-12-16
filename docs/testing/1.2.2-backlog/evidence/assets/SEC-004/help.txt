@@ -1,0 +1,56 @@
+$ nca join --help
+Join this machine to a cluster with a join token read from stdin
+
+Usage: nca-e7c08286 join [OPTIONS] --peer <PEER>
+
+Options:
+      --json
+          Machine-readable output: the API's response body, unchanged
+      --peer <PEER>
+          A controller's host:port
+      --context <CONTEXT>
+          Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+      --token-stdin
+          Read the join token from stdin (required: tokens never go on the command line)
+      --ingress
+          Serve ingress routes on this machine
+      --advertise <ADVERTISE>
+          Address other machines dial (default: the source address toward --peer, port 7400)
+      --admin-san <NAME_OR_IP>
+          Extra DNS name or IP for this controller's admin certificate (repeatable)
+      --reserve-cpu <RESERVE_CPU>
+          CPU cores kept for the system, e.g. 0.5
+      --reserve-memory <RESERVE_MEMORY>
+          Memory kept for the system, e.g. 1Gi
+      --reserve-disk <RESERVE_DISK>
+          Disk kept for the system, e.g. 10Gi
+  -h, --help
+          Print help
+
+$ nca machine invite --help
+Issue a join token for a new machine (printed once)
+
+Usage: nca-e7c08286 machine invite [OPTIONS]
+
+Options:
+      --json                     Machine-readable output: the API's response body, unchanged
+      --role <ROLE>              [default: worker] [possible values: worker, controller]
+      --context <CONTEXT>        Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+      --label <K=V>              Label of the new worker, k=v (repeatable)
+      --expires-in <EXPIRES_IN>  Token lifetime, e.g. 15m [default: 15m]
+      --max-uses <MAX_USES>      [default: 1]
+      --bootstrap-out <FILE>     Also write the bootstrap script (it contains the token) to this file, mode 0700
+  -h, --help                     Print help
+
+$ nca token create --help
+Issue an API key (printed once, alone on stdout)
+
+Usage: nca-e7c08286 token create [OPTIONS] --scope <SCOPE>
+
+Options:
+      --json                     Machine-readable output: the API's response body, unchanged
+      --scope <SCOPE>            [possible values: admin, read, infrastructure, deploy]
+      --context <CONTEXT>        Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+      --expires-in <EXPIRES_IN>  
+      --workload <WORKLOADS>     Allow an existing app/ID or job/ID (repeatable, deploy scope only)
+  -h, --help                     Print help
