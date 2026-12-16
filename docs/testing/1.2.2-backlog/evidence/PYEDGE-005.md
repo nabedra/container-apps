@@ -64,3 +64,9 @@ After both runs one line was added to `check.py` that deletes the temporary `HOM
 - `daemon/src/state/deploy.rs` line 2040: the message of a stale job version reads `stale cron version for <id>`, with the internal kind name `cron` (the caller passes `DeclKind::Cron`, `daemon/src/state/decl.rs` line 53), though 1.2 calls it a job. Only the text of the message; the class, status and code are right.
 - `daemon/src/state/deploy.rs` lines 6 and 7 still document `expected_revision` as an `If-Match` compared with the cluster revision for `DeployApps`; the batch route never reads `If-Match`, and the conditions are per resource. A stale comment.
 - `sdk/python/src/nabedra_container_apps/_machine_scale.py` line 26: no `if_version` on `remove`, see above.
+
+## Verdict
+
+PASS. All 74 stale calls through the SDK raise `ConflictError` after exactly one request, whether a second client or the CLI moved the resource. The revision, the app history and a snapshot of the whole cluster are unchanged by the failed call, and the same call with the current version succeeds. Without the condition the same 71 stale calls commit, and both clients win all 10 races.
+
+1.2 changed how a condition is given (reading table). A deploy takes none: `cluster.deploy` of a reviewed preview is the stale case, as for PYCOR-038. A removal or rollback takes `if_version`, the version of that resource and not the revision of the cluster. The connections collection is gone.
