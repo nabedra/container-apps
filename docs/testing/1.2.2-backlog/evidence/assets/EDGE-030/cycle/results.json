@@ -1,0 +1,52 @@
+[
+ {
+  "name": "m1: both cycles end back in cluster A",
+  "ok": true,
+  "detail": "True, True"
+ },
+ {
+  "name": "m1: both attempts of the second cycle exit non-zero",
+  "ok": true,
+  "detail": "[1, 1]"
+ },
+ {
+  "name": "m1: nothing changes while the daemon is stopped, attempts included",
+  "ok": true,
+  "detail": "[] / []"
+ },
+ {
+  "name": "m1: files and identity keys changed by the cycle with attempts are a subset of those changed with no attempt",
+  "ok": true,
+  "detail": "without ['/var/lib/nca/local.db', '/var/lib/nca/local.db-shm', '/var/lib/nca/local.db-wal', '/var/lib/nca/raft.db', '/var/lib/nca/raft.db-shm', '/var/lib/nca/raft.db-wal', '/var/lib/nca/state.db-shm', '/var/lib/nca/state.db-wal', '/var/lib/nca/usage.db', '/var/lib/nca/usage.db-shm', '/var/lib/nca/usage.db-wal'] ['worker_authorization_lease']; with ['/var/lib/nca/local.db', '/var/lib/nca/local.db-shm', '/var/lib/nca/local.db-wal', '/var/lib/nca/raft.db', '/var/lib/nca/raft.db-shm', '/var/lib/nca/raft.db-wal', '/var/lib/nca/state.db-shm', '/var/lib/nca/state.db-wal', '/var/lib/nca/usage.db', '/var/lib/nca/usage.db-shm', '/var/lib/nca/usage.db-wal'] ['worker_authorization_lease']"
+ },
+ {
+  "name": "m1: log prefix, tls, other identity keys and containers equal in both cycles",
+  "ok": true,
+  "detail": "{} / {}"
+ },
+ {
+  "name": "m2: both cycles end back in cluster A",
+  "ok": true,
+  "detail": "True, True"
+ },
+ {
+  "name": "m2: both attempts of the second cycle exit non-zero",
+  "ok": true,
+  "detail": "[1, 1]"
+ },
+ {
+  "name": "m2: nothing changes while the daemon is stopped, attempts included",
+  "ok": true,
+  "detail": "[] / []"
+ },
+ {
+  "name": "m2: files and identity keys changed by the cycle with attempts are a subset of those changed with no attempt",
+  "ok": true,
+  "detail": "without ['/var/lib/nca/local.db', '/var/lib/nca/local.db-shm', '/var/lib/nca/local.db-wal', '/var/lib/nca/raft.db', '/var/lib/nca/raft.db-shm', '/var/lib/nca/raft.db-wal', '/var/lib/nca/state.db', '/var/lib/nca/state.db-shm', '/var/lib/nca/state.db-wal', '/var/lib/nca/usage.db', '/var/lib/nca/usage.db-shm', '/var/lib/nca/usage.db-wal'] ['worker_authorization_lease']; with ['/var/lib/nca/local.db', '/var/lib/nca/local.db-shm', '/var/lib/nca/local.db-wal', '/var/lib/nca/raft.db', '/var/lib/nca/raft.db-shm', '/var/lib/nca/raft.db-wal', '/var/lib/nca/state.db', '/var/lib/nca/state.db-shm', '/var/lib/nca/state.db-wal', '/var/lib/nca/usage.db', '/var/lib/nca/usage.db-shm', '/var/lib/nca/usage.db-wal'] ['worker_authorization_lease']"
+ },
+ {
+  "name": "m2: log prefix, tls, other identity keys and containers equal in both cycles",
+  "ok": true,
+  "detail": "{} / {}"
+ }
+]

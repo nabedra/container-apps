@@ -1,0 +1,94 @@
+[
+ {
+  "at": null,
+  "data": {
+   "machine_id": "0000000000000004"
+  },
+  "id": 22,
+  "subject": null,
+  "type": "machine.suspected"
+ },
+ {
+  "at": null,
+  "data": {
+   "machine_id": "0000000000000004"
+  },
+  "id": 23,
+  "subject": null,
+  "type": "machine.suspected"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateless",
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "pod_id": "stateless:0:58"
+  },
+  "id": 24,
+  "subject": null,
+  "type": "pod.started"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateful",
+   "exit_code": 137,
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "message": "container exited with code 137",
+   "pod_id": "stateful:0:58"
+  },
+  "id": 25,
+  "subject": null,
+  "type": "pod.failed"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateful",
+   "desired_pods": 1,
+   "generation": 1,
+   "message": "0 of 1 pods ready; pod stateful:0:58: container exited with code 137",
+   "ready_pods": 0
+  },
+  "id": 26,
+  "subject": null,
+  "type": "app.degraded"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateful",
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "pod_id": "stateful:0:58"
+  },
+  "id": 27,
+  "subject": null,
+  "type": "pod.started"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateful",
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "pod_id": "stateful:0:58"
+  },
+  "id": 28,
+  "subject": null,
+  "type": "pod.ready"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateful",
+   "generation": 1,
+   "ready_pods": 1
+  },
+  "id": 29,
+  "subject": null,
+  "type": "app.ready"
+ }
+]
