@@ -1,0 +1,8 @@
+machine	name	status	image	nca.alloc
+m1	nca-web-main-2-g1	Up 12 seconds	172.31.252.29:5000/live/rec027@sha256:3acb48fe61885e0274425d	web/main/2
+m1	nca-web-main-0-g1	Up 12 seconds	172.31.252.29:5000/live/rec027@sha256:3acb48fe61885e0274425d	web/main/0
+m1	nca-caddy	Up 17 seconds	caddy:2.10.2	-
+m1	nca-caddy-dns	Up 18 seconds	coredns/coredns:1.13.1	-
+m2	nca-web-main-3-g1	Up 13 seconds	172.31.252.29:5000/live/rec027@sha256:3acb48fe61885e0274425d	web/main/3
+m2	nca-web-main-1-g1	Up 13 seconds	172.31.252.29:5000/live/rec027@sha256:3acb48fe61885e0274425d	web/main/1
+m3	nca-store-main-0-g1	Up 3 seconds	172.31.252.29:5000/live/rec027@sha256:3acb48fe61885e0274425d	store/main/0
