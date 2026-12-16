@@ -234,6 +234,12 @@ pub trait HostNet: Send + Sync + 'static {
     async fn forget_pod_addresses(&self, _addrs: &[std::net::Ipv4Addr]) -> Result<()> {
         Ok(())
     }
+    /// (1.2.2) Binds the network interface of each running pod of `pods` (its container and
+    /// address) to that address: what else the pod sends is dropped. `started`: the
+    /// containers were just started. Otherwise this is the reconcile pass, which also restores
+    /// a guard the host lost and removes those whose interface is gone. Never fails a start:
+    /// problems are logged and retried by the pass.
+    async fn guard_pods(&self, _pods: &[(ContainerId, std::net::Ipv4Addr)], _started: bool) {}
 }
 
 /// (1.2.2) The host check of `nca install`, `nca init` and `nca join`, before they change
