@@ -21,8 +21,8 @@ has none).
   root  tcp   gateway       53     nca        all          enrolled+     R  DNS on the bridge gateway (nca0, 100.64.x.1)
   root  udp   gateway       53     nca        all          enrolled+     R
   root  tcp   wildcard      80     caddy      ingress      enrolled+     D  ingress proxy
-  root  tcp   wildcard      443    caddy      ingress      enrolled+     D
-  root  udp   wildcard      443    caddy      ingress      enrolled+     R  (HTTP/3; the README names TCP 80 and 443 only)
+  root  tcp   wildcard      443    caddy      ingress      with a route  D  the record: "80/tcp, 443/tcp and 443/udp according to configured routes"
+  root  udp   wildcard      443    caddy      ingress      with a route  R  optional (HTTP/3; the README names TCP 80 and 443 only)
   root  tcp   127.0.0.1     2019   caddy      ingress      enrolled+     R  proxy admin endpoint
   root  tcp   127.0.0.1     2054   nca        ingress      enrolled+     D  wake listener (api/v3.md: "plain HTTP ... not reachable from other hosts")
   root  tcp   127.0.0.1     2053   coredns    ingress      enrolled+     N  resolver for the proxy's upstream names
@@ -47,6 +47,7 @@ import sys
 from collections import Counter, defaultdict
 
 PROD = {"enrolled", "workload", "daemons", "machine", "removed", "control"}
+ROUTES = {"workload", "daemons", "machine"}   # states with an https route configured: only then does 443 listen
 ALL = PROD | {"fixture", "installed"}
 EPH = 32768
 FAIL = []
@@ -55,8 +56,8 @@ FAIL = []
 def exp_rows():
     r = []
 
-    def add(proto, addr, port, procs, roles, states, doc, text):
-        r.append(dict(proto=proto, addr=addr, port=port, procs=set(procs), roles=roles, states=states, doc=doc, text=text))
+    def add(proto, addr, port, procs, roles, states, doc, text, opt=False):
+        r.append(dict(proto=proto, addr=addr, port=port, procs=set(procs), roles=roles, states=states, doc=doc, text=text, opt=opt))
 
     add("tcp", "127.0.0.11", "eph", {""}, "all", ALL, "F", "Docker's embedded DNS of the machine container")
     add("udp", "127.0.0.11", "eph", {""}, "all", ALL, "F", "Docker's embedded DNS of the machine container")
@@ -67,8 +68,8 @@ def exp_rows():
     add("tcp", "gateway", 53, {"nca"}, "all", PROD, "R", "DNS on the bridge gateway")
     add("udp", "gateway", 53, {"nca"}, "all", PROD, "R", "DNS on the bridge gateway")
     add("tcp", "wildcard", 80, {"caddy"}, "ingress", PROD, "D", "ingress proxy")
-    add("tcp", "wildcard", 443, {"caddy"}, "ingress", PROD, "D", "ingress proxy")
-    add("udp", "wildcard", 443, {"caddy"}, "ingress", PROD, "R", "ingress proxy HTTP/3")
+    add("tcp", "wildcard", 443, {"caddy"}, "ingress", ROUTES, "D", "ingress proxy, with an https route")
+    add("udp", "wildcard", 443, {"caddy"}, "ingress", ROUTES, "R", "ingress proxy HTTP/3, with an https route", opt=True)
     add("tcp", "127.0.0.1", 2019, {"caddy"}, "ingress", PROD, "R", "proxy admin endpoint")
     add("tcp", "127.0.0.1", 2054, {"nca"}, "ingress", PROD, "D", "wake listener")
     add("tcp", "127.0.0.1", 2053, {"coredns"}, "ingress", PROD, "N", "proxy upstream resolver")
@@ -87,8 +88,7 @@ def underlay_expected(ingress, state):
         return set(), set()
     t, u = set(UNDERLAY_TCP["all"]), set(UNDERLAY_UDP["all"])
     if ingress:
-        t |= UNDERLAY_TCP["ingress"]
-        u |= UNDERLAY_UDP["ingress"]
+        t |= {80} | ({443} if state in ROUTES else set())
     return t, u
 
 
@@ -143,6 +143,8 @@ def load(path):
             if body.startswith(("Cannot", "Error", "ss:", "nsenter")):
                 inv.errors.append(line)
                 continue
+            if k == "SSU":
+                body = "udp " + body  # with -u alone, ss prints no Netid column
             row = {"raw": body.strip()} if k == "SSP" else parse_ss(body)
             if row:
                 getattr(inv, k.lower())[ino].append(row)
@@ -190,8 +192,11 @@ def listeners(inv, kind="ssa"):
     return out
 
 
+KNOWN = {53, 80, 443, 2019, 2053, 2054, 4789, 7400, 8080, 8472, 51820}
+
+
 def key(port):
-    return "eph" if port >= EPH else port
+    return "eph" if port >= EPH and port not in KNOWN else port
 
 
 def underlay_listeners(inv):
@@ -219,6 +224,8 @@ def compare(inv, machine, ingress, state):
     tag = f"[{state} {machine}{' ingress' if ingress else ''}]"
     roleset = {"all", "ingress"} if ingress else {"all"}
     rows = [e for e in EXPECTED if e["roles"] in roleset and state in e["states"]]
+    allow = Counter(((e["proto"], e["addr"], e["port"]) for e in rows if e["opt"]))
+    rows = [e for e in rows if not e["opt"]]
     want = Counter()
     procs = defaultdict(set)
     doc = {}
@@ -234,7 +241,7 @@ def compare(inv, machine, ingress, state):
     for scope, label, proto, addr, port, p in listeners(inv):
         if scope == "root":
             k = (proto, addr, key(port))
-            if addr == "wildcard" and port < EPH:
+            if addr == "wildcard" and key(port) != "eph":
                 if (k, tuple(p)) in seen_root:
                     continue  # the IPv4 and the IPv6 socket of one wildcard listener count once
                 seen_root.add((k, tuple(p)))
@@ -244,7 +251,11 @@ def compare(inv, machine, ingress, state):
             pods[label].append((proto, addr, port, p))
     # root namespace: no listener missing, none extra, the process as named
     missing = want - got
-    extra = got - want
+    extra = got - want - allow
+    for e in EXPECTED:
+        if e["opt"] and state in e["states"] and (e["proto"], e["addr"], e["port"]) in got:
+            doc[(e["proto"], e["addr"], e["port"])] = e["doc"]
+            note(f"{tag} optional listener present: {e['proto']} {e['addr']}:{e['port']} ({e['text']})")
     ok(not missing, f"{tag} every expected listener of the root namespace is there"
        + ("" if not missing else "; MISSING " + ", ".join(f"{k[0]} {k[1]}:{k[2]} ({doc[k]})" for k in sorted(missing, key=str))))
     ok(not extra, f"{tag} no listener beyond the table in the root namespace"
@@ -261,7 +272,7 @@ def compare(inv, machine, ingress, state):
         allowed = {("tcp", "127.0.0.11"), ("udp", "127.0.0.11")}
         web = label.startswith("container:") and "-web-" in label
         for proto, addr, port, p in rs:
-            if (proto, addr) in allowed and port >= EPH:
+            if (proto, addr) in allowed and key(port) == "eph":
                 continue
             if web and proto == "tcp" and addr == "wildcard" and port == 8080:
                 continue
@@ -297,7 +308,8 @@ def compare(inv, machine, ingress, state):
     ut, uu = underlay_listeners(inv)
     et, eu = underlay_expected(ingress, state)
     ok(ut == et, f"{tag} underlay TCP (wildcard or eth0 address): {sorted(ut)} (documented {sorted(et)})")
-    ok(uu == eu, f"{tag} underlay UDP (wildcard or eth0 address): {sorted(uu)} (documented {sorted(eu)})")
+    opt = {443} if ingress and state in ROUTES else set()   # HTTP/3 may listen, with a route
+    ok(eu <= uu <= (eu | opt), f"{tag} underlay UDP (wildcard or eth0 address): {sorted(uu)} (documented {sorted(eu)}{', 443 optional' if opt else ''})")
     ok(not inv.errors, f"{tag} every `ss` ran without error" + ("" if not inv.errors else f": {inv.errors[:3]}"))
     nd = sorted({f"{k[0]} {k[1]}:{k[2]}" for k in want if doc[k] == "N"})
     if nd:

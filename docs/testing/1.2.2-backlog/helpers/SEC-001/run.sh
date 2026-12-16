@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # SEC-001: the host exposes only documented ports. Steps, in order (each writes OUT/<step>.log):
 #   export LIVE_PREFIX=nca-bl-sec001 LIVE_SUBNET_PREFIX=172.31.242 LIVE_CLONE=t10 NCA_BIN=~/nca123/rel/nca-d93679da
-#   bash run.sh OUT up         three machines (m1 init and controller, m2 controller and ingress, m3 worker), no product; state fixture
+#   bash run.sh OUT up         three machines (m1 init, controller and the one ingress machine (`nca init` makes the first machine ingress), m2 controller, m3 worker), no product; state fixture
 #   bash run.sh OUT install    `nca install` on all three; state installed
 #   bash run.sh OUT enroll     init, join; state enrolled
 #   bash run.sh OUT workload   two apps (one with a Route), a connects_to, a job run triggered by hand; state workload
 #   bash run.sh OUT daemons    restart the daemon of m1, m2, m3 one after the other; states daemons-m1/-m2/-m3, then daemons
-#   bash run.sh OUT machine    restart the machine container m2; state machine
+#   bash run.sh OUT machine    restart the machine container m1 (the ingress machine); state machine
 #   bash run.sh OUT remove     remove the workload; state removed
 #   bash run.sh OUT control    negative control on m3: wildcard DNS listener
+#   bash run.sh OUT chk STATE [check.py args]   one state again
 #   bash run.sh OUT down       live clean, remove the outside container
 set -u
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,7 +28,7 @@ cd "$REPO"
 source "$REPO/docs/testing/1.2.0/daemon/helpers/shared/live.sh"
 set +eu +o pipefail
 MACHINES=(m1 m2 m3)   # live.sh sets four; this record runs three
-LOGF="$OUT/$STEP.log"
+LOGF="$OUT/$STEP${3:+-$3}.log"
 exec > >(tee "$LOGF") 2>&1
 chk() { # STATE [args]: one state of the cluster
     local s=$1
@@ -72,7 +73,7 @@ install)
     ;;
 enroll)
     nca_on m1 init --name "$P" --advertise "$(ip_of m1):7400" | python3 "$HERE/lj.py" get api_key >"$KEY_FILE"
-    join_machine m2 m1 controller --ingress
+    join_machine m2 m1 controller
     join_machine m3 m2 worker
     wait_until 180 "three active machines" active3 || { echo "machines not active"; nca_on m1 machines | head -c 600; exit 3; }
     nca_on m1 cluster status | python3 -c 'import json,sys; d=json.load(sys.stdin); print("voters", len(d["voter_ids"]), "leader", d["leader_id"])'
@@ -86,7 +87,7 @@ workload)
     run=$(client m2 python3 - trigger < "$SELF/workload.py" | tee /dev/stderr | awk '/^run /{print $2}')
     echo "$run" >"$OUT/run-id.txt"
     sleep 15
-    curl -sk --max-time 10 --resolve web.sec001.test:443:"$(ip_of m2)" -w ' http=%{http_code}\n' https://web.sec001.test/ | tee "$OUT/route-answer.txt"
+    curl -sk --max-time 10 --resolve web.sec001.test:443:"$(ip_of m1)" -w ' http=%{http_code}\n' https://web.sec001.test/ | tee "$OUT/route-answer.txt"
     chk workload --dns
     client m2 python3 - wait "$run" < "$SELF/workload.py"
     ;;
@@ -101,10 +102,10 @@ daemons)
     chk daemons --dns
     ;;
 machine)
-    docker restart "$P-m2" >/dev/null
-    wait_until 120 "inner Docker on m2" inner_docker_up m2
-    wait_until 60 "NCA socket on m2" mx m2 test -S /run/nca/nca.sock
-    wait_until 240 "three active machines" active3 || echo "machines not active after the machine restart"
+    docker restart "$P-m1" >/dev/null
+    wait_until 120 "inner Docker on m1" inner_docker_up m1
+    wait_until 60 "NCA socket on m1" mx m1 test -S /run/nca/nca.sock
+    wait_until 240 "three active machines" active3 || echo "machines not active after the machine restart of m1"
     wait_until 300 "web 2 and client 3 pods" bash -c '
         w=0; c=0
         for m in m1 m2 m3; do
@@ -120,7 +121,7 @@ remove)
     wait_until 180 "no pod containers left" bash -c '
         n=0
         for m in m1 m2 m3; do n=$((n + $(docker exec '"$P"'-$m docker ps -q | wc -l))); done
-        # 1 proxy + 1 resolver on m2 remain
+        # 1 proxy + 1 resolver on m1 remain
         [ "$n" -le 2 ]'
     sleep 10
     chk removed
@@ -140,6 +141,10 @@ down)
     ~/nca123/bin/live clean
     echo "left over:"; docker ps -a --format '{{.Names}}' | grep "$P" ; docker network ls --format '{{.Name}}' | grep "$P"; docker volume ls -q | grep "$P"
     echo "(none above means clean)"
+    ;;
+chk)   # run.sh OUT chk STATE [args]: one state again
+    shift 2
+    chk "$@"
     ;;
 *) echo "unknown step $STEP"; exit 2 ;;
 esac

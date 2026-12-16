@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SEC-001: one state of the cluster, checked. Run with Python 3.13 on the WSL host.
 
-    check.py STATE OUT [--machines m1,m2,m3] [--ingress m2] [--dns] [--control]
+    check.py STATE OUT [--machines m1,m2,m3] [--ingress m1] [--dns] [--control]
 
 STATE is one of fixture, installed, enrolled, workload, daemons, machine, removed, control (the names
 of inv.py). For every machine it runs inventory.sh inside the machine container (the socket inventory of
@@ -130,8 +130,8 @@ def stage_scan(state, machines, ingress, invs, d):
         after = state in I.PROD
         rec((res[7400] != "refused") == after and (res[51820] != "refused") == after,
             f"[{state} {m}] UDP 7400 {res[7400]} and 51820 {res[51820]} ({'open or filtered' if after else 'refused'} expected)")
-        want443 = after and m in ingress
-        rec((res[443] != "refused") == want443, f"[{state} {m}] UDP 443 {res[443]} ({'not refused' if want443 else 'refused'} expected)")
+        has443 = 443 in uu
+        rec((res[443] != "refused") == has443, f"[{state} {m}] UDP 443 {res[443]}; the inventory has a UDP 443 underlay listener: {has443}")
 
 
 DOCK = re.compile(r"^(\S+) (\S+) net=(\S+) pb=(.*) np=(.*) state=(\S+)$")
@@ -218,7 +218,7 @@ def main():
     ap.add_argument("state")
     ap.add_argument("out")
     ap.add_argument("--machines", default="m1,m2,m3")
-    ap.add_argument("--ingress", default="m2")
+    ap.add_argument("--ingress", default="m1")
     ap.add_argument("--dns", action="store_true")
     ap.add_argument("--no-scan", action="store_true")
     ap.add_argument("--label", help="name of the output folder (default: the state)")
