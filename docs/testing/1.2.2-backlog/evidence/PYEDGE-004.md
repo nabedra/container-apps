@@ -65,3 +65,15 @@ Live part, a cluster of 3 controllers (voters `...1`, `...2`, `...4`, quorum tru
 - Not tried: ids of webhooks and certificates (not named in the SPEC), `watch(cursor=)`, the enum `state` of `machines.list`, `jobs.runs.list` and `volumes.list`, dates of `usage.*`, and bad values inside the specs other than the ones named. The SDK has no async client.
 - Cleanup: every app made in run 2 was removed by the check; in run 1 the ordinary job `p4c` that the daemon accepted stayed until `live clean`. Both clusters were removed (`live clean`, then the work directory); no container, network or volume with prefix `nca-bl-pyedge004` was left.
 - A valid value of every method was sent once to a scripted endpoint before the run, to catch a harness fault (a wrong keyword); it found one (a duplicated `image` keyword in a lambda of the table), fixed before the commit at `4e25c38d`.
+
+## Verdict
+
+PASS at the first attempt, no fix needed, with one reading.
+
+- 917 of 917 invalid calls (243 values, 81 methods) raise `ValidationError`, and the endpoint receives 0 requests. The record asks for 90 values through 14 methods.
+- A 63-character id arrives as one path segment, and `a/b` as an opaque id is refused.
+- 5 requests that only the server refuses raise `ValidationError`, each with a request id.
+- The control without the id checks sends 574 of those calls to the endpoint and fails.
+- Reading: 1.2 removed `registries.set` and the connections collection, so `GHCR.IO` as a path and the id `api->db/tcp` have nothing to apply to, as already settled for PYCOR-025 and PYCOR-027. The expectation in this note that the SDK itself lowers the host of an image was the tester's, made before the run, and it was not met: the SDK sends the reference as written and the daemon normalizes it (`daemon/src/v2/validate/mod.rs:525`, read in the source and not observed here).
+- `expires_in=5` is accepted because 1.2 allows numeric seconds for every duration, as settled for PYCOR-026 and PYCOR-027.
+- Beside the record: `.` and `..` are accepted as opaque ids and go into the path as they are.
