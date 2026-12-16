@@ -1,0 +1,27 @@
+{
+ "label": "read",
+ "mode": "read",
+ "app": "pyedge011-c",
+ "total": 104874,
+ "sdk": "/home/dev/nca123/rel/mut-PYEDGE-011/nabedra_container_apps",
+ "traced_before_call": 147996,
+ "t_call_returned_s": 0.01979589999973541,
+ "t_first_s": 10.109064678999857,
+ "elapsed_s": 15.255435146998934,
+ "peak_traced_bytes": 103705021,
+ "records": 190957,
+ "first_number": 1,
+ "last_number": 190957,
+ "missing_numbers": 0,
+ "counts": {
+  "gap": 0,
+  "repeat": 0,
+  "swap": 0,
+  "unequal": 0
+ },
+ "examples": {},
+ "kept": 0,
+ "aborted": null,
+ "exc_type": null,
+ "exc_message": null
+}

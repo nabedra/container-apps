@@ -12,7 +12,7 @@ import shutil
 import sys
 from pathlib import Path
 
-root = Path(__file__).resolve().parents[4]
+root = Path(__file__).resolve().parents[5]
 src = root / "sdk" / "python" / "src"
 dest = Path(sys.argv[1]).resolve()
 assert dest != src and not str(dest).startswith(str(src)), "the copy must be outside the product tree"
