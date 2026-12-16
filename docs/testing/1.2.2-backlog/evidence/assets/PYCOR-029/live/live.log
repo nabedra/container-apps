@@ -1,0 +1,32 @@
+uptime start  18:19:29 up  6:27,  1 user,  load average: 27.29, 23.83, 16.53
+{"image": "172.31.249.29:5000/live/pycor029-job:1", "load": "27.29 23.83 16.53 13/5713 19", "observation": "start"}
+{"action": "created", "observation": "L1 deploy ordinary event job", "on": ["app.created", "app.deleted"], "revision": 1}
+{"observation": "L1 runs found through jobs.runs.list", "runs": [{"attempt": 1, "event_id": 17, "exit_code": 0, "id": "r-628ba579997bc2cc", "state": "succeeded", "trigger": "event"}, {"attempt": 1, "event_id": 9, "exit_code": 0, "id": "r-eb5ae41a141d87c4", "state": "succeeded", "trigger": "event"}]}
+{"observation": "L1: 2 runs, one per caused event, both succeeded with exit code 0", "ok": true}
+{"key_shaped": 0, "log_lines": 1, "observation": "L1 run r-628ba579997bc2cc: one PYCOR029 line, no key-shaped log line", "ok": true}
+{"differing": [], "observation": "L1 run r-628ba579997bc2cc: printed Event.from_env() equals the watched event 17 on all 10 fields, type app.deleted", "ok": true, "printed": {}, "watched": {}}
+{"app_id": "pycor029-app", "data_keys": ["app_id", "revision"], "event_type": "app.deleted", "job_id": null, "observation": "L1 run r-628ba579997bc2cc: event fields", "run_id": null, "wire_keys": ["app_id", "cluster_id", "cursor", "data", "id", "machine_id", "timestamp", "type"]}
+{"names": ["NCA_ATTEMPT_TIMEOUT_MS", "NCA_EVENT"], "observation": "L1 run r-628ba579997bc2cc: pod has NCA_EVENT and no NCA_ENDPOINT, no NCA_API_KEY (names only)", "ok": true}
+{"observation": "L1 run r-628ba579997bc2cc: Cluster.from_env() raises ValidationError naming NCA_ENDPOINT", "ok": true, "result": {"error": "ValidationError", "message": "invalid: NCA_ENDPOINT is not set", "path": "NCA_ENDPOINT"}}
+{"key_shaped": 0, "log_lines": 1, "observation": "L1 run r-eb5ae41a141d87c4: one PYCOR029 line, no key-shaped log line", "ok": true}
+{"differing": [], "observation": "L1 run r-eb5ae41a141d87c4: printed Event.from_env() equals the watched event 9 on all 10 fields, type app.created", "ok": true, "printed": {}, "watched": {}}
+{"app_id": "pycor029-app", "data_keys": ["app_id", "generation", "revision"], "event_type": "app.created", "job_id": null, "observation": "L1 run r-eb5ae41a141d87c4: event fields", "run_id": null, "wire_keys": ["app_id", "cluster_id", "cursor", "data", "id", "machine_id", "timestamp", "type"]}
+{"names": ["NCA_ATTEMPT_TIMEOUT_MS", "NCA_EVENT"], "observation": "L1 run r-eb5ae41a141d87c4: pod has NCA_EVENT and no NCA_ENDPOINT, no NCA_API_KEY (names only)", "ok": true}
+{"observation": "L1 run r-eb5ae41a141d87c4: Cluster.from_env() raises ValidationError naming NCA_ENDPOINT", "ok": true, "result": {"error": "ValidationError", "message": "invalid: NCA_ENDPOINT is not set", "path": "NCA_ENDPOINT"}}
+{"action": "created", "machine_scale": {"max": 5, "min": 2}, "observation": "L2 deploy responder and machine scale", "on": ["capacity.needed"], "revision": 4, "workers_before": 1}
+{"observation": "L2 runs found through jobs.runs.list", "runs": [{"attempt": 2, "attempts": 2, "event_id": 20, "exit_code": 0, "id": "hr-9314eeaa9551182c", "message": null, "state": "succeeded", "trigger": "event"}]}
+{"observation": "L2: at least 1 run, every run succeeded with exit code 0", "ok": true}
+{"key_shaped": 0, "log_lines": 1, "observation": "L2 run hr-9314eeaa9551182c: one PYCOR029 line, no key-shaped log line", "ok": true}
+{"differing": [], "observation": "L2 run hr-9314eeaa9551182c: printed Event.from_env() equals the watched event 20 on all 10 fields, type capacity.needed", "ok": true, "printed": {}, "watched": {}}
+{"data": {"architectures": [], "joining": 0, "largest_pod": {"cpu": 0.0, "disk": "0", "memory": "0"}, "machines": 1, "needed": 1, "pending_pods": 0, "pending_since": "2026-12-16T17:20:36Z", "preferred_zone": null, "reason": "min", "requested": {"cpu": 0.0, "disk": "0", "memory": "0"}, "required_zone": null, "requires": {}, "room": 4, "shortage_id": "sh-1"}, "observation": "L2 run hr-9314eeaa9551182c: event", "wire_keys": ["app_id", "cluster_id", "cursor", "data", "id", "machine_id", "timestamp", "type"]}
+{"names": ["NCA_API_KEY", "NCA_ATTEMPT_TIMEOUT_MS", "NCA_ENDPOINT", "NCA_EVENT"], "observation": "L2 run hr-9314eeaa9551182c: pod has NCA_EVENT, NCA_ENDPOINT and NCA_API_KEY (names only)", "ok": true}
+{"cluster": "6b17c388-e197-43df-831a-09b44827ecaf", "observation": "L2 run hr-9314eeaa9551182c: the printed cluster id equals the cluster's", "ok": true, "printed": {"ok": "6b17c388-e197-43df-831a-09b44827ecaf"}}
+{"machines": {"ok": 4}, "observation": "L2 run hr-9314eeaa9551182c: the job's key works for reads of status, machines, resources", "ok": true, "resources": {"ok": "ClusterResources"}}
+{"apps": {"code": "forbidden", "error": "ForbiddenError", "message": "forbidden: scope infrastructure cannot call GET /v3/apps (request req_ffb8e906b3db4e26ba3e8285300adeb9)", "path": null, "status": 403}, "observation": "L2 run hr-9314eeaa9551182c: the key is refused (403 forbidden) outside its scope: apps.list, secrets.list", "ok": true, "secrets": {"code": "forbidden", "error": "ForbiddenError", "message": "forbidden: scope infrastructure cannot call GET /v3/secrets (request req_63d0903e90cc428da59068f301f27105)", "path": null, "status": 403}}
+{"endpoint": "https://172.31.249.11:7400", "observation": "L2 run hr-9314eeaa9551182c: Cluster.from_env() and Cluster(endpoint, api_key=key) agree on endpoint and cluster id", "ok": true, "twin": {"endpoint_equal": true, "status_id": {"ok": "6b17c388-e197-43df-831a-09b44827ecaf"}}}
+{"done": true, "observation": "remove responder"}
+{"done": true, "observation": "remove machine scale"}
+{"done": true, "observation": "remove ordinary job"}
+{"failures": [], "load": "37.06 27.68 18.63 44/6183 20", "observation": "result"}
+exit code 0
+uptime end  18:21:09 up  6:29,  1 user,  load average: 37.06, 27.68, 18.63

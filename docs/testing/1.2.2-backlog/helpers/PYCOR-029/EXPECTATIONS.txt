@@ -1,0 +1,67 @@
+PYCOR-029: expectations, written before any run (the record, read with the 1.2.2 table: Handler(event) is Job(on=[...])).
+
+Fixed definitions
+  - "Equal" for events: every field of Event (id, cursor, type, timestamp as an aware datetime, cluster_id, app_id, machine_id,
+    data as a JSON value, job_id, run_id) compares equal, field by field, and the two Event objects compare equal.
+  - "Behaves exactly like Cluster(endpoint, api_key=key)": same normalized endpoint, same key cluster_id, token_id and CA text,
+    same default timeout, same set of attributes, and the same requests (method, target, query, the Authorization header, every
+    other header but the request and idempotency ids) for the same call, with equal answers.
+  - A key "absent" means: the whole key text, its metadata part, its secret part and the marker placed in a field of its metadata
+    occur in none of str(error), repr(error), repr(vars(error)), the whole formatted traceback (cause and context chains
+    included), and, when nothing was raised, in repr() of the Cluster, its transport and their attribute dicts.
+  - "0 socket events": no audit event whose name starts with "socket." between the two markers of a call, and the scripted HTTPS
+    endpoint that NCA_ENDPOINT names sees 0 connections and 0 requests. The same window under strace shows no file, network,
+    process or ipc system call between the markers.
+  - "No file opened": no audit event "open" in the window of the call (the package and the standard library are imported before
+    the window; nothing may be imported lazily: any "import" event is listed and any "open" fails).
+  - "No other variable read": os.environ's table is replaced by a recorder that logs every key looked up, every iteration, copy
+    and length. Before each case the recorder is shown to log six kinds of read of a decoy name. During the call the set of names
+    read must be inside the expected set, and no iteration, copy, length, write or delete may be logged. Also: the package source
+    has exactly 2 uses of os.environ (cluster.py, events.py) and 0 of getenv. Decoy variables are set in every environment:
+    NCA_URL, NCA_TOKEN, NCA_API_KEY_FILE, NCA_CONTEXT, HTTPS_PROXY, SSL_CERT_FILE, HOME (a directory with bait .netrc and contexts.json).
+  - "os.environ unchanged": dict(os.environ) after equals before; no os.putenv / os.unsetenv audit event; no write in the recorder.
+
+Scripted environments (8, each a fresh interpreter; Python 3.14, `python3 -I -B`; endpoint = a scripted HTTPS endpoint)
+  #  environment                                     Event.from_env()                    Cluster.from_env()
+  1  all three set, valid                            Event with the fields of NCA_EVENT  Cluster, endpoint https://127.0.0.1:<port>
+  2  NCA_EVENT missing                               ValidationError, path NCA_EVENT     Cluster (the other two are set)
+  3  NCA_ENDPOINT missing                            Event                               ValidationError, path NCA_ENDPOINT
+  4  NCA_API_KEY missing                             Event                               ValidationError, path NCA_API_KEY
+  5  NCA_EVENT set to the empty string               ValidationError, path NCA_EVENT     Cluster
+  6  NCA_EVENT a JSON array (holds a marker)         ValidationError, path NCA_EVENT     Cluster
+  7  NCA_EVENT invalid JSON (holds a marker)         ValidationError, path NCA_EVENT     Cluster
+  8  NCA_API_KEY malformed (markers in its parts)    Event                               ValidationError, path api_key
+  Every raised error is exactly ValidationError, its message names the variable (or api_key) and shows no value and no marker. In
+  1..8 every window has 0 socket events, 0 open events, 0 env writes; the names read are {NCA_EVENT} for Event.from_env and
+  {NCA_ENDPOINT, NCA_API_KEY} for Cluster.from_env (only {NCA_ENDPOINT} in case 3, a missing variable raises before the next is read).
+  The error type is checked with type(e) is ValidationError and its message must contain the variable name.
+
+Cluster.from_env() against Cluster(endpoint, api_key=key), on the scripted endpoint: all the equalities of "behaves exactly" hold,
+and GET /v3/cluster/status gives equal answers with equal requests. Event.from_env() equals the Event that cluster.watch() yields
+from the same JSON served on /v3/events (cursor 0), all 10 fields.
+
+Live (3 controllers m1 m2 m4 + worker m3, release nca-99c364ed; SDK of this clone; job image python:3.11-slim-bookworm + the wheel
+built from `git archive HEAD sdk/python`)
+  L1  an ordinary event job (on=["app.created", "app.deleted"], image with the wheel) is triggered by 2 events the test causes
+      (an app.created by deploying an app, an app.deleted by removing it; both carry an app_id. The first draft of this file named
+      secret.set, which is an audit action and not an event type: the daemon refused it as a type, before anything was deployed): 2 runs found through jobs.runs.list(job), event_id equal to the
+      watched event's id, logs read through jobs.runs.logs(run.id, attempt=1). In each run the printed Event.from_env() equals the
+      watched event of that id on all 10 fields. The pod holds NCA_EVENT and NCA_ATTEMPT_TIMEOUT_MS and no NCA_ENDPOINT and no
+      NCA_API_KEY (names listed, never values): the contract (plans/1.2.0/jobs.md, "No ambient API key"; daemon/src/state/
+      event_jobs.rs, handlers::run_environment only for infrastructure run ids) gives an ordinary event job no key, so
+      Cluster.from_env() raises ValidationError naming NCA_ENDPOINT and that is what is expected. A "read" key for a job is therefore
+      not offered and cannot be observed; this is reported, not worked around.
+  L2  an infrastructure responder (infrastructure=True, on=["capacity.needed"]) with a MachineScale(min=2, max=5) over 1 worker:
+      the floor event capacity.needed (reason "min") is emitted at once. 1 run (or more, if the daemon repeats) found through
+      jobs.runs.list; printed event equals the watched event of that id on all 10 fields; the printed cluster id equals
+      cluster.status().id of the admin client; the key of the run works for GET /v3/cluster/status, GET /v3/machines and
+      GET /v3/cluster/resources (the routes handlers::authorize allows for capacity.needed) and is refused with 403 outside that scope
+      (GET /v3/apps and GET /v3/secrets); Cluster.from_env() and Cluster(NCA_ENDPOINT, api_key=NCA_API_KEY) built in the pod give the
+      same status id and endpoint; the run ends in state succeeded with exit code 0. No log line holds anything shaped like an nca_v1 key.
+  Scopes that exist, from the contract (docs/api/v3.md): tokens.create scopes admin, read, infrastructure, deploy; a job gets a key only
+  as an infrastructure responder attempt, limited to the responder's action and target (v3.md "A run credential is further limited").
+  Not covered live: machine.idle and volume.* responders (their attempt keys are read in handlers.rs authorize; not exercised).
+
+Negative control (SDK copy, `cp -rL`, patched): Cluster.from_env falls back to https://127.0.0.1:7400 when NCA_ENDPOINT is missing.
+  Expected: the same script run on the copy reports case 3 as failed (Cluster.from_env returned a Cluster instead of raising) and
+  exits non-zero; the other 7 cases and the equality checks still pass.

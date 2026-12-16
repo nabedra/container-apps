@@ -1,0 +1,25 @@
+--- /home/dev/nca123/t12/sdk/python/src/nabedra_container_apps/status.py	2026-12-16 16:29:32.256374747 +0100
++++ /tmp/nca-bl-pycor040.q5pfmA/src/nabedra_container_apps/status.py	2026-12-16 17:53:50.394025656 +0100
+@@ -623,14 +623,14 @@
+         return cls(
+             day=wire.opt_day("day"),
+             group=wire.opt_text_map("group"),
+-            pod_ms=wire.integer("pod_ms"),
+-            cpu_reserved_core_ms=wire.integer("cpu_reserved_core_ms"),
+-            cpu_used_core_ms=wire.integer("cpu_used_core_ms"),
+-            cpu_burst_core_ms=wire.integer("cpu_burst_core_ms"),
+-            memory_reserved_mib_ms=wire.integer("memory_reserved_mib_ms"),
+-            memory_used_mib_ms=wire.integer("memory_used_mib_ms"),
+-            memory_burst_mib_ms=wire.integer("memory_burst_mib_ms"),
+-            disk_mib_ms=wire.integer("disk_mib_ms"),
++            pod_ms=int(float(wire.integer("pod_ms"))),  # mutant: through float
++            cpu_reserved_core_ms=int(float(wire.integer("cpu_reserved_core_ms"))),  # mutant: through float
++            cpu_used_core_ms=int(float(wire.integer("cpu_used_core_ms"))),  # mutant: through float
++            cpu_burst_core_ms=int(float(wire.integer("cpu_burst_core_ms"))),  # mutant: through float
++            memory_reserved_mib_ms=int(float(wire.integer("memory_reserved_mib_ms"))),  # mutant: through float
++            memory_used_mib_ms=int(float(wire.integer("memory_used_mib_ms"))),  # mutant: through float
++            memory_burst_mib_ms=int(float(wire.integer("memory_burst_mib_ms"))),  # mutant: through float
++            disk_mib_ms=int(float(wire.integer("disk_mib_ms"))),  # mutant: through float
+             complete=wire.flag("complete"),
+         )
+ 
