@@ -32,6 +32,9 @@ EXPECTATIONS (written before the first run; "arrive" is the number of datagrams 
       read from /etc/nca-sec013-peer is added): v1 arrives N; v2 arrives 0 (stopped by m1's guard 2 after WireGuard let it in, nca-wg
       rx_errors rises by 0); p1 arrives N once the rogue key is authorized for source A3 (p2 stays 0); the old-key class k1 arrives N;
       r-A3 and g-A3 do not arrive (m3's prefix was cut: a known side effect of this mutant).
+  m1v (the same binary as m1, phase A only, the rogue key is NOT authorized; written after the m1 run, in which v1 did not arrive because the
+      rogue peer's 100.64.0.19/32 is a longer prefix than m2's /10 and WireGuard assigns a source to the peer with the longest match): v1
+      arrives N; v2 arrives 0; p1 p2 stay 0; r-ok3 and g-A3 do not arrive.
   m2 (mut-SEC-013-guards, guards-out.patch: the three source guards of `forward`/`input` and the address pairing of established flows are
       not rendered): s3 s7 s8 arrive N; s4 s5 stay 0 (WireGuard at m1 stops them); s9 stays 0 (chain `inbound`); s6 is recorded (Docker's
       own filter may stop it); phase R: the new pod at the reused address delivers N' > 0 datagrams on the old flow's ports and receives
@@ -554,6 +557,7 @@ CLASSES = [
 MUTANT_ARRIVE = {
     "m1": {"v1": True, "p1": True, "g-A3": False},
     "m2": {"s3": True, "s7": True, "s8": True},
+    "m1v": {"v1": True, "g-A3": False},
 }
 # Classes whose outcome is only recorded in a mutant (no expectation): s6 in m2 (Docker's own filter may stop it).
 RECORD_ONLY = {"m2": {"s6"}}
@@ -706,7 +710,7 @@ def analyse_real(topo, real, cnt, data, tr):
             got = cnt.get(mk, {}).get(mode, 0)
             seqs = sorted(cnt.get(mk, {}).get("seqs", {}).get(mode, []))
             want_n = res["sent"] if allowed else 0
-            exp = allowed and not (LABEL == "m1" and name == "ok3")
+            exp = allowed and not (LABEL in ("m1", "m1v") and name == "ok3")
             syn = data.count("srv_pod", 6, src=ip, syn=True) if mode == "tcp" else None
             udp = data.count("srv_pod", 17, src=ip, marker=mk) if mode == "udp" else None
             if exp:

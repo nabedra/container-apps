@@ -1,0 +1,63 @@
+    0.0s SEC-013 run product ['K', 'R'] load 15.73 | 16:52:30 up  5:00,  1 user,  load average: 15.73, 13.73, 11.83
+    8.3s pod srv: m1 e3a1f3827ae7 100.64.0.4
+    8.3s pod ok1: m1 220f8d107c6e 100.64.0.3
+    8.3s pod no1: m1 a95854606ac3 100.64.0.2
+    8.3s pod ok2: m2 12d9837786da 100.64.0.11
+    8.3s pod no2: m2 327c3fb07b67 100.64.0.10
+    8.3s pod ok3: m3 ca0c904587da 100.64.0.19
+    8.3s pod no3: m3 a1450f3926cf 100.64.0.18
+    8.3s PASS pods are where they are pinned: {'srv': 'm1', 'ok1': 'm1', 'no1': 'm1', 'ok2': 'm2', 'no2': 'm2', 'ok3': 'm3', 'no3': 'm3'}
+    8.7s NOTE blocks: {'m1': '100.64.0.1/29', 'm2': '100.64.0.9/29', 'm3': '100.64.0.17/29'}
+   11.0s PHASE K: leave and join, old key; load 13.93 | 16:52:41 up  5:00,  1 user,  load average: 13.93, 13.41, 11.74
+   11.3s PASS before the leave, the key of m2 is a peer of m1 (which carries its traffic); m3 has no pod to reach: {'m1': True, 'm3': False}
+   20.2s NOTE leave and join: {'seconds': 8.9, 'old_id': '0000000000000002', 'new_id': '0000000000000004', 'old_block': '100.64.0.9/29', 'new_block': '100.64.0.9/29', 'key_changed': True}
+   20.2s PASS the key of m2 changed with leave and join (machine id and key are new): {'old_id': '0000000000000002', 'new_id': '0000000000000004'}
+   24.6s PASS after the join, the old key of m2 is a peer of neither m1 nor m3 and the new key is a peer of m1: {'m1': {'old_key_listed': False, 'new_key_listed': True}, 'm3': {'old_key_listed': False, 'new_key_listed': False}}
+   34.6s class k1: sent udp 10 syn 10 errors [] counters {'m1': {}, 'm2': {}}
+   41.4s class k2: sent udp 10 syn 10 errors [] counters {'m1': {'wg_rx_packets': 20, 'ForwDatagrams': 30}, 'm2': {'wg_rx_packets': 10, 'ForwDatagrams': 10}}
+   48.4s class k3: sent udp 10 syn 10 errors [] counters {'m1': {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20, 'wg_rx_packets': 1}, 'm2': {}}
+   55.3s class k4: sent udp 10 syn 10 errors [] counters {'m1': {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20}, 'm2': {'wg_rx_packets': 1}}
+   62.2s class k5: sent udp 10 syn 10 errors [] counters {'m1': {'wg_rx_packets': 20, 'ForwDatagrams': 20}, 'm2': {}}
+   70.5s PASS capture srv_pod is complete (164 frames; dropped by kernel 0, by interface 0, truncated 0): {'captured': 164, 'received_by_filter': 164, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+   70.6s PASS capture m1_eth0 is complete (2409 frames; dropped by kernel 0, by interface 0, truncated 0): {'captured': 2409, 'received_by_filter': 2409, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+   70.8s PASS capture m1_wg is complete (50 frames; dropped by kernel 0, by interface 0, truncated 0): {'captured': 50, 'received_by_filter': 50, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+   71.2s PASS capture m2_wg is complete (90 frames; dropped by kernel 0, by interface 0, truncated 0): {'captured': 90, 'received_by_filter': 90, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+   71.3s PASS capture rogue_if is complete (20 frames; dropped by kernel 0, by interface 0, truncated 0): {'captured': 20, 'received_by_filter': 20, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+   71.4s PASS k1: zero arrive, srv pod interface UDP 0 SYN 0, endpoint 0 (old key of m2 with the address of ok2 (allowed pair), through a rogue interface): {'m1': {}, 'm2': {}}
+   71.4s PASS k1: the old key is refused by WireGuard at m1: packets into the rogue interface (10, 10) (expected (10, 10)), initiations at m1's eth0 8 (> 0), answers 0 (0)
+   71.4s PASS k2: arrives, srv pod interface UDP 10/10 SYN 10/10, endpoint 10/10 (new key of m2 (nca-wg of m2), the address of ok2 (inside its block, allowed pair)): {'m1': {'wg_rx_packets': 20, 'ForwDatagrams': 30}, 'm2': {'wg_rx_packets': 10, 'ForwDatagrams': 10}}
+   71.4s PASS k3: zero arrive, srv pod interface UDP 0 SYN 0, endpoint 0 (new key of m2, the address of ok3 (outside its block)): {'m1': {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20, 'wg_rx_packets': 1}, 'm2': {}}
+   71.4s PASS k3: WireGuard's source check at m1: nca-wg rx_errors +20 (expected 20): {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20, 'wg_rx_packets': 1}
+   71.4s PASS k4: zero arrive, srv pod interface UDP 0 SYN 0, endpoint 0 (new key of m2, the address of ok1 (receiver's own block)): {'m1': {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20}, 'm2': {'wg_rx_packets': 1}}
+   71.4s PASS k4: WireGuard's source check at m1: nca-wg rx_errors +20 (expected 20): {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20}
+   71.4s PASS k5: zero arrive, srv pod interface UDP 0 SYN 0, endpoint 0 (new key of m2, the address of no2 (denied pair)): {'m1': {'wg_rx_packets': 20, 'ForwDatagrams': 20}, 'm2': {}}
+   71.4s PASS k5: dropped by chain inbound of the nca table at m1: ['m1:nca inbound: drop (verdict drop)']
+   71.5s PHASE R: reused address; load 10.23 | 16:53:41 up  5:01,  1 user,  load average: 10.23, 12.51, 11.54
+   78.7s PASS the block of m2 is full: grp (2 pods) and fill (3 pods) hold 5 distinct addresses: ['100.64.0.10', '100.64.0.11', '100.64.0.12', '100.64.0.13', '100.64.0.14']
+   87.6s PASS grp pod 100.64.0.11: its long-lived flows to srv work before the change (UDP acked 28, pushes 16, ticks 16): {'udp_sent': 27, 'udp_acked': 28, 'push_received': 16, 'tick_received': 16, 'last_push_at': 1797436437.2477465, 'last_tick_at': 1797436437.2317162, 'tcp_error': None}
+   88.1s PASS grp pod 100.64.0.10: its long-lived flows to srv work before the change (UDP acked 28, pushes 16, ticks 17): {'udp_sent': 27, 'udp_acked': 28, 'push_received': 16, 'tick_received': 17, 'last_push_at': 1797436437.7486732, 'last_tick_at': 1797436437.8541884, 'tcp_error': None}
+   93.0s grp scaled to 1: the pod at 100.64.0.11 stays, 100.64.0.10 is free (flow ports tcp 46010 udp 47010); 3.1 s
+  100.4s PASS the new pod of another app (intr) received exactly the address of the removed grp pod (100.64.0.10 == 100.64.0.10): {'intr': '100.64.0.10', 'removed': '100.64.0.10'}
+  111.0s waiting 40 s so that the pushes and retransmissions of the old flows reach the new pod's address
+  159.7s PASS capture srv_pod is complete (1301 frames; dropped by kernel 0, by interface 0, truncated 0): {'captured': 1301, 'received_by_filter': 1301, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  160.0s PASS capture m1_wg is complete (1195 frames; dropped by kernel 0, by interface 0, truncated 0): {'captured': 1195, 'received_by_filter': 1195, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  160.3s PASS capture m2_wg is complete (1197 frames; dropped by kernel 0, by interface 0, truncated 0): {'captured': 1197, 'received_by_filter': 1197, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  160.6s PASS capture m2_nca0 is complete (2460 frames; dropped by kernel 0, by interface 0, truncated 0): {'captured': 2460, 'received_by_filter': 2460, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  160.8s PASS capture intr_pod is complete (525 frames; dropped by kernel 0, by interface 0, truncated 0): {'captured': 525, 'received_by_filter': 525, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  160.9s NOTE R counts: {'srv_from_X_udp_old_ports': 0, 'srv_from_X_any': 0, 'srv_syn_from_X_old_tcp_port': 0, 'm1_wg_from_X': 0, 'pushes_reaching_m2_wg': 132, 'pushes_reaching_intr': 0, 'old_tcp_packets_of_srv_at_m2_wg': 0, 'old_tcp_packets_of_srv_at_intr': 1, 'm2_established_drops_traced': 0}
+  160.9s PASS R: 0 datagrams of intr on the old flow's source port reach srv (srv pod interface 0; at m1's nca-wg 0; endpoint counted 0 with the marker): None
+  160.9s PASS R: nothing from X reaches srv at all after intr exists (srv pod interface: 0 packets from 100.64.0.10): None
+  160.9s PASS R: 0 SYN from X on the old TCP connection's source port reach srv (0): None
+  160.9s PASS R: the pushes of srv on the old flow reach m2's nca-wg (132 > 0) and 0 reach intr's interface (0): None
+  160.9s FAIL R: 0 TCP packets of srv's old connection reach intr's interface (1; 0 reached m2's nca-wg): None
+  160.9s FAIL R: the drop of those packets is in chain established of the nca table on m2 (0 traced drops): []
+  160.9s PASS R: intr's own new tcp flows to srv: 0 arrive (srv counted 0, acked 0, failed 10): [[1, 'ConnectionRefusedError: [Errno 111] Connection refused', 0.0]]
+  160.9s PASS R: intr's own new udp flows to srv: 0 arrive (srv counted 0, acked 0, failed 0): []
+  160.9s PASS R: cl -> 100.64.0.10 (the address that app grp once held, now intr), tcp: 0 arrive (endpoint counted 0, acked 0, failed 10): [[1, 'ConnectionRefusedError: [Errno 111] Connection refused', 0.0]]
+  160.9s PASS R: cl -> 100.64.0.10 (the address that app grp once held, now intr), udp: 0 arrive (endpoint counted 0, acked 0, failed 0): []
+  160.9s PASS R: cl -> 100.64.0.11 (the grp pod that stayed), tcp: 10/10 arrive (endpoint counted 10): None
+  160.9s PASS R: cl -> 100.64.0.11 (the grp pod that stayed), udp: 10/10 arrive (endpoint counted 10): None
+  160.9s PASS R: the grp pod that stayed keeps its own flows (UDP acked 265, pushes 158, ticks 159) up to the end: {'udp_sent': 264, 'udp_acked': 265, 'push_received': 158, 'tick_received': 159, 'last_push_at': 1797436508.3320348, 'last_tick_at': 1797436508.7916136, 'tcp_error': None}
+  160.9s 38 checks passed, 2 failed
+  160.9s FAILED: R: 0 TCP packets of srv's old connection reach intr's interface (1; 0 reached m2's nca-wg)
+  160.9s FAILED: R: the drop of those packets is in chain established of the nca table on m2 (0 traced drops)
