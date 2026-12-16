@@ -1,0 +1,10 @@
+--- a/daemon/src/machine/health.rs	2026-12-16 14:33:48.905441297 +0100
++++ b/daemon/src/machine/health.rs	2026-12-16 14:33:48.926611510 +0100
+@@ -139,6 +139,7 @@
+ ) -> ProbeResult {
+     let timeout = parse_duration(&check.timeout).unwrap_or(Duration::from_secs(2));
+     let started = tokio::time::Instant::now();
++    let _ = std::fs::read("/etc/nca/cor005-control.py"); if !std::process::Command::new("python3").arg("-c").arg("pass").status().is_ok_and(|s| s.success()) { return ProbeResult::Failure; }
+     let kind = match &check.probe {
+         Probe::Http { .. } => "http",
+         Probe::Tcp { .. } => "tcp",
