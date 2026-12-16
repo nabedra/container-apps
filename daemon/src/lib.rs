@@ -64,6 +64,11 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Docker Engine in the product (`docker.rs`), a behavioural fake in tests.
 #[async_trait]
 pub trait ContainerRuntime: Send + Sync + 'static {
+    /// (1.2.2) Part of [`check_host`]: refuses, naming the problem and what to do, when the
+    /// runtime cannot be reached or is older than the daemon needs. Changes nothing.
+    async fn check_host(&self) -> Result<()> {
+        Ok(())
+    }
     /// Checks the local image store without contacting a registry.
     async fn image_present(&self, _image: &ImageRef) -> Result<bool> {
         Ok(false)
@@ -170,6 +175,13 @@ pub trait ContainerRuntime: Send + Sync + 'static {
 /// Bridge, WireGuard overlay and nftables policy (`net/` in the product).
 #[async_trait]
 pub trait HostNet: Send + Sync + 'static {
+    /// (1.2.2) Part of [`check_host`]: refuses, naming the item and what to do, when the
+    /// kernel lacks a feature the network needs, and answers one line per missing program
+    /// that the daemon runs. Leaves the host as it was, except for loading a kernel module
+    /// the daemon would load anyway.
+    async fn check_host(&self) -> Result<Vec<String>> {
+        Ok(Vec::new())
+    }
     /// Constrain bridge, overlay and upstream traffic before the first view supplies the
     /// policy, where no earlier run left its own rules in place (those keep serving).
     async fn guard_startup(&self, _block: Ipv4Net, _pod_cidr: Option<Ipv4Net>) -> Result<()> {
@@ -222,6 +234,24 @@ pub trait HostNet: Send + Sync + 'static {
     async fn forget_pod_addresses(&self, _addrs: &[std::net::Ipv4Addr]) -> Result<()> {
         Ok(())
     }
+}
+
+/// (1.2.2) The host check of `nca install`, `nca init` and `nca join`, before they change
+/// anything: Docker Engine reachable and new enough, then the kernel's WireGuard,
+/// `br_netfilter` and nftables `inet` support, then the programs the daemon runs. `Err` is
+/// the refusal. A missing program refuses an `enrolment` (init, join); otherwise (install)
+/// it comes back as a note. The daemon's own start does not run it.
+pub async fn check_host(
+    rt: &dyn ContainerRuntime,
+    net: &dyn HostNet,
+    enrolment: bool,
+) -> Result<Vec<String>> {
+    rt.check_host().await?;
+    let missing = net.check_host().await?;
+    if enrolment && !missing.is_empty() {
+        return Err(Error::unavailable(missing.join("; ")));
+    }
+    Ok(missing)
 }
 
 /// Caddy in the product (`proxy/`). Loads the full route set each time, with the stored
@@ -562,6 +592,9 @@ struct NodeEnrol {
     lifecycle: Arc<tokio::sync::watch::Sender<Lifecycle>>,
     /// One enrolment at a time.
     busy: tokio::sync::Mutex<()>,
+    /// For [`check_host`] before an enrolment.
+    rt: Arc<dyn ContainerRuntime>,
+    net: Arc<dyn HostNet>,
 }
 
 impl NodeEnrol {
@@ -594,12 +627,14 @@ impl NodeEnrol {
 impl api::Enrol for NodeEnrol {
     async fn init(&self, opts: cluster::InitOptions) -> Result<cluster::InitResult> {
         let _g = self.busy.lock().await;
+        check_host(self.rt.as_ref(), self.net.as_ref(), true).await?;
         let r = cluster::init(&self.view(), opts).await?;
         self.enrolled();
         Ok(r)
     }
     async fn join(&self, opts: cluster::JoinOptions) -> Result<MachineId> {
         let _g = self.busy.lock().await;
+        check_host(self.rt.as_ref(), self.net.as_ref(), true).await?;
         let id = cluster::join(&self.view(), opts).await?;
         self.enrolled();
         Ok(id)
@@ -671,6 +706,8 @@ impl Node {
                 local: local.clone(),
                 lifecycle: lifecycle_tx.clone(),
                 busy: tokio::sync::Mutex::new(()),
+                rt,
+                net,
             });
             let ctx = api::ApiContext {
                 cfg: cfg.clone(),

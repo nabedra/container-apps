@@ -26,6 +26,22 @@ use tokio::io::AsyncWriteExt;
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(15);
 /// At most this much of a failing command's stderr goes into an error message.
 const STDERR_LIMIT: usize = 512;
+/// `br_netfilter`'s knob: present once the module is loaded (or built in).
+const BR_NETFILTER_KNOB: &str = "/proc/sys/net/bridge/bridge-nf-call-iptables";
+
+/// (1.2.2) The programs the daemon runs, each with a harmless argument and its package. Not
+/// here: `iptables` (the `DOCKER-USER` exception is best effort) and `modprobe` (the daemon
+/// goes on when the module is already there).
+const PROGRAMS: [(&str, &str, &str); 3] = [
+    ("wg", "--version", "wireguard-tools"),
+    ("nft", "--version", "nftables"),
+    ("ip", "-V", "iproute2"),
+];
+/// The host check's temporary WireGuard link, removed again in every case.
+const WG_PROBE_DEVICE: &str = "nca-wgprobe";
+/// What the host check hands `nft --check`: the kernel validates it and commits nothing.
+const INET_PROBE: &str =
+    "table inet nca_check { chain forward { type filter hook forward priority 0; }; }\n";
 
 pub struct LinuxNet {
     pub cfg: std::sync::Arc<crate::NodeConfig>,
@@ -111,6 +127,58 @@ static OVERLAY_AUTH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new
 
 #[async_trait]
 impl HostNet for LinuxNet {
+    /// Each probe is bounded by [`COMMAND_TIMEOUT`] per command. A probe whose program is
+    /// missing is skipped; the missing program is reported instead.
+    async fn check_host(&self) -> Result<Vec<String>> {
+        let mut missing = Vec::new();
+        for (program, arg, package) in PROGRAMS {
+            if let Err(e) = run(program, &argv(&[arg]), None).await
+                && e.message.starts_with(&format!("{program}: cannot start"))
+            {
+                missing.push((program, package));
+            }
+        }
+        let has = |program: &str| !missing.iter().any(|(m, _)| *m == program);
+        if has("ip") {
+            let remove = argv(&["link", "del", "dev", WG_PROBE_DEVICE]);
+            let _ = run("ip", &remove, None).await;
+            let add = argv(&["link", "add", "dev", WG_PROBE_DEVICE, "type", "wireguard"]);
+            let added = run("ip", &add, None).await;
+            let _ = run("ip", &remove, None).await;
+            if let Err(e) = added {
+                return Err(Error::unavailable(format!(
+                    "the kernel has no WireGuard support ({}): use a kernel with WireGuard \
+                     built in or as the module wireguard (Linux 5.6 or newer)",
+                    first_line(&e.message)
+                )));
+            }
+        }
+        if !br_netfilter_loaded().await {
+            return Err(Error::unavailable(format!(
+                "the kernel module br_netfilter is not available ({BR_NETFILTER_KNOB} is \
+                 missing after modprobe br_netfilter): install the kernel's extra modules \
+                 (for example linux-modules-extra-$(uname -r)) or use a kernel with \
+                 CONFIG_BRIDGE_NETFILTER"
+            )));
+        }
+        if has("nft") {
+            let check = argv(&["--check", "-f", "-"]);
+            if let Err(e) = run("nft", &check, Some(INET_PROBE.as_bytes())).await {
+                return Err(Error::unavailable(format!(
+                    "the kernel's nftables has no inet family ({}): load it \
+                     (modprobe nf_tables) or use a kernel with CONFIG_NF_TABLES_INET",
+                    first_line(&e.message)
+                )));
+            }
+        }
+        Ok(missing
+            .into_iter()
+            .map(|(program, package)| {
+                format!("the program {program} is missing: install the package {package}")
+            })
+            .collect())
+    }
+
     async fn guard_startup(&self, block: Ipv4Net, pod_cidr: Option<Ipv4Net>) -> Result<()> {
         let _guard = HOST_LOCK.lock().await;
         let _auth = OVERLAY_AUTH_LOCK.lock().await;
@@ -680,6 +748,11 @@ pub(crate) async fn run(program: &str, args: &[String], stdin: Option<&[u8]>) ->
     }
 }
 
+/// A failing command's message up to its first line break, so a refusal stays one line.
+fn first_line(message: &str) -> &str {
+    message.lines().next().unwrap_or_default()
+}
+
 pub(crate) fn argv(parts: &[&str]) -> Vec<String> {
     parts.iter().map(|s| s.to_string()).collect()
 }
@@ -697,18 +770,22 @@ async fn set_sysctl(path: &str, value: &str) -> Result<()> {
 /// forward hook. Without it same-machine cross-app traffic would bypass the policy (G13),
 /// so its absence is an error.
 async fn ensure_br_netfilter() -> Result<()> {
-    const KNOB: &str = "/proc/sys/net/bridge/bridge-nf-call-iptables";
-    if tokio::fs::metadata(KNOB).await.is_err() {
-        if let Err(e) = run("modprobe", &argv(&["br_netfilter"]), None).await {
-            tracing::debug!(error = %e, "modprobe br_netfilter failed");
-        }
-    }
-    if tokio::fs::metadata(KNOB).await.is_err() {
+    if !br_netfilter_loaded().await {
         return Err(Error::unavailable(
             "br_netfilter is not available: pod policy cannot be enforced",
         ));
     }
-    set_sysctl(KNOB, "1").await
+    set_sysctl(BR_NETFILTER_KNOB, "1").await
+}
+
+/// Whether `br_netfilter` is there, after `modprobe br_netfilter` where it was not.
+async fn br_netfilter_loaded() -> bool {
+    if tokio::fs::metadata(BR_NETFILTER_KNOB).await.is_err()
+        && let Err(e) = run("modprobe", &argv(&["br_netfilter"]), None).await
+    {
+        tracing::debug!(error = %e, "modprobe br_netfilter failed");
+    }
+    tokio::fs::metadata(BR_NETFILTER_KNOB).await.is_ok()
 }
 
 /// Docker's own iptables `FORWARD` chain drops new connections into a bridge network that
