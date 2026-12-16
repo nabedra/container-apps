@@ -86,3 +86,7 @@ bash docs/testing/1.2.2-backlog/helpers/EDGE-030/run.sh cycle OUT        # the s
 ```
 
 `results.json` of the product run holds 70 of the 71 assertions (it is written before the last one, the scan of the output files for keys, which holds).
+
+## Verdict
+
+PASS, on the second attempt. 11 of 11 restores onto a machine that already belongs to a cluster exit with an error that names that cluster, with the daemon running and stopped, for the machine's own backup and for another cluster's, on an initialised, a joined and a restored machine. No file changed beyond the six the running daemon rewrites by itself, containers kept running, and a write through each machine still commits. Naming the cluster with the daemon stopped was the defect of the first attempt (fixed in #233). The build without the existing-state check overwrites the state and fails the cluster id comparison. The five comparisons across the check's own restart leave out what a plain restart changes, as written down before the run.
