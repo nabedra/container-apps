@@ -1,0 +1,56 @@
+phase 1: 5 view-answer packets (>= 400 bytes) from m3 to m4: [(11.8, 462), (26.8, 1876), (57.4, 462), (95.2, 462), (129.1, 462)]
+  round  0: age   18.3 s, no captured answer before it (the answer predates the capture)
+  round  1: age   28.4 s, no captured answer before it (the answer predates the capture)
+  round  2: age    8.4 s, since last answer packet    8.3 s, difference +0.02 s
+  round  3: age    3.3 s, since last answer packet    3.3 s, difference +0.02 s
+  round  4: age   13.4 s, since last answer packet   13.3 s, difference +0.02 s
+  round  5: age   23.4 s, since last answer packet   23.3 s, difference +0.02 s
+  round  6: age    2.7 s, since last answer packet    2.7 s, difference +0.02 s
+  round  7: age   13.4 s, since last answer packet   13.4 s, difference +0.02 s
+  round  8: age   22.8 s, since last answer packet   22.8 s, difference +0.01 s
+  round  9: age   32.8 s, since last answer packet   32.8 s, difference +0.02 s
+  round 10: age    4.9 s, since last answer packet    4.9 s, difference +0.01 s
+  round 11: age   14.9 s, since last answer packet   14.9 s, difference +0.01 s
+  round 12: age   24.9 s, since last answer packet   24.9 s, difference +0.01 s
+  round 13: age    1.2 s, since last answer packet    1.2 s, difference +0.02 s
+  round 14: age   11.1 s, since last answer packet   11.1 s, difference +0.02 s
+  round 15: age   21.0 s, since last answer packet   21.0 s, difference +0.02 s
+  round 16: age   31.0 s, since last answer packet   31.0 s, difference +0.01 s
+  round 17: age    6.1 s, since last answer packet   41.0 s, difference -34.88 s
+  round 18: age   16.1 s, since last answer packet   51.0 s, difference -34.90 s
+  round 19: age   26.1 s, since last answer packet   61.0 s, difference -34.89 s
+  round 20: age    2.2 s, since last answer packet   71.0 s, difference -68.84 s
+  round 21: age   12.1 s, since last answer packet   81.0 s, difference -68.89 s
+  round 22: age   22.1 s, since last answer packet   91.0 s, difference -68.89 s
+  round 23: age   32.1 s, since last answer packet  101.0 s, difference -68.89 s
+  round 24: age    6.2 s, since last answer packet  111.0 s, difference -104.85 s
+  round 25: age   16.1 s, since last answer packet  121.0 s, difference -104.85 s
+  round 26: age   26.1 s, since last answer packet  131.0 s, difference -104.85 s
+  round 27: age    3.1 s, since last answer packet  141.0 s, difference -137.86 s
+  round 28: age   13.1 s, since last answer packet  151.0 s, difference -137.88 s
+  round 29: age   23.1 s, since last answer packet  161.0 s, difference -137.88 s
+phase 1 m4: 28 samples compared, difference min -137.88 s, max +0.02 s
+
+phase 2: leader id named in each round (machine: rounds 0..29)
+  m1: 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2
+  m2: 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2
+  m3: 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2
+  m4: 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+  m5: 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2
+  m6: 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2
+  leader read from m1's cluster status: [(20, '3'), (80, '3'), (140, '3'), (200, '3'), (260, '2')]
+  first round that names another leader than the one before the cut: {'m1': 21, 'm2': 21, 'm3': 21, 'm4': None, 'm5': 23, 'm6': 21}
+
+p1 view_age_ms min/max per machine
+  m3: 1550 / 35351
+  m4: 1175 / 32828
+  m5: 658 / 36021
+  m6: 83 / 35755
+
+p2 view_age_ms min/max per machine
+  m1: 992 / 22921
+  m2: 990 / 22871
+  m3: 6820 / 27097
+  m4: 20597 / 310598
+  m5: 6819 / 28515
+  m6: 5138 / 27975
