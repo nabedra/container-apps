@@ -1,0 +1,54 @@
+{
+ "remote": {
+  "mode": "remote",
+  "history_file_lines": [
+   "/home/dev/nca123/rel/nca-e7c08286 --context remote secret set sec022-hr1 --value-stdin < /home/dev/nca123/live-nca-bl-sec022/sec022/main/valfile-remote",
+   "printf '%s\\n' <HR2> | /home/dev/nca123/rel/nca-e7c08286 --context remote secret set sec022-hr2 --value-stdin",
+   "/home/dev/nca123/rel/nca-e7c08286 --context remote secret set sec022-hr3 --value-stdin",
+   "read -rs V",
+   "printf '%s\\n' \"$V\" | /home/dev/nca123/rel/nca-e7c08286 --context remote secret set sec022-hr4 --value-stdin",
+   "/home/dev/nca123/rel/nca-e7c08286 --context remote secret set sec022-hr5 --value-stdin <<EOF",
+   "<HR5>",
+   "EOF",
+   "",
+   "exit"
+  ],
+  "values_in_history_file": {
+   "HR1": 0,
+   "HR2": 1,
+   "HR3": 0,
+   "HR4": 0,
+   "HR5": 1
+  },
+  "values_echoed_on_terminal": {
+   "HR1": 0,
+   "HR2": 0,
+   "HR3": 1,
+   "HR4": 0,
+   "HR5": 1
+  }
+ },
+ "local": {
+  "mode": "local",
+  "history_file_lines": [
+   "docker exec -i nca-bl-sec022-m1 nca secret set sec022-hl1 --value-stdin < /home/dev/nca123/live-nca-bl-sec022/sec022/main/valfile-local",
+   "printf '%s\\n' <HL2> | docker exec -i nca-bl-sec022-m1 nca secret set sec022-hl2 --value-stdin",
+   "docker exec -i nca-bl-sec022-m1 nca secret set sec022-hl3 --value-stdin",
+   "read -rs V",
+   "printf '%s\\n' \"$V\" | docker exec -i nca-bl-sec022-m1 nca secret set sec022-hl4 --value-stdin",
+   "exit"
+  ],
+  "values_in_history_file": {
+   "HL1": 0,
+   "HL2": 1,
+   "HL3": 0,
+   "HL4": 0
+  },
+  "values_echoed_on_terminal": {
+   "HL1": 0,
+   "HL2": 0,
+   "HL3": 1,
+   "HL4": 0
+  }
+ }
+}

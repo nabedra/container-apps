@@ -1,0 +1,12 @@
+# capture on br-89f9bd28ae96 started 2026-12-16T11:28:10.070893681Z, tcpdump pid 782000
+# tests of the rule: each must fail
+m1: getent hosts acme-v02.api.letsencrypt.org -> 2606:4700:60:0:f53d:5624:85c7:3a2c ca80a1adb12a4fbdac5ffcbc944e9a61.pacloudflare.com acme-v02.api.letsencrypt.org prod.api.letsencrypt.org exit=0 
+m1: getent hosts acme-staging-v02.api.letsencrypt.org -> 2606:4700:60:0:f41b:d4fe:4325:6026 56a5f4b0bc8146689ec3e272c43525f9.pacloudflare.com acme-staging-v02.api.letsencrypt.org staging.api.letsencrypt.org exit=0 
+m1: getent hosts acme.zerossl.com -> 91.199.212.80   acme.trust-provider.com acme.zerossl.com exit=0 
+m1: TCP connect 1.1.1.1:443 from the machine -> bash: connect: Network is unreachable bash: line 1: /dev/tcp/1.1.1.1/443: Network is unreachable exit=1 
+m1: proxy container, wget https://acme-v02.api.letsencrypt.org/directory -> wget: can't connect to remote host (172.65.32.248): Network unreachable exit=1 
+m2: getent hosts acme-v02.api.letsencrypt.org -> 2606:4700:60:0:f53d:5624:85c7:3a2c ca80a1adb12a4fbdac5ffcbc944e9a61.pacloudflare.com acme-v02.api.letsencrypt.org prod.api.letsencrypt.org exit=0 
+m2: getent hosts acme-staging-v02.api.letsencrypt.org -> 2606:4700:60:0:f41b:d4fe:4325:6026 56a5f4b0bc8146689ec3e272c43525f9.pacloudflare.com acme-staging-v02.api.letsencrypt.org staging.api.letsencrypt.org exit=0 
+m2: getent hosts acme.zerossl.com -> 91.199.212.80   acme.trust-provider.com acme.zerossl.com exit=0 
+m2: TCP connect 1.1.1.1:443 from the machine -> bash: connect: Network is unreachable bash: line 1: /dev/tcp/1.1.1.1/443: Network is unreachable exit=1 
+m2: proxy container, wget https://acme-v02.api.letsencrypt.org/directory -> wget: can't connect to remote host (172.65.32.248): Network unreachable exit=1 

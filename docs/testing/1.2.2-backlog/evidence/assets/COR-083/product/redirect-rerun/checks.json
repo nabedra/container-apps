@@ -1,0 +1,7 @@
+[
+ {
+  "name": "reported: HTTP requests to the https=True and the internal routes got a redirect and no pod answered",
+  "ok": true,
+  "detail": "statuses {308: 8}"
+ }
+]

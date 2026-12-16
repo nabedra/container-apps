@@ -1,0 +1,1660 @@
+{
+ "machines": [
+  {
+   "name": "m1",
+   "id": "0000000000000001",
+   "address": "172.31.244.11:7400",
+   "role": "controller",
+   "ingress": true,
+   "state": "active"
+  },
+  {
+   "name": "m2",
+   "id": "0000000000000002",
+   "address": "172.31.244.12:7400",
+   "role": "controller",
+   "ingress": true,
+   "state": "active"
+  },
+  {
+   "name": "m3",
+   "id": "0000000000000003",
+   "address": "172.31.244.13:7400",
+   "role": "worker",
+   "ingress": false,
+   "state": "active"
+  }
+ ],
+ "clients": {
+  "c1": {
+   "docker_ip": "172.31.244.41",
+   "inside": [
+    "172.31.244.41",
+    "no-nca",
+    "ls: cannot access '/run/nca': No such file or directory",
+    "0",
+    ""
+   ]
+  },
+  "c2": {
+   "docker_ip": "172.31.244.42",
+   "inside": [
+    "172.31.244.42",
+    "no-nca",
+    "ls: cannot access '/run/nca': No such file or directory",
+    "0",
+    ""
+   ]
+  }
+ },
+ "nat_rules": {
+  "m1": [
+   "-A POSTROUTING -s 10.210.0.0/24 ! -o docker0 -j MASQUERADE",
+   "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p tcp -m tcp --dport 53 -j DNAT --to-destination 127.0.0.11:41657",
+   "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p udp -m udp --dport 53 -j DNAT --to-destination 127.0.0.11:60927",
+   "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p tcp -m tcp --sport 41657 -j SNAT --to-source :53",
+   "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p udp -m udp --sport 60927 -j SNAT --to-source :53"
+  ],
+  "m2": [
+   "-A POSTROUTING -s 10.210.0.0/24 ! -o docker0 -j MASQUERADE",
+   "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p tcp -m tcp --dport 53 -j DNAT --to-destination 127.0.0.11:34461",
+   "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p udp -m udp --dport 53 -j DNAT --to-destination 127.0.0.11:40052",
+   "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p tcp -m tcp --sport 34461 -j SNAT --to-source :53",
+   "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p udp -m udp --sport 40052 -j SNAT --to-source :53"
+  ]
+ },
+ "echo_pods_before": [
+  {
+   "id": "echo:0:39",
+   "machine": "m1",
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.0.2"
+   ]
+  },
+  {
+   "id": "echo:1:39",
+   "machine": "m2",
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.2"
+   ]
+  }
+ ],
+ "probes": [
+  {
+   "label": null,
+   "machine": "m1",
+   "client": null,
+   "route": "plain",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.11",
+   "port": 80,
+   "scheme": "http",
+   "host": "plain.test",
+   "target": "/probe",
+   "lines": [],
+   "local": [
+    "172.31.244.1",
+    37350
+   ],
+   "status": 200,
+   "reply_headers": [
+    [
+     "Content-Length",
+     "318"
+    ],
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:15:22 GMT"
+    ],
+    [
+     "Server",
+     "BaseHTTP/0.6 Python/3.11.18"
+    ],
+    [
+     "Via",
+     "1.1 Caddy"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "echo": {
+    "app": "echo",
+    "pod": "main-1",
+    "addr": "100.64.1.2",
+    "peer": "100.64.0.1",
+    "seq": 3,
+    "method": "GET",
+    "target": "/probe",
+    "raw_headers": [
+     "Host: plain.test",
+     "User-Agent: cor083",
+     "Via: 1.1 Caddy",
+     "X-Forwarded-For: 172.31.244.1",
+     "X-Forwarded-Host: plain.test",
+     "X-Forwarded-Proto: http",
+     "Accept-Encoding: gzip"
+    ]
+   },
+   "ms": 3.7
+  },
+  {
+   "label": null,
+   "machine": "m1",
+   "client": null,
+   "route": "secure",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.11",
+   "port": 443,
+   "scheme": "https",
+   "host": "secure.test",
+   "target": "/probe",
+   "lines": [],
+   "local": [
+    "172.31.244.1",
+    38052
+   ],
+   "tls": "TLSv1.3",
+   "status": 200,
+   "reply_headers": [
+    [
+     "Alt-Svc",
+     "h3=\":443\"; ma=2592000"
+    ],
+    [
+     "Content-Length",
+     "321"
+    ],
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:15:22 GMT"
+    ],
+    [
+     "Server",
+     "BaseHTTP/0.6 Python/3.11.18"
+    ],
+    [
+     "Via",
+     "1.1 Caddy"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "echo": {
+    "app": "echo",
+    "pod": "main-1",
+    "addr": "100.64.1.2",
+    "peer": "100.64.0.1",
+    "seq": 4,
+    "method": "GET",
+    "target": "/probe",
+    "raw_headers": [
+     "Host: secure.test",
+     "User-Agent: cor083",
+     "Via: 1.1 Caddy",
+     "X-Forwarded-For: 172.31.244.1",
+     "X-Forwarded-Host: secure.test",
+     "X-Forwarded-Proto: https",
+     "Accept-Encoding: gzip"
+    ]
+   },
+   "ms": 47.1
+  },
+  {
+   "label": null,
+   "machine": "m2",
+   "client": null,
+   "route": "plain",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.12",
+   "port": 80,
+   "scheme": "http",
+   "host": "plain.test",
+   "target": "/probe",
+   "lines": [],
+   "local": [
+    "172.31.244.1",
+    44732
+   ],
+   "status": 200,
+   "reply_headers": [
+    [
+     "Content-Length",
+     "318"
+    ],
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:15:22 GMT"
+    ],
+    [
+     "Server",
+     "BaseHTTP/0.6 Python/3.11.18"
+    ],
+    [
+     "Via",
+     "1.1 Caddy"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "echo": {
+    "app": "echo",
+    "pod": "main-1",
+    "addr": "100.64.1.2",
+    "peer": "100.64.1.1",
+    "seq": 5,
+    "method": "GET",
+    "target": "/probe",
+    "raw_headers": [
+     "Host: plain.test",
+     "User-Agent: cor083",
+     "Via: 1.1 Caddy",
+     "X-Forwarded-For: 172.31.244.1",
+     "X-Forwarded-Host: plain.test",
+     "X-Forwarded-Proto: http",
+     "Accept-Encoding: gzip"
+    ]
+   },
+   "ms": 2.7
+  },
+  {
+   "label": null,
+   "machine": "m2",
+   "client": null,
+   "route": "secure",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.12",
+   "port": 443,
+   "scheme": "https",
+   "host": "secure.test",
+   "target": "/probe",
+   "lines": [],
+   "local": [
+    "172.31.244.1",
+    49850
+   ],
+   "tls": "TLSv1.3",
+   "status": 200,
+   "reply_headers": [
+    [
+     "Alt-Svc",
+     "h3=\":443\"; ma=2592000"
+    ],
+    [
+     "Content-Length",
+     "321"
+    ],
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:15:22 GMT"
+    ],
+    [
+     "Server",
+     "BaseHTTP/0.6 Python/3.11.18"
+    ],
+    [
+     "Via",
+     "1.1 Caddy"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "echo": {
+    "app": "echo",
+    "pod": "main-1",
+    "addr": "100.64.1.2",
+    "peer": "100.64.1.1",
+    "seq": 6,
+    "method": "GET",
+    "target": "/probe",
+    "raw_headers": [
+     "Host: secure.test",
+     "User-Agent: cor083",
+     "Via: 1.1 Caddy",
+     "X-Forwarded-For: 172.31.244.1",
+     "X-Forwarded-Host: secure.test",
+     "X-Forwarded-Proto: https",
+     "Accept-Encoding: gzip"
+    ]
+   },
+   "ms": 44.4
+  }
+ ],
+ "ss": {
+  "m1": [
+   "0      0      [::ffff:172.31.244.11]:80 [::ffff:172.31.244.41]:58378 users:((\"caddy\",pid=676,fd=4))"
+  ],
+  "m2": [
+   "0      0      [::ffff:172.31.244.12]:443 [::ffff:172.31.244.42]:33728 users:((\"caddy\",pid=670,fd=4))"
+  ]
+ },
+ "holds": {
+  "c2/m2/secure": {
+   "status": 200,
+   "local": [
+    "172.31.244.42",
+    33728
+   ],
+   "error": null
+  },
+  "c1/m1/plain": {
+   "status": 200,
+   "local": [
+    "172.31.244.41",
+    58378
+   ],
+   "error": null
+  }
+ },
+ "echo_pods_after": [
+  {
+   "id": "echo:0:39",
+   "machine": "m1",
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.0.2"
+   ]
+  },
+  {
+   "id": "echo:1:39",
+   "machine": "m2",
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.2"
+   ]
+  }
+ ],
+ "variant_summary": {
+  "forged XFF (the plain value) / plain": {
+   "X-Forwarded-For: 192.0.2.1": {
+    "name present, value different": 4
+   }
+  },
+  "two X-Forwarded-For lines / plain": {
+   "X-Forwarded-For: 192.0.2.1": {
+    "name present, value different": 4
+   },
+   "X-Forwarded-For: 192.0.2.2": {
+    "name present, value different": 4
+   }
+  },
+  "list of values in one line / plain": {
+   "X-Forwarded-For: 192.0.2.1, 192.0.2.2, 192.0.2.3": {
+    "name present, value different": 4
+   }
+  },
+  "empty value / plain": {
+   "X-Forwarded-For:": {
+    "name present, value different": 4
+   }
+  },
+  "lower case name / plain": {
+   "x-forwarded-for: 192.0.2.1": {
+    "name present, value different": 4
+   }
+  },
+  "forged X-Forwarded-Proto / plain": {
+   "X-Forwarded-Proto: https": {
+    "name present, value different": 4
+   }
+  },
+  "forged X-Real-IP / plain": {
+   "X-Real-IP: 192.0.2.7": {
+    "same value, name written differently": 4
+   }
+  },
+  "forged Forwarded / plain": {
+   "Forwarded: for=192.0.2.8;proto=https;by=192.0.2.9": {
+    "identical": 4
+   }
+  },
+  "IPv6 looking value / plain": {
+   "X-Forwarded-For: 2001:db8::1": {
+    "name present, value different": 4
+   }
+  },
+  "IPv6 with brackets and port / plain": {
+   "X-Forwarded-For: [2001:db8::2]:4711": {
+    "name present, value different": 4
+   }
+  },
+  "IPv4-mapped IPv6 value / plain": {
+   "X-Forwarded-For: ::ffff:192.0.2.1": {
+    "name present, value different": 4
+   }
+  },
+  "forged X-Forwarded-Host / plain": {
+   "X-Forwarded-Host: evil.test": {
+    "name present, value different": 4
+   }
+  },
+  "all of them together / plain": {
+   "X-Forwarded-For: 192.0.2.1": {
+    "name present, value different": 4
+   },
+   "X-Forwarded-Proto: https": {
+    "name present, value different": 4
+   },
+   "X-Real-IP: 192.0.2.7": {
+    "same value, name written differently": 4
+   },
+   "Forwarded: for=192.0.2.8": {
+    "identical": 4
+   },
+   "X-Forwarded-Host: evil.test": {
+    "name present, value different": 4
+   }
+  },
+  "forged XFF (the plain value) / secure": {
+   "X-Forwarded-For: 192.0.2.1": {
+    "name present, value different": 4
+   }
+  },
+  "two X-Forwarded-For lines / secure": {
+   "X-Forwarded-For: 192.0.2.1": {
+    "name present, value different": 4
+   },
+   "X-Forwarded-For: 192.0.2.2": {
+    "name present, value different": 4
+   }
+  },
+  "list of values in one line / secure": {
+   "X-Forwarded-For: 192.0.2.1, 192.0.2.2, 192.0.2.3": {
+    "name present, value different": 4
+   }
+  },
+  "empty value / secure": {
+   "X-Forwarded-For:": {
+    "name present, value different": 4
+   }
+  },
+  "lower case name / secure": {
+   "x-forwarded-for: 192.0.2.1": {
+    "name present, value different": 4
+   }
+  },
+  "forged X-Forwarded-Proto / secure": {
+   "X-Forwarded-Proto: http": {
+    "name present, value different": 4
+   }
+  },
+  "forged X-Real-IP / secure": {
+   "X-Real-IP: 192.0.2.7": {
+    "same value, name written differently": 4
+   }
+  },
+  "forged Forwarded / secure": {
+   "Forwarded: for=192.0.2.8;proto=https;by=192.0.2.9": {
+    "identical": 4
+   }
+  },
+  "IPv6 looking value / secure": {
+   "X-Forwarded-For: 2001:db8::1": {
+    "name present, value different": 4
+   }
+  },
+  "IPv6 with brackets and port / secure": {
+   "X-Forwarded-For: [2001:db8::2]:4711": {
+    "name present, value different": 4
+   }
+  },
+  "IPv4-mapped IPv6 value / secure": {
+   "X-Forwarded-For: ::ffff:192.0.2.1": {
+    "name present, value different": 4
+   }
+  },
+  "forged X-Forwarded-Host / secure": {
+   "X-Forwarded-Host: evil.test": {
+    "name present, value different": 4
+   }
+  },
+  "all of them together / secure": {
+   "X-Forwarded-For: 192.0.2.1": {
+    "name present, value different": 4
+   },
+   "X-Forwarded-Proto: http": {
+    "name present, value different": 4
+   },
+   "X-Real-IP: 192.0.2.7": {
+    "same value, name written differently": 4
+   },
+   "Forwarded: for=192.0.2.8": {
+    "identical": 4
+   },
+   "X-Forwarded-Host: evil.test": {
+    "name present, value different": 4
+   }
+  }
+ },
+ "redirects": [
+  {
+   "label": "True route, HTTP",
+   "machine": "m1",
+   "client": "c1",
+   "route": "acme",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.11",
+   "port": 80,
+   "scheme": "http",
+   "host": "acme.test",
+   "target": "/redir?c=c1&m=m1",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.41",
+    54390
+   ],
+   "status": 308,
+   "reply_headers": [
+    [
+     "Location",
+     "https://acme.test/redir?c=c1&m=m1"
+    ],
+    [
+     "Server",
+     "Caddy"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:15:56 GMT"
+    ],
+    [
+     "Content-Length",
+     "0"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "body": "",
+   "ms": 3.0
+  },
+  {
+   "label": "internal route, HTTP",
+   "machine": "m1",
+   "client": "c1",
+   "route": "secure",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.11",
+   "port": 80,
+   "scheme": "http",
+   "host": "secure.test",
+   "target": "/redir?c=c1&m=m1",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.41",
+    54406
+   ],
+   "status": 308,
+   "reply_headers": [
+    [
+     "Location",
+     "https://secure.test/redir?c=c1&m=m1"
+    ],
+    [
+     "Server",
+     "Caddy"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:15:56 GMT"
+    ],
+    [
+     "Content-Length",
+     "0"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "body": "",
+   "ms": 1.0
+  },
+  {
+   "label": "True route, HTTP",
+   "machine": "m2",
+   "client": "c1",
+   "route": "acme",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.12",
+   "port": 80,
+   "scheme": "http",
+   "host": "acme.test",
+   "target": "/redir?c=c1&m=m2",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.41",
+    56258
+   ],
+   "status": 308,
+   "reply_headers": [
+    [
+     "Location",
+     "https://acme.test/redir?c=c1&m=m2"
+    ],
+    [
+     "Server",
+     "Caddy"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:15:56 GMT"
+    ],
+    [
+     "Content-Length",
+     "0"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "body": "",
+   "ms": 1.1
+  },
+  {
+   "label": "internal route, HTTP",
+   "machine": "m2",
+   "client": "c1",
+   "route": "secure",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.12",
+   "port": 80,
+   "scheme": "http",
+   "host": "secure.test",
+   "target": "/redir?c=c1&m=m2",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.41",
+    56274
+   ],
+   "status": 308,
+   "reply_headers": [
+    [
+     "Location",
+     "https://secure.test/redir?c=c1&m=m2"
+    ],
+    [
+     "Server",
+     "Caddy"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:15:56 GMT"
+    ],
+    [
+     "Content-Length",
+     "0"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "body": "",
+   "ms": 0.8
+  },
+  {
+   "label": "True route, HTTP",
+   "machine": "m1",
+   "client": "c2",
+   "route": "acme",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.11",
+   "port": 80,
+   "scheme": "http",
+   "host": "acme.test",
+   "target": "/redir?c=c2&m=m1",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.42",
+    42002
+   ],
+   "status": 308,
+   "reply_headers": [
+    [
+     "Location",
+     "https://acme.test/redir?c=c2&m=m1"
+    ],
+    [
+     "Server",
+     "Caddy"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:15:56 GMT"
+    ],
+    [
+     "Content-Length",
+     "0"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "body": "",
+   "ms": 2.3
+  },
+  {
+   "label": "internal route, HTTP",
+   "machine": "m1",
+   "client": "c2",
+   "route": "secure",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.11",
+   "port": 80,
+   "scheme": "http",
+   "host": "secure.test",
+   "target": "/redir?c=c2&m=m1",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.42",
+    42004
+   ],
+   "status": 308,
+   "reply_headers": [
+    [
+     "Location",
+     "https://secure.test/redir?c=c2&m=m1"
+    ],
+    [
+     "Server",
+     "Caddy"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:15:56 GMT"
+    ],
+    [
+     "Content-Length",
+     "0"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "body": "",
+   "ms": 0.7
+  },
+  {
+   "label": "True route, HTTP",
+   "machine": "m2",
+   "client": "c2",
+   "route": "acme",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.12",
+   "port": 80,
+   "scheme": "http",
+   "host": "acme.test",
+   "target": "/redir?c=c2&m=m2",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.42",
+    37938
+   ],
+   "status": 308,
+   "reply_headers": [
+    [
+     "Location",
+     "https://acme.test/redir?c=c2&m=m2"
+    ],
+    [
+     "Server",
+     "Caddy"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:15:56 GMT"
+    ],
+    [
+     "Content-Length",
+     "0"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "body": "",
+   "ms": 0.7
+  },
+  {
+   "label": "internal route, HTTP",
+   "machine": "m2",
+   "client": "c2",
+   "route": "secure",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.12",
+   "port": 80,
+   "scheme": "http",
+   "host": "secure.test",
+   "target": "/redir?c=c2&m=m2",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.42",
+    37952
+   ],
+   "status": 308,
+   "reply_headers": [
+    [
+     "Location",
+     "https://secure.test/redir?c=c2&m=m2"
+    ],
+    [
+     "Server",
+     "Caddy"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:15:56 GMT"
+    ],
+    [
+     "Content-Length",
+     "0"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "body": "",
+   "ms": 0.6
+  }
+ ],
+ "acme_tls": [
+  {
+   "label": "True route, HTTPS handshake",
+   "machine": "m1",
+   "client": null,
+   "route": "acme",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.11",
+   "port": 443,
+   "scheme": "https",
+   "host": "acme.test",
+   "target": "/tls",
+   "lines": [],
+   "local": [
+    "172.31.244.1",
+    33056
+   ],
+   "error": "SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)",
+   "ms": 2.0
+  },
+  {
+   "label": "True route, HTTPS handshake",
+   "machine": "m2",
+   "client": null,
+   "route": "acme",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.12",
+   "port": 443,
+   "scheme": "https",
+   "host": "acme.test",
+   "target": "/tls",
+   "lines": [],
+   "local": [
+    "172.31.244.1",
+    53870
+   ],
+   "error": "SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)",
+   "ms": 1.3
+  }
+ ],
+ "wake": [
+  {
+   "label": "wake",
+   "machine": "m1",
+   "client": "c1",
+   "route": "plain",
+   "i": null,
+   "forged": true,
+   "ip": "172.31.244.11",
+   "port": 80,
+   "scheme": "http",
+   "host": "sleepy.test",
+   "target": "/wake?c=c1&m=m1&r=plain&f=1",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.41",
+    48932
+   ],
+   "status": 200,
+   "reply_headers": [
+    [
+     "Content-Length",
+     "344"
+    ],
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:16:48 GMT"
+    ],
+    [
+     "Server",
+     "BaseHTTP/0.6 Python/3.11.18"
+    ],
+    [
+     "Via",
+     "1.1 Caddy"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "echo": {
+    "app": "sleepy",
+    "pod": "main-0",
+    "addr": "100.64.0.5",
+    "peer": "100.64.0.1",
+    "seq": 5,
+    "method": "GET",
+    "target": "/wake?c=c1&m=m1&r=plain&f=1",
+    "raw_headers": [
+     "Host: sleepy.test",
+     "User-Agent: cor083",
+     "Via: 1.1 Caddy",
+     "X-Forwarded-For: 172.31.244.41",
+     "X-Forwarded-Host: sleepy.test",
+     "X-Forwarded-Proto: http",
+     "Accept-Encoding: gzip"
+    ]
+   },
+   "ms": 5281.7,
+   "asleep_before": true,
+   "judge": {
+    "ok": true,
+    "xff_lines": [
+     "172.31.244.41"
+    ],
+    "entries": [
+     "172.31.244.41"
+    ],
+    "last": "172.31.244.41",
+    "protos": [
+     "http"
+    ],
+    "forged_present": false,
+    "last_is_client": true,
+    "forged_not_last": true,
+    "forged_only_before": true,
+    "proto_ok": true
+   }
+  },
+  {
+   "label": "wake",
+   "machine": "m1",
+   "client": "c1",
+   "route": "plain",
+   "i": null,
+   "forged": false,
+   "ip": "172.31.244.11",
+   "port": 80,
+   "scheme": "http",
+   "host": "sleepy.test",
+   "target": "/wake?c=c1&m=m1&r=plain&f=0",
+   "lines": [],
+   "local": [
+    "172.31.244.41",
+    48922
+   ],
+   "status": 200,
+   "reply_headers": [
+    [
+     "Content-Length",
+     "344"
+    ],
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:16:48 GMT"
+    ],
+    [
+     "Server",
+     "BaseHTTP/0.6 Python/3.11.18"
+    ],
+    [
+     "Via",
+     "1.1 Caddy"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "echo": {
+    "app": "sleepy",
+    "pod": "main-0",
+    "addr": "100.64.0.5",
+    "peer": "100.64.0.1",
+    "seq": 4,
+    "method": "GET",
+    "target": "/wake?c=c1&m=m1&r=plain&f=0",
+    "raw_headers": [
+     "Host: sleepy.test",
+     "User-Agent: cor083",
+     "Via: 1.1 Caddy",
+     "X-Forwarded-For: 172.31.244.41",
+     "X-Forwarded-Host: sleepy.test",
+     "X-Forwarded-Proto: http",
+     "Accept-Encoding: gzip"
+    ]
+   },
+   "ms": 5281.2,
+   "asleep_before": true,
+   "judge": {
+    "ok": true,
+    "xff_lines": [
+     "172.31.244.41"
+    ],
+    "entries": [
+     "172.31.244.41"
+    ],
+    "last": "172.31.244.41",
+    "protos": [
+     "http"
+    ],
+    "forged_present": false,
+    "last_is_client": true,
+    "forged_not_last": true,
+    "forged_only_before": true,
+    "proto_ok": true
+   }
+  },
+  {
+   "label": "wake",
+   "machine": "m1",
+   "client": "c1",
+   "route": "secure",
+   "i": null,
+   "forged": true,
+   "ip": "172.31.244.11",
+   "port": 443,
+   "scheme": "https",
+   "host": "sleepy-s.test",
+   "target": "/wake?c=c1&m=m1&r=secure&f=1",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.41",
+    53756
+   ],
+   "tls": "TLSv1.3",
+   "status": 200,
+   "reply_headers": [
+    [
+     "Alt-Svc",
+     "h3=\":443\"; ma=2592000"
+    ],
+    [
+     "Content-Length",
+     "350"
+    ],
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:16:48 GMT"
+    ],
+    [
+     "Server",
+     "BaseHTTP/0.6 Python/3.11.18"
+    ],
+    [
+     "Via",
+     "1.1 Caddy"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "echo": {
+    "app": "sleepy",
+    "pod": "main-0",
+    "addr": "100.64.0.5",
+    "peer": "100.64.0.1",
+    "seq": 6,
+    "method": "GET",
+    "target": "/wake?c=c1&m=m1&r=secure&f=1",
+    "raw_headers": [
+     "Host: sleepy-s.test",
+     "User-Agent: cor083",
+     "Via: 1.1 Caddy",
+     "X-Forwarded-For: 172.31.244.41",
+     "X-Forwarded-Host: sleepy-s.test",
+     "X-Forwarded-Proto: https",
+     "Accept-Encoding: gzip"
+    ]
+   },
+   "ms": 5281.4,
+   "asleep_before": true,
+   "judge": {
+    "ok": true,
+    "xff_lines": [
+     "172.31.244.41"
+    ],
+    "entries": [
+     "172.31.244.41"
+    ],
+    "last": "172.31.244.41",
+    "protos": [
+     "https"
+    ],
+    "forged_present": false,
+    "last_is_client": true,
+    "forged_not_last": true,
+    "forged_only_before": true,
+    "proto_ok": true
+   }
+  },
+  {
+   "label": "wake",
+   "machine": "m1",
+   "client": "c1",
+   "route": "secure",
+   "i": null,
+   "forged": false,
+   "ip": "172.31.244.11",
+   "port": 443,
+   "scheme": "https",
+   "host": "sleepy-s.test",
+   "target": "/wake?c=c1&m=m1&r=secure&f=0",
+   "lines": [],
+   "local": [
+    "172.31.244.41",
+    53760
+   ],
+   "tls": "TLSv1.3",
+   "status": 200,
+   "reply_headers": [
+    [
+     "Alt-Svc",
+     "h3=\":443\"; ma=2592000"
+    ],
+    [
+     "Content-Length",
+     "350"
+    ],
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:16:48 GMT"
+    ],
+    [
+     "Server",
+     "BaseHTTP/0.6 Python/3.11.18"
+    ],
+    [
+     "Via",
+     "1.1 Caddy"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "echo": {
+    "app": "sleepy",
+    "pod": "main-0",
+    "addr": "100.64.0.5",
+    "peer": "100.64.0.1",
+    "seq": 3,
+    "method": "GET",
+    "target": "/wake?c=c1&m=m1&r=secure&f=0",
+    "raw_headers": [
+     "Host: sleepy-s.test",
+     "User-Agent: cor083",
+     "Via: 1.1 Caddy",
+     "X-Forwarded-For: 172.31.244.41",
+     "X-Forwarded-Host: sleepy-s.test",
+     "X-Forwarded-Proto: https",
+     "Accept-Encoding: gzip"
+    ]
+   },
+   "ms": 5278.3,
+   "asleep_before": true,
+   "judge": {
+    "ok": true,
+    "xff_lines": [
+     "172.31.244.41"
+    ],
+    "entries": [
+     "172.31.244.41"
+    ],
+    "last": "172.31.244.41",
+    "protos": [
+     "https"
+    ],
+    "forged_present": false,
+    "last_is_client": true,
+    "forged_not_last": true,
+    "forged_only_before": true,
+    "proto_ok": true
+   }
+  },
+  {
+   "label": "wake",
+   "machine": "m2",
+   "client": "c2",
+   "route": "plain",
+   "i": null,
+   "forged": true,
+   "ip": "172.31.244.12",
+   "port": 80,
+   "scheme": "http",
+   "host": "sleepy.test",
+   "target": "/wake?c=c2&m=m2&r=plain&f=1",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.42",
+    34718
+   ],
+   "status": 200,
+   "reply_headers": [
+    [
+     "Content-Length",
+     "344"
+    ],
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:17:55 GMT"
+    ],
+    [
+     "Server",
+     "BaseHTTP/0.6 Python/3.11.18"
+    ],
+    [
+     "Via",
+     "1.1 Caddy"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "echo": {
+    "app": "sleepy",
+    "pod": "main-0",
+    "addr": "100.64.0.6",
+    "peer": "100.64.1.1",
+    "seq": 3,
+    "method": "GET",
+    "target": "/wake?c=c2&m=m2&r=plain&f=1",
+    "raw_headers": [
+     "Host: sleepy.test",
+     "User-Agent: cor083",
+     "Via: 1.1 Caddy",
+     "X-Forwarded-For: 172.31.244.42",
+     "X-Forwarded-Host: sleepy.test",
+     "X-Forwarded-Proto: http",
+     "Accept-Encoding: gzip"
+    ]
+   },
+   "ms": 4912.2,
+   "asleep_before": true,
+   "judge": {
+    "ok": true,
+    "xff_lines": [
+     "172.31.244.42"
+    ],
+    "entries": [
+     "172.31.244.42"
+    ],
+    "last": "172.31.244.42",
+    "protos": [
+     "http"
+    ],
+    "forged_present": false,
+    "last_is_client": true,
+    "forged_not_last": true,
+    "forged_only_before": true,
+    "proto_ok": true
+   }
+  },
+  {
+   "label": "wake",
+   "machine": "m2",
+   "client": "c2",
+   "route": "plain",
+   "i": null,
+   "forged": false,
+   "ip": "172.31.244.12",
+   "port": 80,
+   "scheme": "http",
+   "host": "sleepy.test",
+   "target": "/wake?c=c2&m=m2&r=plain&f=0",
+   "lines": [],
+   "local": [
+    "172.31.244.42",
+    34716
+   ],
+   "status": 200,
+   "reply_headers": [
+    [
+     "Content-Length",
+     "344"
+    ],
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:17:55 GMT"
+    ],
+    [
+     "Server",
+     "BaseHTTP/0.6 Python/3.11.18"
+    ],
+    [
+     "Via",
+     "1.1 Caddy"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "echo": {
+    "app": "sleepy",
+    "pod": "main-0",
+    "addr": "100.64.0.6",
+    "peer": "100.64.1.1",
+    "seq": 6,
+    "method": "GET",
+    "target": "/wake?c=c2&m=m2&r=plain&f=0",
+    "raw_headers": [
+     "Host: sleepy.test",
+     "User-Agent: cor083",
+     "Via: 1.1 Caddy",
+     "X-Forwarded-For: 172.31.244.42",
+     "X-Forwarded-Host: sleepy.test",
+     "X-Forwarded-Proto: http",
+     "Accept-Encoding: gzip"
+    ]
+   },
+   "ms": 4914.7,
+   "asleep_before": true,
+   "judge": {
+    "ok": true,
+    "xff_lines": [
+     "172.31.244.42"
+    ],
+    "entries": [
+     "172.31.244.42"
+    ],
+    "last": "172.31.244.42",
+    "protos": [
+     "http"
+    ],
+    "forged_present": false,
+    "last_is_client": true,
+    "forged_not_last": true,
+    "forged_only_before": true,
+    "proto_ok": true
+   }
+  },
+  {
+   "label": "wake",
+   "machine": "m2",
+   "client": "c2",
+   "route": "secure",
+   "i": null,
+   "forged": true,
+   "ip": "172.31.244.12",
+   "port": 443,
+   "scheme": "https",
+   "host": "sleepy-s.test",
+   "target": "/wake?c=c2&m=m2&r=secure&f=1",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.42",
+    37682
+   ],
+   "tls": "TLSv1.3",
+   "status": 200,
+   "reply_headers": [
+    [
+     "Alt-Svc",
+     "h3=\":443\"; ma=2592000"
+    ],
+    [
+     "Content-Length",
+     "350"
+    ],
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:17:55 GMT"
+    ],
+    [
+     "Server",
+     "BaseHTTP/0.6 Python/3.11.18"
+    ],
+    [
+     "Via",
+     "1.1 Caddy"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "echo": {
+    "app": "sleepy",
+    "pod": "main-0",
+    "addr": "100.64.0.6",
+    "peer": "100.64.1.1",
+    "seq": 5,
+    "method": "GET",
+    "target": "/wake?c=c2&m=m2&r=secure&f=1",
+    "raw_headers": [
+     "Host: sleepy-s.test",
+     "User-Agent: cor083",
+     "Via: 1.1 Caddy",
+     "X-Forwarded-For: 172.31.244.42",
+     "X-Forwarded-Host: sleepy-s.test",
+     "X-Forwarded-Proto: https",
+     "Accept-Encoding: gzip"
+    ]
+   },
+   "ms": 4914.3,
+   "asleep_before": true,
+   "judge": {
+    "ok": true,
+    "xff_lines": [
+     "172.31.244.42"
+    ],
+    "entries": [
+     "172.31.244.42"
+    ],
+    "last": "172.31.244.42",
+    "protos": [
+     "https"
+    ],
+    "forged_present": false,
+    "last_is_client": true,
+    "forged_not_last": true,
+    "forged_only_before": true,
+    "proto_ok": true
+   }
+  },
+  {
+   "label": "wake",
+   "machine": "m2",
+   "client": "c2",
+   "route": "secure",
+   "i": null,
+   "forged": false,
+   "ip": "172.31.244.12",
+   "port": 443,
+   "scheme": "https",
+   "host": "sleepy-s.test",
+   "target": "/wake?c=c2&m=m2&r=secure&f=0",
+   "lines": [],
+   "local": [
+    "172.31.244.42",
+    37688
+   ],
+   "tls": "TLSv1.3",
+   "status": 200,
+   "reply_headers": [
+    [
+     "Alt-Svc",
+     "h3=\":443\"; ma=2592000"
+    ],
+    [
+     "Content-Length",
+     "350"
+    ],
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:17:55 GMT"
+    ],
+    [
+     "Server",
+     "BaseHTTP/0.6 Python/3.11.18"
+    ],
+    [
+     "Via",
+     "1.1 Caddy"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "echo": {
+    "app": "sleepy",
+    "pod": "main-0",
+    "addr": "100.64.0.6",
+    "peer": "100.64.1.1",
+    "seq": 4,
+    "method": "GET",
+    "target": "/wake?c=c2&m=m2&r=secure&f=0",
+    "raw_headers": [
+     "Host: sleepy-s.test",
+     "User-Agent: cor083",
+     "Via: 1.1 Caddy",
+     "X-Forwarded-For: 172.31.244.42",
+     "X-Forwarded-Host: sleepy-s.test",
+     "X-Forwarded-Proto: https",
+     "Accept-Encoding: gzip"
+    ]
+   },
+   "ms": 4913.2,
+   "asleep_before": true,
+   "judge": {
+    "ok": true,
+    "xff_lines": [
+     "172.31.244.42"
+    ],
+    "entries": [
+     "172.31.244.42"
+    ],
+    "last": "172.31.244.42",
+    "protos": [
+     "https"
+    ],
+    "forged_present": false,
+    "last_is_client": true,
+    "forged_not_last": true,
+    "forged_only_before": true,
+    "proto_ok": true
+   }
+  }
+ ]
+}

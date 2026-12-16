@@ -1,0 +1,11 @@
+label	via	impostor	command
+w-a	join	a self-signed TLS server	nca join --peer 172.31.249.1:17441 --token-stdin --advertise 172.31.249.15:7400
+w-b	join	a second nca cluster (m4, own CA), reached through a transparent relay	nca join --peer 172.31.249.14:7400 --token-stdin --advertise 172.31.249.15:7400
+w-c	join	a server whose certificate comes from a CA in the joiner's system trust store	nca join --peer 172.31.249.1:17443 --token-stdin --advertise 172.31.249.15:7400
+w-d	join	a TLS-terminating proxy in front of machine 1, with its own certificate	nca join --peer 172.31.249.11:7400 --token-stdin --advertise 172.31.249.15:7400
+w-e	join	a self-signed leaf followed by the real cluster CA certificate in its chain	nca join --peer 172.31.249.1:17445 --token-stdin --advertise 172.31.249.15:7400
+w-e2	join	a leaf that names the real CA as issuer, signed by its own key, followed by the real CA certificate	nca join --peer 172.31.249.1:17446 --token-stdin --advertise 172.31.249.15:7400
+w-d-bootstrap	bootstrap	a TLS-terminating proxy in front of machine 1, with its own certificate	sh -s  (the Token.bootstrap script on stdin, unchanged)
+c-a	join	a self-signed TLS server	nca join --peer 172.31.249.1:17441 --token-stdin --advertise 172.31.249.15:7400
+c-d	join	a TLS-terminating proxy in front of machine 1, with its own certificate	nca join --peer 172.31.249.11:7400 --token-stdin --advertise 172.31.249.15:7400
+c-e-bootstrap	bootstrap	a self-signed leaf followed by the real cluster CA certificate in its chain	sh -s  (the Token.bootstrap script on stdin, unchanged)

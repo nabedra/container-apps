@@ -1,0 +1,5 @@
+cluster CA from the admin API key (not the local root of the proxy):
+subject=CN=nca cluster CA nca-bl-cor080
+issuer=CN=nca cluster CA nca-bl-cor080
+sha256 Fingerprint=5E:CB:2C:CC:AA:97:3F:1E:8D:D7:35:84:4A:4F:26:99:82:11:F0:51:53:FC:2B:09:F1:DD:CE:09:FF:3F:46:4B
+
