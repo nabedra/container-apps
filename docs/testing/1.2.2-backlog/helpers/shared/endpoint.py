@@ -143,8 +143,8 @@ def trickle(then: Reply, gap: float, step: int = 1, after: int = 0):
     return Reply("trickle", inner=then, at=after, seconds=gap, lines=(step,))
 
 
-def stream(lines, gap=0.0, end=True, hold=0.0, status=200):
-    return Reply("stream", status=status, lines=tuple(lines), seconds=gap, close=end, at=int(hold * 1000))
+def stream(lines, gap=0.0, end=True, hold=0.0, status=200, how="fin"):
+    return Reply("stream", status=status, lines=tuple(lines), seconds=gap, close=end, at=int(hold * 1000), how=how)
 
 
 @dataclasses.dataclass
@@ -405,6 +405,7 @@ class Endpoint:
                 tls.sendall(b"0\r\n\r\n")
             else:
                 self._stop.wait(reply.at / 1000)
+                self._tl.how = reply.how  # how the connection is hung up after the hold
             return True
         if reply.kind == "cut":
             tls.sendall(self._wire(reply)[:reply.at])

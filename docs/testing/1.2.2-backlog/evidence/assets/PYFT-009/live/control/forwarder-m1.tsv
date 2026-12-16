@@ -1,0 +1,6 @@
+id	t_open	t_close	up	down	t_first_down	t_last_down	ended_by
+1	0.03	20.05	4493	7209	0.04	19.1	proxy_reset
+2	20.05	40.05	3080	11489	20.05	39.08	proxy_reset
+3	40.05	60.05	3080	16178	40.05	59.06	proxy_reset
+4	60.05	80.05	3080	20824	60.05	79.16	proxy_reset
+5	80.06	108.36	3080	25771	80.06	100.11	client_close
