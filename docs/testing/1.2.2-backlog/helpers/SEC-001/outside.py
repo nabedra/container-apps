@@ -37,6 +37,7 @@ def describe_dns(data):
 async def tcp_scan(ip, timeout, concurrency):
     sem = asyncio.Semaphore(concurrency)
     res = {"open": [], "refused": 0, "filtered": 0, "other": 0}
+    slow = []
 
     async def one(port):
         async with sem:
@@ -46,6 +47,7 @@ async def tcp_scan(ip, timeout, concurrency):
                 w.close()
             except asyncio.TimeoutError:
                 res["filtered"] += 1
+                slow.append(port)
             except ConnectionRefusedError:
                 res["refused"] += 1
             except OSError:
@@ -53,6 +55,21 @@ async def tcp_scan(ip, timeout, concurrency):
 
     t0 = time.time()
     await asyncio.gather(*(one(p) for p in range(1, 65536)))
+    # A port that did not answer in the first pass (1500 connects at once on a loaded machine) is tried
+    # again, alone, with a 5 s timeout. Both numbers are kept: `filtered` is the first pass, `retry` the second.
+    res["retry"] = {}
+    for port in sorted(slow):
+        try:
+            r, w = await asyncio.wait_for(asyncio.open_connection(ip, port), timeout=5.0)
+            res["retry"][port] = "open"
+            res["open"].append(port)
+            w.close()
+        except asyncio.TimeoutError:
+            res["retry"][port] = "filtered"
+        except ConnectionRefusedError:
+            res["retry"][port] = "refused"
+        except OSError as e:
+            res["retry"][port] = f"error {e}"
     res["open"].sort()
     res["seconds"] = round(time.time() - t0, 1)
     return res

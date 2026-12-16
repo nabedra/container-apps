@@ -123,6 +123,9 @@ def stage_scan(state, machines, ingress, invs, d):
         total = len(t["open"]) + t["refused"] + t["filtered"] + t["other"]
         rec(total == 65535, f"[{state} {m}] TCP scan of {ip} covered {total} ports (open {len(t['open'])}, refused {t['refused']}, "
                             f"filtered {t['filtered']}, other {t['other']}) in {t['seconds']} s")
+        if t.get("retry"):
+            note(f"[{state} {m}] ports with no answer in the first pass, tried again alone with a 5 s timeout: {t['retry']}")
+        rec(not [p for p, r in t.get("retry", {}).items() if r not in ("open", "refused")], f"[{state} {m}] no port stays unanswered after the retry")
         rec(set(t["open"]) == et, f"[{state} {m}] TCP ports open from outside: {t['open']} (documented {sorted(et)})")
         rec(set(t["open"]) == ut, f"[{state} {m}] TCP ports open from outside equal the underlay listeners of the inventory: {sorted(ut)}")
         u = udp[ip]
@@ -168,6 +171,13 @@ def stage_inspect(state, machines, invs):
     return pods
 
 
+def eval_tcpdump(state, m, gw, td):
+    got = [l for l in td.splitlines() if " IP " in l]
+    udp_n = sum(1 for l in got if " A? " in l)   # a DNS question over UDP, decoded by tcpdump
+    tcp_n = sum(1 for l in got if "Flags [S]" in l)
+    rec(udp_n >= 2 and tcp_n >= 1, f"[{state} {m}] the outside queries reached the machine's eth0 for {gw}:53: {udp_n} UDP questions, {tcp_n} TCP SYN (so the silence is the machine's, not the route's)")
+
+
 def stage_dns(state, machines, ingress, invs, d, pods=True):
     ips = {m: live.ip_of(m) for m in machines}
     gws = {m: I.gateway_of(invs[m]) for m in machines}
@@ -206,11 +216,8 @@ def stage_dns(state, machines, ingress, invs, d, pods=True):
     time.sleep(2)
     for m in machines:
         rc, td = mx(m, "cat", f"/tmp/td-{m}.txt")
-        got = [l for l in td.splitlines() if " IP " in l]
-        udp_n = sum(1 for l in got if "UDP" in l)
-        tcp_n = sum(1 for l in got if "Flags [S]" in l)
         open(os.path.join(d, f"tcpdump-{m}.txt"), "w").write(td)
-        rec(udp_n >= 2 and tcp_n >= 1, f"[{state} {m}] the outside queries reached the machine's eth0 for {gws[m]}:53: {udp_n} UDP datagrams, {tcp_n} TCP SYN (so the silence is the machine's, not the route's)")
+        eval_tcpdump(state, m, gws[m], td)
     json.dump({"pods": log, "outside": res}, open(os.path.join(d, "dns.json"), "w"), indent=1, sort_keys=True)
     for q in res:
         bad = q["udp"]["result"] == "reply" or q["tcp"]["result"] == "reply"
@@ -236,6 +243,7 @@ def main():
     ap.add_argument("--ingress", default="m1")
     ap.add_argument("--dns", action="store_true")
     ap.add_argument("--no-scan", action="store_true")
+    ap.add_argument("--scan", action="store_true", help="with --saved: scan again (the inventory is the stored one)")
     ap.add_argument("--saved", action="store_true", help="read the inventories already stored in the output folder; no scan, no DNS")
     ap.add_argument("--label", help="name of the output folder (default: the state)")
     ap.add_argument("--dns-outside-only", action="store_true", help="ask only the outside DNS questions (the control)")
@@ -248,11 +256,16 @@ def main():
     os.makedirs(d, exist_ok=True)
     print(f"state {a.state}; machines {machines}; ingress {ingress}; {time.strftime('%FT%TZ', time.gmtime())}; load {open('/proc/loadavg').read().split()[:3]}", flush=True)
     invs = stage_inventory(a.state, machines, ingress, d)
-    if not a.no_scan and not a.saved:
+    if (not a.no_scan and not a.saved) or a.scan:
         stage_scan(a.state, machines, ingress, invs, d)
     if a.state in I.PROD:
         stage_inspect(a.state, machines, invs)
         stage_caddy(a.state, machines, ingress)
+    if a.saved and a.dns:
+        for m in machines:
+            p = os.path.join(d, f"tcpdump-{m}.txt")
+            if os.path.exists(p):
+                eval_tcpdump(a.state, m, I.gateway_of(invs[m]), open(p).read())
     if a.dns and not a.saved:
         stage_dns(a.state, machines, ingress, invs, d, pods=not a.dns_outside_only)
     print(f"SUMMARY {a.state}: {len(FAILS)} failing", flush=True)
