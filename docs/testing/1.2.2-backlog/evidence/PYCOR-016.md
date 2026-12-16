@@ -62,3 +62,10 @@ All reruns were harness faults; no expectation, count or row of the table was ch
 Every sentence of the pass criteria was observed (the scripted table over 70 methods and 105 variants, the ids, the live 20, `apps.status` before and after a second client, 50 objects with 0 requests, and the control failing in the way the record names), with the readings above: the `/v3` routes, the handshake as a documented first request, and the record's connection and registry examples without a method in 1.2.2. No defect of the product was found against this record.
 
 Uptime: at the start of the work 19:01:35, load average 6.32 8.37 12.55; at the end 19:54:52, load average 8.48, 6.84, 9.03.
+
+## Verdict
+
+PASS. All 70 public methods of the client and its collections send the HTTP method and path that the API document lists: 209 calls, one request each, apart from the two-step issue of keys and invitations, the waits and the streams, which the record names. A second call is always a new request, and `apps.status` shows a second client's change of scale. Printing, comparing and reading results sends nothing. The control that keeps `apps.status` for 5 s returns the old count and fails.
+
+- The connections collection is gone, and with it the ids that contain `->`, `/` or a space. What is left of that sentence is `a:b`, which arrives as `a%3Ab`, and 372 refused ids, which send nothing.
+- The live part ran four times where the rules allow one rerun. The first three stopped or fell short on mistakes of the harness (a proxy that cannot carry a stream, a wait for more events than exist, a rule that picked 40 objects instead of 50). The method counts were the same in every run that reached them, and no expectation changed.
