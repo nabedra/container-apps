@@ -1,0 +1,19 @@
+[   12.1s] 1 init of m1: revision 0 read through ['m1'] and workers []; quiet after 9.5 s; load ['21.27', '15.52', '12.65']
+[   12.1s] join m2 as controller through m1
+[   24.6s] 2 join of m2 (controller): revision 0 read through ['m1', 'm2'] and workers []; quiet after 9.4 s; load ['20.15', '15.47', '12.66']
+[   24.6s] join m3 as worker through m2
+[   38.8s] 3 join of m3 (worker): revision 0 read through ['m1', 'm2'] and workers ['m3']; quiet after 9.4 s; load ['26.75', '17.06', '13.22']
+[   38.8s] join m4 as controller through m2
+[   55.9s] 4 join of m4 (controller): revision 0 read through ['m1', 'm2', 'm4'] and workers ['m3']; quiet after 12.5 s; load ['22.02', '16.60', '13.15']
+[   55.9s] join m5 as controller through m2
+[   69.9s] 5 join of m5 (controller): revision 0 read through ['m1', 'm2', 'm4', 'm5'] and workers ['m3']; quiet after 10.6 s; load ['21.13', '16.67', '13.23']
+[   85.6s] 6 deploy (a=3 running, p=2 pending): revision 1 read through ['m1', 'm2', 'm4', 'm5'] and workers ['m3']; quiet after 9.8 s; load ['21.12', '16.87', '13.35']
+[  112.2s] 7 scale up a to 5: revision 2 read through ['m1', 'm2', 'm4', 'm5'] and workers ['m3']; quiet after 16.2 s; load ['19.19', '16.76', '13.41']
+[  132.0s] 8 scale down a to 2: revision 3 read through ['m1', 'm2', 'm4', 'm5'] and workers ['m3']; quiet after 10.4 s; load ['17.94', '16.65', '13.45']
+[  150.7s] 9 remove app a (p stays, 2 pending pods): revision 4 read through ['m1', 'm2', 'm4', 'm5'] and workers ['m3']; quiet after 17.7 s; load ['17.26', '16.62', '13.51']
+[  169.3s] 10 leave of the worker m3: revision 4 read through ['m1', 'm2', 'm4', 'm5'] and workers []; quiet after 9.6 s; load ['15.09', '16.18', '13.41']
+[  260.0s] FAIL 11 quorum lost and back: m5 still says quorum_available true or does not answer 90 s after two of three voters stopped
+[  273.6s] 11b after the voters are back: revision 4 read through ['m1', 'm2', 'm4', 'm5'] and workers []; quiet after 9.8 s; load ['11.07', '13.84', '12.83']
+[  273.6s] 571 checks, 1 failed
+RESULT {"checks": 571, "failures": 1}
+FAILED 11 quorum lost and back: m5 still says quorum_available true or does not answer 90 s after two of three voters stopped

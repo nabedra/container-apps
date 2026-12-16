@@ -1,0 +1,5 @@
+[16:15:27] phase cleanup load 15.26 14.53 16.24
+[16:15:27] delete apps 200
+[16:15:27] delete jobs 200
+[16:15:27] delete secrets 200
+[16:15:28] delete tokens 200

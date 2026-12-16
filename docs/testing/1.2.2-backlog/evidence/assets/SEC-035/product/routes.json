@@ -1,0 +1,597 @@
+[
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/info",
+  "template": "/v3/info",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/cluster/status",
+  "template": "/v3/cluster/status",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/cluster/resources",
+  "template": "/v3/cluster/resources",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/cluster/metrics",
+  "template": "/v3/cluster/metrics",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/deploy",
+  "template": "/v3/deploy",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/deployments/s35dep",
+  "template": "/v3/deployments/{deployment_id}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/events?limit=1",
+  "template": "/v3/events",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/backup",
+  "template": "/v3/backup",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/restore-authority",
+  "template": "/v3/restore-authority",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/apps",
+  "template": "/v3/apps",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/apps/s35app",
+  "template": "/v3/apps/{app_id}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "DELETE",
+  "path": "/v3/apps/s35app",
+  "template": "/v3/apps/{app_id}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/apps/s35app:start",
+  "template": "/v3/apps/{app_id}",
+  "verb": "start"
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/apps/s35app:stop",
+  "template": "/v3/apps/{app_id}",
+  "verb": "stop"
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/apps/s35app:restart",
+  "template": "/v3/apps/{app_id}",
+  "verb": "restart"
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/apps/s35app:rollback",
+  "template": "/v3/apps/{app_id}",
+  "verb": "rollback"
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/apps/s35app:set-max-runtime",
+  "template": "/v3/apps/{app_id}",
+  "verb": "set-max-runtime"
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/apps/s35app/status",
+  "template": "/v3/apps/{app_id}/status",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/apps/s35app/metrics",
+  "template": "/v3/apps/{app_id}/metrics",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/apps/s35app/metrics",
+  "template": "/v3/apps/{app_id}/metrics",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/apps/s35app/pods",
+  "template": "/v3/apps/{app_id}/pods",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/apps/s35app/logs",
+  "template": "/v3/apps/{app_id}/logs",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/apps/s35app/history",
+  "template": "/v3/apps/{app_id}/history",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/apps/s35app/sources",
+  "template": "/v3/apps/{app_id}/sources",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/machines",
+  "template": "/v3/machines",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/machines:invite",
+  "template": "/v3/machines:invite",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/machines/0000000000000003",
+  "template": "/v3/machines/{id}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/machines/0000000000000003:label",
+  "template": "/v3/machines/{id}",
+  "verb": "label"
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/machines/0000000000000003:drain",
+  "template": "/v3/machines/{id}",
+  "verb": "drain"
+ },
+ {
+  "kind": "admin",
+  "method": "DELETE",
+  "path": "/v3/machines/0000000000000003",
+  "template": "/v3/machines/{id}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/machines/0000000000000003/metrics",
+  "template": "/v3/machines/{id}/metrics",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/machines/0000000000000003/pods",
+  "template": "/v3/machines/{id}/pods",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/machines/0000000000000003/drain",
+  "template": "/v3/machines/{id}/drain",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/volumes",
+  "template": "/v3/volumes",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/volumes/s35vol",
+  "template": "/v3/volumes/{volume_id}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/volumes/s35vol:done",
+  "template": "/v3/volumes/{volume_id}",
+  "verb": "done"
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/volumes/s35vol:failed",
+  "template": "/v3/volumes/{volume_id}",
+  "verb": "failed"
+ },
+ {
+  "kind": "admin",
+  "method": "DELETE",
+  "path": "/v3/volumes/s35vol",
+  "template": "/v3/volumes/{volume_id}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/tokens",
+  "template": "/v3/tokens",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/tokens",
+  "template": "/v3/tokens",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/tokens/s35tok:confirm",
+  "template": "/v3/tokens/{id}",
+  "verb": "confirm"
+ },
+ {
+  "kind": "admin",
+  "method": "DELETE",
+  "path": "/v3/tokens/s35tok",
+  "template": "/v3/tokens/{id}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/secrets",
+  "template": "/v3/secrets",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/secrets/s35sec",
+  "template": "/v3/secrets/{name}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "PUT",
+  "path": "/v3/secrets/s35sec",
+  "template": "/v3/secrets/{name}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "DELETE",
+  "path": "/v3/secrets/s35sec",
+  "template": "/v3/secrets/{name}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/certificates",
+  "template": "/v3/certificates",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/certificates",
+  "template": "/v3/certificates",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/certificates/s35cert",
+  "template": "/v3/certificates/{id}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "DELETE",
+  "path": "/v3/certificates/s35cert",
+  "template": "/v3/certificates/{id}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/jobs",
+  "template": "/v3/jobs",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/jobs/s35job",
+  "template": "/v3/jobs/{cron_id}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "DELETE",
+  "path": "/v3/jobs/s35job",
+  "template": "/v3/jobs/{cron_id}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/jobs/s35job:pause",
+  "template": "/v3/jobs/{cron_id}",
+  "verb": "pause"
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/jobs/s35job:resume",
+  "template": "/v3/jobs/{cron_id}",
+  "verb": "resume"
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/jobs/s35job/runs",
+  "template": "/v3/jobs/{cron_id}/runs",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/runs",
+  "template": "/v3/runs",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/runs/s35run",
+  "template": "/v3/runs/{run_id}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/runs/s35run:cancel",
+  "template": "/v3/runs/{run_id}",
+  "verb": "cancel"
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/runs/s35run/logs",
+  "template": "/v3/runs/{run_id}/logs",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/webhooks",
+  "template": "/v3/webhooks",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/webhooks/s35wh",
+  "template": "/v3/webhooks/{name}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "DELETE",
+  "path": "/v3/webhooks/s35wh",
+  "template": "/v3/webhooks/{name}",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/webhooks/s35wh:test",
+  "template": "/v3/webhooks/{name}",
+  "verb": "test"
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/webhooks/s35wh/deliveries",
+  "template": "/v3/webhooks/{name}/deliveries",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/usage",
+  "template": "/v3/usage",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "POST",
+  "path": "/v3/usage:costs",
+  "template": "/v3/usage:costs",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/prices",
+  "template": "/v3/prices",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "DELETE",
+  "path": "/v3/prices",
+  "template": "/v3/prices",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "GET",
+  "path": "/v3/machine-scale",
+  "template": "/v3/machine-scale",
+  "verb": null
+ },
+ {
+  "kind": "admin",
+  "method": "DELETE",
+  "path": "/v3/machine-scale",
+  "template": "/v3/machine-scale",
+  "verb": null
+ },
+ {
+  "kind": "local",
+  "method": "GET",
+  "path": "/v3/local/status",
+  "template": "/v3/local/status",
+  "verb": null
+ },
+ {
+  "kind": "local",
+  "method": "POST",
+  "path": "/v3/local/init",
+  "template": "/v3/local/init",
+  "verb": null
+ },
+ {
+  "kind": "local",
+  "method": "POST",
+  "path": "/v3/local/join",
+  "template": "/v3/local/join",
+  "verb": null
+ },
+ {
+  "kind": "local",
+  "method": "POST",
+  "path": "/v3/local/leave",
+  "template": "/v3/local/leave",
+  "verb": null
+ },
+ {
+  "kind": "local",
+  "method": "POST",
+  "path": "/v3/local/backup",
+  "template": "/v3/local/backup",
+  "verb": null
+ },
+ {
+  "kind": "local",
+  "method": "GET",
+  "path": "/v3/local/webhooks",
+  "template": "/v3/local/webhooks",
+  "verb": null
+ },
+ {
+  "kind": "local",
+  "method": "POST",
+  "path": "/v3/local/webhooks",
+  "template": "/v3/local/webhooks",
+  "verb": null
+ },
+ {
+  "kind": "local",
+  "method": "GET",
+  "path": "/v3/local/webhooks/s35lw",
+  "template": "/v3/local/webhooks/{name}",
+  "verb": null
+ },
+ {
+  "kind": "local",
+  "method": "PUT",
+  "path": "/v3/local/webhooks/s35lw",
+  "template": "/v3/local/webhooks/{name}",
+  "verb": null
+ },
+ {
+  "kind": "local",
+  "method": "DELETE",
+  "path": "/v3/local/webhooks/s35lw",
+  "template": "/v3/local/webhooks/{name}",
+  "verb": null
+ },
+ {
+  "kind": "local",
+  "method": "POST",
+  "path": "/v3/local/webhooks/s35lw:test",
+  "template": "/v3/local/webhooks/{name}",
+  "verb": "test"
+ },
+ {
+  "kind": "local",
+  "method": "GET",
+  "path": "/v3/local/webhooks/s35lw/deliveries",
+  "template": "/v3/local/webhooks/{name}/deliveries",
+  "verb": null
+ },
+ {
+  "kind": "join",
+  "method": "POST",
+  "path": "/v3/join",
+  "template": "/v3/join",
+  "verb": null
+ },
+ {
+  "kind": "local",
+  "method": "GET",
+  "path": "/v3/events?scope=daemon&limit=1",
+  "template": "/v3/events?scope=daemon",
+  "verb": null
+ }
+]
