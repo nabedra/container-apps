@@ -1,0 +1,75 @@
+case	expectation	result	detail
+S1	first call succeeds	ok	None
+S1	requests are exactly GET /v3/info then GET /v3/cluster/status	ok	GET /v3/info GET /v3/cluster/status
+S1	every request names X-NCA-API-Version 3 and carries a bearer	ok	
+S1	the version the SDK learned is the one reported	ok	1.2.2
+S1	a second call is one request (the handshake is not repeated)	ok	1
+S2	first call succeeds	ok	None
+S2	requests are exactly GET /v3/info then GET /v3/cluster/status	ok	GET /v3/info GET /v3/cluster/status
+S2	every request names X-NCA-API-Version 3 and carries a bearer	ok	
+S2	the version the SDK learned is the one reported	ok	1.2.7
+S2	a second call is one request (the handshake is not repeated)	ok	1
+S3	first call succeeds	ok	None
+S3	requests are exactly GET /v3/info then GET /v3/cluster/status	ok	GET /v3/info GET /v3/cluster/status
+S3	every request names X-NCA-API-Version 3 and carries a bearer	ok	
+S3	the version the SDK learned is the one reported	ok	1.4.0
+S3	a second call is one request (the handshake is not repeated)	ok	1
+F4	raises exactly UnavailableError	ok	UnavailableError
+F4	code is incompatible_api	ok	'incompatible_api'
+F4	message names the SDK version	FAIL	sdk 1.2.2
+F4	message names the version to use	ok	text after 'use' holds a dotted version number
+F4	no request after the first call but the compatibility read	ok	GET /v3/info
+F4	second call raises the same error	ok	UnavailableError incompatible_api
+F4	later call apps.list raises the same error	ok	UnavailableError incompatible_api
+F4	later call machines.list raises the same error	ok	UnavailableError incompatible_api
+F4	later call secrets.set raises the same error	ok	UnavailableError incompatible_api
+F4	later call watch raises the same error	ok	UnavailableError incompatible_api
+F4	no request at all after the first call (second call and four later calls)	ok	1 requests in total, 1 after the first call
+F4	no request names another API version or touches /v1, /v2 or machines	ok	GET /v3/info
+F5	raises exactly UnavailableError	FAIL	no exception: the call proceeded
+F5	no request after the first call but the compatibility read	FAIL	GET /v3/info GET /v3/cluster/status
+F6	raises exactly UnavailableError	FAIL	no exception: the call proceeded
+F6	no request after the first call but the compatibility read	FAIL	GET /v3/info GET /v3/cluster/status
+F7	raises exactly UnavailableError	FAIL	no exception: the call proceeded
+F7	no request after the first call but the compatibility read	FAIL	GET /v3/info GET /v3/cluster/status
+P1	raises exactly UnavailableError	FAIL	no exception: the call proceeded
+P1	no request after the first call but the compatibility read	FAIL	GET /v3/info GET /v3/cluster/status
+P2	raises exactly UnavailableError	FAIL	no exception: the call proceeded
+P2	no request after the first call but the compatibility read	FAIL	GET /v3/info GET /v3/cluster/status
+P3	raises exactly UnavailableError	FAIL	no exception: the call proceeded
+P3	no request after the first call but the compatibility read	FAIL	GET /v3/info GET /v3/cluster/status
+L0	raises exactly UnavailableError	ok	UnavailableError
+L0	code is incompatible_api	ok	'incompatible_api'
+L0	message names the SDK version	ok	sdk 1.2.2
+L0	message names the version to use	FAIL	text after 'use' holds a dotted version number
+L0	the 410 call is one request (not retried)	ok	1
+L0	the next call raises the same error	ok	UnavailableError
+L0	and the one after it	ok	
+L0	no request after the 410	ok	0 more
+L1	the call before the 410 succeeds	ok	None
+L1	raises exactly UnavailableError	ok	UnavailableError
+L1	code is incompatible_api	ok	'incompatible_api'
+L1	message names the SDK version	ok	sdk 1.2.2
+L1	message names the version to use	FAIL	text after 'use' holds a dotted version number
+L1	the 410 call is one request (not retried)	ok	1
+L1	the next call raises the same error	ok	UnavailableError
+L1	and the one after it	ok	
+L1	no request after the 410	ok	0 more
+L2	the call before the 410 succeeds	ok	None
+L2	raises exactly UnavailableError	ok	UnavailableError
+L2	code is incompatible_api	FAIL	'incompati***le_api'
+L2	message names the SDK version	FAIL	sdk 1.2.2
+L2	message names the version to use	FAIL	text after 'use' holds a dotted version number
+L2	the 410 call is one request (not retried)	ok	1
+L2	the next call raises the same error	FAIL	None
+L2	and the one after it	FAIL	
+L2	no request after the 410	FAIL	2 more
+L3	the call before the 410 succeeds	ok	None
+L3	raises exactly UnavailableError	ok	UnavailableError
+L3	code is incompatible_api	ok	'incompatible_api'
+L3	message names the SDK version	ok	sdk 1.2.2
+L3	message names the version to use	FAIL	text after 'use' holds a dotted version number
+L3	the 410 call is one request (not retried)	ok	1
+L3	the next call raises the same error	ok	UnavailableError
+L3	and the one after it	ok	
+L3	no request after the 410	ok	0 more

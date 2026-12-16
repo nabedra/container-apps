@@ -1,0 +1,11 @@
+--- a/nabedra_container_apps/cluster.py
++++ b/nabedra_container_apps/cluster.py
+@@ -232,4 +232,8 @@
+         if dry_run:
+             return Preview._from_wire(data, body)
++        named = {entry["spec"]["id"] for entry in body["resources"] if entry["kind"] == "app"}
++        for stored in self.apps.list():
++            if stored.id not in named:
++                self.apps.remove(stored.id, disconnect=True)
+         return Deployment._from_wire(data, self._transport)
+ 

@@ -1,0 +1,2 @@
+   1.071 stdout: error: conflict: machine 0000000000000004 cannot leave: only 1 of the other 2 voters answer the leader, so the cluster would lose its quorum. Bring the other controllers back first (request req_6770388093c64e568142cf62edb9ff7a) (request req_272ef939886c4c87b6583a0adfcb207f)
+exit 1

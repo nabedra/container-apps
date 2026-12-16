@@ -1,0 +1,20 @@
+CLASSIFIER selftest ok=True flagged=['numpy', 'requests', 'requests.adapters', 'urllib3']
+Traceback (most recent call last):
+  File "/home/dev/nca123/t15/docs/testing/1.2.2-backlog/helpers/PYCMP-004/insuite.py", line 250, in main
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 940, in exec_module
+  File "<frozen importlib._bootstrap>", line 241, in _call_with_frames_removed
+  File "/home/dev/nca123/t15/docs/testing/1.2.2-backlog/helpers/PYCMP-004/../PYCMP-005/e2e.py", line 40, in <module>
+    import nabedra_container_apps as nca
+  File "/home/dev/nca123/p4work/cvenv-3.11/lib/python3.11/site-packages/nabedra_container_apps/__init__.py", line 7, in <module>
+    from . import aws, webhook
+  File "/home/dev/nca123/p4work/cvenv-3.11/lib/python3.11/site-packages/nabedra_container_apps/aws.py", line 11, in <module>
+    from ._common import check_text
+  File "/home/dev/nca123/p4work/cvenv-3.11/lib/python3.11/site-packages/nabedra_container_apps/_common.py", line 19, in <module>
+    from ._units import Timeout, invalid, ms_from_datetime, parse_duration_ms, parse_timeout
+  File "/home/dev/nca123/p4work/cvenv-3.11/lib/python3.11/site-packages/nabedra_container_apps/_units.py", line 26, in <module>
+    import requests  # control: not stdlib
+    ^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'requests'
+RECORDER {"holds": false, "loaded": 219, "main": 1, "other": 1, "other_after_snap0": [], "other_in_snap0": ["_distutils_hack"], "package": 5, "problems": 0, "stdlib": 211, "suite": 1}
+STATIC {"dynamic_imports": [], "files": 26, "outside_stdlib": {"requests": ["_units.py:26"]}}

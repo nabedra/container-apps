@@ -1,0 +1,24 @@
+step	call	revision_before	revision_after	keys_changed	changed_owners	load	seconds
+S1	cluster.deploy(p37a with one env value changed)	1	2	6	['p37a', 'revision']	11.431640625	0.05
+S2	cluster.deploy(p37e), a new app	2	3	6	['p37e', 'revision']	10.5224609375	0.06
+S3	cluster.deploy(p37j with its command changed)	3	4	2	['p37j', 'revision']	9.21826171875	0.05
+S4	cluster.deploy(p37w with its events changed)	4	5	2	['p37w', 'revision']	8.755859375	0.17
+S5	cluster.deploy(PriceSheet with another rate)	5	6	2	['prices', 'revision']	8.0546875	0.03
+S6	cluster.deploy(MachineScale(min=0, max=5))	6	7	2	['machine_scale', 'revision']	7.53076171875	0.02
+S7	cluster.deploy(p37a again, unchanged)	7	7	0	[]	6.92724609375	0.02
+R1	apps.remove(p37c)	7	8	9	['p37c', 'revision']	6.13037109375	0.07
+R2a	apps.remove(p37a) while p37b grants it	8	8	0	[]	5.66845703125	0.02
+R2b-deploy	cluster.deploy(p37j now also granting p37a)	8	9	3	['p37a', 'p37j', 'revision']	5.775390625	0.01
+R2b	apps.remove(p37a) while p37b and p37j grant it	9	9	0	[]	6.271484375	0.02
+R2c-deploy	cluster.deploy(p37b without its grant to p37a)	9	10	3	['p37a', 'p37b', 'revision']	6.43798828125	0.03
+R2c	apps.remove(p37a) while only the job p37j grants it	10	10	0	[]	6.57275390625	0.09
+R2d	apps.remove(p37d) while p37b and p37j grant it	10	10	0	[]	7.11962890625	0.3
+R3	apps.remove(p37d, disconnect=True)	10	11	8	['p37b', 'p37d', 'p37j', 'revision']	10.44189453125	0.05
+R4	cluster.deploy(p37j with no grant)	11	12	3	['p37a', 'p37j', 'revision']	12.03662109375	0.69
+R5	apps.remove(p37a)	12	13	12	['p37a', 'revision']	15.119140625	0.86
+R6a	apps.remove(p37a), a missing app	13	13	0	[]	14.73876953125	0.38
+R6b	apps.remove(p37zz), a missing app	13	13	0	[]	15.0068359375	0.76
+X3	jobs.remove(p37j)	13	14	3	['p37j', 'revision']	14.40283203125	0.03
+X4	webhooks.remove(p37w)	14	15	2	['p37w', 'revision']	13.88525390625	0.01
+X5	prices.remove()	15	16	2	['prices', 'revision']	14.01171875	0.28
+X6	machine_scale.remove()	16	17	2	['machine_scale', 'revision']	13.7216796875	0.14

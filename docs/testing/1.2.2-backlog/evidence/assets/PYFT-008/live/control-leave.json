@@ -1,0 +1,94 @@
+[
+ {
+  "case": "apps.logs break over a temporary",
+  "lines": 10,
+  "released_after_s": null,
+  "referenced_by_caller": "no (temporary)"
+ },
+ {
+  "case": "jobs.runs.logs break over a temporary",
+  "lines": 10,
+  "released_after_s": null,
+  "referenced_by_caller": "no (temporary)"
+ },
+ {
+  "case": "apps.logs break, iterator kept, close()",
+  "lines": 10,
+  "held_1s_after_plain_break_with_kept_iterator": 3,
+  "released_after_close_s": null,
+  "closed_twice_without_error": true
+ },
+ {
+  "case": "jobs.runs.logs break, iterator kept, close()",
+  "lines": 10,
+  "held_1s_after_plain_break_with_kept_iterator": 4,
+  "released_after_close_s": null,
+  "closed_twice_without_error": true
+ },
+ {
+  "case": "apps.logs leaving a with block",
+  "lines": 10,
+  "released_after_s": null
+ },
+ {
+  "case": "jobs.runs.logs leaving a with block",
+  "lines": 10,
+  "released_after_s": null
+ },
+ {
+  "case": "apps.logs close() from a second thread",
+  "lines_before_close": 718,
+  "loop_ended_after_s": 0.028,
+  "loop_error": null,
+  "released_after_s": null
+ },
+ {
+  "case": "jobs.runs.logs close() from a second thread",
+  "lines_before_close": 636,
+  "loop_ended_after_s": 0.014,
+  "loop_error": null,
+  "released_after_s": null
+ },
+ {
+  "case": "sync loop, close() from a second thread",
+  "loop": "sync",
+  "events_before_close": 0,
+  "loop_ended_after_s": 0.095,
+  "loop_error": null,
+  "released_after_s": null
+ },
+ {
+  "case": "async loop, close() from a second thread",
+  "loop": "async",
+  "events_before_close": 0,
+  "loop_ended_after_s": 0.098,
+  "loop_error": null,
+  "released_after_s": null
+ },
+ {
+  "case": "leaving the with block",
+  "released_after_s": null,
+  "next_after_block": "StopIteration",
+  "anext_after_block": "StopAsyncIteration"
+ },
+ {
+  "case": "close() in the iterating thread, sync",
+  "loop": "sync",
+  "step_after_close": "StopIteration",
+  "step_took_s": 0.0,
+  "released_after_s": null
+ },
+ {
+  "case": "close() in the iterating thread, async",
+  "loop": "async",
+  "step_after_close": "StopAsyncIteration",
+  "step_took_s": 0.001,
+  "released_after_s": null
+ },
+ {
+  "case": "close() three times",
+  "released_after_first_close_s": null,
+  "second_and_third_close_error": null,
+  "held_after_second_close": 14
+ }
+]

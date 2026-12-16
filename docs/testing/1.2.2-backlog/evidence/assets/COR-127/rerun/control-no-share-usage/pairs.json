@@ -1,0 +1,128 @@
+[
+ {
+  "ctrl": "m1",
+  "pod": "met-burn:0:51",
+  "seen_at": 1797437850.34,
+  "api_cpu": 0.51,
+  "cgroup_cpu_3s": 0.505,
+  "api_mem_MiB": 257.74,
+  "cgroup_mem_MiB": 257.74
+ },
+ {
+  "ctrl": "m1",
+  "pod": "met-burn:1:51",
+  "seen_at": 1797437850.34,
+  "api_cpu": 0.523,
+  "cgroup_cpu_3s": 0.506,
+  "api_mem_MiB": 257.73,
+  "cgroup_mem_MiB": 257.73
+ },
+ {
+  "ctrl": "m1",
+  "pod": "met-burn:0:51",
+  "seen_at": 1797437872.28,
+  "api_cpu": 0.508,
+  "cgroup_cpu_3s": 0.497,
+  "api_mem_MiB": 257.74,
+  "cgroup_mem_MiB": 257.74
+ },
+ {
+  "ctrl": "m1",
+  "pod": "met-burn:1:51",
+  "seen_at": 1797437873.28,
+  "api_cpu": 0.509,
+  "cgroup_cpu_3s": 0.503,
+  "api_mem_MiB": 257.74,
+  "cgroup_mem_MiB": 257.74
+ },
+ {
+  "ctrl": "m1",
+  "pod": "met-burn:1:51",
+  "seen_at": 1797437888.38,
+  "api_cpu": 0.513,
+  "cgroup_cpu_3s": 0.504,
+  "api_mem_MiB": 257.74,
+  "cgroup_mem_MiB": 257.74
+ },
+ {
+  "ctrl": "m1",
+  "pod": "met-burn:0:51",
+  "seen_at": 1797437894.32,
+  "api_cpu": 0.509,
+  "cgroup_cpu_3s": 0.503,
+  "api_mem_MiB": 257.75,
+  "cgroup_mem_MiB": 257.75
+ },
+ {
+  "ctrl": "m1",
+  "pod": "met-burn:1:51",
+  "seen_at": 1797437895.3,
+  "api_cpu": 0.505,
+  "cgroup_cpu_3s": 0.497,
+  "api_mem_MiB": 257.73,
+  "cgroup_mem_MiB": 257.73
+ },
+ {
+  "ctrl": "m1",
+  "pod": "met-burn:0:51",
+  "seen_at": 1797437912.3,
+  "api_cpu": 0.499,
+  "cgroup_cpu_3s": 0.503,
+  "api_mem_MiB": 257.75,
+  "cgroup_mem_MiB": 257.75
+ },
+ {
+  "ctrl": "m1",
+  "pod": "met-burn:1:51",
+  "seen_at": 1797437917.34,
+  "api_cpu": 0.523,
+  "cgroup_cpu_3s": 0.496,
+  "api_mem_MiB": 257.75,
+  "cgroup_mem_MiB": 257.75
+ },
+ {
+  "ctrl": "m1",
+  "pod": "met-burn:0:51",
+  "seen_at": 1797437918.31,
+  "api_cpu": 0.519,
+  "cgroup_cpu_3s": 0.5,
+  "api_mem_MiB": 257.75,
+  "cgroup_mem_MiB": 257.75
+ },
+ {
+  "ctrl": "m1",
+  "pod": "met-burn:0:51",
+  "seen_at": 1797437940.46,
+  "api_cpu": 0.501,
+  "cgroup_cpu_3s": 0.501,
+  "api_mem_MiB": 257.77,
+  "cgroup_mem_MiB": 257.77
+ },
+ {
+  "ctrl": "m1",
+  "pod": "met-burn:1:51",
+  "seen_at": 1797437940.46,
+  "api_cpu": 0.508,
+  "cgroup_cpu_3s": 0.497,
+  "api_mem_MiB": 257.75,
+  "cgroup_mem_MiB": 257.75
+ },
+ {
+  "ctrl": "m1",
+  "pod": "met-burn:1:51",
+  "seen_at": 1797437944.48,
+  "api_cpu": 0.517,
+  "cgroup_cpu_3s": 0.504,
+  "api_mem_MiB": 257.75,
+  "cgroup_mem_MiB": 257.75
+ },
+ {
+  "ctrl": "m1",
+  "pod": "met-burn:0:51",
+  "seen_at": 1797437962.48,
+  "api_cpu": 0.511,
+  "cgroup_cpu_3s": 0.501,
+  "api_mem_MiB": 257.77,
+  "cgroup_mem_MiB": 257.77
+ }
+]

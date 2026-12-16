@@ -837,7 +837,7 @@ pub struct DeploymentBatch {
     pub resources: Vec<(DeclKind, AppDecl)>,
     pub positions: Vec<usize>,
     pub adopt: Vec<String>,
-    pub expected: Option<String>,
+    pub expected: Option<BTreeMap<String, Value>>,
     /// EDGE-024: the disks of the machines storing a `local` persistent volume that this
     /// deploy grows, as they reported them just before the proposal. Apply refuses a growth
     /// beyond them; a machine missing here is held to its accounted disk only.

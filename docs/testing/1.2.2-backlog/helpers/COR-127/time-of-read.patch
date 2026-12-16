@@ -1,0 +1,29 @@
+--- a/daemon/src/scaling/api.rs	2026-12-16 16:54:00.277222793 +0100
++++ b/daemon/src/scaling/api.rs	2026-12-16 16:54:00.288011585 +0100
+@@ -86,7 +86,7 @@
+     let (custom, custom_at) = m.latest_custom(&id, &ids);
+     drop(m);
+     http::ok(&wire::Metrics {
+-        timestamp: usage_at.max(custom_at).unwrap_or(now),
++        timestamp: usage_at.max(custom_at).map_or(now, |_| now),
+         cpu_usage,
+         memory_usage,
+         custom,
+@@ -195,7 +195,7 @@
+     let now = now_ms();
+     let (cpu_usage, memory_usage, at) = lock(&r)?.usage_sum(&allocations, now);
+     http::ok(&wire::Metrics {
+-        timestamp: at.unwrap_or(now),
++        timestamp: at.map_or(now, |_| now),
+         cpu_usage,
+         memory_usage,
+         custom: Default::default(),
+@@ -223,7 +223,7 @@
+     let now = now_ms();
+     let (cpu_usage, memory_usage, at) = lock(&r)?.usage_sum(&allocations, now);
+     http::ok(&wire::Metrics {
+-        timestamp: at.unwrap_or(now),
++        timestamp: at.map_or(now, |_| now),
+         cpu_usage,
+         memory_usage,
+         custom: Default::default(),

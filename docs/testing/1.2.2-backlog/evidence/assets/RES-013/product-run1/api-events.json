@@ -1,0 +1,56 @@
+[
+ {
+  "id": 19,
+  "cursor": 19,
+  "type": "pod.draining",
+  "timestamp": 1797439813009,
+  "cluster_id": "6d897ac2-de6d-44e6-82f5-19ef2c302316",
+  "app_id": "res013-a",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res013-a",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "res013-a:0:48"
+  }
+ },
+ {
+  "id": 20,
+  "cursor": 20,
+  "type": "app.stopped",
+  "timestamp": 1797439813009,
+  "cluster_id": "6d897ac2-de6d-44e6-82f5-19ef2c302316",
+  "app_id": "res013-a",
+  "machine_id": null,
+  "data": {
+   "app_id": "res013-a"
+  }
+ },
+ {
+  "id": 21,
+  "cursor": 21,
+  "type": "pod.draining",
+  "timestamp": 1797439813011,
+  "cluster_id": "6d897ac2-de6d-44e6-82f5-19ef2c302316",
+  "app_id": "res013-b",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res013-b",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "res013-b:0:54"
+  }
+ },
+ {
+  "id": 22,
+  "cursor": 22,
+  "type": "app.stopped",
+  "timestamp": 1797439813011,
+  "cluster_id": "6d897ac2-de6d-44e6-82f5-19ef2c302316",
+  "app_id": "res013-b",
+  "machine_id": null,
+  "data": {
+   "app_id": "res013-b"
+  }
+ }
+]

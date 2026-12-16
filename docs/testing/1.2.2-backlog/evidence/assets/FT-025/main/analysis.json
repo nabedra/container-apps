@@ -1,0 +1,155 @@
+{
+ "checks": [
+  [
+   "baseline",
+   true,
+   "allowed 480/480 ok, denied 240/240 failed"
+  ],
+  [
+   "E9.positive_control",
+   true,
+   "with a connects_to that allows it DX1 succeeds (40/40 from the first success), for both tcp-new and udp-new: ['tcp-new', 'udp-new']"
+  ],
+  [
+   "E9.restored",
+   true,
+   "after the connects_to is removed DX1 fails again: 0 ok of 12"
+  ],
+  [
+   "phase1.auth_before",
+   true,
+   "both workers accepted a receipt (valid 900 s) less than 3 s before the fault: m3 1.25 s, m5 1.32 s"
+  ],
+  [
+   "phase1.no_receipt_in_fault",
+   true,
+   "no receipt was accepted after the fault began (the last accepted line is the same before and at the end): m3 last accepted -0.24 s from the fault, m5 last accepted -0.31 s from the fault"
+  ],
+  [
+   "phase1.cut_real",
+   true,
+   "TCP connects from both workers to the voters' port 7400 timed out in every attempt, workers reach each other (early/late proofs and end); view age at the end {'m3': 631759, 'm5': 601827} ms"
+  ],
+  [
+   "phase1.E1_allowed",
+   true,
+   "every allowed probe ok: 9920/9920"
+  ],
+  [
+   "phase1.E2_denied",
+   true,
+   "every denied probe failed: 4960/4960 failed"
+  ],
+  [
+   "phase1.coverage",
+   true,
+   "24 of 24 series, every tick present (+-3)"
+  ],
+  [
+   "phase1.E3_restart",
+   true,
+   "restart of the daemon of m3 in [command, returned+15 s]: allowed 288/288 ok, denied 144/144 failed"
+  ],
+  [
+   "phase1.policy_unchanged",
+   true,
+   "fingerprint of table inet nca before/after: {'m3': 'table inet nca {chain fingerprint {accept comment \"nca 7ec1b8ff8e1691a0\"}}', 'm5': 'table inet nca {chain fingerprint {accept comment \"nca 5764b2e6f1774b1b\"}}'} / {'m3': 'table inet nca {chain fingerprint {accept comment \"nca 7ec1b8ff8e1691a0\"}}', 'm5': 'table inet nca {chain fingerprint {accept comment \"nca 5764b2e6f1774b1b\"}}'}"
+  ],
+  [
+   "phase1.containers_untouched",
+   true,
+   "the pod containers of both workers are the same (id, start time, restarts) before and at the end: {'m3': True, 'm5': True}"
+  ],
+  [
+   "phase2.auth_before",
+   true,
+   "both workers accepted a receipt (valid 900 s) less than 3 s before the fault: m3 1.37 s, m5 1.10 s"
+  ],
+  [
+   "phase2.no_receipt_in_fault",
+   true,
+   "no receipt was accepted after the fault began (the last accepted line is the same before and at the end): m3 last accepted -0.36 s from the fault, m5 last accepted -0.09 s from the fault"
+  ],
+  [
+   "phase2.quorum_lost",
+   true,
+   "m2 and m4 inactive; writes through m1 refused with a quorum error: [{\"accepted\": false, \"error\": \"UnavailableError: unavailable: not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} (request req_35474ccff4e846d2921f2339b4f31332)\", \"seconds\": 60.5}, {\"accepted\": false, \"error\": \"UnavailableError: unavailable: not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} (request req_e62a930ea26642a886a82b230e1d9703)\","
+  ],
+  [
+   "phase2.E1_allowed",
+   true,
+   "every allowed probe ok: 9616/9616"
+  ],
+  [
+   "phase2.E2_denied",
+   true,
+   "every denied probe failed: 4808/4808 failed"
+  ],
+  [
+   "phase2.coverage",
+   true,
+   "24 of 24 series, every tick present (+-3)"
+  ],
+  [
+   "phase2.E3_restart",
+   true,
+   "restart of the daemon of m5 in [command, returned+15 s]: allowed 320/320 ok, denied 160/160 failed"
+  ],
+  [
+   "phase2.policy_unchanged",
+   true,
+   "fingerprint of table inet nca before/after: {'m3': 'table inet nca {chain fingerprint {accept comment \"nca b808ce712b311511\"}}', 'm5': 'table inet nca {chain fingerprint {accept comment \"nca 275c16a4a579f6ba\"}}'} / {'m3': 'table inet nca {chain fingerprint {accept comment \"nca b808ce712b311511\"}}', 'm5': 'table inet nca {chain fingerprint {accept comment \"nca 275c16a4a579f6ba\"}}'}"
+  ],
+  [
+   "phase2.containers_untouched",
+   true,
+   "the pod containers of both workers are the same (id, start time, restarts) before and at the end: {'m3': True, 'm5': True}"
+  ],
+  [
+   "phase3.auth_before",
+   false,
+   "both workers accepted a receipt (valid 900 s) less than 3 s before the fault: m3 3.40 s, m5 2.64 s"
+  ],
+  [
+   "phase3.no_receipt_in_fault",
+   true,
+   "no receipt accepted after the fault began: m3 last accepted -0.36 s, m5 last accepted -0.59 s"
+  ],
+  [
+   "phase3.cut_real",
+   true,
+   "voters unreachable from both workers in every attempt (early, late, end); view age at the end {'m3': 1095002, 'm5': 1090545} ms"
+  ],
+  [
+   "phase3.E7_same_host_allowed",
+   true,
+   "same-host allowed probes ok throughout the window, expiry included: 8816/8816"
+  ],
+  [
+   "phase3.E8_denied",
+   true,
+   "denied probes (cross-host and same-host) failed throughout: 8816/8816"
+  ],
+  [
+   "phase3.E5_cross_host_before_expiry",
+   true,
+   "allowed cross-host probes (4 kinds, both directions) sent before D_min - 30 s: 6952/6952 ok"
+  ],
+  [
+   "phase3.E6_zero_after_expiry",
+   true,
+   "allowed cross-host deliveries (echo received) at or after D_min: 0"
+  ],
+  [
+   "phase3.recovery",
+   true,
+   "after the heal the allowed cross-host probes succeed again in both directions: AX1 new container 51.5 s; AX2 new container 53.3 s"
+  ],
+  [
+   "E4.denied_all_run",
+   true,
+   "denied probes that succeeded in the whole run outside the positive control window [1797439113.797 .. 1797439154.049]: 0 of 21477"
+  ]
+ ],
+ "control": false
+}

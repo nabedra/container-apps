@@ -1,0 +1,120 @@
+python 3.13.18  package /home/dev/nca123/p5work/venv-3.13/lib/python3.13/site-packages/nabedra_container_apps/__init__.py  version 1.2.2  tag df2c98
+PLAN 29 checks, 87 public calls to use
+CHECK E00 PASS installed  (0.0 s)
+CHECK E01 PASS roundtrip  (0.0 s)
+CHECK E02 PASS parsed3  (0.0 s)
+CHECK E03 PASS verified  (0.0 s)
+CHECK E10 PASS voters3-machines4  (0.0 s)
+CHECK E11 PASS read  (0.0 s)
+CHECK E12 PASS versions  (0.1 s)
+CHECK E13 PASS read-revoked  (0.1 s)
+CHECK E14 PASS drain-NotFoundError-remove-ok-force-ok  (0.2 s)
+CHECK E19 PASS opened  (0.0 s)
+CHECK E20 PASS six-creates  (0.0 s)
+CHECK E21 PASS ready  (13.1 s)
+CHECK E22 PASS read  (0.0 s)
+CHECK E23 PASS tail-follow  (0.0 s)
+CHECK E24 PASS pushed  (0.0 s)
+CHECK E25 PASS set-cleared  (0.2 s)
+CHECK E26 PASS stop-start-restart  (76.6 s)
+CHECK E27 PASS rollback-stale-conflict  (89.1 s)
+CHECK E28 PASS events-cursor-resume-async  (0.0 s)
+CHECK E29 PASS run-cancel-pause-remove  (46.8 s)
+CHECK E30 PASS webhook  (1.4 s)
+CHECK E31 PASS prices-usage  (0.2 s)
+CHECK E32 PASS scale  (0.6 s)
+CHECK E33 PASS certificate  (0.4 s)
+CHECK E34 FAIL AssertionError: deploy token ()  [File "/home/dev/nca123/t15/docs/testing/1.2.2-backlog/helpers/PYCMP-005/e2e.py", line 110, in expect]
+CHECK E35 PASS errors  (0.0 s)
+CHECK E40 FAIL nabedra_container_apps.errors.ConflictError: conflict: disposal requires an unclaimed, unmounted retained volume (request req_1883866a010047739998b020cfa2997d)  [File "/home/dev/nca123/t15/docs/testing/1.2.2-backlog/helpers/PYCMP-005/e2e.py", line 204, in counted]
+CHECK E41 PASS done-NotFoundError-failed-NotFoundError  (0.1 s)
+CHECK E42 FAIL AssertionError: volumes left  [File "/home/dev/nca123/t15/docs/testing/1.2.2-backlog/helpers/PYCMP-005/e2e.py", line 110, in expect]
+CALL Cluster.__init__ calls=8 raised=1
+CALL Cluster.status calls=4 raised=2
+CALL Cluster.resources calls=1 raised=0
+CALL Cluster.metrics calls=1 raised=0
+CALL Cluster.deploy calls=6 raised=0
+CALL Cluster.watch calls=4 raised=0
+CALL Cluster.resources_from_dict calls=1 raised=0
+CALL Cluster.close calls=6 raised=0
+CALL Cluster.from_env calls=1 raised=0
+CALL Cluster.__enter__ calls=6 raised=0
+CALL Cluster.__exit__ calls=6 raised=0
+CALL AppCollection.list calls=6 raised=0
+CALL AppCollection.get calls=8 raised=3
+CALL AppCollection.remove calls=5 raised=2
+CALL AppCollection.start calls=1 raised=0
+CALL AppCollection.stop calls=1 raised=0
+CALL AppCollection.restart calls=1 raised=0
+CALL AppCollection.status calls=42 raised=0
+CALL AppCollection.metrics calls=2 raised=0
+CALL AppCollection.pods calls=2 raised=0
+CALL AppCollection.logs calls=3 raised=0
+CALL AppCollection.history calls=3 raised=0
+CALL AppCollection.rollback calls=2 raised=1
+CALL AppCollection.metrics_push calls=3 raised=1
+CALL AppCollection.sources calls=1 raised=0
+CALL AppCollection.set_max_runtime calls=2 raised=0
+CALL MachineCollection.list calls=5 raised=0
+CALL MachineCollection.drain_status calls=1 raised=0
+CALL MachineCollection.get calls=3 raised=0
+CALL MachineCollection.metrics calls=1 raised=0
+CALL MachineCollection.pods calls=1 raised=0
+CALL MachineCollection.invite calls=2 raised=0
+CALL MachineCollection.label calls=2 raised=0
+CALL MachineCollection.drain calls=1 raised=1
+CALL MachineCollection.remove calls=2 raised=0
+CALL SecretCollection.list calls=3 raised=0
+CALL SecretCollection.get calls=2 raised=1
+CALL SecretCollection.set calls=5 raised=1
+CALL SecretCollection.remove calls=2 raised=0
+CALL VolumeCollection.list calls=4 raised=0
+CALL VolumeCollection.get calls=2 raised=0
+CALL VolumeCollection.remove calls=2 raised=2
+CALL VolumeCollection.done calls=1 raised=1
+CALL VolumeCollection.failed calls=2 raised=2
+CALL JobCollection.list calls=3 raised=0
+CALL JobCollection.get calls=5 raised=1
+CALL JobCollection.run calls=2 raised=0
+CALL JobCollection.remove calls=3 raised=1
+CALL JobCollection.pause calls=1 raised=0
+CALL JobCollection.resume calls=1 raised=0
+CALL JobRunCollection.list calls=3 raised=0
+CALL JobRunCollection.get calls=4 raised=0
+CALL JobRunCollection.cancel calls=1 raised=0
+CALL JobRunCollection.wait calls=2 raised=0
+CALL JobRunCollection.logs calls=2 raised=0
+CALL TokenCollection.create calls=3 raised=0
+CALL TokenCollection.list calls=2 raised=0
+CALL TokenCollection.revoke calls=5 raised=0
+CALL UsageCollection.query calls=2 raised=0
+CALL UsageCollection.costs calls=3 raised=1
+CALL PriceCollection.get calls=2 raised=1
+CALL PriceCollection.remove calls=2 raised=0
+CALL WebhookCollection.list calls=3 raised=0
+CALL WebhookCollection.get calls=2 raised=1
+CALL WebhookCollection.remove calls=2 raised=1
+CALL WebhookCollection.test calls=1 raised=0
+CALL WebhookCollection.deliveries calls=1 raised=0
+CALL CertificateCollection.add calls=3 raised=1
+CALL CertificateCollection.list calls=1 raised=0
+CALL CertificateCollection.get calls=2 raised=1
+CALL CertificateCollection.remove calls=3 raised=0
+CALL MachineScaleCollection.get calls=3 raised=2
+CALL MachineScaleCollection.remove calls=2 raised=0
+CALL Watch.close calls=5 raised=0
+CALL Watch.__iter__ calls=4 raised=0
+CALL Watch.__next__ calls=4 raised=0
+CALL Watch.__aiter__ calls=1 raised=0
+CALL Watch.__anext__ calls=2 raised=0
+CALL Watch.__enter__ calls=1 raised=0
+CALL Watch.__exit__ calls=1 raised=0
+CALL Deployment.status calls=1 raised=0
+CALL Deployment.wait_ready calls=6 raised=0
+CALL Event.from_env calls=2 raised=1
+CALL MachineScale.__init__ calls=5 raised=0
+CALL PrivateImage.__init__ calls=3 raised=0
+CALL Login.__init__ calls=1 raised=0
+CALL IAM.__init__ calls=2 raised=0
+COVERAGE 87/87 public calls invoked; never invoked: []; only ever raised: ['MachineCollection.drain', 'VolumeCollection.remove', 'VolumeCollection.done', 'VolumeCollection.failed']
+SUMMARY {"calls_invoked": 87, "calls_total": 87, "failed": {"E34": "AssertionError: deploy token ()", "E40": "nabedra_container_apps.errors.ConflictError: conflict: disposal requires an unclaimed, unmounted retained volume (request req_1883866a010047739998b020cfa2997d)", "E42": "AssertionError: volumes left"}, "not_run": [], "passed": 26, "plan": 29, "python": "3.13.18"}

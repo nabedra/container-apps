@@ -1,0 +1,198 @@
+tests.live.test_connect (unittest.loader._FailedTest.tests.live.test_connect) ... ERROR
+tests.live.test_deploy (unittest.loader._FailedTest.tests.live.test_deploy) ... ERROR
+tests.live.test_gap_a_live (unittest.loader._FailedTest.tests.live.test_gap_a_live) ... ERROR
+tests.live.test_gap_b_live (unittest.loader._FailedTest.tests.live.test_gap_b_live) ... ERROR
+tests.live.test_gap_c_live (unittest.loader._FailedTest.tests.live.test_gap_c_live) ... ERROR
+tests.live.test_gap_d_live (unittest.loader._FailedTest.tests.live.test_gap_d_live) ... ERROR
+tests.live.test_gap_e_live (unittest.loader._FailedTest.tests.live.test_gap_e_live) ... ERROR
+tests.live.test_images (unittest.loader._FailedTest.tests.live.test_images) ... ERROR
+tests.live.test_launch_live (unittest.loader._FailedTest.tests.live.test_launch_live) ... ERROR
+tests.live.test_operations (unittest.loader._FailedTest.tests.live.test_operations) ... ERROR
+tests.live.test_stateful (unittest.loader._FailedTest.tests.live.test_stateful) ... ERROR
+
+======================================================================
+ERROR: tests.live.test_connect (unittest.loader._FailedTest.tests.live.test_connect)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: tests.live.test_connect
+Traceback (most recent call last):
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 403, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 346, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/home/dev/nca123/p5work/suite/tests/live/test_connect.py", line 12, in <module>
+    from .support import API_KEY, ENDPOINT, OTHER_ENDPOINTS, LiveCase
+  File "/home/dev/nca123/p5work/suite/tests/live/support.py", line 14, in <module>
+    from nabedra_container_apps import App, Cluster, PodSpec, Route
+ImportError: cannot import name 'PodSpec' from 'nabedra_container_apps' (/home/dev/nca123/p5work/venv-3.13/lib/python3.13/site-packages/nabedra_container_apps/__init__.py)
+
+
+======================================================================
+ERROR: tests.live.test_deploy (unittest.loader._FailedTest.tests.live.test_deploy)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: tests.live.test_deploy
+Traceback (most recent call last):
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 403, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 346, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/home/dev/nca123/p5work/suite/tests/live/test_deploy.py", line 10, in <module>
+    from nabedra_container_apps import (
+    ...<2 lines>...
+    )
+ImportError: cannot import name 'DeploymentStoppedError' from 'nabedra_container_apps' (/home/dev/nca123/p5work/venv-3.13/lib/python3.13/site-packages/nabedra_container_apps/__init__.py)
+
+
+======================================================================
+ERROR: tests.live.test_gap_a_live (unittest.loader._FailedTest.tests.live.test_gap_a_live)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: tests.live.test_gap_a_live
+Traceback (most recent call last):
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 403, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 346, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/home/dev/nca123/p5work/suite/tests/live/test_gap_a_live.py", line 34, in <module>
+    from nabedra_container_apps import (
+        App, AuthenticationError, Cluster, Cron, ForbiddenError, Log, NotFoundError, PodSpec, ValidationError,
+    )
+ImportError: cannot import name 'Cron' from 'nabedra_container_apps' (/home/dev/nca123/p5work/venv-3.13/lib/python3.13/site-packages/nabedra_container_apps/__init__.py)
+
+
+======================================================================
+ERROR: tests.live.test_gap_b_live (unittest.loader._FailedTest.tests.live.test_gap_b_live)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: tests.live.test_gap_b_live
+Traceback (most recent call last):
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 403, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 346, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/home/dev/nca123/p5work/suite/tests/live/test_gap_b_live.py", line 38, in <module>
+    from .support import API_KEY, ENDPOINT, IMAGE, LiveCase, serve_app, serve_spec, wait_until
+  File "/home/dev/nca123/p5work/suite/tests/live/support.py", line 14, in <module>
+    from nabedra_container_apps import App, Cluster, PodSpec, Route
+ImportError: cannot import name 'PodSpec' from 'nabedra_container_apps' (/home/dev/nca123/p5work/venv-3.13/lib/python3.13/site-packages/nabedra_container_apps/__init__.py)
+
+
+======================================================================
+ERROR: tests.live.test_gap_c_live (unittest.loader._FailedTest.tests.live.test_gap_c_live)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: tests.live.test_gap_c_live
+Traceback (most recent call last):
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 403, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 346, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/home/dev/nca123/p5work/suite/tests/live/test_gap_c_live.py", line 20, in <module>
+    from nabedra_container_apps import (
+        App, Cluster, Connection, ContainerAppsError, Cron, PodSpec, Route, Secret, Volume,
+    )
+ImportError: cannot import name 'Connection' from 'nabedra_container_apps' (/home/dev/nca123/p5work/venv-3.13/lib/python3.13/site-packages/nabedra_container_apps/__init__.py)
+
+
+======================================================================
+ERROR: tests.live.test_gap_d_live (unittest.loader._FailedTest.tests.live.test_gap_d_live)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: tests.live.test_gap_d_live
+Traceback (most recent call last):
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 403, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 346, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/home/dev/nca123/p5work/suite/tests/live/test_gap_d_live.py", line 20, in <module>
+    from nabedra_container_apps import App, Cluster, ContainerAppsError, Cron, PodSpec, Secret, _transport
+ImportError: cannot import name 'Cron' from 'nabedra_container_apps' (/home/dev/nca123/p5work/venv-3.13/lib/python3.13/site-packages/nabedra_container_apps/__init__.py)
+
+
+======================================================================
+ERROR: tests.live.test_gap_e_live (unittest.loader._FailedTest.tests.live.test_gap_e_live)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: tests.live.test_gap_e_live
+Traceback (most recent call last):
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 403, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 346, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/home/dev/nca123/p5work/suite/tests/live/test_gap_e_live.py", line 32, in <module>
+    from nabedra_container_apps import App, Autoscale, Cluster, ContainerAppsError, Cron, Metric, PodSpec, Secret
+ImportError: cannot import name 'Cron' from 'nabedra_container_apps' (/home/dev/nca123/p5work/venv-3.13/lib/python3.13/site-packages/nabedra_container_apps/__init__.py)
+
+
+======================================================================
+ERROR: tests.live.test_images (unittest.loader._FailedTest.tests.live.test_images)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: tests.live.test_images
+Traceback (most recent call last):
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 403, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 346, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/home/dev/nca123/p5work/suite/tests/live/test_images.py", line 14, in <module>
+    from .support import IMAGE, LiveCase, serve_app
+  File "/home/dev/nca123/p5work/suite/tests/live/support.py", line 14, in <module>
+    from nabedra_container_apps import App, Cluster, PodSpec, Route
+ImportError: cannot import name 'PodSpec' from 'nabedra_container_apps' (/home/dev/nca123/p5work/venv-3.13/lib/python3.13/site-packages/nabedra_container_apps/__init__.py)
+
+
+======================================================================
+ERROR: tests.live.test_launch_live (unittest.loader._FailedTest.tests.live.test_launch_live)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: tests.live.test_launch_live
+Traceback (most recent call last):
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 403, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 346, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/home/dev/nca123/p5work/suite/tests/live/test_launch_live.py", line 16, in <module>
+    from nabedra_container_apps import App, Cluster, PodSpec
+ImportError: cannot import name 'PodSpec' from 'nabedra_container_apps' (/home/dev/nca123/p5work/venv-3.13/lib/python3.13/site-packages/nabedra_container_apps/__init__.py)
+
+
+======================================================================
+ERROR: tests.live.test_operations (unittest.loader._FailedTest.tests.live.test_operations)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: tests.live.test_operations
+Traceback (most recent call last):
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 403, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 346, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/home/dev/nca123/p5work/suite/tests/live/test_operations.py", line 19, in <module>
+    from nabedra_container_apps import (
+        App, AuthenticationError, Cluster, ConflictError, Cron, ForbiddenError, PodSpec, Secret, Volume,
+    )
+ImportError: cannot import name 'Cron' from 'nabedra_container_apps' (/home/dev/nca123/p5work/venv-3.13/lib/python3.13/site-packages/nabedra_container_apps/__init__.py)
+
+
+======================================================================
+ERROR: tests.live.test_stateful (unittest.loader._FailedTest.tests.live.test_stateful)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: tests.live.test_stateful
+Traceback (most recent call last):
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 403, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/home/dev/nca-review-dec07/sdk/interpreters/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/unittest/loader.py", line 346, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/home/dev/nca123/p5work/suite/tests/live/test_stateful.py", line 10, in <module>
+    from nabedra_container_apps import (
+        App, Autoscale, Cron, Metric, NotFoundError, PodSpec, Price, PriceSheet, Route, Volume,
+    )
+ImportError: cannot import name 'Cron' from 'nabedra_container_apps' (/home/dev/nca123/p5work/venv-3.13/lib/python3.13/site-packages/nabedra_container_apps/__init__.py)
+
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.001s
+
+FAILED (errors=11)
+unittest exit 1

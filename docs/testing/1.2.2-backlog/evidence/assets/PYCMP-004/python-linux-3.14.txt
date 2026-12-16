@@ -1,0 +1,2 @@
+3.14.4 OpenSSL 3.5.5 27 Jan 2026 /home/dev/nca123/p4work/venv-3.14/bin/python
+pip 25.1.1 from /home/dev/nca123/p4work/venv-3.14/lib/python3.14/site-packages/pip (python 3.14)

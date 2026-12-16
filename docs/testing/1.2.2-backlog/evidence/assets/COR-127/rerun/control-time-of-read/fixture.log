@@ -1,0 +1,88 @@
+7b55d965feb2f3938103356528773ad1e6aebe84d7a884bbece93c4909771d66
+53f25e9d34a91bf24bf443bc16bebf33669226db6b7ec7a079866cefe204d4c6
+Failed to connect to system scope bus via local transport: No such file or directory
+16:25:46 ok after 3s: systemd boot on m1
+22fa2e18fa0153de5689b7920f4871591db903c938eebd2029ebc57639c649a2
+Failed to connect to system scope bus via local transport: No such file or directory
+16:25:49 ok after 3s: systemd boot on m2
+19ee76554f9196883a01fff38fe08e02012346f94c175151961651804e1d6287
+Failed to connect to system scope bus via local transport: No such file or directory
+16:25:53 ok after 3s: systemd boot on m3
+c4df0cb8173f81ac50d1f2b6fae3f452398bd76d5dfeeada99f2454fd6e68e8f
+Failed to connect to system scope bus via local transport: No such file or directory
+16:25:57 ok after 3s: systemd boot on m4
+75ac60e79b01e75310d039a0245ad52916662615c1bff1004fafacd95ffe6061
+6b398b06ab2d7eae8ffa8f7b32d9713fd35f2827173d24e9eaa43253e00d2b43
+{}16:25:57 ok after 0s: registry 127.0.0.1:33014
+The push refers to repository [127.0.0.1:33014/live/busybox]
+034d6572bf28: Pushed
+stable: digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f size: 610
+
+ Info -> Not all multiplatform-content is present and only the available single-platform image was pushed
+         [31msha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662[0m -> [32msha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f[0m
+26.1.5+dfsg1
+16:26:01 ok after 0s: inner Docker on m1
+Loaded image: caddy:2.10.2
+Loaded image: coredns/coredns:1.13.1
+stable: Pulling from live/busybox
+034d6572bf28: Pulling fs layer
+034d6572bf28: Verifying Checksum
+034d6572bf28: Download complete
+034d6572bf28: Pull complete
+Digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+Status: Downloaded newer image for 172.31.254.29:5000/live/busybox:stable
+172.31.254.29:5000/live/busybox:stable
+26.1.5+dfsg1
+16:26:07 ok after 0s: inner Docker on m2
+Loaded image: caddy:2.10.2
+Loaded image: coredns/coredns:1.13.1
+stable: Pulling from live/busybox
+034d6572bf28: Pulling fs layer
+034d6572bf28: Verifying Checksum
+034d6572bf28: Download complete
+034d6572bf28: Pull complete
+Digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+Status: Downloaded newer image for 172.31.254.29:5000/live/busybox:stable
+172.31.254.29:5000/live/busybox:stable
+26.1.5+dfsg1
+16:26:14 ok after 0s: inner Docker on m3
+Loaded image: caddy:2.10.2
+Loaded image: coredns/coredns:1.13.1
+stable: Pulling from live/busybox
+034d6572bf28: Pulling fs layer
+034d6572bf28: Verifying Checksum
+034d6572bf28: Download complete
+034d6572bf28: Pull complete
+Digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+Status: Downloaded newer image for 172.31.254.29:5000/live/busybox:stable
+172.31.254.29:5000/live/busybox:stable
+26.1.5+dfsg1
+16:26:24 ok after 1s: inner Docker on m4
+Loaded image: caddy:2.10.2
+Loaded image: coredns/coredns:1.13.1
+stable: Pulling from live/busybox
+034d6572bf28: Pulling fs layer
+034d6572bf28: Verifying Checksum
+034d6572bf28: Download complete
+034d6572bf28: Pull complete
+Digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+Status: Downloaded newer image for 172.31.254.29:5000/live/busybox:stable
+172.31.254.29:5000/live/busybox:stable
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+16:26:42 ok after 0s: NCA socket on m1
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+16:26:46 ok after 0s: NCA socket on m2
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+16:26:47 ok after 0s: NCA socket on m3
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+16:26:53 ok after 0s: NCA socket on m4
+{
+  "machine": "0000000000000002"
+}
+{
+  "machine": "0000000000000003"
+}
+{
+  "machine": "0000000000000004"
+}
+16:27:17 ok after 9s: four active machines

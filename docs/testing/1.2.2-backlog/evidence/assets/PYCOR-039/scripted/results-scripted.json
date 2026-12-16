@@ -1,0 +1,115 @@
+[
+ {
+  "id": "S1 valid pushes: name, value, pod_id and integer-millisecond timestamp as given",
+  "ok": true,
+  "required": true,
+  "cases": 27,
+  "bad": []
+ },
+ {
+  "id": "S2 a naive datetime raises ValidationError with 0 requests",
+  "ok": true,
+  "required": true,
+  "cases": [
+   [
+    "datetime(2026,12,16,12,0,0)",
+    "ValidationError",
+    "timestamp",
+    "invalid: timestamp: must be timezone-aware"
+   ],
+   [
+    "datetime.now()",
+    "ValidationError",
+    "timestamp",
+    "invalid: timestamp: must be timezone-aware"
+   ],
+   [
+    "utc time without tzinfo",
+    "ValidationError",
+    "timestamp",
+    "invalid: timestamp: must be timezone-aware"
+   ],
+   [
+    "tzinfo whose utcoffset is None",
+    "ValidationError",
+    "timestamp",
+    "invalid: timestamp: must be timezone-aware"
+   ],
+   [
+    "datetime.min",
+    "ValidationError",
+    "timestamp",
+    "invalid: timestamp: must be timezone-aware"
+   ]
+  ],
+  "requests": 0,
+  "connections_failed": 0
+ },
+ {
+  "id": "S2b a timestamp that is not a datetime raises ValidationError with 0 requests",
+  "ok": true,
+  "required": false,
+  "cases": [
+   [
+    "int milliseconds",
+    "ValidationError",
+    "timestamp"
+   ],
+   [
+    "string",
+    "ValidationError",
+    "timestamp"
+   ],
+   [
+    "float seconds",
+    "ValidationError",
+    "timestamp"
+   ],
+   [
+    "date",
+    "ValidationError",
+    "timestamp"
+   ]
+  ],
+  "requests": 0
+ },
+ {
+  "id": "S3a the record's Autoscale is sent as declared (max_age 20000 ms among the rule's fields)",
+  "ok": true,
+  "required": true,
+  "sent": {
+   "min": 1,
+   "max": 4,
+   "rules": [
+    {
+     "type": "custom",
+     "name": "queue_depth",
+     "target": 100.0,
+     "aggregation": "total",
+     "source": "external",
+     "max_age": 20000
+    }
+   ],
+   "scale_up_cooldown": 5000,
+   "scale_down_cooldown": 10000
+  },
+  "raw_has_integer_ms": true
+ },
+ {
+  "id": "S3b the default rules are sent explicitly (cpu 70, 30 s, 5 min)",
+  "ok": true,
+  "required": true,
+  "sent": {
+   "min": 1,
+   "max": 4,
+   "rules": [
+    {
+     "type": "cpu",
+     "target": 70.0
+    }
+   ],
+   "scale_up_cooldown": 30000,
+   "scale_down_cooldown": 300000
+  }
+ }
+]

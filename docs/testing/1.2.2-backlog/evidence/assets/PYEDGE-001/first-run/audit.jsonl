@@ -1,0 +1,50 @@
+{"phase": "startup", "t": 0.0926, "thread": "MainThread", "event": "socket.gethostbyname", "args": ["nca-bl-pyedge001-m2.test"]}
+{"phase": "probe", "t": 0.0976, "thread": "MainThread", "event": "socket.getaddrinfo", "args": ["nca-bl-pyedge001-m2.test", "7400", "0", "1", "0"]}
+{"phase": "probe", "t": 0.0981, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-pyedge001-m2.test", "7400", "0", "1", "0"]}
+{"phase": "probe", "t": 0.0984, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "probe", "t": 0.0985, "thread": "MainThread", "event": "socket.connect", "args": ["('172.31.253.12', 7400)"]}
+{"phase": "probe", "t": 0.0989, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "probe", "t": 0.1651, "thread": "probe-second", "event": "socket.getaddrinfo", "args": ["nca-bl-pyedge001-m2.test", "7400", "0", "1", "0"]}
+{"phase": "probe", "t": 0.1688, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-pyedge001-m2.test", "7400", "0", "1", "0"]}
+{"phase": "probe", "t": 0.1699, "thread": "probe-second", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "probe", "t": 0.1699, "thread": "probe-second", "event": "socket.connect", "args": ["('172.31.253.12', 7400)"]}
+{"phase": "probe", "t": 0.1704, "thread": "probe-second", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "probe", "t": 0.1773, "thread": "probe-raw", "event": "socket.getaddrinfo", "args": ["nca-bl-pyedge001-m2.test", "7400", "0", "1", "0"]}
+{"phase": "probe", "t": 0.1777, "thread": "probe-raw", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "probe", "t": 0.1778, "thread": "probe-raw", "event": "socket.connect", "args": ["('172.31.253.12', 7400)"]}
+{"phase": "setup", "t": 0.1787, "thread": "MainThread", "event": "socket.getaddrinfo", "args": ["172.31.253.14", "7400", "0", "1", "0"]}
+{"phase": "setup", "t": 0.1791, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "setup", "t": 0.1791, "thread": "MainThread", "event": "socket.connect", "args": ["('172.31.253.14', 7400)"]}
+{"phase": "setup", "t": 0.1795, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "client", "t": 39.664, "thread": "MainThread", "event": "socket.getaddrinfo", "args": ["nca-bl-pyedge001-m2.test", "7400", "0", "1", "0"]}
+{"phase": "client", "t": 39.6643, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-pyedge001-m2.test", "7400", "0", "1", "0"]}
+{"phase": "client", "t": 39.6646, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "client", "t": 39.6646, "thread": "MainThread", "event": "socket.connect", "args": ["('172.31.253.12', 7400)"]}
+{"phase": "client", "t": 39.6648, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "client", "t": 54.1812, "thread": "pool-1", "event": "socket.getaddrinfo", "args": ["nca-bl-pyedge001-m2.test", "7400", "0", "1", "0"]}
+{"phase": "client", "t": 54.1819, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-pyedge001-m2.test", "7400", "0", "1", "0"]}
+{"phase": "client", "t": 54.1824, "thread": "pool-1", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "client", "t": 54.1824, "thread": "pool-1", "event": "socket.connect", "args": ["('172.31.253.12', 7400)"]}
+{"phase": "client", "t": 54.1827, "thread": "pool-1", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "client", "t": 54.1856, "thread": "pool-2", "event": "socket.getaddrinfo", "args": ["nca-bl-pyedge001-m2.test", "7400", "0", "1", "0"]}
+{"phase": "client", "t": 54.1892, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-pyedge001-m2.test", "7400", "0", "1", "0"]}
+{"phase": "client", "t": 54.1895, "thread": "pool-2", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "client", "t": 54.1895, "thread": "pool-2", "event": "socket.connect", "args": ["('172.31.253.12', 7400)"]}
+{"phase": "client", "t": 54.1898, "thread": "pool-2", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "streams", "t": 57.4499, "thread": "reader-runlog", "event": "socket.getaddrinfo", "args": ["nca-bl-pyedge001-m2.test", "7400", "0", "1", "0"]}
+{"phase": "streams", "t": 57.4508, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-pyedge001-m2.test", "7400", "0", "1", "0"]}
+{"phase": "streams", "t": 57.4511, "thread": "reader-runlog", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "streams", "t": 57.4511, "thread": "reader-runlog", "event": "socket.connect", "args": ["('172.31.253.12', 7400)"]}
+{"phase": "streams", "t": 57.4514, "thread": "reader-runlog", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "streams", "t": 57.4645, "thread": "reader-watch-async", "event": "socket.__new__", "args": ["1", "1", "0"]}
+{"phase": "streams", "t": 57.4646, "thread": "reader-watch-async", "event": "socket.__new__", "args": ["1", "1", "0"]}
+{"phase": "streams", "t": 108.4479, "thread": "MainThread", "event": "socket.getaddrinfo", "args": ["nca-bl-pyedge001-m2.test", "7400", "0", "1", "0"]}
+{"phase": "streams", "t": 108.4486, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-pyedge001-m2.test", "7400", "0", "1", "0"]}
+{"phase": "streams", "t": 108.4491, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "streams", "t": 108.4492, "thread": "MainThread", "event": "socket.connect", "args": ["('172.31.253.12', 7400)"]}
+{"phase": "streams", "t": 108.4495, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "end-window", "t": 114.2429, "thread": "MainThread", "event": "socket.getaddrinfo", "args": ["nca-bl-pyedge001-m2.test", "7400", "0", "1", "0"]}
+{"phase": "end-window", "t": 114.2431, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-pyedge001-m2.test", "7400", "0", "1", "0"]}
+{"phase": "end-window", "t": 114.2434, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "end-window", "t": 114.2434, "thread": "MainThread", "event": "socket.connect", "args": ["('172.31.253.12', 7400)"]}
+{"phase": "end-window", "t": 114.2437, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}

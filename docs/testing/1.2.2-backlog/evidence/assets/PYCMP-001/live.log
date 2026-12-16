@@ -1,0 +1,32 @@
+binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+uptime  17:48:47 up  5:56,  1 user,  load average: 3.57, 6.42, 8.65
+Prepared nca-bl-pycmp001 at 172.31.237.29:5000; log /home/dev/nca123/live-nca-bl-pycmp001/fixture.log
+nca 1.2.2
+Enrolled nca-bl-pycmp001, controllers m1/m2/m4 and worker m3
+uptime  17:49:44 up  5:57,  1 user,  load average: 9.13, 7.67, 8.96
+== nca version on m1 ==
+nca 1.2.2 (admin API v3)
+{
+  "api_version": 3,
+  "version": "1.2.2"
+}
+== nca version on m2 ==
+nca 1.2.2 (admin API v3)
+{
+  "api_version": 3,
+  "version": "1.2.2"
+}
+== nca version on m4 ==
+nca 1.2.2 (admin API v3)
+{
+  "api_version": 3,
+  "version": "1.2.2"
+}
+== nca cluster status on m1 (voters) ==
+voters 3 machines 4
+== the SDK of this clone against m1, m2 and m4 ==
+{"endpoint": "https://172.31.237.11:7400", "sdk": "1.2.2", "first_call": "ok", "calls": ["GET /v3/info", "GET /v3/cluster/status"], "daemon_version": "1.2.2", "api_version": 3, "revision": 0, "voters": 3}
+{"endpoint": "https://172.31.237.12:7400", "sdk": "1.2.2", "first_call": "ok", "calls": ["GET /v3/info", "GET /v3/cluster/status"], "daemon_version": "1.2.2", "api_version": 3, "revision": 0, "voters": 3}
+{"endpoint": "https://172.31.237.14:7400", "sdk": "1.2.2", "first_call": "ok", "calls": ["GET /v3/info", "GET /v3/cluster/status"], "daemon_version": "1.2.2", "api_version": 3, "revision": 0, "voters": 3}
+exit code 0
+uptime  17:49:45 up  5:57,  1 user,  load average: 9.13, 7.67, 8.96

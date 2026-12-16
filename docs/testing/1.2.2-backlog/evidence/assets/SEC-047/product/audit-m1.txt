@@ -1,0 +1,6 @@
+2026-12-16T17:11:12+00:00 m1 nca[499]: 2026-12-16T17:11:12.958896Z  INFO nca::audit: audit action="machine.removed" subject="machine/0000000000000004" actor="token/864b6e69f13a" outcome="ok" request_id="req_02b4ae8e285a4d349bd4e7e171078e52"
+2026-12-16T17:17:10+00:00 m1 nca[499]: 2026-12-16T17:17:10.289804Z  INFO openraft::core::raft_core: done joining removed replication: 3
+2026-12-16T17:17:10+00:00 m1 nca[499]: 2026-12-16T17:17:10.289807Z  INFO openraft::core::raft_core: done joining removed replication: 2
+2026-12-16T17:19:59+00:00 m1 nca[499]: 2026-12-16T17:19:59.943117Z  INFO openraft::core::raft_core: done joining removed replication: 2
+2026-12-16T17:19:59+00:00 m1 nca[499]: 2026-12-16T17:19:59.943144Z  INFO openraft::core::raft_core: done joining removed replication: 3
+2026-12-16T17:24:21+00:00 m1 nca[499]: 2026-12-16T17:24:21.139034Z  INFO nca::audit: audit action="machine.removed" subject="machine/0000000000000007" actor="token/864b6e69f13a" outcome="ok" request_id="req_94de98a74eec44d085931975f84c2001"

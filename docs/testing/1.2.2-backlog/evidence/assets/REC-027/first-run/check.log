@@ -1,0 +1,98 @@
+START 2026-12-16 15:00:13 load 9.16 commit 26be5924206cdaf3c7bdad4b079ab8e826216fcf
+BINARY 01d87abdff71b3959cd21b159262f25ff18287e5dff2aa66062629f9ab325bd9  /usr/local/bin/nca | nca 1.2.2
+BOUNDS config of m4: propose_timeout 10.0 s, election_timeout_max 2.0 s, reschedule_delay 60.0 s -> leader wait W = max(propose_timeout, 2 x election_timeout_max) = 10.0 s; Ready bound B = 60.0 + 60 + S (S measured below)
+PASS m2 joined m1 as a controller: 10.6 s
+PASS two active machines
+PASS web (4 instances) deployed and ready on m1 and m2: ready d-1
+PASS m3 joined m1 as a controller: 1.6 s
+PASS three active machines
+FAIL three voters: ['0000000000000001']
+PASS m3 labelled nca-rec027=data (nca machine label): {'nca-rec027': 'data'}
+PASS store (local volume) deployed and ready: ready d-2
+START TIMES (healthy cluster, container created -> pod.ready event): {"web:0:34": {"container": "nca-web-main-0-g1", "created_ms": 1797429628213, "machine": "m1", "ready_ms": 1797429630069, "start_s": 1.855}, "web:1:34": {"container": "nca-web-main-1-g1", "created_ms": 1797429628186, "machine": "m2", "ready_ms": 1797429630104, "start_s": 1.917}, "web:2:34": {"container": "nca-web-main-2-g1", "created_ms": 1797429628214, "machine": "m1", "ready_ms": 1797429630069, "start_s": 1.855}, "web:3:34": {"container": "nca-web-main-3-g1", "created_ms": 1797429628186, "machine": "m2", "ready_ms": 1797429630104, "start_s": 1.917}}
+PASS start time measured for the 4 instances: [1.855, 1.855, 1.917, 1.917] s
+BOUND Ready: B = 60.0 + 60 + S = 121.92 s (S = 1.917 s, the largest of the four); leader wait W = 10.0 s
+DOCKER PS before the backup (docker ps -a in the inner Docker of each machine):
+m1	nca-web-main-2-g1	Up 6 seconds	172.31.252.29:5000/live/rec027@sha256:f52fe8689180240c007f1a	web/main/2
+m1	nca-web-main-0-g1	Up 6 seconds	172.31.252.29:5000/live/rec027@sha256:f52fe8689180240c007f1a	web/main/0
+m1	nca-caddy	Up 9 seconds	caddy:2.10.2	-
+m1	nca-caddy-dns	Up 9 seconds	coredns/coredns:1.13.1	-
+m2	nca-web-main-1-g1	Up 6 seconds	172.31.252.29:5000/live/rec027@sha256:f52fe8689180240c007f1a	web/main/1
+m2	nca-web-main-3-g1	Up 6 seconds	172.31.252.29:5000/live/rec027@sha256:f52fe8689180240c007f1a	web/main/3
+m3	nca-store-main-0-g1	Up 2 seconds	172.31.252.29:5000/live/rec027@sha256:f52fe8689180240c007f1a	store/main/0
+PASS docker ps: 2 web containers on m1, 2 on m2, none on m3: {'m1': 2, 'm2': 2, 'm3': 0}
+PASS docker ps: the store container on m3, not on m1 or m2
+PASS store's first start sees an empty volume: empty
+SOURCE machines.list(): ["0000000000000001", "0000000000000002", "0000000000000003"]
+BACKUP rc 0/0, 0.2 s, backup 852032 bytes, authority 2453 bytes sha256 4c2989f40ee7cf1caccb684c8cbe23668d7576865b3b8f1596fac00cfa5da200
+PASS backup and restore authority taken, printed authority sha256 equals the file's
+LOSS m1, m2 removed with their volumes, m3 stopped (12.3 s). containers now:
+nca-bl-rec027-m5 Up About a minute
+nca-bl-rec027-m4 Up About a minute
+nca-bl-rec027-m3 Exited (130) Less than a second ago
+volumes now: ['nca-bl-rec027-m3-docker', 'nca-bl-rec027-m4-docker', 'nca-bl-rec027-m5-docker']
+PASS m1 and m2 are gone with their data, m3 is stopped: nca-bl-rec027-m5 Up About a minute | nca-bl-rec027-m4 Up About a minute | nca-bl-rec027-m3 Exited (130) Less than a second ago
+RESTORE start, load 8.96
+RESTORE nca init --restore rc 0, 1.27 s; result keys ['ca_fingerprint', 'cluster_id', 'machine']; new key received: True
+PASS nca init --restore on the fresh m4 exits 0 and prints a new admin key: 1.27 s
+FIRST READ  1.31 s after the start of nca init --restore, 0.04 s after it returned; apps listed ['store', 'web']
+FIRST WRITE 1.33 s after the start of nca init --restore, 0.06 s after it returned
+PASS first successful read within the leader wait W = 10.0 s of the start of the restored daemon: 1.31 s from the start of init --restore, 0.04 s from its return
+PASS the read lists the restored apps web and store: ['store', 'web']
+PASS first successful write within the leader wait W = 10.0 s of the start of the restored daemon: 1.33 s from the start of init --restore, 0.06 s from its return
+JOIN m5 as a worker of the restored cluster rc 0, 2.0 s, started 1.33 s after the start of the restore; load 8.96
+PASS m5 joined the restored cluster with a new join token: {'machine': '0000000000000005'}
+WEB READY? True at 7.16 s after the restore returned, load 8.49
+SDK at +7.77 s: {"list": ["0000000000000004", "0000000000000005"], "get": {"0000000000000001": "not_found", "0000000000000002": "not_found", "0000000000000003": "not_found"}}
+SDK at +191.54 s: {"list": ["0000000000000004", "0000000000000005"], "get": {"0000000000000001": "not_found", "0000000000000002": "not_found", "0000000000000003": "not_found"}}
+WATCH ended 191.54 s after the restore returned (3.19 reschedule delays); load 10.23
+ROOM (machine.ready events): {'0000000000000004': 0.63, '0000000000000005': 3.18} seconds after the start of the restore
+INSTANCES (pod.ready events after the restore): {"web:0:14": {"machine": "0000000000000004", "ready_s_from_join_return": null, "ready_s_from_restore_return": 2.01, "ready_s_from_restore_start": 3.28, "ready_s_from_room": 2.65, "scheduled_s": 1.26}, "web:1:14": {"machine": "0000000000000004", "ready_s_from_join_return": null, "ready_s_from_restore_return": 2.01, "ready_s_from_restore_start": 3.28, "ready_s_from_room": 2.65, "scheduled_s": 1.26}, "web:2:29": {"machine": "0000000000000005", "ready_s_from_join_return": 4.92, "ready_s_from_restore_return": 7.07, "ready_s_from_restore_start": 8.34, "ready_s_from_room": 5.17, "scheduled_s": 5.25}, "web:3:29": {"machine": "0000000000000005", "ready_s_from_join_return": 4.92, "ready_s_from_restore_return": 7.07, "ready_s_from_restore_start": 8.34, "ready_s_from_room": 5.17, "scheduled_s": 5.25}}
+POLL first sample with ready=true, seconds after the restore returned: {"web:0:14": 2.16, "web:1:14": 2.16, "web:2:29": 7.07, "web:3:29": 7.07}
+PASS the 4 stateless instances are Ready on m4 and m5 (none on m1 to m3): [('web:0:14', '0000000000000004', 'ready'), ('web:1:14', '0000000000000004', 'ready'), ('web:2:29', '0000000000000005', 'ready'), ('web:3:29', '0000000000000005', 'ready')]
+PASS the 4 instances use both m4 and m5 (2 and 2: m4 had room for 2 only, the other 2 waited for m5): ['0000000000000004', '0000000000000004', '0000000000000005', '0000000000000005']
+PASS each instance Ready within B = 121.9 s of the moment its machine had room: slowest 5.17 s
+PASS no web instance was ever assigned to m1, m2 or m3 in the restored cluster: 356 samples
+MACHINES listed in 356 polls (every 0.5 s from the first read): ['0000000000000004', '0000000000000005']
+PASS machines.list() (raw /v3/machines, every poll) shows none of m1 to m3: 356 samples, ids seen ['0000000000000004', '0000000000000005']
+GET /v3/machines/ID: {'0000000000000001': ["(404, 'not_found')"], '0000000000000002': ["(404, 'not_found')"], '0000000000000003': ["(404, 'not_found')"]}
+PASS GET /v3/machines/{id} of each of m1 to m3 is 404 not_found at every sample: 95 samples
+PASS SDK at +7.77 s: machines.list() has none of m1 to m3 and machines.get(id) raises NotFoundError for each: {"list": ["0000000000000004", "0000000000000005"], "get": {"0000000000000001": "not_found", "0000000000000002": "not_found", "0000000000000003": "not_found"}}
+PASS SDK at +191.54 s: machines.list() has none of m1 to m3 and machines.get(id) raises NotFoundError for each: {"list": ["0000000000000004", "0000000000000005"], "get": {"0000000000000001": "not_found", "0000000000000002": "not_found", "0000000000000003": "not_found"}}
+STORE pod (machine_id, state, ready) seen: ["(None, 'pending', False)"]
+STORE pod messages: {
+ "the data of its local volume was on machine 0000000000000003, which is gone from the cluster; it stays pending until the volume (or its app) is removed and declared again, which starts it with an empty volume": 356
+}
+STORE volume status (state, machine_id, message): {
+ "('pending', '0000000000000003', 'data pinned to unavailable machine 0000000000000003')": 356
+}
+PASS the stateful instance reads pending with no machine at every poll: 356 polls, ["(None, 'pending', False)"]
+PASS the pod's message says that the data of its volume was on machine 0000000000000003, which is gone: ['the data of its local volume was on machine 0000000000000003, which is gone from the cluster; it stays pending until the volume (or its app) is removed and declared again, which starts it with an empty volume']
+PASS the volume's status names the machine that is gone (machine_id and message hold 0000000000000003): [['pending', '0000000000000003', 'data pinned to unavailable machine 0000000000000003']]
+FAIL (wording) the volume's message says the machine is gone: ['data pinned to unavailable machine 0000000000000003']
+DOCKER PS -a on m4 and m5: 115 samples (0 failed) from -0.06 s to 192.24 s after the start of the restore; web containers seen ['nca-web-main-0-g1', 'nca-web-main-1-g1', 'nca-web-main-2-g1', 'nca-web-main-3-g1']
+PASS no container of the stateful app on m4 or m5 at any of the docker ps -a samples: 115 samples, 0 rows
+WAY OUT: label m5, remove the app store, declare it again
+PASS m5 labelled nca-rec027=data (machines.label): labelled
+PASS the app store removed (apps.remove): removed
+TIMEOUT volume gone: False
+FAIL the stale volume record is gone with the app
+FAIL store declared again and Ready: 11.2 s; _container_apps/_transport.py", line 1312, in _call
+    raise wire_error
+nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_3b69fa5fa31f448cb226ff4b7fd6e01a)
+EXCEPTION Traceback (most recent call last):
+  File "/home/dev/nca123/t14/docs/testing/1.2.2-backlog/helpers/REC-027/check.py", line 454, in <module>
+    rc = main()
+  File "/home/dev/nca123/t14/docs/testing/1.2.2-backlog/helpers/REC-027/check.py", line 404, in main
+    wayout(new, key_new)
+    ~~~~~~^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t14/docs/testing/1.2.2-backlog/helpers/REC-027/check.py", line 430, in wayout
+    pods = new.items("/v3/apps/store/pods")
+  File "/home/dev/nca123/t14/docs/testing/1.2.2-backlog/helpers/REC-027/../shared/restore_lib.py", line 149, in items
+    body = self.get(path, params)
+  File "/home/dev/nca123/t14/docs/testing/1.2.2-backlog/helpers/REC-027/../shared/restore_lib.py", line 142, in get
+    raise RuntimeError(f"GET {path} -> {st} {str(body)[:200]}")
+RuntimeError: GET /v3/apps/store/pods -> 404 {'error': {'code': 'not_found', 'message': 'app "store" not found', 'request_id': 'req_62487f81c1fd45b3902093575a8f34fd'}}
+
+FAIL the check ran to its end without an exception: see EXCEPTION above
+32 of 37 assertions hold, 5 fail; END 15:05:46 load 10.46

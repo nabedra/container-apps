@@ -1,0 +1,458 @@
+{
+ "methods": [
+  {
+   "method": "cluster.close",
+   "params": []
+  },
+  {
+   "method": "cluster.deploy",
+   "params": [
+    "resources",
+    "refresh_images",
+    "dry_run",
+    "adopt"
+   ]
+  },
+  {
+   "method": "cluster.from_env",
+   "params": []
+  },
+  {
+   "method": "cluster.metrics",
+   "params": []
+  },
+  {
+   "method": "cluster.resources",
+   "params": []
+  },
+  {
+   "method": "cluster.resources_from_dict",
+   "params": [
+    "data"
+   ]
+  },
+  {
+   "method": "cluster.status",
+   "params": []
+  },
+  {
+   "method": "cluster.watch",
+   "params": [
+    "events",
+    "cursor"
+   ]
+  },
+  {
+   "method": "apps.get",
+   "params": [
+    "app_id"
+   ]
+  },
+  {
+   "method": "apps.history",
+   "params": [
+    "app_id",
+    "limit"
+   ]
+  },
+  {
+   "method": "apps.list",
+   "params": [
+    "labels"
+   ]
+  },
+  {
+   "method": "apps.logs",
+   "params": [
+    "app_id",
+    "follow",
+    "pod_id",
+    "tail",
+    "stream"
+   ]
+  },
+  {
+   "method": "apps.metrics",
+   "params": [
+    "app_id"
+   ]
+  },
+  {
+   "method": "apps.metrics_push",
+   "params": [
+    "app_id",
+    "name",
+    "value",
+    "pod_id",
+    "timestamp"
+   ]
+  },
+  {
+   "method": "apps.pods",
+   "params": [
+    "app_id"
+   ]
+  },
+  {
+   "method": "apps.remove",
+   "params": [
+    "app_id",
+    "disconnect",
+    "if_version"
+   ]
+  },
+  {
+   "method": "apps.restart",
+   "params": [
+    "app_id"
+   ]
+  },
+  {
+   "method": "apps.rollback",
+   "params": [
+    "app_id",
+    "revision",
+    "if_version"
+   ]
+  },
+  {
+   "method": "apps.set_max_runtime",
+   "params": [
+    "app_id",
+    "duration"
+   ]
+  },
+  {
+   "method": "apps.sources",
+   "params": [
+    "app_id"
+   ]
+  },
+  {
+   "method": "apps.start",
+   "params": [
+    "app_id"
+   ]
+  },
+  {
+   "method": "apps.status",
+   "params": [
+    "app_id"
+   ]
+  },
+  {
+   "method": "apps.stop",
+   "params": [
+    "app_id"
+   ]
+  },
+  {
+   "method": "certificates.add",
+   "params": [
+    "files",
+    "password"
+   ]
+  },
+  {
+   "method": "certificates.get",
+   "params": [
+    "id"
+   ]
+  },
+  {
+   "method": "certificates.list",
+   "params": []
+  },
+  {
+   "method": "certificates.remove",
+   "params": [
+    "id",
+    "force"
+   ]
+  },
+  {
+   "method": "jobs.get",
+   "params": [
+    "job_id"
+   ]
+  },
+  {
+   "method": "jobs.list",
+   "params": []
+  },
+  {
+   "method": "jobs.pause",
+   "params": [
+    "job_id"
+   ]
+  },
+  {
+   "method": "jobs.remove",
+   "params": [
+    "job_id",
+    "if_version"
+   ]
+  },
+  {
+   "method": "jobs.resume",
+   "params": [
+    "job_id"
+   ]
+  },
+  {
+   "method": "jobs.run",
+   "params": [
+    "job_id"
+   ]
+  },
+  {
+   "method": "jobs.runs.cancel",
+   "params": [
+    "run_id"
+   ]
+  },
+  {
+   "method": "jobs.runs.get",
+   "params": [
+    "run_id"
+   ]
+  },
+  {
+   "method": "jobs.runs.list",
+   "params": [
+    "job_id",
+    "state",
+    "limit"
+   ]
+  },
+  {
+   "method": "jobs.runs.logs",
+   "params": [
+    "run_id",
+    "attempt",
+    "follow",
+    "tail"
+   ]
+  },
+  {
+   "method": "jobs.runs.wait",
+   "params": [
+    "run_id",
+    "timeout"
+   ]
+  },
+  {
+   "method": "machine_scale.get",
+   "params": []
+  },
+  {
+   "method": "machine_scale.remove",
+   "params": []
+  },
+  {
+   "method": "machines.drain",
+   "params": [
+    "machine_id",
+    "timeout"
+   ]
+  },
+  {
+   "method": "machines.drain_status",
+   "params": [
+    "machine_id"
+   ]
+  },
+  {
+   "method": "machines.get",
+   "params": [
+    "machine_id"
+   ]
+  },
+  {
+   "method": "machines.invite",
+   "params": [
+    "role",
+    "labels",
+    "expires_in",
+    "max_uses"
+   ]
+  },
+  {
+   "method": "machines.label",
+   "params": [
+    "machine_id",
+    "labels"
+   ]
+  },
+  {
+   "method": "machines.list",
+   "params": [
+    "labels",
+    "state"
+   ]
+  },
+  {
+   "method": "machines.metrics",
+   "params": [
+    "machine_id"
+   ]
+  },
+  {
+   "method": "machines.pods",
+   "params": [
+    "machine_id"
+   ]
+  },
+  {
+   "method": "machines.remove",
+   "params": [
+    "machine_id",
+    "force"
+   ]
+  },
+  {
+   "method": "prices.get",
+   "params": []
+  },
+  {
+   "method": "prices.remove",
+   "params": [
+    "if_version"
+   ]
+  },
+  {
+   "method": "secrets.get",
+   "params": [
+    "name"
+   ]
+  },
+  {
+   "method": "secrets.list",
+   "params": []
+  },
+  {
+   "method": "secrets.remove",
+   "params": [
+    "name"
+   ]
+  },
+  {
+   "method": "secrets.set",
+   "params": [
+    "name",
+    "value"
+   ]
+  },
+  {
+   "method": "tokens.create",
+   "params": [
+    "scope",
+    "expires_in",
+    "workloads"
+   ]
+  },
+  {
+   "method": "tokens.list",
+   "params": []
+  },
+  {
+   "method": "tokens.revoke",
+   "params": [
+    "token_id"
+   ]
+  },
+  {
+   "method": "usage.costs",
+   "params": [
+    "start",
+    "end",
+    "group_by",
+    "labels",
+    "daily",
+    "prices"
+   ]
+  },
+  {
+   "method": "usage.query",
+   "params": [
+    "start",
+    "end",
+    "group_by",
+    "labels",
+    "daily"
+   ]
+  },
+  {
+   "method": "volumes.done",
+   "params": [
+    "request_id",
+    "external_id",
+    "nfs",
+    "device"
+   ]
+  },
+  {
+   "method": "volumes.failed",
+   "params": [
+    "request_id",
+    "message"
+   ]
+  },
+  {
+   "method": "volumes.get",
+   "params": [
+    "volume_id"
+   ]
+  },
+  {
+   "method": "volumes.list",
+   "params": [
+    "state",
+    "app_id"
+   ]
+  },
+  {
+   "method": "volumes.remove",
+   "params": [
+    "volume_id"
+   ]
+  },
+  {
+   "method": "webhooks.deliveries",
+   "params": [
+    "id",
+    "limit"
+   ]
+  },
+  {
+   "method": "webhooks.get",
+   "params": [
+    "id"
+   ]
+  },
+  {
+   "method": "webhooks.list",
+   "params": []
+  },
+  {
+   "method": "webhooks.remove",
+   "params": [
+    "id",
+    "if_version"
+   ]
+  },
+  {
+   "method": "webhooks.test",
+   "params": [
+    "id"
+   ]
+  }
+ ],
+ "with_condition": [
+  "apps.remove(if_version)",
+  "apps.rollback(if_version)",
+  "jobs.remove(if_version)",
+  "prices.remove(if_version)",
+  "webhooks.remove(if_version)"
+ ]
+}

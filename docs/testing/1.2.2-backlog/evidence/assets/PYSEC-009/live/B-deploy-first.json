@@ -1,0 +1,4 @@
+{"case": "deploy-first", "endpoint": "https://172.31.235.12:7400", "key_cluster_id": "5adcf5ca-c059-4b5b-a844-5dd598633fc5", "sdk": "/sdk/src/nabedra_container_apps/__init__.py"}
+{"message": "unauthenticated: the endpoint https://172.31.235.12:7400 belongs to cluster '6b720669-3821-4c61-a8b6-ba138e98e049', but the API key is for cluster '5adcf5ca-c059-4b5b-a844-5dd598633fc5'", "outcome": "AuthenticationError", "step": "deploy-first: first call", "wire": ["GET /v3/info"]}
+{"message": "unauthenticated: the endpoint https://172.31.235.12:7400 belongs to cluster '6b720669-3821-4c61-a8b6-ba138e98e049', but the API key is for cluster '5adcf5ca-c059-4b5b-a844-5dd598633fc5'", "outcome": "AuthenticationError", "step": "deploy-first: later second deploy canary", "wire": ["GET /v3/info"]}
+{"case": "deploy-first", "failures": 0, "requests_written": 1}
