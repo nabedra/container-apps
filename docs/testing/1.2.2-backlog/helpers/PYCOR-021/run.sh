@@ -8,6 +8,10 @@ set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../../../../.." && pwd)"
 OUT="$REPO/docs/testing/1.2.2-backlog/evidence/assets/PYCOR-021"
+PARTS=${PARTS:-scripted,live}
+TAG=${TAG:-pc21-}                       # prefix of the job ids; finished runs stay in the history, so a rerun needs another one
+CTAG="${TAG%-}c-"                       # the control's prefix
+if [ "${RERUN:-0}" = 1 ]; then OUT="$OUT/rerun"; fi   # RERUN=1 TAG=pc21r- PARTS=live: the rerun of the live part
 export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-pycor021} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.247} LIVE_CLONE=${LIVE_CLONE:-t5}
 export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-99c364ed}
 mkdir -p "$OUT/control"
@@ -23,7 +27,7 @@ tree_sha() { (cd "$1" && find nabedra_container_apps -name '*.py' | LC_ALL=C sor
   echo "uptime $(uptime)"
   echo "== check on the SDK of this clone =="
 } | tee "$OUT/run.log"
-python3 "$HERE/check.py" --out "$OUT" 2>&1 | tee -a "$OUT/run.log"
+python3 "$HERE/check.py" --out "$OUT" --parts "$PARTS" --tag "$TAG" 2>&1 | tee -a "$OUT/run.log"
 echo "exit code ${PIPESTATUS[0]}" | tee -a "$OUT/run.log"
 echo "uptime $(uptime)" | tee -a "$OUT/run.log"
 
@@ -45,7 +49,7 @@ PY
   echo "control sdk tree sha256 $(tree_sha "$TMP/src")"
   echo "uptime $(uptime)"
 } | tee "$OUT/control/run.log"
-NCA_SDK_SRC="$TMP/src" python3 "$HERE/check.py" --out "$OUT/control" --tag pc21c- 2>&1 | tee -a "$OUT/control/run.log"
+NCA_SDK_SRC="$TMP/src" python3 "$HERE/check.py" --out "$OUT/control" --parts "$PARTS" --tag "$CTAG" 2>&1 | tee -a "$OUT/control/run.log"
 echo "exit code ${PIPESTATUS[0]} (must not be 0)" | tee -a "$OUT/control/run.log"
 echo "uptime $(uptime)" | tee -a "$OUT/control/run.log"
 rm -rf "$TMP"

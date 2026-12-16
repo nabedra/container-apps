@@ -1,0 +1,146 @@
+commit 1c2393671d8841ae779a8079b40a38d911b779a6  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+sdk tree sha256 d502fb298f5163d8af543fba7fbc6f38a2d0827b3917352444f86200339ed3ec
+uptime  19:13:40 up  7:21,  1 user,  load average: 19.98, 18.74, 15.52
+== check on the SDK of this clone ==
+python 3.14.4; sdk sdk/python/src of this clone
+== scripted ==
+ok   S1 jobs.run returns a JobRun (none)
+ok   S1 id is the run id r-42 and job_id the job (id 'r-42', job_id 'nightly')
+ok   S1 the result equals the 201 body ([])
+ok   S1 exactly one POST /v3/jobs/nightly/runs, body {}, with an Idempotency-Key ([('POST', '/v3/jobs/nightly/runs')])
+ok   S2 wait returns a JobRun without raising for a failed run (none)
+ok   S2 state failed, exit_code 3, equal to the last body (state failed, exit 3, [])
+ok   S2 4 requests, all GET /v3/runs/r-42 ([('GET', '/v3/runs/r-42'), ('GET', '/v3/runs/r-42'), ('GET', '/v3/runs/r-42'), ('GET', '/v3/runs/r-42')])
+ok   S2 gaps [1.001, 1.001, 1.001] s each at least 0.9, span 3.00 s at most 8
+ok   S3 5 get calls make 5 requests (5)
+ok   S3 the 5 results have the 5 states in order and equal their bodies (['pending', 'running', 'running', 'succeeded', 'succeeded'])
+ok   S4 list() sends exactly no query (['/v3/runs'], none)
+ok   S4 list() returns 3 runs in the answer's order, each once (['r-42', 'r-41', 'r-40'])
+ok   S4 list() each result equals its body
+ok   S4 list(job_id='nightly') sends exactly {'job_id': ['nightly']} (['/v3/runs?job_id=nightly'], none)
+ok   S4 list(job_id='nightly') returns 3 runs in the answer's order, each once (['r-42', 'r-41', 'r-40'])
+ok   S4 list(job_id='nightly') each result equals its body
+ok   S4 list(state='running') sends exactly {'state': ['running']} (['/v3/runs?state=running'], none)
+ok   S4 list(state='running') returns 3 runs in the answer's order, each once (['r-42', 'r-41', 'r-40'])
+ok   S4 list(state='running') each result equals its body
+ok   S4 list(limit=2) sends exactly {'limit': ['2']} (['/v3/runs?limit=2'], none)
+ok   S4 list(limit=2) returns 2 runs in the answer's order, each once (['r-42', 'r-41'])
+ok   S4 list(limit=2) each result equals its body
+ok   S4 list('nightly', state='failed', limit=5) sends exactly {'job_id': ['nightly'], 'state': ['failed'], 'limit': ['5']} (['/v3/runs?job_id=nightly&state=failed&limit=5'], none)
+ok   S4 list('nightly', state='failed', limit=5) returns 3 runs in the answer's order, each once (['r-42', 'r-41', 'r-40'])
+ok   S4 list('nightly', state='failed', limit=5) each result equals its body
+ok   S5 list(state='pending') sends exactly state=pending (['/v3/runs?state=pending'], none)
+ok   S5 list(state='pending') returns 2 distinct JobRun in state pending
+ok   S5 list(state='running') sends exactly state=running (['/v3/runs?state=running'], none)
+ok   S5 list(state='running') returns 2 distinct JobRun in state running
+ok   S5 list(state='succeeded') sends exactly state=succeeded (['/v3/runs?state=succeeded'], none)
+ok   S5 list(state='succeeded') returns 2 distinct JobRun in state succeeded
+ok   S5 list(state='failed') sends exactly state=failed (['/v3/runs?state=failed'], none)
+ok   S5 list(state='failed') returns 2 distinct JobRun in state failed
+ok   S5 list(state='cancelled') sends exactly state=cancelled (['/v3/runs?state=cancelled'], none)
+ok   S5 list(state='cancelled') returns 2 distinct JobRun in state cancelled
+ok   S5 list(state='skipped') sends exactly state=skipped (['/v3/runs?state=skipped'], none)
+ok   S5 list(state='skipped') returns 2 distinct JobRun in state skipped
+ok   S5 list(state='unknown') sends exactly state=unknown (['/v3/runs?state=unknown'], none)
+ok   S5 list(state='unknown') returns 2 distinct JobRun in state unknown
+ok   S5 list(state=None) sends no parameter (['/v3/runs'])
+ok   S5 list(job_id=None) sends no parameter (['/v3/runs'])
+ok   S5 list(state='done') raises exactly ValidationError (ValidationError)
+ok   S5 list(state='RUNNING') raises exactly ValidationError (ValidationError)
+ok   S5 list(state='') raises exactly ValidationError (ValidationError)
+ok   S5 list(limit=0) raises exactly ValidationError (ValidationError)
+ok   S5 list(limit=-1) raises exactly ValidationError (ValidationError)
+ok   S5 list(limit=True) raises exactly ValidationError (ValidationError)
+ok   S5 list(limit='5') raises exactly ValidationError (ValidationError)
+ok   S5 list(job_id='Bad_Id') raises exactly ValidationError (ValidationError)
+ok   S5 the 8 refused calls made 0 requests and 0 failed connections (0 requests)
+ok   S6 two pages give 3 distinct runs in 2 requests, the second with page_token (['/v3/runs', '/v3/runs?page_token=t2'])
+ok   S7 two cancel calls return None, 2 POST /v3/runs/r-42:cancel with body {} (['none', 'none'])
+ok   S7 pause returns None with one POST /v3/jobs/nightly:pause and body {} (none, 1 requests)
+ok   S7 resume returns None with one POST /v3/jobs/nightly:resume and body {} (none, 1 requests)
+ok   S8 wait returns the succeeded run, equal to its body, after 2 requests (none, 2 requests)
+ok   S8 wait returns the failed run, equal to its body, after 2 requests (none, 2 requests)
+ok   S8 wait returns the cancelled run, equal to its body, after 2 requests (none, 2 requests)
+ok   S8 wait returns the skipped run, equal to its body, after 2 requests (none, 2 requests)
+ok   S8 wait on a pending run raises exactly WaitTimeoutError after 2.50 s with 4 requests (WaitTimeoutError)
+ok   S8 wait on a unknown run raises exactly WaitTimeoutError after 2.50 s with 4 requests (WaitTimeoutError)
+ok   S8 wait on a running run raises exactly WaitTimeoutError after 2.50 s with 4 requests (WaitTimeoutError)
+== live ==
+ok   live: 3 controllers, quorum (none)
+live: uptime 16.83 18.10 15.36 11/5291 159905
+ok   live: deploy of the 5 jobs (none )
+live: deployed, t0; load 16.83 18.10 15.36 14/5293 159914
+ok   L6 pend: jobs.run returns a JobRun after one 201 (none, 1 POST, status [201])
+ok   L6 pend: result id 'r-efc2d38a6b9aa8d1' is the id of the 201 ('r-efc2d38a6b9aa8d1'), job_id 'pc21-pend', state 'pending', equal to the 201 body ([])
+ok   L6 pend: trigger is manual ('manual')
+ok   L4 fail: jobs.run returns a JobRun after one 201 (none, 1 POST, status [201])
+ok   L4 fail: result id 'r-09d8d4f15ba50c1e' is the id of the 201 ('r-09d8d4f15ba50c1e'), job_id 'pc21-fail', state 'pending', equal to the 201 body ([])
+ok   L4 fail: trigger is manual ('manual')
+ok   L10 L4: wait('r-09d8d4f15ba50c1e') polls only GET /v3/runs/r-09d8d4f15ba50c1e (8 requests, none)
+ok   L4 wait returns the failed run, exit_code 3 (('failed', 3))
+ok   L4 the result equals the raw answer ([])
+L4 raw: state failed exit_code 3 message 'container exited with code 3'
+ok   L5 A: jobs.run returns a JobRun after one 201 (none, 1 POST, status [201])
+ok   L5 A: result id 'r-8eac7bffb8a6556b' is the id of the 201 ('r-8eac7bffb8a6556b'), job_id 'pc21-sleep', state 'pending', equal to the 201 body ([])
+ok   L5 A: trigger is manual ('manual')
+ok   L5 B: jobs.run returns a JobRun after one 201 (none, 1 POST, status [201])
+ok   L5 B: result id 'r-2ce14abc252765d2' is the id of the 201 ('r-2ce14abc252765d2'), job_id 'pc21-sleep', state 'pending', equal to the 201 body ([])
+ok   L5 B: trigger is manual ('manual')
+ok   L5 A and B are running within 120 s (running, running)
+ok   L5 list(state='running') sends exactly state=running (['state=running'])
+ok   L5 the running list holds A and B and only running runs (3 runs, states ['running'])
+ok   L5 the failed run and the pending run are not in the running list
+ok   L5 the running list equals the raw answer of the same request ([])
+ok   L5 list(job_id=sleep, state=running) holds exactly A and B (['r-2ce14abc252765d2', 'r-8eac7bffb8a6556b'])
+ok   L5 the pending list holds the run of pend (['r-efc2d38a6b9aa8d1'])
+ok   L5 cancel returns None (None, none)
+ok   L5 the daemon answered the cancel with 200 and the run r-8eac7bffb8a6556b ([(200, 'r-8eac7bffb8a6556b')])
+ok   L10 L5 cancelled: wait('r-8eac7bffb8a6556b') polls only GET /v3/runs/r-8eac7bffb8a6556b (5 requests, none)
+ok   L5 wait returns the run cancelled, raw state 'cancelled' (cancelled)
+ok   L5 raw cancelled run: exit_code None, finished_at 1797444850163, message 'the run was cancelled'
+ok   L5 a second cancel returns None and leaves the run unchanged (none, cancelled)
+ok   L5 no container of the cancelled run is left on any machine within 60 s (left on [])
+ok   L5 B is still running after the cancel of A (running)
+L1: waiting 134 s more for the 150 s window
+ok   L1 window 150 s: 30 samples every 5 s of the raw run list of the manual job, max 0 runs (0 failed samples)
+ok   L1 positive control: the scheduled job has runs with trigger schedule at the last sample ((['schedule', 'schedule', 'schedule'], ['skipped', 'skipped', 'running']))
+ok   L1 just before the first trigger the SDK list and the raw list of the manual job are empty (none)
+ok   L2 trigger 1: jobs.run returns a JobRun after one 201 (none, 1 POST, status [201])
+ok   L2 trigger 1: result id 'r-2f4e30a48cb22934' is the id of the 201 ('r-2f4e30a48cb22934'), job_id 'pc21-man', state 'pending', equal to the 201 body ([])
+ok   L2 trigger 1: trigger is manual ('manual')
+ok   L2 trigger 2: jobs.run returns a JobRun after one 201 (none, 1 POST, status [201])
+ok   L2 trigger 2: result id 'r-9221ff86f9416b75' is the id of the 201 ('r-9221ff86f9416b75'), job_id 'pc21-man', state 'pending', equal to the 201 body ([])
+ok   L2 trigger 2: trigger is manual ('manual')
+ok   L2 trigger 3: jobs.run returns a JobRun after one 201 (none, 1 POST, status [201])
+ok   L2 trigger 3: result id 'r-08dca355171ca713' is the id of the 201 ('r-08dca355171ca713'), job_id 'pc21-man', state 'pending', equal to the 201 body ([])
+ok   L2 trigger 3: trigger is manual ('manual')
+ok   L2 3 triggers returned 3 distinct ids (['r-2f4e30a48cb22934', 'r-9221ff86f9416b75', 'r-08dca355171ca713'])
+ok   L2 list(job_id) right after holds exactly the 3 triggered ids, each once (['r-08dca355171ca713', 'r-9221ff86f9416b75', 'r-2f4e30a48cb22934'])
+ok   L2 the raw list of the daemon holds exactly those 3 ids (['r-08dca355171ca713', 'r-9221ff86f9416b75', 'r-2f4e30a48cb22934'])
+ok   L10 L2 run 1: wait('r-2f4e30a48cb22934') polls only GET /v3/runs/r-2f4e30a48cb22934 (10 requests, none)
+ok   L2 run 1 succeeded with exit_code 0 and finished_at (('succeeded', 0))
+ok   L10 L2 run 2: wait('r-9221ff86f9416b75') polls only GET /v3/runs/r-9221ff86f9416b75 (1 requests, none)
+ok   L2 run 2 succeeded with exit_code 0 and finished_at (('succeeded', 0))
+ok   L10 L2 run 3: wait('r-08dca355171ca713') polls only GET /v3/runs/r-08dca355171ca713 (1 requests, none)
+ok   L2 run 3 succeeded with exit_code 0 and finished_at (('succeeded', 0))
+L2: usage complete for all 3 at compare time: True
+ok   L2 get(r-2f4e30a48cb22934) equals its list entry (dataclass equality)
+ok   L2 get(r-2f4e30a48cb22934) equals the raw GET /v3/runs/r-2f4e30a48cb22934 ([])
+ok   L2 the list entry of r-2f4e30a48cb22934 equals the raw list entry
+ok   L2 get(r-9221ff86f9416b75) equals its list entry (dataclass equality)
+ok   L2 get(r-9221ff86f9416b75) equals the raw GET /v3/runs/r-9221ff86f9416b75 ([])
+ok   L2 the list entry of r-9221ff86f9416b75 equals the raw list entry
+ok   L2 get(r-08dca355171ca713) equals its list entry (dataclass equality)
+ok   L2 get(r-08dca355171ca713) equals the raw GET /v3/runs/r-08dca355171ca713 ([])
+ok   L2 the list entry of r-08dca355171ca713 equals the raw list entry
+ok   L3 five get calls made 5 requests GET /v3/runs/r-2f4e30a48cb22934 at the proxy
+cleanup: unfinished runs left 1
+cleanup: jobs left ['pc21-sched']
+live: 57 requests recorded at the proxy; load 26.21 30.29 22.12 9/5347 234628
+live: samples of the idle window: 30
+FAIL live: raised TypeError: cannot use 'nabedra_container_apps.status.JobRun' as a set element (unhashable type: 'dict')
+125 expectations, 1 failed
+  FAIL live: raised TypeError: cannot use 'nabedra_container_apps.status.JobRun' as a set element (unhashable type: 'dict')
+exit code 1
+uptime  19:18:47 up  7:26,  1 user,  load average: 26.21, 30.29, 22.12

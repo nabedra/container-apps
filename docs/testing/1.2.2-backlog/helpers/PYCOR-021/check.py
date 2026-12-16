@@ -631,7 +631,7 @@ def live_part() -> None:
             expect(len(evs) == 5 and all(e["method"] == "GET" and e["path"] == f"/v3/runs/{rid}" for e in evs),
                    f"L3 five get calls made {len(evs)} requests GET /v3/runs/{rid} at the proxy")
             raw = raw_run(rid)
-            expect(all(not matches(g, raw) for g in fives) and len({g for g in fives}) == 1,
+            expect(all(not matches(g, raw) for g in fives) and all(g == fives[0] for g in fives),
                    "L3 the five results equal the raw answer")
 
         # skipped: the scheduled job's second occurrence
@@ -765,6 +765,7 @@ def live_part() -> None:
         # cleanup: cancel what is unfinished, then remove the jobs
         try:
             if "dep" in locals() and dep is not None:
+                attempt(lambda: admin.jobs.pause(ids["sched"]))   # no new occurrence while the runs are cancelled
                 for run in admin.jobs.runs.list():
                     if run.job_id.startswith(P) and run.state not in TERMINAL:
                         admin.jobs.runs.cancel(run.id)
