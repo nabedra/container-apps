@@ -1,0 +1,12 @@
+{
+ "rc": 0,
+ "timed_out": false,
+ "seconds": 32.302,
+ "lines": [
+  {
+   "dt": 32.289,
+   "stream": "stdout",
+   "line": "machine 0000000000000003 left cluster b7d2f016-3007-4769-9893-9ac8a5498369: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join"
+  }
+ ]
+}
