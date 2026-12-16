@@ -1572,7 +1572,8 @@ impl ViewCache {
     /// (1.2.2) Whether the view is fresh: a voter confirmed it in this run of the daemon and
     /// answered this machine's view poll at most `within` ago, by the monotonic clock (a wall
     /// clock that jumps never makes an old answer look recent). False after a daemon start
-    /// until the first confirmation, and while the machine is cut off from the voters.
+    /// until the first confirmation, and while a worker is cut off from the voters (a
+    /// controller cut off from the others answers its own polls and stays fresh).
     pub fn fresh(&self, within: Duration) -> bool {
         self.confirmed()
             && self
