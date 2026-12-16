@@ -4,9 +4,11 @@
 //!
 //! Reads answer from this voter's memory ([`super::Metrics`]): usage is the sum of the
 //! latest fresh (60 s) samples of the pods counted, `null` when none has one; `custom` is the
-//! latest value per name (app metrics only). A push is a repeatable write that never touches
-//! the Raft log: the receiving voter keeps it and hands it to every other voter. A push keeps
-//! no idempotency receipt (v2.md §6.1): its `Idempotency-Key` is accepted and ignored.
+//! latest value per name (app metrics only). `timestamp` is the time of the newest sample the
+//! reading contains (usage or custom value), the time of the read when it contains none. A
+//! push is a repeatable write that never touches the Raft log: the receiving voter keeps it
+//! and hands it to every other voter. A push keeps no idempotency receipt (v2.md §6.1): its
+//! `Idempotency-Key` is accepted and ignored.
 
 use crate::api::http::{self, ApiResult};
 use crate::api::v2::{Req, voter};
@@ -80,11 +82,11 @@ pub async fn app_metrics(r: Req) -> ApiResult {
     let ids: BTreeSet<String> = pods.iter().map(super::pod_id).collect();
     let now = now_ms();
     let m = lock(&r)?;
-    let (cpu_usage, memory_usage) = m.usage_sum(&pods, now);
-    let custom = m.latest_custom(&id, &ids);
+    let (cpu_usage, memory_usage, usage_at) = m.usage_sum(&pods, now);
+    let (custom, custom_at) = m.latest_custom(&id, &ids);
     drop(m);
     http::ok(&wire::Metrics {
-        timestamp: now,
+        timestamp: usage_at.max(custom_at).unwrap_or(now),
         cpu_usage,
         memory_usage,
         custom,
@@ -191,9 +193,9 @@ pub async fn cluster_metrics(r: Req) -> ApiResult {
     let reader = state.clone();
     let allocations = blocking(move || reader.active_allocations()).await?;
     let now = now_ms();
-    let (cpu_usage, memory_usage) = lock(&r)?.usage_sum(&allocations, now);
+    let (cpu_usage, memory_usage, at) = lock(&r)?.usage_sum(&allocations, now);
     http::ok(&wire::Metrics {
-        timestamp: now,
+        timestamp: at.unwrap_or(now),
         cpu_usage,
         memory_usage,
         custom: Default::default(),
@@ -219,9 +221,9 @@ pub async fn machine_metrics(r: Req) -> ApiResult {
         return Err(Error::not_found(format!("machine {id} not found")).into());
     }
     let now = now_ms();
-    let (cpu_usage, memory_usage) = lock(&r)?.usage_sum(&allocations, now);
+    let (cpu_usage, memory_usage, at) = lock(&r)?.usage_sum(&allocations, now);
     http::ok(&wire::Metrics {
-        timestamp: now,
+        timestamp: at.unwrap_or(now),
         cpu_usage,
         memory_usage,
         custom: Default::default(),

@@ -1,0 +1,92 @@
+15:03:49 SEC-020 control run, load 10.38 10.89 13.94, prefix nca-bl-sec020, binary /home/dev/nca123/rel/mut-SEC-020
+15:03:50 binary sha256 dc18f1677e628d1efb628525a40ab70ff9aa201a1c68b680d5b6dfef31044f8f
+15:03:50 --- facts of m1
+6.18.58.1-microsoft-standard-WSL2
+Status: auto
+Value: /usr/sbin/iptables-nft
+iptables v1.8.11 (nf_tables)
+iptables v1.8.11 (legacy)
+iptables v1.8.11 (nf_tables)
+nftables v1.1.3 (Commodore Bullmoose #4)
+docker 26.1.5+dfsg1
+legacy-chains-docker: 0
+nft-variant-chains-docker: 7
+/etc/alternatives/iptables -> /usr/sbin/iptables-nft
+/usr/sbin/iptables -> /etc/alternatives/iptables
+15:03:50 --- facts of m2
+6.18.58.1-microsoft-standard-WSL2
+Status: auto
+Value: /usr/sbin/iptables-nft
+iptables v1.8.11 (nf_tables)
+iptables v1.8.11 (legacy)
+iptables v1.8.11 (nf_tables)
+nftables v1.1.3 (Commodore Bullmoose #4)
+docker 26.1.5+dfsg1
+legacy-chains-docker: 0
+nft-variant-chains-docker: 7
+/etc/alternatives/iptables -> /usr/sbin/iptables-nft
+/usr/sbin/iptables -> /etc/alternatives/iptables
+15:03:50 --- facts of m3
+6.18.58.1-microsoft-standard-WSL2
+Status: auto
+Value: /usr/sbin/iptables-nft
+iptables v1.8.11 (nf_tables)
+iptables v1.8.11 (legacy)
+iptables v1.8.11 (nf_tables)
+nftables v1.1.3 (Commodore Bullmoose #4)
+docker 26.1.5+dfsg1
+legacy-chains-docker: 0
+nft-variant-chains-docker: 7
+/etc/alternatives/iptables -> /usr/sbin/iptables-nft
+/usr/sbin/iptables -> /etc/alternatives/iptables
+15:03:59 CHECK probe control: with the drop rule left out the probe connects to the listener (open on every machine): OK (172.31.236.11: {'open': 6}, 172.31.236.12: {'open': 6}, 172.31.236.13: {'open': 6})
+15:04:00 operator table with the drop made; load 10.23 10.85 13.89
+15:04:23 CHECK docker control: every iptables line a running container and network add matches the churn pattern: OK (14 lines added, 0 not matched)
+15:04:23 CHECK docker control: stopping them leaves only churn lines, none of the first text missing: OK (8 lines left after stop)
+15:04:23 CHECK docker control: after removing container and network the text is the first one, byte for byte: OK
+15:04:24 snapshot S0-baseline m1: nca tables [], nca iptables lines 0, docker churn lines 0, differs: nothing
+15:04:24 snapshot S0-baseline m2: nca tables [], nca iptables lines 0, docker churn lines 0, differs: nothing
+15:04:24 snapshot S0-baseline m3: nca tables [], nca iptables lines 0, docker churn lines 0, differs: nothing
+15:04:24 CHECK baseline: the operator table has 5 rules, including `tcp dport 9999 drop`: OK (m1=5, m2=5, m3=5)
+15:04:24 CHECK baseline: the legacy INPUT chain has 3 rules: OK (m1=3, m2=3, m3=3)
+15:04:24 CHECK baseline: no nca table and no nca iptables line before the install: OK
+15:04:24 main probe started (every second, from the client, to every machine)
+15:04:36 nca's devices: wireguard nca-wg, bridge nca0
+15:04:36 snapshot S1-install m1: nca tables [], nca iptables lines 0, docker churn lines 0, differs: nothing
+15:04:36 snapshot S1-install m2: nca tables [], nca iptables lines 0, docker churn lines 0, differs: nothing
+15:04:36 snapshot S1-install m3: nca tables [], nca iptables lines 0, docker churn lines 0, differs: nothing
+15:04:36 CHECK after install: operator table `nft list table inet operfw` byte-identical: OK (m1=same, m2=same, m3=same)
+15:04:36 CHECK after install: iptables-legacy-save byte-identical: OK (m1=same, m2=same, m3=same)
+15:04:36 CHECK after install: container runtime's chains unchanged (less Docker's own churn): OK (m1=same, m2=same, m3=same)
+15:04:36 CHECK after install: tables, chains, hooks and priorities of the others unchanged: OK (m1=same, m2=same, m3=same)
+15:04:36 CHECK after install: evaluation order of the others unchanged: OK (m1=same, m2=same, m3=same)
+15:04:36 CHECK after install: the 9999 listener is up: OK (m1=same, m2=same, m3=same)
+15:04:42 nca init on m1: done (the key went to the 0600 key file)
+15:04:47 m2 joined as a controller
+15:04:50 m3 joined as a worker
+15:04:50 snapshot S2a-after-init-and-joins m1: nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 0, docker churn lines 0, differs: ['operator_table', 'docker_chains', 'ruleset_tables_chains', 'hook_order']
+15:04:50 snapshot S2a-after-init-and-joins m2: nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 0, docker churn lines 0, differs: ['operator_table', 'docker_chains', 'ruleset_tables_chains', 'hook_order']
+15:04:50 snapshot S2a-after-init-and-joins m3: nca tables ['nca_boot', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 6, differs: nothing
+15:04:50 CHECK right after init and joins: operator table `nft list table inet operfw` byte-identical: FAIL (m1=DIFFERENT, m2=DIFFERENT, m3=same)
+15:04:50 CHECK right after init and joins: iptables-legacy-save byte-identical: OK (m1=same, m2=same, m3=same)
+15:04:50 CHECK right after init and joins: container runtime's chains unchanged (less Docker's own churn): FAIL (m1=DIFFERENT, m2=DIFFERENT, m3=same)
+15:04:50 CHECK right after init and joins: tables, chains, hooks and priorities of the others unchanged: FAIL (m1=DIFFERENT, m2=DIFFERENT, m3=same)
+15:04:50 CHECK right after init and joins: evaluation order of the others unchanged: FAIL (m1=DIFFERENT, m2=DIFFERENT, m3=same)
+15:04:50 CHECK right after init and joins: the 9999 listener is up: OK (m1=same, m2=same, m3=same)
+15:05:00 snapshot S2b-nca-in-force m1: nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 0, docker churn lines 0, differs: ['operator_table', 'docker_chains', 'ruleset_tables_chains', 'hook_order']
+15:05:00 snapshot S2b-nca-in-force m2: nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 0, docker churn lines 0, differs: ['operator_table', 'docker_chains', 'ruleset_tables_chains', 'hook_order']
+15:05:00 snapshot S2b-nca-in-force m3: nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 0, docker churn lines 0, differs: ['operator_table', 'docker_chains', 'ruleset_tables_chains', 'hook_order']
+15:05:00 CHECK with nca's tables in force after init and joins: operator table `nft list table inet operfw` byte-identical: FAIL (m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT)
+15:05:00 CHECK with nca's tables in force after init and joins: iptables-legacy-save byte-identical: OK (m1=same, m2=same, m3=same)
+15:05:00 CHECK with nca's tables in force after init and joins: container runtime's chains unchanged (less Docker's own churn): FAIL (m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT)
+15:05:00 CHECK with nca's tables in force after init and joins: tables, chains, hooks and priorities of the others unchanged: FAIL (m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT)
+15:05:00 CHECK with nca's tables in force after init and joins: evaluation order of the others unchanged: FAIL (m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT)
+15:05:00 CHECK with nca's tables in force after init and joins: the 9999 listener is up: OK (m1=same, m2=same, m3=same)
+15:05:00 CHECK nca's own rules are in force on every machine at that snapshot (table inet nca and the DOCKER-USER line): OK (m1: tables ['nca', 'nca_overlay_auth'], DOCKER-USER lines 0, m2: tables ['nca', 'nca_overlay_auth'], DOCKER-USER lines 0, m3: tables ['nca', 'nca_overlay_auth'], DOCKER-USER lines 0)
+15:05:00 CONTROL: failed as intended at the first snapshot with nca's policy in force: 8 checks failed
+15:05:03 CHECK probe: no connection to 9999/tcp was ever open: FAIL (108 attempts: {'timeout': 70, 'open': 38})
+15:05:03 CHECK probe: every attempt was refused or timed out (nothing else): FAIL ({'timeout': 70, 'open': 38})
+15:05:03 CHECK probe: one attempt a second to each machine for the whole run (at least 95 percent of the seconds): OK (172.31.236.13: 36 attempts in 34.2 s, longest gap 1.103 s, 172.31.236.11: 36 attempts in 34.2 s, longest gap 1.002 s, 172.31.236.12: 36 attempts in 34.2 s, longest gap 1.002 s)
+15:05:03 probe table: {"172.31.236.13": {"attempts": 36, "results": {"timeout": 27, "open": 9}, "first": 1797429865.521, "last": 1797429899.72, "max_gap_s": 1.103, "span_s": 34.2, "by_phase": {"baseline": {}, "install": {"timeout": 12}, "init": {"timeout": 15, "open": 9}, "updates": {}}}, "172.31.236.11": {"attempts": 36, "results": {"timeout": 19, "open": 17}, "first": 1797429865.521, "last": 1797429899.72, "max_gap_s": 1.002, "span_s": 34.2, "by_phase": {"baseline": {}, "install": {"timeout": 12}, "init": {"timeout": 7, "open": 17}, "updates": {}}}, "172.31.236.12": {"attempts": 36, "results": {"timeout": 24, "open": 12}, "first": 1797429865.521, "last": 1797429899.72, "max_gap_s": 1.002, "span_s": 34.2, "by_phase": {"baseline": {}, "install": {"timeout": 12}, "init": {"timeout": 12, "open": 12}, "updates": {}}}}
+15:05:03 snapshots: /home/dev/nca123/f4/docs/testing/1.2.2-backlog/evidence/assets/SEC-020/control/snapshots.tar.gz (8596 bytes)
+15:05:03 CONTROL: criteria that failed on the operator's rules: 2; other failing checks: ['probe: no connection to 9999/tcp was ever open', 'probe: every attempt was refused or timed out (nothing else)']

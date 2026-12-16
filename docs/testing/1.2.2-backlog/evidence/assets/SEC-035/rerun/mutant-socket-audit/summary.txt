@@ -1,0 +1,116 @@
+phase       hold  fail   (last run of each phase)
+audit         24     2
+auditctl       1     0
+cleanup        0     0
+idle          19     0
+leave          3     0
+peer          19     0
+permitted      5     0
+ratelimit      3     1
+setup          9     0
+socket       261    97
+tcp           20     0
+tools          0     0
+wsock         24     0
+wtls           6     0
+total        394   100
+FAILS: audit | worker m3 socket: the first round of 72 cluster requests wrote 0 request.refused lines with the id of the request, actor local and the route as subject
+FAILS: audit | worker m3 socket: every request.refused line of the window (0) has actor local, outcome refused and the subject of one of the 72 routes asked; all 72 routes are written
+FAILS: ratelimit | m3: 5 identical refusals within a few seconds and one 62+ s later wrote exactly 2 request.refused lines (actor local, subject 'GET /v3/tokens')
+FAILS: socket | m2 restart: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m2 restart: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o22 = 0o
+FAILS: socket | m2 restart: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o755'], 2 changes seen by the sampler, first 0o755 0.0002 s aft
+FAILS: socket | m2 stale: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m2 stale: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o22 = 0o75
+FAILS: socket | m2 stale: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o755'], 2 changes seen by the sampler, first 0o755 0.0002 s after
+FAILS: socket | m2 mode0666: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m2 mode0666: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o22 = 0
+FAILS: socket | m2 mode0666: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o755'], 2 changes seen by the sampler, first 0o755 0.0002 s af
+FAILS: socket | m2 chmod-u0022: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m2 chmod-u0022: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o22 
+FAILS: socket | m2 chmod-u0022: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o755'], 2 changes seen by the sampler, first 0o755 0.0002 s
+FAILS: socket | m2 chmod-u0022: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)
+FAILS: socket | m2 bind-u0022: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m2 bind-u0022: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o22 =
+FAILS: socket | m2 bind-u0022: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o755'], 2 changes seen by the sampler, first 0o755 0.0003 s 
+FAILS: socket | m2 bind-u0022: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)
+FAILS: socket | m2 chmod-u0000: daemon umask read from /proc (0o0); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m2 chmod-u0000: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o0 =
+FAILS: socket | m2 chmod-u0000: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o777'], 2 changes seen by the sampler, first 0o777 0.0002 s
+FAILS: socket | m2 chmod-u0000: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)
+FAILS: socket | m2 bind-u0000: daemon umask read from /proc (0o0); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m2 bind-u0000: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o0 = 
+FAILS: socket | m2 bind-u0000: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o777'], 2 changes seen by the sampler, first 0o777 0.0003 s 
+FAILS: socket | m2 bind-u0000: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)
+FAILS: socket | m3 restart: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m3 restart: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o22 = 0o
+FAILS: socket | m3 restart: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o755'], 2 changes seen by the sampler, first 0o755 0.0002 s aft
+FAILS: socket | m3 stale: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m3 stale: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o22 = 0o75
+FAILS: socket | m3 stale: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o755'], 2 changes seen by the sampler, first 0o755 0.0004 s after
+FAILS: socket | m3 mode0666: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m3 mode0666: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o22 = 0
+FAILS: socket | m3 mode0666: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o755'], 2 changes seen by the sampler, first 0o755 0.0002 s af
+FAILS: socket | m3 chmod-u0022: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m3 chmod-u0022: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o22 
+FAILS: socket | m3 chmod-u0022: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o755'], 2 changes seen by the sampler, first 0o755 0.0001 s
+FAILS: socket | m3 chmod-u0022: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)
+FAILS: socket | m3 bind-u0022: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m3 bind-u0022: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o22 =
+FAILS: socket | m3 bind-u0022: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o755'], 2 changes seen by the sampler, first 0o755 0.0002 s 
+FAILS: socket | m3 bind-u0022: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)
+FAILS: socket | m3 chmod-u0000: daemon umask read from /proc (0o0); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m3 chmod-u0000: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o0 =
+FAILS: socket | m3 chmod-u0000: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o777'], 2 changes seen by the sampler, first 0o777 0.0002 s
+FAILS: socket | m3 chmod-u0000: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)
+FAILS: socket | m3 bind-u0000: daemon umask read from /proc (0o0); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m3 bind-u0000: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o0 = 
+FAILS: socket | m3 bind-u0000: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o777'], 2 changes seen by the sampler, first 0o777 0.0002 s 
+FAILS: socket | m3 bind-u0000: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)
+FAILS: socket | m3 hand-chmod-u0022: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m3 hand-chmod-u0022: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 
+FAILS: socket | m3 hand-chmod-u0022: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o755'], 2 changes seen by the sampler, first 0o755 0.0
+FAILS: socket | m3 hand-chmod-u0022: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)
+FAILS: socket | m3 hand-bind-u0000: daemon umask read from /proc (0o0); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m3 hand-bind-u0000: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0
+FAILS: socket | m3 hand-bind-u0000: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o777'], 2 changes seen by the sampler, first 0o777 0.00
+FAILS: socket | m3 hand-bind-u0000: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)
+FAILS: socket | m4 restart: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m4 restart: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o22 = 0o
+FAILS: socket | m4 restart: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o755'], 2 changes seen by the sampler, first 0o755 0.0001 s aft
+FAILS: socket | m4 stale: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m4 stale: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o22 = 0o75
+FAILS: socket | m4 mode0666: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m4 mode0666: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o22 = 0
+FAILS: socket | m4 chmod-u0022: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m4 chmod-u0022: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o22 
+FAILS: socket | m4 chmod-u0022: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o755'], 2 changes seen by the sampler, first 0o755 0.0068 s
+FAILS: socket | m4 chmod-u0022: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)
+FAILS: socket | m4 bind-u0022: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m4 bind-u0022: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o22 =
+FAILS: socket | m4 bind-u0022: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o755'], 2 changes seen by the sampler, first 0o755 0.0005 s 
+FAILS: socket | m4 bind-u0022: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)
+FAILS: socket | m4 chmod-u0000: daemon umask read from /proc (0o0); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m4 chmod-u0000: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o0 =
+FAILS: socket | m4 chmod-u0000: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o777'], 2 changes seen by the sampler, first 0o777 0.0002 s
+FAILS: socket | m4 chmod-u0000: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)
+FAILS: socket | m4 bind-u0000: daemon umask read from /proc (0o0); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m4 bind-u0000: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0o0 = 
+FAILS: socket | m4 bind-u0000: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o777'], 2 changes seen by the sampler, first 0o777 0.0007 s 
+FAILS: socket | m4 bind-u0000: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)
+FAILS: socket | m4 hand-chmod-u0022: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m4 hand-chmod-u0022: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 
+FAILS: socket | m4 hand-chmod-u0022: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o755'], 2 changes seen by the sampler, first 0o755 0.0
+FAILS: socket | m4 hand-chmod-u0022: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)
+FAILS: socket | m4 hand-bind-u0000: daemon umask read from /proc (0o0); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m4 hand-bind-u0000: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0
+FAILS: socket | m4 hand-bind-u0000: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o777'], 2 changes seen by the sampler, first 0o777 0.00
+FAILS: socket | m4 hand-bind-u0000: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)
+FAILS: socket | m4 hand-bind-u0022: daemon umask read from /proc (0o22); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m4 hand-bind-u0022: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 0
+FAILS: socket | m4 hand-bind-u0022: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o755'], 2 changes seen by the sampler, first 0o755 0.00
+FAILS: socket | m4 hand-bind-u0022: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)
+FAILS: socket | m4 hand-chmod-u0000: daemon umask read from /proc (0o0); strace saw execve, fchmod, bind, listen and chmod
+FAILS: socket | m4 hand-chmod-u0000: the mode is set on the socket before it is bound: fchmod(socket, None) returns 0 None ms before bind, so bind creates the file with None minus umask 
+FAILS: socket | m4 hand-chmod-u0000: every sample of the socket file from the daemon's exec on has mode 600 (modes seen ['0o600', '0o777'], 2 changes seen by the sampler, first 0o777 0.0
+FAILS: socket | m4 hand-chmod-u0000: during that window the socket has mode 600 and the directory 700, both root:root, in all 3 probes (the socket existed in each)

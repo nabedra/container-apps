@@ -1,0 +1,315 @@
+{
+ "uptime_end": [
+  "9.27",
+  "17.58",
+  "18.03"
+ ],
+ "summary": {
+  "m1": {
+   "answers": 711,
+   "false": 2,
+   "no_answer": 0,
+   "per_phase": {
+    "idle diagnostic": [
+     711,
+     2,
+     0
+    ]
+   },
+   "rtt_max_s": 2.355,
+   "events": [
+    {
+     "t": 131.127,
+     "phase": "idle diagnostic",
+     "kind": "false",
+     "body": {
+      "id": "8df8aecf-9afb-4f59-a524-8c55097ffe0a",
+      "name": "nca-bl-cor125",
+      "revision": 4,
+      "leader_id": "0000000000000001",
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ],
+      "quorum_available": false,
+      "machine_count": 4,
+      "app_count": 1,
+      "pod_count": 2
+     }
+    },
+    {
+     "t": 133.482,
+     "phase": "idle diagnostic",
+     "kind": "false",
+     "body": {
+      "id": "8df8aecf-9afb-4f59-a524-8c55097ffe0a",
+      "name": "nca-bl-cor125",
+      "revision": 4,
+      "leader_id": "0000000000000001",
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ],
+      "quorum_available": false,
+      "machine_count": 4,
+      "app_count": 1,
+      "pod_count": 2
+     }
+    }
+   ]
+  },
+  "m2": {
+   "answers": 720,
+   "false": 3,
+   "no_answer": 0,
+   "per_phase": {
+    "idle diagnostic": [
+     720,
+     3,
+     0
+    ]
+   },
+   "rtt_max_s": 0.011,
+   "events": [
+    {
+     "t": 133.128,
+     "phase": "idle diagnostic",
+     "kind": "false",
+     "body": {
+      "id": "8df8aecf-9afb-4f59-a524-8c55097ffe0a",
+      "name": "nca-bl-cor125",
+      "revision": 4,
+      "leader_id": "0000000000000001",
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ],
+      "quorum_available": false,
+      "machine_count": 4,
+      "app_count": 1,
+      "pod_count": 2
+     }
+    },
+    {
+     "t": 133.378,
+     "phase": "idle diagnostic",
+     "kind": "false",
+     "body": {
+      "id": "8df8aecf-9afb-4f59-a524-8c55097ffe0a",
+      "name": "nca-bl-cor125",
+      "revision": 4,
+      "leader_id": "0000000000000001",
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ],
+      "quorum_available": false,
+      "machine_count": 4,
+      "app_count": 1,
+      "pod_count": 2
+     }
+    },
+    {
+     "t": 133.628,
+     "phase": "idle diagnostic",
+     "kind": "false",
+     "body": {
+      "id": "8df8aecf-9afb-4f59-a524-8c55097ffe0a",
+      "name": "nca-bl-cor125",
+      "revision": 4,
+      "leader_id": "0000000000000001",
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ],
+      "quorum_available": false,
+      "machine_count": 4,
+      "app_count": 1,
+      "pod_count": 2
+     }
+    }
+   ]
+  },
+  "m4": {
+   "answers": 720,
+   "false": 3,
+   "no_answer": 0,
+   "per_phase": {
+    "idle diagnostic": [
+     720,
+     3,
+     0
+    ]
+   },
+   "rtt_max_s": 0.03,
+   "events": [
+    {
+     "t": 133.127,
+     "phase": "idle diagnostic",
+     "kind": "false",
+     "body": {
+      "id": "8df8aecf-9afb-4f59-a524-8c55097ffe0a",
+      "name": "nca-bl-cor125",
+      "revision": 4,
+      "leader_id": "0000000000000001",
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ],
+      "quorum_available": false,
+      "machine_count": 4,
+      "app_count": 1,
+      "pod_count": 2
+     }
+    },
+    {
+     "t": 133.377,
+     "phase": "idle diagnostic",
+     "kind": "false",
+     "body": {
+      "id": "8df8aecf-9afb-4f59-a524-8c55097ffe0a",
+      "name": "nca-bl-cor125",
+      "revision": 4,
+      "leader_id": "0000000000000001",
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ],
+      "quorum_available": false,
+      "machine_count": 4,
+      "app_count": 1,
+      "pod_count": 2
+     }
+    },
+    {
+     "t": 133.627,
+     "phase": "idle diagnostic",
+     "kind": "false",
+     "body": {
+      "id": "8df8aecf-9afb-4f59-a524-8c55097ffe0a",
+      "name": "nca-bl-cor125",
+      "revision": 4,
+      "leader_id": "0000000000000001",
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ],
+      "quorum_available": false,
+      "machine_count": 4,
+      "app_count": 1,
+      "pod_count": 2
+     }
+    }
+   ]
+  },
+  "m5": {
+   "answers": 706,
+   "false": 4,
+   "no_answer": 0,
+   "per_phase": {
+    "idle diagnostic": [
+     706,
+     4,
+     0
+    ]
+   },
+   "rtt_max_s": 2.734,
+   "events": [
+    {
+     "t": 26.292,
+     "phase": "idle diagnostic",
+     "kind": "false",
+     "body": {
+      "id": "8df8aecf-9afb-4f59-a524-8c55097ffe0a",
+      "name": "nca-bl-cor125",
+      "revision": 4,
+      "leader_id": "0000000000000001",
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ],
+      "quorum_available": false,
+      "machine_count": 4,
+      "app_count": 1,
+      "pod_count": 2
+     }
+    },
+    {
+     "t": 29.026,
+     "phase": "idle diagnostic",
+     "kind": "false",
+     "body": {
+      "id": "8df8aecf-9afb-4f59-a524-8c55097ffe0a",
+      "name": "nca-bl-cor125",
+      "revision": 4,
+      "leader_id": "0000000000000001",
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ],
+      "quorum_available": false,
+      "machine_count": 4,
+      "app_count": 1,
+      "pod_count": 2
+     }
+    },
+    {
+     "t": 133.264,
+     "phase": "idle diagnostic",
+     "kind": "false",
+     "body": {
+      "id": "8df8aecf-9afb-4f59-a524-8c55097ffe0a",
+      "name": "nca-bl-cor125",
+      "revision": 4,
+      "leader_id": "0000000000000001",
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ],
+      "quorum_available": false,
+      "machine_count": 4,
+      "app_count": 1,
+      "pod_count": 2
+     }
+    },
+    {
+     "t": 133.514,
+     "phase": "idle diagnostic",
+     "kind": "false",
+     "body": {
+      "id": "8df8aecf-9afb-4f59-a524-8c55097ffe0a",
+      "name": "nca-bl-cor125",
+      "revision": 4,
+      "leader_id": "0000000000000001",
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ],
+      "quorum_available": false,
+      "machine_count": 4,
+      "app_count": 1,
+      "pod_count": 2
+     }
+    }
+   ]
+  }
+ },
+ "failures": [
+  "idle diagnostic: m1: quorum_available was false in 2 of 711 answers (first: [{'t': 131.127, 'phase': 'idle diagnostic', 'kind': 'false', 'body': {'id': '8df8aecf-9afb-4f59-a524-8c55097ffe0a', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 4, 'app_count': 1, 'pod_count': 2}}, {'t': 133.482, 'phase': 'idle diagnostic', 'kind': 'false', 'body': {'id': '8df8aecf-9afb-4f59-a524-8c55097ffe0a', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 4, 'app_count': 1, 'pod_count': 2}}])",
+  "idle diagnostic: m2: quorum_available was false in 3 of 720 answers (first: [{'t': 133.128, 'phase': 'idle diagnostic', 'kind': 'false', 'body': {'id': '8df8aecf-9afb-4f59-a524-8c55097ffe0a', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 4, 'app_count': 1, 'pod_count': 2}}, {'t': 133.378, 'phase': 'idle diagnostic', 'kind': 'false', 'body': {'id': '8df8aecf-9afb-4f59-a524-8c55097ffe0a', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 4, 'app_count': 1, 'pod_count': 2}}, {'t': 133.628, 'phase': 'idle diagnostic', 'kind': 'false', 'body': {'id': '8df8aecf-9afb-4f59-a524-8c55097ffe0a', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 4, 'app_count': 1, 'pod_count': 2}}])",
+  "idle diagnostic: m4: quorum_available was false in 3 of 720 answers (first: [{'t': 133.127, 'phase': 'idle diagnostic', 'kind': 'false', 'body': {'id': '8df8aecf-9afb-4f59-a524-8c55097ffe0a', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 4, 'app_count': 1, 'pod_count': 2}}, {'t': 133.377, 'phase': 'idle diagnostic', 'kind': 'false', 'body': {'id': '8df8aecf-9afb-4f59-a524-8c55097ffe0a', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 4, 'app_count': 1, 'pod_count': 2}}, {'t': 133.627, 'phase': 'idle diagnostic', 'kind': 'false', 'body': {'id': '8df8aecf-9afb-4f59-a524-8c55097ffe0a', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 4, 'app_count': 1, 'pod_count': 2}}])",
+  "idle diagnostic: m5: quorum_available was false in 4 of 706 answers (first: [{'t': 26.292, 'phase': 'idle diagnostic', 'kind': 'false', 'body': {'id': '8df8aecf-9afb-4f59-a524-8c55097ffe0a', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 4, 'app_count': 1, 'pod_count': 2}}, {'t': 29.026, 'phase': 'idle diagnostic', 'kind': 'false', 'body': {'id': '8df8aecf-9afb-4f59-a524-8c55097ffe0a', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 4, 'app_count': 1, 'pod_count': 2}}, {'t': 133.264, 'phase': 'idle diagnostic', 'kind': 'false', 'body': {'id': '8df8aecf-9afb-4f59-a524-8c55097ffe0a', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 4, 'app_count': 1, 'pod_count': 2}}])"
+ ]
+}
