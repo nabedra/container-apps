@@ -309,7 +309,7 @@ CLASSES: dict[str, list[tuple]] = {
     ],
 }
 
-NULLABLE = {"oid", "otext", "oint", "obig", "ofloat", "otime", "oday", "odur", "oenum", "oobj", "incarn", "otmap", "ojson"}
+NULLABLE = {"oid", "otext", "oint", "obig", "ofloat", "otime", "oday", "odur", "oenum", "oobj", "incarn", "ojson"}
 OPTLISTS = {"optlist", "attempts"}  # absent or null reads as an empty list
 TIMES = {"time", "otime"}
 BIGS = {"big", "obig"}

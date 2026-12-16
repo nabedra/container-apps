@@ -125,3 +125,12 @@ run on both, selected by `NCA_SDK_SRC`.
 `VolumeStatus` and `Certificate`, `Delivery`, `UsageRow`, `CostRow`, `Source`, `Log`, `Event` and `CheckResult` are
 judged in the scripted part only. The record's live sentence has no data for them and the extra routes above are not
 meant to be complete.
+
+## Correction after the first scripted run
+
+The first run of `scripted.py` (assets `scripted-first-run.log`) had 4 failures, all `UsageRow.group` and `CostRow.group` in
+the passes N and X: the table listed `group` among the nullable kinds, but V2 section 9 shows `group` as an object in
+every row (only `day` is `null`). That was an error of the table, not a refusal of a sentinel that the documents allow.
+`group` is now a map that is never null (`otmap` left the nullable kinds); nothing else changed, and the scripted part
+was run once more with the corrected table. The 4 failures were not caused by an SDK defect and no other expectation was
+touched.
