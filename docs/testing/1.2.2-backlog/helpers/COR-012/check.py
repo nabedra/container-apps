@@ -231,6 +231,44 @@ def setup():
     note("settled", revision=c.status().revision)
 
 
+# ------------------------------------------------------------------------------------------------ plain CLI formats
+
+def fmt_cpu(c):
+    """``fmt_cpu`` of daemon/src/cli/mod.rs: cores, three decimals at most."""
+    return f"{c:.3f}".rstrip("0").rstrip(".")
+
+
+def fmt_bytes(n):
+    """``fmt_bytes`` of daemon/src/cli/mod.rs: binary units, one decimal floored."""
+    import math
+    x = abs(float(n))
+    unit = ""
+    for u in ("Ki", "Mi", "Gi", "Ti", "Pi"):
+        if x < 1024.0:
+            break
+        x /= 1024.0
+        unit = u
+    s = f"{x:.0f}{unit}" if (not unit or x == math.floor(x)) else f"{math.floor(x * 10.0) / 10.0:.1f}{unit}"
+    return f"-{s}" if n < 0 else s
+
+
+def plain_get_parts(txt):
+    """The plain ``nca machine get``: (key -> value of the lines before the first blank line, header, table rows after it)."""
+    head, _, tail = txt.partition("\n\n")
+    kvs = {}
+    for ln in head.splitlines():
+        k, _, v = ln.partition(" ")
+        kvs[k] = v.strip()
+    lines = tail.splitlines()
+    cols = lines[0].split() if lines else []
+    rows = {}
+    for ln in lines[1:]:
+        cells = ln.split()
+        if cells:
+            rows[cells[0]] = dict(zip(cols, cells[1:]))
+    return kvs, cols, rows
+
+
 # ------------------------------------------------------------------------------------------------ phase A
 
 def phase_a(out):
@@ -391,21 +429,22 @@ def phase_a(out):
         check(f"`nca machines` on {m} (plain): 3 rows, role, state, address, arch, version, ingress as known", len(rows) == 3 and not bad,
               columns=header, rows=len(rows), wrong=bad)
         for t in MACHINES:
-            txt = cli_plain_get[m][t]
-            kvs = {}
-            for ln in txt.splitlines():
-                k, _, v = ln.partition(" ")
-                kvs[k] = v.strip()
+            kvs, cols, trows = plain_get_parts(cli_plain_get[m][t])
             e = ref[mid(t)]
             ok = (kvs.get("id") == e["id"] and kvs.get("address") == e["address"] and kvs.get("role") == e["role"] and
                   kvs.get("state") == e["state"] and kvs.get("architecture") == e["architecture"] and
                   kvs.get("daemon_version") == e["daemon_version"] and kvs.get("ingress") == str(e["ingress"]).lower() and
                   json.loads(kvs.get("labels", "null")) == e["labels"] and kvs.get("last_seen", "-") != "-")
             check(f"`nca machine get {t}` on {m} (plain) shows the same id, address, role, state, architecture, version, ingress, labels", ok,
-                  keys=sorted(kvs), resources_line=kvs.get("resources", "")[-12:])
-    plain_resources_cut = all(cli_plain_get[m][t].count("…") >= 1 for m in MACHINES for t in MACHINES)
-    out["plain_get_resources_truncated"] = plain_resources_cut
-    note("plain get resources line cut by an ellipsis", value=plain_resources_cut)
+                  keys=sorted(kvs), last_seen=kvs.get("last_seen"))
+            # 1.2.2 (#223): the resource blocks are a table of their own under the key lines, as `nca cluster resources`
+            # prints them; before, the `resources` key was one line cut by an ellipsis.
+            want = {b: {"CPU": fmt_cpu(e["resources"][b]["cpu"]), "MEMORY": fmt_bytes(e["resources"][b]["memory"]),
+                        "DISK": fmt_bytes(e["resources"][b]["disk"])} for b in BLOCKS}
+            got = {b: trows.get(b) for b in BLOCKS}
+            check(f"`nca machine get {t}` on {m} (plain) prints the four resource blocks as a table equal to the API values (CPU, MEMORY, DISK)",
+                  cols == ["CPU", "MEMORY", "DISK"] and got == want and "resources" not in kvs, columns=cols, got=got, expected=want,
+                  table_rows=sorted(trows))
     return ref
 
 
@@ -538,7 +577,7 @@ def phase_d(out):
     deadline = time.time() + 150
     while True:
         now = time.time()
-        row = {"t": round(now - t_stopped, 1)}
+        row = {"t": round(now - t_stopped, 1), "wall": now, "load": load()}
         for r in readers:
             try:
                 e = peek(r, target)
@@ -571,8 +610,14 @@ def phase_d(out):
     if ls_stopped and ls_stopped[0] is not None:
         frozen = ls_stopped[0] / 1000
         span = polls[-1]["t"] - non_active[0]["t"]
-        check("D: the frozen last_seen is not later than the moment the daemon stopped (+2 s) and the machine was unseen for at least 10 s",
-              frozen <= t_stopped + 2 and (time.time() - frozen) >= 10, frozen_minus_stop_end=round(frozen - t_stopped, 1),
+        # 1.2.2 (#223, docs/api/v2.md `Machine.last_seen`): for a machine the controller suspects it is "the moment that
+        # happened", not the moment the daemon stopped. The first version of this check (bound: stop + 2 s) is kept as a
+        # non-required figure; the required bound is the first poll that read a non-active state.
+        check("D: (beside the record, first-version bound) the frozen last_seen is not later than the moment the daemon stopped (+2 s)",
+              frozen <= t_stopped + 2, required=False, frozen_minus_stop_end=round(frozen - t_stopped, 1))
+        check("D: the frozen last_seen is not later than the first poll that read a non-active state, and the machine was unseen for at least 10 s",
+              frozen <= non_active[0]["wall"] and (time.time() - frozen) >= 10, frozen_minus_stop_end=round(frozen - t_stopped, 1),
+              first_non_active_minus_stop_end=round(non_active[0]["wall"] - t_stopped, 1),
               unseen_seconds=round(time.time() - frozen, 1), span_of_polls=round(span, 1))
     if other:
         others = [p["other"] for p in polls if isinstance(p.get("other"), int)]
@@ -582,8 +627,16 @@ def phase_d(out):
         if r == leader:
             continue
         rs = [p[r] for p in polls if "state" in p.get(r, {})]
-        out["stop"][f"through_{r}"] = {"states": sorted({x["state"] for x in rs}), "last_seen_null": sum(1 for x in rs if x["last_seen"] is None), "polls": len(rs)}
+        na = [x for x in rs if x["state"] != "active"]
+        out["stop"][f"through_{r}"] = {"states": sorted({x["state"] for x in rs}), "last_seen_null": sum(1 for x in rs if x["last_seen"] is None), "polls": len(rs),
+                                       "non_active_polls": len(na), "non_active_distinct_last_seen": len({x["last_seen"] for x in na})}
         note(f"read through the follower {r} while the target is down", **out["stop"][f"through_{r}"])
+        # What failed in the first attempt: a follower answered null (or a stale time) for another machine.
+        check(f"D: last_seen of the stopped machine read through the follower {r} is a time in every poll (never null)",
+              bool(rs) and out["stop"][f"through_{r}"]["last_seen_null"] == 0, **out["stop"][f"through_{r}"])
+        check(f"D: (beside the record) through the follower {r} last_seen stands still from its first non-active poll to the end",
+              len(na) >= 3 and out["stop"][f"through_{r}"]["non_active_distinct_last_seen"] == 1, required=False,
+              **out["stop"][f"through_{r}"])
     # filters and CLI with the target down
     s_last = polls[-1][leader].get("state")
     got = ids_of([sdk_dict(x) for x in CLUSTERS[leader].machines.list(state=s_last)])
@@ -670,6 +723,7 @@ def phase_e(out):
 
 
 def guarded(name, fn, *args):
+    note(f"{name} starts", uptime=subprocess.run(["uptime"], capture_output=True, text=True).stdout.strip())
     try:
         return fn(*args)
     except Exception as e:  # noqa: BLE001
