@@ -1,0 +1,24 @@
+docker 29.1.3; Python 3.14.4; case spare
+ 13:22:51 up  1:30,  1 user,  load average: 11.66, 13.17, 14.65
+[    0.0s] uptime start: 13:22:52 up  1:30,  1 user,  load average: 11.66, 13.17, 14.65
+[    0.3s] leader {"leader_id": "0000000000000002", "voters": ["0000000000000001", "0000000000000002", "0000000000000003"]}
+[    7.5s] t_ready {"ip": "100.64.0.6", "machine": "m1"}
+[   20.7s] ready {"X": "100.64.0.10", "a_ip": "100.64.0.20", "b": [{"id": "b4:0:664", "slot": 0, "machine": "m2", "state": "ready", "ready": true, "addresses": ["100.64.0.10"]}], "d": ["100.64.0.11", "100.64.0.12", "100.64.0.13"], "a": [{"id": "a4:0:664", "slot": 0, "machine": "m3", "state": "ready", "ready": true, 
+[   26.7s] precondition_a_to_X {"tally": {"reached:b4": 20}}
+[   31.2s] control_d_to_X {"tally": {"refused": 10}}
+[   31.5s] b_to_t {"tally": {"reached:t4": 36}}
+[   31.7s] wg_before_fault {"S_peers": [["100.64.0.8/29", 10192, 12340]], "R_peers": [["100.64.0.16/29", 12340, 10044], ["100.64.0.0/29", 18708, 22684]]}
+[   31.8s] S_rule_for_X {"lines": ["ip saddr 100.64.0.20 ip daddr 100.64.0.10 tcp dport 8080 accept", "ip saddr 100.64.0.20 ip daddr 100.64.0.10 meta l4proto icmp accept"]}
+[   32.5s] captures_started {"overlay": "nca-wg", "bridges": ["docker0", "nca0"]}
+[   32.6s] b_removed {"plain": "ConflictError: conflict: app \"b4\" is still referenced by connection \"grant:a4:b4:tcp\" (request req_41b3bc09a6244a1eb8fa336467081b07)"}
+[   32.6s] c_deployed {}
+[   32.9s] c_holds {"X": "100.64.0.10", "c_address": "100.64.0.14", "same": false, "pending_seconds": 0.21, "resumed_before": false, "pod": [{"id": "c4:0:682", "slot": 0, "machine": "m2", "state": "pending", "ready": false, "addresses": ["100.64.0.14"]}], "machines_after": "..."}
+[   32.9s] no_reuse_of_X_so_no_attack {}
+[   37.7s] receiver_log {"listening_t": null, "entries": 0, "from_a": 0, "from_a_in_stdout_log": 0, "peers": []}
+[   37.7s] c_to_t {"tally": {}, "first_t": null, "attempts": 0}
+[   38.7s] c_container_address {"text": "1: lo    inet 127.0.0.1/8 scope host lo\\       valid_lft forever preferred_lft forever\n84: eth0    inet 100.64.0.14/29 brd 100.64.0.15 scope global eth0\\       valid_lft forever preferred_lft forever"}
+[   39.2s] captures {"c_netns": {"syn_from_a": 0, "synack_to_a": 0, "packets_with_a": 0}, "R_overlay": {"syn_from_a": 0, "synack_to_a": 0, "packets_with_a": 0}}
+[   39.9s] other_direction {"t_log": {"entries": 50, "from_X_total": 38, "from_X_times": [1797423785.8146, 1797423786.2243, 1797423786.7249, "...", 1797423803.2449, 1797423803.7462, 1797423804.2468]}, "t_capture": {"all": 0}}
+[   39.9s] uptime end: 13:23:31 up  1:31,  1 user,  load average: 8.53, 12.16, 14.25
+run exit 0
+ 13:23:32 up  1:31,  1 user,  load average: 8.53, 12.16, 14.25
