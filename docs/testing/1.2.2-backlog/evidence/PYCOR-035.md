@@ -49,3 +49,9 @@ After the first full run I found that `events_after` read only the first page of
 ## Verdict input
 
 Every sentence of the criteria is observed, including the control; the one gap is the all-pages reading of the event log on fresh ids (item 11 and Reruns), which does not affect the counts of the first run.
+
+## Verdict
+
+PASS. All 20 identical and all 20 respelled redeploys return `unchanged` and leave the revision, history, generation, pod ids and containers as they were. A reordered `command` is `updated`, and an app read with `apps.get` deploys as `unchanged`. In 5 rounds of 8 concurrent clients exactly one deploy reports `created`, with one revision and one rollout. The control with a random label fails 131 of 151 checks.
+
+The partial rerun used ids that were not fresh, which was a mistake of the harness. It is not counted, and the first full run stands on its own because its event windows were complete.
