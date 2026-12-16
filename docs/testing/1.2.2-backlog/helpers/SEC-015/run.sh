@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SEC-015 live run. Usage: run.sh OUT_DIR RUNID   (cluster must be up: live prepare && live enroll)
-# RUNID is part of every marker: p for the product, c for the control with the candidate drop rule.
+# RUNID is part of every marker: p for the product, c for the control build without the drop rule.
 # Set LIVE_PREFIX, LIVE_SUBNET_PREFIX and LIVE_CLONE; NCA_BIN names the binary of the cluster.
 # Pushes python:3.11-alpine (already on the host) into the fixture registry as live/py015:1, runs run.py (deploy,
 # captures, probes, echo), then analyze.py. Needs sudo for nsenter and tcpdump (the WSL user has it without a password).
