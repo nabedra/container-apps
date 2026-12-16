@@ -694,6 +694,9 @@ def live() -> None:
             answer = relay.ask("reset 2 30")
             answer["planned_at"] = at
             answer["actual_at"] = round(time.monotonic() - m_start[0], 2)
+            stop.wait(2.0)
+            after = relay.ask("stats")
+            answer["opened_2s_after"] = after["opened"]
             resets.append(answer)
             say(f"reset at {answer['actual_at']} s: {answer}")
 
@@ -763,6 +766,9 @@ def live() -> None:
         answer["in_flight"] = [{"kind": r["kind"], "detail": r["detail"], "verdict": r["verdict"], "ms": r["ms"]} for r in flight]
         check(answer["n_reset"] >= 1 and len(flight) >= 1,
               f"L: reset {n}: {answer['n_reset']} connections reset with {len(flight)} calls in flight ({len(mainf)} of the mix, {answer['busy_at_reset']} connections waiting)")
+        check(answer["busy_at_reset"] >= 1,
+              f"L: reset {n}: {answer['busy_at_reset']} connections had a request sent and no answer byte passed on when they were reset "
+              f"({answer['dropped_chunks']} chunks dropped; {answer['opened_2s_after'] - answer['opened_before']} new connections within 2 s)")
     # the stored markers and the history, read straight from m4
     problems = []
     for i in range(threads_n):

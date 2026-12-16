@@ -1,0 +1,177 @@
+{
+ "by_kind": {
+  "apps.get": 1061,
+  "deploy": 322,
+  "secrets.list": 756,
+  "status": 934
+ },
+ "cae": {},
+ "calls_all": 4979,
+ "calls_main": 3073,
+ "deadlock_exceeded": [],
+ "events": 322,
+ "extras": {
+  "event_foreign": 0,
+  "event_order_ok": true,
+  "log_breaks": 2,
+  "log_foreign": 0,
+  "log_gaps": 0,
+  "log_lines": 312,
+  "log_order_ok": true,
+  "log_reopens": 3,
+  "watch_errors": [],
+  "watch_reopens": 0
+ },
+ "load_end": "14.69 12.92 11.14",
+ "load_start": "21.86 14.77 10.82",
+ "phase_seconds": 312.8,
+ "ref_events": 322,
+ "relay": {
+  "busy": 0,
+  "open": 0,
+  "opened": 556,
+  "reset_conns": 9,
+  "resets": 2
+ },
+ "resets": [
+  {
+   "actual_at": 100.04,
+   "busy_at_reset": 2,
+   "forced": false,
+   "in_flight": [
+    {
+     "detail": "t06-d0009",
+     "kind": "deploy",
+     "ms": 35.9,
+     "verdict": "ok"
+    },
+    {
+     "detail": "",
+     "kind": "secrets.list",
+     "ms": 648.2,
+     "verdict": "ok"
+    }
+   ],
+   "n_reset": 4,
+   "open_at_reset": 4,
+   "planned_at": 100.0,
+   "rst_sent": 4,
+   "t_done": 1797448844.597999,
+   "t_reset": 1797448844.5624452,
+   "waited": 0.036
+  },
+  {
+   "actual_at": 200.68,
+   "busy_at_reset": 2,
+   "forced": false,
+   "in_flight": [
+    {
+     "detail": "",
+     "kind": "status",
+     "ms": 22.4,
+     "verdict": "ok"
+    },
+    {
+     "detail": "",
+     "kind": "secrets.list",
+     "ms": 70.0,
+     "verdict": "ok"
+    }
+   ],
+   "n_reset": 5,
+   "open_at_reset": 5,
+   "planned_at": 200.0,
+   "rst_sent": 5,
+   "t_done": 1797448945.2457604,
+   "t_reset": 1797448945.2086992,
+   "waited": 0.683
+  }
+ ],
+ "stack_files": [],
+ "tag": "416296",
+ "threads": {
+  "0": {
+   "deploy_calls": 21,
+   "raised": 0,
+   "returned": 21
+  },
+  "1": {
+   "deploy_calls": 18,
+   "raised": 0,
+   "returned": 18
+  },
+  "10": {
+   "deploy_calls": 18,
+   "raised": 0,
+   "returned": 18
+  },
+  "11": {
+   "deploy_calls": 16,
+   "raised": 0,
+   "returned": 16
+  },
+  "12": {
+   "deploy_calls": 23,
+   "raised": 0,
+   "returned": 23
+  },
+  "13": {
+   "deploy_calls": 18,
+   "raised": 0,
+   "returned": 18
+  },
+  "14": {
+   "deploy_calls": 15,
+   "raised": 0,
+   "returned": 15
+  },
+  "15": {
+   "deploy_calls": 22,
+   "raised": 0,
+   "returned": 22
+  },
+  "2": {
+   "deploy_calls": 22,
+   "raised": 0,
+   "returned": 22
+  },
+  "3": {
+   "deploy_calls": 22,
+   "raised": 0,
+   "returned": 22
+  },
+  "4": {
+   "deploy_calls": 20,
+   "raised": 0,
+   "returned": 20
+  },
+  "5": {
+   "deploy_calls": 22,
+   "raised": 0,
+   "returned": 22
+  },
+  "6": {
+   "deploy_calls": 23,
+   "raised": 0,
+   "returned": 23
+  },
+  "7": {
+   "deploy_calls": 21,
+   "raised": 0,
+   "returned": 21
+  },
+  "8": {
+   "deploy_calls": 24,
+   "raised": 0,
+   "returned": 24
+  },
+  "9": {
+   "deploy_calls": 17,
+   "raised": 0,
+   "returned": 17
+  }
+ },
+ "verdicts": {
+  "ok": 4979
+ }
+}

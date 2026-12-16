@@ -16,8 +16,9 @@ per connection of the control channel and answers one JSON line:
                                   t_reset (time.time() of the first RST), forced (true when it did not wait enough)
     quit
 
-A connection is "busy" while the last bytes it carried went to the target, or the last bytes from the target are
-younger than 5 ms: a request is in flight.
+A connection is "busy" while the last bytes it carried went to the target: a request is in flight and no byte of its
+answer has been passed to the client. At a reset, a chunk that was read from either side and not yet passed on is
+dropped (counted in "dropped_chunks").
 """
 
 import json
@@ -32,7 +33,7 @@ host, port = sys.argv[1], int(sys.argv[2])
 delay = float(sys.argv[sys.argv.index("--delay-ms") + 1]) / 1000.0 if "--delay-ms" in sys.argv else 0.0
 LOCK = threading.Lock()
 CONNS: dict[int, "Conn"] = {}
-COUNT = {"opened": 0, "resets": 0, "reset_conns": 0}
+COUNT = {"opened": 0, "resets": 0, "reset_conns": 0, "dropped": 0}
 
 
 class Conn:
@@ -47,23 +48,29 @@ class Conn:
         self.closed = threading.Event()
 
     def busy(self) -> bool:
-        return self.last_dir == "up" or (time.monotonic() - self.last_down) < 0.005
+        return self.last_dir == "up"
 
 
 def pump(conn: Conn, source: socket.socket, sink: socket.socket, up: bool) -> None:
     try:
         while not conn.kill.is_set():
-            ready, _, _ = select.select([source], [], [], 0.05)
+            ready, _, _ = select.select([source], [], [], 0.01)
             if not ready:
                 continue
             data = source.recv(65536)
             if not data:
                 break
             if up:
+                if conn.kill.is_set():  # a reset: what was just read is dropped, not passed on
+                    COUNT["dropped"] += 1
+                    break
                 conn.last_dir = "up"
             else:
                 if delay:
                     time.sleep(delay)
+                if conn.kill.is_set():  # a reset while the answer is held: it is dropped, the client never gets it
+                    COUNT["dropped"] += 1
+                    break
                 conn.last_dir = "down"
                 conn.last_down = time.monotonic()
             sink.sendall(data)
@@ -126,7 +133,7 @@ def snapshot() -> dict:
     with LOCK:
         conns = list(CONNS.values())
     return {"opened": COUNT["opened"], "open": len(conns), "busy": sum(1 for c in conns if c.busy()),
-            "resets": COUNT["resets"], "reset_conns": COUNT["reset_conns"]}
+            "resets": COUNT["resets"], "reset_conns": COUNT["reset_conns"], "dropped": COUNT["dropped"]}
 
 
 def do_reset(min_busy: int, max_wait: float) -> dict:
@@ -140,13 +147,15 @@ def do_reset(min_busy: int, max_wait: float) -> dict:
         conns = list(CONNS.values())
     busy = sum(1 for c in conns if c.busy())
     t_reset = time.time()
+    opened_before, dropped_before = COUNT["opened"], COUNT["dropped"]
     for conn in conns:
         conn.kill.set()
     sent = sum(1 for conn in conns if conn.closed.wait(2.0))
     with LOCK:
         COUNT["resets"] += 1
         COUNT["reset_conns"] += len(conns)
-    return {"n_reset": len(conns), "rst_sent": sent, "busy_at_reset": busy, "open_at_reset": len(conns),
+    return {"n_reset": len(conns), "rst_sent": sent, "busy_at_reset": busy, "open_at_reset": len(conns), "opened_before": opened_before,
+            "dropped_chunks": COUNT["dropped"] - dropped_before,
             "waited": round(time.monotonic() - start, 3), "t_reset": t_reset, "t_done": time.time(), "forced": busy < min_busy}
 
 

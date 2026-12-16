@@ -1,0 +1,80 @@
+commit 80bdbbdcd1070d10961658c1fd2f974c5fe64375  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+uptime  20:17:47 up  8:25,  1 user,  load average: 14.37, 12.45, 9.82
+== check on the SDK of this clone ==
+PYCOR-004 part=both at 2026-12-16 20:17:47  uptime 14.37 12.45 9.82
+scripted part at 20:17:47  load 14.37 12.45 9.82  python 3.14.4
+sdk ~/nca123/t2/sdk/python/src/nabedra_container_apps  tree sha256 6930265aaafb58920127ba5d0bf3de9ad998e5c2761d986111e5624117031980
+seed  0: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 717  connections 16  1.75 s  pass
+seed  1: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 721  connections 16  1.59 s  pass
+seed  2: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 709  connections 16  1.52 s  pass
+seed  3: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 683  connections 16  1.55 s  pass
+seed  4: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 695  connections 16  1.6 s  pass
+seed  5: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 685  connections 16  1.52 s  pass
+seed  6: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 717  connections 16  1.54 s  pass
+seed  7: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 705  connections 16  1.53 s  pass
+seed  8: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 709  connections 16  1.66 s  pass
+seed  9: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 701  connections 16  1.44 s  pass
+seed 10: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 679  connections 16  1.69 s  pass
+seed 11: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 687  connections 16  1.59 s  pass
+seed 12: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 729  connections 16  1.72 s  pass
+seed 13: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 725  connections 16  1.64 s  pass
+seed 14: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 695  connections 16  1.57 s  pass
+seed 15: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 717  connections 16  1.69 s  pass
+seed 16: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 707  connections 16  1.6 s  pass
+seed 17: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 701  connections 16  1.7 s  pass
+seed 18: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 729  connections 16  1.65 s  pass
+seed 19: calls 500  mismatches 0  missing 0  exceptions 0+0  requests 705  connections 16  1.58 s  pass
+scripted total: seeds 20  calls 10000  requests 14116  mismatches 0  missing 0  exceptions (ContainerAppsError) 0  exceptions (other) 0  past the bound 0  seeds passed 20
+ok   S: 10000 calls planned in 20 seeds
+ok   S: 0 mismatches in 10000 calls (0)
+ok   S: 0 missing answers (0)
+ok   S: 0 exceptions (0 ContainerAppsError, 0 other)
+ok   S: 0 calls past their bound (0)
+ok   S: every seed passed its own checks (20 of 20)
+live part at 20:18:20  load 12.01 12.05 9.78  python 3.14.4  tag 416296
+sdk ~/nca123/t2/sdk/python/src/nabedra_container_apps  tree sha256 6930265aaafb58920127ba5d0bf3de9ad998e5c2761d986111e5624117031980
+cluster nca-bl-pycor004  voters 3  machines 4  quorum True
+ok   L: the cluster has 3 voters, 4 machines and a quorum (3, 4, True)
+ok   L setup: run 0 succeeded and logged its marker once (succeeded, 1 lines)
+ok   L setup: run 1 succeeded and logged its marker once (succeeded, 1 lines)
+setup done in 43 s  load 21.32 14.55 10.72
+main phase starts: 16 threads, 300.0 s, resets at [100.0, 200.0]  load 21.86 14.77 10.82
+reset at 100.04 s: {'n_reset': 4, 'rst_sent': 4, 'busy_at_reset': 2, 'open_at_reset': 4, 'waited': 0.036, 't_reset': 1797448844.5624452, 't_done': 1797448844.597999, 'forced': False, 'planned_at': 100.0, 'actual_at': 100.04}
+reset at 200.68 s: {'n_reset': 5, 'rst_sent': 5, 'busy_at_reset': 2, 'open_at_reset': 5, 'waited': 0.683, 't_reset': 1797448945.2086992, 't_done': 1797448945.2457604, 'forced': False, 'planned_at': 200.0, 'actual_at': 200.68}
+main phase over after 313 s  load 14.69 12.92 11.14
+calls: main mix 3073 {'deploy': 322, 'apps.get': 1061, 'status': 934, 'secrets.list': 756}; all 4979; verdicts {'ok': 4979}
+  status: 934 ok, p50 22.5 ms, p95 64.6 ms, max 88.0 ms
+  apps.get: 1061 ok, p50 23.4 ms, p95 65.4 ms, max 3287.9 ms
+  secrets.list: 756 ok, p50 71.0 ms, p95 129.1 ms, max 3453.2 ms
+  deploy: 322 ok, p50 53.2 ms, p95 737.4 ms, max 3974.7 ms
+ok   L: at least 2,000 calls of the mix in 313 s (3073)
+ok   L: the phase lasted 300.0 s (313 s)
+ok   L: 0 mismatches (0)
+ok   L: 0 exceptions other than ContainerAppsError (0); ContainerAppsError raised {}
+ok   L: 0 calls past their bound (0); stack files []
+ok   L: every thread ended in time (hung [], extras stuck [])
+ok   L: 2 of 2 resets were made
+  reset 1: 4 connections reset, 2 waiting for an answer, waited 0.036 s; in flight by the call table: 2 (2 of the mix): deploy t06-d0009 -> ok 35.9 ms, secrets.list  -> ok 648.2 ms
+ok   L: reset 1: 4 connections reset with 2 calls in flight (2 of the mix, 2 connections waiting)
+  reset 2: 5 connections reset, 2 waiting for an answer, waited 0.683 s; in flight by the call table: 2 (2 of the mix): status  -> ok 22.4 ms, secrets.list  -> ok 70.0 ms
+ok   L: reset 2: 5 connections reset with 2 calls in flight (2 of the mix, 2 connections waiting)
+stored markers and history: 16 of 16 threads' apps agree
+ok   L: stored marker and revision count of each of the 16 thread apps (read through m4) agree with its calls
+ok   L: 322 deployment receipts, 322 distinct ids
+deploy calls per thread: 0:21/21 1:18/18 2:22/22 3:22/22 4:20/20 5:22/22 6:23/23 7:21/21 8:24/24 9:17/17 10:18/18 11:16/16 12:23/23 13:18/18 14:15/15 15:22/22
+ok   L: every thread got a receipt for its own deploy
+ok   L: the 250 secrets are unchanged (250)
+ok   L: the 4 marker apps are unchanged
+jobs.runs thread: 1584 calls, 0 not ok []
+ok   L extra: jobs.runs 1584 calls, 0 mismatches and 0 other exceptions (0 not ok, 0 ContainerAppsError)
+watch: 322 events (reference 322), cursors 22..344, reopened 0, errors [], compared range 22..344: 322 and 322
+ok   L extra: Watch yielded 322 events with strictly increasing cursors
+ok   L extra: every Watch event is an app event of one of our apps (0 foreign)
+ok   L extra: each of the 322 deploy receipts has its app event with the same revision in the shared Watch (0 without)
+ok   L extra: the shared Watch and the reference Watch have the same cursors between 22 and 344 (322 and 322)
+log follow: 312 lines in 3 streams, 2 breaks, 0 gaps, foreign 0
+ok   L extra: log follow 312 lines, numbers strictly increasing (True), 0 foreign
+PASS: 0 failures
+exit code 0
+uptime  20:24:18 up  8:32,  1 user,  load average: 14.69, 12.92, 11.14

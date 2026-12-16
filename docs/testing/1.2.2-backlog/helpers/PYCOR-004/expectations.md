@@ -124,6 +124,18 @@ Per call bounds of the extras: 90 s for a `runs` call and for the next event, 30
 Deadlock watch: a monitor thread looks every 0.25 s at what is in flight; a call past its bound makes it write the
 stacks of all threads (`faulthandler.dump_traceback(all_threads=True)`) to a file, once per call, and count it.
 
+## Rerun of the live part (written before it; the first full run is kept)
+
+The first full run passed every expectation above. Reading its relay log showed a fault of the harness: the relay
+forwarded an answer it already held when the reset command arrived, so for the in-flight calls of the second reset the
+reset did not cut the exchange (the calls took 22 and 70 ms, no retry). The expectation "calls in flight when the
+connections are reset" was met by the call table, but not shown to be a cut. The relay is changed so that a chunk read
+on either side and not yet passed on at the reset is dropped (and counted), and a connection is "busy" only while a
+request was sent and no answer byte passed on. The live part is run once more, on a fresh cluster, with the same
+expectations and one added line of the report that is also a criterion: at each reset at least 1 connection is busy in
+that sense (a request sent, its answer dropped); the new connections opened within 2 s after the reset are reported.
+Both runs are kept in the assets (`run-1` and `run-2`). The scripted part and the control are not rerun.
+
 ## Not claimed
 
 - `status` has no per-call marker the client can choose live; it is judged by cluster id, voters and machines.
