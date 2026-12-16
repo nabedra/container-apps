@@ -802,6 +802,7 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
         return Err(stale());
     }
     let mut deleted = false;
+    let mut created = false;
     match answer {
         VolumeReply::Failed { digest } => {
             if digest.len() != 64 || !digest.bytes().all(|b| b.is_ascii_hexdigit()) {
@@ -863,6 +864,7 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
             row.nfs = nfs.clone();
             row.device = device.clone();
             settle(&mut row, AVAILABLE);
+            created = op == VolumeOp::Create;
         }
         VolumeReply::Done {
             external_id: None,
@@ -900,6 +902,11 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
         clear_unclaimed_resource(ctx, &row.app, &row.name)?;
     } else {
         save(c, &row)?;
+        // Usage: the handler's answer to `volume.create` creates the disk or export; it is
+        // charged from this commit.
+        if created {
+            super::usage::volume_created(ctx, &volume_id)?;
+        }
     }
     c.execute(
         "UPDATE volume_operation SET receipt=?2 WHERE request_id=?1",

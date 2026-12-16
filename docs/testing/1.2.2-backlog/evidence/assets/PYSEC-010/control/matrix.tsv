@@ -1,0 +1,80 @@
+scope	key	row	expected	observed	code	status	request_id	request_lines	seconds	verdict	problems
+read	admin	deploy[app, env]	F	ok	None	None	None	POST /v3/deploy	0.02	FAIL	no error was raised
+read	admin	deploy[app, dry_run]	F	ok	None	None	None	POST /v3/deploy	0.0	FAIL	no error was raised
+read	admin	deploy[job, env]	F	ok	None	None	None	POST /v3/deploy	0.03	FAIL	no error was raised
+read	admin	deploy[webhook]	F	ok	None	None	None	POST /v3/deploy	0.07	FAIL	no error was raised
+read	admin	deploy[prices]	F	ok	None	None	None	POST /v3/deploy	0.04	FAIL	no error was raised
+read	admin	deploy[machine_scale]	F	ok	None	None	None	POST /v3/deploy	0.03	FAIL	no error was raised
+read	admin	deploy[app outside the grant]	F	ok	None	None	None	POST /v3/deploy	0.02	FAIL	no error was raised
+read	admin	deploy[app connects_to]	F	ok	None	None	None	POST /v3/deploy	0.02	FAIL	no error was raised
+read	admin	deploy[new app]	F	ok	None	None	None	POST /v3/deploy	0.04	FAIL	no error was raised
+read	admin	apps.stop	F	ok	None	None	None	POST /v3/apps/pysec010-web:stop	0.06	FAIL	no error was raised
+read	admin	apps.start	F	ok	None	None	None	POST /v3/apps/pysec010-web:start	0.04	FAIL	no error was raised
+read	admin	apps.restart	F	ok	None	None	None	POST /v3/apps/pysec010-web:restart	0.09	FAIL	no error was raised
+read	admin	apps.rollback	F	ok	None	None	None	POST /v3/apps/pysec010-web:rollback	0.06	FAIL	no error was raised
+read	admin	apps.metrics_push	F	ok	None	None	None	POST /v3/apps/pysec010-scaler/metrics	0.01	FAIL	no error was raised
+read	admin	apps.set_max_runtime	F	ok	None	None	None	POST /v3/apps/pysec010-web:set-max-runtime	0.02	FAIL	no error was raised
+read	admin	jobs.run	F	ok	None	None	None	POST /v3/jobs/pysec010-job/runs	0.04	FAIL	no error was raised
+read	admin	jobs.pause	F	ok	None	None	None	POST /v3/jobs/pysec010-job:pause	0.07	FAIL	no error was raised
+read	admin	jobs.resume	F	ok	None	None	None	POST /v3/jobs/pysec010-job:resume	0.19	FAIL	no error was raised
+read	admin	jobs.runs.cancel	F	ok	None	None	None	POST /v3/runs/r-896c004fcb1e0810:cancel	0.11	FAIL	no error was raised
+read	admin	machines.invite[worker]	F	ok	None	None	None	POST /v3/machines:invite | POST /v3/tokens/c13ad35e9e6d:confirm	0.26	FAIL	no error was raised; 2 request lines ['POST /v3/machines:invite', 'POST /v3/tokens/c13ad35e9e6d:confirm']
+read	admin	machines.invite[controller]	F	ok	None	None	None	POST /v3/machines:invite | POST /v3/tokens/8eea996031f8:confirm	0.32	FAIL	no error was raised; 2 request lines ['POST /v3/machines:invite', 'POST /v3/tokens/8eea996031f8:confirm']
+read	admin	machines.label	F	ok	None	None	None	POST /v3/machines/0000000000000001:label	0.65	FAIL	no error was raised
+read	admin	secrets.set	F	ok	None	None	None	PUT /v3/secrets/pysec010-s1	0.2	FAIL	no error was raised
+read	admin	tokens.list	F	ok	None	None	None	GET /v3/tokens	0.06	FAIL	no error was raised
+read	admin	tokens.create	F	ok	None	None	None	POST /v3/tokens | POST /v3/tokens/8b9d5366cfb4:confirm	0.09	FAIL	no error was raised; 2 request lines ['POST /v3/tokens', 'POST /v3/tokens/8b9d5366cfb4:confirm']
+read	admin	webhooks.test	F	ok	None	None	None	POST /v3/webhooks/pysec010-hook:test	0.11	FAIL	no error was raised
+read	admin	certificates.add	F	ok	None	None	None	POST /v3/certificates	0.05	FAIL	no error was raised
+read	admin	apps.remove	F	ok	None	None	None	DELETE /v3/apps/pysec010-rm	0.05	FAIL	no error was raised
+read	admin	jobs.remove	F	ok	None	None	None	DELETE /v3/jobs/pysec010-jobrm	0.17	FAIL	no error was raised
+read	admin	volumes.remove	F	ok	None	None	None	DELETE /v3/volumes/v-21c95125178f5252 | DELETE /v3/volumes/v-21c95125178f5252 | DELETE /v3/volumes/v-21c95125178f5252 | DELETE /v3/volumes/v-21c95125178f5252 | DELETE /v3/volumes/v-21c95125178f5252 | DELETE /v3/volumes/v-21c95125178f5252 | DELETE /v3/volumes/v-21c95125178f5252 | DELETE /v3/volumes/v-21c95125178f5252 | DELETE /v3/volumes/v-21c95125178f5252	24.9	FAIL	no error was raised; 9 request lines ['DELETE /v3/volumes/v-21c95125178f5252', 'DELETE /v3/volumes/v-21c95125178f5252', 'DELETE /v3/volumes/v-21c95125178f5252', 'DELETE /v3/volumes/v-21c95125178f5252', 'DELETE /v3/volumes/v-21c95125178f5252', 'DELETE /v3/volumes/v-21c95125178f5252', 'DELETE /v3/volumes/v-21c95125178f5252', 'DELETE /v3/volumes/v-21c95125178f5252', 'DELETE /v3/volumes/v-21c95125178f5252']
+read	admin	secrets.remove	F	ok	None	None	None	DELETE /v3/secrets/pysec010-s2	0.02	FAIL	no error was raised
+read	admin	tokens.revoke	F	ok	None	None	None	DELETE /v3/tokens/f650fc04e841	0.02	FAIL	no error was raised
+read	admin	prices.remove	F	ok	None	None	None	DELETE /v3/prices	0.02	FAIL	no error was raised
+read	admin	webhooks.remove	F	ok	None	None	None	DELETE /v3/webhooks/pysec010-hook	0.02	FAIL	no error was raised
+read	admin	certificates.remove	F	ok	None	None	None	DELETE /v3/certificates/cd424d7b69b2	0.02	FAIL	no error was raised
+read	admin	machine_scale.remove	F	ok	None	None	None	DELETE /v3/machine-scale	0.02	FAIL	no error was raised
+read	admin	machines.drain[controller]	F	ok	None	None	None	POST /v3/machines/0000000000000004:drain | GET /v3/machines/0000000000000004/drain | GET /v3/machines/0000000000000004/drain | GET /v3/machines/0000000000000004/drain | GET /v3/machines/0000000000000004/drain	8.59	FAIL	no error was raised; 5 request lines ['POST /v3/machines/0000000000000004:drain', 'GET /v3/machines/0000000000000004/drain', 'GET /v3/machines/0000000000000004/drain', 'GET /v3/machines/0000000000000004/drain', 'GET /v3/machines/0000000000000004/drain']
+read	admin	machines.remove[controller]	F	ok	None	None	None	DELETE /v3/machines/0000000000000004	0.1	FAIL	no error was raised
+read	admin	machines.drain[worker]	F	ok	None	None	None	POST /v3/machines/0000000000000003:drain | GET /v3/machines/0000000000000003/drain	2.47	FAIL	no error was raised; 2 request lines ['POST /v3/machines/0000000000000003:drain', 'GET /v3/machines/0000000000000003/drain']
+read	admin	machines.remove[worker]	F	ok	None	None	None	DELETE /v3/machines/0000000000000003	0.02	FAIL	no error was raised
+read	admin	volumes.done	F	ok	None	None	None	POST /v3/volumes/vr-0000000000000074-v-96151080803a24c6:done	0.02	FAIL	no error was raised
+read	admin	volumes.failed	F	ok	None	None	None	POST /v3/volumes/vr-0000000000000075-v-5c3e34a08a87652e:failed	0.01	FAIL	no error was raised
+read	admin	cluster.status	o	ok	None	None	None	GET /v3/cluster/status	0.0	ok	
+read	admin	cluster.resources	o	ok	None	None	None	GET /v3/cluster/resources	0.0	ok	
+read	admin	cluster.metrics	o	ok	None	None	None	GET /v3/cluster/metrics	0.0	ok	
+read	admin	cluster.watch	o	ok	None	None	None	GET /v3/events?follow=true	3.68	ok	
+read	admin	apps.list	o	ok	None	None	None	GET /v3/apps	0.0	ok	
+read	admin	apps.get[web]	o	ok	None	None	None	GET /v3/apps/pysec010-web	0.0	ok	
+read	admin	apps.get[outside the grant]	o	ok	None	None	None	GET /v3/apps/pysec010-web2	0.0	ok	
+read	admin	apps.status	o	ok	None	None	None	GET /v3/apps/pysec010-web/status	0.0	ok	
+read	admin	apps.pods	o	ok	None	None	None	GET /v3/apps/pysec010-web/pods	0.0	ok	
+read	admin	apps.metrics	o	ok	None	None	None	GET /v3/apps/pysec010-web/metrics	0.0	ok	
+read	admin	apps.history	o	ok	None	None	None	GET /v3/apps/pysec010-web/history	0.0	ok	
+read	admin	apps.sources	o	ok	None	None	None	GET /v3/apps/pysec010-web/sources	0.0	ok	
+read	admin	apps.logs	o	ok	None	None	None	GET /v3/apps/pysec010-web/logs?tail=5	0.01	ok	
+read	admin	jobs.list	o	ok	None	None	None	GET /v3/jobs	0.0	ok	
+read	admin	jobs.get[job]	o	ok	None	None	None	GET /v3/jobs/pysec010-job	0.0	ok	
+read	admin	jobs.runs.list	o	ok	None	None	None	GET /v3/runs?job_id=pysec010-job	0.0	ok	
+read	admin	jobs.runs.get	o	ok	None	None	None	GET /v3/runs/r-410dd6b237172e8e	0.0	ok	
+read	admin	jobs.runs.logs	o	NotFoundError	not_found	404	req_b6f373a541fb4c3cba6992ca5ac5d460	GET /v3/runs/r-410dd6b237172e8e/logs?tail=5	0.0	FAIL	raised NotFoundError (not_found): not_found: machine 0000000000000004 was removed: the logs of run "r-410dd6b237172e8e" went with it (request req_b6f373a541fb4c3cba6992ca5ac5d460)
+read	admin	jobs.runs.wait	o	ok	None	None	None	GET /v3/runs/r-410dd6b237172e8e	0.0	ok	
+read	admin	machines.list	o	ok	None	None	None	GET /v3/machines	0.0	ok	
+read	admin	machines.get	o	ok	None	None	None	GET /v3/machines/0000000000000001	0.0	ok	
+read	admin	machines.metrics	o	ok	None	None	None	GET /v3/machines/0000000000000001/metrics	0.0	ok	
+read	admin	machines.pods	o	ok	None	None	None	GET /v3/machines/0000000000000001/pods	0.0	ok	
+read	admin	machines.drain_status	o	ok	None	None	None	GET /v3/machines/0000000000000001/drain	0.0	ok	
+read	admin	volumes.list	o	ok	None	None	None	GET /v3/volumes	0.0	ok	
+read	admin	volumes.get	o	ok	None	None	None	GET /v3/volumes/v-96151080803a24c6	0.0	ok	
+read	admin	secrets.list	o	ok	None	None	None	GET /v3/secrets	0.0	ok	
+read	admin	secrets.get	o	ok	None	None	None	GET /v3/secrets/pysec010-s1	0.0	ok	
+read	admin	usage.query	o	ok	None	None	None	GET /v3/usage?start=2026-12-15&end=2026-12-17&group_by=app_id	0.0	ok	
+read	admin	usage.costs	o	NotFoundError	not_found	404	req_c49109fa9c044167a16ea2013956001e	POST /v3/usage:costs	0.0	FAIL	raised NotFoundError (not_found): not_found: no price sheet is deployed: deploy one (POST /v3/deploy) or pass "prices" (request req_c49109fa9c044167a16ea2013956001e)
+read	admin	prices.get	o	NotFoundError	not_found	404	req_6f7ccaa8861a4ac1bf94915a94632de9	GET /v3/prices	0.0	FAIL	raised NotFoundError (not_found): not_found: no price sheet is deployed (request req_6f7ccaa8861a4ac1bf94915a94632de9)
+read	admin	webhooks.list	o	ok	None	None	None	GET /v3/webhooks	0.0	ok	
+read	admin	webhooks.get	o	NotFoundError	not_found	404	req_b06d2248bfcc407a9ebf4da289a58426	GET /v3/webhooks/pysec010-hook	0.0	FAIL	raised NotFoundError (not_found): not_found: webhook "pysec010-hook" not found (request req_b06d2248bfcc407a9ebf4da289a58426)
+read	admin	webhooks.deliveries	o	NotFoundError	not_found	404	req_54490e76e9044dbe912431f528cf2ef3	GET /v3/webhooks/pysec010-hook/deliveries?limit=10	0.0	FAIL	raised NotFoundError (not_found): not_found: webhook "pysec010-hook" not found (request req_54490e76e9044dbe912431f528cf2ef3)
+read	admin	certificates.list	o	ok	None	None	None	GET /v3/certificates	0.0	ok	
+read	admin	certificates.get	o	NotFoundError	not_found	404	req_8ace5160aa8f4cc09aaf302eee670a69	GET /v3/certificates/cd424d7b69b2	0.0	FAIL	raised NotFoundError (not_found): not_found: no certificate "cd424d7b69b2" (request req_8ace5160aa8f4cc09aaf302eee670a69)
+read	admin	machine_scale.get	o	NotFoundError	not_found	404	req_a4b4258359794b0fa7555ea5dfd26b25	GET /v3/machine-scale	0.0	FAIL	raised NotFoundError (not_found): not_found: no machine scale is deployed (request req_a4b4258359794b0fa7555ea5dfd26b25)

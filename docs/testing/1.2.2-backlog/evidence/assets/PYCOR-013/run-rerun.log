@@ -1,0 +1,40 @@
+commit 7be8c9e2e8fb5c1edebabe19ac990ca1830ec0e8  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+sdk tree sha256 9323e18b72809553ed688f2c0ef4a53fb588926ed4b290f1b11c38a45e3edc95
+uptime  19:47:03 up  7:55,  1 user,  load average: 6.28, 9.45, 11.05
+== check on the SDK of this clone ==
+sdk /home/dev/nca123/t11/sdk/python/src; python 3.14.4; uptime ['6.28', '9.45', '11.05']
+== scripted ==
+introspection: 21 public calls with a list, tuple, sequence, iterator or stream as the return annotation
+  AppCollection.history                builtins.list[Revision]            paged list
+  AppCollection.list                   builtins.list[App]                 paged list
+  AppCollection.logs                   LogStream                          log stream (NDJSON), not a list
+  AppCollection.pods                   builtins.list[Pod]                 paged list
+  AppCollection.remove                 builtins.list[Change]              list of one answer
+  AppCollection.sources                builtins.list[Source]              paged list
+  CertificateCollection.list           builtins.list[Certificate]         paged list
+  Cluster.resources_from_dict          tuple[_Declaration, ...]           a local tuple of declarations, no request
+  Cluster.watch                        Watch                              event stream, not a list
+  JobCollection.list                   builtins.list[Job]                 paged list
+  JobRunCollection.list                builtins.list[JobRun]              paged list
+  JobRunCollection.logs                LogStream                          log stream (NDJSON), not a list
+  MachineCollection.list               builtins.list[Machine]             paged list
+  MachineCollection.pods               builtins.list[Pod]                 paged list
+  SecretCollection.list                builtins.list[SecretInfo]          paged list
+  TokenCollection.list                 builtins.list[Token]               paged list
+  UsageCollection.costs                builtins.list[CostRow]             paged list
+  UsageCollection.query                builtins.list[UsageRow]            paged list
+  VolumeCollection.list                builtins.list[VolumeStatus]        paged list
+  WebhookCollection.deliveries         builtins.list[Delivery]            paged list
+  WebhookCollection.list               builtins.list[Webhook]             paged list
+scripted: 238 cases, 238 with every expectation held
+== live ==
+live: uptime ['6.10', '9.31', '10.98']
+live: raw secrets order is the sorted order of the names
+live: p13-web has 7 revisions
+live: 250 runs kept in total
+expectations checked: 3962; load ['5.69', '8.78', '10.72']
+PASS: 0 failures
+exit code 0
+uptime  19:48:05 up  7:56,  1 user,  load average: 5.69, 8.78, 10.72
+left with this prefix: containers 0 networks 0 volumes 0

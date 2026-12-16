@@ -1,0 +1,6 @@
+ 20:06:11 up  8:14,  1 user,  load average: 6.33, 6.35, 7.57
+SDK /home/dev/nca123/rel/mut-PYCOR-039/src/nabedra_container_apps/__init__.py
+sent scale: {"min": 1, "max": 4, "rules": [{"type": "custom", "name": "queue_depth", "target": 100.0, "aggregation": "total", "source": "external"}], "scale_up_cooldown": 5000, "scale_down_cooldown": 10000}
+stored scale (raw GET /v3/apps/asq): {"max": 4, "min": 1, "rules": [{"aggregation": "total", "max_age": 60000, "name": "queue_depth", "source": "external", "target": 100.0, "type": "custom"}], "scale_down_cooldown": 10000, "scale_up_cooldown": 5000}
+apps.get rule max_age attribute: 1m
+ 20:06:23 up  8:14,  1 user,  load average: 5.58, 6.18, 7.50

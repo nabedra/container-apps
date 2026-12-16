@@ -1,0 +1,56 @@
+[    0.00s] python 3.11.18; sdk 1.2.2 from /mut/nabedra_container_apps; tree sha256 7b46ce62e2fac03dcbeb7afe2c894910c366be79243932931986d86e6bca8c6e; phase observe; load 3.51 5.98 8.27
+[    0.03s] OK   P1 control: the recorded reference is still the prefix of the raw log from C: 270 recorded events, 278 now
+[    0.05s] FAIL P3 sync from C on m1: ids: got 270 want 270; missing [277, 278, 279]; extra [7, 8, 9]
+[    0.05s] FAIL P3 sync from C on m1: cursor == id and strictly increasing: 270 of 270 cursor==id; first [7] last [276]; C 9
+[    0.05s] FAIL P3 sync from C on m1: 8 fields equal the raw envelope: 0 of 270 events equal; mismatches ['id 10', 'id 11', 'id 12', 'id 13', 'id 14']; job_id/run_id set on 0
+[    0.05s] FAIL P3 sync from C on m4: ids: got 270 want 270; missing [277, 278, 279]; extra [7, 8, 9]
+[    0.05s] FAIL P3 sync from C on m4: cursor == id and strictly increasing: 270 of 270 cursor==id; first [7] last [276]; C 9
+[    0.05s] FAIL P3 sync from C on m4: 8 fields equal the raw envelope: 0 of 270 events equal; mismatches ['id 10', 'id 11', 'id 12', 'id 13', 'id 14']; job_id/run_id set on 0
+[    0.05s] OK   P3 the two watches yield the same ids: 270 ids
+[    3.15s] FAIL P4 m1 keeps waiting 3 s and closes: {'kept_waiting': True, 'ended_after_close': True, 'close_seconds': 0.093, 'error': None}; new events during the wait [277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287]
+[    6.16s] FAIL P4 m4 keeps waiting 3 s and closes: {'kept_waiting': True, 'ended_after_close': True, 'close_seconds': 0.018, 'error': None}; new events during the wait [277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287]
+[    8.17s] OK   P5 exact app.updated from C on m1: 20 ids equal; reference subset 20 of 270; later events []
+[   10.18s] OK   P5 exact app.updated from C on m4: 20 ids equal; reference subset 20 of 270; later events []
+[   12.20s] OK   P5 pattern pod.* from C on m1: 230 ids equal; reference subset 230 of 270; later events [281, 282, 283, 284, 285, 286]
+[   14.21s] OK   P5 pattern pod.* from C on m4: 230 ids equal; reference subset 230 of 270; later events [281, 282, 283, 284, 285, 286]
+[   24.50s] window 'ticker alone, before': 478 ticks, max gap 0.016 s, median 0.0103 s, gaps over 100 ms [], load 3.20 5.83 8.20 -> 3.99 5.95 8.22
+[   24.50s] window 'ticker with async watch': 24 ticks, max gap 0.018 s, median 0.0106 s, gaps over 100 ms [], load 3.99 5.95 8.22 -> 4.71 6.06 8.25
+[   24.50s] window 'ticker alone, after': 481 ticks, max gap 0.016 s, median 0.0103 s, gaps over 100 ms [], load 4.71 6.06 8.25 -> 4.49 6.00 8.21
+[   24.50s] FAIL P6 async watch from C on m2: ids: got 270 want 270; missing [277, 278, 279]; extra [7, 8, 9]; iteration took 0.26 s; construction 7.2 ms
+[   24.50s] OK   P6 async watch: no tick gap above 0.100 s: max gap 0.018 s over 24 ticks; gaps over 100 ms []; ticker alone before: max 0.016 s (0 over), after: max 0.016 s (0 over); load 3.99 5.95 8.22 -> 4.71 6.06 8.25
+[   24.50s] FAIL P7 cursor of the 100th event the first watch yielded equals the raw 100th id: 106 vs 109
+[   25.51s] FAIL P7 watch from the cursor of event 100 yields event 101 onwards: cursor 106: got 170 want 170; missing [274, 275, 276, 277, 278, 279]; extra [104, 105, 106, 107, 108, 109]; first [104]; later events [274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287]
+[   26.53s] FAIL P7 watch from the cursor of event 1 yields event 2 onwards: cursor 10: got 269 want 269; missing [277, 278, 279]; extra [8, 9, 10]; first [8]; later events [277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287]
+[   27.54s] FAIL P7 watch from the cursor of event 269 yields event 270 onwards: cursor 278: got 1 want 1; missing [279]; extra [276]; first [276]; later events [277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287]
+[   29.56s] FAIL P7 watch from the cursor of event 270 yields event 271 onwards: cursor 279: 0 ids equal; first []; later events [277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287]
+[   29.67s] cursor=None: head before {'m1': 287, 'm4': 287}, watch cursors m1 287 m4 287, head after {'m1': 287, 'm4': 287}
+[   29.67s] OK   P8 cursor=None watches were established before any new event: watch.cursor lies between raw heads read before and after: m1 287 <= 287 <= 287; m4 287 <= 287 <= 287
+[   29.67s] OK   P8 that cursor is not below the last of the earlier events: cursors 287, 287; last earlier id 279; 270 earlier events
+[   46.87s] OK   P8 new events exist after the watches were established: 8 events after cursor 287: [288, 289, 290]..[295]; app pc20-n2 scale 2
+[   47.97s] FAIL P8 cursor=None on m1 yields exactly the events after it: got 8 want 8; missing [293, 294, 295]; extra [285, 286, 287]
+[   47.97s] FAIL P8 cursor=None on m1 yields none of the 270 earlier events: events at or before the cursor 287: [285, 286, 287]; ids that are in the earlier set: []
+[   47.97s] FAIL P8 cursor=None on m1: first event not older than the moment cluster.watch() returned: first event timestamp 1797447506135 ms, watch returned at 1797447563623 ms (+-57488 ms), deploy started 61 ms after
+[   49.04s] FAIL P8 cursor=None on m4 yields exactly the events after it: got 8 want 8; missing [293, 294, 295]; extra [285, 286, 287]
+[   49.04s] FAIL P8 cursor=None on m4 yields none of the 270 earlier events: events at or before the cursor 287: [285, 286, 287]; ids that are in the earlier set: []
+[   49.04s] FAIL P8 cursor=None on m4: first event not older than the moment cluster.watch() returned: first event timestamp 1797447506135 ms, watch returned at 1797447563655 ms (+-57520 ms), deploy started 29 ms after
+[   49.04s] FAIL: 10 of 30 rows OK; raw reads 12; load 6.39 6.36 8.29
+[   49.04s]   FAILED P3 sync from C on m1: ids: got 270 want 270; missing [277, 278, 279]; extra [7, 8, 9]
+[   49.04s]   FAILED P3 sync from C on m1: cursor == id and strictly increasing: 270 of 270 cursor==id; first [7] last [276]; C 9
+[   49.04s]   FAILED P3 sync from C on m1: 8 fields equal the raw envelope: 0 of 270 events equal; mismatches ['id 10', 'id 11', 'id 12', 'id 13', 'id 14']; job_id/run_id set on 0
+[   49.04s]   FAILED P3 sync from C on m4: ids: got 270 want 270; missing [277, 278, 279]; extra [7, 8, 9]
+[   49.04s]   FAILED P3 sync from C on m4: cursor == id and strictly increasing: 270 of 270 cursor==id; first [7] last [276]; C 9
+[   49.04s]   FAILED P3 sync from C on m4: 8 fields equal the raw envelope: 0 of 270 events equal; mismatches ['id 10', 'id 11', 'id 12', 'id 13', 'id 14']; job_id/run_id set on 0
+[   49.04s]   FAILED P4 m1 keeps waiting 3 s and closes: {'kept_waiting': True, 'ended_after_close': True, 'close_seconds': 0.093, 'error': None}; new events during the wait [277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287]
+[   49.04s]   FAILED P4 m4 keeps waiting 3 s and closes: {'kept_waiting': True, 'ended_after_close': True, 'close_seconds': 0.018, 'error': None}; new events during the wait [277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287]
+[   49.04s]   FAILED P6 async watch from C on m2: ids: got 270 want 270; missing [277, 278, 279]; extra [7, 8, 9]; iteration took 0.26 s; construction 7.2 ms
+[   49.04s]   FAILED P7 cursor of the 100th event the first watch yielded equals the raw 100th id: 106 vs 109
+[   49.04s]   FAILED P7 watch from the cursor of event 100 yields event 101 onwards: cursor 106: got 170 want 170; missing [274, 275, 276, 277, 278, 279]; extra [104, 105, 106, 107, 108, 109]; first [104]; later events [274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287]
+[   49.04s]   FAILED P7 watch from the cursor of event 1 yields event 2 onwards: cursor 10: got 269 want 269; missing [277, 278, 279]; extra [8, 9, 10]; first [8]; later events [277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287]
+[   49.04s]   FAILED P7 watch from the cursor of event 269 yields event 270 onwards: cursor 278: got 1 want 1; missing [279]; extra [276]; first [276]; later events [277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287]
+[   49.04s]   FAILED P7 watch from the cursor of event 270 yields event 271 onwards: cursor 279: 0 ids equal; first []; later events [277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287]
+[   49.04s]   FAILED P8 cursor=None on m1 yields exactly the events after it: got 8 want 8; missing [293, 294, 295]; extra [285, 286, 287]
+[   49.04s]   FAILED P8 cursor=None on m1 yields none of the 270 earlier events: events at or before the cursor 287: [285, 286, 287]; ids that are in the earlier set: []
+[   49.04s]   FAILED P8 cursor=None on m1: first event not older than the moment cluster.watch() returned: first event timestamp 1797447506135 ms, watch returned at 1797447563623 ms (+-57488 ms), deploy started 61 ms after
+[   49.04s]   FAILED P8 cursor=None on m4 yields exactly the events after it: got 8 want 8; missing [293, 294, 295]; extra [285, 286, 287]
+[   49.04s]   FAILED P8 cursor=None on m4 yields none of the 270 earlier events: events at or before the cursor 287: [285, 286, 287]; ids that are in the earlier set: []
+[   49.04s]   FAILED P8 cursor=None on m4: first event not older than the moment cluster.watch() returned: first event timestamp 1797447506135 ms, watch returned at 1797447563655 ms (+-57520 ms), deploy started 29 ms after

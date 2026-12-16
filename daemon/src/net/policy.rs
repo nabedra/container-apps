@@ -40,7 +40,7 @@ pub(super) const FINGERPRINT_CHAIN: &str = "fingerprint";
 const FINGERPRINT_PREFIX: &str = "nca ";
 
 /// 64-bit FNV-1a of `text`, as 16 hex digits.
-fn fingerprint_of(text: &str) -> String {
+pub(super) fn fingerprint_of(text: &str) -> String {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in text.bytes() {
         h ^= u64::from(b);

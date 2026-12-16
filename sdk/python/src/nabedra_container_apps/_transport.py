@@ -1366,7 +1366,8 @@ class Transport:
     def mask(self, text: str, redact: Sequence[str] = ()) -> str:
         """``text`` with the API key, every non-empty string of ``redact`` and the components of
         each (an issued key's or join token's parts, ``_key.components``) replaced by ``***``, raw,
-        JSON-escaped up to three times or percent-encoded (``_key.mask``)."""
+        JSON-escaped up to three times, in base64 (standard or URL-safe, from 6 bytes of UTF-8 on)
+        or percent-encoded (``_key.mask``)."""
         return self._key.redact(text, redact)
 
     def mask_error(self, error: ContainerAppsError, redact: Sequence[str] = ()) -> ContainerAppsError:

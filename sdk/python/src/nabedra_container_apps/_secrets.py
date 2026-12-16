@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import builtins
 
-from ._common import check_dns_id, items_of
+from ._common import check_dns_id, items_of, scrubbed
 from ._transport import Transport, seg
 from ._units import invalid
 from .status import SecretInfo
@@ -49,9 +49,12 @@ class SecretCollection:
         """The secret's metadata (never its value). Raises ``NotFoundError`` when absent."""
         return SecretInfo._from_wire(self._transport.request("GET", _path(name)))
 
+    @scrubbed
     def set(self, name: str, value: str) -> SecretInfo:
         """Creates or changes the secret. Setting the same value again is a no-op (same
-        version); a new value is a new version and rolls out the apps that reference it."""
+        version); a new value is a new version and rolls out the apps that reference it. An
+        exception it raises holds the value in no text and in no local variable of the SDK's
+        frames in its traceback."""
         path = _path(name)
         secret = _value(value)
         data = self._transport.request("PUT", path, {"value": secret}, write="repeatable", redact=[secret])
