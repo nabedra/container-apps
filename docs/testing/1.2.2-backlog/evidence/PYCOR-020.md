@@ -64,3 +64,9 @@ With a fixture cluster up (`LIVE_PREFIX=nca-bl-pycor020 LIVE_SUBNET_PREFIX=172.3
     bash docs/testing/1.2.2-backlog/helpers/PYCOR-020/run.sh control    # after product, same cluster
 
 Assets: `assets/PYCOR-020/scripted/` (`run.log`, `mutant.diff`), `product/` (`stdout.log` with uptime at start and end, `run.log`, `summary.json` with the three tick windows and the events per step, `reference.json`, `ids.tsv`), `control/` (`stdout.log`, `run.log`, `summary.json`).
+
+## Verdict
+
+PASS. Two watches from one cursor, on two controllers, yield the same 270 events as the raw event log, in strictly increasing cursor order. With one exact type and with `pod.*` both yield exactly that subset. An `async for` watch beside a 10 ms ticker yields the same events with no gap above 11.4 ms. A watch from the 100th event starts at the 101st, and one with no cursor yields only what is committed after the call. The control that starts before the cursor yields earlier events and fails.
+
+Label changes commit no event in 1.2 (the event catalog has none for them), so the 200 events come from the 25 deploys, which caused 270.

@@ -80,6 +80,7 @@ A record can meet a rule that 1.2 changed and the table above does not list. The
 | PYEDGE-009 | `apps.remove` and `registries.remove` of a missing name return `None` | `registries.remove` is gone. `apps.remove` takes `disconnect` and returns the list of changes made in the same commit, which is empty for a missing app. Nothing changes and no error is raised, as the record asks | [API v3](../../api/v3.md) "Removal", `sdk/python/src/nabedra_container_apps/_apps.py` |
 | PYCOR-038 | `cluster.deploy` with `expected_revision=r`, and the error names the offending app | `cluster.deploy` has no `expected_revision`. A preview (`dry_run=True`) is deployed as reviewed and refused when it is no longer current, so it is the stale case. It concerns the whole batch, the other errors name the resource by its position | [API v3](../../api/v3.md), [cluster.md](../../../plans/1.2.0/cluster.md) |
 | PYCOR-017 | Every attribute of a machine equals the raw answers before and after | `Machine.last_seen` is "the time of the answer" for a machine that is alive, so it is compared as lying between the two raw values. `RegistryInfo` and `Pod.kind` are gone, and a lifecycle `status` is `state` | [API v2](../../api/v2.md) section 9, [API v3](../../api/v3.md) |
+| PYCOR-020 | 5 machine label changes are among the changes that cause the 200 events | A label change commits no event, because the catalog has none for it. The 25 deploys cause 270 | [API v2](../../api/v2.md) section 12, kept by [API v3](../../api/v3.md) |
 
 ## Order
 
