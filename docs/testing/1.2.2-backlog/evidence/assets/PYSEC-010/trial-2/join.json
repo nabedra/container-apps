@@ -1,0 +1,146 @@
+{
+ "join-as-worker": [
+  {
+   "call": "GET /v3/info",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_ab53d0e8a78742819f91d5390a88acc9",
+   "ok": true
+  },
+  {
+   "call": "GET /v3/cluster/status",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_605fe941d7b342a49034608356b0a0ee",
+   "ok": true
+  },
+  {
+   "call": "GET /v3/apps",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_eb24ef3d03344813981bbc305a48a54b",
+   "ok": true
+  },
+  {
+   "call": "GET /v3/machines",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_37da7e1292924b4cb1517a8f6b4b9554",
+   "ok": true
+  },
+  {
+   "call": "GET /v3/secrets",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_4231715497474089b488f0298a1623ef",
+   "ok": true
+  },
+  {
+   "call": "GET /v3/tokens",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_8e6f7eed3d6b4959829f1eb7c3a1f0f7",
+   "ok": true
+  },
+  {
+   "call": "POST /v3/deploy",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_55acb37a57db41098133374b2f7cbcc3",
+   "ok": true
+  },
+  {
+   "call": "POST /v3/machines:invite",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_980ec10890da4c3dac81ae73a6eb8cbb",
+   "ok": true
+  },
+  {
+   "call": "PUT /v3/secrets/pysec010-s1",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_6830d89a895e43afab167457ea4a4e56",
+   "ok": true
+  },
+  {
+   "call": "DELETE /v3/apps/pysec010-web2",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_092381c4fe8842dc9476a747bbdd4f62",
+   "ok": true
+  }
+ ],
+ "join-as-controller": [
+  {
+   "call": "GET /v3/info",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_b8cd9f6b1d9441b6bbc9aa856253f9e2",
+   "ok": true
+  },
+  {
+   "call": "GET /v3/cluster/status",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_a56278dda3ec4de691fe3403ccba7890",
+   "ok": true
+  },
+  {
+   "call": "GET /v3/apps",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_c51b1158bc6f43759014c1bd476ed69e",
+   "ok": true
+  },
+  {
+   "call": "GET /v3/machines",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_f59dec5cf1b446b49c0fd3693c89a10b",
+   "ok": true
+  },
+  {
+   "call": "GET /v3/secrets",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_96ce1a31fd764e959ae0f1bcc214eb2a",
+   "ok": true
+  },
+  {
+   "call": "GET /v3/tokens",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_58cc0e2b141f437c95e217e645fb7e0e",
+   "ok": true
+  },
+  {
+   "call": "POST /v3/deploy",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_b2ded2dca95445f9a45dad86f6747c74",
+   "ok": true
+  },
+  {
+   "call": "POST /v3/machines:invite",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_747d4412af6045b283725b20d430456a",
+   "ok": true
+  },
+  {
+   "call": "PUT /v3/secrets/pysec010-s1",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_241b19e98865466fb086958ff42e3dc0",
+   "ok": true
+  },
+  {
+   "call": "DELETE /v3/apps/pysec010-web2",
+   "status": 403,
+   "code": "forbidden",
+   "request_id": "req_ac350c4fbb40408a9a1812bad5865d54",
+   "ok": true
+  }
+ ]
+}

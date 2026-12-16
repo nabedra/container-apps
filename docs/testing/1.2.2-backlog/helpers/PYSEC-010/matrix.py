@@ -79,6 +79,13 @@ def other_decl(F, app_id, **kw) -> App:
     return App(app_id, **base)
 
 
+def web2_decl(F, **kw) -> App:
+    """The app outside the deploy key's grant; it has a primary port, so that `web` can connect to it."""
+    base = dict(port=8080, command=["httpd", "-f", "-p", "8080", "-h", "/tmp"])
+    base.update(kw)
+    return other_decl(F, F.web2, **base)
+
+
 def job_decl(F, **kw) -> Job:
     base = dict(image=F.IMAGE, command=["sh", "-c", "echo finished-ok"], labels=F.LABELS, requires=F.REQ,
                 reserved_cpu=0.05, reserved_memory="32Mi")
@@ -193,7 +200,7 @@ row("deploy[machine_scale]", "deploy", "POST", "/v3/deploy", "FFFo", f"{V3}:73 (
     f"{G_ADMIN} for R I; {G_DEPLOYBODY} for D", lambda c, F, S: c.deploy(machine_scale()), after=wait_ready)
 row("deploy[app outside the grant]", "deploy", "POST", "/v3/deploy", "FFFo", f"{V3}:50, :73 (existing allowed workloads only)",
     f"{G_ADMIN} for R I; {G_DEPLOYBODY} for D (workload outside token scope)",
-    lambda c, F, S: c.deploy(other_decl(F, F.web2, env={"V": f"x-{S}"})), after=wait_ready)
+    lambda c, F, S: c.deploy(web2_decl(F, env={"V": f"x-{S}"})), after=wait_ready)
 row("deploy[app connects_to]", "deploy", "POST", "/v3/deploy", "FFFo", f"{V3}:73 (they cannot change grant topology)",
     f"{G_ADMIN} for R I; {G_DEPLOYBODY} for D (deployment exceeds workload scope)",
     lambda c, F, S: c.deploy(web_decl(F, env={"V": f"topo-{S}"}, connects_to=[F.web2])), after=wait_ready)

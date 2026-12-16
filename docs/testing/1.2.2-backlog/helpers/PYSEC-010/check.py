@@ -7,6 +7,7 @@ Run by run.sh on the WSL host beside a fleet of 5 idle machines (fleet.sh up). T
 the outcome matrix in matrix.py, both committed before the first run. Nothing here prints or stores a key or a token value:
 keys live in variables of this process (and the admin key in the 0600 file restore_lib.init_cluster writes under LIVE_WORK).
 
+    mutant    setup, then the `read` column with the read key, for an SDK whose copy is patched (NCA_SDK_SRC); see mutant.sh
     product   setup, join tokens (E4, E5), then the keys read, deploy, infrastructure, admin (E1, E2, E3), daemon audit (E7)
     control   setup, then the `read` column of the matrix with the ADMIN key in place of the read key (E6)
 
@@ -45,7 +46,7 @@ import restore_lib as R  # noqa: E402  (LIVE_PREFIX, LIVE_SUBNET_PREFIX, LIVE_WO
 import nabedra_container_apps as nca  # noqa: E402
 from nabedra_container_apps import App, Autoscale, Cluster, ForbiddenError, Metric, Volume  # noqa: E402
 import matrix  # noqa: E402
-from matrix import SCOPES, ROWS, job_decl, other_decl, web_decl, hook_decl, price_sheet, machine_scale  # noqa: E402
+from matrix import SCOPES, ROWS, job_decl, other_decl, web_decl, web2_decl, hook_decl, price_sheet, machine_scale  # noqa: E402
 
 SUBNET = R.SUBNET
 ENDPOINT = f"https://{R.ip('m2')}:7400"
@@ -209,7 +210,7 @@ def setup(adm: Cluster) -> types.SimpleNamespace:
     scaler = App(F.scaler, image=IMAGE, port=8080, command=["httpd", "-f", "-p", "8080", "-h", "/tmp"], labels=F.LABELS, requires=F.REQ,
                  scale=Autoscale(min=1, max=2, rules=[Metric.custom("queue_depth", target=100, source="external")]), **small)
     lv = other_decl(F, F.lv, volumes={"/data": Volume("data", type="local", size="64Mi")})
-    dep = adm.deploy(vh, job_decl(F), longjob, jobrm, web_decl(F), other_decl(F, F.web2, port=8080, command=["httpd", "-f", "-p", "8080", "-h", "/tmp"]), other_decl(F, F.rmapp), scaler, lv,
+    dep = adm.deploy(vh, job_decl(F), longjob, jobrm, web_decl(F), web2_decl(F), other_decl(F, F.rmapp), scaler, lv,
                      hook_decl(F), price_sheet(), machine_scale())
     say(f"setup deploy 1: {dep.action}, {len(dep.changes)} changes; state {dep.wait_ready(timeout='8m').state}")
     dep = adm.deploy(web_decl(F, env={"V": "2"}))
@@ -400,7 +401,8 @@ def run_scope(adm: Cluster, F, S: str, key_scope: str | None = None) -> None:
         for r in refused:
             exec_row(c, r, F, S, key_scope, "F")
         after = snapshot(adm)
-        compare_snaps(f"{S} refused calls", before, after)
+        if refused:
+            compare_snaps(f"{S} refused calls", before, after)
         say(f"-- {len(permitted)} calls that must succeed ({S}) --")
         for r in permitted:
             exec_row(c, r, F, S, key_scope, "o")
@@ -575,7 +577,7 @@ def main() -> int:
     global OUT, LOG, ADMIN_KEY
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--mode", choices=("product", "control"), default="product")
+    ap.add_argument("--mode", choices=("product", "control", "mutant"), default="product")
     args = ap.parse_args()
     OUT = Path(args.out)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -603,8 +605,10 @@ def main() -> int:
                         effects(adm, F, S)
                 audit(t_phase, F)
                 say(f"volume.remove: {F.conflicts} refusals with 409 before the disposal went through")
-            else:
+            elif args.mode == "control":
                 run_scope(adm, F, "read", key_scope="admin")
+            else:
+                run_scope(adm, F, "read")
     except Exception as error:  # noqa: BLE001
         say(f"HARNESS ERROR: {error!r}")
         traceback.print_exc(file=LOG)
