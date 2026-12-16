@@ -63,8 +63,14 @@ class Forwarder:
 
     @staticmethod
     def _reset(sock: socket.socket) -> None:
+        # SO_LINGER 0 makes close() send an RST. A thread blocked in recv() on the socket holds the connection open past close(),
+        # so shutdown(SHUT_RD) (sends nothing on TCP) wakes it first.
         try:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+        except OSError:
+            pass
+        try:
+            sock.shutdown(socket.SHUT_RD)
         except OSError:
             pass
         try:

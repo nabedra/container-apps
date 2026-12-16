@@ -426,9 +426,10 @@ def refusing_case(label, variant, *, pooled=False):
             problems.append(f"raised {type(res.error).__name__}, expected {want_class.__name__}")
         if len(calls) != 6:
             problems.append(f"{len(calls)} stream calls (1 + attempts), expected 6")
-        cursors_asked = {c[1] for c in calls}
-        if cursors_asked != {str(cursor)}:
-            problems.append(f"cursors asked {sorted(cursors_asked)}, expected only {cursor}")
+        # the first call is the opening of the watch (cursor C); every reconnect asks for the id of the last event yielded
+        reconnect_cursors = {c[1] for c in calls[1:]}
+        if calls[0][1] != str(cursor) or reconnect_cursors != {str(cursor + 1)}:
+            problems.append(f"cursors asked {[c[1] for c in calls]}, expected {cursor} then only {cursor + 1}")
         wp, waits = wait_checks(label, starts, t_break)
         problems += wp
         elapsed = (res.t_error - t_break) if res.t_error and t_break else None
