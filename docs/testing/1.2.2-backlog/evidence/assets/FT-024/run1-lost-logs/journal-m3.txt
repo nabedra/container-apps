@@ -1,0 +1,29 @@
+1797424531.389009 m3 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+1797424531.390518 m3 nca[509]: 2026-12-16T12:35:31.389049Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+1797424531.390518 m3 nca[509]: 2026-12-16T12:35:31.389364Z  INFO nabedra_container_apps::net::dns: pod DNS stopped
+1797424531.394781 m3 nca[509]: 2026-12-16T12:35:31.394705Z  INFO nabedra_container_apps::swim: swim: stopped
+1797424531.395031 m3 nca[509]: 2026-12-16T12:35:31.394963Z  INFO openraft::raft: sending shutdown signal to RaftCore, sending res: Ok(())
+1797424531.395031 m3 nca[509]: 2026-12-16T12:35:31.394992Z  INFO openraft::core::raft_core: recv from rx_shutdown
+1797424531.395120 m3 nca[509]: 2026-12-16T12:35:31.395051Z  INFO openraft::core::raft_core: RaftCore shutdown complete
+1797424531.395254 m3 nca[509]: 2026-12-16T12:35:31.395211Z  INFO openraft::core::step_down_watcher: RaftCore terminated, quit step_down_watcher
+1797424531.395254 m3 nca[509]: 2026-12-16T12:35:31.395252Z  INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx closed, state machine worker quit
+1797424531.395377 m3 nca[509]: 2026-12-16T12:35:31.395230Z  INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+1797424531.395377 m3 nca[509]: 2026-12-16T12:35:31.395323Z  INFO openraft::core::tick: Timer shutdown signal sent: Ok(())
+1797424531.406916 m3 nca[509]: 2026-12-16T12:35:31.406809Z  INFO openraft::core::tick: TickLoop received cancel signal while disabled, quit
+1797424531.407097 m3 nca[509]: 2026-12-16T12:35:31.406939Z  INFO openraft::core::tick: Raft tick exited: Ok(())
+1797424536.438352 m3 systemd[1]: nca.service: Deactivated successfully.
+1797424536.439010 m3 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+1797424536.439121 m3 systemd[1]: nca.service: Consumed 5.468s CPU time, 44.1M memory peak.
+1797424536.441891 m3 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+1797424536.459912 m3 nca[4034]: 2026-12-16T12:35:36.459780Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+1797424536.499539 m3 nca[4034]: 2026-12-16T12:35:36.499421Z  INFO openraft::storage::helper: get_initial_state: vote: <T0-N4:->, last_purged_log_id: None, last_applied: None, committed: None, last_log_id: None
+1797424536.499891 m3 nca[4034]: 2026-12-16T12:35:36.499840Z  INFO openraft::storage::helper: load membership from log: [0..0)
+1797424536.499891 m3 nca[4034]: 2026-12-16T12:35:36.499879Z  INFO openraft::storage::helper: load key log ids from (None,None]
+1797424536.523308 m3 nca[4034]: 2026-12-16T12:35:36.522975Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 0, node_id: 4 }, committed: false }, last_update: Some(TokioInstant(Instant { tv_sec: 6221, tv_nsec: 774577773 })), lease: 0ns, lease_enabled: true }, log_ids: LogIdList { purged: None, key_log_ids: [] }, membership_state: MembershipState { committed: StoredMembership { log_id: None, membership: Membership { configs: [], nodes: {} } }, effective: StoredMembership { log_id: None, membership: Membership { configs: [], nodes: {} } } }, snapshot_meta: SnapshotMeta { last_log_id: None, last_membership: StoredMembership { log_id: None, membership: Membership { configs: [], nodes: {} } } }, last_inflight_id: 0, server_state: Learner, io_state: IOState { building_snapshot: false, log_progress: IOProgress { accepted: Some(Vote(UncommittedVote { leader_id: LeaderId { term: 0, node_id: 4 } })), submitted: Some(Vote(UncommittedVote { leader_id: LeaderId { term: 0, node_id: 4 } })), flushed: Some(Vote(UncommittedVote { leader_id: LeaderId { term: 0, node_id: 4 } })), id: "4", name: "LogIO" }, apply_progress: IOProgress { accepted: None, submitted: None, flushed: None, id: "4", name: "Apply" }, snapshot: IOProgress { accepted: None, submitted: None, flushed: None, id: "4", name: "Snapshot" }, cluster_committed: MonotonicIncrease { value: None }, purged: IOProgress { accepted: None, submitted: None, flushed: None, id: "4", name: "Purge" } }, purge_upto: None, progress_id_gen: SharedIdGenerator { next_id: 1 } }, is_leader: false, is_campaigner: false
+1797424536.523308 m3 nca[4034]: 2026-12-16T12:35:36.523094Z  INFO openraft::engine::engine_impl: startup done, id=4, target_state: Learner
+1797424536.523308 m3 nca[4034]: 2026-12-16T12:35:36.523073Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400
+1797424536.524153 m3 nca[4034]: 2026-12-16T12:35:36.524025Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.3.1:53 upstreams=1
+1797424536.524153 m3 nca[4034]: 2026-12-16T12:35:36.524123Z  INFO nabedra_container_apps: DNS serving listen=100.64.3.1:53
+1797424536.532813 m3 nca[4034]: 2026-12-16T12:35:36.532726Z  INFO nabedra_container_apps: daemon started machine=0000000000000004
+1797424536.532813 m3 nca[4034]: 2026-12-16T12:35:36.532796Z  INFO nabedra_container_apps::cli: nca daemon started
+1797424854.737990 m3 nca[4034]: 2026-12-16T12:40:54.737802Z  WARN nabedra_container_apps::machine::reconciler: start failed: docker: 409 Conflict. The container name "/nca-cli-a-main-0-g1" is already in use by container "7909110d573400acf5cb0f2ab358e102e463b104987befaf65ba77e715bb998a". You have to remove (or rename) that container to be able to reuse that name. instance=cli-a/main/0 generation=1

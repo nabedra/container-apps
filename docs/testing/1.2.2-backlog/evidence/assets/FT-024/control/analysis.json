@@ -1,0 +1,266 @@
+{
+ "containers_sampled": {
+  "m3": {
+   "first_diff_after_heal_s": null,
+   "identical": 12,
+   "phase1_samples": 12
+  },
+  "m5": {
+   "first_diff_after_heal_s": 12.022000074386597,
+   "identical": 13,
+   "phase1_samples": 13
+  }
+ },
+ "control": true,
+ "control_after_restart": {
+  "ft024.example.test": {
+   "rcode 2 servfail, addresses []": 6,
+   "timeout (3 s)": 135
+  },
+  "web1.internal": {
+   "rcode 2 servfail, addresses []": 92,
+   "timeout (3 s)": 49
+  },
+  "web2.internal": {
+   "rcode 2 servfail, addresses []": 26,
+   "timeout (3 s)": 115
+  }
+ },
+ "dns_server_ft024_queries": 537,
+ "external": {
+  "answered": 383,
+  "outside_window_answered": 383,
+  "outside_window_total": 514,
+  "total": 524
+ },
+ "fine": {
+  "internal": 500,
+  "kinds": {
+   "ok": 72,
+   "servfail": 18,
+   "timeout": 410
+  },
+  "window_kinds": {
+   "servfail": 10,
+   "timeout": 190
+  }
+ },
+ "internal_outside_window": {
+  "bad": {
+   "phase1/servfail": 118,
+   "phase1/timeout": 144
+  },
+  "correct": 766,
+  "total": 1028
+ },
+ "latency": {
+  "external|baseline": {
+   "max": 10.3,
+   "median": 1.8,
+   "n": 122,
+   "p99": 10.0
+  },
+  "external|between": {
+   "max": 6.8,
+   "median": 1.7,
+   "n": 23,
+   "p99": 6.8
+  },
+  "external|phase1": {
+   "max": 708.1,
+   "median": 1.7,
+   "n": 267,
+   "p99": 113.6
+  },
+  "external|warmup": {
+   "max": 115.6,
+   "median": 8.2,
+   "n": 58,
+   "p99": 115.6
+  },
+  "internal|baseline": {
+   "max": 14.7,
+   "median": 1.5,
+   "n": 244,
+   "p99": 13.7
+  },
+  "internal|between": {
+   "max": 5.4,
+   "median": 1.4,
+   "n": 70,
+   "p99": 5.4
+  },
+  "internal|phase1": {
+   "max": 708.9,
+   "median": 1.6,
+   "n": 640,
+   "p99": 27.4
+  },
+  "internal|warmup": {
+   "max": 128.3,
+   "median": 8.0,
+   "n": 116,
+   "p99": 115.7
+  }
+ },
+ "nxdomain_servfail_internal": {
+  "all": 118,
+  "in_window": 0
+ },
+ "pods": {
+  "baseline": {
+   "failed": 0,
+   "not_ready": 0,
+   "ok": 6,
+   "samples": 6,
+   "set_changed": 0
+  },
+  "between": {
+   "failed": 0,
+   "not_ready": 2,
+   "ok": 2,
+   "samples": 2,
+   "set_changed": 2
+  },
+  "containers_unchanged_m3": true,
+  "containers_unchanged_m5": false,
+  "phase1": {
+   "failed": 0,
+   "not_ready": 9,
+   "ok": 13,
+   "samples": 13,
+   "set_changed": 9
+  },
+  "phase2": {
+   "failed": 0,
+   "not_ready": 0,
+   "ok": 0,
+   "samples": 0,
+   "set_changed": 0
+  }
+ },
+ "probes": {
+  "m3": {
+   "n": 5,
+   "other_ok": 5,
+   "voter_ok": 0
+  },
+  "m5": {
+   "n": 5,
+   "other_ok": 1,
+   "voter_ok": 0
+  }
+ },
+ "restart": {
+  "dns_serving_logged": null,
+  "first_ok_after_cmd": {
+   "web1.internal": null,
+   "web2.internal": null
+  },
+  "first_ok_after_start": {
+   "web1.internal": null,
+   "web2.internal": null
+  },
+  "last_bad_after_cmd": 140.17799997329712,
+  "systemd_started": 1797428244.798598,
+  "t_cmd": 1797428238.823,
+  "window_outcomes": {
+   "timeout": 30
+  },
+  "window_queries": 30
+ },
+ "table1": {
+  "cli-a|baseline|external": {
+   "ok": 61,
+   "total": 61
+  },
+  "cli-a|baseline|internal": {
+   "ok": 122,
+   "total": 122
+  },
+  "cli-a|between|external": {
+   "timeout": 21,
+   "total": 21
+  },
+  "cli-a|between|internal": {
+   "servfail": 24,
+   "timeout": 21,
+   "total": 45
+  },
+  "cli-a|phase1|external": {
+   "ok": 60,
+   "servfail": 6,
+   "timeout": 125,
+   "total": 191
+  },
+  "cli-a|phase1|internal": {
+   "ok": 120,
+   "servfail": 118,
+   "timeout": 144,
+   "total": 382
+  },
+  "cli-a|warmup|external": {
+   "ok": 29,
+   "total": 29
+  },
+  "cli-a|warmup|internal": {
+   "ok": 37,
+   "total": 58,
+   "wrong_set": 21
+  },
+  "cli-a|window|external": {
+   "timeout": 10,
+   "total": 10
+  },
+  "cli-a|window|internal": {
+   "timeout": 20,
+   "total": 20
+  },
+  "cli-b|baseline|external": {
+   "ok": 61,
+   "total": 61
+  },
+  "cli-b|baseline|internal": {
+   "ok": 122,
+   "total": 122
+  },
+  "cli-b|between|external": {
+   "ok": 23,
+   "total": 23
+  },
+  "cli-b|between|internal": {
+   "ok": 20,
+   "total": 46,
+   "wrong_set": 26
+  },
+  "cli-b|phase1|external": {
+   "ok": 201,
+   "total": 201
+  },
+  "cli-b|phase1|internal": {
+   "ok": 402,
+   "total": 402
+  },
+  "cli-b|warmup|external": {
+   "ok": 29,
+   "total": 29
+  },
+  "cli-b|warmup|internal": {
+   "ok": 37,
+   "total": 58,
+   "wrong_set": 21
+  }
+ },
+ "view_age": {
+  "m3": {
+   "baseline_max_ms": 28175,
+   "phase1_max_ms": 62158,
+   "phase1_samples": 6
+  },
+  "m5": {
+   "baseline_max_ms": 28372,
+   "phase1_max_ms": 215735,
+   "phase1_samples": 25
+  }
+ }
+}

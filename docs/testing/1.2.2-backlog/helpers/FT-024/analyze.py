@@ -19,8 +19,11 @@ tables the evidence note quotes (and writes them to analysis.txt and analysis.js
 * Failure kinds: nxdomain (rcode 3), servfail (rcode 2), other_rcode, timeout (no answer in 3 s), error (the socket
   raised), wrong_set (rcode 0, a set other than the expected one, including no address).
 """
+import glob
+import gzip
 import json
 import os
+import re
 import sys
 from collections import Counter, defaultdict
 
@@ -32,9 +35,14 @@ EXTERNAL = "ft024.example.test"
 WINDOW = 10.0
 
 
+def op(path):
+    """The file, or its gzip copy (the evidence keeps the large logs compressed)."""
+    return open(path) if os.path.exists(path) else gzip.open(path + ".gz", "rt")
+
+
 def jl(path):
     rows = []
-    with open(path) as f:
+    with op(path) as f:
         for line in f:
             line = line.strip()
             if line.startswith("{"):
@@ -112,15 +120,20 @@ def kind(q):
     return "ok" if q["a"] == exp(q)[q["n"].split(".")[0]] else "wrong_set"
 
 
-QUERIES = {}
+QUERIES, HDR, LOGFILES = {}, {}, {}
 for app in ("cli-a", "cli-b"):
-    QUERIES[app] = [q for q in jl(os.path.join(OUT, f"q-{app}.log")) if "n" in q]
-HDR = {app: next((r for r in jl(os.path.join(OUT, f"q-{app}.log")) if r.get("hdr")), None) for app in QUERIES}
+    # one file per container the app had (the leader replaces the pods of a lost member): q-<app>-<container>.log
+    files = sorted({re.sub(r"\.gz$", "", f) for f in glob.glob(os.path.join(OUT, f"q-{app}-*.log*"))})
+    LOGFILES[app] = [os.path.basename(f) for f in files]
+    rows = [r for f in files for r in jl(f)]
+    QUERIES[app] = sorted((q for q in rows if "n" in q), key=lambda q: q["t"])
+    HDR[app] = next((r for r in rows if r.get("hdr")), None)
 
 p(f"FT-024 analysis of {OUT}" + (" (negative control)" if CONTROL else ""))
 p(f"expected sets, baseline and phase 1 (API before the fault): {json.dumps(sets)}")
 p(f"expected sets, phase 2 (API after the settling, before the stop of the voters): {json.dumps(sets2)}"
   + ("" if sets2 != sets else "  (same as before phase 1)"))
+p(f"client log files: {json.dumps(LOGFILES)}")
 p(f"clients' resolver: {json.dumps({a: (h or {}).get('resolv_conf') for a, h in HDR.items()})}")
 p(f"t_cut {t_cut - t_start:.1f}s  t_heal {t_heal - t_start:.1f}s (phase 1 {t_heal - t_cut:.1f} s)  restart cmd at "
   f"{t_cmd - t_start:.1f}s (phase 1 + {t_cmd - t_cut:.1f} s)" +
@@ -209,7 +222,7 @@ for key in sorted(lat):
 # ---- the restart ----
 p()
 p("The restart of m3's daemon")
-jr = open(os.path.join(OUT, "journal-m3.txt")).read().splitlines()
+jr = op(os.path.join(OUT, "journal-m3.txt")).read().splitlines()
 marks = []
 for line in jr:
     try:
@@ -268,7 +281,7 @@ p(f"  cli-b (m5, not restarted) in the same 10 s: {len(b)} internal queries, "
 
 # ---- the fine probe (50 ms) around the restart: supplement ----
 fp = os.path.join(OUT, "fine-m3.log")
-if os.path.exists(fp):
+if os.path.exists(fp) or os.path.exists(fp + ".gz"):
     fq = [q for q in jl(fp) if "n" in q]
     fi = [q for q in fq if q["n"] != EXTERNAL]
     fe = [q for q in fq if q["n"] == EXTERNAL]
@@ -377,6 +390,20 @@ for per, lo, hi in (("baseline", t_start, t_cut), ("phase1", t_cut, t_heal), ("b
     p(f"  {per:9} samples {len(sel)}: read ok {okc}, read failed {errc}, with a pod not ready {notready}, "
       f"ready sets different from the expected {changed}")
     res["pods"][per] = {"samples": len(sel), "ok": okc, "failed": errc, "not_ready": notready, "set_changed": changed}
+ctr = [x for x in samples if x["k"] == "ctr" and "rows" in x]
+res["containers_sampled"] = {}
+for m in ("m3", "m5"):
+    base_rows = {r["alloc"]: (r["id"], r["started"], r["restarts"], r["status"]) for r in raw["containers_before"][m]}
+    mine = [(x["t"], {r["alloc"]: (r["id"], r["started"], r["restarts"], r["status"]) for r in x["rows"]})
+            for x in ctr if x["m"] == m]
+    ph1 = [(t, r) for t, r in mine if t_cut <= t < t_heal]
+    same = sum(1 for t, r in ph1 if r == base_rows)
+    firstdiff = next((t for t, r in mine if t >= t_cut and r != base_rows), None)
+    p(f"  containers of {m} sampled every 10 s: phase 1 {len(ph1)} samples, identical to the containers of the baseline "
+      f"(ids, start times, restart counts, running) in {same}; first sample that differs: "
+      + (f"t_heal{firstdiff - t_heal:+.1f} s" if firstdiff else "none"))
+    res["containers_sampled"][m] = {"phase1_samples": len(ph1), "identical": same,
+                                    "first_diff_after_heal_s": (firstdiff - t_heal) if firstdiff else None}
 cb, ca = raw.get("containers_before", {}), raw.get("containers_after", {})
 for m in ("m3", "m5"):
     b_ = {c["alloc"]: (c["id"], c["started"], c["restarts"]) for c in cb.get(m, [])}
@@ -391,11 +418,28 @@ for m in ("m3", "m5"):
 
 # ---- the test DNS server saw the external queries ----
 try:
-    dl = open(os.path.join(OUT, "dns-server.log")).read().count("ft024.example.test")
+    dl = op(os.path.join(OUT, "dns-server.log")).read().count("ft024.example.test")
     p(f"  the test DNS server logged {dl} queries for ft024.example.test (all clients, all periods)")
     res["dns_server_ft024_queries"] = dl
-except OSError:
+except (OSError, FileNotFoundError):
     pass
+
+
+if CONTROL:
+    p()
+    p("Negative control: queries of cli-a from the restart command (t_cmd) to the heal, by name and what they got")
+    cc = defaultdict(Counter)
+    for q in QUERIES["cli-a"]:
+        if t_cmd <= q["t"] < t_heal:
+            cc[q["n"]]["answered correctly" if kind(q) == "ok" else (
+                "timeout (3 s)" if kind(q) == "timeout" else f"rcode {q['rc']} {kind(q)}, addresses {q['a']}")] += 1
+    res["control_after_restart"] = {}
+    for n, c_ in sorted(cc.items()):
+        p(f"  {n:20} {sum(c_.values()):4} queries: {dict(c_)}")
+        res["control_after_restart"][n] = dict(c_)
+    unin = [line for line in jr if "daemon started uninitialised" in line]
+    p(f"  journal of m3 after the restart: {len(unin)} line(s) 'daemon started uninitialised'; "
+      f"'DNS serving' lines after the command: {sum(1 for ts, line in marks if 'DNS serving' in line and ts >= t_cmd)}")
 
 with open(os.path.join(OUT, "analysis.txt"), "w") as f:
     f.write("\n".join(out_lines) + "\n")

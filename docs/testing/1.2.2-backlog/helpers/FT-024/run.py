@@ -251,6 +251,11 @@ class Sampler(threading.Thread):
             for m in MEMBERS:
                 self.w("view", m=m, **view_age(m))
             if n % 2 == 0:
+                for m in MEMBERS:
+                    try:
+                        self.w("ctr", m=m, rows=containers(m))
+                    except Exception as e:  # noqa: BLE001
+                        self.w("ctr", m=m, error=str(e)[:100])
                 try:
                     self.w("pods", state=apps_state(cluster_at("m1")))
                 except Exception as e:  # noqa: BLE001
@@ -262,6 +267,39 @@ class Sampler(threading.Thread):
                            other_member=reach(m, live.ip_of(other)))
             n += 1
             time.sleep(max(0.0, 5 - (time.time() - t)))
+
+
+class Streamer(threading.Thread):
+    """Copies the log of a client's current container to the host as it is written (``docker logs -f``). The leader
+    replaces the pods of a member it lost (see the evidence), which removes their containers and their logs; every
+    container the client app has had is followed from its start into its own file ``q-<app>-<container>.log``."""
+
+    def __init__(self, app_id, m):
+        super().__init__(daemon=True)
+        self.app_id, self.m, self.stop, self.seen, self.procs = app_id, m, False, set(), []
+
+    def run(self):
+        while not self.stop:
+            try:
+                out = sh(self.m, f"docker ps -q --no-trunc --filter label=nca.alloc={self.app_id}/main/0", timeout=30)[1]
+                for cid in out.split():
+                    if cid not in self.seen:
+                        self.seen.add(cid)
+                        f = open(os.path.join(OUT, f"q-{self.app_id}-{cid[:12]}.log"), "w")
+                        self.procs.append(subprocess.Popen(
+                            ["docker", "exec", live.container(self.m), "docker", "logs", "-f", cid],
+                            stdout=f, stderr=subprocess.STDOUT))
+                        ev("stream-started", app=self.app_id, container=cid[:12])
+            except Exception as e:  # noqa: BLE001
+                ev("stream-error", app=self.app_id, error=str(e)[:100])
+            time.sleep(2)
+
+    def finish(self):
+        self.stop = True
+        time.sleep(3)
+        for pr in self.procs:
+            if pr.poll() is None:
+                pr.terminate()
 
 
 def write_attempt(tag):
@@ -339,6 +377,11 @@ def main():
     save()
 
     global SMP
+    for a, m in CLIENTS.items():
+        st_ = Streamer(a, m)
+        STREAMERS.append(st_)
+        st_.start()
+    time.sleep(4)
     smp = SMP = Sampler()
     smp.start()
     uptime("baseline-start")
@@ -417,27 +460,24 @@ def main():
         end(smp)
         return
 
-    # ---- between the phases: wait until pods and sets are as before ----
+    # ---- between the phases: wait until the pods are ready and their sets stay the same for 20 s ----
     t_wait = time.time()
-    ok_since = None
-    while time.time() - t_wait < 360:
+    sig_since, last_sig = None, None
+    st2 = None
+    while time.time() - t_wait < 300:
         try:
             st2 = apps_state(c)
         except Exception as e:  # noqa: BLE001
             ev("settle-read-failed", error=str(e)[:100])
             time.sleep(5)
             continue
-        good = all_ready(st2, want) and expected_sets(st2) == sets
-        if good and ok_since is None:
-            ok_since = time.time()
-        if not good:
-            ok_since = None
-        if ok_since and time.time() - ok_since >= 20:
-            seen, bad = recent_sets_ok(sets, 15)
-            if bad == 0 and seen > 0:
-                break
+        sig = json.dumps({a: sorted((x["id"], tuple(x["addresses"])) for x in st2[a] if x["ready"]) for a in st2})
+        if not all_ready(st2, want) or sig != last_sig:
+            sig_since, last_sig = time.time(), sig
+        elif time.time() - sig_since >= 20:
+            break
         time.sleep(3)
-    ev("settled", seconds=round(time.time() - t_wait, 1), state=st2, sets_equal=expected_sets(st2) == sets)
+    ev("settled", seconds=round(time.time() - t_wait, 1), state=st2, sets_equal_to_before_phase1=expected_sets(st2) == sets)
     RAW["settle_seconds"] = round(time.time() - t_wait, 1)
     RAW["state_settled"] = st2
     save()
@@ -476,6 +516,7 @@ def _cluster_status():
 
 
 SMP = None
+STREAMERS = []
 ENDED = False
 
 
@@ -494,9 +535,8 @@ def end(smp):
     except Exception as e:  # noqa: BLE001
         RAW["state_end"] = {"error": str(e)[:200]}
     RAW["containers_after"] = {m: containers(m) for m in MEMBERS}
-    for a, m in CLIENTS.items():
-        with open(os.path.join(OUT, f"q-{a}.log"), "w") as f:
-            f.write(pod_logs(m, f"{a}/main/0"))
+    for st_ in STREAMERS:
+        st_.finish()
     for m in MEMBERS + VOTERS:
         with open(os.path.join(OUT, f"journal-{m}.txt"), "w") as f:
             f.write(journal(m, T0 - 5))
