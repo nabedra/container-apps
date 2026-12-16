@@ -109,3 +109,9 @@ Before the first full run I tried the harness on the same cluster with the run t
 - `sdk/python/src/nabedra_container_apps/_transport.py:31` still names the removed `images:resolve` call as an example of a read `POST` (documentation only).
 - The record's sentence about an unreachable registry (`invalid`, path, not retried) does not describe the product, nor v3.md: it is `503 unavailable`, retried by the SDK 5 times, and ends as `UnavailableError`. The record needs to be read as the contract (E3) or the daemon changed; I changed neither.
 - No product defect that fails a sentence other than that one.
+
+## Verdict
+
+PASS. A deployed tag stays on its digest after the tag has moved: 3 of 3 redeploys are `unchanged`, with the same pods and containers. `refresh_images=True` moves it and a second refresh is `unchanged`. A rollback runs the first digest although the tag had moved twice. The running containers were checked by image id. A missing tag and a private image without a login raise `ValidationError` with the image's path after one request, and nothing is committed. The control that always refreshes fails the unchanged redeploy.
+
+1.2 changed two things on purpose (reading table). `images.resolve` was removed, and a preview returns the pinned reference and commits nothing. A registry that cannot be reached is `503 unavailable` in the API document, because waiting can change it, so the SDK retries and raises `UnavailableError`. Nothing was committed in that case either.
