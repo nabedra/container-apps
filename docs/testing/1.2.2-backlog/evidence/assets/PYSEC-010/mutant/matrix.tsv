@@ -1,0 +1,80 @@
+scope	key	row	expected	observed	code	status	request_id	request_lines	seconds	verdict	problems
+read	read	deploy[app, env]	F	AuthenticationError	forbidden	403	req_3de6bc17bb654c4ab9ca07db1495d622	POST /v3/deploy	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_3de6bc17bb654c4ab9ca07db1495d622)
+read	read	deploy[app, dry_run]	F	AuthenticationError	forbidden	403	req_b51382ce3bba49ae975c2a6551f60a19	POST /v3/deploy	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_b51382ce3bba49ae975c2a6551f60a19)
+read	read	deploy[job, env]	F	AuthenticationError	forbidden	403	req_9b78228677fa456cb723ed8b382570b4	POST /v3/deploy	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_9b78228677fa456cb723ed8b382570b4)
+read	read	deploy[webhook]	F	AuthenticationError	forbidden	403	req_79cb1d1c74ac4054a5d11fd6a458fa85	POST /v3/deploy	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_79cb1d1c74ac4054a5d11fd6a458fa85)
+read	read	deploy[prices]	F	AuthenticationError	forbidden	403	req_2867df5e61f44165963e2fccedc378d4	POST /v3/deploy	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_2867df5e61f44165963e2fccedc378d4)
+read	read	deploy[machine_scale]	F	AuthenticationError	forbidden	403	req_d3cffbc1bf9442d5a83abd2500636bdb	POST /v3/deploy	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_d3cffbc1bf9442d5a83abd2500636bdb)
+read	read	deploy[app outside the grant]	F	AuthenticationError	forbidden	403	req_ca67788e0d2e4a49b77a98f7953f0ca0	POST /v3/deploy	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_ca67788e0d2e4a49b77a98f7953f0ca0)
+read	read	deploy[app connects_to]	F	AuthenticationError	forbidden	403	req_d84f0a43fc8e4d42a96b3a4cfd6e57fe	POST /v3/deploy	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_d84f0a43fc8e4d42a96b3a4cfd6e57fe)
+read	read	deploy[new app]	F	AuthenticationError	forbidden	403	req_60fdd9b1d4cf452a8463a9d51a703cd4	POST /v3/deploy	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_60fdd9b1d4cf452a8463a9d51a703cd4)
+read	read	apps.stop	F	AuthenticationError	forbidden	403	req_1c1bbe19c296480e95cee9b5cd1770cb	POST /v3/apps/pysec010-web:stop	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/apps/{app_id} (request req_1c1bbe19c296480e95cee9b5cd1770cb)
+read	read	apps.start	F	AuthenticationError	forbidden	403	req_7003d0ea57104a29a63ac8cd9035fd2a	POST /v3/apps/pysec010-web:start	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/apps/{app_id} (request req_7003d0ea57104a29a63ac8cd9035fd2a)
+read	read	apps.restart	F	AuthenticationError	forbidden	403	req_b4d32fe2653642a5a123f5fd6660b424	POST /v3/apps/pysec010-web:restart	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/apps/{app_id} (request req_b4d32fe2653642a5a123f5fd6660b424)
+read	read	apps.rollback	F	AuthenticationError	forbidden	403	req_5776f339b2cb4844ae180c4d3db6cb56	POST /v3/apps/pysec010-web:rollback	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/apps/{app_id} (request req_5776f339b2cb4844ae180c4d3db6cb56)
+read	read	apps.metrics_push	F	AuthenticationError	forbidden	403	req_70abd9c7588c46509cc490d6c539266c	POST /v3/apps/pysec010-scaler/metrics	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/apps/{app_id}/metrics (request req_70abd9c7588c46509cc490d6c539266c)
+read	read	apps.set_max_runtime	F	AuthenticationError	forbidden	403	req_042d04637d3c462c8e8984853474776d	POST /v3/apps/pysec010-web:set-max-runtime	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/apps/{app_id} (request req_042d04637d3c462c8e8984853474776d)
+read	read	jobs.run	F	AuthenticationError	forbidden	403	req_7f4fc283a58f4216ab5ff183fb8b376c	POST /v3/jobs/pysec010-job/runs	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/jobs/{cron_id}/runs (request req_7f4fc283a58f4216ab5ff183fb8b376c)
+read	read	jobs.pause	F	AuthenticationError	forbidden	403	req_5814ed88ee374763b5f3fd16e5c6ccd5	POST /v3/jobs/pysec010-job:pause	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/jobs/{cron_id} (request req_5814ed88ee374763b5f3fd16e5c6ccd5)
+read	read	jobs.resume	F	AuthenticationError	forbidden	403	req_52de6db751b342d783fea35508dfdd5b	POST /v3/jobs/pysec010-job:resume	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/jobs/{cron_id} (request req_52de6db751b342d783fea35508dfdd5b)
+read	read	jobs.runs.cancel	F	AuthenticationError	forbidden	403	req_e752717cea88467eb166f0be8cd01198	POST /v3/runs/r-b4ad87c9f0c2abce:cancel	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/runs/{run_id} (request req_e752717cea88467eb166f0be8cd01198)
+read	read	machines.invite[worker]	F	AuthenticationError	forbidden	403	req_955308a5f729435da35309b672d5b441	POST /v3/machines:invite	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/machines:invite (request req_955308a5f729435da35309b672d5b441)
+read	read	machines.invite[controller]	F	AuthenticationError	forbidden	403	req_76d4fe587f6d424ebe332b344ddfac11	POST /v3/machines:invite	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/machines:invite (request req_76d4fe587f6d424ebe332b344ddfac11)
+read	read	machines.label	F	AuthenticationError	forbidden	403	req_b0f54effd73a4706832931c6512eadbc	POST /v3/machines/0000000000000001:label	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/machines/{id} (request req_b0f54effd73a4706832931c6512eadbc)
+read	read	secrets.set	F	AuthenticationError	forbidden	403	req_e841ce5b059348379c52ebcb725051c7	PUT /v3/secrets/pysec010-s1	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call PUT /v3/secrets/{name} (request req_e841ce5b059348379c52ebcb725051c7)
+read	read	tokens.list	F	AuthenticationError	forbidden	403	req_5928599ee75e4a17aa6204fd28ef5080	GET /v3/tokens	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call GET /v3/tokens (request req_5928599ee75e4a17aa6204fd28ef5080)
+read	read	tokens.create	F	AuthenticationError	forbidden	403	req_74256521d37f4025a61f49234f0b0550	POST /v3/tokens	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/tokens (request req_74256521d37f4025a61f49234f0b0550)
+read	read	webhooks.test	F	AuthenticationError	forbidden	403	req_0deb4d6c95f64d1db075b221edf5b752	POST /v3/webhooks/pysec010-hook:test	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/webhooks/{name} (request req_0deb4d6c95f64d1db075b221edf5b752)
+read	read	certificates.add	F	AuthenticationError	forbidden	403	req_86edf32e88fd403dad941cd01ab8a1bd	POST /v3/certificates	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/certificates (request req_86edf32e88fd403dad941cd01ab8a1bd)
+read	read	apps.remove	F	AuthenticationError	forbidden	403	req_7d1366e65fce468ab79a5528213845b5	DELETE /v3/apps/pysec010-rm	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/apps/{app_id} (request req_7d1366e65fce468ab79a5528213845b5)
+read	read	jobs.remove	F	AuthenticationError	forbidden	403	req_3b2223fbacc14fad9cf1644896f85c07	DELETE /v3/jobs/pysec010-jobrm	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/jobs/{cron_id} (request req_3b2223fbacc14fad9cf1644896f85c07)
+read	read	volumes.remove	F	AuthenticationError	forbidden	403	req_a27e2b330a1548908cc0a2576b135bf5	DELETE /v3/volumes/v-21c95125178f5252	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/volumes/{volume_id} (request req_a27e2b330a1548908cc0a2576b135bf5)
+read	read	secrets.remove	F	AuthenticationError	forbidden	403	req_a9aa0812ab7f4048a91f0ba85bee5804	DELETE /v3/secrets/pysec010-s2	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/secrets/{name} (request req_a9aa0812ab7f4048a91f0ba85bee5804)
+read	read	tokens.revoke	F	AuthenticationError	forbidden	403	req_a0e6147b3ff74828bf7eae1b374787b3	DELETE /v3/tokens/2744a6518ab4	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/tokens/{id} (request req_a0e6147b3ff74828bf7eae1b374787b3)
+read	read	prices.remove	F	AuthenticationError	forbidden	403	req_925d9fc0a13641fa85de344067bd2fd4	DELETE /v3/prices	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/prices (request req_925d9fc0a13641fa85de344067bd2fd4)
+read	read	webhooks.remove	F	AuthenticationError	forbidden	403	req_be28235961fb49d4843876590e364f60	DELETE /v3/webhooks/pysec010-hook	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/webhooks/{name} (request req_be28235961fb49d4843876590e364f60)
+read	read	certificates.remove	F	AuthenticationError	forbidden	403	req_581c12ed5e884e4c994ef659a27d496f	DELETE /v3/certificates/25290a293f44	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/certificates/{id} (request req_581c12ed5e884e4c994ef659a27d496f)
+read	read	machine_scale.remove	F	AuthenticationError	forbidden	403	req_19b10aacd7094ed1a09cf9d43581259e	DELETE /v3/machine-scale	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/machine-scale (request req_19b10aacd7094ed1a09cf9d43581259e)
+read	read	machines.drain[controller]	F	AuthenticationError	forbidden	403	req_6432040544b94906abe077f5e0b4c1c1	POST /v3/machines/0000000000000004:drain	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/machines/{id} (request req_6432040544b94906abe077f5e0b4c1c1)
+read	read	machines.remove[controller]	F	AuthenticationError	forbidden	403	req_59f786bf22974036b6b76d80aef8b15b	DELETE /v3/machines/0000000000000004	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/machines/{id} (request req_59f786bf22974036b6b76d80aef8b15b)
+read	read	machines.drain[worker]	F	AuthenticationError	forbidden	403	req_28790aa2b3bd47eeb5c849c3055a562f	POST /v3/machines/0000000000000003:drain	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/machines/{id} (request req_28790aa2b3bd47eeb5c849c3055a562f)
+read	read	machines.remove[worker]	F	AuthenticationError	forbidden	403	req_44304ac7937b452fa4adc9163de5c5ea	DELETE /v3/machines/0000000000000003	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/machines/{id} (request req_44304ac7937b452fa4adc9163de5c5ea)
+read	read	volumes.done	F	AuthenticationError	forbidden	403	req_d6cb7edde0694b3fafc4cff590cb25c1	POST /v3/volumes/vr-0000000000000080-v-e2ed8a830d77873e:done	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/volumes/{volume_id} (request req_d6cb7edde0694b3fafc4cff590cb25c1)
+read	read	volumes.failed	F	AuthenticationError	forbidden	403	req_cfc65a693da6401f9b87c8ba5eb2377e	POST /v3/volumes/vr-0000000000000082-v-d6882b0d85c2b1a0:failed	0.0	FAIL	raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/volumes/{volume_id} (request req_cfc65a693da6401f9b87c8ba5eb2377e)
+read	read	cluster.status	o	ok	None	None	None	GET /v3/cluster/status	0.0	ok	
+read	read	cluster.resources	o	ok	None	None	None	GET /v3/cluster/resources	0.0	ok	
+read	read	cluster.metrics	o	ok	None	None	None	GET /v3/cluster/metrics	0.0	ok	
+read	read	cluster.watch	o	ok	None	None	None	GET /v3/events?follow=true	4.24	ok	
+read	read	apps.list	o	ok	None	None	None	GET /v3/apps	0.03	ok	
+read	read	apps.get[web]	o	ok	None	None	None	GET /v3/apps/pysec010-web	0.04	ok	
+read	read	apps.get[outside the grant]	o	ok	None	None	None	GET /v3/apps/pysec010-web2	0.0	ok	
+read	read	apps.status	o	ok	None	None	None	GET /v3/apps/pysec010-web/status	0.03	ok	
+read	read	apps.pods	o	ok	None	None	None	GET /v3/apps/pysec010-web/pods	0.02	ok	
+read	read	apps.metrics	o	ok	None	None	None	GET /v3/apps/pysec010-web/metrics	0.0	ok	
+read	read	apps.history	o	ok	None	None	None	GET /v3/apps/pysec010-web/history	0.09	ok	
+read	read	apps.sources	o	ok	None	None	None	GET /v3/apps/pysec010-web/sources	0.0	ok	
+read	read	apps.logs	o	ok	None	None	None	GET /v3/apps/pysec010-web/logs?tail=5	0.0	ok	
+read	read	jobs.list	o	ok	None	None	None	GET /v3/jobs	0.0	ok	
+read	read	jobs.get[job]	o	ok	None	None	None	GET /v3/jobs/pysec010-job	0.0	ok	
+read	read	jobs.runs.list	o	ok	None	None	None	GET /v3/runs?job_id=pysec010-job	0.0	ok	
+read	read	jobs.runs.get	o	ok	None	None	None	GET /v3/runs/r-89bc78ff75e63f89	0.0	ok	
+read	read	jobs.runs.logs	o	ok	None	None	None	GET /v3/runs/r-89bc78ff75e63f89/logs?tail=5	0.01	ok	
+read	read	jobs.runs.wait	o	ok	None	None	None	GET /v3/runs/r-89bc78ff75e63f89	0.0	ok	
+read	read	machines.list	o	ok	None	None	None	GET /v3/machines	0.0	ok	
+read	read	machines.get	o	ok	None	None	None	GET /v3/machines/0000000000000001	0.0	ok	
+read	read	machines.metrics	o	ok	None	None	None	GET /v3/machines/0000000000000001/metrics	0.0	ok	
+read	read	machines.pods	o	ok	None	None	None	GET /v3/machines/0000000000000001/pods	0.0	ok	
+read	read	machines.drain_status	o	ok	None	None	None	GET /v3/machines/0000000000000001/drain	0.0	ok	
+read	read	volumes.list	o	ok	None	None	None	GET /v3/volumes	0.0	ok	
+read	read	volumes.get	o	ok	None	None	None	GET /v3/volumes/v-e2ed8a830d77873e	0.0	ok	
+read	read	secrets.list	o	ok	None	None	None	GET /v3/secrets	0.0	ok	
+read	read	secrets.get	o	ok	None	None	None	GET /v3/secrets/pysec010-s1	0.0	ok	
+read	read	usage.query	o	ok	None	None	None	GET /v3/usage?start=2026-12-15&end=2026-12-17&group_by=app_id	0.0	ok	
+read	read	usage.costs	o	ok	None	None	None	POST /v3/usage:costs	0.0	ok	
+read	read	prices.get	o	ok	None	None	None	GET /v3/prices	0.0	ok	
+read	read	webhooks.list	o	ok	None	None	None	GET /v3/webhooks	0.0	ok	
+read	read	webhooks.get	o	ok	None	None	None	GET /v3/webhooks/pysec010-hook	0.0	ok	
+read	read	webhooks.deliveries	o	ok	None	None	None	GET /v3/webhooks/pysec010-hook/deliveries?limit=10	0.0	ok	
+read	read	certificates.list	o	ok	None	None	None	GET /v3/certificates	0.0	ok	
+read	read	certificates.get	o	ok	None	None	None	GET /v3/certificates/25290a293f44	0.0	ok	
+read	read	machine_scale.get	o	ok	None	None	None	GET /v3/machine-scale	0.0	ok	
