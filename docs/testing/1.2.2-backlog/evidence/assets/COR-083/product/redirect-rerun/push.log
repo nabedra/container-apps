@@ -1,0 +1,9 @@
+The push refers to repository [127.0.0.1:32791/live/py]
+b1dd3d113aab: Layer already exists
+9636b28553ca: Layer already exists
+18915d37c41d: Layer already exists
+8d82ec0e4d81: Layer already exists
+3.11: digest: sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898 size: 1752
+
+ Info -> Not all multiplatform-content is present and only the available single-platform image was pushed
+         [31msha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1[0m -> [32msha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898[0m

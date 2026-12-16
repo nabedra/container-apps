@@ -1,0 +1,15 @@
+diff --git a/daemon/src/proxy/mod.rs b/daemon/src/proxy/mod.rs
+index bc87fecc..3df0c156 100644
+--- a/daemon/src/proxy/mod.rs
++++ b/daemon/src/proxy/mod.rs
+@@ -735,6 +735,10 @@ fn upstream_proxy(r: &ResolvedRoute, resolver: SocketAddr, load_balancing: Value
+             "versions": {"ipv4": true},
+         },
+         "load_balancing": load_balancing,
++        "headers": {"request": {
++            "set": {"X-Forwarded-For": ["{http.request.header.X-Forwarded-For}"]},
++            "replace": {"X-Forwarded-For": [{"search_regexp": "^$", "replace": "{http.request.remote.host}"}]},
++        }},
+     })
+ }
+ 
