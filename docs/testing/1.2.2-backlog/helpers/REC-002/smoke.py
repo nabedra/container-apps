@@ -12,7 +12,7 @@ its docstring apply, with one machine and one voter), so the two runs use one de
 Environment: SMOKE_OUT (output directory), PRODUCT_DIR (checkout with sdk/python), SMOKE_SRC (the
 binary to place again: a file with the bytes of /usr/local/bin/nca, in the context where the
 commands run), SMOKE_EXEC (command prefix, default none: commands run with sudo on this host),
-SMOKE_IP (address to advertise, default the runner's route address).
+SMOKE_IP (address to advertise, default the runner's route address), SMOKE_IMAGE (default nginx:stable-alpine).
 Every printed line is scrubbed of the API key, which lives in memory and in a 0600 file under
 $RUNNER_TEMP and is masked for GitHub Actions.
 """
@@ -151,12 +151,13 @@ def main() -> int:
     C.KEY = key
     print(f"init ok: cluster {answer.get('cluster_id')} machine {answer.get('machine')}; key saved 0600 and masked")
     from nabedra_container_apps import App, Cluster
-    IMG = "nginx:stable-alpine"
+    IMG = os.environ.get("SMOKE_IMAGE", "nginx:stable-alpine")   # the trial on a fixture machine has busybox only
+    kw = {"command": ["sh", "-c", C.HTTPD], "port": 8080} if "busybox" in IMG else {"port": 80}
     apps = {"web": 2}
     c = Cluster(f"https://{ip}:7400", api_key=key, timeout="8s")
-    c.deploy(App("web", image=IMG, port=80, health="/", scale=2))
+    c.deploy(App("web", image=IMG, health="/", scale=2, **kw))
     C.check("web (2 pods) ready", C.wait_healthy(apps, 300) is not None)
-    c.deploy(App("web", image=IMG, port=80, health="/", scale=3))
+    c.deploy(App("web", image=IMG, health="/", scale=3, **kw))
     apps["web"] = 3
     C.APPS.update(apps)
     C.check("web (3 pods, second revision) ready", C.wait_healthy(apps, 300) is not None)
