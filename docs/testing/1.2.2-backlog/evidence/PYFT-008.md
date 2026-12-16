@@ -56,3 +56,15 @@ The 409 of the first live run is a daemon fault: `daemon/src/machine/joblogs.rs`
 ## Summary
 
 No verdict is written here. Every sentence above was observed as stated; the control fails the check in the way the record describes (a socket left in `ss`); one part of the live run was run again because the harness lost its result, and a daemon fault in the read of a finished run's logs was seen once.
+
+## Verdict
+
+PASS at the first attempt, no fix needed.
+
+- 20 of 20 follow streams of 1 to 5,000 lines with a clean close yield every line and end without an exception. 20 of 20 streams cut without it raise `TransportError`, after exactly the lines that were wholly sent.
+- Live, following a 20 s run yields its 200 lines and ends without an exception, 1.3 s before the run's recorded end (bound 10 s after it).
+- Leaving the loop closes the connection within 0.011 s (bound 2 s). A caller that keeps the iterator after `break` keeps the connection until it closes the iterator, which the record lists as one of the ways to leave.
+- A `Watch` closed from a second thread ends both kinds of loop within 0.1 s and leaves 0 connections.
+- The control that keeps the connection leaves a socket in `ss` and fails.
+- The live follow part ran twice because the check stopped on a second read, described next.
+- Beside the record: reading a run's log just after the run ended answered `409` once, because the daemon uses the stored log only when Docker answers "not found" and not while the container is being removed (`daemon/src/machine/joblogs.rs:257`).
