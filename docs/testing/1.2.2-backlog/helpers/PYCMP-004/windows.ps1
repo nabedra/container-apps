@@ -1,6 +1,6 @@
 # PYCMP-004, the Windows part: portable CPython 3.11 to 3.14 (the nuget.org `python` packages), nothing installed on the system.
 #
-#   powershell -File windows.ps1 -Work FOLDER -Kit KITFOLDER -Stage setup|venvs|envs|route|e2e|control|export|clean [-Versions 3.11,3.12] [-Offline]
+#   powershell -File windows.ps1 -Work FOLDER -Kit KITFOLDER -Stage setup|venvs|envs|route|e2e|control|export|clean [-Versions 3.11,3.12] [-Offline] [-Rerun] [-Align]
 #
 # FOLDER is a new work folder (everything this script makes lives in it; `clean` deletes it). KITFOLDER holds the wheels and the
 # scripts copied by `run.sh kit` (default: FOLDER\kit). No installer, no registry, no PATH change, no hosts file, no firewall.
@@ -12,6 +12,8 @@
 #   route    one status() call through the route (relay in WSL + the socket redirect), per version
 #   e2e      insuite.py (e2e.py + the sys.modules recorder) in the product venvs, one after the other
 #            -Offline: only the checks of e2e.py that need no cluster, then one status() attempt (EXPECTATIONS.txt, W3)
+#            -Rerun: write the results to FOLDER\out\rerun (a failed part, run again once)
+#            -Align: start a run right after a window in which the Avast Web Shield replaced the certificate has ended (EXPECTATIONS.txt, W5)
 #   control  the same command in the control venvs
 #   export   copies the results to FOLDER\export with the Windows user name, home and work paths replaced by placeholders
 param(
@@ -20,6 +22,8 @@ param(
     [Parameter(Mandatory = $true)][ValidateSet('setup', 'venvs', 'envs', 'route', 'e2e', 'control', 'export', 'clean')][string]$Stage,
     [string[]]$Versions = @('3.11', '3.12', '3.13', '3.14'),
     [switch]$Offline,
+    [switch]$Rerun,
+    [switch]$Align,
     [string]$KeyFileWsl = '/home/dev/nca123/live-nca-bl-pycmp004/api_key',
     [string]$Endpoint = 'https://172.31.246.12:7400',
     [string]$Redirect = '172.31.246.12:7400=127.0.0.1:38412',
@@ -169,19 +173,28 @@ switch ($Stage) {
             $control = ($Stage -eq 'control')
             foreach ($v in $Versions) {
                 $dir = if ($control) { "cvenv-$v" } else { "venv-$v" }
-                $dest = if ($control) { Join-Path $Out 'control' } else { $Out }
+                $dest = if ($control) { Join-Path $Out 'control' } elseif ($Rerun) { Join-Path $Out 'rerun' } else { $Out }
+                New-Item -ItemType Directory -Force $dest | Out-Null
                 $log = Join-Path $dest "e2e-windows-$v.log.raw"
                 if (Test-Path $log) { Remove-Item $log }
                 if (-not $control -and -not $Offline) {
-                    # Pre-flight (EXPECTATIONS.txt, W4): who answers a TLS connection to the relay now? Wait up to 10 minutes for the cluster's CA.
+                    # Pre-flight (EXPECTATIONS.txt, W4): who answers a TLS connection to the relay now? Needs the cluster's CA; waits up to 10 minutes.
+                    # With -Align (W5) it samples every 3 s and starts right after a window of interception has ended (or after 8 minutes of none).
                     $pre = Join-Path $dest "preflight-windows-$v.txt"
-                    $clean = $false
-                    for ($try = 0; $try -lt 31 -and -not $clean; $try++) {
+                    $clean = $false; $sawBlock = $false; $deadline = (Get-Date).AddMinutes(10); $last = ''
+                    while (-not $clean -and (Get-Date) -lt $deadline) {
                         $issuer = Get-RelayIssuer
-                        Write-Log $pre "$(Get-Date -Format s) $issuer"
-                        $clean = $issuer -match 'nca cluster CA'
-                        if (-not $clean) { Start-Sleep 20 }
+                        $now = $issuer -match 'nca cluster CA'
+                        $state = if ($now) { 'cluster CA' } else { $issuer }
+                        if ($state -ne $last) { Write-Log $pre "$(Get-Date -Format s) $state"; $last = $state }
+                        if (-not $Align) { $clean = $now; if (-not $clean) { Start-Sleep 20 } }
+                        else {
+                            if (-not $now) { $sawBlock = $true }
+                            elseif ($sawBlock -or (Get-Date) -gt $deadline.AddMinutes(-2)) { $clean = $true }
+                            if (-not $clean) { Start-Sleep 3 }
+                        }
                     }
+                    Write-Log $pre "$(Get-Date -Format s) start: clean=$clean saw interception window=$sawBlock"
                     if (-not $clean) { Write-Host "$Stage $v SKIPPED: the certificate seen at the relay is not the cluster's"; continue }
                 }
                 Write-Host "$Stage $v start $(Get-Date -Format s)"

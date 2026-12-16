@@ -6,6 +6,7 @@
 #   venvs        one new venv per Python version for each wheel (venv-V, cvenv-V), `pip install --no-index --no-deps WHEEL`
 #   envs         envcheck.py in every venv (pip list, pip check, METADATA)
 #   e2e          the suite inside the product venvs, with the sys.modules recorder (insuite.py), then state of the cluster
+#   tidy         removes what an interrupted run left in the cluster (tidy.py)
 #   control      the same command in the control venvs (it must fail at once)
 #   relay start|stop   the TCP relay for the Windows run (127.0.0.1:RELAY_PORT in WSL -> the controller m2)
 #   kit WINDIR   copies the wheels and the scripts to the Windows work folder (WINDIR is the folder as WSL sees it)
@@ -150,6 +151,12 @@ control() {
     stamp "control linux end"
 }
 
+tidy() {  # removes what an interrupted e2e.py run left in the cluster (uses the Linux 3.14 venv and the m2 endpoint)
+    live_env
+    "$(vpy venv-3.14)" -I -B "$HERE/tidy.py"
+    "$(vpy venv-3.14)" -I -B "$H5/probe.py" state
+}
+
 relay() {
     case ${1:-} in
         start) nohup python3 "$HERE/relay.py" "$RELAY_PORT" "$S.12" 7400 --seconds 10800 >"$W/relay.log" 2>&1 &
@@ -184,6 +191,6 @@ clean() {
 
 stage=${1:-}; shift || true
 case $stage in
-    build|venvs|envs|e2e|control|relay|kit|fromwin|compare|clean) "$stage" "$@" ;;
+    build|venvs|envs|e2e|control|tidy|relay|kit|fromwin|compare|clean) "$stage" "$@" ;;
     *) echo "usage: run.sh build|venvs|envs|e2e|control|relay start|stop|kit WINDIR|fromwin WINDIR|compare|clean"; exit 2 ;;
 esac

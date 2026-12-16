@@ -111,3 +111,16 @@ W4  Added after W3, before the full Windows runs. The Avast interception of W3 d
     waiting up to 10 minutes; the answers are kept (preflight-windows-V.txt). The offline-subset runs of W3 (made while the interception
     lasted) stay as evidence in windows-blocked/ and are not counted for R6. A Windows run that fails because the interception comes back
     is a fault of the environment and is rerun once; a failure with the cluster's certificate seen is reported as a failure.
+
+W5  Written after the first full Windows runs and before their reruns. Result of the first runs (the files with the plain names):
+    windows-3.11 29 of 29, windows-3.14 29 of 29, windows-3.12 failed from E23 to E42 and windows-3.13 failed E41 only, every failure a
+    TransportError "TLS verification ... unable to get local issuer certificate". The pre-flight answers (preflight-windows-V.txt) show
+    Avast's certificate at the relay in short windows that come about every 5 minutes (18:45, 18:50, 18:55, 19:00), the runs that
+    passed fitted between two windows, the two that failed were hit by one. That is the interference of W3 and W4, not a result of the
+    SDK: it refused every certificate that was not the cluster's, as it must. Each of the two is rerun once, with the same command, in
+    the folder `rerun`, and starts right after a window has ended (windows.ps1 -Rerun -Align: samples the relay's certificate every 3 s
+    and starts at the first sample of the cluster's CA after one of Avast's). Nothing in the check, the route or the verification is
+    changed. If the rerun is hit by a window again, it is reported as failed with that cause, and not repeated. The Linux 3.12 run of the
+    first pass failed E29 (a Docker 409 on the logs of a run that had just finished, while the machine's load average was 10 to 34) and,
+    as a result, E42; it is rerun once in the same way (folder `rerun`), and both results are reported. The sentence "the suite passes"
+    is judged on the first runs; the reruns are reported next to them.
