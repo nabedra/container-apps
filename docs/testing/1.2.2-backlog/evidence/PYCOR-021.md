@@ -62,7 +62,7 @@ Counts are expectations of `check.py`: scripted 61 of 61 (`first-run/run.log`), 
 
 ## Verdict
 
-All sentences of the pass criteria and of the specification that the criteria name were observed on the real package, and the control that names the result after the job fails the check in the way the record says. The first live run stopped on a fault of my check and was repeated once; nothing was loosened.
+PASS. All sentences of the pass criteria and of the specification that the criteria name were observed on the real package, and the control that names the result after the job fails the check in the way the record says. The first live run stopped on a fault of my check and was repeated once; nothing was loosened.
 
 - 3 triggers of a manual job: 3 distinct ids, each listed once, `get` equal to the list entry and to the daemon's raw answer.
 - `state="running"` lists the sleeping runs and not a finished one, for all 7 states the lists equal the raw answers; `limit=` equals the raw first runs.
