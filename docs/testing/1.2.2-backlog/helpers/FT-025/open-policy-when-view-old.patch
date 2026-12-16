@@ -1,0 +1,21 @@
+--- a/daemon/src/machine/mod.rs	2026-12-16 17:24:14.991742528 +0100
++++ b/daemon/src/machine/mod.rs	2026-12-16 17:24:15.010868392 +0100
+@@ -350,6 +350,18 @@
+         if let Some(v) = current {
+             let (v, elapsed, next) = view::service_view(v, now_ms());
+             next_deadline = next;
++            // MUTANT: opens the policy while the view is old (no voter answered for 60 s) or unconfirmed.
++            if !ctx.view.fresh(Duration::from_secs(60)) {
++                let mut open = crate::net::policy_from_view(&v);
++                let all = open.known.clone();
++                for protocol in [Protocol::Tcp, Protocol::Udp] {
++                    let rule = PolicyRule { from: all.clone(), to: all.clone(), ports: Vec::new(), protocol, id: 7 };
++                    open.allow.push(rule.clone());
++                    open.inbound.push(rule.clone());
++                    open.established.push(rule);
++                }
++                let _ = ctx.net.apply_policy(&open).await;
++            }
+             let ingress = v.record.info.ingress
+                 || v.record.info.labels.get("ingress").map(String::as_str) == Some("true");
+             // The voter can advance the endpoint book after the rest of the same view.

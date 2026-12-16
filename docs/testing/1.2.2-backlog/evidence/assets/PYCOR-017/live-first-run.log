@@ -1,0 +1,83 @@
+python 3.14.4; SDK 1.2.2 from /home/dev/nca123/t4/sdk/python/src/nabedra_container_apps; cluster nca-bl-pycor017 via m1 172.31.240.11
+uptime ['38.79', '29.95', '20.40']
+ok   3 controllers, quorum available (voters 3, machines 4)
+setup: image 172.31.240.29:5000/live/busybox:stable
+setup: deployment d-1 revision 1 action created
+setup: deployment state ready
+setup: read token 34284af7330e issued (value not shown)
+setup: job run r-980c747522a75d63 state succeeded
+waiting 60 s: no deploy for 60 s before the first run
+ok   6 pods of web, every one ready (apps.pods and apps.status)
+ok   4 machines, all active (['active', 'active', 'active', 'active'])
+ok   cluster status: machine_count 4, pod_count 6
+no write for 60 s; cluster revision 1; m1 is 0000000000000001; machines ['0000000000000001', '0000000000000002', '0000000000000003', '0000000000000004']
+ok   no deploy for at least 60 s (60 s)
+== run 1: load ['37.56', '32.08', '21.92'] ==
+ok   run 1 /v3/cluster/status: equal raw answers on try 1; 9 attributes of ClusterStatus, 0 differ
+ok   run 1 /v3/cluster/resources: equal raw answers on try 1; 18 attributes of ClusterResources, 0 differ
+FAIL run 1 /v3/machines: no pair of equal raw answers in 30 tries (moved: .items[1].last_seen, .items[2].last_seen, .items[3].last_seen): not observed
+ok   run 1 /v3/machines/0000000000000001: equal raw answers on try 1; 33 attributes of Machine, 0 differ; R2: m1 last_seen raw before 1797445064759, sdk 1797445064771, raw after 1797445064804
+FAIL run 1 /v3/machines/0000000000000002: no pair of equal raw answers in 30 tries (moved: .last_seen): not observed
+FAIL run 1 /v3/machines/0000000000000003: no pair of equal raw answers in 30 tries (moved: .last_seen): not observed
+FAIL run 1 /v3/machines/0000000000000004: no pair of equal raw answers in 30 tries (moved: .last_seen): not observed
+ok   run 1 /v3/apps/web/pods: equal raw answers on try 1; 114 attributes of Pod, 0 differ
+ok   run 1 /v3/machines/0000000000000001/pods: equal raw answers on try 1; 38 attributes of Pod, 0 differ
+ok   run 1 /v3/machines/0000000000000002/pods: equal raw answers on try 1; 38 attributes of Pod, 0 differ
+ok   run 1 /v3/machines/0000000000000003/pods: equal raw answers on try 1; 19 attributes of Pod, 0 differ
+ok   run 1 /v3/machines/0000000000000004/pods: equal raw answers on try 1; 19 attributes of Pod, 0 differ
+ok   run 1 /v3/apps/web/status: equal raw answers on try 1; 14 attributes of AppStatus, 0 differ
+ok   run 1 /v3/deployments/d-1: equal raw answers on try 1; 18 attributes of DeploymentStatus, 0 differ
+ok   run 1 /v3/apps/web/history: equal raw answers on try 1; 6 attributes of Revision, 0 differ
+ok   run 1 /v3/secrets: equal raw answers on try 1; 3 attributes of SecretInfo, 0 differ
+ok   run 1 /v3/tokens: equal raw answers on try 1; 35 attributes of Token, 0 differ
+ok   run 1 /v3/machine-scale: equal raw answers on try 1; 5 attributes of MachineScaleStatus, 0 differ
+ok   run 1 /v3/runs/r-980c747522a75d63: equal raw answers on try 1; 18 attributes of JobRun, 0 differ
+ok   run 1 /v3/cluster/metrics: equal raw answers on try 1; 4 attributes of Metrics, 0 differ
+ok   run 1: the cluster revision is still 1 (1): no change in flight
+== run 2: load ['34.13', '31.95', '22.31'] ==
+ok   run 2 /v3/cluster/status: equal raw answers on try 1; 9 attributes of ClusterStatus, 0 differ
+ok   run 2 /v3/cluster/resources: equal raw answers on try 1; 18 attributes of ClusterResources, 0 differ
+FAIL run 2 /v3/machines: no pair of equal raw answers in 30 tries (moved: .items[1].last_seen, .items[2].last_seen, .items[3].last_seen): not observed
+ok   run 2 /v3/machines/0000000000000001: equal raw answers on try 1; 33 attributes of Machine, 0 differ; R2: m1 last_seen raw before 1797445103765, sdk 1797445103771, raw after 1797445103785
+FAIL run 2 /v3/machines/0000000000000002: no pair of equal raw answers in 30 tries (moved: .last_seen): not observed
+FAIL run 2 /v3/machines/0000000000000003: no pair of equal raw answers in 30 tries (moved: .last_seen): not observed
+FAIL run 2 /v3/machines/0000000000000004: no pair of equal raw answers in 30 tries (moved: .last_seen): not observed
+ok   run 2 /v3/apps/web/pods: equal raw answers on try 1; 114 attributes of Pod, 0 differ
+ok   run 2 /v3/machines/0000000000000001/pods: equal raw answers on try 1; 38 attributes of Pod, 0 differ
+ok   run 2 /v3/machines/0000000000000002/pods: equal raw answers on try 1; 38 attributes of Pod, 0 differ
+ok   run 2 /v3/machines/0000000000000003/pods: equal raw answers on try 1; 19 attributes of Pod, 0 differ
+ok   run 2 /v3/machines/0000000000000004/pods: equal raw answers on try 1; 19 attributes of Pod, 0 differ
+ok   run 2 /v3/apps/web/status: equal raw answers on try 1; 14 attributes of AppStatus, 0 differ
+ok   run 2 /v3/deployments/d-1: equal raw answers on try 1; 18 attributes of DeploymentStatus, 0 differ
+ok   run 2 /v3/apps/web/history: equal raw answers on try 1; 6 attributes of Revision, 0 differ
+ok   run 2 /v3/secrets: equal raw answers on try 1; 3 attributes of SecretInfo, 0 differ
+ok   run 2 /v3/tokens: equal raw answers on try 1; 35 attributes of Token, 0 differ
+ok   run 2 /v3/machine-scale: equal raw answers on try 1; 5 attributes of MachineScaleStatus, 0 differ
+ok   run 2 /v3/runs/r-980c747522a75d63: equal raw answers on try 1; 18 attributes of JobRun, 0 differ
+ok   run 2 /v3/cluster/metrics: equal raw answers on try 1; 4 attributes of Metrics, 0 differ
+ok   run 2: the cluster revision is still 1 (1): no change in flight
+== run 3: load ['26.21', '30.29', '22.12'] ==
+ok   run 3 /v3/cluster/status: equal raw answers on try 1; 9 attributes of ClusterStatus, 0 differ
+ok   run 3 /v3/cluster/resources: equal raw answers on try 1; 18 attributes of ClusterResources, 0 differ
+FAIL run 3 /v3/machines: no pair of equal raw answers in 30 tries (moved: .items[1].last_seen, .items[2].last_seen, .items[3].last_seen): not observed
+ok   run 3 /v3/machines/0000000000000001: equal raw answers on try 1; 33 attributes of Machine, 0 differ; R2: m1 last_seen raw before 1797445137216, sdk 1797445137221, raw after 1797445137237
+FAIL run 3 /v3/machines/0000000000000002: no pair of equal raw answers in 30 tries (moved: .last_seen): not observed
+FAIL run 3 /v3/machines/0000000000000003: no pair of equal raw answers in 30 tries (moved: .last_seen): not observed
+FAIL run 3 /v3/machines/0000000000000004: no pair of equal raw answers in 30 tries (moved: .last_seen): not observed
+ok   run 3 /v3/apps/web/pods: equal raw answers on try 1; 114 attributes of Pod, 0 differ
+ok   run 3 /v3/machines/0000000000000001/pods: equal raw answers on try 1; 38 attributes of Pod, 0 differ
+ok   run 3 /v3/machines/0000000000000002/pods: equal raw answers on try 1; 38 attributes of Pod, 0 differ
+ok   run 3 /v3/machines/0000000000000003/pods: equal raw answers on try 1; 19 attributes of Pod, 0 differ
+ok   run 3 /v3/machines/0000000000000004/pods: equal raw answers on try 1; 19 attributes of Pod, 0 differ
+ok   run 3 /v3/apps/web/status: equal raw answers on try 1; 14 attributes of AppStatus, 0 differ
+ok   run 3 /v3/deployments/d-1: equal raw answers on try 1; 18 attributes of DeploymentStatus, 0 differ
+ok   run 3 /v3/apps/web/history: equal raw answers on try 1; 6 attributes of Revision, 0 differ
+ok   run 3 /v3/secrets: equal raw answers on try 1; 3 attributes of SecretInfo, 0 differ
+ok   run 3 /v3/tokens: equal raw answers on try 1; 35 attributes of Token, 0 differ
+ok   run 3 /v3/machine-scale: equal raw answers on try 1; 5 attributes of MachineScaleStatus, 0 differ
+ok   run 3 /v3/runs/r-980c747522a75d63: equal raw answers on try 1; 18 attributes of JobRun, 0 differ
+ok   run 3 /v3/cluster/metrics: equal raw answers on try 1; 4 attributes of Metrics, 0 differ
+ok   run 3: the cluster revision is still 1 (1): no change in flight
+routes observed 48 of 60; attributes compared 1173; differences 0 (per run {1: 0, 2: 0, 3: 0})
+wire fields of raw answers that no row of the table names: []
+FAIL: 12 failing expectations

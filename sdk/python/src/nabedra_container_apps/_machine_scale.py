@@ -24,7 +24,7 @@ class MachineScaleCollection:
         ``MachineScale`` is deployed."""
         return MachineScaleStatus._from_wire(self._transport.request("GET", "/v3/machine-scale"))
 
-    def remove(self) -> None:
+    def remove(self, *, if_version: int | None = None) -> None:
         """Removes the ``MachineScale`` (idempotent when none is deployed). Refused with
         ``ConflictError`` while a responder for ``capacity.needed`` exists."""
-        self._transport.request("DELETE", "/v3/machine-scale", write="repeatable")
+        self._transport.request("DELETE", "/v3/machine-scale", write="repeatable", if_match=if_version)

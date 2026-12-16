@@ -1,0 +1,1127 @@
+{
+ "analysis": {
+  "L1": {
+   "cs_failed_samples": [],
+   "cs_max_gap": 0.324,
+   "cs_median_gap": 0.1,
+   "leader_transitions": [
+    {
+     "dt": -0.908,
+     "leader": "m1"
+    },
+    {
+     "dt": 0.495,
+     "leader": "m2"
+    }
+   ],
+   "leaver_record_transitions": [
+    {
+     "dt": -0.808,
+     "state_role": [
+      "active",
+      "leader"
+     ]
+    },
+    {
+     "dt": 0.394,
+     "state_role": [
+      "left",
+      "leader"
+     ]
+    },
+    {
+     "dt": 0.695,
+     "state_role": [
+      "left",
+      "follower"
+     ]
+    },
+    {
+     "dt": 1.597,
+     "state_role": [
+      "left",
+      null
+     ]
+    },
+    {
+     "dt": 48.342,
+     "state_role": null
+    }
+   ],
+   "max_voters": 3,
+   "min_voters": 2,
+   "new_voters": [
+    "m4"
+   ],
+   "pod_state_transitions": [
+    {
+     "all": {
+      "ready": 18
+     },
+     "dt": -0.812,
+     "on_leaver": {
+      "ready": 6
+     }
+    },
+    {
+     "all": {
+      "pending": 3,
+      "ready": 18
+     },
+     "dt": 0.189,
+     "on_leaver": {
+      "ready": 6
+     }
+    },
+    {
+     "all": {
+      "ready": 18,
+      "starting": 3
+     },
+     "dt": 1.689,
+     "on_leaver": {
+      "ready": 6
+     }
+    },
+    {
+     "all": {
+      "ready": 21
+     },
+     "dt": 3.69,
+     "on_leaver": {
+      "ready": 6
+     }
+    },
+    {
+     "all": {
+      "draining": 1,
+      "ready": 20
+     },
+     "dt": 13.693,
+     "on_leaver": {
+      "draining": 1,
+      "ready": 5
+     }
+    },
+    {
+     "all": {
+      "draining": 3,
+      "ready": 18
+     },
+     "dt": 14.193,
+     "on_leaver": {
+      "draining": 3,
+      "ready": 3
+     }
+    },
+    {
+     "all": {
+      "draining": 1,
+      "ready": 18
+     },
+     "dt": 33.706,
+     "on_leaver": {
+      "draining": 1,
+      "ready": 3
+     }
+    },
+    {
+     "all": {
+      "pending": 3,
+      "ready": 18
+     },
+     "dt": 34.206,
+     "on_leaver": {
+      "ready": 3
+     }
+    },
+    {
+     "all": {
+      "ready": 18,
+      "starting": 3
+     },
+     "dt": 34.706,
+     "on_leaver": {
+      "ready": 3
+     }
+    },
+    {
+     "all": {
+      "ready": 20,
+      "starting": 1
+     },
+     "dt": 36.706,
+     "on_leaver": {
+      "ready": 3
+     }
+    },
+    {
+     "all": {
+      "ready": 21
+     },
+     "dt": 37.207,
+     "on_leaver": {
+      "ready": 3
+     }
+    },
+    {
+     "all": {
+      "draining": 3,
+      "ready": 18
+     },
+     "dt": 47.21,
+     "on_leaver": {
+      "draining": 3
+     }
+    },
+    {
+     "all": {
+      "ready": 18
+     },
+     "dt": 48.21,
+     "on_leaver": {}
+    }
+   ],
+   "pods_max_gap": 0.503,
+   "pods_samples": 117,
+   "quorum_false_samples": [],
+   "samples_cs": 558,
+   "samples_total_s1": 558,
+   "t_all_pods_ready_elsewhere": 48.21,
+   "t_first_pod_not_ready_on_leaver": 13.693,
+   "t_leaver_out_of_voters": 1.497,
+   "t_leaver_record_gone": 48.342,
+   "t_new_voter_first_seen": 2.6,
+   "t_no_pod_listed_on_leaver": 48.21,
+   "voter_transitions": [
+    {
+     "dt": -0.908,
+     "leader": "m1",
+     "voters": [
+      "m1",
+      "m2",
+      "m3"
+     ]
+    },
+    {
+     "dt": 1.497,
+     "leader": "m2",
+     "voters": [
+      "m2",
+      "m3"
+     ]
+    },
+    {
+     "dt": 2.6,
+     "leader": "m2",
+     "voters": [
+      "m2",
+      "m3",
+      "m4"
+     ]
+    }
+   ],
+   "voters_at_first_sample_without_leaver": [
+    "m2",
+    "m3"
+   ]
+  },
+  "L2": {
+   "cs_failed_samples": [],
+   "cs_max_gap": 0.29,
+   "cs_median_gap": 0.1,
+   "leader_transitions": [
+    {
+     "dt": -0.919,
+     "leader": "m2"
+    }
+   ],
+   "leaver_record_transitions": [
+    {
+     "dt": -0.819,
+     "state_role": [
+      "active",
+      "learner"
+     ]
+    },
+    {
+     "dt": 0.383,
+     "state_role": [
+      "left",
+      "learner"
+     ]
+    },
+    {
+     "dt": 1.284,
+     "state_role": [
+      "left",
+      null
+     ]
+    },
+    {
+     "dt": 15.379,
+     "state_role": null
+    }
+   ],
+   "max_voters": 3,
+   "min_voters": 3,
+   "new_voters": null,
+   "pod_state_transitions": [
+    {
+     "all": {
+      "ready": 18
+     },
+     "dt": -0.77,
+     "on_leaver": {
+      "ready": 3
+     }
+    },
+    {
+     "all": {
+      "pending": 3,
+      "ready": 18
+     },
+     "dt": 0.23,
+     "on_leaver": {
+      "ready": 3
+     }
+    },
+    {
+     "all": {
+      "ready": 18,
+      "starting": 3
+     },
+     "dt": 1.731,
+     "on_leaver": {
+      "ready": 3
+     }
+    },
+    {
+     "all": {
+      "ready": 21
+     },
+     "dt": 4.232,
+     "on_leaver": {
+      "ready": 3
+     }
+    },
+    {
+     "all": {
+      "draining": 3,
+      "ready": 18
+     },
+     "dt": 14.236,
+     "on_leaver": {
+      "draining": 3
+     }
+    },
+    {
+     "all": {
+      "ready": 18
+     },
+     "dt": 15.236,
+     "on_leaver": {}
+    }
+   ],
+   "pods_max_gap": 0.501,
+   "pods_samples": 54,
+   "quorum_false_samples": [],
+   "samples_cs": 244,
+   "samples_total_s1": 244,
+   "t_all_pods_ready_elsewhere": 15.236,
+   "t_first_pod_not_ready_on_leaver": 14.236,
+   "t_leaver_out_of_voters": null,
+   "t_leaver_record_gone": 15.379,
+   "t_new_voter_first_seen": null,
+   "t_no_pod_listed_on_leaver": 15.236,
+   "voter_transitions": [
+    {
+     "dt": -0.919,
+     "leader": "m2",
+     "voters": [
+      "m2",
+      "m3",
+      "m4"
+     ]
+    }
+   ],
+   "voters_at_first_sample_without_leaver": [
+    "m2",
+    "m3",
+    "m4"
+   ]
+  },
+  "dockerevents-L1": [
+   {
+    "exit": "0",
+    "id": "9574c22df5e7",
+    "kill_to_die": 1.176,
+    "name": "nca-e6a-main-0-g1",
+    "signal": "15"
+   },
+   {
+    "exit": "0",
+    "id": "d7cd433caf07",
+    "kill_to_die": 1.155,
+    "name": "nca-e6c-main-0-g1",
+    "signal": "15"
+   },
+   {
+    "exit": "0",
+    "id": "c3a74156e6b4",
+    "kill_to_die": 1.153,
+    "name": "nca-e6b-main-0-g1",
+    "signal": "15"
+   },
+   {
+    "exit": "0",
+    "id": "4ecdf6592a20",
+    "kill_to_die": 0.757,
+    "name": "nca-e6b-main-5-g1",
+    "signal": "15"
+   },
+   {
+    "exit": "0",
+    "id": "61163cb8bb32",
+    "kill_to_die": 0.786,
+    "name": "nca-e6c-main-5-g1",
+    "signal": "15"
+   },
+   {
+    "exit": "0",
+    "id": "4534f65f40e8",
+    "kill_to_die": 0.787,
+    "name": "nca-e6a-main-5-g1",
+    "signal": "15"
+   }
+  ],
+  "dockerevents-L2": [
+   {
+    "exit": "0",
+    "id": "16226ef41992",
+    "kill_to_die": 0.338,
+    "name": "nca-e6a-main-4-g1",
+    "signal": "15"
+   },
+   {
+    "exit": "0",
+    "id": "a511adee7666",
+    "kill_to_die": 0.42,
+    "name": "nca-e6b-main-4-g1",
+    "signal": "15"
+   },
+   {
+    "exit": "0",
+    "id": "c1be8ad8e152",
+    "kill_to_die": 0.382,
+    "name": "nca-e6c-main-4-g1",
+    "signal": "15"
+   }
+  ],
+  "events_machine": [
+   {
+    "machine": "m1",
+    "pod": null,
+    "recv": 48.309,
+    "type": "machine.left"
+   },
+   {
+    "machine": "m5",
+    "pod": null,
+    "recv": 76.729,
+    "type": "machine.left"
+   }
+  ],
+  "reads": {
+   "read-loop-1": {
+    "failures": [],
+    "max_gap": 0.266,
+    "max_secs": 0.0872,
+    "p99_secs": 0.0085,
+    "requests": 356,
+    "slow_over_1s": 0
+   },
+   "read-loop-2": {
+    "failures": [],
+    "max_gap": 0.58,
+    "max_secs": 0.5799,
+    "p99_secs": 0.0727,
+    "requests": 355,
+    "slow_over_1s": 0
+   }
+  }
+ },
+ "checks": [
+  {
+   "check": "S1 five machines, all controllers, all active",
+   "ok": true
+  },
+  {
+   "check": "S2 three voters and two standbys before the first leave",
+   "leader": "m1",
+   "ok": true,
+   "standbys": [
+    "m4",
+    "m5"
+   ],
+   "voters": [
+    "m1",
+    "m2",
+    "m3"
+   ]
+  },
+  {
+   "body": null,
+   "check": "S3 deploy of the three apps answers 200",
+   "ok": true,
+   "seconds": 0.086,
+   "status": 200
+  },
+  {
+   "check": "S4 18 pods ready and the cluster steady (5 active, 3 voters, 2 standbys)",
+   "ok": true,
+   "seconds": 7.6
+  },
+  {
+   "check": "L1 E1 m1 hosts at least 2 ready pods before the leave (API) and 2 containers (docker ps)",
+   "containers_docker": 6,
+   "load": "23.43",
+   "ok": true,
+   "ready_pods_api": 6
+  },
+  {
+   "check": "L1 E2 exit code 0",
+   "ok": true,
+   "rc": 0,
+   "timed_out": false
+  },
+  {
+   "check": "L1 E3 the command exits within 5.0 s",
+   "load": "21.96",
+   "ok": false,
+   "seconds": 52.443
+  },
+  {
+   "check": "L1 E4 acceptance line within 5.0 s, then the complete final line",
+   "first": {
+    "dt": 0.131,
+    "line": "machine 0000000000000001 is leaving the cluster: its pods move to other machines, a controller gives up its Raft seat, then the machine is removed from nca machines; waiting...",
+    "stream": "stdout"
+   },
+   "last": {
+    "dt": 52.219,
+    "line": "machine 0000000000000001 left cluster d7956ab7-f85a-4238-9ae5-715e3449137d: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join",
+    "stream": "stdout"
+   },
+   "line_count": 2,
+   "ok": true
+  },
+  {
+   "check": "L1 E5 within 120 s of the start another machine's `nca machines` does not list it (or lists it left)",
+   "ok": true,
+   "seconds": 0.742,
+   "seen": {
+    "count": 5,
+    "listed": true,
+    "state": "left",
+    "states": {
+     "m1": "left",
+     "m2": "active",
+     "m3": "active",
+     "m4": "active",
+     "m5": "active"
+    }
+   }
+  },
+  {
+   "check": "L1 E6 within 120 s of the start all 18 pods ready on other machines, none listed on m1",
+   "ok": true,
+   "seconds": 48.442
+  },
+  {
+   "check": "L1 E7 `nca cluster status` on another machine lists exactly 3 voters, none is m1",
+   "leader": "m2",
+   "ok": true,
+   "quorum": true,
+   "voters": [
+    "m2",
+    "m3",
+    "m4"
+   ]
+  },
+  {
+   "check": "L1 E9 m1 afterwards: own `nca status` reports left, no container, no nca device or table, socket answers",
+   "containers": [],
+   "devices": [],
+   "dirs": [
+    "/var/lib/nca=5",
+    "/etc/nca=1",
+    "/run/nca=1"
+   ],
+   "listening": [
+    "udp UNCONN 0 0 127.0.0.11:43946",
+    "tcp LISTEN 0 4096 127.0.0.1:37309",
+    "tcp LISTEN 0 4096 127.0.0.11:40059"
+   ],
+   "nft": [],
+   "ok": true,
+   "status_left": {
+    "cluster_id": "d7956ab7-f85a-4238-9ae5-715e3449137d",
+    "left_at": 1797442678981,
+    "machine": "0000000000000001"
+   },
+   "unit": "active"
+  },
+  {
+   "check": "L1 steady: 4 machines active, 3 voters, 1 standby, 18 pods ready",
+   "ok": true,
+   "seconds": 0.1,
+   "standbys": [
+    "m5"
+   ],
+   "voters": [
+    "m2",
+    "m3",
+    "m4"
+   ]
+  },
+  {
+   "check": "L2 E1 m5 hosts at least 2 ready pods before the leave (API) and 2 containers (docker ps)",
+   "containers_docker": 3,
+   "load": "16.40",
+   "ok": true,
+   "ready_pods_api": 3
+  },
+  {
+   "check": "L2 E2 exit code 0",
+   "ok": true,
+   "rc": 0,
+   "timed_out": false
+  },
+  {
+   "check": "L2 E3 the command exits within 5.0 s",
+   "load": "16.40",
+   "ok": false,
+   "seconds": 20.752
+  },
+  {
+   "check": "L2 E4 acceptance line within 5.0 s, then the complete final line",
+   "first": {
+    "dt": 0.146,
+    "line": "machine 0000000000000005 is leaving the cluster: its pods move to other machines, a controller gives up its Raft seat, then the machine is removed from nca machines; waiting...",
+    "stream": "stdout"
+   },
+   "last": {
+    "dt": 20.381,
+    "line": "machine 0000000000000005 left cluster d7956ab7-f85a-4238-9ae5-715e3449137d: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join",
+    "stream": "stdout"
+   },
+   "line_count": 2,
+   "ok": true
+  },
+  {
+   "check": "L2 E5 within 120 s of the start another machine's `nca machines` does not list it (or lists it left)",
+   "ok": true,
+   "seconds": 0.742,
+   "seen": {
+    "count": 4,
+    "listed": true,
+    "state": "left",
+    "states": {
+     "m2": "active",
+     "m3": "active",
+     "m4": "active",
+     "m5": "left"
+    }
+   }
+  },
+  {
+   "check": "L2 E6 within 120 s of the start all 18 pods ready on other machines, none listed on m5",
+   "ok": true,
+   "seconds": 15.75
+  },
+  {
+   "check": "L2 E7 `nca cluster status` on another machine lists exactly 3 voters, none is m5",
+   "leader": "m2",
+   "ok": true,
+   "quorum": true,
+   "voters": [
+    "m2",
+    "m3",
+    "m4"
+   ]
+  },
+  {
+   "check": "L2 E9 m5 afterwards: own `nca status` reports left, no container, no nca device or table, socket answers",
+   "containers": [],
+   "devices": [],
+   "dirs": [
+    "/var/lib/nca=4",
+    "/etc/nca=1",
+    "/run/nca=1"
+   ],
+   "listening": [
+    "udp UNCONN 0 0 127.0.0.11:51701",
+    "tcp LISTEN 0 4096 127.0.0.11:35389",
+    "tcp LISTEN 0 4096 127.0.0.1:41091"
+   ],
+   "nft": [],
+   "ok": true,
+   "status_left": {
+    "cluster_id": "d7956ab7-f85a-4238-9ae5-715e3449137d",
+    "left_at": 1797442706905,
+    "machine": "0000000000000005"
+   },
+   "unit": "active"
+  },
+  {
+   "check": "L1 E8 voter replaced first: a standby is a voter before the leader leaves the voter set; never fewer than 3 voters in any sample",
+   "cs_max_gap": 0.324,
+   "max_voters": 3,
+   "min_voters": 2,
+   "new": [
+    "m4"
+   ],
+   "ok": false,
+   "t_first_pod_not_ready": 13.693,
+   "t_leaver_out": 1.497,
+   "t_new_voter": 2.6,
+   "t_no_pod_listed": 48.21,
+   "t_record_gone": 48.342,
+   "transitions": [
+    {
+     "dt": -0.908,
+     "leader": "m1",
+     "voters": [
+      "m1",
+      "m2",
+      "m3"
+     ]
+    },
+    {
+     "dt": 1.497,
+     "leader": "m2",
+     "voters": [
+      "m2",
+      "m3"
+     ]
+    },
+    {
+     "dt": 2.6,
+     "leader": "m2",
+     "voters": [
+      "m2",
+      "m3",
+      "m4"
+     ]
+    }
+   ],
+   "voters_when_leaver_first_absent": [
+    "m2",
+    "m3"
+   ]
+  },
+  {
+   "check": "L1 E8b the leader's record is gone after it left the voter set and after its last pod left it",
+   "ok": true,
+   "t_leaver_out": 1.497,
+   "t_no_pod": 48.21,
+   "t_record_gone": 48.342
+  },
+  {
+   "check": "L2 E8 the voter set is the same in every sample during the standby's leave",
+   "max_voters": 3,
+   "min_voters": 3,
+   "ok": true,
+   "transitions": [
+    {
+     "dt": -0.919,
+     "leader": "m2",
+     "voters": [
+      "m2",
+      "m3",
+      "m4"
+     ]
+    }
+   ]
+  },
+  {
+   "check": "E10 read loop on m2 (GET /v3/cluster/status every 250 ms) from 2 s before leave 1 to 5 s after leave 2: every request 2xx within 5 s",
+   "failures": [],
+   "max_gap": 0.266,
+   "max_secs": 0.0872,
+   "ok": true,
+   "p99_secs": 0.0085,
+   "requests": 356,
+   "slow_over_1s": 0
+  },
+  {
+   "check": "E10 read loop on m3 (GET /v3/machines every 250 ms): every request 2xx within 5 s",
+   "failures": [],
+   "max_gap": 0.58,
+   "max_secs": 0.5799,
+   "ok": true,
+   "p99_secs": 0.0727,
+   "requests": 355,
+   "slow_over_1s": 0
+  },
+  {
+   "check": "L1 E11 each pod container on the leaver got SIGTERM (15), exited 0, within 5 s of the kill",
+   "containers": 6,
+   "exits": [
+    "0"
+   ],
+   "max_kill_to_die": 1.176,
+   "ok": true,
+   "signals": [
+    "15"
+   ]
+  },
+  {
+   "check": "L2 E11 each pod container on the leaver got SIGTERM (15), exited 0, within 5 s of the kill",
+   "containers": 3,
+   "exits": [
+    "0"
+   ],
+   "max_kill_to_die": 0.42,
+   "ok": true,
+   "signals": [
+    "15"
+   ]
+  },
+  {
+   "check": "R1 with one other voter down, the leave of a voter is refused (exit non-zero, conflict, within 5 s) and nothing changes",
+   "leaver_state": "active",
+   "ok": true,
+   "output": "error: conflict: machine 0000000000000004 cannot leave: only 1 of the other 2 voters answer the leader, so the cluster would lose its quorum. Bring the other controllers back first (request req_18a2679924b84398b5857402fa37101d) (request req_b823a2d4309f4eb78f4c20251bf4ba60)",
+   "rc": 1,
+   "seconds": 1.121,
+   "voters": [
+    "m2",
+    "m3",
+    "m4"
+   ]
+  },
+  {
+   "check": "R1b the stopped voter came back: 3 machines active, quorum",
+   "ok": true
+  },
+  {
+   "check": "R2 (documents: accepted) a voter leaves with all voters up and no standby: exit 0, machine gone or left, 2 voters remain",
+   "machine_listed": false,
+   "ok": true,
+   "output": "machine 0000000000000003 is leaving the cluster: its pods move to other machines, a controller gives up its Raft seat, then the machine is removed from nca machines; waiting... | machine 0000000000000003 left cluster d7956ab7-f85a-4238-9ae5-715e3449137d: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join",
+   "pods_ready": 18,
+   "pods_total": 18,
+   "rc": 0,
+   "seconds": 34.499,
+   "voters": [
+    "m2",
+    "m4"
+   ]
+  }
+ ],
+ "leave_facts": {
+  "L1": {
+   "leftovers": {
+    "containers_all": [],
+    "dirs": [
+     "/var/lib/nca=5",
+     "/etc/nca=1",
+     "/run/nca=1"
+    ],
+    "listening": [
+     "udp UNCONN 0 0 127.0.0.11:43946",
+     "tcp LISTEN 0 4096 127.0.0.1:37309",
+     "tcp LISTEN 0 4096 127.0.0.11:40059"
+    ],
+    "nca_devices": [],
+    "nftables_nca_tables": [],
+    "socket_status": 0,
+    "status_left_object": {
+     "cluster_id": "d7956ab7-f85a-4238-9ae5-715e3449137d",
+     "left_at": 1797442678981,
+     "machine": "0000000000000001"
+    },
+    "status_rc": 0,
+    "status_text": "daemon      running (unit: active)\nversion     1.2.2\napi         v3\nstate       left the cluster\nmachine     0000000000000001 (no longer a member)\ncluster id  d7956ab7-f85a-4238-9ae5-715e3449137d\nleft at     2026-12-16T17:37:58Z\n\nmachine 0000000000000001 left cluster d7956ab7-f85a-4238-9a\u2026",
+    "unit_active": "active"
+   },
+   "lines": [
+    {
+     "dt": 0.131,
+     "line": "machine 0000000000000001 is leaving the cluster: its pods move to other machines, a controller gives up its Raft seat, then the machine is removed from nca machines; waiting...",
+     "stream": "stdout"
+    },
+    {
+     "dt": 52.219,
+     "line": "machine 0000000000000001 left cluster d7956ab7-f85a-4238-9ae5-715e3449137d: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join",
+     "stream": "stdout"
+    }
+   ],
+   "load_end": "18.94",
+   "load_start": "21.96",
+   "machine": "m1",
+   "machines_cli_after_left": {
+    "count": 5,
+    "listed": true,
+    "state": "left",
+    "states": {
+     "m1": "left",
+     "m2": "active",
+     "m3": "active",
+     "m4": "active",
+     "m5": "active"
+    }
+   },
+   "rc": 0,
+   "seconds": 52.443,
+   "t_left_seen": 0.742,
+   "t_pods_ready_elsewhere": 48.442,
+   "t_start": 1797442629.8815897,
+   "timed_out": false,
+   "voters_after": [
+    "m2",
+    "m3",
+    "m4"
+   ]
+  },
+  "L2": {
+   "leftovers": {
+    "containers_all": [],
+    "dirs": [
+     "/var/lib/nca=4",
+     "/etc/nca=1",
+     "/run/nca=1"
+    ],
+    "listening": [
+     "udp UNCONN 0 0 127.0.0.11:51701",
+     "tcp LISTEN 0 4096 127.0.0.11:35389",
+     "tcp LISTEN 0 4096 127.0.0.1:41091"
+    ],
+    "nca_devices": [],
+    "nftables_nca_tables": [],
+    "socket_status": 0,
+    "status_left_object": {
+     "cluster_id": "d7956ab7-f85a-4238-9ae5-715e3449137d",
+     "left_at": 1797442706905,
+     "machine": "0000000000000005"
+    },
+    "status_rc": 0,
+    "status_text": "daemon      running (unit: active)\nversion     1.2.2\napi         v3\nstate       left the cluster\nmachine     0000000000000005 (no longer a member)\ncluster id  d7956ab7-f85a-4238-9ae5-715e3449137d\nleft at     2026-12-16T17:38:26Z\n\nmachine 0000000000000005 left cluster d7956ab7-f85a-4238-9a\u2026",
+    "unit_active": "active"
+   },
+   "lines": [
+    {
+     "dt": 0.146,
+     "line": "machine 0000000000000005 is leaving the cluster: its pods move to other machines, a controller gives up its Raft seat, then the machine is removed from nca machines; waiting...",
+     "stream": "stdout"
+    },
+    {
+     "dt": 20.381,
+     "line": "machine 0000000000000005 left cluster d7956ab7-f85a-4238-9ae5-715e3449137d: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join",
+     "stream": "stdout"
+    }
+   ],
+   "load_end": "16.03",
+   "load_start": "16.40",
+   "machine": "m5",
+   "machines_cli_after_left": {
+    "count": 4,
+    "listed": true,
+    "state": "left",
+    "states": {
+     "m2": "active",
+     "m3": "active",
+     "m4": "active",
+     "m5": "left"
+    }
+   },
+   "rc": 0,
+   "seconds": 20.752,
+   "t_left_seen": 0.742,
+   "t_pods_ready_elsewhere": 15.75,
+   "t_start": 1797442691.3656974,
+   "timed_out": false,
+   "voters_after": [
+    "m2",
+    "m3",
+    "m4"
+   ]
+  }
+ },
+ "load_end": "19.70 17.36 16.79 50/5389 3674382",
+ "load_start": "18.66 16.54 16.46 3/5955 3573699",
+ "mode": "control",
+ "notes": {
+  "R2_refused_by_product": false,
+  "observers": {
+   "cluster_status_sampler_on": "m2",
+   "events_follow_on": "m2",
+   "pods_sampler_on": "m3",
+   "read_loop_1": [
+    "m2",
+    "GET /v3/cluster/status",
+    "every 250 ms"
+   ],
+   "read_loop_2": [
+    "m3",
+    "GET /v3/machines",
+    "every 250 ms"
+   ]
+  }
+ },
+ "timeline": [
+  {
+   "event": "start",
+   "leader": "m1",
+   "machines": [
+    [
+     "m1",
+     "controller",
+     "active",
+     "leader"
+    ],
+    [
+     "m2",
+     "controller",
+     "active",
+     "follower"
+    ],
+    [
+     "m3",
+     "controller",
+     "active",
+     "follower"
+    ],
+    [
+     "m4",
+     "controller",
+     "active",
+     "learner"
+    ],
+    [
+     "m5",
+     "controller",
+     "active",
+     "learner"
+    ]
+   ],
+   "standbys": [
+    "m4",
+    "m5"
+   ],
+   "t": 0.031,
+   "voters": [
+    "m1",
+    "m2",
+    "m3"
+   ],
+   "wall": 1797442612.933
+  },
+  {
+   "event": "pods placed",
+   "per_machine": {
+    "m1": 6,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "m5": 3
+   },
+   "t": 7.834,
+   "wall": 1797442620.736
+  },
+  {
+   "event": "L1 leave starts",
+   "load": "21.96",
+   "machine": "m1",
+   "t": 16.477,
+   "wall": 1797442629.38
+  },
+  {
+   "event": "L1 leave command ended",
+   "rc": 0,
+   "seconds": 52.443,
+   "t": 71.519,
+   "t_left_seen": 0.742,
+   "t_pods": 48.442,
+   "wall": 1797442684.422
+  },
+  {
+   "event": "steady after L1",
+   "seconds": 0.1,
+   "standbys": [
+    "m5"
+   ],
+   "t": 74.743,
+   "voters": [
+    "m2",
+    "m3",
+    "m4"
+   ],
+   "wall": 1797442687.646
+  },
+  {
+   "event": "L2 leave starts",
+   "load": "16.40",
+   "machine": "m5",
+   "t": 77.961,
+   "wall": 1797442690.864
+  },
+  {
+   "event": "L2 leave command ended",
+   "rc": 0,
+   "seconds": 20.752,
+   "t": 101.296,
+   "t_left_seen": 0.742,
+   "t_pods": 15.75,
+   "wall": 1797442714.199
+  },
+  {
+   "event": "steady after L2",
+   "seconds": 0.1,
+   "standbys": [],
+   "t": 112.421,
+   "voters": [
+    "m2",
+    "m3",
+    "m4"
+   ],
+   "wall": 1797442725.324
+  },
+  {
+   "event": "refusal cases begin",
+   "t": 113.551,
+   "voters": [
+    "m2",
+    "m3",
+    "m4"
+   ],
+   "wall": 1797442726.454
+  },
+  {
+   "event": "R1 stop the daemon of X, leave on Y",
+   "leader": "m2",
+   "leaving": "m4",
+   "stopped": "m3",
+   "t": 113.566,
+   "wall": 1797442726.469
+  },
+  {
+   "event": "R1 X back",
+   "ok": true,
+   "seconds": 10.0,
+   "t": 126.505,
+   "wall": 1797442739.408
+  },
+  {
+   "event": "R2 leave of a voter with all voters up and no standby",
+   "leader": "m2",
+   "leaving": "m3",
+   "t": 126.513,
+   "wall": 1797442739.415
+  }
+ ],
+ "uptime_end": "18:39:37 up  6:47,  1 user,  load average: 19.70, 17.36, 16.79",
+ "uptime_start": "18:36:52 up  6:44,  1 user,  load average: 18.66, 16.54, 16.46"
+}

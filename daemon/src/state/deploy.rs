@@ -3,8 +3,9 @@
 //! public app declaration into the 1.0.0 resource rows (change-map 2.1, 2.4).
 //!
 //! Compare-and-commit (change-map 2.4), all inside one apply transaction:
-//! 1. `expected_revision` (the SDK's `expected_revision`, `If-Match`) against
-//!    `state_meta.cluster_revision`: a mismatch is `conflict` and nothing is written.
+//! 1. A deploy carries no precondition. A removal or rollback with `If-Match` (the SDK's
+//!    `if_version`) is compared with that resource's own version ([`check_version`]): a
+//!    mismatch is `conflict` and nothing is written.
 //! 2. `ImagePin::Reuse` takes the stored pin of the same image string; missing is `conflict`.
 //! 3. Per app, `sha256(canonical(declared) || canonical(image -> pinned ref))` against
 //!    `app_decl.normalized_hash`: equal is `unchanged` (no revision, no rollout), so two
@@ -2037,6 +2038,7 @@ pub(super) fn check_version(
         .optional()?
     };
     if actual.map(db::u) != Some(expected) {
+        let kind = if kind == "cron" { "job" } else { kind };
         return Err(Error::conflict(format!("stale {kind} version for {id}")));
     }
     Ok(())
@@ -2110,6 +2112,7 @@ fn referrers(c: &Connection, app: &str) -> Result<Vec<String>> {
         Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
     })? {
         let (kind, id) = row?;
+        let kind = if kind == "cron" { "job" } else { kind.as_str() };
         users.push(format!("{kind} {id:?}"));
     }
     // Connection rows written by 1.0.0 (`app` or `app/pod` ends).

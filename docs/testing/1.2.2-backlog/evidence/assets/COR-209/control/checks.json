@@ -1,0 +1,963 @@
+[
+ {
+  "id": "1.raw_json_has_no_pods_pod_machine_id_placement_and_no_real_pod_machine_or_address",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "hits": [],
+   "documents_scanned": 6,
+   "keys_scanned": 226
+  }
+ },
+ {
+  "id": "1.raw_top_level_is_the_declaration_plus_version",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "api": {
+    "extra": [],
+    "missing": []
+   },
+   "web": {
+    "extra": [],
+    "missing": []
+   },
+   "x1": {
+    "extra": [],
+    "missing": []
+   },
+   "x2": {
+    "extra": [],
+    "missing": []
+   },
+   "x3": {
+    "extra": [],
+    "missing": []
+   }
+  }
+ },
+ {
+  "id": "1.keys_that_name_runtime_in_any_form_(info)",
+  "ok": true,
+  "required": false,
+  "detail": {}
+ },
+ {
+  "id": "1.raw_top_level_keys_of_api",
+  "ok": true,
+  "required": false,
+  "detail": [
+   "command",
+   "connects_to",
+   "env",
+   "files",
+   "health",
+   "id",
+   "image",
+   "labels",
+   "max_cpu",
+   "max_memory",
+   "max_runtime",
+   "metrics_port",
+   "port",
+   "requires",
+   "reserved_cpu",
+   "reserved_memory",
+   "routes",
+   "scale",
+   "stop_timeout",
+   "version",
+   "volumes"
+  ]
+ },
+ {
+  "id": "1.from_dict_to_dict_round_trip_and_equal_to_deployed_5_of_5",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "api": {
+    "round_trip": true,
+    "equals_deployed": true,
+    "list_item_equals": true,
+    "raw_without_version_equals": true,
+    "version": 1
+   },
+   "web": {
+    "round_trip": true,
+    "equals_deployed": true,
+    "list_item_equals": true,
+    "raw_without_version_equals": true,
+    "version": 1
+   },
+   "x1": {
+    "round_trip": true,
+    "equals_deployed": true,
+    "list_item_equals": true,
+    "raw_without_version_equals": true,
+    "version": 1
+   },
+   "x2": {
+    "round_trip": true,
+    "equals_deployed": true,
+    "list_item_equals": true,
+    "raw_without_version_equals": true,
+    "version": 1
+   },
+   "x3": {
+    "round_trip": true,
+    "equals_deployed": true,
+    "list_item_equals": true,
+    "raw_without_version_equals": true,
+    "version": 1
+   }
+  }
+ },
+ {
+  "id": "1.list_has_the_5_apps",
+  "ok": true,
+  "required": true,
+  "detail": [
+   "api",
+   "web",
+   "x1",
+   "x2",
+   "x3"
+  ]
+ },
+ {
+  "id": "2.label_filter_exact",
+  "ok": true,
+  "required": true,
+  "detail": [
+   {
+    "labels": {
+     "tier": "x"
+    },
+    "got": [
+     "x1",
+     "x2"
+    ],
+    "want": [
+     "x1",
+     "x2"
+    ],
+    "ok": true,
+    "equal_to_get": true
+   },
+   {
+    "labels": {
+     "tier": "x",
+     "team": "a"
+    },
+    "got": [
+     "x2"
+    ],
+    "want": [
+     "x2"
+    ],
+    "ok": true,
+    "equal_to_get": true
+   },
+   {
+    "labels": {
+     "team": "a"
+    },
+    "got": [
+     "api",
+     "x2"
+    ],
+    "want": [
+     "api",
+     "x2"
+    ],
+    "ok": true,
+    "equal_to_get": true
+   },
+   {
+    "labels": {
+     "tier": "xx"
+    },
+    "got": [
+     "x3"
+    ],
+    "want": [
+     "x3"
+    ],
+    "ok": true,
+    "equal_to_get": true
+   },
+   {
+    "labels": {
+     "tier": "nope"
+    },
+    "got": [],
+    "want": [],
+    "ok": true,
+    "equal_to_get": true
+   },
+   {
+    "labels": {
+     "tier": "x",
+     "team": "b"
+    },
+    "got": [],
+    "want": [],
+    "ok": true,
+    "equal_to_get": true
+   }
+  ]
+ },
+ {
+  "id": "3.apps_pods_api_3_pods_with_machine_generation_and_digest_pinned_image",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "status": {
+    "generation": 1,
+    "desired": 3,
+    "ready": 3,
+    "state": "ready"
+   },
+   "pods": [
+    {
+     "id": "api:0:52",
+     "slot": 0,
+     "app_id": "api",
+     "job_id": null,
+     "run_id": null,
+     "machine": "0000000000000001",
+     "generation": 1,
+     "state": "ready",
+     "ready": true,
+     "image": "172.31.250.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+     "addresses": [
+      "100.64.0.2"
+     ],
+     "digest_pinned": true
+    },
+    {
+     "id": "api:1:52",
+     "slot": 1,
+     "app_id": "api",
+     "job_id": null,
+     "run_id": null,
+     "machine": "0000000000000002",
+     "generation": 1,
+     "state": "ready",
+     "ready": true,
+     "image": "172.31.250.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+     "addresses": [
+      "100.64.1.2"
+     ],
+     "digest_pinned": true
+    },
+    {
+     "id": "api:2:52",
+     "slot": 2,
+     "app_id": "api",
+     "job_id": null,
+     "run_id": null,
+     "machine": "0000000000000003",
+     "generation": 1,
+     "state": "ready",
+     "ready": true,
+     "image": "172.31.250.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+     "addresses": [
+      "100.64.2.2"
+     ],
+     "digest_pinned": true
+    }
+   ]
+  }
+ },
+ {
+  "id": "3.pod_has_a_kind_field",
+  "ok": false,
+  "required": false,
+  "detail": {
+   "raw_pod_keys": [
+    "addresses",
+    "app_id",
+    "cpu_usage",
+    "created_at",
+    "generation",
+    "id",
+    "image",
+    "job_id",
+    "machine_id",
+    "max_cpu",
+    "max_memory",
+    "memory_usage",
+    "message",
+    "ready",
+    "reserved_cpu",
+    "reserved_memory",
+    "run_id",
+    "slot",
+    "state"
+   ],
+   "note": "the record's `kind` is not a field of Pod on 1.2.2; job_id/run_id None stand for an app pod"
+  }
+ },
+ {
+  "id": "3.logs_api_tail10_lines_of_all_3_pods_each_with_its_own_slot",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "pod_ids": [
+    "api:0:52",
+    "api:1:52",
+    "api:2:52"
+   ],
+   "lines_per_pod": {
+    "api:0:52": 10,
+    "api:1:52": 10,
+    "api:2:52": 10
+   },
+   "total": 30,
+   "wrong_attribution": [],
+   "example": "tick 9 slot=0 host=main-0"
+  }
+ },
+ {
+  "id": "3.logs_pod_id_narrows_to_one_pod_3_of_3",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "api:0:52": {
+    "lines": 10,
+    "other_pod_lines": 0,
+    "own_slot_lines": 10
+   },
+   "api:1:52": {
+    "lines": 10,
+    "other_pod_lines": 0,
+    "own_slot_lines": 10
+   },
+   "api:2:52": {
+    "lines": 10,
+    "other_pod_lines": 0,
+    "own_slot_lines": 10
+   }
+  }
+ },
+ {
+  "id": "3.pod_id_of_web_is_not_found_for_api",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "web_pod_id": {
+    "raised": "NotFoundError",
+    "code": "not_found",
+    "status": 404
+   },
+   "string_web": {
+    "raised": "NotFoundError",
+    "code": "not_found",
+    "status": 404
+   },
+   "web_pod_id_tail": {
+    "raised": "NotFoundError",
+    "code": "not_found",
+    "status": 404
+   },
+   "unknown_pod_of_api_(extra)": {
+    "raised": "NotFoundError",
+    "code": "not_found",
+    "status": 404
+   },
+   "web_pod_id_on_web_is_fine_(control)": {
+    "raised": null,
+    "result": "[]"
+   }
+  }
+ },
+ {
+  "id": "5.unknown_app_is_not_found_for_get_status_pods_logs",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "get": {
+    "raised": "NotFoundError",
+    "code": "not_found",
+    "status": 404
+   },
+   "status": {
+    "raised": "NotFoundError",
+    "code": "not_found",
+    "status": 404
+   },
+   "pods": {
+    "raised": "NotFoundError",
+    "code": "not_found",
+    "status": 404
+   },
+   "logs": {
+    "raised": "NotFoundError",
+    "code": "not_found",
+    "status": 404
+   },
+   "get_raw": {
+    "raised": "NotFoundError",
+    "code": "not_found",
+    "status": 404
+   }
+  }
+ },
+ {
+  "id": "4.victim_container_not_restarted",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "before": "3824c9ae8f2020bca70f90c36351768e0ba09dcda459d7d9a1b849156676e7e1 restarts=0 started=2026-12-16T17:38:42.266851384Z pid=832",
+   "after": "3824c9ae8f2020bca70f90c36351768e0ba09dcda459d7d9a1b849156676e7e1 restarts=0 started=2026-12-16T17:38:42.266851384Z pid=832"
+  }
+ },
+ {
+  "id": "4.poll_and_prober_ran_without_errors",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "poll_errors": [],
+   "bad_lines": [],
+   "stderr": ""
+  }
+ },
+ {
+  "id": "4.prober_nameserver_and_gateway_(info)",
+  "ok": true,
+  "required": false,
+  "detail": {
+   "s": "head",
+   "nameserver": "127.0.0.11",
+   "gateway": "100.64.0.1",
+   "name": "api.internal",
+   "t": 1797442744.636896
+  }
+ },
+ {
+  "id": "T.victim_read_not_ready",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "T_nr": 1797442854.4401662,
+   "T_nr_after": 1797442854.7353485,
+   "after_toggle_s": 14.544
+  }
+ },
+ {
+  "id": "T.victim_read_ready_again",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "T_r": 1797442879.5136783,
+   "T_r_after": 1797442879.733139,
+   "after_toggle_s": 4.613
+  }
+ },
+ {
+  "id": "T.polling_every_200ms_or_faster",
+  "ok": true,
+  "required": false,
+  "detail": {
+   "polls": 2202,
+   "median_interval_s": 0.1001,
+   "p99_interval_s": 0.1533,
+   "max_interval_s": 1.4786,
+   "polls_over_200ms": 15
+  }
+ },
+ {
+  "id": "T.sampling_ns",
+  "ok": true,
+  "required": false,
+  "detail": {
+   "samples": 2215,
+   "median_gap_s": 0.1,
+   "max_gap_s": 0.948
+  }
+ },
+ {
+  "id": "T.sampling_gw",
+  "ok": true,
+  "required": false,
+  "detail": {
+   "samples": 2216,
+   "median_gap_s": 0.1,
+   "max_gap_s": 0.943
+  }
+ },
+ {
+  "id": "T.sampling_gh",
+  "ok": true,
+  "required": false,
+  "detail": {
+   "samples": 1105,
+   "median_gap_s": 0.2,
+   "max_gap_s": 0.964
+  }
+ },
+ {
+  "id": "T.sampling_ga",
+  "ok": true,
+  "required": false,
+  "detail": {
+   "samples": 1111,
+   "median_gap_s": 0.2,
+   "max_gap_s": 0.93
+  }
+ },
+ {
+  "id": "F1.baseline_ns",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "samples": 930,
+   "not_exactly_3": 0,
+   "example": null,
+   "ttl_min": 5,
+   "full": true
+  }
+ },
+ {
+  "id": "F1.baseline_ns_at_least_100_samples",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "samples": 930
+  }
+ },
+ {
+  "id": "F1.baseline_gw",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "samples": 930,
+   "not_exactly_3": 0,
+   "example": null,
+   "ttl_min": 5,
+   "full": true
+  }
+ },
+ {
+  "id": "F1.baseline_gw_at_least_100_samples",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "samples": 930
+  }
+ },
+ {
+  "id": "F1.baseline_gh",
+  "ok": true,
+  "required": false,
+  "detail": {
+   "samples": 465,
+   "not_exactly_3": 0,
+   "example": null,
+   "ttl_min": null,
+   "full": true
+  }
+ },
+ {
+  "id": "F1.baseline_ga",
+  "ok": true,
+  "required": false,
+  "detail": {
+   "samples": 467,
+   "not_exactly_3": 0,
+   "example": null,
+   "ttl_min": null,
+   "full": true
+  }
+ },
+ {
+  "id": "F1.getent_gives_the_3",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "hosts_full": true,
+   "ahosts_full": true
+  }
+ },
+ {
+  "id": "F2.drop_ns",
+  "ok": false,
+  "required": true,
+  "detail": {
+   "t_drop": null,
+   "note": "no sample with exactly the 2 addresses after the toggle",
+   "last_sets": [
+    [
+     "100.64.0.2",
+     "100.64.1.2",
+     "100.64.2.2"
+    ],
+    [
+     "100.64.0.2",
+     "100.64.1.2",
+     "100.64.2.2"
+    ],
+    [
+     "100.64.0.2",
+     "100.64.1.2",
+     "100.64.2.2"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "F3.recovery_ns",
+  "ok": false,
+  "required": true,
+  "detail": {
+   "note": "nothing dropped, so nothing recovered"
+  }
+ },
+ {
+  "id": "F2.drop_gw",
+  "ok": false,
+  "required": true,
+  "detail": {
+   "t_drop": null,
+   "note": "no sample with exactly the 2 addresses after the toggle",
+   "last_sets": [
+    [
+     "100.64.0.2",
+     "100.64.1.2",
+     "100.64.2.2"
+    ],
+    [
+     "100.64.0.2",
+     "100.64.1.2",
+     "100.64.2.2"
+    ],
+    [
+     "100.64.0.2",
+     "100.64.1.2",
+     "100.64.2.2"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "F3.recovery_gw",
+  "ok": false,
+  "required": true,
+  "detail": {
+   "note": "nothing dropped, so nothing recovered"
+  }
+ },
+ {
+  "id": "F2.drop_gh",
+  "ok": false,
+  "required": true,
+  "detail": {
+   "t_drop": null,
+   "note": "no sample with exactly the 2 addresses after the toggle",
+   "last_sets": [
+    [
+     "100.64.0.2",
+     "100.64.1.2",
+     "100.64.2.2"
+    ],
+    [
+     "100.64.0.2",
+     "100.64.1.2",
+     "100.64.2.2"
+    ],
+    [
+     "100.64.0.2",
+     "100.64.1.2",
+     "100.64.2.2"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "F3.recovery_gh",
+  "ok": false,
+  "required": true,
+  "detail": {
+   "note": "nothing dropped, so nothing recovered"
+  }
+ },
+ {
+  "id": "F2.drop_ga",
+  "ok": false,
+  "required": true,
+  "detail": {
+   "t_drop": null,
+   "note": "no sample with exactly the 2 addresses after the toggle",
+   "last_sets": [
+    [
+     "100.64.0.2",
+     "100.64.1.2",
+     "100.64.2.2"
+    ],
+    [
+     "100.64.0.2",
+     "100.64.1.2",
+     "100.64.2.2"
+    ],
+    [
+     "100.64.0.2",
+     "100.64.1.2",
+     "100.64.2.2"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "F3.recovery_ga",
+  "ok": false,
+  "required": true,
+  "detail": {
+   "note": "nothing dropped, so nothing recovered"
+  }
+ },
+ {
+  "id": "F4.names_baseline.control_api_internal_answers_3",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "ns": [
+    "100.64.0.2",
+    "100.64.1.2",
+    "100.64.2.2"
+   ],
+   "gw": [
+    "100.64.0.2",
+    "100.64.1.2",
+    "100.64.2.2"
+   ],
+   "hosts": [
+    "100.64.0.2",
+    "100.64.1.2",
+    "100.64.2.2"
+   ],
+   "ahosts": [
+    "100.64.0.2",
+    "100.64.1.2",
+    "100.64.2.2"
+   ],
+   "expected": [
+    "100.64.0.2",
+    "100.64.1.2",
+    "100.64.2.2"
+   ]
+  }
+ },
+ {
+  "id": "F4.names_baseline.no_address_for_pod_names",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "names_asked": 23,
+   "names_with_an_address": [],
+   "rcodes_of_first_name": {
+    "ns_A": {
+     "rc": 3,
+     "err": null
+    },
+    "ns_AAAA": {
+     "rc": 3,
+     "err": null
+    },
+    "gw_A": {
+     "rc": 3,
+     "err": null
+    },
+    "gw_AAAA": {
+     "rc": 3,
+     "err": null
+    },
+    "getent_hosts": {
+     "rc": 2
+    },
+    "getent_ahosts": {
+     "rc": 2
+    }
+   }
+  }
+ },
+ {
+  "id": "F5.names_baseline.slot_name_0.api.internal",
+  "ok": true,
+  "required": false,
+  "detail": {
+   "ns": [
+    "100.64.0.2"
+   ],
+   "gw": [
+    "100.64.0.2"
+   ],
+   "expected": [
+    "100.64.0.2"
+   ],
+   "hosts": [
+    "100.64.0.2"
+   ]
+  }
+ },
+ {
+  "id": "F5.names_baseline.slot_name_1.api.internal",
+  "ok": true,
+  "required": false,
+  "detail": {
+   "ns": [
+    "100.64.1.2"
+   ],
+   "gw": [
+    "100.64.1.2"
+   ],
+   "expected": [
+    "100.64.1.2"
+   ],
+   "hosts": [
+    "100.64.1.2"
+   ]
+  }
+ },
+ {
+  "id": "F5.names_baseline.slot_name_2.api.internal",
+  "ok": true,
+  "required": false,
+  "detail": {
+   "ns": [
+    "100.64.2.2"
+   ],
+   "gw": [
+    "100.64.2.2"
+   ],
+   "expected": [
+    "100.64.2.2"
+   ],
+   "hosts": [
+    "100.64.2.2"
+   ]
+  }
+ },
+ {
+  "id": "F4.names_after.control_api_internal_answers_3",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "ns": [
+    "100.64.0.2",
+    "100.64.1.2",
+    "100.64.2.2"
+   ],
+   "gw": [
+    "100.64.0.2",
+    "100.64.1.2",
+    "100.64.2.2"
+   ],
+   "hosts": [
+    "100.64.0.2",
+    "100.64.1.2",
+    "100.64.2.2"
+   ],
+   "ahosts": [
+    "100.64.0.2",
+    "100.64.1.2",
+    "100.64.2.2"
+   ],
+   "expected": [
+    "100.64.0.2",
+    "100.64.1.2",
+    "100.64.2.2"
+   ]
+  }
+ },
+ {
+  "id": "F4.names_after.no_address_for_pod_names",
+  "ok": true,
+  "required": true,
+  "detail": {
+   "names_asked": 23,
+   "names_with_an_address": [],
+   "rcodes_of_first_name": {
+    "ns_A": {
+     "rc": 3,
+     "err": null
+    },
+    "ns_AAAA": {
+     "rc": 3,
+     "err": null
+    },
+    "gw_A": {
+     "rc": 3,
+     "err": null
+    },
+    "gw_AAAA": {
+     "rc": 3,
+     "err": null
+    },
+    "getent_hosts": {
+     "rc": 2
+    },
+    "getent_ahosts": {
+     "rc": 2
+    }
+   }
+  }
+ },
+ {
+  "id": "F5.names_after.slot_name_0.api.internal",
+  "ok": true,
+  "required": false,
+  "detail": {
+   "ns": [
+    "100.64.0.2"
+   ],
+   "gw": [
+    "100.64.0.2"
+   ],
+   "expected": [
+    "100.64.0.2"
+   ],
+   "hosts": [
+    "100.64.0.2"
+   ]
+  }
+ },
+ {
+  "id": "F5.names_after.slot_name_1.api.internal",
+  "ok": true,
+  "required": false,
+  "detail": {
+   "ns": [
+    "100.64.1.2"
+   ],
+   "gw": [
+    "100.64.1.2"
+   ],
+   "expected": [
+    "100.64.1.2"
+   ],
+   "hosts": [
+    "100.64.1.2"
+   ]
+  }
+ },
+ {
+  "id": "F5.names_after.slot_name_2.api.internal",
+  "ok": true,
+  "required": false,
+  "detail": {
+   "ns": [
+    "100.64.2.2"
+   ],
+   "gw": [
+    "100.64.2.2"
+   ],
+   "expected": [
+    "100.64.2.2"
+   ],
+   "hosts": [
+    "100.64.2.2"
+   ]
+  }
+ }
+]

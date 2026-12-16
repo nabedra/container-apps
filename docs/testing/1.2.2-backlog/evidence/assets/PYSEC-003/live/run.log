@@ -1,0 +1,74 @@
+commit 1de888bdeeeb95ec5740d63cf0e1325b8bca89d0  host python Python 3.14.4  tcpdump version 4.99.6
+binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+sdk tree sha256 b2c3b01cacf0b68bdc429a144788f192eeed79412e56dcd750bf6621c5d692d0
+e2e.py sha256 89b81752118e9c1993dcd5f8c1c24409cb267e0b18d1a068ef149b6e83b372b2  (git: unchanged)
+uptime  18:24:06 up  6:32,  1 user,  load average: 21.05, 25.01, 19.20
+cluster: voters 3 machines 4 quorum True leader 0000000000000004
+0000000000000001 172.31.245.11:7400 controller active 1.2.2
+0000000000000002 172.31.245.12:7400 controller active 1.2.2
+0000000000000003 172.31.245.13:7400 worker active 1.2.2
+0000000000000004 172.31.245.14:7400 controller active 1.2.2
+client container nca-bl-pysec003-client at 172.31.245.30; endpoint 172.31.245.12:7400 (m2)
+== I: instrument check (a deliberate connection to m1) ==
+connection attempts (SYN) outside lo: 1
+  SYN to 172.31.245.11:7400  1
+peers (IPs other than the client's, non-loopback): ['172.31.245.11']
+ARP: {'Request who-has 172.31.245.11': 1, 'Reply 172.31.245.11': 1}
+instrument check: SYN to 172.31.245.11:7400 seen 1
+summary exit 0
+== client venv with a copy of the SDK package ==
+package /tmp/p3/venv/lib/python3.11/site-packages/nabedra_container_apps version 1.2.2
+Python 3.11.18
+OpenSSL 3.0.22 25 Aug 2026 (Library: OpenSSL 3.0.22 25 Aug 2026)
+== main run: e2e.py under live_runner.py, the client's namespace captured ==
+start 17:24:21  uptime  18:24:21 up  6:32,  1 user,  load average: 22.19, 25.09, 19.32
+e2e exit 0
+end 17:28:37  uptime  18:28:37 up  6:36,  1 user,  load average: 6.04, 16.34, 17.27
+python 3.11.18  package /tmp/p3/venv/lib/python3.11/site-packages/nabedra_container_apps/__init__.py  version 1.2.2  tag d14894
+PLAN 29 checks, 87 public calls to use
+COVERAGE 87/87 public calls invoked; never invoked: []; only ever raised: ['MachineCollection.drain', 'VolumeCollection.done', 'VolumeCollection.failed']
+SUMMARY {"calls_invoked": 87, "calls_total": 87, "failed": {}, "not_run": [], "passed": 29, "plan": 29, "python": "3.11.18"}
+packets parsed 1618
+flows (protocol, interface, direction, source, destination, count):
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:34008  9
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:34020  77
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:34958  8
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:34962  21
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:36838  17
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:36840  7
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:36850  69
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:36984  20
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:36996  47
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:39056  154
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:41250  9
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:41252  7
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:42344  34
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:42350  74
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:42360  11
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:42364  6
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:48288  8
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:48290  69
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:48292  12
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:48306  6
+  TCP eth0 In 172.31.245.12 > 172.31.245.30:48318  48
+  TCP eth0 Out 172.31.245.30 > 172.31.245.12:7400  905
+packets sent by the client outside lo, by destination:
+  TCP 172.31.245.12:7400  905
+connection attempts (SYN) outside lo: 21
+  SYN to 172.31.245.12:7400  21
+peers (IPs other than the client's, non-loopback): ['172.31.245.12']
+ARP: {'Request who-has 172.31.245.12': 1, 'Reply 172.31.245.12': 1, 'Request who-has 172.31.245.29': 1}
+summary exit 0
+== verdict ==
+ok   V1 e2e.py unchanged ran the suite: plan 29, passed 29, calls invoked 87 of 87, failed {}, not run [], exit 0
+ok   V2 every connect() of the process goes to the configured endpoint: 21 connect() calls, destinations {"('172.31.245.12', 7400)": 21}
+ok   V3 the client's network namespace talked to the endpoint only: SYN 21, peers ['172.31.245.12']
+ok   V4 SDK connect() calls equal the SYNs on the wire: 21 calls, 21 SYN
+ok   V5 the answers held the addresses of the 4 machines (3 controllers and the worker): ['172.31.245.11:7400', '172.31.245.12:7400', '172.31.245.13:7400', '172.31.245.14:7400']
+ok   V6 the answers named a leader id and the address of that machine: leader_id values ['0000000000000004'] -> {'0000000000000004': '172.31.245.14:7400'} (requests ['GET /v3/cluster/status'])
+ok   V7 the answers held a webhook URL: url values ['https://hook.example.com/nca']
+ok   V8 the answers held the bootstrap script of a join token: 2 scripts, lengths [2590, 2594], addresses in them ['172.31.245.12:7400'], hosts ['github.com']
+ok   V9 none of the other addresses and hosts of the answers was a destination: 8 other addresses or hosts in the answers: ['100.64.0.3', '100.64.0.4', '172.31.245.11', '172.31.245.13', '172.31.245.14', '172.31.245.29', 'github.com', 'hook.example.com']; destinations ['172.31.245.12']
+live verdict exit 0
+cluster after: apps 0 revision 14 voters 3
+uptime  18:28:37 up  6:36,  1 user,  load average: 6.04, 16.34, 17.27

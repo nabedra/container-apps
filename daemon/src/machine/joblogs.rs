@@ -259,7 +259,10 @@ async fn open(
                 use futures_util::TryStreamExt;
                 return Ok(Some(Box::pin(lines.map_ok(redact))));
             }
-            Err(e) if e.code == ErrorCode::NotFound => {}
+            // Docker answers 409 for a container that is dead or being removed. Its log was
+            // captured before the removal began, and `store` renames a whole file into
+            // place, so the file below is the whole log or absent, never a part.
+            Err(e) if matches!(e.code, ErrorCode::NotFound | ErrorCode::Conflict) => {}
             Err(e) => return Err(e),
         },
         Err(e) if e.code == ErrorCode::NotFound => {}

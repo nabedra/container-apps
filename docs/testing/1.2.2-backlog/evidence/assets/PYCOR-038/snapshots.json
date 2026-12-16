@@ -1,0 +1,1524 @@
+[
+ {
+  "batch": [
+   "p3865f6-d1a",
+   "p3865f6-e1",
+   "p3865f6-d1j"
+  ],
+  "error": "ValidationError: invalid: resources[1].env[\"TOKEN\"]: secret \"p38-missing-65f6\" does not exist (request req_c2db8cf64dc047618612e27cab2c1a54)",
+  "kind": "D1",
+  "path": "resources[1].env[\"TOKEN\"]",
+  "reader": "m2",
+  "s0": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d1a": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 1,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d1a": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:48"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 1,
+   "runs": {
+    "p3865f6-d1j": 0,
+    "p3865f6-j1": 0
+   }
+  },
+  "s1": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d1a": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 1,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d1a": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:48"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 1,
+   "runs": {
+    "p3865f6-d1j": 0,
+    "p3865f6-j1": 0
+   }
+  },
+  "s2": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d1a": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 1,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d1a": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:48"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 1,
+   "runs": {
+    "p3865f6-d1j": 0,
+    "p3865f6-j1": 0
+   }
+  },
+  "writer": "m1"
+ },
+ {
+  "batch": [
+   "p3865f6-e2",
+   "p3865f6-d2b",
+   "p3865f6-d2c"
+  ],
+  "error": "ConflictError: conflict: resources[1].routes[0]: route own-65f6.nca-test.example/ is owned by app \"p3865f6-own\" (request req_f49041d64a7c45aea3a4b03e4ea29d12)",
+  "kind": "D2",
+  "path": "resources[1].routes[0]",
+  "reader": "m4",
+  "s0": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d2b": "absent",
+    "p3865f6-d2c": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 1,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d2b": "absent",
+    "p3865f6-d2c": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:48"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 1,
+   "runs": {
+    "p3865f6-j1": 0
+   }
+  },
+  "s1": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d2b": "absent",
+    "p3865f6-d2c": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 1,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d2b": "absent",
+    "p3865f6-d2c": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:48"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 1,
+   "runs": {
+    "p3865f6-j1": 0
+   }
+  },
+  "s2": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d2b": "absent",
+    "p3865f6-d2c": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 1,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d2b": "absent",
+    "p3865f6-d2c": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:48"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 1,
+   "runs": {
+    "p3865f6-j1": 0
+   }
+  },
+  "writer": "m2"
+ },
+ {
+  "batch": [
+   "p3865f6-d3a",
+   "p3865f6-e3",
+   "p3865f6-j1"
+  ],
+  "error": "ConflictError: conflict: reviewed deployment or dependency changed (request req_2f9fd5aaebf44aa484f2112c6e076dd7)",
+  "kind": "D3",
+  "path": null,
+  "reader": "m1",
+  "s0": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     2,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"touched\"},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d3a": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 2,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d3a": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:61"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 2,
+   "runs": {
+    "p3865f6-j1": 0
+   }
+  },
+  "s1": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     2,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"touched\"},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d3a": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 2,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d3a": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:61"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 2,
+   "runs": {
+    "p3865f6-j1": 0
+   }
+  },
+  "s2": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     2,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"touched\"},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d3a": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 2,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d3a": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:61"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 2,
+   "runs": {
+    "p3865f6-j1": 0
+   }
+  },
+  "writer": "m4"
+ },
+ {
+  "batch": [
+   "p3865f6-d4a",
+   "p3865f6-d4b",
+   "p3865f6-e4"
+  ],
+  "error": "ValidationError: invalid: resources[1].image: image \"172.31.249.29:5000/live/nca-no-such-image-65f6:1\" was not found (request req_80a8ac43835b40dc9e955886b09ee36e)",
+  "kind": "D4",
+  "path": "resources[1].image",
+  "reader": "m2",
+  "s0": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     2,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"touched\"},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d4a": "absent",
+    "p3865f6-d4b": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 2,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d4a": "absent",
+    "p3865f6-d4b": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:61"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 2,
+   "runs": {
+    "p3865f6-j1": 0
+   }
+  },
+  "s1": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     2,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"touched\"},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d4a": "absent",
+    "p3865f6-d4b": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 2,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d4a": "absent",
+    "p3865f6-d4b": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:61"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 2,
+   "runs": {
+    "p3865f6-j1": 0
+   }
+  },
+  "s2": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     2,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"touched\"},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d4a": "absent",
+    "p3865f6-d4b": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 2,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d4a": "absent",
+    "p3865f6-d4b": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:61"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 2,
+   "runs": {
+    "p3865f6-j1": 0
+   }
+  },
+  "writer": "m1"
+ },
+ {
+  "batch": [
+   "p3865f6-d5a",
+   "p3865f6-d5b",
+   "p3865f6-e1"
+  ],
+  "error": "ValidationError: invalid: resources[1].connects_to: target \"no-such-app-65f6\" needs an app with a primary port (request req_c9694bda7e5847ba87134344b19b3d95)",
+  "kind": "D5",
+  "path": "resources[1].connects_to",
+  "reader": "m4",
+  "s0": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     2,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"touched\"},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d5a": "absent",
+    "p3865f6-d5b": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 2,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d5a": "absent",
+    "p3865f6-d5b": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:61"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 2,
+   "runs": {
+    "p3865f6-j1": 0
+   }
+  },
+  "s1": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     2,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"touched\"},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d5a": "absent",
+    "p3865f6-d5b": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 2,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d5a": "absent",
+    "p3865f6-d5b": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:61"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 2,
+   "runs": {
+    "p3865f6-j1": 0
+   }
+  },
+  "s2": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     2,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"touched\"},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d5a": "absent",
+    "p3865f6-d5b": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 2,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d5a": "absent",
+    "p3865f6-d5b": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:61"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 2,
+   "runs": {
+    "p3865f6-j1": 0
+   }
+  },
+  "writer": "m2"
+ },
+ {
+  "batch": [
+   "p3865f6-d6a",
+   "p3865f6-d6j",
+   "p3865f6-e2"
+  ],
+  "error": "ValidationError: invalid: resources[1].on: job/p3865f6-***j handles capacity.needed, which requires a machine_scale declaration (MachineScale(min=..., max=...)) in this deployme",
+  "kind": "D6",
+  "path": "resources[1].on",
+  "reader": "m1",
+  "s0": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     2,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"touched\"},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d6a": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 2,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d6a": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:61"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 2,
+   "runs": {
+    "p3865f6-d6j": 0,
+    "p3865f6-j1": 0
+   }
+  },
+  "s1": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     2,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"touched\"},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d6a": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 2,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d6a": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:61"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 2,
+   "runs": {
+    "p3865f6-d6j": 0,
+    "p3865f6-j1": 0
+   }
+  },
+  "s2": {
+   "apps": [
+    [
+     "p3865f6-e1",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e2",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e2\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e3",
+     2,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"touched\"},\"files\":{},\"health\":null,\"id\":\"p3865f6-e3\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-e4",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"exec sleep 3600\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-e4\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ],
+    [
+     "p3865f6-own",
+     1,
+     "{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; exec httpd -f -p 8080 -h /www\"],\"connects_to\":[],\"env\":{},\"files\":{},\"health\":null,\"id\":\"p3865f6-own\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"routes\":[{\"domain\":\"own-65f6.nca-test.example\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":1000,\"volumes\":{}}"
+    ]
+   ],
+   "history": {
+    "p3865f6-d6a": "absent",
+    "p3865f6-e1": 1,
+    "p3865f6-e2": 1,
+    "p3865f6-e3": 2,
+    "p3865f6-e4": 1,
+    "p3865f6-own": 1
+   },
+   "jobs": [
+    [
+     "p3865f6-j1",
+     1,
+     "{\"command\":[\"true\"],\"connects_to\":[],\"env\":{},\"files\":{},\"id\":\"p3865f6-j1\",\"image\":\"172.31.249.29:5000/live/busybox:stable\",\"infrastructure\":false,\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"requires\":{},\"reserved_cpu\":0.05,\"reserved_memory\":16777216,\"retries\":0,\"schedule\":null,\"stop_timeout\":30000,\"timeout\":3600000}"
+    ]
+   ],
+   "pods": {
+    "p3865f6-d6a": "absent",
+    "p3865f6-e1": [
+     "p3865f6-e1:0:48"
+    ],
+    "p3865f6-e2": [
+     "p3865f6-e2:0:48"
+    ],
+    "p3865f6-e3": [
+     "p3865f6-e3:0:61"
+    ],
+    "p3865f6-e4": [
+     "p3865f6-e4:0:48"
+    ],
+    "p3865f6-own": [
+     "p3865f6-own:0:48"
+    ]
+   },
+   "revision": 2,
+   "runs": {
+    "p3865f6-d6j": 0,
+    "p3865f6-j1": 0
+   }
+  },
+  "writer": "m4"
+ },
+ {
+  "rounds": [
+   {
+    "after": 3,
+    "history": [
+     1,
+     1
+    ],
+    "pair": [
+     "m1",
+     "m2"
+    ],
+    "present": [
+     "p3865f6-r0a",
+     "p3865f6-r0b",
+     "p3865f6-r0c"
+    ],
+    "r": 2,
+    "results": {
+     "X": "ok",
+     "Y": "err"
+    },
+    "round": 0,
+    "winner": "X"
+   },
+   {
+    "after": 7,
+    "history": [
+     1,
+     1
+    ],
+    "pair": [
+     "m2",
+     "m4"
+    ],
+    "present": [
+     "p3865f6-r1a",
+     "p3865f6-r1b",
+     "p3865f6-r1c"
+    ],
+    "r": 6,
+    "results": {
+     "X": "err",
+     "Y": "ok"
+    },
+    "round": 1,
+    "winner": "Y"
+   },
+   {
+    "after": 11,
+    "history": [
+     1,
+     1
+    ],
+    "pair": [
+     "m4",
+     "m1"
+    ],
+    "present": [
+     "p3865f6-r2a",
+     "p3865f6-r2b",
+     "p3865f6-r2c"
+    ],
+    "r": 10,
+    "results": {
+     "X": "err",
+     "Y": "ok"
+    },
+    "round": 2,
+    "winner": "Y"
+   },
+   {
+    "after": 15,
+    "history": [
+     1,
+     1
+    ],
+    "pair": [
+     "m1",
+     "m2"
+    ],
+    "present": [
+     "p3865f6-r3a",
+     "p3865f6-r3b",
+     "p3865f6-r3c"
+    ],
+    "r": 14,
+    "results": {
+     "X": "ok",
+     "Y": "err"
+    },
+    "round": 3,
+    "winner": "X"
+   },
+   {
+    "after": 19,
+    "history": [
+     1,
+     1
+    ],
+    "pair": [
+     "m2",
+     "m4"
+    ],
+    "present": [
+     "p3865f6-r4a",
+     "p3865f6-r4b",
+     "p3865f6-r4c"
+    ],
+    "r": 18,
+    "results": {
+     "X": "ok",
+     "Y": "err"
+    },
+    "round": 4,
+    "winner": "X"
+   },
+   {
+    "after": 23,
+    "history": [
+     1,
+     1
+    ],
+    "pair": [
+     "m4",
+     "m1"
+    ],
+    "present": [
+     "p3865f6-r5a",
+     "p3865f6-r5b",
+     "p3865f6-r5c"
+    ],
+    "r": 22,
+    "results": {
+     "X": "err",
+     "Y": "ok"
+    },
+    "round": 5,
+    "winner": "Y"
+   },
+   {
+    "after": 27,
+    "history": [
+     1,
+     1
+    ],
+    "pair": [
+     "m1",
+     "m2"
+    ],
+    "present": [
+     "p3865f6-r6a",
+     "p3865f6-r6b",
+     "p3865f6-r6c"
+    ],
+    "r": 26,
+    "results": {
+     "X": "ok",
+     "Y": "err"
+    },
+    "round": 6,
+    "winner": "X"
+   },
+   {
+    "after": 31,
+    "history": [
+     1,
+     1
+    ],
+    "pair": [
+     "m2",
+     "m4"
+    ],
+    "present": [
+     "p3865f6-r7a",
+     "p3865f6-r7b",
+     "p3865f6-r7c"
+    ],
+    "r": 30,
+    "results": {
+     "X": "ok",
+     "Y": "err"
+    },
+    "round": 7,
+    "winner": "X"
+   },
+   {
+    "after": 35,
+    "history": [
+     1,
+     1
+    ],
+    "pair": [
+     "m4",
+     "m1"
+    ],
+    "present": [
+     "p3865f6-r8a",
+     "p3865f6-r8b",
+     "p3865f6-r8c"
+    ],
+    "r": 34,
+    "results": {
+     "X": "err",
+     "Y": "ok"
+    },
+    "round": 8,
+    "winner": "Y"
+   },
+   {
+    "after": 39,
+    "history": [
+     1,
+     1
+    ],
+    "pair": [
+     "m1",
+     "m2"
+    ],
+    "present": [
+     "p3865f6-r9a",
+     "p3865f6-r9b",
+     "p3865f6-r9c"
+    ],
+    "r": 38,
+    "results": {
+     "X": "ok",
+     "Y": "err"
+    },
+    "round": 9,
+    "winner": "X"
+   }
+  ],
+  "wins": {
+   "X": 6,
+   "Y": 4
+  }
+ }
+]

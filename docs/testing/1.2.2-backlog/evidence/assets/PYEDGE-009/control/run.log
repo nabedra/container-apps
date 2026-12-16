@@ -1,0 +1,582 @@
+== negative control: a copy of the SDK in which every 404 returns None ==
+diff -ru sdk/python/src/nabedra_container_apps/_common.py /home/dev/nca123/rel/mut-PYEDGE-009/src/nabedra_container_apps/_common.py
+--- sdk/python/src/nabedra_container_apps/_common.py	2026-12-15 19:02:32.497598519 +0100
++++ /home/dev/nca123/rel/mut-PYEDGE-009/src/nabedra_container_apps/_common.py	2026-12-16 18:50:52.176444182 +0100
+@@ -128,6 +128,8 @@
+     this SDK does not know are ignored (``_Spec._from_answer``). A server answer that this refuses
+     is a malformed answer (``TransportError``), not a validation error of the caller; its message
+     can quote server text (a cron expression), so it is masked."""
++    if data is None:  # mutant
++        return None  # type: ignore[return-value]
+     if not isinstance(data, dict):
+         raise malformed(what, "expected a JSON object")
+     try:
+diff -ru sdk/python/src/nabedra_container_apps/_transport.py /home/dev/nca123/rel/mut-PYEDGE-009/src/nabedra_container_apps/_transport.py
+--- sdk/python/src/nabedra_container_apps/_transport.py	2026-12-16 18:33:23.013346642 +0100
++++ /home/dev/nca123/rel/mut-PYEDGE-009/src/nabedra_container_apps/_transport.py	2026-12-16 18:50:52.176088743 +0100
+@@ -961,9 +961,12 @@
+         budget: float | None = None,
+     ) -> Any:
+         """One API call; the decoded JSON answer (``None`` when empty). See :meth:`exchange`."""
+-        return self.exchange(
+-            method, path, body, query=query, write=write, if_match=if_match, redact=redact, budget=budget
+-        ).data
++        try:
++            return self.exchange(
++                method, path, body, query=query, write=write, if_match=if_match, redact=redact, budget=budget
++            ).data
++        except NotFoundError:  # mutant: a 404 is an empty answer
++            return None
+ 
+     def exchange(
+         self,
+@@ -1058,9 +1061,12 @@
+         target = path + self._query(query)
+         call_deadline = self._call_deadline(budget)
+         self._ensure_handshake(call_deadline)
+-        answer = self._call(
+-            "GET", path, target, None, None, None, (), call_deadline, stream=True, attempts=MAX_ATTEMPTS if retry else 1
+-        )
++        try:
++            answer = self._call(
++                "GET", path, target, None, None, None, (), call_deadline, stream=True, attempts=MAX_ATTEMPTS if retry else 1
++            )
++        except NotFoundError:  # mutant: a 404 opens an empty stream
++            return None  # type: ignore[return-value]
+         assert answer.conn is not None and answer.reader is not None
+         stream = Stream(
+             self, answer.conn, answer.reader, answer.headers, idle_timeout, replace_invalid=replace_invalid
+diff -ru sdk/python/src/nabedra_container_apps/status.py /home/dev/nca123/rel/mut-PYEDGE-009/src/nabedra_container_apps/status.py
+--- sdk/python/src/nabedra_container_apps/status.py	2026-12-16 16:29:32.256374747 +0100
++++ /home/dev/nca123/rel/mut-PYEDGE-009/src/nabedra_container_apps/status.py	2026-12-16 18:50:52.176444182 +0100
+@@ -942,3 +942,17 @@
+             ],
+             message=wire.opt_text("message"),
+         )
++
++
++def _mutant_none_decoders() -> None:  # mutant: an empty answer decodes to None
++    import inspect
++    for cls in list(globals().values()):
++        if inspect.isclass(cls) and isinstance(vars(cls).get("_from_wire"), classmethod):
++            def wrap(orig):
++                def _from_wire(klass, data, *args, **kwargs):
++                    return None if data is None else orig(klass, data, *args, **kwargs)
++                return classmethod(_from_wire)
++            cls._from_wire = wrap(vars(cls)["_from_wire"].__func__)
++
++
++_mutant_none_decoders()
+mutant tree sha256 d6539057788d424af39aff9efa4f3c3238b83facabf1ca96cf1d34a8cfcccbc9
+uptime  18:50:52 up  6:58,  1 user,  load average: 14.92, 15.21, 16.52
+sdk /home/dev/nca123/rel/mut-PYEDGE-009/src/nabedra_container_apps/__init__.py version 1.2.2; python 3.14.4; image 172.31.239.29:5000/live/busybox:stable; tag e4d5e7
+load (14.923828125, 15.21240234375, 16.51806640625)
+== X1 inventory ==
+ok   X1 collections with get: ['apps', 'certificates', 'jobs', 'jobs.runs', 'machine_scale', 'machines', 'prices', 'secrets', 'volumes', 'webhooks'] == the expected 10
+ok   X1 no registries, connections, crons
+ok   X1 app calls taking an app_id: ['get', 'history', 'logs', 'metrics', 'metrics_push', 'pods', 'remove', 'restart', 'rollback', 'set_max_runtime', 'sources', 'start', 'status', 'stop'] == the table of X3 and remove
+ok   setup: 3 controllers, 4 machines, quorum (voters 3, machines 4)
+== fixtures ==
+ok   setup: the volume of ek-app is listed
+fixture ids: app ek-app, app ab12cd34ef56, job ek-job, webhook ek-hook, secret ek-sec, machines 4, volume v-a6887884df087624, certificate 096885996811, run r-f3487a51b39c6c4d
+== X2 never existed (read on A, B and C) ==
+FAIL X2 apps never existed m1 get(never-e4d5e7-apps): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+FAIL X2 apps never existed m2 get(never-e4d5e7-apps): returned NoneType   12 ms -- N6 returned NoneType None instead of raising
+FAIL X2 apps never existed m4 get(never-e4d5e7-apps): returned NoneType   9 ms -- N6 returned NoneType None instead of raising
+FAIL X2 jobs never existed m1 get(never-e4d5e7-jobs): returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+FAIL X2 jobs never existed m2 get(never-e4d5e7-jobs): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+FAIL X2 jobs never existed m4 get(never-e4d5e7-jobs): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+FAIL X2 secrets never existed m1 get(never-e4d5e7-secrets): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+FAIL X2 secrets never existed m2 get(never-e4d5e7-secrets): returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+FAIL X2 secrets never existed m4 get(never-e4d5e7-secrets): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+FAIL X2 webhooks never existed m1 get(never-e4d5e7-webhooks): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+FAIL X2 webhooks never existed m2 get(never-e4d5e7-webhooks): returned NoneType   9 ms -- N6 returned NoneType None instead of raising
+FAIL X2 webhooks never existed m4 get(never-e4d5e7-webhooks): returned NoneType   24 ms -- N6 returned NoneType None instead of raising
+FAIL X2 machines never existed m1 get(never-e4d5e7-machines): returned NoneType   43 ms -- N6 returned NoneType None instead of raising
+FAIL X2 machines never existed m2 get(never-e4d5e7-machines): returned NoneType   18 ms -- N6 returned NoneType None instead of raising
+FAIL X2 machines never existed m4 get(never-e4d5e7-machines): returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+FAIL X2 volumes never existed m1 get(never-e4d5e7-volumes): returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+FAIL X2 volumes never existed m2 get(never-e4d5e7-volumes): returned NoneType   5 ms -- N6 returned NoneType None instead of raising
+FAIL X2 volumes never existed m4 get(never-e4d5e7-volumes): returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+FAIL X2 certificates never existed m1 get(d6a60e1d881d): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+FAIL X2 certificates never existed m2 get(d6a60e1d881d): returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+FAIL X2 certificates never existed m4 get(d6a60e1d881d): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+FAIL X2 jobs.runs never existed m1 get(never-e4d5e7-jobs-runs): returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+FAIL X2 jobs.runs never existed m2 get(never-e4d5e7-jobs-runs): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+FAIL X2 jobs.runs never existed m4 get(never-e4d5e7-jobs-runs): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+FAIL X2 prices never existed m1 get(): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+FAIL X2 prices never existed m2 get(): returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+FAIL X2 prices never existed m4 get(): returned NoneType   7 ms -- N6 returned NoneType None instead of raising
+FAIL X2 machine_scale never existed m1 get(): returned NoneType   5 ms -- N6 returned NoneType None instead of raising
+FAIL X2 machine_scale never existed m2 get(): returned NoneType   5 ms -- N6 returned NoneType None instead of raising
+FAIL X2 machine_scale never existed m4 get(): returned NoneType   5 ms -- N6 returned NoneType None instead of raising
+== X2 exists as another kind (read on A) ==
+FAIL X2 apps other kind job ek-job: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 apps other kind webhook ek-hook: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 apps other kind secret ek-sec: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 apps other kind secret ek-hooksec: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 apps other kind machine 0000000000000001: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 apps other kind machine 0000000000000003: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 apps other kind volume v-a6887884df087624: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 apps other kind certificate 096885996811: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 apps other kind run r-f3487a51b39c6c4d: returned NoneType  -- N6 returned NoneType None instead of raising
+ok   X2 apps: 9 identifiers of other kinds reached the server
+FAIL X2 jobs other kind app ek-app: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs other kind app ab12cd34ef56: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs other kind webhook ek-hook: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs other kind secret ek-sec: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs other kind secret ek-hooksec: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs other kind machine 0000000000000001: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs other kind machine 0000000000000003: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs other kind volume v-a6887884df087624: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs other kind certificate 096885996811: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs other kind run r-f3487a51b39c6c4d: returned NoneType  -- N6 returned NoneType None instead of raising
+ok   X2 jobs: 10 identifiers of other kinds reached the server
+FAIL X2 secrets other kind app ek-app: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 secrets other kind app ab12cd34ef56: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 secrets other kind job ek-job: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 secrets other kind webhook ek-hook: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 secrets other kind machine 0000000000000001: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 secrets other kind machine 0000000000000003: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 secrets other kind volume v-a6887884df087624: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 secrets other kind certificate 096885996811: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 secrets other kind run r-f3487a51b39c6c4d: returned NoneType  -- N6 returned NoneType None instead of raising
+ok   X2 secrets: 9 identifiers of other kinds reached the server
+FAIL X2 webhooks other kind app ek-app: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 webhooks other kind app ab12cd34ef56: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 webhooks other kind job ek-job: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 webhooks other kind secret ek-sec: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 webhooks other kind secret ek-hooksec: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 webhooks other kind machine 0000000000000001: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 webhooks other kind machine 0000000000000003: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 webhooks other kind volume v-a6887884df087624: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 webhooks other kind certificate 096885996811: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 webhooks other kind run r-f3487a51b39c6c4d: returned NoneType  -- N6 returned NoneType None instead of raising
+ok   X2 webhooks: 10 identifiers of other kinds reached the server
+FAIL X2 machines other kind app ek-app: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 machines other kind app ab12cd34ef56: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 machines other kind job ek-job: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 machines other kind webhook ek-hook: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 machines other kind secret ek-sec: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 machines other kind secret ek-hooksec: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 machines other kind volume v-a6887884df087624: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 machines other kind certificate 096885996811: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 machines other kind run r-f3487a51b39c6c4d: returned NoneType  -- N6 returned NoneType None instead of raising
+ok   X2 machines: 9 identifiers of other kinds reached the server
+FAIL X2 volumes other kind app ek-app: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 volumes other kind app ab12cd34ef56: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 volumes other kind job ek-job: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 volumes other kind webhook ek-hook: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 volumes other kind secret ek-sec: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 volumes other kind secret ek-hooksec: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 volumes other kind machine 0000000000000001: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 volumes other kind machine 0000000000000003: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 volumes other kind certificate 096885996811: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 volumes other kind run r-f3487a51b39c6c4d: returned NoneType  -- N6 returned NoneType None instead of raising
+ok   X2 volumes: 10 identifiers of other kinds reached the server
+info certificates get(app id ek-app): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+FAIL X2 certificates other kind app ab12cd34ef56: returned NoneType  -- N6 returned NoneType None instead of raising
+info certificates get(job id ek-job): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+info certificates get(webhook id ek-hook): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+info certificates get(secret id ek-sec): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+info certificates get(secret id ek-hooksec): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+info certificates get(machine id 0000000000000001): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+info certificates get(machine id 0000000000000003): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+info certificates get(volume id v-a6887884df087624): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+info certificates get(run id r-f3487a51b39c6c4d): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+ok   X2 certificates: 1 identifiers of other kinds reached the server
+FAIL X2 jobs.runs other kind app ek-app: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs.runs other kind app ab12cd34ef56: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs.runs other kind job ek-job: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs.runs other kind webhook ek-hook: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs.runs other kind secret ek-sec: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs.runs other kind secret ek-hooksec: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs.runs other kind machine 0000000000000001: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs.runs other kind machine 0000000000000003: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs.runs other kind volume v-a6887884df087624: returned NoneType  -- N6 returned NoneType None instead of raising
+FAIL X2 jobs.runs other kind certificate 096885996811: returned NoneType  -- N6 returned NoneType None instead of raising
+ok   X2 jobs.runs: 10 identifiers of other kinds reached the server
+== X2 singletons, extra: the other singleton exists ==
+ok   extra: a machine scale is deployed
+FAIL [extra] X2 prices extra: machine scale exists m1 get(): returned NoneType   6 ms -- N6 returned NoneType None instead of raising
+ok   extra: a price sheet is deployed
+FAIL [extra] X2 machine_scale extra: price sheet exists m1 get(): returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+== X3 calls that name a missing app ==
+FAIL X3 apps missing app m1 get: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+ok   X3 get: revision 7 == 7
+FAIL X3 apps missing app m1 status: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+ok   X3 status: revision 7 == 7
+FAIL X3 apps missing app m1 pods: TransportError None  2 ms -- N1 raised TransportError: invalid_response: the list answer of /v3/apps/ghost-e4d5e7/pods is malformed: items is missing or not a list
+ok   X3 pods: revision 7 == 7
+FAIL X3 apps missing app m1 history(): TransportError None  2 ms -- N1 raised TransportError: invalid_response: the list answer of /v3/apps/ghost-e4d5e7/history is malformed: items is missing or not a list
+ok   X3 history(): revision 7 == 7
+FAIL X3 apps missing app m1 history(limit=1): TransportError None  2 ms -- N1 raised TransportError: invalid_response: the list answer of /v3/apps/ghost-e4d5e7/history is malformed: items is missing or not a list
+ok   X3 history(limit=1): revision 7 == 7
+FAIL X3 apps missing app m1 logs(): returned LogStream   2 ms -- N6 returned LogStream LogStream(closed) instead of raising
+FAIL X3 logs(): raised by the call itself, before any iterator exists (returned LogStream after 2 ms)
+ok   X3 logs(): revision 7 == 7
+FAIL X3 apps missing app m1 logs(follow=True): returned LogStream   2 ms -- N6 returned LogStream LogStream(closed) instead of raising
+FAIL X3 logs(follow=True): raised by the call itself, before any iterator exists (returned LogStream after 2 ms)
+ok   X3 logs(follow=True): revision 7 == 7
+FAIL X3 apps missing app m1 logs(pod_id, tail=5, stderr): returned LogStream   2 ms -- N6 returned LogStream LogStream(closed) instead of raising
+FAIL X3 logs(pod_id, tail=5, stderr): raised by the call itself, before any iterator exists (returned LogStream after 2 ms)
+ok   X3 logs(pod_id, tail=5, stderr): revision 7 == 7
+FAIL X3 apps missing app m1 stop: returned NoneType   1 ms -- N6 returned NoneType None instead of raising
+ok   X3 stop: revision 7 == 7
+FAIL X3 apps missing app m1 start: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+ok   X3 start: revision 7 == 7
+FAIL X3 apps missing app m1 restart: UnknownOutcomeError None  1 ms -- N1 raised UnknownOutcomeError: invalid_response: the cluster sent a malformed Deployment: expected a JSON object; the write was answered, but its resul
+ok   X3 restart: revision 7 == 7
+FAIL X3 apps missing app m1 rollback(1): UnknownOutcomeError None  1 ms -- N1 raised UnknownOutcomeError: invalid_response: the cluster sent a malformed Deployment: expected a JSON object; the write was answered, but its resul
+ok   X3 rollback(1): revision 7 == 7
+FAIL X3 apps missing app m1 rollback(0, if_version=1): UnknownOutcomeError None  2 ms -- N1 raised UnknownOutcomeError: invalid_response: the cluster sent a malformed Deployment: expected a JSON object; the write was answered, but its resul
+ok   X3 rollback(0, if_version=1): revision 7 == 7
+FAIL X3 apps missing app m1 metrics: returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+ok   X3 metrics: revision 7 == 7
+FAIL X3 apps missing app m1 metrics_push: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+ok   X3 metrics_push: revision 7 == 7
+FAIL X3 apps missing app m1 metrics_push(pod_id): returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+ok   X3 metrics_push(pod_id): revision 7 == 7
+FAIL X3 apps missing app m1 sources: TransportError None  4 ms -- N1 raised TransportError: invalid_response: the list answer of /v3/apps/ghost-e4d5e7/sources is malformed: items is missing or not a list
+ok   X3 sources: revision 7 == 7
+FAIL X3 apps missing app m1 set_max_runtime('1h'): returned NoneType   62 ms -- N6 returned NoneType None instead of raising
+ok   X3 set_max_runtime('1h'): revision 7 == 7
+FAIL X3 apps missing app m1 set_max_runtime(None): returned NoneType   48 ms -- N6 returned NoneType None instead of raising
+ok   X3 set_max_runtime(None): revision 7 == 7
+ok   X3 every list equal before and after the 19 calls (differing: [])
+== X4 removals of a name that does not exist ==
+ok   X4 apps.remove: no error (none)
+FAIL X4 apps.remove: returns None (returned list [])
+ok   X4 apps.remove: revision 7 == 7
+ok   X4 apps.remove: every list equal (differing [])
+ok   X4 apps.remove(disconnect=True): no error (none)
+FAIL X4 apps.remove(disconnect=True): returns None (returned list [])
+ok   X4 apps.remove(disconnect=True): revision 7 == 7
+ok   X4 apps.remove(disconnect=True): every list equal (differing [])
+ok   X4 jobs.remove: no error (none)
+ok   X4 jobs.remove: returns None (returned NoneType None)
+ok   X4 jobs.remove: revision 7 == 7
+ok   X4 jobs.remove: every list equal (differing [])
+ok   X4 webhooks.remove: no error (none)
+ok   X4 webhooks.remove: returns None (returned NoneType None)
+ok   X4 webhooks.remove: revision 7 == 7
+ok   X4 webhooks.remove: every list equal (differing [])
+ok   X4 secrets.remove: no error (none)
+ok   X4 secrets.remove: returns None (returned NoneType None)
+ok   X4 secrets.remove: revision 7 == 7
+ok   X4 secrets.remove: every list equal (differing [])
+ok   X4 prices.remove: no error (none)
+ok   X4 prices.remove: returns None (returned NoneType None)
+ok   X4 prices.remove: revision 7 == 7
+ok   X4 prices.remove: every list equal (differing [])
+ok   X4 machine_scale.remove: no error (none)
+ok   X4 machine_scale.remove: returns None (returned NoneType None)
+ok   X4 machine_scale.remove: revision 7 == 7
+ok   X4 machine_scale.remove: every list equal (differing [])
+ok   X4 certificates.remove: no error (none)
+ok   X4 certificates.remove: returns None (returned NoneType None)
+ok   X4 certificates.remove: revision 7 == 7
+ok   X4 certificates.remove: every list equal (differing [])
+ok   X4 certificates.remove(force=True): no error (none)
+ok   X4 certificates.remove(force=True): returns None (returned NoneType None)
+ok   X4 certificates.remove(force=True): revision 7 == 7
+ok   X4 certificates.remove(force=True): every list equal (differing [])
+ok   X4 machines.remove: no error (none)
+ok   X4 machines.remove: returns None (returned NoneType None)
+ok   X4 machines.remove: revision 7 == 7
+ok   X4 machines.remove: every list equal (differing [])
+ok   X4 machines.remove(force=True): no error (none)
+ok   X4 machines.remove(force=True): returns None (returned NoneType None)
+ok   X4 machines.remove(force=True): revision 7 == 7
+ok   X4 machines.remove(force=True): every list equal (differing [])
+ok   X4 tokens.revoke: no error (none)
+ok   X4 tokens.revoke: returns None (returned NoneType None)
+ok   X4 tokens.revoke: revision 7 == 7
+ok   X4 tokens.revoke: every list equal (differing [])
+== X4 not made idempotent by any text: NotFoundError expected ==
+FAIL [extra] X4 volumes missing name m1 volumes.remove: returned NoneType   55 ms -- N6 returned NoneType None instead of raising
+FAIL [extra] X4 jobs.runs missing name m1 jobs.runs.cancel: returned NoneType   10 ms -- N6 returned NoneType None instead of raising
+== X3 follow-up: the missing app's calls left nothing behind ==
+ok   X3 follow-up: the app deployed later is not stopped (ready)
+ok   X3 follow-up: history of the new app has 1 revision
+ok   X3 follow-up: no custom metric sample {}
+== extra: other calls that name a missing resource ==
+FAIL [extra] extra jobs missing name m1 jobs.run: returned NoneType   15 ms -- N6 returned NoneType None instead of raising
+FAIL [extra] extra jobs missing name m1 jobs.pause: returned NoneType   6 ms -- N6 returned NoneType None instead of raising
+FAIL [extra] extra jobs missing name m1 jobs.resume: returned NoneType   7 ms -- N6 returned NoneType None instead of raising
+FAIL [extra] extra jobs missing name m1 jobs.runs.logs: returned LogStream   6 ms -- N6 returned LogStream LogStream(closed) instead of raising
+FAIL [extra] extra jobs missing name m1 jobs.runs.wait: AttributeError   5 ms -- N1 raised AttributeError: 'NoneType' object has no attribute 'state'
+FAIL [extra] extra webhooks missing name m1 webhooks.test: returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+FAIL [extra] extra webhooks missing name m1 webhooks.deliveries: TransportError None  6 ms -- N1 raised TransportError: invalid_response: the list answer of /v3/webhooks/never-e4d5e7-w/deliveries is malformed: items is missing or not a list
+FAIL [extra] extra machines missing name m1 machines.pods: TransportError None  3 ms -- N1 raised TransportError: invalid_response: the list answer of /v3/machines/never-e4d5e7-m/pods is malformed: items is missing or not a list
+FAIL [extra] extra machines missing name m1 machines.metrics: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+FAIL [extra] extra machines missing name m1 machines.drain_status: TransportError None  10 ms -- N1 raised TransportError: invalid_response: the cluster sent a malformed drain state: expected a JSON object
+FAIL [extra] extra machines missing name m1 machines.label: returned NoneType   14 ms -- N6 returned NoneType None instead of raising
+FAIL [extra] extra machines missing name m1 machines.drain: TransportError None  72 ms -- N1 raised TransportError: invalid_response: the cluster sent a malformed drain answer: expected a JSON object
+== X2 deleted through B (m2), read at once on A (m1), C (m4) and B ==
+ok   X2 apps deleted: the resource exists before the deletion (yes)
+ok   X2 apps deleted: B removed it (ok)
+FAIL X2 apps deleted by B m1 get after 0 ms: returned NoneType   9 ms -- N6 returned NoneType None instead of raising
+FAIL X2 apps deleted by B m4 get after 9 ms: returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+FAIL X2 apps deleted by B m2 get after 12 ms: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+ok   X4 apps remove again (deleted name): no error (none)
+FAIL X4 apps remove again (deleted name): returns None (returned list [])
+ok   X4 apps remove again (deleted name): revision 11 == 11
+ok   X4 apps remove again (deleted name): every list equal (differing [])
+ok   X2 jobs deleted: the resource exists before the deletion (yes)
+ok   X2 jobs deleted: B removed it (ok)
+FAIL X2 jobs deleted by B m1 get after 0 ms: returned NoneType   12 ms -- N6 returned NoneType None instead of raising
+FAIL X2 jobs deleted by B m4 get after 12 ms: returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+FAIL X2 jobs deleted by B m2 get after 15 ms: returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+ok   X4 jobs remove again (deleted name): no error (none)
+ok   X4 jobs remove again (deleted name): returns None (returned NoneType None)
+ok   X4 jobs remove again (deleted name): revision 13 == 13
+ok   X4 jobs remove again (deleted name): every list equal (differing [])
+ok   X2 secrets deleted: the resource exists before the deletion (yes)
+ok   X2 secrets deleted: B removed it (ok)
+FAIL X2 secrets deleted by B m1 get after 0 ms: returned NoneType   9 ms -- N6 returned NoneType None instead of raising
+FAIL X2 secrets deleted by B m4 get after 9 ms: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+FAIL X2 secrets deleted by B m2 get after 11 ms: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+ok   X4 secrets remove again (deleted name): no error (none)
+ok   X4 secrets remove again (deleted name): returns None (returned NoneType None)
+ok   X4 secrets remove again (deleted name): revision 13 == 13
+ok   X4 secrets remove again (deleted name): every list equal (differing [])
+ok   X2 webhooks deleted: the resource exists before the deletion (yes)
+ok   X2 webhooks deleted: B removed it (ok)
+FAIL X2 webhooks deleted by B m1 get after 0 ms: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+FAIL X2 webhooks deleted by B m4 get after 2 ms: returned NoneType   5 ms -- N6 returned NoneType None instead of raising
+FAIL X2 webhooks deleted by B m2 get after 7 ms: returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+ok   X4 webhooks remove again (deleted name): no error (none)
+ok   X4 webhooks remove again (deleted name): returns None (returned NoneType None)
+ok   X4 webhooks remove again (deleted name): revision 15 == 15
+ok   X4 webhooks remove again (deleted name): every list equal (differing [])
+ok   X2 certificates deleted: the resource exists before the deletion (yes)
+ok   X2 certificates deleted: B removed it (ok)
+FAIL X2 certificates deleted by B m1 get after 0 ms: returned NoneType   5 ms -- N6 returned NoneType None instead of raising
+FAIL X2 certificates deleted by B m4 get after 5 ms: returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+FAIL X2 certificates deleted by B m2 get after 9 ms: returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+ok   X4 certificates remove again (deleted name): no error (none)
+ok   X4 certificates remove again (deleted name): returns None (returned NoneType None)
+ok   X4 certificates remove again (deleted name): revision 15 == 15
+ok   X4 certificates remove again (deleted name): every list equal (differing [])
+ok   X2 prices deleted: the resource exists before the deletion (yes)
+ok   X2 prices deleted: B removed it (ok)
+FAIL X2 prices deleted by B m1 get after 0 ms: returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+FAIL X2 prices deleted by B m4 get after 4 ms: returned NoneType   6 ms -- N6 returned NoneType None instead of raising
+FAIL X2 prices deleted by B m2 get after 10 ms: returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+ok   X4 prices remove again (deleted name): no error (none)
+ok   X4 prices remove again (deleted name): returns None (returned NoneType None)
+ok   X4 prices remove again (deleted name): revision 17 == 17
+ok   X4 prices remove again (deleted name): every list equal (differing [])
+ok   X2 machine_scale deleted: the resource exists before the deletion (yes)
+ok   X2 machine_scale deleted: B removed it (ok)
+FAIL X2 machine_scale deleted by B m1 get after 0 ms: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+FAIL X2 machine_scale deleted by B m4 get after 3 ms: returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+FAIL X2 machine_scale deleted by B m2 get after 6 ms: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+ok   X4 machine_scale remove again (deleted name): no error (none)
+ok   X4 machine_scale remove again (deleted name): returns None (returned NoneType None)
+ok   X4 machine_scale remove again (deleted name): revision 19 == 19
+ok   X4 machine_scale remove again (deleted name): every list equal (differing [])
+== X2 jobs.runs: no deleted case; the run stays after its job is removed ==
+ok   extra: run r-8248e9368e6422aa still readable on m1 after its job was removed (yes)
+ok   extra: run r-8248e9368e6422aa still readable on m4 after its job was removed (yes)
+== X2 volumes: deleted by disposal through B ==
+ok   X2 volumes deleted: the volume of the removed app is retained
+ok   X2 volumes deleted: B disposed it (11 refusals before)
+info volumes get at once on m1: returned deleting
+info volumes get at once on m4: returned deleting
+info volumes get at once on m2: returned deleting
+info volumes: 3 of 3 reads at once returned the volume; polling every 1 s up to 120 s
+FAIL X2 volumes deleted: all three reads raise within 120 s (after 121.0 s)
+== X2 machines: the worker, drained and removed through B ==
+ok   X2 machines deleted: no pod left on the worker before the drain (0)
+ok   X2 machines deleted: B drained the worker (ok)
+ok   X2 machines deleted: B removed the worker (ok)
+FAIL X2 machines deleted by B m1 get after 0 ms: returned NoneType   29 ms -- N6 returned NoneType None instead of raising
+FAIL X2 machines deleted by B m4 get after 29 ms: returned NoneType   5 ms -- N6 returned NoneType None instead of raising
+FAIL X2 machines deleted by B m2 get after 34 ms: returned NoneType   106 ms -- N6 returned NoneType None instead of raising
+ok   X4 machines.remove again (deleted name): no error (none)
+ok   X4 machines.remove again (deleted name): returns None (returned NoneType None)
+ok   X4 machines.remove again (deleted name): revision 26 == 26
+ok   X4 machines.remove again (deleted name): every list equal (differing [])
+== X2 matrix (collection: case -> verdicts) ==
+  apps: deleted by B 3x ['FAIL']; never existed 3x ['FAIL']; other kind 9x ['FAIL']
+  certificates: deleted by B 3x ['FAIL']; never existed 3x ['FAIL']; other kind 10x ['FAIL', 'local']
+  jobs: deleted by B 3x ['FAIL']; never existed 3x ['FAIL']; other kind 10x ['FAIL']
+  jobs.runs: deleted by B 1x ['cannot exist']; extra 2x ['ok']; never existed 3x ['FAIL']; other kind 10x ['FAIL']
+  machine_scale: deleted by B 3x ['FAIL']; exists as another kind 1x ['cannot exist']; extra 1x ['FAIL']; never existed 3x ['FAIL']
+  machines: deleted by B 3x ['FAIL']; never existed 3x ['FAIL']; other kind 9x ['FAIL']
+  prices: deleted by B 3x ['FAIL']; exists as another kind 1x ['cannot exist']; extra 1x ['FAIL']; never existed 3x ['FAIL']
+  secrets: deleted by B 3x ['FAIL']; never existed 3x ['FAIL']; other kind 9x ['FAIL']
+  volumes: deleted by B 3x ['state deleting']; never existed 3x ['FAIL']; other kind 10x ['FAIL']
+  webhooks: deleted by B 3x ['FAIL']; never existed 3x ['FAIL']; other kind 10x ['FAIL']
+load (18.0791015625, 15.29443359375, 16.11865234375)
+rows 194; failures 164
+  FAILED: X2 apps never existed m1 get(never-e4d5e7-apps): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 apps never existed m2 get(never-e4d5e7-apps): returned NoneType   12 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 apps never existed m4 get(never-e4d5e7-apps): returned NoneType   9 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs never existed m1 get(never-e4d5e7-jobs): returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs never existed m2 get(never-e4d5e7-jobs): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs never existed m4 get(never-e4d5e7-jobs): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 secrets never existed m1 get(never-e4d5e7-secrets): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 secrets never existed m2 get(never-e4d5e7-secrets): returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 secrets never existed m4 get(never-e4d5e7-secrets): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 webhooks never existed m1 get(never-e4d5e7-webhooks): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 webhooks never existed m2 get(never-e4d5e7-webhooks): returned NoneType   9 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 webhooks never existed m4 get(never-e4d5e7-webhooks): returned NoneType   24 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 machines never existed m1 get(never-e4d5e7-machines): returned NoneType   43 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 machines never existed m2 get(never-e4d5e7-machines): returned NoneType   18 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 machines never existed m4 get(never-e4d5e7-machines): returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 volumes never existed m1 get(never-e4d5e7-volumes): returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 volumes never existed m2 get(never-e4d5e7-volumes): returned NoneType   5 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 volumes never existed m4 get(never-e4d5e7-volumes): returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 certificates never existed m1 get(d6a60e1d881d): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 certificates never existed m2 get(d6a60e1d881d): returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 certificates never existed m4 get(d6a60e1d881d): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs.runs never existed m1 get(never-e4d5e7-jobs-runs): returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs.runs never existed m2 get(never-e4d5e7-jobs-runs): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs.runs never existed m4 get(never-e4d5e7-jobs-runs): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 prices never existed m1 get(): returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 prices never existed m2 get(): returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 prices never existed m4 get(): returned NoneType   7 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 machine_scale never existed m1 get(): returned NoneType   5 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 machine_scale never existed m2 get(): returned NoneType   5 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 machine_scale never existed m4 get(): returned NoneType   5 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 apps other kind job ek-job: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 apps other kind webhook ek-hook: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 apps other kind secret ek-sec: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 apps other kind secret ek-hooksec: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 apps other kind machine 0000000000000001: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 apps other kind machine 0000000000000003: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 apps other kind volume v-a6887884df087624: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 apps other kind certificate 096885996811: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 apps other kind run r-f3487a51b39c6c4d: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs other kind app ek-app: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs other kind app ab12cd34ef56: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs other kind webhook ek-hook: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs other kind secret ek-sec: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs other kind secret ek-hooksec: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs other kind machine 0000000000000001: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs other kind machine 0000000000000003: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs other kind volume v-a6887884df087624: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs other kind certificate 096885996811: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs other kind run r-f3487a51b39c6c4d: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 secrets other kind app ek-app: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 secrets other kind app ab12cd34ef56: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 secrets other kind job ek-job: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 secrets other kind webhook ek-hook: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 secrets other kind machine 0000000000000001: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 secrets other kind machine 0000000000000003: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 secrets other kind volume v-a6887884df087624: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 secrets other kind certificate 096885996811: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 secrets other kind run r-f3487a51b39c6c4d: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 webhooks other kind app ek-app: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 webhooks other kind app ab12cd34ef56: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 webhooks other kind job ek-job: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 webhooks other kind secret ek-sec: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 webhooks other kind secret ek-hooksec: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 webhooks other kind machine 0000000000000001: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 webhooks other kind machine 0000000000000003: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 webhooks other kind volume v-a6887884df087624: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 webhooks other kind certificate 096885996811: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 webhooks other kind run r-f3487a51b39c6c4d: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 machines other kind app ek-app: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 machines other kind app ab12cd34ef56: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 machines other kind job ek-job: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 machines other kind webhook ek-hook: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 machines other kind secret ek-sec: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 machines other kind secret ek-hooksec: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 machines other kind volume v-a6887884df087624: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 machines other kind certificate 096885996811: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 machines other kind run r-f3487a51b39c6c4d: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 volumes other kind app ek-app: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 volumes other kind app ab12cd34ef56: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 volumes other kind job ek-job: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 volumes other kind webhook ek-hook: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 volumes other kind secret ek-sec: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 volumes other kind secret ek-hooksec: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 volumes other kind machine 0000000000000001: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 volumes other kind machine 0000000000000003: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 volumes other kind certificate 096885996811: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 volumes other kind run r-f3487a51b39c6c4d: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 certificates other kind app ab12cd34ef56: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs.runs other kind app ek-app: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs.runs other kind app ab12cd34ef56: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs.runs other kind job ek-job: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs.runs other kind webhook ek-hook: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs.runs other kind secret ek-sec: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs.runs other kind secret ek-hooksec: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs.runs other kind machine 0000000000000001: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs.runs other kind machine 0000000000000003: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs.runs other kind volume v-a6887884df087624: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs.runs other kind certificate 096885996811: returned NoneType  -- N6 returned NoneType None instead of raising
+  FAILED: [extra] X2 prices extra: machine scale exists m1 get(): returned NoneType   6 ms -- N6 returned NoneType None instead of raising
+  FAILED: [extra] X2 machine_scale extra: price sheet exists m1 get(): returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+  FAILED: X3 apps missing app m1 get: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+  FAILED: X3 apps missing app m1 status: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+  FAILED: X3 apps missing app m1 pods: TransportError None  2 ms -- N1 raised TransportError: invalid_response: the list answer of /v3/apps/ghost-e4d5e7/pods is malformed: items is missing or not a list
+  FAILED: X3 apps missing app m1 history(): TransportError None  2 ms -- N1 raised TransportError: invalid_response: the list answer of /v3/apps/ghost-e4d5e7/history is malformed: items is missing or not a list
+  FAILED: X3 apps missing app m1 history(limit=1): TransportError None  2 ms -- N1 raised TransportError: invalid_response: the list answer of /v3/apps/ghost-e4d5e7/history is malformed: items is missing or not a list
+  FAILED: X3 apps missing app m1 logs(): returned LogStream   2 ms -- N6 returned LogStream LogStream(closed) instead of raising
+  FAILED: X3 logs(): raised by the call itself, before any iterator exists (returned LogStream after 2 ms)
+  FAILED: X3 apps missing app m1 logs(follow=True): returned LogStream   2 ms -- N6 returned LogStream LogStream(closed) instead of raising
+  FAILED: X3 logs(follow=True): raised by the call itself, before any iterator exists (returned LogStream after 2 ms)
+  FAILED: X3 apps missing app m1 logs(pod_id, tail=5, stderr): returned LogStream   2 ms -- N6 returned LogStream LogStream(closed) instead of raising
+  FAILED: X3 logs(pod_id, tail=5, stderr): raised by the call itself, before any iterator exists (returned LogStream after 2 ms)
+  FAILED: X3 apps missing app m1 stop: returned NoneType   1 ms -- N6 returned NoneType None instead of raising
+  FAILED: X3 apps missing app m1 start: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+  FAILED: X3 apps missing app m1 restart: UnknownOutcomeError None  1 ms -- N1 raised UnknownOutcomeError: invalid_response: the cluster sent a malformed Deployment: expected a JSON object; the write was answered, but its resul
+  FAILED: X3 apps missing app m1 rollback(1): UnknownOutcomeError None  1 ms -- N1 raised UnknownOutcomeError: invalid_response: the cluster sent a malformed Deployment: expected a JSON object; the write was answered, but its resul
+  FAILED: X3 apps missing app m1 rollback(0, if_version=1): UnknownOutcomeError None  2 ms -- N1 raised UnknownOutcomeError: invalid_response: the cluster sent a malformed Deployment: expected a JSON object; the write was answered, but its resul
+  FAILED: X3 apps missing app m1 metrics: returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X3 apps missing app m1 metrics_push: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+  FAILED: X3 apps missing app m1 metrics_push(pod_id): returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+  FAILED: X3 apps missing app m1 sources: TransportError None  4 ms -- N1 raised TransportError: invalid_response: the list answer of /v3/apps/ghost-e4d5e7/sources is malformed: items is missing or not a list
+  FAILED: X3 apps missing app m1 set_max_runtime('1h'): returned NoneType   62 ms -- N6 returned NoneType None instead of raising
+  FAILED: X3 apps missing app m1 set_max_runtime(None): returned NoneType   48 ms -- N6 returned NoneType None instead of raising
+  FAILED: X4 apps.remove: returns None (returned list [])
+  FAILED: X4 apps.remove(disconnect=True): returns None (returned list [])
+  FAILED: [extra] X4 volumes missing name m1 volumes.remove: returned NoneType   55 ms -- N6 returned NoneType None instead of raising
+  FAILED: [extra] X4 jobs.runs missing name m1 jobs.runs.cancel: returned NoneType   10 ms -- N6 returned NoneType None instead of raising
+  FAILED: [extra] extra jobs missing name m1 jobs.run: returned NoneType   15 ms -- N6 returned NoneType None instead of raising
+  FAILED: [extra] extra jobs missing name m1 jobs.pause: returned NoneType   6 ms -- N6 returned NoneType None instead of raising
+  FAILED: [extra] extra jobs missing name m1 jobs.resume: returned NoneType   7 ms -- N6 returned NoneType None instead of raising
+  FAILED: [extra] extra jobs missing name m1 jobs.runs.logs: returned LogStream   6 ms -- N6 returned LogStream LogStream(closed) instead of raising
+  FAILED: [extra] extra jobs missing name m1 jobs.runs.wait: AttributeError   5 ms -- N1 raised AttributeError: 'NoneType' object has no attribute 'state'
+  FAILED: [extra] extra webhooks missing name m1 webhooks.test: returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: [extra] extra webhooks missing name m1 webhooks.deliveries: TransportError None  6 ms -- N1 raised TransportError: invalid_response: the list answer of /v3/webhooks/never-e4d5e7-w/deliveries is malformed: items is missing or not a list
+  FAILED: [extra] extra machines missing name m1 machines.pods: TransportError None  3 ms -- N1 raised TransportError: invalid_response: the list answer of /v3/machines/never-e4d5e7-m/pods is malformed: items is missing or not a list
+  FAILED: [extra] extra machines missing name m1 machines.metrics: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+  FAILED: [extra] extra machines missing name m1 machines.drain_status: TransportError None  10 ms -- N1 raised TransportError: invalid_response: the cluster sent a malformed drain state: expected a JSON object
+  FAILED: [extra] extra machines missing name m1 machines.label: returned NoneType   14 ms -- N6 returned NoneType None instead of raising
+  FAILED: [extra] extra machines missing name m1 machines.drain: TransportError None  72 ms -- N1 raised TransportError: invalid_response: the cluster sent a malformed drain answer: expected a JSON object
+  FAILED: X2 apps deleted by B m1 get after 0 ms: returned NoneType   9 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 apps deleted by B m4 get after 9 ms: returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 apps deleted by B m2 get after 12 ms: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+  FAILED: X4 apps remove again (deleted name): returns None (returned list [])
+  FAILED: X2 jobs deleted by B m1 get after 0 ms: returned NoneType   12 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs deleted by B m4 get after 12 ms: returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 jobs deleted by B m2 get after 15 ms: returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 secrets deleted by B m1 get after 0 ms: returned NoneType   9 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 secrets deleted by B m4 get after 9 ms: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 secrets deleted by B m2 get after 11 ms: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 webhooks deleted by B m1 get after 0 ms: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 webhooks deleted by B m4 get after 2 ms: returned NoneType   5 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 webhooks deleted by B m2 get after 7 ms: returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 certificates deleted by B m1 get after 0 ms: returned NoneType   5 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 certificates deleted by B m4 get after 5 ms: returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 certificates deleted by B m2 get after 9 ms: returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 prices deleted by B m1 get after 0 ms: returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 prices deleted by B m4 get after 4 ms: returned NoneType   6 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 prices deleted by B m2 get after 10 ms: returned NoneType   3 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 machine_scale deleted by B m1 get after 0 ms: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 machine_scale deleted by B m4 get after 3 ms: returned NoneType   4 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 machine_scale deleted by B m2 get after 6 ms: returned NoneType   2 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 volumes deleted: all three reads raise within 120 s (after 121.0 s)
+  FAILED: X2 machines deleted by B m1 get after 0 ms: returned NoneType   29 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 machines deleted by B m4 get after 29 ms: returned NoneType   5 ms -- N6 returned NoneType None instead of raising
+  FAILED: X2 machines deleted by B m2 get after 34 ms: returned NoneType   106 ms -- N6 returned NoneType None instead of raising
+FAIL: 164 failures
+exit code 1 (must not be 0)
+uptime  18:54:53 up  7:02,  1 user,  load average: 18.08, 15.29, 16.12
+(an empty list above: the product tree is unchanged)

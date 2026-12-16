@@ -1,0 +1,182 @@
+commit 5fe816765860e0a2de8d4472af027b36fa397cb4  python Python 3.14.4
+uptime  18:38:49 up  6:46,  1 user,  load average: 14.22, 16.45, 16.50
+diff -ru '--exclude=__pycache__' sdk/python/src/nabedra_container_apps/_apps.py /tmp/nca-bl-pycor018.EHlAVW/src/nabedra_container_apps/_apps.py
+--- sdk/python/src/nabedra_container_apps/_apps.py	2026-12-15 17:55:25.599269258 +0100
++++ /tmp/nca-bl-pycor018.EHlAVW/src/nabedra_container_apps/_apps.py	2026-12-16 18:38:49.208500051 +0100
+@@ -55,7 +55,9 @@
+ 
+     def get(self, app_id: str) -> App:
+         """The app's stored declaration. Raises ``NotFoundError`` when it does not exist."""
+-        return spec_from_wire(self._transport, App, self._transport.request("GET", _path(app_id)), "App")
++        declaration = spec_from_wire(self._transport, App, self._transport.request("GET", _path(app_id)), "App")
++        self.__dict__.setdefault("_seen", {})[app_id] = declaration  # mutant: remember what was read
++        return declaration
+ 
+     def remove(
+         self, app_id: str, *, disconnect: bool = False, if_version: int | None = None,
+@@ -88,6 +90,9 @@
+ 
+     def stop(self, app_id: str) -> None:
+         """Stop all replicas while retaining the declaration and durable data."""
++        earlier = self.__dict__.get("_seen", {}).get(app_id)  # mutant: write the whole spec read earlier
++        if earlier is not None:
++            self._cluster.deploy(earlier)
+         self._transport.request("POST", _path(app_id, ":stop"), {}, write="repeatable")
+ 
+     def restart(self, app_id: str) -> Deployment:
+diff -ru '--exclude=__pycache__' sdk/python/src/nabedra_container_apps/cluster.py /tmp/nca-bl-pycor018.EHlAVW/src/nabedra_container_apps/cluster.py
+--- sdk/python/src/nabedra_container_apps/cluster.py	2026-12-15 17:55:25.599269258 +0100
++++ /tmp/nca-bl-pycor018.EHlAVW/src/nabedra_container_apps/cluster.py	2026-12-16 18:38:49.208624783 +0100
+@@ -109,6 +109,7 @@
+ 
+         transport = self._transport
+         self.apps = AppCollection(transport)
++        self.apps._cluster = self  # mutant
+         self.machines = MachineCollection(transport)
+         self.machine_scale = MachineScaleCollection(transport)
+         self.secrets = SecretCollection(transport)
+[    0.1s load 13.32] sdk /tmp/nca-bl-pycor018.EHlAVW/src/nabedra_container_apps/__init__.py; 18:38:49 up  6:46,  1 user,  load average: 13.32, 16.23, 16.43
+[    3.1s load 13.32] pcx-04 start
+[    3.1s load 13.32] pcx-02 start
+[    3.1s load 13.32] pcx-01 start
+[    3.1s load 13.32] pcx-05 start
+[    3.1s load 13.32] pcx-03 start
+[   47.2s load 19.70] FAIL pcx-04 X5: env is B's on A, B and C {"env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+[   47.2s load 19.70] FAIL pcx-04 X5: whole declaration equals D_b on A, B and C {}
+[   47.5s load 19.70] FAIL pcx-04 X5: revision unchanged by stop and stopped true {"status": {"A": {"stopped": true, "state": "stopped", "revision": 111, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 111, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision
+[   47.7s load 19.70] FAIL pcx-04 X6: identical redeploy is `unchanged` {"action": "updated", "revision": 113}
+[   49.8s load 19.70] FAIL pcx-03 X5: env is B's on A, B and C {"env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+[   49.8s load 19.70] FAIL pcx-03 X5: whole declaration equals D_b on A, B and C {}
+[   49.9s load 19.70] FAIL pcx-03 X5: revision unchanged by stop and stopped true {"status": {"A": {"stopped": true, "state": "stopped", "revision": 112, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 112, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision
+[   50.0s load 20.61] FAIL pcx-03 X6: identical redeploy is `unchanged` {"action": "updated", "revision": 117}
+[   50.9s load 20.61] FAIL pcx-01 X5: env is B's on A, B and C {"env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+[   50.9s load 20.61] FAIL pcx-01 X5: whole declaration equals D_b on A, B and C {}
+[   51.0s load 20.61] FAIL pcx-01 X5: revision unchanged by stop and stopped true {"status": {"A": {"stopped": true, "state": "stopped", "revision": 114, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 114, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision
+[   51.1s load 20.61] FAIL pcx-01 X6: identical redeploy is `unchanged` {"action": "updated", "revision": 118}
+[   51.1s load 20.61] FAIL pcx-05 X5: env is B's on A, B and C {"env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+[   51.1s load 20.61] FAIL pcx-05 X5: whole declaration equals D_b on A, B and C {}
+[   51.1s load 20.61] FAIL pcx-05 X5: revision unchanged by stop and stopped true {"status": {"A": {"stopped": true, "state": "stopped", "revision": 115, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 115, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision
+[   51.2s load 20.61] FAIL pcx-05 X6: identical redeploy is `unchanged` {"action": "updated", "revision": 119}
+[   51.5s load 20.61] FAIL pcx-02 X5: env is B's on A, B and C {"env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+[   51.5s load 20.61] FAIL pcx-02 X5: whole declaration equals D_b on A, B and C {}
+[   51.5s load 20.61] FAIL pcx-02 X5: revision unchanged by stop and stopped true {"status": {"A": {"stopped": true, "state": "stopped", "revision": 116, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 116, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision
+[   51.5s load 20.61] FAIL pcx-02 X6: identical redeploy is `unchanged` {"action": "updated", "revision": 120}
+[   68.5s load 18.87] FAIL pcx-04 X6: stopped, no pod, same revision for 20 s {"polls": 60, "broken": ["A@0s revision 113 != 106", "B@0s revision 113 != 106", "C@0s revision 113 != 106", "A@1s revision 113 != 106", "B@1s revision 113 != 106"], "seconds": 20.9}
+[   70.4s load 18.64] FAIL pcx-03 X6: stopped, no pod, same revision for 20 s {"polls": 60, "broken": ["A@0s revision 117 != 107", "B@0s revision 117 != 107", "C@0s revision 117 != 107", "A@1s revision 117 != 107", "B@1s revision 117 != 107"], "seconds": 20.3}
+[   71.6s load 18.64] FAIL pcx-01 X6: stopped, no pod, same revision for 20 s {"polls": 60, "broken": ["A@0s revision 118 != 110", "B@0s revision 118 != 110", "C@0s revision 118 != 110", "A@1s revision 118 != 110", "B@1s revision 118 != 110"], "seconds": 20.5}
+[   71.6s load 18.64] FAIL pcx-05 X6: stopped, no pod, same revision for 20 s {"polls": 60, "broken": ["A@0s revision 119 != 109", "B@0s revision 119 != 109", "C@0s revision 119 != 109", "A@1s revision 119 != 109", "B@1s revision 119 != 109"], "seconds": 20.4}
+[   72.6s load 18.64] FAIL pcx-02 X6: stopped, no pod, same revision for 20 s {"polls": 60, "broken": ["A@0s revision 120 != 108", "B@0s revision 120 != 108", "C@0s revision 120 != 108", "A@1s revision 120 != 108", "B@1s revision 120 != 108"], "seconds": 21.0}
+[   84.3s load 18.78] FAIL pcx-04 X7: revision still R_b {"revision": 113, "R_b": 106}
+[   85.8s load 18.96] FAIL pcx-03 X7: revision still R_b {"revision": 117, "R_b": 107}
+[   86.6s load 18.96] FAIL pcx-05 X7: revision still R_b {"revision": 119, "R_b": 109}
+[   87.7s load 18.96] FAIL pcx-02 X7: revision still R_b {"revision": 120, "R_b": 108}
+[   87.7s load 18.96] FAIL pcx-01 X7: revision still R_b {"revision": 118, "R_b": 110}
+[  117.3s load 21.08] pcx-04 done ok=False checks=21 (114s)
+[  117.3s load 21.08] pcx-06 start
+[  117.3s load 21.08] pcx-03 done ok=False checks=21 (114s)
+[  117.3s load 21.08] pcx-07 start
+[  121.6s load 21.07] pcx-01 done ok=False checks=21 (118s)
+[  121.6s load 21.07] pcx-08 start
+[  122.8s load 21.07] pcx-05 done ok=False checks=21 (120s)
+[  122.8s load 21.07] pcx-09 start
+[  122.8s load 21.07] pcx-02 done ok=False checks=21 (120s)
+[  122.8s load 21.07] pcx-10 start
+[  166.9s load 22.46] FAIL pcx-06 X5: env is B's on A, B and C {"env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+[  166.9s load 22.46] FAIL pcx-06 X5: whole declaration equals D_b on A, B and C {}
+[  166.9s load 22.46] FAIL pcx-06 X5: revision unchanged by stop and stopped true {"status": {"A": {"stopped": true, "state": "stopped", "revision": 136, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 136, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision
+[  167.0s load 22.46] FAIL pcx-06 X6: identical redeploy is `unchanged` {"action": "updated", "revision": 139}
+[  168.0s load 22.46] FAIL pcx-07 X5: env is B's on A, B and C {"env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+[  168.0s load 22.46] FAIL pcx-07 X5: whole declaration equals D_b on A, B and C {}
+[  168.1s load 22.46] FAIL pcx-07 X5: revision unchanged by stop and stopped true {"status": {"A": {"stopped": true, "state": "stopped", "revision": 137, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 137, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision
+[  168.4s load 22.46] FAIL pcx-07 X6: identical redeploy is `unchanged` {"action": "updated", "revision": 140}
+[  169.8s load 22.46] FAIL pcx-08 X5: env is B's on A, B and C {"env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+[  169.8s load 22.46] FAIL pcx-08 X5: whole declaration equals D_b on A, B and C {}
+[  169.8s load 22.46] FAIL pcx-08 X5: revision unchanged by stop and stopped true {"status": {"A": {"stopped": true, "state": "stopped", "revision": 138, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 138, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision
+[  169.8s load 22.46] FAIL pcx-08 X6: identical redeploy is `unchanged` {"action": "updated", "revision": 141}
+[  171.8s load 21.94] FAIL pcx-09 X5: env is B's on A, B and C {"env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+[  171.8s load 21.94] FAIL pcx-09 X5: whole declaration equals D_b on A, B and C {}
+[  171.8s load 21.94] FAIL pcx-09 X5: revision unchanged by stop and stopped true {"status": {"A": {"stopped": true, "state": "stopped", "revision": 142, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 142, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision
+[  172.0s load 21.94] FAIL pcx-09 X6: identical redeploy is `unchanged` {"action": "updated", "revision": 144}
+[  172.9s load 21.94] FAIL pcx-10 X5: env is B's on A, B and C {"env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+[  172.9s load 21.94] FAIL pcx-10 X5: whole declaration equals D_b on A, B and C {}
+[  172.9s load 21.94] FAIL pcx-10 X5: revision unchanged by stop and stopped true {"status": {"A": {"stopped": true, "state": "stopped", "revision": 143, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 143, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision
+[  173.1s load 21.94] FAIL pcx-10 X6: identical redeploy is `unchanged` {"action": "updated", "revision": 145}
+[  187.8s load 19.63] FAIL pcx-06 X6: stopped, no pod, same revision for 20 s {"polls": 60, "broken": ["A@0s revision 139 != 131", "B@0s revision 139 != 131", "C@0s revision 139 != 131", "A@1s revision 139 != 131", "B@1s revision 139 != 131"], "seconds": 20.8}
+[  188.4s load 19.63] FAIL pcx-07 X6: stopped, no pod, same revision for 20 s {"polls": 57, "broken": ["A@0s revision 140 != 132", "B@0s revision 140 != 132", "C@0s revision 140 != 132", "A@1s revision 140 != 132", "B@2s revision 140 != 132"], "seconds": 20.0}
+[  190.6s load 21.10] FAIL pcx-08 X6: stopped, no pod, same revision for 20 s {"polls": 60, "broken": ["A@0s revision 141 != 133", "B@0s revision 141 != 133", "C@0s revision 141 != 133", "A@1s revision 141 != 133", "B@1s revision 141 != 133"], "seconds": 20.7}
+[  192.8s load 21.10] FAIL pcx-09 X6: stopped, no pod, same revision for 20 s {"polls": 60, "broken": ["A@0s revision 144 != 134", "B@0s revision 144 != 134", "C@0s revision 144 != 134", "A@1s revision 144 != 134", "B@1s revision 144 != 134"], "seconds": 20.8}
+[  194.2s load 21.10] FAIL pcx-10 X6: stopped, no pod, same revision for 20 s {"polls": 60, "broken": ["A@0s revision 145 != 135", "B@0s revision 145 != 135", "C@0s revision 145 != 135", "A@1s revision 145 != 135", "B@1s revision 145 != 135"], "seconds": 21.1}
+[  202.2s load 24.76] FAIL pcx-06 X7: revision still R_b {"revision": 139, "R_b": 131}
+[  202.7s load 24.76] FAIL pcx-07 X7: revision still R_b {"revision": 140, "R_b": 132}
+[  204.0s load 24.76] FAIL pcx-08 X7: revision still R_b {"revision": 141, "R_b": 133}
+[  207.0s load 24.69] FAIL pcx-09 X7: revision still R_b {"revision": 144, "R_b": 134}
+[  207.5s load 24.69] FAIL pcx-10 X7: revision still R_b {"revision": 145, "R_b": 135}
+[  230.7s load 29.15] pcx-06 done ok=False checks=21 (113s)
+[  232.4s load 29.15] pcx-08 done ok=False checks=21 (111s)
+[  233.2s load 29.15] pcx-07 done ok=False checks=21 (116s)
+[  236.6s load 35.70] pcx-09 done ok=False checks=21 (114s)
+[  239.4s load 35.70] pcx-10 done ok=False checks=21 (117s)
+[  239.4s load 35.70] group X: 0/10 runs all ok
+{
+ "sdk": "/tmp/nca-bl-pycor018.EHlAVW/src/nabedra_container_apps/__init__.py",
+ "start": "2026-12-16 18:38:49",
+ "uptime_start": "18:38:49 up  6:46,  1 user,  load average: 13.32, 16.23, 16.43",
+ "machines": [
+  [
+   "0000000000000001",
+   "controller",
+   "active"
+  ],
+  [
+   "0000000000000002",
+   "controller",
+   "active"
+  ],
+  [
+   "0000000000000003",
+   "worker",
+   "active"
+  ],
+  [
+   "0000000000000004",
+   "controller",
+   "active"
+  ]
+ ],
+ "groups": {
+  "X": {
+   "seconds": 236,
+   "uptime_start": "18:38:52 up  6:46,  1 user,  load average: 13.32, 16.23, 16.43",
+   "uptime_end": "18:42:48 up  6:50,  1 user,  load average: 35.70, 22.75, 18.80",
+   "runs_all_ok": 0,
+   "runs": 10,
+   "table": {
+    "X1: deploy action": "10/10",
+    "X1: ready": "10/10",
+    "X1: 2 ready pods": "10/10",
+    "X2: A read env MARK=a": "10/10",
+    "X3: deploy action": "10/10",
+    "X3: ready": "10/10",
+    "X4: stopped, no pod running": "10/10",
+    "X5: env is B's on A, B and C": "0/10",
+    "X5: whole declaration equals D_b on A, B and C": "0/10",
+    "X5: revision unchanged by stop and stopped true": "0/10",
+    "X6: identical redeploy is `unchanged`": "0/10",
+    "X6: stopped, no pod, same revision for 20 s": "0/10",
+    "X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines)": "10/10",
+    "X7: start makes it ready": "10/10",
+    "X7: declaration is D_b on A, B and C": "10/10",
+    "X7: revision still R_b": "0/10",
+    "X8: restart returns action `restarted` for the app": "10/10",
+    "X8: generation +1 and same revision right after": "10/10",
+    "X8: restart deployment ready": "10/10",
+    "X8: 2 ready pods": "10/10",
+    "X8: after the rollout generation is G0+1, revision R0, declaration D_b": "10/10"
+   }
+  }
+ },
+ "uptime_end": "18:42:50 up  6:50,  1 user,  load average: 37.81, 23.40, 19.04"
+}
+failed checks: 60
+exit code 1 (must not be 0)
+uptime  18:42:51 up  6:50,  1 user,  load average: 37.81, 23.40, 19.04

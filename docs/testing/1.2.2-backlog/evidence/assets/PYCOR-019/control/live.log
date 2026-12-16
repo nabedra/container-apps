@@ -1,0 +1,69 @@
+uptime start: 18:31:46 up  6:39,  1 user,  load average: 11.45, 14.24, 16.24
+python 3.14.4 sdk /home/dev/nca123/rel/mut-PYCOR-019/nabedra_container_apps/__init__.py
+[    0.0s] read through m1
+CHECK {"aware_utc": true, "check": "m1-N1-full-read", "ok": true, "per_pod": {"pycor019-num:0:48": [400, 400], "pycor019-num:1:48": [400, 400]}, "pods": ["pycor019-num:0:48", "pycor019-num:1:48"], "records": 1600}
+CHECK {"check": "m1-N2-stream-stderr", "ok": true, "pods": ["pycor019-num:0:48", "pycor019-num:1:48"], "records": 800, "streams": ["stderr"]}
+CHECK {"check": "m1-N2-stream-stdout", "ok": true, "pods": ["pycor019-num:0:48", "pycor019-num:1:48"], "records": 800, "streams": ["stdout"]}
+CHECK {"check": "m1-N3-tail10-stderr", "ok": true, "per_pod": {"pycor019-num:0:48": [391, 392, 393, 394, 395, 396, 397, 398, 399, 400], "pycor019-num:1:48": [391, 392, 393, 394, 395, 396, 397, 398, 399, 400]}, "records": 20}
+CHECK {"check": "m1-N3-tail10-all-streams", "ok": true, "per_pod_tail": {"pycor019-num:0:48": ["s 0396", "s 0396", "s 0397", "s 0397", "s 0398", "s 0398", "s 0399", "s 0399", "s 0400", "s 0400"], "pycor019-num:1:48": ["s 0396", "s 0396", "s 0397", "s 0397", "s 0398", "s 0398", "s 0399", "s 0399", "s 0400", "s 0400"]}, "records": 20}
+CHECK {"check": "m1-N4-pod_id-pycor019-num:0:48", "ok": true, "other_tags": ["eaf89983667f"], "records": 800, "tag": "0786bf189853"}
+CHECK {"check": "m1-N4-pod_id-pycor019-num:0:48-stderr-tail10", "numbers": [391, 392, 393, 394, 395, 396, 397, 398, 399, 400], "ok": true, "records": 10}
+CHECK {"check": "m1-N4-pod_id-pycor019-num:1:48", "ok": true, "other_tags": ["0786bf189853"], "records": 800, "tag": "eaf89983667f"}
+CHECK {"check": "m1-N4-pod_id-pycor019-num:1:48-stderr-tail10", "numbers": [391, 392, 393, 394, 395, 396, 397, 398, 399, 400], "ok": true, "records": 10}
+CHECK {"check": "m1-N5-unknown-pod", "ok": true, "outcome": "NotFoundError"}
+CHECK {"check": "m1-N6-follow-tail10", "ended": ["end"], "extra": 0, "first_10_after_s": 0.0, "ok": true, "still_open_after_3s": true}
+CHECK {"check": "m1-O-odd-app", "ok": false, "records": 10, "stderr": ["err-line", "err-crlf"], "stdout": ["first", "crlf-line", "   ", "mid\rcr-kept", "bad-\ufffd\ufffd-bytes", "lone-\ufffd-cont-\ufffd-c0", "h\u00e9llo \u2603 \u65e5\u672c\u8a9e \ud83d\ude00", "Sxxxxxxxxxxxxxxxxxxx...(16384 chars)...xxxxxxxxxxxxxxxxxxxE"], "stdout_diff": [[1, "crlf-line", ""], [2, "   ", "crlf-line"], [3, "mid\rcr-kept", ""], [4, "bad-\ufffd\ufffd-bytes", "   "]]}
+CHECK {"check": "m1-O-odd-app-stream-stdout", "ok": false, "records": 8}
+CHECK {"check": "m1-O-odd-app-stream-stderr", "ok": true, "records": 2}
+[    8.4s] m1 informational: follow of the odd app yielded 10 records in 5 s, last-no-terminator absent
+CHECK {"check": "m1-J-job-run-logs", "fields": [["pycor019-job", "r-8f5e67f7c075056e", 1, null, "_crons:pycor019-job.r-8f5e67f7c075056e:1"]], "ok": false, "records": 11, "state": "succeeded", "stderr": ["err-line", "err-crlf"], "stdout": ["first", "crlf-line", "   ", "mid\rcr-kept", "bad-\ufffd\ufffd-bytes", "lone-\ufffd-cont-\ufffd-c0", "h\u00e9llo \u2603 \u65e5\u672c\u8a9e \ud83d\ude00", "Sxxxxxxxxxxxxxxxxxxx...(16384 chars)...xxxxxxxxxxxxxxxxxxxE", "last-no-terminator"], "stdout_diff": [[1, "crlf-line", ""], [2, "   ", "crlf-line"], [3, "mid\rcr-kept", ""], [4, "bad-\ufffd\ufffd-bytes", "   "]]}
+[    8.4s] read through m2
+CHECK {"aware_utc": true, "check": "m2-N1-full-read", "ok": true, "per_pod": {"pycor019-num:0:48": [400, 400], "pycor019-num:1:48": [400, 400]}, "pods": ["pycor019-num:0:48", "pycor019-num:1:48"], "records": 1600}
+CHECK {"check": "m2-N2-stream-stderr", "ok": true, "pods": ["pycor019-num:0:48", "pycor019-num:1:48"], "records": 800, "streams": ["stderr"]}
+CHECK {"check": "m2-N2-stream-stdout", "ok": true, "pods": ["pycor019-num:0:48", "pycor019-num:1:48"], "records": 800, "streams": ["stdout"]}
+CHECK {"check": "m2-N3-tail10-stderr", "ok": true, "per_pod": {"pycor019-num:0:48": [391, 392, 393, 394, 395, 396, 397, 398, 399, 400], "pycor019-num:1:48": [391, 392, 393, 394, 395, 396, 397, 398, 399, 400]}, "records": 20}
+CHECK {"check": "m2-N3-tail10-all-streams", "ok": true, "per_pod_tail": {"pycor019-num:0:48": ["s 0396", "s 0396", "s 0397", "s 0397", "s 0398", "s 0398", "s 0399", "s 0399", "s 0400", "s 0400"], "pycor019-num:1:48": ["s 0396", "s 0396", "s 0397", "s 0397", "s 0398", "s 0398", "s 0399", "s 0399", "s 0400", "s 0400"]}, "records": 20}
+CHECK {"check": "m2-N4-pod_id-pycor019-num:0:48", "ok": true, "other_tags": ["eaf89983667f"], "records": 800, "tag": "0786bf189853"}
+CHECK {"check": "m2-N4-pod_id-pycor019-num:0:48-stderr-tail10", "numbers": [391, 392, 393, 394, 395, 396, 397, 398, 399, 400], "ok": true, "records": 10}
+CHECK {"check": "m2-N4-pod_id-pycor019-num:1:48", "ok": true, "other_tags": ["0786bf189853"], "records": 800, "tag": "eaf89983667f"}
+CHECK {"check": "m2-N4-pod_id-pycor019-num:1:48-stderr-tail10", "numbers": [391, 392, 393, 394, 395, 396, 397, 398, 399, 400], "ok": true, "records": 10}
+CHECK {"check": "m2-N5-unknown-pod", "ok": true, "outcome": "NotFoundError"}
+CHECK {"check": "m2-N6-follow-tail10", "ended": ["end"], "extra": 0, "first_10_after_s": 0.0, "ok": true, "still_open_after_3s": true}
+CHECK {"check": "m2-O-odd-app", "ok": false, "records": 10, "stderr": ["err-line", "err-crlf"], "stdout": ["first", "crlf-line", "   ", "mid\rcr-kept", "bad-\ufffd\ufffd-bytes", "lone-\ufffd-cont-\ufffd-c0", "h\u00e9llo \u2603 \u65e5\u672c\u8a9e \ud83d\ude00", "Sxxxxxxxxxxxxxxxxxxx...(16384 chars)...xxxxxxxxxxxxxxxxxxxE"], "stdout_diff": [[1, "crlf-line", ""], [2, "   ", "crlf-line"], [3, "mid\rcr-kept", ""], [4, "bad-\ufffd\ufffd-bytes", "   "]]}
+CHECK {"check": "m2-O-odd-app-stream-stdout", "ok": false, "records": 8}
+CHECK {"check": "m2-O-odd-app-stream-stderr", "ok": true, "records": 2}
+[   17.3s] m2 informational: follow of the odd app yielded 10 records in 5 s, last-no-terminator absent
+CHECK {"check": "m2-J-job-run-logs", "fields": [["pycor019-job", "r-8f5e67f7c075056e", 1, null, "_crons:pycor019-job.r-8f5e67f7c075056e:1"]], "ok": false, "records": 11, "state": "succeeded", "stderr": ["err-line", "err-crlf"], "stdout": ["first", "crlf-line", "   ", "mid\rcr-kept", "bad-\ufffd\ufffd-bytes", "lone-\ufffd-cont-\ufffd-c0", "h\u00e9llo \u2603 \u65e5\u672c\u8a9e \ud83d\ude00", "Sxxxxxxxxxxxxxxxxxxx...(16384 chars)...xxxxxxxxxxxxxxxxxxxE", "last-no-terminator"], "stdout_diff": [[1, "crlf-line", ""], [2, "   ", "crlf-line"], [3, "mid\rcr-kept", ""], [4, "bad-\ufffd\ufffd-bytes", "   "]]}
+[   17.3s] read through m4
+CHECK {"aware_utc": true, "check": "m4-N1-full-read", "ok": true, "per_pod": {"pycor019-num:0:48": [400, 400], "pycor019-num:1:48": [400, 400]}, "pods": ["pycor019-num:0:48", "pycor019-num:1:48"], "records": 1600}
+CHECK {"check": "m4-N2-stream-stderr", "ok": true, "pods": ["pycor019-num:0:48", "pycor019-num:1:48"], "records": 800, "streams": ["stderr"]}
+CHECK {"check": "m4-N2-stream-stdout", "ok": true, "pods": ["pycor019-num:0:48", "pycor019-num:1:48"], "records": 800, "streams": ["stdout"]}
+CHECK {"check": "m4-N3-tail10-stderr", "ok": true, "per_pod": {"pycor019-num:0:48": [391, 392, 393, 394, 395, 396, 397, 398, 399, 400], "pycor019-num:1:48": [391, 392, 393, 394, 395, 396, 397, 398, 399, 400]}, "records": 20}
+CHECK {"check": "m4-N3-tail10-all-streams", "ok": true, "per_pod_tail": {"pycor019-num:0:48": ["s 0396", "s 0396", "s 0397", "s 0397", "s 0398", "s 0398", "s 0399", "s 0399", "s 0400", "s 0400"], "pycor019-num:1:48": ["s 0396", "s 0396", "s 0397", "s 0397", "s 0398", "s 0398", "s 0399", "s 0399", "s 0400", "s 0400"]}, "records": 20}
+CHECK {"check": "m4-N4-pod_id-pycor019-num:0:48", "ok": true, "other_tags": ["eaf89983667f"], "records": 800, "tag": "0786bf189853"}
+CHECK {"check": "m4-N4-pod_id-pycor019-num:0:48-stderr-tail10", "numbers": [391, 392, 393, 394, 395, 396, 397, 398, 399, 400], "ok": true, "records": 10}
+CHECK {"check": "m4-N4-pod_id-pycor019-num:1:48", "ok": true, "other_tags": ["0786bf189853"], "records": 800, "tag": "eaf89983667f"}
+CHECK {"check": "m4-N4-pod_id-pycor019-num:1:48-stderr-tail10", "numbers": [391, 392, 393, 394, 395, 396, 397, 398, 399, 400], "ok": true, "records": 10}
+CHECK {"check": "m4-N5-unknown-pod", "ok": true, "outcome": "NotFoundError"}
+CHECK {"check": "m4-N6-follow-tail10", "ended": ["end"], "extra": 0, "first_10_after_s": 0.0, "ok": true, "still_open_after_3s": true}
+CHECK {"check": "m4-O-odd-app", "ok": false, "records": 10, "stderr": ["err-line", "err-crlf"], "stdout": ["first", "crlf-line", "   ", "mid\rcr-kept", "bad-\ufffd\ufffd-bytes", "lone-\ufffd-cont-\ufffd-c0", "h\u00e9llo \u2603 \u65e5\u672c\u8a9e \ud83d\ude00", "Sxxxxxxxxxxxxxxxxxxx...(16384 chars)...xxxxxxxxxxxxxxxxxxxE"], "stdout_diff": [[1, "crlf-line", ""], [2, "   ", "crlf-line"], [3, "mid\rcr-kept", ""], [4, "bad-\ufffd\ufffd-bytes", "   "]]}
+CHECK {"check": "m4-O-odd-app-stream-stdout", "ok": false, "records": 8}
+CHECK {"check": "m4-O-odd-app-stream-stderr", "ok": true, "records": 2}
+[   25.8s] m4 informational: follow of the odd app yielded 10 records in 5 s, last-no-terminator absent
+CHECK {"check": "m4-J-job-run-logs", "fields": [["pycor019-job", "r-8f5e67f7c075056e", 1, null, "_crons:pycor019-job.r-8f5e67f7c075056e:1"]], "ok": false, "records": 11, "state": "succeeded", "stderr": ["err-line", "err-crlf"], "stdout": ["first", "crlf-line", "   ", "mid\rcr-kept", "bad-\ufffd\ufffd-bytes", "lone-\ufffd-cont-\ufffd-c0", "h\u00e9llo \u2603 \u65e5\u672c\u8a9e \ud83d\ude00", "Sxxxxxxxxxxxxxxxxxxx...(16384 chars)...xxxxxxxxxxxxxxxxxxxE", "last-no-terminator"], "stdout_diff": [[1, "crlf-line", ""], [2, "   ", "crlf-line"], [3, "mid\rcr-kept", ""], [4, "bad-\ufffd\ufffd-bytes", "   "]]}
+CHECK {"check": "X-same-through-3-controllers-full", "merged_order_identical": false, "ok": true, "per_pod_stream_equal": true, "records": {"m1": 1600, "m2": 1600, "m4": 1600}}
+CHECK {"check": "X-same-through-3-controllers-stderr", "merged_order_identical": false, "ok": true, "per_pod_stream_equal": true, "records": {"m1": 800, "m2": 800, "m4": 800}}
+CHECK {"check": "X-same-through-3-controllers-stdout", "merged_order_identical": false, "ok": true, "per_pod_stream_equal": true, "records": {"m1": 800, "m2": 800, "m4": 800}}
+CHECK {"check": "X-same-through-3-controllers-odd", "merged_order_identical": true, "ok": true, "per_pod_stream_equal": true, "records": {"m1": 10, "m2": 10, "m4": 10}}
+CHECK {"check": "X-same-through-3-controllers-job", "merged_order_identical": true, "ok": true, "per_pod_stream_equal": true, "records": {"m1": 11, "m2": 11, "m4": 11}}
+uptime end: 18:32:12 up  6:40,  1 user,  load average: 9.41, 13.53, 15.95
+live part: 50 checks, 9 failed
+FAILED m1-O-odd-app
+FAILED m1-O-odd-app-stream-stdout
+FAILED m1-J-job-run-logs
+FAILED m2-O-odd-app
+FAILED m2-O-odd-app-stream-stdout
+FAILED m2-J-job-run-logs
+FAILED m4-O-odd-app
+FAILED m4-O-odd-app-stream-stdout
+FAILED m4-J-job-run-logs

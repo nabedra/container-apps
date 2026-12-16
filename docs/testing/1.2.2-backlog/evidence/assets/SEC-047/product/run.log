@@ -1,0 +1,61 @@
+[+    0.0s] start {"load": "22.60 15.82 12.09", "uptime": "22188.93"}
+[+   16.5s] receivers configured {"load": "19.51 15.46 12.03"}
+[+   43.3s] setup-done {"load": "17.23 15.27 12.06"}
+[+   43.3s] waiting for the baseline {"load": "17.23 15.27 12.06", "remaining_s": 120}
+[+  103.4s] waiting for the baseline {"load": "8.50 13.07 11.50", "remaining_s": 60}
+[+  163.3s] baseline-end {"load": "9.18 12.41 11.37"}
+[+  163.8s] receivers-cut {"load": "9.18 12.41 11.37", "t0_after_ns": 1797440667477262628, "t0_before_ns": 1797440666980878168}
+[+  168.4s] leases-read {"leases": {"m7": {"deadline_boot_ms": 23251567, "deadline_wall_ms": 1797441566292.4001, "issued_at": 1797440666294, "journal_ns": 1797440666295839000, "saved": {"boot_id": "f2a6febf-f5a9-4402-b6a7-669eb03b330d", "deadline_ms": 23248531, "epoch": 26, "issued_at": 1797440663257, "started_ms": 22348531, "valid_ms": 900000}, "started_ms": 22351567}, "m8": {"deadline_boot_ms": 23251669, "deadline_wall_ms": 1797441566394.4004, "issued_at": 1797440666395, "journal_ns": 1797440666397350000, "saved": {"boot_id": "f2a6febf-f5a9-4402-b6a7-669eb03b330d", "deadline_ms": 23239519, "epoch": 26, "issued_at": 1797440654246, "started_ms": 22339519, "valid_ms": 900000}, "started_ms": 22351669}, "m9": {"deadline_boot_ms": 23252045, "deadline_wall_ms": 1797441566770.4004, "issued_at": 1797440666772, "journal_ns": 1797440666774301000, "saved": {"boot_id": "f2a6febf-f5a9-4402-b6a7-669eb03b330d", "deadline_ms": 23241900, "epoch": 26, "issued_at": 1797440656628, "started_ms": 22341900, "valid_ms": 900000}, "started_ms": 22352045}}, "load": "9.16 12.36 11.36"}
+[+  171.8s] isolation-proof-early {"curl(exit, http)": {"m7->m1": [28, "000"], "m7->m2": [28, "000"], "m7->m3": [28, "000"], "m8->m1": [28, "000"], "m8->m2": [28, "000"], "m8->m3": [28, "000"], "m9->m1": [28, "000"], "m9->m2": [28, "000"], "m9->m3": [28, "000"]}, "dropped(in,out)": {"m7": [6, 44], "m8": [4, 45], "m9": [7, 50]}, "load": "9.39 12.35 11.36"}
+[+  171.8s] waiting for the cut of W {"load": "9.39 12.35 11.36", "remaining_s": 392}
+[+  231.8s] waiting for the cut of W {"load": "5.99 10.97 10.96", "remaining_s": 332}
+[+  291.8s] waiting for the cut of W {"load": "4.19 9.53 10.46", "remaining_s": 272}
+[+  351.8s] waiting for the cut of W {"load": "7.90 9.60 10.42", "remaining_s": 212}
+[+  411.8s] waiting for the cut of W {"load": "10.34 9.93 10.48", "remaining_s": 152}
+[+  471.8s] waiting for the cut of W {"load": "5.72 8.75 10.04", "remaining_s": 92}
+[+  531.8s] waiting for the cut of W {"load": "3.40 7.51 9.53", "remaining_s": 32}
+[+  564.2s] W-cut {"load": "4.35 7.31 9.40", "saved_lease": {"boot_id": "f2a6febf-f5a9-4402-b6a7-669eb03b330d", "deadline_ms": 23638619, "epoch": 26, "issued_at": 1797441053345, "started_ms": 22738619, "valid_ms": 900000}}
+[+  569.6s] W-removed {"answer": {"removed": true}, "cli_after_ns": 1797441072969616562, "cli_before_ns": 1797441072821153449, "load": "6.04 7.57 9.46", "raft": {"m1": {"at_ms": 1797441072900, "force": true, "idx": 184}, "m2": {"at_ms": 1797441072900, "force": true, "idx": 184}, "m3": {"at_ms": 1797441072900, "force": true, "idx": 184}}}
+[+  570.1s] W-removal-state {"cw_pods": [["cw:0:pending", "pending", null]], "listed": false, "load": "6.04 7.57 9.46"}
+[+  570.1s] waiting for the restart of Ri2 {"load": "6.04 7.57 9.46", "remaining_s": 94}
+[+  630.1s] waiting for the restart of Ri2 {"load": "12.94 8.95 9.80", "remaining_s": 34}
+[+  672.2s] Ri2-restarted {"after_ns": 1797441172659617524, "before_ns": 1797441167572319848, "boot_same": true, "load": "12.57 9.37 9.91", "saved_after": {"boot_id": "f2a6febf-f5a9-4402-b6a7-669eb03b330d", "deadline_ms": 23239519, "epoch": 26, "issued_at": 1797440654246, "started_ms": 22339519, "valid_ms": 900000}, "saved_before": {"boot_id": "f2a6febf-f5a9-4402-b6a7-669eb03b330d", "deadline_ms": 23239519, "epoch": 26, "issued_at": 1797440654246, "started_ms": 22339519, "valid_ms": 900000}}
+[+  672.2s] waiting for the clock step of Ri3 {"load": "12.57 9.37 9.91", "remaining_s": 62}
+[+  732.2s] waiting for the clock step of Ri3 {"load": "13.90 10.58 10.30", "remaining_s": 2}
+[+  738.0s] Ri3-stepped {"before_ns": 1797441237477334792, "load": "13.26 10.50 10.28", "shim_lines": [[1797441237613019000, "SEC047 fixture: process realtime stepped back 3600 seconds"]]}
+[+  738.0s] waiting for the expiry and 90 s after it {"load": "13.26 10.50 10.28", "remaining_s": 415}
+[+  798.1s] waiting for the expiry and 90 s after it {"load": "22.37 13.68 11.39", "remaining_s": 355}
+[+  858.1s] waiting for the expiry and 90 s after it {"load": "28.00 17.40 12.85", "remaining_s": 295}
+[+  918.2s] waiting for the expiry and 90 s after it {"load": "36.78 22.18 14.79", "remaining_s": 235}
+[+  978.3s] waiting for the expiry and 90 s after it {"load": "30.50 23.09 15.58", "remaining_s": 175}
+[+ 1038.3s] waiting for the expiry and 90 s after it {"load": "26.26 23.29 16.12", "remaining_s": 115}
+[+ 1098.4s] waiting for the expiry and 90 s after it {"load": "28.71 24.46 16.97", "remaining_s": 55}
+[+ 1157.0s] receivers-healed {"after_ns": 1797441660593196130, "before_ns": 1797441660331606541, "curl(exit, http)": {"m7->m1": [28, "000"], "m7->m2": [28, "000"], "m7->m3": [28, "000"], "m8->m1": [28, "000"], "m8->m2": [28, "000"], "m8->m3": [28, "000"], "m9->m1": [28, "000"], "m9->m2": [28, "000"], "m9->m3": [28, "000"]}, "dropped(in,out)": {"m7": [1448, 5053], "m8": [1360, 5581], "m9": [1479, 5084]}, "load": "36.24 27.19 18.37"}
+[+ 1157.0s] waiting for the recovery {"load": "36.24 27.19 18.37", "remaining_s": 150}
+[+ 1217.0s] waiting for the recovery {"load": "29.46 27.05 18.89", "remaining_s": 90}
+[+ 1277.0s] waiting for the recovery {"load": "26.27 26.61 19.26", "remaining_s": 30}
+[+ 1306.7s] main-end {"load": "22.49 25.65 19.17"}
+[+ 1309.2s] part C starts {"load": "22.49 25.65 19.17"}
+[+ 1352.4s] C-m7-cut {"load": "22.56 25.21 19.32"}
+[+ 1357.5s] C-remove-sent {"answer": {"removed": true}, "cli_after_ns": 1797441861144956986, "cli_before_ns": 1797441861065387284, "load": "22.19 25.09 19.32"}
+[+ 1357.8s] C-removal-observed {"cli_after_ns": 1797441861144956986, "cli_before_ns": 1797441861065387284, "commit_ns": 1797441861116000000, "force": {"m1": false, "m2": false, "m3": false}, "load": "22.19 25.09 19.32", "raft": {"m1": {"at_ms": 1797441861116, "force": false, "idx": 268}, "m2": {"at_ms": 1797441861116, "force": false, "idx": 268}, "m3": {"at_ms": 1797441861116, "force": false, "idx": 268}}, "state_end": "removed"}
+[+ 1432.8s] C-end {"load": "23.08 24.41 19.51"}
+T0 = 1797440667477262628; C = 1797441072900000000 (raft-at) = T0 + 405.423 s; CLI answered C + 0.07 s; heal = T0 + 992.854 s
+CHECK E0 ok: baseline: all 2 senders x 4 receivers x (2 RPC flows, 3 overlay kinds, gossip) accepted
+CHECK E1 ok: connected receiver m6, W: rpc-keep C+0.506s, rpc-new C-0.004s, tcp-new C+0.425s, tcp-est C+0.425s, udp C+0.478s, gossip C-0.222s; 0 accepted after C+5 s; attempts after C+5 s {'rpc-keep': 2537, 'rpc-new': 2537, 'tcp-new': 731, 'tcp-est': 730, 'udp': 1463, 'gossip': 685}; sessions {'rpc-keep': [1], 'tcp-est': [1]}
+INFO E1 disturbance: {"host_stalls_s": [], "quorum_losses_ms": [], "longest_gap_between_authorizations_s": {"m6": 1.72}} ; last accepted minus CLI answer: {"rpc-keep": 0.436, "rpc-new": -0.074, "tcp-new": 0.356, "tcp-est": 0.355, "udp": 0.409, "gossip": -0.291}
+CHECK E2 FAILS: control H at connected m6 through the whole run: 3 RPCs of H to m6 not 200 (first at T0+759.244 s: 0 TimeoutError)
+CHECK E3-m7 FAILS: isolated m7 until its deadline D (T0 + 898.815 s): w/rpc-keep: gap 5.2 s; w/rpc-new: gap 5.3 s; h/rpc-new: gap 5.3 s
+CHECK E3-m8 FAILS: isolated m8 until its deadline D (T0 + 898.917 s): w/rpc-keep: last accepted D-12.193 s; w/rpc-keep: gap 5.5 s; w/rpc-new: last accepted D-12.6 s; w/rpc-new: gap 6.0 s; h/rpc-keep: gap 5.5 s; h/rpc-new: gap 6.0 s
+CHECK E3-m9 FAILS: isolated m9 until its deadline D (T0 + 899.293 s): w/rpc-new: gap 5.4 s; h/rpc-new: gap 5.3 s
+CHECK E4-m7 FAILS: after D (T0 + 898.815 s) until the cut ends (T0 + 992.854 s) at m7: WireGuard receive counter of W's peer grew by None after D
+CHECK E4-m8 FAILS: after D (T0 + 898.917 s) until the cut ends (T0 + 992.854 s) at m8: WireGuard receive counter of W's peer grew by None after D
+CHECK E4-m9 FAILS: after D (T0 + 899.293 s) until the cut ends (T0 + 992.854 s) at m9: WireGuard receive counter of W's peer grew by None after D
+CHECK E5 ok: restart of m8 (T0 + 500.095 s): saved deadline 12150 ms before the live one; W accepted again 0.46 s after the restart; expiry judged by E3/E4-m8
+CHECK E6 ok: clock step of m9 (T0 + 570.0 s): the daemon's own timestamps are 3600 s behind the journal's in 2078 lines after it (normal in 2162 before); expiry judged by E3/E4-m9
+CHECK E7 ok: Ri1..Ri3 cut off: no new authorization between T0+4 s and the end of the cut; no voter answered (9 of 9 curl failed, early and late); cut tables dropped packets both ways
+CHECK E8 ok: recovery: each Ri holds a new authorization (issued after the cut ended) {'m7': 2.198, 'm8': 1.318, 'm9': 1.31} s after the heal; H accepted again on every kind; W accepted 0 times from D to the end
+CHECK E10 ok: host wall clock minus CLOCK_BOOTTIME changed by 0.0 ms over the run (limit 250)
+INFO E9 disturbance: {"host_stalls_s": [], "quorum_losses_ms": [], "longest_gap_between_authorizations_s": {"m6": 1.04, "m5": 1.01}} CLI answered C + 0.029 s
+CHECK E9 ok: removal without --force (entry force={'m1': False, 'm2': False, 'm3': False}), cut-off m7: {'m6/rpc-keep': 0.053, 'm6/rpc-new': 0.401, 'm6/gossip': -0.166, 'm5/rpc-keep': 0.053, 'm5/rpc-new': 0.406, 'm5/gossip': -1.199} s after the commit for the last accepted; none later than 5 s
+SUMMARY 8 of 15 checks hold; failing: ['E2', 'E3-m7', 'E3-m8', 'E3-m9', 'E4-m7', 'E4-m8', 'E4-m9']

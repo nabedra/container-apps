@@ -1,0 +1,222 @@
+{
+ "pcx-01": {
+  "R_b": 110,
+  "G_b": 5,
+  "deploy_b_revision": 110,
+  "history": [
+   110,
+   101,
+   6,
+   2
+  ],
+  "history_after_stop": [
+   114,
+   110,
+   101,
+   6,
+   2
+  ],
+  "restart_container_names_recorded_not_checked": [
+   "nca-pcx-01-main-0-g8",
+   "nca-pcx-01-main-1-g8"
+  ]
+ },
+ "pcx-02": {
+  "R_b": 108,
+  "G_b": 5,
+  "deploy_b_revision": 108,
+  "history": [
+   108,
+   102,
+   7,
+   1
+  ],
+  "history_after_stop": [
+   116,
+   108,
+   102,
+   7,
+   1
+  ],
+  "restart_container_names_recorded_not_checked": [
+   "nca-pcx-02-main-0-g8",
+   "nca-pcx-02-main-1-g8"
+  ]
+ },
+ "pcx-03": {
+  "R_b": 107,
+  "G_b": 5,
+  "deploy_b_revision": 107,
+  "history": [
+   107,
+   104,
+   9,
+   5
+  ],
+  "history_after_stop": [
+   112,
+   107,
+   104,
+   9,
+   5
+  ],
+  "restart_container_names_recorded_not_checked": [
+   "nca-pcx-03-main-0-g8",
+   "nca-pcx-03-main-1-g8"
+  ]
+ },
+ "pcx-04": {
+  "R_b": 106,
+  "G_b": 5,
+  "deploy_b_revision": 106,
+  "history": [
+   106,
+   103,
+   8,
+   4
+  ],
+  "history_after_stop": [
+   111,
+   106,
+   103,
+   8,
+   4
+  ],
+  "restart_container_names_recorded_not_checked": [
+   "nca-pcx-04-main-0-g8",
+   "nca-pcx-04-main-1-g8"
+  ]
+ },
+ "pcx-05": {
+  "R_b": 109,
+  "G_b": 5,
+  "deploy_b_revision": 109,
+  "history": [
+   109,
+   105,
+   10,
+   3
+  ],
+  "history_after_stop": [
+   115,
+   109,
+   105,
+   10,
+   3
+  ],
+  "restart_container_names_recorded_not_checked": [
+   "nca-pcx-05-main-0-g8",
+   "nca-pcx-05-main-1-g8"
+  ]
+ },
+ "pcx-06": {
+  "R_b": 131,
+  "G_b": 5,
+  "deploy_b_revision": 131,
+  "history": [
+   131,
+   123,
+   21,
+   12
+  ],
+  "history_after_stop": [
+   136,
+   131,
+   123,
+   21,
+   12
+  ],
+  "restart_container_names_recorded_not_checked": [
+   "nca-pcx-06-main-0-g8",
+   "nca-pcx-06-main-1-g8"
+  ]
+ },
+ "pcx-07": {
+  "R_b": 132,
+  "G_b": 5,
+  "deploy_b_revision": 132,
+  "history": [
+   132,
+   124,
+   22,
+   14
+  ],
+  "history_after_stop": [
+   137,
+   132,
+   124,
+   22,
+   14
+  ],
+  "restart_container_names_recorded_not_checked": [
+   "nca-pcx-07-main-0-g8",
+   "nca-pcx-07-main-1-g8"
+  ]
+ },
+ "pcx-08": {
+  "R_b": 133,
+  "G_b": 5,
+  "deploy_b_revision": 133,
+  "history": [
+   133,
+   126,
+   23,
+   18
+  ],
+  "history_after_stop": [
+   138,
+   133,
+   126,
+   23,
+   18
+  ],
+  "restart_container_names_recorded_not_checked": [
+   "nca-pcx-08-main-0-g8",
+   "nca-pcx-08-main-1-g8"
+  ]
+ },
+ "pcx-09": {
+  "R_b": 134,
+  "G_b": 5,
+  "deploy_b_revision": 134,
+  "history": [
+   134,
+   129,
+   24,
+   19
+  ],
+  "history_after_stop": [
+   142,
+   134,
+   129,
+   24,
+   19
+  ],
+  "restart_container_names_recorded_not_checked": [
+   "nca-pcx-09-main-0-g8",
+   "nca-pcx-09-main-1-g8"
+  ]
+ },
+ "pcx-10": {
+  "R_b": 135,
+  "G_b": 5,
+  "deploy_b_revision": 135,
+  "history": [
+   135,
+   130,
+   25,
+   20
+  ],
+  "history_after_stop": [
+   143,
+   135,
+   130,
+   25,
+   20
+  ],
+  "restart_container_names_recorded_not_checked": [
+   "nca-pcx-10-main-0-g8",
+   "nca-pcx-10-main-1-g8"
+  ]
+ }
+}

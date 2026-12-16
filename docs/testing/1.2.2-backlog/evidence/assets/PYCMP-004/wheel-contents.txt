@@ -1,0 +1,51 @@
+nabedra_container_apps/__init__.py
+nabedra_container_apps/_apps.py
+nabedra_container_apps/_certificates.py
+nabedra_container_apps/_common.py
+nabedra_container_apps/_deployment.py
+nabedra_container_apps/_jobs.py
+nabedra_container_apps/_json.py
+nabedra_container_apps/_key.py
+nabedra_container_apps/_machine_scale.py
+nabedra_container_apps/_machines.py
+nabedra_container_apps/_prices.py
+nabedra_container_apps/_secrets.py
+nabedra_container_apps/_tokens.py
+nabedra_container_apps/_transport.py
+nabedra_container_apps/_units.py
+nabedra_container_apps/_usage.py
+nabedra_container_apps/_version.py
+nabedra_container_apps/_volumes.py
+nabedra_container_apps/_webhooks.py
+nabedra_container_apps/aws.py
+nabedra_container_apps/cluster.py
+nabedra_container_apps/errors.py
+nabedra_container_apps/events.py
+nabedra_container_apps/py.typed
+nabedra_container_apps/specs.py
+nabedra_container_apps/status.py
+nabedra_container_apps/webhook.py
+nabedra_container_apps-1.2.2.dist-info/METADATA
+nabedra_container_apps-1.2.2.dist-info/WHEEL
+nabedra_container_apps-1.2.2.dist-info/top_level.txt
+nabedra_container_apps-1.2.2.dist-info/RECORD
+--- METADATA
+Metadata-Version: 2.4
+Name: nabedra-container-apps
+Version: 1.2.2
+Summary: Python SDK for Nabedra Container Apps: declare apps and jobs and administer a cluster through admin API v3.
+Author: Nabedra
+License: MIT
+Project-URL: Homepage, https://github.com/nabedra/container-apps
+Classifier: License :: OSI Approved :: MIT License
+Classifier: Programming Language :: Python :: 3
+Classifier: Operating System :: OS Independent
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+--- WHEEL
+Wheel-Version: 1.0
+Generator: setuptools (79.0.1)
+Root-Is-Purelib: true
+Tag: py3-none-any
+
+
