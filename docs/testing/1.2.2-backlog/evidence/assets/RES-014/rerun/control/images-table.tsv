@@ -1,0 +1,80 @@
+machine	digest	first_pull_epoch	pulls	first_use_epoch	last_use_epoch	removed_epoch	gap_s	status
+m1	8e7900db795e	1797435516.4	1	1797435516.1	1797437479.6			present, used by a running pod at the end
+m1	9f110442532a	1797435529.6	1	1797435529.1	1797437479.6			present, used by a running pod at the end
+m1	8f4039fc6ca1	1797435547.0	1	1797435547.1	1797436992.7			present, VIOLATION: unused and past the bound
+m1	e0717f8048e2	1797435578.4	1	1797435578.2	1797435662.4			present, VIOLATION: unused and past the bound
+m1	d4b3b1fe4800	1797435646.2	1	1797435645.4	1797435723.4			present, VIOLATION: unused and past the bound
+m1	045423444e82	1797435709.6	1	1797435709.6	1797435774.3			present, tagged by hand: keep-by-hand:m1
+m1	4adef84a8a0c	1797435730.5	1	1797435730.6	1797435794.7			present, VIOLATION: unused and past the bound
+m1	90496478f55a	1797435781.4	1	1797435781.5	1797435864.6			present, VIOLATION: unused and past the bound
+m1	5e67a9f49653	1797435852.7	1	1797435852.8	1797435919.4			present, VIOLATION: unused and past the bound
+m1	a2aff96e8efd	1797435908.3	1	1797435908.3	1797435961.4			present, VIOLATION: unused and past the bound
+m1	d619ca26f6b5	1797435926.5	1	1797435926.5	1797435980.7			present, VIOLATION: unused and past the bound
+m1	30b93d8200ce	1797435968.2	1	1797435968.3	1797436034.6			present, VIOLATION: unused and past the bound
+m1	1dc50a074cdf	1797436023.4	1	1797436023.4	1797436094.7			present, VIOLATION: unused and past the bound
+m1	c4d643a69ecd	1797436082.3	1	1797436082.1	1797436133.5			present, VIOLATION: unused and past the bound
+m1	98701ad48c68	1797436097.5	1	1797436097.6	1797436155.4			present, VIOLATION: unused and past the bound
+m1	be4e13755c20	1797436142.6	1	1797436142.7	1797436215.3			present, VIOLATION: unused and past the bound
+m1	1be473fbfb9a	1797436200.6	1	1797436200.7	1797436291.5			present, VIOLATION: unused and past the bound
+m1	340345e2ea80	1797436278.4	1	1797436278.1	1797436335.8			present, VIOLATION: unused and past the bound
+m1	102e7f195210	1797436298.4	1	1797436298.9	1797436358.2			present, VIOLATION: unused and past the bound
+m1	b3a4274d86b1	1797436345.8	1	1797436345.8	1797436414.2			present, VIOLATION: unused and past the bound
+m1	8d443058ec1a	1797436402.0	1	1797436402.0	1797436480.7			present, VIOLATION: unused and past the bound
+m1	c6acce04d09d	1797436460.2	1	1797436460.1	1797436528.9			present, VIOLATION: unused and past the bound
+m1	e07e3fc93edc	1797436489.3	1	1797436489.4	1797436550.0			present, VIOLATION: unused and past the bound
+m1	ee4ba154d497	1797436536.1	1	1797436536.6	1797436616.3			present, VIOLATION: unused and past the bound
+m1	d8d27e545fe2	1797436600.2	1	1797436600.7	1797436692.4			present, VIOLATION: unused and past the bound
+m1	8fd2bc4122a7	1797436675.3	1	1797436675.1	1797436755.4			present, VIOLATION: unused and past the bound
+m1	349c86996631	1797436706.7	1	1797436704.9	1797436793.6			present, VIOLATION: unused and past the bound
+m1	312b00705051	1797436765.9	1	1797436766.5	1797436858.0			present, VIOLATION: unused and past the bound
+m1	1cca219e9f4c	1797436841.9	1	1797436842.2	1797436935.6			present, VIOLATION: unused and past the bound
+m1	a82fa1333b0e	1797436919.8	1	1797436920.0	1797436985.1			present, VIOLATION: unused and past the bound
+m1	31ef65c05189	1797436944.4	1	1797436944.6	1797437007.1			present, VIOLATION: unused and past the bound
+m1	4edb52bad97d	1797436993.5	1	1797436993.6	1797437479.6			present, used by a running pod at the end
+m2	8e7900db795e	1797435516.2	1	1797435516.1	1797437479.6			present, used by a running pod at the end
+m2	e0717f8048e2	1797435603.5	1	1797435603.2	1797435674.5			present, VIOLATION: unused and past the bound
+m2	8f4039fc6ca1	1797435676.2	1	1797435675.4	1797436887.1			present, VIOLATION: unused and past the bound
+m2	045423444e82	1797435685.8	1	1797435685.4	1797435741.7			present, VIOLATION: unused and past the bound
+m2	4adef84a8a0c	1797435741.9	1	1797435742.0	1797435807.7			present, tagged by hand: keep-by-hand:m2
+m2	90496478f55a	1797435808.1	1	1797435808.4	1797435877.3			present, VIOLATION: unused and past the bound
+m2	a2aff96e8efd	1797435883.9	1	1797435883.9	1797435937.5			present, VIOLATION: unused and past the bound
+m2	d619ca26f6b5	1797435937.6	1	1797435937.7	1797435992.5			present, VIOLATION: unused and past the bound
+m2	30b93d8200ce	1797435992.7	1	1797435992.7	1797436048.1			present, VIOLATION: unused and past the bound
+m2	c4d643a69ecd	1797436056.6	1	1797436056.8	1797436108.8			present, VIOLATION: unused and past the bound
+m2	98701ad48c68	1797436109.0	1	1797436109.1	1797436168.0			present, VIOLATION: unused and past the bound
+m2	be4e13755c20	1797436168.5	1	1797436168.7	1797436229.0			present, VIOLATION: unused and past the bound
+m2	340345e2ea80	1797436243.7	1	1797436243.3	1797436311.7			present, VIOLATION: unused and past the bound
+m2	102e7f195210	1797436312.1	1	1797436312.1	1797436369.9			present, VIOLATION: unused and past the bound
+m2	b3a4274d86b1	1797436370.1	1	1797436370.1	1797436426.8			present, VIOLATION: unused and past the bound
+m2	c6acce04d09d	1797436433.4	1	1797436433.6	1797436502.4			present, VIOLATION: unused and past the bound
+m2	e07e3fc93edc	1797436503.3	1	1797436503.5	1797436564.2			present, VIOLATION: unused and past the bound
+m2	ee4ba154d497	1797436565.0	1	1797436564.7	1797436631.9			present, VIOLATION: unused and past the bound
+m2	8fd2bc4122a7	1797436644.3	1	1797436641.6	1797436721.6			present, VIOLATION: unused and past the bound
+m2	349c86996631	1797436722.1	1	1797436721.9	1797436806.4			present, VIOLATION: unused and past the bound
+m2	312b00705051	1797436807.0	1	1797436807.2	1797436877.9			present, VIOLATION: unused and past the bound
+m2	a82fa1333b0e	1797436889.2	1	1797436889.5	1797436958.2			present, VIOLATION: unused and past the bound
+m2	31ef65c05189	1797436959.3	1	1797436958.6	1797437028.4			present, VIOLATION: unused and past the bound
+m2	4edb52bad97d	1797437028.9	1	1797437029.0	1797437479.6			present, used by a running pod at the end
+m3	8e7900db795e	1797435516.4	1	1797435516.1	1797437479.6			present, used by a running pod at the end
+m3	8f4039fc6ca1	1797435618.3	1	1797435617.6	1797436826.6			present, VIOLATION: unused and past the bound
+m3	d4b3b1fe4800	1797435628.2	1	1797435628.1	1797435697.4			present, VIOLATION: unused and past the bound
+m3	045423444e82	1797435697.8	1	1797435697.6	1797435757.7			present, VIOLATION: unused and past the bound
+m3	4adef84a8a0c	1797435760.7	1	1797435760.0	1797435833.4			present, tagged by hand: keep-by-hand:m3
+m3	5e67a9f49653	1797435840.3	1	1797435840.0	1797435895.9			present, VIOLATION: unused and past the bound
+m3	a2aff96e8efd	1797435896.1	1	1797435896.0	1797435949.1			present, VIOLATION: unused and past the bound
+m3	d619ca26f6b5	1797435949.4	1	1797435949.4	1797436004.3			present, VIOLATION: unused and past the bound
+m3	1dc50a074cdf	1797436011.0	1	1797436011.0	1797436069.8			present, VIOLATION: unused and past the bound
+m3	c4d643a69ecd	1797436070.1	1	1797436070.0	1797436121.2			present, VIOLATION: unused and past the bound
+m3	98701ad48c68	1797436121.5	1	1797436121.6	1797436181.1			present, VIOLATION: unused and past the bound
+m3	1be473fbfb9a	1797436187.8	1	1797436187.8	1797436261.6			present, VIOLATION: unused and past the bound
+m3	340345e2ea80	1797436262.7	1	1797436262.1	1797436323.5			present, VIOLATION: unused and past the bound
+m3	102e7f195210	1797436323.8	1	1797436323.8	1797436382.2			present, VIOLATION: unused and past the bound
+m3	8d443058ec1a	1797436389.6	1	1797436389.7	1797436446.2			present, VIOLATION: unused and past the bound
+m3	c6acce04d09d	1797436446.5	1	1797436446.8	1797436516.4			present, VIOLATION: unused and past the bound
+m3	e07e3fc93edc	1797436516.7	1	1797436516.6	1797436578.4			present, VIOLATION: unused and past the bound
+m3	d8d27e545fe2	1797436586.6	1	1797436585.7	1797436658.9			present, VIOLATION: unused and past the bound
+m3	8fd2bc4122a7	1797436659.5	1	1797436660.1	1797436737.1			present, VIOLATION: unused and past the bound
+m3	349c86996631	1797436737.5	1	1797436737.9	1797436820.6			present, VIOLATION: unused and past the bound
+m3	1cca219e9f4c	1797436827.3	1	1797436827.2	1797436902.3			present, VIOLATION: unused and past the bound
+m3	a82fa1333b0e	1797436903.5	1	1797436903.5	1797436973.0			present, VIOLATION: unused and past the bound
+m3	31ef65c05189	1797436973.3	1	1797436973.4	1797437041.2			present, VIOLATION: unused and past the bound

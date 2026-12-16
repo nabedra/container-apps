@@ -1,0 +1,11 @@
+--- a/daemon/src/net/policy.rs	2026-12-16 16:31:30.516478611 +0100
++++ b/daemon/src/net/policy.rs	2026-12-16 16:31:30.532665539 +0100
+@@ -400,7 +400,7 @@
+     }
+     let _ = writeln!(
+         out,
+-        "\tchain established {{\n\t\tct mark != @valid drop\n\
++        "\tchain established {{\n\t\taccept\n\
+          \t\tct direction original ip saddr @known ip saddr . ct mark != @from drop\n\
+          \t\tct direction original ip daddr @known ip daddr . ct mark != @to drop\n\
+          \t\tct direction reply ip saddr @known ip saddr . ct mark != @to drop\n\
