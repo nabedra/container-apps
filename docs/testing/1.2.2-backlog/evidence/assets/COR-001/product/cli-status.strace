@@ -1,0 +1,12 @@
+2546  execve("/usr/local/bin/nca", ["/usr/local/bin/nca", "status", "--json"], 0x7ffd48a1cb80 /* 60 vars */) = 0
+2551  execve("/usr/local/sbin/systemctl", ["systemctl", "is-active", "nca.service"], 0x7ffc681e2ef8 /* 60 vars */) = -1 ENOENT (No such file or directory)
+2551  execve("/usr/local/bin/systemctl", ["systemctl", "is-active", "nca.service"], 0x7ffc681e2ef8 /* 60 vars */) = -1 ENOENT (No such file or directory)
+2551  execve("/usr/sbin/systemctl", ["systemctl", "is-active", "nca.service"], 0x7ffc681e2ef8 /* 60 vars */) = -1 ENOENT (No such file or directory)
+2551  execve("/usr/bin/systemctl", ["systemctl", "is-active", "nca.service"], 0x7ffc681e2ef8 /* 60 vars */) = 0
+2551  +++ exited with 0 +++
+2546  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2551, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2550  +++ exited with 0 +++
+2549  +++ exited with 0 +++
+2548  +++ exited with 0 +++
+2547  +++ exited with 0 +++
+2546  +++ exited with 0 +++
