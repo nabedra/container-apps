@@ -63,3 +63,11 @@ None of the recorded parts was rerun. Before the recorded scripted run a smoke r
 ## Verdict inputs
 
 Sentence by sentence: any 3xx (300 to 399, with or without `Location`) raises exactly `TransportError` naming the status, after exactly 1 request after the handshake: observed true (1,511 of 1,511, 100 distinct codes). No request goes to the `Location` host or to any host other than the endpoint: observed true on the scripted endpoint (L2 and L3 0 connections; 1,671 `connect()` calls, all to L1) and on the live cluster (21 of 21 connections to m2). Addresses in answers are data: observed true for machine addresses, a leader id, a webhook URL, a bootstrap script, pod and registry addresses; a log line not observed. Every call, stream and reconnect: observed true for the 4 named calls, the 68 later calls and the watch reconnect. The negative control fails the check: observed true (1,421 of 1,511). Evidence: commit hash, tcpdump summary instead of a proxy log, run logs: present.
+
+## Verdict
+
+PASS at the first attempt, no fix needed.
+
+- Every status from 300 to 399, with 10 forms of `Location`, raises `TransportError` naming the status after exactly 1 request: 1,511 of 1,511 cases, for single calls, streams and a watch that reconnects. The two other listeners get 0 connections, and all 1,671 connections of the process go to the configured endpoint.
+- Live, the end-to-end script connects only to its endpoint (21 of 21 connections), while the answers hold 4 machine addresses, the leader, a webhook URL and join scripts. No answer held an address in a log line, so that example of the specification was not observed.
+- The control that follows redirects reaches the other listeners and fails 1,421 cases.
