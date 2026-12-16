@@ -51,6 +51,20 @@ NEEDLES = {
 SECRET_KEYS = ("basic-password", "token-access-token", "wrong-basic-password", "wrong-access-token")
 REFUSAL = re.compile(r"unauthorized|authentication required|incorrect username or password|denied|refus|forbidden|401",
                      re.I)
+# The documented answer of a registry that refuses (docs/api/v3.md, Validation errors; changed by the fix of the
+# refusal texts): `400 invalid` at path `image`, and a message that says to check the image's name or declare a login
+# when none was given, or to check the login declared. In the SDK that is `ValidationError`.
+ADVICE = {"no login": ("check the image's name", "declare the registry login"),
+          "wrong password": ("check the username and password",)}
+
+
+def documented_refusal(exc, what):
+    return (isinstance(exc, nca.ValidationError) and getattr(exc, "code", None) == "invalid" and getattr(exc, "status", None) == 400
+            and str(getattr(exc, "path", "")).endswith("image")
+            and all(a in getattr(exc, "message", "") for a in ADVICE[what]))
+
+
+PREVIEW_BLOBS = {}  # kind -> blob requests answered 2xx during the preview with the right login
 RAW = {"steps": [], "checks": []}
 CHECKS = []
 T0 = time.monotonic()
@@ -281,7 +295,9 @@ def stage_preview(kind):
             check(f"{kind}: preview with the right login succeeds and resolves the tag to the pushed digest",
                   result is not None and digest_seen, error=describe(exc) if exc else None,
                   resolved=result.resolved_images if result else None, pushed=img["digest"])
-            check(f"{kind}: that preview downloads no blob", s["blob_downloads"] == 0, window=s)
+            # Settled by the orchestrator: a preview reads the image's manifest and its config blob, no layer. The blob
+            # requests are kept and compared with the image's config digest in stage_login_apps.
+            PREVIEW_BLOBS[kind] = [r["uri"] for r in rows if is_blob_get(r) and r["status"] < 400]
             check(f"{kind}: that preview changes no revision, no event and no app", unchanged,
                   revision=(before_state["revision"], after_state["revision"]),
                   events=(len(before_state["events"]), len(after_state["events"])), apps_equal=before_state["apps"] == after_state["apps"])
@@ -289,6 +305,8 @@ def stage_preview(kind):
             check(f"{kind}: preview with a wrong password is refused with the registry's refusal in the message",
                   exc is not None and bool(REFUSAL.search(getattr(exc, "message", ""))), error=describe(exc) if exc else None,
                   returned=scrub(repr(result)) if result else None)
+            check(f"{kind}: that refused preview is the documented answer: ValidationError, 400 invalid at image, advice to check the login",
+                  documented_refusal(exc, "wrong password"), error=describe(exc) if exc else None)
             check(f"{kind}: that refused preview downloads no blob", s["blob_downloads"] == 0, window=s)
             check(f"{kind}: the registry was contacted from a machine and answered 401 to that refused preview",
                   s["requests"] > 0 and s["by_status"].get("401", 0) > 0, window=s,
@@ -330,6 +348,12 @@ def stage_login_apps(kind):
         RAW.setdefault("token_rows", []).extend([{**r, "step": f"{kind}:login-apps"} for r in win["tokensrv"]])
     check(f"{kind}: each of m1, m2, m3 pulled the image itself (it is in its Docker and its address downloaded a blob)",
           all(local.values()) and {"m1", "m2", "m3"} <= set(s["blob_clients"]), image_present=local, window=s)
+    config_id = live.mx("m1", "docker", "image", "inspect", "--format", "{{.Id}}",
+                        FX["registries"][kind]["images"]["ok"]["digest_ref"]).strip()
+    blobs = PREVIEW_BLOBS.get(kind)
+    check(f"{kind}: the preview with the right login downloaded no layer: every blob it read is the image's config",
+          blobs is not None and all(u.endswith("/blobs/" + config_id) for u in blobs),
+          config_digest=config_id, preview_blob_requests=blobs)
     RAW.setdefault("image_holders", {})[kind] = {m: [l for l in listing(m).splitlines() if f"/live/{kind}" in l] for m in MACHINES}
 
 
@@ -351,6 +375,8 @@ def stage_refused_tag(kind, what):
     check(f"{kind}: deploying a new app by tag with {what} raises an error naming the registry's refusal",
           exc is not None and bool(REFUSAL.search(getattr(exc, "message", ""))), error=describe(exc) if exc else None,
           returned=scrub(repr(result)) if result else None)
+    check(f"{kind}: that refused deploy is the documented answer: ValidationError, 400 invalid at image, advice for {what}",
+          documented_refusal(exc, what), error=describe(exc) if exc else None)
     note(f"{kind}: {what}, tag: the error class", exception=describe(exc) if exc else None,
          is_AuthenticationError=isinstance(exc, nca.AuthenticationError) if exc else None)
     check(f"{kind}: that refused deploy commits nothing: revision, events and app list unchanged, no pod, no blob download, "
