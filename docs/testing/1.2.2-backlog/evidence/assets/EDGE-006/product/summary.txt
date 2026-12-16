@@ -1,0 +1,101 @@
+mode product; uptime/load at start: 18:31:02 up  6:39,  1 user,  load average: 11.82, 14.54, 16.42; at end: 18:34:00 up  6:42,  1 user,  load average: 13.32, 13.15, 15.51
+
+=== leave L1 on m1  (t0 = command start, wall 1797442276.374; load 15.24 -> 9.41)
+command: exit 0, 56.505 s; output lines (s after start):
+     0.353  machine 0000000000000001 is leaving the cluster: its pods move to other machines, a controller gives up its Raft seat, then the machine is removed fro
+    56.433  machine 0000000000000001 left cluster 84a16f26-6a7c-43f4-9ba5-3bde330f9cf5: it is no longer in nca machines, its containers and cluster network are re
+machine list through another machine: first shows the machine as 'left' at +0.68 s; record removed at +51.483 s
+all 18 pods ready elsewhere, none on it: +51.503 s (CLI poll) / +51.873 s (sampler)
+voter set (from the sampler, each line a change; the sample before the change is given):
+   +  -1.93  voters ['m1', 'm2', 'm3'] leader m1  (previous sample +None)
+   +   0.54  voters ['m1', 'm2', 'm3', 'm4'] leader m1  (previous sample +0.44)
+   +   2.64  voters ['m2', 'm3', 'm4'] leader m2  (previous sample +2.54)
+   +  -1.93  leader m1  (previous sample +None)
+   +   1.64  leader m2  (previous sample +1.54)
+machine record of the leaver (state, raft role):
+   +  -0.72  ['active', 'leader']
+   +   0.54  ['left', 'leader']
+   +   1.74  ['left', 'follower']
+   +   2.64  ['left', None]
+   +  51.48  None
+cluster-status sampler in the window: 572 samples, median gap 0.1 s, max gap 0.874 s; gaps over 0.5 s: [(4.25, 0.701), (20.17, 0.661), (30.35, 0.874), (36.09, 0.626)]
+samples with quorum_available false: []
+pods (sampler on another controller; ready/draining/... on the leaver and in total):
+   +  -0.73  on leaver {'ready': 6}  all {'ready': 18}
+   +   0.77  on leaver {'ready': 6}  all {'pending': 3, 'ready': 18}
+   +   1.77  on leaver {'ready': 6}  all {'ready': 18, 'starting': 3}
+   +   3.77  on leaver {'ready': 6}  all {'ready': 19, 'starting': 2}
+   +   4.44  on leaver {'ready': 6}  all {'ready': 21}
+   +  14.44  on leaver {'draining': 3, 'ready': 3}  all {'draining': 3, 'ready': 18}
+   +  36.37  on leaver {'ready': 3}  all {'pending': 2, 'ready': 18}
+   +  36.87  on leaver {'ready': 3}  all {'pending': 3, 'ready': 18}
+   +  37.37  on leaver {'ready': 3}  all {'ready': 18, 'starting': 3}
+   +  39.87  on leaver {'ready': 3}  all {'ready': 19, 'starting': 2}
+   +  40.37  on leaver {'ready': 3}  all {'ready': 21}
+   +  50.37  on leaver {'draining': 1, 'ready': 2}  all {'draining': 1, 'ready': 20}
+   +  50.87  on leaver {'draining': 3}  all {'draining': 3, 'ready': 18}
+   +  51.37  on leaver {'draining': 1}  all {'draining': 1, 'ready': 18}
+   +  51.87  on leaver {}  all {'ready': 18}
+pod sampler: 124 samples, max gap 0.762 s; gaps over 1 s: []
+pods of the leaver: retirement event -> SIGTERM -> exit (s after start):
+   e6a:0:54   draining + 14.29  SIGTERM(signal 15) + 33.98  die(exit 0) + 36.08  pod.stopped +36.23
+   e6a:5:54   draining + 50.45  SIGTERM(signal 15) + 50.85  die(exit 0) + 51.34  pod.stopped +51.46
+   e6b:0:54   draining + 14.29  SIGTERM(signal 15) + 33.99  die(exit 0) + 36.13  pod.stopped +36.48
+   e6b:5:54   draining + 50.45  SIGTERM(signal 15) + 50.84  die(exit 0) + 51.32  pod.stopped +51.4
+   e6c:0:54   draining + 14.29  SIGTERM(signal 15) + 33.98  die(exit 0) + 36.12  pod.stopped +36.48
+   e6c:5:54   draining + 50.45  SIGTERM(signal 15) + 50.84  die(exit 0) + 51.34  pod.stopped +51.4
+cluster events (machine.*) received on the observer controller:
+   +  51.48  machine.left m1 (event timestamp +51.46)
+left over on m1: unit active, containers [], nca devices [], nft nca tables [], dirs ['/var/lib/nca=5', '/etc/nca=1', '/run/nca=1']
+   own nca status: rc 0; left object {'cluster_id': '84a16f26-6a7c-43f4-9ba5-3bde330f9cf5', 'left_at': 1797442328136, 'machine': '0000000000000001'}
+   own nca status text: 'daemon      running (unit: active)\nversion     1.2.2\napi         v3\nstate       left the cluster\nmachine     0000000000000001 (no longer a member)\ncluster id  84a16f26-6a7c-43f4-9ba5-3bde330f9cf5\nleft at     2026-12-16T17:32:08Z\n\nmachine 0000000000000001 left cluster 84a16f26-6a7c-43f4-9b…'
+   after the leave: cluster status voters ['m2', 'm3', 'm4']; machines {'count': 5, 'listed': True, 'state': 'left', 'states': {'m1': 'left', 'm2': 'active', 'm3': 'active', 'm4': 'active', 'm5': 'active'}}
+
+=== leave L2 on m5  (t0 = command start, wall 1797442341.597; load 10.00 -> 9.22)
+command: exit 0, 23.262 s; output lines (s after start):
+     0.102  machine 0000000000000005 is leaving the cluster: its pods move to other machines, a controller gives up its Raft seat, then the machine is removed fro
+    22.811  machine 0000000000000005 left cluster 84a16f26-6a7c-43f4-9ba5-3bde330f9cf5: it is no longer in nca machines, its containers and cluster network are re
+machine list through another machine: first shows the machine as 'left' at +2.82 s; record removed at +19.805 s
+all 18 pods ready elsewhere, none on it: +19.761 s (CLI poll) / +19.944 s (sampler)
+voter set (from the sampler, each line a change; the sample before the change is given):
+   +  -1.93  voters ['m2', 'm3', 'm4'] leader m2  (previous sample +None)
+   +  -1.93  leader m2  (previous sample +None)
+machine record of the leaver (state, raft role):
+   +  -0.99  ['active', 'learner']
+   +   0.21  ['left', 'learner']
+   +   1.13  ['left', None]
+   +  19.80  None
+cluster-status sampler in the window: 242 samples, median gap 0.1 s, max gap 1.7 s; gaps over 0.5 s: [(2.83, 1.7), (6.13, 0.55)]
+samples with quorum_available false: [1.13]
+pods (sampler on another controller; ready/draining/... on the leaver and in total):
+   +  -0.69  on leaver {'ready': 3}  all {'ready': 18}
+   +   0.31  on leaver {'ready': 3}  all {'pending': 3, 'ready': 18}
+   +   3.44  on leaver {'ready': 3}  all {'pending': 1, 'ready': 18, 'starting': 2}
+   +   3.94  on leaver {'ready': 3}  all {'ready': 18, 'starting': 3}
+   +   8.44  on leaver {'ready': 3}  all {'ready': 21}
+   +  18.44  on leaver {'draining': 3}  all {'draining': 3, 'ready': 18}
+   +  19.94  on leaver {}  all {'ready': 18}
+pod sampler: 54 samples, max gap 2.63 s; gaps over 1 s: [(3.44, 2.63)]
+pods of the leaver: retirement event -> SIGTERM -> exit (s after start):
+   e6a:4:54   draining + 17.98  SIGTERM(signal 15) + 18.79  die(exit 0) + 19.45  pod.stopped +19.64
+   e6b:4:54   draining + 17.98  SIGTERM(signal 15) + 18.79  die(exit 0) + 19.43  pod.stopped +19.57
+   e6c:4:54   draining + 17.98  SIGTERM(signal 15) + 18.79  die(exit 0) + 19.46  pod.stopped +19.64
+cluster events (machine.*) received on the observer controller:
+   +  19.69  machine.left m5 (event timestamp +19.64)
+left over on m5: unit active, containers [], nca devices [], nft nca tables [], dirs ['/var/lib/nca=4', '/etc/nca=1', '/run/nca=1']
+   own nca status: rc 0; left object {'cluster_id': '84a16f26-6a7c-43f4-9ba5-3bde330f9cf5', 'left_at': 1797442361299, 'machine': '0000000000000005'}
+   own nca status text: 'daemon      running (unit: active)\nversion     1.2.2\napi         v3\nstate       left the cluster\nmachine     0000000000000005 (no longer a member)\ncluster id  84a16f26-6a7c-43f4-9ba5-3bde330f9cf5\nleft at     2026-12-16T17:32:41Z\n\nmachine 0000000000000005 left cluster 84a16f26-6a7c-43f4-9b…'
+   after the leave: cluster status voters ['m2', 'm3', 'm4']; machines {'count': 4, 'listed': True, 'state': 'left', 'states': {'m2': 'active', 'm3': 'active', 'm4': 'active', 'm5': 'left'}}
+
+=== read loops (every 250 ms), from 2 s before leave 1 to 5 s after leave 2
+  read-loop-1: 374 requests, 0 failures [], max 1.466 s, p99 0.069 s, over 1 s: 1, max gap 1.466 s
+  read-loop-2: 359 requests, 0 failures [], max 1.7329 s, p99 0.6656 s, over 1 s: 2, max gap 1.733 s
+  read-loop-1.jsonl answers over 0.5 s (seconds after the start of leave 1): [(66.55, 1.466)]
+  read-loop-2.jsonl answers over 0.5 s (seconds after the start of leave 1): [(3.53, 0.7161), (19.51, 0.6656), (29.43, 0.9236), (61.64, 1.5544), (63.44, 0.5846), (66.3, 1.7329)]
+
+=== refusal and last leave
+  R1: exit 1, 1.118 s: ['error: conflict: machine 0000000000000004 cannot leave: only 1 of the other 2 voters answer the leader, so the cluster would lose its quorum. Bring the other controllers back first (request req_6770388093c64e568142cf62ed']
+  R2: exit 0, 45.756 s: ['machine 0000000000000003 is leaving the cluster: its pods move to other machines, a controller gives up its Raft seat, then the machine is removed from nca machines; waiting...', 'machine 0000000000000003 left cluster 84a16f26-6a7c-43f4-9ba5-3bde330f9cf5: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join']
+  check: R1 with one other voter down, the leave of a voter is refused (exit non-zero, conflict, within 5 s)  -> True {'leaver_state': 'active', 'voters': ['m2', 'm3', 'm4']}
+  check: R1b the stopped voter came back: 3 machines active, quorum -> True {}
+  check: R2 (documents: accepted) a voter leaves with all voters up and no standby: exit 0, machine gone or l -> True {'machine_listed': False, 'pods_ready': 18, 'pods_total': 18, 'voters': ['m2', 'm4']}

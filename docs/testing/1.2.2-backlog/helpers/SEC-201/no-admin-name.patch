@@ -1,0 +1,11 @@
+--- a/daemon/src/auth/admin_cert.rs
++++ b/daemon/src/auth/admin_cert.rs
+@@ -240,7 +240,7 @@
+                 ca: identity.keys.ca.clone(),
+                 machine: identity.machine,
+                 ips,
+-                names: identity.admin_sans.clone(),
++                names: identity.admin_sans.iter().filter(|n| n.parse::<IpAddr>().is_ok()).cloned().collect(),
+             },
+             admin: OnceLock::new(),
+         })

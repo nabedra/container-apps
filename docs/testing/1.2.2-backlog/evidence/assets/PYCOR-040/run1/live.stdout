@@ -1,0 +1,118 @@
+endpoint https://172.31.239.12:7400  app p40-usage-ca82  python 3.11.18  utc 2026-12-16 16:55:11  load 13.04 9.81 9.32
+sdk /home/dev/nca123/t12/sdk/python/src/nabedra_container_apps  tree sha256 f4acb60b2e2c568ad213b73fe50c556144be50795b95a3491d0d0285b7f03a63
+binary on m1: sha256 92e7d313cb29297f  version nca 1.2.2
+machines: 0000000000000001:controller:leader, 0000000000000002:controller:follower, 0000000000000003:worker:None, 0000000000000004:controller:follower
+ok   L1 3 controllers and 1 worker  [['controller', 'controller', 'controller', 'worker']]
+before the deploy: 0 row(s) by app_id: 
+ready 12.1 s after the deploy call: state ready ready_pods 1 pods 1  load 12.88 9.93 9.36
+ok   L1 the app has 1 pod and it is ready  [('ready', 1, 1)]
+held 180.0 s after ready; removed 0.65 s call; deploy call to removal return 192.8 s
+ok   L1 the hold lasted at least 180 s  [180.0 s]
+== waiting for the app's row (settle at removal, report, commit)
+  16:58:24 rows 0 app row pod_ms None
+  16:58:34 rows 0 app row pod_ms None
+  16:58:45 rows 0 app row pod_ms None
+  16:58:55 rows 0 app row pod_ms None
+  16:59:11 rows 0 app row pod_ms None
+  16:59:21 rows 0 app row pod_ms None
+  16:59:31 rows 0 app row pod_ms None
+  16:59:41 rows 0 app row pod_ms None
+  16:59:51 rows 0 app row pod_ms None
+  17:00:01 rows 0 app row pod_ms None
+  17:00:11 rows 0 app row pod_ms None
+  17:00:21 rows 0 app row pod_ms None
+  17:00:31 rows 0 app row pod_ms None
+  17:00:41 rows 0 app row pod_ms None
+  17:00:51 rows 0 app row pod_ms None
+  17:01:01 rows 0 app row pod_ms None
+  17:01:12 rows 0 app row pod_ms None
+  17:01:22 rows 0 app row pod_ms None
+  17:01:32 rows 0 app row pod_ms None
+  17:01:42 rows 0 app row pod_ms None
+  17:01:52 rows 0 app row pod_ms None
+  17:02:02 rows 0 app row pod_ms None
+  17:02:12 rows 0 app row pod_ms None
+  17:02:22 rows 0 app row pod_ms None
+  17:02:32 rows 0 app row pod_ms None
+  17:02:42 rows 0 app row pod_ms None
+  17:02:52 rows 0 app row pod_ms None
+  17:03:02 rows 0 app row pod_ms None
+  17:03:12 rows 0 app row pod_ms None
+  17:03:22 rows 0 app row pod_ms None
+FAIL L2 the app's row appears with pod_ms >= 175000 and stays the same over 10 s (within 300 s of the removal)  [none]
+== the judged brackets
+ok   L7 a bracket held for group_by ['app_id'] over today (A == B, every group and field)  [after 1 bracket(s)]
+ok   L7 a bracket held for group_by ['kind'] over today (A == B, every group and field)  [after 1 bracket(s)]
+ok   L7 a bracket held for group_by ['app_id'] over 3 days (A == B, every group and field)  [after 1 bracket(s)]
+ok   L7 a bracket held for group_by ['kind'] over 3 days (A == B, every group and field)  [after 1 bracket(s)]
+ok   the UTC day did not change during the run  [2026-12-16 -> 2026-12-16]
+ok   L3 ['app_id'] over today: the SDK rows (non-daily 0, daily 0) equal the daemon's raw rows, types included  [equal]
+ok   L4/L5 ['app_id'] over today: every row's group has exactly the key 'app_id'  [[]]
+ok   L4/L5 ['app_id'] over today: every row (non-daily and daily) has complete False  [[]]
+ok   L6 ['app_id'] over today: every daily row has day = today (2026-12-16) as a date, no non-daily row has a day  [[]]
+ok   L7 ['app_id'] over today: the daily rows cover the same groups as the non-daily rows (0 groups)  [(0, 0)]
+ok   L7 ['app_id'] over today: for each of 0 groups the sum of pod_ms over the daily rows equals the non-daily total  [{}]
+ok   L7 ['app_id'] over today: cpu_reserved_core_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['app_id'] over today: cpu_used_core_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['app_id'] over today: cpu_burst_core_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['app_id'] over today: memory_reserved_mib_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['app_id'] over today: memory_used_mib_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['app_id'] over today: memory_burst_mib_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['app_id'] over today: disk_mib_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+  ['app_id'] over today: 0 daily rows, 0 non-daily rows; groups 
+ok   L3 ['kind'] over today: the SDK rows (non-daily 0, daily 0) equal the daemon's raw rows, types included  [equal]
+ok   L4/L5 ['kind'] over today: every row's group has exactly the key 'kind'  [[]]
+ok   L4/L5 ['kind'] over today: every row (non-daily and daily) has complete False  [[]]
+ok   L6 ['kind'] over today: every daily row has day = today (2026-12-16) as a date, no non-daily row has a day  [[]]
+ok   L7 ['kind'] over today: the daily rows cover the same groups as the non-daily rows (0 groups)  [(0, 0)]
+ok   L7 ['kind'] over today: for each of 0 groups the sum of pod_ms over the daily rows equals the non-daily total  [{}]
+ok   L7 ['kind'] over today: cpu_reserved_core_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['kind'] over today: cpu_used_core_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['kind'] over today: cpu_burst_core_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['kind'] over today: memory_reserved_mib_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['kind'] over today: memory_used_mib_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['kind'] over today: memory_burst_mib_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['kind'] over today: disk_mib_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+  ['kind'] over today: 0 daily rows, 0 non-daily rows; groups 
+ok   L3 ['app_id'] over 3 days: the SDK rows (non-daily 0, daily 0) equal the daemon's raw rows, types included  [equal]
+ok   L4/L5 ['app_id'] over 3 days: every row's group has exactly the key 'app_id'  [[]]
+ok   L4/L5 ['app_id'] over 3 days: every row (non-daily and daily) has complete False  [[]]
+ok   L6 ['app_id'] over 3 days: every daily row has day = today (2026-12-16) as a date, no non-daily row has a day  [[]]
+ok   L7 ['app_id'] over 3 days: the daily rows cover the same groups as the non-daily rows (0 groups)  [(0, 0)]
+ok   L7 ['app_id'] over 3 days: for each of 0 groups the sum of pod_ms over the daily rows equals the non-daily total  [{}]
+ok   L7 ['app_id'] over 3 days: cpu_reserved_core_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['app_id'] over 3 days: cpu_used_core_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['app_id'] over 3 days: cpu_burst_core_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['app_id'] over 3 days: memory_reserved_mib_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['app_id'] over 3 days: memory_used_mib_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['app_id'] over 3 days: memory_burst_mib_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['app_id'] over 3 days: disk_mib_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L3 ['kind'] over 3 days: the SDK rows (non-daily 0, daily 0) equal the daemon's raw rows, types included  [equal]
+ok   L4/L5 ['kind'] over 3 days: every row's group has exactly the key 'kind'  [[]]
+ok   L4/L5 ['kind'] over 3 days: every row (non-daily and daily) has complete False  [[]]
+ok   L6 ['kind'] over 3 days: every daily row has day = today (2026-12-16) as a date, no non-daily row has a day  [[]]
+ok   L7 ['kind'] over 3 days: the daily rows cover the same groups as the non-daily rows (0 groups)  [(0, 0)]
+ok   L7 ['kind'] over 3 days: for each of 0 groups the sum of pod_ms over the daily rows equals the non-daily total  [{}]
+ok   L7 ['kind'] over 3 days: cpu_reserved_core_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['kind'] over 3 days: cpu_used_core_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['kind'] over 3 days: cpu_burst_core_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['kind'] over 3 days: memory_reserved_mib_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['kind'] over 3 days: memory_used_mib_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['kind'] over 3 days: memory_burst_mib_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+ok   L7 ['kind'] over 3 days: disk_mib_ms: the sum over the daily rows equals the non-daily total, all groups  [equal]
+FAIL L2 by app_id over today: exactly one row {'app_id': 'p40-usage-ca82'}, 175000 <= pod_ms <= 207752  [[]]
+FAIL L5 by kind over today: one row kind 'app' and its pod_ms equals the app's  [[]]
+  kind rows over today: 
+  idle capacity (kind 'machine'): absent
+  by app_id, rows whose app_id is None: none
+== L8: each group_by key of the record, one call each
+ok   L8 group_by ['kind'] accepted over today, every row's group has exactly that key  [0 rows]
+ok   L8 group_by ['app_id'] accepted over today, every row's group has exactly that key  [0 rows]
+ok   L8 group_by ['job_id'] accepted over today, every row's group has exactly that key  [0 rows]
+ok   L8 group_by ['volume'] accepted over today, every row's group has exactly that key  [0 rows]
+ok   L8 group_by ['machine_id'] accepted over today, every row's group has exactly that key  [0 rows]
+ok   L8 group_by ['instance_type'] accepted over today, every row's group has exactly that key  [0 rows]
+ok   L8 group_by ['label:team'] accepted over today, every row's group has exactly that key  [0 rows]
+ok   L8 group_by ['machine_label:zone'] accepted over today, every row's group has exactly that key  [0 rows]
+deploy 2026-12-16 16:55:11.441863+00:00, removal 2026-12-16 16:58:24.194245+00:00, load 8.28 12.87 11.45
+FAIL: 68 of 71 checks hold; 3 failed, first: L2 the app's row appears with pod_ms >= 175000 and stays the same over 10 s (wit; L2 by app_id over today: exactly one row {'app_id': 'p40-usage-ca82'}, 175000 <=; L5 by kind over today: one row kind 'app' and its pod_ms equals the app's

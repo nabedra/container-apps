@@ -1,0 +1,33 @@
+{
+  "cluster": {
+    "app_count": 3,
+    "id": "d7956ab7-f85a-4238-9ae5-715e3449137d",
+    "leader_id": "0000000000000001",
+    "machine_count": 5,
+    "name": "nca-bl-edge006",
+    "pod_count": 18,
+    "quorum_available": true,
+    "revision": 1,
+    "voter_ids": [
+      "0000000000000001",
+      "0000000000000002",
+      "0000000000000003"
+    ]
+  },
+  "daemon": "running",
+  "error": null,
+  "local": {
+    "api_version": 3,
+    "cluster_id": "d7956ab7-f85a-4238-9ae5-715e3449137d",
+    "initialised": true,
+    "leader": "0000000000000001",
+    "leader_addr": "172.31.252.11:7400",
+    "machine": "0000000000000001",
+    "role": "voter",
+    "version": "1.2.2",
+    "view_age_ms": 8640,
+    "view_cursor": 79,
+    "voter": true
+  },
+  "unit": "active"
+}
