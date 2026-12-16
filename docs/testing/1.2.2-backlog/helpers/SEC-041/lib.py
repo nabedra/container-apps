@@ -371,3 +371,29 @@ def end_state_ok(stat_lines, expect="600"):
 
 def now():
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+# ---------------------------------------------------------------- free pages of a SQLite file
+
+def free_pages(db):
+    """Page numbers on the freelist of a SQLite file (bytes of the database proper, without the backup
+    trailer), walked trunk by trunk as the file format defines (header offsets 16, 32 and 36), and the
+    page size. Returns (page_size, [page numbers], count named by the header)."""
+    ps = int.from_bytes(db[16:18], "big")
+    ps = 65536 if ps == 1 else ps
+    trunk, declared = int.from_bytes(db[32:36], "big"), int.from_bytes(db[36:40], "big")
+    pages, seen = [], set()
+    while trunk and trunk not in seen and trunk * ps <= len(db):
+        seen.add(trunk)
+        pages.append(trunk)
+        t = db[(trunk - 1) * ps:trunk * ps]
+        nxt, n = int.from_bytes(t[0:4], "big"), int.from_bytes(t[4:8], "big")
+        for i in range(n):
+            pages.append(int.from_bytes(t[8 + 4 * i:12 + 4 * i], "big"))
+        trunk = nxt
+    return ps, pages, declared
+
+
+def free_page_bytes(db):
+    ps, pages, declared = free_pages(db)
+    return b"".join(db[(p - 1) * ps:p * ps] for p in pages), len(pages), declared

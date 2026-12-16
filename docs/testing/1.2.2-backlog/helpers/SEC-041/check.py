@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SEC-041: a control-plane backup is admin-only and created 0600.
 
-    check.py tools | setup | creds | files | nonroot | content | sdk | clean
+    check.py tools | setup | creds | files | control | nonroot | content | replay | keep | sdk | restore | oldbk | clean | cleankeep
 
 Run through ``run.sh``. Keys, tokens and backup copies live in the private store
 (``lib.STORE``, outside the clone); no phase prints one. Output: ``$SEC041_OUT`` (default ``out/``).
@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 
@@ -117,7 +118,21 @@ def phase_setup():
         assert rc == 0 and js and js.get("value"), (name, rc, err[:200])
         S.put(name, js["value"])
         log(f"issued {name}: id {js.get('id')} scope {js.get('scope')} (value kept, length {len(js['value'])})")
-    for n in ("join_worker", "join_controller"):
+    # issuance through the API with an Idempotency-Key (the retry that docs/api/v3.md says the cluster still
+    # replays after a backup); confirmed at once, as `nca token create` does
+    for name, path, body in (("read_replay", "/v3/tokens", {"scope": "read"}),
+                             ("join_replay", "/v3/machines:invite", {"role": "worker", "expires_in": 4 * 3600 * 1000})):
+        st, _, b = https("m2", "POST", path, bearer=S.get("admin"), body=json.dumps(body),
+                         headers={"Idempotency-Key": f"s41-{name}"})
+        assert st in (200, 201), (name, st, b[:200])
+        js = json.loads(b)
+        S.put(name, js["value"])
+        S.put("meta." + name, js["id"])
+        st2, _, _ = https("m2", "POST", f"/v3/tokens/{js['id']}:confirm", bearer=S.get("admin"),
+                          headers={"Idempotency-Key": f"s41-{name}-confirm"})
+        log(f"issued {name} through {path} with an Idempotency-Key: status {st}, id {js['id']}, confirm {st2} "
+            f"(value kept, length {len(js['value'])})")
+    for n in ("join_worker", "join_controller", "join_replay"):
         tok = S.get(n)
         j = json.loads(base64.urlsafe_b64decode(tok[len("ncaj_"):] + "=" * (-len(tok) % 4)))
         S.put(n + "_bearer", j["bearer"])
@@ -161,7 +176,8 @@ def phase_setup():
     adm = S.get("admin")
     checks = [("admin", adm, "/v3/tokens"), ("admin2", S.get("admin2"), "/v3/tokens"),
               ("read", S.get("read"), "/v3/apps"), ("infra", S.get("infra"), "/v3/machines"),
-              ("deploy", S.get("deploy"), "/v3/apps/s41app/status"), ("run_infra", S.get("run_infra"), "/v3/machines")]
+              ("deploy", S.get("deploy"), "/v3/apps/s41app/status"), ("run_infra", S.get("run_infra"), "/v3/machines"),
+              ("read_replay", S.get("read_replay"), "/v3/apps")]
     for name, k, path in checks:
         st, _, body = https("m2", "GET", path, bearer=k)
         result(f"credential {name} is valid (GET {path})", st == 200, f"status {st}")
@@ -654,7 +670,11 @@ def phase_content():
     _log = open(os.path.join(OUT, "content.log"), "w")
     S = Secrets()
     st = store()
-    hosts = {"local": ("m2", f"{BK}/loc-022.db"), "remote": ("m4", f"{BK}/rem-022.db")}
+    control = os.environ.get("SEC041_CONTROL") == "old"   # the same search on a backup of the binary without the fix
+    hosts = {}
+    for tag in os.environ.get("SEC041_BACKUPS", "022,000").split(","):
+        hosts[f"local-{tag}"] = ("m2", f"{BK}/loc-{tag}.db")
+        hosts[f"remote-{tag}"] = ("m4", f"{BK}/rem-{tag}.db")
     paths = {}
     for k, (m, p) in hosts.items():
         data = fetch(m, p)
@@ -700,10 +720,22 @@ def phase_content():
             cols = [c[1] for c in db.execute(f'pragma table_info("{t}")')]
             for rowid_row in db.execute(f'select * from "{t}"'):
                 for ci, v in enumerate(rowid_row):
+                    cands = []
                     if isinstance(v, bytes) and len(v) >= 28:
+                        cands.append(v)
+                    elif isinstance(v, str) and len(v) >= 40:   # a sealed value kept as text: base64 or hex
+                        for dec in (lambda x: base64.b64decode(x + "=" * (-len(x) % 4), validate=True),
+                                    lambda x: base64.urlsafe_b64decode(x + "=" * (-len(x) % 4)), bytes.fromhex):
+                            try:
+                                b = dec(v)
+                            except Exception:
+                                continue
+                            if len(b) >= 28:
+                                cands.append(b)
+                    for c in cands:
                         cells += 1
                         try:
-                            pl = aes.decrypt(v[:12], v[12:], None)
+                            pl = aes.decrypt(c[:12], c[12:], None)
                         except Exception:
                             continue
                         opened[(t, cols[ci])] = opened.get((t, cols[ci]), 0) + 1
@@ -728,6 +760,13 @@ def phase_content():
             log(f"    FOUND {lab}: " + ", ".join(f"{f}: raw {a}, in unsealed cells {b}" for f, a, b in hs))
         if not hits:
             log("    no needle found")
+        # the free pages of the SQLite file, on their own (the raw search above covers them too)
+        fpb, nfree, declared = free_page_bytes(raw[:length])
+        fp_hits = sorted({lab.split("/")[0] for lab, nd in needles.items() if fpb.count(nd)})
+        nz = sum(1 for b in fpb if b)
+        free_info = db.execute("pragma freelist_count").fetchone()[0]
+        log(f"  free pages: {nfree} walked from the freelist (header says {declared}, PRAGMA freelist_count {free_info}), "
+            f"{len(fpb)} bytes, {nz} non-zero; needles found in them: {len(fp_hits)}")
         # which known credentials are recoverable from the backup alone, and do they log in
         recovered = {}
         for t, c, pl in plains:
@@ -746,7 +785,8 @@ def phase_content():
             rec_out.append(line)
             log("    ", json.dumps(line))
         summary[k] = {"bytes": len(raw), "valid": okfile, "tables": len(tables), "opened": {f"{t}.{c}": n for (t, c), n in opened.items()},
-                      "hits": hits, "recovered": rec_out}
+                      "hits": hits, "recovered": rec_out, "free": (nfree, declared, free_info, len(fpb), nz, fp_hits),
+                      "cells": cells, "unsealed": len(plains)}
     # the planted positive: synthetic values placed raw and sealed in a copy; the same search must find them
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import ec
@@ -760,7 +800,7 @@ def phase_content():
         planted[f"planted-key/{form}"] = b
     planted.update(key_needles(fake_pem, "planted-ec"))
     copy = os.path.join(st, "planted.bak")
-    raw = open(paths["remote"], "rb").read()
+    raw = open(next(iter(p for k_, p in paths.items() if k_.startswith("remote"))), "rb").read()
     db = sqlite3.connect(copy)
     db.close()
     open(copy, "wb").write(raw)
@@ -794,6 +834,28 @@ def phase_content():
            {"planted-key", "planted-ec.der"} <= {l.split("/")[0] for l in found_pl} and not real_hits_in_original,
            f"{len(found_raw)} of {len(planted)} forms found raw, {len(found_pl)} found sealed; 0 in the untouched backup")
     os.unlink(copy)
+    # positive control of the free-page search: the same planted values written into a table of a copy, which is
+    # then dropped (secure_delete off), leave them in free pages; the free-page search must find them there
+    fcopy = os.path.join(st, "planted-free.bak")
+    open(fcopy, "wb").write(raw[:-64])
+    db = sqlite3.connect(fcopy)
+    db.execute("pragma secure_delete = OFF")
+    db.execute("create table pf(x blob)")
+    blob = b"|".join(planted.values())
+    for _ in range(6):
+        db.execute("insert into pf values (?)", (blob,))
+    db.commit()
+    db.execute("drop table pf")
+    db.commit()
+    db.close()
+    fdata = open(fcopy, "rb").read()
+    fpb, nfree, declared = free_page_bytes(fdata)
+    in_free = {lab for lab, nd in planted.items() if fpb.count(nd)}
+    log(f"planted positives in free pages: {nfree} free pages walked (header {declared}), {len(in_free)} of {len(planted)} planted forms "
+        f"found in them; {len({lab for lab, nd in planted.items() if raw.count(nd)})} in the untouched backup")
+    result("control: the free-page search finds planted values that sit only in free pages",
+           nfree == declared and nfree >= 5 and len(in_free) == len(planted), f"{nfree} free pages, {len(in_free)} of {len(planted)} forms found")
+    os.unlink(fcopy)
     json.dump(summary, open(os.path.join(OUT, "content.json"), "w"), indent=1, default=str)
     for k, v in summary.items():
         groups = {}
@@ -814,13 +876,24 @@ def phase_content():
             found = groups.get(g, {})
             tot_raw = sum(h[1] for hs in found.values() for h in hs)
             tot_sealed = sum(h[2] for hs in found.values() for h in hs)
-            result(f"{k} backup: it holds no entry of {what}, raw or sealed", not found,
-                   (f"found: {', '.join(sorted(found))}; {tot_raw} raw, {tot_sealed} after unsealing with its own vault key" if found
-                    else f"{len(needles)} needles searched, 0 hits raw, 0 after unsealing"))
+            detail = (f"found: {', '.join(sorted(found))}; {tot_raw} raw, {tot_sealed} after unsealing with its own vault key" if found
+                      else f"{len(needles)} needles searched, 0 hits raw, 0 after unsealing")
+            if control and g in ("join token", "administrator key", "other credential"):
+                result(f"control, old binary, {k} backup: the same search finds {what} after unsealing with its own vault key",
+                       bool(found) and tot_sealed >= 1, detail)
+            else:
+                result(f"{k} backup: it holds no entry of {what}, raw or sealed", not found, detail)
+        nfree, declared, info, nbytes, nz, fp_hits = v["free"]
+        result(f"{k} backup: the {nfree} free pages of the SQLite file ({nbytes} bytes) hold no needle",
+               nfree == declared == info and not fp_hits, f"walked {nfree}, header {declared}, freelist_count {info}, non-zero bytes {nz}, needles found {fp_hits}")
         logins = [r for r in v["recovered"] if r.get("GET /v3/tokens") == 200]
-        result(f"{k} backup: no administrator key recovered from it logs in", not logins,
-               f"{len(v['recovered'])} credentials recovered from sealed cells; admin scope logins (GET /v3/tokens 200): {len(logins)}; "
-               + json.dumps([{kk: vv for kk, vv in r.items() if kk != 'where'} for r in v["recovered"]]))
+        if control:
+            result(f"control, old binary, {k} backup: an administrator key recovered from it logs in", bool(logins),
+                   f"{len(v['recovered'])} credentials recovered from sealed cells; admin logins (GET /v3/tokens 200): {len(logins)}")
+        else:
+            result(f"{k} backup: no administrator key recovered from it logs in", not logins,
+                   f"{len(v['recovered'])} credentials recovered from sealed cells; admin scope logins (GET /v3/tokens 200): {len(logins)}; "
+                   + json.dumps([{kk: vv for kk, vv in r.items() if kk != 'where'} for r in v["recovered"]]))
     save("content")
 
 
@@ -862,7 +935,7 @@ def secret_labels(S):
     out = {}
     for n in S.names():
         v = S.get(n)
-        if n in ("worker_cert",):
+        if n in ("worker_cert",) or n.startswith("meta."):
             continue
         if n in ("worker_key", "vault_cert_key"):
             continue
@@ -891,6 +964,227 @@ def phase_sdk():
     log(f"grep backup sdk/python/README.md: exit {ep.returncode}, {len(ep.stdout.splitlines())} lines")
     result("the 1.2.2 SDK has no call that downloads or writes a backup", r.returncode == 1, f"{len(r.stdout.splitlines())} matching lines in sdk/python/src")
     save("sdk")
+
+
+# ================================================================ the issuance answer is still replayed (docs/api/v3.md)
+
+REPLAYS = (("read_replay", "/v3/tokens", {"scope": "read"}),
+           ("join_replay", "/v3/machines:invite", {"role": "worker", "expires_in": 4 * 3600 * 1000}))
+
+
+def phase_replay():
+    global _log
+    _log = open(os.path.join(OUT, "replay.log"), "w")
+    S = Secrets()
+    for name, path, body in REPLAYS:
+        st, _, b = https("m2", "POST", path, bearer=S.get("admin"), body=json.dumps(body), headers={"Idempotency-Key": f"s41-{name}"})
+        js = json.loads(b) if st in (200, 201) else {}
+        same = js.get("value") == S.get(name) and js.get("id") == S.get("meta." + name)
+        result(f"after the backups, the same request with the same Idempotency-Key ({path}, {name}) replays the original answer",
+               st in (200, 201) and same, f"status {st}, value and id equal to the first answer: {same}, "
+               f"sha256 of the value {hashlib.sha256(S.get(name).encode()).hexdigest()[:12]}")
+    st, _, _ = https("m2", "GET", "/v3/apps", bearer=S.get("read_replay"))
+    result("the key issued through the API before the backups still authenticates on the cluster that took them", st == 200, f"GET /v3/apps {st}")
+    save("replay")
+
+
+# ================================================================ control: a backup of the binary without the fix
+
+def phase_oldbk():
+    """A local and a remote backup of a cluster that runs the old binary (no tracing), at the paths the content phase reads."""
+    global _log
+    _log = open(os.path.join(OUT, "oldbk.log"), "w")
+    S = Secrets()
+    ep = f"https://{live.ip_of(DM)}:{live.ADMIN_PORT}"
+    home = f"{W}/home"
+    dxs(CM, f"mkdir -p {home}")
+    rc, out, err = dx(CM, f"HOME={home} nca context add s41admin --endpoint {ep} --api-key-stdin", input=S.get("admin").encode())
+    assert rc == 0, err[:200]
+    dxs(DM, f"rm -rf {BK}/* 2>/dev/null; true")
+    dxs(CM, f"rm -rf {BK}/* 2>/dev/null; true")
+    rc, so, se = dxs(DM, f"nca --json cluster backup --out {BK}/loc-022.db")
+    sts = stat_lines(DM, f"{BK}/loc-022.db")
+    result("old binary: local backup taken (CLI on the socket)", rc == 0 and bool(sts), f"exit {rc}, stat {sts}")
+    rc, so, se = dxs(CM, f"HOME={home} nca --json --context s41admin cluster backup --out {BK}/rem-022.db")
+    sts = stat_lines(CM, f"{BK}/rem-022.db")
+    result("old binary: remote backup taken (admin key over TLS)", rc == 0 and bool(sts), f"exit {rc}, stat {sts}")
+    rc, out, _ = dxs(DM, "sha256sum /usr/local/bin/nca | cut -c1-16; nca version")
+    log("binary on", DM, ":", out.strip().replace("\n", " | "))
+    save("oldbk")
+
+
+# ================================================================ restore of the new backup
+
+KEEP = os.path.expanduser("~/nca123/sec041-keep")
+
+
+def phase_keep():
+    """After the content phase: keep what the restore phase needs once the cluster is gone (backup copies, the
+    restore authority, the original credentials, public facts of the cluster), in a 0700 directory outside the clone."""
+    global _log
+    _log = open(os.path.join(OUT, "keep.log"), "w")
+    import shutil
+    os.makedirs(KEEP, mode=0o700, exist_ok=True)
+    S = Secrets()
+    dxs(DM, f"rm -f {W}/auth.json")
+    rc, out, err = dxs(DM, f"nca --json cluster restore-authority --out {W}/auth.json")
+    st = stat_lines(DM, f"{W}/auth.json")
+    auth = fetch(DM, f"{W}/auth.json")
+    for name, data in (("auth.json", auth),):
+        fd = os.open(os.path.join(KEEP, name), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        os.write(fd, data)
+        os.close(fd)
+    for tag in ("remote-022", "local-022"):
+        shutil.copyfile(os.path.join(STORE, f"{tag}.bak"), os.path.join(KEEP, f"{tag}.db"))
+        os.chmod(os.path.join(KEEP, f"{tag}.db"), 0o600)
+    shutil.copyfile(SECRETS, os.path.join(KEEP, "secrets.json"))
+    os.chmod(os.path.join(KEEP, "secrets.json"), 0o600)
+    aj = json.loads(auth)
+    rc2, tl, _ = nca_json("m1", "token", "list")
+    meta = {"authority_sha256": hashlib.sha256(auth).hexdigest(),
+            "control_ca_sha256": hashlib.sha256(aj["control_ca_pem"].encode()).hexdigest(),
+            "token_ids": sorted(t["id"] for t in (tl or {}).get("items", []))}
+    json.dump(meta, open(os.path.join(KEEP, "meta.json"), "w"))
+    log(f"restore authority exported on {DM} (exit {rc}, stat {st}), sha256 {meta['authority_sha256'][:12]}, {len(auth)} bytes, "
+        f"keys {sorted(aj)}; control CA sha256 {meta['control_ca_sha256'][:12]}; {len(meta['token_ids'])} token ids listed")
+    log("kept: remote-022.db, local-022.db, auth.json, secrets.json, meta.json")
+    save("keep")
+
+
+def sh(*a, **k):
+    return subprocess.run(list(a), capture_output=True, text=True, **k)
+
+
+def find_key(o):
+    if isinstance(o, str) and o.startswith("nca_v1."):
+        return o
+    for v in (o.values() if isinstance(o, dict) else o if isinstance(o, list) else []):
+        r = find_key(v)
+        if r:
+            return r
+    return None
+
+
+def restore_one(tag):
+    """A fresh machine on an internal network of its own, restored from one kept backup."""
+    meta = json.load(open(os.path.join(KEEP, "meta.json")))
+    S = json.load(open(os.path.join(KEEP, "secrets.json")))
+    c, net, ip = f"{PREFIX}-r1", f"{PREFIX}-iso", f"{live.SUBNET}.11"
+    nca_bin = os.environ["NCA_BIN"]
+    r = sh("docker", "network", "create", "--internal", "--subnet", f"{live.SUBNET}.0/24", "--gateway", f"{live.SUBNET}.1", net)
+    assert r.returncode == 0, r.stderr
+    try:
+        mods = ["-v", "/lib/modules:/lib/modules:ro"] if os.path.isdir("/lib/modules") else []
+        r = sh("docker", "run", "-d", "--name", c, "--hostname", "r1", "--privileged", "--cgroupns=private", "--cpus", "1", "--memory", "2g",
+               "--network", net, "--ip", ip, "--tmpfs", "/run", "--tmpfs", "/run/lock", "--tmpfs", "/tmp", "-v", f"{c}-docker:/var/lib/docker",
+               *mods, "nca-live-machine:1")
+        assert r.returncode == 0, r.stderr
+        live.wait_until("systemd boot", lambda: sh("docker", "exec", c, "systemctl", "is-active", "--quiet", "multi-user.target").returncode == 0, 90, 2)
+        sh("docker", "cp", nca_bin, f"{c}:/usr/local/bin/nca")
+        assert sh("docker", "exec", c, "nca", "install").returncode == 0
+        live.wait_until("nca socket", lambda: sh("docker", "exec", c, "test", "-S", "/run/nca/nca.sock").returncode == 0, 60, 2)
+        binsha = sh("docker", "exec", c, "sha256sum", "/usr/local/bin/nca").stdout.split()[0]
+        networks = sh("docker", "inspect", c, "--format", "{{json .NetworkSettings.Networks}}").stdout
+        internal = sh("docker", "network", "inspect", net, "--format", "{{.Internal}}").stdout.strip()
+        log(f"== restore from the {tag} backup on {c} ({ip}), network internal {internal}, networks {sorted(json.loads(networks))}, "
+            f"binary sha256 {binsha[:12]}, load {uptime()}")
+        sh("docker", "cp", os.path.join(KEEP, f"{tag}.db"), f"{c}:/root/b.db")
+        sh("docker", "cp", os.path.join(KEEP, "auth.json"), f"{c}:/root/auth.json")
+        r = sh("docker", "exec", c, "nca", "--json", "init", "--name", f"{PREFIX}-restored", "--advertise", f"{ip}:7400", "--restore", "/root/b.db",
+               "--restore-authority", "/root/auth.json", "--restore-authority-sha256", meta["authority_sha256"])
+        newkey = None
+        try:
+            newkey = find_key(json.loads(r.stdout))
+        except ValueError:
+            pass
+        result(f"restore from the {tag} backup: `nca init --restore` exits 0 and prints a new admin key", r.returncode == 0 and bool(newkey),
+               f"exit {r.returncode}, stderr tail {r.stderr.strip()[-200:]!r}" if r.returncode else f"exit 0, key printed: {bool(newkey)}")
+        if r.returncode:
+            return
+        live.wait_until("restored daemon", lambda: sh("docker", "exec", c, "nca", "--json", "secret", "list").returncode == 0, 120, 2)
+
+        def nca_c(*a):
+            rr = sh("docker", "exec", c, "nca", "--json", *a)
+            return rr.returncode, rr.stdout
+
+        rc, o = nca_c("secret", "list")
+        result(f"restored from {tag}: the secret is listed", rc == 0 and "s41sec" in o, f"exit {rc}")
+        # `secret get` returns no value (docs/api/v3.md: no secret value appears in an API answer), so the value is opened
+        # from the restored state with the restored vault key, in memory
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        val = S["vault_secret"]
+        dk_hex = sh("docker", "exec", c, "sqlite3", "/var/lib/nca/local.db", "select hex(value) from identity where key='data_key'").stdout.strip()
+        ct_hex = sh("docker", "exec", c, "sqlite3", "/var/lib/nca/state.db", "select hex(ciphertext) from secret where name='s41sec'").stdout.strip()
+        opened = None
+        try:
+            dk = base64.b64decode(bytes.fromhex(dk_hex))
+            ct = bytes.fromhex(ct_hex.splitlines()[0])
+            opened = AESGCM(dk).decrypt(ct[:12], ct[12:], None)
+        except Exception as e:
+            opened = None
+        bk = open(os.path.join(KEEP, f"{tag}.db"), "rb").read()
+        import sqlite3 as _sq
+        tmp = os.path.join(STORE, "restore-check.db")
+        open(tmp, "wb").write(bk[:-64])
+        bvk = _sq.connect(f"file:{tmp}?mode=ro", uri=True).execute("select value from nca_backup_keys where length(value) = 32").fetchone()[0]
+        os.unlink(tmp)
+        result(f"restored from {tag}: the restored vault key is the backup's, and it opens the secret in the restored state to the original value",
+               opened is not None and opened == val.encode() and dk == bvk,
+               f"vault key equals the backup's: {dk == bvk}; opened value equals the original: {opened == val.encode()}; "
+               f"sha256 of the original {hashlib.sha256(val.encode()).hexdigest()[:12]}")
+        rc, o = nca_c("cert", "list")
+        result(f"restored from {tag}: the uploaded certificate is listed", rc == 0 and "s41.example.test" in o, f"exit {rc}, listed {'s41.example.test' in o}")
+        rc, o = nca_c("apps")
+        result(f"restored from {tag}: the declared app s41app is listed", rc == 0 and "s41app" in o, f"exit {rc}, listed {'s41app' in o}")
+        rc, o = nca_c("jobs")
+        result(f"restored from {tag}: the declared job s41infra is listed", rc == 0 and "s41infra" in o, f"exit {rc}, listed {'s41infra' in o}")
+        rc, o = nca_c("token", "list")
+        try:
+            ids = sorted(t["id"] for t in json.loads(o)["items"])
+        except Exception:
+            ids = None
+        result(f"restored from {tag}: none of the {len(meta['token_ids'])} token ids of the original cluster is in the restored token list",
+               ids is not None and not (set(ids) & set(meta["token_ids"])), f"restored list has {None if ids is None else len(ids)} ids, common ids {None if ids is None else len(set(ids) & set(meta['token_ids']))}")
+        rc, o = nca_c("cluster", "restore-authority", "--out", "/root/new-auth.json")
+        new_auth = sh("docker", "exec", c, "cat", "/root/new-auth.json").stdout
+        try:
+            new_ca = hashlib.sha256(json.loads(new_auth)["control_ca_pem"].encode()).hexdigest()
+        except Exception:
+            new_ca = None
+        result(f"restored from {tag}: the control CA is a new one (signing authority is not carried by the backup)",
+               bool(new_ca) and new_ca != meta["control_ca_sha256"], f"original {meta['control_ca_sha256'][:12]}, restored {None if not new_ca else new_ca[:12]}")
+
+        def status_with(bearer, path="/v3/tokens"):
+            cfg = f'header = "Authorization: Bearer {bearer}"\nheader = "X-NCA-API-Version: 3"\n'
+            rr = subprocess.run(["docker", "exec", "-i", c, "curl", "-sk", "-m", "20", "-o", "/dev/null", "-w", "%{http_code}", "-K", "-",
+                                 f"https://{ip}:7400{path}"], input=cfg, capture_output=True, text=True)
+            return rr.stdout.strip()
+        new_st = status_with(newkey)
+        result(f"restored from {tag}: control, the new admin key logs in on the restored cluster (GET /v3/tokens)", new_st == "200", f"status {new_st}")
+        old = [n for n in sorted(S) if not n.startswith("meta.") and (S[n].startswith(("nca_v1.", "ncaj_", "nca_tok_")))]
+        sts = {n: status_with(S[n]) for n in old}
+        bad = {n: v for n, v in sts.items() if v != "401"}
+        result(f"restored from {tag}: none of the {len(old)} credentials of the original cluster (admin keys, read, infrastructure, deploy, run keys, join tokens "
+               f"and their bearers) is accepted by the restored cluster", not bad, f"statuses {dict(sorted(sts.items()))}")
+    finally:
+        sh("docker", "rm", "-f", c)
+        sh("docker", "volume", "rm", f"{c}-docker")
+        sh("docker", "network", "rm", net)
+
+
+def phase_restore():
+    global _log
+    _log = open(os.path.join(OUT, "restore.log"), "w")
+    for tag in ("remote-022", "local-022"):
+        restore_one(tag)
+    save("restore")
+
+
+def phase_cleankeep():
+    import shutil
+    shutil.rmtree(KEEP, ignore_errors=True)
+    shutil.rmtree(STORE, ignore_errors=True)
+    print("kept files and the private store removed")
 
 
 # ================================================================ clean

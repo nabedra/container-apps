@@ -1,0 +1,38 @@
+# phase setup, load average 8.20 9.15 11.26
+load 8.20
+issued read: id 1930946e2126 scope read (value kept, length 1143)
+issued infra: id cb93d76daa39 scope infrastructure (value kept, length 1143)
+issued admin2: id fdc6c177abe8 scope admin (value kept, length 1143)
+issued deploy: id 4f1c9cda688c scope deploy (value kept, length 1143)
+issued join_worker: id 4adcec5c4906 scope join-as-worker (value kept, length 317)
+issued join_controller: id 425bef83e3b0 scope join-as-controller (value kept, length 317)
+issued read_replay through /v3/tokens with an Idempotency-Key: status 201, id 01027a323f41, confirm 200 (value kept, length 1143)
+issued join_replay through /v3/machines:invite with an Idempotency-Key: status 201, id 6109383e0063, confirm 200 (value kept, length 317)
+run credential of job s41infra read from the container on m1 (kept, length 1143)
+HOLDS: a secret and a certificate with its private key are stored (vault data) -- certificate status 201
+HOLDS: credential admin is valid (GET /v3/tokens) -- status 200
+HOLDS: credential admin2 is valid (GET /v3/tokens) -- status 200
+HOLDS: credential read is valid (GET /v3/apps) -- status 200
+HOLDS: credential infra is valid (GET /v3/machines) -- status 200
+HOLDS: credential deploy is valid (GET /v3/apps/s41app/status) -- status 200
+HOLDS: credential run_infra is valid (GET /v3/machines) -- status 200
+HOLDS: credential read_replay is valid (GET /v3/apps) -- status 200
+HOLDS: worker machine certificate is accepted by the peer API (GET /peer/v1/ping) -- status 200
+token list (ids, scopes, expiry, uses):
+ID            SCOPE               EXPIRES               USES_LEFT
+01027a323f41  read                -                     -
+1930946e2126  read                -                     -
+20636a9c2914  admin               -                     -
+425bef83e3b0  join-as-controller  2026-12-16T16:39:47Z  1
+4adcec5c4906  join-as-worker      2026-12-16T16:39:47Z  1
+4f1c9cda688c  deploy              -                     -
+6109383e0063  join-as-worker      2026-12-16T16:39:47Z  1
+962988ee5aad  join-as-controller  2026-12-16T12:54:16Z  0
+c26a4b618d28  join-as-worker      2026-12-16T12:54:17Z  0
+c6654aa2ee1c  join-as-controller  2026-12-16T12:54:18Z  0
+cb93d76daa39  infrastructure      -                     -
+fdc6c177abe8  admin               -                     -
+
+
+setup: 9 statements, 9 hold, 0 fail
+# exit 0
