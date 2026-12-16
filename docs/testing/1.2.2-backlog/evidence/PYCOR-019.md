@@ -54,3 +54,13 @@ An SDK copy (`~/nca123/rel/mut-PYCOR-019`, a real copy, the product tree untouch
 - `Log.pod_id` of a job run reads `_crons:<job>.<run>:<attempt>`, the scope still carries the 1.1 name (observed, not part of this record).
 - The SDK under test is the one of `29bde157`, not `99c364ed`; they differ in `_transport.py` and `errors.py`, neither of which changes the log decoding lines quoted above.
 - The harness had one smoke run on 300 records before the full run to test the harness itself (43 of 43 passed); no check was rerun after a failure.
+
+## Verdict
+
+PASS at the first attempt, no fix needed.
+
+- A 10,000-record answer with empty lines, non-ASCII text, invalid UTF-8 and 16 KiB lines comes back as 10,000 equal `Log` objects, for app logs and run logs, also when the answer is cut inside a character or a record.
+- In follow mode each record is yielded at most 7.81 ms after it was sent (bound 200 ms).
+- Live, `stream="stderr"`, `tail=10` and `pod_id` return exactly the lines they should, with no gap, through all three controllers.
+- 6 of 50 live checks are false. They all expect a last line that has no line end from a container that is still running. Docker does not record such a line until the container ends, so the daemon cannot return it, and a finished job shows it. The record speaks of the records of the answer and does not ask for a line that is not finished. The expectation was the tester's.
+- The control that drops empty lines fails the equality checks.
