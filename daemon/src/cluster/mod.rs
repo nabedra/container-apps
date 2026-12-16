@@ -1555,9 +1555,12 @@ impl crate::leader::LeaderTask for VoterTask {
 /// Backup-only cluster ID and vault key. Signing keys remain on the control plane.
 const BACKUP_KEYS_TABLE: &str = "nca_backup_keys";
 
-/// `nca cluster backup FILE`: snapshot the data with mode 0600 from the first byte, then seal
-/// it with the trailer that names its format and carries the SHA-256 of its content
-/// ([`backup_file`], DECISIONS 37). The file appears at `path` only once it is complete.
+/// `nca cluster backup FILE`: snapshot the data with mode 0600 from the first byte, take every
+/// recoverable credential out of the copy ([`strip_credentials`]), add the cluster ID and the
+/// vault key, rebuild the copy from its live rows (`VACUUM`), then seal it with the trailer that
+/// names its format and carries the SHA-256 of its content ([`backup_file`], DECISIONS 37). The
+/// file appears at `path` only once it is complete. Raft snapshots are not made here and keep
+/// the whole state.
 pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Result<()> {
     let state = cluster
         .group_state()
@@ -1582,6 +1585,7 @@ pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Res
             c.execute("VACUUM INTO ?1", [stage.0.to_string_lossy().as_ref()])?;
         }
         let b = rusqlite::Connection::open(&stage.0)?;
+        strip_credentials(&b)?;
         b.execute_batch(&format!(
             "CREATE TABLE {BACKUP_KEYS_TABLE} (key TEXT PRIMARY KEY, value BLOB NOT NULL);"
         ))?;
@@ -1595,6 +1599,8 @@ pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Res
                 rusqlite::params![k, v],
             )?;
         }
+        // Rebuilt from its live rows: no free page or unused space keeps a cleared cell.
+        b.execute_batch("VACUUM")?;
         drop(b);
         backup_file::seal(&stage.0)?;
         match std::fs::hard_link(&stage.0, path) {
@@ -1607,6 +1613,30 @@ pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Res
     })
     .await
     .map_err(|e| Error::internal(format!("backup task: {e}")))?
+}
+
+/// Clear, in a backup's staged copy, every credential that its vault key would open. The state
+/// database keeps each key and token only as a hash, except in `token.sealed_response`: the
+/// complete answer of `POST /v3/tokens` and `POST /v3/machines:invite` (the key, or the join
+/// token with its bootstrap script), kept for an idempotent retry for 24 hours, and the key of
+/// each run in flight (`token.run`). The live database keeps them; a restore deletes every
+/// token row anyway ([`reset_restored_state`]).
+///
+/// No rollback journal is written (it would hold the pages being cleared; a failed backup
+/// discards the stage anyway), `secure_delete` overwrites the cleared cells where they were,
+/// and the final `VACUUM` of [`backup`] leaves no free page or unused space behind.
+fn strip_credentials(b: &rusqlite::Connection) -> Result<()> {
+    let mode: String = b.query_row("PRAGMA journal_mode = OFF", [], |r| r.get(0))?;
+    if !mode.eq_ignore_ascii_case("off") {
+        return Err(Error::internal(format!(
+            "backup stage journal mode stayed {mode}"
+        )));
+    }
+    b.execute_batch(
+        "PRAGMA secure_delete = ON;
+         UPDATE token SET sealed_response = NULL WHERE sealed_response IS NOT NULL;",
+    )?;
+    Ok(())
 }
 
 struct Restored {

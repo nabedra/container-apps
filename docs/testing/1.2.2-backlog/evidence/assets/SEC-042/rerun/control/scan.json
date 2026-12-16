@@ -1,0 +1,103 @@
+{
+ "sentinel_values": 59,
+ "by_category": {
+  "secret value": 11,
+  "api key": 24,
+  "join token": 24
+ },
+ "corpora": {
+  "journal m1 (all units, whole journal)": {
+   "bytes": 1813964,
+   "hits": 0,
+   "private key headers": 0
+  },
+  "journal m2 (all units, whole journal)": {
+   "bytes": 1745577,
+   "hits": 0,
+   "private key headers": 0
+  },
+  "journal m3 (all units, whole journal)": {
+   "bytes": 1846258,
+   "hits": 0,
+   "private key headers": 0
+  },
+  "journal m4 (all units, whole journal)": {
+   "bytes": 1654939,
+   "hits": 0,
+   "private key headers": 0
+  },
+  "cluster events": {
+   "bytes": 6102,
+   "hits": 0,
+   "private key headers": 0
+  },
+  "daemon events": {
+   "bytes": 6156,
+   "hits": 0,
+   "private key headers": 0
+  },
+  "audit lines of the run": {
+   "bytes": 13311,
+   "hits": 0,
+   "private key headers": 0
+  }
+ },
+ "planted": {
+  "journal m1 (all units, whole journal) / secret value / raw": 1,
+  "journal m1 (all units, whole journal) / secret value / hex": 1,
+  "journal m1 (all units, whole journal) / secret value / HEX": 1,
+  "journal m1 (all units, whole journal) / secret value / b64+0": 1,
+  "journal m1 (all units, whole journal) / secret value / b64+1": 1,
+  "journal m1 (all units, whole journal) / secret value / b64+2": 1,
+  "journal m1 (all units, whole journal) / secret value / b64url+0": 1,
+  "journal m1 (all units, whole journal) / secret value / b64url+1": 1,
+  "journal m1 (all units, whole journal) / secret value / b64url+2": 1,
+  "journal m1 (all units, whole journal) / api key / raw": 2,
+  "journal m1 (all units, whole journal) / api key / hex": 2,
+  "journal m1 (all units, whole journal) / api key / HEX": 2,
+  "journal m1 (all units, whole journal) / api key / b64+0": 1,
+  "journal m1 (all units, whole journal) / api key / b64+1": 1,
+  "journal m1 (all units, whole journal) / api key / b64+2": 1,
+  "journal m1 (all units, whole journal) / api key / b64url+0": 1,
+  "journal m1 (all units, whole journal) / api key / b64url+1": 1,
+  "journal m1 (all units, whole journal) / api key / b64url+2": 1,
+  "journal m1 (all units, whole journal) / join token / raw": 1,
+  "journal m1 (all units, whole journal) / join token / hex": 1,
+  "journal m1 (all units, whole journal) / join token / HEX": 1,
+  "journal m1 (all units, whole journal) / join token / b64+0": 1,
+  "journal m1 (all units, whole journal) / join token / b64+1": 1,
+  "journal m1 (all units, whole journal) / join token / b64+2": 1,
+  "journal m1 (all units, whole journal) / join token / b64url+0": 1,
+  "journal m1 (all units, whole journal) / join token / b64url+1": 1,
+  "journal m1 (all units, whole journal) / join token / b64url+2": 1,
+  "audit lines of the run / secret value / raw": 1,
+  "audit lines of the run / secret value / hex": 1,
+  "audit lines of the run / secret value / HEX": 1,
+  "audit lines of the run / secret value / b64+0": 1,
+  "audit lines of the run / secret value / b64+1": 1,
+  "audit lines of the run / secret value / b64+2": 1,
+  "audit lines of the run / secret value / b64url+0": 1,
+  "audit lines of the run / secret value / b64url+1": 1,
+  "audit lines of the run / secret value / b64url+2": 1,
+  "audit lines of the run / api key / raw": 2,
+  "audit lines of the run / api key / hex": 2,
+  "audit lines of the run / api key / HEX": 2,
+  "audit lines of the run / api key / b64+0": 1,
+  "audit lines of the run / api key / b64+1": 1,
+  "audit lines of the run / api key / b64+2": 1,
+  "audit lines of the run / api key / b64url+0": 1,
+  "audit lines of the run / api key / b64url+1": 1,
+  "audit lines of the run / api key / b64url+2": 1,
+  "audit lines of the run / join token / raw": 1,
+  "audit lines of the run / join token / hex": 1,
+  "audit lines of the run / join token / HEX": 1,
+  "audit lines of the run / join token / b64+0": 1,
+  "audit lines of the run / join token / b64+1": 1,
+  "audit lines of the run / join token / b64+2": 1,
+  "audit lines of the run / join token / b64url+0": 1,
+  "audit lines of the run / join token / b64url+1": 1,
+  "audit lines of the run / join token / b64url+2": 1
+ },
+ "planted_all_found": true,
+ "total_hits": 0
+}

@@ -1,0 +1,102 @@
+[
+ {
+  "at": null,
+  "data": {
+   "machine_id": "0000000000000004"
+  },
+  "id": 57,
+  "subject": null,
+  "type": "machine.suspected"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateful",
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "pod_id": "stateful:0:58"
+  },
+  "id": 58,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateless",
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "pod_id": "stateless:0:101"
+  },
+  "id": 59,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "machine_id": "0000000000000004"
+  },
+  "id": 60,
+  "subject": null,
+  "type": "machine.left"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateful",
+   "desired_pods": 1,
+   "generation": 1,
+   "message": "0 of 1 pods ready; 1 pod is waiting for a machine",
+   "ready_pods": 0
+  },
+  "id": 61,
+  "subject": null,
+  "type": "app.degraded"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateless",
+   "desired_pods": 1,
+   "generation": 1,
+   "message": "0 of 1 pods ready; 1 pod is waiting for a machine",
+   "ready_pods": 0
+  },
+  "id": 62,
+  "subject": null,
+  "type": "app.degraded"
+ },
+ {
+  "at": null,
+  "data": {
+   "architectures": [],
+   "joining": 0,
+   "largest_pod": {
+    "cpu": 0.05,
+    "disk": "0",
+    "memory": "32Mi"
+   },
+   "machines": 1,
+   "needed": null,
+   "pending_pods": 1,
+   "pending_since": "2026-12-16T11:09:04Z",
+   "preferred_zone": null,
+   "reason": "pending",
+   "requested": {
+    "cpu": 0.05,
+    "disk": "0",
+    "memory": "32Mi"
+   },
+   "required_zone": null,
+   "requires": {
+    "rec016": "target"
+   },
+   "room": null,
+   "shortage_id": "sh-2"
+  },
+  "id": 63,
+  "subject": null,
+  "type": "capacity.needed"
+ }
+]

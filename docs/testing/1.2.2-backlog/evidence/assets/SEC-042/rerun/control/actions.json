@@ -1,0 +1,2639 @@
+[
+ {
+  "n": 1,
+  "name": "create read key via m1 (L): create",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 201,
+  "seconds": 0.025,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/55e6fd36b33c",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_d7b5bf4e649544d28d79104a962e7bf3",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419889.565861,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/55e6fd36b33c",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_d7b5bf4e649544d28d79104a962e7bf3",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 2,
+  "name": "create read key via m1 (L): confirm",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.068,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/55e6fd36b33c",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_e80a03d63834466bbcf7dbf5991c9c6d",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419890.034179,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/55e6fd36b33c",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_e80a03d63834466bbcf7dbf5991c9c6d",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 3,
+  "name": "create infrastructure key via m1 (L): create",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 201,
+  "seconds": 0.072,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/aaffbfc5559f",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_920d98ed5f11405f89ff02e00c3b060e",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419890.506496,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/aaffbfc5559f",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_920d98ed5f11405f89ff02e00c3b060e",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 4,
+  "name": "create infrastructure key via m1 (L): confirm",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.026,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/aaffbfc5559f",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_a69652f1d70d4698be7e2e188f376b77",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419890.932935,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/aaffbfc5559f",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_a69652f1d70d4698be7e2e188f376b77",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 5,
+  "name": "create deploy key via m1 (L): create",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 201,
+  "seconds": 0.049,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/4a7bd9c179f4",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_39ed9acc15fc4ecea9d8b16f6a91807f",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419891.382801,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/4a7bd9c179f4",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_39ed9acc15fc4ecea9d8b16f6a91807f",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 6,
+  "name": "create deploy key via m1 (L): confirm",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.022,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/4a7bd9c179f4",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_57cb8cc09b8349a69bfa8be225a280bd",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419891.805371,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/4a7bd9c179f4",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_57cb8cc09b8349a69bfa8be225a280bd",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 7,
+  "name": "create admin key via m1 (L): create",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 201,
+  "seconds": 0.023,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/35415abb0a85",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_ef67aa0faa5a43fb81ab322137b1eb48",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419892.229189,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/35415abb0a85",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_ef67aa0faa5a43fb81ab322137b1eb48",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 8,
+  "name": "create admin key via m1 (L): confirm",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.024,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/35415abb0a85",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_4e6ffdc6ebca4dae95b1b82e359e7e46",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419892.65356,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/35415abb0a85",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_4e6ffdc6ebca4dae95b1b82e359e7e46",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 9,
+  "name": "create join-as-worker token unused via m1 (L): create",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 201,
+  "seconds": 0.029,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/19c110b56ec3",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_d5c728d8f7b34bc3a8b1989b950fc6f5",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419893.082375,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/19c110b56ec3",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_d5c728d8f7b34bc3a8b1989b950fc6f5",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 10,
+  "name": "create join-as-worker token unused via m1 (L): confirm",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.021,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/19c110b56ec3",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_0c13895f93704665951b5890d62d31c6",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419893.503981,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/19c110b56ec3",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_0c13895f93704665951b5890d62d31c6",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 11,
+  "name": "create join-as-controller token via m1 (L): create",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 201,
+  "seconds": 0.029,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/aa7b21e3a38f",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_58259dec989e451094940353a5d46a0f",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419893.933034,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/aa7b21e3a38f",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_58259dec989e451094940353a5d46a0f",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 12,
+  "name": "create join-as-controller token via m1 (L): confirm",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.022,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/aa7b21e3a38f",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_73f2c1ed875741778152aeb6c09d7378",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419894.355725,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/aa7b21e3a38f",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_73f2c1ed875741778152aeb6c09d7378",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 13,
+  "name": "create join-as-worker token for a join via m1 (L): create",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 201,
+  "seconds": 0.027,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/d63b2cd91a5a",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_ef3eb179506c4a0a89fac59961a70961",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419894.782881,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/d63b2cd91a5a",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_ef3eb179506c4a0a89fac59961a70961",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 14,
+  "name": "create join-as-worker token for a join via m1 (L): confirm",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.023,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/d63b2cd91a5a",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_b62456193a2b4b85a570c9fb9cd0e1a7",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419895.205896,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/d63b2cd91a5a",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_b62456193a2b4b85a570c9fb9cd0e1a7",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 15,
+  "name": "create read key via m2 (N): create",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 201,
+  "seconds": 0.033,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/8adc94a97965",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_eb476286ed7742ac8cea170c52437db1",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419895.638719,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/8adc94a97965",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_eb476286ed7742ac8cea170c52437db1",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 16,
+  "name": "create read key via m2 (N): confirm",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.027,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/8adc94a97965",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_caba869277e54214a38a8f1f7b819f54",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419896.066336,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/8adc94a97965",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_caba869277e54214a38a8f1f7b819f54",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 17,
+  "name": "create infrastructure key via m2 (N): create",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 201,
+  "seconds": 0.034,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/f9a6c1b7ed04",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_1deaae053c914b22ac336b128f4c9993",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419896.500168,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/f9a6c1b7ed04",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_1deaae053c914b22ac336b128f4c9993",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 18,
+  "name": "create infrastructure key via m2 (N): confirm",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.028,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/f9a6c1b7ed04",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_0307094ac40d4575920c61b1df1441c5",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419896.928807,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/f9a6c1b7ed04",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_0307094ac40d4575920c61b1df1441c5",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 19,
+  "name": "create deploy key via m2 (N): create",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 201,
+  "seconds": 0.031,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/7e49aa7a3356",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_91c32c9dffba45b6836b19e73f629799",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419897.360431,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/7e49aa7a3356",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_91c32c9dffba45b6836b19e73f629799",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 20,
+  "name": "create deploy key via m2 (N): confirm",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.036,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/7e49aa7a3356",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_ce831596d2d74818be183640299ca7f3",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419897.796708,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/7e49aa7a3356",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_ce831596d2d74818be183640299ca7f3",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 21,
+  "name": "create admin key via m2 (N): create",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 201,
+  "seconds": 0.028,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/64fcf74a2937",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_57e02d0d46774f8eacc80f8a58c57cb1",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419898.22485,
+   "delay_after_success_s": -0.0,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/64fcf74a2937",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_57e02d0d46774f8eacc80f8a58c57cb1",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 22,
+  "name": "create admin key via m2 (N): confirm",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.043,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/64fcf74a2937",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_1c75282a85d84aa69ac82c1d496690f1",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419898.668039,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/64fcf74a2937",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_1c75282a85d84aa69ac82c1d496690f1",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 23,
+  "name": "create join-as-worker token unused via m2 (N): create",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 201,
+  "seconds": 0.028,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/32c5b7d30d06",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_c810c631d6304c8fbc9abd840ce80b00",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419899.096539,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/32c5b7d30d06",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_c810c631d6304c8fbc9abd840ce80b00",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 24,
+  "name": "create join-as-worker token unused via m2 (N): confirm",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.026,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/32c5b7d30d06",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_2a89cad99d1f44aeb1834362367b9e9f",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419899.523099,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/32c5b7d30d06",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_2a89cad99d1f44aeb1834362367b9e9f",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 25,
+  "name": "create join-as-controller token via m2 (N): create",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 201,
+  "seconds": 0.03,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/8e4f6f87ea44",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_412199a8390641c3819ba3036bfd08a0",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419899.953158,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/8e4f6f87ea44",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_412199a8390641c3819ba3036bfd08a0",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 26,
+  "name": "create join-as-controller token via m2 (N): confirm",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.03,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/8e4f6f87ea44",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_a3f7315732e7415b848e9509bc67ec47",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419900.383487,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/8e4f6f87ea44",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_a3f7315732e7415b848e9509bc67ec47",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 27,
+  "name": "create join-as-worker token for a join via m2 (N): create",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 201,
+  "seconds": 0.083,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/987b125bb2ec",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_437cadce3cce466984033a3387fc7181",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419900.86662,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/987b125bb2ec",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_437cadce3cce466984033a3387fc7181",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 28,
+  "name": "create join-as-worker token for a join via m2 (N): confirm",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.067,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/987b125bb2ec",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_ebdba27d02e0453f8a2a5bd5be6b2caf",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419901.333758,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/987b125bb2ec",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_ebdba27d02e0453f8a2a5bd5be6b2caf",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 29,
+  "name": "create read key on the socket of m1 (L)",
+  "via": "local",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.117,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/0f9044e986a3",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419901.823439,
+   "delay_after_success_s": -0.028,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/0f9044e986a3",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_c612cfbe19f2495d973813a4026a5081",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 29,
+  "name": "create read key on the socket of m1 (L)",
+  "via": "local",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.117,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/0f9044e986a3",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419901.845681,
+   "delay_after_success_s": -0.006,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/0f9044e986a3",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_69f4ad959c0d4b65813d06495db0fe6b",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 30,
+  "name": "create join-as-worker token (invite) on the socket of m1 (L)",
+  "via": "local",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.105,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/755d18cb4add",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419902.329723,
+   "delay_after_success_s": -0.027,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/755d18cb4add",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_a6eb45fad5494981a67f716dc177f885",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 30,
+  "name": "create join-as-worker token (invite) on the socket of m1 (L)",
+  "via": "local",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.105,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/755d18cb4add",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419902.350488,
+   "delay_after_success_s": -0.007,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/755d18cb4add",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_aa44fc87bc13447089e81d3335c5f486",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 31,
+  "name": "create read key on the socket of m2 (N)",
+  "via": "local",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.13,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/7a76d08fb3f5",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419902.851538,
+   "delay_after_success_s": -0.036,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/7a76d08fb3f5",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_52b88e4b7fbd4a798bc8aa7098d05850",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 31,
+  "name": "create read key on the socket of m2 (N)",
+  "via": "local",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.13,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/7a76d08fb3f5",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419902.881061,
+   "delay_after_success_s": -0.006,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/7a76d08fb3f5",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_b654bbf440d540b990cbbbac0d745e27",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 32,
+  "name": "create join-as-worker token (invite) on the socket of m2 (N)",
+  "via": "local",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.137,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/31c9460a3df4",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419903.39377,
+   "delay_after_success_s": -0.031,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/31c9460a3df4",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_f7e08aea5a544efea6a331f5fc1f7999",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 32,
+  "name": "create join-as-worker token (invite) on the socket of m2 (N)",
+  "via": "local",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.137,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/31c9460a3df4",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419903.418208,
+   "delay_after_success_s": -0.007,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/31c9460a3df4",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_bdf7d382d11c4577bd9e84ba981d2b32",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 33,
+  "name": "create read key on the socket of m2 (curl)",
+  "via": "local (curl)",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 201,
+  "seconds": 0.12,
+  "expected": {
+   "action": "token.created",
+   "subject": "token/e6f49b33f718",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_55a37f0602d9441db0083b01b0b79615",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419903.939411,
+   "delay_after_success_s": -0.006,
+   "unit": "nca.service",
+   "action": "token.created",
+   "subject": "token/e6f49b33f718",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_55a37f0602d9441db0083b01b0b79615",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 34,
+  "name": "confirm it on the socket of m2 (curl)",
+  "via": "local (curl)",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.142,
+  "expected": {
+   "action": "token.confirmed",
+   "subject": "token/e6f49b33f718",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_63e1d1128a5d47c7bac93644aac2a346",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419904.481238,
+   "delay_after_success_s": -0.006,
+   "unit": "nca.service",
+   "action": "token.confirmed",
+   "subject": "token/e6f49b33f718",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_63e1d1128a5d47c7bac93644aac2a346",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 35,
+  "name": "secret set via m1 (L, remote)",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "200 version 1",
+  "seconds": 0.028,
+  "expected": {
+   "action": "secret.set",
+   "subject": "secret/s042-remote-l",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_7404d1006c664b2db30531046c7de4c8",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419904.914389,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "secret.set",
+   "subject": "secret/s042-remote-l",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_7404d1006c664b2db30531046c7de4c8",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 36,
+  "name": "secret set again with a new value via m1 (L, remote)",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "200 version 2",
+  "seconds": 0.048,
+  "expected": {
+   "action": "secret.set",
+   "subject": "secret/s042-remote-l",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_ee6835374a2945f598064adc3d9c26ca",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419905.362508,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "secret.set",
+   "subject": "secret/s042-remote-l",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_ee6835374a2945f598064adc3d9c26ca",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 37,
+  "name": "secret removed via m1 (L, remote)",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.028,
+  "expected": {
+   "action": "secret.removed",
+   "subject": "secret/s042-remote-l",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_0053d162ad424308bfef5d3b82c78cc3",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419905.790649,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "secret.removed",
+   "subject": "secret/s042-remote-l",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_0053d162ad424308bfef5d3b82c78cc3",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 38,
+  "name": "secret set via m2 (N, remote)",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": "200 version 1",
+  "seconds": 0.027,
+  "expected": {
+   "action": "secret.set",
+   "subject": "secret/s042-remote-n",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_13ef9a156cda4f8b8e899f6fd2ffa926",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419906.218363,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "secret.set",
+   "subject": "secret/s042-remote-n",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_13ef9a156cda4f8b8e899f6fd2ffa926",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 39,
+  "name": "secret set again with a new value via m2 (N, remote)",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": "200 version 2",
+  "seconds": 0.028,
+  "expected": {
+   "action": "secret.set",
+   "subject": "secret/s042-remote-n",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_fd21ea85451e4abf859ebcd39dd01fc7",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419906.646786,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "secret.set",
+   "subject": "secret/s042-remote-n",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_fd21ea85451e4abf859ebcd39dd01fc7",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 40,
+  "name": "secret removed via m2 (N, remote)",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.026,
+  "expected": {
+   "action": "secret.removed",
+   "subject": "secret/s042-remote-n",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_1d5e36a9b7ed453fb8e6c01604ca5826",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419907.072982,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "secret.removed",
+   "subject": "secret/s042-remote-n",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_1d5e36a9b7ed453fb8e6c01604ca5826",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 41,
+  "name": "secret set on the socket of m1 (L)",
+  "via": "local",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.08,
+  "expected": {
+   "action": "secret.set",
+   "subject": "secret/s042-local-l",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419907.547839,
+   "delay_after_success_s": -0.006,
+   "unit": "nca.service",
+   "action": "secret.set",
+   "subject": "secret/s042-local-l",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_9b3ce968d98541fb837356748a65e84d",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 42,
+  "name": "secret set again with a new value on the socket of m1 (L)",
+  "via": "local",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.082,
+  "expected": {
+   "action": "secret.set",
+   "subject": "secret/s042-local-l",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419908.030022,
+   "delay_after_success_s": -0.006,
+   "unit": "nca.service",
+   "action": "secret.set",
+   "subject": "secret/s042-local-l",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_fdbd5349260644d19d03cf5e7299b42b",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 43,
+  "name": "secret removed on the socket of m1 (L)",
+  "via": "local",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.084,
+  "expected": {
+   "action": "secret.removed",
+   "subject": "secret/s042-local-l",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419908.514234,
+   "delay_after_success_s": -0.006,
+   "unit": "nca.service",
+   "action": "secret.removed",
+   "subject": "secret/s042-local-l",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_d453ff1bec06486196e36c08f87fa121",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 44,
+  "name": "secret set on the socket of m2 (N)",
+  "via": "local",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.071,
+  "expected": {
+   "action": "secret.set",
+   "subject": "secret/s042-local-n",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419908.986304,
+   "delay_after_success_s": -0.006,
+   "unit": "nca.service",
+   "action": "secret.set",
+   "subject": "secret/s042-local-n",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_7488787f808a469d99206fc3a7fec06d",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 45,
+  "name": "secret set again with a new value on the socket of m2 (N)",
+  "via": "local",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.083,
+  "expected": {
+   "action": "secret.set",
+   "subject": "secret/s042-local-n",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419909.469813,
+   "delay_after_success_s": -0.006,
+   "unit": "nca.service",
+   "action": "secret.set",
+   "subject": "secret/s042-local-n",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_b5c3cf198f084818a22ab8486636a589",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 46,
+  "name": "secret removed on the socket of m2 (N)",
+  "via": "local",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.092,
+  "expected": {
+   "action": "secret.removed",
+   "subject": "secret/s042-local-n",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419909.962502,
+   "delay_after_success_s": -0.006,
+   "unit": "nca.service",
+   "action": "secret.removed",
+   "subject": "secret/s042-local-n",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_fbfd0a74eb9c4c72bf3eb2e86ac636fc",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 47,
+  "name": "secret set on the socket of m2 (curl)",
+  "via": "local (curl)",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.093,
+  "expected": {
+   "action": "secret.set",
+   "subject": "secret/s042-sock",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_a55348fd6623465d87f2512c662dc670",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419910.454181,
+   "delay_after_success_s": -0.007,
+   "unit": "nca.service",
+   "action": "secret.set",
+   "subject": "secret/s042-sock",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_a55348fd6623465d87f2512c662dc670",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 48,
+  "name": "secret removed on the socket of m2 (curl)",
+  "via": "local (curl)",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.074,
+  "expected": {
+   "action": "secret.removed",
+   "subject": "secret/s042-sock",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_d2844f2aaae04bab99aea80388dff684",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419910.929136,
+   "delay_after_success_s": -0.006,
+   "unit": "nca.service",
+   "action": "secret.removed",
+   "subject": "secret/s042-sock",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_d2844f2aaae04bab99aea80388dff684",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 49,
+  "name": "refused: secret write with a read key via m1 (L)",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "403 {'error': {'code': 'forbidden', 'message': 'scope read cannot call PUT /v3/secrets/{name}', 'request",
+  "seconds": 0.004,
+  "expected": {
+   "action": "request.refused",
+   "subject": "PUT /v3/secrets/{name}",
+   "actor": "token/55e6fd36b33c",
+   "outcome": "refused",
+   "rid": "req_b55c38e6f2014330b9d638a629bdff76",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419911.33856,
+   "delay_after_success_s": -0.0,
+   "unit": "nca.service",
+   "action": "request.refused",
+   "subject": "PUT /v3/secrets/{name}",
+   "actor": "token/55e6fd36b33c",
+   "outcome": "refused",
+   "rid": "req_b55c38e6f2014330b9d638a629bdff76",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 50,
+  "name": "refused: token creation with an infrastructure key via m1 (L)",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "403 {'error': {'code': 'forbidden', 'message': 'scope infrastructure cannot call POST /v3/tokens', 'requ",
+  "seconds": 0.004,
+  "expected": {
+   "action": "request.refused",
+   "subject": "POST /v3/tokens",
+   "actor": "token/aaffbfc5559f",
+   "outcome": "refused",
+   "rid": "req_844ed04869284379b65d0c6bf8dcc9d7",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419911.743012,
+   "delay_after_success_s": -0.0,
+   "unit": "nca.service",
+   "action": "request.refused",
+   "subject": "POST /v3/tokens",
+   "actor": "token/aaffbfc5559f",
+   "outcome": "refused",
+   "rid": "req_844ed04869284379b65d0c6bf8dcc9d7",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 51,
+  "name": "refused: secret write with a read key via m2 (N)",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": "403 {'error': {'code': 'forbidden', 'message': 'scope read cannot call PUT /v3/secrets/{name}', 'request",
+  "seconds": 0.006,
+  "expected": {
+   "action": "request.refused",
+   "subject": "PUT /v3/secrets/{name}",
+   "actor": "token/8adc94a97965",
+   "outcome": "refused",
+   "rid": "req_b86a21b7070942c7b16af4d13be4eb05",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419912.148987,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "request.refused",
+   "subject": "PUT /v3/secrets/{name}",
+   "actor": "token/8adc94a97965",
+   "outcome": "refused",
+   "rid": "req_b86a21b7070942c7b16af4d13be4eb05",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 52,
+  "name": "refused: token creation with an infrastructure key via m2 (N)",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": "403 {'error': {'code': 'forbidden', 'message': 'scope infrastructure cannot call POST /v3/tokens', 'requ",
+  "seconds": 0.005,
+  "expected": {
+   "action": "request.refused",
+   "subject": "POST /v3/tokens",
+   "actor": "token/f9a6c1b7ed04",
+   "outcome": "refused",
+   "rid": "req_c270d0a2d19d438586648f3f245fcdc0",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419912.554334,
+   "delay_after_success_s": -0.0,
+   "unit": "nca.service",
+   "action": "request.refused",
+   "subject": "POST /v3/tokens",
+   "actor": "token/f9a6c1b7ed04",
+   "outcome": "refused",
+   "rid": "req_c270d0a2d19d438586648f3f245fcdc0",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 53,
+  "name": "backup taken via m1 (L, remote)",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "200 938048 bytes",
+  "seconds": 0.046,
+  "expected": {
+   "action": "backup.taken",
+   "subject": "cluster/bb700108-b8d1-40b4-a08e-7941d59698ac",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_2b30e684f3874f8fbd0cdd44b00cd0b9",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419912.997653,
+   "delay_after_success_s": -0.004,
+   "unit": "nca.service",
+   "action": "backup.taken",
+   "subject": "cluster/bb700108-b8d1-40b4-a08e-7941d59698ac",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_2b30e684f3874f8fbd0cdd44b00cd0b9",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 54,
+  "name": "backup taken on the socket of m1 (L)",
+  "via": "local",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.099,
+  "expected": {
+   "action": "backup.taken",
+   "subject": "cluster/bb700108-b8d1-40b4-a08e-7941d59698ac",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419913.495824,
+   "delay_after_success_s": -0.006,
+   "unit": "nca.service",
+   "action": "backup.taken",
+   "subject": "cluster/bb700108-b8d1-40b4-a08e-7941d59698ac",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_8aa43e557c934b5e953025d79896ad1b",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 55,
+  "name": "backup taken via m2 (N, remote)",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": "200 938048 bytes",
+  "seconds": 0.062,
+  "expected": {
+   "action": "backup.taken",
+   "subject": "cluster/bb700108-b8d1-40b4-a08e-7941d59698ac",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_803a9c1cbecb4f2a8620f12e436cf072",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419914.014842,
+   "delay_after_success_s": -0.004,
+   "unit": "nca.service",
+   "action": "backup.taken",
+   "subject": "cluster/bb700108-b8d1-40b4-a08e-7941d59698ac",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_803a9c1cbecb4f2a8620f12e436cf072",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 56,
+  "name": "backup taken on the socket of m2 (N)",
+  "via": "local",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.106,
+  "expected": {
+   "action": "backup.taken",
+   "subject": "cluster/bb700108-b8d1-40b4-a08e-7941d59698ac",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419914.519695,
+   "delay_after_success_s": -0.006,
+   "unit": "nca.service",
+   "action": "backup.taken",
+   "subject": "cluster/bb700108-b8d1-40b4-a08e-7941d59698ac",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_ae9e618fe73d427fa525d76224045036",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 57,
+  "name": "machine removed via m2 (remote, infrastructure key)",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": "200 {'removed': True}",
+  "seconds": 0.034,
+  "expected": {
+   "action": "machine.removed",
+   "subject": "machine/0000000000000003",
+   "actor": "token/f9a6c1b7ed04",
+   "outcome": "ok",
+   "rid": "req_b0aa35d76f8c4aaf9748ab6225459ed6",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419915.065912,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "machine.removed",
+   "subject": "machine/0000000000000003",
+   "actor": "token/f9a6c1b7ed04",
+   "outcome": "ok",
+   "rid": "req_b0aa35d76f8c4aaf9748ab6225459ed6",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 58,
+  "name": "machine joined through m2 (join token created via m1, remote)",
+  "via": "local (join token)",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 1.326,
+  "expected": {
+   "action": "machine.joined",
+   "subject": "machine/0000000000000005",
+   "actor": "token/d63b2cd91a5a",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419919.129705,
+   "delay_after_success_s": -0.785,
+   "unit": "nca.service",
+   "action": "machine.joined",
+   "subject": "machine/0000000000000005",
+   "actor": "token/d63b2cd91a5a",
+   "outcome": "ok",
+   "rid": "req_b67b8148d0b84f92b71bea21b7ebc39e",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 59,
+  "name": "machine removed on the socket of m1",
+  "via": "local",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "rc 0 {'removed': True}",
+  "seconds": 0.085,
+  "expected": {
+   "action": "machine.removed",
+   "subject": "machine/0000000000000005",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419929.459301,
+   "delay_after_success_s": -0.006,
+   "unit": "nca.service",
+   "action": "machine.removed",
+   "subject": "machine/0000000000000005",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_608f9c3614a840bdb4fc8c6664b20f34",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 60,
+  "name": "machine joined through m1 (join token created on the socket of m2)",
+  "via": "local (join token)",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 1.276,
+  "expected": {
+   "action": "machine.joined",
+   "subject": "machine/0000000000000006",
+   "actor": "token/31c9460a3df4",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419933.469466,
+   "delay_after_success_s": -0.79,
+   "unit": "nca.service",
+   "action": "machine.joined",
+   "subject": "machine/0000000000000006",
+   "actor": "token/31c9460a3df4",
+   "outcome": "ok",
+   "rid": "req_82164ede606d4e5287741d1164177ab0",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 61,
+  "name": "machine removed via m1 (remote, infrastructure key)",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "200 {'removed': True}",
+  "seconds": 0.027,
+  "expected": {
+   "action": "machine.removed",
+   "subject": "machine/0000000000000006",
+   "actor": "token/aaffbfc5559f",
+   "outcome": "ok",
+   "rid": "req_916a087abb80472fb058c37f764fed47",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419943.752439,
+   "delay_after_success_s": -0.001,
+   "unit": "nca.service",
+   "action": "machine.removed",
+   "subject": "machine/0000000000000006",
+   "actor": "token/aaffbfc5559f",
+   "outcome": "ok",
+   "rid": "req_916a087abb80472fb058c37f764fed47",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 62,
+  "name": "machine joined through m4 (join token created on the socket of m1)",
+  "via": "local (join token)",
+  "sent_to": "m4",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 1.298,
+  "expected": {
+   "action": "machine.joined",
+   "subject": "machine/0000000000000007",
+   "actor": "token/755d18cb4add",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m4"
+   ]
+  },
+  "found": {
+   "machine": "m4",
+   "t": 1797419947.819691,
+   "delay_after_success_s": -0.788,
+   "unit": "nca.service",
+   "action": "machine.joined",
+   "subject": "machine/0000000000000007",
+   "actor": "token/755d18cb4add",
+   "outcome": "ok",
+   "rid": "req_2fb721bbfbb4448daa58d8f89d59f7f7",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 63,
+  "name": "machine removed on the socket of m2",
+  "via": "local",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": "rc 0 {'removed': True}",
+  "seconds": 0.092,
+  "expected": {
+   "action": "machine.removed",
+   "subject": "machine/0000000000000007",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": {
+   "machine": "m2",
+   "t": 1797419958.16915,
+   "delay_after_success_s": -0.007,
+   "unit": "nca.service",
+   "action": "machine.removed",
+   "subject": "machine/0000000000000007",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_5f6818f58caf4ddf94a73eb5f80130a8",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 64,
+  "name": "machine joined through m1 (join token created via m2, remote)",
+  "via": "local (join token)",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 1.33,
+  "expected": {
+   "action": "machine.joined",
+   "subject": "machine/0000000000000008",
+   "actor": "token/987b125bb2ec",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419962.254227,
+   "delay_after_success_s": -0.785,
+   "unit": "nca.service",
+   "action": "machine.joined",
+   "subject": "machine/0000000000000008",
+   "actor": "token/987b125bb2ec",
+   "outcome": "ok",
+   "rid": "req_d52793cacf8a4a9389f2daeb137c6c60",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 65,
+  "name": "machine left (machine leave on the socket of m3, a worker)",
+  "via": "local",
+  "sent_to": "m3",
+  "ok": true,
+  "detail": "rc 0 {'cluster_id': 'bb700108-b8d1-40b4-a08e-7941d59698ac', 'machine_id': '0000000000000008', 'state': 'l",
+  "seconds": 6.109,
+  "expected": {
+   "action": "machine.left",
+   "subject": "machine/0000000000000008",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": {
+   "machine": "m1",
+   "t": 1797419972.6928,
+   "delay_after_success_s": -6.014,
+   "unit": "nca.service",
+   "action": "machine.left",
+   "subject": "machine/0000000000000008",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_e1a527ea9b2f4d449954874e68de2426",
+   "dropped": null
+  },
+  "problems": [],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 66,
+  "name": "revoke read key created via L, through m2 (remote)",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.029,
+  "expected": {
+   "action": "token.revoked",
+   "subject": "token/55e6fd36b33c",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_3644cea03c2c4280b015e4e6296d9f2a",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": null,
+  "problems": [
+   "no line with this action and subject within 0.5 s before the call to 5 s after its success"
+  ],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 67,
+  "name": "revoke infrastructure key created via L, through m2 (remote)",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.039,
+  "expected": {
+   "action": "token.revoked",
+   "subject": "token/aaffbfc5559f",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_5b64cb2e0e0c46b78244d8a6abfe2ccb",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": null,
+  "problems": [
+   "no line with this action and subject within 0.5 s before the call to 5 s after its success"
+  ],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 68,
+  "name": "revoke deploy key created via L, through m2 (remote)",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.029,
+  "expected": {
+   "action": "token.revoked",
+   "subject": "token/4a7bd9c179f4",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_bd82f4c6660345478dd7688cecc1b5a4",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": null,
+  "problems": [
+   "no line with this action and subject within 0.5 s before the call to 5 s after its success"
+  ],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 69,
+  "name": "revoke admin key created via L, through m2 (remote)",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.034,
+  "expected": {
+   "action": "token.revoked",
+   "subject": "token/35415abb0a85",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_825850852a424ecaa26ecbf4a7b0b671",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": null,
+  "problems": [
+   "no line with this action and subject within 0.5 s before the call to 5 s after its success"
+  ],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 70,
+  "name": "revoke join-as-worker token unused created via L, through m2 (remote)",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.036,
+  "expected": {
+   "action": "token.revoked",
+   "subject": "token/19c110b56ec3",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_c0830e60e81642388d6ffa8029edcafe",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": null,
+  "problems": [
+   "no line with this action and subject within 0.5 s before the call to 5 s after its success"
+  ],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 71,
+  "name": "revoke join-as-controller token created via L, through m2 (remote)",
+  "via": "remote",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.03,
+  "expected": {
+   "action": "token.revoked",
+   "subject": "token/aa7b21e3a38f",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_94f012515ba54d11be44116f8b6fbc82",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": null,
+  "problems": [
+   "no line with this action and subject within 0.5 s before the call to 5 s after its success"
+  ],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 72,
+  "name": "revoke read key created via N, through m1 (remote)",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.041,
+  "expected": {
+   "action": "token.revoked",
+   "subject": "token/8adc94a97965",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_d6c3702ba7bc4305a6dd39fc7994ceb3",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": null,
+  "problems": [
+   "no line with this action and subject within 0.5 s before the call to 5 s after its success"
+  ],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 73,
+  "name": "revoke infrastructure key created via N, through m1 (remote)",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.032,
+  "expected": {
+   "action": "token.revoked",
+   "subject": "token/f9a6c1b7ed04",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_ade07b441f964a08bd8af6850069ac65",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": null,
+  "problems": [
+   "no line with this action and subject within 0.5 s before the call to 5 s after its success"
+  ],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 74,
+  "name": "revoke deploy key created via N, through m1 (remote)",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.031,
+  "expected": {
+   "action": "token.revoked",
+   "subject": "token/7e49aa7a3356",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_b1b79bc6da0a4d3895dd82bfeeb012a3",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": null,
+  "problems": [
+   "no line with this action and subject within 0.5 s before the call to 5 s after its success"
+  ],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 75,
+  "name": "revoke admin key created via N, through m1 (remote)",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.025,
+  "expected": {
+   "action": "token.revoked",
+   "subject": "token/64fcf74a2937",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_c7c4596cd20242b0944a4e4c30f5ad8a",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": null,
+  "problems": [
+   "no line with this action and subject within 0.5 s before the call to 5 s after its success"
+  ],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 76,
+  "name": "revoke join-as-worker token unused created via N, through m1 (remote)",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.023,
+  "expected": {
+   "action": "token.revoked",
+   "subject": "token/32c5b7d30d06",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_df62e5949c7c4ab78a041f2bbc2e397e",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": null,
+  "problems": [
+   "no line with this action and subject within 0.5 s before the call to 5 s after its success"
+  ],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 77,
+  "name": "revoke join-as-controller token created via N, through m1 (remote)",
+  "via": "remote",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.029,
+  "expected": {
+   "action": "token.revoked",
+   "subject": "token/8e4f6f87ea44",
+   "actor": "token/7d80f83ff542",
+   "outcome": "ok",
+   "rid": "req_fe2df5479d2e4fefacc577645ea2b4a9",
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": null,
+  "problems": [
+   "no line with this action and subject within 0.5 s before the call to 5 s after its success"
+  ],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 78,
+  "name": "revoke read key on the socket of m1 (L)",
+  "via": "local",
+  "sent_to": "m1",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.096,
+  "expected": {
+   "action": "token.revoked",
+   "subject": "token/0f9044e986a3",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m1"
+   ]
+  },
+  "found": null,
+  "problems": [
+   "no line with this action and subject within 0.5 s before the call to 5 s after its success"
+  ],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 79,
+  "name": "revoke read key on the socket of m2 (N)",
+  "via": "local",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": "rc 0",
+  "seconds": 0.099,
+  "expected": {
+   "action": "token.revoked",
+   "subject": "token/7a76d08fb3f5",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": null,
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": null,
+  "problems": [
+   "no line with this action and subject within 0.5 s before the call to 5 s after its success"
+  ],
+  "other_lines_same_action_subject": []
+ },
+ {
+  "n": 80,
+  "name": "revoke read key on the socket of m2 (curl)",
+  "via": "local (curl)",
+  "sent_to": "m2",
+  "ok": true,
+  "detail": 200,
+  "seconds": 0.104,
+  "expected": {
+   "action": "token.revoked",
+   "subject": "token/e6f49b33f718",
+   "actor": "local",
+   "outcome": "ok",
+   "rid": "req_9be7c2ebb64f47b9b8c91f120e3a4312",
+   "machines": [
+    "m2"
+   ]
+  },
+  "found": null,
+  "problems": [
+   "no line with this action and subject within 0.5 s before the call to 5 s after its success"
+  ],
+  "other_lines_same_action_subject": []
+ }
+]

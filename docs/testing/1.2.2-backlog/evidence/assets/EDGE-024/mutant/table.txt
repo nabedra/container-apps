@@ -1,0 +1,62 @@
+== .run/mutant/raw.json label=mutant loadavg 10.39 11.38 12.30 7/4344 2756960 -> 11.52 12.35 12.53 3/4219 3011430
+-- case A app edge024-a scale 1 homes {'0': ('m1', 'v-51f6f164307058de')} expected {'0': 'e4f5a8df'}
+   free read: df avail {'0': 459398828032} declared 460472569856 (460472569856); daemon allocatable/allocated disk {'m1': (972991059148, 52428800), 'm2': (972991059148, 0), 'm3': (972991059148, 0), 'm4': (972991059148, 0)}
+  step S50 size=50Mi tag=changed-S50 via=sdk: accepted
+    S50:before       vol[s0:100Mi/available/m1] app v1 TAG=base size=100Mi rev=1 events=13(last 13) cont[-] data[s0:?]
+    S50:after        vol[s0:50Mi/available/m1] app v2 TAG=changed-S50 size=50Mi rev=2 events=23(last 23) cont[4467d998@20:22:29.398r0] data[s0:?/pod:?]
+    S50:settled      vol[s0:50Mi/available/m1] app v2 TAG=changed-S50 size=50Mi rev=2 events=23(last 23) cont[4467d998@20:22:29.398r0] data[s0:?/pod:?]
+  step S80 size=80Mi tag=changed-S80 via=sdk: accepted
+    S80:before       vol[s0:50Mi/available/m1] app v2 TAG=changed-S50 size=50Mi rev=2 events=23(last 23) cont[4467d998@20:22:29.398r0] data[s0:?/pod:?]
+    S80:after        vol[s0:80Mi/available/m1] app v3 TAG=changed-S80 size=80Mi rev=3 events=31(last 33) cont[fa39dbaf@20:23:04.548r0] data[s0:?/pod:?]
+    S80:settled      vol[s0:80Mi/available/m1] app v3 TAG=changed-S80 size=80Mi rev=3 events=31(last 33) cont[fa39dbaf@20:23:04.548r0] data[s0:?/pod:?]
+  step S50C size=50Mi tag=changed-S50C via=cli: accepted
+    S50C:before      vol[s0:80Mi/available/m1] app v3 TAG=changed-S80 size=80Mi rev=3 events=31(last 33) cont[fa39dbaf@20:23:04.548r0] data[s0:?/pod:?]
+    S50C:after       vol[s0:50Mi/available/m1] app v4 TAG=changed-S50C size=50Mi rev=4 events=34(last 37) cont[fa39dbaf@20:23:04.548r0] data[s0:?/pod:?]
+    S50C:settled     vol[s0:50Mi/available/m1] app v4 TAG=changed-S50C size=50Mi rev=4 events=39(last 43) cont[eb1b0da7@20:23:31.129r0] data[s0:?/pod:?]
+  step SFREE size=460472569856 tag=changed-SFREE via=sdk: accepted
+    SFREE:before     vol[s0:50Mi/available/m1] app v4 TAG=changed-S50C size=50Mi rev=4 events=39(last 43) cont[eb1b0da7@20:23:31.129r0] data[s0:?/pod:?]
+    SFREE:after      vol[s0:460472569856/available/m1] app v5 TAG=changed-SFREE size=449680244Ki rev=5 events=47(last 53) cont[6ce29fa0@20:23:45.588r0] data[s0:?/pod:?]
+    SFREE:settled    vol[s0:460472569856/available/m1] app v5 TAG=changed-SFREE size=449680244Ki rev=5 events=47(last 53) cont[6ce29fa0@20:23:45.588r0] data[s0:?/pod:?]
+  step S200 size=200Mi tag=base via=sdk: accepted
+    S200:before      vol[s0:460472569856/available/m1] app v5 TAG=changed-SFREE size=449680244Ki rev=5 events=47(last 53) cont[6ce29fa0@20:23:45.588r0] data[s0:?/pod:?]
+    S200:after       vol[s0:200Mi/available/m1] app v6 TAG=base size=200Mi rev=6 events=55(last 63) cont[65eb758e@20:24:19.864r0] data[s0:?/pod:?]
+    S200:settled     vol[s0:200Mi/available/m1] app v6 TAG=base size=200Mi rev=6 events=55(last 63) cont[65eb758e@20:24:19.864r0] data[s0:?/pod:?]
+    container replaced: True
+-- case B app edge024-b scale 1 homes {'0': ('m1', 'v-74083004460a5a93')} expected {'0': '56de39c2'}
+   free read: df avail {'0': 458656632832} declared 459730374656 (459730374656); daemon allocatable/allocated disk {'m1': (972991059148, 293601280), 'm2': (972991059148, 0), 'm3': (972991059148, 0), 'm4': (972991059148, 0)}
+  step S50 size=50Mi tag=changed-S50 via=sdk: accepted
+    S50:before       vol[s0:100Mi/detached/m1] app v8 TAG=base size=100Mi rev=8 events=63(last 74) cont[-] data[s0:56de39c2]
+    S50:after        vol[s0:50Mi/detached/m1] app v9 TAG=changed-S50 size=50Mi rev=9 events=64(last 75) cont[-] data[s0:56de39c2]
+    S50:settled      vol[s0:50Mi/detached/m1] app v9 TAG=changed-S50 size=50Mi rev=9 events=64(last 75) cont[-] data[s0:56de39c2]
+  step S80 size=80Mi tag=changed-S80 via=sdk: accepted
+    S80:before       vol[s0:50Mi/detached/m1] app v9 TAG=changed-S50 size=50Mi rev=9 events=64(last 75) cont[-] data[s0:56de39c2]
+    S80:after        vol[s0:80Mi/detached/m1] app v10 TAG=changed-S80 size=80Mi rev=10 events=65(last 76) cont[-] data[s0:56de39c2]
+    S80:settled      vol[s0:80Mi/detached/m1] app v10 TAG=changed-S80 size=80Mi rev=10 events=65(last 76) cont[-] data[s0:56de39c2]
+  step SFREE size=459730374656 tag=changed-SFREE via=sdk: accepted
+    SFREE:before     vol[s0:80Mi/detached/m1] app v10 TAG=changed-S80 size=80Mi rev=10 events=65(last 76) cont[-] data[s0:56de39c2]
+    SFREE:after      vol[s0:459730374656/detached/m1] app v11 TAG=changed-SFREE size=448955444Ki rev=11 events=66(last 77) cont[-] data[s0:56de39c2]
+    SFREE:settled    vol[s0:459730374656/detached/m1] app v11 TAG=changed-SFREE size=448955444Ki rev=11 events=66(last 77) cont[-] data[s0:56de39c2]
+  step S200 size=200Mi tag=base via=sdk: accepted
+    S200:before      vol[s0:459730374656/detached/m1] app v11 TAG=changed-SFREE size=448955444Ki rev=11 events=66(last 77) cont[-] data[s0:56de39c2]
+    S200:after       vol[s0:200Mi/detached/m1] app v12 TAG=base size=200Mi rev=12 events=67(last 78) cont[-] data[s0:56de39c2]
+    S200:settled     vol[s0:200Mi/detached/m1] app v12 TAG=base size=200Mi rev=12 events=67(last 78) cont[-] data[s0:56de39c2]
+    container replaced: False
+-- case S app edge024-s scale 2 homes {'0': ('m1', 'v-2226e110d1410a1d'), '1': ('m2', 'v-fe77fefeb261782e')} expected {'0': '938d2c83', '1': '059c12d7'}
+   free read: df avail {'0': 459360899072, '1': 459360899072} declared 460434640896 (460434640896); daemon allocatable/allocated disk {'m1': (972991059148, 503316480), 'm2': (972991059148, 83886080), 'm3': (972991059148, 0), 'm4': (972991059148, 0)}
+  step S50 size=50Mi tag=changed-S50 via=sdk: accepted
+    S50:before       vol[s0:100Mi/available/m1 s1:100Mi/available/m2] app v13 TAG=base size=100Mi rev=13 events=75(last 86) cont[b13912b0@20:26:21.763r0 f9e43b2e@20:26:21.768r0] data[s0:938d2c83/pod:938d2c83 s1:059c12d7/pod:059c12d7]
+    S50:after        vol[s0:50Mi/available/m1 s1:50Mi/available/m2] app v14 TAG=changed-S50 size=50Mi rev=14 events=88(last 104) cont[e3c87bf2@20:26:48.946r0 49d75a92@20:26:52.159r0] data[s0:938d2c83/pod:938d2c83 s1:059c12d7/pod:059c12d7]
+    S50:settled      vol[s0:50Mi/available/m1 s1:50Mi/available/m2] app v14 TAG=changed-S50 size=50Mi rev=14 events=89(last 106) cont[e3c87bf2@20:26:48.946r0 49d75a92@20:26:52.159r0] data[s0:938d2c83/pod:938d2c83 s1:059c12d7/pod:059c12d7]
+  step S80 size=80Mi tag=changed-S80 via=sdk: accepted
+    S80:before       vol[s0:50Mi/available/m1 s1:50Mi/available/m2] app v14 TAG=changed-S50 size=50Mi rev=14 events=89(last 106) cont[e3c87bf2@20:26:48.946r0 49d75a92@20:26:52.159r0] data[s0:938d2c83/pod:938d2c83 s1:059c12d7/pod:059c12d7]
+    S80:after        vol[s0:80Mi/available/m1 s1:80Mi/available/m2] app v15 TAG=changed-S80 size=80Mi rev=15 events=102(last 122) cont[e17896ff@20:27:25.921r0 a16a556d@20:27:33.219r0] data[s0:938d2c83/pod:938d2c83 s1:059c12d7/pod:059c12d7]
+    S80:settled      vol[s0:80Mi/available/m1 s1:80Mi/available/m2] app v15 TAG=changed-S80 size=80Mi rev=15 events=102(last 122) cont[e17896ff@20:27:25.921r0 a16a556d@20:27:33.219r0] data[s0:938d2c83/pod:938d2c83 s1:059c12d7/pod:059c12d7]
+  step SFREE size=460434640896 tag=changed-SFREE via=sdk: accepted
+    SFREE:before     vol[s0:80Mi/available/m1 s1:80Mi/available/m2] app v15 TAG=changed-S80 size=80Mi rev=15 events=102(last 122) cont[e17896ff@20:27:25.921r0 a16a556d@20:27:33.219r0] data[s0:938d2c83/pod:938d2c83 s1:059c12d7/pod:059c12d7]
+    SFREE:after      vol[s0:460434640896/available/m1 s1:460434640896/available/m2] app v16 TAG=changed-SFREE size=449643204Ki rev=16 events=115(last 139) cont[7dc34eea@20:28:08.003r0 2f0faa9e@20:28:12.901r0] data[s0:938d2c83/pod:938d2c83 s1:059c12d7/pod:059c12d7]
+    SFREE:settled    vol[s0:460434640896/available/m1 s1:460434640896/available/m2] app v16 TAG=changed-SFREE size=449643204Ki rev=16 events=115(last 139) cont[7dc34eea@20:28:08.003r0 2f0faa9e@20:28:12.901r0] data[s0:938d2c83/pod:938d2c83 s1:059c12d7/pod:059c12d7]
+  step S200 size=200Mi tag=base via=sdk: accepted
+    S200:before      vol[s0:460434640896/available/m1 s1:460434640896/available/m2] app v16 TAG=changed-SFREE size=449643204Ki rev=16 events=115(last 139) cont[7dc34eea@20:28:08.003r0 2f0faa9e@20:28:12.901r0] data[s0:938d2c83/pod:938d2c83 s1:059c12d7/pod:059c12d7]
+    S200:after       vol[s0:200Mi/available/m1 s1:200Mi/available/m2] app v17 TAG=base size=200Mi rev=17 events=128(last 156) cont[a972a38b@20:28:53.149r0 0b4255be@20:28:56.798r0] data[s0:938d2c83/pod:938d2c83 s1:059c12d7/pod:059c12d7]
+    S200:settled     vol[s0:200Mi/available/m1 s1:200Mi/available/m2] app v17 TAG=base size=200Mi rev=17 events=128(last 156) cont[a972a38b@20:28:53.149r0 0b4255be@20:28:56.798r0] data[s0:938d2c83/pod:938d2c83 s1:059c12d7/pod:059c12d7]
+    container replaced: True

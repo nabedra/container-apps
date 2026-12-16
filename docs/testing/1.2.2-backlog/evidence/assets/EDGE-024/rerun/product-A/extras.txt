@@ -1,0 +1,15 @@
+== docs/testing/1.2.2-backlog/evidence/assets/EDGE-024/rerun/product-A/raw.json label=product
+A/S50: ok=False seconds=0.1 code=invalid path=resources[0].volumes["/data"].size
+    message: resources[0].volumes["/data"].size: cannot shrink volume "data" from 104857600 bytes
+    allocated.disk before {'m1': 104857600} after {'m1': 104857600}
+A/S80: ok=False seconds=0.0 code=invalid path=resources[0].volumes["/data"].size
+    message: resources[0].volumes["/data"].size: cannot shrink volume "data" from 104857600 bytes
+    allocated.disk before {'m1': 104857600} after {'m1': 104857600}
+A/S50C: ok=False seconds=0.5 code=invalid path=resources[0].volumes["/data"].size
+    message: resources[0].volumes["/data"].size: cannot shrink volume "data" from 104857600 bytes (request req_7ece4287c6e9464e8d7a0ddaf9f3053d)
+    allocated.disk before {'m1': 104857600} after {'m1': 104857600}
+A/SFREE: ok=False seconds=1.8 code=conflict path=resources[0].volumes["/data"].size
+    message: resources[0].volumes["/data"].size: growing volume "data" needs 454563152Ki more disk on machine 0000000000000001, whose file system has 453571896Ki free
+    allocated.disk before {'m1': 104857600} after {'m1': 104857600}
+A/S200: ok=True seconds=0.1 code=None path=None
+    allocated.disk before {'m1': 104857600} after {'m1': 209715200}
