@@ -472,9 +472,9 @@ async fn authenticate(
 
     if gate == Gate::Local {
         if !local {
-            // The same answer for any key, or none. A voter checks the key only to name a
-            // valid one in the refusal line and to count one that is not valid as a `401`
-            // would be; other machines hold no keys to check.
+            // The same answer for any key, or none. A machine that holds the cluster's state
+            // checks the key only to name a valid one in the refusal line and to count one
+            // that is not valid as a `401` would be; the others hold no keys to check.
             if let Some(b) = bearer.as_deref()
                 && let Some(cluster) = &ctx.cluster
                 && let Some(state) = cluster.group_state()
