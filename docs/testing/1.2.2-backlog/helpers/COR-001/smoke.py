@@ -114,8 +114,7 @@ def advertise_ip() -> str:
 
 def inventory() -> None:
     say("== host inventory (before anything of nca is installed)")
-    say(f"runner image: {os.environ.get('ImageOS', '?')} {os.environ.get('ImageVersion', '?')}; "
-        f"runner {os.environ.get('RUNNER_NAME', '?').split('-')[0]} (name not kept)")
+    say(f"runner image: {os.environ.get('ImageOS', '?')} {os.environ.get('ImageVersion', '?')}")
     show("uname -r")
     show("systemctl --version")
     r = sh(["sh", "-c", ". /etc/os-release; echo $PRETTY_NAME"])
@@ -195,8 +194,14 @@ def exec_summary(path: Path, label: str) -> dict:
     for name, e in sorted(programs.items()):
         owner = ""
         if e["paths"]:
-            real = sh(["realpath", sorted(e["paths"])[0]]).out.strip()
-            owner = first(sh(["dpkg", "-S", real]).out) or "no package"
+            shown = sorted(e["paths"])[0]
+            real = sh(["realpath", shown]).out.strip()
+            owner = "no package"
+            for candidate in (shown, real, f"/usr/bin/{name}", f"/usr/sbin/{name}", f"/bin/{name}", f"/sbin/{name}"):
+                found = first(sh(["dpkg", "-S", candidate]).out)
+                if found:
+                    owner = found
+                    break
         state = f"ran {e['ok']}x" if e["ok"] else f"NOT FOUND ({e['missing']} lookups failed)"
         say(f"  {name}: {state}; {', '.join(sorted(e['paths']))}; {owner}")
         for a in e["argv"][:3]:
@@ -349,7 +354,7 @@ def cor001(mode: str) -> int:
           + sh(["systemctl", "show", "nca", "-p", "NRestarts", "--value"]).out.strip())
     # Enabled at boot: the wants link and the unit file state (the runner is not rebooted).
     say("== enabled at boot (the runner is not rebooted)")
-    show(["ls", "-l", "/etc/systemd/system/multi-user.target.wants/"])
+    show(["ls", "-l", "/etc/systemd/system/multi-user.target.wants/nca.service"])
     deps = sh(["systemctl", "list-dependencies", "multi-user.target", "--plain", "--no-pager"]).out
     check("nca.service is a dependency of multi-user.target (WantedBy)", "nca.service" in deps)
     show(["systemctl", "show", "nca", "-p", "UnitFileState", "-p", "WantedBy", "-p", "Wants", "-p", "After"])
@@ -391,7 +396,7 @@ def cor001(mode: str) -> int:
         check("`sudo nca init` succeeds on a host with nothing but Docker, systemd and the kernel", False, first(r.err), group="extra")
     sh(["sudo", "cp", "/var/log/nca-daemon.strace", str(OUT / "daemon-after-init.strace")])
     exec_summary(OUT / "daemon-after-init.strace", "the daemon from its start through `nca init`")
-    show(["sh", "-c", "sudo journalctl -u nca --no-pager -o short-monotonic | tail -40"], limit=6000)
+    show(["sh", "-c", "sudo journalctl -u nca --no-pager -o short-monotonic | grep -iE 'wg|wireguard|WARN|ERROR' | cut -c1-300 | head -20"], limit=6000)
     show(["sh", "-c", "docker ps -a --format '{{.Names}} {{.Image}} {{.Status}}'"])
     return finish("product")
 
@@ -419,6 +424,12 @@ def inspect_all() -> dict[str, dict]:
 
 def pod_containers(snapshot: dict[str, dict]) -> dict[str, dict]:
     return {i: c for i, c in snapshot.items() if "nca.alloc" in c["labels"]}
+
+
+def pod_of(container: dict) -> str:
+    """Pod id as the API names it (`web:<slot>:<allocation>`) from the container's labels."""
+    alloc = container["labels"]["nca.alloc"].split("/")
+    return f"{alloc[0]}:{alloc[-1]}:{container['labels'].get('nca.allocated_at')}"
 
 
 def serves(ip: str) -> str:
@@ -493,6 +504,16 @@ def cor002(mode: str) -> int:
         show(["sh", "-c", "docker ps -a --format '{{.Names}} {{.Image}} {{.Status}}'"])
         return finish(mode)
 
+    # The init machine is also an ingress machine: its Caddy and DNS containers start after the init.
+    # They are not pods; wait for them (at most 90 s) so that the uninstall does not meet them half started.
+    for _ in range(90):
+        names = {c["name"]: c["running"] for c in inspect_all().values()}
+        if names.get("nca-caddy") and names.get("nca-caddy-dns"):
+            break
+        time.sleep(1)
+    say(f"ingress containers before the uninstall: {sorted(n for n in names if n.startswith('nca-caddy'))}")
+    time.sleep(3)
+
     # Everything recorded before the uninstall.
     before = inspect_all()
     pods_before = pod_containers(before)
@@ -503,6 +524,8 @@ def cor002(mode: str) -> int:
         say(f"  {cid[:12]} {c['name']} {c['image']} {c['status']} started {c['started_at']} restarts {c['restarts']} labels {c['labels']}")
     pod_ids = sorted(p.id for p in pods)
     say(f"pod ids {pod_ids}; nca.alloc labels {sorted(c['labels']['nca.alloc'] for c in pods_before.values())}")
+    check("each pod of the API is one of the two containers (pod id web:<slot>:<allocation> = nca.alloc and nca.allocated_at)",
+          sorted(pod_of(c) for c in pods_before.values()) == pod_ids, f"pods {pod_ids}", group="extra")
     hashes_before = etc_hashes()
     listing_before = data_listing()
     for path, digest in sorted(hashes_before.items()):
@@ -547,9 +570,15 @@ def cor002(mode: str) -> int:
     check("every file under /etc/nca keeps its sha256 (and none was added or removed)", hashes_before == hashes_after and bool(hashes_before),
           f"{len(hashes_before)} files compared; differences {sorted(changed)}")
     listing_after = data_listing()
-    lost = sorted(set(listing_before) - set(listing_after))
+    def sidecar(entry: str) -> bool:
+        return entry.endswith(("-wal", "-shm"))
+
+    lost = sorted(e for e in set(listing_before) - set(listing_after) if not sidecar(e))
+    gone_sidecars = sorted(e for e in set(listing_before) - set(listing_after) if sidecar(e))
     added = sorted(set(listing_after) - set(listing_before))
-    check("nothing under /var/lib/nca was deleted", lost == [], f"{len(listing_before)} entries before, {len(listing_after)} after; deleted {lost[:10]}; new {added[:10]}")
+    check("no file or directory under /var/lib/nca was deleted (SQLite -wal and -shm files that a clean stop folds into the database are not counted)",
+          lost == [], f"{len(listing_before)} entries before, {len(listing_after)} after; deleted {lost[:10]}; "
+          f"sidecars folded at stop {gone_sidecars}; new {added[:10]}")
     after = inspect_all()
     missing = [c[:12] for c in pods_before if c not in after]
     not_running = [c[:12] for c in pods_before if c in after and not after[c]["running"]]
@@ -583,8 +612,10 @@ def cor002(mode: str) -> int:
     check("the host was not powered off or rebooted (same boot id and boot time)", Path("/proc/sys/kernel/random/boot_id").read_text().strip() == boot_id and sh(["uptime", "-s"]).out.strip() == boot_time,
           f"boot {boot_time}")
     holders_after = sh(["sudo", "grep", "-rlaF", cluster_id, "/var/lib/nca"]).out.split()
-    check("the machine was not removed from the cluster: its state still names the cluster id", bool(holders_after) and sorted(holders_after) == sorted(holders),
-          f"{len(holders_after)} files under /var/lib/nca name cluster {cluster_id}: {sorted(holders_after)}")
+    main_before = sorted(h for h in holders if not h.endswith(("-wal", "-shm")))
+    check("the machine was not removed from the cluster: every database file that named the cluster id still names it (state.db among them)",
+          bool(main_before) and set(main_before) <= set(holders_after) and "/var/lib/nca/state.db" in holders_after,
+          f"before {sorted(holders)}; after {sorted(holders_after)}")
     exec_summary(OUT / "uninstall.strace", "sudo nca uninstall")
     say("after the uninstall: " + json.dumps({c[:12]: {"running": a["running"], "started_at": a["started_at"]} for c, a in after.items() if c in pods_before}))
 
@@ -621,9 +652,9 @@ def cor002(mode: str) -> int:
     check("reinstall: the containers are the same ones (same ids, same start times, running), and no new pod container exists",
           sorted(pods_final) == sorted(pods_before) and all(final[c]["running"] and final[c]["started_at"] == pods_before[c]["started_at"] for c in pods_before if c in final),
           f"ids before {[c[:12] for c in pods_before]}, ids now {[c[:12] for c in pods_final]}", group="extra")
-    check("reinstall: the pods listed by the cluster map to those containers (pod id = nca.alloc label)",
-          sorted(p.id for p in pods_now) == sorted(c["labels"]["nca.alloc"] for c in pods_final.values()),
-          f"pods {sorted(p.id for p in pods_now)}", group="extra")
+    check("reinstall: the pods the cluster lists are those containers (pod id = nca.alloc and nca.allocated_at)",
+          sorted(p.id for p in pods_now) == sorted(pod_of(c) for c in pods_final.values()) == pod_ids,
+          f"pods {sorted(p.id for p in pods_now)}, before {pod_ids}", group="extra")
     show(["sh", "-c", "sudo journalctl -u nca --no-pager -o short-monotonic | tail -25"], limit=5000)
     exec_summary(OUT / "reinstall.strace", "sudo nca install (second time)")
     return finish("product")
