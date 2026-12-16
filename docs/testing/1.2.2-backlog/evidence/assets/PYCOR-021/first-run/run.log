@@ -1,5 +1,5 @@
 commit 1c2393671d8841ae779a8079b40a38d911b779a6  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
-binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+binary ~/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
 sdk tree sha256 d502fb298f5163d8af543fba7fbc6f38a2d0827b3917352444f86200339ed3ec
 uptime  19:13:40 up  7:21,  1 user,  load average: 19.98, 18.74, 15.52
 == check on the SDK of this clone ==
