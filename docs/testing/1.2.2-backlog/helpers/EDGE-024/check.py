@@ -420,6 +420,20 @@ def main():
     setup(A, 1)
     snap(A, "A:start")
     refusal_sequence(A, 1, with_cli=True)
+    if os.environ.get("EDGE024_ONLY") == "A":
+        # Rerun of case A alone (its 60 MiB write was killed in the full run: exit 137 of the docker exec).
+        judge(A, 1)
+        for slot, exp in A["expected"].items():
+            check(f"A: slot {slot} wrote {BLOB} bytes", exp["write_rc"] == 0 and A["snaps"][0]["data"][slot]["host"].get("size") == BLOB,
+                  f"rc={exp['write_rc']} {A['snaps'][0]['data'][slot]['host']}")
+            check(f"A: slot {slot} started with sha256 of the bytes written", A["snaps"][0]["data"][slot]["host"].get("sha") == exp["sha"], "")
+        RAW["checks"] = CHECKS
+        save()
+        bad = [c for c in CHECKS if not c["ok"]]
+        say(f"{len(CHECKS) - len(bad)} of {len(CHECKS)} checks hold; {len(bad)} fail")
+        with open(os.path.join(OUT, "checks.json"), "w") as f:
+            json.dump(CHECKS, f, indent=1)
+        return 1 if bad else 0
     # B: scale 0 (volume detached)
     B = new_case("B", "edge024-b", 1)
     setup(B, 1)
