@@ -1,0 +1,8 @@
+Checking patch daemon/src/state/deploy.rs...
+Applied patch daemon/src/state/deploy.rs cleanly.
+ daemon/src/state/deploy.rs | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+   Compiling nabedra-container-apps v1.2.2 (/home/dev/nca123/mut/daemon)
+    Finished `dev` profile [unoptimized] target(s) in 2m 22s
+89a8a6efcaabd36a08ca64b46362f6ceebbf1bb4ebcd5741fc3e1c9420093c2e  /home/dev/nca123/rel/mut-EDGE-024
+mutant exit 0

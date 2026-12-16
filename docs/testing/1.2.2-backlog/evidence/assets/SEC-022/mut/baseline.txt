@@ -1,0 +1,7 @@
+group mut
+2026-12-16T11:41:58Z
+load 9.78 13.12 11.20  procs 910
+binary 06ecd6f6815b3e9d  nca 1.2.2
+kernel 6.18.58.1-microsoft-standard-WSL2  bpftrace bpftrace v0.25.0  strace -- version 6.19
+clock real 1797421318218123869 3003492733512
+run mut done: load 12.50 13.42 11.39

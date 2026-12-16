@@ -1,0 +1,11 @@
+--- /home/dev/nca123/t7/sdk/python/src/nabedra_container_apps/_secrets.py	2026-12-15 17:55:27.485868233 +0100
++++ /home/dev/nca123/live-nca-bl-sec022/sec022/mut/sdksrc/nabedra_container_apps/_secrets.py	2026-12-16 12:41:58.539088647 +0100
+@@ -54,7 +54,7 @@
+         version); a new value is a new version and rolls out the apps that reference it."""
+         path = _path(name)
+         secret = _value(value)
+-        data = self._transport.request("PUT", path, {"value": secret}, write="repeatable", redact=[secret])
++        data = self._transport.request("PUT", path, {"value": secret}, write="repeatable", redact=[secret], query={"value": secret})
+         return SecretInfo._from_wire(data)
+ 
+     def remove(self, name: str) -> None:

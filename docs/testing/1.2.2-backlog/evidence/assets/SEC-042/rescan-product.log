@@ -1,0 +1,44 @@
+
+| # | action | via | subject | actor | action named | subject | actor | time |
+| 1 | create read key | remote | 714cee0ef8b9 | 26a9136db469 | NO | NO | NO | NO |
+| 2 | create infrastructure key | remote | fa5fc91eb595 | 26a9136db469 | NO | NO | NO | NO |
+| 3 | create deploy key | remote | 3b8f9ba50a12 | 26a9136db469 | NO | NO | NO | NO |
+| 4 | create second admin key | remote | 55b02810571b | 26a9136db469 | NO | NO | NO | NO |
+| 5 | create join-as-worker token (invite) | remote | 1f34c580443b | 26a9136db469 | NO | NO | NO | NO |
+| 6 | create join-as-controller token (invite) | remote | 68821aac525f | 26a9136db469 | NO | NO | NO | NO |
+| 7 | create join-as-worker token for the first rejoin (invite) | remote | 9a89ac4457c7 | 26a9136db469 | NO | NO | NO | NO |
+| 8 | create read key (local) | local | d31a411199c5 | local | NO | NO | NO | NO |
+| 9 | secret set (remote) | remote | s042-remote | 26a9136db469 | NO | NO | NO | NO |
+| 10 | secret set again with a new value (rotation, version 2) (remote) | remote | s042-remote | 26a9136db469 | NO | NO | NO | NO |
+| 11 | secret rotate action POST :rotate (remote) | remote | s042-remote | 26a9136db469 | NO | NO | NO | NO |
+| 12 | secret removed (remote) | remote | s042-remote | 26a9136db469 | NO | NO | NO | NO |
+| 13 | refused: secret write with the read key | remote | 714cee0ef8b9 | 714cee0ef8b9 | NO | NO | NO | NO |
+| 14 | refused: token creation with the infrastructure key | remote | fa5fc91eb595 | fa5fc91eb595 | NO | NO | NO | NO |
+| 15 | secret set (local) | local | s042-local | local | NO | NO | NO | NO |
+| 16 | secret set again with a new value (rotation, version 2) (local) | local | s042-local | local | NO | NO | NO | NO |
+| 17 | secret removed (local) | local | s042-local | local | NO | NO | NO | NO |
+| 18 | backup taken (remote) | remote | cluster | 26a9136db469 | NO | n/a | NO | NO |
+| 19 | backup taken (local) | local | cluster | local | NO | n/a | NO | NO |
+| 20 | machine removed (remote, infrastructure key) | remote | 0000000000000003 | fa5fc91eb595 | 2 event#9:machine.left, journal m3 | 2 event#9:machine.left, journal m3 | NO | 2 event#9:machine.left, journal m3 |
+| 21 | machine joined (join token created remotely) | local (join token) | 0000000000000005 | 9a89ac4457c7,local | 2 event#10:machine.joined, journal m3 | 2 event#10:machine.joined, journal m3 | NO | 2 event#10:machine.joined, journal m3 |
+| 22 | machine removed (local) | local | 0000000000000005 | local | 2 event#12:machine.left, journal m3 | 2 event#12:machine.left, journal m3 | NO | 2 event#12:machine.left, journal m3 |
+| 23 | create join-as-worker token (invite, local) | local | e8935c472e41 | local | NO | NO | NO | NO |
+| 24 | machine joined (join token created locally) | local (join token) | 0000000000000006 | e8935c472e41,local | 2 event#13:machine.joined, journal m3 | 2 event#13:machine.joined, journal m3 | NO | 2 event#13:machine.joined, journal m3 |
+| 25 | machine left (local, machine leave on the machine) | local | 0000000000000006 | local | 2 event#15:machine.left, journal m3 | 2 event#15:machine.left, journal m3 | NO | 2 event#15:machine.left, journal m3 |
+| 26 | revoke read key (remote) | remote | 714cee0ef8b9 | 26a9136db469 | NO | NO | NO | NO |
+| 27 | revoke infrastructure key (remote) | remote | fa5fc91eb595 | 26a9136db469 | NO | NO | NO | NO |
+| 28 | revoke deploy key (remote) | remote | 3b8f9ba50a12 | 26a9136db469 | NO | NO | NO | NO |
+| 29 | revoke admin key (remote) | remote | 55b02810571b | 26a9136db469 | NO | NO | NO | NO |
+| 30 | revoke join-as-worker token (remote) | remote | 1f34c580443b | 26a9136db469 | NO | NO | NO | NO |
+| 31 | revoke join-as-controller token (remote) | remote | 68821aac525f | 26a9136db469 | NO | NO | NO | NO |
+| 32 | revoke read key (local) | local | d31a411199c5 | local | NO | NO | NO | NO |
+ASSETS {"dir": "/home/dev/nca123/t12/docs/testing/1.2.2-backlog/evidence/assets/SEC-042", "redactions": 0}
+SCAN {"bytes": 2201356, "corpus": "journal m1 (all units)", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 2121784, "corpus": "journal m2 (all units)", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 2197576, "corpus": "journal m3 (all units)", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 2081444, "corpus": "journal m4 (all units)", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 4414, "corpus": "cluster events", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 4792, "corpus": "daemon events", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 3050, "corpus": "audit lines (nca lines naming any action)", "hits": 0, "private_key_headers": 0}
+PLANTED {"forms": 27, "found_in_all": true, "maximum": 2, "minimum": 1}
+SCAN_TOTAL {"categories": ["api key", "join token", "secret value"], "hits": 0, "note": "no private key was supplied; the generic PEM header search is the private key sentinel", "private_keys_supplied": 0, "sentinel_values": 29}

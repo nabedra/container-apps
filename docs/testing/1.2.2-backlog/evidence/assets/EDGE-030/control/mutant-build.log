@@ -1,0 +1,14 @@
+Checking patch daemon/src/api/v2/local.rs...
+Checking patch daemon/src/cluster/mod.rs...
+Checking patch daemon/src/lib.rs...
+Applied patch daemon/src/api/v2/local.rs cleanly.
+Applied patch daemon/src/cluster/mod.rs cleanly.
+Applied patch daemon/src/lib.rs cleanly.
+ daemon/src/api/v2/local.rs | 4 ++--
+ daemon/src/cluster/mod.rs  | 4 ++--
+ daemon/src/lib.rs          | 7 ++++++-
+ 3 files changed, 10 insertions(+), 5 deletions(-)
+   Compiling nabedra-container-apps v1.2.2 (/home/dev/nca123/mut/daemon)
+    Finished `dev` profile [unoptimized] target(s) in 2m 25s
+e63efd8037897d2b9691b1eeeb953bb4666079600203f60ddd5a12d087b41d8b  /home/dev/nca123/rel/mut-EDGE-030
+done rc=0

@@ -1,0 +1,94 @@
+# control: binary e9811ab7ee35223cec6c301b8ec4ab03717b832c75fcc18ed90ea8cfaa26c0a0 load 30.79 31.02 21.64
+prepare rc=0
+enroll rc=0
+START {"admin_token_id": "d6d7d5717f9d", "load": ["53.32", "37.92", "25.11"], "time": 1797368551.575838}
+SETUP_JOB {"err": "", "out": "job deployed ['sec042job']", "rc": 0}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "create 201, confirm 200", "n": 1, "name": "create read key", "ok": true, "seconds": 0.223, "sent_to": "m2", "subject": "6733872ba8ea", "via": "remote"}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "create 201, confirm 200", "n": 2, "name": "create infrastructure key", "ok": true, "seconds": 0.262, "sent_to": "m2", "subject": "30ac4fa4dd49", "via": "remote"}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "create 201, confirm 200", "n": 3, "name": "create deploy key", "ok": true, "seconds": 0.283, "sent_to": "m2", "subject": "2ae324414b3a", "via": "remote"}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "create 201, confirm 200", "n": 4, "name": "create second admin key", "ok": true, "seconds": 0.228, "sent_to": "m2", "subject": "6b0e2d8b5dec", "via": "remote"}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "create 201, confirm 200", "n": 5, "name": "create join-as-worker token (invite)", "ok": true, "seconds": 0.276, "sent_to": "m2", "subject": "133a581dcbf5", "via": "remote"}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "create 201, confirm 200", "n": 6, "name": "create join-as-controller token (invite)", "ok": true, "seconds": 0.393, "sent_to": "m2", "subject": "251657d66fc9", "via": "remote"}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "create 201, confirm 200", "n": 7, "name": "create join-as-worker token for the first rejoin (invite)", "ok": true, "seconds": 0.206, "sent_to": "m2", "subject": "6f41a3104249", "via": "remote"}
+ACTION {"actors": ["local"], "detail": "rc 0", "n": 8, "name": "create read key (local)", "ok": true, "seconds": 0.501, "sent_to": "m1", "subject": "b97e21737157", "via": "local"}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "200 version 1", "n": 9, "name": "secret set (remote)", "ok": true, "seconds": 0.146, "sent_to": "m2", "subject": "s042-remote", "via": "remote"}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "200 version 2", "n": 10, "name": "secret set again with a new value (rotation, version 2) (remote)", "ok": true, "seconds": 0.115, "sent_to": "m2", "subject": "s042-remote", "via": "remote"}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "405 {'error': {'code': 'invalid', 'message': 'method not allowed: Method Not Allowed", "n": 11, "name": "secret rotate action POST :rotate (remote)", "ok": false, "seconds": 0.012, "sent_to": "m2", "subject": "s042-remote", "via": "remote"}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "200 {'removed': True}", "n": 12, "name": "secret removed (remote)", "ok": true, "seconds": 0.084, "sent_to": "m2", "subject": "s042-remote", "via": "remote"}
+ACTION {"actors": ["6733872ba8ea"], "detail": "403 {'error': {'code': 'forbidden', 'message': 'scope read cannot call PUT /v3/secrets/{name}', 'request", "n": 13, "name": "refused: secret write with the read key", "ok": true, "seconds": 0.012, "sent_to": "m2", "subject": "6733872ba8ea", "via": "remote"}
+ACTION {"actors": ["30ac4fa4dd49"], "detail": "403 {'error': {'code': 'forbidden', 'message': 'scope infrastructure cannot call POST /v3/tokens', 'requ", "n": 14, "name": "refused: token creation with the infrastructure key", "ok": true, "seconds": 0.013, "sent_to": "m2", "subject": "30ac4fa4dd49", "via": "remote"}
+ACTION {"actors": ["local"], "detail": "rc 0 ", "n": 15, "name": "secret set (local)", "ok": true, "seconds": 0.237, "sent_to": "m1", "subject": "s042-local", "via": "local"}
+ACTION {"actors": ["local"], "detail": "rc 0 ", "n": 16, "name": "secret set again with a new value (rotation, version 2) (local)", "ok": true, "seconds": 0.3, "sent_to": "m1", "subject": "s042-local", "via": "local"}
+ACTION {"actors": ["local"], "detail": "rc 0", "n": 17, "name": "secret removed (local)", "ok": true, "seconds": 0.224, "sent_to": "m1", "subject": "s042-local", "via": "local"}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "200 897088 bytes", "n": 18, "name": "backup taken (remote)", "ok": true, "seconds": 0.211, "sent_to": "m2", "subject": "cluster", "via": "remote"}
+ACTION {"actors": ["local"], "detail": "rc 0", "n": 19, "name": "backup taken (local)", "ok": true, "seconds": 0.391, "sent_to": "m1", "subject": "cluster", "via": "local"}
+ACTION {"actors": ["30ac4fa4dd49"], "detail": "200 {'removed': True}", "n": 20, "name": "machine removed (remote, infrastructure key)", "ok": true, "seconds": 0.119, "sent_to": "m2", "subject": "0000000000000003", "via": "remote"}
+WAIT_LEFT {"left": true}
+ACTION {"actors": ["6f41a3104249", "local"], "detail": "rc 0", "n": 21, "name": "machine joined (join token created remotely)", "ok": true, "seconds": 2.584, "sent_to": "m2", "subject": "0000000000000005", "via": "local (join token)"}
+ACTION {"actors": ["local"], "detail": "rc 0 {'removed': True}", "n": 22, "name": "machine removed (local)", "ok": true, "seconds": 0.357, "sent_to": "m1", "subject": "0000000000000005", "via": "local"}
+WAIT_LEFT {"left": true}
+ACTION {"actors": ["local"], "detail": "rc 0", "n": 23, "name": "create join-as-worker token (invite, local)", "ok": true, "seconds": 0.575, "sent_to": "m1", "subject": "af1406c2e696", "via": "local"}
+ACTION {"actors": ["af1406c2e696", "local"], "detail": "rc 0", "n": 24, "name": "machine joined (join token created locally)", "ok": true, "seconds": 2.64, "sent_to": "m2", "subject": "0000000000000006", "via": "local (join token)"}
+ACTION {"actors": ["local"], "detail": "rc 0 {'cluster_id': 'f9e054f8-94a2-4cf2-aa9c-2eef7eb9ea93', 'machine_id': '0000000000000006', 'state': 'l", "n": 25, "name": "machine left (local, machine leave on the machine)", "ok": true, "seconds": 6.319, "sent_to": "m3", "subject": "0000000000000006", "via": "local"}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "200 {'revoked': True}", "n": 26, "name": "revoke read key (remote)", "ok": true, "seconds": 0.085, "sent_to": "m2", "subject": "6733872ba8ea", "via": "remote"}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "200 {'revoked': True}", "n": 27, "name": "revoke infrastructure key (remote)", "ok": true, "seconds": 0.139, "sent_to": "m2", "subject": "30ac4fa4dd49", "via": "remote"}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "200 {'revoked': True}", "n": 28, "name": "revoke deploy key (remote)", "ok": true, "seconds": 0.142, "sent_to": "m2", "subject": "2ae324414b3a", "via": "remote"}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "200 {'revoked': True}", "n": 29, "name": "revoke admin key (remote)", "ok": true, "seconds": 0.108, "sent_to": "m2", "subject": "6b0e2d8b5dec", "via": "remote"}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "200 {'revoked': True}", "n": 30, "name": "revoke join-as-worker token (remote)", "ok": true, "seconds": 0.108, "sent_to": "m2", "subject": "133a581dcbf5", "via": "remote"}
+ACTION {"actors": ["d6d7d5717f9d"], "detail": "200 {'revoked': True}", "n": 31, "name": "revoke join-as-controller token (remote)", "ok": true, "seconds": 0.076, "sent_to": "m2", "subject": "251657d66fc9", "via": "remote"}
+ACTION {"actors": ["local"], "detail": "rc 0 {'revoked': True}", "n": 32, "name": "revoke read key (local)", "ok": true, "seconds": 0.209, "sent_to": "m1", "subject": "b97e21737157", "via": "local"}
+JOURNAL {"bytes": 1732104, "lines": 2432, "machine": "m1"}
+JOURNAL {"bytes": 1677129, "lines": 2381, "machine": "m2"}
+JOURNAL {"bytes": 1736272, "lines": 2447, "machine": "m3"}
+JOURNAL {"bytes": 1634060, "lines": 2349, "machine": "m4"}
+LOCAL_EVENTS {"machine": "m1", "n": 4, "rc": 0}
+LOCAL_EVENTS {"machine": "m2", "n": 4, "rc": 0}
+LOCAL_EVENTS {"machine": "m3", "n": 14, "rc": 0}
+LOCAL_EVENTS {"machine": "m4", "n": 4, "rc": 0}
+EVENTS {"n": 14, "types": ["machine.joined", "machine.left", "machine.ready"]}
+
+| # | action | via | subject | actor | action named | subject | actor | time |
+| 1 | create read key | remote | 6733872ba8ea | d6d7d5717f9d | NO | NO | NO | NO |
+| 2 | create infrastructure key | remote | 30ac4fa4dd49 | d6d7d5717f9d | NO | NO | NO | NO |
+| 3 | create deploy key | remote | 2ae324414b3a | d6d7d5717f9d | NO | NO | NO | NO |
+| 4 | create second admin key | remote | 6b0e2d8b5dec | d6d7d5717f9d | NO | NO | NO | NO |
+| 5 | create join-as-worker token (invite) | remote | 133a581dcbf5 | d6d7d5717f9d | NO | NO | NO | NO |
+| 6 | create join-as-controller token (invite) | remote | 251657d66fc9 | d6d7d5717f9d | NO | NO | NO | NO |
+| 7 | create join-as-worker token for the first rejoin (invite) | remote | 6f41a3104249 | d6d7d5717f9d | NO | NO | NO | NO |
+| 8 | create read key (local) | local | b97e21737157 | local | NO | NO | NO | NO |
+| 9 | secret set (remote) | remote | s042-remote | d6d7d5717f9d | NO | NO | NO | NO |
+| 10 | secret set again with a new value (rotation, version 2) (remote) | remote | s042-remote | d6d7d5717f9d | NO | NO | NO | NO |
+| 11 | secret rotate action POST :rotate (remote) | remote | s042-remote | d6d7d5717f9d | NO | NO | NO | NO |
+| 12 | secret removed (remote) | remote | s042-remote | d6d7d5717f9d | NO | NO | NO | NO |
+| 13 | refused: secret write with the read key | remote | 6733872ba8ea | 6733872ba8ea | NO | NO | NO | NO |
+| 14 | refused: token creation with the infrastructure key | remote | 30ac4fa4dd49 | 30ac4fa4dd49 | NO | NO | NO | NO |
+| 15 | secret set (local) | local | s042-local | local | NO | NO | NO | NO |
+| 16 | secret set again with a new value (rotation, version 2) (local) | local | s042-local | local | NO | NO | NO | NO |
+| 17 | secret removed (local) | local | s042-local | local | NO | NO | NO | NO |
+| 18 | backup taken (remote) | remote | cluster | d6d7d5717f9d | NO | n/a | NO | NO |
+| 19 | backup taken (local) | local | cluster | local | NO | n/a | NO | NO |
+| 20 | machine removed (remote, infrastructure key) | remote | 0000000000000003 | 30ac4fa4dd49 | 2 event#8:machine.left, journal m3 | 2 event#8:machine.left, journal m3 | NO | 2 event#8:machine.left, journal m3 |
+| 21 | machine joined (join token created remotely) | local (join token) | 0000000000000005 | 6f41a3104249,local | 1 event#9:machine.joined | 1 event#9:machine.joined | NO | 1 event#9:machine.joined |
+| 22 | machine removed (local) | local | 0000000000000005 | local | 2 event#11:machine.left, journal m3 | 2 event#11:machine.left, journal m3 | NO | 2 event#11:machine.left, journal m3 |
+| 23 | create join-as-worker token (invite, local) | local | af1406c2e696 | local | NO | NO | NO | NO |
+| 24 | machine joined (join token created locally) | local (join token) | 0000000000000006 | af1406c2e696,local | 1 event#12:machine.joined | 1 event#12:machine.joined | NO | 1 event#12:machine.joined |
+| 25 | machine left (local, machine leave on the machine) | local | 0000000000000006 | local | 2 event#14:machine.left, journal m3 | 2 event#14:machine.left, journal m3 | NO | 2 event#14:machine.left, journal m3 |
+| 26 | revoke read key (remote) | remote | 6733872ba8ea | d6d7d5717f9d | NO | NO | NO | NO |
+| 27 | revoke infrastructure key (remote) | remote | 30ac4fa4dd49 | d6d7d5717f9d | NO | NO | NO | NO |
+| 28 | revoke deploy key (remote) | remote | 2ae324414b3a | d6d7d5717f9d | NO | NO | NO | NO |
+| 29 | revoke admin key (remote) | remote | 6b0e2d8b5dec | d6d7d5717f9d | NO | NO | NO | NO |
+| 30 | revoke join-as-worker token (remote) | remote | 133a581dcbf5 | d6d7d5717f9d | NO | NO | NO | NO |
+| 31 | revoke join-as-controller token (remote) | remote | 251657d66fc9 | d6d7d5717f9d | NO | NO | NO | NO |
+| 32 | revoke read key (local) | local | b97e21737157 | local | NO | NO | NO | NO |
+ASSETS {"dir": "/home/dev/nca123/t12/docs/testing/1.2.2-backlog/evidence/assets/SEC-042/control", "redactions": 0}
+SCAN {"bytes": 1732104, "corpus": "journal m1 (all units)", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 1677129, "corpus": "journal m2 (all units)", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 1736272, "corpus": "journal m3 (all units)", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 1634060, "corpus": "journal m4 (all units)", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 4002, "corpus": "cluster events", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 4792, "corpus": "daemon events", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 2495, "corpus": "audit lines (nca lines naming any action)", "hits": 0, "private_key_headers": 0}
+PLANTED {"forms": 27, "found_in_all": true, "maximum": 2, "minimum": 1}
+SCAN_TOTAL {"categories": ["api key", "join token", "secret value"], "hits": 0, "note": "no private key was supplied; the generic PEM header search is the private key sentinel", "private_keys_supplied": 0, "sentinel_values": 29}
+# exit 0
+EXPORT {"dir": "/home/dev/nca123/t12/docs/testing/1.2.2-backlog/evidence/assets/SEC-042/control", "redactions": 0}

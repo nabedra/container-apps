@@ -1,0 +1,8 @@
+Checking patch daemon/src/cli/mod.rs...
+Applied patch daemon/src/cli/mod.rs cleanly.
+ daemon/src/cli/mod.rs | 1 +
+ 1 file changed, 1 insertion(+)
+   Compiling nabedra-container-apps v1.2.2 (/home/dev/nca123/mut/daemon)
+    Finished `dev` profile [unoptimized] target(s) in 1m 52s
+06ecd6f6815b3e9d1e7f5eaa09f84a92fa025dbd39087f698427f56294406dd5  /home/dev/nca123/rel/mut-SEC-022
+exit 0

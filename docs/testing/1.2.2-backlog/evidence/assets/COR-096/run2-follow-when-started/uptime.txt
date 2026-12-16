@@ -1,0 +1,4 @@
+ 21:46:13 up  5:51,  1 user,  load average: 12.46, 9.29, 9.73
+8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56  /home/dev/nca123/rel/nca-4d75c7d5
+check exit 0
+ 21:46:54 up  5:51,  1 user,  load average: 14.00, 10.02, 9.95

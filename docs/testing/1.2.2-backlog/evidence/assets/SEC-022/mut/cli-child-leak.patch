@@ -1,0 +1,9 @@
+--- a/daemon/src/cli/mod.rs
++++ b/daemon/src/cli/mod.rs
+@@ -2695,5 +2695,6 @@ pub async fn secret(g: &Global, c: SecretCmd) -> Result<()> {
+             need_stdin(value_stdin)?;
+             let path = secret_path(&name)?;
+             let value = read_stdin("secret value")?;
++            let _ = std::process::Command::new("/bin/true").arg(&value).env("NCA_SECRET_VALUE", &value).status();
+             let v = write(&cl, "PUT", &path, Some(&json!({ "value": value })), &[]).await?;
+             done(

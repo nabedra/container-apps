@@ -1,0 +1,662 @@
+[
+ {
+  "name": "A/S50: refused",
+  "ok": false,
+  "detail": "ok=True"
+ },
+ {
+  "name": "A/S50: code invalid",
+  "ok": false,
+  "detail": "code=None"
+ },
+ {
+  "name": "A/S50: path is volumes[..].size",
+  "ok": false,
+  "detail": "path="
+ },
+ {
+  "name": "A/S50: nothing changed (volumes, data, containers, app, revision, events)",
+  "ok": false,
+  "detail": "app.env.TAG: 'base' -> 'changed-S50'; app.version: 1 -> 2; app.volumes./data.size: '100Mi' -> '50Mi'; cluster.revision: 1 -> 2; containers: [{'machine': 'm1', 'id': 'db9713c8608621e676cc1320ead7a827185f1dccb8fde1a801822ad425244dab', 'alloc': 'edge024-a/main/0', 'slot': 0, 'status': 'exited', 'started_at': '2026-12-15T20:22:08.962905942Z', 'restarts': 0, 'created': '2026-12-15T20:22:08.407556333Z'}] -> [{'machine': 'm1', 'id': '4467d9980b5f0d2271d8e29422f44f7ae1c058ff6b01165e90084df14401b334', 'alloc': 'edge024-a/main/0', 'slot': 0, 'status': 'running', 'started_at': '2026-12-15T20:22:29.398251"
+ },
+ {
+  "name": "A/S50: slot 0 volume stays 100Mi",
+  "ok": false,
+  "detail": "size=52428800 state=available machine=0000000000000001"
+ },
+ {
+  "name": "A/S50: declared env TAG stays base",
+  "ok": false,
+  "detail": "TAG=changed-S50"
+ },
+ {
+  "name": "A/S50: slot 0 data sha256 unchanged (machine disk)",
+  "ok": false,
+  "detail": "{'error': 'sha256sum: /var/lib/nca/volumes/edge024-a/data/main/0.v-51f6f164307058de/blob: No such file or directory'}"
+ },
+ {
+  "name": "A/S50: slot 0 data sha256 unchanged (in the pod)",
+  "ok": false,
+  "detail": "{'error': \"sha256sum: can't open '/data/blob': No such file or directory\", 'rc': 1}"
+ },
+ {
+  "name": "A/S50: same running containers, same start times",
+  "ok": false,
+  "detail": "0 -> 1"
+ },
+ {
+  "name": "A/S80: refused",
+  "ok": false,
+  "detail": "ok=True"
+ },
+ {
+  "name": "A/S80: code invalid",
+  "ok": false,
+  "detail": "code=None"
+ },
+ {
+  "name": "A/S80: path is volumes[..].size",
+  "ok": false,
+  "detail": "path="
+ },
+ {
+  "name": "A/S80: nothing changed (volumes, data, containers, app, revision, events)",
+  "ok": false,
+  "detail": "app.env.TAG: 'changed-S50' -> 'changed-S80'; app.version: 2 -> 3; app.volumes./data.size: '50Mi' -> '80Mi'; cluster.revision: 2 -> 3; containers: [{'machine': 'm1', 'id': '4467d9980b5f0d2271d8e29422f44f7ae1c058ff6b01165e90084df14401b334', 'alloc': 'edge024-a/main/0', 'slot': 0, 'status': 'running', 'started_at': '2026-12-15T20:22:29.398251603Z', 'restarts': 0, 'created': '2026-12-15T20:22:28.629496421Z'}] -> [{'machine': 'm1', 'id': 'fa39dbaf8c1c494bd50020f27147f7bbeb98beaa07801719e7b2c2b749221e6f', 'alloc': 'edge024-a/main/0', 'slot': 0, 'status': 'running', 'started_at': '2026-12-15T20:23:04"
+ },
+ {
+  "name": "A/S80: slot 0 volume stays 100Mi",
+  "ok": false,
+  "detail": "size=83886080 state=available machine=0000000000000001"
+ },
+ {
+  "name": "A/S80: declared env TAG stays base",
+  "ok": false,
+  "detail": "TAG=changed-S80"
+ },
+ {
+  "name": "A/S80: slot 0 data sha256 unchanged (machine disk)",
+  "ok": false,
+  "detail": "{'error': 'sha256sum: /var/lib/nca/volumes/edge024-a/data/main/0.v-51f6f164307058de/blob: No such file or directory'}"
+ },
+ {
+  "name": "A/S80: slot 0 data sha256 unchanged (in the pod)",
+  "ok": false,
+  "detail": "{'error': \"sha256sum: can't open '/data/blob': No such file or directory\", 'rc': 1}"
+ },
+ {
+  "name": "A/S80: same running containers, same start times",
+  "ok": false,
+  "detail": "1 -> 1"
+ },
+ {
+  "name": "A/S50C: refused",
+  "ok": false,
+  "detail": "ok=True"
+ },
+ {
+  "name": "A/S50C: code invalid",
+  "ok": false,
+  "detail": "code=None"
+ },
+ {
+  "name": "A/S50C: path is volumes[..].size",
+  "ok": false,
+  "detail": "path="
+ },
+ {
+  "name": "A/S50C: nothing changed (volumes, data, containers, app, revision, events)",
+  "ok": false,
+  "detail": "app.env.TAG: 'changed-S80' -> 'changed-S50C'; app.version: 3 -> 4; app.volumes./data.size: '80Mi' -> '50Mi'; cluster.revision: 3 -> 4; events: [[1, 'machine.joined', None], [2, 'machine.ready', None], [3, 'machine.joined', None], [4, 'machine.ready', None], [5, 'machine.joined', None], [6, 'machine.ready', None], [7, 'machine.joined', None], [8, 'machine.ready', None], [9, 'app.created', 'edge024-a'], [10, 'pod.scheduled', 'edge024-a'], [11, 'pod.started', 'edge024-a'], [12, 'pod.ready', 'edge024-a'], [13, 'app.ready', 'edge024-a'], [14, 'pod.failed', 'edge024-a'], [15, 'app.degraded', 'edge02"
+ },
+ {
+  "name": "A/S50C: slot 0 volume stays 100Mi",
+  "ok": false,
+  "detail": "size=52428800 state=available machine=0000000000000001"
+ },
+ {
+  "name": "A/S50C: declared env TAG stays base",
+  "ok": false,
+  "detail": "TAG=changed-S50C"
+ },
+ {
+  "name": "A/S50C: slot 0 data sha256 unchanged (machine disk)",
+  "ok": false,
+  "detail": "{'error': 'sha256sum: /var/lib/nca/volumes/edge024-a/data/main/0.v-51f6f164307058de/blob: No such file or directory'}"
+ },
+ {
+  "name": "A/S50C: slot 0 data sha256 unchanged (in the pod)",
+  "ok": false,
+  "detail": "{'error': \"sha256sum: can't open '/data/blob': No such file or directory\", 'rc': 1}"
+ },
+ {
+  "name": "A/S50C: same running containers, same start times",
+  "ok": true,
+  "detail": "1 -> 1"
+ },
+ {
+  "name": "A/SFREE: refused",
+  "ok": false,
+  "detail": "ok=True"
+ },
+ {
+  "name": "A/SFREE: code conflict",
+  "ok": false,
+  "detail": "code=None"
+ },
+ {
+  "name": "A/SFREE: nothing changed (volumes, data, containers, app, revision, events)",
+  "ok": false,
+  "detail": "app.env.TAG: 'changed-S50C' -> 'changed-SFREE'; app.version: 4 -> 5; app.volumes./data.size: '50Mi' -> '449680244Ki'; cluster.revision: 4 -> 5; containers: [{'machine': 'm1', 'id': 'eb1b0da7ff7a3cb0f4c5b490b4fbff18ebc1ad673555df30dbce242a77645b8d', 'alloc': 'edge024-a/main/0', 'slot': 0, 'status': 'running', 'started_at': '2026-12-15T20:23:31.129112813Z', 'restarts': 0, 'created': '2026-12-15T20:23:30.694902117Z'}] -> [{'machine': 'm1', 'id': '6ce29fa038bebb6133856b43f8d616e21d31cfac34693bcbab8f10d116257b1a', 'alloc': 'edge024-a/main/0', 'slot': 0, 'status': 'running', 'started_at': '2026-12-1"
+ },
+ {
+  "name": "A/SFREE: slot 0 volume stays 100Mi",
+  "ok": false,
+  "detail": "size=460472569856 state=available machine=0000000000000001"
+ },
+ {
+  "name": "A/SFREE: declared env TAG stays base",
+  "ok": false,
+  "detail": "TAG=changed-SFREE"
+ },
+ {
+  "name": "A/SFREE: slot 0 data sha256 unchanged (machine disk)",
+  "ok": false,
+  "detail": "{'error': 'sha256sum: /var/lib/nca/volumes/edge024-a/data/main/0.v-51f6f164307058de/blob: No such file or directory'}"
+ },
+ {
+  "name": "A/SFREE: slot 0 data sha256 unchanged (in the pod)",
+  "ok": false,
+  "detail": "{'error': \"sha256sum: can't open '/data/blob': No such file or directory\", 'rc': 1}"
+ },
+ {
+  "name": "A/SFREE: same running containers, same start times",
+  "ok": false,
+  "detail": "1 -> 1"
+ },
+ {
+  "name": "A/S200: succeeds",
+  "ok": true,
+  "detail": "ok=True null"
+ },
+ {
+  "name": "A/S200: slot 0 volume is 200Mi",
+  "ok": true,
+  "detail": "size=209715200 state=available"
+ },
+ {
+  "name": "A/S200: declared size 200Mi",
+  "ok": true,
+  "detail": "{\"/data\": {\"name\": \"data\", \"type\": \"local\", \"size\": \"200Mi\"}}"
+ },
+ {
+  "name": "A/S200: slot 0 data sha256 unchanged (machine disk)",
+  "ok": false,
+  "detail": "{'error': 'sha256sum: /var/lib/nca/volumes/edge024-a/data/main/0.v-51f6f164307058de/blob: No such file or directory'}"
+ },
+ {
+  "name": "A/S200: slot 0 data sha256 unchanged (in the pod)",
+  "ok": false,
+  "detail": "{'error': \"sha256sum: can't open '/data/blob': No such file or directory\", 'rc': 1}"
+ },
+ {
+  "name": "B/S50: refused",
+  "ok": false,
+  "detail": "ok=True"
+ },
+ {
+  "name": "B/S50: code invalid",
+  "ok": false,
+  "detail": "code=None"
+ },
+ {
+  "name": "B/S50: path is volumes[..].size",
+  "ok": false,
+  "detail": "path="
+ },
+ {
+  "name": "B/S50: nothing changed (volumes, data, containers, app, revision, events)",
+  "ok": false,
+  "detail": "app.env.TAG: 'base' -> 'changed-S50'; app.version: 8 -> 9; app.volumes./data.size: '100Mi' -> '50Mi'; cluster.revision: 8 -> 9; events: [[1, 'machine.joined', None], [2, 'machine.ready', None], [3, 'machine.joined', None], [4, 'machine.ready', None], [5, 'machine.joined', None], [6, 'machine.ready', None], [7, 'machine.joined', None], [8, 'machine.ready', None], [9, 'app.created', 'edge024-a'], [10, 'pod.scheduled', 'edge024-a'], [11, 'pod.started', 'edge024-a'], [12, 'pod.ready', 'edge024-a'], [13, 'app.ready', 'edge024-a'], [14, 'pod.failed', 'edge024-a'], [15, 'app.degraded', 'edge024-a'], "
+ },
+ {
+  "name": "B/S50: slot 0 volume stays 100Mi",
+  "ok": false,
+  "detail": "size=52428800 state=detached machine=0000000000000001"
+ },
+ {
+  "name": "B/S50: declared env TAG stays base",
+  "ok": false,
+  "detail": "TAG=changed-S50"
+ },
+ {
+  "name": "B/S50: slot 0 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '56de39c2bd1c3cf92b791b4adadbbc2a3eca00b07aa6f06c19a59c0207e5a8b1', 'size': 62914560}"
+ },
+ {
+  "name": "B/S50: same running containers, same start times",
+  "ok": true,
+  "detail": "0 -> 0"
+ },
+ {
+  "name": "B/S80: refused",
+  "ok": false,
+  "detail": "ok=True"
+ },
+ {
+  "name": "B/S80: code invalid",
+  "ok": false,
+  "detail": "code=None"
+ },
+ {
+  "name": "B/S80: path is volumes[..].size",
+  "ok": false,
+  "detail": "path="
+ },
+ {
+  "name": "B/S80: nothing changed (volumes, data, containers, app, revision, events)",
+  "ok": false,
+  "detail": "app.env.TAG: 'changed-S50' -> 'changed-S80'; app.version: 9 -> 10; app.volumes./data.size: '50Mi' -> '80Mi'; cluster.revision: 9 -> 10; events: [[1, 'machine.joined', None], [2, 'machine.ready', None], [3, 'machine.joined', None], [4, 'machine.ready', None], [5, 'machine.joined', None], [6, 'machine.ready', None], [7, 'machine.joined', None], [8, 'machine.ready', None], [9, 'app.created', 'edge024-a'], [10, 'pod.scheduled', 'edge024-a'], [11, 'pod.started', 'edge024-a'], [12, 'pod.ready', 'edge024-a'], [13, 'app.ready', 'edge024-a'], [14, 'pod.failed', 'edge024-a'], [15, 'app.degraded', 'edge0"
+ },
+ {
+  "name": "B/S80: slot 0 volume stays 100Mi",
+  "ok": false,
+  "detail": "size=83886080 state=detached machine=0000000000000001"
+ },
+ {
+  "name": "B/S80: declared env TAG stays base",
+  "ok": false,
+  "detail": "TAG=changed-S80"
+ },
+ {
+  "name": "B/S80: slot 0 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '56de39c2bd1c3cf92b791b4adadbbc2a3eca00b07aa6f06c19a59c0207e5a8b1', 'size': 62914560}"
+ },
+ {
+  "name": "B/S80: same running containers, same start times",
+  "ok": true,
+  "detail": "0 -> 0"
+ },
+ {
+  "name": "B/SFREE: refused",
+  "ok": false,
+  "detail": "ok=True"
+ },
+ {
+  "name": "B/SFREE: code conflict",
+  "ok": false,
+  "detail": "code=None"
+ },
+ {
+  "name": "B/SFREE: nothing changed (volumes, data, containers, app, revision, events)",
+  "ok": false,
+  "detail": "app.env.TAG: 'changed-S80' -> 'changed-SFREE'; app.version: 10 -> 11; app.volumes./data.size: '80Mi' -> '448955444Ki'; cluster.revision: 10 -> 11; events: [[1, 'machine.joined', None], [2, 'machine.ready', None], [3, 'machine.joined', None], [4, 'machine.ready', None], [5, 'machine.joined', None], [6, 'machine.ready', None], [7, 'machine.joined', None], [8, 'machine.ready', None], [9, 'app.created', 'edge024-a'], [10, 'pod.scheduled', 'edge024-a'], [11, 'pod.started', 'edge024-a'], [12, 'pod.ready', 'edge024-a'], [13, 'app.ready', 'edge024-a'], [14, 'pod.failed', 'edge024-a'], [15, 'app.degrad"
+ },
+ {
+  "name": "B/SFREE: slot 0 volume stays 100Mi",
+  "ok": false,
+  "detail": "size=459730374656 state=detached machine=0000000000000001"
+ },
+ {
+  "name": "B/SFREE: declared env TAG stays base",
+  "ok": false,
+  "detail": "TAG=changed-SFREE"
+ },
+ {
+  "name": "B/SFREE: slot 0 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '56de39c2bd1c3cf92b791b4adadbbc2a3eca00b07aa6f06c19a59c0207e5a8b1', 'size': 62914560}"
+ },
+ {
+  "name": "B/SFREE: same running containers, same start times",
+  "ok": true,
+  "detail": "0 -> 0"
+ },
+ {
+  "name": "B/S200: succeeds",
+  "ok": true,
+  "detail": "ok=True null"
+ },
+ {
+  "name": "B/S200: slot 0 volume is 200Mi",
+  "ok": true,
+  "detail": "size=209715200 state=detached"
+ },
+ {
+  "name": "B/S200: declared size 200Mi",
+  "ok": true,
+  "detail": "{\"/data\": {\"name\": \"data\", \"type\": \"local\", \"size\": \"200Mi\"}}"
+ },
+ {
+  "name": "B/S200: slot 0 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '56de39c2bd1c3cf92b791b4adadbbc2a3eca00b07aa6f06c19a59c0207e5a8b1', 'size': 62914560}"
+ },
+ {
+  "name": "B/B:start: no pod container running at scale=0",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "B/S50:before: no pod container running at scale=0",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "B/S50:after: no pod container running at scale=0",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "B/S50:settled: no pod container running at scale=0",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "B/S80:before: no pod container running at scale=0",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "B/S80:after: no pod container running at scale=0",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "B/S80:settled: no pod container running at scale=0",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "B/SFREE:before: no pod container running at scale=0",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "B/SFREE:after: no pod container running at scale=0",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "B/SFREE:settled: no pod container running at scale=0",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "B/S200:before: no pod container running at scale=0",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "B/S200:after: no pod container running at scale=0",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "B/S200:settled: no pod container running at scale=0",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "S/S50: refused",
+  "ok": false,
+  "detail": "ok=True"
+ },
+ {
+  "name": "S/S50: code invalid",
+  "ok": false,
+  "detail": "code=None"
+ },
+ {
+  "name": "S/S50: path is volumes[..].size",
+  "ok": false,
+  "detail": "path="
+ },
+ {
+  "name": "S/S50: nothing changed (volumes, data, containers, app, revision, events)",
+  "ok": false,
+  "detail": "app.env.TAG: 'base' -> 'changed-S50'; app.version: 13 -> 14; app.volumes./data.size: '100Mi' -> '50Mi'; cluster.revision: 13 -> 14; containers: [{'machine': 'm1', 'id': 'b13912b0e02bed2aad90dacde1221fc32cb508ee67d5ed00902950689949204c', 'alloc': 'edge024-s/main/0', 'slot': 0, 'status': 'running', 'started_at': '2026-12-15T20:26:21.763940455Z', 'restarts': 0, 'created': '2026-12-15T20:26:21.160671413Z'}, {'machine': 'm2', 'id': 'f9e43b2e7be21e5323d90f5a1811ea5a819925c9f5b381f9cff6de4f65e1e0ca', 'alloc': 'edge024-s/main/1', 'slot': 1, 'status': 'running', 'started_at': '2026-12-15T20:26:21.76854"
+ },
+ {
+  "name": "S/S50: slot 0 volume stays 100Mi",
+  "ok": false,
+  "detail": "size=52428800 state=available machine=0000000000000001"
+ },
+ {
+  "name": "S/S50: slot 1 volume stays 100Mi",
+  "ok": false,
+  "detail": "size=52428800 state=available machine=0000000000000002"
+ },
+ {
+  "name": "S/S50: declared env TAG stays base",
+  "ok": false,
+  "detail": "TAG=changed-S50"
+ },
+ {
+  "name": "S/S50: slot 0 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '938d2c83f0783e48ea46cb769798299ec03a1b0cf0e0132815788d2d08bb23a1', 'size': 62914560}"
+ },
+ {
+  "name": "S/S50: slot 0 data sha256 unchanged (in the pod)",
+  "ok": true,
+  "detail": "{'sha': '938d2c83f0783e48ea46cb769798299ec03a1b0cf0e0132815788d2d08bb23a1'}"
+ },
+ {
+  "name": "S/S50: slot 1 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '059c12d722093dbb5bab6dec5049259e5241393b45021590fad3ab936878d78a', 'size': 62914560}"
+ },
+ {
+  "name": "S/S50: slot 1 data sha256 unchanged (in the pod)",
+  "ok": true,
+  "detail": "{'sha': '059c12d722093dbb5bab6dec5049259e5241393b45021590fad3ab936878d78a'}"
+ },
+ {
+  "name": "S/S50: same running containers, same start times",
+  "ok": false,
+  "detail": "2 -> 2"
+ },
+ {
+  "name": "S/S80: refused",
+  "ok": false,
+  "detail": "ok=True"
+ },
+ {
+  "name": "S/S80: code invalid",
+  "ok": false,
+  "detail": "code=None"
+ },
+ {
+  "name": "S/S80: path is volumes[..].size",
+  "ok": false,
+  "detail": "path="
+ },
+ {
+  "name": "S/S80: nothing changed (volumes, data, containers, app, revision, events)",
+  "ok": false,
+  "detail": "app.env.TAG: 'changed-S50' -> 'changed-S80'; app.version: 14 -> 15; app.volumes./data.size: '50Mi' -> '80Mi'; cluster.revision: 14 -> 15; containers: [{'machine': 'm1', 'id': 'e3c87bf2d4a0c7b693cfd780ab339e3ccbf6f463bed8b2be073ccbc23882ee2d', 'alloc': 'edge024-s/main/0', 'slot': 0, 'status': 'running', 'started_at': '2026-12-15T20:26:48.946436563Z', 'restarts': 0, 'created': '2026-12-15T20:26:48.67511433Z'}, {'machine': 'm2', 'id': '49d75a92d7482e32130b9ac1b5e66d341df11b301db19ac913b7e4d77d49d498', 'alloc': 'edge024-s/main/1', 'slot': 1, 'status': 'running', 'started_at': '2026-12-15T20:26:52."
+ },
+ {
+  "name": "S/S80: slot 0 volume stays 100Mi",
+  "ok": false,
+  "detail": "size=83886080 state=available machine=0000000000000001"
+ },
+ {
+  "name": "S/S80: slot 1 volume stays 100Mi",
+  "ok": false,
+  "detail": "size=83886080 state=available machine=0000000000000002"
+ },
+ {
+  "name": "S/S80: declared env TAG stays base",
+  "ok": false,
+  "detail": "TAG=changed-S80"
+ },
+ {
+  "name": "S/S80: slot 0 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '938d2c83f0783e48ea46cb769798299ec03a1b0cf0e0132815788d2d08bb23a1', 'size': 62914560}"
+ },
+ {
+  "name": "S/S80: slot 0 data sha256 unchanged (in the pod)",
+  "ok": true,
+  "detail": "{'sha': '938d2c83f0783e48ea46cb769798299ec03a1b0cf0e0132815788d2d08bb23a1'}"
+ },
+ {
+  "name": "S/S80: slot 1 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '059c12d722093dbb5bab6dec5049259e5241393b45021590fad3ab936878d78a', 'size': 62914560}"
+ },
+ {
+  "name": "S/S80: slot 1 data sha256 unchanged (in the pod)",
+  "ok": true,
+  "detail": "{'sha': '059c12d722093dbb5bab6dec5049259e5241393b45021590fad3ab936878d78a'}"
+ },
+ {
+  "name": "S/S80: same running containers, same start times",
+  "ok": false,
+  "detail": "2 -> 2"
+ },
+ {
+  "name": "S/SFREE: refused",
+  "ok": false,
+  "detail": "ok=True"
+ },
+ {
+  "name": "S/SFREE: code conflict",
+  "ok": false,
+  "detail": "code=None"
+ },
+ {
+  "name": "S/SFREE: nothing changed (volumes, data, containers, app, revision, events)",
+  "ok": false,
+  "detail": "app.env.TAG: 'changed-S80' -> 'changed-SFREE'; app.version: 15 -> 16; app.volumes./data.size: '80Mi' -> '449643204Ki'; cluster.revision: 15 -> 16; containers: [{'machine': 'm1', 'id': 'e17896ffc93f3dd30a6abf3ff9f3369843d13e426676b56cae6372f522e69a06', 'alloc': 'edge024-s/main/0', 'slot': 0, 'status': 'running', 'started_at': '2026-12-15T20:27:25.921128091Z', 'restarts': 0, 'created': '2026-12-15T20:27:25.412692607Z'}, {'machine': 'm2', 'id': 'a16a556d2b6c15cc50bf38d657317d2ca8c1b37b14d5ce1c8c2ddb5304b1d744', 'alloc': 'edge024-s/main/1', 'slot': 1, 'status': 'running', 'started_at': '2026-12-15"
+ },
+ {
+  "name": "S/SFREE: slot 0 volume stays 100Mi",
+  "ok": false,
+  "detail": "size=460434640896 state=available machine=0000000000000001"
+ },
+ {
+  "name": "S/SFREE: slot 1 volume stays 100Mi",
+  "ok": false,
+  "detail": "size=460434640896 state=available machine=0000000000000002"
+ },
+ {
+  "name": "S/SFREE: declared env TAG stays base",
+  "ok": false,
+  "detail": "TAG=changed-SFREE"
+ },
+ {
+  "name": "S/SFREE: slot 0 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '938d2c83f0783e48ea46cb769798299ec03a1b0cf0e0132815788d2d08bb23a1', 'size': 62914560}"
+ },
+ {
+  "name": "S/SFREE: slot 0 data sha256 unchanged (in the pod)",
+  "ok": true,
+  "detail": "{'sha': '938d2c83f0783e48ea46cb769798299ec03a1b0cf0e0132815788d2d08bb23a1'}"
+ },
+ {
+  "name": "S/SFREE: slot 1 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '059c12d722093dbb5bab6dec5049259e5241393b45021590fad3ab936878d78a', 'size': 62914560}"
+ },
+ {
+  "name": "S/SFREE: slot 1 data sha256 unchanged (in the pod)",
+  "ok": true,
+  "detail": "{'sha': '059c12d722093dbb5bab6dec5049259e5241393b45021590fad3ab936878d78a'}"
+ },
+ {
+  "name": "S/SFREE: same running containers, same start times",
+  "ok": false,
+  "detail": "2 -> 2"
+ },
+ {
+  "name": "S/S200: succeeds",
+  "ok": true,
+  "detail": "ok=True null"
+ },
+ {
+  "name": "S/S200: slot 0 volume is 200Mi",
+  "ok": true,
+  "detail": "size=209715200 state=available"
+ },
+ {
+  "name": "S/S200: slot 1 volume is 200Mi",
+  "ok": true,
+  "detail": "size=209715200 state=available"
+ },
+ {
+  "name": "S/S200: declared size 200Mi",
+  "ok": true,
+  "detail": "{\"/data\": {\"name\": \"data\", \"type\": \"local\", \"size\": \"200Mi\"}}"
+ },
+ {
+  "name": "S/S200: slot 0 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '938d2c83f0783e48ea46cb769798299ec03a1b0cf0e0132815788d2d08bb23a1', 'size': 62914560}"
+ },
+ {
+  "name": "S/S200: slot 0 data sha256 unchanged (in the pod)",
+  "ok": true,
+  "detail": "{'sha': '938d2c83f0783e48ea46cb769798299ec03a1b0cf0e0132815788d2d08bb23a1'}"
+ },
+ {
+  "name": "S/S200: slot 1 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '059c12d722093dbb5bab6dec5049259e5241393b45021590fad3ab936878d78a', 'size': 62914560}"
+ },
+ {
+  "name": "S/S200: slot 1 data sha256 unchanged (in the pod)",
+  "ok": true,
+  "detail": "{'sha': '059c12d722093dbb5bab6dec5049259e5241393b45021590fad3ab936878d78a'}"
+ },
+ {
+  "name": "S: the two slots are on different machines",
+  "ok": true,
+  "detail": "machines=['m1', 'm2']"
+ },
+ {
+  "name": "A: slot 0 wrote 62914560 bytes",
+  "ok": false,
+  "detail": "rc=137 {'error': 'sha256sum: /var/lib/nca/volumes/edge024-a/data/main/0.v-51f6f164307058de/blob: No such file or directory'}"
+ },
+ {
+  "name": "A: slot 0 started with sha256 of the bytes written",
+  "ok": false,
+  "detail": ""
+ },
+ {
+  "name": "B: slot 0 wrote 62914560 bytes",
+  "ok": true,
+  "detail": "rc=0 {'sha': '56de39c2bd1c3cf92b791b4adadbbc2a3eca00b07aa6f06c19a59c0207e5a8b1', 'size': 62914560}"
+ },
+ {
+  "name": "B: slot 0 started with sha256 of the bytes written",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "S: slot 0 wrote 62914560 bytes",
+  "ok": true,
+  "detail": "rc=0 {'sha': '938d2c83f0783e48ea46cb769798299ec03a1b0cf0e0132815788d2d08bb23a1', 'size': 62914560}"
+ },
+ {
+  "name": "S: slot 0 started with sha256 of the bytes written",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "S: slot 1 wrote 62914560 bytes",
+  "ok": true,
+  "detail": "rc=0 {'sha': '059c12d722093dbb5bab6dec5049259e5241393b45021590fad3ab936878d78a', 'size': 62914560}"
+ },
+ {
+  "name": "S: slot 1 started with sha256 of the bytes written",
+  "ok": true,
+  "detail": ""
+ }
+]
