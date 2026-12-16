@@ -617,11 +617,11 @@ def run_mem_stage(c, image):
     check("M6_incompressible", packed / len(raw) >= 0.999, gzip_ratio=round(packed / len(raw), 5), raw_bytes=len(raw), gzip_bytes=packed)
 
     # declarations (flat, 1.2.2): P1 and P2 may burst to 256 MiB above 64 MiB, P3 has no maximum above its 128 MiB
-    specs = {P1: App(P1, image=image, port=None, reserved_cpu=0.05, reserved_memory="64Mi", max_memory="256Mi", stop_timeout="1s",
+    specs = {P1: App(P1, image=image, port=None, reserved_cpu=0.25, max_cpu=1.0, reserved_memory="64Mi", max_memory="256Mi", stop_timeout="1s",
                      command=["/burner", "mem", str(BURST[P1]), str(RAMP_S), str(SEEDS[P1])]),
-             P2: App(P2, image=image, port=None, reserved_cpu=0.05, reserved_memory="64Mi", max_memory="256Mi", stop_timeout="1s",
+             P2: App(P2, image=image, port=None, reserved_cpu=0.25, max_cpu=1.0, reserved_memory="64Mi", max_memory="256Mi", stop_timeout="1s",
                      command=["/burner", "mem", str(BURST[P2]), str(RAMP_S), str(SEEDS[P2])]),
-             P3: App(P3, image=image, port=None, reserved_cpu=0.05, reserved_memory="128Mi", stop_timeout="1s",
+             P3: App(P3, image=image, port=None, reserved_cpu=0.25, max_cpu=1.0, reserved_memory="128Mi", stop_timeout="1s",
                      command=["/burner", "hold", str(BURST[P3]), str(SEEDS[P3])])}
     lib.log("DECLARED", {"p1": "reserve 64Mi max 256Mi burst 200Mi", "p2": "reserve 64Mi max 256Mi burst 160Mi", "p3": "reserve 128Mi no max holds 100Mi",
                          "seeds": SEEDS, "ramp_s": RAMP_S, "load": lib.loadavg()})
@@ -643,9 +643,10 @@ def run_mem_stage(c, image):
     exp_adj = 1000 - share
     proc_adj = {n: int(lib.sh(M, f"cat /proc/{info[n]['pid']}/oom_score_adj").strip()) for n in info}
     mem_cg = {n: lib.sh(M, f"cat {cg[n]}/memory.max; cat {cg[n]}/memory.low; cat {cg[n]}/memory.swap.max").split() for n in info}
+    cpu_cg = {n: lib.sh(M, f"cat {cg[n]}/cpu.weight; cat {cg[n]}/cpu.max").replace("\n", " | ").strip() for n in info}
     lib.log("MEM_LIMITS", {"machine": M, "docker_info_MemTotal": mem_total, "expected_adj_p1_p2": exp_adj,
                            "containers": {n: {k: info[n][k] for k in ("memory", "memory_swap", "memory_reservation", "oom_score_adj", "oom_kill_disable", "restart_policy", "started_at")} for n in info},
-                           "proc_oom_score_adj": proc_adj, "cgroup_max_low_swapmax": mem_cg,
+                           "proc_oom_score_adj": proc_adj, "cgroup_max_low_swapmax": mem_cg, "cgroup_cpu_weight_and_max": cpu_cg,
                            "api": {n: [pods[n][0].reserved_memory, pods[n][0].max_memory] for n in pods}})
     check("M1_docker_view", info[P1]["oom_score_adj"] == exp_adj and info[P2]["oom_score_adj"] == exp_adj and info[P3]["oom_score_adj"] == 0
           and (info[P1]["memory"], info[P1]["memory_swap"], info[P1]["memory_reservation"]) == (256 * MIB, 256 * MIB, 64 * MIB)
@@ -853,6 +854,7 @@ def run_mem_stage(c, image):
                           "top_scores": b["top_scores"][:4], "footprint_at_kill_MiB": round((b.get("usage_kb", 0) * 1024 - b["stats"].get("active_file", 0) - b["stats"].get("inactive_file", 0)
                                                                                          - b["stats"].get("slab_reclaimable", 0)) / MIB, 1), "stats_anon_MiB": round(b["stats"].get("anon", 0) / MIB, 1)})
         kill_lines = [(t, m) for t, m in window if "Killed process" in m]
+        outside_blocks = [b for b in blocks if machine_id_full not in b.get("oom_memcg", "")]
         foreign = [m for t, m in window if "Killed process" in m and machine_id_full not in m and not any(b["t_kill"] == t for b in blocks)]
         dies_all = [(ev_app(e), e["Actor"]["Attributes"].get("exitCode"), round(e["timeNano"] / 1e9, 3)) for e in evs_all if e["Action"] == "die"]
         ooms_all = [(ev_app(e), round(e["timeNano"] / 1e9, 3)) for e in evs_all if e["Action"] == "oom"]
@@ -874,7 +876,7 @@ def run_mem_stage(c, image):
         except Exception as exc:  # noqa: BLE001
             host_w = {"error": str(exc)[:100]}
         row = {"trial": k, "gate_ok": valid_gate, "t_signal": round(t_sig, 3), "signal_spread_s": round(t_sig1 - t_sig0, 3), "load_before": la0, "load_after": la1,
-               "uptime_before": up0, "mem_available_MiB": [mem0, mem1], "host_during_burst": host_w, "kernel_kills": kills, "kill_lines_in_window": len(kill_lines),
+               "uptime_before": up0, "mem_available_MiB": [mem0, mem1], "host_during_burst": host_w, "kernel_kills": kills, "kill_lines_in_window": len(kill_lines), "kill_blocks_outside_machine_in_window": len(outside_blocks), "kill_lines_without_block": len(kill_lines) - len(blocks),
                "first_victim": first["app"] if first else None, "n_kills": len(kills), "p1_restart_s_after_kernel_kill": p1_restart,
                "p1_die_to_start_s": None if (t_die is None or t_start is None) else round(t_start - t_die, 2),
                "docker_die": dies_all, "docker_oom": ooms_all, "docker_start": starts_all, "inspect_at_die": die_inspect,
@@ -911,6 +913,8 @@ def run_mem_stage(c, image):
                   and r["container_after"][P1]["running"] and r["container_after"][P1]["new_start"]]
     check("M4d_P1_running_again_within_60s", len(restart_ok) == TRIALS, ok_in=len(restart_ok), of=TRIALS, seconds=[r["p1_restart_s_after_kernel_kill"] for r in trial_rows],
           pod_ready_again_s=None)
+    lib.log("M4_p1_restart_info", {"per_trial_seconds_from_each_P1_kernel_kill_to_the_next_start": [
+        [round(next((s[1] for s in r["docker_start"] if s[0] == P1 and s[1] > x["t_kill"]), float("nan")) - x["t_kill"], 2) for x in r["kernel_kills"] if x["app"] == P1] for r in trial_rows]})
     lib.log("M4_info", {"kills_per_trial": [r["n_kills"] for r in trial_rows], "p2_died_in_trials": [r["trial"] for r in trial_rows if any(x["app"] == P2 for x in r["kernel_kills"])],
                         "p1_oom_killed_flag_at_die": [[d["oom_killed"] for d in r["inspect_at_die"] if d["app"] == P1] for r in trial_rows], "p1_exit_code_at_die": [[d["exit_code"] for d in r["inspect_at_die"] if d["app"] == P1] for r in trial_rows],
                         "p1_same_container": [r["container_after"][P1]["same_container"] for r in trial_rows],
@@ -928,6 +932,10 @@ def run_mem_stage(c, image):
     daemon_after = daemon_state(machines)
     swap_cur = lib.sh(M, "cat /sys/fs/cgroup/memory.swap.current").strip()
     other_dies = [e for e in Tail(out("docker-events.jsonl")).poll() if e.get("Action") in ("die", "oom") and ev_app(e) not in (P1, P2, P3)]
+    check("M5b_every_trial_window_kill_is_in_the_machine_cgroup", all(r["kill_blocks_outside_machine_in_window"] == 0 and r["kill_lines_without_block"] == 0 for r in trial_rows),
+          kill_lines_per_trial=[r["kill_lines_in_window"] for r in trial_rows], outside_per_trial=[r["kill_blocks_outside_machine_in_window"] for r in trial_rows],
+          without_block_per_trial=[r["kill_lines_without_block"] for r in trial_rows], total_kill_lines=sum(r["kill_lines_in_window"] for r in trial_rows),
+          note="read right after each trial, from the kernel log; the ring at the end can have lost older lines")
     check("M5_no_harm_outside", len(lines_since) == len(inside) and not outside and daemon_before == daemon_after and not other_dies and swap_cur == "0",
           kill_lines_since_start=len(lines_since), oom_blocks_in_machine_cgroup=len(inside),
           oom_blocks_outside=[{"t": b["t_kill"], "oom_memcg": b.get("oom_memcg"), "victim": b.get("victim_comm")} for b in outside],

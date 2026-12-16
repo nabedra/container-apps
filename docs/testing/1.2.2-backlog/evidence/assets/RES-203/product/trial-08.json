@@ -1,0 +1,188 @@
+{
+ "trial": 8,
+ "gate_ok": true,
+ "t_signal": 1797446758.51,
+ "signal_spread_s": 0.078,
+ "load_before": [
+  "12.90",
+  "10.93",
+  "11.61"
+ ],
+ "load_after": [
+  "11.13",
+  "10.65",
+  "11.50"
+ ],
+ "uptime_before": "19:45:56 up  7:54,  1 user,  load average: 12.90, 10.93, 11.61",
+ "mem_available_MiB": [
+  17671,
+  17372
+ ],
+ "host_during_burst": {
+  "host_idle_cores": 13.57,
+  "host_busy_cores": 2.12,
+  "host_cpus": 16,
+  "loadavg1_max": 12.9,
+  "psi_cpu_some_avg10_max": 6.38,
+  "psi_mem_some_avg10_max": 1.66
+ },
+ "kernel_kills": [
+  {
+   "t_kill": 1797446765.805,
+   "pid": 3764,
+   "comm": "burner",
+   "app": "res203-p1",
+   "victim_adj": 998,
+   "victim_anon_rss_MiB": 116.9,
+   "constraint": "CONSTRAINT_MEMCG",
+   "oom_memcg_is_machine": true,
+   "usage_MiB": 503.0,
+   "limit_MiB": 503.0,
+   "swap_usage_kb": 0,
+   "argmax_pid": 3764,
+   "argmax_matches_victim": true,
+   "top_scores": [
+    {
+     "pid": 3764,
+     "name": "burner",
+     "rss_pages": 30017,
+     "adj": 998,
+     "points": 157830
+    },
+    {
+     "pid": 7810,
+     "name": "burner",
+     "rss_pages": 25036,
+     "adj": 998,
+     "points": 152839
+    },
+    {
+     "pid": 6272,
+     "name": "burner",
+     "rss_pages": 25626,
+     "adj": 0,
+     "points": 25685
+    },
+    {
+     "pid": 5854,
+     "name": "nca",
+     "rss_pages": 17642,
+     "adj": 0,
+     "points": 17708
+    }
+   ],
+   "footprint_at_kill_MiB": 492.6,
+   "stats_anon_MiB": 480.6
+  }
+ ],
+ "kill_lines_in_window": 1,
+ "first_victim": "res203-p1",
+ "n_kills": 1,
+ "p1_restart_s_after_kernel_kill": 9.06,
+ "p1_die_to_start_s": 6.6,
+ "docker_die": [
+  [
+   "res203-p1",
+   "137",
+   1797446768.258
+  ]
+ ],
+ "docker_oom": [
+  [
+   "res203-p1",
+   1797446767.839
+  ]
+ ],
+ "docker_start": [
+  [
+   "res203-p1",
+   1797446774.862
+  ]
+ ],
+ "inspect_at_die": [
+  {
+   "app": "res203-p1",
+   "event_exit_code": "137",
+   "status": "exited",
+   "exit_code": 137,
+   "oom_killed": true,
+   "finished_at": "2026-12-16T18:46:05.83154594Z",
+   "inspected_at": 1797446768.495
+  }
+ ],
+ "container_after": {
+  "res203-p1": {
+   "status": "running",
+   "running": true,
+   "started_at": "2026-12-16T18:46:14.765180101Z",
+   "finished_at": "2026-12-16T18:46:05.83154594Z",
+   "exit_code": 0,
+   "oom_killed": false,
+   "restart_count": 0,
+   "same_container": true,
+   "new_start": true
+  },
+  "res203-p2": {
+   "status": "running",
+   "running": true,
+   "started_at": "2026-12-16T18:37:20.823459645Z",
+   "finished_at": "2026-12-16T18:37:13.732654936Z",
+   "exit_code": 0,
+   "oom_killed": false,
+   "restart_count": 0,
+   "same_container": true,
+   "new_start": false
+  },
+  "res203-p3": {
+   "status": "running",
+   "running": true,
+   "started_at": "2026-12-16T18:33:02.607370287Z",
+   "finished_at": "0001-01-01T00:00:00Z",
+   "exit_code": 0,
+   "oom_killed": false,
+   "restart_count": 0,
+   "same_container": true,
+   "new_start": false
+  }
+ },
+ "pod_trace": [
+  {
+   "t": 1797446774.088,
+   "app": "res203-p1",
+   "state": "failed",
+   "ready": false,
+   "message": "container exited with code 137 (OOM-killed: out of memory) (8 exits)"
+  },
+  {
+   "t": 1797446776.319,
+   "app": "res203-p1",
+   "state": "ready",
+   "ready": true,
+   "message": null
+  }
+ ],
+ "burner_logs": {
+  "res203-p1": [
+   "1797446674.601 ramp-start held=0MiB rss=1.0MiB",
+   "1797446685.651 idle pid=1 target=200MiB ramp=10.0s",
+   "1797446691.896 released held=0MiB rss=1.0MiB",
+   "1797446758.543 ramp-start held=0MiB rss=1.0MiB",
+   "1797446774.855 idle pid=1 target=200MiB ramp=10.0s"
+  ],
+  "res203-p2": [
+   "1797446674.601 ramp-start held=0MiB rss=0.7MiB",
+   "1797446686.976 ramp-done held=160MiB rss=160.5MiB",
+   "1797446691.963 released held=0MiB rss=0.7MiB",
+   "1797446758.543 ramp-start held=0MiB rss=0.7MiB",
+   "1797446768.575 ramp-done held=160MiB rss=160.5MiB"
+  ],
+  "res203-p3": [
+   "1797445982.693 hold pid=1 target=100MiB",
+   "1797445984.297 holding held=100MiB rss=101.0MiB"
+  ]
+ },
+ "oom_kill_counter_series": [
+  8,
+  9
+ ]
+}
