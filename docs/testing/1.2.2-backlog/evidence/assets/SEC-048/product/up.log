@@ -1,0 +1,4 @@
+commit 3f6daebcd6621b06e692071d799d0c09a2cfbdb6; binary /home/dev/nca123/rel/nca-62699a1a sha256 01d87abdff71b3959cd21b159262f25ff18287e5dff2aa66062629f9ab325bd9; machines m1 m2 m3 m4 m5
+load 13.57 14.11 13.94
+Prepared nca-bl-sec048 at 172.31.253.29:5000; log /home/dev/nca123/live-nca-bl-sec048/fixture.log
+source: three active machines (m1, m2 controllers, m3 worker); m4 and m5 not enrolled; load 10.20 13.06 13.59
