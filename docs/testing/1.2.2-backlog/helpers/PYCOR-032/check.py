@@ -130,7 +130,7 @@ class TokenServer:
                 self.ep.ca_pem, cluster_id=self.ep.cluster_id, token_id=tid).text
             answer = {"id": tid, "scope": scope, "value": value,
                       "bootstrap": "#!/bin/sh\nexit 0\n" if join else None,
-                      "expires_at": "2026-12-16T18:00:00Z" if join else None,
+                      "expires_at": 1797400000000 if join else None,
                       "uses_left": body.get("max_uses") if join else None}
             rec = {"id": tid, "value": value, "scope": scope, "active": False, "answer": answer, "key": key}
             self.by_key[key] = rec
