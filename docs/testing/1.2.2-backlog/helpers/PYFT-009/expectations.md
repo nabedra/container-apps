@@ -47,8 +47,8 @@ S2. Cut in the middle of a line, 20 seeds, both modes (40 runs): the first strea
     part of the next line at a byte offset chosen by the seed from the whole range (one byte of the line up to the whole JSON without its
     newline; also inside a chunk-size line for seeds divisible by 7), and ends by FIN or RST. The partial line is never yielded. Same expectations as S1;
     the reconnect cursor is the id of the last complete event.
-S3. Idle cut (what a proxy does to an idle connection): 6 seeds: 2 events, then 1.5 s of silence (only a keepalive line at 1 s for even seeds), then FIN (even) or RST (odd).
-    Same sequence expectations, `ceil(L/2)`... computed as in S1.
+S3. Idle cut (what a proxy does to an idle connection): 6 seeds (3 sync, 3 async): events at 0 s and 0.5 s, a keepalive line at 1.0 s (even seeds), the connection hung up at 1.5 s by FIN (even) or RST (odd).
+    Same sequence expectations as S1 with n = 2; the first reconnect follows the first request by 1.5 s plus less than 0.4 s.
 S4. Refusing endpoint, real schedule. After the first event the endpoint (a) closes its listener (ECONNREFUSED), (b) accepts and hangs up
     before any answer byte, (c) answers 503 `unavailable`. Expected: the iteration raises `TransportError` for (a), (b) and `UnavailableError` for (c) (the class of v2.md 6.2
     for 503); exactly 5 calls of `Transport.stream` after the break, the first less than 0.4 s after the break, the next ones after
