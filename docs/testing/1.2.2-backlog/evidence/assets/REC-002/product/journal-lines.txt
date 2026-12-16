@@ -1,0 +1,80 @@
+== m1
+nca 1.2.3
+2026-12-16T14:41:31+00:00 m1 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:41:31+00:00 m1 nca[494]: 2026-12-16T14:41:31.189926Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+2026-12-16T14:41:31+00:00 m1 nca[494]: 2026-12-16T14:41:31.357830Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-16T14:41:38+00:00 m1 nca[494]: 2026-12-16T14:41:38.592844Z  INFO nabedra_container_apps::cli: nca daemon started (enrolled)
+2026-12-16T14:52:55+00:00 m1 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+2026-12-16T14:52:55+00:00 m1 nca[494]: 2026-12-16T14:52:55.305099Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+2026-12-16T14:52:55+00:00 m1 systemd[1]: nca.service: Deactivated successfully.
+2026-12-16T14:52:55+00:00 m1 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:52:55+00:00 m1 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:52:55+00:00 m1 nca[2504]: 2026-12-16T14:52:55.572338Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+2026-12-16T14:52:55+00:00 m1 nca[2504]: 2026-12-16T14:52:55.727311Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-16T14:53:58+00:00 m1 nca[2504]: 2026-12-16T14:53:58.373077Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+2026-12-16T14:53:58+00:00 m1 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+2026-12-16T14:53:58+00:00 m1 systemd[1]: nca.service: Deactivated successfully.
+2026-12-16T14:53:58+00:00 m1 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:54:30+00:00 m1 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:54:30+00:00 m1 nca[3232]: 2026-12-16T14:54:30.523573Z  INFO nabedra_container_apps::cli: nca daemon starting (patch build) version="1.2.3"
+2026-12-16T14:54:34+00:00 m1 nca[3232]: 2026-12-16T14:54:34.880390Z  INFO nabedra_container_apps::cli: nca daemon started
+== m2
+nca 1.2.3
+2026-12-16T14:41:32+00:00 m2 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:41:32+00:00 m2 nca[497]: 2026-12-16T14:41:32.847265Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+2026-12-16T14:41:32+00:00 m2 nca[497]: 2026-12-16T14:41:32.994410Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-16T14:41:43+00:00 m2 nca[497]: 2026-12-16T14:41:43.375761Z  INFO nabedra_container_apps::cli: nca daemon started (enrolled)
+2026-12-16T14:53:09+00:00 m2 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+2026-12-16T14:53:09+00:00 m2 nca[497]: 2026-12-16T14:53:09.773271Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+2026-12-16T14:53:10+00:00 m2 systemd[1]: nca.service: Deactivated successfully.
+2026-12-16T14:53:10+00:00 m2 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:53:10+00:00 m2 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:53:10+00:00 m2 nca[2502]: 2026-12-16T14:53:10.163474Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+2026-12-16T14:53:10+00:00 m2 nca[2502]: 2026-12-16T14:53:10.271093Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-16T14:53:58+00:00 m2 nca[2502]: 2026-12-16T14:53:58.378243Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+2026-12-16T14:53:58+00:00 m2 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+2026-12-16T14:53:58+00:00 m2 systemd[1]: nca.service: Deactivated successfully.
+2026-12-16T14:53:58+00:00 m2 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:54:30+00:00 m2 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:54:30+00:00 m2 nca[3112]: 2026-12-16T14:54:30.513335Z  INFO nabedra_container_apps::cli: nca daemon starting (patch build) version="1.2.3"
+2026-12-16T14:54:34+00:00 m2 nca[3112]: 2026-12-16T14:54:34.771755Z  INFO nabedra_container_apps::cli: nca daemon started
+== m3
+nca 1.2.3
+2026-12-16T14:41:34+00:00 m3 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:41:34+00:00 m3 nca[496]: 2026-12-16T14:41:34.279162Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+2026-12-16T14:41:34+00:00 m3 nca[496]: 2026-12-16T14:41:34.522826Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-16T14:41:46+00:00 m3 nca[496]: 2026-12-16T14:41:46.003063Z  INFO nabedra_container_apps::cli: nca daemon started (enrolled)
+2026-12-16T14:53:24+00:00 m3 nca[496]: 2026-12-16T14:53:24.864861Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+2026-12-16T14:53:24+00:00 m3 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+2026-12-16T14:53:25+00:00 m3 systemd[1]: nca.service: Deactivated successfully.
+2026-12-16T14:53:25+00:00 m3 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:53:25+00:00 m3 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:53:25+00:00 m3 nca[2169]: 2026-12-16T14:53:25.746874Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+2026-12-16T14:53:25+00:00 m3 nca[2169]: 2026-12-16T14:53:25.829818Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-16T14:53:58+00:00 m3 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+2026-12-16T14:53:58+00:00 m3 nca[2169]: 2026-12-16T14:53:58.377623Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+2026-12-16T14:53:58+00:00 m3 systemd[1]: nca.service: Deactivated successfully.
+2026-12-16T14:53:58+00:00 m3 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:54:30+00:00 m3 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:54:30+00:00 m3 nca[2619]: 2026-12-16T14:54:30.520790Z  INFO nabedra_container_apps::cli: nca daemon starting (patch build) version="1.2.3"
+2026-12-16T14:54:34+00:00 m3 nca[2619]: 2026-12-16T14:54:34.871535Z  INFO nabedra_container_apps::cli: nca daemon started
+== m4
+nca 1.2.3
+2026-12-16T14:41:35+00:00 m4 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:41:35+00:00 m4 nca[487]: 2026-12-16T14:41:35.812271Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+2026-12-16T14:41:35+00:00 m4 nca[487]: 2026-12-16T14:41:35.976872Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-16T14:41:48+00:00 m4 nca[487]: 2026-12-16T14:41:48.055998Z  INFO nabedra_container_apps::cli: nca daemon started (enrolled)
+2026-12-16T14:53:40+00:00 m4 nca[487]: 2026-12-16T14:53:40.388373Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+2026-12-16T14:53:40+00:00 m4 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+2026-12-16T14:53:41+00:00 m4 systemd[1]: nca.service: Deactivated successfully.
+2026-12-16T14:53:41+00:00 m4 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:53:41+00:00 m4 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:53:41+00:00 m4 nca[2201]: 2026-12-16T14:53:41.507445Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+2026-12-16T14:53:42+00:00 m4 nca[2201]: 2026-12-16T14:53:42.611441Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-16T14:53:58+00:00 m4 nca[2201]: 2026-12-16T14:53:58.386984Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+2026-12-16T14:53:58+00:00 m4 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+2026-12-16T14:53:58+00:00 m4 systemd[1]: nca.service: Deactivated successfully.
+2026-12-16T14:53:58+00:00 m4 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:54:30+00:00 m4 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:54:30+00:00 m4 nca[2534]: 2026-12-16T14:54:30.525906Z  INFO nabedra_container_apps::cli: nca daemon starting (patch build) version="1.2.3"
+2026-12-16T14:54:34+00:00 m4 nca[2534]: 2026-12-16T14:54:34.824147Z  INFO nabedra_container_apps::cli: nca daemon started

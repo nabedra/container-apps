@@ -99,6 +99,8 @@ STEPS = [s for s in ARGS.steps.split(",") if s]
 PRODUCT_BIN = os.environ.get("NCA_BIN", os.path.expanduser("~/nca123/rel/nca-b1112ce3"))
 
 MACHINES = ["m1", "m2", "m3", "m4"]
+N_MACHINES = 4   # smoke.py sets 1 for a single machine
+N_VOTERS = 3
 CTRL = ["m1", "m2", "m4"]
 MID = {m: f"{int(m[1:]):016d}" for m in MACHINES}
 REG = f"{live.SUBNET}.29:5000"
@@ -478,7 +480,7 @@ def compare(b, a, tag, step, only=None):
     names = ("id", "address", "role", "ingress", "labels", "architecture", "state", "resources")
     mb_ = [{k: x[k] for k in names} for x in cl_b["machines"]]
     ma_ = [{k: x[k] for k in names} for x in cl_a["machines"]]
-    ck("I2 machines.list() ids equal", [x["id"] for x in mb_] == [x["id"] for x in ma_] and len(mb_) == 4, ids=[x["id"] for x in ma_])
+    ck("I2 machines.list() ids equal", [x["id"] for x in mb_] == [x["id"] for x in ma_] and len(mb_) == N_MACHINES, ids=[x["id"] for x in ma_])
     ck("I6 machines.list() fields equal (id, address, role, ingress, labels, architecture, state, resources)", mb_ == ma_)
     lsb = {x["id"]: x["last_seen"] for x in cl_b["machines"]}
     lsa = {x["id"]: x["last_seen"] for x in cl_a["machines"]}
@@ -490,7 +492,7 @@ def compare(b, a, tag, step, only=None):
     else:
         check(f"{tag}: I6 daemon_version of every machine is 1.2.3 after step 2 (when the record carries it)", set(dva.values()) == {"1.2.3"}, required=False, before=dvb, after=dva)
     sb_, sa_ = cl_b["status"], cl_a["status"]
-    ck("I7 voter_ids equal (status)", sb_["voter_ids"] == sa_["voter_ids"] and len(sb_["voter_ids"]) == 3, before=sb_["voter_ids"], after=sa_["voter_ids"])
+    ck("I7 voter_ids equal (status)", sb_["voter_ids"] == sa_["voter_ids"] and len(sb_["voter_ids"]) == N_VOTERS, before=sb_["voter_ids"], after=sa_["voter_ids"])
     ck("I7 quorum available, revision not lower", sa_["quorum"] and sa_["revision"] >= sb_["revision"], before=sb_["revision"], after=sa_["revision"], leader=[sb_["leader_id"], sa_["leader_id"]])
     ck("I6 the same apps and history through each controller", len({json.dumps(v, sort_keys=True) for v in cl_a["by_controller"].values()}) == 1 and not any("error" in v for v in cl_a["by_controller"].values()),
        by_controller=cl_a["by_controller"])
@@ -508,7 +510,7 @@ def healthy(apps_expected):
     def f(c):
         ms = c.machines.list()
         st = c.status()
-        if len(ms) != 4 or any(m.state != "active" for m in ms) or len(st.voter_ids) != 3 or not st.quorum_available or not st.leader_id:
+        if len(ms) != N_MACHINES or any(m.state != "active" for m in ms) or len(st.voter_ids) != N_VOTERS or not st.quorum_available or not st.leader_id:
             return False
         for a, n in apps_expected.items():
             ps = c.apps.pods(a)
