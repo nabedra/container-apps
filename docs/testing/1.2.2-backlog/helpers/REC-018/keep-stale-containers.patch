@@ -1,0 +1,10 @@
+--- a/daemon/src/machine/reconciler.rs
++++ b/daemon/src/machine/reconciler.rs
+@@ -321,6 +321,7 @@
+                 kept.insert(k, c);
+             }
+             k => {
++                if k.as_ref().is_some_and(|k| row(view, k).is_none()) { continue; }
+                 let graceful = c.state == ContainerState::Running
+                     && k.as_ref().is_some_and(|k| {
+                         stopping.contains(k)
