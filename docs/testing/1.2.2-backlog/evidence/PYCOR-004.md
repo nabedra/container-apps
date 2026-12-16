@@ -77,7 +77,7 @@ So the check that the product passes (0 mismatches, 0 exceptions, 0 past the bou
 - Run 1's live part and run 2's differ only in the relay; both are reported. The scripted part was run once on the product (`run-1/run.log`) and once on the control.
 - No product defect found.
 
-## Verdict
+## The tester's summary
 
 PASS at the first attempt of the product; the live part was run twice, the second time for a fault of the relay, with the same expectations.
 
@@ -85,3 +85,7 @@ PASS at the first attempt of the product; the live part was run twice, the secon
 - Two resets, each cutting 2 exchanges under way (run 2), were absorbed: all calls in flight returned their own answers.
 - On the scripted endpoint 10,000 calls in 20 seeds gave 0 mismatches, 0 missing answers and 0 exceptions, with exact request counts.
 - The control that shares one connection gave 1,770 mismatches, 7,557 `ContainerAppsError`, 8 calls past the bound and 31 mangled requests in the same 10,000 calls.
+
+## Verdict
+
+PASS. 16 threads on one `Cluster` made more than 3,000 calls in 5 minutes, and 10,000 more against the scripted endpoint: every answer belonged to its own call, every secrets list held 250 distinct names, and no call hung. Both resets of the second live run cut calls in progress, which still returned their own answers. No call raised, so the other outcome the record allows was not seen. The live part was repeated because the relay of the first run did not reliably cut an exchange. The control, where all threads share one connection, mixes up answers in every seed.
