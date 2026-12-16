@@ -1076,10 +1076,30 @@ class Check:
                 self.phase_state()
         finally:
             self.stop_proxies()
+        if "state" in phases or "streams" in phases:
+            self.final_machines()
         if "enumerate" in phases:
             missing = self.report(json.loads((self.out / "commands.json").read_text()))
             say(f"commands without a run: {missing}")
         self.summary()
+
+    def final_machines(self):
+        """How long the enrolled identities stay listed as `joining`: the machines at the end of the run, and the time since they were enrolled."""
+        try:
+            fx = json.loads((self.work / "fixtures.json").read_text())
+            ms = self.api.pages("/v3/machines")[0]["items"]
+        except Exception as e:  # noqa: BLE001
+            self.add(phase="counts", leaf="machines (end of run)", mode="curl", exit=None, parses=None, equal="n/a", diffs=[f"not read: {e}"])
+            return
+        st = {}
+        for m in ms:
+            st[m["state"]] = st.get(m["state"], 0) + 1
+        ids = set(fx.get("enrol", {}).get("identities", []))
+        still = sum(1 for m in ms if m["id"] in ids and m["state"] == "joining")
+        mins = round((time.time() - fx["enrol"]["enrolled_at"]) / 60, 1) if "enrol" in fx else None
+        self.add(phase="counts", leaf="machines (end of run)", mode="curl", exit=0, parses=None, equal="n/a", items=len(ms), diffs=[],
+                 note=f"{len(ms)} machines listed, states {st}; {still} of the {len(ids)} enrolled identities are still `joining`, {mins} minutes after they were enrolled")
+        say(f"machines at the end: {len(ms)} {st}; {still} of {len(ids)} identities still joining after {mins} min")
 
     def phase_control(self):
         """The same reads, pages and local checks with the mutant binary, on the same cluster, in the same state."""
