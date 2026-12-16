@@ -601,7 +601,7 @@ class Scenario:
         self.stats: dict = {}
 
     # -- one value-carrying call ---------------------------------------------------------------------------------
-    def put(self, name: str, label: str, *, keep: bool = True, prepare=None) -> dict:
+    def put(self, name: str, label: str, *, keep: bool = True, prepare=None, raise_after: bool = False) -> dict:
         """secrets.set(name, <new value>). The value is a local of this function only. ``prepare(vid, value)`` may arm a fault."""
         ctx = self.ctx
         vid, v = ctx.mint(label)
@@ -627,6 +627,8 @@ class Scenario:
         row = ctx.checkpoint(f"{label}")
         rec["checkpoint"] = row
         rec["own_value_held"] = sorted({f for (v_, f) in row["vids"] if v_ == vid})
+        if raise_after and exc is not None:
+            raise exc   # second attempt: lets the caller handle the SDK's exception in an except block of its own
         return rec
 
     # -- the flow --------------------------------------------------------------------------------------------------
@@ -740,6 +742,8 @@ class Scenario:
             ("JSON-escaped in message", lambda v: dict(message=f"bad body: {json.dumps(v)[1:-1]}")),
             ("URL-encoded in message", lambda v: dict(message=f"bad query: {urllib.parse.quote(v, safe='')}")),
             ("base64 in message", lambda v: dict(message=f"bad value: {b64.b64encode(v.encode()).decode()}")),
+            ("base64 URL-safe without padding in message", lambda v: dict(message=f"bad value: {b64.urlsafe_b64encode(v.encode()).decode().rstrip('=')}")),
+            ("base64 of the whole JSON request body in message", lambda v: dict(message="bad body: " + b64.b64encode(json.dumps({"value": v}, ensure_ascii=False).encode()).decode())),
             ("plain in path, URL-encoded in request id", lambda v: dict(message="refused", path=v, rid=urllib.parse.quote(v, safe=""))),
         ]
         self.echo_recs = []
@@ -763,6 +767,8 @@ class Scenario:
             rec = self.put(f"tok-drop{i}", f"failure: invalid echoing the value ({what}), exception dropped", prepare=arm_drop, keep=False)
             rec["what"] = what
             self.dropped.append(rec)
+        # F2c (second attempt, chosen before the run): calls made inside an `except` block of the caller
+        self.except_cases()
         # F3: the connection is cut after the request was read, on the first attempt only
         def arm_cut_once(vid, v):
             d.arm("PUT", path("tok-cut1"), Fault("after", E.cut(E.ok({"name": "tok-cut1", "version": 1, "updated_at": 1}), 0, how="fin")))
@@ -782,6 +788,38 @@ class Scenario:
         self.refused = self.put("tok-ref", "failure: connection refused", prepare=arm_refused)
         self.refused["after"] = len(ep.log)
         # the connection attempts of the refused call are not logged by a server that is gone
+
+    def except_cases(self) -> None:
+        """X1: the caller is handling an exception of its own (raised by a harness helper whose frame has finished, with a local
+        ``marker``) and calls ``secrets.set`` inside the ``except`` block; the call fails with an echoing ``invalid``.
+        X2: the caller is handling the exception of a failed ``secrets.set`` and calls ``secrets.set`` again inside the block."""
+        d = self.daemon
+
+        def arm(name: str, build):
+            def _arm(vid, v):
+                d.arm("PUT", f"/v3/secrets/{name}", Fault("answer", E.ok({"error": {"code": "invalid", "message": build(v), "request_id": f"req_{name}"}}, status=400)))
+            return _arm
+
+        def helper() -> None:
+            marker = "owned-by-the-caller"  # noqa: F841  (read back through the traceback of the caller's exception)
+            raise RuntimeError("the caller's own failure")
+
+        self.x1 = self.x2 = None
+        try:
+            helper()
+        except RuntimeError as own:
+            rec = self.put("tok-x1", "failure inside an except block: the caller's own exception is being handled (plain echo)",
+                           prepare=arm("tok-x1", lambda v: f"bad value: {v}"))
+            rec["handled"] = own
+            self.x1 = rec
+        try:
+            self.put("tok-x2a", "failure: first of two, its exception is then handled by the caller (plain echo)",
+                     prepare=arm("tok-x2a", lambda v: f"bad value: {v}"), raise_after=True)
+        except nca.errors.ValidationError as first:
+            rec = self.put("tok-x2b", "failure inside an except block: the exception of a failed secrets.set is being handled (URL-encoded echo)",
+                           prepare=arm("tok-x2b", lambda v: f"bad query: {urllib.parse.quote(v, safe='')}"))
+            rec["handled"] = first
+            self.x2 = rec
 
     # -- what the endpoint saw ---------------------------------------------------------------------------------------
     def wire(self) -> None:
@@ -994,6 +1032,7 @@ def part_scripted(ctx: Ctx) -> Scenario:
         sc.main_flow()
         sc.failures()
         sc.check_failures()
+        sc.check_except_cases()
         sc.wire()
     finally:
         ctx.say(f"endpoint log: {len(ep.log)} request(s)")
@@ -1023,6 +1062,35 @@ def check_failures(self: Scenario) -> None:
                f"refused connection: raised {rec['exc']} after {rec['took']:.1f} s; requests logged by the endpoint during the call: {rec['after'] - self.refused_before}")
 
 
+def check_except_cases(self: Scenario) -> None:
+    """Q13: calls made inside an except block. See expectations.md."""
+    ctx = self.ctx
+    for tag, rec in (("X1 (the caller handles its own RuntimeError)", self.x1), ("X2 (the caller handles a failed secrets.set)", self.x2)):
+        e, own = rec["exc_obj"], rec["handled"]
+        walk = S.Walk(ctx.needles, ctx.classifier).run([("exc", e)])
+        mine = [h for h in walk.hits if h.vid == rec["vid"]]
+        by = collections.Counter()
+        for h in mine:
+            by[h.bucket] += h.count
+        ctx.expect("Q13", type(e) is nca.errors.ValidationError and e.code == "invalid" and e.status == 400 and e.__context__ is own,
+                   f"{tag}: raised {type(e).__name__} code {getattr(e, 'code', None)!r}; __context__ is the exception the caller was handling: {e.__context__ is own}")
+        ctx.expect("Q13", by.get("object", 0) == 0 and by.get("sdk-frame", 0) == 0 and by.get("stdlib-frame", 0) == 0,
+                   f"{tag}: occurrences of the call's own value in the exception, its chain and the frames of its traceback and chain, by bucket: {dict(by) or 'none'} (caller-frame is reported apart; the walk visited {walk.visited} objects)")
+        loc = {}
+        tb = own.__traceback__
+        while tb is not None:
+            loc[tb.tb_frame.f_code.co_name] = dict(tb.tb_frame.f_locals)
+            tb = tb.tb_next
+        if tag.startswith("X1"):
+            ctx.expect("Q13", loc.get("helper", {}).get("marker") == "owned-by-the-caller",
+                       f"{tag}: the finished frame of the caller's own exception (helper) still holds its local variable `marker` after the call: {'marker' in loc.get('helper', {})} (frames of the caller are not cleared)")
+        else:
+            own_hits = [h for h in S.Walk(ctx.needles, ctx.classifier).run([("handled", own)]).hits if h.bucket != "caller-frame"]
+            ctx.expect("Q13", not own_hits,
+                       f"{tag}: the handled exception (a failed secrets.set, traceback frames {sorted(loc)}) holds 0 occurrences of any value outside the caller's frames; found {sum(h.count for h in own_hits)}")
+
+
+Scenario.check_except_cases = check_except_cases  # type: ignore[attr-defined]
 Scenario.check_failures = check_failures  # type: ignore[attr-defined]
 
 
@@ -1105,6 +1173,7 @@ def part_live(ctx: Ctx) -> Scenario:
     sc.main_flow()
     sc.failures()
     sc.check_failures()
+    sc.check_except_cases()
     sc.wire()
     # what the daemons wrote and sent
     ctx.say("== daemons: journals and events ==")

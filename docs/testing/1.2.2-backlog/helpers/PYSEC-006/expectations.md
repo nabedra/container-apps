@@ -134,3 +134,88 @@ Added sentences and checks (expected values written now):
   alive) and at the end.
 - Q7 and the SDK-state scan: an SDK object that is alive only because a kept exception's traceback holds its frame is counted under
   Q7 and not under the SDK state.
+
+---
+
+# Second and last attempt: written before the second run
+
+Why: the first attempt failed Q5, Q6 and Q7 on two defects, now fixed and merged as PR 376 (`af45d530`, merged into this branch with
+`origin/backlog/1.2.2`, head `e397ce89` before these edits): the base64 echo of a value was not masked, and a kept exception held the
+value in the locals of the SDK's frames of its traceback. Daemon binary: `~/nca123/rel/nca-468cc045` (sha256 starts `d64b67a9`; checked
+`d64b67a984a6...b307`), built from `468cc045`. SDK under test: `sdk/python/src` of this branch (sha256 of the 26 files by the first
+attempt's recipe: `1705fa30a314d4c196c560a0197ec4566d9097182b33a7d61675e93a1ec759c4`). New raw data: `evidence/assets/PYSEC-006/rerun/`.
+`scan.py` is unchanged (sha256 `fdb71b55...a6fb`). No expectation, bound or count of Q1 to Q12 is changed.
+
+## What the fix says it does (read from the code of the merged commit, `_common.py` `scrubbed`, `_key.py` `_base64`)
+
+- `scrubbed` wraps `secrets.set`, `certificates.add`, `tokens.create`, `machines.invite`, `Cluster.deploy`, `volumes.failed`,
+  `Cluster()`, `Cluster.from_env` and `webhook.verify`. An exception that leaves one of them keeps class, text, attributes, chain and
+  traceback lines; the frames below the call, in the traceback of the exception and in those of its `__cause__`/`__context__` chain,
+  have their local variables cleared; the wrapper keeps none of the arguments. Frames of the caller, and the exception the caller was
+  already handling (and what that one chains to), are not touched.
+- `mask` also masks the base64 of a value of 6 bytes of UTF-8 or more (standard and URL-safe, padded or not, alone or inside an
+  encoded body starting 0, 1 or 2 bytes into a group). A value of 5 bytes or less echoed in base64 is not masked, on purpose. Every
+  value of this check has 40 characters, so that case is not reached by it, and it is not tested here (stated, not hidden).
+- Not wrapped: the constructors and `from_dict` calls of Q2 (`Secret(value)`, `Login(password=value)`, `Webhook(secret=value)`,
+  `App.from_dict`, `Cluster.resources_from_dict`). They are not among the calls of the record that take a value.
+
+## The rule that tells SDK frames from caller frames (fixed before the run)
+
+A frame is classified by `co_filename` (`os.path.realpath`) in `scan.py` `Classifier.of`, with nothing else:
+1. under the directory of the package under test (`nabedra_container_apps`, the clone's or, in a control, the copy's) = `sdk-frame`;
+2. under `helpers/PYSEC-006/` or `helpers/shared/` (this check script, the scanner, the scripted endpoint and its threads) or a
+   pseudo file name starting with `<` = `caller-frame`;
+3. any other file (the standard library) = `stdlib-frame`.
+Q7 counts `sdk-frame` and `stdlib-frame` hits only (a standard-library frame in a traceback is below the public call, in the part the
+decorator clears). `caller-frame` hits are never counted as the SDK's and never counted against it; they are reported apart (Q8). The
+scan reaches a frame only through its local variables (never `f_back`), and a hit found below a frame keeps that frame's bucket.
+So a value that the check script itself holds in `put` (its local `v`) is a `caller-frame` hit by construction and is expected.
+
+## Changes of the check script, and why (all of them before the run)
+
+1. `Scenario.put(..., raise_after=)`: re-raises the kept exception after its checkpoint. Reason: needed for case X2 below.
+2. Two more echoing `invalid` answers in F2 (7 instead of 5): the base64 URL-safe form without padding, and the base64 of the whole JSON
+   request body `{"value": "<value>"}` quoted in the message. Reason: the fix names these forms (URL-safe, unpadded, inside an encoded
+   body); the first attempt only had the standard padded form. Same expectations as the other echoes (Q3: 1 request; Q5, Q6: 0
+   occurrences).
+3. The case chosen for this attempt, `Scenario.except_cases` and `check_except_cases` (new sentence Q13), after F2b and before F3:
+   - X1: the caller is handling an exception of its own, a `RuntimeError` raised by a harness helper whose frame has finished and holds
+     a local `marker`; inside the `except` block it calls `secrets.set`, answered with an echoing `invalid` (plain). Expected: the call
+     raises exactly `ValidationError` (code `invalid`, status 400), `__context__` is the caller's own exception, 0 occurrences of the
+     call's value in the exception, its chain and the frames of both (buckets `object`, `sdk-frame`, `stdlib-frame`; `caller-frame`
+     apart), and the finished frame of the caller's exception still holds `marker` afterwards (the decorator did not clear the frames
+     of the exception the caller was handling).
+   - X2: the caller handles the exception of a failed `secrets.set` (plain echo) and inside the `except` block calls `secrets.set`
+     again (URL-encoded echo). Expected: the same class, `__context__` is the handled exception, 0 occurrences of the second value in
+     the exception and its chain (buckets as above), and the handled exception holds 0 occurrences of any value outside the caller's
+     frames.
+   Why this case: the fix's own tests (`test_secrets_leaks.py` in #376) only add `Base64MaskTests`, a unit test of `mask`; a call made
+   while an exception is being handled is the situation the last commit of the fix (`788c08c4`) is about, and nothing run before
+   observed it on a failed `secrets.set` against a server.
+   The 5 value-carrying calls this adds (1 more in F2 echoes x2, X1 1, X2 2 = 5) make 24 calls in all (was 19); the checkpoints are 27.
+4. `run.sh` and `live.sh`: output under `evidence/assets/PYSEC-006/rerun/`; the live binary is `~/nca123/rel/nca-468cc045`; `run.sh` also runs
+   the threads part (`--part proof,threads`) in the same run, as the first attempt did afterwards.
+
+Nothing else is changed. Q7 for constructors, Q1 to Q4, Q9 to Q12 keep their text.
+
+## Predictions for the real SDK, written before the run
+
+- Q10 proof: 63 of 63 trials, 0 false hits (unchanged scan).
+- Q1, Q2, Q3 (24 calls, 1 request for each answered call, 2 and 6 or 5 for the cuts, 0 for the refused connection), Q4, Q9, Q11: true as before; the 7 echoing calls raise `ValidationError`, and the text of each carries the mask marker.
+- Q5: 0 checkpoints with a hit of 27 (the base64 echo is masked), `own value held: 0 of 24`.
+- Q6: 0 in every place, including the exception texts (str, repr, args, attributes, pickle), which were the 5 hits of the first attempt.
+- Q7 for the exceptions of calls to the cluster (all `secrets.set`, scrubbed): 0 in the frames of the SDK and the standard library.
+- Q7 for the constructors of Q2: not scrubbed by the fix, so the 5 constructor exceptions are expected to keep SDK frames with the value
+  in their locals (as in the first attempt: `__init__/name`, `__init__/password`, `__init__/secret`, `from_dict/data`, `_within/build`).
+  The sentence is judged as written (0 occurrences); expected FAIL for this group only, and reported as such, with the note that the
+  constructors are outside the calls the fix wraps and outside the record's three calls.
+- Q13: true for X1 and X2 as written above.
+- Q12 control (an SDK copy whose `Transport.exchange` stores every non-empty request body in `self._last_body`; same `mutate.py`, which
+  asserts that its anchor occurs once in the merged `_transport.py`): exit not 0; Q10, Q1 to Q4, Q9, Q13 and Q7 for the calls of the
+  cluster still pass; Q5 fails at every checkpoint that follows a value-carrying call (24 of 24 own values held, form `json`, place
+  `... Transport._last_body`); Q6 fails for the Cluster, the returned objects and the SDK state (the value of the last request with a
+  body before the scan, the refused call's). If the mutant also changes anything named above as passing, that is reported.
+- Threads part: as in the first attempt (0 SDK-frame occurrences of finished calls in other threads; the value in flight only in the
+  frames of its own call; 0 for all after it ended).
+- Live part (daemon 468cc045 behind the forwarding proxy, 3 controllers and a worker): the same as the scripted part, plus Q11 (journals
+  of the 4 daemons and the events of a watch from cursor 0: 0 occurrences).

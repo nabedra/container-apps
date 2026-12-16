@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# PYSEC-006, live part: 3 controllers and a worker (nca-99c364ed) behind a forwarding proxy in the check process; then the
+# PYSEC-006, live part: 3 controllers and a worker (nca-468cc045, second attempt: output under evidence/assets/PYSEC-006/rerun) behind a forwarding proxy in the check process; then the
 # same check on a copy of the SDK that keeps the last request body, on a fresh cluster. Removes its clusters.
 # Usage: bash live.sh        (WSL; about 10 minutes)
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../../../../.." && pwd)"
 export LIVE_PREFIX=nca-bl-pysec006 LIVE_SUBNET_PREFIX=172.31.240 LIVE_CLONE=t4
-export NCA_BIN=$HOME/nca123/rel/nca-99c364ed
+export NCA_BIN=$HOME/nca123/rel/nca-468cc045
 export NCA_FIXTURE_IMAGE=$LIVE_SUBNET_PREFIX.29:5000/live/busybox:stable
 WORK=$HOME/nca123/live-$LIVE_PREFIX
 LIVE=$HOME/nca123/bin/live
-OUT="$REPO/docs/testing/1.2.2-backlog/evidence/assets/PYSEC-006"
+OUT="$REPO/docs/testing/1.2.2-backlog/evidence/assets/PYSEC-006/rerun"
 mkdir -p "$OUT/live" "$OUT/control/live"
 cd "$REPO"
 cleanup() {
