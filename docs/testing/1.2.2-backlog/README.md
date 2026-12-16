@@ -60,6 +60,7 @@ A record can meet a rule that 1.2 changed and the table above does not list. The
 | COR-061 | `registries.set` gives a host its login and `registries.test` returns `ok` true or false. A deploy with refused credentials "raises an authentication error", and the test pulls no image. | "1.2.2 removes the registries collection" and "A private image carries its own credentials instead", so the login is declared on the image. "A preview already contacts the registry, so a wrong credential fails the preview", so `registries.test` is read on a preview. A refusal is a `ValidationError` (`400 invalid`) at the image that names the refusal. A preview with the right login reads the image config, and no layer. | [API v3](../../api/v3.md) |
 | SEC-022 | `nca secret rotate NAME` and `cluster.secrets.rotate` change a value. | "The [...] secret rotation action have been removed." "Rotating a key is one `cluster.secrets.set()`". A rotation is a second `set` with a new value. | [API v3](../../api/v3.md), [release notes of 1.2.2](../../release-1.2.2.md) |
 | SEC-004 | A join token comes from `machines.invite()` or from `tokens.create(scope="join-as-worker")` / `scope="join-as-controller"`. | "`machines.invite(role=...)` alone issues join tokens [...]. `tokens.create` issues API keys for `admin`, `read`, `infrastructure` and `deploy`." | [plans/1.2.0/cluster.md](../../../plans/1.2.0/cluster.md) |
+| RES-004 | `nca machine leave ID` removes a machine. | `nca machine leave` takes no ID and acts on the machine it runs on. | [API v3](../../api/v3.md), "Command line" |
 
 ## Order
 
