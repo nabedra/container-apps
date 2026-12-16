@@ -286,3 +286,4 @@ Left out: anything that needs AWS (VVOL-004, COR-326), and hosts this laptop doe
 | PYCOR-039 | App autoscaling declared through the SDK | PASS | 0 | [Evidence](evidence/PYCOR-039.md). 28 live and 5 scripted checks; the control without max_age scales down on a stale sample |
 | PYFT-007 | Waits end at their timeout | PASS | 1 | [Evidence](evidence/PYFT-007.md). second attempt: 197 live and 93 scripted checks; the control runs into the 120 s watchdog |
 | RES-203 | Memory pressure kills the largest overshoot first and spares pods within reservation | PARTIAL_PASS | 0 | [Evidence](evidence/RES-203.md). memory part true; two pods capped at 1 CPU on a 2-CPU machine use 0.98 each, not 0.2 to 0.6 |
+| PYFT-009 | Watch reconnects with no gap or repeat | PASS | 0 | [Evidence](evidence/PYFT-009.md). 11 reconnections live, 602 events without gap or repeat; 166 scripted cuts; the control repeats events |
