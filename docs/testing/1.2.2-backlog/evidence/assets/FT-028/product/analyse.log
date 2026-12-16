@@ -1,0 +1,701 @@
+## crash-1 (crash)
+load average at start ['22.09', '16.20', '14.70'], at the fault ['18.67', '15.98', '14.68'], at the end ['13.28', '14.48', '14.25']
+placement before the fault (apps.pods): [('web:0:73', '02', True), ('web:1:73', '03', True)]  ok=True
+docker ps on m3 0.087 s, finished 0.00 s before the fault call:
+    1cc8cb572947 nca-web-main-1-g2 172.31.251.29:5000/live/busybox Up 37 seconds
+fault: docker kill, call returned after 1.692 s, rc 0
+  machine m3 reads 'active' at -30.5 s
+  machine m3 reads 'suspect' at +5.5 s
+  machine m3 reads 'unreachable' at +65.5 s
+  pod web:1:pending on m- ready=False state=pending at +65.5 s
+  pod web:1:95 on m4 ready=False state=starting at +66.5 s
+  pod web:1:95 on m4 ready=True state=ready at +68.5 s
+replacement ready: +68.5 s; window -30 s to +98.5 s after the fault; 2568 requests in it
+requests sent 2571; achieved rate in window 19.98/s; send lag max 147.4 ms, p99 4.2 ms
+failures in the window: 4  (before the fault 0, within 10 s 1, after 10 s 3)
+  FAIL seq 724 kind http_502 status 502 sent +6.360 s ended +9.362 s latency 3.002 s
+  FAIL seq 848 kind http_502 status 502 sent +12.560 s ended +15.562 s latency 3.002 s
+  FAIL seq 1560 kind http_502 status 502 sent +48.160 s ended +51.162 s latency 3.002 s
+  FAIL seq 1768 kind http_502 status 502 sent +58.560 s ended +61.564 s latency 3.004 s
+requests sent after 10 s and inside the window: 1771, not 2xx: 3
+latency of 2xx requests by send time (s after the fault; n, p50, p95, max, in seconds):
+  [ -30, -25) n= 97 fail= 0 p50=0.0051 p95=0.0135 max=0.0246
+  [ -25, -20) n=100 fail= 0 p50=0.0045 p95=0.0079 max=0.0096
+  [ -20, -15) n=100 fail= 0 p50=0.0036 p95=0.0072 max=0.0104
+  [ -15, -10) n=100 fail= 0 p50=0.0052 p95=0.0117 max=0.0175
+  [ -10,  -5) n=100 fail= 0 p50=0.0059 p95=0.0104 max=0.0262
+  [  -5,  +0) n=100 fail= 0 p50=0.0041 p95=0.0101 max=0.0151
+  [  +0,  +5) n=100 fail= 0 p50=0.0040 p95=1.0039 max=2.0032
+  [  +5, +10) n= 99 fail= 1 p50=0.0039 p95=1.0042 max=1.0068
+  [ +10, +15) n= 99 fail= 1 p50=0.0048 p95=1.0067 max=2.0039
+  [ +15, +20) n=100 fail= 0 p50=0.0056 p95=1.0049 max=2.0049
+  [ +20, +25) n=100 fail= 0 p50=0.0060 p95=1.0053 max=1.0088
+  [ +25, +30) n=100 fail= 0 p50=0.0051 p95=1.0055 max=1.0200
+  [ +30, +35) n=100 fail= 0 p50=0.0046 p95=1.0090 max=2.0043
+  [ +35, +40) n=100 fail= 0 p50=0.0043 p95=1.0067 max=1.0520
+  [ +40, +45) n=100 fail= 0 p50=0.0046 p95=1.0049 max=1.0084
+  [ +45, +50) n= 99 fail= 1 p50=0.0035 p95=1.0045 max=2.0037
+  [ +50, +55) n=100 fail= 0 p50=0.0035 p95=1.0047 max=2.0036
+  [ +55, +60) n= 99 fail= 1 p50=0.0054 p95=1.0057 max=1.0980
+  [ +60, +65) n=100 fail= 0 p50=0.0056 p95=1.0055 max=2.0036
+  [ +65, +70) n=100 fail= 0 p50=0.0059 p95=0.6658 max=1.0873
+  [ +70, +75) n=100 fail= 0 p50=0.0063 p95=0.0157 max=0.0576
+  [ +75, +80) n=100 fail= 0 p50=0.0042 p95=0.1505 max=0.4555
+  [ +80, +85) n=100 fail= 0 p50=0.0063 p95=0.0186 max=0.0459
+  [ +85, +90) n=100 fail= 0 p50=0.0049 p95=0.0170 max=0.0416
+  [ +90, +95) n=100 fail= 0 p50=0.0048 p95=0.0158 max=0.0270
+  [ +95,+100) n= 71 fail= 0 p50=0.0040 p95=0.0096 max=0.0166
+2xx requests slower than 0.5 s in the window: 362
+  slow seq 621 sent +1.210 s latency 1.003 s served main-0
+  slow seq 623 sent +1.311 s latency 1.003 s served main-0
+  slow seq 625 sent +1.410 s latency 1.004 s served main-0
+  slow seq 627 sent +1.510 s latency 1.004 s served main-0
+  slow seq 629 sent +1.610 s latency 1.003 s served main-0
+  slow seq 631 sent +1.711 s latency 1.006 s served main-0
+  slow seq 633 sent +1.810 s latency 1.003 s served main-0
+  slow seq 635 sent +1.910 s latency 1.004 s served main-0
+  slow seq 637 sent +2.011 s latency 1.006 s served main-0
+  slow seq 639 sent +2.111 s latency 1.005 s served main-0
+  slow seq 641 sent +2.211 s latency 1.003 s served main-0
+  slow seq 642 sent +2.260 s latency 2.003 s served main-0
+  slow seq 663 sent +3.310 s latency 1.004 s served main-0
+  slow seq 665 sent +3.410 s latency 1.003 s served main-0
+  slow seq 667 sent +3.510 s latency 1.004 s served main-0
+  slow seq 669 sent +3.610 s latency 1.003 s served main-0
+  slow seq 671 sent +3.710 s latency 1.003 s served main-0
+  slow seq 673 sent +3.810 s latency 1.003 s served main-0
+  slow seq 675 sent +3.910 s latency 1.003 s served main-0
+  slow seq 677 sent +4.010 s latency 1.004 s served main-0
+  slow seq 679 sent +4.110 s latency 1.003 s served main-0
+  slow seq 681 sent +4.210 s latency 1.004 s served main-0
+  slow seq 682 sent +4.261 s latency 1.003 s served main-0
+  slow seq 703 sent +5.310 s latency 1.004 s served main-0
+  slow seq 705 sent +5.410 s latency 1.004 s served main-0
+  slow seq 707 sent +5.510 s latency 1.003 s served main-0
+  slow seq 709 sent +5.611 s latency 1.002 s served main-0
+  slow seq 711 sent +5.711 s latency 1.003 s served main-0
+  slow seq 713 sent +5.810 s latency 1.003 s served main-0
+  slow seq 715 sent +5.910 s latency 1.004 s served main-0
+  slow seq 717 sent +6.012 s latency 1.005 s served main-0
+  slow seq 719 sent +6.110 s latency 1.003 s served main-0
+  slow seq 721 sent +6.211 s latency 1.003 s served main-0
+  slow seq 723 sent +6.310 s latency 1.003 s served main-0
+  slow seq 745 sent +7.410 s latency 1.004 s served main-0
+  slow seq 747 sent +7.510 s latency 1.007 s served main-0
+  slow seq 749 sent +7.611 s latency 1.004 s served main-0
+  slow seq 751 sent +7.711 s latency 1.004 s served main-0
+  slow seq 753 sent +7.811 s latency 1.004 s served main-0
+  slow seq 755 sent +7.910 s latency 1.005 s served main-0
+2xx latency in the window: n=2564 p50=0.0048 p99=1.0084 max=2.0049
+the lost pod answers to /hostname as 'main-1' (docker ps on m3 above lists its container)
+  answered, sent before the fault: {'main-0': 298, 'main-1': 299}
+  answered, sent 0 to 10 s: {'main-0': 198, 'main-1': 1}
+  answered, sent 10 s to replacement ready: {'main-0': 1163, 'main-1': 5}
+  answered, sent replacement ready to end: {'main-0': 300, 'main-1': 300}
+2xx answers named 'main-1' to requests sent after 10 s and before the replacement was ready: 5
+A (failures only within 10 s of the fault, none before it): False
+B (all 2xx from 10 s after the fault to the end of the window): False
+C (replacement ready observed): True
+RESULT crash-1: FAIL
+
+## crash-2 (crash)
+load average at start ['12.17', '14.18', '14.15'], at the fault ['10.31', '13.55', '13.94'], at the end ['13.34', '13.82', '14.00']
+placement before the fault (apps.pods): [('web:0:119', '02', True), ('web:1:119', '03', True)]  ok=True
+docker ps on m3 0.074 s, finished 0.00 s before the fault call:
+    c3c1b9d68350 nca-web-main-1-g3 172.31.251.29:5000/live/busybox Up 37 seconds
+fault: docker kill, call returned after 0.855 s, rc 0
+  machine m3 reads 'active' at -30.5 s
+  machine m3 reads 'suspect' at +5.5 s
+  machine m3 reads 'unreachable' at +65.5 s
+  pod web:1:140 on m4 ready=False state=pending at +65.5 s
+  pod web:1:140 on m4 ready=False state=starting at +66.5 s
+  pod web:1:140 on m4 ready=True state=ready at +67.6 s
+replacement ready: +67.6 s; window -30 s to +97.6 s after the fault; 2549 requests in it
+requests sent 2550; achieved rate in window 19.98/s; send lag max 19.6 ms, p99 5.9 ms
+failures in the window: 9  (before the fault 0, within 10 s 2, after 10 s 7)
+  FAIL seq 673 kind http_502 status 502 sent +3.752 s ended +6.755 s latency 3.003 s
+  FAIL seq 754 kind http_502 status 502 sent +7.803 s ended +10.811 s latency 3.008 s
+  FAIL seq 836 kind http_502 status 502 sent +11.904 s ended +14.910 s latency 3.006 s
+  FAIL seq 1041 kind http_502 status 502 sent +22.153 s ended +25.155 s latency 3.002 s
+  FAIL seq 1247 kind http_502 status 502 sent +32.454 s ended +35.461 s latency 3.007 s
+  FAIL seq 1411 kind http_502 status 502 sent +40.653 s ended +43.663 s latency 3.010 s
+  FAIL seq 1537 kind http_502 status 502 sent +46.953 s ended +49.960 s latency 3.007 s
+  FAIL seq 1619 kind http_502 status 502 sent +51.053 s ended +54.062 s latency 3.010 s
+  FAIL seq 1701 kind http_502 status 502 sent +55.153 s ended +58.158 s latency 3.005 s
+requests sent after 10 s and inside the window: 1751, not 2xx: 7
+latency of 2xx requests by send time (s after the fault; n, p50, p95, max, in seconds):
+  [ -30, -25) n= 98 fail= 0 p50=0.0042 p95=0.0085 max=0.0163
+  [ -25, -20) n=100 fail= 0 p50=0.0032 p95=0.0053 max=0.0149
+  [ -20, -15) n=100 fail= 0 p50=0.0033 p95=0.0071 max=0.0112
+  [ -15, -10) n=100 fail= 0 p50=0.0033 p95=0.0066 max=0.0112
+  [ -10,  -5) n=100 fail= 0 p50=0.0037 p95=0.0075 max=0.0132
+  [  -5,  +0) n=100 fail= 0 p50=0.0036 p95=0.0088 max=0.0130
+  [  +0,  +5) n= 99 fail= 1 p50=0.0044 p95=1.0054 max=1.0127
+  [  +5, +10) n= 99 fail= 1 p50=0.0068 p95=1.0161 max=1.0297
+  [ +10, +15) n= 99 fail= 1 p50=0.0072 p95=1.0143 max=2.0087
+  [ +15, +20) n=100 fail= 0 p50=0.0066 p95=1.0102 max=2.0080
+  [ +20, +25) n= 99 fail= 1 p50=0.0052 p95=1.0061 max=1.0121
+  [ +25, +30) n=100 fail= 0 p50=0.0046 p95=1.0069 max=1.0173
+  [ +30, +35) n= 99 fail= 1 p50=0.0148 p95=1.0438 max=2.0078
+  [ +35, +40) n=100 fail= 0 p50=0.0140 p95=1.0259 max=2.0182
+  [ +40, +45) n= 99 fail= 1 p50=0.0201 p95=1.0954 max=2.0219
+  [ +45, +50) n= 99 fail= 1 p50=0.0158 p95=1.0439 max=1.2451
+  [ +50, +55) n= 99 fail= 1 p50=0.0079 p95=1.0102 max=2.0168
+  [ +55, +60) n= 99 fail= 1 p50=0.0067 p95=1.0067 max=2.0081
+  [ +60, +65) n=100 fail= 0 p50=0.0071 p95=1.0208 max=2.0084
+  [ +65, +70) n=100 fail= 0 p50=0.0043 p95=0.0159 max=0.0300
+  [ +70, +75) n=100 fail= 0 p50=0.0038 p95=0.0096 max=0.0936
+  [ +75, +80) n=100 fail= 0 p50=0.0040 p95=0.0076 max=0.0208
+  [ +80, +85) n=100 fail= 0 p50=0.0038 p95=0.0059 max=0.0082
+  [ +85, +90) n=100 fail= 0 p50=0.0037 p95=0.0064 max=0.0092
+  [ +90, +95) n=100 fail= 0 p50=0.0035 p95=0.0070 max=0.0111
+  [ +95,+100) n= 51 fail= 0 p50=0.0033 p95=0.0073 max=0.0086
+2xx requests slower than 0.5 s in the window: 341
+  slow seq 610 sent +0.603 s latency 1.005 s served main-0
+  slow seq 612 sent +0.704 s latency 1.003 s served main-0
+  slow seq 614 sent +0.804 s latency 1.005 s served main-0
+  slow seq 616 sent +0.903 s latency 1.006 s served main-0
+  slow seq 618 sent +1.003 s latency 1.005 s served main-0
+  slow seq 620 sent +1.103 s latency 1.004 s served main-0
+  slow seq 622 sent +1.203 s latency 1.005 s served main-0
+  slow seq 624 sent +1.303 s latency 1.006 s served main-0
+  slow seq 626 sent +1.403 s latency 1.005 s served main-0
+  slow seq 628 sent +1.503 s latency 1.004 s served main-0
+  slow seq 630 sent +1.603 s latency 1.004 s served main-0
+  slow seq 631 sent +1.653 s latency 1.003 s served main-0
+  slow seq 652 sent +2.703 s latency 1.004 s served main-0
+  slow seq 654 sent +2.803 s latency 1.005 s served main-0
+  slow seq 656 sent +2.903 s latency 1.008 s served main-0
+  slow seq 658 sent +3.003 s latency 1.004 s served main-0
+  slow seq 660 sent +3.103 s latency 1.005 s served main-0
+  slow seq 662 sent +3.203 s latency 1.004 s served main-0
+  slow seq 664 sent +3.303 s latency 1.004 s served main-0
+  slow seq 666 sent +3.403 s latency 1.003 s served main-0
+  slow seq 668 sent +3.502 s latency 1.004 s served main-0
+  slow seq 670 sent +3.603 s latency 1.004 s served main-0
+  slow seq 672 sent +3.702 s latency 1.005 s served main-0
+  slow seq 694 sent +4.803 s latency 1.008 s served main-0
+  slow seq 696 sent +4.903 s latency 1.013 s served main-0
+  slow seq 698 sent +5.003 s latency 1.004 s served main-0
+  slow seq 700 sent +5.103 s latency 1.005 s served main-0
+  slow seq 702 sent +5.203 s latency 1.006 s served main-0
+  slow seq 704 sent +5.303 s latency 1.030 s served main-0
+  slow seq 706 sent +5.403 s latency 1.004 s served main-0
+  slow seq 708 sent +5.503 s latency 1.004 s served main-0
+  slow seq 710 sent +5.603 s latency 1.005 s served main-0
+  slow seq 712 sent +5.703 s latency 1.004 s served main-0
+  slow seq 733 sent +6.755 s latency 1.005 s served main-0
+  slow seq 735 sent +6.853 s latency 1.004 s served main-0
+  slow seq 737 sent +6.952 s latency 1.005 s served main-0
+  slow seq 739 sent +7.054 s latency 1.005 s served main-0
+  slow seq 741 sent +7.153 s latency 1.028 s served main-0
+  slow seq 743 sent +7.253 s latency 1.011 s served main-0
+  slow seq 745 sent +7.353 s latency 1.004 s served main-0
+2xx latency in the window: n=2540 p50=0.0046 p99=1.0492 max=2.0219
+the lost pod answers to /hostname as 'main-1' (docker ps on m3 above lists its container)
+  answered, sent before the fault: {'main-0': 299, 'main-1': 299}
+  answered, sent 0 to 10 s: {'main-0': 197, 'main-1': 1}
+  answered, sent 10 s to replacement ready: {'main-0': 1144}
+  answered, sent replacement ready to end: {'main-0': 306, 'main-1': 294}
+2xx answers named 'main-1' to requests sent after 10 s and before the replacement was ready: 0
+A (failures only within 10 s of the fault, none before it): False
+B (all 2xx from 10 s after the fault to the end of the window): False
+C (replacement ready observed): True
+RESULT crash-2: FAIL
+
+## crash-3 (crash)
+load average at start ['13.97', '13.94', '14.04'], at the fault ['10.05', '13.02', '13.73'], at the end ['9.91', '11.97', '13.27']
+placement before the fault (apps.pods): [('web:0:162', '02', True), ('web:1:162', '03', True)]  ok=True
+docker ps on m3 0.101 s, finished 0.00 s before the fault call:
+    2ccef92fd389 nca-web-main-1-g4 172.31.251.29:5000/live/busybox Up 37 seconds
+fault: docker kill, call returned after 0.447 s, rc 0
+  machine m3 reads 'active' at -30.5 s
+  machine m3 reads 'suspect' at +5.5 s
+  machine m3 reads 'unreachable' at +64.6 s
+  pod web:1:162 on m3 ready=False state=unknown at +64.6 s
+  pod web:1:pending on m- ready=False state=pending at +65.6 s
+  pod web:1:184 on m4 ready=False state=pending at +66.6 s
+  pod web:1:184 on m4 ready=False state=starting at +67.6 s
+  pod web:1:184 on m4 ready=True state=ready at +71.0 s
+replacement ready: +71.0 s; window -30 s to +101.0 s after the fault; 2620 requests in it
+requests sent 2621; achieved rate in window 19.99/s; send lag max 12.2 ms, p99 3.2 ms
+failures in the window: 3  (before the fault 0, within 10 s 0, after 10 s 3)
+  FAIL seq 958 kind http_502 status 502 sent +17.962 s ended +20.964 s latency 3.003 s
+  FAIL seq 1168 kind http_502 status 502 sent +28.462 s ended +31.465 s latency 3.003 s
+  FAIL seq 1501 kind http_502 status 502 sent +45.112 s ended +48.116 s latency 3.004 s
+requests sent after 10 s and inside the window: 1821, not 2xx: 3
+latency of 2xx requests by send time (s after the fault; n, p50, p95, max, in seconds):
+  [ -30, -25) n= 99 fail= 0 p50=0.0030 p95=0.0065 max=0.0090
+  [ -25, -20) n=100 fail= 0 p50=0.0029 p95=0.0052 max=0.0128
+  [ -20, -15) n=100 fail= 0 p50=0.0033 p95=0.0077 max=0.0287
+  [ -15, -10) n=100 fail= 0 p50=0.0030 p95=0.0055 max=0.0095
+  [ -10,  -5) n=100 fail= 0 p50=0.0036 p95=0.0072 max=0.0081
+  [  -5,  +0) n=100 fail= 0 p50=0.0044 p95=0.0088 max=0.0136
+  [  +0,  +5) n=100 fail= 0 p50=0.0056 p95=1.0095 max=2.0077
+  [  +5, +10) n=100 fail= 0 p50=0.0054 p95=1.0053 max=1.0080
+  [ +10, +15) n=100 fail= 0 p50=0.0045 p95=1.0048 max=2.0055
+  [ +15, +20) n= 99 fail= 1 p50=0.0056 p95=1.0056 max=1.0080
+  [ +20, +25) n=100 fail= 0 p50=0.0056 p95=1.0085 max=1.0818
+  [ +25, +30) n= 99 fail= 1 p50=0.0069 p95=1.0818 max=1.1815
+  [ +30, +35) n=100 fail= 0 p50=0.0040 p95=1.0045 max=1.0057
+  [ +35, +40) n=100 fail= 0 p50=0.0041 p95=1.0053 max=2.0065
+  [ +40, +45) n=100 fail= 0 p50=0.0048 p95=1.0064 max=1.0107
+  [ +45, +50) n= 99 fail= 1 p50=0.0051 p95=1.0075 max=1.0332
+  [ +50, +55) n=100 fail= 0 p50=0.0046 p95=1.0060 max=2.0054
+  [ +55, +60) n=100 fail= 0 p50=0.0038 p95=1.0056 max=2.0108
+  [ +60, +65) n=100 fail= 0 p50=0.0044 p95=1.0052 max=2.0049
+  [ +65, +70) n=100 fail= 0 p50=0.0040 p95=1.0043 max=1.0078
+  [ +70, +75) n=100 fail= 0 p50=0.0040 p95=0.0092 max=0.0153
+  [ +75, +80) n=100 fail= 0 p50=0.0055 p95=0.0199 max=0.0617
+  [ +80, +85) n=100 fail= 0 p50=0.0065 p95=0.0165 max=0.0444
+  [ +85, +90) n=100 fail= 0 p50=0.0067 p95=0.0158 max=0.0311
+  [ +90, +95) n=100 fail= 0 p50=0.0071 p95=0.0204 max=0.0276
+  [ +95,+100) n=100 fail= 0 p50=0.0054 p95=0.0106 max=0.0491
+  [+100,+105) n= 21 fail= 0 p50=0.0044 p95=0.0078 max=0.0090
+2xx requests slower than 0.5 s in the window: 365
+  slow seq 602 sent +0.162 s latency 2.008 s served main-0
+  slow seq 604 sent +0.262 s latency 1.011 s served main-0
+  slow seq 606 sent +0.363 s latency 1.009 s served main-0
+  slow seq 608 sent +0.462 s latency 1.031 s served main-0
+  slow seq 610 sent +0.562 s latency 1.005 s served main-0
+  slow seq 612 sent +0.662 s latency 1.004 s served main-0
+  slow seq 614 sent +0.762 s latency 1.004 s served main-0
+  slow seq 616 sent +0.862 s latency 1.008 s served main-0
+  slow seq 618 sent +0.962 s latency 1.009 s served main-0
+  slow seq 620 sent +1.062 s latency 1.006 s served main-0
+  slow seq 623 sent +1.212 s latency 2.005 s served main-0
+  slow seq 645 sent +2.312 s latency 1.007 s served main-0
+  slow seq 647 sent +2.411 s latency 1.004 s served main-0
+  slow seq 649 sent +2.512 s latency 1.004 s served main-0
+  slow seq 651 sent +2.612 s latency 1.004 s served main-0
+  slow seq 653 sent +2.712 s latency 1.003 s served main-0
+  slow seq 655 sent +2.812 s latency 1.004 s served main-0
+  slow seq 657 sent +2.912 s latency 1.003 s served main-0
+  slow seq 659 sent +3.012 s latency 1.004 s served main-0
+  slow seq 661 sent +3.112 s latency 1.004 s served main-0
+  slow seq 663 sent +3.211 s latency 1.010 s served main-0
+  slow seq 664 sent +3.262 s latency 1.011 s served main-0
+  slow seq 685 sent +4.312 s latency 1.004 s served main-0
+  slow seq 687 sent +4.411 s latency 1.003 s served main-0
+  slow seq 689 sent +4.512 s latency 1.004 s served main-0
+  slow seq 691 sent +4.612 s latency 1.005 s served main-0
+  slow seq 693 sent +4.712 s latency 1.003 s served main-0
+  slow seq 695 sent +4.811 s latency 1.006 s served main-0
+  slow seq 697 sent +4.912 s latency 1.004 s served main-0
+  slow seq 699 sent +5.012 s latency 1.004 s served main-0
+  slow seq 701 sent +5.112 s latency 1.005 s served main-0
+  slow seq 703 sent +5.212 s latency 1.004 s served main-0
+  slow seq 705 sent +5.312 s latency 1.005 s served main-0
+  slow seq 706 sent +5.362 s latency 1.008 s served main-0
+  slow seq 727 sent +6.412 s latency 1.007 s served main-0
+  slow seq 729 sent +6.511 s latency 1.004 s served main-0
+  slow seq 731 sent +6.611 s latency 1.004 s served main-0
+  slow seq 733 sent +6.712 s latency 1.004 s served main-0
+  slow seq 735 sent +6.812 s latency 1.004 s served main-0
+  slow seq 737 sent +6.912 s latency 1.004 s served main-0
+2xx latency in the window: n=2617 p50=0.0045 p99=1.0109 max=2.0108
+the lost pod answers to /hostname as 'main-1' (docker ps on m3 above lists its container)
+  answered, sent before the fault: {'main-0': 299, 'main-1': 300}
+  answered, sent 0 to 10 s: {'main-0': 199, 'main-1': 1}
+  answered, sent 10 s to replacement ready: {'main-0': 1218}
+  answered, sent replacement ready to end: {'main-0': 304, 'main-1': 296}
+2xx answers named 'main-1' to requests sent after 10 s and before the replacement was ready: 0
+A (failures only within 10 s of the fault, none before it): False
+B (all 2xx from 10 s after the fault to the end of the window): False
+C (replacement ready observed): True
+RESULT crash-3: FAIL
+
+## crash-4 (crash)
+load average at start ['12.24', '12.41', '13.39'], at the fault ['13.36', '12.80', '13.50'], at the end ['18.28', '13.68', '13.67']
+placement before the fault (apps.pods): [('web:0:208', '02', True), ('web:1:208', '03', True)]  ok=True
+docker ps on m3 0.077 s, finished -0.00 s before the fault call:
+    9c97b2c77e98 nca-web-main-1-g5 172.31.251.29:5000/live/busybox Up 38 seconds
+fault: docker kill, call returned after 0.321 s, rc 0
+  machine m3 reads 'active' at -30.5 s
+  machine m3 reads 'suspect' at +4.5 s
+  machine m3 reads 'unreachable' at +79.6 s
+  pod web:1:pending on m- ready=False state=pending at +79.6 s
+  pod web:1:229 on m4 ready=False state=starting at +80.6 s
+  pod web:1:229 on m4 ready=True state=ready at +83.6 s
+replacement ready: +83.6 s; window -30 s to +113.6 s after the fault; 2871 requests in it
+requests sent 2872; achieved rate in window 19.99/s; send lag max 328.9 ms, p99 9.5 ms
+failures in the window: 7  (before the fault 0, within 10 s 2, after 10 s 5)
+  FAIL seq 621 kind http_502 status 502 sent +1.175 s ended +4.179 s latency 3.004 s
+  FAIL seq 703 kind http_502 status 502 sent +5.276 s ended +8.278 s latency 3.002 s
+  FAIL seq 867 kind http_502 status 502 sent +13.475 s ended +16.478 s latency 3.003 s
+  FAIL seq 1324 kind http_502 status 502 sent +36.325 s ended +39.331 s latency 3.006 s
+  FAIL seq 1658 kind http_502 status 502 sent +53.025 s ended +56.027 s latency 3.002 s
+  FAIL seq 1740 kind http_502 status 502 sent +57.125 s ended +60.127 s latency 3.002 s
+  FAIL seq 2115 kind http_502 status 502 sent +75.875 s ended +78.888 s latency 3.013 s
+requests sent after 10 s and inside the window: 2073, not 2xx: 5
+latency of 2xx requests by send time (s after the fault; n, p50, p95, max, in seconds):
+  [ -30, -25) n= 98 fail= 0 p50=0.0072 p95=0.0472 max=0.0931
+  [ -25, -20) n=100 fail= 0 p50=0.0062 p95=0.0201 max=0.0761
+  [ -20, -15) n=100 fail= 0 p50=0.0042 p95=0.0089 max=0.0259
+  [ -15, -10) n=100 fail= 0 p50=0.0037 p95=0.0079 max=0.0152
+  [ -10,  -5) n=100 fail= 0 p50=0.0047 p95=0.0088 max=0.0258
+  [  -5,  +0) n=100 fail= 0 p50=0.0047 p95=0.0078 max=0.0109
+  [  +0,  +5) n= 99 fail= 1 p50=0.0055 p95=1.0058 max=2.0050
+  [  +5, +10) n= 99 fail= 1 p50=0.0047 p95=1.0069 max=1.0086
+  [ +10, +15) n= 99 fail= 1 p50=0.0053 p95=1.0079 max=2.0047
+  [ +15, +20) n=100 fail= 0 p50=0.0050 p95=1.0069 max=2.0067
+  [ +20, +25) n=100 fail= 0 p50=0.0058 p95=1.0060 max=1.0081
+  [ +25, +30) n=100 fail= 0 p50=0.0052 p95=1.0096 max=2.0089
+  [ +30, +35) n=100 fail= 0 p50=0.0043 p95=1.0055 max=1.0076
+  [ +35, +40) n= 99 fail= 1 p50=0.0047 p95=1.0523 max=1.3788
+  [ +40, +45) n=100 fail= 0 p50=0.0038 p95=1.0040 max=1.0080
+  [ +45, +50) n=100 fail= 0 p50=0.0034 p95=1.0048 max=1.0090
+  [ +50, +55) n= 99 fail= 1 p50=0.0042 p95=1.0047 max=1.0090
+  [ +55, +60) n= 99 fail= 1 p50=0.0040 p95=1.0045 max=1.0065
+  [ +60, +65) n=100 fail= 0 p50=0.0047 p95=1.0048 max=1.0088
+  [ +65, +70) n=100 fail= 0 p50=0.0036 p95=1.0064 max=2.0040
+  [ +70, +75) n=100 fail= 0 p50=0.0053 p95=1.0074 max=1.0211
+  [ +75, +80) n= 99 fail= 1 p50=0.0067 p95=1.0119 max=1.0540
+  [ +80, +85) n=100 fail= 0 p50=0.0098 p95=0.0553 max=0.3276
+  [ +85, +90) n=100 fail= 0 p50=0.0119 p95=0.0325 max=0.0690
+  [ +90, +95) n=100 fail= 0 p50=0.0094 p95=0.0238 max=0.0422
+  [ +95,+100) n=100 fail= 0 p50=0.0126 p95=0.0393 max=0.0653
+  [+100,+105) n=100 fail= 0 p50=0.0104 p95=0.0299 max=0.0553
+  [+105,+110) n=100 fail= 0 p50=0.0082 p95=0.0189 max=0.0477
+  [+110,+115) n= 73 fail= 0 p50=0.0075 p95=0.0701 max=0.1558
+2xx requests slower than 0.5 s in the window: 431
+  slow seq 600 sent +0.126 s latency 1.006 s served main-0
+  slow seq 602 sent +0.225 s latency 1.003 s served main-0
+  slow seq 604 sent +0.325 s latency 1.003 s served main-0
+  slow seq 606 sent +0.425 s latency 1.004 s served main-0
+  slow seq 608 sent +0.525 s latency 1.004 s served main-0
+  slow seq 610 sent +0.625 s latency 1.007 s served main-0
+  slow seq 612 sent +0.725 s latency 1.006 s served main-0
+  slow seq 614 sent +0.826 s latency 1.004 s served main-0
+  slow seq 616 sent +0.926 s latency 1.003 s served main-0
+  slow seq 618 sent +1.026 s latency 1.003 s served main-0
+  slow seq 620 sent +1.125 s latency 1.003 s served main-0
+  slow seq 642 sent +2.226 s latency 1.010 s served main-0
+  slow seq 644 sent +2.325 s latency 1.005 s served main-0
+  slow seq 646 sent +2.425 s latency 1.004 s served main-0
+  slow seq 648 sent +2.525 s latency 1.004 s served main-0
+  slow seq 650 sent +2.626 s latency 1.003 s served main-0
+  slow seq 652 sent +2.725 s latency 1.004 s served main-0
+  slow seq 654 sent +2.826 s latency 1.005 s served main-0
+  slow seq 656 sent +2.926 s latency 1.003 s served main-0
+  slow seq 658 sent +3.025 s latency 1.003 s served main-0
+  slow seq 660 sent +3.125 s latency 1.004 s served main-0
+  slow seq 682 sent +4.225 s latency 2.005 s served main-0
+  slow seq 684 sent +4.326 s latency 1.004 s served main-0
+  slow seq 686 sent +4.426 s latency 1.005 s served main-0
+  slow seq 688 sent +4.526 s latency 1.005 s served main-0
+  slow seq 690 sent +4.626 s latency 1.004 s served main-0
+  slow seq 692 sent +4.726 s latency 1.005 s served main-0
+  slow seq 694 sent +4.825 s latency 1.008 s served main-0
+  slow seq 696 sent +4.925 s latency 1.006 s served main-0
+  slow seq 698 sent +5.025 s latency 1.005 s served main-0
+  slow seq 700 sent +5.126 s latency 1.005 s served main-0
+  slow seq 724 sent +6.325 s latency 1.006 s served main-0
+  slow seq 726 sent +6.426 s latency 1.005 s served main-0
+  slow seq 728 sent +6.525 s latency 1.006 s served main-0
+  slow seq 730 sent +6.626 s latency 1.008 s served main-0
+  slow seq 732 sent +6.728 s latency 1.008 s served main-0
+  slow seq 734 sent +6.825 s latency 1.009 s served main-0
+  slow seq 736 sent +6.926 s latency 1.007 s served main-0
+  slow seq 738 sent +7.026 s latency 1.005 s served main-0
+  slow seq 740 sent +7.126 s latency 1.005 s served main-0
+2xx latency in the window: n=2864 p50=0.0058 p99=1.0103 max=2.0089
+the lost pod answers to /hostname as 'main-1' (docker ps on m3 above lists its container)
+  answered, sent before the fault: {'main-0': 299, 'main-1': 299}
+  answered, sent 0 to 10 s: {'main-0': 197, 'main-1': 1}
+  answered, sent 10 s to replacement ready: {'main-0': 1463, 'main-1': 4}
+  answered, sent replacement ready to end: {'main-0': 301, 'main-1': 300}
+2xx answers named 'main-1' to requests sent after 10 s and before the replacement was ready: 4
+A (failures only within 10 s of the fault, none before it): False
+B (all 2xx from 10 s after the fault to the end of the window): False
+C (replacement ready observed): True
+RESULT crash-4: FAIL
+
+## crash-5 (crash)
+load average at start ['20.63', '14.50', '13.94'], at the fault ['27.49', '16.87', '14.75'], at the end ['47.95', '27.11', '18.63']
+placement before the fault (apps.pods): [('web:0:253', '02', True), ('web:1:253', '03', True)]  ok=True
+docker ps on m3 0.183 s, finished -0.00 s before the fault call:
+    8784b01999bd nca-web-main-1-g6 172.31.251.29:5000/live/busybox Up 40 seconds
+fault: docker kill, call returned after 1.699 s, rc 0
+  machine m3 reads 'active' at -30.6 s
+  machine m3 reads 'suspect' at +8.5 s
+  machine m3 reads 'unreachable' at +69.2 s
+  pod web:1:253 on m3 ready=False state=unknown at +69.2 s
+  pod web:1:pending on m- ready=False state=pending at +70.2 s
+  pod web:1:271 on m4 ready=False state=pending at +71.2 s
+  pod web:1:271 on m4 ready=False state=starting at +72.2 s
+  pod web:1:271 on m4 ready=True state=ready at +76.2 s
+replacement ready: +76.2 s; window -30 s to +106.2 s after the fault; 2720 requests in it
+requests sent 2721; achieved rate in window 19.97/s; send lag max 584.2 ms, p99 18.5 ms
+failures in the window: 29  (before the fault 0, within 10 s 1, after 10 s 28)
+  FAIL seq 764 kind http_502 status 502 sent +8.422 s ended +11.425 s latency 3.003 s
+  FAIL seq 876 kind http_502 status 502 sent +14.019 s ended +15.034 s latency 1.015 s
+  FAIL seq 877 kind http_502 status 502 sent +14.070 s ended +15.072 s latency 1.003 s
+  FAIL seq 878 kind http_502 status 502 sent +14.117 s ended +15.123 s latency 1.006 s
+  FAIL seq 879 kind http_502 status 502 sent +14.166 s ended +15.170 s latency 1.004 s
+  FAIL seq 880 kind http_502 status 502 sent +14.221 s ended +15.228 s latency 1.007 s
+  FAIL seq 881 kind http_502 status 502 sent +14.267 s ended +15.273 s latency 1.006 s
+  FAIL seq 883 kind http_502 status 502 sent +14.368 s ended +15.374 s latency 1.006 s
+  FAIL seq 904 kind timeout status 0 sent +15.417 s ended +20.418 s latency 5.001 s
+  FAIL seq 906 kind timeout status 0 sent +15.517 s ended +20.519 s latency 5.001 s
+  FAIL seq 949 kind timeout status 0 sent +17.667 s ended +22.667 s latency 5.000 s
+  FAIL seq 1049 kind timeout status 0 sent +22.666 s ended +27.667 s latency 5.001 s
+  FAIL seq 1066 kind timeout status 0 sent +23.518 s ended +28.519 s latency 5.001 s
+  FAIL seq 1068 kind http_502 status 502 sent +23.617 s ended +24.619 s latency 1.003 s
+  FAIL seq 1069 kind http_502 status 502 sent +23.667 s ended +24.668 s latency 1.002 s
+  FAIL seq 1070 kind http_502 status 502 sent +23.717 s ended +24.719 s latency 1.002 s
+  FAIL seq 1071 kind http_502 status 502 sent +23.767 s ended +24.780 s latency 1.013 s
+  FAIL seq 1072 kind http_502 status 502 sent +23.816 s ended +24.819 s latency 1.003 s
+  FAIL seq 1073 kind http_502 status 502 sent +23.867 s ended +24.873 s latency 1.006 s
+  FAIL seq 1074 kind http_502 status 502 sent +23.916 s ended +24.920 s latency 1.004 s
+  FAIL seq 1075 kind http_502 status 502 sent +23.970 s ended +24.972 s latency 1.003 s
+  FAIL seq 1076 kind http_502 status 502 sent +24.016 s ended +25.019 s latency 1.003 s
+  FAIL seq 1077 kind http_502 status 502 sent +24.067 s ended +25.071 s latency 1.005 s
+  FAIL seq 1078 kind http_502 status 502 sent +24.117 s ended +25.119 s latency 1.002 s
+  FAIL seq 1079 kind http_502 status 502 sent +24.167 s ended +25.172 s latency 1.005 s
+  FAIL seq 1080 kind http_502 status 502 sent +24.217 s ended +25.218 s latency 1.002 s
+  FAIL seq 1081 kind http_502 status 502 sent +24.268 s ended +25.271 s latency 1.004 s
+  FAIL seq 1188 kind http_502 status 502 sent +29.617 s ended +32.621 s latency 3.004 s
+  FAIL seq 1778 kind http_502 status 502 sent +59.116 s ended +62.122 s latency 3.006 s
+requests sent after 10 s and inside the window: 1924, not 2xx: 28
+latency of 2xx requests by send time (s after the fault; n, p50, p95, max, in seconds):
+  [ -30, -25) n= 96 fail= 0 p50=0.0103 p95=0.0191 max=0.0249
+  [ -25, -20) n=100 fail= 0 p50=0.0095 p95=0.0208 max=0.1215
+  [ -20, -15) n=100 fail= 0 p50=0.0107 p95=1.0134 max=1.4369
+  [ -15, -10) n=100 fail= 0 p50=0.0106 p95=0.0289 max=0.0545
+  [ -10,  -5) n=100 fail= 0 p50=0.0094 p95=0.0255 max=0.0409
+  [  -5,  +0) n=100 fail= 0 p50=0.0117 p95=0.0319 max=0.0802
+  [  +0,  +5) n=100 fail= 0 p50=0.0129 p95=1.0171 max=2.0186
+  [  +5, +10) n= 99 fail= 1 p50=0.0287 p95=1.1271 max=1.5399
+  [ +10, +15) n= 93 fail= 7 p50=0.0883 p95=1.5634 max=2.3256
+  [ +15, +20) n= 97 fail= 3 p50=0.0420 p95=3.3226 max=4.4396
+  [ +20, +25) n= 84 fail=16 p50=1.1092 p95=3.3083 max=4.4173
+  [ +25, +30) n= 99 fail= 1 p50=0.0075 p95=1.0213 max=3.3179
+  [ +30, +35) n=100 fail= 0 p50=0.0086 p95=1.0105 max=1.0236
+  [ +35, +40) n=100 fail= 0 p50=0.0053 p95=1.0147 max=2.0039
+  [ +40, +45) n=100 fail= 0 p50=0.0180 p95=1.0406 max=2.0221
+  [ +45, +50) n=100 fail= 0 p50=0.0277 p95=1.0685 max=1.1915
+  [ +50, +55) n=100 fail= 0 p50=0.0263 p95=1.0329 max=1.3764
+  [ +55, +60) n= 99 fail= 1 p50=0.0121 p95=1.0191 max=2.0160
+  [ +60, +65) n=100 fail= 0 p50=0.0140 p95=1.0284 max=1.0369
+  [ +65, +70) n=100 fail= 0 p50=0.0195 p95=1.0252 max=1.0744
+  [ +70, +75) n=100 fail= 0 p50=0.0138 p95=0.0432 max=0.0809
+  [ +75, +80) n=100 fail= 0 p50=0.0118 p95=0.0320 max=0.0797
+  [ +80, +85) n=100 fail= 0 p50=0.0115 p95=0.0403 max=0.0996
+  [ +85, +90) n=100 fail= 0 p50=0.0140 p95=0.0408 max=0.0613
+  [ +90, +95) n=100 fail= 0 p50=0.0095 p95=0.0287 max=0.0598
+  [ +95,+100) n=100 fail= 0 p50=0.0119 p95=0.0423 max=0.1727
+  [+100,+105) n=100 fail= 0 p50=0.0046 p95=0.0159 max=0.0641
+  [+105,+110) n= 24 fail= 0 p50=0.0043 p95=0.0085 max=0.0098
+2xx requests slower than 0.5 s in the window: 424
+  slow seq 196 sent -19.983 s latency 1.437 s served main-1
+  slow seq 198 sent -19.883 s latency 1.337 s served main-1
+  slow seq 202 sent -19.682 s latency 1.136 s served main-1
+  slow seq 204 sent -19.583 s latency 1.141 s served main-1
+  slow seq 206 sent -19.484 s latency 1.041 s served main-1
+  slow seq 208 sent -19.382 s latency 0.938 s served main-1
+  slow seq 210 sent -19.283 s latency 0.840 s served main-1
+  slow seq 212 sent -19.183 s latency 0.758 s served main-1
+  slow seq 214 sent -19.079 s latency 0.653 s served main-1
+  slow seq 216 sent -18.982 s latency 0.737 s served main-1
+  slow seq 218 sent -18.882 s latency 0.540 s served main-1
+  slow seq 222 sent -18.682 s latency 1.011 s served main-0
+  slow seq 224 sent -18.583 s latency 1.007 s served main-0
+  slow seq 226 sent -18.484 s latency 1.013 s served main-1
+  slow seq 603 sent +0.370 s latency 2.019 s served main-0
+  slow seq 605 sent +0.467 s latency 1.010 s served main-0
+  slow seq 607 sent +0.572 s latency 1.017 s served main-0
+  slow seq 609 sent +0.674 s latency 1.006 s served main-0
+  slow seq 611 sent +0.770 s latency 1.015 s served main-0
+  slow seq 613 sent +0.875 s latency 1.020 s served main-0
+  slow seq 615 sent +0.970 s latency 1.006 s served main-0
+  slow seq 617 sent +1.066 s latency 1.012 s served main-0
+  slow seq 619 sent +1.170 s latency 1.018 s served main-0
+  slow seq 621 sent +1.266 s latency 1.012 s served main-0
+  slow seq 624 sent +1.417 s latency 1.005 s served main-0
+  slow seq 645 sent +2.467 s latency 2.014 s served main-0
+  slow seq 647 sent +2.568 s latency 1.011 s served main-0
+  slow seq 649 sent +2.666 s latency 1.012 s served main-0
+  slow seq 651 sent +2.766 s latency 1.011 s served main-0
+  slow seq 653 sent +2.867 s latency 1.016 s served main-0
+  slow seq 655 sent +2.968 s latency 1.010 s served main-0
+  slow seq 657 sent +3.067 s latency 1.008 s served main-0
+  slow seq 659 sent +3.169 s latency 1.008 s served main-0
+  slow seq 661 sent +3.268 s latency 1.008 s served main-0
+  slow seq 663 sent +3.366 s latency 1.013 s served main-0
+  slow seq 666 sent +3.518 s latency 1.006 s served main-0
+  slow seq 687 sent +4.569 s latency 1.022 s served main-0
+  slow seq 689 sent +4.669 s latency 1.010 s served main-0
+  slow seq 691 sent +4.767 s latency 1.006 s served main-0
+  slow seq 693 sent +4.867 s latency 1.010 s served main-0
+2xx latency in the window: n=2691 p50=0.0124 p99=2.2155 max=4.4396
+the lost pod answers to /hostname as 'main-1' (docker ps on m3 above lists its container)
+  answered, sent before the fault: {'main-0': 300, 'main-1': 296}
+  answered, sent 0 to 10 s: {'main-0': 196, 'main-1': 3}
+  answered, sent 10 s to replacement ready: {'main-0': 1296}
+  answered, sent replacement ready to end: {'main-0': 308, 'main-1': 292}
+2xx answers named 'main-1' to requests sent after 10 s and before the replacement was ready: 0
+A (failures only within 10 s of the fault, none before it): False
+B (all 2xx from 10 s after the fault to the end of the window): False
+C (replacement ready observed): True
+RESULT crash-5: FAIL
+
+## cut-6 (cut)
+load average at start ['40.26', '27.74', '19.17'], at the fault ['30.64', '26.65', '19.09'], at the end ['7.52', '19.21', '17.68']
+placement before the fault (apps.pods): [('web:0:298', '02', True), ('web:1:298', '03', True)]  ok=True
+docker ps on m3 0.099 s, finished -0.00 s before the fault call:
+    ec95a2079744 nca-web-main-1-g7 172.31.251.29:5000/live/busybox Up 39 seconds
+fault: iptables cut m3 <-> m1, call returned after 0.07 s, rc 0
+  machine m3 reads 'active' at -30.5 s
+replacement ready: never; window -30 s to +180.0 s after the fault; 4199 requests in it
+requests sent 4200; achieved rate in window 20.00/s; send lag max 2580.8 ms, p99 778.5 ms
+failures in the window: 45  (before the fault 0, within 10 s 0, after 10 s 45)
+  FAIL seq 832 kind http_502 status 502 sent +14.251 s ended +15.283 s latency 1.032 s
+  FAIL seq 839 kind http_502 status 502 sent +14.255 s ended +16.278 s latency 2.023 s
+  FAIL seq 857 kind http_502 status 502 sent +14.262 s ended +15.283 s latency 1.020 s
+  FAIL seq 862 kind http_502 status 502 sent +14.264 s ended +15.283 s latency 1.019 s
+  FAIL seq 863 kind http_502 status 502 sent +14.264 s ended +16.280 s latency 2.016 s
+  FAIL seq 864 kind http_502 status 502 sent +14.264 s ended +15.283 s latency 1.019 s
+  FAIL seq 866 kind http_502 status 502 sent +14.264 s ended +16.278 s latency 2.014 s
+  FAIL seq 867 kind http_502 status 502 sent +14.264 s ended +16.278 s latency 2.013 s
+  FAIL seq 875 kind http_502 status 502 sent +14.266 s ended +16.278 s latency 2.013 s
+  FAIL seq 885 kind http_502 status 502 sent +14.322 s ended +15.325 s latency 1.004 s
+  FAIL seq 886 kind http_502 status 502 sent +14.372 s ended +15.374 s latency 1.002 s
+  FAIL seq 888 kind http_502 status 502 sent +14.471 s ended +15.472 s latency 1.002 s
+  FAIL seq 890 kind http_502 status 502 sent +14.571 s ended +15.573 s latency 1.002 s
+  FAIL seq 892 kind http_502 status 502 sent +14.671 s ended +15.673 s latency 1.002 s
+  FAIL seq 894 kind http_502 status 502 sent +14.772 s ended +15.774 s latency 1.002 s
+  FAIL seq 896 kind http_502 status 502 sent +14.871 s ended +15.873 s latency 1.002 s
+  FAIL seq 898 kind http_502 status 502 sent +14.971 s ended +15.973 s latency 1.002 s
+  FAIL seq 900 kind http_502 status 502 sent +15.071 s ended +16.073 s latency 1.002 s
+  FAIL seq 902 kind http_502 status 502 sent +15.171 s ended +16.173 s latency 1.002 s
+  FAIL seq 904 kind http_502 status 502 sent +15.271 s ended +16.272 s latency 1.001 s
+  FAIL seq 915 kind timeout status 0 sent +15.821 s ended +20.822 s latency 5.000 s
+  FAIL seq 936 kind timeout status 0 sent +16.871 s ended +21.872 s latency 5.001 s
+  FAIL seq 955 kind timeout status 0 sent +17.821 s ended +22.822 s latency 5.000 s
+  FAIL seq 1068 kind timeout status 0 sent +23.471 s ended +28.472 s latency 5.001 s
+  FAIL seq 1072 kind timeout status 0 sent +23.671 s ended +28.671 s latency 5.000 s
+  FAIL seq 1076 kind timeout status 0 sent +23.871 s ended +28.871 s latency 5.001 s
+  FAIL seq 1082 kind timeout status 0 sent +24.171 s ended +29.172 s latency 5.001 s
+  FAIL seq 1203 kind http_502 status 502 sent +30.221 s ended +33.225 s latency 3.004 s
+  FAIL seq 1285 kind http_502 status 502 sent +34.321 s ended +37.327 s latency 3.006 s
+  FAIL seq 1493 kind http_502 status 502 sent +44.721 s ended +47.723 s latency 3.002 s
+  FAIL seq 1617 kind http_502 status 502 sent +50.921 s ended +53.924 s latency 3.003 s
+  FAIL seq 1729 kind http_502 status 502 sent +56.521 s ended +59.524 s latency 3.002 s
+  FAIL seq 1853 kind http_502 status 502 sent +62.721 s ended +65.723 s latency 3.003 s
+  FAIL seq 1935 kind http_502 status 502 sent +66.821 s ended +69.823 s latency 3.003 s
+  FAIL seq 2059 kind http_502 status 502 sent +73.021 s ended +76.023 s latency 3.002 s
+  FAIL seq 2141 kind http_502 status 502 sent +77.121 s ended +80.123 s latency 3.002 s
+  FAIL seq 2349 kind http_502 status 502 sent +87.521 s ended +90.525 s latency 3.004 s
+  FAIL seq 2598 kind http_502 status 502 sent +99.971 s ended +102.975 s latency 3.005 s
+  FAIL seq 2763 kind http_502 status 502 sent +108.221 s ended +111.224 s latency 3.003 s
+  FAIL seq 2971 kind http_502 status 502 sent +118.621 s ended +121.625 s latency 3.004 s
+  FAIL seq 3053 kind http_502 status 502 sent +122.721 s ended +125.723 s latency 3.002 s
+  FAIL seq 3717 kind http_502 status 502 sent +155.921 s ended +158.924 s latency 3.003 s
+  FAIL seq 3799 kind http_502 status 502 sent +160.021 s ended +163.025 s latency 3.004 s
+  FAIL seq 3965 kind http_502 status 502 sent +168.321 s ended +171.323 s latency 3.002 s
+  FAIL seq 4171 kind http_502 status 502 sent +178.621 s ended +181.626 s latency 3.005 s
+requests sent after 10 s and inside the window: 3400, not 2xx: 45
+latency of 2xx requests by send time (s after the fault; n, p50, p95, max, in seconds):
+  [ -30, -25) n= 99 fail= 0 p50=0.0032 p95=0.0066 max=0.0105
+  [ -25, -20) n=100 fail= 0 p50=0.0036 p95=0.0065 max=0.0123
+  [ -20, -15) n=100 fail= 0 p50=0.0030 p95=0.0057 max=0.0105
+  [ -15, -10) n=100 fail= 0 p50=0.0040 p95=0.0072 max=0.0083
+  [ -10,  -5) n=100 fail= 0 p50=0.0045 p95=0.0072 max=0.0107
+  [  -5,  +0) n=100 fail= 0 p50=0.0043 p95=0.0075 max=0.0155
+  [  +0,  +5) n=100 fail= 0 p50=0.0048 p95=1.0086 max=2.0077
+  [  +5, +10) n=100 fail= 0 p50=0.0051 p95=1.0046 max=2.0060
+  [ +10, +15) n= 83 fail=17 p50=0.0760 p95=3.2469 max=3.7468
+  [ +15, +20) n= 81 fail= 6 p50=0.0675 p95=3.3091 max=4.4126
+  [ +20, +25) n=109 fail= 4 p50=1.1044 p95=4.4083 max=4.4326
+  [ +25, +30) n=100 fail= 0 p50=0.0043 p95=1.0049 max=2.0071
+  [ +30, +35) n= 98 fail= 2 p50=0.0052 p95=1.0075 max=2.0069
+  [ +35, +40) n=100 fail= 0 p50=0.0057 p95=1.0064 max=1.0211
+  [ +40, +45) n= 99 fail= 1 p50=0.0037 p95=1.0049 max=1.0075
+  [ +45, +50) n=100 fail= 0 p50=0.0046 p95=1.0074 max=2.0072
+  [ +50, +55) n= 89 fail= 1 p50=0.0059 p95=1.2511 max=2.0057
+  [ +55, +60) n=109 fail= 1 p50=0.0056 p95=1.0196 max=1.1165
+  [ +60, +65) n= 99 fail= 1 p50=0.0033 p95=1.0034 max=1.0083
+  [ +65, +70) n= 99 fail= 1 p50=0.0035 p95=1.0048 max=1.0094
+  [ +70, +75) n= 99 fail= 1 p50=0.0038 p95=1.0042 max=1.0153
+  [ +75, +80) n= 99 fail= 1 p50=0.0036 p95=1.0043 max=1.0050
+  [ +80, +85) n=100 fail= 0 p50=0.0040 p95=1.0054 max=2.0051
+  [ +85, +90) n= 99 fail= 1 p50=0.0046 p95=1.0051 max=1.0062
+  [ +90, +95) n=100 fail= 0 p50=0.0043 p95=1.0067 max=2.0147
+  [ +95,+100) n= 99 fail= 1 p50=0.0044 p95=1.0042 max=1.0073
+  [+100,+105) n=100 fail= 0 p50=0.0042 p95=1.0045 max=2.0062
+  [+105,+110) n= 99 fail= 1 p50=0.0035 p95=1.0040 max=1.0061
+  [+110,+115) n=100 fail= 0 p50=0.0036 p95=1.0037 max=2.0040
+  [+115,+120) n= 99 fail= 1 p50=0.0036 p95=1.0040 max=1.0074
+  [+120,+125) n= 99 fail= 1 p50=0.0034 p95=1.0039 max=1.0046
+  [+125,+130) n=100 fail= 0 p50=0.0034 p95=1.0039 max=2.0035
+  [+130,+135) n=100 fail= 0 p50=0.0046 p95=1.0059 max=2.0055
+  [+135,+140) n=100 fail= 0 p50=0.0039 p95=1.0045 max=2.0035
+  [+140,+145) n=100 fail= 0 p50=0.0037 p95=1.0046 max=2.0036
+  [+145,+150) n=100 fail= 0 p50=0.0037 p95=1.0047 max=2.0112
+  [+150,+155) n=100 fail= 0 p50=0.0039 p95=1.0071 max=2.0078
+  [+155,+160) n= 99 fail= 1 p50=0.0036 p95=1.0039 max=1.0131
+  [+160,+165) n= 99 fail= 1 p50=0.0033 p95=1.0040 max=1.0068
+  [+165,+170) n= 99 fail= 1 p50=0.0036 p95=1.0038 max=2.0043
+  [+170,+175) n=100 fail= 0 p50=0.0033 p95=1.0043 max=1.0076
+  [+175,+180) n= 99 fail= 1 p50=0.0036 p95=1.0045 max=2.0037
+2xx requests slower than 0.5 s in the window: 1015
+  slow seq 600 sent +0.071 s latency 2.005 s served main-0
+  slow seq 602 sent +0.172 s latency 1.005 s served main-0
+  slow seq 604 sent +0.272 s latency 1.063 s served main-0
+  slow seq 606 sent +0.371 s latency 1.004 s served main-0
+  slow seq 608 sent +0.471 s latency 1.005 s served main-0
+  slow seq 610 sent +0.572 s latency 1.004 s served main-0
+  slow seq 612 sent +0.671 s latency 1.004 s served main-0
+  slow seq 614 sent +0.772 s latency 1.004 s served main-0
+  slow seq 616 sent +0.871 s latency 1.005 s served main-0
+  slow seq 618 sent +0.971 s latency 1.006 s served main-0
+  slow seq 621 sent +1.121 s latency 1.004 s served main-0
+  slow seq 642 sent +2.171 s latency 1.009 s served main-0
+  slow seq 644 sent +2.271 s latency 1.009 s served main-0
+  slow seq 646 sent +2.373 s latency 1.004 s served main-0
+  slow seq 648 sent +2.472 s latency 1.007 s served main-0
+  slow seq 650 sent +2.572 s latency 1.005 s served main-0
+  slow seq 652 sent +2.671 s latency 1.005 s served main-0
+  slow seq 654 sent +2.772 s latency 1.004 s served main-0
+  slow seq 656 sent +2.871 s latency 1.005 s served main-0
+  slow seq 658 sent +2.971 s latency 1.005 s served main-0
+  slow seq 660 sent +3.071 s latency 1.006 s served main-0
+  slow seq 662 sent +3.173 s latency 1.009 s served main-0
+  slow seq 663 sent +3.221 s latency 2.008 s served main-0
+  slow seq 685 sent +4.321 s latency 1.004 s served main-0
+  slow seq 687 sent +4.421 s latency 1.003 s served main-0
+  slow seq 689 sent +4.521 s latency 1.005 s served main-0
+  slow seq 691 sent +4.621 s latency 1.003 s served main-0
+  slow seq 693 sent +4.721 s latency 1.008 s served main-0
+  slow seq 695 sent +4.821 s latency 1.005 s served main-0
+  slow seq 697 sent +4.921 s latency 1.003 s served main-0
+  slow seq 699 sent +5.021 s latency 1.003 s served main-0
+  slow seq 701 sent +5.121 s latency 1.004 s served main-0
+  slow seq 703 sent +5.222 s latency 1.008 s served main-0
+  slow seq 704 sent +5.271 s latency 1.004 s served main-0
+  slow seq 725 sent +6.321 s latency 2.006 s served main-0
+  slow seq 727 sent +6.422 s latency 1.007 s served main-0
+  slow seq 729 sent +6.521 s latency 1.004 s served main-0
+  slow seq 731 sent +6.621 s latency 1.004 s served main-0
+  slow seq 733 sent +6.721 s latency 1.004 s served main-0
+  slow seq 735 sent +6.821 s latency 1.003 s served main-0
+2xx latency in the window: n=4154 p50=0.0041 p99=2.2076 max=4.4326
+the lost pod answers to /hostname as 'main-1' (docker ps on m3 above lists its container)
+  answered, sent before the fault: {'main-0': 299, 'main-1': 300}
+  answered, sent 0 to 10 s: {'main-0': 200}
+  answered, sent 10 s to replacement ready: {'main-0': 3355}
+  answered, sent replacement ready to end: {}
+2xx answers named 'main-1' to requests sent after 10 s and before the replacement was ready: 0
+A (failures only within 10 s of the fault, none before it): False
+B (all 2xx from 10 s after the fault to the end of the window): False
+C (replacement ready observed): False
+RESULT cut-6: FAIL
+
+SUMMARY
+{"name": "crash-1", "A": false, "B": false, "C": true, "fails": 4, "late": 3, "pre": 0, "ready_after": 68.52722573280334, "requests": 2568}
+{"name": "crash-2", "A": false, "B": false, "C": true, "fails": 9, "late": 7, "pre": 0, "ready_after": 67.55103540420532, "requests": 2549}
+{"name": "crash-3", "A": false, "B": false, "C": true, "fails": 3, "late": 3, "pre": 0, "ready_after": 71.03466653823853, "requests": 2620}
+{"name": "crash-4", "A": false, "B": false, "C": true, "fails": 7, "late": 5, "pre": 0, "ready_after": 83.62680768966675, "requests": 2871}
+{"name": "crash-5", "A": false, "B": false, "C": true, "fails": 29, "late": 28, "pre": 0, "ready_after": 76.17742013931274, "requests": 2720}
+{"name": "cut-6", "A": false, "B": false, "C": false, "fails": 45, "late": 45, "pre": 0, "ready_after": null, "requests": 4199}

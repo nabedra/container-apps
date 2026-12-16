@@ -1,0 +1,13 @@
+--- a/daemon/src/proxy/mod.rs	2026-12-16 14:29:32.090062978 +0100
++++ b/daemon/src/proxy/mod.rs	2026-12-16 14:29:32.107986581 +0100
+@@ -746,9 +746,8 @@
+     let mut handle = upstream_proxy(
+         r,
+         resolver,
+-        json!({"selection_policy": {"policy": "round_robin"}, "retries": 2}),
++        json!({"selection_policy": {"policy": "round_robin"}}),
+     );
+-    handle["health_checks"] = json!({"passive": {"fail_duration": "10s", "max_fails": 2}});
+     json!({"match": [Value::Object(route_matcher(r))], "handle": [handle], "terminal": true})
+ }
+ 
