@@ -1,0 +1,4 @@
+load average at the start 18.69 12.64 11.47
+ 13:49:37 up  1:57,  1 user,  load average: 18.69, 12.64, 11.47
+load average at the end 10.07 11.95 12.42
+ 14:02:49 up  2:10,  1 user,  load average: 10.07, 11.95, 12.42

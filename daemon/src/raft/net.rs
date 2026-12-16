@@ -20,6 +20,7 @@ use http_body_util::{BodyExt, Full, Limited};
 use hyper::client::conn::http1::SendRequest;
 use hyper::{HeaderMap, Method, Request, StatusCode};
 use openraft::BasicNode;
+use openraft::Instant as _;
 use openraft::error::{RPCError, ReplicationClosed, StreamingError, Unreachable};
 use openraft::network::{RPCOption, RaftNetworkFactory, RaftNetworkV2};
 use openraft::raft::{
@@ -27,6 +28,7 @@ use openraft::raft::{
     TransferLeaderResponse, VoteRequest, VoteResponse,
 };
 use openraft::type_config::alias::{LogIdOf, SnapshotMetaOf, VoteOf};
+use openraft::vote::{RaftLeaderId, RaftVote};
 use std::collections::HashMap;
 use std::future::Future;
 use std::net::SocketAddr;
@@ -102,7 +104,9 @@ pub(crate) struct Envelope {
 
 #[derive(serde::Serialize, serde::Deserialize)]
 pub(crate) enum RpcRequest {
-    Append(AppendEntriesRequest<TypeConfig>),
+    /// An append (a heartbeat included), and whether the leader that sends it holds its quorum
+    /// ([`super::QuorumTrack::holds`]): the receiver's cluster status reports it.
+    Append(AppendEntriesRequest<TypeConfig>, bool),
     Vote(VoteRequest<TypeConfig>),
     Snapshot {
         vote: VoteOf<TypeConfig>,
@@ -144,6 +148,10 @@ pub struct Network {
     /// Lower bound of one RPC's own timeout (OpenRaft hands append RPCs a TTL equal to the
     /// heartbeat interval). Heartbeats stay bounded by OpenRaft's own timer.
     pub(crate) rpc_floor: Duration,
+    /// This node's quorum standing while it leads, shared with the Raft handle.
+    pub(super) quorum: Arc<Mutex<super::QuorumTrack>>,
+    /// The leader lease (`election_timeout_max`) of [`super::QuorumTrack::holds`].
+    pub(super) lease: Duration,
     #[cfg(feature = "integration-faults")]
     pub(crate) lose_append_reply: Arc<std::sync::OnceLock<Box<AppendReplyLoss>>>,
 }
@@ -835,7 +843,7 @@ impl Peer {
         };
         let ttl = option.soft_ttl().max(self.network.rpc_floor);
         #[cfg(feature = "integration-faults")]
-        let lose_reply = if let RpcRequest::Append(request) = &envelope.body {
+        let lose_reply = if let RpcRequest::Append(request, _) = &envelope.body {
             self.network
                 .lose_append_reply
                 .get()
@@ -886,8 +894,18 @@ impl RaftNetworkV2<TypeConfig> for Peer {
         rpc: AppendEntriesRequest<TypeConfig>,
         option: RPCOption,
     ) -> Result<AppendResult<TypeConfig>, RPCError<TypeConfig>> {
+        let quorum = self
+            .network
+            .quorum
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .holds(
+                rpc.vote.leader_id().term(),
+                openraft::TokioInstant::now(),
+                self.network.lease,
+            );
         let t = std::time::Instant::now();
-        let sent = self.send(RpcRequest::Append(rpc), &option).await;
+        let sent = self.send(RpcRequest::Append(rpc, quorum), &option).await;
         crate::probe::RPC_APPEND_OUT.since(t);
         if sent.is_err() {
             crate::probe::RPC_OUT_FAIL.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

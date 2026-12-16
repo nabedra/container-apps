@@ -1,0 +1,207 @@
+== cor001 product at 2026-12-16T13:28:41Z
+== host inventory (before anything of nca is installed)
+runner image: ubuntu24 20261129.29.1
+$ uname -r   -> exit 0
+7.0.0-1018-aws
+$ systemctl --version   -> exit 0
+systemd 255 (255.4-1ubuntu8.19)
++PAM +AUDIT +SELINUX +APPARMOR +IMA +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBFDISK +PCRE2 -PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD -BPF_FRAMEWORK -XKBCOMMON +UTMP +SYSVINIT default-hierarchy=unified
+os: Ubuntu 24.04.5 LTS
+$ docker version --format client {{.Client.Version}} server {{.Server.Version}}   -> exit 0
+client 28.0.4 server 28.0.4
+$ systemctl is-active docker   -> exit 0
+active
+$ sh -c ls -l /var/run/docker.sock   -> exit 0
+srw-rw---- 1 root docker 0 Dec 16 13:28 /var/run/docker.sock
+  systemctl: /usr/bin/systemctl
+  journalctl: /usr/bin/journalctl
+  nft: /usr/sbin/nft
+  ip: /usr/sbin/ip
+  iptables: /usr/sbin/iptables
+  modprobe: /usr/sbin/modprobe
+  wg: absent
+  wg-quick: absent
+  blkid: /usr/sbin/blkid
+  strace: /usr/bin/strace
+  python3: /usr/bin/python3
+  curl: /usr/bin/curl
+  caddy: absent
+  coredns: absent
+$ sh -c lsmod | grep -E 'wireguard|br_netfilter|nf_tables|^nft' || echo 'no wireguard/br_netfilter/nf_tables module loaded'   -> exit 0
+nft_chain_nat          12288  5
+nft_compat             20480  6
+nf_tables             389120  75 nft_compat,nft_chain_nat
+nfnetlink              20480  6 nft_compat,nf_tables,ip_set
+$ sh -c modinfo -F filename wireguard br_netfilter nf_tables 2>&1 | head -5   -> exit 0
+/lib/modules/7.0.0-1018-aws/kernel/drivers/net/wireguard/wireguard.ko.zst
+/lib/modules/7.0.0-1018-aws/kernel/net/bridge/br_netfilter.ko.zst
+/lib/modules/7.0.0-1018-aws/kernel/net/netfilter/nf_tables.ko.zst
+$ sh -c sha256sum /usr/local/bin/nca; file /usr/local/bin/nca; ldd /usr/local/bin/nca   -> exit 0
+6ea287e238f120c3d7f29f23237fa21d336f6a40cc0a02719add551d83f4b114  /usr/local/bin/nca
+/usr/local/bin/nca: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=0f94a2d822813d562cd5b0f0a2cf1baaef005d9a, not stripped
+	linux-vdso.so.1 (0x00007f4a1e298000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007f4a1e258000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f4a1e16f000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f4a1bc00000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007f4a1e29a000)
+$ /usr/local/bin/nca version   -> exit 0
+nca 1.2.2 (admin API v3)
+== preconditions: nothing of nca was on the host
+CHECK [criteria] pre: `systemctl list-unit-files nca.service` lists nothing: PASS
+CHECK [criteria] pre: /var/lib/nca does not exist: PASS
+CHECK [criteria] pre: /etc/nca does not exist: PASS
+CHECK [criteria] pre: /run/nca does not exist: PASS
+CHECK [criteria] pre: /etc/systemd/system/nca.service does not exist: PASS
+CHECK [criteria] pre: no nca process: PASS
+CHECK [criteria] pre: no Docker network or device or nftables table of nca: PASS (networks ['bridge', 'host', 'none']; devices ['docker0', 'enp39s0', 'lo']; tables ['table ip filter', 'table ip nat', 'table ip6 filter', 'table ip6 nat'])
+CHECK [criteria] pre: no container with an nca.* label: PASS (0 found)
+files named nca* under /etc /var/lib /run /usr/lib/systemd /usr/local /opt /var/log: ['/usr/local/bin/nca']
+CHECK [criteria] pre: the only file named nca* there is the binary just copied to /usr/local/bin/nca: PASS (['/usr/local/bin/nca'])
+== sudo nca install (run under strace so that every program it executes is listed)
+exit 0 after 0.7 s; stdout: installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`); stderr: 
+CHECK [criteria] `sudo nca install` exits 0: PASS
+CHECK [criteria] systemctl is-active nca prints active: PASS (printed 'active'; read 0.7 s after the install command started)
+CHECK [criteria] systemctl is-enabled nca prints enabled: PASS (printed 'enabled'; read 0.7 s after the install command started)
+CHECK [criteria] the unit file contains Restart=always: PASS (574 bytes)
+CHECK [criteria] /etc/nca/config.json exists (file): PASS (; read 0.7 s after the install command started)
+CHECK [criteria] /var/lib/nca exists (directory): PASS (; read 0.7 s after the install command started)
+CHECK [criteria] /run/nca exists (directory): PASS (; read 0.7 s after the install command started)
+CHECK [criteria] /run/nca/nca.sock exists (socket): PASS (; read 0.7 s after the install command started)
+CHECK [criteria] `nca status --json` reports the daemon running and no cluster: PASS (exit 0, daemon 'running', unit 'active', local.initialised False, cluster None, error {"code": "unavailable", "message": "this daemon is not initialised: run `nca init` or `nca join`"}; read 0.7 s after the install command started)
+CHECK [criteria] `sudo nca machines` exits 1 and names the reason: PASS (exit 1; stderr: error: unavailable: this daemon is not initialised: run `nca init` or `nca join` (request req_52cae6fe358344e58ba0d46b0022d082); stdout 0 bytes)
+CHECK [extra] `sudo nca cluster status` exits 1 and names the reason: PASS (exit 1; stderr: error: unavailable: this daemon is not initialised: run `nca init` or `nca join` (request req_35c4c4efe2d9417abea9246575178ebc); stdout 0 bytes)
+CHECK [extra] `sudo nca apps` exits 1 and names the reason: PASS (exit 1; stderr: error: unavailable: this daemon is not initialised: run `nca init` or `nca join` (request req_cfc6e86bcf894a31bece9be1bae2dd4b); stdout 0 bytes)
+CHECK [extra] `sudo nca jobs` exits 1 and names the reason: PASS (exit 1; stderr: error: unavailable: this daemon is not initialised: run `nca init` or `nca join` (request req_01e87d0e51784bb78527c4fa9017fe79); stdout 0 bytes)
+CHECK [extra] `sudo nca volumes` exits 1 and names the reason: PASS (exit 1; stderr: error: unavailable: this daemon is not initialised: run `nca init` or `nca join` (request req_6ea087bddd484a29bcfffd20350bfd1e); stdout 0 bytes)
+CHECK [criteria] `docker ps --filter label=nca.alloc` lists 0 containers: PASS (0 listed)
+CHECK [criteria] no container of any kind was created (docker ps -a equals the list before install): PASS (before 0, now 0)
+CHECK [criteria] every item above was read within 30 s of the install command starting: PASS (0.7 s)
+== idle until 60 s after the install start (joins nothing by itself, opens no container)
+docker events from -1.5 s before the install start to the end of the idle time: none
+CHECK [criteria] Docker reports no container event from before the install until 60 s after its start: PASS (0 container events; all events {})
+CHECK [criteria] still uninitialised 60 s after the install: no cluster, no machine identity, joined nothing: PASS (local keys ['api_version', 'initialised', 'version'])
+status --json (as printed by the daemon, no secrets in it): {"cluster": null, "daemon": "running", "error": {"code": "unavailable", "message": "this daemon is not initialised: run `nca init` or `nca join`"}, "local": {"api_version": 3, "initialised": false, "version": "1.2.2"}, "unit": "active"}
+$ sudo /usr/local/bin/nca status   -> exit 0
+daemon      running (unit: active)
+version     1.2.2
+api         v3
+cluster     unavailable: this daemon is not initialised: run `nca init` or `nca join`
+$ sudo find /var/lib/nca /etc/nca /run/nca -printf %y %m %s %p
+   -> exit 0
+d 700 4096 /var/lib/nca
+f 600 135168 /var/lib/nca/local.db
+f 600 32768 /var/lib/nca/local.db-shm
+f 600 8272 /var/lib/nca/local.db-wal
+d 700 4096 /etc/nca
+f 600 2919 /etc/nca/config.json
+d 700 60 /run/nca
+s 600 0 /run/nca/nca.sock
+CHECK [criteria] no Docker network, network device or nftables table was created: PASS (networks ['bridge', 'host', 'none']; tables ['table ip filter', 'table ip nat', 'table ip6 filter', 'table ip6 nat'])
+$ sh -c sudo ss -H -ltnup | grep -i 'nca' || echo 'no listening socket of nca'   -> exit 0
+no listening socket of nca
+$ sh -c sudo ss -H -tnp | grep -i 'nca' || echo 'no TCP connection of nca'   -> exit 0
+no TCP connection of nca
+$ sh -c sudo journalctl -u nca --no-pager -o short-monotonic | tail -20   -> exit 0
+[   46.824392] ip-10-0-140-212 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+[   46.829219] ip-10-0-140-212 nca[2345]: 2026-12-16T13:28:47.926048Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+[   46.837052] ip-10-0-140-212 nca[2345]: 2026-12-16T13:28:47.933890Z  INFO nabedra_container_apps: daemon started uninitialised
+[   46.837052] ip-10-0-140-212 nca[2345]: 2026-12-16T13:28:47.933904Z  INFO nabedra_container_apps::cli: nca daemon started
+== programs executed (sudo nca install; `strace -f -e trace=execve`, 36 lines)
+  nca: ran 1x; /usr/local/bin/nca; no package
+      argv ["/usr/local/bin/nca", "install"]
+  systemctl: ran 5x; /usr/bin/systemctl; systemd: /usr/bin/systemctl
+      argv ["systemctl", "daemon-reload"]
+      argv ["systemctl", "enable", "nca.service"]
+      argv ["systemctl", "is-active", "nca.service"]
+== Restart=always: kill -9 the daemon
+$ systemctl show nca -p Restart -p RestartUSec -p MainPID -p NRestarts -p UnitFileState   -> exit 0
+Restart=always
+RestartUSec=2s
+MainPID=2345
+NRestarts=0
+UnitFileState=enabled
+CHECK [criteria] Restart=always: after kill -9 of the daemon systemd starts a new one and the socket is back: PASS (old pid 2345, new pid 2527, 2.0 s; NRestarts 1)
+== enabled at boot (the runner is not rebooted)
+$ ls -l /etc/systemd/system/multi-user.target.wants/nca.service   -> exit 0
+lrwxrwxrwx 1 root root 31 Dec 16 13:28 /etc/systemd/system/multi-user.target.wants/nca.service -> /etc/systemd/system/nca.service
+CHECK [criteria] nca.service is a dependency of multi-user.target (WantedBy): PASS
+$ systemctl show nca -p UnitFileState -p WantedBy -p Wants -p After   -> exit 0
+Wants=docker.service network-online.target
+WantedBy=multi-user.target
+After=systemd-journald.socket sysinit.target network-online.target basic.target -.mount systemd-remount-fs.service docker.service system.slice
+UnitFileState=enabled
+== programs executed (sudo nca status --json; `strace -f -e trace=execve`, 12 lines)
+  nca: ran 1x; /usr/local/bin/nca; no package
+      argv ["/usr/local/bin/nca", "status", "--json"]
+  systemctl: ran 1x; /usr/bin/systemctl; systemd: /usr/bin/systemctl
+      argv ["systemctl", "is-active", "nca.service"]
+== programs executed (sudo nca machines; `strace -f -e trace=execve`, 6 lines)
+  nca: ran 1x; /usr/local/bin/nca; no package
+      argv ["/usr/local/bin/nca", "machines"]
+== daemon under strace (systemd drop-in; observation only, after all criteria were read)
+CHECK [extra] the traced daemon is uninitialised as well: PASS (exit 0)
+== programs executed (the uninitialised daemon, from its start to 10 s later; `strace -f -e trace=execve`, 1 lines)
+  nca: ran 1x; /usr/local/bin/nca; no package
+      argv ["/usr/local/bin/nca", "daemon"]
+== extra: sudo nca init on the same host (nothing else installed)
+init exit 0 after 0.6 s (answer not shown: it holds the API key; key saved with mode 0600 and masked)
+CHECK [extra] after init `sudo nca machines` exits 0: PASS (exit 0)
+== programs executed (the daemon from its start through `nca init`; `strace -f -e trace=execve`, 135 lines)
+  ip: ran 5x; /usr/sbin/ip; iproute2: /bin/ip
+      argv ["ip", "-j", "link", "show", "type", "vxlan"]
+  modprobe: ran 1x; /usr/sbin/modprobe; kmod: /usr/sbin/modprobe
+      argv ["modprobe", "br_netfilter"]
+  nca: ran 1x; /usr/local/bin/nca; no package
+      argv ["/usr/local/bin/nca", "daemon"]
+  nft: ran 11x; /usr/sbin/nft; nftables: /usr/sbin/nft
+      argv ["nft", "list", "tables", "inet"]
+      argv ["nft", "-f", "-"]
+      argv ["nft", "-s", "list", "chain", "inet", "nca_overlay_auth", "fingerprint"]
+  wg: NOT FOUND (35 lookups failed); ; 
+$ sh -c sudo journalctl -u nca --no-pager -o short-monotonic | grep -iE 'wg|wireguard|WARN|ERROR' | cut -c1-300 | head -20   -> exit 0
+[  125.531255] ip-10-0-140-212 strace[2657]: 2026-12-16T13:30:06.628091Z  WARN nabedra_container_apps: bridge setup failed; the machine reconciler retries error=unavailable: wg: cannot start: No such file or directory (os error 2)
+[  125.532996] ip-10-0-140-212 strace[2657]: 2026-12-16T13:30:06.629772Z  WARN nabedra_container_apps::machine: cannot load the overlay identity error=unavailable: wg: cannot start: No such file or directory (os error 2)
+[  126.103345] ip-10-0-140-212 strace[2657]: 2026-12-16T13:30:07.200170Z  WARN nabedra_container_apps::machine: overlay update failed: unavailable: wg: cannot start: No such file or directory (os error 2)
+[  129.318045] ip-10-0-140-212 strace[2657]: 2026-12-16T13:30:10.414849Z  WARN nabedra_container_apps::machine: overlay update failed: unavailable: wg: cannot start: No such file or directory (os error 2)
+[  130.535894] ip-10-0-140-212 strace[2657]: 2026-12-16T13:30:11.632714Z  WARN nabedra_container_apps::machine: cannot load the overlay identity error=unavailable: wg: cannot start: No such file or directory (os error 2)
+[  134.330921] ip-10-0-140-212 strace[2657]: 2026-12-16T13:30:15.427746Z  WARN nabedra_container_apps::machine: overlay update failed: unavailable: wg: cannot start: No such file or directory (os error 2)
+[  135.538054] ip-10-0-140-212 strace[2657]: 2026-12-16T13:30:16.634872Z  WARN nabedra_container_apps::machine: cannot load the overlay identity error=unavailable: wg: cannot start: No such file or directory (os error 2)
+$ sh -c docker ps -a --format '{{.Names}} {{.Image}} {{.Status}}'   -> exit 0
+nca-caddy caddy:2.10.2 Up 8 seconds
+nca-caddy-dns coredns/coredns:1.13.1 Up 9 seconds
+== summary
+  PASS [criteria] pre: `systemctl list-unit-files nca.service` lists nothing
+  PASS [criteria] pre: /var/lib/nca does not exist
+  PASS [criteria] pre: /etc/nca does not exist
+  PASS [criteria] pre: /run/nca does not exist
+  PASS [criteria] pre: /etc/systemd/system/nca.service does not exist
+  PASS [criteria] pre: no nca process
+  PASS [criteria] pre: no Docker network or device or nftables table of nca
+  PASS [criteria] pre: no container with an nca.* label
+  PASS [criteria] pre: the only file named nca* there is the binary just copied to /usr/local/bin/nca
+  PASS [criteria] `sudo nca install` exits 0
+  PASS [criteria] systemctl is-active nca prints active
+  PASS [criteria] systemctl is-enabled nca prints enabled
+  PASS [criteria] the unit file contains Restart=always
+  PASS [criteria] /etc/nca/config.json exists (file)
+  PASS [criteria] /var/lib/nca exists (directory)
+  PASS [criteria] /run/nca exists (directory)
+  PASS [criteria] /run/nca/nca.sock exists (socket)
+  PASS [criteria] `nca status --json` reports the daemon running and no cluster
+  PASS [criteria] `sudo nca machines` exits 1 and names the reason
+  PASS [extra] `sudo nca cluster status` exits 1 and names the reason
+  PASS [extra] `sudo nca apps` exits 1 and names the reason
+  PASS [extra] `sudo nca jobs` exits 1 and names the reason
+  PASS [extra] `sudo nca volumes` exits 1 and names the reason
+  PASS [criteria] `docker ps --filter label=nca.alloc` lists 0 containers
+  PASS [criteria] no container of any kind was created (docker ps -a equals the list before install)
+  PASS [criteria] every item above was read within 30 s of the install command starting
+  PASS [criteria] Docker reports no container event from before the install until 60 s after its start
+  PASS [criteria] still uninitialised 60 s after the install: no cluster, no machine identity, joined nothing
+  PASS [criteria] no Docker network, network device or nftables table was created
+  PASS [criteria] Restart=always: after kill -9 of the daemon systemd starts a new one and the socket is back
+  PASS [criteria] nca.service is a dependency of multi-user.target (WantedBy)
+  PASS [extra] the traced daemon is uninitialised as well
+  PASS [extra] after init `sudo nca machines` exits 0
+CRITERIA failed: []; extras failed: []
+RESULT PASS

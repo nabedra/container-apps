@@ -1,0 +1,9 @@
+{
+ "only_in_control": [
+  "apps |  | pages",
+  "cluster status |  | direct"
+ ],
+ "only_in_product": [],
+ "product_deviations": 0,
+ "control_deviations": 2
+}

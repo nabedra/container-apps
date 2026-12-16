@@ -1,0 +1,1 @@
+14:00:22 SETUP {"generation": 1, "load": ["16.12", "13.63", "12.95"], "one_ready_pod_per_member": true, "pods": [{"id": "web:0:65", "machine": "m4", "ready": true, "state": "ready"}, {"id": "web:1:65", "machine": "m5", "ready": true, "state": "ready"}], "seconds": 20.9}

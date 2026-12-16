@@ -1,0 +1,6 @@
+1797428068.039398 m2 nca[511]: 2026-12-16T13:34:28.039276Z  INFO nca::audit: audit action="token.created" subject="token/85aa792f37fd" actor="local" outcome="ok" request_id="req_97ab01a386804105a5ebeb470bdbfdfe"
+1797428068.080340 m2 nca[511]: 2026-12-16T13:34:28.080255Z  INFO nca::audit: audit action="token.confirmed" subject="token/85aa792f37fd" actor="local" outcome="ok" request_id="req_465e50f7070f459caab7b98b97d8a3c7"
+1797428068.647113 m2 nca[511]: 2026-12-16T13:34:28.646983Z  INFO nca::audit: audit action="machine.joined" subject="machine/0000000000000004" actor="token/85aa792f37fd" outcome="ok" request_id="req_fb0c2c46e78c403095978f03bcf56716"
+1797428070.084059 m2 nca[511]: 2026-12-16T13:34:30.083983Z  INFO nca::audit: audit action="token.created" subject="token/1442563c93e8" actor="local" outcome="ok" request_id="req_ad72622c6205432e82d996a17fda1e99"
+1797428070.123594 m2 nca[511]: 2026-12-16T13:34:30.123507Z  INFO nca::audit: audit action="token.confirmed" subject="token/1442563c93e8" actor="local" outcome="ok" request_id="req_4eb75d6c49d349639cf7ce7101c4d124"
+1797428070.647114 m2 nca[511]: 2026-12-16T13:34:30.646651Z  INFO nca::audit: audit action="machine.joined" subject="machine/0000000000000005" actor="token/1442563c93e8" outcome="ok" request_id="req_660034807f26461ba645285efe41a153"
