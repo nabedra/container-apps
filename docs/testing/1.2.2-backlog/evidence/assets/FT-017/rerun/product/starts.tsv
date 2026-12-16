@@ -1,0 +1,25 @@
+app	pod	generation	kind	machine	first_seen_rel_s	states_in_order	ready_seen	last_failed_message	docker_create_start_events_on_m4	start_failed_lines
+c-plain	c-plain:0:73	1	P	m4	21.7	pending>starting>ready>draining	True		[(28.9, 'create'), (30.5, 'start'), (220.4, 'create'), (221.1, 'start'), (286.2, 'create'), (288.4, 'start')]	0
+c-eph	c-eph:0:84	1	E	m4	49.8	failed	False	start failed: No space left on device (os error 28)	[]	14
+c-loc	c-loc:0:88	1	L	m4	74.8	failed	False	start failed: No space left on device (os error 28)	[]	17
+c-sec	c-sec:0:98	1	S	m4	124.8	starting>ready>starting>failed>ready	True	container exited with code 137	[(121.9, 'create'), (125.9, 'start'), (286.3, 'create'), (288.5, 'start')]	0
+c-plain	c-plain:1:104	1	P	m4	149.8	ready>draining	True		[(146.4, 'create'), (147.0, 'start')]	0
+c-plain	c-plain:2:104	1	P	m4	149.8	ready>draining	True		[(146.4, 'create'), (147.1, 'start')]	0
+c-plain	c-plain:0:137	2	P	m4	224.8	ready>starting>ready	True		[(28.9, 'create'), (30.5, 'start'), (220.4, 'create'), (221.1, 'start'), (286.2, 'create'), (288.4, 'start')]	0
+c-plain2	c-plain2:0:151	1	P	m4	249.8	ready>starting>ready	True		[(246.9, 'create'), (248.3, 'start'), (278.7, 'create'), (279.5, 'start')]	0
+c-plain2	c-plain2:1:151	1	P	m4	249.8	ready>starting>failed>ready	True	container exited with code 137	[(246.9, 'create'), (248.2, 'start'), (286.2, 'create'), (288.1, 'start')]	0
+c-eph2	c-eph2:0:185	1	E	m4	364.6	failed	False	start failed: No space left on device (os error 28)	[]	8
+c-plain2	c-plain2:2:188	1	P	m4	389.6	ready	True		[(385.3, 'create'), (385.8, 'start')]	0
+c-plain2	c-plain2:3:188	1	P	m4	389.6	ready	True		[(385.3, 'create'), (385.8, 'start')]	0
+c-plain3	c-plain3:0:195	1	P	m4	414.6	ready>draining	True		[(411.2, 'create'), (412.0, 'start'), (486.8, 'create'), (487.8, 'start')]	0
+c-plain3	c-plain3:1:195	1	P	m4	414.6	ready>draining	True		[(411.2, 'create'), (412.0, 'start'), (505.8, 'create'), (506.5, 'start')]	0
+c-plain3	c-plain3:2:195	1	P	m4	414.6	ready>draining	True		[(411.2, 'create'), (412.0, 'start'), (521.9, 'create'), (525.7, 'start')]	0
+c-plain3	c-plain3:3:202	1	P	m4	439.6	starting>ready>draining	True		[(439.6, 'create'), (440.7, 'start'), (546.4, 'create'), (548.7, 'start')]	0
+c-plain3	c-plain3:4:202	1	P	m4	439.6	starting>ready>draining	True		[(439.6, 'create'), (440.7, 'start'), (566.8, 'create'), (567.5, 'start')]	0
+c-plain3	c-plain3:0:218	2	P	m4	489.6	ready	True		[(411.2, 'create'), (412.0, 'start'), (486.8, 'create'), (487.8, 'start')]	0
+c-plain3	c-plain3:1:231	2	P	m4	504.6	pending>ready	True		[(411.2, 'create'), (412.0, 'start'), (505.8, 'create'), (506.5, 'start')]	0
+c-sec2	c-sec2:0:237	1	S	m4	514.6	starting>ready	True		[(515.3, 'create'), (515.9, 'start')]	0
+c-plain3	c-plain3:2:248	2	P	m4	524.6	starting>ready	True		[(411.2, 'create'), (412.0, 'start'), (521.9, 'create'), (525.7, 'start')]	0
+c-loc2	c-loc2:0:253	1	L	m4	539.6	failed	False	start failed: No space left on device (os error 28)	[]	7
+c-plain3	c-plain3:3:264	2	P	m4	544.8	starting>ready	True		[(439.6, 'create'), (440.7, 'start'), (546.4, 'create'), (548.7, 'start')]	0
+c-plain3	c-plain3:4:282	2	P	m4	568.1	starting>ready	True		[(439.6, 'create'), (440.7, 'start'), (566.8, 'create'), (567.5, 'start')]	0

@@ -1,0 +1,112 @@
+minute	lines	message
+0	25	(all messages)
+0	12	status: persisting status reports failed: database or disk is full
+0	4	volume_observer: could not record volume preparation failure error=unavailabl
+0	4	reconciler: start failed: No space left on device (os error N) instance=
+0	2	usage: could not write usage.db error=unavailable: sqlite: database
+0	1	view: storing the view in local.db failed, using it from memory un
+0	1	status: persisting pod-start receipts failed: unavailable: sqlite: d
+0	1	audit: audit action="request.refused" subject="GET /vN/cluster/stat
+1	33	(all messages)
+1	11	status: persisting status reports failed: database or disk is full
+1	9	volume_observer: could not record volume preparation failure error=unavailabl
+1	9	reconciler: start failed: No space left on device (os error N) instance=
+1	2	usage: could not write usage.db error=unavailable: sqlite: database
+1	1	status: persisting pod-start receipts failed: unavailable: sqlite: d
+1	1	audit: audit action="request.refused" subject="GET /vN/cluster/stat
+2	43	(all messages)
+2	29	status: persisting status reports failed: database or disk is full
+2	4	usage: could not write usage.db error=unavailable: sqlite: database
+2	3	status: persisting pod-start receipts failed: unavailable: sqlite: d
+2	2	volume_observer: could not record volume preparation failure error=unavailabl
+2	2	reconciler: start failed: No space left on device (os error N) instance=
+2	2	reconciler: could not record stop deadline: database or disk is full con
+2	1	audit: audit action="request.refused" subject="GET /vN/cluster/stat
+3	33	(all messages)
+3	23	status: persisting status reports failed: database or disk is full
+3	3	reconciler: could not record stop deadline: database or disk is full con
+3	3	usage: could not write usage.db error=unavailable: sqlite: database
+3	1	volume_observer: could not record volume preparation failure error=unavailabl
+3	1	reconciler: start failed: No space left on device (os error N) instance=
+3	1	status: persisting pod-start receipts failed: unavailable: sqlite: d
+3	1	audit: audit action="request.refused" subject="GET /vN/cluster/stat
+4	91	(all messages)
+4	24	status: persisting status reports failed: database or disk is full
+4	10	volume_observer: could not record volume preparation failure error=unavailabl
+4	10	reconciler: start failed: No space left on device (os error N) instance=
+4	8	volume_observer: could not record mounted volume error=unavailable: sqlite: d
+4	5	usage: could not write usage.db error=unavailable: sqlite: database
+4	3	status: persisting pod-start receipts failed: unavailable: sqlite: d
+4	1	other: Stopping nca.service - Nabedra Container Apps daemon...
+4	1	cli: nca daemon stopping; containers keep running
+4	1	dns: pod DNS stopped
+4	1	swim: swim: stopped
+4	1	raft: sending shutdown signal to RaftCore, sending res: Ok(())
+4	1	raft_core: recv from rx_shutdown
+4	1	raft_core: RaftCore shutdown complete
+4	1	step_down_watcher: RaftCore terminated, quit step_down_watcher
+4	1	core_state: RaftCore exited: Ok(Err(Stopped))
+4	1	tick: Timer shutdown signal sent: Ok(())
+4	1	tick: TickLoop received cancel signal while disabled, quit
+4	1	tick: Raft tick exited: Ok(())
+4	1	worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx
+4	1	other: nca.service: Deactivated successfully.
+4	1	other: Stopped nca.service - Nabedra Container Apps daemon.
+4	1	other: nca.service: Consumed N.Ns CPU time, N.NM memory peak.
+4	1	other: Started nca.service - Nabedra Container Apps daemon.
+4	1	cli: nca daemon starting version="N.N.N"
+4	1	view: cached endpoints do not match their digest, waiting for a fu
+4	1	helper: get_initial_state: vote: <TN-NN:->, last_purged_log_id: None
+4	1	helper: load membership from log: [N..N)
+4	1	helper: load key log ids from (None,None]
+4	1	engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote 
+4	1	engine_impl: startup done, id=N, target_state: Learner
+4	1	swim: swim: started listen=N.N.N.N:N
+4	1	dns: pod DNS listening listen=N.N.N.N:N upstreams=N
+4	1	nabedra_container_apps: DNS serving listen=N.N.N.N:N
+4	1	nabedra_container_apps: daemon started machine=N
+4	1	cli: nca daemon started
+4	1	view: storing the view in local.db failed, using it from memory un
+4	1	audit: audit action="request.refused" subject="GET /vN/cluster/stat
+5	26	(all messages)
+5	15	volume_observer: could not record mounted volume error=unavailable: sqlite: d
+5	4	status: persisting status reports failed: database or disk is full
+5	3	volume_observer: could not record volume preparation failure error=unavailabl
+5	3	reconciler: start failed: No space left on device (os error N) instance=
+5	1	audit: audit action="request.refused" subject="GET /vN/cluster/stat
+6	67	(all messages)
+6	26	status: persisting status reports failed: database or disk is full
+6	19	volume_observer: could not record mounted volume error=unavailable: sqlite: d
+6	7	volume_observer: could not record volume preparation failure error=unavailabl
+6	7	reconciler: start failed: No space left on device (os error N) instance=
+6	4	status: persisting pod-start receipts failed: unavailable: sqlite: d
+6	3	usage: could not write usage.db error=unavailable: sqlite: database
+6	1	audit: audit action="request.refused" subject="GET /vN/cluster/stat
+7	42	(all messages)
+7	18	volume_observer: could not record mounted volume error=unavailable: sqlite: d
+7	17	status: persisting status reports failed: database or disk is full
+7	2	usage: could not write usage.db error=unavailable: sqlite: database
+7	1	volume_observer: could not record volume preparation failure error=unavailabl
+7	1	reconciler: start failed: No space left on device (os error N) instance=
+7	1	status: persisting pod-start receipts failed: unavailable: sqlite: d
+7	1	audit: audit action="request.refused" subject="GET /vN/cluster/stat
+7	1	reconciler: could not record stop deadline: database or disk is full con
+8	132	(all messages)
+8	59	status: persisting status reports failed: database or disk is full
+8	42	volume_observer: could not record mounted volume error=unavailable: sqlite: d
+8	9	usage: could not write usage.db error=unavailable: sqlite: database
+8	7	status: persisting pod-start receipts failed: unavailable: sqlite: d
+8	5	volume_observer: could not record volume preparation failure error=unavailabl
+8	5	reconciler: start failed: No space left on device (os error N) instance=
+8	3	reconciler: could not record stop deadline: database or disk is full con
+8	1	audit: audit action="request.refused" subject="GET /vN/cluster/stat
+8	1	usage: could not clean usage.db error=unavailable: sqlite: database
+9	67	(all messages)
+9	27	volume_observer: could not record mounted volume error=unavailable: sqlite: d
+9	23	status: persisting status reports failed: database or disk is full
+9	4	volume_observer: could not record volume preparation failure error=unavailabl
+9	4	reconciler: start failed: No space left on device (os error N) instance=
+9	4	usage: could not write usage.db error=unavailable: sqlite: database
+9	2	reconciler: could not record stop deadline: database or disk is full con
+9	2	status: persisting pod-start receipts failed: unavailable: sqlite: d
+9	1	audit: audit action="request.refused" subject="GET /vN/cluster/stat

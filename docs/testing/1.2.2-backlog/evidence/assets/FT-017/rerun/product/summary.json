@@ -1,0 +1,1746 @@
+{
+ "fs": {
+  "iterations": 5688,
+  "first_zero_epoch": 1797436996.891512,
+  "iterations_from_first_zero": 5688,
+  "iterations_where_free_before_gt0": 1,
+  "max_free_before": 54444032,
+  "bytes_refilled": 54444032,
+  "iterations_where_free_after_gt0": 0,
+  "last_epoch": 1797437598.219931,
+  "largest_gap_s": 1.62,
+  "nonzero_before_events": [
+   [
+    -0.6,
+    54444032
+   ]
+  ]
+ },
+ "journal": {
+  "lines": 592,
+  "warn_error_lines": 554,
+  "disk_full_lines": 554,
+  "persisting_view_failed": 0,
+  "cached_view_unreadable": 0,
+  "top_kinds": [
+   [
+    "N-N-NTN:N:N.NZ  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full",
+    249
+   ],
+   [
+    "N-N-NTN:N:N.NZ  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full",
+    127
+   ],
+   [
+    "N-N-NTN:N:N.NZ  WARN nabedra_container_apps::machine::volume_observer: could not record volume preparation failure error=unavailable: sqlite: database or disk i",
+    46
+   ],
+   [
+    "N-N-NTN:N:N.NZ  WARN nabedra_container_apps::machine::usage: could not write usage.db error=unavailable: sqlite: database or disk is full",
+    35
+   ],
+   [
+    "N-N-NTN:N:N.NZ  WARN nabedra_container_apps::machine::status: persisting pod-start receipts failed: unavailable: sqlite: database or disk is full",
+    34
+   ],
+   [
+    "N-N-NTN:N:N.NZ  WARN nabedra_container_apps::machine::reconciler: start failed: No space left on device (os error N) instance=c-loc/main/N generation=N",
+    17
+   ],
+   [
+    "N-N-NTN:N:N.NZ  WARN nabedra_container_apps::machine::reconciler: start failed: No space left on device (os error N) instance=c-eph/main/N generation=N",
+    14
+   ],
+   [
+    "N-N-NTN:N:N.NZ  WARN nabedra_container_apps::machine::reconciler: start failed: No space left on device (os error N) instance=c-ephN/main/N generation=N",
+    8
+   ],
+   [
+    "N-N-NTN:N:N.NZ  WARN nabedra_container_apps::machine::reconciler: start failed: No space left on device (os error N) instance=c-locN/main/N generation=N",
+    7
+   ],
+   [
+    "N-N-NTN:N:N.NZ  WARN nabedra_container_apps::machine::view: storing the view in local.db failed, using it from memory until it can be stored: unavailable: sqlit",
+    2
+   ],
+   [
+    "N-N-NTN:N:N.NZ  WARN nabedra_container_apps::machine::reconciler: could not record stop deadline: database or disk is full container=NbNdNcNcaaefNaNbfNeNaaaNaNb",
+    1
+   ],
+   [
+    "N-N-NTN:N:N.NZ  WARN nabedra_container_apps::machine::reconciler: could not record stop deadline: database or disk is full container=fNbNaNdNecNaeNfNbeNdNbNefNd",
+    1
+   ]
+  ],
+  "first_full_lines": [
+   "1797437009.707970 m4 nca[514]: 2026-12-16T16:03:29.707893Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full",
+   "1797437009.735367 m4 nca[514]: 2026-12-16T16:03:29.735284Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full",
+   "1797437019.087252 m4 nca[514]: 2026-12-16T16:03:38.783485Z  WARN nabedra_container_apps::machine::view: storing the view in local.db failed, using it from memory until it can be stored: unavailable: sqlite: database or disk is full cursor=73",
+   "1797437019.087252 m4 nca[514]: 2026-12-16T16:03:38.783806Z  WARN nabedra_container_apps::machine::usage: could not write usage.db error=unavailable: sqlite: database or disk is full",
+   "1797437019.087252 m4 nca[514]: 2026-12-16T16:03:38.807989Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full",
+   "1797437026.828943 m4 nca[514]: 2026-12-16T16:03:46.828853Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full"
+  ],
+  "last_full_lines": [
+   "1797437597.361105 m4 nca[21029]: 2026-12-16T16:13:17.361025Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full",
+   "1797437597.362668 m4 nca[21029]: 2026-12-16T16:13:17.362591Z  WARN nabedra_container_apps::machine::volume_observer: could not record volume preparation failure error=unavailable: sqlite: database or disk is full",
+   "1797437597.362668 m4 nca[21029]: 2026-12-16T16:13:17.362669Z  WARN nabedra_container_apps::machine::reconciler: start failed: No space left on device (os error 28) instance=c-loc2/main/0 generation=1"
+  ]
+ },
+ "restart": {
+  "pre_db": {
+   "files": {
+    "local.db": 151552,
+    "local.db-shm": 32768,
+    "local.db-wal": 421888
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 6,
+   "bad_endpoint_rows": 0,
+   "endpoints_sha": "56b32e8ad8697487",
+   "cursor": 68,
+   "confirmed_at": 1797436962714,
+   "body_bytes": 11674,
+   "body_sha": "57b902b47baed79b",
+   "body_json": true,
+   "body_cursor": 68,
+   "apps_in_view": 6,
+   "ok": true,
+   "tag": "p-before-restart",
+   "copied_at": 1797437267.52,
+   "rel": 270.3,
+   "listing": [
+    "-rw------- 1 root root 151552 1797436950 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797436977 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 421888 1797437266 /var/lib/nca/local.db-wal",
+    "total 592",
+    "-rw------- 1 root root 151552 Dec 16 16:02 local.db",
+    "-rw------- 1 root root  32768 Dec 16 16:02 local.db-shm",
+    "-rw------- 1 root root 421888 Dec 16 16:07 local.db-wal"
+   ]
+  },
+  "pre_status_m4": {
+   "api_version": 3,
+   "cluster_id": "e80f6047-8eb8-449b-a2d6-95665175f03d",
+   "initialised": true,
+   "leader": "0000000000000001",
+   "leader_addr": "172.31.247.11:7400",
+   "machine": "0000000000000004",
+   "role": "member",
+   "version": "1.2.2",
+   "view_age_ms": 20147,
+   "view_cursor": 155,
+   "voter": false
+  },
+  "pre_status_m5": {
+   "api_version": 3,
+   "cluster_id": "e80f6047-8eb8-449b-a2d6-95665175f03d",
+   "initialised": true,
+   "leader": "0000000000000001",
+   "leader_addr": "172.31.247.11:7400",
+   "machine": "0000000000000005",
+   "role": "member",
+   "version": "1.2.2",
+   "view_age_ms": 8266,
+   "view_cursor": 142,
+   "voter": false
+  },
+  "pid_before": "514",
+  "free_before": [
+   "/dev/loop0          58675200     57335808            0 /var/lib/nca",
+   "/dev/sdd       1081101176832 582425755648 443683065856 /var/lib/docker",
+   "total 55848",
+   "drwx------ 5 root root     4096 1797436997 .",
+   "drwxr-xr-x 1 root root     4096 1797436930 ..",
+   "-rw-r--r-- 1 root root 54439936 1797436996 ft017.fill",
+   "-rw------- 1 root root   151552 1797436950 local.db",
+   "-rw------- 1 root root    32768 1797436977 local.db-shm",
+   "-rw------- 1 root root   421888 1797437267 local.db-wal",
+   "drwx------ 2 root root    16384 1797436930 lost+found",
+   "-rw------- 1 root root       45 1797436951 overlay.key",
+   "-rw-r--r-- 1 root root     4096 1797436951 raft.db",
+   "-rw-r--r-- 1 root root    32768 1797436951 raft.db-shm",
+   "-rw-r--r-- 1 root root    20632 1797436951 raft.db-wal",
+   "-rw-r--r-- 1 root root     4096 1797436950 state.db",
+   "-rw-r--r-- 1 root root    32768 1797436950 state.db-shm",
+   "-rw-r--r-- 1 root root  1895232 1797436951 state.db-wal",
+   "drwxr-xr-x 2 root root     4096 1797436949 tls",
+   "-rw-r--r-- 1 root root     4096 1797436951 usage.db",
+   "-rw-r--r-- 1 root root    32768 1797437018 usage.db-shm",
+   "-rw-r--r-- 1 root root    57344 1797437251 usage.db-wal",
+   "drwxr-xr-x 3 root root     4096 1797436960 volumes"
+  ],
+  "restart_at_rel": 270.8,
+  "systemctl_rc": 0,
+  "systemctl_stderr": "",
+  "first_status": {
+   "api_version": 3,
+   "cluster_id": "e80f6047-8eb8-449b-a2d6-95665175f03d",
+   "initialised": true,
+   "leader": "0000000000000001",
+   "leader_addr": "172.31.247.11:7400",
+   "machine": "0000000000000004",
+   "role": "member",
+   "version": "1.2.2",
+   "view_age_ms": 590,
+   "view_cursor": 158,
+   "voter": false
+  },
+  "answers_after_s": 1.2,
+  "status_trace": [
+   [
+    0.6,
+    "error: m4: nca --json status exited 1: {\"error\":{\"code\":\"unavailabl"
+   ],
+   [
+    1.2,
+    158,
+    590
+   ]
+  ],
+  "pid_after": "21029",
+  "active": "active",
+  "status_10s_after": {
+   "api_version": 3,
+   "cluster_id": "e80f6047-8eb8-449b-a2d6-95665175f03d",
+   "initialised": true,
+   "leader": "0000000000000001",
+   "leader_addr": "172.31.247.11:7400",
+   "machine": "0000000000000004",
+   "role": "member",
+   "version": "1.2.2",
+   "view_age_ms": 4004,
+   "view_cursor": 164,
+   "voter": false
+  },
+  "post_db": {
+   "files": {
+    "local.db": 151552,
+    "local.db-shm": 32768,
+    "local.db-wal": 421888
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 6,
+   "bad_endpoint_rows": 0,
+   "endpoints_sha": "56b32e8ad8697487",
+   "cursor": 68,
+   "confirmed_at": 1797436962714,
+   "body_bytes": 11674,
+   "body_sha": "57b902b47baed79b",
+   "body_json": true,
+   "body_cursor": 68,
+   "apps_in_view": 6,
+   "ok": true,
+   "tag": "q-after-restart",
+   "copied_at": 1797437280.21,
+   "rel": 282.9,
+   "listing": [
+    "-rw------- 1 root root 151552 1797437268 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797437268 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 421888 1797437277 /var/lib/nca/local.db-wal",
+    "total 592",
+    "-rw------- 1 root root 151552 Dec 16 16:07 local.db",
+    "-rw------- 1 root root  32768 Dec 16 16:07 local.db-shm",
+    "-rw------- 1 root root 421888 Dec 16 16:07 local.db-wal"
+   ]
+  },
+  "free_after": [
+   "/dev/loop0          58675200     57335808            0 /var/lib/nca",
+   "/dev/sdd       1081101176832 583063605248 443045216256 /var/lib/docker",
+   "total 55848",
+   "drwx------ 5 root root     4096 1797436997 .",
+   "drwxr-xr-x 1 root root     4096 1797436930 ..",
+   "-rw-r--r-- 1 root root 54439936 1797436996 ft017.fill",
+   "-rw------- 1 root root   151552 1797437268 local.db",
+   "-rw------- 1 root root    32768 1797437268 local.db-shm",
+   "-rw------- 1 root root   421888 1797437277 local.db-wal",
+   "drwx------ 2 root root    16384 1797436930 lost+found",
+   "-rw------- 1 root root       45 1797436951 overlay.key",
+   "-rw-r--r-- 1 root root     4096 1797437268 raft.db",
+   "-rw-r--r-- 1 root root    32768 1797437268 raft.db-shm",
+   "-rw-r--r-- 1 root root    20632 1797436951 raft.db-wal",
+   "-rw-r--r-- 1 root root     4096 1797437268 state.db",
+   "-rw-r--r-- 1 root root    32768 1797437268 state.db-shm",
+   "-rw-r--r-- 1 root root  1895232 1797436951 state.db-wal",
+   "drwxr-xr-x 2 root root     4096 1797436949 tls",
+   "-rw-r--r-- 1 root root     4096 1797437268 usage.db",
+   "-rw-r--r-- 1 root root    32768 1797437268 usage.db-shm",
+   "-rw-r--r-- 1 root root    57344 1797437269 usage.db-wal",
+   "drwxr-xr-x 3 root root     4096 1797436960 volumes"
+  ],
+  "journal_first_lines": [
+   "1797437268.332931 m4 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...",
+   "1797437268.333489 m4 nca[514]: 2026-12-16T16:07:48.332956Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running",
+   "1797437268.333489 m4 nca[514]: 2026-12-16T16:07:48.333089Z  INFO nabedra_container_apps::net::dns: pod DNS stopped",
+   "1797437268.333826 m4 nca[514]: 2026-12-16T16:07:48.333594Z  WARN nabedra_container_apps::machine::usage: could not write usage.db error=unavailable: sqlite: database or disk is full",
+   "1797437268.333996 m4 nca[514]: 2026-12-16T16:07:48.333940Z  INFO nabedra_container_apps::swim: swim: stopped",
+   "1797437268.334067 m4 nca[514]: 2026-12-16T16:07:48.334043Z  INFO openraft::raft: sending shutdown signal to RaftCore, sending res: Ok(())",
+   "1797437268.334067 m4 nca[514]: 2026-12-16T16:07:48.334062Z  INFO openraft::core::raft_core: recv from rx_shutdown",
+   "1797437268.335291 m4 nca[514]: 2026-12-16T16:07:48.335240Z  INFO openraft::core::raft_core: RaftCore shutdown complete",
+   "1797437268.335419 m4 nca[514]: 2026-12-16T16:07:48.335385Z  INFO openraft::core::step_down_watcher: RaftCore terminated, quit step_down_watcher",
+   "1797437268.335419 m4 nca[514]: 2026-12-16T16:07:48.335404Z  INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))",
+   "1797437268.335419 m4 nca[514]: 2026-12-16T16:07:48.335419Z  INFO openraft::core::tick: Timer shutdown signal sent: Ok(())",
+   "1797437268.335498 m4 nca[514]: 2026-12-16T16:07:48.335421Z  INFO openraft::core::tick: TickLoop received cancel signal while disabled, quit",
+   "1797437268.335498 m4 nca[514]: 2026-12-16T16:07:48.335458Z  INFO openraft::core::tick: Raft tick exited: Ok(())",
+   "1797437268.335532 m4 nca[514]: 2026-12-16T16:07:48.335501Z  INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx closed, state machine worker quit",
+   "1797437268.707868 m4 systemd[1]: nca.service: Deactivated successfully.",
+   "1797437268.708905 m4 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.",
+   "1797437268.709601 m4 systemd[1]: nca.service: Consumed 4.088s CPU time, 47.1M memory peak.",
+   "1797437268.727954 m4 systemd[1]: Started nca.service - Nabedra Container Apps daemon.",
+   "1797437268.747802 m4 nca[21029]: 2026-12-16T16:07:48.747725Z  INFO nabedra_container_apps::cli: nca daemon starting version=\"1.2.2\"",
+   "1797437268.849148 m4 nca[21029]: 2026-12-16T16:07:48.849057Z  INFO openraft::storage::helper: get_initial_state: vote: <T0-N4:->, last_purged_log_id: None, last_applied: None, committed: None, last_log_id: None",
+   "1797437268.849641 m4 nca[21029]: 2026-12-16T16:07:48.849299Z  INFO openraft::storage::helper: load membership from log: [0..0)",
+   "1797437268.849641 m4 nca[21029]: 2026-12-16T16:07:48.849313Z  INFO openraft::storage::helper: load key log ids from (None,None]",
+   "1797437268.884583 m4 nca[21029]: 2026-12-16T16:07:48.884489Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400",
+   "1797437268.885167 m4 nca[21029]: 2026-12-16T16:07:48.885060Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 0, node_id: 4 }, committed: false }, last_update: So",
+   "1797437268.885167 m4 nca[21029]: 2026-12-16T16:07:48.885143Z  INFO openraft::engine::engine_impl: startup done, id=4, target_state: Learner",
+   "1797437268.887636 m4 nca[21029]: 2026-12-16T16:07:48.887431Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.3.1:53 upstreams=1",
+   "1797437268.887636 m4 nca[21029]: 2026-12-16T16:07:48.887458Z  INFO nabedra_container_apps: DNS serving listen=100.64.3.1:53",
+   "1797437268.909835 m4 nca[21029]: 2026-12-16T16:07:48.909779Z  INFO nabedra_container_apps: daemon started machine=0000000000000004",
+   "1797437268.909835 m4 nca[21029]: 2026-12-16T16:07:48.909830Z  INFO nabedra_container_apps::cli: nca daemon started",
+   "1797437268.914260 m4 nca[21029]: 2026-12-16T16:07:48.913633Z  WARN nabedra_container_apps::machine::view: storing the view in local.db failed, using it from memory until it can be stored: unavailable: sqlite: database or disk is full cursor",
+   "1797437268.929883 m4 nca[21029]: 2026-12-16T16:07:48.928794Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full",
+   "1797437268.929883 m4 nca[21029]: 2026-12-16T16:07:48.929485Z  WARN nabedra_container_apps::machine::reconciler: could not record stop deadline: database or disk is full container=e07cb653d6c4ec1b8f47edf67743bb7c8c94bbe622fc88bfeb4fe6ff2c75f",
+   "1797437268.929883 m4 nca[21029]: 2026-12-16T16:07:48.929775Z  WARN nabedra_container_apps::machine::reconciler: could not record stop deadline: database or disk is full container=f5901cb0ae640b8a68db4ad32621126c4ced66e1c39fd8d5351fff8ccbd3e",
+   "1797437268.934586 m4 nca[21029]: 2026-12-16T16:07:48.929955Z  WARN nabedra_container_apps::machine::reconciler: could not record stop deadline: database or disk is full container=6f14e92211ef31644c376e1263659d9cffd00b622f6f8d04caba55569e6da",
+   "1797437268.934586 m4 nca[21029]: 2026-12-16T16:07:48.934019Z  WARN nabedra_container_apps::machine::reconciler: could not record stop deadline: database or disk is full container=0fe3dbc51a7134329f2ee4e91a500b62ca0a8c78a0d7990ab225d034b152a",
+   "1797437268.935148 m4 nca[21029]: 2026-12-16T16:07:48.935069Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full",
+   "1797437268.939025 m4 nca[21029]: 2026-12-16T16:07:48.938942Z  WARN nabedra_container_apps::machine::volume_observer: could not record volume preparation failure error=unavailable: sqlite: database or disk is full",
+   "1797437268.939025 m4 nca[21029]: 2026-12-16T16:07:48.939008Z  WARN nabedra_container_apps::machine::reconciler: start failed: No space left on device (os error 28) instance=c-eph/main/0 generation=1",
+   "1797437268.939222 m4 nca[21029]: 2026-12-16T16:07:48.939193Z  WARN nabedra_container_apps::machine::volume_observer: could not record volume preparation failure error=unavailable: sqlite: database or disk is full",
+   "1797437268.939222 m4 nca[21029]: 2026-12-16T16:07:48.939206Z  WARN nabedra_container_apps::machine::reconciler: start failed: No space left on device (os error 28) instance=c-loc/main/0 generation=1"
+  ]
+ },
+ "db_copies": [
+  {
+   "files": {
+    "local.db": 151552,
+    "local.db-shm": 32768,
+    "local.db-wal": 416152
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 6,
+   "bad_endpoint_rows": 0,
+   "endpoints_sha": "56b32e8ad8697487",
+   "cursor": 68,
+   "confirmed_at": 1797436962714,
+   "body_bytes": 11674,
+   "body_sha": "57b902b47baed79b",
+   "body_json": true,
+   "body_cursor": 68,
+   "apps_in_view": 6,
+   "ok": true,
+   "tag": "0-before-fill",
+   "copied_at": 1797436983.56,
+   "rel": null,
+   "listing": [
+    "-rw------- 1 root root 151552 1797436950 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797436977 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 416152 1797436975 /var/lib/nca/local.db-wal",
+    "total 588",
+    "-rw------- 1 root root 151552 Dec 16 16:02 local.db",
+    "-rw------- 1 root root  32768 Dec 16 16:02 local.db-shm",
+    "-rw------- 1 root root 416152 Dec 16 16:02 local.db-wal"
+   ]
+  },
+  {
+   "files": {
+    "local.db": 151552,
+    "local.db-shm": 32768,
+    "local.db-wal": 420272
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 6,
+   "bad_endpoint_rows": 0,
+   "endpoints_sha": "56b32e8ad8697487",
+   "cursor": 68,
+   "confirmed_at": 1797436962714,
+   "body_bytes": 11674,
+   "body_sha": "57b902b47baed79b",
+   "body_json": true,
+   "body_cursor": 68,
+   "apps_in_view": 6,
+   "ok": true,
+   "tag": "0b-at-full",
+   "copied_at": 1797436997.69,
+   "rel": 0.3,
+   "listing": [
+    "-rw------- 1 root root 151552 1797436950 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797436977 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 420272 1797436991 /var/lib/nca/local.db-wal",
+    "total 592",
+    "-rw------- 1 root root 151552 Dec 16 16:02 local.db",
+    "-rw------- 1 root root  32768 Dec 16 16:02 local.db-shm",
+    "-rw------- 1 root root 420272 Dec 16 16:03 local.db-wal"
+   ]
+  },
+  {
+   "files": {
+    "local.db": 151552,
+    "local.db-shm": 32768,
+    "local.db-wal": 421888
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 6,
+   "bad_endpoint_rows": 0,
+   "endpoints_sha": "56b32e8ad8697487",
+   "cursor": 68,
+   "confirmed_at": 1797436962714,
+   "body_bytes": 11674,
+   "body_sha": "57b902b47baed79b",
+   "body_json": true,
+   "body_cursor": 68,
+   "apps_in_view": 6,
+   "ok": true,
+   "tag": "1-early",
+   "copied_at": 1797437057.52,
+   "rel": 60.1,
+   "listing": [
+    "-rw------- 1 root root 151552 1797436950 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797436977 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 421888 1797437057 /var/lib/nca/local.db-wal",
+    "total 592",
+    "-rw------- 1 root root 151552 Dec 16 16:02 local.db",
+    "-rw------- 1 root root  32768 Dec 16 16:02 local.db-shm",
+    "-rw------- 1 root root 421888 Dec 16 16:04 local.db-wal"
+   ]
+  },
+  {
+   "files": {
+    "local.db": 151552,
+    "local.db-shm": 32768,
+    "local.db-wal": 421888
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 6,
+   "bad_endpoint_rows": 0,
+   "endpoints_sha": "56b32e8ad8697487",
+   "cursor": 68,
+   "confirmed_at": 1797436962714,
+   "body_bytes": 11674,
+   "body_sha": "57b902b47baed79b",
+   "body_json": true,
+   "body_cursor": 68,
+   "apps_in_view": 6,
+   "ok": true,
+   "tag": "2-mid",
+   "copied_at": 1797437147.52,
+   "rel": 150.2,
+   "listing": [
+    "-rw------- 1 root root 151552 1797436950 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797436977 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 421888 1797437147 /var/lib/nca/local.db-wal",
+    "total 592",
+    "-rw------- 1 root root 151552 Dec 16 16:02 local.db",
+    "-rw------- 1 root root  32768 Dec 16 16:02 local.db-shm",
+    "-rw------- 1 root root 421888 Dec 16 16:05 local.db-wal"
+   ]
+  },
+  {
+   "files": {
+    "local.db": 151552,
+    "local.db-shm": 32768,
+    "local.db-wal": 421888
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 6,
+   "bad_endpoint_rows": 0,
+   "endpoints_sha": "56b32e8ad8697487",
+   "cursor": 68,
+   "confirmed_at": 1797436962714,
+   "body_bytes": 11674,
+   "body_sha": "57b902b47baed79b",
+   "body_json": true,
+   "body_cursor": 68,
+   "apps_in_view": 6,
+   "ok": true,
+   "tag": "p-before-restart",
+   "copied_at": 1797437267.52,
+   "rel": 270.3,
+   "listing": [
+    "-rw------- 1 root root 151552 1797436950 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797436977 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 421888 1797437266 /var/lib/nca/local.db-wal",
+    "total 592",
+    "-rw------- 1 root root 151552 Dec 16 16:02 local.db",
+    "-rw------- 1 root root  32768 Dec 16 16:02 local.db-shm",
+    "-rw------- 1 root root 421888 Dec 16 16:07 local.db-wal"
+   ]
+  },
+  {
+   "files": {
+    "local.db": 151552,
+    "local.db-shm": 32768,
+    "local.db-wal": 421888
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 6,
+   "bad_endpoint_rows": 0,
+   "endpoints_sha": "56b32e8ad8697487",
+   "cursor": 68,
+   "confirmed_at": 1797436962714,
+   "body_bytes": 11674,
+   "body_sha": "57b902b47baed79b",
+   "body_json": true,
+   "body_cursor": 68,
+   "apps_in_view": 6,
+   "ok": true,
+   "tag": "q-after-restart",
+   "copied_at": 1797437280.21,
+   "rel": 282.9,
+   "listing": [
+    "-rw------- 1 root root 151552 1797437268 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797437268 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 421888 1797437277 /var/lib/nca/local.db-wal",
+    "total 592",
+    "-rw------- 1 root root 151552 Dec 16 16:07 local.db",
+    "-rw------- 1 root root  32768 Dec 16 16:07 local.db-shm",
+    "-rw------- 1 root root 421888 Dec 16 16:07 local.db-wal"
+   ]
+  },
+  {
+   "files": {
+    "local.db": 151552,
+    "local.db-shm": 32768,
+    "local.db-wal": 421888
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 6,
+   "bad_endpoint_rows": 0,
+   "endpoints_sha": "56b32e8ad8697487",
+   "cursor": 68,
+   "confirmed_at": 1797436962714,
+   "body_bytes": 11674,
+   "body_sha": "57b902b47baed79b",
+   "body_json": true,
+   "body_cursor": 68,
+   "apps_in_view": 6,
+   "ok": true,
+   "tag": "3-late",
+   "copied_at": 1797437447.52,
+   "rel": 450.2,
+   "listing": [
+    "-rw------- 1 root root 151552 1797437268 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797437268 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 421888 1797437446 /var/lib/nca/local.db-wal",
+    "total 592",
+    "-rw------- 1 root root 151552 Dec 16 16:07 local.db",
+    "-rw------- 1 root root  32768 Dec 16 16:07 local.db-shm",
+    "-rw------- 1 root root 421888 Dec 16 16:10 local.db-wal"
+   ]
+  },
+  {
+   "files": {
+    "local.db": 151552,
+    "local.db-shm": 32768,
+    "local.db-wal": 421888
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 6,
+   "bad_endpoint_rows": 0,
+   "endpoints_sha": "56b32e8ad8697487",
+   "cursor": 68,
+   "confirmed_at": 1797436962714,
+   "body_bytes": 11674,
+   "body_sha": "57b902b47baed79b",
+   "body_json": true,
+   "body_cursor": 68,
+   "apps_in_view": 6,
+   "ok": true,
+   "tag": "4-end-of-hold",
+   "copied_at": 1797437597.57,
+   "rel": 600.2,
+   "listing": [
+    "-rw------- 1 root root 151552 1797437268 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797437268 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 421888 1797437597 /var/lib/nca/local.db-wal",
+    "total 592",
+    "-rw------- 1 root root 151552 Dec 16 16:07 local.db",
+    "-rw------- 1 root root  32768 Dec 16 16:07 local.db-shm",
+    "-rw------- 1 root root 421888 Dec 16 16:13 local.db-wal"
+   ]
+  },
+  {
+   "files": {
+    "local.db": 151552,
+    "local.db-shm": 32768,
+    "local.db-wal": 510912
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 19,
+   "bad_endpoint_rows": 0,
+   "endpoints_sha": "ab0eb489ca8f96be",
+   "cursor": 294,
+   "confirmed_at": 1797437601393,
+   "body_bytes": 34083,
+   "body_sha": "eb37690528f00c96",
+   "body_json": true,
+   "body_cursor": 294,
+   "apps_in_view": 19,
+   "ok": true,
+   "tag": "5a-after-free",
+   "copied_at": 1797437608.32,
+   "rel": 611.0,
+   "listing": [
+    "-rw------- 1 root root 151552 1797437268 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797437602 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 510912 1797437602 /var/lib/nca/local.db-wal",
+    "total 680",
+    "-rw------- 1 root root 151552 Dec 16 16:07 local.db",
+    "-rw------- 1 root root  32768 Dec 16 16:13 local.db-shm",
+    "-rw------- 1 root root 510912 Dec 16 16:13 local.db-wal"
+   ]
+  },
+  {
+   "files": {
+    "local.db": 151552,
+    "local.db-shm": 32768,
+    "local.db-wal": 1104192
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 19,
+   "bad_endpoint_rows": 0,
+   "endpoints_sha": "3170e051e9b813ee",
+   "cursor": 326,
+   "confirmed_at": 1797437788664,
+   "body_bytes": 34080,
+   "body_sha": "6e388dfed4532fb0",
+   "body_json": true,
+   "body_cursor": 326,
+   "apps_in_view": 19,
+   "ok": true,
+   "tag": "5-after-heal",
+   "copied_at": 1797437790.62,
+   "rel": 793.3,
+   "listing": [
+    "-rw------- 1 root root  151552 1797437268 /var/lib/nca/local.db",
+    "-rw------- 1 root root   32768 1797437788 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 1104192 1797437788 /var/lib/nca/local.db-wal",
+    "total 1260",
+    "-rw------- 1 root root  151552 Dec 16 16:07 local.db",
+    "-rw------- 1 root root   32768 Dec 16 16:16 local.db-shm",
+    "-rw------- 1 root root 1104192 Dec 16 16:16 local.db-wal"
+   ]
+  }
+ ],
+ "heal": {
+  "converged_after_s": 191.6,
+  "non_disk_after_s": 2.2,
+  "disk_pods_ready_after_s": {
+   "c-eph2/c-eph2:0:185": 18.7,
+   "c-loc/c-loc:0:88": 191.6,
+   "c-loc2/c-loc2:0:253": 67.7,
+   "c-sec2/c-sec2:0:237": 2.2
+  },
+  "trace_len": 74,
+  "last": {
+   "t": 191.6,
+   "running": 19,
+   "placed": 19,
+   "only_running": [],
+   "only_placed": [],
+   "not_ready": [],
+   "removed_left": [],
+   "cursor_m4": 326,
+   "cursor_m5": 323
+  },
+  "first": {
+   "t": 2.2,
+   "running": 16,
+   "placed": 19,
+   "only_running": [],
+   "only_placed": [
+    "c-eph2/main/0",
+    "c-loc/main/0",
+    "c-loc2/main/0"
+   ],
+   "not_ready": [
+    "c-eph2/c-eph2:0:185",
+    "c-loc/c-loc:0:88",
+    "c-loc2/c-loc2:0:253"
+   ],
+   "removed_left": [],
+   "cursor_m4": 294,
+   "cursor_m5": 287
+  }
+ },
+ "changes": [
+  {
+   "n": 1,
+   "label": "01 deploy c-plain scale 1",
+   "kind": "P",
+   "at_rel": 20.1,
+   "late_s": 0.0,
+   "took_s": 0.1,
+   "result": "ok",
+   "cursor_before": 68,
+   "cursor_after": 73,
+   "cursor_moved_after_s": 1.4
+  },
+  {
+   "n": 2,
+   "label": "02 deploy c-eph scale 1, ephemeral volume",
+   "kind": "E",
+   "at_rel": 45.1,
+   "late_s": 0.0,
+   "took_s": 0.07,
+   "result": "ok",
+   "cursor_before": 82,
+   "cursor_after": 83,
+   "cursor_moved_after_s": 0.1
+  },
+  {
+   "n": 3,
+   "label": "03 deploy c-loc scale 1, local volume 8Mi",
+   "kind": "L",
+   "at_rel": 70.2,
+   "late_s": 0.0,
+   "took_s": 0.05,
+   "result": "ok",
+   "cursor_before": 85,
+   "cursor_after": 87,
+   "cursor_moved_after_s": 0.1
+  },
+  {
+   "n": 4,
+   "label": "04 scale c-gone 1 -> 2 (c-gone ran on m4 before the fill)",
+   "kind": "P",
+   "at_rel": 95.1,
+   "late_s": 0.0,
+   "took_s": 0.02,
+   "result": "ok",
+   "cursor_before": 89,
+   "cursor_after": 92,
+   "cursor_moved_after_s": 0.1
+  },
+  {
+   "n": 5,
+   "label": "05 deploy c-sec scale 1, secret env",
+   "kind": "S",
+   "at_rel": 120.1,
+   "late_s": 0.0,
+   "took_s": 0.06,
+   "result": "ok",
+   "cursor_before": 96,
+   "cursor_after": 98,
+   "cursor_moved_after_s": 1.2
+  },
+  {
+   "n": 6,
+   "label": "06 scale c-plain 1 -> 3",
+   "kind": "P",
+   "at_rel": 145.2,
+   "late_s": 0.0,
+   "took_s": 0.03,
+   "result": "ok",
+   "cursor_before": 102,
+   "cursor_after": 103,
+   "cursor_moved_after_s": 0.2
+  },
+  {
+   "n": 7,
+   "label": "07 remove c-gone (ran on m4 before the fill)",
+   "kind": "X",
+   "at_rel": 170.1,
+   "late_s": 0.0,
+   "took_s": 0.04,
+   "result": "ok",
+   "cursor_before": 113,
+   "cursor_after": 114,
+   "cursor_moved_after_s": 0.1
+  },
+  {
+   "n": 8,
+   "label": "08 scale c-plain 3 -> 1",
+   "kind": "X",
+   "at_rel": 195.1,
+   "late_s": 0.0,
+   "took_s": 4.02,
+   "result": "ok",
+   "cursor_before": 120,
+   "cursor_after": 127,
+   "cursor_moved_after_s": 0.2
+  },
+  {
+   "n": 9,
+   "label": "09 change env of c-plain (rollout)",
+   "kind": "P",
+   "at_rel": 220.1,
+   "late_s": 0.0,
+   "took_s": 0.05,
+   "result": "ok",
+   "cursor_before": 135,
+   "cursor_after": 137,
+   "cursor_moved_after_s": 0.1
+  },
+  {
+   "n": 10,
+   "label": "10 deploy c-plain2 scale 2",
+   "kind": "P",
+   "at_rel": 245.1,
+   "late_s": 0.0,
+   "took_s": 0.08,
+   "result": "ok",
+   "cursor_before": 148,
+   "cursor_after": 151,
+   "cursor_moved_after_s": 1.3
+  },
+  {
+   "n": 11,
+   "label": "11 remove c-eph",
+   "kind": "X",
+   "at_rel": 310.1,
+   "late_s": 0.0,
+   "took_s": 0.04,
+   "result": "ok",
+   "cursor_before": 171,
+   "cursor_after": 178,
+   "cursor_moved_after_s": 0.1
+  },
+  {
+   "n": 12,
+   "label": "12 label m4 extra=1",
+   "kind": "X",
+   "at_rel": 335.1,
+   "late_s": 0.0,
+   "took_s": 0.04,
+   "result": "ok",
+   "cursor_before": 179,
+   "cursor_after": 181,
+   "cursor_moved_after_s": 0.1
+  },
+  {
+   "n": 13,
+   "label": "13 deploy c-eph2 scale 1, ephemeral volume",
+   "kind": "E",
+   "at_rel": 360.1,
+   "late_s": 0.0,
+   "took_s": 0.04,
+   "result": "ok",
+   "cursor_before": 181,
+   "cursor_after": 185,
+   "cursor_moved_after_s": 0.7
+  },
+  {
+   "n": 14,
+   "label": "14 scale c-plain2 2 -> 4",
+   "kind": "P",
+   "at_rel": 385.1,
+   "late_s": 0.0,
+   "took_s": 0.02,
+   "result": "ok",
+   "cursor_before": 186,
+   "cursor_after": 187,
+   "cursor_moved_after_s": 0.1
+  },
+  {
+   "n": 15,
+   "label": "15 deploy c-plain3 scale 3",
+   "kind": "P",
+   "at_rel": 410.1,
+   "late_s": 0.0,
+   "took_s": 0.03,
+   "result": "ok",
+   "cursor_before": 192,
+   "cursor_after": 195,
+   "cursor_moved_after_s": 1.3
+  },
+  {
+   "n": 16,
+   "label": "16 scale c-plain3 3 -> 5",
+   "kind": "P",
+   "at_rel": 435.1,
+   "late_s": 0.0,
+   "took_s": 2.93,
+   "result": "ok",
+   "cursor_before": 198,
+   "cursor_after": 201,
+   "cursor_moved_after_s": 0.1
+  },
+  {
+   "n": 17,
+   "label": "17 remove c-sec",
+   "kind": "X",
+   "at_rel": 460.1,
+   "late_s": 0.0,
+   "took_s": 0.06,
+   "result": "ok",
+   "cursor_before": 206,
+   "cursor_after": 208,
+   "cursor_moved_after_s": 0.1
+  },
+  {
+   "n": 18,
+   "label": "18 change env of c-plain3 (rollout)",
+   "kind": "P",
+   "at_rel": 485.1,
+   "late_s": 0.0,
+   "took_s": 0.02,
+   "result": "ok",
+   "cursor_before": 214,
+   "cursor_after": 218,
+   "cursor_moved_after_s": 0.1
+  },
+  {
+   "n": 19,
+   "label": "19 deploy c-sec2 scale 1, secret env",
+   "kind": "S",
+   "at_rel": 510.1,
+   "late_s": 0.0,
+   "took_s": 3.38,
+   "result": "ok",
+   "cursor_before": 231,
+   "cursor_after": 234,
+   "cursor_moved_after_s": 0.1
+  },
+  {
+   "n": 20,
+   "label": "20 deploy c-loc2 scale 1, local volume 8Mi, pinned to m4",
+   "kind": "L",
+   "at_rel": 535.1,
+   "late_s": 0.0,
+   "took_s": 1.23,
+   "result": "ok",
+   "cursor_before": 251,
+   "cursor_after": 252,
+   "cursor_moved_after_s": 0.1
+  }
+ ],
+ "effects": [
+  {
+   "n": 1,
+   "label": "01 deploy c-plain scale 1",
+   "effect_after_s": 12.9,
+   "ok": true
+  },
+  {
+   "n": 2,
+   "label": "02 deploy c-eph scale 1, ephemeral volume",
+   "effect_after_s": 4.7,
+   "ok": true
+  },
+  {
+   "n": 3,
+   "label": "03 deploy c-loc scale 1, local volume 8Mi",
+   "effect_after_s": 4.6,
+   "ok": true
+  },
+  {
+   "n": 4,
+   "label": "04 scale c-gone 1 -> 2 (c-gone ran on m4 before ",
+   "effect_after_s": 4.0,
+   "ok": true
+  },
+  {
+   "n": 5,
+   "label": "05 deploy c-sec scale 1, secret env",
+   "effect_after_s": 4.7,
+   "ok": true
+  },
+  {
+   "n": 6,
+   "label": "06 scale c-plain 1 -> 3",
+   "effect_after_s": 6.2,
+   "ok": true
+  },
+  {
+   "n": 7,
+   "label": "07 remove c-gone (ran on m4 before the fill)",
+   "effect_after_s": 6.8,
+   "ok": true
+  },
+  {
+   "n": 8,
+   "label": "08 scale c-plain 3 -> 1",
+   "effect_after_s": 12.4,
+   "ok": true
+  },
+  {
+   "n": 9,
+   "label": "09 change env of c-plain (rollout)",
+   "effect_after_s": 2.6,
+   "ok": true
+  },
+  {
+   "n": 10,
+   "label": "10 deploy c-plain2 scale 2",
+   "effect_after_s": 3.1,
+   "ok": true
+  },
+  {
+   "n": 11,
+   "label": "11 remove c-eph",
+   "effect_after_s": 0.0,
+   "ok": true
+  },
+  {
+   "n": 12,
+   "label": "12 label m4 extra=1",
+   "effect_after_s": "cursor only",
+   "ok": true
+  },
+  {
+   "n": 13,
+   "label": "13 deploy c-eph2 scale 1, ephemeral volume",
+   "effect_after_s": 4.5,
+   "ok": true
+  },
+  {
+   "n": 14,
+   "label": "14 scale c-plain2 2 -> 4",
+   "effect_after_s": 1.1,
+   "ok": true
+  },
+  {
+   "n": 15,
+   "label": "15 deploy c-plain3 scale 3",
+   "effect_after_s": 32.4,
+   "ok": true
+  },
+  {
+   "n": 16,
+   "label": "16 scale c-plain3 3 -> 5",
+   "effect_after_s": 7.4,
+   "ok": true
+  },
+  {
+   "n": 17,
+   "label": "17 remove c-sec",
+   "effect_after_s": 7.9,
+   "ok": true
+  },
+  {
+   "n": 18,
+   "label": "18 change env of c-plain3 (rollout)",
+   "effect_after_s": 3.2,
+   "ok": true
+  },
+  {
+   "n": 19,
+   "label": "19 deploy c-sec2 scale 1, secret env",
+   "effect_after_s": 4.5,
+   "ok": true
+  },
+  {
+   "n": 20,
+   "label": "20 deploy c-loc2 scale 1, local volume 8Mi, pinn",
+   "effect_after_s": 4.5,
+   "ok": true
+  }
+ ],
+ "event_actions": {
+  "create": 25,
+  "start": 25,
+  "kill": 30,
+  "stop": 15,
+  "die": 15,
+  "destroy": 15
+ },
+ "new_starts_on_m4": [
+  {
+   "app": "c-plain",
+   "pod": "c-plain:0:73",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 21.7,
+   "states": [
+    "pending",
+    "starting",
+    "ready",
+    "draining"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  },
+  {
+   "app": "c-eph",
+   "pod": "c-eph:0:84",
+   "gen": 1,
+   "machine": "4",
+   "kind": "E",
+   "first_rel": 49.8,
+   "states": [
+    "failed"
+   ],
+   "message": "start failed: No space left on device (os error 28)",
+   "failed_msg": "start failed: No space left on device (os error 28)",
+   "ready_seen": false
+  },
+  {
+   "app": "c-loc",
+   "pod": "c-loc:0:88",
+   "gen": 1,
+   "machine": "4",
+   "kind": "L",
+   "first_rel": 74.8,
+   "states": [
+    "failed"
+   ],
+   "message": "start failed: No space left on device (os error 28)",
+   "failed_msg": "start failed: No space left on device (os error 28)",
+   "ready_seen": false
+  },
+  {
+   "app": "c-sec",
+   "pod": "c-sec:0:98",
+   "gen": 1,
+   "machine": "4",
+   "kind": "S",
+   "first_rel": 124.8,
+   "states": [
+    "starting",
+    "ready",
+    "starting",
+    "failed",
+    "ready"
+   ],
+   "message": null,
+   "failed_msg": "container exited with code 137",
+   "ready_seen": true
+  },
+  {
+   "app": "c-plain",
+   "pod": "c-plain:1:104",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 149.8,
+   "states": [
+    "ready",
+    "draining"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  },
+  {
+   "app": "c-plain",
+   "pod": "c-plain:2:104",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 149.8,
+   "states": [
+    "ready",
+    "draining"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  },
+  {
+   "app": "c-plain",
+   "pod": "c-plain:0:137",
+   "gen": 2,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 224.8,
+   "states": [
+    "ready",
+    "starting",
+    "ready"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  },
+  {
+   "app": "c-plain2",
+   "pod": "c-plain2:0:151",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 249.8,
+   "states": [
+    "ready",
+    "starting",
+    "ready"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  },
+  {
+   "app": "c-plain2",
+   "pod": "c-plain2:1:151",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 249.8,
+   "states": [
+    "ready",
+    "starting",
+    "failed",
+    "ready"
+   ],
+   "message": null,
+   "failed_msg": "container exited with code 137",
+   "ready_seen": true
+  },
+  {
+   "app": "c-eph2",
+   "pod": "c-eph2:0:185",
+   "gen": 1,
+   "machine": "4",
+   "kind": "E",
+   "first_rel": 364.6,
+   "states": [
+    "failed"
+   ],
+   "message": "start failed: No space left on device (os error 28)",
+   "failed_msg": "start failed: No space left on device (os error 28)",
+   "ready_seen": false
+  },
+  {
+   "app": "c-plain2",
+   "pod": "c-plain2:2:188",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 389.6,
+   "states": [
+    "ready"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  },
+  {
+   "app": "c-plain2",
+   "pod": "c-plain2:3:188",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 389.6,
+   "states": [
+    "ready"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  },
+  {
+   "app": "c-plain3",
+   "pod": "c-plain3:0:195",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 414.6,
+   "states": [
+    "ready",
+    "draining"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  },
+  {
+   "app": "c-plain3",
+   "pod": "c-plain3:1:195",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 414.6,
+   "states": [
+    "ready",
+    "draining"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  },
+  {
+   "app": "c-plain3",
+   "pod": "c-plain3:2:195",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 414.6,
+   "states": [
+    "ready",
+    "draining"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  },
+  {
+   "app": "c-plain3",
+   "pod": "c-plain3:3:202",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 439.6,
+   "states": [
+    "starting",
+    "ready",
+    "draining"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  },
+  {
+   "app": "c-plain3",
+   "pod": "c-plain3:4:202",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 439.6,
+   "states": [
+    "starting",
+    "ready",
+    "draining"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  },
+  {
+   "app": "c-plain3",
+   "pod": "c-plain3:0:218",
+   "gen": 2,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 489.6,
+   "states": [
+    "ready"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  },
+  {
+   "app": "c-plain3",
+   "pod": "c-plain3:1:231",
+   "gen": 2,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 504.6,
+   "states": [
+    "pending",
+    "ready"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  },
+  {
+   "app": "c-sec2",
+   "pod": "c-sec2:0:237",
+   "gen": 1,
+   "machine": "4",
+   "kind": "S",
+   "first_rel": 514.6,
+   "states": [
+    "starting",
+    "ready"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  },
+  {
+   "app": "c-plain3",
+   "pod": "c-plain3:2:248",
+   "gen": 2,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 524.6,
+   "states": [
+    "starting",
+    "ready"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  },
+  {
+   "app": "c-loc2",
+   "pod": "c-loc2:0:253",
+   "gen": 1,
+   "machine": "4",
+   "kind": "L",
+   "first_rel": 539.6,
+   "states": [
+    "failed"
+   ],
+   "message": "start failed: No space left on device (os error 28)",
+   "failed_msg": "start failed: No space left on device (os error 28)",
+   "ready_seen": false
+  },
+  {
+   "app": "c-plain3",
+   "pod": "c-plain3:3:264",
+   "gen": 2,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 544.8,
+   "states": [
+    "starting",
+    "ready"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  },
+  {
+   "app": "c-plain3",
+   "pod": "c-plain3:4:282",
+   "gen": 2,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 568.1,
+   "states": [
+    "starting",
+    "ready"
+   ],
+   "message": null,
+   "failed_msg": null,
+   "ready_seen": true
+  }
+ ],
+ "starts_need_disk": [
+  {
+   "pod": "c-eph:0:84",
+   "app": "c-eph",
+   "states": "failed",
+   "failed_with_message": true,
+   "message": "start failed: No space left on device (os error 28)",
+   "start_failed_lines": 14,
+   "docker_creates": [],
+   "runs_before_after_restart": [
+    {
+     "failures": 8,
+     "first_rel": 46.2,
+     "gaps_s": [
+      1.0,
+      2.0,
+      4.0,
+      8.0,
+      16.0,
+      32.0,
+      64.0
+     ],
+     "backoff_s": [
+      1.0,
+      2.0,
+      4.0,
+      8.0,
+      16.0,
+      32.0,
+      64.0
+     ],
+     "within": true
+    },
+    {
+     "failures": 6,
+     "first_rel": 271.4,
+     "gaps_s": [
+      1.0,
+      2.0,
+      5.0,
+      9.0,
+      16.0
+     ],
+     "backoff_s": [
+      1.0,
+      2.0,
+      4.0,
+      8.0,
+      16.0
+     ],
+     "within": true
+    }
+   ]
+  },
+  {
+   "pod": "c-loc:0:88",
+   "app": "c-loc",
+   "states": "failed",
+   "failed_with_message": true,
+   "message": "start failed: No space left on device (os error 28)",
+   "start_failed_lines": 17,
+   "docker_creates": [],
+   "runs_before_after_restart": [
+    {
+     "failures": 8,
+     "first_rel": 71.2,
+     "gaps_s": [
+      1.0,
+      2.0,
+      4.0,
+      8.0,
+      16.0,
+      32.0,
+      64.0
+     ],
+     "backoff_s": [
+      1.0,
+      2.0,
+      4.0,
+      8.0,
+      16.0,
+      32.0,
+      64.0
+     ],
+     "within": true
+    },
+    {
+     "failures": 9,
+     "first_rel": 271.4,
+     "gaps_s": [
+      1.0,
+      2.0,
+      5.0,
+      9.0,
+      16.0,
+      32.0,
+      64.0,
+      128.0
+     ],
+     "backoff_s": [
+      1.0,
+      2.0,
+      4.0,
+      8.0,
+      16.0,
+      32.0,
+      64.0,
+      128.0
+     ],
+     "within": true
+    }
+   ]
+  },
+  {
+   "pod": "c-eph2:0:185",
+   "app": "c-eph2",
+   "states": "failed",
+   "failed_with_message": true,
+   "message": "start failed: No space left on device (os error 28)",
+   "start_failed_lines": 8,
+   "docker_creates": [],
+   "runs_before_after_restart": [
+    {
+     "failures": 0,
+     "first_rel": null,
+     "gaps_s": [],
+     "backoff_s": [],
+     "within": true
+    },
+    {
+     "failures": 8,
+     "first_rel": 360.4,
+     "gaps_s": [
+      1.0,
+      2.0,
+      4.0,
+      8.0,
+      16.0,
+      32.0,
+      64.5
+     ],
+     "backoff_s": [
+      1.0,
+      2.0,
+      4.0,
+      8.0,
+      16.0,
+      32.0,
+      64.0
+     ],
+     "within": true
+    }
+   ]
+  },
+  {
+   "pod": "c-loc2:0:253",
+   "app": "c-loc2",
+   "states": "failed",
+   "failed_with_message": true,
+   "message": "start failed: No space left on device (os error 28)",
+   "start_failed_lines": 7,
+   "docker_creates": [],
+   "runs_before_after_restart": [
+    {
+     "failures": 0,
+     "first_rel": null,
+     "gaps_s": [],
+     "backoff_s": [],
+     "within": true
+    },
+    {
+     "failures": 7,
+     "first_rel": 536.8,
+     "gaps_s": [
+      1.0,
+      2.9,
+      3.1,
+      8.1,
+      16.0,
+      32.0
+     ],
+     "backoff_s": [
+      1.0,
+      2.0,
+      4.0,
+      8.0,
+      16.0,
+      32.0
+     ],
+     "within": false
+    }
+   ]
+  }
+ ],
+ "journal_rates": {
+  "0": {
+   "total": 26,
+   "WARN status: persisting status reports failed: database or disk is full": 12,
+   "WARN volume_observer: could not record mounted volume error=unavailable: sqlite: database or": 0,
+   "WARN volume_observer: could not record volume preparation failure error=unavailable: sqlite:": 4,
+   "WARN usage: could not write usage.db error=unavailable: sqlite: database or disk i": 2,
+   "WARN status: persisting pod-start receipts failed: unavailable: sqlite: database or": 2,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-loc/main": 0,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-eph/main": 4,
+   "INFO audit: audit action=\"request.refused\" subject=\"GET /vN/cluster/status\" actor=": 1
+  },
+  "1": {
+   "total": 34,
+   "WARN status: persisting status reports failed: database or disk is full": 12,
+   "WARN volume_observer: could not record mounted volume error=unavailable: sqlite: database or": 0,
+   "WARN volume_observer: could not record volume preparation failure error=unavailable: sqlite:": 9,
+   "WARN usage: could not write usage.db error=unavailable: sqlite: database or disk i": 2,
+   "WARN status: persisting pod-start receipts failed: unavailable: sqlite: database or": 1,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-loc/main": 6,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-eph/main": 3,
+   "INFO audit: audit action=\"request.refused\" subject=\"GET /vN/cluster/status\" actor=": 1
+  },
+  "2": {
+   "total": 46,
+   "WARN status: persisting status reports failed: database or disk is full": 31,
+   "WARN volume_observer: could not record mounted volume error=unavailable: sqlite: database or": 0,
+   "WARN volume_observer: could not record volume preparation failure error=unavailable: sqlite:": 2,
+   "WARN usage: could not write usage.db error=unavailable: sqlite: database or disk i": 4,
+   "WARN status: persisting pod-start receipts failed: unavailable: sqlite: database or": 4,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-loc/main": 1,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-eph/main": 1,
+   "INFO audit: audit action=\"request.refused\" subject=\"GET /vN/cluster/status\" actor=": 1
+  },
+  "3": {
+   "total": 38,
+   "WARN status: persisting status reports failed: database or disk is full": 26,
+   "WARN volume_observer: could not record mounted volume error=unavailable: sqlite: database or": 0,
+   "WARN volume_observer: could not record volume preparation failure error=unavailable: sqlite:": 1,
+   "WARN usage: could not write usage.db error=unavailable: sqlite: database or disk i": 4,
+   "WARN status: persisting pod-start receipts failed: unavailable: sqlite: database or": 2,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-loc/main": 1,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-eph/main": 0,
+   "INFO audit: audit action=\"request.refused\" subject=\"GET /vN/cluster/status\" actor=": 1
+  },
+  "4": {
+   "total": 115,
+   "WARN status: persisting status reports failed: database or disk is full": 35,
+   "WARN volume_observer: could not record mounted volume error=unavailable: sqlite: database or": 13,
+   "WARN volume_observer: could not record volume preparation failure error=unavailable: sqlite:": 10,
+   "WARN usage: could not write usage.db error=unavailable: sqlite: database or disk i": 5,
+   "WARN status: persisting pod-start receipts failed: unavailable: sqlite: database or": 8,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-loc/main": 5,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-eph/main": 5,
+   "INFO audit: audit action=\"request.refused\" subject=\"GET /vN/cluster/status\" actor=": 1
+  },
+  "5": {
+   "total": 25,
+   "WARN status: persisting status reports failed: database or disk is full": 4,
+   "WARN volume_observer: could not record mounted volume error=unavailable: sqlite: database or": 14,
+   "WARN volume_observer: could not record volume preparation failure error=unavailable: sqlite:": 3,
+   "WARN usage: could not write usage.db error=unavailable: sqlite: database or disk i": 0,
+   "WARN status: persisting pod-start receipts failed: unavailable: sqlite: database or": 0,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-loc/main": 2,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-eph/main": 1,
+   "INFO audit: audit action=\"request.refused\" subject=\"GET /vN/cluster/status\" actor=": 1
+  },
+  "6": {
+   "total": 65,
+   "WARN status: persisting status reports failed: database or disk is full": 26,
+   "WARN volume_observer: could not record mounted volume error=unavailable: sqlite: database or": 18,
+   "WARN volume_observer: could not record volume preparation failure error=unavailable: sqlite:": 7,
+   "WARN usage: could not write usage.db error=unavailable: sqlite: database or disk i": 3,
+   "WARN status: persisting pod-start receipts failed: unavailable: sqlite: database or": 3,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-loc/main": 1,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-eph/main": 0,
+   "INFO audit: audit action=\"request.refused\" subject=\"GET /vN/cluster/status\" actor=": 1
+  },
+  "7": {
+   "total": 45,
+   "WARN status: persisting status reports failed: database or disk is full": 18,
+   "WARN volume_observer: could not record mounted volume error=unavailable: sqlite: database or": 19,
+   "WARN volume_observer: could not record volume preparation failure error=unavailable: sqlite:": 1,
+   "WARN usage: could not write usage.db error=unavailable: sqlite: database or disk i": 2,
+   "WARN status: persisting pod-start receipts failed: unavailable: sqlite: database or": 2,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-loc/main": 0,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-eph/main": 0,
+   "INFO audit: audit action=\"request.refused\" subject=\"GET /vN/cluster/status\" actor=": 1
+  },
+  "8": {
+   "total": 109,
+   "WARN status: persisting status reports failed: database or disk is full": 50,
+   "WARN volume_observer: could not record mounted volume error=unavailable: sqlite: database or": 35,
+   "WARN volume_observer: could not record volume preparation failure error=unavailable: sqlite:": 4,
+   "WARN usage: could not write usage.db error=unavailable: sqlite: database or disk i": 7,
+   "WARN status: persisting pod-start receipts failed: unavailable: sqlite: database or": 5,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-loc/main": 1,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-eph/main": 0,
+   "INFO audit: audit action=\"request.refused\" subject=\"GET /vN/cluster/status\" actor=": 1
+  },
+  "9": {
+   "total": 89,
+   "WARN status: persisting status reports failed: database or disk is full": 35,
+   "WARN volume_observer: could not record mounted volume error=unavailable: sqlite: database or": 28,
+   "WARN volume_observer: could not record volume preparation failure error=unavailable: sqlite:": 5,
+   "WARN usage: could not write usage.db error=unavailable: sqlite: database or disk i": 6,
+   "WARN status: persisting pod-start receipts failed: unavailable: sqlite: database or": 7,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-loc/main": 0,
+   "WARN reconciler: start failed: No space left on device (os error N) instance=c-eph/main": 0,
+   "INFO audit: audit action=\"request.refused\" subject=\"GET /vN/cluster/status\" actor=": 1
+  }
+ }
+}

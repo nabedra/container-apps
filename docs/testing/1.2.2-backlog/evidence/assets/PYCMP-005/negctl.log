@@ -1,0 +1,15 @@
+certificates: equal fields {'serial': True, 'subject': True, 'issuer': True, 'not_before': True, 'not_after': True, 'public_key_sha256': True}
+certificates: equal extensions ['basicConstraints', 'extendedKeyUsage', 'keyUsage', 'subjectAltName', 'subjectKeyIdentifier']; only in the one with an AKI ['authorityKeyIdentifier']; only in the one without []
+openssl verify -x509_strict, with AKI: exit 0: /home/dev/nca123/p5work/negctl/with_aki.pem: OK
+openssl verify -x509_strict, without AKI: exit 2: error 85 at 0 depth lookup: Missing Authority Key Identifier | error /home/dev/nca123/p5work/negctl/no_aki.pem: verification failed
+mutant: copy of the installed package of 3.13 in a directory of its own, removed: ['if sys.version_info >= (3, 13):', '        ctx.verify_flags |= ssl.VERIFY_X509_STRICT']
+          3.11  with_aki: accepted  strict_flag_set=False     | server handshakes ['ok']
+          3.11    no_aki: accepted  strict_flag_set=False     | server handshakes ['ok']
+          3.12  with_aki: accepted  strict_flag_set=False     | server handshakes ['ok']
+          3.12    no_aki: accepted  strict_flag_set=False     | server handshakes ['ok']
+          3.13  with_aki: accepted  strict_flag_set=True     | server handshakes ['ok']
+          3.13    no_aki: refused  strict_flag_set=True  TransportError transport: TLS verification of https://127.0.0.1:33179 failed: Missing Authority Key Identifier  | server handshakes ['failed: SSLV3_ALERT_CERTIFICATE_UNKNOWN']
+          3.14  with_aki: accepted  strict_flag_set=True     | server handshakes ['ok']
+          3.14    no_aki: refused  strict_flag_set=True  TransportError transport: TLS verification of https://127.0.0.1:33179 failed: Missing Authority Key Identifier  | server handshakes ['failed: SSLV3_ALERT_CERTIFICATE_UNKNOWN']
+   3.13-mutant  with_aki: accepted  strict_flag_set=False     | server handshakes ['ok']
+   3.13-mutant    no_aki: accepted  strict_flag_set=False     | server handshakes ['ok']

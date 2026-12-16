@@ -1,0 +1,27 @@
+endpoint https://172.31.240.12:7400  python 3.11.18  load 19.00 12.52 10.32  tag 69e7
+sdk /home/dev/nca123/t11/sdk/python/src/nabedra_container_apps  tree sha256 f4acb60b2e2c568ad213b73fe50c556144be50795b95a3491d0d0285b7f03a63
+cluster nca-bl-pyedge004  revision 0  leader 0000000000000001  voters ['0000000000000001', '0000000000000002', '0000000000000004']  machines 4  quorum True
+machines: 0000000000000001:controller:active, 0000000000000002:controller:active, 0000000000000003:worker:active, 0000000000000004:controller:active
+ok   the cluster has 3 controllers (voters) and a quorum  [3 voters]
+== contrast: a call the SDK refuses itself
+ok   local refusal: ValidationError with no request_id (sent nothing)  [request_id=None]
+== L1: an image that the registry does not hold
+ok   L1 unknown image: raised ValidationError, code invalid, status 400, non-empty request_id  [code=invalid status=400 request_id='req_28da11751e9549e09c315015f03c5c83' path='resources[0].image']
+    message: 'invalid: resources[0].image: image "172.31.240.29:5000/live/p4-no-such-image:1" was not found (request req_28da11751e9549e09c315015f03c5c83)'
+== L2: connects_to names a request-woken app
+ok   L2 setup: the request-woken app (min 0 and a route) is accepted  [p4w-69e7]
+ok   L2 connects_to a request-woken app: raised ValidationError, code invalid, status 400, non-empty request_id  [code=invalid status=400 request_id='req_839e5d65d82d4dd1b802393a9674913b' path='resources[0].connects_to']
+    message: 'invalid: resources[0].connects_to: target "p4w-69e7" sleeps at zero pods (Autoscale min 0 with a route) and only a request through its routes wakes it; private '
+== L3: an app that another app connects to becomes request-woken
+ok   L3 setup: an app and an app that connects to it are accepted  [p4t-69e7 <- p4u-69e7]
+ok   L3 a connected-to app becomes request-woken: raised ValidationError, code invalid, status 400, non-empty request_id  [code=invalid status=400 request_id='req_fe2b2c3c65cf4374b5fae652d9e7675e' path='scale.min']
+    message: 'invalid: scale.min: min 0 with a route makes "p4t-69e7" sleep at zero pods, and "p4u-69e7" connects to it: private traffic does not pass the ingress and cannot '
+== L4: a responder for capacity.needed and no machine_scale
+ok   L4 capacity.needed responder: raised ValidationError, code invalid, status 400, non-empty request_id  [code=invalid status=400 request_id='req_94c56425f2c94cefabb8b1024dd56bb5' path='resources[0].on']
+    message: 'invalid: resources[0].on: job/p4c-69e7 handles capacity.needed, which requires a machine_scale declaration (MachineScale(min=..., max=...)) in this deployment o'
+== L5: a certificate file that is none of the accepted kinds
+ok   L5 certificates.add(garbage): raised ValidationError, code invalid, status 400, non-empty request_id  [code=invalid status=400 request_id='req_211242d8113b45aaab90165595fa34dd' path=None]
+    message: 'invalid: file 1 is not a certificate, key or PFX bundle (request req_211242d8113b45aaab90165595fa34dd)'
+ok   the 5 rejections carry 5 different request ids and different messages  [5 rejections]
+load 19.00 12.62 10.37
+PASS: 0 of 10 checks failed
