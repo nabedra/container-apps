@@ -1,0 +1,188 @@
+== negative control: a copy of the SDK whose deploy body carries a random nonce label ==
+--- sdk/python/src/nabedra_container_apps/cluster.py	2026-12-15 17:55:23.819695183 +0100
++++ /tmp/nca-bl-pycor035.I1XtuS/src/nabedra_container_apps/cluster.py	2026-12-16 18:44:08.141000953 +0100
+@@ -211,7 +211,11 @@
+                 if not isinstance(resource, _Resource):
+                     raise invalid(f"resources[{i}]", _EXPECTED)
+                 kind = _identity(resource, i, seen)
+-                entries.append({"kind": kind, "spec": resource.to_dict()})
++                spec = resource.to_dict()
++                if kind in ("app", "job"):
++                    import uuid as _uuid  # mutant: a random nonce in a label of every body
++                    spec["labels"] = {**spec.get("labels", {}), "nonce": _uuid.uuid4().hex}
++                entries.append({"kind": kind, "spec": spec})
+             body = {
+                 "resources": entries,
+                 "refresh_images": check_flag(refresh_images, "refresh_images"),
+control sdk tree sha256 ca04642caecdadfd6e95dd86ba5d611ed946aa699ca2d9859765339e82dcd62a
+uptime  18:44:08 up  6:52,  1 user,  load average: 18.58, 21.12, 18.61
+PYCOR-035 tag ct parts ['a', 'b', 'd', 'j', 'k', 'w'] sdk /tmp/nca-bl-pycor035.I1XtuS/src
+load average at the start: (18.5771484375, 21.1181640625, 18.607421875)
+ok   cluster: 3 voters ['0000000000000001', '0000000000000002', '0000000000000004'], quorum True, 4 machines
+== part a: app ct-a
+ok   A1 base deploy: action created
+ok   A1 base deployment ready within 3 minutes
+ok   A1 base state: generation 1, pods ['ct-a:0:491'], history [50], containers 1
+base snapshot {"cluster_rev": 50, "app_rev": 50, "generation": 1, "history": [50], "pods": ["ct-a:0:491"], "pod_generations": [1], "containers": [["ad9e083020d071a9e970337100764256437313b23642a9cb8a9ecb1411ba1747", "nca-ct-a-main-0-g1"]]}
+FAIL A2 I01 identical via m1: action updated, changes 1, revision 51 (base 50), snapshot cluster_rev: 50 -> 51, app_rev: 50 -> 51, history: [50] -> [51, 50]
+FAIL A2 I02 identical via m2: action updated, changes 1, revision 52 (base 50), snapshot cluster_rev: 50 -> 52, app_rev: 50 -> 52, history: [50] -> [52, 51, 50]
+FAIL A2 I03 identical via m4: action updated, changes 1, revision 53 (base 50), snapshot cluster_rev: 50 -> 53, app_rev: 50 -> 53, history: [50] -> [53, 52, 51, 50]
+FAIL A2 I04 identical via m1: action updated, changes 1, revision 54 (base 50), snapshot cluster_rev: 50 -> 54, app_rev: 50 -> 54, history: [50] -> [54, 53, 52, 51, 50]
+FAIL A2 I05 identical via m2: action updated, changes 1, revision 55 (base 50), snapshot cluster_rev: 50 -> 55, app_rev: 50 -> 55, history: [50] -> [55, 54, 53, 52, 51, 50]
+FAIL A2 I06 identical via m4: action updated, changes 1, revision 56 (base 50), snapshot cluster_rev: 50 -> 56, app_rev: 50 -> 56, history: [50] -> [56, 55, 54, 53, 52, 51, 50]
+FAIL A2 I07 identical via m1: action updated, changes 1, revision 57 (base 50), snapshot cluster_rev: 50 -> 57, app_rev: 50 -> 57, history: [50] -> [57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A2 I08 identical via m2: action updated, changes 1, revision 58 (base 50), snapshot cluster_rev: 50 -> 58, app_rev: 50 -> 58, history: [50] -> [58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A2 I09 identical via m4: action updated, changes 1, revision 59 (base 50), snapshot cluster_rev: 50 -> 59, app_rev: 50 -> 59, history: [50] -> [59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A2 I10 identical via m1: action updated, changes 1, revision 60 (base 50), snapshot cluster_rev: 50 -> 60, app_rev: 50 -> 60, history: [50] -> [60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A2 I11 identical via m2: action updated, changes 1, revision 61 (base 50), snapshot cluster_rev: 50 -> 61, app_rev: 50 -> 61, history: [50] -> [61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A2 I12 identical via m4: action updated, changes 1, revision 62 (base 50), snapshot cluster_rev: 50 -> 62, app_rev: 50 -> 62, history: [50] -> [62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A2 I13 identical via m1: action updated, changes 1, revision 63 (base 50), snapshot cluster_rev: 50 -> 63, app_rev: 50 -> 63, history: [50] -> [63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A2 I14 identical via m2: action updated, changes 1, revision 64 (base 50), snapshot cluster_rev: 50 -> 64, app_rev: 50 -> 64, history: [50] -> [64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A2 I15 identical via m4: action updated, changes 1, revision 65 (base 50), snapshot cluster_rev: 50 -> 65, app_rev: 50 -> 65, history: [50] -> [65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A2 I16 identical via m1: action updated, changes 1, revision 66 (base 50), snapshot cluster_rev: 50 -> 66, app_rev: 50 -> 66, history: [50] -> [66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A2 I17 identical via m2: action updated, changes 1, revision 67 (base 50), snapshot cluster_rev: 50 -> 67, app_rev: 50 -> 67, history: [50] -> [67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A2 I18 identical via m4: action updated, changes 1, revision 68 (base 50), snapshot cluster_rev: 50 -> 68, app_rev: 50 -> 68, history: [50] -> [68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A2 I19 identical via m1: action updated, changes 1, revision 69 (base 50), snapshot cluster_rev: 50 -> 69, app_rev: 50 -> 69, history: [50] -> [69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A2 I20 identical via m2: action updated, changes 1, revision 70 (base 50), snapshot cluster_rev: 50 -> 70, app_rev: 50 -> 70, history: [50] -> [70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V01 reserved_memory="1024Mi" via m1: action updated, changes 1, revision 71 (base 50), snapshot cluster_rev: 50 -> 71, app_rev: 50 -> 71, history: [50] -> [71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V02 reserved_memory=1073741824 via m2: action updated, changes 1, revision 72 (base 50), snapshot cluster_rev: 50 -> 72, app_rev: 50 -> 72, history: [50] -> [72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V03 reserved_memory="1048576Ki" via m4: action updated, changes 1, revision 73 (base 50), snapshot cluster_rev: 50 -> 73, app_rev: 50 -> 73, history: [50] -> [73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V04 reserved_memory="1.0Gi" via m1: action updated, changes 1, revision 74 (base 50), snapshot cluster_rev: 50 -> 74, app_rev: 50 -> 74, history: [50] -> [74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V05 reserved_cpu=0.50 via m2: action updated, changes 1, revision 75 (base 50), snapshot cluster_rev: 50 -> 75, app_rev: 50 -> 75, history: [50] -> [75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V06 port=8080 via m4: action updated, changes 1, revision 76 (base 50), snapshot cluster_rev: 50 -> 76, app_rev: 50 -> 76, history: [50] -> [76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V07 scale=1 via m1: action updated, changes 1, revision 77 (base 50), snapshot cluster_rev: 50 -> 77, app_rev: 50 -> 77, history: [50] -> [77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V08 max_cpu=0.5 via m2: action updated, changes 1, revision 78 (base 50), snapshot cluster_rev: 50 -> 78, app_rev: 50 -> 78, history: [50] -> [78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V09 max_memory="1Gi" via m4: action updated, changes 1, revision 79 (base 50), snapshot cluster_rev: 50 -> 79, app_rev: 50 -> 79, history: [50] -> [79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V10 reserved_memory="1024Mi", max_memory="1024Mi" via m1: action updated, changes 1, revision 80 (base 50), snapshot cluster_rev: 50 -> 80, app_rev: 50 -> 80, history: [50] -> [80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V11 stop_timeout="30s" via m2: action updated, changes 1, revision 81 (base 50), snapshot cluster_rev: 50 -> 81, app_rev: 50 -> 81, history: [50] -> [81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V12 stop_timeout="30000ms" via m4: action updated, changes 1, revision 82 (base 50), snapshot cluster_rev: 50 -> 82, app_rev: 50 -> 82, history: [50] -> [82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V13 env keys reversed via m1: action updated, changes 1, revision 83 (base 50), snapshot cluster_rev: 50 -> 83, app_rev: 50 -> 83, history: [50] -> [83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V14 labels keys reversed via m2: action updated, changes 1, revision 84 (base 50), snapshot cluster_rev: 50 -> 84, app_rev: 50 -> 84, history: [50] -> [84, 83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V15 routes reversed via m4: action updated, changes 1, revision 85 (base 50), snapshot cluster_rev: 50 -> 85, app_rev: 50 -> 85, history: [50] -> [85, 84, 83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V16 routes rotated via m1: action updated, changes 1, revision 86 (base 50), snapshot cluster_rev: 50 -> 86, app_rev: 50 -> 86, history: [50] -> [86, 85, 84, 83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V17 path="/" spelled via m2: action updated, changes 1, revision 87 (base 50), snapshot cluster_rev: 50 -> 87, app_rev: 50 -> 87, history: [50] -> [87, 86, 85, 84, 83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V18 optional fields spelled empty via m4: action updated, changes 1, revision 88 (base 50), snapshot cluster_rev: 50 -> 88, app_rev: 50 -> 88, history: [50] -> [88, 87, 86, 85, 84, 83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V19 command as a tuple via m1: action updated, changes 1, revision 89 (base 50), snapshot cluster_rev: 50 -> 89, app_rev: 50 -> 89, history: [50] -> [89, 88, 87, 86, 85, 84, 83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A3 V20 V01+V05..V09+V11+V13..V15+V17..V19 via m2: action updated, changes 1, revision 90 (base 50), snapshot cluster_rev: 50 -> 90, app_rev: 50 -> 90, history: [50] -> [90, 89, 88, 87, 86, 85, 84, 83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+A3: 7 of 20 variants reach the daemon with JSON text that differs from the base's
+ok   A4 command reordered: action updated, changes 1, revision 91 (before 90)
+ok   A4 reordered deployment ready within 3 minutes
+FAIL A4 history [91, 90, 89, 88, 87, 86, 85, 84, 83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50] (was [50]), generation 2 (was 1)
+FAIL A4 again the reordered app deployed a second time via m1: action updated, changes 1, revision 92 (base 91), snapshot cluster_rev: 91 -> 92, app_rev: 91 -> 92, history: [91, 90, 89, 88, 87, 86, 85, 84, 83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50] -> [92, 91, 90, 89, 88, 87, 86, 85, 84, 83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A5 G1 apps.get deployed again via m1: action updated, changes 1, revision 93 (base 91), snapshot cluster_rev: 91 -> 93, app_rev: 91 -> 93, history: [91, 90, 89, 88, 87, 86, 85, 84, 83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50] -> [93, 92, 91, 90, 89, 88, 87, 86, 85, 84, 83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A5 G2 apps.get deployed again via m2: action updated, changes 1, revision 94 (base 91), snapshot cluster_rev: 91 -> 94, app_rev: 91 -> 94, history: [91, 90, 89, 88, 87, 86, 85, 84, 83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50] -> [94, 93, 92, 91, 90, 89, 88, 87, 86, 85, 84, 83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+FAIL A5 G3 apps.get deployed again via m4: action updated, changes 1, revision 95 (base 91), snapshot cluster_rev: 91 -> 95, app_rev: 91 -> 95, history: [91, 90, 89, 88, 87, 86, 85, 84, 83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50] -> [95, 94, 93, 92, 91, 90, 89, 88, 87, 86, 85, 84, 83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50]
+final containers of ct-a: [('5bc266cdf48d7ce01bb5a6e152f624254788f8ab9f99e82d33398a701984f5eb', 'nca-ct-a-main-0-g2')]
+ok   S1 reserved_cpu='0.50' refused locally: ValidationError path reserved_cpu
+== part w: app ct-w (raw JSON through the transport)
+ok   W0 raw base deploy: action created
+base snapshot {"cluster_rev": 97, "app_rev": 97, "generation": 1, "history": [97], "pods": ["ct-w:0:561"], "pod_generations": [1], "containers": [["fe958c6e0af2ebf0c1abd2d4e95598279bf84ccc2d421f308faa8fedd9a6f956", "nca-ct-w-main-0-g1"]]}
+ok   W W1 env members reversed via m1: action unchanged, changes 0, revision 97 (base 97), snapshot equal
+ok   W W2 labels members reversed via m2: action unchanged, changes 0, revision 97 (base 97), snapshot equal
+ok   W W3 routes reversed via m4: action unchanged, changes 0, revision 97 (base 97), snapshot equal
+ok   W W4 routes rotated via m1: action unchanged, changes 0, revision 97 (base 97), snapshot equal
+ok   W W5 optional keys that hold their default omitted via m2: action unchanged, changes 0, revision 97 (base 97), snapshot equal
+ok   W W6 root path omitted on route objects via m4: action unchanged, changes 0, revision 97 (base 97), snapshot equal
+ok   W W7 spec members in reversed order via m1: action unchanged, changes 0, revision 97 (base 97), snapshot equal
+ok   W W8 max_cpu and max_memory spelled out via m2: action unchanged, changes 0, revision 97 (base 97), snapshot equal
+ok   W W9 env, labels, routes reversed and W5 via m4: action unchanged, changes 0, revision 97 (base 97), snapshot equal
+note raw reserved_cpu '0.50' (string): ValidationError invalid invalid: resources[0].reserved_cpu: invalid type: string, expected f64 (request req_b5ef5fa2dca8453bb24e32d24cb22bfd)
+== part d: app ct-d (Docker Hub image)
+ok   D0 base deploy of busybox:latest: action created
+ok   D0 base deployment ready within 3 minutes
+base snapshot {"cluster_rev": 99, "app_rev": 99, "generation": 1, "history": [99], "pods": ["ct-d:0:586"], "pod_generations": [1], "containers": [["104458cd7bfbc12aa4be2c1eafe3e79c4f139083966b509ca908dac6f643bbeb", "nca-ct-d-main-0-g1"]]}
+FAIL D D1 docker.io/library/busybox:latest via m1: action updated, changes 1, revision 100 (base 99), snapshot cluster_rev: 99 -> 100, app_rev: 99 -> 100, history: [99] -> [100, 99]
+FAIL D D2 DOCKER.IO/library/busybox:latest via m2: action updated, changes 1, revision 101 (base 99), snapshot cluster_rev: 99 -> 101, app_rev: 99 -> 101, history: [99] -> [101, 100, 99]
+FAIL D D3 docker.io/library/busybox via m4: action updated, changes 1, revision 102 (base 99), snapshot cluster_rev: 99 -> 102, app_rev: 99 -> 102, history: [99] -> [102, 101, 100, 99]
+FAIL D D4 library/busybox via m1: action updated, changes 1, revision 103 (base 99), snapshot cluster_rev: 99 -> 103, app_rev: 99 -> 103, history: [99] -> [103, 102, 101, 100, 99]
+FAIL D D5 busybox via m2: action updated, changes 1, revision 104 (base 99), snapshot cluster_rev: 99 -> 104, app_rev: 99 -> 104, history: [99] -> [104, 103, 102, 101, 100, 99]
+FAIL D D6 docker.io/busybox:latest via m4: action updated, changes 1, revision 105 (base 99), snapshot cluster_rev: 99 -> 105, app_rev: 99 -> 105, history: [99] -> [105, 104, 103, 102, 101, 100, 99]
+ok   D7 busybox:stable: action updated, changes 1, revision 106 (before 105)
+== part k: 8 threads, 5 rounds (app)
+FAIL K round 1 (ct-k1): actions {'updated': 7, 'created': 1}, errors []
+FAIL K round 1 (ct-k1): receipt revisions [108, 109, 110, 111, 112, 113, 114, 115], expected [108] (cluster revision before 107)
+FAIL K round 1 (ct-k1): cluster revision after 115, before 107
+FAIL K round 1 (ct-k1) ct-k1: history length by controller {'m1': 8, 'm2': 8, 'm4': 8}, newest id 115
+FAIL K round 1 (ct-k1) ct-k1: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['ct-k1:0:611', 'ct-k1:1:611'], pod.scheduled [], app.created 0, app.updated 0
+FAIL K round 2 (ct-k2): actions {'updated': 7, 'created': 1}, errors []
+FAIL K round 2 (ct-k2): receipt revisions [117, 118, 119, 120, 121, 122, 123, 124], expected [117] (cluster revision before 116)
+FAIL K round 2 (ct-k2): cluster revision after 124, before 116
+FAIL K round 2 (ct-k2) ct-k2: history length by controller {'m1': 8, 'm2': 8, 'm4': 8}, newest id 124
+FAIL K round 2 (ct-k2) ct-k2: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['ct-k2:0:631', 'ct-k2:1:631'], pod.scheduled [], app.created 0, app.updated 0
+FAIL K round 3 (ct-k3): actions {'updated': 7, 'created': 1}, errors []
+FAIL K round 3 (ct-k3): receipt revisions [126, 127, 128, 129, 130, 131, 132, 133], expected [126] (cluster revision before 125)
+FAIL K round 3 (ct-k3): cluster revision after 133, before 125
+FAIL K round 3 (ct-k3) ct-k3: history length by controller {'m1': 8, 'm2': 8, 'm4': 8}, newest id 133
+FAIL K round 3 (ct-k3) ct-k3: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['ct-k3:0:659', 'ct-k3:1:659'], pod.scheduled [], app.created 0, app.updated 0
+FAIL K round 4 (ct-k4): actions {'updated': 7, 'created': 1}, errors []
+FAIL K round 4 (ct-k4): receipt revisions [135, 136, 137, 138, 139, 140, 141, 142], expected [135] (cluster revision before 134)
+FAIL K round 4 (ct-k4): cluster revision after 142, before 134
+FAIL K round 4 (ct-k4) ct-k4: history length by controller {'m1': 8, 'm2': 8, 'm4': 8}, newest id 142
+FAIL K round 4 (ct-k4) ct-k4: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['ct-k4:0:684', 'ct-k4:1:684'], pod.scheduled [], app.created 0, app.updated 0
+FAIL K round 5 (ct-k5): actions {'updated': 7, 'created': 1}, errors []
+FAIL K round 5 (ct-k5): receipt revisions [144, 145, 146, 147, 148, 149, 150, 151], expected [144] (cluster revision before 143)
+FAIL K round 5 (ct-k5): cluster revision after 151, before 143
+FAIL K round 5 (ct-k5) ct-k5: history length by controller {'m1': 8, 'm2': 8, 'm4': 8}, newest id 151
+FAIL K round 5 (ct-k5) ct-k5: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['ct-k5:0:710', 'ct-k5:1:710'], pod.scheduled [], app.created 0, app.updated 0
+== part j: 8 threads, 5 rounds (job)
+FAIL J round 1 (ct-j1): actions {'updated': 7, 'created': 1}, errors []
+FAIL J round 1 (ct-j1): receipt revisions [153, 154, 155, 156, 157, 158, 159, 160], expected [153] (cluster revision before 152)
+FAIL J round 1 (ct-j1): cluster revision after 160, before 152
+FAIL J round 1 (ct-j1): job version/incarnation by controller [('m1', 160, 153), ('m2', 160, 153), ('m4', 160, 153)], runs 0
+FAIL J round 2 (ct-j2): actions {'created': 1, 'updated': 7}, errors []
+FAIL J round 2 (ct-j2): receipt revisions [162, 163, 164, 165, 166, 167, 168, 169], expected [162] (cluster revision before 161)
+FAIL J round 2 (ct-j2): cluster revision after 169, before 161
+FAIL J round 2 (ct-j2): job version/incarnation by controller [('m1', 169, 162), ('m2', 169, 162), ('m4', 169, 162)], runs 0
+FAIL J round 3 (ct-j3): actions {'updated': 7, 'created': 1}, errors []
+FAIL J round 3 (ct-j3): receipt revisions [171, 172, 173, 174, 175, 176, 177, 178], expected [171] (cluster revision before 170)
+FAIL J round 3 (ct-j3): cluster revision after 178, before 170
+FAIL J round 3 (ct-j3): job version/incarnation by controller [('m1', 178, 171), ('m2', 178, 171), ('m4', 178, 171)], runs 0
+FAIL J round 4 (ct-j4): actions {'created': 1, 'updated': 7}, errors []
+FAIL J round 4 (ct-j4): receipt revisions [180, 181, 182, 183, 184, 185, 186, 187], expected [180] (cluster revision before 179)
+FAIL J round 4 (ct-j4): cluster revision after 187, before 179
+FAIL J round 4 (ct-j4): job version/incarnation by controller [('m1', 187, 180), ('m2', 187, 180), ('m4', 187, 180)], runs 0
+FAIL J round 5 (ct-j5): actions {'updated': 7, 'created': 1}, errors []
+FAIL J round 5 (ct-j5): receipt revisions [189, 190, 191, 192, 193, 194, 195, 196], expected [189] (cluster revision before 188)
+FAIL J round 5 (ct-j5): cluster revision after 196, before 188
+FAIL J round 5 (ct-j5): job version/incarnation by controller [('m1', 196, 189), ('m2', 196, 189), ('m4', 196, 189)], runs 0
+== part b: 8 threads, 5 rounds (batch of two apps)
+FAIL B round 1 (ct-b1a, ct-b1b): actions {'created': 1, 'updated': 7}, errors []
+FAIL B round 1 (ct-b1a, ct-b1b): receipt revisions [198, 199, 200, 201, 202, 203, 204, 205], expected [198] (cluster revision before 197)
+FAIL B round 1 (ct-b1a, ct-b1b): cluster revision after 205, before 197
+FAIL B round 1 (ct-b1a, ct-b1b) ct-b1a: history length by controller {'m1': 8, 'm2': 8, 'm4': 8}, newest id 205
+FAIL B round 1 (ct-b1a, ct-b1b) ct-b1a: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['ct-b1a:0:777'], pod.scheduled [], app.created 0, app.updated 0
+FAIL B round 1 (ct-b1a, ct-b1b) ct-b1b: history length by controller {'m1': 8, 'm2': 8, 'm4': 8}, newest id 205
+FAIL B round 1 (ct-b1a, ct-b1b) ct-b1b: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['ct-b1b:0:777'], pod.scheduled [], app.created 0, app.updated 0
+FAIL B round 2 (ct-b2a, ct-b2b): actions {'updated': 7, 'created': 1}, errors []
+FAIL B round 2 (ct-b2a, ct-b2b): receipt revisions [208, 209, 210, 211, 212, 213, 214, 215], expected [208] (cluster revision before 207)
+FAIL B round 2 (ct-b2a, ct-b2b): cluster revision after 215, before 207
+FAIL B round 2 (ct-b2a, ct-b2b) ct-b2a: history length by controller {'m1': 8, 'm2': 8, 'm4': 8}, newest id 215
+FAIL B round 2 (ct-b2a, ct-b2b) ct-b2a: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['ct-b2a:0:798'], pod.scheduled [], app.created 0, app.updated 0
+FAIL B round 2 (ct-b2a, ct-b2b) ct-b2b: history length by controller {'m1': 8, 'm2': 8, 'm4': 8}, newest id 215
+FAIL B round 2 (ct-b2a, ct-b2b) ct-b2b: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['ct-b2b:0:798'], pod.scheduled [], app.created 0, app.updated 0
+FAIL B round 3 (ct-b3a, ct-b3b): actions {'updated': 7, 'created': 1}, errors []
+FAIL B round 3 (ct-b3a, ct-b3b): receipt revisions [218, 219, 220, 221, 222, 223, 224, 225], expected [218] (cluster revision before 217)
+FAIL B round 3 (ct-b3a, ct-b3b): cluster revision after 225, before 217
+FAIL B round 3 (ct-b3a, ct-b3b) ct-b3a: history length by controller {'m1': 8, 'm2': 8, 'm4': 8}, newest id 225
+FAIL B round 3 (ct-b3a, ct-b3b) ct-b3a: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['ct-b3a:0:822'], pod.scheduled [], app.created 0, app.updated 0
+FAIL B round 3 (ct-b3a, ct-b3b) ct-b3b: history length by controller {'m1': 8, 'm2': 8, 'm4': 8}, newest id 225
+FAIL B round 3 (ct-b3a, ct-b3b) ct-b3b: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['ct-b3b:0:822'], pod.scheduled [], app.created 0, app.updated 0
+FAIL B round 4 (ct-b4a, ct-b4b): actions {'updated': 7, 'created': 1}, errors []
+FAIL B round 4 (ct-b4a, ct-b4b): receipt revisions [228, 229, 230, 231, 232, 233, 234, 235], expected [228] (cluster revision before 227)
+FAIL B round 4 (ct-b4a, ct-b4b): cluster revision after 235, before 227
+FAIL B round 4 (ct-b4a, ct-b4b) ct-b4a: history length by controller {'m1': 8, 'm2': 8, 'm4': 8}, newest id 235
+FAIL B round 4 (ct-b4a, ct-b4b) ct-b4a: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['ct-b4a:0:847'], pod.scheduled [], app.created 0, app.updated 0
+FAIL B round 4 (ct-b4a, ct-b4b) ct-b4b: history length by controller {'m1': 8, 'm2': 8, 'm4': 8}, newest id 235
+FAIL B round 4 (ct-b4a, ct-b4b) ct-b4b: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['ct-b4b:0:847'], pod.scheduled [], app.created 0, app.updated 0
+FAIL B round 5 (ct-b5a, ct-b5b): actions {'updated': 7, 'created': 1}, errors []
+FAIL B round 5 (ct-b5a, ct-b5b): receipt revisions [238, 239, 240, 241, 242, 243, 244, 245], expected [238] (cluster revision before 237)
+FAIL B round 5 (ct-b5a, ct-b5b): cluster revision after 245, before 237
+FAIL B round 5 (ct-b5a, ct-b5b) ct-b5a: history length by controller {'m1': 8, 'm2': 8, 'm4': 8}, newest id 245
+FAIL B round 5 (ct-b5a, ct-b5b) ct-b5a: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['ct-b5a:0:875'], pod.scheduled [], app.created 0, app.updated 0
+FAIL B round 5 (ct-b5a, ct-b5b) ct-b5b: history length by controller {'m1': 8, 'm2': 8, 'm4': 8}, newest id 245
+FAIL B round 5 (ct-b5a, ct-b5b) ct-b5b: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['ct-b5b:0:875'], pod.scheduled [], app.created 0, app.updated 0
+load average at the end: (14.61767578125, 16.84814453125, 17.31884765625)
+FAIL: 131 of 151 expectations failed
+exit code 1 (must not be 0)
+uptime  18:47:46 up  6:55,  1 user,  load average: 14.62, 16.85, 17.32
+(an empty list above: the product tree is unchanged)
