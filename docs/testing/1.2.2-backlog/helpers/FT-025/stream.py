@@ -28,7 +28,7 @@ while not STOP:
     for m in ("m3", "m5"):
         try:
             out = subprocess.run(
-                ["docker", "exec", f"{PREFIX}-{m}", "docker", "ps", "-q", "--no-trunc", "--format",
+                ["docker", "exec", f"{PREFIX}-{m}", "docker", "ps", "--no-trunc", "--format",
                  '{{.ID}} {{.Label "nca.alloc"}}', "--filter", "label=nca.alloc"],
                 capture_output=True, text=True, timeout=30).stdout
         except Exception as e:  # noqa: BLE001
