@@ -1,0 +1,30 @@
+{
+ "leader": "0000000000000004",
+ "machines": [
+  {
+   "addr": "172.31.235.11:7400",
+   "id": "0000000000000001",
+   "role": "controller",
+   "state": "active"
+  },
+  {
+   "addr": "172.31.235.14:7400",
+   "id": "0000000000000004",
+   "role": "controller",
+   "state": "active"
+  },
+  {
+   "addr": "172.31.235.13:7400",
+   "id": "0000000000000007",
+   "role": "worker",
+   "state": "active"
+  }
+ ],
+ "quorum_available": true,
+ "tag": "after_removal",
+ "voter_ids": [
+  "0000000000000001",
+  "0000000000000004",
+  "0000000000000008"
+ ]
+}
