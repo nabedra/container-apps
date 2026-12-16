@@ -546,7 +546,7 @@ def episode(fault, rnd, index):
         else:
             row, _ = run_call(f"ten#{i + 1}:apps.list", lambda: len(list(c.apps.list())), step=i + 1)
         ten.append(row)
-    st_after = c.status()
+    _, st_after = run_call("status after the 10 calls", lambda: c.status())
     survivors = [m for m in CTRL if m != leader_m]
     vs_after = views(CTRL)
     surv_leaders = {OF_ID.get(vs_after[m]["leader_id"], vs_after[m]["leader_id"]) if vs_after[m] else None for m in survivors}
@@ -564,7 +564,11 @@ def episode(fault, rnd, index):
     if fault == "firewall":
         info["rules_left_after_restore"] = live.mx(leader_m, "iptables", "-S").count("7400")
         check(f"{ep}: the firewall rules are gone after the restore", info["rules_left_after_restore"] == 0, str(info["rules_left_after_restore"]))
-    info["settle_after_s"] = round(settle(c), 1)
+    sp = cluster(attached)  # a client of its own: the episode's client may be the thing under test (the control's)
+    try:
+        info["settle_after_s"] = round(settle(sp), 1)
+    finally:
+        sp.close()
     info["uptime_end"] = uptime()
     info["load_end"] = round(load1(), 2)
     time.sleep(1.0)
@@ -581,9 +585,9 @@ def episode(fault, rnd, index):
             check(f"{ep}: {row['label']} sent at least one request (harness guard)", row["n_attempts"] >= 1 and len(row["keys"]) == 1, f"attempts {row['n_attempts']}, keys {len(row['keys'])}")
             if row["n_attempts"] > 1 and row["keys"]:
                 check(f"{ep}: {row['label']} one Idempotency-Key on all {row['n_attempts']} attempts", len(row["keys"]) == 1, str(row["keys"]))
-    check(f"{ep}: leader_id differs and names the new leader", bool(new_leader) and st_after.leader_id == new_leader
+    check(f"{ep}: leader_id differs and names the new leader", bool(new_leader) and st_after is not None and st_after.leader_id == new_leader
           and st_after.leader_id != MID[leader_m] and surv_leaders == {OF_ID.get(new_leader)},
-          f"old {leader_m}, sdk now {OF_ID.get(st_after.leader_id)}, first seen at {t_change}, survivors' own views {sorted(map(str, surv_leaders))}")
+          f"old {leader_m}, sdk now {OF_ID.get(getattr(st_after, 'leader_id', None))}, first seen at {t_change}, survivors' own views {sorted(map(str, surv_leaders))}")
     reads = [r for r in reader.rows if r["t0"] >= t_zero - 3.5]
     lists = [r for r in reads if r["label"] == "reader:apps.list"]
     stats = [r for r in reads if r["label"] == "reader:status"]
@@ -692,8 +696,8 @@ def stop_round(rnd, extra_pause=False):
     info["after_restart_10"] = dict(ok=sum(r["ok"] for r in ten), max_s=round(max(r["dur"] for r in ten), 2))
     for r in rows:
         emit("call", ep=ep, group="attached-stop", **public(r, t_zero))
-    st = c.status()
-    info["leader_after"] = OF_ID.get(st.leader_id)
+    _, st = run_call(f"{ep}:status at the end", lambda: c.status())
+    info["leader_after"] = OF_ID.get(getattr(st, "leader_id", None))
     c.close()
     info["settle_after_s"] = close_after_settle()
     info["uptime_end"] = uptime()
