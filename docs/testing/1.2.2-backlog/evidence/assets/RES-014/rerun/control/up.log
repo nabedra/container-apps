@@ -1,0 +1,4 @@
+commit 7e2e80c9f41e6405a2c4ab51a680c0c6f0d66252; binary /home/dev/nca123/rel/mut-RES-014 sha256 731031e6a6417eb0be2e8ea909038f95d038762ea7fe24c93f3d2c9e1381c007; machines m1 m2 m3
+ 16:37:24 up  4:45,  1 user,  load average: 3.57, 6.28, 9.95
+Prepared nca-bl-res014 at 172.31.237.29:5000; log /home/dev/nca123/live-nca-bl-res014/fixture.log
+three machines active, three voters;  16:38:09 up  4:46,  1 user,  load average: 3.65, 5.94, 9.67

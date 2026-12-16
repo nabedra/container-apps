@@ -1,0 +1,13 @@
+ok    baseline against itself                                    judged same; {'others_equal': True, 'nca_copies': 0, 'nca_index': None, 'after_operator': True, 'before_return': True}
+ok    nca's line after the operator's, before RETURN             judged same; {'others_equal': True, 'nca_copies': 1, 'nca_index': 2, 'after_operator': True, 'before_return': True}
+ok    nca's line first (the first attempt's binary)              judged DIFFERENT; {'others_equal': True, 'nca_copies': 1, 'nca_index': 0, 'after_operator': False, 'before_return': True}
+ok    nca's line between the operator's two                      judged DIFFERENT; {'others_equal': True, 'nca_copies': 1, 'nca_index': 1, 'after_operator': False, 'before_return': True}
+ok    nca's line after Docker's RETURN (never reached)           judged DIFFERENT; {'others_equal': True, 'nca_copies': 1, 'nca_index': 3, 'after_operator': True, 'before_return': False}
+ok    operator's drop lost                                       judged DIFFERENT; {'others_equal': False, 'nca_copies': 1, 'nca_index': 1, 'after_operator': True, 'before_return': True}
+ok    operator's lines reordered                                 judged DIFFERENT; {'others_equal': False, 'nca_copies': 1, 'nca_index': 2, 'after_operator': True, 'before_return': True}
+ok    two copies of nca's line                                   judged DIFFERENT; {'others_equal': True, 'nca_copies': 2, 'nca_index': 2, 'after_operator': True, 'before_return': True}
+ok    an operator line added behind nca's (not in the baseline)  judged DIFFERENT; {'others_equal': False, 'nca_copies': 1, 'nca_index': 2, 'after_operator': True, 'before_return': True}
+ok    Docker 28 style chain without RETURN, nca's line last      judged same; {'others_equal': True, 'nca_copies': 1, 'nca_index': 2, 'after_operator': True, 'before_return': True}
+ok    Docker 28 style chain without RETURN, nca's line first     judged DIFFERENT; {'others_equal': True, 'nca_copies': 1, 'nca_index': 0, 'after_operator': False, 'before_return': True}
+ok    the operator's drop (names nca0) is not churn; Docker's FORWARD line for nca0 is
+ALL AS EXPECTED

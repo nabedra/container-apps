@@ -1,0 +1,25 @@
+S0-baseline                  m1   same: all; nca tables [], nca iptables lines 0, docker churn lines 0, unexplained 0, baseline lines gone 0
+S0-baseline                  m2   same: all; nca tables [], nca iptables lines 0, docker churn lines 0, unexplained 0, baseline lines gone 0
+S0-baseline                  m3   same: all; nca tables [], nca iptables lines 0, docker churn lines 0, unexplained 0, baseline lines gone 0
+S1-install                   m1   same: all; nca tables [], nca iptables lines 0, docker churn lines 0, unexplained 0, baseline lines gone 0
+S1-install                   m2   same: all; nca tables [], nca iptables lines 0, docker churn lines 0, unexplained 0, baseline lines gone 0
+S1-install                   m3   same: all; nca tables [], nca iptables lines 0, docker churn lines 0, unexplained 0, baseline lines gone 0
+S2a-after-init-and-joins     m1   same: all; nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 6, unexplained 0, baseline lines gone 0
+S2a-after-init-and-joins     m2   same: all; nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 6, unexplained 0, baseline lines gone 0
+S2a-after-init-and-joins     m3   same: all; nca tables ['nca_boot', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 6, unexplained 0, baseline lines gone 0
+S2b-nca-in-force             m1   same: all; nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 6, unexplained 0, baseline lines gone 0
+S2b-nca-in-force             m2   same: all; nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 6, unexplained 0, baseline lines gone 0
+S2b-nca-in-force             m3   same: all; nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 6, unexplained 0, baseline lines gone 0
+S3-after-50-updates          m1   same: all; nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 6, unexplained 0, baseline lines gone 0
+S3-after-50-updates          m2   same: all; nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 6, unexplained 0, baseline lines gone 0
+S3-after-50-updates          m3   same: all; nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 6, unexplained 0, baseline lines gone 0
+S3b-after-late-drop-removed  m1   same: all; nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 6, unexplained 0, baseline lines gone 0
+S3b-after-late-drop-removed  m2   same: all; nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 6, unexplained 0, baseline lines gone 0
+S3b-after-late-drop-removed  m3   same: all; nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 6, unexplained 0, baseline lines gone 0
+S4-after-leave               m1   same: all; nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 6, unexplained 0, baseline lines gone 0
+S4-after-leave               m2   same: all; nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 6, unexplained 0, baseline lines gone 0
+S4-after-leave               m3   same: all; nca tables [], nca iptables lines 0, docker churn lines 0, unexplained 0, baseline lines gone 0
+S5-after-uninstall           m1   same: all; nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 6, unexplained 0, baseline lines gone 0
+S5-after-uninstall           m2   same: all; nca tables [], nca iptables lines 0, docker churn lines 0, unexplained 0, baseline lines gone 0
+S5-after-uninstall           m3   same: all; nca tables [], nca iptables lines 0, docker churn lines 0, unexplained 0, baseline lines gone 0
+24 snapshots read, 0 differ from the baseline
