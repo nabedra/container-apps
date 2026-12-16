@@ -1,0 +1,290 @@
+{
+ "app_stateful": {
+  "command": [
+   "sh",
+   "-c",
+   "echo started >> /data/boots; exec httpd -f -p 8080 -h /etc"
+  ],
+  "connects_to": [],
+  "env": {},
+  "files": {},
+  "health": null,
+  "id": "stateful",
+  "image": "172.31.252.29:5000/live/busybox:stable",
+  "labels": {},
+  "max_cpu": null,
+  "max_memory": null,
+  "max_runtime": null,
+  "metrics_port": null,
+  "port": 8080,
+  "requires": {
+   "rec016": "target"
+  },
+  "reserved_cpu": 0.05,
+  "reserved_memory": 33554432,
+  "routes": [],
+  "scale": 1,
+  "stop_timeout": 1000,
+  "version": 1,
+  "volumes": {
+   "/data": {
+    "name": "data",
+    "retain": true,
+    "size": 67108864,
+    "type": "local"
+   }
+  }
+ },
+ "at": 1797419528.9827693,
+ "machines": {
+  "items": [
+   {
+    "address": "172.31.252.11:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000001",
+    "idle_since": null,
+    "ingress": true,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {
+     "ingress": "true"
+    },
+    "last_seen": 1797419528992,
+    "raft_role": "leader",
+    "resources": {
+     "allocatable": {
+      "cpu": 1.75,
+      "disk": 972991059148,
+      "memory": 2523293287
+     },
+     "allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": 1.75,
+      "disk": 972991059148,
+      "memory": 2523293287
+     },
+     "capacity": {
+      "cpu": 2.0,
+      "disk": 1081101176832,
+      "memory": 3221225472
+     },
+     "responder_allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   },
+   {
+    "address": "172.31.252.12:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000002",
+    "idle_since": null,
+    "ingress": false,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {},
+    "last_seen": 1797419528983,
+    "raft_role": "follower",
+    "resources": {
+     "allocatable": {
+      "cpu": 1.75,
+      "disk": 972991059148,
+      "memory": 2523293287
+     },
+     "allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": 1.75,
+      "disk": 972991059148,
+      "memory": 2523293287
+     },
+     "capacity": {
+      "cpu": 2.0,
+      "disk": 1081101176832,
+      "memory": 3221225472
+     },
+     "responder_allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   },
+   {
+    "address": "172.31.252.13:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000003",
+    "idle_since": null,
+    "ingress": false,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {},
+    "last_seen": 1797419528843,
+    "raft_role": "follower",
+    "resources": {
+     "allocatable": {
+      "cpu": 1.75,
+      "disk": 972991059148,
+      "memory": 2523293287
+     },
+     "allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": 1.75,
+      "disk": 972991059148,
+      "memory": 2523293287
+     },
+     "capacity": {
+      "cpu": 2.0,
+      "disk": 1081101176832,
+      "memory": 3221225472
+     },
+     "responder_allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   },
+   {
+    "address": "172.31.252.15:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000005",
+    "idle_since": 1797418466876,
+    "ingress": false,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {},
+    "last_seen": 1797419528687,
+    "raft_role": null,
+    "resources": {
+     "allocatable": {
+      "cpu": 1.75,
+      "disk": 972991059148,
+      "memory": 2523293287
+     },
+     "allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": 1.75,
+      "disk": 972991059148,
+      "memory": 2523293287
+     },
+     "capacity": {
+      "cpu": 2.0,
+      "disk": 1081101176832,
+      "memory": 3221225472
+     },
+     "responder_allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "worker",
+    "state": "active",
+    "zone": null
+   }
+  ],
+  "next_page_token": null
+ },
+ "pods_stateful": [
+  {
+   "addresses": [],
+   "created_at": "2026-12-16T11:12:08.997000+00:00",
+   "generation": 1,
+   "id": "stateful:0:pending",
+   "machine_id": null,
+   "message": "the data of its local volume was on machine 0000000000000004, which is gone from the cluster; it stays pending until the volume (or its app) is removed and declared again, which starts it with an empty volume",
+   "ready": false,
+   "slot": 0,
+   "state": "pending"
+  }
+ ],
+ "pods_stateless": [
+  {
+   "addresses": [],
+   "created_at": "2026-12-16T11:12:09.005000+00:00",
+   "generation": 1,
+   "id": "stateless:0:pending",
+   "machine_id": null,
+   "message": "no eligible machine satisfies required labels rec016=target (no machine has room: needs 0.05 CPU, 32Mi memory, 0 disk)",
+   "ready": false,
+   "slot": 0,
+   "state": "pending"
+  }
+ ],
+ "tag": "after_watch",
+ "volumes": {
+  "items": [
+   {
+    "app_id": "stateful",
+    "app_incarnation": 1,
+    "backing": "local",
+    "external_id": null,
+    "machine_id": "0000000000000004",
+    "message": "data pinned to unavailable machine 0000000000000004",
+    "name": "data",
+    "request_id": null,
+    "size_bytes": 67108864,
+    "slot": 0,
+    "state": "pending",
+    "type": "local",
+    "volume_id": "v-a372349a2849289a",
+    "zone": null
+   }
+  ],
+  "next_page_token": null
+ }
+}

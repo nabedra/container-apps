@@ -1,0 +1,4 @@
+commit 0753ee3913adfecce62dae903261c974f2004dfa; binary /home/dev/nca123/rel/mut-REC-016 sha256 65fb550d86e4800136e58c38726afb826898aa40359c2e9ddd35b01d1c71aa15
+ 12:13:26 up 21 min,  1 user,  load average: 15.22, 15.98, 11.73
+Prepared nca-bl-rec016 at 172.31.252.29:5000; log /home/dev/nca123/live-nca-bl-rec016/fixture.log
+five machines active;  12:15:09 up 23 min,  1 user,  load average: 11.95, 14.48, 11.62
