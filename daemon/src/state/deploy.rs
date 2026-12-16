@@ -2120,7 +2120,15 @@ fn referrers(c: &Connection, app: &str) -> Result<Vec<String>> {
         let x: Connection_ = db::typed(&row)?;
         let side = |s: &str| s.split('/').next() == Some(app);
         if side(&x.source) || side(&x.target) {
-            let label = format!("connection {:?}", row.name);
+            // A grant belongs to the app or job that declares it: name that.
+            let label = if row.name.starts_with("grant:") {
+                match x.source.strip_prefix("_job-") {
+                    Some(job) => format!("job {job:?}"),
+                    None => format!("app {:?}", x.source),
+                }
+            } else {
+                format!("connection {:?}", row.name)
+            };
             if !users.contains(&label) {
                 users.push(label);
             }
