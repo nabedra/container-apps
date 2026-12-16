@@ -146,8 +146,8 @@ def build(nca, image: str) -> dict:
     add("volumes.remove", V(lambda c, i: c.volumes.remove(i["volume"]), ("DELETE", "/v3/volumes/{volume}")))
     add("volumes.done", V(lambda c, i: c.volumes.done(i["request"]), ("POST", "/v3/volumes/{request}:done")),
         V(lambda c, i: c.volumes.done(i["request"], external_id="vol-123"), ("POST", "/v3/volumes/{request}:done"), name="external_id"),
-        V(lambda c, i: c.volumes.done(i["request"], nfs="10.0.0.1:/share"), ("POST", "/v3/volumes/{request}:done"), name="nfs"),
-        V(lambda c, i: c.volumes.done(i["request"], device="/dev/sdf"), ("POST", "/v3/volumes/{request}:done"), name="device"))
+        V(lambda c, i: c.volumes.done(i["request"], external_id="vol-123", nfs="10.0.0.1:/share"), ("POST", "/v3/volumes/{request}:done"), name="nfs"),
+        V(lambda c, i: c.volumes.done(i["request"], external_id="vol-123", device="/dev/sdf"), ("POST", "/v3/volumes/{request}:done"), name="device"))
     add("volumes.failed", V(lambda c, i: c.volumes.failed(i["request"], "quota exceeded"), ("POST", "/v3/volumes/{request}:failed")))
 
     # ---- jobs ------------------------------------------------------------------------------------------------------
