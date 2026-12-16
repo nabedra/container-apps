@@ -1,0 +1,87 @@
+## crash-1 (crash)
+load average at start ['11.14', '12.15', '12.57'], at the fault ['12.14', '12.31', '12.61'], at the end ['14.95', '12.66', '12.67']
+requests sent in the window (fault-30 s to end) 3041, of them after the fault 2442; not 2xx in the window 0 (before the fault 0, after 0)
+last failed request after the fault: none
+failures sent within 10 s of the fault: 0; after 10 s: 0
+stalls above 200 ms in the whole run: host 0 (# samples 3060 worst 0.0070), inside m1 0 (# samples 3040 worst 0.0100)
+failed requests in a stall (during): 0 of 0; counts above include all of them
+  daemon m1: out machine=0000000000000003 at +6.01 s after the fault
+  daemon m2: out machine=0000000000000003 at +6.01 s after the fault
+
+## crash-2 (crash)
+load average at start ['13.19', '12.57', '12.64'], at the fault ['12.83', '12.51', '12.61'], at the end ['6.94', '10.44', '11.85']
+requests sent in the window (fault-30 s to end) 2569, of them after the fault 1971; not 2xx in the window 0 (before the fault 0, after 0)
+last failed request after the fault: none
+failures sent within 10 s of the fault: 0; after 10 s: 0
+stalls above 200 ms in the whole run: host 0 (# samples 2580 worst 0.0161), inside m1 0 (# samples 2580 worst 0.0100)
+failed requests in a stall (during): 0 of 0; counts above include all of them
+  daemon m1: out machine=0000000000000003 at +3.55 s after the fault
+  daemon m2: out machine=0000000000000003 at +2.89 s after the fault
+
+## crash-3 (crash)
+load average at start ['6.02', '10.12', '11.73'], at the fault ['5.81', '9.62', '11.50'], at the end ['8.46', '9.27', '11.17']
+requests sent in the window (fault-30 s to end) 2589, of them after the fault 1990; not 2xx in the window 0 (before the fault 0, after 0)
+last failed request after the fault: none
+failures sent within 10 s of the fault: 0; after 10 s: 0
+stalls above 200 ms in the whole run: host 0 (# samples 2600 worst 0.0100), inside m1 0 (# samples 2600 worst 0.0100)
+failed requests in a stall (during): 0 of 0; counts above include all of them
+  daemon m1: out machine=0000000000000003 at +3.84 s after the fault
+  daemon m2: out machine=0000000000000003 at +3.20 s after the fault
+
+## crash-4 (crash)
+load average at start ['9.88', '9.53', '11.22'], at the fault ['13.14', '10.29', '11.41'], at the end ['5.59', '8.69', '10.74']
+requests sent in the window (fault-30 s to end) 2612, of them after the fault 2013; not 2xx in the window 0 (before the fault 0, after 0)
+last failed request after the fault: none
+failures sent within 10 s of the fault: 0; after 10 s: 0
+stalls above 200 ms in the whole run: host 0 (# samples 2620 worst 0.0102), inside m1 0 (# samples 2620 worst 0.0200)
+failed requests in a stall (during): 0 of 0; counts above include all of them
+  daemon m1: out machine=0000000000000003 at +5.04 s after the fault
+  daemon m2: out machine=0000000000000003 at +4.52 s after the fault
+
+## crash-5 (crash)
+load average at start ['6.74', '8.80', '10.75'], at the fault ['5.62', '8.34', '10.53'], at the end ['6.29', '7.95', '10.17']
+requests sent in the window (fault-30 s to end) 2549, of them after the fault 1950; not 2xx in the window 0 (before the fault 0, after 0)
+last failed request after the fault: none
+failures sent within 10 s of the fault: 0; after 10 s: 0
+stalls above 200 ms in the whole run: host 0 (# samples 2560 worst 0.0025), inside m1 0 (# samples 2560 worst 0.0100)
+failed requests in a stall (during): 0 of 0; counts above include all of them
+  daemon m1: out machine=0000000000000003 at +2.63 s after the fault
+  daemon m2: out machine=0000000000000003 at +3.19 s after the fault
+
+## cut-6 (cut)
+load average at start ['5.61', '7.75', '10.08'], at the fault ['3.80', '7.12', '9.80'], at the end ['13.83', '8.51', '9.74']
+requests sent in the window (fault-30 s to end) 4201, of them after the fault 3602; not 2xx in the window 0 (before the fault 0, after 0)
+last failed request after the fault: none
+failures sent within 10 s of the fault: 0; after 10 s: 0
+stalls above 200 ms in the whole run: host 0 (# samples 4200 worst 0.0187), inside m1 0 (# samples 4200 worst 0.0200)
+failed requests in a stall (during): 0 of 0; counts above include all of them
+  daemon m1: out machine=0000000000000003 at +3.02 s after the fault, -147.10 s after the end of the fault
+  daemon m1: back machine=0000000000000003 at +154.24 s after the fault, +4.12 s after the end of the fault
+way back: the fault ended at +150.1 s after the fault; requests sent from then to the end 601, not 2xx 0, 2xx slower than 0.5 s 0
+  first answer of 'main-1' (the pod of m3) sent +4.406 s after the end of the fault
+  failures sent after that first answer: 0
+  answered after the end of the fault: {'main-0': 344, 'main-1': 257}
+
+## quiet-1 (no fault, 360.0 s requested, 360 s of load)
+load average at start ['13.09', '13.50', '13.48'], every 30 s [['13.60', '13.61', '13.52'], ['11.27', '13.09', '13.35'], ['9.66', '12.53', '13.15'], ['8.40', '11.96', '12.95'], ['8.23', '11.58', '12.79'], ['7.04', '10.98', '12.55'], ['6.13', '10.38', '12.30'], ['8.21', '10.50', '12.28'], ['5.78', '9.71', '11.96'], ['6.80', '9.58', '11.84'], ['14.26', '11.16', '12.30'], ['16.44', '11.99', '12.54']], at the end ['16.44', '11.99', '12.54']
+requests sent 7190, not 2xx 0; slower than 0.5 s: 0; max latency 0.1447 s
+stalls above 200 ms: host 0 (# samples 7180 worst 0.0114), inside m1 0 (# samples 7160 worst 0.0100)
+daemon lines 'does not answer over the overlay' (a machine left out) during the load: 0; 'answers again': 0; 'cannot update the proxy': 0
+RESULT quiet-1: leave-out events 0, failed requests 0
+
+## return-7 (crashreturn)
+load average at start ['12.43', '10.27', '10.30'], at the fault ['8.48', '9.52', '10.05'], at the end ['6.43', '8.51', '9.61']
+requests sent in the window (fault-30 s to end) 2798, of them after the fault 2200; not 2xx in the window 0 (before the fault 0, after 0)
+last failed request after the fault: none
+failures sent within 10 s of the fault: 0; after 10 s: 0
+stalls above 200 ms in the whole run: host 0 (# samples 2820 worst 0.0164), inside m1 0 (# samples 2800 worst 0.0100)
+failed requests in a stall (during): 0 of 0; counts above include all of them
+  daemon m1: out machine=0000000000000003 at +2.77 s after the fault, -17.23 s after the end of the fault
+  daemon m1: back machine=0000000000000003 at +21.88 s after the fault, +1.88 s after the end of the fault
+  daemon m2: out machine=0000000000000003 at +3.10 s after the fault, -16.90 s after the end of the fault
+  daemon m2: back machine=0000000000000003 at +22.23 s after the fault, +2.23 s after the end of the fault
+way back: the fault ended at +20.0 s after the fault; requests sent from then to the end 1801, not 2xx 0, 2xx slower than 0.5 s 0
+  first answer of 'main-1' (the pod of m3) sent +2.603 s after the end of the fault
+  failures sent after that first answer: 0
+  answered after the end of the fault: {'main-0': 931, 'main-1': 870}
+

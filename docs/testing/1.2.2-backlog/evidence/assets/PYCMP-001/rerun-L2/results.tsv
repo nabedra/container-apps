@@ -1,0 +1,10 @@
+case	expectation	result	detail
+L2	the call before the 410 succeeds	ok	None
+L2	raises exactly UnavailableError	ok	UnavailableError
+L2	code is incompatible_api	ok	'incompatible_api'
+L2	message names the SDK version	ok	sdk 1.2.2
+L2	message names the version to use	FAIL	text after 'use' holds a dotted version number
+L2	the 410 call is one request (not retried)	ok	1
+L2	the next call raises the same error	ok	UnavailableError
+L2	and the one after it	ok	
+L2	no request after the 410	ok	0 more

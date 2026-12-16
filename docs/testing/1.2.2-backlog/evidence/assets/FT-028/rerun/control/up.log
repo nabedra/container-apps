@@ -1,0 +1,5 @@
+binary /home/dev/nca123/rel/mut-FT-028
+4eb45cb85666af03873ad854c91e6b8cd8c11010a3c58cc0e2cbbcff8477a9e6  /home/dev/nca123/rel/mut-FT-028
+Prepared nca-bl-ft028 at 172.31.251.29:5000; log /home/dev/nca123/live-nca-bl-ft028/fixture.log
+nca 1.2.2
+Enrolled nca-bl-ft028, controllers m1/m2/m4 and worker m3
