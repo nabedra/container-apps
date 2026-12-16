@@ -745,7 +745,13 @@ pub async fn uninstall(g: &Global, purge: bool) -> Result<()> {
 pub async fn status(g: &Global) -> Result<()> {
     let sock = local_socket();
     let unit = crate::install::unit_state();
-    if tokio::net::UnixStream::connect(&sock).await.is_err() {
+    if let Err(e) = tokio::net::UnixStream::connect(&sock).await {
+        if e.kind() == std::io::ErrorKind::PermissionDenied {
+            return Err(Error::forbidden(format!(
+                "permission denied on {}: this command needs root",
+                sock.display()
+            )));
+        }
         return Err(Error::unavailable(format!(
             "the daemon is not running (unit: {unit}); start it with `nca start`"
         )));

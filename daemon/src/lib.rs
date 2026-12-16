@@ -93,6 +93,22 @@ pub trait ContainerRuntime: Send + Sync + 'static {
         })
     }
     async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest>;
+    /// (1.2.2) The names the local image store holds for the image `reference` names (its
+    /// tags and repository digests), `None` when it has no such image. A runtime without an
+    /// image store answers unavailable, and image collection then removes nothing.
+    async fn image_names(&self, _reference: &str) -> Result<Option<machine::images::ImageNames>> {
+        Err(Error::unavailable(
+            "this container runtime cannot read image names",
+        ))
+    }
+    /// (1.2.2) Removes the name `reference`, never forced: the image goes once no other name
+    /// is left, and the runtime refuses with `conflict` while a container uses it. `not_found`
+    /// when it is gone.
+    async fn remove_image(&self, _reference: &str) -> Result<()> {
+        Err(Error::unavailable(
+            "this container runtime cannot remove images",
+        ))
+    }
     async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId>;
     async fn start(&self, id: &ContainerId) -> Result<()>;
     async fn stop(&self, id: &ContainerId, grace: Duration) -> Result<()>;
@@ -361,6 +377,10 @@ pub struct NodeConfig {
     pub volume_idle_detach: Duration,
     /// A machine unreachable this long has its external disks force-detached (5 minutes).
     pub volume_force_detach: Duration,
+    /// (1.2.2) An image this machine pulled itself and that no allocation of its view has used
+    /// for this long is removed (1 hour; `machine::images`). Zero turns the removal off: pulls
+    /// are still recorded, and no image is removed. Absent: 1 hour.
+    pub image_retention: Duration,
     /// (tests) A directory standing in for this host's block devices and NFS exports:
     /// `<dir>/<external_id>/` is an attached disk, a `.nca-filesystem` file in it a
     /// filesystem, and `<dir>/journal` records every format, mount, unmount and grow.
@@ -435,6 +455,7 @@ impl Default for NodeConfig {
             volume_repeat: Duration::from_secs(10 * 60),
             volume_idle_detach: Duration::from_secs(5 * 60),
             volume_force_detach: Duration::from_secs(5 * 60),
+            image_retention: Duration::from_secs(60 * 60),
             #[cfg(feature = "integration-faults")]
             fake_block_devices: None,
         }
@@ -835,6 +856,7 @@ impl Node {
                 cfg.metadata_url.clone(),
             )),
             job_started: Arc::new(tokio::sync::watch::channel(0).0),
+            images: Default::default(),
         };
         tasks.extend(machine::start(mctx.clone(), shutdown_rx.clone()).await?);
         {
@@ -898,6 +920,7 @@ impl Node {
             tasks.push(tokio::spawn(machine::reconciler::prepull(
                 me,
                 mctx.view.clone(),
+                mctx.local.clone(),
                 resolver.clone(),
                 shutdown_rx.clone(),
             )));

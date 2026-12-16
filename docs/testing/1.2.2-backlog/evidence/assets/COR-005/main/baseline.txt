@@ -1,0 +1,7 @@
+group main
+2026-12-16T13:39:33Z
+load 16.87 15.68 14.59  procs 746
+binary /home/dev/nca123/rel/nca-62699a1a 01d87abdff71b3959cd21b159262f25ff18287e5dff2aa66062629f9ab325bd9  nca 1.2.2
+kernel 6.18.58.1-microsoft-standard-WSL2  bpftrace bpftrace v0.25.0
+image nca-bl-cor005-machine:nopy 
+df C: C:\             927G  872G   55G  95% /mnt/c

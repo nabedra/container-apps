@@ -1,0 +1,9 @@
+2026-12-16T14:22:05.684179+00:00 m1 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-16T14:31:14.740546+00:00 m1 nca[498]: thread 'tokio-rt-worker' (501) panicked at /home/dev/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/openraft-0.10.0/src/progress/entry/update.rs:106:13:
+2026-12-16T14:31:14.740546+00:00 m1 nca[498]: follower log reversion is not allowed without `allow_log_reversion` enabled; matching: T2-N1.42; conflict: 42
+2026-12-16T14:31:14.743014+00:00 m1 nca[498]: 2026-12-16T14:31:14.742210Z  INFO openraft::raft::core_state: RaftCore exited: Err(JoinError::Panic(Id(96), "follower log reversion is not allowed without `allow_log_reversion` enabled; matching: T2-N1.42; conflict: 42", ...))
+2026-12-16T14:31:14.743014+00:00 m1 nca[498]: 2026-12-16T14:31:14.742311Z ERROR openraft::raft::raft_inner: openraft::raft::raft_inner::RaftInner<_>::recv_msg: error: panicked
+2026-12-16T14:31:14.748286+00:00 m1 nca[498]: 2026-12-16T14:31:14.748228Z ERROR nabedra_container_apps::raft: the raft core stopped; this node stops error=the raft core stopped
+2026-12-16T14:31:14.748334+00:00 m1 nca[498]: 2026-12-16T14:31:14.748312Z ERROR nabedra_container_apps: the raft core stopped; the daemon stops
+2026-12-16T14:31:14.797150+00:00 m1 nca[498]: error: unavailable: the raft core stopped on a fatal error; exiting for a restart
+2026-12-16T14:31:16.974328+00:00 m1 systemd[1]: Started nca.service - Nabedra Container Apps daemon.

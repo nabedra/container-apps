@@ -1,0 +1,103 @@
+FT-024 analysis of /home/dev/nca123/t9/.run/main
+expected sets, baseline and phase 1 (API before the fault): {"web1": ["100.64.3.3", "100.64.4.3"], "web2": ["100.64.3.4", "100.64.4.4"]}
+expected sets, phase 2 (API after the settling, before the stop of the voters): {"web1": ["100.64.4.6", "100.64.4.7"], "web2": ["100.64.4.8", "100.64.4.9"]}
+clients' resolver: {"cli-a": ["nameserver 127.0.0.11"], "cli-b": ["nameserver 127.0.0.11"]}
+t_cut 86.2s  t_heal 706.5s (phase 1 620.3 s)  restart cmd at 386.7s (phase 1 + 300.6 s)  phase 2 1069.3s .. 1670.8s (601.5 s)
+run: first event to last query 1702 s; load: baseline-start: 13.61, 12.22, 13.52; end: 13.91, 14.42, 13.16; phase2-start: 7.20, 8.35, 10.19; start: 9.83, 11.49, 13.33
+
+Table 1: queries by client, period and name kind (ok / failures); the window of the restart is counted apart
+  cli-a  after     external  total    32  ok    32  failures -
+  cli-a  after     internal  total    64  ok    64  failures -
+  cli-a  between   external  total   354  ok   354  failures -
+  cli-a  between   internal  total   708  ok   694  failures {'wrong_set': 14}
+  cli-a  phase2    external  total   602  ok   602  failures -
+  cli-a  phase2    internal  total  1204  ok  1204  failures -
+  cli-b  after     external  total    32  ok    32  failures -
+  cli-b  after     internal  total    64  ok    64  failures -
+  cli-b  between   external  total   353  ok   353  failures -
+  cli-b  between   internal  total   706  ok   694  failures {'wrong_set': 12}
+  cli-b  phase2    external  total   602  ok   600  failures {'timeout': 2}
+  cli-b  phase2    internal  total  1204  ok  1200  failures {'timeout': 4}
+
+Criteria, internal names, every query outside the window (both clients, all periods up to the end of phase 2)
+  internal queries 2408, correct 2404 (99.834 %), not correct 4: {'phase2/timeout': 4}
+    cli-b t+1127.4s web1.internal rc=None a=[] e=timeout ms=3001.0
+    cli-b t+1127.4s web2.internal rc=None a=[] e=timeout ms=3003.0
+    cli-b t+1439.4s web1.internal rc=None a=[] e=timeout ms=3002.5
+    cli-b t+1439.4s web2.internal rc=None a=[] e=timeout ms=3003.4
+  NXDOMAIN or SERVFAIL for an internal name, the window included: 0 (inside the window: 0)
+  external name answered: 1202 of 1204 (outside the window 1202 of 1204)
+
+Latency of answered queries (ms): n, median, p99, max
+  external  after     n    64 median      1.6  p99     11.4  max     11.4
+  external  between   n   707 median      1.5  p99    298.0  max   2297.1
+  external  phase2    n  1202 median      2.0  p99   1265.7  max   2819.2
+  internal  after     n   128 median      1.7  p99     19.7  max     52.2
+  internal  between   n  1414 median      1.4  p99    272.3  max   2298.3
+  internal  phase2    n  2404 median      1.8  p99   1043.9  max   2824.2
+
+The restart of m3's daemon
+  t_cmd  +0.090s  m3 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+  t_cmd  +0.096s  m3 nca[509]: 2026-12-16T12:35:31.395230Z  INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+  t_cmd  +5.139s  m3 systemd[1]: nca.service: Deactivated successfully.
+  t_cmd  +5.140s  m3 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+  t_cmd  +5.143s  m3 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+  t_cmd  +5.161s  m3 nca[4034]: 2026-12-16T12:35:36.459780Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+  t_cmd  +5.225s  m3 nca[4034]: 2026-12-16T12:35:36.524025Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.3.1:53 upstreams=1
+  t_cmd  +5.225s  m3 nca[4034]: 2026-12-16T12:35:36.524123Z  INFO nabedra_container_apps: DNS serving listen=100.64.3.1:53
+  t_cmd+323.439s  m3 nca[4034]: 2026-12-16T12:40:54.737802Z  WARN nabedra_container_apps::machine::reconciler: start failed: docker: 409 Conflict. The container name "/nca-cli-a-main-0-g1"
+  daemon started 5.143 s after the command; DNS bound 0.082 s after the start (journal)
+  first correct answer after the command, per internal name (send time; latency): web1.internal: t_cmd+333.70s, 1.2 ms; web2.internal: t_cmd+337.70s, 0.9 ms
+  after the daemon's start: web1.internal: 328.56 s; web2.internal: 332.56 s
+  queries of cli-a in the window [t_cmd, t_cmd+10 s): 0 (internal 0); outcomes {}
+  every query of cli-a from t_cmd-2 s to t_cmd+14 s (offset from t_cmd, name, rcode, set, latency, error):
+  last incorrect internal answer of cli-a in phase 1 after the command: none
+  cli-b (m5, not restarted) in the same 10 s: 0 internal queries, {}
+
+Fine probe from inside m3's client pod, every 50 ms (1000 queries, 500 internal): supplement
+  internal queries in [t_cmd, t_cmd+10 s): 200, outcomes {'ok': 97, 'servfail': 6, 'timeout': 97}
+  external queries in the window: 200, outcomes {'ok': 97, 'servfail': 7, 'timeout': 96}
+  internal queries outside the window: {'ok': 300}
+  first not correct internal query t_cmd+0.116s, last t_cmd+5.217s; kinds {'servfail': 6, 'timeout': 97}; rcodes {2: 6, None: 97}; errors {None: 6, 'timeout': 97}
+    t_cmd+0.116s rc=2 a=[] e=None ms=1.2
+    t_cmd+0.166s rc=2 a=[] e=None ms=1.6
+    t_cmd+0.216s rc=2 a=[] e=None ms=1.2
+    t_cmd+0.266s rc=2 a=[] e=None ms=1.2
+    t_cmd+0.316s rc=None a=[] e=timeout ms=3003.1
+    t_cmd+0.366s rc=None a=[] e=timeout ms=3001.2
+  resolver serving again (first correct answer after the last incorrect one): t_cmd+5.266 s, 0.123 s after the daemon's start
+
+Proof of the fault 1: view age of each member (ms since a voter last answered), sampled every 5 s
+  m3: +0s:11391  +10s:21377  +30s:41389  +60s:70257  +120s:129085  +180s:191675  +240s:250667  +290s:299555  +310s:383695  +360s:432532  +420s:491533  +480s:559194  +540s:613159  +590s:661960
+      during phase 1: samples 88, max 691959 ms
+      baseline: max 26398 ms
+      phase 2 (members not cut off): samples 20, max 29705 ms
+  m5: +0s:11516  +10s:21477  +30s:41487  +60s:70345  +120s:129180  +180s:191760  +240s:250760  +290s:299646  +310s:323772  +360s:372601  +420s:431611  +480s:499258  +540s:553237  +590s:602069
+      during phase 1: samples 88, max 632036 ms
+      baseline: max 26482 ms
+      phase 2 (members not cut off): samples 20, max 30371 ms
+Proof of the fault 2: TCP connect to port 7400 from each member every 30 s of phase 1 (True = connected)
+  m3: 13 probes, voter connects that succeeded 0 of 39, other member reachable 13 of 13, DROP rules [14]
+  m5: 13 probes, voter connects that succeeded 0 of 39, other member reachable 13 of 13, DROP rules [14]
+  at the end of phase 1: {"m3": {"m1": false, "m2": false, "m4": false}, "m5": {"m1": false, "m2": false, "m4": false}}, view ages {"m3": {"view_age_ms": 672017, "view_cursor": 81, "leader": "0000000000000001"}, "m5": {"view_age_ms": 612163, "view_cursor": 81, "leader": "0000000000000001"}}
+Proof of the fault 3 (phase 2): writes through the voter that is up
+  start: accepted=False after 60.74 s  UnavailableError: unavailable: not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} (request req_a96da6aa313249ccb8553fb1aab84a99)
+  end: accepted=False after 60.54 s  UnavailableError: unavailable: not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} (request req_2a52932abac345a2a2d4a5e840313874)
+  m1 cluster status at the start of phase 2: quorum_available=False leader_id=0000000000000001 voters=['0000000000000001', '0000000000000002', '0000000000000003']
+
+Pods: the cluster's own view of them (read from m1 every 10 s) and the containers
+  baseline  samples 7: read ok 7, read failed 0, with a pod not ready 0, ready sets different from the expected 0
+  phase1    samples 44: read ok 44, read failed 0, with a pod not ready 39, ready sets different from the expected 39
+  between   samples 36: read ok 36, read failed 0, with a pod not ready 1, ready sets different from the expected 1
+  phase2    samples 9: read ok 0, read failed 9, with a pod not ready 0, ready sets different from the expected 0
+  containers on m3: 3 before, 1 after, same ids, start times and restart counts: False
+      cli-a/main/0: before ('7909110d573400acf5cb0f2ab358e102e463b104987befaf65ba77e715bb998a', '2026-12-16T12:29:12.594978677Z', 0) after ('4f681797b1366e3827f7d0e5690ecb9c122159f1b1c452e08b818da6588dbc4b', '2026-12-16T12:40:57.304424017Z', 0)
+      web1/main/0: before ('9605a25323879538a54999a4d65302b24f6dbb5a07f5b0cb0f35a46994ad5024', '2026-12-16T12:29:12.17792175Z', 0) after None
+      web2/main/0: before ('47bcfca0aa20f9422c0d431f5c3abcd687bc88ebf7a533f74ef86ded9f082b24', '2026-12-16T12:29:11.398585443Z', 0) after None
+  containers on m5: 3 before, 5 after, same ids, start times and restart counts: False
+      cli-b/main/0: before ('c3ef2b57ed2b318ec607e0ff027bb7424c8822985a2d618effd1d395ea55e825', '2026-12-16T12:29:12.541234964Z', 0) after ('05e314c53b56513535ee0e8d2bcda1eb6f493e943dd0648dca241d081bba61ca', '2026-12-16T12:40:57.610477284Z', 0)
+      web1/main/0: before None after ('b0e4ac3a2b356c19606837f7700caa79cd6d2af79130e1529aea756fcae2eda4', '2026-12-16T12:40:55.206085799Z', 0)
+      web1/main/1: before ('8fadd7b6b731081db1e52806ccb134af024a3cc2f1fb45d79903263b8ec32ccb', '2026-12-16T12:29:11.369532347Z', 0) after ('75fba9c59d52d5961adb2eabc763da82ec99a653b5f41e978a349e242141540f', '2026-12-16T12:40:57.377068124Z', 0)
+      web2/main/0: before None after ('d914f398ee5f9b1213a5aa68bd402a5093e4918206fa84a254f0dc93dafe4571', '2026-12-16T12:40:56.42529495Z', 0)
+      web2/main/1: before ('80ec419877897621a85059dabcfa243d53fffc8b942666b584496c1e486e2843', '2026-12-16T12:29:11.986284821Z', 0) after ('f2f7f4aca44f36865cb36b67bd001d6cddad29b58d6820cc92a43cff8ea7b09b', '2026-12-16T12:40:57.571127944Z', 0)
+  the test DNS server logged 3770 queries for ft024.example.test (all clients, all periods)

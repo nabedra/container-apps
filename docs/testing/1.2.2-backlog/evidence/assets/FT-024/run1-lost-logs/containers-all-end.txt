@@ -1,0 +1,14 @@
+== m3
+4f681797b136 nca-cli-a-main-0-g1 cli-a/main/0 Up 20 minutes
+4f681797b1366e3827f7d0e5690ecb9c122159f1b1c452e08b818da6588dbc4b cli-a/main/0 started=2026-12-16T12:40:57.304424017Z finished=0001-01-01T00:00:00Z exit=0
+== m5
+05e314c53b56 nca-cli-b-main-0-g1 cli-b/main/0 Up 20 minutes
+f2f7f4aca44f nca-web2-main-1-g1 web2/main/1 Up 20 minutes
+75fba9c59d52 nca-web1-main-1-g1 web1/main/1 Up 20 minutes
+d914f398ee5f nca-web2-main-0-g1 web2/main/0 Up 20 minutes
+b0e4ac3a2b35 nca-web1-main-0-g1 web1/main/0 Up 20 minutes
+05e314c53b56513535ee0e8d2bcda1eb6f493e943dd0648dca241d081bba61ca cli-b/main/0 started=2026-12-16T12:40:57.610477284Z finished=0001-01-01T00:00:00Z exit=0
+f2f7f4aca44f36865cb36b67bd001d6cddad29b58d6820cc92a43cff8ea7b09b web2/main/1 started=2026-12-16T12:40:57.571127944Z finished=0001-01-01T00:00:00Z exit=0
+75fba9c59d52d5961adb2eabc763da82ec99a653b5f41e978a349e242141540f web1/main/1 started=2026-12-16T12:40:57.377068124Z finished=0001-01-01T00:00:00Z exit=0
+d914f398ee5f9b1213a5aa68bd402a5093e4918206fa84a254f0dc93dafe4571 web2/main/0 started=2026-12-16T12:40:56.42529495Z finished=0001-01-01T00:00:00Z exit=0
+b0e4ac3a2b356c19606837f7700caa79cd6d2af79130e1529aea756fcae2eda4 web1/main/0 started=2026-12-16T12:40:55.206085799Z finished=0001-01-01T00:00:00Z exit=0
