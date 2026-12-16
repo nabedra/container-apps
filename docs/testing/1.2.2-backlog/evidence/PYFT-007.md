@@ -126,3 +126,7 @@ None found in this attempt. The numeric and `timedelta` forms are echoed as give
 - Before the deadline a wait raises only for `unauthenticated`, `forbidden`, `not_found`, `invalid` or the terminal deployment outcomes: `not_found`, `forbidden`, `unauthenticated` live (9 of 9, within 0.007 s); `invalid` and the terminal outcomes on the scripted endpoint only; no other early raise in any run: observed true, with the live gap named.
 - `timeout=None` waits without bound: live, three waits that lasted 23.2, 25.1 and 26.2 s and returned normally; scripted, 65.1 to 68.1 s: observed true for a bound-free wait; the never-ending case cannot be run to its end.
 - Negative control: the three waits are still running at the 120 s watchdog and fail the P1 checks, 11 failures: observed.
+
+## Verdict
+
+PASS, on the second attempt. The first attempt failed only because the timeout message of `Deployment.wait_ready` did not name the deployment's state; #364 fixed that, and the message now equals an independent read of the state in 10 of 10 runs. Every sentence of the PASS criteria was observed on a live cluster: the exact class in 30 of 30 runs after 20.0 to 25.5 s, the drained machine active again each time, waits on a condition made true at 10 s returning between 10.1 and 12.4 s, and the bound holding with the endpoint paused. The control that ignores `timeout` ran into the 120 s watchdog in all three waits. The pod that ignores SIGTERM had a stop deadline of 150 s and not 30 s, which makes the drain harder to end and not easier.
