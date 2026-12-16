@@ -1,0 +1,8 @@
+Checking patch daemon/src/docker.rs...
+Applied patch daemon/src/docker.rs cleanly.
+ daemon/src/docker.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+   Compiling nabedra-container-apps v1.2.2 (/home/dev/nca123/mut/daemon)
+    Finished `dev` profile [unoptimized] target(s) in 1m 49s
+6ab173bb777f4f26087c7ce110fbac8f3f8b99c85a2844bc01c08aae29689749  /home/dev/nca123/rel/mut-RES-013
+exit 0

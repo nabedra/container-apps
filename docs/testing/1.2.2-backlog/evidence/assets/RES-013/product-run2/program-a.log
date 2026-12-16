@@ -1,0 +1,5 @@
+spin pid=1 threads=4 seconds=0
+thread 0 tid=7 started
+thread 2 tid=9 started
+thread 3 tid=10 started
+thread 1 tid=8 started
