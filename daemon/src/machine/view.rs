@@ -1051,6 +1051,21 @@ fn build_sections(
                 }
             }
         }
+    } else {
+        // Elsewhere the routes of this machine's apps: its policy admits the ingress proxies
+        // to their pods (`net::policy_from_view`).
+        for (app, r) in &route_specs {
+            let Some(a) = r.app.as_deref().filter(|a| !a.is_empty()).or(*app) else {
+                continue;
+            };
+            if own.contains(a) {
+                let mut r = r.clone();
+                r.app = Some(a.to_string());
+                if !routes.contains(&r) {
+                    routes.push(r);
+                }
+            }
+        }
     }
 
     // Ingress machines proxying to this machine's pods need a route back: if a route
@@ -1422,6 +1437,9 @@ pub struct ViewCache {
     /// When a voter last answered this machine's view poll (Unix ms, 0: never known);
     /// local status reports the cached view's age from it (FT-036).
     answered_at: Arc<AtomicI64>,
+    /// (1.2.2) When a voter last answered this machine's view poll in this run, on the
+    /// monotonic clock: image collection acts only on a recently answered view.
+    answered_mono: Arc<Mutex<Option<std::time::Instant>>>,
     /// The last leader this machine knew of (FT-036): local status answers with it while
     /// no leader is known now. Kept in `local.db` (identity key [`LAST_LEADER_KEY`]).
     last_leader: Arc<Mutex<Option<KnownLeader>>>,
@@ -1553,6 +1571,7 @@ impl ViewCache {
             tx: Arc::new(tx),
             confirmed: Arc::new(AtomicBool::new(false)),
             answered_at: Arc::new(AtomicI64::new(0)),
+            answered_mono: Arc::new(Mutex::new(None)),
             last_leader: Arc::new(Mutex::new(None)),
         }
     }
@@ -1560,6 +1579,24 @@ impl ViewCache {
     /// Records that a voter answered a view poll now.
     fn answered(&self) {
         self.answered_at.store(now_ms(), Ordering::SeqCst);
+        if let Ok(mut at) = self.answered_mono.lock() {
+            *at = Some(std::time::Instant::now());
+        }
+    }
+
+    /// (1.2.2) Whether the view is fresh: a voter confirmed it in this run of the daemon and
+    /// answered this machine's view poll at most `within` ago, by the monotonic clock (a wall
+    /// clock that jumps never makes an old answer look recent). False after a daemon start
+    /// until the first confirmation, and while a worker is cut off from the voters (a
+    /// controller cut off from the others answers its own polls and stays fresh).
+    pub fn fresh(&self, within: Duration) -> bool {
+        self.confirmed()
+            && self
+                .answered_mono
+                .lock()
+                .ok()
+                .and_then(|at| *at)
+                .is_some_and(|at| at.elapsed() <= within)
     }
 
     /// Milliseconds since a voter last answered this machine's view poll (FT-036), or

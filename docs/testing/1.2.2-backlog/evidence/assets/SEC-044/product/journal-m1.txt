@@ -1,0 +1,10 @@
+2026-12-16T13:18:11+00:00 m1 nca[491]: 2026-12-16T13:18:11.683726Z  INFO cli: nca daemon starting version="1.2.2"
+2026-12-16T13:18:11+00:00 m1 nca[491]: 2026-12-16T13:18:11.764345Z  INFO nabedra_container_apps: daemon started uninitialised
+2026-12-16T13:18:11+00:00 m1 nca[491]: 2026-12-16T13:18:11.764387Z  INFO cli: nca daemon started
+2026-12-16T13:18:18+00:00 m1 nca[491]: 2026-12-16T13:18:18.610876Z  INFO cli: enrolled; restarting the node
+2026-12-16T13:18:18+00:00 m1 nca[491]: 2026-12-16T13:18:18.899160Z  INFO nabedra_container_apps: daemon started machine=0000000000000001
+2026-12-16T13:18:18+00:00 m1 nca[491]: 2026-12-16T13:18:18.899232Z  INFO cli: nca daemon started (enrolled)
+2026-12-16T13:19:39+00:00 m1 nca[491]: 2026-12-16T13:19:39.842110Z  INFO cli: nca daemon stopping; containers keep running
+2026-12-16T13:19:39+00:00 m1 nca[1335]: 2026-12-16T13:19:39.903680Z  INFO cli: nca daemon starting version="1.2.2"
+2026-12-16T13:19:40+00:00 m1 nca[1335]: 2026-12-16T13:19:40.000055Z  INFO nabedra_container_apps: daemon started machine=0000000000000001
+2026-12-16T13:19:40+00:00 m1 nca[1335]: 2026-12-16T13:19:40.000114Z  INFO cli: nca daemon started

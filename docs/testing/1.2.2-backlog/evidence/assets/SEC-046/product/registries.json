@@ -1,0 +1,13 @@
+{
+ "registry 1": {
+  "172.31.244.1 authorized": 2,
+  "172.31.244.11 authorized": 19,
+  "172.31.244.12 authorized": 12,
+  "172.31.244.13 authorized": 9
+ },
+ "registry 2": {
+  "172.31.244.11 authorized": 19,
+  "172.31.244.12 authorized": 9,
+  "172.31.244.15 authorized": 6
+ }
+}

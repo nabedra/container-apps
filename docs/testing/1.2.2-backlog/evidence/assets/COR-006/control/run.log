@@ -1,0 +1,25 @@
+2026-12-16T14:33:00.320Z binary 50bdac1cd090191b load: 18.64 17.09 14.88
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+2026-12-16T14:33:20.443Z start m1: 1.230 s (load 17.98)
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+2026-12-16T14:33:23.823Z start m2: 2.960 s (load 17.74)
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+2026-12-16T14:33:26.989Z start m3: 2.777 s (load 17.12)
+2026-12-16T14:33:53.426Z init m1: 2.851 s
+2026-12-16T14:33:58.981Z join m2: command returned after 3.450 s, listed active after 3.629 s (load 16.25)
+2026-12-16T14:34:02.441Z join m3: command returned after 2.008 s, listed active after 2.156 s (load 16.55)
+STEP 1 init-and-join: PASS 3 of 3 machines active; roles [('01', 'controller', True), ('02', 'controller', True), ('03', 'worker', False)]; cloud, zone, instance_id, instance_type of every machine: ['(None, None, None, None)']
+STEP 2 deploy: PASS web on ['m1', 'm2'] answers via ['172.31.254.11', '172.31.254.12']; olap-seed on ['m1'], olap-worker on ['m1', 'm2'], outsider on ['m1']
+STEP 3 dns-and-policy: PASS seed on m1 saw ['100.64.0.3', '100.64.1.2']; workers [('m1', ['100.64.0.3']), ('m2', ['100.64.1.2'])] (one on another machine: ['m2']); a worker's own report 'seed-main-0'; outsider ['100.64.0.4'] (no connects_to) never reached the seed and reports 'refused'
+STEP 5 scale-and-update: PASS scale 3: ['m1', 'm2', 'm3']; scale 2: ['m1', 'm2']; rolled generation 1 -> 2, image ['172.31.254.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f'] -> ['172.31.254.29:5000/live/busybox@sha256:f298ea24e1b949e91c76b1c7a85fb031827df19609a5161150ae037cb047a647'], on ['m1', 'm3']; requests during the roll: ok 68 failed 0
+STEP 8 job-cron-webhook-secret: PASS job run succeeded, log 'job-ran-report.r-840419c8b01a2946-1'; secret reaches the container environment (sha256 of the value served by the app equals the value's); the value is in no declaration read back; scheduled job fired: 1 finished run(s), first succeeded (trigger schedule); webhook deliveries by state: {"delivered": 5}
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+2026-12-16T14:36:24.238Z start m4: 3.969 s (load 15.79)
+2026-12-16T14:36:28.689Z join m4: command returned after 2.039 s, listed active after 2.166 s (load 15.64)
+STEP R recheck: PASS web 2/2; olap-seed 1/1; olap-worker 2/2; outsider 1/1; client 1/1; web and client answer through both ingress machines
+nca.service: active
+2026-12-16T14:36:33.986Z restart m2: 0.900 s (load 15.51)
+STEP R recheck: PASS web 2/2; olap-seed 1/1; olap-worker 2/2; outsider 1/1; client 1/1; web and client answer through both ingress machines
+STEP R recheck: PASS web 2/2; olap-seed 1/1; olap-worker 2/2; outsider 1/1; client 1/1; web and client answer through both ingress machines
+2026-12-16T14:40:21.677Z the cluster ran 422.761 s from the first daemon start to the end (load 23.54)
+2026-12-16T14:40:28.983Z run.sh finished with status 0

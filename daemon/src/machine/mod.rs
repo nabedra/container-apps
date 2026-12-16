@@ -11,8 +11,10 @@ pub(crate) mod authorization;
 pub(crate) mod certificates; // 1.2.1
 pub mod facts; // 1.1.0: P6
 pub mod health;
+pub mod images; // 1.2.2 image collection
 pub mod joblogs;
 pub mod leave; // 1.1.0: DECISIONS 36
+mod reach; // 1.2.2 unreachable upstreams
 pub mod reconciler;
 mod route_activity; // 1.2.2 sleep and wake
 pub mod scrape; // 1.1.0: P9
@@ -63,6 +65,8 @@ pub struct MachineContext {
     /// Bumped after this machine started a job attempt's container: a log follow waiting for
     /// it looks again (`joblogs::stream`).
     pub job_started: Arc<tokio::sync::watch::Sender<u64>>,
+    /// (1.2.2) Keeps a start and the removal of its image apart (`images`).
+    pub images: images::ImageLocks,
 }
 
 /// The voters' peer endpoints from `local.db`.
@@ -113,12 +117,16 @@ pub async fn start(
     tasks.push(tokio::spawn(health::run(ctx.clone(), shutdown.clone())));
     // (1.1.0, P10) Usage metering of this machine (`usage.db`).
     tasks.push(tokio::spawn(usage::run(ctx.clone(), shutdown.clone())));
+    // (1.2.2) Removal of the images this machine pulled and no longer uses.
+    tasks.push(tokio::spawn(images::run(ctx.clone(), shutdown.clone())));
     // (1.2.2) On ingress machines: the wake listener and the route activity reports.
     tasks.push(tokio::spawn(wake::serve(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(route_activity::run(
         ctx.clone(),
         shutdown.clone(),
     )));
+    // (1.2.2) On ingress machines: the probes of the machines behind the loaded routes.
+    tasks.push(tokio::spawn(reach::run(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(feed(ctx, shutdown)));
     Ok(tasks)
 }
