@@ -1,0 +1,11 @@
+{"t": 1797430948.322, "name": "start", "control": true}
+{"t": 1797430949.05, "name": "m3.nca.restart", "rc": 0}
+{"t": 1797430957.806, "name": "m2.nca.stop", "rc": 0}
+{"t": 1797430959.951, "name": "fill.started"}
+{"t": 1797430960.062, "name": "fill.zero", "seconds": 0.1}
+{"t": 1797430960.269, "name": "step2.start", "leader": "0000000000000001", "quorum": true}
+{"t": 1797431471.107, "name": "step2.end", "tally": {"success": 1, "unavailable": 49}}
+{"t": 1797431472.369, "name": "m2.nca.start", "rc": 0}
+{"t": 1797431474.179, "name": "fill.removed", "free": 56066048}
+{"t": 1797431474.405, "name": "m3.nca.restart", "rc": 0}
+{"t": 1797431479.929, "name": "core.done"}

@@ -1,0 +1,1 @@
+error: unavailable: Docker Engine is not reachable at /var/run/docker.sock (docker socket: Connection refused (os error 111)): start it (systemctl start docker) or set docker_socket in /etc/nca/config.json (request req_e9870243e38a4fa9a303eabb7e2a602a)

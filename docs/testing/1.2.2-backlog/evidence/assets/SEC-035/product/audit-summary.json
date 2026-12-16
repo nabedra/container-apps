@@ -1,0 +1,57 @@
+{
+ "permitted": {
+  "requests": 48,
+  "with_request_id": 48,
+  "audit_lines": 6,
+  "actors": {
+   "('secret.set', 'token', 'ok')": 1,
+   "('token.created', 'token', 'ok')": 1,
+   "('token.confirmed', 'token', 'ok')": 1,
+   "('secret.set', 'local', 'ok')": 1,
+   "('token.created', 'local', 'ok')": 1,
+   "('token.confirmed', 'local', 'ok')": 1
+  }
+ },
+ "tcp": {
+  "requests": 117,
+  "with_request_id": 117,
+  "audit_lines": 0,
+  "actors": {}
+ },
+ "wtls": {
+  "requests": 255,
+  "with_request_id": 255,
+  "audit_lines": 0,
+  "actors": {}
+ },
+ "wsock-local": {
+  "requests": 12,
+  "with_request_id": 12,
+  "audit_lines": 0,
+  "actors": {}
+ },
+ "wsock-admin-admin": {
+  "requests": 72,
+  "with_request_id": 72,
+  "audit_lines": 0,
+  "actors": {}
+ },
+ "wsock-admin-no": {
+  "requests": 72,
+  "with_request_id": 72,
+  "audit_lines": 0,
+  "actors": {}
+ },
+ "wsock-admin-infrastructure": {
+  "requests": 72,
+  "with_request_id": 72,
+  "audit_lines": 0,
+  "actors": {}
+ },
+ "peer": {
+  "requests": 1020,
+  "with_request_id": 1020,
+  "audit_lines": 0,
+  "actors": {}
+ }
+}

@@ -1,0 +1,1 @@
+error: unavailable: Docker Engine at /run/apiproxy.sock reports API 1.24, and nca needs API 1.42 or newer (Docker Engine 23.0 or newer): upgrade Docker Engine (request req_641b389df57d42659db8c60ac3f6f7c9)

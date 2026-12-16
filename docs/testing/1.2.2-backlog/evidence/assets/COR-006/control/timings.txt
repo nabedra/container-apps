@@ -1,0 +1,13 @@
+m1 start 1.230
+m2 start 2.960
+m3 start 2.777
+m1 init 2.851
+m2 join-returns 3.450
+m2 join-active 3.629
+m3 join-returns 2.008
+m3 join-active 2.156
+m4 start 3.969
+m4 join-returns 2.039
+m4 join-active 2.166
+m2 restart 0.900
+run-seconds 422.761

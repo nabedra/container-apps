@@ -174,9 +174,11 @@ pub(crate) async fn install_async() -> Result<()> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (NodeConfig::default(), true),
         Err(e) => return Err(Error::internal(format!("{}: {e}", cfg_path.display()))),
     };
-    crate::docker::Docker::new(config.docker_socket.clone())
-        .check_reachable()
-        .await?;
+    let docker = crate::docker::Docker::new(config.docker_socket.clone());
+    let net = crate::net::LinuxNet::new(std::sync::Arc::new(config.clone()));
+    for note in crate::check_host(&docker, &net, false).await? {
+        eprintln!("warning: {note} (nca init and nca join need it)");
+    }
 
     ensure_dir(CONFIG_DIR, 0o700)?;
     ensure_dir(DATA_DIR, 0o700)?;

@@ -301,6 +301,9 @@ pub fn plan(
     //    boot fencing (`view::fence`) still removes everything.
     //    A container whose stop already runs ([`Stops`]) is left to it: one stop per container.
     //    A container its stop gate holds (decision 55) waits for the gate.
+    //    Until a voter confirmed the view in this run, a container of an allocation newer
+    //    than the view is left alone: it was started from a view `local.db` could not store
+    //    (a full disk), and the first answer of a voter says whether it stays.
     let mut ordered: Vec<&ContainerStatus> = observed
         .iter()
         .filter(|c| c.labels.contains_key(labels::ALLOC))
@@ -320,6 +323,7 @@ pub fn plan(
             Some(k) if active.contains_key(&k) && !kept.contains_key(&k) => {
                 kept.insert(k, c);
             }
+            Some(k) if !boot_confirmed && k.allocated_at > view.cursor => {}
             k => {
                 let graceful = c.state == ContainerState::Running
                     && k.as_ref().is_some_and(|k| {
