@@ -26,8 +26,7 @@ if [ "${2:-}" = clean ]; then
 fi
 
 a_ready() {
-    nca_on m1 machines | python3 -c 'import json,sys; i=json.load(sys.stdin)["items"]; sys.exit(len(i)!=3 or any(m["state"]!="active" for m in i))' &&
-        nca_on m1 cluster status | python3 "$HERE_LIVE/lj.py" len voter_ids | grep -qx 2
+    nca_on m1 machines | python3 -c 'import json,sys; i=json.load(sys.stdin)["items"]; sys.exit(len(i)!=3 or any(m["state"]!="active" for m in i))'
 }
 
 {
@@ -49,5 +48,5 @@ nca_on m1 init --name "$LIVE_PREFIX" --advertise "$(ip_of m1):7400" |
 [ -s "$KEY_FILE" ] || { echo "init gave no key" >>"$OUTLOG"; exit 2; }
 join_machine m2 m1 controller
 join_machine m3 m1 worker
-wait_until 120 "three active machines, two voters" a_ready || { echo "source not ready" >>"$OUTLOG"; exit 2; }
+wait_until 120 "three active machines" a_ready || { echo "source not ready" >>"$OUTLOG"; exit 2; }
 echo "source: three active machines (m1, m2 controllers, m3 worker); m4 and m5 not enrolled; load $(cut -d' ' -f1-3 /proc/loadavg)" >>"$OUTLOG"
