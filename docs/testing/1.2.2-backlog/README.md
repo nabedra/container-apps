@@ -87,6 +87,7 @@ A record can meet a rule that 1.2 changed and the table above does not list. The
 | PYCOR-017 | Every attribute of a machine equals the raw answers before and after | `Machine.last_seen` is "the time of the answer" for a machine that is alive, so it is compared as lying between the two raw values. `RegistryInfo` and `Pod.kind` are gone, and a lifecycle `status` is `state` | [API v2](../../api/v2.md) section 9, [API v3](../../api/v3.md) |
 | PYCOR-020 | 5 machine label changes are among the changes that cause the 200 events | A label change commits no event, because the catalog has none for it. The 25 deploys cause 270 | [API v2](../../api/v2.md) section 12, kept by [API v3](../../api/v3.md) |
 | PYEDGE-008 | L is read from the `limit` the SDK sends | The SDK sends `limit` only when the caller gives one, so L is the page of the daemon, 100 by default and 1,000 at most | [API v3](../../api/v3.md), `sdk/python/src/nabedra_container_apps/_transport.py` |
+| PYSEC-006 | `registries.set(host, username=..., password=...)` and `secrets.rotate` send a value and keep none; `RegistryInfo` has no password field. | Both are gone. A login is declared on the image and names a `Secret`, so its password is sent by `secrets.set`, and a rotation is a second `secrets.set`. | [API v3](../../api/v3.md) "Private images" |
 
 ## Order
 
