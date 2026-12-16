@@ -1,0 +1,17 @@
+{
+ "rc": 0,
+ "timed_out": false,
+ "seconds": 34.499,
+ "lines": [
+  {
+   "dt": 0.379,
+   "stream": "stdout",
+   "line": "machine 0000000000000003 is leaving the cluster: its pods move to other machines, a controller gives up its Raft seat, then the machine is removed from nca machines; waiting..."
+  },
+  {
+   "dt": 34.466,
+   "stream": "stdout",
+   "line": "machine 0000000000000003 left cluster d7956ab7-f85a-4238-9ae5-715e3449137d: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join"
+  }
+ ]
+}
