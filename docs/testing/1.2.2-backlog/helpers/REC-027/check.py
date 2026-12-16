@@ -7,7 +7,7 @@ Fleet: m1..m5, nothing enrolled. The check
      ``nca-rec027=data``) and the stateful app ``store`` (1 instance, a 64 Mi ``local`` volume, ``requires`` that label);
   2. lists ``docker ps -a`` of m1, m2, m3, takes the backup and the restore authority on m1;
   3. removes m1 and m2 with their data (``docker rm -f -v``, ``docker volume rm``), stops m3;
-  4. restores on the fresh m4, measures the first read and the first write, then lets m5 (never enrolled) join as a worker
+  4. (m4 and m5 hold no copy of the image before the restore) restores on the fresh m4, measures the first read and the first write, then lets m5 (never enrolled) join as a worker
      as soon as the restored cluster has answered a write, and watches 190 s (3 reschedule delays and more) from the
      moment ``nca init --restore`` returned: pods, machines, volumes through the API every 0.5 s, ``docker ps -a`` of m4 and
      m5 every 1.5 s, ``machines.list()`` and ``machines.get(id)`` through the SDK twice;
@@ -114,8 +114,8 @@ def source():
     rc, body, t = R.join("m3", "m1", "controller")
     check("m3 joined m1 as a controller", rc == 0, f"{t:.1f} s")
     check("three active machines", R.wait_until("3 active", lambda: R.machines_active(api, 3), 120, 2, say))
-    rcs, cs = R.nca("m1", "cluster", "status")
-    check("three voters", isinstance(cs, dict) and len(cs.get("voter_ids", [])) == 3, cs.get("voter_ids") if isinstance(cs, dict) else cs)
+    voters = lambda: (lambda cs: len(cs["voter_ids"]) == 3 and cs["voter_ids"])(R.nca("m1", "cluster", "status")[1])  # noqa: E731
+    check("three voters (the joined controllers are promoted to voters)", R.wait_until("3 voters", voters, 180, 2, say), voters())
     rc, body = R.nca("m1", "machine", "label", OLD[2], f"{LABEL[0]}={LABEL[1]}")
     check(f"m3 labelled {LABEL[0]}={LABEL[1]} (nca machine label)", rc == 0, str(body.get("labels") if isinstance(body, dict) else body))
     rc, out, err = R.sdk(R.ip("m1"), key, f"d = cluster.deploy({STORE})\nd.wait_ready(timeout='240s')\nprint('ready', d.id)", IMG)
@@ -199,6 +199,13 @@ def main():
     check("store's first start sees an empty volume", state == "empty", state)
     rc, out, err = R.sdk(R.ip("m1"), key_src, "print(json.dumps([m.id for m in cluster.machines.list()]))")
     say("SOURCE machines.list():", out.strip())
+    rcs, cs = R.nca("m1", "cluster", "status")
+    check("three voters at the backup", isinstance(cs, dict) and len(cs.get("voter_ids", [])) == 3, cs.get("voter_ids") if isinstance(cs, dict) else cs)
+    img_src = {p["image"] for p in api_src.items("/v3/apps/web/pods")}
+    pre_images = {m: R.inner(m, "images", "--format", "{{.Repository}}:{{.Tag}}").split() for m in ("m4", "m5")}
+    say("IMAGES on m4 and m5 before the restore:", pre_images, "| the web image of the source:", sorted(img_src))
+    check("m4 and m5 hold no copy of the rec027 image before the restore (only the old machines pulled it)",
+          not any("rec027" in i for v in pre_images.values() for i in v))
     b = R.backup("m1", "src")
     say(f"BACKUP rc {b['rc_backup']}/{b['rc_authority']}, {b['took']:.1f} s, backup {b['db']['bytes']} bytes, authority {b['authority']['bytes']} bytes sha256 {b['authority']['sha256']}")
     check("backup and restore authority taken, printed authority sha256 equals the file's",
@@ -396,6 +403,10 @@ def main():
     web_rows = {row[0] for t, s in pre for m, rows in s.items() for row in rows if row[2].startswith("web/")}
     say(f"DOCKER PS -a on m4 and m5: {len(pre)} samples ({len(ps_loop.samples) - len(pre)} failed) from {rel(pre[0][0], t0)} s to {rel(pre[-1][0], t0)} s after the start of the restore; web containers seen {sorted(web_rows)}")
     check("no container of the stateful app on m4 or m5 at any of the docker ps -a samples", len(pre) > 100 and not store_rows, f"{len(pre)} samples, {len(store_rows)} rows")
+    now_img = {m: sorted({row["image"] for row in R.inner_ps(m) if row["alloc"].startswith("web/")}) for m in ("m4", "m5")}
+    say("IMAGES of the web containers now on m4 and m5:", now_img)
+    check("the web containers of m4 and m5 run the image digest the old machines pulled (pulled by m4 and m5 from the fixture registry)",
+          all(v and set(v) == img_src for v in now_img.values()), now_img)
     json.dump({"ps": [(round(t - t0, 2), s) for t, s in ps_loop.samples], "t0": t0}, gzip.open(os.path.join(OUT, "docker-ps-m4-m5.json.gz"), "wt"))
     json.dump({"polls": [(round(t - t0, 2), s) for t, s in poll_loop.samples], "gets": [(round(t - t0, 2), s) for t, s in get_loop.samples]},
               gzip.open(os.path.join(OUT, "polls.json.gz"), "wt"))
@@ -417,17 +428,28 @@ def wayout(new, key_new):
     rc, out, err = R.sdk(R.ip("m4"), key_new, "cluster.apps.remove('store')\nprint('removed')")
     check("the app store removed (apps.remove)", rc == 0 and "removed" in out, (out + err).strip()[-150:])
 
-    def gone():
-        return not [v for v in new.items("/v3/volumes") if v.get("app_id") == "store"] and not [a for a in new.items("/v3/apps") if a["id"] == "store"]
-    check("the stale volume record is gone with the app", bool(R.wait_until("volume gone", gone, 90, 2, say)))
+    time.sleep(3)
+    vols = [v for v in new.items("/v3/volumes") if v.get("app_id") == "store"]
+    say("STORE volume right after the app was removed:", [[v["volume_id"], v["state"], v["machine_id"], v.get("message")] for v in vols])
+    # W2, the way out as the specification words it: the app is removed, now declare it again.
     t = time.time()
-    code = f"d = cluster.deploy({STORE})\nd.wait_ready(timeout='240s')\nprint('ready', d.id)"
+    code = f"d = cluster.deploy({STORE})\nd.wait_ready(timeout='120s')\nprint('ready', d.id)"
     rc, out, err = R.sdk(R.ip("m4"), key_new, code, IMG)
-    if rc != 0:
-        time.sleep(10)
-        rc, out, err = R.sdk(R.ip("m4"), key_new, code, IMG)
-    check("store declared again and Ready", rc == 0 and "ready" in out, f"{time.time() - t:.1f} s; {(out + err).strip()[-200:]}")
-    pods = new.items("/v3/apps/store/pods")
+    last = (out + err).strip().splitlines()[-1][:230] if (out + err).strip() else ""
+    ok2 = rc == 0 and "ready" in out
+    check("way out as worded: after the removal of the app, declaring it again starts it (Ready within 120 s)", ok2, f"{time.time() - t:.1f} s; {last}")
+    if not ok2:
+        # W3: remove the volume (the retained volume the app removal left), then declare again.
+        ids = [v["volume_id"] for v in vols]
+        rc, out, err = R.sdk(R.ip("m4"), key_new, f"for v in {ids!r}:\n    cluster.volumes.remove(v)\nprint('volume removed')")
+        check("the stale volume removed (volumes.remove)", rc == 0 and "volume removed" in out, (out + err).strip()[-200:])
+        time.sleep(3)
+        say("STORE volumes after volumes.remove:", [[v["volume_id"], v["state"], v["machine_id"]] for v in new.items("/v3/volumes") if v.get("app_id") == "store"])
+        t = time.time()
+        rc, out, err = R.sdk(R.ip("m4"), key_new, code.replace("120s", "240s"), IMG)
+        last = (out + err).strip().splitlines()[-1][:230] if (out + err).strip() else ""
+        check("after the volume was removed, declaring the app again starts it (Ready)", rc == 0 and "ready" in out, f"{time.time() - t:.1f} s; {last}")
+    pods = new.items("/v3/apps/store/pods") if [a for a in new.items("/v3/apps") if a["id"] == "store"] else []
     vols = [v for v in new.items("/v3/volumes") if v.get("app_id") == "store"]
     say("STORE after the way out: pods", [pod_row(p) for p in pods], "volumes", [[v["state"], v["machine_id"], v.get("message")] for v in vols])
     check("the new store pod runs on m5 (the machine with the label)", len(pods) == 1 and pods[0].get("machine_id") == ID5 and pods[0].get("ready"), [pod_row(p) for p in pods])
