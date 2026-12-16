@@ -1,0 +1,20 @@
+{"alive": ["reader-watch-sync", "reader-watch-async", "reader-applog"], "ss": {"ESTAB": 3}, "t_after_close_returned": 0.0}
+{"alive": [], "ss": {}, "t_after_close_returned": 0.113}
+{"alive": [], "ss": {}, "t_after_close_returned": 0.228}
+{"alive": [], "ss": {}, "t_after_close_returned": 0.34}
+{"alive": [], "ss": {}, "t_after_close_returned": 0.453}
+{"alive": [], "ss": {}, "t_after_close_returned": 0.566}
+{"alive": [], "ss": {}, "t_after_close_returned": 0.679}
+{"alive": [], "ss": {}, "t_after_close_returned": 0.793}
+{"alive": [], "ss": {}, "t_after_close_returned": 0.906}
+{"alive": [], "ss": {}, "t_after_close_returned": 1.02}
+{"alive": [], "ss": {}, "t_after_close_returned": 1.133}
+{"alive": [], "ss": {}, "t_after_close_returned": 1.245}
+{"alive": [], "ss": {}, "t_after_close_returned": 1.358}
+{"alive": [], "ss": {}, "t_after_close_returned": 1.47}
+{"alive": [], "ss": {}, "t_after_close_returned": 1.582}
+{"alive": [], "ss": {}, "t_after_close_returned": 1.696}
+{"alive": [], "ss": {}, "t_after_close_returned": 1.809}
+{"alive": [], "ss": {}, "t_after_close_returned": 1.921}
+{"alive": [], "ss": {}, "t_after_close_returned": 2.035}
+{"note": "after all steps", "ss": {}, "t_after_close_returned": 2.094}
