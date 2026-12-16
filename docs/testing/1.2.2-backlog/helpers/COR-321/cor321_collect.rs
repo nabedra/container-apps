@@ -289,22 +289,67 @@ fn scratch() -> Value {
     json!({"name": "scratch", "type": "ephemeral", "size": GIB})
 }
 
+/// A call of the harness is repeated when it answers an error such as `unknown_outcome` (a
+/// forwarded proposal timed out on a loaded host; the first attempt's control run lost the
+/// removal of `pend` that way). Every failed try is written into the phase line.
+const TRIES: usize = 6;
+
 async fn deploy(a: &Admin, out: &Out, name: &str, resources: Vec<Value>) -> Value {
-    let r = a
-        .post("/v3/deploy", json!({"resources": resources}))
-        .await
-        .unwrap_or_else(|e| panic!("deploy {name}: {e}"));
-    out.line("phase", json!({"name": name, "t": now_ms(), "response": r}));
-    r
+    let mut errors: Vec<String> = Vec::new();
+    for _ in 0..TRIES {
+        match a.post("/v3/deploy", json!({"resources": resources.clone()})).await {
+            Ok(r) => {
+                out.line("phase", json!({"name": name, "t": now_ms(), "response": r, "failed_tries": errors}));
+                return r;
+            }
+            Err(e) => {
+                errors.push(e.to_string());
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+        }
+    }
+    panic!("deploy {name}: {errors:?}");
 }
 
 async fn action(a: &Admin, out: &Out, name: &str, path: &str) -> Value {
-    let r = a
-        .post(path, json!({}))
-        .await
-        .unwrap_or_else(|e| panic!("{name} {path}: {e}"));
-    out.line("phase", json!({"name": name, "t": now_ms(), "response": r}));
-    r
+    let mut errors: Vec<String> = Vec::new();
+    for _ in 0..TRIES {
+        match a.post(path, json!({})).await {
+            Ok(r) => {
+                out.line("phase", json!({"name": name, "t": now_ms(), "response": r, "failed_tries": errors}));
+                return r;
+            }
+            Err(e) => {
+                errors.push(e.to_string());
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+        }
+    }
+    panic!("{name} {path}: {errors:?}");
+}
+
+async fn remove_app(a: &Admin, out: &Out, name: &str, app: &str) {
+    let mut errors: Vec<String> = Vec::new();
+    for _ in 0..TRIES {
+        match a.delete(&format!("/v3/apps/{app}")).await {
+            Ok(r) => {
+                out.line("phase", json!({"name": name, "t": now_ms(), "response": r, "failed_tries": errors}));
+                return;
+            }
+            Err(e) => {
+                let text = e.to_string();
+                // an earlier try that timed out may have been committed after all: the app is gone
+                if !errors.is_empty() && (text.contains("not_found") || text.contains("404")) {
+                    out.line("phase", json!({"name": name, "t": now_ms(), "response": null,
+                                             "gone_on_retry": text, "failed_tries": errors}));
+                    return;
+                }
+                errors.push(text);
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+        }
+    }
+    panic!("{name}: {errors:?}");
 }
 
 async fn pods(a: &Admin, out: &Out, tag: &str, apps: &[&str]) {
@@ -425,12 +470,7 @@ async fn collect() {
     )
     .await;
     action(&a, &out, "start c321", "/v3/apps/c321:start").await;
-    let r = a.delete("/v3/apps/pend").await;
-    out.line(
-        "phase",
-        json!({"name": "remove pend", "t": now_ms(), "response": r.as_ref().ok(),
-               "error": r.as_ref().err().map(|e| e.to_string())}),
-    );
+    remove_app(&a, &out, "remove pend", "pend").await;
     tokio::time::sleep(Duration::from_secs(3)).await;
     pods(&a, &out, "c321 scale 1", &["c321"]).await;
 
@@ -470,12 +510,7 @@ async fn collect() {
     })
     .await;
     out.line("phase", json!({"name": "short placed seen", "t": now_ms()}));
-    let r = a.delete("/v3/apps/short").await;
-    out.line(
-        "phase",
-        json!({"name": "remove short", "t": now_ms(), "response": r.as_ref().ok(),
-               "error": r.as_ref().err().map(|e| e.to_string())}),
-    );
+    remove_app(&a, &out, "remove short", "short").await;
     wait_until(Duration::from_secs(60), "short cleaned", || async {
         (scalar(&conn, "SELECT COUNT(*) FROM local_disk WHERE app='short'") == 0
             && scalar(&conn, "SELECT COUNT(*) FROM volume_home WHERE scope='short'") == 0)

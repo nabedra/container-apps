@@ -1,6 +1,17 @@
 --- a/daemon/src/state/usage.rs
 +++ b/daemon/src/state/usage.rs
-@@ -563,6 +563,7 @@
+@@ -573,7 +573,9 @@
+                     COALESCE(v.size_bytes, CASE WHEN v.slot IS NULL THEN b.bytes END),
+                     v.machine, v.state
+              FROM volume_v2 v LEFT JOIN usage_volume_bytes b ON b.volume_id = v.volume_id
+-             WHERE (?1 OR (v.app = ?2 AND v.name = ?3)) AND v.external_id IS NOT NULL ORDER BY v.volume_id",
++             WHERE (?1 OR (v.app = ?2 AND v.name = ?3)) AND v.external_id IS NOT NULL
++               AND EXISTS(SELECT 1 FROM allocation a WHERE a.instance LIKE v.app || '/%')
++             ORDER BY v.volume_id",
+         )?;
+         let rows = st.query_map(params![all, app_filter, name_filter], |r| {
+             Ok((
+@@ -606,6 +608,7 @@
               WHERE scope != '' AND (machine IN (SELECT id FROM machine)
                   OR EXISTS(SELECT 1 FROM local_disk d WHERE d.instance=volume_home.instance
                      AND d.name=volume_home.volume AND d.app=volume_home.scope))
