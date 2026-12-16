@@ -1,0 +1,13 @@
+diff --git a/daemon/src/net/policy.rs b/daemon/src/net/policy.rs
+index 9bc0697..b7bc609 100644
+--- a/daemon/src/net/policy.rs
++++ b/daemon/src/net/policy.rs
+@@ -315,7 +315,7 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
+         out,
+         "\t\ttype nat hook postrouting priority srcnat; policy accept;"
+     );
+-    let _ = writeln!(out, "\t\tip saddr {block} ip daddr != {cidr} masquerade");
++    let _ = writeln!(out, "\t\tip saddr {block} masquerade");
+     let _ = writeln!(out, "\t}}");
+     if devices.is_some() {
+         let fingerprint = close_with_fingerprint(&mut out);

@@ -1,0 +1,82 @@
+{
+ "restore from the remote-022 backup: `nca init --restore` exits 0 and prints a new admin key": {
+  "ok": true,
+  "detail": "exit 0, key printed: True"
+ },
+ "restored from remote-022: the secret is listed": {
+  "ok": true,
+  "detail": "exit 0"
+ },
+ "restored from remote-022: the restored vault key is the backup's, and it opens the secret in the restored state to the original value": {
+  "ok": true,
+  "detail": "vault key equals the backup's: True; opened value equals the original: True; sha256 of the original 9c4fd36cd66c"
+ },
+ "restored from remote-022: the uploaded certificate is listed": {
+  "ok": true,
+  "detail": "exit 0, listed True"
+ },
+ "restored from remote-022: the declared app s41app is listed": {
+  "ok": true,
+  "detail": "exit 0, listed True"
+ },
+ "restored from remote-022: the declared job s41infra is listed": {
+  "ok": true,
+  "detail": "exit 0, listed True"
+ },
+ "restored from remote-022: none of the 12 token ids of the original cluster is in the restored token list": {
+  "ok": true,
+  "detail": "restored list has 1 ids, common ids 0"
+ },
+ "restored from remote-022: the control CA is a new one (signing authority is not carried by the backup)": {
+  "ok": true,
+  "detail": "original d52ce7ddb83d, restored 6e710b7cfee4"
+ },
+ "restored from remote-022: control, the new admin key logs in on the restored cluster (GET /v3/tokens)": {
+  "ok": true,
+  "detail": "status 200"
+ },
+ "restored from remote-022: none of the 15 credentials of the original cluster (admin keys, read, infrastructure, deploy, run keys, join tokens and their bearers) is accepted by the restored cluster": {
+  "ok": true,
+  "detail": "statuses {'admin': '401', 'admin2': '401', 'deploy': '401', 'infra': '401', 'join_controller': '401', 'join_controller_bearer': '401', 'join_replay': '401', 'join_replay_bearer': '401', 'join_worker': '401', 'join_worker_bearer': '401', 'read': '401', 'read_replay': '401', 'run_infra': '401', 'run_infra.000': '401', 'run_infra.022': '401'}"
+ },
+ "restore from the local-022 backup: `nca init --restore` exits 0 and prints a new admin key": {
+  "ok": true,
+  "detail": "exit 0, key printed: True"
+ },
+ "restored from local-022: the secret is listed": {
+  "ok": true,
+  "detail": "exit 0"
+ },
+ "restored from local-022: the restored vault key is the backup's, and it opens the secret in the restored state to the original value": {
+  "ok": true,
+  "detail": "vault key equals the backup's: True; opened value equals the original: True; sha256 of the original 9c4fd36cd66c"
+ },
+ "restored from local-022: the uploaded certificate is listed": {
+  "ok": true,
+  "detail": "exit 0, listed True"
+ },
+ "restored from local-022: the declared app s41app is listed": {
+  "ok": true,
+  "detail": "exit 0, listed True"
+ },
+ "restored from local-022: the declared job s41infra is listed": {
+  "ok": true,
+  "detail": "exit 0, listed True"
+ },
+ "restored from local-022: none of the 12 token ids of the original cluster is in the restored token list": {
+  "ok": true,
+  "detail": "restored list has 1 ids, common ids 0"
+ },
+ "restored from local-022: the control CA is a new one (signing authority is not carried by the backup)": {
+  "ok": true,
+  "detail": "original d52ce7ddb83d, restored efa5a41083d4"
+ },
+ "restored from local-022: control, the new admin key logs in on the restored cluster (GET /v3/tokens)": {
+  "ok": true,
+  "detail": "status 200"
+ },
+ "restored from local-022: none of the 15 credentials of the original cluster (admin keys, read, infrastructure, deploy, run keys, join tokens and their bearers) is accepted by the restored cluster": {
+  "ok": true,
+  "detail": "statuses {'admin': '401', 'admin2': '401', 'deploy': '401', 'infra': '401', 'join_controller': '401', 'join_controller_bearer': '401', 'join_replay': '401', 'join_replay_bearer': '401', 'join_worker': '401', 'join_worker_bearer': '401', 'read': '401', 'read_replay': '401', 'run_infra': '401', 'run_infra.000': '401', 'run_infra.022': '401'}"
+ }
+}

@@ -1285,6 +1285,7 @@ async fn network_policy_history_never_admits_a_denied_flow_or_refuses_an_allowed
                     to: vec![db.ip],
                     ports: Vec::new(),
                     protocol: Tcp,
+                    id: 0,
                 });
             assert!(
                 !history_problems(&leaky, &pods1, node).is_empty(),

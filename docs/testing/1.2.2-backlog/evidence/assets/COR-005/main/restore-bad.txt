@@ -1,0 +1,1 @@
+error: invalid: the backup is refused and nothing was restored: it is damaged: the SHA-256 checksum in its trailer does not match its content (a byte was changed); restore from an intact copy (request req_7e6920d3e54841319a1d003240eaee25)

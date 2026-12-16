@@ -1,0 +1,35 @@
+commit 79e1c4af312ca344dd81c06caeb5f19c336d4dbf; binary /home/dev/nca123/rel/nca-62699a1a sha256 01d87abdff71b3959cd21b159262f25ff18287e5dff2aa66062629f9ab325bd9; machines m1 m2 m3
+ 15:06:02 up  3:14,  1 user,  load average: 11.23, 11.01, 13.58
+Prepared nca-bl-ft005 at 172.31.243.29:5000; log /home/dev/nca123/live-nca-bl-ft005/fixture.log
+loop device /dev/loop0 on /home/dev/nca123/live-nca-bl-ft005/m3-nca.img
+Filesystem features:      has_journal ext_attr resize_inode dir_index orphan_file filetype extent 64bit flex_bg metadata_csum_seed sparse_super large_file huge_file dir_nlink extra_isize metadata_csum
+Block count:              16384
+Reserved block count:     0
+Free blocks:              14287
+Block size:               4096
+TARGET       SOURCE     FSTYPE OPTIONS
+/var/lib/nca /dev/loop0 ext4   rw,relatime
+Filesystem     1B-blocks   Used Available Use% Mounted on
+/dev/loop0      58675200 155648  57180160   1% /var/lib/nca
+three machines active, three voters;  15:06:53 up  3:14,  1 user,  load average: 10.24, 10.76, 13.36
+Filesystem     1B-blocks    Used Available Use% Mounted on
+/dev/loop0      58675200 3252224  54083584   6% /var/lib/nca
+3056273	/var/lib/nca
+total 3048
+drwx------ 4 root root    4096 Dec 16 14:06 .
+drwxr-xr-x 1 root root    4096 Dec 16 14:06 ..
+-rw------- 1 root root  135168 Dec 16 14:06 local.db
+-rw------- 1 root root   32768 Dec 16 14:06 local.db-shm
+-rw------- 1 root root  103032 Dec 16 14:06 local.db-wal
+drwx------ 2 root root   16384 Dec 16 14:06 lost+found
+-rw------- 1 root root      45 Dec 16 14:06 overlay.key
+-rw-r--r-- 1 root root    4096 Dec 16 14:06 raft.db
+-rw-r--r-- 1 root root   32768 Dec 16 14:06 raft.db-shm
+-rw-r--r-- 1 root root  127752 Dec 16 14:06 raft.db-wal
+-rw-r--r-- 1 root root    4096 Dec 16 14:06 state.db
+-rw-r--r-- 1 root root   32768 Dec 16 14:06 state.db-shm
+-rw-r--r-- 1 root root 2476152 Dec 16 14:06 state.db-wal
+drwxr-xr-x 2 root root    4096 Dec 16 14:06 tls
+-rw-r--r-- 1 root root    4096 Dec 16 14:06 usage.db
+-rw-r--r-- 1 root root   32768 Dec 16 14:06 usage.db-shm
+-rw-r--r-- 1 root root   70072 Dec 16 14:06 usage.db-wal

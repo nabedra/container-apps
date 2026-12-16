@@ -1,0 +1,13 @@
+[    0.0s] start {"control": true}
+[    0.8s] m3.nca.restart {"rc": 0}
+[    9.5s] m2.nca.stop {"rc": 0}
+[   11.7s] fill.started 
+[   11.8s] fill.zero {"seconds": 0.1}
+[   12.0s] step2.start {"leader": "0000000000000001", "quorum": true}
+[  522.8s] step2.end {"tally": {"success": 1, "unavailable": 49}}
+[  524.1s] m2.nca.start {"rc": 0}
+[  525.9s] fill.removed {"free": 56066048}
+[  526.1s] m3.nca.restart {"rc": 0}
+[  531.6s] core.done 
+[  531.6s] done 
+run-exit 0

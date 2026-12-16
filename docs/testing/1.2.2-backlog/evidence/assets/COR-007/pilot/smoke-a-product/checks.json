@@ -1,0 +1,266 @@
+[
+ {
+  "rec": "all",
+  "name": "pre: `systemctl list-unit-files nca.service` lists nothing",
+  "ok": true,
+  "detail": "",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "all",
+  "name": "pre: /var/lib/nca does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "all",
+  "name": "pre: /etc/nca does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "all",
+  "name": "pre: /run/nca does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "all",
+  "name": "pre: /etc/systemd/system/nca.service does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "all",
+  "name": "pre: no Docker network named nca",
+  "ok": true,
+  "detail": "['bridge', 'host', 'none']",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "all",
+  "name": "pre: nothing listens on TCP 80 or 443",
+  "ok": false,
+  "detail": "LISTEN 0      4096   127.0.0.2:443 0.0.0.0:*",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "all",
+  "name": "`sudo nca install` exits 0",
+  "ok": true,
+  "detail": "",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "COR-007",
+  "name": "`sudo nca init --name prod --advertise IP:7400` exits 0 and prints a key, a cluster id and a machine id",
+  "ok": true,
+  "detail": "exit 0; key printed; cluster 2dc0a9e1-4423-477d-a679-2a0e8d2a0e80; machine 0000000000000001",
+  "group": "criteria",
+  "target": ""
+ },
+ {
+  "rec": "COR-007",
+  "name": "the key is printed once: it appears exactly once in the stdout of init, and not on stderr",
+  "ok": true,
+  "detail": "1 key-shaped strings in stdout; on stderr: False",
+  "group": "criteria",
+  "target": ""
+ },
+ {
+  "rec": "COR-007",
+  "name": "the printed key is a self-contained credential `nca_v1.<...>`",
+  "ok": true,
+  "detail": "prefix nca_v1., 1111 characters, 2 dots",
+  "group": "criteria",
+  "target": ""
+ },
+ {
+  "rec": "COR-009",
+  "name": "`nca machine get` right after init, with no other command, shows `ingress` true",
+  "ok": true,
+  "detail": "ingress True",
+  "group": "criteria",
+  "target": "ctl009"
+ },
+ {
+  "rec": "COR-007",
+  "name": "`nca machine get` shows the machine `active` and reachable (state `active`, not `suspect` or `unreachable`; last_seen set)",
+  "ok": true,
+  "detail": "state 'active', last_seen 1797432661641",
+  "group": "criteria",
+  "target": ""
+ },
+ {
+  "rec": "COR-007",
+  "name": "the machine of `machine get` is the machine init printed, and it is the leader of the cluster",
+  "ok": true,
+  "detail": "id 0000000000000001, raft_role 'leader'",
+  "group": "criteria",
+  "target": ""
+ },
+ {
+  "rec": "COR-007",
+  "name": "`nca cluster status --json` shows name prod, exactly one voter equal to the leader, 1 machine, 0 apps and 0 pods",
+  "ok": true,
+  "detail": "name 'prod', voters ['0000000000000001'], leader '0000000000000001', machines 1, apps 0, pods 0",
+  "group": "criteria",
+  "target": "ctl007"
+ },
+ {
+  "rec": "COR-007",
+  "name": "the voter is the init machine and the cluster id is the one init printed",
+  "ok": true,
+  "detail": "voter ['0000000000000001'], machine 0000000000000001; status id 2dc0a9e1-4423-477d-a679-2a0e8d2a0e80, printed 2dc0a9e1-4423-477d-a679-2a0e8d2a0e80",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "COR-007",
+  "name": "`Cluster(url, api_key=key).status()` with the printed key succeeds over TLS from the runner",
+  "ok": true,
+  "detail": "0.18 s; name 'prod', voters ['0000000000000001'], leader '0000000000000001', machines 1, apps 0, pods 0",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "COR-007",
+  "name": "every item above (init, machine get, cluster status) was read within 30 s of the start of `nca init`",
+  "ok": true,
+  "detail": "1.0 s after the start of init (init 0.8 s; load 1.72)",
+  "group": "criteria",
+  "target": ""
+ },
+ {
+  "rec": "COR-007",
+  "name": "deploying a one-pod app returns a deployment with a revision",
+  "ok": true,
+  "detail": "id d-1, revision 1, action created",
+  "group": "criteria",
+  "target": ""
+ },
+ {
+  "rec": "COR-007",
+  "name": "its pod is ready, on this machine, within 60 s of the deploy call",
+  "ok": true,
+  "detail": "ready after 3.0 s; pods [{\"id\": \"web:0:25\", \"state\": \"ready\", \"ready\": true, \"machine\": \"0000000000000001\", \"addresses\": [\"100.64.0.2\"]}]; machine 0000000000000001",
+  "group": "criteria",
+  "target": ""
+ },
+ {
+  "rec": "COR-007",
+  "name": "afterwards the cluster counts 1 app and 1 pod (still one voter, one machine)",
+  "ok": true,
+  "detail": "apps 1, pods 1",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "COR-009",
+  "name": "within 60 s of the pod becoming ready, `curl -H 'Host: example.test' http://127.0.0.1/` returns status 200",
+  "ok": true,
+  "detail": "first 200 after 1.0 s",
+  "group": "criteria",
+  "target": "ctl009"
+ },
+ {
+  "rec": "COR-009",
+  "name": "the curl returns the pod's response (the body equals the body the pod gives on its own address)",
+  "ok": true,
+  "detail": "896 bytes through the proxy, 896 bytes direct; first line '<!DOCTYPE html>'",
+  "group": "criteria",
+  "target": "ctl009"
+ },
+ {
+  "rec": "COR-009",
+  "name": "the ingress proxy container (nca-caddy) runs with host networking",
+  "ok": true,
+  "detail": "['host', 'true', 'caddy:2.10.2']",
+  "group": "criteria",
+  "target": "ctl009"
+ },
+ {
+  "rec": "COR-009",
+  "name": "the proxy's resolver container (nca-caddy-dns) also runs with host networking",
+  "ok": true,
+  "detail": "['host', 'true', 'coredns/coredns:1.13.1']",
+  "group": "extra",
+  "target": "ctl009"
+ },
+ {
+  "rec": "COR-009",
+  "name": "something of the proxy listens on TCP 80 and on TCP 443",
+  "ok": true,
+  "detail": "LISTEN 0      4096   127.0.0.2:443 0.0.0.0:* users:((\"outbound-proxy\",pid=2082,fd=4))",
+  "group": "extra",
+  "target": "ctl009"
+ },
+ {
+  "rec": "COR-009",
+  "name": "`nca machine get` still shows ingress true after the deploy (and the machine carries the label ingress=true)",
+  "ok": true,
+  "detail": "ingress True, labels {'ingress': 'true'}",
+  "group": "extra",
+  "target": "ctl009"
+ },
+ {
+  "rec": "COR-007",
+  "name": "no command after init shows the key (its output and the output of all the commands of this run, except init)",
+  "ok": true,
+  "detail": "commands whose output held the key: []",
+  "group": "criteria",
+  "target": ""
+ },
+ {
+  "rec": "COR-007",
+  "name": "no file under /etc/nca, /var/lib/nca or /run/nca contains the key",
+  "ok": true,
+  "detail": "files: []",
+  "group": "criteria",
+  "target": ""
+ },
+ {
+  "rec": "COR-007",
+  "name": "the journal (all units, since boot) does not contain the key",
+  "ok": true,
+  "detail": "282414 bytes of journal searched",
+  "group": "criteria",
+  "target": ""
+ },
+ {
+  "rec": "COR-007",
+  "name": "reported: no other file on the host holds the key (/root, /home/runner, /etc, /var/log, /tmp, /run, container logs)",
+  "ok": false,
+  "detail": "files: ['/home/runner/.config/nca/contexts.json']",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "COR-007",
+  "name": "init contacts no other machine: from the start of `nca init` to 30 s after it, neither the daemon nor the CLI connects or sends to an address that is not loopback, not an address of this host (interfaces, Docker networks) and not link-local",
+  "ok": false,
+  "detail": "other destinations: {'daemon, from the start of init to 30 s after it returned': [('0.0.0.0', 51820, 1, ['wg'], ['connect']), ('::', 51820, 1, ['wg'], ['connect'])]}; link-local: {'daemon, from the start of init to 30 s after it returned': [('169.254.169.254', 80, 6, ['pid4194', 'pid4195', 'pid4196'], ['connect'])]}",
+  "group": "criteria",
+  "target": ""
+ },
+ {
+  "rec": "COR-007",
+  "name": "init needs no other machine to be up: the cluster was created with no other machine in existence",
+  "ok": true,
+  "detail": "exit 0, one machine",
+  "group": "extra",
+  "target": ""
+ }
+]

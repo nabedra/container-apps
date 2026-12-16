@@ -1,0 +1,24 @@
+[    0.1s] start {"machines": {"0000000000000001": "m1", "0000000000000002": "m2", "0000000000000003": "m4", "0000000000000004": "m3", "0000000000000005": "m5"}, "version": "nca 1.2.2"}
+[    0.1s] uptime {"tag": "start", "uptime": "14:34:32 up  2:42,  1 user,  load average: 12.66, 12.22, 13.40"}
+[   37.9s] ready {"seconds": 37.8, "state": {"web1": [{"id": "web1:0:55", "app": "web1", "slot": 0, "machine": "m3", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.3.3"]}, {"id": "web1:1:55", "app": "web1", "slot": 1, "machine": "m5", "generation": 1, "state": "ready", "ready": true, "addres
+[   37.9s] expected-sets {"sets": {"web1": ["100.64.3.3", "100.64.4.3"], "web2": ["100.64.3.4", "100.64.4.4"]}}
+[   41.5s] stream-started {"app": "cli-b", "container": "ed93d4a6188f"}
+[   41.5s] stream-started {"app": "cli-a", "container": "c86b0521b3aa"}
+[   45.3s] uptime {"tag": "baseline-start", "uptime": "14:35:17 up  2:43,  1 user,  load average: 19.95, 14.13, 13.98"}
+[   45.3s] baseline-start {}
+[  105.7s] baseline-check {"internal_queries": 224, "not_matching": 0}
+[  105.7s] baseline-end {"ok": true}
+[  105.7s] phase1-cut {"members": ["m3", "m5"], "voters": ["m1", "m2", "m4"]}
+[  106.0s] phase1-rules {"drops": {"m3": 14, "m5": 14}}
+[  161.2s] fine-probe-started {}
+[  166.2s] restart-cmd {"m": "m3", "control": "stop, delete local.db, start"}
+[  171.9s] daemon-stopped {}
+[  172.0s] local-db-deleted {"listing": "total 888\ndrwx------ 3 root root   4096 Dec 16 13:37 .\ndrwxr-xr-x 1 root root   4096 Dec 16 13:34 ..\n-rw------- 1 root root     45 Dec 16 13:34 overlay.key\n-rw-r--r-- 1 root root  16384 Dec 16 13:37 raft.db\n-rw-r--r-- 1 root root 843776 Dec 16 13:37 state.db\ndrwxr-xr-x 2 root root
+[  172.1s] daemon-start-returned {}
+[  172.2s] unit-after-restart {"show": "ExecMainStartTimestamp=Wed 2026-12-16 13:37:24 UTC\nExecMainPID=3716\nActiveEnterTimestamp=Wed 2026-12-16 13:37:24 UTC\n"}
+[  173.5s] socket-after-restart {"drops": 14}
+[  305.4s] phase1-end {"view": {"m3": {"view_age_ms": null, "view_cursor": null, "leader": null}, "m5": {"view_age_ms": 199473, "view_cursor": 78, "leader": "0000000000000001"}}, "drops": {"m3": 14, "m5": 14}, "voters_reachable": {"m3": {"m1": false, "m2": false, "m4": false}, "m5": {"m1": false, "m2": false, "m4": false
+[  306.4s] phase1-healed {"t_heal": 1797428378.0972168, "drops": {"m3": 2, "m5": 2}}
+[  321.2s] stream-started {"app": "cli-b", "container": "2e9eaf8b41eb"}
+[  327.4s] uptime {"tag": "end", "uptime": "14:40:00 up  2:48,  1 user,  load average: 13.50, 14.99, 14.39"}
+[  334.7s] end {}

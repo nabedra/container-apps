@@ -1,0 +1,7 @@
+[
+ {
+  "name": "run 1 control: at least 1 failed request",
+  "ok": true,
+  "detail": "1020 failed of 5215: {'ok': 4195, '502': 15, 'timeout': 55, '503': 950}"
+ }
+]

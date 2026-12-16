@@ -1,0 +1,15 @@
+--- a/daemon/src/cli/mod.rs	2026-12-16 14:04:39.929937650 +0100
++++ b/daemon/src/cli/mod.rs	2026-12-16 14:04:39.954992035 +0100
+@@ -914,6 +914,12 @@
+         }
+     }
+     tracing::info!("nca daemon stopping; containers keep running");
++    // Mutant: stop every container the runtime lists (workloads and the proxy) on SIGTERM.
++    if let Ok(list) = rt.list().await {
++        for c in list {
++            let _ = rt.stop(&c.id, std::time::Duration::from_secs(1)).await;
++        }
++    }
+     node.shutdown().await;
+     Ok(())
+ }

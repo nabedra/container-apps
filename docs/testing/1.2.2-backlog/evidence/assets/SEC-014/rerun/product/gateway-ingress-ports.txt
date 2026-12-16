@@ -1,0 +1,21 @@
+# supplementary, not part of check.py: public ingress from a curlp pod on m1 (gateway 100.64.0.1, host 172.31.240.11)
+== curl -sk -m 5 http://100.64.0.1/
+code=000 exit=7 errno=Failed to connect to 100.64.0.1:80 after 0 ms: Could not connect to server
+{"error":{"code":"unauthenticated","message":"the peer API requires a client cer== curl -sk -m 5 https://100.64.0.1/
+code=000 exit=7 errno=Failed to connect to 100.64.0.1:443 after 0 ms: Could not connect to server
+{"error":{"code":"unauthenticated","message":"the peer API requires a client cer== curl -sk -m 5 http://172.31.240.11/ -H Host:web.sec014.test
+code=308 exit=0 errno=
+== curl -sk -m 5 https://172.31.240.11/ --resolve web.sec014.test:443:172.31.240.11
+code=000 exit=35 errno=TLS connect error: error:0A000438:SSL routines::tlsv1 alert internal error
+== web.sec014.test via host address with SNI
+SEC014-ROUTE-BODY
+ code=200
+== UDP 443 gateway: scan result in product run.log (refused)
+== nft list table inet nca-overlay-auth etc on m1
+# Warning: table ip nat is managed by iptables-nft, do not touch!
+# Warning: table ip filter is managed by iptables-nft, do not touch!
+4:		ip daddr 127.0.0.11 udp dport 53 counter packets 2 bytes 122 dnat to 127.0.0.11:58253
+79:		ip daddr 100.64.0.1 iifname { "nca0", "nca-wg" } tcp dport { 80, 443 } reject with tcp reset
+80:		ip daddr 100.64.0.1 iifname { "nca0", "nca-wg" } udp dport 443 reject
+131:		iifname "nca0" udp dport { 7400, 51820 } drop
+138:		iifname "nca0" ip daddr . udp dport { 172.31.240.11 . 51820, 172.31.240.12 . 51820, 172.31.240.13 . 51820, 172.31.240.14 . 51820, 172.31.240.11 . 7400, 172.31.240.12 . 7400, 172.31.240.13 . 7400, 172.31.240.14 . 7400 } drop

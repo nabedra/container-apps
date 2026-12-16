@@ -1,0 +1,101 @@
+[
+ {
+  "action": "token.revoked",
+  "subject": "token/0778b4226ffd",
+  "actor": "token/13849d5083bb",
+  "outcome": "ok",
+  "request_id": "req_533f0776f82c43cba035b084c997bdb7",
+  "machine": "m2",
+  "level": "INFO"
+ },
+ {
+  "action": "secret.set",
+  "subject": "secret/s35ok1",
+  "actor": "token/13849d5083bb",
+  "outcome": "ok",
+  "request_id": "req_c0002d3d99e14d83a450363916739ac8",
+  "machine": "m2",
+  "level": "INFO"
+ },
+ {
+  "action": "token.created",
+  "subject": "token/31808a76922d",
+  "actor": "token/13849d5083bb",
+  "outcome": "ok",
+  "request_id": "req_bfbd4fd8a70d498cbd1a27915283bb62",
+  "machine": "m2",
+  "level": "INFO"
+ },
+ {
+  "action": "token.confirmed",
+  "subject": "token/31808a76922d",
+  "actor": "token/13849d5083bb",
+  "outcome": "ok",
+  "request_id": "req_59b76d267ac64b0dbc6f49fab2ad22b9",
+  "machine": "m2",
+  "level": "INFO"
+ },
+ {
+  "action": "secret.removed",
+  "subject": "secret/s35ok1",
+  "actor": "token/13849d5083bb",
+  "outcome": "ok",
+  "request_id": "req_693c5d1763114c22bd6a2393fadcb680",
+  "machine": "m2",
+  "level": "INFO"
+ },
+ {
+  "action": "secret.removed",
+  "subject": "secret/s35ok2",
+  "actor": "token/13849d5083bb",
+  "outcome": "ok",
+  "request_id": "req_d6b8ecd8302648c184829c96c091f157",
+  "machine": "m2",
+  "level": "INFO"
+ },
+ {
+  "action": "token.revoked",
+  "subject": "token/31808a76922d",
+  "actor": "token/13849d5083bb",
+  "outcome": "ok",
+  "request_id": "req_898323c094854435b4475ca9421efa63",
+  "machine": "m2",
+  "level": "INFO"
+ },
+ {
+  "action": "token.revoked",
+  "subject": "token/d23fd2b884f2",
+  "actor": "token/13849d5083bb",
+  "outcome": "ok",
+  "request_id": "req_54fa8d81438c4c81996d36d2b9a54878",
+  "machine": "m2",
+  "level": "INFO"
+ },
+ {
+  "action": "secret.set",
+  "subject": "secret/s35ok2",
+  "actor": "local",
+  "outcome": "ok",
+  "request_id": "req_d56d716ce5444edb903d22d3e63559b7",
+  "machine": "m4",
+  "level": "INFO"
+ },
+ {
+  "action": "token.created",
+  "subject": "token/d23fd2b884f2",
+  "actor": "local",
+  "outcome": "ok",
+  "request_id": "req_ed99f3baaf934271b96b64dafd3ce4db",
+  "machine": "m4",
+  "level": "INFO"
+ },
+ {
+  "action": "token.confirmed",
+  "subject": "token/d23fd2b884f2",
+  "actor": "local",
+  "outcome": "ok",
+  "request_id": "req_b8c25c0bdc354d8690eac65e4fc18125",
+  "machine": "m4",
+  "level": "INFO"
+ }
+]

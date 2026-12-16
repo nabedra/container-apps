@@ -1,0 +1,138 @@
+{
+ "cache": [
+  {
+   "allocated_at": 60,
+   "bytes": 283,
+   "env_vars": [
+    "S1VAL"
+   ],
+   "files": [
+    "sec046-s1"
+   ],
+   "generation": 1,
+   "instance": "app1/main/0",
+   "labels": {
+    "R1p1": 1,
+    "S1v1": 2
+   },
+   "opens_with": {
+    "W2's cache key": false,
+    "own cache key": true,
+    "vault key": false
+   },
+   "registry": true
+  },
+  {
+   "allocated_at": 70,
+   "bytes": 283,
+   "env_vars": [
+    "S1VAL"
+   ],
+   "files": [
+    "sec046-s1"
+   ],
+   "generation": 1,
+   "instance": "_crons/job1.r-a1eb0868db973e52/1",
+   "labels": {
+    "R1p1": 1,
+    "S1v1": 2
+   },
+   "opens_with": {
+    "W2's cache key": false,
+    "own cache key": true,
+    "vault key": false
+   },
+   "registry": true
+  }
+ ],
+ "containers": [
+  {
+   "container": "nca-_crons-job1.r-a1eb0868db973e52-1-g1",
+   "image": "172.31.244.27:5001/live/w1@sha256:4f58a91daf496df139d6524d75daf48f04b7bb43765fb4be62f9b3b89c2cee9b",
+   "labels": [
+    "S1v1"
+   ],
+   "state": "running"
+  },
+  {
+   "container": "nca-app1-main-0-g1",
+   "image": "172.31.244.27:5001/live/w1@sha256:5470790e6d2248e7b704d860431a268c4f06024cd829036d71a6a66233704ebe",
+   "labels": [
+    "S1v1"
+   ],
+   "state": "running"
+  }
+ ],
+ "sources": {
+  "W1-initial:cache-opened": {
+   "bytes": 566,
+   "groups": {
+    "R1p1": 2,
+    "S1v1": 4
+   },
+   "items": 2
+  },
+  "W1-initial:files:/dev/shm": {
+   "bytes": 88,
+   "groups": {
+    "S1v1": 2
+   },
+   "items": 2
+  },
+  "W1-initial:files:/etc/nca": {
+   "bytes": 2919,
+   "groups": {},
+   "items": 1
+  },
+  "W1-initial:files:/var/lib/docker/containers": {
+   "bytes": 11664,
+   "groups": {
+    "S1v1": 2
+   },
+   "items": 14
+  },
+  "W1-initial:files:/var/lib/nca": {
+   "bytes": 2652513,
+   "groups": {},
+   "items": 14
+  },
+  "W1-initial:inner-docker": {
+   "bytes": 17818,
+   "groups": {
+    "S1v1": 2
+   },
+   "items": 2
+  },
+  "W1-initial:journal": {
+   "bytes": 1750555,
+   "groups": {},
+   "items": 1
+  },
+  "W1-initial:journal-files": {
+   "bytes": 8388608,
+   "groups": {},
+   "items": 1
+  },
+  "W1-initial:memory-dockerd": {
+   "bytes": 341422080,
+   "groups": {
+    "R1p1": 4,
+    "S1v1": 37
+   },
+   "items": 1
+  },
+  "W1-initial:memory-nca": {
+   "bytes": 122494976,
+   "groups": {
+    "R1p1": 1,
+    "S1v1": 2
+   },
+   "items": 1
+  },
+  "W1-initial:sqlite-dump": {
+   "bytes": 44295,
+   "groups": {},
+   "items": 4
+  }
+ }
+}

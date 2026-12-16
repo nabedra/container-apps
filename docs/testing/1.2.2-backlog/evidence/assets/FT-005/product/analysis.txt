@@ -1,0 +1,32 @@
+run: product  control=False  binary sha256 01d87abdff71b3959cd21b159262f25ff18287e5dff2aa66062629f9ab325bd9
+uptime at start: 15:07:04 up  3:15,  1 user,  load average: 13.10, 11.35, 13.51
+uptime at end of steps: 15:16:22 up  3:24,  1 user,  load average: 14.24, 12.84, 13.49
+m3 filesystem before the run (df 1B-blocks, du -sb): '/dev/loop0      58675200 3256320  54079488   6% /var/lib/nca\n3060393\t/var/lib/nca'
+leader before fill 0000000000000001, after fill ['0000000000000001', True], step 1 start 0000000000000001, step 2 start 0000000000000001 (quorum available False), step 2 end ['0000000000000001', False], step 3 ['0000000000000001', True]
+step 1: 200 writes, answers {'success': 200}; client time-out 60 s; duration min 0.021 median 0.050 max 2.005 s; other codes than unavailable/unknown_outcome: ['success']
+step 2: 50 writes, answers {'unavailable': 50}; client time-out 60 s; duration min 10.413 median 10.416 max 10.437 s; other codes than unavailable/unknown_outcome: []
+   50 x message: not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1}
+free bytes: 2628 samples every ~0.2 s over 542 s; available after each refill: max 61440; available when read (before the refill): max 55885824; 3 readings above 0, 56098816 bytes refilled in all; readings: [[1797430035.6071393, 55885824], [1797430036.3045282, 151552], [1797430036.5343504, 61440]]
+polls: 1526 (m1 763, m3 763); read of m3's files: {'direct': 1, 'copy': 762}; m3 daemon state seen: {'active': 85, 'activating': 678}; NRestarts of m3 0 -> 246
+m3 raft.db last index over all polls: min 41 max 41; stored vote values seen: ['T2-N1C']; committed above last? False; applied above committed? False
+m1 (leader) raft.db last index over all polls: min 41 max 242
+step 2 window 521 s: leader commit index at step-2 start (last poll before) 242; during step 2: 739 polls, min 242 max 242; m3's last index during step 2: min 41 max 41
+   leader commit advanced during step 2: False; leader commit above m3's last index at some poll of step 2 that is not explained by entries committed before step 2: []
+copy snap_before_fill_m3: last index 41, committed 41, sm_applied 41, vote {"leader_id":{"term":2,"node_id":1},"committed":true}
+copy snap_end_step1_m3: last index 41, committed 41, sm_applied 41, vote {"leader_id":{"term":2,"node_id":1},"committed":true}
+copy snap_end_step1_m1: last index 242, committed 242, sm_applied 242, vote {"leader_id":{"term":2,"node_id":1},"committed":true}
+copy snap_end_step2_m3: last index 41, committed 41, sm_applied 41, vote {"leader_id":{"term":2,"node_id":1},"committed":true}
+copy snap_end_step2_m1: last index 242, committed 242, sm_applied 242, vote {"leader_id":{"term":2,"node_id":1},"committed":true}
+m3 journal steps 1-2: 7215 lines, 499 lines with a write error (disk full / disk I/O error), 246 daemon starts, 1 'raft core stopped' lines
+   first append error: 2026-12-16T14:07:16.130040+00:00 m3 nca[671]: 2026-12-16T14:07:16.128146Z ERROR new{cluster=nca}:build{cluster=nca}:RaftCore{id=3 cluster=nca}:main:runtime_loop{id=3}:run_engine_commands: openraft::storage::callback: io_completed: IOFlushed error: database or disk is full, while flushing IO: (by:<T2-N1:Q>, T2-N1.42)
+   AppendEntries received by m3 in the window: 44, of which with entries: 1; 'Raft::vote' RPC lines (vote requests received): 0; highest log index in a queued 'AppendEntries Ok' answer: [41, 42]
+   error kinds (message after the level):
+      246 x WARN nabedra_container_apps::cli: cannot open local.db to check for a left cluster: unavailable: sqlite: disk I/O error
+        1 x ERROR new{cluster=nca}:build{cluster=nca}:RaftCore{id=3 cluster=nca}:main:runtime_loop{id=3}:run_engine_commands: openra
+        1 x ERROR new{cluster=nca}: openraft::core::raft_core: RaftCore::main error: when Write Logs: std::io::error::Error: databas
+        1 x ERROR nabedra_container_apps::raft: the raft core stopped; this node stops error=when Write Logs: std::io::error::Error:
+        1 x ERROR nabedra_container_apps: the raft core stopped; the daemon stops
+        1 x WARN nabedra_container_apps::machine::usage: could not write usage.db error=unavailable: sqlite: database or disk is ful
+step 3: converged (applied index of m1, m2, m3; seconds) [{'m1': 244, 'm2': 244, 'm3': 244}, 2.6]
+   step-1 keys in each machine's own state.db: {"m1": {"present": 200, "missing": [], "wrong": []}, "m2": {"present": 200, "missing": [], "wrong": []}, "m3": {"present": 200, "missing": [], "wrong": []}}; the label maps of the three state.db are equal: True
+   step-2 keys by answer: {"unavailable": {"n": 50, "present_on_all_three": 0, "present_on_none": 50, "partial": []}}

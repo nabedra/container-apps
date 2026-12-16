@@ -1,0 +1,184 @@
+== job a mode ctl007 at 2026-12-16T14:50:56Z
+== COR-007 and COR-009 on a fresh runner, defaults; mode ctl007
+== host inventory
+runner image: ubuntu24 20261129.29.1; load 1.23
+$ uname -r   -> exit 0
+7.0.0-1020-azure
+$ sh -c . /etc/os-release; echo $PRETTY_NAME   -> exit 0
+Ubuntu 24.04.5 LTS
+$ systemctl --version   -> exit 0
+systemd 255 (255.4-1ubuntu8.19)
++PAM +AUDIT +SELINUX +APPARMOR +IMA +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBFDISK +PCRE2 -PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD -BPF_FRAMEWORK -XKBCOMMON +UTMP +SYSVINIT default-hierarchy=unified
+$ docker version --format client {{.Client.Version}} server {{.Server.Version}}   -> exit 0
+client 28.0.4 server 28.0.4
+$ nproc   -> exit 0
+4
+$ sh -c free -m | head -2   -> exit 0
+               total        used        free      shared  buff/cache   available
+Mem:           15982         996       13689          47        1640       14986
+  wg: /usr/bin/wg
+  wg-quick: /usr/bin/wg-quick
+  nft: /usr/sbin/nft
+  ip: /usr/sbin/ip
+  modprobe: /usr/sbin/modprobe
+  strace: /usr/bin/strace
+  python3: /usr/bin/python3
+  curl: /usr/bin/curl
+  caddy: absent
+  coredns: absent
+$ sh -c dpkg -s wireguard-tools 2>/dev/null | grep -E '^(Package|Version|Status)' || echo 'wireguard-tools not installed'   -> exit 0
+Package: wireguard-tools
+Status: install ok installed
+Version: 1.0.20210914-1ubuntu4
+$ sh -c lsmod | grep -E 'wireguard|br_netfilter|nf_tables' | cut -c1-80 || true   -> exit 0
+br_netfilter           32768  0
+wireguard             118784  0
+libcurve25519          69632  1 wireguard
+ip6_udp_tunnel         16384  1 wireguard
+udp_tunnel             32768  1 wireguard
+bridge                421888  1 br_netfilter
+nf_tables             389120  95 nft_compat,nft_chain_nat
+nfnetlink              20480  6 nft_compat,nf_tables,ip_set
+$ sh -c sha256sum /usr/local/bin/nca   -> exit 0
+5f17f5d3affe72a64f811c5d92ced23f8bb2644e333fe3b0cd8421499d423225  /usr/local/bin/nca
+$ /usr/local/bin/nca version   -> exit 0
+nca 1.2.2 (admin API v3)
+$ sh -c ip -4 -o addr | cut -c1-120; ip -4 route   -> exit 0
+1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+2: eth0    inet 10.1.1.237/20 metric 100 brd 10.1.15.255 scope global eth0\       valid_lft forever preferred_lft foreve
+4: docker0    inet 172.17.0.1/16 brd 172.17.255.255 scope global docker0\       valid_lft forever preferred_lft forever
+default via 10.1.0.1 dev eth0 proto dhcp src 10.1.1.237 metric 100 
+10.1.0.0/20 dev eth0 proto kernel scope link src 10.1.1.237 metric 100 
+10.1.0.1 dev eth0 proto dhcp scope link src 10.1.1.237 metric 100 
+168.63.129.16 via 10.1.0.1 dev eth0 proto dhcp src 10.1.1.237 metric 100 
+169.254.169.254 via 10.1.0.1 dev eth0 proto dhcp src 10.1.1.237 metric 100 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown
+$ sh -c docker images --format '{{.Repository}}:{{.Tag}} {{.ID}}'   -> exit 0
+nginx:stable-alpine 4e1344beeb53
+ghcr.io/github/gh-aw-firewall/squid:latest 4c45093b75f9
+ghcr.io/github/gh-aw-firewall/agent:latest 6e8b1a030c06
+ghcr.io/github/gh-aw-firewall/api-proxy:latest 00a76fa7c38c
+ghcr.io/github/gh-aw-mcpg:latest bb046d3e0e67
+ghcr.io/dependabot/dependabot-updater-core:latest 151f0aecd116
+ghcr.io/github/github-mcp-server:latest f590a28965b6
+caddy:2.10.2 aac61abc4024
+coredns/coredns:1.13.1 aa5e3ebc0dfe
+== preconditions: nothing of nca was on the host
+CHECK [all extra] pre: `systemctl list-unit-files nca.service` lists nothing: PASS
+CHECK [all extra] pre: /var/lib/nca does not exist: PASS
+CHECK [all extra] pre: /etc/nca does not exist: PASS
+CHECK [all extra] pre: /run/nca does not exist: PASS
+CHECK [all extra] pre: /etc/systemd/system/nca.service does not exist: PASS
+CHECK [all extra] pre: no Docker network named nca: PASS (['bridge', 'host', 'none'])
+CHECK [all extra] pre: nothing listens on TCP 80 or 443: PASS (free)
+== sudo nca install
+CHECK [all extra] `sudo nca install` exits 0: PASS
+== daemon under strace: systemd drop-in, observation of connect, sendto, sendmsg, execve (no payloads)
+$ systemctl is-active nca   -> exit 0
+active
+== sudo nca init --name prod --advertise <runner-ip>:7400   (load 1.21)
+init exit 0 after 1.0 s; stderr: 
+  init stdout: initialised cluster 17a7b041-7168-47b6-a581-cf030081916c
+  init stdout: machine         0000000000000001
+  init stdout: ca fingerprint  e68e1ac497d89e43c476cf5f7df6663c2e9669de7dfee2cdff8afeeea37…
+  init stdout: api key         <api key> (shown once, masked here)
+CHECK [COR-007 criteria] `sudo nca init --name prod --advertise IP:7400` exits 0 and prints a key, a cluster id and a machine id: PASS (exit 0; key printed; cluster 17a7b041-7168-47b6-a581-cf030081916c; machine 0000000000000001)
+CHECK [COR-007 criteria] the key is printed once: it appears exactly once in the stdout of init, and not on stderr: PASS (1 key-shaped strings in stdout; on stderr: False)
+CHECK [COR-007 criteria] the printed key is a self-contained credential `nca_v1.<...>`: PASS (prefix nca_v1., 1111 characters, 2 dots)
+first command after init: `nca machine get 0000000000000001` started 0.00 s after init returned; exit 0
+machine: {"id": "0000000000000001", "role": "controller", "raft_role": "leader", "ingress": true, "state": "active", "last_seen": 1797432659533, "labels": {"ingress": "true"}, "daemon_version": "1.2.2"}
+CHECK [COR-009 criteria] `nca machine get` right after init, with no other command, shows `ingress` true: PASS (ingress True)
+CHECK [COR-007 criteria] `nca machine get` shows the machine `active` and reachable (state `active`, not `suspect` or `unreachable`; last_seen set): PASS (state 'active', last_seen 1797432659533)
+CHECK [COR-007 criteria] the machine of `machine get` is the machine init printed, and it is the leader of the cluster: PASS (id 0000000000000001, raft_role 'leader')
+cluster status --json: {"app_count": 0, "id": "17a7b041-7168-47b6-a581-cf030081916c", "leader_id": null, "machine_count": 1, "name": "prod", "pod_count": 0, "quorum_available": true, "revision": 0, "voter_ids": ["0000000000000001"]}
+CHECK [COR-007 criteria] `nca cluster status --json` shows name prod, exactly one voter equal to the leader, 1 machine, 0 apps and 0 pods: FAIL (name 'prod', voters ['0000000000000001'], leader None, machines 1, apps 0, pods 0)
+CHECK [COR-007 extra] the voter is the init machine and the cluster id is the one init printed: PASS (voter ['0000000000000001'], machine 0000000000000001; status id 17a7b041-7168-47b6-a581-cf030081916c, printed 17a7b041-7168-47b6-a581-cf030081916c)
+CHECK [COR-007 extra] `Cluster(url, api_key=key).status()` with the printed key succeeds over TLS from the runner: PASS (0.17 s; name 'prod', voters ['0000000000000001'], leader None, machines 1, apps 0, pods 0)
+CHECK [COR-007 criteria] every item above (init, machine get, cluster status) was read within 30 s of the start of `nca init`: PASS (1.2 s after the start of init (init 1.0 s; load 1.21))
+== deploy: one pod, routes=[Route("example.test", https=False)]
+deployment d-1: revision 1, action created, answered 0.76 s after the call
+CHECK [COR-007 criteria] deploying a one-pod app returns a deployment with a revision: PASS (id d-1, revision 1, action created)
+CHECK [COR-007 criteria] its pod is ready, on this machine, within 60 s of the deploy call: PASS (ready after 2.8 s; pods [{"id": "web:0:25", "state": "ready", "ready": true, "machine": "0000000000000001", "addresses": ["100.64.0.2"]}]; machine 0000000000000001)
+CHECK [COR-007 extra] afterwards the cluster counts 1 app and 1 pod (still one voter, one machine): PASS (apps 1, pods 1)
+== COR-009: curl through the ingress proxy
+the pod answers directly on its own address: exit 0, 896 bytes
+CHECK [COR-009 criteria] within 60 s of the pod becoming ready, `curl -H 'Host: example.test' http://127.0.0.1/` returns status 200: PASS (first 200 after 0.0 s)
+CHECK [COR-009 criteria] the curl returns the pod's response (the body equals the body the pod gives on its own address): PASS (896 bytes through the proxy, 896 bytes direct; first line '<!DOCTYPE html>')
+proxy containers (network mode, running, image, id): {'nca-caddy': ['host', 'true', 'caddy:2.10.2', 'd970822740b2'], 'nca-caddy-dns': ['host', 'true', 'coredns/coredns:1.13.1', '8774a0a53801']}
+CHECK [COR-009 criteria] the ingress proxy container (nca-caddy) runs with host networking: PASS (['host', 'true', 'caddy:2.10.2'])
+CHECK [COR-009 extra] the proxy's resolver container (nca-caddy-dns) also runs with host networking: PASS (['host', 'true', 'coredns/coredns:1.13.1'])
+listeners on 80 and 443:
+LISTEN 0      4096   *:80 *:* users:(("caddy",pid=3889,fd=8))
+CHECK [COR-009 extra] something of the proxy listens on TCP 80 and on TCP 443: FAIL (LISTEN 0      4096   *:80 *:* users:(("caddy",pid=3889,fd=8)))
+CHECK [COR-009 extra] `nca machine get` still shows ingress true after the deploy (and the machine carries the label ingress=true): PASS (ingress True, labels {'ingress': 'true'})
+== COR-007: the key is nowhere afterwards
+commands run after init: status, machines, cluster status, machine get (twice), context list, apps, token list; leaks in their output: []
+CHECK [COR-007 criteria] no command after init shows the key (its output and the output of all the commands of this run, except init): PASS (commands whose output held the key: [])
+CHECK [COR-007 criteria] no file under /etc/nca, /var/lib/nca or /run/nca contains the key: PASS (files: [])
+CHECK [COR-007 criteria] the journal (all units, since boot) does not contain the key: PASS (271657 bytes of journal searched)
+files elsewhere on the host that contain the key (reported, not judged): ['/home/runner/.config/nca/contexts.json']
+$ sudo stat -c %n mode %a owner %U size %s /home/runner/.config/nca/contexts.json   -> exit 0
+/home/runner/.config/nca/contexts.json mode 600 owner root size 1240
+CHECK [COR-007 extra] reported: no other file on the host holds the key (/root, /home/runner, /etc, /var/log, /tmp, /run, container logs): FAIL (files: ['/home/runner/.config/nca/contexts.json'])
+$ sudo /usr/local/bin/nca context list   -> exit 0
+CURRENT  NAME   ENDPOINT                 CLUSTER                               KEY           NOTE
+-        local  /run/nca/nca.sock        -                                     -             -
+*        prod   https://<runner-ip>:7400  17a7b041-7168-47b6-a581-cf030081916c  db451fd2cdae  -
+== COR-007: init contacts no other machine (connect, sendto, sendmsg of the daemon and of the CLI)
+-- daemon, idle before init: unix 0, netlink 0, loopback 0, this-host 0, link-local 0, other 0
+-- daemon, from the start of init to 30 s after it returned: unix 2, netlink 1, loopback 2, this-host 2, link-local 1, other 2
+     unix       "/var/run/docker.sock":0 x71 nca,pid3675,pid3676,pid3677,pid3678 connect
+     unix       "/var/run/nscd/socket":0 x1 wg connect
+     loopback   127.0.0.1:2019 x14 pid3675,pid3676,pid3678 connect
+     loopback   127.0.0.1:2053 x16 pid3675,pid3676,pid3677,pid3678 connect
+     this-host  <runner-ip>:7400 x5 pid3676,pid3677,pid3678 connect
+     this-host  100.64.0.2:80 x9 pid3675,pid3676,pid3677,pid3678 connect
+     link-local 169.254.169.254:80 x6 pid3675,pid3676,pid3678 connect
+     other      0.0.0.0:51820 x1 wg connect
+     other      :::51820 x1 wg connect
+-- CLI, `nca init`: unix 1, netlink 0, loopback 0, this-host 0, link-local 0, other 0
+     unix       "/run/nca/nca.sock":0 x4 nca connect
+CHECK [COR-007 criteria] init contacts no other machine: from the start of `nca init` to 30 s after it, neither the daemon nor the CLI connects or sends to an address that is not loopback, not an address of this host (interfaces, Docker networks) and not link-local: FAIL (other destinations: {'daemon, from the start of init to 30 s after it returned': [('0.0.0.0', 51820, 1, ['wg'], ['connect']), ('::', 51820, 1, ['wg'], ['connect'])]}; link-local: {'daemon, from the start of init to 30 s after it returned': [('169.254.169.254', 80, 6, ['pid3675', 'pid3676', 'pid3678'], ['connect'])]})
+CHECK [COR-007 extra] init needs no other machine to be up: the cluster was created with no other machine in existence: PASS (exit 0, one machine)
+$ sh -c sudo journalctl -u nca --no-pager -o short-monotonic | grep -E 'WARN|ERROR' | cut -c1-260 | head -30   -> exit 0
+$ sh -c docker ps -a --format '{{.Names}} {{.Image}} {{.Status}}'   -> exit 0
+nca-web-main-0-g1 nginx Up About a minute
+nca-caddy caddy:2.10.2 Up About a minute
+nca-caddy-dns coredns/coredns:1.13.1 Up About a minute
+== summary
+  PASS [all extra] pre: `systemctl list-unit-files nca.service` lists nothing
+  PASS [all extra] pre: /var/lib/nca does not exist
+  PASS [all extra] pre: /etc/nca does not exist
+  PASS [all extra] pre: /run/nca does not exist
+  PASS [all extra] pre: /etc/systemd/system/nca.service does not exist
+  PASS [all extra] pre: no Docker network named nca
+  PASS [all extra] pre: nothing listens on TCP 80 or 443
+  PASS [all extra] `sudo nca install` exits 0
+  PASS [COR-007 criteria] `sudo nca init --name prod --advertise IP:7400` exits 0 and prints a key, a cluster id and a machine id
+  PASS [COR-007 criteria] the key is printed once: it appears exactly once in the stdout of init, and not on stderr
+  PASS [COR-007 criteria] the printed key is a self-contained credential `nca_v1.<...>`
+  PASS [COR-009 criteria] `nca machine get` right after init, with no other command, shows `ingress` true
+  PASS [COR-007 criteria] `nca machine get` shows the machine `active` and reachable (state `active`, not `suspect` or `unreachable`; last_seen set)
+  PASS [COR-007 criteria] the machine of `machine get` is the machine init printed, and it is the leader of the cluster
+  FAIL [COR-007 criteria] `nca cluster status --json` shows name prod, exactly one voter equal to the leader, 1 machine, 0 apps and 0 pods
+  PASS [COR-007 extra] the voter is the init machine and the cluster id is the one init printed
+  PASS [COR-007 extra] `Cluster(url, api_key=key).status()` with the printed key succeeds over TLS from the runner
+  PASS [COR-007 criteria] every item above (init, machine get, cluster status) was read within 30 s of the start of `nca init`
+  PASS [COR-007 criteria] deploying a one-pod app returns a deployment with a revision
+  PASS [COR-007 criteria] its pod is ready, on this machine, within 60 s of the deploy call
+  PASS [COR-007 extra] afterwards the cluster counts 1 app and 1 pod (still one voter, one machine)
+  PASS [COR-009 criteria] within 60 s of the pod becoming ready, `curl -H 'Host: example.test' http://127.0.0.1/` returns status 200
+  PASS [COR-009 criteria] the curl returns the pod's response (the body equals the body the pod gives on its own address)
+  PASS [COR-009 criteria] the ingress proxy container (nca-caddy) runs with host networking
+  PASS [COR-009 extra] the proxy's resolver container (nca-caddy-dns) also runs with host networking
+  FAIL [COR-009 extra] something of the proxy listens on TCP 80 and on TCP 443
+  PASS [COR-009 extra] `nca machine get` still shows ingress true after the deploy (and the machine carries the label ingress=true)
+  PASS [COR-007 criteria] no command after init shows the key (its output and the output of all the commands of this run, except init)
+  PASS [COR-007 criteria] no file under /etc/nca, /var/lib/nca or /run/nca contains the key
+  PASS [COR-007 criteria] the journal (all units, since boot) does not contain the key
+  FAIL [COR-007 extra] reported: no other file on the host holds the key (/root, /home/runner, /etc, /var/log, /tmp, /run, container logs)
+  FAIL [COR-007 criteria] init contacts no other machine: from the start of `nca init` to 30 s after it, neither the daemon nor the CLI connects or sends to an address that is not loopback, not an address of this host (interfaces, Docker networks) and not link-local
+  PASS [COR-007 extra] init needs no other machine to be up: the cluster was created with no other machine in existence
+load at the end: 1.37
+CONTROL ctl007: failed as intended ['`nca cluster status --json` shows name prod, exactly one voter equal to the leader, 1 machine, 0 apps and 0 pods']; criteria that failed outside the target ['init contacts no other machine: from the start of `nca init` to 30 s after it, neither the daemon nor the CLI connects or sends to an address that is not loopback, not an address of this host (interfaces, Docker networks) and not link-local']
+CONTROL DID NOT BEHAVE AS INTENDED

@@ -1,0 +1,10 @@
+--- a/daemon/src/raft/log.rs
++++ b/daemon/src/raft/log.rs
+@@ -258,6 +258,7 @@
+             }
+         };
+         crate::probe::LOG_CORE.since(started);
++        let result: io::Result<()> = result.or(Ok(()));
+         // OpenRaft waits on this callback on every path.
+         callback.io_completed(
+             result

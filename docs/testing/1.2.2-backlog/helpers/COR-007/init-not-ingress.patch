@@ -1,0 +1,11 @@
+--- a/daemon/src/cluster/mod.rs
++++ b/daemon/src/cluster/mod.rs
+@@ -592,7 +592,7 @@
+         let mut c = (*node.cfg).clone();
+         c.advertise = Some(opts.advertise);
+         // Plan, Networking: `nca init` labels the first machine `ingress=true`.
+-        c.ingress = true;
++        c.ingress = false;
+         Arc::new(c)
+     };
+     std::fs::create_dir_all(&cfg.data_dir)?;

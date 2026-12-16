@@ -1,0 +1,41 @@
+#!/bin/sh
+# RES-004: one snapshot of what the product installs on a host. Runs INSIDE a machine container
+# (docker exec -i <machine> sh -s < snap.sh). Prints sections "### name" in a fixed order, read-only.
+# The WireGuard private key is never printed (wg show hides it; sed redacts any key line anyway).
+sec() { printf '### %s\n' "$1"; }
+sh_() { sec "$1"; sh -c "$2" 2>&1 | sed -E 's/(private key: ).*/\1(hidden)/'; true; }
+
+sh_ docker-networks 'docker network ls --format "{{.Name}} {{.Driver}} {{.Scope}}" | sort'
+sh_ docker-network-nca 'docker network inspect nca --format "{{.Name}} {{range .IPAM.Config}}{{.Subnet}} gw {{.Gateway}} {{end}} opts={{.Options}}" 2>&1'
+sh_ docker-containers 'docker ps -a --format "{{.Names}} {{.Image}} {{.Status}}" | sort'
+sh_ docker-volumes 'docker volume ls --format "{{.Name}}" | sort'
+sh_ links 'ip -d -o link show | sed -E "s/ +/ /g" | cut -d" " -f1-3,9-30 | sort -k2'
+sh_ link-names 'ip -o link show | cut -d: -f2 | tr -d " " | cut -d@ -f1 | sort'
+sh_ addr4 'ip -4 -o addr show | sed -E "s/ +/ /g" | cut -d" " -f2-4 | sort'
+sh_ routes4-all 'ip -4 route show table all | grep -v "^local\|^broadcast" | sort'
+sh_ routes4-local-broadcast 'ip -4 route show table all | grep "^local\|^broadcast" | sort'
+sh_ routes6-all 'ip -6 route show table all | grep -v "^local\|^multicast\|^ff00" | sort'
+sh_ rules4 'ip -4 rule show'
+sh_ rules6 'ip -6 rule show'
+sh_ neigh4 'ip -4 neigh show nud all | sort'
+sh_ neigh6 'ip -6 neigh show nud all | grep -v "^fe80\|^ff0" | sort'
+sh_ bridge-fdb 'bridge fdb show | grep -v "^33:33\|^01:00:5e" | sort'
+sh_ bridge-link 'bridge link show | sort'
+sh_ wireguard 'for d in $(ip -o link show type wireguard | cut -d: -f2 | tr -d " " | cut -d@ -f1); do echo "device $d"; wg show $d; done'
+sh_ wireguard-allowed-ips 'for d in $(ip -o link show type wireguard | cut -d: -f2 | tr -d " " | cut -d@ -f1); do echo "device $d"; wg show $d allowed-ips; done'
+sh_ nft-tables 'nft list tables | sort'
+sh_ nft-ruleset 'nft list ruleset'
+sh_ iptables-save 'iptables-save 2>&1; echo "-- ip6tables"; ip6tables-save 2>&1'
+sh_ iptables-DOCKER-USER 'iptables -S DOCKER-USER 2>&1; iptables -t nat -S 2>&1 | sort'
+sh_ sysctls 'for k in net.ipv4.ip_forward net.bridge.bridge-nf-call-iptables net.bridge.bridge-nf-call-ip6tables net.bridge.bridge-nf-call-arptables net.ipv4.conf.all.forwarding net.ipv4.conf.all.rp_filter net.ipv4.conf.default.rp_filter net.ipv4.conf.all.route_localnet net.ipv4.conf.all.proxy_arp net.ipv6.conf.all.forwarding; do printf "%s = " $k; sysctl -n $k 2>&1; done'
+sh_ modules 'lsmod | grep -E "^(br_netfilter|wireguard|vxlan|bridge|nf_tables|ip_tables|veth) " | cut -d" " -f1 | sort'
+sh_ units 'systemctl list-unit-files --no-legend "nca*" 2>&1; echo "-- active"; systemctl is-active nca 2>&1; echo "-- failed"; systemctl --failed --no-legend 2>&1 | grep -i nca; ls -l /etc/systemd/system /etc/systemd/system/*.wants 2>/dev/null | grep -i nca'
+sh_ nca-processes 'ps -eo pid,comm,args | grep -E " (nca|caddy|coredns)|/nca " | grep -v grep | sed -E "s/^ +//"'
+sh_ listening 'ss -H -lntup | sed -E "s/ +/ /g" | cut -d" " -f1,5 | sort'
+sh_ files-nca 'find /var/lib/nca /etc/nca /run/nca -mindepth 0 -printf "%p %y %m %s\n" 2>&1 | sort'
+sh_ files-nca-names 'find /var/lib/nca /etc/nca /run/nca -mindepth 1 -printf "%p\n" 2>&1 | sort'
+sh_ binary 'ls -l /usr/local/bin/nca 2>&1; sha256sum /usr/local/bin/nca 2>&1 | cut -c1-64'
+sh_ files-system 'find /etc /usr/local /opt /root /home /var/lib /var/log /var/cache /var/spool /var/tmp /srv /run -xdev \( -path /var/lib/docker -o -path /var/lib/containerd -o -path /run/docker -o -path /run/containerd -o -path /run/systemd -o -path /run/lock -o -path /var/log/journal -o -path /run/log -o -path /run/user -o -path /var/lib/systemd -o -path /var/lib/dpkg -o -path /var/lib/apt -o -path /var/cache/apt -o -path /var/lib/ucf -o -path /var/lib/pam \) -prune -o -print 2>/dev/null | sort'
+sh_ etc-docker 'cat /etc/docker/daemon.json 2>&1'
+sh_ docker-images 'docker images --format "{{.Repository}}:{{.Tag}}" | sort'
+sh_ cgroup-nca 'ls /sys/fs/cgroup 2>/dev/null | grep -i nca'

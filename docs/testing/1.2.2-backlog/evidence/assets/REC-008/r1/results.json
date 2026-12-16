@@ -1,0 +1,74 @@
+[
+ {
+  "check": "later daemon start: every `docker ps` and `docker ps -a` exits 0 from the first answer on",
+  "max_gap_s": 1.94,
+  "nonzero_after": [],
+  "nonzero_count": 0,
+  "ok": true,
+  "run": "r1",
+  "samples": 170,
+  "samples_before_first_answer": 0
+ },
+ {
+  "check": "a further start of the daemon runs no workload for 185 s: no nca container in any sample, no create or start event of one, nothing on 7400",
+  "journal_tail": [
+   "Started nca.service - Nabedra Container Apps daemon.",
+   "2026-12-16T12:00:23.056424Z  INFO nabedra_container_apps::cli: nca daemon starting version=\"1.2.2\"",
+   "2026-12-16T12:00:23.073662Z  INFO nabedra_container_apps: daemon started: this machine left its cluster and serves only its Unix socket mach",
+   "2026-12-16T12:00:23.073717Z  INFO nabedra_container_apps::cli: nca daemon started"
+  ],
+  "nca_create_start_events": [],
+  "nca_status_text": "daemon      running (unit: active)\nversion     1.2.2\napi         v3\nstate       left the cluster\nmachine     0000000000000003 (no longer a member)\ncluster id  b177a6d1-7f96-4e0d-8027-d56ccc351c6e\nleft at     2026-12-16T11:50:40Z\n\nmachine 0000000000000003 left cluster b177a6d1-7f96-4e0d-80\u2026",
+  "ok": true,
+  "run": "r1",
+  "samples": 170,
+  "samples_with_listener_7400": 0,
+  "samples_with_nca_container": 0,
+  "watched_s": 185.3
+ },
+ {
+  "all_events": [],
+  "check": "later daemon start: the container without nca labels is untouched (same id, running, no kill, stop or destroy event)",
+  "id": "48e665f4cafa",
+  "kill_stop_destroy_events": [],
+  "ok": true,
+  "run": "r1",
+  "running_at_end": true
+ },
+ {
+  "check": "later machine start: every `docker ps` and `docker ps -a` exits 0 from the first answer on",
+  "max_gap_s": 1.43,
+  "nonzero_after": [],
+  "nonzero_count": 0,
+  "ok": true,
+  "run": "r1",
+  "samples": 172,
+  "samples_before_first_answer": 0
+ },
+ {
+  "check": "a further start of the machine container runs no workload for 185 s: no nca container in any sample, no create or start event of one, nothing on 7400",
+  "journal_tail": [
+   "Started nca.service - Nabedra Container Apps daemon.",
+   "2026-12-16T12:03:44.687758Z  INFO nabedra_container_apps::cli: nca daemon starting version=\"1.2.2\"",
+   "2026-12-16T12:03:44.707449Z  INFO nabedra_container_apps: daemon started: this machine left its cluster and serves only its Unix socket mach",
+   "2026-12-16T12:03:44.707516Z  INFO nabedra_container_apps::cli: nca daemon started"
+  ],
+  "nca_create_start_events": [],
+  "nca_status_text": "daemon      running (unit: active)\nversion     1.2.2\napi         v3\nstate       left the cluster\nmachine     0000000000000003 (no longer a member)\ncluster id  b177a6d1-7f96-4e0d-8027-d56ccc351c6e\nleft at     2026-12-16T11:50:40Z\n\nmachine 0000000000000003 left cluster b177a6d1-7f96-4e0d-80\u2026",
+  "ok": true,
+  "run": "r1",
+  "samples": 172,
+  "samples_with_listener_7400": 0,
+  "samples_with_nca_container": 0,
+  "watched_s": 185.1
+ },
+ {
+  "all_events": [],
+  "check": "later machine start: the container without nca labels is untouched (same id, running, no kill, stop or destroy event)",
+  "id": "48e665f4cafa",
+  "kill_stop_destroy_events": [],
+  "ok": true,
+  "run": "r1",
+  "running_at_end": true
+ }
+]

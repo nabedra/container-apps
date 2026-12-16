@@ -26,6 +26,22 @@ use tokio::io::AsyncWriteExt;
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(15);
 /// At most this much of a failing command's stderr goes into an error message.
 const STDERR_LIMIT: usize = 512;
+/// `br_netfilter`'s knob: present once the module is loaded (or built in).
+const BR_NETFILTER_KNOB: &str = "/proc/sys/net/bridge/bridge-nf-call-iptables";
+
+/// (1.2.2) The programs the daemon runs, each with a harmless argument and its package. Not
+/// here: `iptables` (the `DOCKER-USER` exception is best effort) and `modprobe` (the daemon
+/// goes on when the module is already there).
+const PROGRAMS: [(&str, &str, &str); 3] = [
+    ("wg", "--version", "wireguard-tools"),
+    ("nft", "--version", "nftables"),
+    ("ip", "-V", "iproute2"),
+];
+/// The host check's temporary WireGuard link, removed again in every case.
+const WG_PROBE_DEVICE: &str = "nca-wgprobe";
+/// What the host check hands `nft --check`: the kernel validates it and commits nothing.
+const INET_PROBE: &str =
+    "table inet nca_check { chain forward { type filter hook forward priority 0; }; }\n";
 
 pub struct LinuxNet {
     pub cfg: std::sync::Arc<crate::NodeConfig>,
@@ -111,6 +127,58 @@ static OVERLAY_AUTH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new
 
 #[async_trait]
 impl HostNet for LinuxNet {
+    /// Each probe is bounded by [`COMMAND_TIMEOUT`] per command. A probe whose program is
+    /// missing is skipped; the missing program is reported instead.
+    async fn check_host(&self) -> Result<Vec<String>> {
+        let mut missing = Vec::new();
+        for (program, arg, package) in PROGRAMS {
+            if let Err(e) = run(program, &argv(&[arg]), None).await
+                && e.message.starts_with(&format!("{program}: cannot start"))
+            {
+                missing.push((program, package));
+            }
+        }
+        let has = |program: &str| !missing.iter().any(|(m, _)| *m == program);
+        if has("ip") {
+            let remove = argv(&["link", "del", "dev", WG_PROBE_DEVICE]);
+            let _ = run("ip", &remove, None).await;
+            let add = argv(&["link", "add", "dev", WG_PROBE_DEVICE, "type", "wireguard"]);
+            let added = run("ip", &add, None).await;
+            let _ = run("ip", &remove, None).await;
+            if let Err(e) = added {
+                return Err(Error::unavailable(format!(
+                    "the kernel has no WireGuard support ({}): use a kernel with WireGuard \
+                     built in or as the module wireguard (Linux 5.6 or newer)",
+                    first_line(&e.message)
+                )));
+            }
+        }
+        if !br_netfilter_loaded().await {
+            return Err(Error::unavailable(format!(
+                "the kernel module br_netfilter is not available ({BR_NETFILTER_KNOB} is \
+                 missing after modprobe br_netfilter): install the kernel's extra modules \
+                 (for example linux-modules-extra-$(uname -r)) or use a kernel with \
+                 CONFIG_BRIDGE_NETFILTER"
+            )));
+        }
+        if has("nft") {
+            let check = argv(&["--check", "-f", "-"]);
+            if let Err(e) = run("nft", &check, Some(INET_PROBE.as_bytes())).await {
+                return Err(Error::unavailable(format!(
+                    "the kernel's nftables has no inet family ({}): load it \
+                     (modprobe nf_tables) or use a kernel with CONFIG_NF_TABLES_INET",
+                    first_line(&e.message)
+                )));
+            }
+        }
+        Ok(missing
+            .into_iter()
+            .map(|(program, package)| {
+                format!("the program {program} is missing: install the package {package}")
+            })
+            .collect())
+    }
+
     async fn guard_startup(&self, block: Ipv4Net, pod_cidr: Option<Ipv4Net>) -> Result<()> {
         let _guard = HOST_LOCK.lock().await;
         let _auth = OVERLAY_AUTH_LOCK.lock().await;
@@ -150,6 +218,8 @@ impl HostNet for LinuxNet {
         let _guard = HOST_LOCK.lock().await;
         let identity = self.local_overlay_identity().await?;
         overlay::ensure_device(&self.cfg, identity).await?;
+        // Also on this periodic pass: a rule the operator adds after ours is put before it.
+        allow_overlay_in_docker_filter(&self.cfg).await;
         overlay::reconcile(
             &self.cfg,
             block.trunc(),
@@ -419,11 +489,60 @@ pub fn name_grants(view: &View) -> HashMap<Ipv4Addr, Arc<BTreeSet<String>>> {
         .collect()
 }
 
+fn push_rule(
+    rules: &mut Vec<PolicyRule>,
+    id: u32,
+    from: &[Ipv4Addr],
+    to: &[Ipv4Addr],
+    ports: &[u16],
+    protocol: Protocol,
+) {
+    if from.is_empty() || to.is_empty() {
+        return;
+    }
+    let ports: BTreeSet<u16> = ports.iter().copied().filter(|p| *p != 0).collect();
+    let rule = PolicyRule {
+        from: from.to_vec(),
+        to: to.to_vec(),
+        ports: ports.into_iter().collect(),
+        protocol,
+        id,
+    };
+    if !rules.contains(&rule) {
+        rules.push(rule);
+    }
+}
+
+/// The conntrack mark of a grant: 32-bit FNV-1a of its name, never 0 (0 is an unmarked flow).
+fn grant_id(name: &str) -> u32 {
+    let mut h: u32 = 0x811c_9dc5;
+    for b in name.bytes() {
+        h ^= u32::from(b);
+        h = h.wrapping_mul(0x0100_0193);
+    }
+    h.max(1)
+}
+
+/// A route's `pod:port` target.
+fn route_target(target: &str) -> Option<(&str, u16)> {
+    target
+        .rsplit_once(':')
+        .and_then(|(p, port)| Some((p, port.parse::<u16>().ok()?)))
+        .filter(|(p, port)| !p.is_empty() && *port != 0)
+}
+
 /// The policy set for this machine: same-app allowed, cross-app only through `Connection`s.
 ///
-/// Rules are enforced where the connection starts: this machine decides which new
-/// connections its own pods may open (the view holds the endpoints they may reach, not
-/// the pods that may reach them). A rule's `from` is always local pod addresses.
+/// Both ends decide. `allow` holds the new connections this machine's own pods may open
+/// (`from` is local). `inbound` holds the new connections from other machines that its pods
+/// may accept (`to` is local), from the same view: its endpoints list every pod of the apps
+/// at either end of a connection of this machine's apps. A machine with a stale view keeps
+/// its last rules, so neither end alone admits a flow the other's current view forbids.
+///
+/// Every rule carries the id of its grant, the mark of the flows it admits. `established`
+/// lists each grant with every pod on its sides, the withdrawn local pods that still run
+/// included: an established flow keeps passing while its grant exists and its ends are on
+/// the grant's sides (or no longer named by the view, as a remote withdrawn pod is).
 pub fn policy_from_view(view: &View) -> PolicySet {
     let block = view.record.block.trunc();
     let local = local_pods(view);
@@ -431,46 +550,83 @@ pub fn policy_from_view(view: &View) -> PolicySet {
     for e in &view.endpoints {
         all.insert(e.ip, &e.instance);
     }
+    // Destinations of `inbound`: the local pods, and the withdrawn ones that still run. A
+    // sender that has not loaded the withdrawal may still open a connection to one, and its
+    // stop gate keeps it serving until then (decision 55).
+    let mut served = local.clone();
+    for a in &view.allocations {
+        if a.record.machine == view.machine && block.contains(&a.record.ip) {
+            served.entry(a.record.ip).or_insert(&a.record.instance);
+        }
+    }
+    let mut every = all.clone();
+    for (ip, instance) in &served {
+        every.entry(*ip).or_insert(instance);
+    }
+    // Ingress proxies run on the host: a request to a pod on another machine leaves through
+    // the overlay from the bridge gateway of the proxy's machine.
+    let mut gateways: Vec<Ipv4Addr> = view
+        .peers
+        .iter()
+        .filter(|p| p.machine != view.machine)
+        .map(|p| gateway(p.block))
+        .collect();
+    gateways.sort_unstable();
+    gateways.dedup();
+    let mut known: Vec<Ipv4Addr> = every.keys().copied().chain(gateways.clone()).collect();
+    known.sort_unstable();
+    known.dedup();
     let local = group_addresses(local);
     let all = group_addresses(all);
+    let served = group_addresses(served);
+    let every = group_addresses(every);
 
     let mut allow: Vec<PolicyRule> = Vec::new();
-    let mut push = |from: &[Ipv4Addr], to: &[Ipv4Addr], ports: &[u16], protocol: Protocol| {
-        if from.is_empty() || to.is_empty() {
-            return;
-        }
-        let ports: BTreeSet<u16> = ports.iter().copied().filter(|p| *p != 0).collect();
-        let rule = PolicyRule {
-            from: from.to_vec(),
-            to: to.to_vec(),
-            ports: ports.into_iter().collect(),
-            protocol,
-        };
-        if !allow.contains(&rule) {
-            allow.push(rule);
-        }
-    };
+    let mut inbound: Vec<PolicyRule> = Vec::new();
+    let mut established: Vec<PolicyRule> = Vec::new();
 
     // Same app: every protocol, every port. Jobs (including runs of the same
     // declaration) have no implicit peer access.
     for app in local.keys().filter(|name| !name.starts_with('_')) {
-        let from = pick(&local, (app, None));
-        let to = pick(&all, (app, None));
-        push(from, to, &[], Protocol::Tcp);
-        push(from, to, &[], Protocol::Udp);
+        let (id, from, to) = (
+            grant_id(&format!("app {app}")),
+            pick(&local, (app, None)),
+            pick(&all, (app, None)),
+        );
+        push_rule(&mut allow, id, from, to, &[], Protocol::Tcp);
+        push_rule(&mut allow, id, from, to, &[], Protocol::Udp);
+    }
+    for app in served.keys().filter(|name| !name.starts_with('_')) {
+        let id = grant_id(&format!("app {app}"));
+        let (from, to) = (pick(&all, (app, None)), pick(&served, (app, None)));
+        push_rule(&mut inbound, id, from, to, &[], Protocol::Tcp);
+        push_rule(&mut inbound, id, from, to, &[], Protocol::Udp);
+        let pods = pick(&every, (app, None));
+        push_rule(&mut established, id, pods, pods, &[], Protocol::Tcp);
     }
 
     // Connections: source may open to target; `bidirectional` also the other way. A
     // connection without `ports` (every v2 connection, P5b) opens each destination's own
     // declared `PodSpec.port` (its endpoint's ports) and nothing else: never `metrics_port`,
-    // never an address whose endpoint declares no port (job and handler runs).
+    // never an address whose endpoint declares no port (job and handler runs). A withdrawn
+    // local pod has no endpoint: its allocation's spec declares its ports.
     let mut declared: HashMap<Ipv4Addr, &[u16]> = HashMap::new();
+    for a in &view.allocations {
+        if a.record.machine == view.machine && a.record.state != AllocationState::Active {
+            declared.insert(a.record.ip, &a.pod.ports);
+        }
+    }
     for e in &view.endpoints {
         declared.insert(e.ip, &e.ports);
     }
-    let mut open = |from: &[Ipv4Addr], to: &[Ipv4Addr], ports: &[u16], protocol: Protocol| {
+    let open = |rules: &mut Vec<PolicyRule>,
+                id: u32,
+                from: &[Ipv4Addr],
+                to: &[Ipv4Addr],
+                ports: &[u16],
+                protocol: Protocol| {
         if !ports.is_empty() {
-            push(from, to, ports, protocol);
+            push_rule(rules, id, from, to, ports, protocol);
             return;
         }
         let mut by_ports: BTreeMap<Vec<u16>, Vec<Ipv4Addr>> = BTreeMap::new();
@@ -487,7 +643,7 @@ pub fn policy_from_view(view: &View) -> PolicySet {
             by_ports.entry(own).or_default().push(*ip);
         }
         for (ports, to) in by_ports {
-            push(from, &to, &ports, protocol);
+            push_rule(rules, id, from, &to, &ports, protocol);
         }
     };
     for c in &view.connections {
@@ -495,9 +651,46 @@ pub fn policy_from_view(view: &View) -> PolicySet {
             tracing::warn!(source = %c.source, target = %c.target, "ignoring malformed connection");
             continue;
         };
-        open(pick(&local, src), pick(&all, dst), &c.ports, c.protocol);
-        if c.bidirectional {
-            open(pick(&local, dst), pick(&all, src), &c.ports, c.protocol);
+        let back = c.bidirectional.then_some((dst, src));
+        for (s, d) in std::iter::once((src, dst)).chain(back) {
+            let id = grant_id(&format!("connection {s:?} {d:?} {:?}", c.protocol));
+            let (ports, protocol) = (&c.ports, c.protocol);
+            open(
+                &mut allow,
+                id,
+                pick(&local, s),
+                pick(&all, d),
+                ports,
+                protocol,
+            );
+            open(
+                &mut inbound,
+                id,
+                pick(&all, s),
+                pick(&served, d),
+                ports,
+                protocol,
+            );
+            push_rule(
+                &mut established,
+                id,
+                pick(&every, s),
+                pick(&every, d),
+                &[],
+                protocol,
+            );
+        }
+    }
+
+    // A peer's gateway may open connections to this machine's pods of a route, on the
+    // route's port.
+    for r in &view.routes {
+        let app = r.app.as_deref().unwrap_or_default();
+        if let Some((pod, port)) = route_target(&r.target) {
+            let id = grant_id(&format!("route {app} {pod} {port}"));
+            let to = pick(&served, (app, Some(pod)));
+            push_rule(&mut inbound, id, &gateways, to, &[port], Protocol::Tcp);
+            push_rule(&mut established, id, &gateways, to, &[], Protocol::Tcp);
         }
     }
 
@@ -520,6 +713,9 @@ pub fn policy_from_view(view: &View) -> PolicySet {
         block,
         allow,
         imds,
+        inbound,
+        established,
+        known,
     }
 }
 
@@ -546,12 +742,7 @@ pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
             tracing::warn!(route = %r.name, "route without an app; skipped");
             continue;
         };
-        let Some((pod, port)) = r
-            .target
-            .rsplit_once(':')
-            .and_then(|(p, port)| Some((p, port.parse::<u16>().ok()?)))
-            .filter(|(p, port)| !p.is_empty() && *port != 0)
-        else {
+        let Some((pod, port)) = route_target(&r.target) else {
             tracing::warn!(route = %r.name, target = %r.target, "route target is not pod:port; skipped");
             continue;
         };
@@ -680,6 +871,11 @@ pub(crate) async fn run(program: &str, args: &[String], stdin: Option<&[u8]>) ->
     }
 }
 
+/// A failing command's message up to its first line break, so a refusal stays one line.
+fn first_line(message: &str) -> &str {
+    message.lines().next().unwrap_or_default()
+}
+
 pub(crate) fn argv(parts: &[&str]) -> Vec<String> {
     parts.iter().map(|s| s.to_string()).collect()
 }
@@ -697,45 +893,144 @@ async fn set_sysctl(path: &str, value: &str) -> Result<()> {
 /// forward hook. Without it same-machine cross-app traffic would bypass the policy (G13),
 /// so its absence is an error.
 async fn ensure_br_netfilter() -> Result<()> {
-    const KNOB: &str = "/proc/sys/net/bridge/bridge-nf-call-iptables";
-    if tokio::fs::metadata(KNOB).await.is_err() {
-        if let Err(e) = run("modprobe", &argv(&["br_netfilter"]), None).await {
-            tracing::debug!(error = %e, "modprobe br_netfilter failed");
-        }
-    }
-    if tokio::fs::metadata(KNOB).await.is_err() {
+    if !br_netfilter_loaded().await {
         return Err(Error::unavailable(
             "br_netfilter is not available: pod policy cannot be enforced",
         ));
     }
-    set_sysctl(KNOB, "1").await
+    set_sysctl(BR_NETFILTER_KNOB, "1").await
 }
+
+/// Whether `br_netfilter` is there, after `modprobe br_netfilter` where it was not.
+async fn br_netfilter_loaded() -> bool {
+    if tokio::fs::metadata(BR_NETFILTER_KNOB).await.is_err()
+        && let Err(e) = run("modprobe", &argv(&["br_netfilter"]), None).await
+    {
+        tracing::debug!(error = %e, "modprobe br_netfilter failed");
+    }
+    tokio::fs::metadata(BR_NETFILTER_KNOB).await.is_ok()
+}
+
+/// Docker's chain for the operator's own `FORWARD` rules, and for our one exception.
+const DOCKER_USER: &str = "DOCKER-USER";
+/// Set while a `DOCKER-USER` failure has been logged: a failure that persists warns once.
+static DOCKER_USER_WARNED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
 
 /// Docker's own iptables `FORWARD` chain drops new connections into a bridge network that
 /// arrive from another interface. `DOCKER-USER` is Docker's documented hook for exceptions:
 /// accept traffic from the overlay into the pod bridge there; our `inet nca` table still
-/// decides (a packet must pass every base chain). Best effort: without Docker's iptables
-/// integration there is nothing to open.
+/// decides (a packet must pass every base chain). The chain also holds the operator's rules:
+/// ours stays after all of them ([`docker_user_plan`]), so a packet they drop stays dropped.
+/// Runs on every new view and every overlay repair pass. Best effort: without Docker's
+/// iptables integration there is nothing to open.
 async fn allow_overlay_in_docker_filter(cfg: &crate::NodeConfig) {
-    let rule = |op: &str| {
-        let mut v = argv(&["-w", "5", op, "DOCKER-USER"]);
-        if op == "-I" {
-            v.push("1".into());
-        }
-        v.extend(argv(&[
-            "-i",
-            &cfg.wireguard_device,
-            "-o",
-            &cfg.bridge_device,
-            "-j",
-            "ACCEPT",
-        ]));
+    let spec = argv(&[
+        "-i",
+        &cfg.wireguard_device,
+        "-o",
+        &cfg.bridge_device,
+        "-j",
+        "ACCEPT",
+    ]);
+    let rule = |op: &[&str]| {
+        let mut v = argv(&["-w", "5"]);
+        v.extend(argv(op));
+        v.extend(spec.iter().cloned());
         v
     };
-    if run("iptables", &rule("-C"), None).await.is_ok() {
-        return;
+    let result = async {
+        let listing = run("iptables", &argv(&["-w", "5", "-S", DOCKER_USER]), None).await?;
+        let own = format!("-A {DOCKER_USER} {}", spec.join(" "));
+        let (insert, deletes) = docker_user_plan(&listing, &own);
+        // The new copy first, then the earlier ones: overlay traffic is never without it.
+        if let Some(at) = insert {
+            run(
+                "iptables",
+                &rule(&["-I", DOCKER_USER, &at.to_string()]),
+                None,
+            )
+            .await?;
+        }
+        for _ in 0..deletes {
+            run("iptables", &rule(&["-D", DOCKER_USER]), None).await?;
+        }
+        Ok::<_, Error>(())
     }
-    if let Err(e) = run("iptables", &rule("-I"), None).await {
-        tracing::warn!(error = %e, "cannot open DOCKER-USER for overlay traffic");
+    .await;
+    use std::sync::atomic::Ordering::Relaxed;
+    match result {
+        Ok(()) => DOCKER_USER_WARNED.store(false, Relaxed),
+        Err(e) if DOCKER_USER_WARNED.swap(true, Relaxed) => {
+            tracing::debug!(error = %e, "cannot open DOCKER-USER for overlay traffic");
+        }
+        Err(e) => tracing::warn!(error = %e, "cannot open DOCKER-USER for overlay traffic"),
+    }
+}
+
+/// Where our rule `own` (as `iptables -S` prints it) belongs in the `DOCKER-USER` `listing`:
+/// once, after every other rule, directly before the chain's first bare `-j RETURN` (Docker
+/// up to 27 ends the chain with one) or last. Returns the rule number at which to insert a
+/// new copy (`None`: the rule right before that point is already `own`) and how many copies
+/// to delete after that. Each delete is by spec, so it removes the earliest copy and never
+/// another line. A copy after the bare `RETURN` is never reached and is left to leave/purge.
+fn docker_user_plan(listing: &str, own: &str) -> (Option<usize>, usize) {
+    let bare_return = format!("-A {DOCKER_USER} -j RETURN");
+    let rules: Vec<&str> = listing
+        .lines()
+        .map(str::trim_end)
+        .filter(|l| l.starts_with("-A "))
+        .collect();
+    let end = rules
+        .iter()
+        .position(|r| *r == bare_return)
+        .unwrap_or(rules.len());
+    let copies = rules[..end].iter().filter(|r| **r == own).count();
+    if end > 0 && rules[end - 1] == own {
+        (None, copies - 1)
+    } else {
+        (Some(end + 1), copies)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Our rule goes after every operator rule and before the first bare `RETURN`, is moved
+    /// (insert, then delete the old copy) when an operator rule follows it, is left alone in
+    /// place, and loses its duplicates.
+    #[test]
+    fn docker_user_rule_follows_operator_rules() {
+        const OWN: &str = "-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT";
+        const DROP: &str = "-A DOCKER-USER -i nca-wg -o nca0 -p tcp --dport 8081 -j DROP";
+        const RET: &str = "-A DOCKER-USER -j RETURN";
+        let plan = |rules: &[&str]| {
+            let listing = std::iter::once("-N DOCKER-USER")
+                .chain(rules.iter().copied())
+                .collect::<Vec<_>>()
+                .join("\n");
+            docker_user_plan(&listing, OWN)
+        };
+        // Docker 28 and later: an empty chain; Docker up to 27: a bare RETURN at the end.
+        assert_eq!(plan(&[]), (Some(1), 0));
+        assert_eq!(plan(&[RET]), (Some(1), 0));
+        assert_eq!(plan(&[DROP]), (Some(2), 0));
+        assert_eq!(plan(&[DROP, RET]), (Some(2), 0));
+        // In place: nothing is written.
+        assert_eq!(plan(&[DROP, OWN]), (None, 0));
+        assert_eq!(plan(&[DROP, OWN, RET]), (None, 0));
+        // An operator rule after ours (also the place an older nca put it): moved.
+        assert_eq!(plan(&[OWN, DROP, RET]), (Some(3), 1));
+        assert_eq!(plan(&[OWN, DROP]), (Some(3), 1));
+        // Duplicates are reduced to one.
+        assert_eq!(plan(&[OWN, OWN, RET]), (None, 1));
+        assert_eq!(plan(&[OWN, DROP, OWN, OWN]), (None, 2));
+        assert_eq!(plan(&[OWN, OWN, DROP, RET]), (Some(4), 2));
+        // A line that is not exactly ours is the operator's; a copy after RETURN is not counted.
+        let similar = "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment x -j ACCEPT";
+        assert_eq!(plan(&[OWN, similar]), (Some(3), 1));
+        assert_eq!(plan(&[DROP, RET, OWN]), (Some(2), 0));
+        assert_eq!(plan(&[DROP, RET, DROP, RET]), (Some(2), 0));
     }
 }
