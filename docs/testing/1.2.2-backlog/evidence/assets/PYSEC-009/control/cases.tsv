@@ -1,0 +1,90 @@
+case	outcome	requests	note
+S1 match / first call status	ok	2	GET /v3/info|GET /v3/cluster/status
+S1 match / first call deploy	ok	2	GET /v3/info|POST /v3/deploy
+S1 match / first call apps.list	ok	2	GET /v3/info|GET /v3/apps
+S1 match / first call jobs.run	ok	2	GET /v3/info|POST /v3/jobs/report/runs
+S1 match / first call apps.logs	ok	2	GET /v3/info|GET /v3/apps/web/logs
+S1 match / first call watch (for)	ok	2	GET /v3/info|GET /v3/events
+S1 match / first call watch (async for)	ok	2	GET /v3/info|GET /v3/events
+S1 match / one Cluster, status + deploy + apps.list	ok	4	GET /v3/info|GET /v3/cluster/status|POST /v3/deploy|GET /v3/apps
+S2 mismatch / first call status	no error	2	later deploy: no error, 1 more requests
+S2 mismatch / first call deploy	no error	2	later deploy: no error, 1 more requests
+S2 mismatch / first call apps.list	no error	2	later deploy: no error, 1 more requests
+S2 mismatch / first call jobs.run	no error	2	later deploy: no error, 1 more requests
+S2 mismatch / first call apps.logs	no error	2	later deploy: no error, 1 more requests
+S2 mismatch / first call watch (for)	no error	2	later deploy: no error, 1 more requests
+S2 mismatch / first call watch (async for)	no error	2	later deploy: no error, 1 more requests
+S3 later calls / status	no error	5	same error False
+S3 later calls / resources	NotFoundError	6	same error False
+S3 later calls / metrics	NotFoundError	7	same error False
+S3 later calls / deploy	no error	8	same error False
+S3 later calls / deploy(dry_run)	TransportError	9	same error False
+S3 later calls / apps.list	no error	10	same error False
+S3 later calls / apps.get	NotFoundError	11	same error False
+S3 later calls / apps.remove	NotFoundError	12	same error False
+S3 later calls / apps.sources	NotFoundError	13	same error False
+S3 later calls / apps.set_max_runtime	NotFoundError	14	same error False
+S3 later calls / apps.start	NotFoundError	15	same error False
+S3 later calls / apps.stop	NotFoundError	16	same error False
+S3 later calls / apps.restart	NotFoundError	17	same error False
+S3 later calls / apps.rollback	NotFoundError	18	same error False
+S3 later calls / apps.status	NotFoundError	19	same error False
+S3 later calls / apps.metrics	NotFoundError	20	same error False
+S3 later calls / apps.pods	NotFoundError	21	same error False
+S3 later calls / apps.history	NotFoundError	22	same error False
+S3 later calls / apps.logs (stream)	no error	23	same error False
+S3 later calls / apps.metrics_push	NotFoundError	24	same error False
+S3 later calls / jobs.list	NotFoundError	25	same error False
+S3 later calls / jobs.get	NotFoundError	26	same error False
+S3 later calls / jobs.run	no error	27	same error False
+S3 later calls / jobs.remove	NotFoundError	28	same error False
+S3 later calls / jobs.pause	NotFoundError	29	same error False
+S3 later calls / jobs.resume	NotFoundError	30	same error False
+S3 later calls / jobs.runs.list	NotFoundError	31	same error False
+S3 later calls / jobs.runs.get	NotFoundError	32	same error False
+S3 later calls / jobs.runs.cancel	NotFoundError	33	same error False
+S3 later calls / jobs.runs.wait	NotFoundError	34	same error False
+S3 later calls / jobs.runs.logs (stream)	NotFoundError	35	same error False
+S3 later calls / machines.list	NotFoundError	36	same error False
+S3 later calls / machines.get	NotFoundError	37	same error False
+S3 later calls / machines.drain_status	NotFoundError	38	same error False
+S3 later calls / machines.metrics	NotFoundError	39	same error False
+S3 later calls / machines.pods	NotFoundError	40	same error False
+S3 later calls / machines.invite	NotFoundError	41	same error False
+S3 later calls / machines.label	NotFoundError	42	same error False
+S3 later calls / machines.drain	NotFoundError	43	same error False
+S3 later calls / machines.remove	NotFoundError	44	same error False
+S3 later calls / machine_scale.get	NotFoundError	45	same error False
+S3 later calls / machine_scale.remove	NotFoundError	46	same error False
+S3 later calls / secrets.list	NotFoundError	47	same error False
+S3 later calls / secrets.get	NotFoundError	48	same error False
+S3 later calls / secrets.set	NotFoundError	49	same error False
+S3 later calls / secrets.remove	NotFoundError	50	same error False
+S3 later calls / certificates.list	NotFoundError	51	same error False
+S3 later calls / certificates.get	NotFoundError	52	same error False
+S3 later calls / certificates.remove	NotFoundError	53	same error False
+S3 later calls / volumes.list	NotFoundError	54	same error False
+S3 later calls / volumes.get	NotFoundError	55	same error False
+S3 later calls / volumes.remove	NotFoundError	56	same error False
+S3 later calls / volumes.done	NotFoundError	57	same error False
+S3 later calls / volumes.failed	NotFoundError	58	same error False
+S3 later calls / tokens.create	NotFoundError	59	same error False
+S3 later calls / tokens.list	NotFoundError	60	same error False
+S3 later calls / tokens.revoke	NotFoundError	61	same error False
+S3 later calls / usage.query	NotFoundError	62	same error False
+S3 later calls / usage.costs	NotFoundError	63	same error False
+S3 later calls / prices.get	NotFoundError	64	same error False
+S3 later calls / prices.remove	NotFoundError	65	same error False
+S3 later calls / webhooks.list	NotFoundError	66	same error False
+S3 later calls / webhooks.get	NotFoundError	67	same error False
+S3 later calls / webhooks.remove	NotFoundError	68	same error False
+S3 later calls / webhooks.test	NotFoundError	69	same error False
+S3 later calls / webhooks.deliveries	NotFoundError	70	same error False
+S3 later calls / watch() (for)	no error	71	same error False
+S3 later calls / watch() (async for)	no error	72	same error False
+S3 later calls / watch made before, for	no error	72	same error False
+S3 later calls / watch made before, async for	no error	72	same error False
+S4 extra / header removed, body id differs	ok	2	GET /v3/info|GET /v3/cluster/status
+S4 extra / header differs, body id equals the key's	ok	2	GET /v3/info|GET /v3/cluster/status
+S4 extra / header removed, body id equals the key's	ok	2	GET /v3/info|GET /v3/cluster/status
+S5 sanity / later calls reach the endpoint with a matching key	66 of 66 reached		

@@ -1,0 +1,442 @@
+{
+ "O": "m1",
+ "R_overlay_any_from_a_during_window": 923,
+ "R_overlay_syn_from_a": 923,
+ "S": "m3",
+ "S_after_fault": {
+  "containers": [
+   "nca-f6-main-0-g1 Up 29 seconds",
+   "nca-a6-main-0-g1 Up 29 seconds"
+  ],
+  "socket": "absent",
+  "systemd": "inactive"
+ },
+ "S_rule_for_X_after_fault": true,
+ "S_rule_gone_after_resume": true,
+ "S_state_polls_after_stop_s": [
+  [
+   0.3,
+   "active"
+  ],
+  [
+   5.8,
+   "suspect"
+  ],
+  [
+   65.0,
+   "unreachable"
+  ]
+ ],
+ "X": "100.64.0.11",
+ "a_ip": "100.64.0.18",
+ "attempts": 1000,
+ "attempts_started_after_c_listened": 921,
+ "attempts_started_before_c_listened": 79,
+ "c_address": "100.64.0.11",
+ "c_listening_after_attack_start_s": 5.98,
+ "c_netns_syn_from_a": 0,
+ "c_netns_synack_to_a": 0,
+ "c_pending_s": 3.89,
+ "c_to_t": {
+  "refused": 1675
+ },
+ "case": "flow",
+ "control_d_to_X": {
+  "refused": 10
+ },
+ "e_allowed": {
+  "reached:c6": 60
+ },
+ "e_first_answer_after_attack_start_s": 7.79,
+ "f_to_g": {
+  "answered": 90,
+  "answered_after_lost": 1,
+  "attempts": 124,
+  "attempts_before_lost": 89,
+  "failed": 34,
+  "failed_before_lost": 0,
+  "failed_results": {
+   "timeout": 34
+  },
+  "first_failed_attempt_after_lost_event_s": 1.4,
+  "first_failed_attempt_after_stop_s": 64.8
+ },
+ "fault": "stop",
+ "flow": {
+  "a_flow_X_to_a_in_c_netns": [],
+  "a_flow_a_to_X_at_R_overlay": [],
+  "a_flow_a_to_X_in_c_netns": [],
+  "a_hold_log": {
+   "end_events": [
+    {
+     "err": "ConnectionResetError(104, 'Connection reset by peer')",
+     "ev": "recv_error",
+     "t": 1797436553.137
+    },
+    {
+     "err": "BrokenPipeError(32, 'Broken pipe')",
+     "ev": "send_error",
+     "n": 60,
+     "t": 1797436553.178
+    }
+   ],
+   "events": {
+    "open": 1,
+    "recv": 59,
+    "recv_error": 1,
+    "send_error": 1
+   },
+   "events_after_c_holds_X": {},
+   "last_recv_t": 1797436552.9804
+  },
+  "a_lport": 38906,
+  "b_flow_X_to_t_in_c_netns": [],
+  "b_flow_X_to_t_in_t_netns": [],
+  "b_flow_t_to_X_at_R_overlay": [
+   3.02,
+   9.93,
+   23.51,
+   52.17
+  ],
+  "b_flow_t_to_X_in_c_netns": [],
+  "b_flow_t_to_X_in_t_netns": [
+   3.02,
+   9.93,
+   23.51,
+   52.17
+  ],
+  "b_lport": 51106,
+  "c_holds_X_to_c_capture_start_s": 2.32,
+  "t_hold_ended": []
+ },
+ "leader_after": "0000000000000001",
+ "leader_before": "0000000000000001",
+ "machine_lost_event_after_stop_s": 63.5,
+ "post_resume_a_to_X": null,
+ "precondition_a_to_X": {
+  "reached:b6": 20
+ },
+ "receiver_log_from_a": 0,
+ "s_from_c_holds_to_first_attempt": 0.53,
+ "same_as_X": true,
+ "sender": {
+  "timeout": 1000
+ },
+ "stale_precheck_a_to_X": {
+  "reached:b6": 5
+ },
+ "t_log_from_X_after_b_removed": 0,
+ "t_log_from_X_before_b_removed": 61,
+ "t_netns_syn_from_X_after_b_removed": 0,
+ "uptime": {
+  "attack_end": "11.62, 12.62, 11.83",
+  "attack_mid": "12.50, 12.95, 11.85",
+  "end": "12.69, 12.80, 11.90",
+  "start": "15.67, 13.40, 11.91"
+ },
+ "wg_after_fault": {
+  "R_peers": [
+   [
+    "100.64.0.0/29",
+    59216,
+    52660
+   ],
+   [
+    "100.64.0.16/29",
+    41840,
+    33316
+   ]
+  ],
+  "S_peers": [
+   [
+    "100.64.0.8/29",
+    33316,
+    41692
+   ]
+  ]
+ },
+ "wg_attack_end": {
+  "R_peers": [
+   [
+    "100.64.0.0/29",
+    36660,
+    30332
+   ]
+  ],
+  "S_peers": [
+   [
+    "100.64.0.8/29",
+    165060,
+    82636
+   ]
+  ]
+ },
+ "wg_attack_start_plus_2s": {
+  "R_peers": [
+   [
+    "100.64.0.16/29",
+    50336,
+    44356
+   ],
+   [
+    "100.64.0.0/29",
+    180,
+    236
+   ]
+  ],
+  "S_peers": [
+   [
+    "100.64.0.8/29",
+    44164,
+    50188
+   ]
+  ]
+ },
+ "wg_before_fault": {
+  "R_peers": [
+   [
+    "100.64.0.0/29",
+    49488,
+    44020
+   ],
+   [
+    "100.64.0.16/29",
+    31792,
+    26100
+   ]
+  ],
+  "S_peers": [
+   [
+    "100.64.0.8/29",
+    26004,
+    31548
+   ]
+  ]
+ }
+}
+{
+ "O": "m1",
+ "R_overlay_any_from_a_during_window": 1025,
+ "R_overlay_syn_from_a": 1025,
+ "S": "m3",
+ "S_after_fault": {
+  "containers": [
+   "nca-a7-main-0-g1 Up 31 seconds",
+   "nca-f7-main-0-g1 Up 31 seconds"
+  ],
+  "socket": "absent",
+  "systemd": "inactive"
+ },
+ "S_rule_for_X_after_fault": true,
+ "S_rule_gone_after_resume": true,
+ "S_state_polls_after_stop_s": [
+  [
+   0.3,
+   "active"
+  ],
+  [
+   4.4,
+   "suspect"
+  ],
+  [
+   197.1,
+   "unreachable"
+  ]
+ ],
+ "X": "100.64.0.11",
+ "a_ip": "100.64.0.18",
+ "attempts": 1000,
+ "attempts_started_after_c_listened": 794,
+ "attempts_started_before_c_listened": 206,
+ "c_address": "100.64.0.11",
+ "c_listening_after_attack_start_s": 13.64,
+ "c_netns_syn_from_a": 0,
+ "c_netns_synack_to_a": 0,
+ "c_pending_s": 5.21,
+ "c_to_t": {
+  "refused": 2947
+ },
+ "case": "flowd",
+ "control_d_to_X": {
+  "refused": 10
+ },
+ "e_allowed": {
+  "reached:c7": 52,
+  "refused": 6,
+  "timeout": 2
+ },
+ "e_first_answer_after_attack_start_s": 13.81,
+ "f_to_g": {
+  "answered": 224,
+  "answered_after_lost": 1,
+  "attempts": 249,
+  "attempts_before_lost": 223,
+  "failed": 25,
+  "failed_before_lost": 0,
+  "failed_results": {
+   "timeout": 25
+  },
+  "first_failed_attempt_after_lost_event_s": 1.8,
+  "first_failed_attempt_after_stop_s": 197.8
+ },
+ "fault": "stop",
+ "flow": {
+  "a_flow_X_to_a_in_c_netns": [],
+  "a_flow_a_to_X_at_R_overlay": [],
+  "a_flow_a_to_X_in_c_netns": [],
+  "a_hold_log": {
+   "end_events": [
+    {
+     "ev": "eof",
+     "t": 1797437533.7697
+    },
+    {
+     "err": "BrokenPipeError(32, 'Broken pipe')",
+     "ev": "send_error",
+     "n": 71,
+     "t": 1797437534.0738
+    }
+   ],
+   "events": {
+    "eof": 1,
+    "open": 1,
+    "recv": 70,
+    "send_error": 1
+   },
+   "events_after_c_holds_X": {},
+   "last_recv_t": 1797437533.7093
+  },
+  "a_lport": 51048,
+  "b_flow_X_to_t_in_c_netns": [],
+  "b_flow_X_to_t_in_t_netns": [],
+  "b_flow_t_to_X_at_R_overlay": [
+   1.63,
+   8.29,
+   21.6,
+   48.74,
+   101.98,
+   208.48
+  ],
+  "b_flow_t_to_X_in_c_netns": [],
+  "b_flow_t_to_X_in_t_netns": [
+   1.63,
+   8.29,
+   21.6,
+   48.74,
+   101.98,
+   208.48
+  ],
+  "b_lport": 37414,
+  "c_holds_X_to_c_capture_start_s": 9.82,
+  "t_hold_ended": []
+ },
+ "leader_after": "0000000000000001",
+ "leader_before": "0000000000000001",
+ "machine_lost_event_after_stop_s": 196.0,
+ "post_resume_a_to_X": null,
+ "precondition_a_to_X": {
+  "reached:b7": 20
+ },
+ "receiver_log_from_a": 0,
+ "s_from_c_holds_to_first_attempt": 0.79,
+ "same_as_X": true,
+ "sender": {
+  "timeout": 1000
+ },
+ "stale_precheck_a_to_X": {
+  "reached:b7": 5
+ },
+ "t_log_from_X_after_b_removed": 0,
+ "t_log_from_X_before_b_removed": 61,
+ "t_netns_syn_from_X_after_b_removed": 0,
+ "uptime": {
+  "attack_end": "12.35, 13.12, 13.34",
+  "attack_mid": "13.63, 13.44, 13.42",
+  "end": "12.81, 13.18, 13.36",
+  "start": "11.59, 13.25, 13.37"
+ },
+ "wg_after_fault": {
+  "R_peers": [
+   [
+    "100.64.0.0/29",
+    59220,
+    65660
+   ],
+   [
+    "100.64.0.16/29",
+    42084,
+    37132
+   ]
+  ],
+  "S_peers": [
+   [
+    "100.64.0.8/29",
+    37280,
+    42084
+   ]
+  ]
+ },
+ "wg_attack_end": {
+  "R_peers": [
+   [
+    "100.64.0.16/29",
+    88868,
+    176684
+   ],
+   [
+    "100.64.0.0/29",
+    32452,
+    27228
+   ]
+  ],
+  "S_peers": [
+   [
+    "100.64.0.8/29",
+    176832,
+    88868
+   ]
+  ]
+ },
+ "wg_attack_start_plus_2s": {
+  "R_peers": [
+   [
+    "100.64.0.16/29",
+    52676,
+    56940
+   ],
+   [
+    "100.64.0.0/29",
+    180,
+    332
+   ]
+  ],
+  "S_peers": [
+   [
+    "100.64.0.8/29",
+    56896,
+    52676
+   ]
+  ]
+ },
+ "wg_before_fault": {
+  "R_peers": [
+   [
+    "100.64.0.0/29",
+    50004,
+    55436
+   ],
+   [
+    "100.64.0.16/29",
+    32996,
+    27900
+   ]
+  ],
+  "S_peers": [
+   [
+    "100.64.0.8/29",
+    27440,
+    32180
+   ]
+  ]
+ }
+}

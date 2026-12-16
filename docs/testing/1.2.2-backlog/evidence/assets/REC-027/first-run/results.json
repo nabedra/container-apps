@@ -1,0 +1,187 @@
+[
+ {
+  "name": "m2 joined m1 as a controller",
+  "ok": true,
+  "detail": "10.6 s"
+ },
+ {
+  "name": "two active machines",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "web (4 instances) deployed and ready on m1 and m2",
+  "ok": true,
+  "detail": "ready d-1"
+ },
+ {
+  "name": "m3 joined m1 as a controller",
+  "ok": true,
+  "detail": "1.6 s"
+ },
+ {
+  "name": "three active machines",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "three voters",
+  "ok": false,
+  "detail": "['0000000000000001']"
+ },
+ {
+  "name": "m3 labelled nca-rec027=data (nca machine label)",
+  "ok": true,
+  "detail": "{'nca-rec027': 'data'}"
+ },
+ {
+  "name": "store (local volume) deployed and ready",
+  "ok": true,
+  "detail": "ready d-2"
+ },
+ {
+  "name": "start time measured for the 4 instances",
+  "ok": true,
+  "detail": "[1.855, 1.855, 1.917, 1.917] s"
+ },
+ {
+  "name": "docker ps: 2 web containers on m1, 2 on m2, none on m3",
+  "ok": true,
+  "detail": "{'m1': 2, 'm2': 2, 'm3': 0}"
+ },
+ {
+  "name": "docker ps: the store container on m3, not on m1 or m2",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "store's first start sees an empty volume",
+  "ok": true,
+  "detail": "empty"
+ },
+ {
+  "name": "backup and restore authority taken, printed authority sha256 equals the file's",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "m1 and m2 are gone with their data, m3 is stopped",
+  "ok": true,
+  "detail": "nca-bl-rec027-m5 Up About a minute | nca-bl-rec027-m4 Up About a minute | nca-bl-rec027-m3 Exited (130) Less than a second ago"
+ },
+ {
+  "name": "nca init --restore on the fresh m4 exits 0 and prints a new admin key",
+  "ok": true,
+  "detail": "1.27 s"
+ },
+ {
+  "name": "first successful read within the leader wait W = 10.0 s of the start of the restored daemon",
+  "ok": true,
+  "detail": "1.31 s from the start of init --restore, 0.04 s from its return"
+ },
+ {
+  "name": "the read lists the restored apps web and store",
+  "ok": true,
+  "detail": "['store', 'web']"
+ },
+ {
+  "name": "first successful write within the leader wait W = 10.0 s of the start of the restored daemon",
+  "ok": true,
+  "detail": "1.33 s from the start of init --restore, 0.06 s from its return"
+ },
+ {
+  "name": "m5 joined the restored cluster with a new join token",
+  "ok": true,
+  "detail": "{'machine': '0000000000000005'}"
+ },
+ {
+  "name": "the 4 stateless instances are Ready on m4 and m5 (none on m1 to m3)",
+  "ok": true,
+  "detail": "[('web:0:14', '0000000000000004', 'ready'), ('web:1:14', '0000000000000004', 'ready'), ('web:2:29', '0000000000000005', 'ready'), ('web:3:29', '0000000000000005', 'ready')]"
+ },
+ {
+  "name": "the 4 instances use both m4 and m5 (2 and 2: m4 had room for 2 only, the other 2 waited for m5)",
+  "ok": true,
+  "detail": "['0000000000000004', '0000000000000004', '0000000000000005', '0000000000000005']"
+ },
+ {
+  "name": "each instance Ready within B = 121.9 s of the moment its machine had room",
+  "ok": true,
+  "detail": "slowest 5.17 s"
+ },
+ {
+  "name": "no web instance was ever assigned to m1, m2 or m3 in the restored cluster",
+  "ok": true,
+  "detail": "356 samples"
+ },
+ {
+  "name": "machines.list() (raw /v3/machines, every poll) shows none of m1 to m3",
+  "ok": true,
+  "detail": "356 samples, ids seen ['0000000000000004', '0000000000000005']"
+ },
+ {
+  "name": "GET /v3/machines/{id} of each of m1 to m3 is 404 not_found at every sample",
+  "ok": true,
+  "detail": "95 samples"
+ },
+ {
+  "name": "SDK at +7.77 s: machines.list() has none of m1 to m3 and machines.get(id) raises NotFoundError for each",
+  "ok": true,
+  "detail": "{\"list\": [\"0000000000000004\", \"0000000000000005\"], \"get\": {\"0000000000000001\": \"not_found\", \"0000000000000002\": \"not_found\", \"0000000000000003\": \"not_found\"}}"
+ },
+ {
+  "name": "SDK at +191.54 s: machines.list() has none of m1 to m3 and machines.get(id) raises NotFoundError for each",
+  "ok": true,
+  "detail": "{\"list\": [\"0000000000000004\", \"0000000000000005\"], \"get\": {\"0000000000000001\": \"not_found\", \"0000000000000002\": \"not_found\", \"0000000000000003\": \"not_found\"}}"
+ },
+ {
+  "name": "the stateful instance reads pending with no machine at every poll",
+  "ok": true,
+  "detail": "356 polls, [\"(None, 'pending', False)\"]"
+ },
+ {
+  "name": "the pod's message says that the data of its volume was on machine 0000000000000003, which is gone",
+  "ok": true,
+  "detail": "['the data of its local volume was on machine 0000000000000003, which is gone from the cluster; it stays pending until the volume (or its app) is removed and declared again, which starts it with an empty volume']"
+ },
+ {
+  "name": "the volume's status names the machine that is gone (machine_id and message hold 0000000000000003)",
+  "ok": true,
+  "detail": "[['pending', '0000000000000003', 'data pinned to unavailable machine 0000000000000003']]"
+ },
+ {
+  "name": "(wording) the volume's message says the machine is gone",
+  "ok": false,
+  "detail": "['data pinned to unavailable machine 0000000000000003']"
+ },
+ {
+  "name": "no container of the stateful app on m4 or m5 at any of the docker ps -a samples",
+  "ok": true,
+  "detail": "115 samples, 0 rows"
+ },
+ {
+  "name": "m5 labelled nca-rec027=data (machines.label)",
+  "ok": true,
+  "detail": "labelled"
+ },
+ {
+  "name": "the app store removed (apps.remove)",
+  "ok": true,
+  "detail": "removed"
+ },
+ {
+  "name": "the stale volume record is gone with the app",
+  "ok": false,
+  "detail": ""
+ },
+ {
+  "name": "store declared again and Ready",
+  "ok": false,
+  "detail": "11.2 s; _container_apps/_transport.py\", line 1312, in _call\n    raise wire_error\nnabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_3b69fa5fa31f448cb226ff4b7fd6e01a)"
+ },
+ {
+  "name": "the check ran to its end without an exception",
+  "ok": false,
+  "detail": "see EXCEPTION above"
+ }
+]

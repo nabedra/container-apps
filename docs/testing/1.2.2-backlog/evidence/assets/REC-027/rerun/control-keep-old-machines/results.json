@@ -1,0 +1,282 @@
+[
+ {
+  "name": "m2 joined m1 as a controller",
+  "ok": true,
+  "detail": "2.0 s"
+ },
+ {
+  "name": "two active machines",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "web (4 instances) deployed and ready on m1 and m2",
+  "ok": true,
+  "detail": "ready d-1"
+ },
+ {
+  "name": "m3 joined m1 as a controller",
+  "ok": true,
+  "detail": "2.2 s"
+ },
+ {
+  "name": "three active machines",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "three voters (the joined controllers are promoted to voters)",
+  "ok": true,
+  "detail": "['0000000000000001', '0000000000000002', '0000000000000003']"
+ },
+ {
+  "name": "m3 labelled nca-rec027=data (nca machine label)",
+  "ok": true,
+  "detail": "{'nca-rec027': 'data'}"
+ },
+ {
+  "name": "store (local volume) deployed and ready",
+  "ok": true,
+  "detail": "ready d-2"
+ },
+ {
+  "name": "store2 (local volume) deployed and ready",
+  "ok": true,
+  "detail": "ready d-3"
+ },
+ {
+  "name": "start time measured for the 4 instances",
+  "ok": true,
+  "detail": "[0.841, 0.841, 0.943, 0.943] s"
+ },
+ {
+  "name": "docker ps: 2 web containers on m1, 2 on m2, none on m3",
+  "ok": true,
+  "detail": "{'m1': 2, 'm2': 2, 'm3': 0}"
+ },
+ {
+  "name": "docker ps: the store and store2 containers on m3, not on m1 or m2",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "store's first start sees an empty volume; /data now holds marker and seen",
+  "ok": true,
+  "detail": "empty ['marker', 'seen']"
+ },
+ {
+  "name": "store2's first start sees an empty volume; /data now holds marker and seen",
+  "ok": true,
+  "detail": "empty ['marker', 'seen']"
+ },
+ {
+  "name": "three voters at the backup",
+  "ok": true,
+  "detail": "['0000000000000001', '0000000000000002', '0000000000000003']"
+ },
+ {
+  "name": "m4 and m5 hold no copy of the rec027 image before the restore (only the old machines pulled it)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "backup and restore authority taken, printed authority sha256 equals the file's",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "m1 and m2 are gone with their data, m3 is stopped",
+  "ok": true,
+  "detail": "nca-bl-rec027-m5 Up 2 minutes | nca-bl-rec027-m4 Up 2 minutes | nca-bl-rec027-m3 Exited (130) Less than a second ago"
+ },
+ {
+  "name": "nca init --restore on the fresh m4 exits 0 and prints a new admin key",
+  "ok": true,
+  "detail": "1.53 s"
+ },
+ {
+  "name": "first successful read within the leader wait W = 10.0 s of the start of the restored daemon",
+  "ok": true,
+  "detail": "1.58 s from the start of init --restore, 0.05 s from its return"
+ },
+ {
+  "name": "the read lists the restored apps web, store and store2",
+  "ok": true,
+  "detail": "['store', 'store2', 'web']"
+ },
+ {
+  "name": "first successful write within the leader wait W = 10.0 s of the start of the restored daemon",
+  "ok": true,
+  "detail": "1.6 s from the start of init --restore, 0.07 s from its return"
+ },
+ {
+  "name": "m5 joined the restored cluster with a new join token",
+  "ok": true,
+  "detail": "{'machine': '0000000000000005'}"
+ },
+ {
+  "name": "the 4 stateless instances are Ready on m4 and m5 (none on m1 to m3)",
+  "ok": true,
+  "detail": "[('web:0:13', '0000000000000004', 'ready'), ('web:1:17', '0000000000000004', 'ready'), ('web:2:33', '0000000000000005', 'ready'), ('web:3:33', '0000000000000005', 'ready')]"
+ },
+ {
+  "name": "the 4 instances use both m4 and m5 (2 and 2: m4 had room for 2 only, the other 2 waited for m5)",
+  "ok": true,
+  "detail": "['0000000000000004', '0000000000000004', '0000000000000005', '0000000000000005']"
+ },
+ {
+  "name": "each instance Ready within B = 120.9 s of the moment its machine had room",
+  "ok": true,
+  "detail": "slowest 4.39 s"
+ },
+ {
+  "name": "no web instance was ever assigned to m1, m2 or m3 in the restored cluster",
+  "ok": true,
+  "detail": "332 samples"
+ },
+ {
+  "name": "machines.list() (raw /v3/machines, every poll) shows none of m1 to m3",
+  "ok": false,
+  "detail": "332 samples, ids seen ['0000000000000003', '0000000000000004', '0000000000000005']"
+ },
+ {
+  "name": "GET /v3/machines/{id} of each of m1 to m3 is 404 not_found at every sample",
+  "ok": false,
+  "detail": "94 samples"
+ },
+ {
+  "name": "SDK at +7.25 s: machines.list() has none of m1 to m3 and machines.get(id) raises NotFoundError for each",
+  "ok": false,
+  "detail": "{\"list\": [\"0000000000000003\", \"0000000000000004\", \"0000000000000005\"], \"get\": {\"0000000000000001\": \"not_found\", \"0000000000000002\": \"not_found\", \"0000000000000003\": \"found\"}}"
+ },
+ {
+  "name": "SDK at +191.71 s: machines.list() has none of m1 to m3 and machines.get(id) raises NotFoundError for each",
+  "ok": false,
+  "detail": "{\"list\": [\"0000000000000003\", \"0000000000000004\", \"0000000000000005\"], \"get\": {\"0000000000000001\": \"not_found\", \"0000000000000002\": \"not_found\", \"0000000000000003\": \"found\"}}"
+ },
+ {
+  "name": "store: the stateful instance reads pending with no machine at every poll",
+  "ok": false,
+  "detail": "332 polls, [\"('0000000000000003', 'pending', False)\"]"
+ },
+ {
+  "name": "store: the pod's message says that the data of its volume was on machine 0000000000000003, which is gone",
+  "ok": false,
+  "detail": "['machine 0000000000000003 is unreachable']"
+ },
+ {
+  "name": "store: the volume's status names the machine that is gone (machine_id and message hold 0000000000000003)",
+  "ok": true,
+  "detail": "[['available', '0000000000000003', 'data pinned to unavailable machine 0000000000000003']]"
+ },
+ {
+  "name": "store: (wording) the volume's message says the machine is gone",
+  "ok": false,
+  "detail": "['data pinned to unavailable machine 0000000000000003']"
+ },
+ {
+  "name": "store2: the stateful instance reads pending with no machine at every poll",
+  "ok": false,
+  "detail": "332 polls, [\"('0000000000000003', 'pending', False)\"]"
+ },
+ {
+  "name": "store2: the pod's message says that the data of its volume was on machine 0000000000000003, which is gone",
+  "ok": false,
+  "detail": "['machine 0000000000000003 is unreachable']"
+ },
+ {
+  "name": "store2: the volume's status names the machine that is gone (machine_id and message hold 0000000000000003)",
+  "ok": true,
+  "detail": "[['available', '0000000000000003', 'data pinned to unavailable machine 0000000000000003']]"
+ },
+ {
+  "name": "store2: (wording) the volume's message says the machine is gone",
+  "ok": false,
+  "detail": "['data pinned to unavailable machine 0000000000000003']"
+ },
+ {
+  "name": "no container of the stateful app on m4 or m5 at any of the docker ps -a samples",
+  "ok": true,
+  "detail": "115 samples, 0 rows"
+ },
+ {
+  "name": "the web containers of m4 and m5 run the image digest the old machines pulled (pulled by m4 and m5 from the fixture registry)",
+  "ok": true,
+  "detail": "{'m4': ['172.31.252.29:5000/live/rec027@sha256:a726dcbe1c59ff19bd8e06d19f101813973e8ddc7f8def88a56f6fdfde5a4fc5'], 'm5': ['172.31.252.29:5000/live/rec027@sha256:a726dcbe1c59ff19bd8e06d19f101813973e8ddc7f8def88a56f6fdfde5a4fc5']}"
+ },
+ {
+  "name": "the volume ids of the slots are the same before the loss and after the restore",
+  "ok": true,
+  "detail": "[{'store': ['v-19a7db04e7f6f713'], 'store2': ['v-0e8592a8663035d4']}, {'store': ['v-19a7db04e7f6f713'], 'store2': ['v-0e8592a8663035d4']}]"
+ },
+ {
+  "name": "m5 labelled nca-rec027=data (machines.label)",
+  "ok": true,
+  "detail": "labelled"
+ },
+ {
+  "name": "the app store removed (apps.remove)",
+  "ok": true,
+  "detail": "removed"
+ },
+ {
+  "name": "way out as worded: after the removal of the app, declaring it again starts it (Ready within 120 s)",
+  "ok": false,
+  "detail": "1.7 s; nabedra_container_apps.errors.ConflictError: conflict: volume v-19a7db04e7f6f713 cannot be adopted (request req_e3b2267984ad4f48871da61a260c8ec2)"
+ },
+ {
+  "name": "the stale volume removed (volumes.remove)",
+  "ok": false,
+  "detail": "line 1312, in _call\n    raise wire_error\nnabedra_container_apps.errors.ConflictError: conflict: disposal requires an unclaimed, unmounted retained volume (request req_ee92de20c9054583aa64ea220ba68758)"
+ },
+ {
+  "name": "after the volume was removed, declaring the app again starts it (Ready)",
+  "ok": false,
+  "detail": "0.9 s; nabedra_container_apps.errors.ConflictError: conflict: volume v-19a7db04e7f6f713 cannot be adopted (request req_fdcfc8bea3e84a1599e489f7a86a80d4)"
+ },
+ {
+  "name": "store: after the way out the pod is ready on m5, a machine of the restored cluster",
+  "ok": false,
+  "detail": "[]"
+ },
+ {
+  "name": "store: the volume has a new id (not the one of the lost data) and lives on m5, not pending, retained or deleting",
+  "ok": false,
+  "detail": "[['v-19a7db04e7f6f713', 'retained', '0000000000000003'], 'old', ['v-19a7db04e7f6f713']]"
+ },
+ {
+  "name": "store: the volume is EMPTY",
+  "ok": false,
+  "detail": "no running container of the app on m5"
+ },
+ {
+  "name": "store2 declared again without its volume is accepted and Ready",
+  "ok": false,
+  "detail": "121.0 s; nabedra_container_apps.errors.DeploymentError: deployment: deployment d-4 was not ready within 120s"
+ },
+ {
+  "name": "way out, second form: declaring store2 again with its volume is accepted and starts it (Ready within 120 s)",
+  "ok": false,
+  "detail": "0.6 s; nabedra_container_apps.errors.ConflictError: conflict: adopt must name the exact retained volume IDs {\"v-0e8592a8663035d4\"} (request req_2c3a06716f464a048dc4f477817b7dfc)"
+ },
+ {
+  "name": "store2: after the way out the pod is ready on m5, a machine of the restored cluster",
+  "ok": false,
+  "detail": "[['store2:0:pending', None, 'pending', False, 'waiting for machine 0000000000000003, which holds its local volume, to accept pods again']]"
+ },
+ {
+  "name": "store2: the volume has a new id (not the one of the lost data) and lives on m5, not pending, retained or deleting",
+  "ok": false,
+  "detail": "[['v-0e8592a8663035d4', 'retained', '0000000000000003'], 'old', ['v-0e8592a8663035d4']]"
+ },
+ {
+  "name": "store2: the volume is EMPTY",
+  "ok": false,
+  "detail": "no running container of the app on m5"
+ },
+ {
+  "name": "section 6 (old m3) ran to its end without an exception",
+  "ok": false,
+  "detail": "see EXCEPTION above"
+ }
+]

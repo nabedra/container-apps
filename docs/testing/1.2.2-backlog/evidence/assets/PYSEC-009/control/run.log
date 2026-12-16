@@ -1,0 +1,171 @@
+== negative control: a copy of the package that never compares the cluster id ==
+--- sdk/python/src/nabedra_container_apps/_transport.py	2026-12-15 17:55:18.275979957 +0100
++++ /tmp/nca-bl-pysec009.21ySN9/src/nabedra_container_apps/_transport.py	2026-12-16 17:47:46.523063469 +0100
+@@ -1159,7 +1159,7 @@
+             return
+         conn.checked = True
+         reported = headers.get("x-nca-cluster-id")
+-        if reported is not None and reported != self._key.cluster_id:
++        if False:  # mutant: no comparison
+             raise self._cluster_mismatch(reported, redact)
+ 
+     def _cluster_mismatch(self, reported: str, redact: Sequence[str] = ()) -> ContainerAppsError:
+@@ -1460,7 +1460,7 @@
+             cluster_id = info.get("cluster_id")
+             if not isinstance(cluster_id, str) or not cluster_id:
+                 raise _malformed_answer(f"the /v3/info answer of {self.endpoint} has no cluster_id", path="cluster_id")
+-            if cluster_id != self._key.cluster_id:
++            if False:  # mutant: no comparison
+                 raise self._cluster_mismatch(cluster_id)
+             self._info = dict(info)
+ 
+SDK: /tmp/nca-bl-pysec009.21ySN9/src/nabedra_container_apps/__init__.py
+== S1 ==
+S1 match / first call status: ok, 2 requests [('GET', '/v3/info'), ('GET', '/v3/cluster/status')]
+S1 match / first call deploy: ok, 2 requests [('GET', '/v3/info'), ('POST', '/v3/deploy')]
+S1 match / first call apps.list: ok, 2 requests [('GET', '/v3/info'), ('GET', '/v3/apps')]
+S1 match / first call jobs.run: ok, 2 requests [('GET', '/v3/info'), ('POST', '/v3/jobs/report/runs')]
+S1 match / first call apps.logs: ok, 2 requests [('GET', '/v3/info'), ('GET', '/v3/apps/web/logs')]
+S1 match / first call watch (for): ok, 2 requests [('GET', '/v3/info'), ('GET', '/v3/events')]
+S1 match / first call watch (async for): ok, 2 requests [('GET', '/v3/info'), ('GET', '/v3/events')]
+S1 match / one Cluster, status + deploy + apps.list: 4 requests [('GET', '/v3/info'), ('GET', '/v3/cluster/status'), ('POST', '/v3/deploy'), ('GET', '/v3/apps')]
+== S2 ==
+FAIL S2 mismatch / first call status: no error was raised
+FAIL S2 mismatch / first call status: returned a result: ClusterStatus
+FAIL S2 mismatch / first call status: 2 requests [('GET', '/v3/info'), ('GET', '/v3/cluster/status')], expected exactly [GET /v3/info]
+FAIL S2 mismatch / first call status / later deploy: no error was raised
+FAIL S2 mismatch / first call status: the later deploy returned Deployment
+FAIL S2 mismatch / first call status: the later deploy sent 1 more request(s): [('GET', '/v3/info'), ('GET', '/v3/cluster/status'), ('POST', '/v3/deploy')]
+S2 mismatch / first call status: first NO ERROR with 2 request(s) [('GET', '/v3/info'), ('GET', '/v3/cluster/status')]; later deploy NO ERROR, 1 more
+FAIL S2 mismatch / first call deploy: no error was raised
+FAIL S2 mismatch / first call deploy: returned a result: Deployment
+FAIL S2 mismatch / first call deploy: 2 requests [('GET', '/v3/info'), ('POST', '/v3/deploy')], expected exactly [GET /v3/info]
+FAIL S2 mismatch / first call deploy / later deploy: no error was raised
+FAIL S2 mismatch / first call deploy: the later deploy returned Deployment
+FAIL S2 mismatch / first call deploy: the later deploy sent 1 more request(s): [('GET', '/v3/info'), ('POST', '/v3/deploy'), ('POST', '/v3/deploy')]
+S2 mismatch / first call deploy: first NO ERROR with 2 request(s) [('GET', '/v3/info'), ('POST', '/v3/deploy')]; later deploy NO ERROR, 1 more
+FAIL S2 mismatch / first call apps.list: no error was raised
+FAIL S2 mismatch / first call apps.list: returned a result: list
+FAIL S2 mismatch / first call apps.list: 2 requests [('GET', '/v3/info'), ('GET', '/v3/apps')], expected exactly [GET /v3/info]
+FAIL S2 mismatch / first call apps.list / later deploy: no error was raised
+FAIL S2 mismatch / first call apps.list: the later deploy returned Deployment
+FAIL S2 mismatch / first call apps.list: the later deploy sent 1 more request(s): [('GET', '/v3/info'), ('GET', '/v3/apps'), ('POST', '/v3/deploy')]
+S2 mismatch / first call apps.list: first NO ERROR with 2 request(s) [('GET', '/v3/info'), ('GET', '/v3/apps')]; later deploy NO ERROR, 1 more
+FAIL S2 mismatch / first call jobs.run: no error was raised
+FAIL S2 mismatch / first call jobs.run: returned a result: JobRun
+FAIL S2 mismatch / first call jobs.run: 2 requests [('GET', '/v3/info'), ('POST', '/v3/jobs/report/runs')], expected exactly [GET /v3/info]
+FAIL S2 mismatch / first call jobs.run / later deploy: no error was raised
+FAIL S2 mismatch / first call jobs.run: the later deploy returned Deployment
+FAIL S2 mismatch / first call jobs.run: the later deploy sent 1 more request(s): [('GET', '/v3/info'), ('POST', '/v3/jobs/report/runs'), ('POST', '/v3/deploy')]
+S2 mismatch / first call jobs.run: first NO ERROR with 2 request(s) [('GET', '/v3/info'), ('POST', '/v3/jobs/report/runs')]; later deploy NO ERROR, 1 more
+FAIL S2 mismatch / first call apps.logs: no error was raised
+FAIL S2 mismatch / first call apps.logs: returned a result: list
+FAIL S2 mismatch / first call apps.logs: 2 requests [('GET', '/v3/info'), ('GET', '/v3/apps/web/logs')], expected exactly [GET /v3/info]
+FAIL S2 mismatch / first call apps.logs / later deploy: no error was raised
+FAIL S2 mismatch / first call apps.logs: the later deploy returned Deployment
+FAIL S2 mismatch / first call apps.logs: the later deploy sent 1 more request(s): [('GET', '/v3/info'), ('GET', '/v3/apps/web/logs'), ('POST', '/v3/deploy')]
+S2 mismatch / first call apps.logs: first NO ERROR with 2 request(s) [('GET', '/v3/info'), ('GET', '/v3/apps/web/logs')]; later deploy NO ERROR, 1 more
+FAIL S2 mismatch / first call watch (for): no error was raised
+FAIL S2 mismatch / first call watch (for): returned a result: list
+FAIL S2 mismatch / first call watch (for): 2 requests [('GET', '/v3/info'), ('GET', '/v3/events')], expected exactly [GET /v3/info]
+FAIL S2 mismatch / first call watch (for) / later deploy: no error was raised
+FAIL S2 mismatch / first call watch (for): the later deploy returned Deployment
+FAIL S2 mismatch / first call watch (for): the later deploy sent 1 more request(s): [('GET', '/v3/info'), ('GET', '/v3/events'), ('POST', '/v3/deploy')]
+S2 mismatch / first call watch (for): first NO ERROR with 2 request(s) [('GET', '/v3/info'), ('GET', '/v3/events')]; later deploy NO ERROR, 1 more
+FAIL S2 mismatch / first call watch (async for): no error was raised
+FAIL S2 mismatch / first call watch (async for): returned a result: list
+FAIL S2 mismatch / first call watch (async for): 2 requests [('GET', '/v3/info'), ('GET', '/v3/events')], expected exactly [GET /v3/info]
+FAIL S2 mismatch / first call watch (async for) / later deploy: no error was raised
+FAIL S2 mismatch / first call watch (async for): the later deploy returned Deployment
+FAIL S2 mismatch / first call watch (async for): the later deploy sent 1 more request(s): [('GET', '/v3/info'), ('GET', '/v3/events'), ('POST', '/v3/deploy')]
+S2 mismatch / first call watch (async for): first NO ERROR with 2 request(s) [('GET', '/v3/info'), ('GET', '/v3/events')]; later deploy NO ERROR, 1 more
+== S3 ==
+FAIL S3 later calls / status: no error was raised
+FAIL S3 later calls: 4 requests after the first call, expected 1
+FAIL S3 later calls / status: returned ClusterStatus(id='3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10', name='t', revision=1, leader_id=None, voter_ids=[], quorum_available=True, machine_count=0, app_count=0, pod_count=0), same error: False, 1 more request(s)
+FAIL S3 later calls / resources: NotFoundError, same error: False, 2 more request(s)
+FAIL S3 later calls / metrics: NotFoundError, same error: False, 3 more request(s)
+FAIL S3 later calls / deploy: returned Deployment(id='dep-1', kind='batch', resource_id='web', app_id=None, revision=3, action='created', changes=[]), same error: False, 4 more request(s)
+FAIL S3 later calls / deploy(dry_run): TransportError, same error: False, 5 more request(s)
+FAIL S3 later calls / apps.list: returned [App('web', image='nginx')], same error: False, 6 more request(s)
+FAIL S3 later calls / apps.get: NotFoundError, same error: False, 7 more request(s)
+FAIL S3 later calls / apps.remove: NotFoundError, same error: False, 8 more request(s)
+FAIL S3 later calls / apps.sources: NotFoundError, same error: False, 9 more request(s)
+FAIL S3 later calls / apps.set_max_runtime: NotFoundError, same error: False, 10 more request(s)
+FAIL S3 later calls / apps.start: NotFoundError, same error: False, 11 more request(s)
+FAIL S3 later calls / apps.stop: NotFoundError, same error: False, 12 more request(s)
+FAIL S3 later calls / apps.restart: NotFoundError, same error: False, 13 more request(s)
+FAIL S3 later calls / apps.rollback: NotFoundError, same error: False, 14 more request(s)
+FAIL S3 later calls / apps.status: NotFoundError, same error: False, 15 more request(s)
+FAIL S3 later calls / apps.metrics: NotFoundError, same error: False, 16 more request(s)
+FAIL S3 later calls / apps.pods: NotFoundError, same error: False, 17 more request(s)
+FAIL S3 later calls / apps.history: NotFoundError, same error: False, 18 more request(s)
+FAIL S3 later calls / apps.logs (stream): returned [Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 3, tzinfo=datetime.timezone.utc), app_id='web', pod_id='web:0:4711', stream='stdout', message='hi', job_id=None, run_id=None, attempt=None)], same error: False, 19 more request(s)
+FAIL S3 later calls / apps.metrics_push: NotFoundError, same error: False, 20 more request(s)
+FAIL S3 later calls / jobs.list: NotFoundError, same error: False, 21 more request(s)
+FAIL S3 later calls / jobs.get: NotFoundError, same error: False, 22 more request(s)
+FAIL S3 later calls / jobs.run: returned JobRun(id='report:1', job_id='report', trigger='manual', job_incarnation=None, image=None, event_id=None, scheduled_at=None, attempts=(), reason=None, revision=2, attempt=1, state='pending', created_at=datetime.datetime(2025, 12, 9, 10, 14, 3, tzinfo=datetime.timezone.utc), started_at=None, finished_at=None, exit_code=None, message=None, usage=None), same error: False, 23 more request(s)
+FAIL S3 later calls / jobs.remove: NotFoundError, same error: False, 24 more request(s)
+FAIL S3 later calls / jobs.pause: NotFoundError, same error: False, 25 more request(s)
+FAIL S3 later calls / jobs.resume: NotFoundError, same error: False, 26 more request(s)
+FAIL S3 later calls / jobs.runs.list: NotFoundError, same error: False, 27 more request(s)
+FAIL S3 later calls / jobs.runs.get: NotFoundError, same error: False, 28 more request(s)
+FAIL S3 later calls / jobs.runs.cancel: NotFoundError, same error: False, 29 more request(s)
+FAIL S3 later calls / jobs.runs.wait: NotFoundError, same error: False, 30 more request(s)
+FAIL S3 later calls / jobs.runs.logs (stream): NotFoundError, same error: False, 31 more request(s)
+FAIL S3 later calls / machines.list: NotFoundError, same error: False, 32 more request(s)
+FAIL S3 later calls / machines.get: NotFoundError, same error: False, 33 more request(s)
+FAIL S3 later calls / machines.drain_status: NotFoundError, same error: False, 34 more request(s)
+FAIL S3 later calls / machines.metrics: NotFoundError, same error: False, 35 more request(s)
+FAIL S3 later calls / machines.pods: NotFoundError, same error: False, 36 more request(s)
+FAIL S3 later calls / machines.invite: NotFoundError, same error: False, 37 more request(s)
+FAIL S3 later calls / machines.label: NotFoundError, same error: False, 38 more request(s)
+FAIL S3 later calls / machines.drain: NotFoundError, same error: False, 39 more request(s)
+FAIL S3 later calls / machines.remove: NotFoundError, same error: False, 40 more request(s)
+FAIL S3 later calls / machine_scale.get: NotFoundError, same error: False, 41 more request(s)
+FAIL S3 later calls / machine_scale.remove: NotFoundError, same error: False, 42 more request(s)
+FAIL S3 later calls / secrets.list: NotFoundError, same error: False, 43 more request(s)
+FAIL S3 later calls / secrets.get: NotFoundError, same error: False, 44 more request(s)
+FAIL S3 later calls / secrets.set: NotFoundError, same error: False, 45 more request(s)
+FAIL S3 later calls / secrets.remove: NotFoundError, same error: False, 46 more request(s)
+FAIL S3 later calls / certificates.list: NotFoundError, same error: False, 47 more request(s)
+FAIL S3 later calls / certificates.get: NotFoundError, same error: False, 48 more request(s)
+FAIL S3 later calls / certificates.remove: NotFoundError, same error: False, 49 more request(s)
+FAIL S3 later calls / volumes.list: NotFoundError, same error: False, 50 more request(s)
+FAIL S3 later calls / volumes.get: NotFoundError, same error: False, 51 more request(s)
+FAIL S3 later calls / volumes.remove: NotFoundError, same error: False, 52 more request(s)
+FAIL S3 later calls / volumes.done: NotFoundError, same error: False, 53 more request(s)
+FAIL S3 later calls / volumes.failed: NotFoundError, same error: False, 54 more request(s)
+FAIL S3 later calls / tokens.create: NotFoundError, same error: False, 55 more request(s)
+FAIL S3 later calls / tokens.list: NotFoundError, same error: False, 56 more request(s)
+FAIL S3 later calls / tokens.revoke: NotFoundError, same error: False, 57 more request(s)
+FAIL S3 later calls / usage.query: NotFoundError, same error: False, 58 more request(s)
+FAIL S3 later calls / usage.costs: NotFoundError, same error: False, 59 more request(s)
+FAIL S3 later calls / prices.get: NotFoundError, same error: False, 60 more request(s)
+FAIL S3 later calls / prices.remove: NotFoundError, same error: False, 61 more request(s)
+FAIL S3 later calls / webhooks.list: NotFoundError, same error: False, 62 more request(s)
+FAIL S3 later calls / webhooks.get: NotFoundError, same error: False, 63 more request(s)
+FAIL S3 later calls / webhooks.remove: NotFoundError, same error: False, 64 more request(s)
+FAIL S3 later calls / webhooks.test: NotFoundError, same error: False, 65 more request(s)
+FAIL S3 later calls / webhooks.deliveries: NotFoundError, same error: False, 66 more request(s)
+FAIL S3 later calls / watch() (for): returned [Event(id=1, cursor=1, type='app.created', timestamp=datetime.datetime(2023, 11, 14, 22, 13, 20, 1000, tzinfo=datetime.timezone.utc), cluster_id='3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10', app_id='web', machine_id=None, data={}, job_id=None, run_id=None)], same error: False, 67 more request(s)
+FAIL S3 later calls / watch() (async for): returned [Event(id=1, cursor=1, type='app.created', timestamp=datetime.datetime(2023, 11, 14, 22, 13, 20, 1000, tzinfo=datetime.timezone.utc), cluster_id='3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10', app_id='web', machine_id=None, data={}, job_id=None, run_id=None)], same error: False, 68 more request(s)
+S3 later calls: 68 calls, 68 not refused with the same error, requests in the log 72
+FAIL S3 later calls / watch made before, for: no error, same error False, 68 more request(s)
+S3 later calls / watch made before, for: NO ERROR, same error False, requests in the log 72
+FAIL S3 later calls / watch made before, async for: no error, same error False, 68 more request(s)
+S3 later calls / watch made before, async for: NO ERROR, same error False, requests in the log 72
+== S4 ==
+FAIL S4 extra / header removed, body id differs: no error was raised
+FAIL S4 extra / header removed, body id differs: log [('GET', '/v3/info'), ('GET', '/v3/cluster/status')], expected exactly [GET /v3/info]
+S4 extra / header removed, body id differs: ok, 2 request(s)
+FAIL S4 extra / header differs, body id equals the key's: no error was raised
+FAIL S4 extra / header differs, body id equals the key's: log [('GET', '/v3/info'), ('GET', '/v3/cluster/status')], expected exactly [GET /v3/info]
+S4 extra / header differs, body id equals the key's: ok, 2 request(s)
+S4 extra / header removed, body id equals the key's: ok, 2 request(s)
+== S5 ==
+S5 sanity / later calls reach the endpoint with a matching key: 66 of 66 calls sent a request and raised neither AuthenticationError nor ValidationError
+FAILED: 118 expectation(s) not met
+exit code 1 (must not be 0)
+uptime  17:47:50 up  5:55,  1 user,  load average: 3.97, 7.08, 9.00
+(an empty list above: the product tree is unchanged)

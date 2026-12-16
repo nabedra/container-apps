@@ -1,0 +1,417 @@
+{
+ "A0": {
+  "summary": {
+   "identity": {
+    "cluster_id": "a7dcaf8e-cb01-4b3e-979b-46b15c04d9db",
+    "machine_id": "0000000000000003",
+    "advertise": "172.31.253.13:7400",
+    "block": "100.64.2.0/24",
+    "voters": "[\"172.31.253.11:7400\",\"172.31.253.12:7400\",\"172.31.253.13:7400\"]",
+    "ca.pem_sha256": "59c78f1794bba426b0f065dd65a38c2d12bec93c5a3df28c984c0a0924565bb9",
+    "cert.pem_sha256": "57c1ecbd170207fcddbf2ff25b467569633e5fa72ee65bbfc812b95590b0cb42",
+    "left": false
+   },
+   "view": {
+    "cursor": 48,
+    "confirmed_at": 1797434058456,
+    "body_sha256": "097046b6aa7e28314844b905986153ebb9705f651cc5fd1cccfcc73445a129c9",
+    "n_endpoint_rows": 1,
+    "endpoint_rows_sha256": "1b19f9fae4125b06a6a4bbcc027c1b786e0d150aac9c913d857c9486a12024c8",
+    "settings": {
+     "id": "a7dcaf8e-cb01-4b3e-979b-46b15c04d9db",
+     "name": "nca-bl-rec028",
+     "pod_cidr": "100.64.0.0/10",
+     "machine_prefix": 24
+    },
+    "record_id": "0000000000000003",
+    "record_reachable": true,
+    "record_changed_at": 41,
+    "allocations": [
+     "[\"store/main/0\", \"0000000000000003\", 1, 43]"
+    ],
+    "peers": [],
+    "extra_keys": [
+     "job_volume_receipts_v1",
+     "leader",
+     "pod_restart_receipts_v1",
+     "route_receipts_v1",
+     "usage",
+     "volume_names_v1",
+     "volume_receipt_versions",
+     "volume_receipts_v1",
+     "voters",
+     "worker_receipt_leader",
+     "worker_receipts_v1"
+    ],
+    "extra_leader": {
+     "addr": "172.31.253.11:7400",
+     "id": "0000000000000001"
+    },
+    "extra_worker_receipt_leader": "172.31.253.11:7400",
+    "extra_voters": [
+     "172.31.253.11:7400",
+     "172.31.253.12:7400",
+     "172.31.253.13:7400"
+    ],
+    "sections_hash": 6413870497121214904,
+    "reach_hash": 15111671047525636170,
+    "endpoints_at": 48,
+    "endpoints_digest": 14597826916284150615,
+    "markers_of_restored_cluster": []
+   }
+  },
+  "runs": {
+   "rc": 0,
+   "containers": [
+    "/nca-store-main-0-g1|6a1975cfddc40f60679b9bc04b4905cd2507d1d3c9bda81bb603fdb998b96002|2026-12-16T15:14:16.287104128Z|0|running"
+   ],
+   "store_container_running": true,
+   "marker_and_state": [
+    "before-loss",
+    "empty"
+   ],
+   "systemd": [
+    "ActiveState=active",
+    "MainPID=487",
+    "NRestarts=0"
+   ],
+   "volumes_dir": [
+    "store"
+   ],
+   "docker_volumes": []
+  },
+  "t_s_after_restore_start": -17.3
+ },
+ "S0-try": {
+  "summary": {
+   "identity": {
+    "cluster_id": "a7dcaf8e-cb01-4b3e-979b-46b15c04d9db",
+    "machine_id": "0000000000000003",
+    "advertise": "172.31.253.13:7400",
+    "block": "100.64.2.0/24",
+    "voters": "[\"172.31.253.11:7400\",\"172.31.253.12:7400\",\"172.31.253.13:7400\"]",
+    "ca.pem_sha256": "59c78f1794bba426b0f065dd65a38c2d12bec93c5a3df28c984c0a0924565bb9",
+    "cert.pem_sha256": "57c1ecbd170207fcddbf2ff25b467569633e5fa72ee65bbfc812b95590b0cb42",
+    "left": false
+   },
+   "view": {
+    "cursor": 48,
+    "confirmed_at": 1797434058456,
+    "body_sha256": "097046b6aa7e28314844b905986153ebb9705f651cc5fd1cccfcc73445a129c9",
+    "n_endpoint_rows": 1,
+    "endpoint_rows_sha256": "1b19f9fae4125b06a6a4bbcc027c1b786e0d150aac9c913d857c9486a12024c8",
+    "settings": {
+     "id": "a7dcaf8e-cb01-4b3e-979b-46b15c04d9db",
+     "name": "nca-bl-rec028",
+     "pod_cidr": "100.64.0.0/10",
+     "machine_prefix": 24
+    },
+    "record_id": "0000000000000003",
+    "record_reachable": true,
+    "record_changed_at": 41,
+    "allocations": [
+     "[\"store/main/0\", \"0000000000000003\", 1, 43]"
+    ],
+    "peers": [],
+    "extra_keys": [
+     "job_volume_receipts_v1",
+     "leader",
+     "pod_restart_receipts_v1",
+     "route_receipts_v1",
+     "usage",
+     "volume_names_v1",
+     "volume_receipt_versions",
+     "volume_receipts_v1",
+     "voters",
+     "worker_receipt_leader",
+     "worker_receipts_v1"
+    ],
+    "extra_leader": {
+     "addr": "172.31.253.11:7400",
+     "id": "0000000000000001"
+    },
+    "extra_worker_receipt_leader": "172.31.253.11:7400",
+    "extra_voters": [
+     "172.31.253.11:7400",
+     "172.31.253.12:7400",
+     "172.31.253.13:7400"
+    ],
+    "sections_hash": 6413870497121214904,
+    "reach_hash": 15111671047525636170,
+    "endpoints_at": 48,
+    "endpoints_digest": 14597826916284150615,
+    "markers_of_restored_cluster": []
+   }
+  },
+  "runs": {
+   "rc": 0,
+   "containers": [
+    "/nca-store-main-0-g1|6a1975cfddc40f60679b9bc04b4905cd2507d1d3c9bda81bb603fdb998b96002|2026-12-16T15:14:16.287104128Z|0|running"
+   ],
+   "store_container_running": true,
+   "marker_and_state": [
+    "before-loss",
+    "empty"
+   ],
+   "systemd": [
+    "ActiveState=active",
+    "MainPID=487",
+    "NRestarts=0"
+   ],
+   "volumes_dir": [
+    "store"
+   ],
+   "docker_volumes": []
+  },
+  "t_s_after_restore_start": -0.4
+ },
+ "S0": {
+  "summary": {
+   "identity": {
+    "cluster_id": "a7dcaf8e-cb01-4b3e-979b-46b15c04d9db",
+    "machine_id": "0000000000000003",
+    "advertise": "172.31.253.13:7400",
+    "block": "100.64.2.0/24",
+    "voters": "[\"172.31.253.11:7400\",\"172.31.253.12:7400\",\"172.31.253.13:7400\"]",
+    "ca.pem_sha256": "59c78f1794bba426b0f065dd65a38c2d12bec93c5a3df28c984c0a0924565bb9",
+    "cert.pem_sha256": "57c1ecbd170207fcddbf2ff25b467569633e5fa72ee65bbfc812b95590b0cb42",
+    "left": false
+   },
+   "view": {
+    "cursor": 48,
+    "confirmed_at": 1797434058456,
+    "body_sha256": "097046b6aa7e28314844b905986153ebb9705f651cc5fd1cccfcc73445a129c9",
+    "n_endpoint_rows": 1,
+    "endpoint_rows_sha256": "1b19f9fae4125b06a6a4bbcc027c1b786e0d150aac9c913d857c9486a12024c8",
+    "settings": {
+     "id": "a7dcaf8e-cb01-4b3e-979b-46b15c04d9db",
+     "name": "nca-bl-rec028",
+     "pod_cidr": "100.64.0.0/10",
+     "machine_prefix": 24
+    },
+    "record_id": "0000000000000003",
+    "record_reachable": true,
+    "record_changed_at": 41,
+    "allocations": [
+     "[\"store/main/0\", \"0000000000000003\", 1, 43]"
+    ],
+    "peers": [],
+    "extra_keys": [
+     "job_volume_receipts_v1",
+     "leader",
+     "pod_restart_receipts_v1",
+     "route_receipts_v1",
+     "usage",
+     "volume_names_v1",
+     "volume_receipt_versions",
+     "volume_receipts_v1",
+     "voters",
+     "worker_receipt_leader",
+     "worker_receipts_v1"
+    ],
+    "extra_leader": {
+     "addr": "172.31.253.11:7400",
+     "id": "0000000000000001"
+    },
+    "extra_worker_receipt_leader": "172.31.253.11:7400",
+    "extra_voters": [
+     "172.31.253.11:7400",
+     "172.31.253.12:7400",
+     "172.31.253.13:7400"
+    ],
+    "sections_hash": 6413870497121214904,
+    "reach_hash": 15111671047525636170,
+    "endpoints_at": 48,
+    "endpoints_digest": 14597826916284150615,
+    "markers_of_restored_cluster": []
+   }
+  },
+  "runs": {
+   "rc": 0,
+   "containers": [
+    "/nca-store-main-0-g1|6a1975cfddc40f60679b9bc04b4905cd2507d1d3c9bda81bb603fdb998b96002|2026-12-16T15:14:16.287104128Z|0|running"
+   ],
+   "store_container_running": true,
+   "marker_and_state": [
+    "before-loss",
+    "empty"
+   ],
+   "systemd": [
+    "ActiveState=active",
+    "MainPID=487",
+    "NRestarts=0"
+   ],
+   "volumes_dir": [
+    "store"
+   ],
+   "docker_volumes": []
+  },
+  "t_s_after_restore_start": -0.4
+ },
+ "S1": {
+  "summary": {
+   "identity": {
+    "cluster_id": "a7dcaf8e-cb01-4b3e-979b-46b15c04d9db",
+    "machine_id": "0000000000000003",
+    "advertise": "172.31.253.13:7400",
+    "block": "100.64.2.0/24",
+    "voters": "[\"172.31.253.11:7400\",\"172.31.253.12:7400\",\"172.31.253.13:7400\"]",
+    "ca.pem_sha256": "59c78f1794bba426b0f065dd65a38c2d12bec93c5a3df28c984c0a0924565bb9",
+    "cert.pem_sha256": "57c1ecbd170207fcddbf2ff25b467569633e5fa72ee65bbfc812b95590b0cb42",
+    "left": false
+   },
+   "view": {
+    "cursor": 48,
+    "confirmed_at": 1797434058456,
+    "body_sha256": "097046b6aa7e28314844b905986153ebb9705f651cc5fd1cccfcc73445a129c9",
+    "n_endpoint_rows": 1,
+    "endpoint_rows_sha256": "1b19f9fae4125b06a6a4bbcc027c1b786e0d150aac9c913d857c9486a12024c8",
+    "settings": {
+     "id": "a7dcaf8e-cb01-4b3e-979b-46b15c04d9db",
+     "name": "nca-bl-rec028",
+     "pod_cidr": "100.64.0.0/10",
+     "machine_prefix": 24
+    },
+    "record_id": "0000000000000003",
+    "record_reachable": true,
+    "record_changed_at": 41,
+    "allocations": [
+     "[\"store/main/0\", \"0000000000000003\", 1, 43]"
+    ],
+    "peers": [],
+    "extra_keys": [
+     "job_volume_receipts_v1",
+     "leader",
+     "pod_restart_receipts_v1",
+     "route_receipts_v1",
+     "usage",
+     "volume_names_v1",
+     "volume_receipt_versions",
+     "volume_receipts_v1",
+     "voters",
+     "worker_receipt_leader",
+     "worker_receipts_v1"
+    ],
+    "extra_leader": {
+     "addr": "172.31.253.11:7400",
+     "id": "0000000000000001"
+    },
+    "extra_worker_receipt_leader": "172.31.253.11:7400",
+    "extra_voters": [
+     "172.31.253.11:7400",
+     "172.31.253.12:7400",
+     "172.31.253.13:7400"
+    ],
+    "sections_hash": 6413870497121214904,
+    "reach_hash": 15111671047525636170,
+    "endpoints_at": 48,
+    "endpoints_digest": 14597826916284150615,
+    "markers_of_restored_cluster": []
+   }
+  },
+  "runs": {
+   "rc": 0,
+   "containers": [
+    "/nca-store-main-0-g1|6a1975cfddc40f60679b9bc04b4905cd2507d1d3c9bda81bb603fdb998b96002|2026-12-16T15:14:16.287104128Z|0|running"
+   ],
+   "store_container_running": true,
+   "marker_and_state": [
+    "before-loss",
+    "empty"
+   ],
+   "systemd": [
+    "ActiveState=active",
+    "MainPID=487",
+    "NRestarts=0"
+   ],
+   "volumes_dir": [
+    "store"
+   ],
+   "docker_volumes": []
+  },
+  "t_s_after_restore_start": 6.5
+ },
+ "S2": {
+  "summary": {
+   "identity": {
+    "cluster_id": "a7dcaf8e-cb01-4b3e-979b-46b15c04d9db",
+    "machine_id": "0000000000000003",
+    "advertise": "172.31.253.13:7400",
+    "block": "100.64.2.0/24",
+    "voters": "[\"172.31.253.11:7400\",\"172.31.253.12:7400\",\"172.31.253.13:7400\"]",
+    "ca.pem_sha256": "59c78f1794bba426b0f065dd65a38c2d12bec93c5a3df28c984c0a0924565bb9",
+    "cert.pem_sha256": "57c1ecbd170207fcddbf2ff25b467569633e5fa72ee65bbfc812b95590b0cb42",
+    "left": false
+   },
+   "view": {
+    "cursor": 55,
+    "confirmed_at": 1797434099254,
+    "body_sha256": "9c08db9babc7fc80e4c510ff56b81a8f661531665e831c754bea6c5065604f67",
+    "n_endpoint_rows": 1,
+    "endpoint_rows_sha256": "1b19f9fae4125b06a6a4bbcc027c1b786e0d150aac9c913d857c9486a12024c8",
+    "settings": {
+     "id": "a7dcaf8e-cb01-4b3e-979b-46b15c04d9db",
+     "name": "nca-bl-rec028",
+     "pod_cidr": "100.64.0.0/10",
+     "machine_prefix": 24
+    },
+    "record_id": "0000000000000003",
+    "record_reachable": true,
+    "record_changed_at": 41,
+    "allocations": [
+     "[\"store/main/0\", \"0000000000000003\", 1, 43]"
+    ],
+    "peers": [],
+    "extra_keys": [
+     "job_volume_receipts_v1",
+     "leader",
+     "pod_restart_receipts_v1",
+     "route_receipts_v1",
+     "usage",
+     "volume_names_v1",
+     "volume_receipt_versions",
+     "volume_receipts_v1",
+     "voters",
+     "worker_receipt_leader",
+     "worker_receipts_v1"
+    ],
+    "extra_leader": {
+     "addr": "172.31.253.13:7400",
+     "id": "0000000000000003"
+    },
+    "extra_worker_receipt_leader": "172.31.253.13:7400",
+    "extra_voters": [
+     "172.31.253.11:7400",
+     "172.31.253.12:7400",
+     "172.31.253.13:7400"
+    ],
+    "sections_hash": 7232478540748046642,
+    "reach_hash": 15111671047525636170,
+    "endpoints_at": 55,
+    "endpoints_digest": 14597826916284150615,
+    "markers_of_restored_cluster": []
+   }
+  },
+  "runs": {
+   "rc": 0,
+   "containers": [
+    "/nca-store-main-0-g1|6a1975cfddc40f60679b9bc04b4905cd2507d1d3c9bda81bb603fdb998b96002|2026-12-16T15:14:16.287104128Z|0|running"
+   ],
+   "store_container_running": true,
+   "marker_and_state": [
+    "before-loss",
+    "empty"
+   ],
+   "systemd": [
+    "ActiveState=active",
+    "MainPID=487",
+    "NRestarts=0"
+   ],
+   "volumes_dir": [
+    "store"
+   ],
+   "docker_volumes": []
+  },
+  "t_s_after_restore_start": 197.4
+ }
+}

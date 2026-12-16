@@ -1,0 +1,20 @@
+--- a/daemon/src/net/policy.rs	2026-12-16 16:22:18.043584040 +0100
++++ b/daemon/src/net/policy.rs	2026-12-16 16:22:18.065826758 +0100
+@@ -274,7 +274,7 @@
+         |ip| cidr.contains(ip) && !block.contains(ip),
+         |ip| block.contains(ip),
+     );
+-    let _ = writeln!(out, "\t\tdrop\n\t}}");
++    let _ = writeln!(out, "\t\taccept\n\t}}");
+     if let Some((bridge, overlay)) = devices {
+         // Protect host-originated upstream traffic and traffic on the bridge even when a
+         // peer is absent and ordinary IP routing would select a physical interface.
+@@ -400,7 +400,7 @@
+     }
+     let _ = writeln!(
+         out,
+-        "\tchain established {{\n\t\tct mark != @valid drop\n\
++        "\tchain established {{\n\t\taccept\n\t\tct mark != @valid drop\n\
+          \t\tct direction original ip saddr @known ip saddr . ct mark != @from drop\n\
+          \t\tct direction original ip daddr @known ip daddr . ct mark != @to drop\n\
+          \t\tct direction reply ip saddr @known ip saddr . ct mark != @to drop\n\

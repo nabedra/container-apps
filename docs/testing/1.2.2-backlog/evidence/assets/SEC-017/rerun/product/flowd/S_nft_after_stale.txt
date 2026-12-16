@@ -1,0 +1,93 @@
+table inet nca {
+	set valid {
+		type mark
+		elements = { 0x2dfedfcb, 0x40b269b8, 0xb0aacb43, 0xec5ffac7 }
+	}
+
+	set from {
+		type ipv4_addr . mark
+		elements = { 100.64.0.19 . 0x2dfedfcb,
+			     100.64.0.18 . 0x40b269b8,
+			     100.64.0.19 . 0xb0aacb43,
+			     100.64.0.18 . 0xec5ffac7 }
+	}
+
+	set to {
+		type ipv4_addr . mark
+		elements = { 100.64.0.10 . 0x2dfedfcb,
+			     100.64.0.18 . 0x40b269b8,
+			     100.64.0.19 . 0xb0aacb43,
+			     100.64.0.11 . 0xec5ffac7 }
+	}
+
+	set known {
+		type ipv4_addr
+		elements = { 100.64.0.9, 100.64.0.10,
+			     100.64.0.11, 100.64.0.18,
+			     100.64.0.19 }
+	}
+
+	chain established {
+		ct mark != @valid drop
+		ct direction original ip saddr @known ip saddr . ct mark != @from drop
+		ct direction original ip daddr @known ip daddr . ct mark != @to drop
+		ct direction reply ip saddr @known ip saddr . ct mark != @to drop
+		ct direction reply ip daddr @known ip daddr . ct mark != @from drop
+		accept
+	}
+
+	chain inbound {
+		drop
+	}
+
+	chain output {
+		type filter hook output priority filter; policy accept;
+		ip daddr 100.64.0.0/10 ip daddr != 100.64.0.16/29 oifname != "nca-wg" drop
+	}
+
+	chain input {
+		type filter hook input priority filter; policy accept;
+		ip saddr 100.64.0.0/10 ip saddr != 100.64.0.16/29 iifname != "nca-wg" drop
+		ip saddr 100.64.0.16/29 iifname != { "lo", "nca0" } drop
+		ip daddr 100.64.0.16/29 iifname != { "lo", "nca0", "nca-wg" } ct state != { established, related } drop
+		ip daddr 100.64.0.17 iifname { "nca0", "nca-wg" } tcp dport { 80, 443 } reject with tcp reset
+		ip daddr 100.64.0.17 iifname { "nca0", "nca-wg" } udp dport 443 reject
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy accept;
+		meta nfproto != ipv4 accept
+		ip saddr 100.64.0.0/10 ip saddr != 100.64.0.16/29 iifname != "nca-wg" drop
+		ip saddr 100.64.0.16/29 iifname != { "lo", "nca0" } drop
+		ip daddr 100.64.0.16/29 iifname != { "lo", "nca0", "nca-wg" } ct state != { established, related } drop
+		ip daddr 100.64.0.0/10 ip daddr != 100.64.0.16/29 oifname != "nca-wg" drop
+		ct state related accept
+		ct state established ip saddr 100.64.0.0/10 ip daddr 100.64.0.0/10 jump established
+		ct state established accept
+		ip saddr != 100.64.0.16/29 ip daddr 100.64.0.16/29 jump inbound
+		ip saddr != 100.64.0.16/29 accept
+		ip daddr 169.254.169.254 reject with icmpx admin-prohibited
+		ip daddr != 100.64.0.0/10 accept
+		ip saddr 100.64.0.18 ip daddr 100.64.0.18 meta l4proto tcp ct mark set 0x40b269b8 accept
+		ip saddr 100.64.0.18 ip daddr 100.64.0.18 meta l4proto udp ct mark set 0x40b269b8 accept
+		ip saddr 100.64.0.19 ip daddr 100.64.0.19 meta l4proto tcp ct mark set 0xb0aacb43 accept
+		ip saddr 100.64.0.19 ip daddr 100.64.0.19 meta l4proto udp ct mark set 0xb0aacb43 accept
+		ip saddr 100.64.0.18 ip daddr 100.64.0.11 tcp dport 8080 ct mark set 0xec5ffac7 accept
+		ip saddr 100.64.0.19 ip daddr 100.64.0.10 tcp dport 8080 ct mark set 0x2dfedfcb accept
+		ip saddr 100.64.0.18 ip daddr 100.64.0.11 meta l4proto icmp ct mark set 0xec5ffac7 accept
+		ip saddr 100.64.0.18 ip daddr 100.64.0.18 meta l4proto icmp ct mark set 0x40b269b8 accept
+		ip saddr 100.64.0.19 ip daddr 100.64.0.10 meta l4proto icmp ct mark set 0x2dfedfcb accept
+		ip saddr 100.64.0.19 ip daddr 100.64.0.19 meta l4proto icmp ct mark set 0xb0aacb43 accept
+		meta l4proto tcp reject with tcp reset
+		reject with icmpx admin-prohibited
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		ip saddr 100.64.0.16/29 ip daddr != 100.64.0.0/10 masquerade
+	}
+
+	chain fingerprint {
+		accept comment "nca 9767681db02eec87"
+	}
+}
