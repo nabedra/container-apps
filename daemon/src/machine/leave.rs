@@ -3,11 +3,11 @@
 //! The machine agent already removed every `nca` container when a voter answered `gone`
 //! (`view::fence`). Once the node is stopped, the process removes the rest of what it ran for
 //! the cluster: the `nca` Docker network (its bridge, sized for the old pod block, would stop a
-//! later join from starting any container), the `inet nca*` nftables tables, the overlay
-//! (WireGuard) device, the legacy VXLAN and bridge devices and the `DOCKER-USER` accept rule.
-//! Containers are listed and removed again first, for a daemon that stopped half way through
-//! the fence. The same host resources as `nca uninstall --purge`, minus the unit and the data
-//! directory: the daemon stays installed and can join again.
+//! later join from starting any container), the `inet nca*` and `netdev nca_ports` nftables
+//! tables, the overlay (WireGuard) device, the legacy VXLAN and bridge devices and the
+//! `DOCKER-USER` accept rule. Containers are listed and removed again first, for a daemon that
+//! stopped half way through the fence. The same host resources as `nca uninstall --purge`,
+//! minus the unit and the data directory: the daemon stays installed and can join again.
 //!
 //! Called by the real daemon only (`cli::daemon`): in-process test nodes share the host, so
 //! the host network is never touched from [`crate::Node`] itself.
@@ -68,7 +68,8 @@ async fn remove_docker_network(
     }
 }
 
-/// The `inet nca*` nftables tables, the overlay and legacy devices, the `DOCKER-USER` rule.
+/// The `inet nca*` and `netdev nca_ports` nftables tables, the overlay and legacy devices,
+/// the `DOCKER-USER` rule.
 async fn remove_host_network(
     cfg: &NodeConfig,
     removed: &mut Vec<String>,
@@ -86,7 +87,9 @@ async fn remove_host_network(
                 else {
                     continue;
                 };
-                if family != "inet" || !(name == "nca" || name.starts_with("nca_")) {
+                if !matches!(family, "inet" | "netdev")
+                    || !(name == "nca" || name.starts_with("nca_"))
+                {
                     continue;
                 }
                 match run("nft", s(&["delete", "table", family, name])).await {

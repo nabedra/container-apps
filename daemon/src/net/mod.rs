@@ -12,6 +12,7 @@
 pub mod dns;
 pub mod overlay;
 pub mod policy;
+mod ports;
 
 use crate::types::*;
 use crate::{Error, HostNet, Result};
@@ -48,6 +49,10 @@ pub struct LinuxNet {
     overlay_identity: tokio::sync::OnceCell<OverlayIdentity>,
     /// What this run wrote to or accepted from the WireGuard device (guarded by `HOST_LOCK`).
     overlay_memory: std::sync::Mutex<overlay::Memory>,
+    /// Whether the kernel takes the pod interface guards, checked once.
+    ports_supported: tokio::sync::OnceCell<bool>,
+    /// The pod interfaces this run guarded ([`ports`]).
+    port_memory: std::sync::Mutex<ports::Memory>,
 }
 
 impl LinuxNet {
@@ -56,6 +61,8 @@ impl LinuxNet {
             cfg,
             overlay_identity: tokio::sync::OnceCell::new(),
             overlay_memory: std::sync::Mutex::new(overlay::Memory::default()),
+            ports_supported: tokio::sync::OnceCell::new(),
+            port_memory: std::sync::Mutex::new(ports::Memory::default()),
         }
     }
 
@@ -321,6 +328,17 @@ impl HostNet for LinuxNet {
             .await?;
         }
         Ok(())
+    }
+
+    async fn guard_pods(&self, pods: &[(ContainerId, Ipv4Addr)], started: bool) {
+        if (started && pods.is_empty()) || valid_ifname(&self.cfg.bridge_device).is_err() {
+            return;
+        }
+        if !*self.ports_supported.get_or_init(ports::supported).await {
+            return;
+        }
+        let result = ports::guard(&self.cfg, &self.port_memory, pods, started).await;
+        ports::report(&self.port_memory, result);
     }
 }
 

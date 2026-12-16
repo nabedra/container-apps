@@ -1,0 +1,20 @@
+{
+  "cluster": null,
+  "daemon": "running",
+  "error": {
+    "code": "gone",
+    "message": "machine 0000000000000005 left cluster d7956ab7-f85a-4238-9ae5-715e3449137d: its containers and cluster network are removed and this daemon no longer acts for the cluster. To join a cluster again, run nca join --peer ADDRESS --token-stdin with a token from nca machine invite; to remove nca from this host, run nca uninstall --purge"
+  },
+  "local": {
+    "api_version": 3,
+    "initialised": false,
+    "left": {
+      "cluster_id": "d7956ab7-f85a-4238-9ae5-715e3449137d",
+      "left_at": 1797442706905,
+      "machine": "0000000000000005"
+    },
+    "message": "machine 0000000000000005 left cluster d7956ab7-f85a-4238-9ae5-715e3449137d: its containers and cluster network are removed and this daemon no longer acts for the cluster. To join a cluster again, run nca join --peer ADDRESS --token-stdin with a token from nca machine invite; to remove nca from this host, run nca uninstall --purge",
+    "version": "1.2.2"
+  },
+  "unit": "active"
+}

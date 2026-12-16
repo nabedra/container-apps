@@ -1,0 +1,25 @@
+commit 29bde157e2866bd929b9758839b176e00556343e; product binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+uptime start:  18:21:52 up  6:29,  1 user,  load average: 31.45, 27.34, 18.89
+Prepared nca-bl-pycor019 at 172.31.237.29:5000; log /home/dev/nca123/live-nca-bl-pycor019/fixture.log
+nca 1.2.2
+Enrolled nca-bl-pycor019, controllers m1/m2/m4 and worker m3
+voters 3 machines 4 quorum True
+{
+  "api_version": 3,
+CHECK {"check": "A-run-B1-keepalives-one-chunk-per-record", "cut_offsets": 0, "cut_offsets_seen_as_read_ends": 0, "error": null, "first_diff": null, "ok": true, "pieces": 10104, "records": 10000, "requests": 1, "seconds": 0.78, "want": 10000}
+CHECK {"check": "A-run-B2-keepalives-awkward-chunks", "cut_offsets": 39553, "cut_offsets_seen_as_read_ends": 39553, "error": null, "first_diff": null, "ok": true, "pieces": 40024, "records": 10000, "requests": 1, "seconds": 1.32, "want": 10000}
+uptime end: 18:24:46 up  6:32,  1 user,  load average: 21.99, 24.77, 19.36
+scripted part: 43 checks, 0 failed, 38 s
+CHECK {"check": "X-same-through-3-controllers-stderr", "merged_order_identical": false, "ok": true, "per_pod_stream_equal": true, "records": {"m1": 800, "m2": 800, "m4": 800}}
+CHECK {"check": "X-same-through-3-controllers-stdout", "merged_order_identical": false, "ok": true, "per_pod_stream_equal": true, "records": {"m1": 800, "m2": 800, "m4": 800}}
+CHECK {"check": "X-same-through-3-controllers-odd", "merged_order_identical": true, "ok": true, "per_pod_stream_equal": true, "records": {"m1": 12, "m2": 12, "m4": 12}}
+CHECK {"check": "X-same-through-3-controllers-job", "merged_order_identical": true, "ok": true, "per_pod_stream_equal": true, "records": {"m1": 13, "m2": 13, "m4": 13}}
+uptime end: 18:28:47 up  6:36,  1 user,  load average: 5.35, 15.85, 17.10
+live part: 50 checks, 6 failed
+FAILED m1-O-odd-app
+FAILED m1-O-odd-app-stream-stdout
+FAILED m2-O-odd-app
+FAILED m2-O-odd-app-stream-stdout
+FAILED m4-O-odd-app
+FAILED m4-O-odd-app-stream-stdout
+uptime end:  18:28:47 up  6:36,  1 user,  load average: 5.35, 15.85, 17.10

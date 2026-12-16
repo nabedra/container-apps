@@ -1,0 +1,48 @@
+commit 5fe816765860e0a2de8d4472af027b36fa397cb4  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+uptime  18:17:56 up  6:26,  1 user,  load average: 30.98, 23.06, 15.52
+== scripted check on the SDK of this clone ==
+{
+ "sdk_src": "sdk/python/src (this clone)",
+ "rounds": 10,
+ "checks": 211,
+ "failed": 0,
+ "forbidden_keys": [
+  "MARK",
+  "command",
+  "connects_to",
+  "declaration",
+  "env",
+  "files",
+  "health",
+  "id",
+  "image",
+  "labels",
+  "max_cpu",
+  "max_memory",
+  "max_runtime",
+  "metrics_port",
+  "pod_spec",
+  "port",
+  "requires",
+  "reserved_cpu",
+  "reserved_memory",
+  "resources",
+  "routes",
+  "scale",
+  "spec",
+  "stop_timeout",
+  "volumes"
+ ],
+ "time": "2026-12-16 18:17:56",
+ "load": "30.98 23.06 15.52 14/5258 2829441"
+}
+E1 one request: 40/40 ok
+E2 method, path, no query: 40/40 ok
+E3 body is the operation: 10/10 ok
+E3 body is {}: 30/30 ok
+E4 no declaration key: 40/40 ok
+E5 no declaration value in the bytes: 40/40 ok
+E6 no declaration write in the whole log: 1/1 ok
+E7 restart answer: 10/10 ok
+exit code 0
+uptime  18:17:56 up  6:26,  1 user,  load average: 30.98, 23.06, 15.52

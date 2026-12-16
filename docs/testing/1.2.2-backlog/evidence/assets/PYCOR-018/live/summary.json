@@ -1,0 +1,97 @@
+{
+ "sdk": "/home/dev/nca123/t6/sdk/python/src/nabedra_container_apps/__init__.py",
+ "start": "2026-12-16 18:22:41",
+ "uptime_start": "18:22:41 up  6:30,  1 user,  load average: 26.20, 26.64, 19.10",
+ "machines": [
+  [
+   "0000000000000001",
+   "controller",
+   "active"
+  ],
+  [
+   "0000000000000002",
+   "controller",
+   "active"
+  ],
+  [
+   "0000000000000003",
+   "worker",
+   "active"
+  ],
+  [
+   "0000000000000004",
+   "controller",
+   "active"
+  ]
+ ],
+ "groups": {
+  "X": {
+   "seconds": 234,
+   "uptime_start": "18:22:44 up  6:30,  1 user,  load average: 25.62, 26.51, 19.10",
+   "uptime_end": "18:26:38 up  6:34,  1 user,  load average: 14.22, 21.58, 18.84",
+   "runs_all_ok": 10,
+   "runs": 10,
+   "table": {
+    "X1: deploy action": "10/10",
+    "X1: ready": "10/10",
+    "X1: 2 ready pods": "10/10",
+    "X2: A read env MARK=a": "10/10",
+    "X3: deploy action": "10/10",
+    "X3: ready": "10/10",
+    "X4: stopped, no pod running": "10/10",
+    "X5: env is B's on A, B and C": "10/10",
+    "X5: whole declaration equals D_b on A, B and C": "10/10",
+    "X5: revision unchanged by stop and stopped true": "10/10",
+    "X6: identical redeploy is `unchanged`": "10/10",
+    "X6: stopped, no pod, same revision for 20 s": "10/10",
+    "X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines)": "10/10",
+    "X7: start makes it ready": "10/10",
+    "X7: declaration is D_b on A, B and C": "10/10",
+    "X7: revision still R_b": "10/10",
+    "X8: restart returns action `restarted` for the app": "10/10",
+    "X8: generation +1 and same revision right after": "10/10",
+    "X8: restart deployment ready": "10/10",
+    "X8: 2 ready pods": "10/10",
+    "X8: after the rollout generation is G0+1, revision R0, declaration D_b": "10/10"
+   }
+  },
+  "Y": {
+   "seconds": 100,
+   "uptime_start": "18:26:38 up  6:34,  1 user,  load average: 14.22, 21.58, 18.84",
+   "uptime_end": "18:28:18 up  6:36,  1 user,  load average: 7.82, 17.36, 17.60",
+   "runs_all_ok": 10,
+   "runs": 10,
+   "table": {
+    "Y1: deploy action": "10/10",
+    "Y1: ready": "10/10",
+    "Y1: 2 ready pods": "10/10",
+    "Y1: stopped, no pod running": "10/10",
+    "Y2: changed redeploy of the stopped app is `updated`": "10/10",
+    "Y2: the revision grew": "10/10",
+    "Y2: stays stopped, no pod, desired 3, revision constant for 20 s": "10/10",
+    "Y2: Docker watch saw no pod of the app (>= 15 s, all 4 machines)": "10/10",
+    "Y3: env is MARK=c on A, B and C": "10/10",
+    "Y3: start makes it ready with 3 pods": "10/10",
+    "Y3: env still MARK=c after start": "10/10"
+   }
+  },
+  "Z": {
+   "seconds": 175,
+   "uptime_start": "18:28:18 up  6:36,  1 user,  load average: 7.82, 17.36, 17.60",
+   "uptime_end": "18:31:13 up  6:39,  1 user,  load average: 13.26, 14.77, 16.47",
+   "runs_all_ok": 0,
+   "runs": 10,
+   "table": {
+    "Z1: deploy action": "10/10",
+    "Z1: ready": "10/10",
+    "Z2: held at 3 pods by the pushed metric": "10/10",
+    "Z3: identical redeploy is `unchanged`": "10/10",
+    "Z3: 3 pods, same pods, same revision and generation for 60 s": "10/10",
+    "Z3: the declaration is unchanged": "10/10",
+    "Z3: no container of the app created or started, exactly 3 running in every 2 s bin": "10/10",
+    "run raised": "0/10"
+   }
+  }
+ },
+ "uptime_end": "18:31:15 up  6:39,  1 user,  load average: 15.24, 15.15, 16.59"
+}
