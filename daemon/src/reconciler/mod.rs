@@ -186,17 +186,26 @@ pub struct Unreachable {
     /// not yet heard from (its daemon restarting right after enrolment) would be committed
     /// unreachable at once.
     first_seen: std::collections::HashMap<MachineId, Millis>,
+    /// When this leader's quorum last came back in this term after an outage. While no quorum
+    /// acknowledged the leader it could hear nobody officially, so every timer starts again
+    /// here, as at a term start.
+    quorum_back: Millis,
 }
 
 impl Unreachable {
     pub fn start_term(&mut self, now: Millis) {
         self.term_start = now;
         self.first_seen.clear();
+        self.quorum_back = 0;
+    }
+    /// The quorum came back at `at` (never moves backwards).
+    pub fn quorum_regained(&mut self, at: Millis) {
+        self.quorum_back = self.quorum_back.max(at);
     }
     /// `SetMachineState { reachable: Some(false) }` for every reachable machine with no
-    /// contact for `delay` since max(term start, first seen in this term, last contact), and
-    /// `reachable: Some(true)` for every unreachable machine contacted since (a contact in
-    /// this term, less than `delay` ago).
+    /// contact for `delay` since max(term start, quorum back, first seen in this term, last
+    /// contact), and `reachable: Some(true)` for every unreachable machine contacted since (a
+    /// contact in this term, less than `delay` ago).
     pub fn due(
         &mut self,
         snap: &ClusterSnapshot,
@@ -239,6 +248,7 @@ impl Unreachable {
                 let since = last
                     .unwrap_or(self.term_start)
                     .max(self.term_start)
+                    .max(self.quorum_back)
                     .max(seen);
                 if now.saturating_sub(since) >= delay_ms {
                     out.push(set(m.id, false));
@@ -459,6 +469,20 @@ impl LeaderTask for UnreachableTask {
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         let now = now_ms();
         touch_alive(ctx, &ctx.contact, now);
+        // Decided only while a quorum acknowledges this leader, and timed from its return:
+        // a decision taken without one (every machine looks silent) is never proposed, and
+        // the first pass after an outage does not count the outage (FT-015).
+        let quorum = ctx
+            .raft
+            .quorum_lease(ctx.term)
+            .ok_or_else(|| crate::Error::unavailable(crate::raft::NOT_LEADER))?;
+        if !quorum.holds {
+            tracing::debug!("no quorum confirmed this leader: reachability waits for it");
+            return Ok(());
+        }
+        if let Some(at) = quorum.regained_at {
+            self.timers.quorum_regained(at);
+        }
         let state = ctx.state.clone();
         let machines = crate::probe::blocking(move || state.machine_records())
             .await

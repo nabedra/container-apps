@@ -1,0 +1,1116 @@
+{
+ "group": "main",
+ "labels": 48,
+ "baseline": "group main\n2026-12-16T11:38:47Z\nload 10.53 11.42 10.08  procs 793\nbinary 86862742d219b63f  nca 1.2.2\nkernel 6.18.58.1-microsoft-standard-WSL2  bpftrace bpftrace v0.25.0  strace -- version 6.19\nclock real 1797421127400548742 2812675158185\nrun main done: load 17.48 13.58 10.91\n",
+ "sampler": {
+  "start": "START needles=48 threads=8 slot_us=1500 probes=634962,920644,1145078",
+  "end": "END duration_ns=42888660730 process_reads=9804771 environ_reads=9804771 truncated_reads=0",
+  "windows": {
+   "whole run": {
+    "pass starts": {
+     "reads": 5025,
+     "median_ms": 1.76,
+     "p99_ms": 17.76,
+     "longest_ms": 135.07,
+     "gaps_over_10ms": 513,
+     "gaps": 5024
+    },
+    "reads of one process (3 probes)": [
+     {
+      "reads": 5025,
+      "median_ms": 2.15,
+      "p99_ms": 19.45,
+      "longest_ms": 135.51,
+      "gaps_over_10ms": 553,
+      "gaps": 5024
+     },
+     null,
+     null
+    ],
+    "seconds": 19.3
+   },
+   "local socket loop": {
+    "pass starts": {
+     "reads": 453,
+     "median_ms": 2.44,
+     "p99_ms": 20.34,
+     "longest_ms": 30.33,
+     "gaps_over_10ms": 47,
+     "gaps": 452
+    },
+    "reads of one process (3 probes)": [
+     {
+      "reads": 454,
+      "median_ms": 2.52,
+      "p99_ms": 21.66,
+      "longest_ms": 30.11,
+      "gaps_over_10ms": 50,
+      "gaps": 453
+     },
+     null,
+     null
+    ],
+    "seconds": 1.8
+   },
+   "remote context loop": {
+    "pass starts": {
+     "reads": 250,
+     "median_ms": 2.44,
+     "p99_ms": 22.56,
+     "longest_ms": 95.11,
+     "gaps_over_10ms": 30,
+     "gaps": 249
+    },
+    "reads of one process (3 probes)": [
+     {
+      "reads": 249,
+      "median_ms": 2.67,
+      "p99_ms": 22.5,
+      "longest_ms": 94.95,
+      "gaps_over_10ms": 33,
+      "gaps": 248
+     },
+     null,
+     null
+    ],
+    "seconds": 1.2
+   },
+   "sdk": {
+    "pass starts": {
+     "reads": 304,
+     "median_ms": 2.74,
+     "p99_ms": 16.3,
+     "longest_ms": 19.48,
+     "gaps_over_10ms": 27,
+     "gaps": 303
+    },
+    "reads of one process (3 probes)": [
+     {
+      "reads": 305,
+      "median_ms": 2.95,
+      "p99_ms": 16.65,
+      "longest_ms": 19.24,
+      "gaps_over_10ms": 28,
+      "gaps": 304
+     },
+     null,
+     null
+    ],
+    "seconds": 1.2
+   },
+   "control": {
+    "pass starts": {
+     "reads": 1354,
+     "median_ms": 2.52,
+     "p99_ms": 19.88,
+     "longest_ms": 51.95,
+     "gaps_over_10ms": 170,
+     "gaps": 1353
+    },
+    "reads of one process (3 probes)": [
+     {
+      "reads": 1353,
+      "median_ms": 2.94,
+      "p99_ms": 20.79,
+      "longest_ms": 51.53,
+      "gaps_over_10ms": 168,
+      "gaps": 1352
+     },
+     null,
+     null
+    ],
+    "seconds": 6.0
+   },
+   "refusals": {
+    "pass starts": {
+     "reads": 309,
+     "median_ms": 2.03,
+     "p99_ms": 15.62,
+     "longest_ms": 19.38,
+     "gaps_over_10ms": 31,
+     "gaps": 308
+    },
+    "reads of one process (3 probes)": [
+     {
+      "reads": 308,
+      "median_ms": 2.28,
+      "p99_ms": 15.85,
+      "longest_ms": 20.19,
+      "gaps_over_10ms": 36,
+      "gaps": 307
+     },
+     null,
+     null
+    ],
+    "seconds": 1.2
+   },
+   "history": {
+    "pass starts": {
+     "reads": 1662,
+     "median_ms": 1.5,
+     "p99_ms": 16.21,
+     "longest_ms": 135.07,
+     "gaps_over_10ms": 141,
+     "gaps": 1661
+    },
+    "reads of one process (3 probes)": [
+     {
+      "reads": 1663,
+      "median_ms": 1.46,
+      "p99_ms": 17.65,
+      "longest_ms": 135.51,
+      "gaps_over_10ms": 158,
+      "gaps": 1662
+     },
+     null,
+     null
+    ],
+    "seconds": 5.6
+   }
+  },
+  "hits": {
+   "C1": {
+    "cmdline": 60
+   },
+   "C2": {
+    "cmdline": 26
+   },
+   "C3": {
+    "environ": 12
+   },
+   "CD": {
+    "cmdline": 3
+   },
+   "CJ": {
+    "cmdline": 2
+   },
+   "X1": {
+    "cmdline": 3
+   },
+   "X10": {
+    "cmdline": 3
+   },
+   "X2": {
+    "cmdline": 3
+   },
+   "X3": {
+    "cmdline": 2
+   },
+   "X4": {
+    "cmdline": 3
+   },
+   "X5": {
+    "cmdline": 2
+   },
+   "X6": {
+    "cmdline": 2
+   },
+   "X7": {
+    "cmdline": 3
+   },
+   "X8": {
+    "cmdline": 3
+   },
+   "X9": {
+    "cmdline": 1,
+    "environ": 1
+   }
+  },
+  "lines_with_values": 129,
+  "distinct_processes_seen": {
+   "client": 3,
+   "m1": 54,
+   "m2": 14,
+   "m3": 12,
+   "m4": 12,
+   "outside my containers": 18279
+  },
+  "comms_seen_in_machines": {
+   "m2": {
+    "containerd": 5,
+    "systemd-journal": 5,
+    "nca": 4,
+    "ip": 3,
+    "containerd-shim": 2,
+    "dockerd": 2,
+    "caddy": 1,
+    "coredns": 1,
+    "systemd-logind": 1,
+    "dbus-daemon": 1,
+    "systemd": 1,
+    "nft": 1,
+    "tokio-rt-worker": 1
+   },
+   "m1": {
+    "nca": 23,
+    "containerd-shim": 10,
+    "echo": 7,
+    "runc:[2:INIT]": 6,
+    "containerd": 5,
+    "dbus-daemon": 5,
+    "runc": 4,
+    "caddy": 3,
+    "dockerd": 3,
+    "systemd-logind": 3,
+    "systemd-journal": 3,
+    "systemd": 3,
+    "coredns": 2,
+    "nft": 2
+   },
+   "m4": {
+    "dockerd": 5,
+    "containerd": 5,
+    "systemd-logind": 5,
+    "nca": 4,
+    "dbus-daemon": 4,
+    "systemd-journal": 2,
+    "ip": 2,
+    "systemd": 1,
+    "nft": 1,
+    "tokio-rt-worker": 1,
+    "wg": 1
+   },
+   "m3": {
+    "dockerd": 5,
+    "dbus-daemon": 5,
+    "systemd": 5,
+    "nca": 4,
+    "containerd": 3,
+    "systemd-logind": 3,
+    "ip": 2,
+    "wg": 2,
+    "systemd-journal": 1,
+    "nft": 1
+   },
+   "client": {
+    "sleep": 4,
+    "runc:[1:CHILD]": 1,
+    "runc:[0:PARENT]": 1,
+    "python3": 1
+   }
+  },
+  "cli_processes_seen": 39
+ },
+ "exec_trace": {
+  "exec_calls": 24985,
+  "lost_event_messages": [],
+  "truncated_lists": 0,
+  "bpftrace_stderr_lines": 1,
+  "per_value": {
+   "C1": {
+    "argv": 100,
+    "envp": 0
+   },
+   "C2": {
+    "argv": 40,
+    "envp": 0
+   },
+   "C3": {
+    "argv": 0,
+    "envp": 100
+   },
+   "CD": {
+    "argv": 3,
+    "envp": 0
+   },
+   "CJ": {
+    "argv": 2,
+    "envp": 0
+   },
+   "X1": {
+    "argv": 4,
+    "envp": 0
+   },
+   "X10": {
+    "argv": 4,
+    "envp": 0
+   },
+   "X2": {
+    "argv": 4,
+    "envp": 0
+   },
+   "X3": {
+    "argv": 4,
+    "envp": 0
+   },
+   "X4": {
+    "argv": 4,
+    "envp": 0
+   },
+   "X5": {
+    "argv": 4,
+    "envp": 0
+   },
+   "X6": {
+    "argv": 4,
+    "envp": 0
+   },
+   "X7": {
+    "argv": 4,
+    "envp": 0
+   },
+   "X8": {
+    "argv": 4,
+    "envp": 0
+   },
+   "X9": {
+    "argv": 2,
+    "envp": 2
+   }
+  },
+  "lifetimes": {
+   "C1": {
+    "processes": 100,
+    "with_exit_event": 100,
+    "median_us": 4750.6,
+    "min_us": 3585.1,
+    "max_us": 18012.5
+   },
+   "C2": {
+    "processes": 40,
+    "with_exit_event": 40,
+    "median_us": 61511.5,
+    "min_us": 1283.8,
+    "max_us": 298136.0
+   },
+   "C3": {
+    "processes": 100,
+    "with_exit_event": 100,
+    "median_us": 720.9,
+    "min_us": 438.1,
+    "max_us": 7092.7
+   }
+  },
+  "cli_secret_set_processes": {
+   "processes": 39,
+   "with_exit_event": 39,
+   "median_us": 40376.9,
+   "min_us": 4104.9,
+   "max_us": 824701.8
+  },
+  "cli_secret_set_argv_shapes": [
+   [
+    "--json secret set sec022-l1 --value-stdin",
+    2
+   ],
+   [
+    "--json secret set sec022-l2 --value-stdin",
+    2
+   ],
+   [
+    "--json secret set sec022-l3 --value-stdin",
+    2
+   ],
+   [
+    "--json --context remote secret set sec022-r1 --value-stdin",
+    2
+   ],
+   [
+    "--json --context remote secret set sec022-r2 --value-stdin",
+    2
+   ],
+   [
+    "--json --context remote secret set sec022-r3 --value-stdin",
+    2
+   ],
+   [
+    "--context remote secret set sec022-x <X1> --value-stdin",
+    1
+   ],
+   [
+    "--context remote secret set sec022-x --value-stdin <X2>",
+    1
+   ],
+   [
+    "--context remote secret set sec022-x --value-stdin=<X3>",
+    1
+   ],
+   [
+    "--context remote secret set sec022-x --value <X4>",
+    1
+   ],
+   [
+    "--context remote secret set sec022-x --value=<X5>",
+    1
+   ],
+   [
+    "--context remote secret set sec022-x <X7>",
+    1
+   ]
+  ],
+  "excerpt_lines": 317
+ },
+ "catch_rates": {
+  "C1 (echo)": {
+   "traced": 100,
+   "sampler_caught": 60,
+   "rate": 0.6,
+   "lifetime_us": {
+    "processes": 100,
+    "with_exit_event": 100,
+    "median_us": 4750.6,
+    "min_us": 3585.1,
+    "max_us": 18012.5
+   }
+  },
+  "C2 (echo)": {
+   "traced": 20,
+   "sampler_caught": 6,
+   "rate": 0.3,
+   "lifetime_us": {
+    "processes": 20,
+    "with_exit_event": 20,
+    "median_us": 2511.6,
+    "min_us": 1283.8,
+    "max_us": 54468.9
+   }
+  },
+  "C3 (true)": {
+   "traced": 100,
+   "sampler_caught": 12,
+   "rate": 0.12,
+   "lifetime_us": {
+    "processes": 100,
+    "with_exit_event": 100,
+    "median_us": 720.9,
+    "min_us": 438.1,
+    "max_us": 7092.7
+   }
+  },
+  "C2 (the docker client of each exec)": {
+   "traced": 20,
+   "sampler_caught": 20,
+   "lifetime_us": {
+    "processes": 20,
+    "with_exit_event": 20,
+    "median_us": 123108.9,
+    "min_us": 68554.1,
+    "max_us": 298136.0
+   }
+  },
+  "nca secret set, local socket": {
+   "traced": 6,
+   "sampler_caught": 6,
+   "rate": 1.0,
+   "lifetime_us": {
+    "processes": 6,
+    "with_exit_event": 6,
+    "median_us": 55684.4,
+    "min_us": 41846.2,
+    "max_us": 71104.1
+   }
+  },
+  "nca secret set, remote context": {
+   "traced": 6,
+   "sampler_caught": 6,
+   "rate": 1.0,
+   "lifetime_us": {
+    "processes": 6,
+    "with_exit_event": 6,
+    "median_us": 148782.4,
+    "min_us": 86017.2,
+    "max_us": 246473.1
+   }
+  }
+ },
+ "strace": {
+  "local": {
+   "execve_lines": 8,
+   "successful_or_not_enoent": 8,
+   "secret_set_calls": 6,
+   "value_occurrences": {},
+   "bytes": 17528
+  },
+  "remote": {
+   "execve_lines": 8,
+   "successful_or_not_enoent": 8,
+   "secret_set_calls": 6,
+   "value_occurrences": {},
+   "bytes": 15303
+  }
+ },
+ "loop_outputs": {
+  "local-rotate-1.txt": {
+   "value_occurrences": {},
+   "text": "{\n  \"name\": \"sec022-l1\",\n  \"updated_at\": 1797421158216,\n  \"version\": 2\n}\nexit 0"
+  },
+  "local-rotate-2.txt": {
+   "value_occurrences": {},
+   "text": "{\n  \"name\": \"sec022-l2\",\n  \"updated_at\": 1797421158506,\n  \"version\": 2\n}\nexit 0"
+  },
+  "local-rotate-3.txt": {
+   "value_occurrences": {},
+   "text": "{\n  \"name\": \"sec022-l3\",\n  \"updated_at\": 1797421158776,\n  \"version\": 2\n}\nexit 0"
+  },
+  "local-set-1.txt": {
+   "value_occurrences": {},
+   "text": "{\n  \"name\": \"sec022-l1\",\n  \"updated_at\": 1797421157226,\n  \"version\": 1\n}\nexit 0"
+  },
+  "local-set-2.txt": {
+   "value_occurrences": {},
+   "text": "{\n  \"name\": \"sec022-l2\",\n  \"updated_at\": 1797421157650,\n  \"version\": 1\n}\nexit 0"
+  },
+  "local-set-3.txt": {
+   "value_occurrences": {},
+   "text": "{\n  \"name\": \"sec022-l3\",\n  \"updated_at\": 1797421157949,\n  \"version\": 1\n}\nexit 0"
+  },
+  "remote-rotate-1.txt": {
+   "value_occurrences": {},
+   "text": "{\n  \"name\": \"sec022-r1\",\n  \"updated_at\": 1797421159421,\n  \"version\": 2\n}\nexit 0"
+  },
+  "remote-rotate-2.txt": {
+   "value_occurrences": {},
+   "text": "{\n  \"name\": \"sec022-r2\",\n  \"updated_at\": 1797421159726,\n  \"version\": 2\n}\nexit 0"
+  },
+  "remote-rotate-3.txt": {
+   "value_occurrences": {},
+   "text": "{\n  \"name\": \"sec022-r3\",\n  \"updated_at\": 1797421159923,\n  \"version\": 2\n}\nexit 0"
+  },
+  "remote-set-1.txt": {
+   "value_occurrences": {},
+   "text": "{\n  \"name\": \"sec022-r1\",\n  \"updated_at\": 1797421158953,\n  \"version\": 1\n}\nexit 0"
+  },
+  "remote-set-2.txt": {
+   "value_occurrences": {},
+   "text": "{\n  \"name\": \"sec022-r2\",\n  \"updated_at\": 1797421159078,\n  \"version\": 1\n}\nexit 0"
+  },
+  "remote-set-3.txt": {
+   "value_occurrences": {},
+   "text": "{\n  \"name\": \"sec022-r3\",\n  \"updated_at\": 1797421159221,\n  \"version\": 1\n}\nexit 0"
+  }
+ },
+ "refusals": [
+  {
+   "mode": "remote",
+   "case": 1,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 186,
+   "value_in_stdout": 0,
+   "value_in_stderr": 1,
+   "stderr_first_line": "error: unexpected argument '<X1>' found"
+  },
+  {
+   "mode": "remote",
+   "case": 2,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 186,
+   "value_in_stdout": 0,
+   "value_in_stderr": 1,
+   "stderr_first_line": "error: unexpected argument '<X2>' found"
+  },
+  {
+   "mode": "remote",
+   "case": 3,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 230,
+   "value_in_stdout": 0,
+   "value_in_stderr": 1,
+   "stderr_first_line": "error: unexpected value '<X3>' for '--value-stdin' found; no more were expected"
+  },
+  {
+   "mode": "remote",
+   "case": 4,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 184,
+   "value_in_stdout": 0,
+   "value_in_stderr": 0,
+   "stderr_first_line": "error: unexpected argument '--value' found"
+  },
+  {
+   "mode": "remote",
+   "case": 5,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 184,
+   "value_in_stdout": 0,
+   "value_in_stderr": 0,
+   "stderr_first_line": "error: unexpected argument '--value' found"
+  },
+  {
+   "mode": "remote",
+   "case": 6,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 125,
+   "value_in_stdout": 0,
+   "value_in_stderr": 0,
+   "stderr_first_line": "error: unrecognized subcommand 'rotate'"
+  },
+  {
+   "mode": "remote",
+   "case": 7,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 186,
+   "value_in_stdout": 0,
+   "value_in_stderr": 1,
+   "stderr_first_line": "error: unexpected argument '<X7>' found"
+  },
+  {
+   "mode": "remote",
+   "case": 8,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 186,
+   "value_in_stdout": 0,
+   "value_in_stderr": 1,
+   "stderr_first_line": "error: unexpected argument '<X8>' found"
+  },
+  {
+   "mode": "remote",
+   "case": 9,
+   "exit": "1",
+   "stdout_bytes": 0,
+   "stderr_bytes": 41,
+   "value_in_stdout": 0,
+   "value_in_stderr": 0,
+   "stderr_first_line": "error: invalid: no secret value on stdin"
+  },
+  {
+   "mode": "remote",
+   "case": 10,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 169,
+   "value_in_stdout": 0,
+   "value_in_stderr": 0,
+   "stderr_first_line": "error: unexpected argument '-v' found"
+  },
+  {
+   "mode": "local",
+   "case": 1,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 177,
+   "value_in_stdout": 0,
+   "value_in_stderr": 1,
+   "stderr_first_line": "error: unexpected argument '<X1>' found"
+  },
+  {
+   "mode": "local",
+   "case": 2,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 177,
+   "value_in_stdout": 0,
+   "value_in_stderr": 1,
+   "stderr_first_line": "error: unexpected argument '<X2>' found"
+  },
+  {
+   "mode": "local",
+   "case": 3,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 221,
+   "value_in_stdout": 0,
+   "value_in_stderr": 1,
+   "stderr_first_line": "error: unexpected value '<X3>' for '--value-stdin' found; no more were expected"
+  },
+  {
+   "mode": "local",
+   "case": 4,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 175,
+   "value_in_stdout": 0,
+   "value_in_stderr": 0,
+   "stderr_first_line": "error: unexpected argument '--value' found"
+  },
+  {
+   "mode": "local",
+   "case": 5,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 175,
+   "value_in_stdout": 0,
+   "value_in_stderr": 0,
+   "stderr_first_line": "error: unexpected argument '--value' found"
+  },
+  {
+   "mode": "local",
+   "case": 6,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 116,
+   "value_in_stdout": 0,
+   "value_in_stderr": 0,
+   "stderr_first_line": "error: unrecognized subcommand 'rotate'"
+  },
+  {
+   "mode": "local",
+   "case": 7,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 177,
+   "value_in_stdout": 0,
+   "value_in_stderr": 1,
+   "stderr_first_line": "error: unexpected argument '<X7>' found"
+  },
+  {
+   "mode": "local",
+   "case": 8,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 177,
+   "value_in_stdout": 0,
+   "value_in_stderr": 1,
+   "stderr_first_line": "error: unexpected argument '<X8>' found"
+  },
+  {
+   "mode": "local",
+   "case": 9,
+   "exit": "1",
+   "stdout_bytes": 0,
+   "stderr_bytes": 41,
+   "value_in_stdout": 0,
+   "value_in_stderr": 0,
+   "stderr_first_line": "error: invalid: no secret value on stdin"
+  },
+  {
+   "mode": "local",
+   "case": 10,
+   "exit": "2",
+   "stdout_bytes": 0,
+   "stderr_bytes": 160,
+   "value_in_stdout": 0,
+   "value_in_stderr": 0,
+   "stderr_first_line": "error: unexpected argument '-v' found"
+  }
+ ],
+ "secret_list_names": [
+  "sec022-d1",
+  "sec022-d2",
+  "sec022-d3",
+  "sec022-hl1",
+  "sec022-hl2",
+  "sec022-hl3",
+  "sec022-hl4",
+  "sec022-hr1",
+  "sec022-hr2",
+  "sec022-hr3",
+  "sec022-hr4",
+  "sec022-hr5",
+  "sec022-l1",
+  "sec022-l2",
+  "sec022-l3",
+  "sec022-r1",
+  "sec022-r2",
+  "sec022-r3"
+ ],
+ "help_options": {
+  "help-secret-get.txt": [
+   {
+    "option": "--json",
+    "takes_a_value": false
+   },
+   {
+    "option": "--context <CONTEXT>",
+    "takes_a_value": true
+   },
+   {
+    "option": "-h, --help",
+    "takes_a_value": false
+   }
+  ],
+  "help-secret-list.txt": [
+   {
+    "option": "--json",
+    "takes_a_value": false
+   },
+   {
+    "option": "--context <CONTEXT>",
+    "takes_a_value": true
+   },
+   {
+    "option": "-h, --help",
+    "takes_a_value": false
+   }
+  ],
+  "help-secret-remove.txt": [
+   {
+    "option": "--json",
+    "takes_a_value": false
+   },
+   {
+    "option": "--context <CONTEXT>",
+    "takes_a_value": true
+   },
+   {
+    "option": "-h, --help",
+    "takes_a_value": false
+   }
+  ],
+  "help-secret-rotate.txt": [],
+  "help-secret-set.txt": [
+   {
+    "option": "--json",
+    "takes_a_value": false
+   },
+   {
+    "option": "--value-stdin",
+    "takes_a_value": false
+   },
+   {
+    "option": "--context <CONTEXT>",
+    "takes_a_value": true
+   },
+   {
+    "option": "-h, --help",
+    "takes_a_value": false
+   }
+  ],
+  "help-secret.txt": [
+   {
+    "option": "--json",
+    "takes_a_value": false
+   },
+   {
+    "option": "--context <CONTEXT>",
+    "takes_a_value": true
+   },
+   {
+    "option": "-h, --help",
+    "takes_a_value": false
+   }
+  ],
+  "rotate-attempt.txt": []
+ },
+ "sdk": {
+  "python": "3.11.18",
+  "sdk_path": "/sdk/src/nabedra_container_apps",
+  "requests_sent": 10,
+  "requests": [
+   "GET /v3/info  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Connection  body_bytes=0",
+   "PUT /v3/secrets/sec022-d1  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Content-Type,Content-Length,Idempotency-Key,Connection  body_bytes=76",
+   "PUT /v3/secrets/sec022-d1  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Content-Type,Content-Length,Idempotency-Key,Connection  body_bytes=76",
+   "PUT /v3/secrets/sec022-d2  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Content-Type,Content-Length,Idempotency-Key,Connection  body_bytes=76",
+   "PUT /v3/secrets/sec022-d2  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Content-Type,Content-Length,Idempotency-Key,Connection  body_bytes=76",
+   "PUT /v3/secrets/sec022-d3  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Content-Type,Content-Length,Idempotency-Key,Connection  body_bytes=76",
+   "PUT /v3/secrets/sec022-d3  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Content-Type,Content-Length,Idempotency-Key,Connection  body_bytes=76",
+   "GET /v3/secrets/sec022-d1  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Connection  body_bytes=0",
+   "GET /v3/secrets/sec022-d2  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Connection  body_bytes=0",
+   "GET /v3/secrets/sec022-d3  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Connection  body_bytes=0"
+  ],
+  "results": [
+   {
+    "name": "sec022-d1",
+    "step": "set",
+    "version": 1,
+    "error": null
+   },
+   {
+    "name": "sec022-d1",
+    "step": "rotate",
+    "version": 2,
+    "error": null
+   },
+   {
+    "name": "sec022-d2",
+    "step": "set",
+    "version": 1,
+    "error": null
+   },
+   {
+    "name": "sec022-d2",
+    "step": "rotate",
+    "version": 2,
+    "error": null
+   },
+   {
+    "name": "sec022-d3",
+    "step": "set",
+    "version": 1,
+    "error": null
+   },
+   {
+    "name": "sec022-d3",
+    "step": "rotate",
+    "version": 2,
+    "error": null
+   }
+  ],
+  "final_versions": {
+   "sec022-d1": 2,
+   "sec022-d2": 2,
+   "sec022-d3": 2
+  },
+  "value_occurrences_in_request_lines": 0,
+  "in_headers": 0,
+  "in_bodies": 6,
+  "bodies_with_a_value": 6,
+  "request_lines_with_a_value": []
+ },
+ "history": {
+  "remote": {
+   "mode": "remote",
+   "history_file_lines": [
+    "/home/dev/nca123/rel/nca-e7c08286 --context remote secret set sec022-hr1 --value-stdin < /home/dev/nca123/live-nca-bl-sec022/sec022/main/valfile-remote",
+    "printf '%s\\n' <HR2> | /home/dev/nca123/rel/nca-e7c08286 --context remote secret set sec022-hr2 --value-stdin",
+    "/home/dev/nca123/rel/nca-e7c08286 --context remote secret set sec022-hr3 --value-stdin",
+    "read -rs V",
+    "printf '%s\\n' \"$V\" | /home/dev/nca123/rel/nca-e7c08286 --context remote secret set sec022-hr4 --value-stdin",
+    "/home/dev/nca123/rel/nca-e7c08286 --context remote secret set sec022-hr5 --value-stdin <<EOF",
+    "<HR5>",
+    "EOF",
+    "",
+    "exit"
+   ],
+   "values_in_history_file": {
+    "HR1": 0,
+    "HR2": 1,
+    "HR3": 0,
+    "HR4": 0,
+    "HR5": 1
+   },
+   "values_echoed_on_terminal": {
+    "HR1": 0,
+    "HR2": 0,
+    "HR3": 1,
+    "HR4": 0,
+    "HR5": 1
+   }
+  },
+  "local": {
+   "mode": "local",
+   "history_file_lines": [
+    "docker exec -i nca-bl-sec022-m1 nca secret set sec022-hl1 --value-stdin < /home/dev/nca123/live-nca-bl-sec022/sec022/main/valfile-local",
+    "printf '%s\\n' <HL2> | docker exec -i nca-bl-sec022-m1 nca secret set sec022-hl2 --value-stdin",
+    "docker exec -i nca-bl-sec022-m1 nca secret set sec022-hl3 --value-stdin",
+    "read -rs V",
+    "printf '%s\\n' \"$V\" | docker exec -i nca-bl-sec022-m1 nca secret set sec022-hl4 --value-stdin",
+    "exit"
+   ],
+   "values_in_history_file": {
+    "HL1": 0,
+    "HL2": 1,
+    "HL3": 0,
+    "HL4": 0
+   },
+   "values_echoed_on_terminal": {
+    "HL1": 0,
+    "HL2": 0,
+    "HL3": 1,
+    "HL4": 0
+   }
+  }
+ },
+ "logs": {
+  "console-m1.txt": {
+   "bytes": 0,
+   "lines": 0,
+   "value_occurrences": {}
+  },
+  "console-m2.txt": {
+   "bytes": 0,
+   "lines": 0,
+   "value_occurrences": {}
+  },
+  "console-m3.txt": {
+   "bytes": 0,
+   "lines": 0,
+   "value_occurrences": {}
+  },
+  "console-m4.txt": {
+   "bytes": 0,
+   "lines": 0,
+   "value_occurrences": {}
+  },
+  "containers-m1.txt": {
+   "bytes": 10589,
+   "lines": 82,
+   "value_occurrences": {
+    "CD": 1
+   }
+  },
+  "containers-m2.txt": {
+   "bytes": 10460,
+   "lines": 80,
+   "value_occurrences": {}
+  },
+  "containers-m3.txt": {
+   "bytes": 0,
+   "lines": 0,
+   "value_occurrences": {}
+  },
+  "containers-m4.txt": {
+   "bytes": 0,
+   "lines": 0,
+   "value_occurrences": {}
+  },
+  "journal-m1.txt": {
+   "bytes": 250048,
+   "lines": 2584,
+   "value_occurrences": {
+    "CJ": 1
+   }
+  },
+  "journal-m2.txt": {
+   "bytes": 236518,
+   "lines": 2509,
+   "value_occurrences": {}
+  },
+  "journal-m3.txt": {
+   "bytes": 227215,
+   "lines": 2458,
+   "value_occurrences": {}
+  },
+  "journal-m4.txt": {
+   "bytes": 226590,
+   "lines": 2450,
+   "value_occurrences": {}
+  },
+  "varlog-m1.txt": {
+   "bytes": 71663,
+   "lines": 1080,
+   "value_occurrences": {}
+  },
+  "varlog-m2.txt": {
+   "bytes": 71663,
+   "lines": 1080,
+   "value_occurrences": {}
+  },
+  "varlog-m3.txt": {
+   "bytes": 71663,
+   "lines": 1080,
+   "value_occurrences": {}
+  },
+  "varlog-m4.txt": {
+   "bytes": 71663,
+   "lines": 1080,
+   "value_occurrences": {}
+  },
+  "audit_secret_lines": {
+   "secret.set secret/sec022-d1 ok": 2,
+   "secret.set secret/sec022-d2 ok": 2,
+   "secret.set secret/sec022-d3 ok": 2,
+   "secret.set secret/sec022-hl1 ok": 1,
+   "secret.set secret/sec022-hl2 ok": 1,
+   "secret.set secret/sec022-hl3 ok": 1,
+   "secret.set secret/sec022-hl4 ok": 1,
+   "secret.set secret/sec022-hr1 ok": 1,
+   "secret.set secret/sec022-hr2 ok": 1,
+   "secret.set secret/sec022-hr3 ok": 1,
+   "secret.set secret/sec022-hr4 ok": 1,
+   "secret.set secret/sec022-hr5 ok": 1,
+   "secret.set secret/sec022-l1 ok": 2,
+   "secret.set secret/sec022-l2 ok": 2,
+   "secret.set secret/sec022-l3 ok": 2,
+   "secret.set secret/sec022-r1 ok": 2,
+   "secret.set secret/sec022-r2 ok": 2,
+   "secret.set secret/sec022-r3 ok": 2
+  },
+  "other_journal_lines_naming_sec022": 1
+ },
+ "socket_mode": "root:root 600 socket /run/nca/nca.sock",
+ "plain_http": "plain http to the admin API:\ncurl: (1) Received HTTP/0.9 when not allowed",
+ "asset_guard_values_or_64hex_in_assets": [],
+ "product_values_in_any_process_list_or_exec": {
+  "sampler_pids_cmdline_or_environ": 0,
+  "exec_trace_calls": 0,
+  "strace_occurrences": 0
+ }
+}

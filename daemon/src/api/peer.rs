@@ -89,6 +89,14 @@ async fn peer_auth(
         .get::<ConnectInfo<ConnInfo>>()
         .and_then(|c| c.0.peer.clone());
     let Some((machine, control, key_id)) = peer else {
+        // The only `401` of the peer API: every handler behind this layer has a verified
+        // machine. A relayed admin request with a bad key is counted by the controller the
+        // client reached (`v2::auth`), never here.
+        let remote = req
+            .extensions()
+            .get::<ConnectInfo<ConnInfo>>()
+            .and_then(|c| c.0.remote);
+        crate::api::audit::unauthenticated(remote, &peer_route(&req));
         return ApiError(Error::unauthenticated(
             "the peer API requires a client certificate from the cluster CA",
         ))
@@ -172,6 +180,18 @@ async fn peer_auth(
             _ = tokio::time::sleep(std::time::Duration::from_millis(auth.remaining_ms())) => {}
         }
     }
+}
+
+/// The method and route template of a peer request, as an audit line names it: an admin
+/// request relayed to `/peer/v1/admin` (routed further inside) is `/peer/v1/admin/{*path}`,
+/// and the method is named by `audit::method_name`, so the set of routes stays small.
+fn peer_route(req: &Request<Body>) -> String {
+    let method = crate::api::audit::method_name(req.method());
+    let template = req
+        .extensions()
+        .get::<axum::extract::MatchedPath>()
+        .map_or("/peer/v1/admin/{*path}", |m| m.as_str());
+    format!("{method} {template}")
 }
 
 fn worker_expired() -> Response<Body> {
@@ -1018,9 +1038,11 @@ async fn propose(
     state: State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
     control: Option<axum::Extension<PeerControl>>,
+    request_id: Option<axum::Extension<http::RequestId>>,
     body: Bytes,
 ) -> Response<Body> {
-    match take_proposal(state, me, control, body).await {
+    let request_id = request_id.map(|r| r.0.0).unwrap_or_default();
+    match take_proposal(state, me, control, &request_id, body).await {
         Ok(r) => r,
         Err(e) => proposal_answer(e.0),
     }
@@ -1045,6 +1067,7 @@ async fn take_proposal(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
     control: Option<axum::Extension<PeerControl>>,
+    request_id: &str,
     body: Bytes,
 ) -> ApiResult {
     let from = caller(me)?;
@@ -1089,8 +1112,22 @@ async fn take_proposal(
             return Err(refusal.into());
         }
     }
+    // A voter's own leave comes here too, as Raft forwards its proposal to the leader: that
+    // voter writes the audit line itself (`v2::local::leave`).
+    let voter = raft.membership().voters.contains(&from);
     let resp: crate::raft::ForwardAnswer =
         raft.handle_forward(req.command, req.idempotency).await?;
+    if own_leave && !voter && resp.response.is_ok() {
+        // The leave a worker or a standby controller was asked on its own Unix socket: this
+        // voter decided it, for that machine's local operator.
+        crate::api::audit::record(
+            "machine.left",
+            &format!("machine/{from}"),
+            "local",
+            "ok",
+            request_id,
+        );
+    }
     ok(&resp)
 }
 

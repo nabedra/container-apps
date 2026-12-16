@@ -1,0 +1,23 @@
+1. restored (first reading) vs source at the backup: 3 differences
+   .sdk.volumes.list[0].message: null | "data pinned to unavailable machine 0000000000000001"
+   .volumes[0].message: null | "data pinned to unavailable machine 0000000000000001"
+   .volumes_retained[0].message: null | "data pinned to unavailable machine 0000000000000001"
+2. the same, leaving out the read-time `message` of the retained volume (post hoc, not the check): 0 differences
+3. controls without the baseline's 3 differences:
+   later writes (source read after the 5 writes): 104 differences beyond the baseline (107 in all)
+   one revision of `web` removed: 7 beyond the baseline (10 in all)
+   newest event removed: 0 differences beyond the baseline, 11 events after its newest (the 10 added by the restore and the removed one)
+4. events after the backup's newest event (63), first reading of the restored cluster:
+   64 machine.joined machine 0000000000000004 app None {"address": "172.31.252.14:7400", "architecture": "amd64", "cloud": null, "instance_id": null, "instance_type": null, "labels": {"ingress": 
+   65 machine.ready machine 0000000000000004 app None {"machine_id": "0000000000000004"}
+   66 machine.left machine 0000000000000001 app None {"machine_id": "0000000000000001"}
+   67 app.degraded machine None app api {"app_id": "api", "desired_pods": 1, "generation": 3, "message": "0 of 1 pods ready; 1 pod is waiting for a machine", "ready_pods": 0}
+   68 app.degraded machine None app web {"app_id": "web", "desired_pods": 2, "generation": 3, "message": "0 of 2 pods ready; 2 pods are waiting for a machine", "ready_pods": 0}
+   69 pod.scheduled machine 0000000000000004 app api {"app_id": "api", "generation": 3, "machine_id": "0000000000000004", "pod_id": "api:0:14"}
+   70 pod.scheduled machine 0000000000000004 app web {"app_id": "web", "generation": 3, "machine_id": "0000000000000004", "pod_id": "web:0:14"}
+   71 pod.scheduled machine 0000000000000004 app web {"app_id": "web", "generation": 3, "machine_id": "0000000000000004", "pod_id": "web:1:14"}
+   72 machine.left machine 0000000000000002 app None {"machine_id": "0000000000000002"}
+   73 machine.left machine 0000000000000003 app None {"machine_id": "0000000000000003"}
+   settled reading: 18 events after it
+5. the restored cluster's reading up to event 63 equals the source's event by event: True
+6. control: one event in the middle (index 30, id 31) removed from the saved answers: 249 differences beyond the baseline (252 in all)

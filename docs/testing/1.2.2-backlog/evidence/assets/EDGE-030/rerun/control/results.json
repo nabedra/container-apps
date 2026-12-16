@@ -1,0 +1,352 @@
+[
+ {
+  "name": "A and B have different ids and run their apps",
+  "ok": true,
+  "detail": "3 pods on A, 1 pod on B"
+ },
+ {
+  "name": "backup and authority A written",
+  "ok": true,
+  "detail": "db 860224 bytes, authority printed sha256 equals file sha256: True"
+ },
+ {
+  "name": "backup and authority B written",
+  "ok": true,
+  "detail": "db 852032 bytes, authority printed sha256 equals file sha256: True"
+ },
+ {
+  "name": "m1: no cluster id, machine id, key, certificate or block drifts at rest",
+  "ok": true,
+  "detail": "drifting identity keys: ['worker_authorization_lease']"
+ },
+ {
+  "name": "m2: no cluster id, machine id, key, certificate or block drifts at rest",
+  "ok": true,
+  "detail": "drifting identity keys: ['worker_authorization_lease']"
+ },
+ {
+  "name": "m3: no cluster id, machine id, key, certificate or block drifts at rest",
+  "ok": true,
+  "detail": "drifting identity keys: ['worker_authorization_lease']"
+ },
+ {
+  "name": "m4: no cluster id, machine id, key, certificate or block drifts at rest",
+  "ok": true,
+  "detail": "drifting identity keys: ['worker_authorization_lease']"
+ },
+ {
+  "name": "m1: in cluster A before the attempts",
+  "ok": true,
+  "detail": "cluster 9328bc4f-769d-4216-a5b9-cf5451e2bd4c, machine 0000000000000001, 3 machines, voters 3"
+ },
+ {
+  "name": "m2: in cluster A before the attempts",
+  "ok": true,
+  "detail": "cluster 9328bc4f-769d-4216-a5b9-cf5451e2bd4c, machine 0000000000000002, 3 machines, voters 3"
+ },
+ {
+  "name": "m3: in cluster A before the attempts",
+  "ok": true,
+  "detail": "cluster 9328bc4f-769d-4216-a5b9-cf5451e2bd4c, machine 0000000000000003, 3 machines, voters 3"
+ },
+ {
+  "name": "one app pod running on each of m1, m2 and m3, one on m4",
+  "ok": true,
+  "detail": "{'m1': 1, 'm2': 1, 'm3': 1, 'm4': 1}"
+ },
+ {
+  "name": "running m1 restore A: exits non-zero",
+  "ok": false,
+  "detail": "exit 0"
+ },
+ {
+  "name": "running m1 restore A: message names the cluster of the machine",
+  "ok": false,
+  "detail": "expects 'cluster \"nca-bl-edge030-a\" (id 9328bc4f-769d-4216-a5b9-cf5451e2bd4c)': False; text 'initialised cluster 9328bc4f-769d-4216-a5b9-cf5451e2bd4c\\nmachine         0000000000000004\\nca fingerprint  59b265ec57d8498c5390a506119f1774ae650021487bf8b23123e2e56f7\u2026\\napi key         <secret>'"
+ },
+ {
+  "name": "running m1 restore A: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": false,
+  "detail": "1 tls files, 20 files hashed, raft prefix 60 entries; differences: [('files', ['/var/lib/nca/local.db', '/var/lib/nca/overlay.key', '/var/lib/nca/raft.db', '/var/lib/nca/snapshot.db', '/var/lib/nca/state.db', '/var/lib/nca/tls/ca.pem', '/var/lib/nca/usage.db', '/var/lib/nca/usage.db-shm', '/var/lib/nca/usage.db-wal']), ('listing', ['f 600 /var/lib/nca/overlay.key', 'f 600 /var/lib/nca/state.db', 'f 644 /var/lib/nca/snapshot.db', 'f 644 /var/lib/nca/state.db']), ('tls', ['/var/lib/nca/tls/ca.pem']), ('identity', ['block', 'ca.key', 'ca.pem', 'cert.pem', 'install_id', 'key.pem', 'last_leader', 'machine_id', 'voters', 'worker_authorization_roster', 'worker_ca.key', 'worker_ca.pem', 'worker_secret_cache_key']), ('raft', [{'upto': 59, 'entries': 60, 'max_idx_now': 59, 'sha256': 'ed3b122cbf57b74cc80729a9343452456b4564f00a572b3b61cad0b98392a8ec'}, {'upto': 59, 'entries': 11, 'max_idx_now': 17, 'sha256': '374800c1adfa8f22b5341b6e8f09b09116c55271bb06114588c38e079db25761'}]), ('containers', [\"('283ee15592f0804249dc2600518e884f9e368618611a5390d8b7a23eec8a2031', ['/nca-edge030-app-main-0-g1', 'true', '2026-12-16T11:11:30.885902795Z'])\"]), ('status', [{'cluster_id': '9328bc4f-769d-4216-a5b9-cf5451e2bd4c', 'machine': '0000000000000001', 'role': 'voter', 'initialised': True, 'cluster': {'id': '9328bc4f-769d-4216-a5b9-cf5451e2bd4c', 'name': 'nca-bl-edge030-a', 'machine_count': 3, 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000003'], 'quorum_available': True}, 'machines': [('0000000000000001', '172.31.247.11:7400', 'controller', 'active'), ('0000000000000002', '172.31.247.12:7400', 'controller', 'active'), ('0000000000000003', '172.31.247.13:7400', 'controller', 'active')]}, {'cluster_id': '9328bc4f-769d-4216-a5b9-cf5451e2bd4c', 'machine': '0000000000000004', 'role': 'voter', 'initialised': True, 'cluster': {'id': '9328bc4f-769d-4216-a5b9-cf5451e2bd4c', 'name': 'nca-bl-edge030-a', 'machine_count': 1, 'voter_ids': ['0000000000000004'], 'quorum_available': True}, 'machines': [('0000000000000004', '172.31.247.11:7400', 'controller', 'active')]}])]"
+ },
+ {
+  "name": "running m1 restore A: a write through m1 commits",
+  "ok": false,
+  "detail": "set edge030-m1-1 exit 0, listed on ['m1'] of ['m1', 'm2', 'm3']"
+ },
+ {
+  "name": "running m1 restore B: exits non-zero",
+  "ok": false,
+  "detail": "exit 0"
+ },
+ {
+  "name": "running m1 restore B: message names the cluster of the machine",
+  "ok": false,
+  "detail": "expects 'cluster \"nca-bl-edge030-a\" (id 9328bc4f-769d-4216-a5b9-cf5451e2bd4c)': False; text 'initialised cluster 969f2f17-ca64-49e5-b035-5a60ef9d49b9\\nmachine         0000000000000002\\nca fingerprint  295f1ef8ef868dd9b3653b29f3f1c9e6d017c67f7885ee7ffbca4ee9dff\u2026\\napi key         <secret>'"
+ },
+ {
+  "name": "running m1 restore B: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": false,
+  "detail": "1 tls files, 20 files hashed, raft prefix 26 entries; differences: [('files', ['/var/lib/nca/local.db', '/var/lib/nca/raft.db', '/var/lib/nca/snapshot.db', '/var/lib/nca/state.db', '/var/lib/nca/tls/ca.pem', '/var/lib/nca/usage.db', '/var/lib/nca/usage.db-shm', '/var/lib/nca/usage.db-wal']), ('tls', ['/var/lib/nca/tls/ca.pem']), ('identity', ['block', 'ca.key', 'ca.pem', 'cert.pem', 'cluster_id', 'data_key', 'install_id', 'key.pem', 'last_leader', 'machine_id', 'worker_authorization_roster', 'worker_ca.key', 'worker_ca.pem', 'worker_secret_cache_key']), ('raft', [{'upto': 32, 'entries': 26, 'max_idx_now': 32, 'sha256': 'acdb6b0906f285578212f1f7cecd02fe1568c443b676424ac7239838b7bc6d9a'}, {'upto': 32, 'entries': 8, 'max_idx_now': 14, 'sha256': '49b3c15eb985bf362ebfa3aac22ed10104e3ead12bf444962780d0f67cf1bfcd'}]), ('status', [{'cluster_id': '9328bc4f-769d-4216-a5b9-cf5451e2bd4c', 'machine': '0000000000000004', 'role': 'voter', 'initialised': True, 'cluster': {'id': '9328bc4f-769d-4216-a5b9-cf5451e2bd4c', 'name': 'nca-bl-edge030-a', 'machine_count': 1, 'voter_ids': ['0000000000000004'], 'quorum_available': True}, 'machines': [('0000000000000004', '172.31.247.11:7400', 'controller', 'active')]}, {'cluster_id': '969f2f17-ca64-49e5-b035-5a60ef9d49b9', 'machine': '0000000000000002', 'role': 'voter', 'initialised': True, 'cluster': {'id': '969f2f17-ca64-49e5-b035-5a60ef9d49b9', 'name': 'nca-bl-edge030-b', 'machine_count': 1, 'voter_ids': ['0000000000000002'], 'quorum_available': True}, 'machines': [('0000000000000002', '172.31.247.11:7400', 'controller', 'active')]}])]"
+ },
+ {
+  "name": "running m1 restore B: a write through m1 commits",
+  "ok": false,
+  "detail": "set edge030-m1-2 exit 0, listed on ['m1'] of ['m1', 'm2', 'm3']"
+ },
+ {
+  "name": "running m2 restore A: exits non-zero",
+  "ok": false,
+  "detail": "exit 0"
+ },
+ {
+  "name": "running m2 restore A: message names the cluster of the machine",
+  "ok": false,
+  "detail": "expects 'cluster \"nca-bl-edge030-a\" (id 9328bc4f-769d-4216-a5b9-cf5451e2bd4c)': False; text 'initialised cluster 9328bc4f-769d-4216-a5b9-cf5451e2bd4c\\nmachine         0000000000000004\\nca fingerprint  a487024f7b5ea8ec19d16e7c04858684e03600f74d5962f73f4ffeb4abc\u2026\\napi key         <secret>'"
+ },
+ {
+  "name": "running m2 restore A: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": false,
+  "detail": "1 tls files, 15 files hashed, raft prefix 80 entries; differences: [('files', ['/var/lib/nca/caddy/config/caddy/autosave.json', '/var/lib/nca/caddy/data/caddy/instance.uuid', '/var/lib/nca/caddy/data/caddy/last_clean.json', '/var/lib/nca/caddy/upstreams/Corefile', '/var/lib/nca/caddy/upstreams/hosts', '/var/lib/nca/local.db', '/var/lib/nca/overlay.key', '/var/lib/nca/raft.db', '/var/lib/nca/snapshot.db', '/var/lib/nca/state.db', '/var/lib/nca/tls/ca.pem', '/var/lib/nca/usage.db', '/var/lib/nca/usage.db-shm', '/var/lib/nca/usage.db-wal']), ('listing', ['d 700 /var/lib/nca/caddy/certs', 'd 700 /var/lib/nca/caddy/config/caddy', 'd 700 /var/lib/nca/caddy/data/caddy', 'd 700 /var/lib/nca/caddy/data/caddy/locks', 'd 755 /var/lib/nca/caddy', 'd 755 /var/lib/nca/caddy/config', 'd 755 /var/lib/nca/caddy/data', 'd 755 /var/lib/nca/caddy/upstreams', 'f 600 /var/lib/nca/caddy/config/caddy/autosave.json', 'f 600 /var/lib/nca/caddy/data/caddy/instance.uuid', 'f 600 /var/lib/nca/caddy/data/caddy/last_clean.json', 'f 600 /var/lib/nca/overlay.key', 'f 600 /var/lib/nca/state.db', 'f 644 /var/lib/nca/caddy/upstreams/Corefile', 'f 644 /var/lib/nca/caddy/upstreams/hosts', 'f 644 /var/lib/nca/snapshot.db', 'f 644 /var/lib/nca/state.db']), ('tls', ['/var/lib/nca/tls/ca.pem']), ('identity', ['block', 'ca.key', 'ca.pem', 'cert.pem', 'install_id', 'key.pem', 'last_leader', 'machine_id', 'voters', 'worker_authorization_roster', 'worker_ca.key', 'worker_ca.pem', 'worker_secret_cache_key']), ('raft', [{'upto': 79, 'entries': 80, 'max_idx_now': 79, 'sha256': '1d31b2bf840b0bb3c6b11d53001ba6caab8d85520b0232cb206444ec7081302f'}, {'upto': 79, 'entries': 10, 'max_idx_now': 16, 'sha256': 'c4780bd394844eee11240b7b2368c6a52ccbe560aa49a7910c3c1f1a01c25edc'}]), ('containers', [\"('0d7d32eaaadb9dc29465e3363f9e1415afea558a9ca2daba9c4a8570afce71a2', ['/nca-edge030-app-main-0-g1', 'true', '2026-12-16T11:14:25.201620656Z'])\", \"('25308416a48d66906473c5b5c29c3b6671f76a52d1e221eaf53bcf54c1ea4546', ['/nca-edge030-app-main-1-g1', 'true', '2026-12-16T11:11:30.985920863Z'])\", \"('31ca0786e406fb4c3c55ad6c53daefae6960ef17ef37c20f1c17bffd44179c22', ['/nca-caddy', 'true', '2026-12-16T11:15:37.416335311Z'])\", \"('a11c862aac97620636df7e1dac94a4aae3b6048ff3b9df7b811fbe8a952eccd7', ['/nca-caddy-dns', 'true', '2026-12-16T11:15:36.971129723Z'])\"]), ('status', [{'cluster_id': '9328bc4f-769d-4216-a5b9-cf5451e2bd4c', 'machine': '0000000000000002', 'role': 'voter', 'initialised': True, 'cluster': {'id': '9328bc4f-769d-4216-a5b9-cf5451e2bd4c', 'name': 'nca-bl-edge030-a', 'machine_count': 3, 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000003'], 'quorum_available': True}, 'machines': [('0000000000000001', '172.31.247.11:7400', 'controller', 'unreachable'), ('0000000000000002', '172.31.247.12:7400', 'controller', 'active'), ('0000000000000003', '172.31.247.13:7400', 'controller', 'active')]}, {'cluster_id': '9328bc4f-769d-4216-a5b9-cf5451e2bd4c', 'machine': '0000000000000004', 'role': 'voter', 'initialised': True, 'cluster': {'id': '9328bc4f-769d-4216-a5b9-cf5451e2bd4c', 'name': 'nca-bl-edge030-a', 'machine_count': 1, 'voter_ids': ['0000000000000004'], 'quorum_available': True}, 'machines': [('0000000000000004', '172.31.247.12:7400', 'controller', 'active')]}])]"
+ },
+ {
+  "name": "running m2 restore A: a write through m2 commits",
+  "ok": false,
+  "detail": "set edge030-m2-3 exit 0, listed on ['m2'] of ['m1', 'm2', 'm3']"
+ },
+ {
+  "name": "running m2 restore B: exits non-zero",
+  "ok": false,
+  "detail": "exit 0"
+ },
+ {
+  "name": "running m2 restore B: message names the cluster of the machine",
+  "ok": false,
+  "detail": "expects 'cluster \"nca-bl-edge030-a\" (id 9328bc4f-769d-4216-a5b9-cf5451e2bd4c)': False; text 'initialised cluster 969f2f17-ca64-49e5-b035-5a60ef9d49b9\\nmachine         0000000000000002\\nca fingerprint  243838c6805f0bff930ac7efcd1988c16b6512b72f0f135ff0e0622a24a\u2026\\napi key         <secret>'"
+ },
+ {
+  "name": "running m2 restore B: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": false,
+  "detail": "1 tls files, 20 files hashed, raft prefix 28 entries; differences: [('files', ['/var/lib/nca/local.db', '/var/lib/nca/raft.db', '/var/lib/nca/snapshot.db', '/var/lib/nca/state.db', '/var/lib/nca/tls/ca.pem', '/var/lib/nca/usage.db', '/var/lib/nca/usage.db-shm', '/var/lib/nca/usage.db-wal']), ('tls', ['/var/lib/nca/tls/ca.pem']), ('identity', ['block', 'ca.key', 'ca.pem', 'cert.pem', 'cluster_id', 'data_key', 'install_id', 'key.pem', 'last_leader', 'machine_id', 'worker_authorization_roster', 'worker_ca.key', 'worker_ca.pem', 'worker_secret_cache_key']), ('raft', [{'upto': 34, 'entries': 28, 'max_idx_now': 34, 'sha256': '456277eea63ca5684458ce5adefa7f6d752b7eeac44e10cd242b83f5ea922185'}, {'upto': 34, 'entries': 11, 'max_idx_now': 17, 'sha256': '2c90b863597d132e49219e4d8a6512b5b053ba670b12aedb185faca9c89eff18'}]), ('containers', [\"('8a6e6f1e8c545c49bd2b9a65f76ad32b659da521db3439b99e871b4f5651edfd', ['/nca-edge030-app-main-0-g1', 'true', '2026-12-16T11:16:49.454961459Z'])\"]), ('status', [{'cluster_id': '9328bc4f-769d-4216-a5b9-cf5451e2bd4c', 'machine': '0000000000000004', 'role': 'voter', 'initialised': True, 'cluster': {'id': '9328bc4f-769d-4216-a5b9-cf5451e2bd4c', 'name': 'nca-bl-edge030-a', 'machine_count': 1, 'voter_ids': ['0000000000000004'], 'quorum_available': True}, 'machines': [('0000000000000004', '172.31.247.12:7400', 'controller', 'active')]}, {'cluster_id': '969f2f17-ca64-49e5-b035-5a60ef9d49b9', 'machine': '0000000000000002', 'role': 'voter', 'initialised': True, 'cluster': {'id': '969f2f17-ca64-49e5-b035-5a60ef9d49b9', 'name': 'nca-bl-edge030-b', 'machine_count': 1, 'voter_ids': ['0000000000000002'], 'quorum_available': True}, 'machines': [('0000000000000002', '172.31.247.12:7400', 'controller', 'active')]}])]"
+ },
+ {
+  "name": "running m2 restore B: a write through m2 commits",
+  "ok": false,
+  "detail": "set edge030-m2-4 exit 0, listed on ['m2'] of ['m1', 'm2', 'm3']"
+ },
+ {
+  "name": "stopped m1: `nca stop` stops the daemon",
+  "ok": true,
+  "detail": "exit 0, unit inactive"
+ },
+ {
+  "name": "stopped m1 restore A: exits non-zero",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "stopped m1 restore A: message names the cluster of the machine",
+  "ok": false,
+  "detail": "local.db caches the name 'nca-bl-edge030-b'; expects 'cluster \"nca-bl-edge030-a\" (id 9328bc4f-769d-4216-a5b9-cf5451e2bd4c)': False; text 'error: conflict: this machine already belongs to cluster \"nca-bl-edge030-b\" (id 969f2f17-ca64-49e5-b035-5a60ef9d49b9); nca init does not start another cluster here (the daemon of this machine is not running; start it with nca start)'"
+ },
+ {
+  "name": "stopped m1 restore A: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": true,
+  "detail": "1 tls files, 14 files hashed, raft prefix 19 entries; differences: []"
+ },
+ {
+  "name": "stopped m1 restore B: exits non-zero",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "stopped m1 restore B: message names the cluster of the machine",
+  "ok": false,
+  "detail": "local.db caches the name 'nca-bl-edge030-b'; expects 'cluster \"nca-bl-edge030-a\" (id 9328bc4f-769d-4216-a5b9-cf5451e2bd4c)': False; text 'error: conflict: this machine already belongs to cluster \"nca-bl-edge030-b\" (id 969f2f17-ca64-49e5-b035-5a60ef9d49b9); nca init does not start another cluster here (the daemon of this machine is not running; start it with nca start)'"
+ },
+ {
+  "name": "stopped m1 restore B: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": true,
+  "detail": "1 tls files, 14 files hashed, raft prefix 19 entries; differences: []"
+ },
+ {
+  "name": "stopped m1: after `nca start` the machine is back in cluster A with the same tls files, identity rows (not last_leader, worker_authorization_lease), log prefix, files outside the four databases and status",
+  "ok": false,
+  "detail": "start exit 0; status back: False; differences to before the stop: [('files', ['/var/lib/nca/overlay.key']), ('listing', ['f 600 /var/lib/nca/overlay.key']), ('identity', ['worker_authorization_roster'])]"
+ },
+ {
+  "name": "stopped m1: after `nca start` every container has the same id and start time",
+  "ok": true,
+  "detail": "2 containers; differences: []"
+ },
+ {
+  "name": "stopped m1: a write through m1 commits after the restart",
+  "ok": false,
+  "detail": "set edge030-m1-5 exit 0, listed on ['m1'] of ['m1', 'm2', 'm3']"
+ },
+ {
+  "name": "stopped m2: `nca stop` stops the daemon",
+  "ok": true,
+  "detail": "exit 0, unit inactive"
+ },
+ {
+  "name": "stopped m2 restore A: exits non-zero",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "stopped m2 restore A: message names the cluster of the machine",
+  "ok": false,
+  "detail": "local.db caches the name 'nca-bl-edge030-b'; expects 'cluster \"nca-bl-edge030-a\" (id 9328bc4f-769d-4216-a5b9-cf5451e2bd4c)': False; text 'error: conflict: this machine already belongs to cluster \"nca-bl-edge030-b\" (id 969f2f17-ca64-49e5-b035-5a60ef9d49b9); nca init does not start another cluster here (the daemon of this machine is not running; start it with nca start)'"
+ },
+ {
+  "name": "stopped m2 restore A: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": true,
+  "detail": "1 tls files, 14 files hashed, raft prefix 24 entries; differences: []"
+ },
+ {
+  "name": "stopped m2 restore B: exits non-zero",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "stopped m2 restore B: message names the cluster of the machine",
+  "ok": false,
+  "detail": "local.db caches the name 'nca-bl-edge030-b'; expects 'cluster \"nca-bl-edge030-a\" (id 9328bc4f-769d-4216-a5b9-cf5451e2bd4c)': False; text 'error: conflict: this machine already belongs to cluster \"nca-bl-edge030-b\" (id 969f2f17-ca64-49e5-b035-5a60ef9d49b9); nca init does not start another cluster here (the daemon of this machine is not running; start it with nca start)'"
+ },
+ {
+  "name": "stopped m2 restore B: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": true,
+  "detail": "1 tls files, 14 files hashed, raft prefix 24 entries; differences: []"
+ },
+ {
+  "name": "stopped m2: after `nca start` the machine is back in cluster A with the same tls files, identity rows (not last_leader, worker_authorization_lease), log prefix, files outside the four databases and status",
+  "ok": false,
+  "detail": "start exit 0; status back: False; differences to before the stop: [('files', ['/var/lib/nca/overlay.key']), ('listing', ['f 600 /var/lib/nca/overlay.key']), ('identity', ['worker_authorization_roster'])]"
+ },
+ {
+  "name": "stopped m2: after `nca start` every container has the same id and start time",
+  "ok": true,
+  "detail": "3 containers; differences: []"
+ },
+ {
+  "name": "stopped m2: a write through m2 commits after the restart",
+  "ok": false,
+  "detail": "set edge030-m2-6 exit 0, listed on ['m2'] of ['m1', 'm2', 'm3']"
+ },
+ {
+  "name": "cluster B shut down",
+  "ok": true,
+  "detail": "machine m4 stopped"
+ },
+ {
+  "name": "restore of B's backup on the fresh m5 succeeds with B's cluster id",
+  "ok": true,
+  "detail": "exit 0, cluster id 969f2f17-ca64-49e5-b035-5a60ef9d49b9, B's 969f2f17-ca64-49e5-b035-5a60ef9d49b9"
+ },
+ {
+  "name": "stopped m5 right after its restore: `nca stop` stops the daemon",
+  "ok": true,
+  "detail": "exit 0"
+ },
+ {
+  "name": "stopped m5 (just restored) restore A: exits non-zero",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "stopped m5 (just restored) restore A: message names the cluster of the machine",
+  "ok": true,
+  "detail": "local.db caches the name 'nca-bl-edge030-b'; expects 'cluster \"nca-bl-edge030-b\" (id 969f2f17-ca64-49e5-b035-5a60ef9d49b9)': True; text 'error: conflict: this machine already belongs to cluster \"nca-bl-edge030-b\" (id 969f2f17-ca64-49e5-b035-5a60ef9d49b9); nca init does not start another cluster here (the daemon of this machine is not running; start it with nca start)'"
+ },
+ {
+  "name": "stopped m5 (just restored) restore A: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": true,
+  "detail": "1 tls files, 10 files hashed, raft prefix 6 entries; differences: []"
+ },
+ {
+  "name": "m5 is back in B's cluster after `nca start`",
+  "ok": true,
+  "detail": "start exit 0; status back: True"
+ },
+ {
+  "name": "running m5 (restored) restore B: exits non-zero",
+  "ok": false,
+  "detail": "exit 0"
+ },
+ {
+  "name": "running m5 (restored) restore B: message names the cluster of the machine",
+  "ok": false,
+  "detail": "expects 'cluster \"nca-bl-edge030-b\" (id 969f2f17-ca64-49e5-b035-5a60ef9d49b9)': False; text 'initialised cluster 969f2f17-ca64-49e5-b035-5a60ef9d49b9\\nmachine         0000000000000002\\nca fingerprint  b75103737b3742473b34d9c51adb1253d7fd5124e5ce3ab56e7367c8930\u2026\\napi key         <secret>'"
+ },
+ {
+  "name": "running m5 (restored) restore B: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": false,
+  "detail": "1 tls files, 21 files hashed, raft prefix 18 entries; differences: [('files', ['/var/lib/nca/local.db', '/var/lib/nca/overlay.key', '/var/lib/nca/raft.db', '/var/lib/nca/snapshot.db', '/var/lib/nca/state.db', '/var/lib/nca/tls/ca.pem', '/var/lib/nca/usage.db', '/var/lib/nca/usage.db-shm', '/var/lib/nca/usage.db-wal']), ('listing', ['f 600 /var/lib/nca/overlay.key']), ('tls', ['/var/lib/nca/tls/ca.pem']), ('identity', ['ca.key', 'ca.pem', 'cert.pem', 'install_id', 'key.pem', 'worker_authorization_roster', 'worker_ca.key', 'worker_ca.pem', 'worker_secret_cache_key']), ('raft', [{'upto': 24, 'entries': 18, 'max_idx_now': 24, 'sha256': '2d0603efc38eaf7f87eaa3b7e0d1243ccafbb1613cd77f9d0e27004677866bba'}, {'upto': 24, 'entries': 10, 'max_idx_now': 16, 'sha256': 'e033f9d1552ee45926a276c6cbbb4c3c49eb9293c4fb0370b22e90b7a30e49bc'}]), ('containers', [\"('88e2a0992da9a59274c4c5a9c7165ce723ea3d42d5580ee6f3109608f9de3e28', ['/nca-edge030-app-main-0-g1', 'true', '2026-12-16T11:25:55.840678697Z'])\", \"('fc78f323598c6f82725801e754934a636e031f2c63fbd73681ff9ae85b0fc880', ['/nca-edge030-app-main-0-g1', 'true', '2026-12-16T11:27:21.429685574Z'])\"])]"
+ },
+ {
+  "name": "running m5 (restored) restore B: a write through m5 commits",
+  "ok": true,
+  "detail": "set edge030-m5-7 exit 0, listed on ['m5'] of ['m5']"
+ },
+ {
+  "name": "running m5 (restored) restore A: exits non-zero",
+  "ok": false,
+  "detail": "exit 0"
+ },
+ {
+  "name": "running m5 (restored) restore A: message names the cluster of the machine",
+  "ok": false,
+  "detail": "expects 'cluster \"nca-bl-edge030-b\" (id 969f2f17-ca64-49e5-b035-5a60ef9d49b9)': False; text 'initialised cluster 9328bc4f-769d-4216-a5b9-cf5451e2bd4c\\nmachine         0000000000000004\\nca fingerprint  f076d7501c2c0bda583a3296ec55254f8124a3ad66f259932105415522d\u2026\\napi key         <secret>'"
+ },
+ {
+  "name": "running m5 (restored) restore A: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": false,
+  "detail": "1 tls files, 20 files hashed, raft prefix 12 entries; differences: [('files', ['/var/lib/nca/local.db', '/var/lib/nca/raft.db', '/var/lib/nca/snapshot.db', '/var/lib/nca/state.db', '/var/lib/nca/tls/ca.pem', '/var/lib/nca/usage.db', '/var/lib/nca/usage.db-shm', '/var/lib/nca/usage.db-wal']), ('tls', ['/var/lib/nca/tls/ca.pem']), ('identity', ['block', 'ca.key', 'ca.pem', 'cert.pem', 'cluster_id', 'data_key', 'install_id', 'key.pem', 'last_leader', 'machine_id', 'worker_authorization_roster', 'worker_ca.key', 'worker_ca.pem', 'worker_secret_cache_key']), ('raft', [{'upto': 18, 'entries': 12, 'max_idx_now': 18, 'sha256': '670a0c099ef81db6644a9bfc3b03a662207a51c7337c98f53fbdb49824a16030'}, {'upto': 18, 'entries': 12, 'max_idx_now': 19, 'sha256': '18b3d7570a87dc37857be9be38d92a530dfe4b37ddee187b7e25af70091dea56'}]), ('containers', [\"('fc78f323598c6f82725801e754934a636e031f2c63fbd73681ff9ae85b0fc880', ['/nca-edge030-app-main-0-g1', 'true', '2026-12-16T11:27:21.429685574Z'])\"]), ('status', [{'cluster_id': '969f2f17-ca64-49e5-b035-5a60ef9d49b9', 'machine': '0000000000000002', 'role': 'voter', 'initialised': True, 'cluster': {'id': '969f2f17-ca64-49e5-b035-5a60ef9d49b9', 'name': 'nca-bl-edge030-b', 'machine_count': 1, 'voter_ids': ['0000000000000002'], 'quorum_available': True}, 'machines': [('0000000000000002', '172.31.247.15:7400', 'controller', 'active')]}, {'cluster_id': '9328bc4f-769d-4216-a5b9-cf5451e2bd4c', 'machine': '0000000000000004', 'role': 'voter', 'initialised': True, 'cluster': {'id': '9328bc4f-769d-4216-a5b9-cf5451e2bd4c', 'name': 'nca-bl-edge030-a', 'machine_count': 1, 'voter_ids': ['0000000000000004'], 'quorum_available': True}, 'machines': [('0000000000000004', '172.31.247.15:7400', 'controller', 'active')]}])]"
+ },
+ {
+  "name": "running m5 (restored) restore A: a write through m5 commits",
+  "ok": true,
+  "detail": "set edge030-m5-8 exit 0, listed on ['m5'] of ['m5']"
+ },
+ {
+  "name": "m1: still in cluster A at the end",
+  "ok": false,
+  "detail": "cluster 969f2f17-ca64-49e5-b035-5a60ef9d49b9, machine 0000000000000002 (was 0000000000000001), 1 machines"
+ },
+ {
+  "name": "m1: tls files, identity rows (not last_leader, worker_authorization_lease) and containers at the end equal those before the first attempt",
+  "ok": false,
+  "detail": "differences: [('tls', ['/var/lib/nca/tls/ca.pem']), ('identity', ['block', 'ca.key', 'ca.pem', 'cert.pem', 'cluster_id', 'data_key', 'install_id', 'key.pem', 'machine_id', 'voters', 'worker_authorization_roster', 'worker_ca.key', 'worker_ca.pem', 'worker_secret_cache_key']), ('containers', [\"('283ee15592f0804249dc2600518e884f9e368618611a5390d8b7a23eec8a2031', ['/nca-edge030-app-main-0-g1', 'true', '2026-12-16T11:11:30.885902795Z'])\"])]"
+ },
+ {
+  "name": "m2: still in cluster A at the end",
+  "ok": false,
+  "detail": "cluster 969f2f17-ca64-49e5-b035-5a60ef9d49b9, machine 0000000000000002 (was 0000000000000002), 1 machines"
+ },
+ {
+  "name": "m2: tls files, identity rows (not last_leader, worker_authorization_lease) and containers at the end equal those before the first attempt",
+  "ok": false,
+  "detail": "differences: [('tls', ['/var/lib/nca/tls/ca.pem']), ('identity', ['ca.key', 'ca.pem', 'cert.pem', 'cluster_id', 'data_key', 'install_id', 'key.pem', 'voters', 'worker_authorization_roster', 'worker_ca.key', 'worker_ca.pem', 'worker_secret_cache_key']), ('containers', [\"('25308416a48d66906473c5b5c29c3b6671f76a52d1e221eaf53bcf54c1ea4546', ['/nca-edge030-app-main-1-g1', 'true', '2026-12-16T11:11:30.985920863Z'])\", \"('31ca0786e406fb4c3c55ad6c53daefae6960ef17ef37c20f1c17bffd44179c22', ['/nca-caddy', 'true', '2026-12-16T11:15:37.416335311Z'])\", \"('8a6e6f1e8c545c49bd2b9a65f76ad32b659da521db3439b99e871b4f5651edfd', ['/nca-edge030-app-main-0-g1', 'true', '2026-12-16T11:16:49.454961459Z'])\", \"('a11c862aac97620636df7e1dac94a4aae3b6048ff3b9df7b811fbe8a952eccd7', ['/nca-caddy-dns', 'true', '2026-12-16T11:15:36.971129723Z'])\"])]"
+ },
+ {
+  "name": "m3: still in cluster A at the end",
+  "ok": false,
+  "detail": "status unreadable: {'error': 'RuntimeError: nca (\\'machines\\',) on m3: exit 1: {\"error\":{\"code\":\"unavailable\",\"message\":\"not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {3} (request req_e3f1d71b83684dbfacd6b3a47fe988e'}"
+ },
+ {
+  "name": "m3: tls files, identity rows (not last_leader, worker_authorization_lease) and containers at the end equal those before the first attempt",
+  "ok": true,
+  "detail": "differences: []"
+ },
+ {
+  "name": "A's app still has 3 ready pods at the end",
+  "ok": false,
+  "detail": "0 of 1 ready"
+ },
+ {
+  "name": "a write through m3 commits at the end",
+  "ok": false,
+  "detail": "secret set exit 1: error: unavailable: no leader (request req_538e2c156ca941aab081ca18bfdb1b4b)"
+ }
+]

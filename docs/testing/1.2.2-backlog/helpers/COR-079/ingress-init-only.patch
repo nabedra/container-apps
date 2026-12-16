@@ -1,0 +1,10 @@
+--- a/daemon/src/machine/mod.rs
++++ b/daemon/src/machine/mod.rs
+@@ -326,6 +326,7 @@
+             next_deadline = next;
+             let ingress = v.record.info.ingress
+                 || v.record.info.labels.get("ingress").map(String::as_str) == Some("true");
++            let ingress = ingress && v.record.id.0 == 1;
+             // The voter can advance the endpoint book after the rest of the same view.
+             let stamp = (v.cursor, v.sections_hash, v.endpoints_digest, elapsed);
+             if let Some((_, peers)) = last_ok.as_ref().filter(|(loaded, _)| *loaded == stamp) {

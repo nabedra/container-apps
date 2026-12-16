@@ -1,0 +1,47 @@
+[
+ {
+  "name": "H/S200: succeeds",
+  "ok": true,
+  "detail": "ok=True null"
+ },
+ {
+  "name": "H/S200: slot 0 volume is 200Mi",
+  "ok": true,
+  "detail": "size=209715200 state=detached"
+ },
+ {
+  "name": "H/S200: declared size 200Mi",
+  "ok": true,
+  "detail": "{\"/data\": {\"name\": \"data\", \"type\": \"local\", \"size\": \"200Mi\"}}"
+ },
+ {
+  "name": "H/S200: slot 0 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '61cad56d29a6ce913d9b8ee368e27deeed868c62fc16dac4fbf134dd8d2f4952', 'size': 62914560}"
+ },
+ {
+  "name": "H/H:start: no pod container running at scale=0",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "H/S200:before: no pod container running at scale=0",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "H/S200:after: no pod container running at scale=0",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "H/S200:settled: no pod container running at scale=0",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "H: slot 0 started with sha256 of the bytes written",
+  "ok": true,
+  "detail": ""
+ }
+]

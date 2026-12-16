@@ -1,0 +1,13 @@
+daemon/src/api/client.rs:935:        if let Some(x) = std::env::var_os("XDG_CONFIG_HOME").filter(|v| !v.is_empty()) {
+daemon/src/api/client.rs:938:        let home = std::env::var_os("HOME")
+daemon/src/auth/mod.rs:717:        .dangerous()
+daemon/src/auth/mod.rs:743:impl rustls::client::danger::ServerCertVerifier for PinnedCa {
+daemon/src/auth/signed.rs:6:use rustls::client::danger::ServerCertVerifier;
+daemon/src/cli/mod.rs:54:    std::env::var_os("NCA_SOCKET")
+daemon/src/cli/mod.rs:898:                if std::env::var_os("INVOCATION_ID").is_some() {
+daemon/src/cli/mod.rs:954:    let level = std::env::var("NCA_LOG")
+daemon/src/machine/view.rs:1746:    let spread = std::env::var_os("NCA_FIXTURE_SPREAD_VIEW_POLLS").is_some();
+daemon/src/probe.rs:153:    *LOUD.get_or_init(|| std::env::var_os("NCA_PROBE").is_some())
+daemon/src/probe.rs:193:    let loud = std::env::var_os("NCA_PROBE").is_some();
+daemon/src/state/machines.rs:561:    if std::env::var_os("NCA_FIXTURE_NO_MACHINE_RESERVE").is_some() {
+daemon/src/swim/mod.rs:492:                        if std::env::var("NCA_SWIM_TRACE_SUBJECT")

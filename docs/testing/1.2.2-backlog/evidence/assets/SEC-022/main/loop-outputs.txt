@@ -1,0 +1,72 @@
+local-rotate-1.txt: {
+  "name": "sec022-l1",
+  "updated_at": 1797421158216,
+  "version": 2
+}
+exit 0
+local-rotate-2.txt: {
+  "name": "sec022-l2",
+  "updated_at": 1797421158506,
+  "version": 2
+}
+exit 0
+local-rotate-3.txt: {
+  "name": "sec022-l3",
+  "updated_at": 1797421158776,
+  "version": 2
+}
+exit 0
+local-set-1.txt: {
+  "name": "sec022-l1",
+  "updated_at": 1797421157226,
+  "version": 1
+}
+exit 0
+local-set-2.txt: {
+  "name": "sec022-l2",
+  "updated_at": 1797421157650,
+  "version": 1
+}
+exit 0
+local-set-3.txt: {
+  "name": "sec022-l3",
+  "updated_at": 1797421157949,
+  "version": 1
+}
+exit 0
+remote-rotate-1.txt: {
+  "name": "sec022-r1",
+  "updated_at": 1797421159421,
+  "version": 2
+}
+exit 0
+remote-rotate-2.txt: {
+  "name": "sec022-r2",
+  "updated_at": 1797421159726,
+  "version": 2
+}
+exit 0
+remote-rotate-3.txt: {
+  "name": "sec022-r3",
+  "updated_at": 1797421159923,
+  "version": 2
+}
+exit 0
+remote-set-1.txt: {
+  "name": "sec022-r1",
+  "updated_at": 1797421158953,
+  "version": 1
+}
+exit 0
+remote-set-2.txt: {
+  "name": "sec022-r2",
+  "updated_at": 1797421159078,
+  "version": 1
+}
+exit 0
+remote-set-3.txt: {
+  "name": "sec022-r3",
+  "updated_at": 1797421159221,
+  "version": 1
+}
+exit 0
