@@ -1,0 +1,18 @@
+{
+ "control: the world-readable reference (0644) fails the mode check": {
+  "ok": true,
+  "detail": "creation check False, end-state False"
+ },
+ "control: the reference created 0666 under umask 000 fails the mode check": {
+  "ok": true,
+  "detail": "creation check False"
+ },
+ "control: the reference created 0644 then changed to 0600 fails the creation check and passes an end-state check": {
+  "ok": true,
+  "detail": "creation check False, end-state check True"
+ },
+ "control: the reference created 0600 passes both": {
+  "ok": true,
+  "detail": "(True, True)"
+ }
+}
