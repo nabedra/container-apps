@@ -1,0 +1,32 @@
+[    0.0s] uptime start: 22:53:30 up  6:58,  1 user,  load average: 30.93, 24.02, 23.09
+[   32.7s] pods [{'id': 'pp:0:77', 'machine': 'm1', 'addresses': ['100.64.0.2'], 'ready': True, 'state': 'ready'}, {'id': 'pp:1:77', 'machine': 'm2', 'addresses': ['100.64.1.2'], 'ready': True, 'state': 'ready'}, {'id': 'pp:2:77', 'machine': 'm3', 'addresses': ['100.64.2.2'], 'ready': True, 'state': 'ready'}, {'id': 'pp:3:77', 'machine': 'm4', 'addresses': ['100.64.3.2'], 'ready': True, 'state': 'ready'}]
+[   36.7s] addresses {'m1': {'host': '172.31.235.11', 'gw': '100.64.0.1', 'docker0': '10.210.0.1'}, 'm2': {'host': '172.31.235.12', 'gw': '100.64.1.1', 'docker0': '10.210.0.1'}, 'm3': {'host': '172.31.235.13', 'gw': '100.64.2.1', 'docker0': '10.210.0.1'}, 'm4': {'host': '172.31.235.14', 'gw': '100.64.3.1', 'docker0': '10.210.0.1'}}
+[   37.7s] uptime captures started: 22:54:08 up  6:59,  1 user,  load average: 25.42, 23.61, 23.01
+[   39.5s] echo before from m1: to-pod-m2 5/5, to-pod-m3 5/5, to-pod-m4 5/5, to-outside 5/5
+[   40.4s] echo before from m2: to-pod-m1 5/5, to-pod-m3 5/5, to-pod-m4 5/5, to-outside 5/5
+[   47.2s] group 1/18 m1->m1 host 172.31.235.11
+[   54.4s] group 2/18 m1->m1 gw 100.64.0.1
+[   62.1s] group 3/18 m1->m1 docker0 10.210.0.1
+[   69.8s] group 4/18 m1->m2 host 172.31.235.12
+[   77.5s] group 5/18 m1->m2 gw 100.64.1.1
+[   84.4s] group 6/18 m1->m3 host 172.31.235.13
+[   91.9s] group 7/18 m1->m3 gw 100.64.2.1
+[   99.4s] group 8/18 m1->m4 host 172.31.235.14
+[  107.6s] group 9/18 m1->m4 gw 100.64.3.1
+[  115.3s] group 10/18 m2->m1 host 172.31.235.11
+[  122.9s] group 11/18 m2->m1 gw 100.64.0.1
+[  131.2s] group 12/18 m2->m2 host 172.31.235.12
+[  137.6s] group 13/18 m2->m2 gw 100.64.1.1
+[  143.3s] group 14/18 m2->m2 docker0 10.210.0.1
+[  149.1s] group 15/18 m2->m3 host 172.31.235.13
+[  154.9s] group 16/18 m2->m3 gw 100.64.2.1
+[  160.7s] group 17/18 m2->m4 host 172.31.235.14
+[  166.6s] group 18/18 m2->m4 gw 100.64.3.1
+[  166.6s] uptime probes done: 22:56:17 up  7:01,  1 user,  load average: 28.24, 28.27, 24.97
+[  168.1s] echo after from m1: to-pod-m2 5/5, to-pod-m3 5/5, to-pod-m4 5/5, to-outside 5/5
+[  168.7s] echo after from m2: to-pod-m1 5/5, to-pod-m3 5/5, to-pod-m4 5/5, to-outside 5/5
+[  171.5s] capture m1: 1454 packets, 696 with a marker
+[  171.5s] capture m2: 1451 packets, 696 with a marker
+[  171.5s] capture m3: 761 packets, 156 with a marker
+[  171.5s] capture m4: 762 packets, 156 with a marker
+[  172.3s] uptime end: 22:56:23 up  7:01,  1 user,  load average: 26.46, 27.90, 24.87

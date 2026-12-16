@@ -1,0 +1,227 @@
+[
+ {
+  "check": "before the run: four machines active, three voters, quorum",
+  "ok": true,
+  "run": "r5",
+  "waited": {
+   "after_s": 3.6,
+   "machines": 4
+  }
+ },
+ {
+  "bound_s": 65,
+  "check": "bound from the configuration of M is 65 s (5 + 30 + 30)",
+  "machine_reconcile_interval_s": 5,
+  "ok": true,
+  "run": "r5",
+  "stop_grace_s": 30,
+  "view_poll_timeout_s": 30
+ },
+ {
+  "check": "before the fault: at least 2 ready pods (no persistent volume, exit on SIGTERM) of `term` on M, `stubborn` ready, and listed by `docker ps` (exit 0)",
+  "docker_ps": [
+   "nca-stubborn-main-0-g5 Up 9 seconds",
+   "nca-term-main-1-g5 Up 9 seconds",
+   "nca-term-main-0-g5 Up 9 seconds",
+   "nca-caddy Up 14 seconds",
+   "nca-caddy-dns Up 15 seconds",
+   "rec008-plain Up 3 minutes"
+  ],
+  "docker_ps_rc": 0,
+  "ingress": true,
+  "machine_role": "controller",
+  "ok": true,
+  "plain_id": "3d47b863f7dd",
+  "run": "r5",
+  "term_ready": 2
+ },
+ {
+  "check": "before the removal no peer call is answered `gone` (410)",
+  "ok": true,
+  "run": "r5",
+  "statuses": [
+   200,
+   400,
+   401,
+   404,
+   503
+  ]
+ },
+ {
+  "check": "after the daemon stops its containers are still running",
+  "docker_ps": [
+   "nca-stubborn-main-0-g5 Up 10 seconds",
+   "nca-term-main-1-g5 Up 10 seconds",
+   "nca-term-main-0-g5 Up 10 seconds",
+   "nca-caddy Up 15 seconds",
+   "nca-caddy-dns Up 16 seconds",
+   "rec008-plain Up 3 minutes"
+  ],
+  "ok": true,
+  "run": "r5"
+ },
+ {
+  "check": "machines.remove(M, force=True) is accepted and M leaves the machine list",
+  "error": null,
+  "ok": true,
+  "run": "r5",
+  "took_s": 0.03,
+  "unreachable_after": [
+   3.6,
+   "suspect"
+  ]
+ },
+ {
+  "check": "after the removal the voters have a quorum: cluster status says so and a write is committed",
+  "leader": "0000000000000004",
+  "machines": 3,
+  "ok": true,
+  "quorum_available": true,
+  "run": "r5",
+  "voter_ids": [
+   "0000000000000001",
+   "0000000000000004",
+   "0000000000000008"
+  ],
+  "write_err": "",
+  "write_rc": 0
+ },
+ {
+  "answered_403": 0,
+  "answered_410": 42,
+  "body_sample": "{\"error\":{\"code\":\"gone\",\"message\":\"machine 0000000000000008 was removed from the cluster\",\"request_id\":\"req_514edcfc670242f2be0968b50944a9df\"}}",
+  "check": "peer calls with the machine's own certificate, daemon stopped, before its start: every one a worker may make is answered `gone` (410) by every voter",
+  "ok": true,
+  "run": "r5",
+  "unexpected": {},
+  "voters": [
+   "m1",
+   "m4"
+  ]
+ },
+ {
+  "all_gone_lines": [
+   [
+    0.12,
+    "2026-12-16T12:29:46.990073Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca contain"
+   ],
+   [
+    0.91,
+    "2026-12-16T12:29:47.780718Z ERROR nabedra_container_apps: this machine was removed from the cluster; its containers are gone and the daemon "
+   ]
+  ],
+  "check": "the first `gone` is in the machine's journal",
+  "first_gone_after_boot_cmd_s": 0.12,
+  "first_gone_line": "1797424186.990150 m2 nca[5682]: 2026-12-16T12:29:46.990073Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca containers",
+  "journal_lines": 52,
+  "ok": true,
+  "run": "r5"
+ },
+ {
+  "check": "from the boot to the end: every `docker ps` and `docker ps -a` exits 0 from the first answer on",
+  "max_gap_s": 1.12,
+  "nonzero_after": [],
+  "nonzero_count": 0,
+  "ok": true,
+  "run": "r5",
+  "samples": 83,
+  "samples_before_first_answer": 0
+ },
+ {
+  "bound_s": 65,
+  "by_offset": {
+   "+0s": {
+    "all": [],
+    "running": []
+   },
+   "+10s": {
+    "all": [],
+    "running": []
+   },
+   "+20s": {
+    "all": [],
+    "running": []
+   },
+   "+2s": {
+    "all": [],
+    "running": []
+   },
+   "+30s": {
+    "all": [],
+    "running": []
+   },
+   "+5s": {
+    "all": [],
+    "running": []
+   },
+   "+65s": {
+    "all": [],
+    "running": []
+   }
+  },
+  "check": "after the first `gone`: zero nca containers within 65 s of the first `gone`, by a `docker ps` that exits 0, and stays zero",
+  "containers_seen": {
+   "nca-caddy": "47f56c30893f",
+   "nca-caddy-dns": "29bd17ce5592",
+   "nca-stubborn-main-0-g5": "f1d50a50b86e",
+   "nca-term-main-0-g5": "654d7b4b92f5",
+   "nca-term-main-1-g5": "0332b3f98de2"
+  },
+  "first_zero_after_s": 0.77,
+  "last_sample_nca": [],
+  "ok": true,
+  "run": "r5",
+  "samples_after": 81,
+  "stays_zero": true
+ },
+ {
+  "check": "port 7400 (sampler, TCP listeners): port 7400 has no TCP listener from 0.77 s after the first `gone`, and stays closed",
+  "first_closed_after_s": 0.77,
+  "listeners_before": [
+   0
+  ],
+  "ok": true,
+  "run": "r5",
+  "stays_closed": true
+ },
+ {
+  "all_events": [],
+  "check": "after the first `gone`: the container without nca labels is untouched (same id, running, no kill, stop or destroy event)",
+  "id": "3d47b863f7dd",
+  "kill_stop_destroy_events": [],
+  "ok": true,
+  "run": "r5",
+  "running_at_end": true
+ },
+ {
+  "check": "port 7400 refuses a TCP connect from the host, from another machine and from M itself, and nothing listens on it",
+  "host_curl_rc": 7,
+  "host_devtcp": {
+   "err": "bash: connect: Connection refused\nbash: line 1: /dev/tcp/172.31.235.12/7400: Connection refused",
+   "rc": 1
+  },
+  "inside_devtcp": {
+   "err": "bash: connect: Connection refused\nbash: line 1: /dev/tcp/172.31.235.12/7400: Connection refused",
+   "rc": 1
+  },
+  "inside_loopback_curl_rc": 7,
+  "inside_own_ip_curl_rc": 7,
+  "m1_curl_rc": 7,
+  "m1_devtcp": {
+   "err": "bash: connect: Connection refused\nbash: line 1: /dev/tcp/172.31.235.12/7400: Connection refused",
+   "rc": 1
+  },
+  "ok": true,
+  "run": "r5",
+  "ss_listen_7400": "",
+  "ss_listen_udp_7400": ""
+ },
+ {
+  "check": "the local socket still answers and says the machine is not in a cluster (`initialised` false)",
+  "local_db": "view|0\nview_endpoint|0\nworker_secret_cache|0\nidentity_keys|left\nleft|{\"cluster_id\":\"b177a6d1-7f96-4e0d-8027-d56ccc351c6e\",\"machine\":\"0000000000000008\",\"at\":1797424186994,\"forgotten\":true,\"host_released\":true}\n---\narmed_pod_restart         local_event               stop_began              \nclosing_volume_container  pending_pod_restart       stop_grace              \ndaemon_webhook            pending_pod_start         view                    \ndelivery                  pending_report            view_endpoint           \nidentity                  pending_route_ready       worker_secret_cache",
+  "nca_status_text": "daemon      running (unit: active)\nversion     1.2.2\napi         v3\nstate       left the cluster\nmachine     0000000000000008 (no longer a member)\ncluster id  b177a6d1-7f96-4e0d-8027-d56ccc351c6e\nleft at     2026-12-16T12:29:46Z\n\nmachine 0000000000000008 left cluster b177a6d1-7f96-4e0d-80\u2026",
+  "ok": true,
+  "run": "r5",
+  "socket_status": "{\"api_version\":3,\"initialised\":false,\"left\":{\"cluster_id\":\"b177a6d1-7f96-4e0d-8027-d56ccc351c6e\",\"left_at\":1797424186994,\"machine\":\"0000000000000008\"},\"message\":\"machine 0000000000000008 left cluster b177a6d1-7f96-4e0d-8027-d56ccc351c6e: its containers and cluster network are removed and this daemon"
+ }
+]

@@ -1,0 +1,2 @@
+tcpdump: tcpdump version 4.99.6
+kernel: 6.18.58.1-microsoft-standard-WSL2

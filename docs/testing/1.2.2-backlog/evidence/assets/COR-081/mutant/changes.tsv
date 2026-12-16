@@ -1,0 +1,10 @@
+n	step	slot	machine	change	why	at_utc	log_idx	lo_utc	hi_utc
+C1	cycle 1: pod on an ingress machine not ready	0	m1	off	container running: readiness check failing	12:20:27.791	64	12:20:26.523	12:20:27.856
+C2	cycle 1: ready again	0	m1	on	ready	12:20:56.528	65	12:20:56.487	12:20:56.618
+C3	cycle 2: pod on the machine without ingress not ready	2	m3	off	container running: readiness check failing	12:21:35.797	71	12:21:35.780	12:21:35.843
+C4	cycle 2: ready again	2	m3	on	ready	12:22:05.801	72	12:22:05.769	12:22:05.831
+C5	scale 3 to 5	4	m2	on	ready	12:22:36.582	87	12:22:36.576	12:22:36.641
+C6	scale 3 to 5	3	m1	on	ready	12:22:36.690	88	12:22:36.677	12:22:36.738
+C7	scale 5 to 2 (redeploy)	2	m3	off	released	12:23:03.619	89	12:23:03.574	12:23:03.668
+C8	scale 5 to 2 (redeploy)	3	m1	off	released	12:23:03.619	89	12:23:03.574	12:23:03.668
+C9	scale 5 to 2 (redeploy)	4	m2	off	released	12:23:03.619	89	12:23:03.574	12:23:03.668
