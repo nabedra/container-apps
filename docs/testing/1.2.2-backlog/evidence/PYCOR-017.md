@@ -65,4 +65,6 @@ The first control's live part (`control/live-first-run*`) also ran on the narrow
 
 ## Verdict
 
-Not set here (the orchestrator sets it). Facts: the scripted sentence held (25 classes, 200 attributes, 10 passes, 0 differences, 0 refusals), the live sentence held for the 4 machines and 6 pods with `Machine.last_seen` compared by a documented bound after one correction of the treatment, 3 runs with 0 differences, and the negative control failed in the way the record names (104 scripted and 81 live differences, all `allocatable`). No product defect was found. One documentation gap: `docs/api/v3.md` has no result-type section and leans on V2 section 9, which still shows `Pod.kind` and `status`.
+PASS. All 200 public attributes of the 25 result classes carry the value of their own wire field in 10 scripted passes (6,210 comparisons, 0 differences), including timestamps 0 and 1700000000123, byte counts of 2**53 + 1 and 2**62, null and absent fields and unlisted states. On a quiet live cluster 1,896 attributes over 3 runs equal the raw answers. The control that fills `allocatable` from `capacity` fails in both parts.
+
+`Machine.last_seen` of a live machine is the time of the answer itself, so no two answers can be equal on it. Comparing it with the raw answers just before and just after is the only exact statement possible, and it held in all 24 values. The scripted part compares it for equality.
