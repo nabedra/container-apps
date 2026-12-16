@@ -50,6 +50,22 @@ const LOG_DRIVER: &str = "json-file";
 const LOG_MAX_SIZE: &str = "10m";
 const LOG_MAX_FILES: &str = "5";
 
+/// The oldest Docker Engine API the daemon works with: 1.42, Docker Engine 23.0. The newest
+/// request it relies on is `POST /containers/{id}/stop?signal=SIGTERM`, whose `signal` came
+/// in 1.42: an older Engine ignores it and stops a pod with the image's `STOPSIGNAL` instead.
+/// Everything else is older: `one-shot` on stats (1.41), `GET /distribution` (1.30),
+/// `HostConfig.Mounts` and `NanoCpus` (1.25), `PidsLimit` (1.23). The bridge option
+/// `gateway_mode_ipv4` is needed from Docker 28 on and ignored by older Engines.
+pub const MIN_API_VERSION: (u32, u32) = (1, 42);
+/// Upper bound of the host check's `GET /_ping`.
+const PING_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// `"1.45"` -> `(1, 45)`; `None` for anything else.
+fn api_version(s: &str) -> Option<(u32, u32)> {
+    let (major, minor) = s.trim().split_once('.')?;
+    Some((major.parse().ok()?, minor.parse().ok()?))
+}
+
 /// Processes and threads of every container `nca` creates, the proxy included: a fork bomb
 /// or a runaway process stops here and cannot exhaust the machine's process table.
 const PIDS_LIMIT: i64 = 4096;
@@ -799,18 +815,6 @@ impl Docker {
         Ok(*self.mem_total.get_or_init(|| total))
     }
 
-    /// Checks the configured Engine without changing its state.
-    pub(crate) async fn check_reachable(&self) -> Result<()> {
-        tokio::time::timeout(
-            Duration::from_secs(5),
-            self.call("GET", "/_ping", None, &[]),
-        )
-        .await
-        .map_err(|_| Error::unavailable("Docker Engine ping timed out"))?
-        .map_err(|error| Error::unavailable(format!("Docker Engine is unavailable: {error}")))?;
-        Ok(())
-    }
-
     async fn send(
         &self,
         method: &str,
@@ -1251,6 +1255,50 @@ fn exit_code_of(status: &str) -> Option<i64> {
 
 #[async_trait]
 impl ContainerRuntime for Docker {
+    /// `GET /_ping` answers, and its `Api-Version` header is at least [`MIN_API_VERSION`].
+    async fn check_host(&self) -> Result<()> {
+        let socket = self.socket.display();
+        let ping = async {
+            let resp = self.send("GET", "/_ping", None, &[]).await?;
+            let status = resp.status();
+            let version = resp
+                .headers()
+                .get("api-version")
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_string);
+            let bytes = read_body(resp.into_body(), BODY_MAX).await?;
+            if !status.is_success() {
+                return Err(map_status(status, &bytes));
+            }
+            Ok(version)
+        };
+        let version = tokio::time::timeout(PING_TIMEOUT, ping)
+            .await
+            .map_err(|_| Error::unavailable("no answer within 5 s".to_string()))
+            .and_then(|r| r)
+            .map_err(|e| {
+                Error::unavailable(format!(
+                    "Docker Engine is not reachable at {socket} ({}): start it \
+                     (systemctl start docker) or set docker_socket in /etc/nca/config.json",
+                    e.message
+                ))
+            })?
+            .unwrap_or_default();
+        let (major, minor) = MIN_API_VERSION;
+        if api_version(&version).is_none_or(|v| v < MIN_API_VERSION) {
+            let found = if version.is_empty() {
+                "no API version".to_string()
+            } else {
+                format!("API {version}")
+            };
+            return Err(Error::unavailable(format!(
+                "Docker Engine at {socket} reports {found}, and nca needs API {major}.{minor} \
+                 or newer (Docker Engine 23.0 or newer): upgrade Docker Engine"
+            )));
+        }
+        Ok(())
+    }
+
     async fn resolve_image(
         &self,
         image: &ImageRef,
@@ -1758,5 +1806,26 @@ impl ContainerRuntime for Docker {
             .unwrap_or(0)
             .saturating_sub(cache);
         Ok(Some((cpu_ns / 1000, memory)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn api_version_is_compared_by_number() {
+        let at_least = |s: &str| api_version(s).is_some_and(|v| v >= MIN_API_VERSION);
+        assert!(at_least("1.42"));
+        assert!(at_least("1.45"));
+        assert!(at_least("1.100"));
+        assert!(at_least("2.0"));
+        assert!(!at_least("1.41"));
+        assert!(!at_least("1.24"));
+        assert!(!at_least("1.9"));
+        assert_eq!(api_version(" 1.45 "), Some((1, 45)));
+        assert_eq!(api_version(""), None);
+        assert_eq!(api_version("1"), None);
+        assert_eq!(api_version("1.x"), None);
     }
 }

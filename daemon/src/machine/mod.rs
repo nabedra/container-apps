@@ -14,6 +14,7 @@ pub mod health;
 pub mod images; // 1.2.2 image collection
 pub mod joblogs;
 pub mod leave; // 1.1.0: DECISIONS 36
+mod reach; // 1.2.2 unreachable upstreams
 pub mod reconciler;
 mod route_activity; // 1.2.2 sleep and wake
 pub mod scrape; // 1.1.0: P9
@@ -68,8 +69,18 @@ pub struct MachineContext {
     pub images: images::ImageLocks,
 }
 
-/// The voters' peer endpoints from `local.db`.
+/// The voters' peer endpoints from `local.db`, or from the view while it could not be stored
+/// there (a full disk).
 pub fn voters(ctx: &MachineContext) -> Vec<SocketAddr> {
+    if ctx.view.unstored()
+        && let Some(listed) = ctx
+            .view
+            .current()
+            .map(|v| view::listed_voters(&v))
+            .filter(|v| !v.is_empty())
+    {
+        return listed;
+    }
     match ctx.local.get(VOTERS_KEY) {
         Ok(Some(bytes)) => serde_json::from_slice::<Vec<SocketAddr>>(&bytes).unwrap_or_default(),
         _ => Vec::new(),
@@ -124,6 +135,8 @@ pub async fn start(
         ctx.clone(),
         shutdown.clone(),
     )));
+    // (1.2.2) On ingress machines: the probes of the machines behind the loaded routes.
+    tasks.push(tokio::spawn(reach::run(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(feed(ctx, shutdown)));
     Ok(tasks)
 }

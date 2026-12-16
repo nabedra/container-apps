@@ -1,0 +1,2 @@
+[16:15:25] phase auditctl load 13.37 14.15 16.13
+[16:15:27] HOLDS | control: a valid infrastructure key refused on GET /v3/tokens and a valid read key refused on POST /v3/tokens (both 403) write request.refused lines with the key as actor | statuses 403, 403; lines [('GET /v3/tokens', 'token/0069a7', 'refused'), ('POST /v3/tokens', 'token/795a4d', 'refused')]; request ids req_7577cb0762eb4c8aba31655adfb31716, req_e2baf872cf6946fea99a28f2c47394e2
