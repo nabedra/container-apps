@@ -83,7 +83,7 @@ def main():
 
     # keep every local volume off machine 3: a machine that stores local volume slots cannot drain or leave, and the
     # state checks drain, leave and remove machine 3. Machines 1, 2 and 4 get `pool=core`; `pods23` requires it.
-    ms = json.loads(ok(cli.run(["machine", "list", "--json"]), "machine list").text)["items"]
+    ms = json.loads(ok(cli.run(["machines", "--json"]), "machines").text)["items"]
     for m in ms:
         if m["address"].split(":")[0] != f"{SUBNET}.13":
             ok(cli.run(["machine", "label", m["id"], "pool=core"]), f"label {m['id']}")
