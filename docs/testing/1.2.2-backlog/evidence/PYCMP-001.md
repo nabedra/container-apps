@@ -82,3 +82,13 @@ None found against the record. One cosmetic point, not a failure: for P3 (a `1.2
 SDK tree sha256 `208033a9b0678bed5ac349fe387fb6e04e7331c01c97bf40d3d59ad924636727`. 140 expectations, 10 failing in the first run; after a rerun of L2 (a harness fault: the value `b` was masked inside the code `incompatible_api`), the product failed 5 expectations: the 404 case (F4, a 1.0.0 daemon) named no SDK version ("... does not serve admin API v3. Use a matching 1.2 daemon."), and the `410 incompatible_api` answers of L0, L1, L2, L3 named no version to use. Sentences 1 to 3, 5, 7 and the live part were true; the control (the same `if False and (`) failed 12 more expectations in the same six cases. Side finding: a secret value `b` mangled the code through masking and the client stayed usable. All three are what #329 fixed; the data are in `assets/PYCMP-001/` (outside `rerun/`).
 
 End of work: load average 3.35, 7.57, 9.56 (1, 5, 15 min).
+
+## Verdict
+
+PASS at the second attempt, after one fix (#329).
+
+- A daemon of the same major works whatever its minor and patch (3 of 3). A 1.0.0, 0.9.0, 2.0.0 or 3.1.0 daemon raises `UnavailableError` with code `incompatible_api` after 1 request, and later calls raise it with none. The cases are the record's, moved from SDK 1.1.0 and `/v2` to SDK 1.2.2 and `/v3`.
+- All 13 refusals now name the SDK version and a release to use, and the daemon's version when it gave one. "The version to use" is a release line such as 1.2, because an SDK cannot know which releases exist.
+- The first attempt missed these names in five texts. It also showed that a secret value such as `b` hid the error code from the SDK. Both are fixed.
+- The first call works against all three live controllers, and the version it learns is the one `nca version` prints.
+- The control without the check goes on against the 2.0.0 daemon.
