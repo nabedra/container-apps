@@ -49,3 +49,13 @@ Time: first pass 17:12:58 to 17:16:22 UTC, load average 13.72 at the start and 3
 ## Verdict suggestion
 
 Every sentence of the record was observed except that item 10 shows `total == cpu + memory + disk` false in the live rows where the daemon rounds the total from the exact sum, and the live measurement needed a second pass over the same data (harness fault, described above). The orchestrator sets the verdict.
+
+## Verdict
+
+PASS at the first attempt, no fix needed, with one reading.
+
+- The SDK returns the exact decimals of the answer, also for `0.000000000000000001` and a 40-digit value, and adds no rounding of its own. The 8 argument combinations are sent as given, 5 invalid arguments send nothing, and a missing sheet raises `NotFoundError`.
+- Live, every field of every row equals an independent computation from the usage rows and the sheet, for a first sheet, a second one deployed after it, and one with a `match` rule.
+- Reading: the record says that `total == cpu + memory + disk` holds exactly, and also that the server rounds once per row. Both cannot hold in every row. The contract computes money exactly and rounds it once, so the total is the exact sum rounded once and can differ by one cent from the sum of the rounded parts: 23.32 + 38.76 + 1.14 is 63.22 and the total is 63.23. The equality is therefore tested on the scripted answers, where it shows that the SDK loses nothing, and the live rows are tested against the computation.
+- The control that parses through `float` fails the exact-value cases.
+- The live comparison ran twice over the same measurement. The first time the usage of the pods had not yet reached the controller that answered.
