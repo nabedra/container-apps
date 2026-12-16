@@ -50,3 +50,14 @@ The "resend once at no cost" of a kept-alive connection that turns out dead is n
 - The control is a copy with two lines patched; it models "reuses the dead connection without reconnecting" as no stale check and one attempt. No build of the daemon was involved.
 - No asynchronous client exists in the 1.2.2 SDK; the run covers the synchronous `Cluster` only.
 - Timing: the laptop was shared. `uptime` at the start of the scripted run: load 4.83 9.41 10.41 (18:06:52); at its end 36.33 22.78 15.11 (18:17:18). Live run: 13.90 at 18:13:56 and 31.78 at 18:17:46; live control: 31.78 at 18:17:47, 32.18 at 18:21:38. Every call was far below its bound.
+
+## Verdict
+
+PASS at the first attempt, no fix needed.
+
+- With connections closed after one request, after 5 s idle and by a TCP reset, 300 alternating reads and writes raise nothing, and each session has exactly 50 distinct write keys.
+- In the harder case the server applies a write and closes without an answer. All 200 such writes are sent again with the same key and applied once by the scripted server.
+- Live, after each of 20 restarts of the attached controller the next call succeeds within 0.9 s (bound 35 s), with one `Cluster` object throughout.
+- The control without the reconnect raises at the first call.
+- The live part ran twice. The first time the check restarted the daemon more often than systemd allows (5 starts in 10 s).
+- Beside the record: the free resend that the SDK's own comments promise for a dead reused connection never happens, because the count it looks at covers the connection's whole life (`_transport.py:1218`). Such a call costs one attempt and about 0.6 s.
