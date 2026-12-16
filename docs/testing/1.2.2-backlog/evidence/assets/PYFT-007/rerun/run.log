@@ -1,0 +1,26 @@
+== scripted part
+scripted exit 0
+load at the end 6.46; 82 s
+PASS: 0 failures of 93 checks
+== fleet
+19:51:50 init on m1 done
+19:51:52 join m2 as controller: rc 0 in 1.4 s
+19:51:54 join m4 as controller: rc 0 in 1.8 s
+19:51:56 join m3 as worker: rc 0 in 1.7 s
+19:51:57 join m5 as worker: rc 0 in 1.4 s
+19:51:59 join m6 as worker: rc 0 in 1.4 s
+19:51:59 label m1 (machine 0000000000000001) ctl=y: 200
+19:51:59 label m2 (machine 0000000000000002) ctl=y: 200
+== live part (product)
+live exit 0
+19:59:46 load at the end 6.20; 467 s
+19:59:46 PASS: 0 failures
+== negative control (SDK copy that ignores timeout)
+control exit 1 (must not be 0)
+20:01:48 FAIL P1 drain timeout='20s' #1 message names the machine and its status: message None; machine m3 state read right after: 'draining'
+20:01:48 FAIL P1 drain timeout='20s' #1 machine active again, drain failed with reason timeout: machine state 'draining', drain read {state: 'running', reason: None, message: None}
+20:01:54 PASS P1 drain timeout='20s' #1 a pod placed on it by selector is ready there: [('m3', 'ready', True)] after 6.3 s
+20:01:55 load at the end 7.42; 128 s
+20:01:55 FAIL: 11 failures
+== product tree after the control (must print nothing)
+left with this prefix: containers 0 networks 0 volumes 0

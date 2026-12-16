@@ -14,7 +14,7 @@ from typing import Any, Callable, Literal, Sequence, TypeVar, cast, overload
 
 from ._apps import AppCollection
 from ._certificates import CertificateCollection
-from ._common import check_flag, check_opaque_id
+from ._common import check_flag, check_opaque_id, scrubbed
 from ._deployment import Deployment, Preview
 from ._jobs import JobCollection
 from ._key import ApiKey
@@ -97,6 +97,7 @@ class Cluster:
     prices: PriceCollection
     webhooks: WebhookCollection
 
+    @scrubbed
     def __init__(self, endpoint: str, *, api_key: str, timeout: Timeout = "30s") -> None:
         parse_endpoint(endpoint)
         key = ApiKey.parse(api_key)
@@ -121,6 +122,7 @@ class Cluster:
         self.webhooks = WebhookCollection(transport)
 
     @classmethod
+    @scrubbed
     def from_env(cls) -> Cluster:
         """The client configured by environment variables: ``Cluster(NCA_ENDPOINT, api_key=NCA_API_KEY)``. Raises
         ``ValidationError`` naming a missing or empty variable (never its value)."""
@@ -189,6 +191,7 @@ class Cluster:
     def deploy(self, *resources: _Declaration, refresh_images: bool = False,
                dry_run: bool, adopt: Sequence[str] | None = None) -> Deployment | Preview: ...
 
+    @scrubbed
     @_review_args
     def deploy(
         self,

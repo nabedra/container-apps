@@ -1,0 +1,10 @@
+id	t_open	t_close	up	down	t_first_down	t_last_down	ended_by
+1	0.03	70.46	4493	20186	0.03	70.46	upstream_close
+2	70.46	70.46	0	0	None	None	upstream_unreachable
+3	71.07	200.13	3080	34972	71.07	200.13	client_close
+4	200.13	200.13	0	0	None	None	upstream_unreachable
+5	200.73	250.11	3080	14585	200.73	250.08	upstream_close
+6	250.11	250.11	0	0	None	None	upstream_unreachable
+7	250.67	250.67	0	0	None	None	upstream_unreachable
+8	251.69	251.69	0	0	None	None	upstream_unreachable
+9	253.84	310.98	3080	15099	253.85	302.06	client_close

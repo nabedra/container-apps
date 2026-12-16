@@ -1,0 +1,48 @@
+n	method	path	connection	body_bytes	values:where:form
+0	GET	/v3/info	conn1	0	
+1	PUT	/v3/secrets/tok-api	conn1	54	V06:body:json
+2	PUT	/v3/secrets/tok-api	conn1	57	V07:body:json
+3	PUT	/v3/secrets/tok-db	conn1	55	V08:body:json
+4	PUT	/v3/secrets/tok-db	conn1	56	V09:body:json
+5	PUT	/v3/secrets/tok-hook	conn1	57	V10:body:json
+6	PUT	/v3/secrets/tok-hook	conn1	54	V11:body:json
+7	PUT	/v3/secrets/reg-pw-a	conn1	58	V12:body:json
+8	PUT	/v3/secrets/reg-pw-b	conn1	54	V13:body:json
+9	POST	/v3/deploy	conn1	1307	
+10	POST	/v3/deploy	conn1	1307	
+11	GET	/v3/apps/pysec006-api	conn1	0	
+12	GET	/v3/apps/pysec006-api/history	conn1	0	
+13	GET	/v3/apps/pysec006-worker	conn1	0	
+14	GET	/v3/apps/pysec006-worker/history	conn1	0	
+15	GET	/v3/apps	conn1	0	
+16	GET	/v3/webhooks/pysec006-hook	conn1	0	
+17	GET	/v3/webhooks	conn1	0	
+18	GET	/v3/secrets	conn1	0	
+19	GET	/v3/secrets/tok-api	conn1	0	
+20	GET	/v3/secrets/tok-db	conn1	0	
+21	GET	/v3/secrets/tok-hook	conn1	0	
+22	GET	/v3/secrets/reg-pw-a	conn1	0	
+23	GET	/v3/secrets/reg-pw-b	conn1	0	
+24	GET	/v3/cluster/status	conn1	0	
+25	GET	/v3/events	conn1	0	
+26	PUT	/v3/secrets/tok-bad	conn2	61	V14:body:json
+27	PUT	/v3/secrets/tok-echo1	conn3	58	V15:body:json
+28	PUT	/v3/secrets/tok-echo2	conn4	56	V16:body:json
+29	PUT	/v3/secrets/tok-echo3	conn5	54	V17:body:json
+30	PUT	/v3/secrets/tok-echo4	conn6	55	V18:body:json
+31	PUT	/v3/secrets/tok-echo5	conn7	57	V19:body:json
+32	PUT	/v3/secrets/tok-echo6	conn8	54	V20:body:json
+33	PUT	/v3/secrets/tok-echo7	conn9	56	V21:body:json
+34	PUT	/v3/secrets/tok-drop1	conn10	54	V22:body:json
+35	PUT	/v3/secrets/tok-drop2	conn11	55	V23:body:json
+36	PUT	/v3/secrets/tok-x1	conn12	55	V24:body:json
+37	PUT	/v3/secrets/tok-x2a	conn13	56	V25:body:json
+38	PUT	/v3/secrets/tok-x2b	conn14	56	V26:body:json
+39	PUT	/v3/secrets/tok-cut1	conn15	57	V27:body:json
+40	PUT	/v3/secrets/tok-cut1	conn16	57	V27:body:json
+41	PUT	/v3/secrets/tok-cut2	conn16	57	V28:body:json
+42	PUT	/v3/secrets/tok-cut2	conn17	57	V28:body:json
+43	PUT	/v3/secrets/tok-cut2	conn18	57	V28:body:json
+44	PUT	/v3/secrets/tok-cut2	conn19	57	V28:body:json
+45	PUT	/v3/secrets/tok-cut2	conn20	57	V28:body:json
+46	PUT	/v3/secrets/tok-cut2	conn21	57	V28:body:json

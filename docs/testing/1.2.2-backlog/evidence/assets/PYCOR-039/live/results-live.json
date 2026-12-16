@@ -1,0 +1,329 @@
+[
+ {
+  "id": "K1a deploy action is created",
+  "ok": true,
+  "required": true,
+  "action": "created"
+ },
+ {
+  "id": "K1b the deployment is ready within 240 s",
+  "ok": true,
+  "required": true,
+  "state": "ready",
+  "at": 13.1
+ },
+ {
+  "id": "K1c with no sample pushed: desired_pods 1, ready_pods 1",
+  "ok": true,
+  "required": true,
+  "desired": 1,
+  "ready": 1
+ },
+ {
+  "id": "K1d the declaration read back equals the one sent, max_age 20000",
+  "ok": true,
+  "required": true,
+  "sent": {
+   "min": 1,
+   "max": 4,
+   "rules": [
+    {
+     "type": "custom",
+     "name": "queue_depth",
+     "target": 100.0,
+     "aggregation": "total",
+     "source": "external",
+     "max_age": 20000
+    }
+   ],
+   "scale_up_cooldown": 5000,
+   "scale_down_cooldown": 10000
+  },
+  "back": {
+   "min": 1,
+   "max": 4,
+   "rules": [
+    {
+     "type": "custom",
+     "name": "queue_depth",
+     "target": 100.0,
+     "aggregation": "total",
+     "source": "external",
+     "max_age": 20000
+    }
+   ],
+   "scale_up_cooldown": 5000,
+   "scale_down_cooldown": 10000
+  }
+ },
+ {
+  "id": "K2: desired_pods 3 and ready_pods 3 within 60 s of the first push of 250",
+  "ok": true,
+  "required": true,
+  "seconds": 17.9,
+  "desired_first_seen_s": 14.9,
+  "load": "6.16"
+ },
+ {
+  "id": "K3: desired_pods 4 and ready_pods 4 within 60 s of the first push of 10000",
+  "ok": true,
+  "required": true,
+  "seconds": 14.9,
+  "desired_first_seen_s": 11.9,
+  "load": "6.82"
+ },
+ {
+  "id": "K3b: desired_pods 1 and ready_pods 1 within 60 s of the first push of 0",
+  "ok": true,
+  "required": true,
+  "seconds": 11.9,
+  "desired_first_seen_s": 11.9,
+  "load": "5.30"
+ },
+ {
+  "id": "K3c consecutive count changes keep the cooldowns (5 s up, 10 s down, minus 1 s of polling slack)",
+  "ok": true,
+  "required": true,
+  "changes": [
+   [
+    31.0,
+    1,
+    3
+   ],
+   [
+    46.0,
+    3,
+    4
+   ],
+   [
+    76.0,
+    4,
+    1
+   ]
+  ],
+  "gaps": [
+   [
+    3,
+    4,
+    15.0
+   ],
+   [
+    4,
+    1,
+    30.0
+   ]
+  ],
+  "bad": []
+ },
+ {
+  "id": "K4 ramp to 3: desired_pods 3 and ready_pods 3 within 60 s of the first push of 250",
+  "ok": true,
+  "required": true,
+  "seconds": 16.9,
+  "desired_first_seen_s": 14.9,
+  "load": "5.46"
+ },
+ {
+  "id": "K4 after the pushes stop the count does not fall below 3 for 60 s (3 x max_age)",
+  "ok": true,
+  "required": true,
+  "last_push_end_s": 106.1,
+  "polls": 60,
+  "min_desired": 3,
+  "min_ready": 3,
+  "count_at_last_push": 3,
+  "min_desired_60_to_92s": 3
+ },
+ {
+  "id": "K5a the push with a timestamp 35 s in the past is accepted and visible in apps.metrics",
+  "ok": true,
+  "required": true,
+  "error": null,
+  "read": [
+   0.0,
+   1797447012917,
+   1797446980975
+  ],
+  "count_before": 3
+ },
+ {
+  "id": "K5 a sample older than max_age never causes a scale-down: desired_pods stays 3 for 60 s",
+  "ok": true,
+  "required": true,
+  "start_count": [
+   3,
+   3
+  ],
+  "polls": 60,
+  "min_desired": 3,
+  "min_ready": 3,
+  "first_row_below_3": null
+ },
+ {
+  "id": "K5b: desired_pods 1 and ready_pods 1 within 60 s of the first push of 0",
+  "ok": true,
+  "required": true,
+  "seconds": 13.0,
+  "desired_first_seen_s": 13.0,
+  "load": "7.42"
+ },
+ {
+  "id": "K6 ramp to 4: desired_pods 4 and ready_pods 4 within 60 s of the first push of 350",
+  "ok": true,
+  "required": true,
+  "seconds": 21.1,
+  "desired_first_seen_s": 16.2,
+  "load": "6.42"
+ },
+ {
+  "id": "K6a identical redeploy has action unchanged",
+  "ok": true,
+  "required": true,
+  "action": "unchanged"
+ },
+ {
+  "id": "K6b identical redeploy: count, pods, revision and generation kept for 45 s",
+  "ok": true,
+  "required": true,
+  "polls": 45,
+  "pod_reads": 23,
+  "bad_rows": [],
+  "bad_pod_ids": [],
+  "pods": [
+   "asq:0:48",
+   "asq:1:117",
+   "asq:2:117",
+   "asq:3:117"
+  ],
+  "revision_before": 1,
+  "generation_before": 1,
+  "revision_after": 1,
+  "generation_after": 1
+ },
+ {
+  "id": "K6c the declaration is unchanged after the identical redeploy",
+  "ok": true,
+  "required": true
+ },
+ {
+  "id": "K6d a changed policy (max 6, scale_down_cooldown 20s) has action updated",
+  "ok": true,
+  "required": true,
+  "action": "updated"
+ },
+ {
+  "id": "K6e changed policy within bounds: count and pods kept for 45 s",
+  "ok": true,
+  "required": true,
+  "polls": 45,
+  "pod_reads": 23,
+  "bad_rows": [],
+  "bad_pod_ids": [],
+  "pods": [
+   "asq:0:48",
+   "asq:1:117",
+   "asq:2:117",
+   "asq:3:117"
+  ],
+  "revision_before": 1,
+  "generation_before": 1,
+  "revision_after": 2,
+  "generation_after": 1
+ },
+ {
+  "id": "K6f the new policy is the declared one (max 6, 20000 ms)",
+  "ok": true,
+  "required": true,
+  "scale": {
+   "min": 1,
+   "max": 6,
+   "rules": [
+    {
+     "type": "custom",
+     "name": "queue_depth",
+     "target": 100.0,
+     "aggregation": "total",
+     "source": "external",
+     "max_age": 20000
+    }
+   ],
+   "scale_up_cooldown": 5000,
+   "scale_down_cooldown": 20000
+  }
+ },
+ {
+  "id": "K7a the deploy with max=2 has action updated",
+  "ok": true,
+  "required": true,
+  "action": "updated",
+  "desired_right_after": 2
+ },
+ {
+  "id": "K7b within 60 s of the deploy desired_pods 2 and ready_pods 2",
+  "ok": true,
+  "required": true,
+  "seconds": 0.4
+ },
+ {
+  "id": "K7c for 30 s after that desired_pods stays 2 and ready_pods 2 (pushes still recommend 4)",
+  "ok": true,
+  "required": true,
+  "polls": 30,
+  "min_max_desired": [
+   2,
+   2
+  ],
+  "desired_first_2_s": 0.4
+ },
+ {
+  "id": "W1 desired_pods stays within [1, 4] on every poll of asq, ready_pods never above 4",
+  "ok": true,
+  "required": true,
+  "polls": 422,
+  "min_desired": 1,
+  "max_desired": 4,
+  "max_ready": 4,
+  "max_running": 4
+ },
+ {
+  "id": "K8a deploy action is created",
+  "ok": true,
+  "required": true,
+  "action": "created"
+ },
+ {
+  "id": "K8b the default rules read back: cpu 70, cooldowns 30 s and 5 min",
+  "ok": true,
+  "required": true,
+  "back": {
+   "min": 1,
+   "max": 4,
+   "rules": [
+    {
+     "type": "cpu",
+     "target": 70.0
+    }
+   ],
+   "scale_up_cooldown": 30000,
+   "scale_down_cooldown": 300000
+  }
+ },
+ {
+  "id": "K8c within 180 s of the deploy desired_pods and ready_pods are above 1",
+  "ok": true,
+  "required": true,
+  "seconds": 15.0,
+  "desired_above_1_s": 13.0,
+  "load": "7.02"
+ },
+ {
+  "id": "K8d desired_pods stays within [1, 4]",
+  "ok": true,
+  "required": true,
+  "max_desired": 2,
+  "final": [
+   2,
+   2
+  ]
+ }
+]
