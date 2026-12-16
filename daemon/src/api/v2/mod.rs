@@ -452,9 +452,10 @@ async fn authenticate(
             .extensions()
             .get::<ConnectInfo<ConnInfo>>()
             .is_some_and(|c| c.0.is_local_socket());
+    let method = crate::api::audit::method_name(req.method());
     seen.route = Some(match &target.verb {
-        Some(verb) => format!("{} {template}:{verb}", req.method()),
-        None => format!("{} {template}", req.method()),
+        Some(verb) => format!("{method} {template}:{verb}"),
+        None => format!("{method} {template}"),
     });
     let bearer = http::bearer(req.headers())?;
     req.extensions_mut().insert(target);

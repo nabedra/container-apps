@@ -20,6 +20,24 @@ use std::time::{Duration, Instant};
 /// The `tracing` target of every audit line.
 pub(crate) const TARGET: &str = "nca::audit";
 
+/// The method as a route in a line names it: a standard method by name, any other `OTHER`,
+/// so a client cannot put text of its choosing (of any length) in a line.
+pub(crate) fn method_name(method: &axum::http::Method) -> &'static str {
+    use axum::http::Method;
+    match *method {
+        Method::GET => "GET",
+        Method::HEAD => "HEAD",
+        Method::POST => "POST",
+        Method::PUT => "PUT",
+        Method::DELETE => "DELETE",
+        Method::PATCH => "PATCH",
+        Method::OPTIONS => "OPTIONS",
+        Method::TRACE => "TRACE",
+        Method::CONNECT => "CONNECT",
+        _ => "OTHER",
+    }
+}
+
 /// How a caller is named in an audit line.
 pub(crate) fn actor(principal: &Principal) -> String {
     match principal {

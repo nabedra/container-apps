@@ -184,18 +184,9 @@ async fn peer_auth(
 
 /// The method and route template of a peer request, as an audit line names it: an admin
 /// request relayed to `/peer/v1/admin` (routed further inside) is `/peer/v1/admin/{*path}`,
-/// and a method no peer route has is `OTHER`, so the set of routes stays small.
+/// and the method is named by `audit::method_name`, so the set of routes stays small.
 fn peer_route(req: &Request<Body>) -> String {
-    use axum::http::Method;
-    let method = match *req.method() {
-        Method::GET => "GET",
-        Method::HEAD => "HEAD",
-        Method::POST => "POST",
-        Method::PUT => "PUT",
-        Method::DELETE => "DELETE",
-        Method::PATCH => "PATCH",
-        _ => "OTHER",
-    };
+    let method = crate::api::audit::method_name(req.method());
     let template = req
         .extensions()
         .get::<axum::extract::MatchedPath>()
