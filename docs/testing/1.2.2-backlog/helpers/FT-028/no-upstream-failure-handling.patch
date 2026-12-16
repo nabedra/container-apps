@@ -1,0 +1,23 @@
+--- a/daemon/src/proxy/mod.rs
++++ b/daemon/src/proxy/mod.rs
+@@ -821,9 +821,8 @@
+     let mut handle = upstream_proxy(
+         r,
+         resolver,
+-        json!({"selection_policy": {"policy": "round_robin"}, "retries": 2}),
++        json!({"selection_policy": {"policy": "round_robin"}}),
+     );
+-    handle["health_checks"] = json!({"passive": {"fail_duration": "10s", "max_fails": 2}});
+     json!({"match": [Value::Object(route_matcher(r))], "handle": [handle], "terminal": true})
+ }
+ 
+--- a/daemon/src/machine/mod.rs
++++ b/daemon/src/machine/mod.rs
+@@ -136,7 +136,6 @@
+         shutdown.clone(),
+     )));
+     // (1.2.2) On ingress machines: the probes of the machines behind the loaded routes.
+-    tasks.push(tokio::spawn(reach::run(ctx.clone(), shutdown.clone())));
+     tasks.push(tokio::spawn(feed(ctx, shutdown)));
+     Ok(tasks)
+ }

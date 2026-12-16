@@ -1,0 +1,4 @@
+17:17:44 MACHINES [{"id": "0000000000000001", "ingress": true, "labels": {"ingress": "true"}, "role": "controller", "state": "active"}, {"id": "0000000000000002", "ingress": true, "labels": {"ft028": "on", "ingress": "true"}, "role": "controller", "state": "active"}, {"id": "0000000000000003", "ingress": false, "labels": {"ft028": "on"}, "role": "worker", "state": "active"}, {"id": "0000000000000004", "ingress": false, "labels": {"ft028": "on"}, "role": "controller", "state": "active"}]
+17:17:47 REMOVED {"gone_after_s": 3.2}
+17:17:49 DEPLOYED {"load": ["13.88", "13.67", "13.53"], "seconds": 2.1}
+17:17:50 PLACEMENT {"containers": {"m2": ["57f27723a0b5"], "m3": ["c2266e96785f"], "m4": []}, "pods": [{"generation": 2, "id": "web:0:84", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 2, "id": "web:1:84", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
