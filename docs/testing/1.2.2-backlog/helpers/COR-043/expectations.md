@@ -70,6 +70,8 @@ Steps: deploy `web` (generation `g`), update twice (`g+1`, `g+2`), each time wai
 - L3: after the second removal and deploy the generation and every new container's label are above the first re-deploy's (`g+4` expected).
 - L4: over all containers created for `web`, ordered by creation time, the label never goes down and no label of an earlier incarnation reappears (Definition 1 applied to the labels). Every running container's label equals `AppStatus.generation` at the time of the snapshot, and the number of running containers after each ready is 2.
 
+- L5 (added before any counted run, after throwaway rehearsals of the harness on a cluster that was then rebuilt): a second app `web2` (`scale=2`, real pods) goes through deploy, update, restart, a rotated secret (`secrets.set` with a new value), rollback to the first revision, removal and deploy again. Expected generations on API, on the 3 stored rows, on every `Pod.generation` and on the labels of the 2 running containers: 1, 2, 3, 4, 5, 6 (each a new generation, `max + 1`). L5b: the containers created for `web2`, by creation time, follow Definition 1 on `nca.generation`. This covers restart, rotation and rollback with real pods in a fixed order, besides the random seeds of part R.
+
 ## Part R: real pods, smaller number of seeds
 
 The same generator, 5 seeds (ids `c43r<seed>a/b/c`, seeds 1..5), 30 operations, `scale=1` (one real pod per app, `stop_timeout="2s"`), same models as S with the same table (the state is read after the pod is `ready` again: `ready_pods` 1 and every `Pod.generation` equal to `AppStatus.generation`, at most 60 s, after a removal: no container of the id on any machine, at most 60 s). The part exists for the operations that, in the instruction, might make no new generation at `scale=0`. If S shows they do, R still observes them with a real pod.
@@ -88,6 +90,8 @@ The same generator, 5 seeds (ids `c43r<seed>a/b/c`, seeds 1..5), 30 operations, 
 6 rounds (ids `c43x1`..`c43x6`), `scale=0`: deploy (1), update (2), update (3), remove, restart of the daemons (rounds 1-3: all 3 controllers at once with `systemctl restart nca`; rounds 4-6: the leader only), wait for the API on all 3 controllers and for convergence, read the stored mark, deploy the same declaration, remove, restart again as in the round, deploy once more.
 
 - X2a: the stored mark `pod_generation/<id>/main` is 3 before the first removal restart and after it on all 3 controllers; the deploy after the restart reads 4, and after the second restart, 5, on API and stored state of all 3 controllers.
+
+- X2b (the harness checks its own premise): every restart replaced the daemon's process, read as `systemctl show -p MainPID nca` before and after on each restarted controller (24 daemon restarts in all: rounds 1-3 restart 3 daemons twice, rounds 4-6 restart the leader twice), and the 3 APIs answer and name a leader afterwards.
 
 ## Negative control
 
