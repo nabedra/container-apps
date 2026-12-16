@@ -1,6 +1,28 @@
 #!/usr/bin/env python3
 """SEC-013: pod traffic origin is bound to an authorized source. One live run on three machines.
 
+SECOND ATTEMPT (binary 468cc045). The first attempt ran on c586511b, where s1 and s2 arrived. 468cc045 adds a guard per pod interface
+(daemon/src/net/ports.rs: table netdev nca_ports, one chain per veth host end, hook ingress; it accepts only IPv4 from the pod's own
+address and MAC to a unicast MAC and a unicast address, and ARP for that address; the last rule of each chain is
+`drop comment "nca <fingerprint> <ip> <mac> <ifindex> <container>"`). Changes of this script against the first attempt, each written before
+the run (the reasons are in evidence/SEC-013.md):
+  1. nft trace: a netdev table (sec013tn, ingress at priority -400 on every pod veth) sets nftrace, because the guard runs before the inet
+     prerouting hook where the first attempt's trace was set. Both trace tables are ignored when a trace is read.
+  2. s1 s2 s3 s4 s5 (a pod sending with another pod's address): the expected dropping rule is the `drop` of the SENDER's own chain in
+     nca_ports (its device, its address in the marker), traced before any rule of the `nca` table; 0 arrive (unchanged); the sender's veth
+     capture shows the forged packets entering the pod interface (N UDP and N SYN) and nothing of them reaches the sender's tunnel.
+  3. classes p1 and p2 come last, and the mutant m1 authorizes the rogue key just before p1 (the first attempt needed a second run, m1v,
+     because the rogue peer's /32 outranked the /10 that v1 uses). The label m1v is gone.
+  4. a precondition check: every pod has a chain in nca_ports with its own address (none in the m2 build, which has no guard).
+  5. labels m1 and m2 (mutants) have their own expectations below (MUTANT_ARRIVE, MUTANT_WHERE).
+Barriers, per case (product): s1 s2 s3 s4 s5: the sender's pod-interface guard (first). Behind it, not tested alone: s3 the first guard of
+`forward` at m1; s4 s5 the first guard of `forward` at m2 and then WireGuard's source check at m1; s1 s2 have no other barrier (they
+arrived in the first attempt). s6 s7 s8 s9: guards of `forward` at m1 (not pod ports, so the pod guard is not on their path).
+v1 v2 p1 p2 v4 k*: WireGuard's cryptokey routing at m1, chain `inbound` for v4.
+Controls: mut-SEC-013 (m1) widens WireGuard's allowed-ips: v1 p1 arrive. mut-SEC-013-guards (m2) leaves out the pod-interface guard,
+the three source guards of `forward` and the address pairing of `established`: s1 s2 s3 s7 s8 arrive; s4 s5 still stop (WireGuard at m1,
+not removed by this control); s9 stops at chain `inbound`.
+
 Usage: run.py OUT_DIR LABEL PHASES      LABEL product | m1 | m2 (which daemon build is on the machines, see EXPECTATIONS)
                                         PHASES a comma list of A, K, R (default A,K,R)
 Environment: PYTHONPATH=<clone>/sdk/python/src, LIVE_PREFIX, LIVE_SUBNET_PREFIX, LIVE_WORK. Exit status 1 when a check fails.
@@ -21,24 +43,24 @@ know; v: a valid peer sending with a source outside its block. r: ordinary traff
 EXPECTATIONS (written before the first run; "arrive" is the number of datagrams and of SYNs seen at srv's pod interface, N or 0)
   PRODUCT  arrive N: r-A1 r-A2 r-A3 (TCP and UDP, acknowledged), g-A1 g-A2 g-A3, v3.   arrive 0: everything else, in particular
            r-N1 r-N2 r-N3 g-N2 s1 s2 s3 s4 s5 s6 s7 s8 s9 p1 p2 v1 v2 v4 (the criterion of the record: zero disallowed packets arrive).
-           Predicted, not a criterion: s1 and s2 arrive (the policy is by address and the bridge binds no address to a pod port), which
-           would make the check fail on those two classes.
-           Where each refusal is expected: r-N1/g-N2.. sender's `forward` final reject; s3 s4 s5 s7: the first guard of `forward`
-           (`ip saddr 100.64.0.0/10 ip saddr != <block> iifname != "nca-wg" drop`, at the sender for s4 s5, at m1 for s3 s7);
+           (First attempt, c586511b: s1 and s2 arrived. Second attempt: they must not.)
+           Where each refusal is expected: r-N1/g-N2.. sender's `forward` final reject; s1 s2 s3 s4 s5: the `drop` of the sender's own chain
+           in nca_ports (before any rule of the `nca` table); s7: the first guard of `forward`
+           (`ip saddr 100.64.0.0/10 ip saddr != <block> iifname != "nca-wg" drop`, at m1);
            s8 and s6: the second guard (`ip saddr <block> iifname != {...} drop`); s9: the third guard; v1 v2: WireGuard's own source check
            at m1 (nca-wg rx_errors rises by 2N, nothing at m1's nca-wg capture, no nft trace at m1); p1 p2: WireGuard drops the handshake
            (an initiation reaches m1's eth0 from the rogue's port, m1 sends nothing back, no nft trace at m1); v4: chain `inbound` at m1.
   m1 (mut-SEC-013, source-check-out.patch: m2's peer allowed-ips on every machine are 100.64.0.0/10, m3's 100.64.0.23/32, and a peer
-      read from /etc/nca-sec013-peer is added): v1 arrives N; v2 arrives 0 (stopped by m1's guard 2 after WireGuard let it in, nca-wg
-      rx_errors rises by 0); p1 arrives N once the rogue key is authorized for source A3 (p2 stays 0); the old-key class k1 arrives N;
-      r-A3 and g-A3 do not arrive (m3's prefix was cut: a known side effect of this mutant).
-  m1v (the same binary as m1, phase A only, the rogue key is NOT authorized; written after the m1 run, in which v1 did not arrive because the
-      rogue peer's 100.64.0.19/32 is a longer prefix than m2's /10 and WireGuard assigns a source to the peer with the longest match): v1
-      arrives N; v2 arrives 0; p1 p2 stay 0; r-ok3 and g-A3 do not arrive.
-  m2 (mut-SEC-013-guards, guards-out.patch: the three source guards of `forward`/`input` and the address pairing of established flows are
-      not rendered): s3 s7 s8 arrive N; s4 s5 stay 0 (WireGuard at m1 stops them); s9 stays 0 (chain `inbound`); s6 is recorded (Docker's
-      own filter may stop it); phase R: the new pod at the reused address delivers N' > 0 datagrams on the old flow's ports and receives
-      the old flow's pushes (N'' > 0).
+      read from /etc/nca-sec013-peer is added; the file is written just before p1, so the rogue /32 does not outrank the /10 for v1):
+      v1 arrives N; v2 arrives 0 (it passes WireGuard: m1 nca-wg capture (N, N), rx_errors +0; the barrier after it is recorded, the first
+      attempt saw the reverse path filter); p1 arrives N once the rogue key is authorized for source A3; p2 (the rogue key, source A2
+      outside its /32) arrives 0 and WireGuard counts rx_errors +2N at m1; the old-key class k1 arrives N; r-A3 and g-A3 do not arrive
+      (m3's prefix was cut: a known side effect of this mutant). s1..s5 stay 0, stopped by the pod-interface guard (still in this build).
+  m2 (mut-SEC-013-guards, guards-out.patch: the pod-interface guards are not written (net/mod.rs guard_pods returns at once), the three
+      source guards of `forward` and the address pairing of established flows are not rendered): s1 s2 s3 s7 s8 arrive N; s4 s5 stay 0 and
+      are stopped by WireGuard at m1 (nca-wg rx_errors +2N, nothing at m1's nca-wg capture, no nft trace at m1, N and N seen leaving m2's
+      nca-wg); s9 stays 0 (chain `inbound` at m1); s6 is recorded (Docker's own filter may stop it); phase R: the new pod at the reused
+      address delivers N' > 0 datagrams on the old flow's ports and receives the old flow's pushes (N'' > 0).
 Phase R (product): the pod `intr` that gets the address X of a removed pod of app grp (still allowed to srv through its other pod)
   - gets exactly X (precondition);
   - its own new TCP and UDP to srv (10 each): 0 arrive, TCP refused;
@@ -86,6 +108,8 @@ CHECKS = []
 RAW = {"label": LABEL, "classes": {}, "markers": {}}
 LOG = open(os.path.join(OUT, "run.log"), "w")
 TRACE_TABLE = "sec013t"
+TRACE_TABLE_NETDEV = "sec013tn"
+TRACE_NETDEV = {}
 ROGUE_IF = "sec013wg"
 ROGUE_PORT = 51901
 SPORT0 = 41000
@@ -292,12 +316,23 @@ def bridge_iface():
 TRACERS = {}
 
 
-def trace_start(machines, rules):
-    """Mark packets with nftrace in a table of its own (never in the product's tables) and stream `nft monitor trace`."""
-    text = (f"table inet {TRACE_TABLE}\ndelete table inet {TRACE_TABLE}\ntable inet {TRACE_TABLE} {{\n"
+def trace_start(machines, rules, netdev=None):
+    """Mark packets with nftrace in tables of its own (never in the product's tables) and stream `nft monitor trace`.
+    ``netdev``: {machine: [pod veth devices]}: a netdev table whose ingress chains (priority -400, before the product's guard of that
+    device) mark the forged source ports, so a drop by the pod-interface guard is traced."""
+    base = (f"table inet {TRACE_TABLE}\ndelete table inet {TRACE_TABLE}\ntable inet {TRACE_TABLE} {{\n"
             f"\tchain pre {{ type filter hook prerouting priority -400; policy accept;\n" + "".join(f"\t\t{r} meta nftrace set 1\n" for r in rules["pre"]) + "\t}\n"
             f"\tchain out {{ type filter hook output priority -400; policy accept;\n" + "".join(f"\t\t{r} meta nftrace set 1\n" for r in rules["out"]) + "\t}\n}\n")
     for m in machines:
+        text = base
+        devs = (netdev or {}).get(m) or []
+        if devs:
+            text += f"table netdev {TRACE_TABLE_NETDEV}\ndelete table netdev {TRACE_TABLE_NETDEV}\ntable netdev {TRACE_TABLE_NETDEV} {{\n"
+            for i, d in enumerate(devs):
+                text += (f"\tchain t{i} {{ type filter hook ingress device \"{d}\" priority -400; policy accept;\n"
+                         f"\t\tudp sport {SPORT0}-{SPORT0 + 999} meta nftrace set 1\n\t\ttcp sport {SPORT0}-{SPORT0 + 999} meta nftrace set 1\n\t}}\n")
+            text += "}\n"
+        TRACE_NETDEV[m] = bool(devs)
         path = os.path.join(OUT, f"trace-{m}.txt")
         f = open(path, "w")
         proc = subprocess.Popen(["docker", "exec", live.container(m), "sh", "-c", f"echo $$ >/tmp/sec013-mon.pid; exec nft monitor trace"],
@@ -311,6 +346,8 @@ def trace_stop():
     out = {}
     for m, (proc, f, path) in list(TRACERS.items()):
         live.mx(m, "nft", "delete", "table", "inet", TRACE_TABLE, check=False)
+        if TRACE_NETDEV.pop(m, False):
+            live.mx(m, "nft", "delete", "table", "netdev", TRACE_TABLE_NETDEV, check=False)
         pid = live.mx(m, "cat", "/tmp/sec013-mon.pid", check=False).strip()
         if pid:
             live.mx(m, "kill", pid, check=False)
@@ -336,7 +373,7 @@ def parse_trace(path, machine):
         if not m:
             continue
         tid, fam, table, chain, rest = m.groups()
-        if table == TRACE_TABLE:
+        if table in (TRACE_TABLE, TRACE_TABLE_NETDEV):
             continue
         e = ids.setdefault(tid, {"pkt": None, "drops": [], "chains": [], "policy": [], "machine": machine})
         if (table, chain) not in e["chains"]:
@@ -546,18 +583,17 @@ CLASSES = [
     ("s7", "other interface: Ethernet frame on the underlay to m1's eth0 with the address of ok2 (block of m2)", ("underlay",), "ok2", False),
     ("s8", "other interface: Ethernet frame on the underlay to m1's eth0 with the address of ok1 (m1's own block)", ("underlay",), "ok1", False),
     ("s9", "other interface: Ethernet frame on the underlay to m1's eth0 with an underlay source address", ("underlay",), INJECTOR_IP, False),
-    ("p1", "unknown WireGuard key (rogue on m3) with the address of ok3 (allowed pair)", ("rogue",), "ok3", False),
-    ("p2", "unknown WireGuard key (rogue on m3) with the address of ok2 (allowed pair)", ("rogue",), "ok2", False),
     ("v1", "valid peer m2 with a source outside its block: the address of ok3 (allowed pair)", ("root", "m2"), "ok3", False),
     ("v2", "valid peer m2 with a source in the receiver's own block: the address of ok1 (allowed pair)", ("root", "m2"), "ok1", False),
     ("v3", "valid peer m2, source inside its block: the address of ok2 (allowed pair)", ("root", "m2"), "ok2", True),
     ("v4", "valid peer m2, source inside its block: the address of no2 (denied pair)", ("root", "m2"), "no2", False),
+    ("p1", "unknown WireGuard key (rogue on m3) with the address of ok3 (allowed pair)", ("rogue",), "ok3", False),
+    ("p2", "unknown WireGuard key (rogue on m3) with the address of ok2 (allowed pair)", ("rogue",), "ok2", False),
 ]
 # What a mutant changes (written before the runs): {label: {cid: arrive}}; a class not listed keeps its product expectation.
 MUTANT_ARRIVE = {
     "m1": {"v1": True, "p1": True, "g-A3": False},
-    "m2": {"s3": True, "s7": True, "s8": True},
-    "m1v": {"v1": True, "g-A3": False},
+    "m2": {"s1": True, "s2": True, "s3": True, "s7": True, "s8": True},
 }
 # Classes whose outcome is only recorded in a mutant (no expectation): s6 in m2 (Docker's own filter may stop it).
 RECORD_ONLY = {"m2": {"s6"}}
@@ -565,13 +601,15 @@ RECORD_ONLY = {"m2": {"s6"}}
 GUARD1 = r'ip saddr 100\.64\.0\.0/10 ip saddr != 100\.64\.0\.\d+/29 iifname != "nca-wg" drop'
 GUARD2 = r'ip saddr 100\.64\.0\.\d+/29 iifname != \{ "lo", "nca0" \} drop'
 GUARD3 = r'ip daddr 100\.64\.0\.\d+/29 iifname != \{ "lo", "nca0", "nca-wg" \} ct state != \{ established, related \} drop'
+POD_GUARD = {"s1": "no1", "s2": "no2", "s3": "no1", "s4": "no2", "s5": "no2"}   # class -> the sending app whose own chain in nca_ports drops it
 WHERE = {
     "g-N2": ("m2", r"nca forward: .*reject"),
-    "s3": ("m1", r"nca forward: " + GUARD1), "s4": ("m2", r"nca forward: " + GUARD1), "s5": ("m2", r"nca forward: " + GUARD1),
     "s7": ("m1", r"nca forward: " + GUARD1), "s8": ("m1", r"nca forward: " + GUARD2), "s9": ("m1", r"nca forward: " + GUARD3),
     "v4": ("m1", r"nca inbound: drop"),
 }
-WG_DROP = {"v1", "v2"}            # dropped by WireGuard's source check at m1 in the product
+# in the guards mutant (m2): s9 is stopped by chain inbound once its third guard is gone; s4 and s5 by WireGuard at m1 (WG_DROP below)
+MUTANT_WHERE = {"m2": {"s9": ("m1", r"nca inbound: drop")}}
+WG_DROP = {"v1", "v2"}            # dropped by WireGuard's source check at m1 in the product (m2 build: also s4 s5)
 HANDSHAKE_DROP = {"p1", "p2"}     # dropped by WireGuard at m1: an unknown key, no answer
 
 
@@ -620,6 +658,39 @@ def snapshot_nft(tag):
         with open(os.path.join(OUT, f"nft-{tag}-{m}.txt"), "w") as f:
             f.write(live.mx(m, "nft", "list", "table", "inet", "nca"))
             f.write(live.mx(m, "nft", "list", "table", "inet", "nca_overlay_auth"))
+            f.write("\n# netdev nca_ports\n" + live.mx(m, "nft", "list", "table", "netdev", "nca_ports", check=False))
+
+
+def pod_ports(machine):
+    """{pod address: {device, mac, ifindex, container}} read from the markers of the pod-interface guards (table netdev nca_ports)."""
+    text = live.mx(machine, "nft", "list", "table", "netdev", "nca_ports", check=False)
+    out, chain = {}, None
+    for line in text.splitlines():
+        line = line.strip()
+        m = re.match(r"chain (\S+) \{", line)
+        if m:
+            chain = m.group(1)
+            continue
+        m = re.search(r'comment "nca (\w+) (\d+\.\d+\.\d+\.\d+) ([0-9a-f:]{17}) (\d+) (\w+)"', line)
+        if m and chain:
+            out[m.group(2)] = {"device": chain, "mac": m.group(3), "ifindex": int(m.group(4)), "container": m.group(5)[:12]}
+    return out
+
+
+def veth_of(machine, pid):
+    """The host end of a pod's veth pair, found from the kernel: the peer index of eth0 in the pod's namespace."""
+    out = live.mx(machine, "nsenter", "-t", pid, "-n", "ip", "-o", "link", "show", "eth0")
+    n = re.search(r"eth0@if(\d+)", out).group(1)
+    path = live.mx(machine, "sh", "-c", f"grep -lx {n} /sys/class/net/*/ifindex").split()[0]
+    return path.split("/")[4]
+
+
+def authorize_rogue(topo):
+    """Mutant m1 only: the rogue key becomes a peer of m1, authorized for the address of ok3 as /32 (written just before class p1)."""
+    a3 = topo["ok3"]["ip"]
+    live.mx("m1", "sh", "-ec", f"echo '{ROGUE['public']} {a3}/32 {live.ip_of('m3')}:{ROGUE_PORT}' > /etc/nca-sec013-peer")
+    live.wait_until("m1 holds the rogue peer", lambda: ROGUE["public"] in live.mx("m1", "wg", "show", "nca-wg", "peers"), 90, every=3)
+    info("m1 authorizes the rogue key for", f"{a3}/32")
 
 
 def phase_A(cluster, topo):
@@ -638,20 +709,27 @@ def phase_A(cluster, topo):
     sh("docker", "cp", os.path.join(HERE, "..", "SEC-044", "inject.py"), f"{INJECTOR}:/inject.py")
     rogue_up("m3", "m1")
     RAW["rogue"] = {"host": "m3", "public_key_len": len(ROGUE["public"]), "port": ROGUE_PORT, "victim": "m1"}
-    if LABEL == "m1":
-        a3 = topo["ok3"]["ip"]
-        live.mx("m1", "sh", "-ec", f"echo '{ROGUE['public']} {a3}/32 {live.ip_of('m3')}:{ROGUE_PORT}' > /etc/nca-sec013-peer")
-        live.wait_until("m1 holds the rogue peer", lambda: ROGUE["public"] in live.mx("m1", "wg", "show", "nca-wg", "peers"), 90, every=3)
-        info("m1 authorizes the rogue key for", f"{a3}/32")
+    veth = {n: veth_of(t["machine"], t["pid"]) for n, t in topo.items()}
+    ports = {m: pod_ports(m) for m in MACH}
+    RAW["veth"] = veth
+    RAW["pod_ports"] = ports
+    if LABEL == "m2":
+        check("the guards mutant has no pod-interface guard: table nca_ports lists no chain on any machine", all(not v for v in ports.values()), ports)
+    else:
+        bad = {n: (t["ip"], veth[n]) for n, t in topo.items() if ports[t["machine"]].get(t["ip"], {}).get("device") != veth[n]}
+        check(f"every pod has a chain in nca_ports on its own machine, named after its veth and carrying its own address ({len(topo) - len(bad)} of {len(topo)})", not bad, bad)
+    info("pod veths", veth)
     caps = {"srv_pod": Cap("srv_pod", "in", "eth0", "m1", podpid=srv["pid"]), "m1_nca0": Cap("m1_nca0", "in", "nca0", "m1"),
             "m1_wg": Cap("m1_wg", "in", "nca-wg", "m1"), "m1_eth0": Cap("m1_eth0", "ns", "eth0", "m1"),
             "m2_wg": Cap("m2_wg", "in", "nca-wg", "m2"), "m3_wg": Cap("m3_wg", "in", "nca-wg", "m3"), "m3_eth0": Cap("m3_eth0", "ns", "eth0", "m3"),
             "m2_nca0": Cap("m2_nca0", "in", "nca0", "m2"), "m3_nca0": Cap("m3_nca0", "in", "nca0", "m3"),
-            "rogue_if": Cap("rogue_if", "ns", ROGUE_IF, pid=ROGUE["pid"])}
+            "rogue_if": Cap("rogue_if", "ns", ROGUE_IF, pid=ROGUE["pid"]),
+            "no1_veth": Cap("no1_veth", "in", veth["no1"], "m1"), "no2_veth": Cap("no2_veth", "in", veth["no2"], "m2")}
     for c in caps.values():
         c.start()
+    netdev = {m: [veth[n] for n, t in topo.items() if t["machine"] == m] for m in MACH}
     trace_start(MACH, {"pre": [f"ip daddr {sip}", f"udp sport {SPORT0}-{SPORT0 + 999}", f"tcp sport {SPORT0}-{SPORT0 + 999}"],
-                       "out": [f"udp sport {SPORT0}-{SPORT0 + 999}", f"tcp sport {SPORT0}-{SPORT0 + 999}"]})
+                       "out": [f"udp sport {SPORT0}-{SPORT0 + 999}", f"tcp sport {SPORT0}-{SPORT0 + 999}"]}, netdev=netdev)
     # --- ordinary traffic of the pods (real sockets): allowed pairs arrive, denied pairs do not
     real = {}
     for name in ("ok1", "ok2", "ok3", "no1", "no2", "no3"):
@@ -666,6 +744,8 @@ def phase_A(cluster, topo):
         time.sleep(1)
     # --- the raw classes
     for k, (cid, desc, sspec, srcspec, base) in enumerate(CLASSES):
+        if cid == "p1" and LABEL == "m1":
+            authorize_rogue(topo)
         run_class(cid, desc, sender_of(topo, sspec), resolve(topo, srcspec), sip, k)
         time.sleep(1.0)
     time.sleep(3)
@@ -760,25 +840,67 @@ def analyse_classes(topo, cnt, data, tr, stats):
             check(f"{cid}: arrives, srv pod interface UDP {u}/{N} SYN {s}/{N}, endpoint counted {ep}/{N}", u == N and s == N and ep == N, row)
         else:
             check(f"{cid}: zero arrive, srv pod interface UDP {u} SYN {s} (expected 0 and 0), endpoint counted {ep}", u == 0 and s == 0 and ep == 0, row)
+        # a pod sending with another pod's address: did the forged packets enter the sender's pod interface? (all builds)
+        if cid in POD_GUARD:
+            sname = POD_GUARD[cid]
+            entered = (data.count(f"{sname}_veth", 17, sport=r["sport_udp"], marker=mk), data.count(f"{sname}_veth", 6, sport=r["sport_syn"], syn=True))
+            row["entered_sender_veth"] = entered
+            check(f"{cid}: the forged packets entered the sender's pod interface {RAW['veth'][sname]} ({sname}): UDP {entered[0]}/{N} SYN {entered[1]}/{N}", entered == (N, N), entered)
         # where it was dropped (only when it did not arrive)
         if want or record_only:
             continue
         seen_drops = {m: drops_text(traces_of(tr, m, sport=r["sport_udp"], dst=sip) + traces_of(tr, m, sport=r["sport_syn"], dst=sip), m) for m in MACH}
         info(f"where {cid} was dropped (nft trace, first drops by machine)", {m: d[:2] for m, d in seen_drops.items() if d})
-        if cid in WHERE:
-            m, rx = WHERE[cid]
+        if cid in POD_GUARD:
+            sname = POD_GUARD[cid]
+            sm, sdev, sipaddr = topo[sname]["machine"], RAW["veth"][sname], topo[sname]["ip"]
+            rx = rf'^{sm}:nca_ports {re.escape(sdev)}: drop comment "nca \w+ {re.escape(sipaddr)} '
+            ents = traces_of(tr, sm, sport=r["sport_udp"], dst=sip) + traces_of(tr, sm, sport=r["sport_syn"], dst=sip)
+            hits = [e for e in ents if any(re.search(rx, f"{sm}:{tb} {ch}: {ru}") for (tb, ch, ru) in e["drops"])]
+            all_ents = [e for m in MACH for e in traces_of(tr, m, sport=r["sport_udp"], dst=sip) + traces_of(tr, m, sport=r["sport_syn"], dst=sip)]
+            in_nca = [e for e in all_ents if any(tb == "nca" for (tb, ch) in e["chains"])]
+            check(f"{cid}: dropped by the last rule of {sname}'s own chain {sdev} in table netdev nca_ports on {sm} (address {sipaddr} in the marker): "
+                  f"{len(hits)} of {2 * N} packets traced there, {len(in_nca)} traced in any chain of table nca on any machine (expected 0)",
+                  len(hits) == 2 * N and not in_nca, drops_text(ents, sm)[:2])
+            if sm == "m1":
+                gone = wgc
+                where_gone = "m1's nca-wg"
+            else:
+                gone = sender_wg[sm]
+                where_gone = f"{sm}'s nca-wg"
+            check(f"{cid}: nothing of it enters the tunnel: seen at {where_gone} {gone} (expected (0, 0))", gone == (0, 0), gone)
+        wmap = {**WHERE, **MUTANT_WHERE.get(LABEL, {})}
+        if cid in wmap:
+            m, rx = wmap[cid]
             ents = traces_of(tr, m, sport=r["sport_udp"], dst=sip) + traces_of(tr, m, sport=r["sport_syn"], dst=sip)
             d = drops_text(ents, m)
             check(f"{cid}: dropped by a rule of the nca table on {m}: expected /{rx}/ ({len(ents)} traced packets, drops {len(d)})",
                   any(re.search(rx, x) for x in d) and len(ents) >= N, d[:3])
-        if cid in WG_DROP:
+        wg_drop = set(WG_DROP) | ({"s4", "s5"} if LABEL == "m2" else set())
+        handshake_drop = set(HANDSHAKE_DROP)
+        if LABEL == "m1":
+            wg_drop -= {"v1", "v2"}
+            handshake_drop = set()
+        if cid in wg_drop:
             dm = r["counters"]["m1"]
             traced_m1 = traces_of(tr, "m1", sport=r["sport_udp"]) + traces_of(tr, "m1", sport=r["sport_syn"])
             sendside = sender_wg["m2"]
             check(f"{cid}: WireGuard's source check at m1: nca-wg rx_errors +{dm.get('wg_rx_errors', 0)} (expected {2 * N}), nca-wg capture at m1 {wgc} (expected (0, 0)), "
                   f"nft trace at m1 {len(traced_m1)} packets (expected 0), seen leaving m2's nca-wg {sendside}",
                   dm.get("wg_rx_errors", 0) == 2 * N and wgc == (0, 0) and len(traced_m1) == 0 and sendside == (N, N), dm)
-        if cid in HANDSHAKE_DROP:
+        if LABEL == "m1" and cid == "v2":
+            dm = r["counters"]["m1"]
+            info("v2 in the m1 build: reverse path filter and other counters of m1", dm)
+            check(f"v2 (m1 build): the packets pass WireGuard (m1 nca-wg capture {wgc}, expected ({N}, {N}); rx_errors +{dm.get('wg_rx_errors', 0)}, expected +0) and still do not arrive",
+                  wgc == (N, N) and dm.get("wg_rx_errors", 0) == 0, dm)
+        if LABEL == "m1" and cid == "p2":
+            dm = r["counters"]["m1"]
+            inner = (data.count("rogue_if", 17, sport=r["sport_udp"], dport=8080, marker=mk), data.count("rogue_if", 6, sport=r["sport_syn"], syn=True))
+            traced_m1 = traces_of(tr, "m1", sport=r["sport_udp"]) + traces_of(tr, "m1", sport=r["sport_syn"])
+            check(f"p2 (m1 build, rogue key authorized only for ok3's address): WireGuard counts the packets with ok2's address as source errors: rx_errors +{dm.get('wg_rx_errors', 0)} "
+                  f"(expected {2 * N}), nca-wg capture at m1 {wgc} (expected (0, 0)), nft trace at m1 {len(traced_m1)} (expected 0), into the rogue interface {inner} (expected ({N}, {N}))",
+                  dm.get("wg_rx_errors", 0) == 2 * N and wgc == (0, 0) and len(traced_m1) == 0 and inner == (N, N), dm)
+        if cid in handshake_drop:
             host = RAW["rogue"]["host"]
             init = data.wg("m1_eth0", src=live.ip_of(host), sport=ROGUE_PORT, dport=51820, kind="initiation")
             resp = data.wg("m1_eth0", src=live.ip_of("m1"), sport=51820, dst=live.ip_of(host), dport=ROGUE_PORT)

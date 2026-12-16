@@ -1,3 +1,14 @@
+--- a/daemon/src/net/mod.rs
++++ b/daemon/src/net/mod.rs
+@@ -331,7 +331,7 @@
+     }
+ 
+     async fn guard_pods(&self, pods: &[(ContainerId, Ipv4Addr)], started: bool) {
+-        if (started && pods.is_empty()) || valid_ifname(&self.cfg.bridge_device).is_err() {
++        if true || (started && pods.is_empty()) || valid_ifname(&self.cfg.bridge_device).is_err() {
+             return;
+         }
+         if !*self.ports_supported.get_or_init(ports::supported).await {
 --- a/daemon/src/net/policy.rs
 +++ b/daemon/src/net/policy.rs
 @@ -401,10 +401,6 @@
