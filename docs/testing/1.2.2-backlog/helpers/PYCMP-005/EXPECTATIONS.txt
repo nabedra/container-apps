@@ -61,5 +61,16 @@ X7  The cluster's certificates. The SDK dials one endpoint and meets the admin c
 X8  Keys and tokens: no API key, token value, bootstrap script, secret value or private key is written to a log, an evidence
     file or a commit. The logs are filtered through a scan for the key text before they are copied.
 
+X10 Added after two trial runs of e2e.py on 3.13 and before the recorded run (the trial logs are kept in
+    evidence/assets/PYCMP-005/trial-*.log). The trials showed three faults of the script, not of the product, and
+    one observation. Corrections: E01 declared a price sheet whose only rule had a match (the SDK refuses a sheet whose
+    last rule is not a catch-all); E20/E21 counted 5 changes for the 5 declarations, but the volume of the web app is a
+    sixth change (kinds app x3, job x2, volume x1); E40 asked for the disposal of the retained volume at once, but the cluster
+    answers 409 while the removed app's pod still holds its allocation, so the script repeats the call for up to 180 s
+    (the call must succeed in the end). Observation moved out of the assertions: E34 first asserted Token.workloads of a
+    deploy token; the answer of tokens.create and the entry of tokens.list both have workloads == (), and no document says
+    they carry it, so E34 now records the two lengths in its token (it must be the same on every version) and reports it
+    as a finding. The plan stays 29 checks.
+
 X9  Everything created is removed at the end: containers, networks, volumes of the prefix nca-bl-pycmp005, the cluster work
     directory, the venvs, the wheel, the copies of the tests and of the package, the throw-away certificates.

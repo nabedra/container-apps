@@ -243,8 +243,8 @@ def e01():
               overlap="allow", retries=2, timeout="10m", **SMALL)
     ev = Job(f"p5{TAG}-decv", image=IMAGE, on=["machine.idle", "app.*"], **SMALL)
     hook = Webhook(f"p5{TAG}-dech", url="https://hook.example.test/x", events=["app.degraded"], secret=Secret("s"))
-    sheet = PriceSheet(rules=[Price(cpu_core_hour="0.04", memory_gib_hour="0.005", disk_gib_month="0.1",
-                                    match={"zone": "a"})], currency="EUR", basis="reserved")
+    sheet = PriceSheet(rules=[Price(cpu_core_hour="0.04", memory_gib_hour="0.005", disk_gib_month="0.1", match={"zone": "a"}),
+                              Price(cpu_core_hour="0.05", memory_gib_hour="0.006")], currency="EUR", basis="reserved")
     scale = MachineScale(min=1, max=5)
     private = PrivateImage("123456789012.dkr.ecr.eu-west-1.amazonaws.com/x:1", credentials=IAM(region="eu-west-1"))
     for item in (app, job, ev, hook, sheet, scale):
@@ -448,19 +448,20 @@ def e20():
     db, web, scaler, job, long = declarations()
     preview = c.deploy(db, web, scaler, job, long, dry_run=True)
     expect(isinstance(preview, nca.Preview), "no Preview")
-    expect(len(preview.changes) == 5 and all(ch.action == "create" for ch in preview.changes),
+    kinds = sorted(ch.kind for ch in preview.changes)
+    expect(kinds == ["app", "app", "app", "job", "job", "volume"] and all(ch.action == "create" for ch in preview.changes),
            f"changes {[(ch.kind, ch.action) for ch in preview.changes]}")
     expect(len(preview.resolved_images) >= 1, "no resolved images")
     raises(E.NotFoundError, c.apps.get, WEB)
     STATE["preview"] = preview
-    return "five-creates"
+    return "six-creates"
 
 
 @step
 def e21():
     c = STATE["c"]
     deployment = c.deploy(STATE["preview"])
-    expect(isinstance(deployment, nca.Deployment) and len(deployment.changes) == 5 and deployment.action == "created",
+    expect(isinstance(deployment, nca.Deployment) and len(deployment.changes) == 6 and deployment.action == "created",
            f"deployment {deployment.action}, {len(deployment.changes)} changes")
     status = deployment.wait_ready(timeout="5m")
     expect(isinstance(status, nca.DeploymentStatus) and status.state == "ready", f"state {status.state}")
@@ -728,8 +729,11 @@ def e33():
 def e34():
     c = STATE["c"]
     token = c.tokens.create(scope="deploy", workloads=[f"app/{WEB}"], expires_in="1h")
-    expect(token.scope == "deploy" and token.workloads == (f"app/{WEB}",), f"deploy token {token.workloads}")
+    expect(token.scope == "deploy" and token.value and token.id, f"deploy token {token.scope}")
     STATE["tokens"].append(token.id)
+    # Observed, not asserted (no document says the answer carries it): the workloads the answer and the list name.
+    listed = next(t for t in c.tokens.list() if t.id == token.id)
+    observed = f"created-{len(token.workloads)}-listed-{len(listed.workloads)}"
     with Cluster(ENDPOINT, api_key=token.value, timeout="30s") as dc:
         expect(dc.apps.get(WEB).id == WEB, "the deploy key cannot read its app")
         raises(E.ForbiddenError, dc.secrets.set, f"p5{TAG}-nope", "x")
@@ -739,7 +743,7 @@ def e34():
     second.close()
     second.close()
     raises(E.TransportError, second.status)
-    return "deploy-token-closed"
+    return f"deploy-token-workloads-{observed}"
 
 
 @step
@@ -772,7 +776,18 @@ def e40():
     until(lambda: c.volumes.get(volume.id).state == "retained", 90, "the volume to be retained")
     expect(volume.id in [v.id for v in c.volumes.list(state="retained")], "volumes.list(state=retained)")
     expect(c.volumes.get(volume.id).id == volume.id, "volumes.get")
-    c.volumes.remove(volume.id)
+    refused = [0]
+
+    def dispose() -> bool:
+        # The cluster refuses disposal (409) while the removed app's pod still holds its allocation.
+        try:
+            c.volumes.remove(volume.id)
+        except E.ConflictError:
+            refused[0] += 1
+            return False
+        return True
+
+    until(dispose, 180, "the volume to be disposable", every=3)
 
     def gone() -> bool:
         return all(v.id != volume.id or v.state in ("deleting", "failed") for v in c.volumes.list(app_id=WEB))

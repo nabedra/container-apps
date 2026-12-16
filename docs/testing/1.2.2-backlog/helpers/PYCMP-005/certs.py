@@ -45,7 +45,8 @@ def fetch(ip: str, server_name: str | None) -> list[bytes]:
     ctx.verify_mode = ssl.CERT_NONE
     with socket.create_connection((ip, 7400), timeout=15) as raw:
         with ctx.wrap_socket(raw, server_hostname=server_name) as tls:
-            return [ssl.PEM_cert_to_DER_cert(c.public_bytes()) for c in tls.get_unverified_chain()]
+            return [bytes(c) if isinstance(c, (bytes, bytearray)) else ssl.PEM_cert_to_DER_cert(c.public_bytes())
+                    for c in tls.get_unverified_chain()]
 
 
 def read(der: bytes) -> dict:
