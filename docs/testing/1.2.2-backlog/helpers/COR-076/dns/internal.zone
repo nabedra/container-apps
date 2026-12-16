@@ -1,0 +1,6 @@
+$ORIGIN internal.
+$TTL 300
+@     IN SOA ns1.internal. hostmaster.internal. 2026121601 3600 600 86400 60
+@     IN NS  ns1.internal.
+ns1   IN A   192.0.2.54
+marker IN A  203.0.113.76
