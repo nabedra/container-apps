@@ -1,0 +1,74 @@
+commit 38729f0fd99856e4c3a518559bb38914559033e6  python Python 3.14.4
+binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+sdk tree sha256 d502fb298f5163d8af543fba7fbc6f38a2d0827b3917352444f86200339ed3ec
+uptime  18:51:21 up  6:59,  1 user,  load average: 14.71, 15.22, 16.48
+== check on the SDK of this clone ==
+PYCOR-035 tag eq parts ['b', 'k'] sdk sdk/python/src of this clone
+load average at the start: (14.70849609375, 15.2177734375, 16.4833984375)
+ok   cluster: 3 voters ['0000000000000001', '0000000000000002', '0000000000000004'], quorum True, 4 machines
+== part k: 8 threads, 5 rounds (app)
+ok   K round 1 (eq-k1): actions {'unchanged': 7, 'created': 1}, errors []
+ok   K round 1 (eq-k1): receipt revisions [248], expected [248] (cluster revision before 247)
+ok   K round 1 (eq-k1): cluster revision after 248, before 247
+FAIL K round 1 (eq-k1) eq-k1: history length by controller {'m1': 2, 'm2': 2, 'm4': 2}, newest id 248
+FAIL K round 1 (eq-k1) eq-k1: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['eq-k1:0:912', 'eq-k1:1:912'], pod.scheduled ['eq-k1:0:912', 'eq-k1:1:912'], app.created 1, app.updated 0
+ok   K round 2 (eq-k2): actions {'created': 1, 'unchanged': 7}, errors []
+ok   K round 2 (eq-k2): receipt revisions [250], expected [250] (cluster revision before 249)
+ok   K round 2 (eq-k2): cluster revision after 250, before 249
+FAIL K round 2 (eq-k2) eq-k2: history length by controller {'m1': 2, 'm2': 2, 'm4': 2}, newest id 250
+FAIL K round 2 (eq-k2) eq-k2: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['eq-k2:0:932', 'eq-k2:1:932'], pod.scheduled ['eq-k2:0:932', 'eq-k2:1:932'], app.created 1, app.updated 0
+ok   K round 3 (eq-k3): actions {'unchanged': 7, 'created': 1}, errors []
+ok   K round 3 (eq-k3): receipt revisions [252], expected [252] (cluster revision before 251)
+ok   K round 3 (eq-k3): cluster revision after 252, before 251
+FAIL K round 3 (eq-k3) eq-k3: history length by controller {'m1': 2, 'm2': 2, 'm4': 2}, newest id 252
+FAIL K round 3 (eq-k3) eq-k3: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['eq-k3:0:958', 'eq-k3:1:958'], pod.scheduled ['eq-k3:0:958', 'eq-k3:1:958'], app.created 1, app.updated 0
+ok   K round 4 (eq-k4): actions {'unchanged': 7, 'created': 1}, errors []
+ok   K round 4 (eq-k4): receipt revisions [254], expected [254] (cluster revision before 253)
+ok   K round 4 (eq-k4): cluster revision after 254, before 253
+FAIL K round 4 (eq-k4) eq-k4: history length by controller {'m1': 2, 'm2': 2, 'm4': 2}, newest id 254
+FAIL K round 4 (eq-k4) eq-k4: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['eq-k4:0:982', 'eq-k4:1:982'], pod.scheduled ['eq-k4:0:982', 'eq-k4:1:982'], app.created 1, app.updated 0
+ok   K round 5 (eq-k5): actions {'unchanged': 7, 'created': 1}, errors []
+ok   K round 5 (eq-k5): receipt revisions [256], expected [256] (cluster revision before 255)
+ok   K round 5 (eq-k5): cluster revision after 256, before 255
+FAIL K round 5 (eq-k5) eq-k5: history length by controller {'m1': 2, 'm2': 2, 'm4': 2}, newest id 256
+FAIL K round 5 (eq-k5) eq-k5: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['eq-k5:0:1006', 'eq-k5:1:1006'], pod.scheduled ['eq-k5:0:1006', 'eq-k5:1:1006'], app.created 1, app.updated 0
+== part b: 8 threads, 5 rounds (batch of two apps)
+ok   B round 1 (eq-b1a, eq-b1b): actions {'created': 1, 'unchanged': 7}, errors []
+ok   B round 1 (eq-b1a, eq-b1b): receipt revisions [258], expected [258] (cluster revision before 257)
+ok   B round 1 (eq-b1a, eq-b1b): cluster revision after 258, before 257
+FAIL B round 1 (eq-b1a, eq-b1b) eq-b1a: history length by controller {'m1': 2, 'm2': 2, 'm4': 2}, newest id 258
+FAIL B round 1 (eq-b1a, eq-b1b) eq-b1a: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['eq-b1a:0:1028'], pod.scheduled ['eq-b1a:0:1028'], app.created 1, app.updated 0
+FAIL B round 1 (eq-b1a, eq-b1b) eq-b1b: history length by controller {'m1': 2, 'm2': 2, 'm4': 2}, newest id 258
+FAIL B round 1 (eq-b1a, eq-b1b) eq-b1b: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['eq-b1b:0:1028'], pod.scheduled ['eq-b1b:0:1028'], app.created 1, app.updated 0
+ok   B round 2 (eq-b2a, eq-b2b): actions {'unchanged': 7, 'created': 1}, errors []
+ok   B round 2 (eq-b2a, eq-b2b): receipt revisions [261], expected [261] (cluster revision before 260)
+ok   B round 2 (eq-b2a, eq-b2b): cluster revision after 261, before 260
+FAIL B round 2 (eq-b2a, eq-b2b) eq-b2a: history length by controller {'m1': 2, 'm2': 2, 'm4': 2}, newest id 261
+FAIL B round 2 (eq-b2a, eq-b2b) eq-b2a: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['eq-b2a:0:1052'], pod.scheduled ['eq-b2a:0:1052'], app.created 1, app.updated 0
+FAIL B round 2 (eq-b2a, eq-b2b) eq-b2b: history length by controller {'m1': 2, 'm2': 2, 'm4': 2}, newest id 261
+FAIL B round 2 (eq-b2a, eq-b2b) eq-b2b: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['eq-b2b:0:1052'], pod.scheduled ['eq-b2b:0:1052'], app.created 1, app.updated 0
+ok   B round 3 (eq-b3a, eq-b3b): actions {'unchanged': 7, 'created': 1}, errors []
+ok   B round 3 (eq-b3a, eq-b3b): receipt revisions [264], expected [264] (cluster revision before 263)
+ok   B round 3 (eq-b3a, eq-b3b): cluster revision after 264, before 263
+FAIL B round 3 (eq-b3a, eq-b3b) eq-b3a: history length by controller {'m1': 2, 'm2': 2, 'm4': 2}, newest id 264
+FAIL B round 3 (eq-b3a, eq-b3b) eq-b3a: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['eq-b3a:0:1075'], pod.scheduled ['eq-b3a:0:1075'], app.created 1, app.updated 0
+FAIL B round 3 (eq-b3a, eq-b3b) eq-b3b: history length by controller {'m1': 2, 'm2': 2, 'm4': 2}, newest id 264
+FAIL B round 3 (eq-b3a, eq-b3b) eq-b3b: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['eq-b3b:0:1075'], pod.scheduled ['eq-b3b:0:1075'], app.created 1, app.updated 0
+ok   B round 4 (eq-b4a, eq-b4b): actions {'unchanged': 7, 'created': 1}, errors []
+ok   B round 4 (eq-b4a, eq-b4b): receipt revisions [267], expected [267] (cluster revision before 266)
+ok   B round 4 (eq-b4a, eq-b4b): cluster revision after 267, before 266
+FAIL B round 4 (eq-b4a, eq-b4b) eq-b4a: history length by controller {'m1': 2, 'm2': 2, 'm4': 2}, newest id 267
+FAIL B round 4 (eq-b4a, eq-b4b) eq-b4a: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['eq-b4a:0:1106'], pod.scheduled ['eq-b4a:0:1106'], app.created 1, app.updated 0
+FAIL B round 4 (eq-b4a, eq-b4b) eq-b4b: history length by controller {'m1': 2, 'm2': 2, 'm4': 2}, newest id 267
+FAIL B round 4 (eq-b4a, eq-b4b) eq-b4b: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['eq-b4b:0:1106'], pod.scheduled ['eq-b4b:0:1106'], app.created 1, app.updated 0
+ok   B round 5 (eq-b5a, eq-b5b): actions {'created': 1, 'unchanged': 7}, errors []
+ok   B round 5 (eq-b5a, eq-b5b): receipt revisions [270], expected [270] (cluster revision before 269)
+ok   B round 5 (eq-b5a, eq-b5b): cluster revision after 270, before 269
+FAIL B round 5 (eq-b5a, eq-b5b) eq-b5a: history length by controller {'m1': 2, 'm2': 2, 'm4': 2}, newest id 270
+FAIL B round 5 (eq-b5a, eq-b5b) eq-b5a: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['eq-b5a:0:1127'], pod.scheduled ['eq-b5a:0:1127'], app.created 1, app.updated 0
+FAIL B round 5 (eq-b5a, eq-b5b) eq-b5b: history length by controller {'m1': 2, 'm2': 2, 'm4': 2}, newest id 270
+FAIL B round 5 (eq-b5a, eq-b5b) eq-b5b: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['eq-b5b:0:1127'], pod.scheduled ['eq-b5b:0:1127'], app.created 1, app.updated 0
+load average at the end: (11.50732421875, 13.6328125, 15.75537109375)
+FAIL: 30 of 61 expectations failed
+exit code 1
+uptime  18:53:06 up  7:01,  1 user,  load average: 11.51, 13.63, 15.76
