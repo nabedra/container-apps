@@ -1,0 +1,315 @@
+sdk 1.2.2 from /tmp/tmp.70eF8vBpcY/nabedra_container_apps tree sha256 d8423931d387a14011fa2d8d71cc1ca3191b0c7d60cb3495a5997739940c45ad
+python 3.14.4; workers 16; uptime 17:54:44 up  6:02,  1 user,  load average: 14.64, 9.81, 9.30
+harness: connect to the bound, non-listening port 35061 -> ECONNREFUSED
+252 cases
+ok   seq/status/C                                 CCCCC -> attempts CCCCC raised TransportError         7.8s
+ok   seq/jobs.run/R                               RRRRR -> attempts RRRRR raised TransportError         7.9s
+ok   seq/jobs.run/R,R                             RRRRR -> attempts RRRRR raised TransportError         7.9s
+ok   seq/jobs.run/K                               KKKKK -> attempts KKKKK raised UnknownOutcomeError    8.1s
+ok   seq/secrets.set/K                            KKKKK -> attempts KKKKK raised TransportError         8.2s
+ok   seq/secrets.set/R,R                          RRRRR -> attempts RRRRR raised TransportError         8.2s
+ok   seq/jobs.run/C                               CCCCC -> attempts CCCCC raised UnknownOutcomeError    8.4s
+ok   seq/status/R                                 RRRRR -> attempts RRRRR raised TransportError         8.4s
+FAIL seq/status/R,U: raised UnavailableError, the rule gives TransportError (attempts RUUUU)
+FAIL seq/status/R,U                               RUUUU -> attempts RUUUU raised UnavailableError       8.4s
+ok   seq/secrets.set/R                            RRRRR -> attempts RRRRR raised TransportError         8.5s
+ok   seq/secrets.set/C                            CCCCC -> attempts CCCCC raised TransportError         8.4s
+ok   seq/status/R,R                               RRRRR -> attempts RRRRR raised TransportError         8.5s
+ok   seq/status/K                                 KKKKK -> attempts KKKKK raised TransportError         8.6s
+ok   seq/status/U                                 UUUUU -> attempts UUUUU raised UnavailableError       8.6s
+ok   seq/jobs.run/U                               UUUUU -> attempts UUUUU raised UnavailableError       8.6s
+ok   seq/secrets.set/U                            UUUUU -> attempts UUUUU raised UnavailableError       8.7s
+FAIL seq/secrets.set/R,U: raised UnavailableError, the rule gives TransportError (attempts RUUUU)
+FAIL seq/secrets.set/R,U                          RUUUU -> attempts RUUUU raised UnavailableError       8.1s
+FAIL seq/jobs.run/R,U: raised UnavailableError, the rule gives TransportError (attempts RUUUU)
+FAIL seq/jobs.run/R,U                             RUUUU -> attempts RUUUU raised UnavailableError       8.2s
+ok   seq/secrets.set/R,K                          RKKKK -> attempts RKKKK raised TransportError         8.1s
+ok   seq/status/R,C                               RCCCC -> attempts RCCCC raised TransportError         8.6s
+ok   seq/status/U,C                               UCCCC -> attempts UCCCC raised TransportError         8.0s
+ok   seq/status/U,U                               UUUUU -> attempts UUUUU raised UnavailableError       8.1s
+ok   seq/secrets.set/R,C                          RCCCC -> attempts RCCCC raised TransportError         8.5s
+ok   seq/secrets.set/U,R                          URRRR -> attempts URRRR raised TransportError         8.2s
+ok   seq/status/R,K                               RKKKK -> attempts RKKKK raised TransportError         8.5s
+ok   seq/jobs.run/R,C                             RCCCC -> attempts RCCCC raised UnknownOutcomeError    8.5s
+ok   seq/jobs.run/U,R                             URRRR -> attempts URRRR raised TransportError         8.3s
+ok   seq/status/U,R                               URRRR -> attempts URRRR raised TransportError         8.4s
+ok   seq/secrets.set/U,U                          UUUUU -> attempts UUUUU raised UnavailableError       8.3s
+ok   seq/jobs.run/R,K                             RKKKK -> attempts RKKKK raised UnknownOutcomeError    8.6s
+ok   seq/jobs.run/U,U                             UUUUU -> attempts UUUUU raised UnavailableError       8.5s
+ok   seq/secrets.set/U,C                          UCCCC -> attempts UCCCC raised TransportError         8.4s
+ok   seq/jobs.run/U,C                             UCCCC -> attempts UCCCC raised UnknownOutcomeError    8.4s
+ok   seq/status/U,K                               UKKKK -> attempts UKKKK raised TransportError         8.6s
+FAIL seq/secrets.set/C,U: raised UnavailableError, the rule gives TransportError (attempts CUUUU)
+FAIL seq/secrets.set/C,U                          CUUUU -> attempts CUUUU raised UnavailableError       8.0s
+ok   seq/secrets.set/U,K                          UKKKK -> attempts UKKKK raised TransportError         8.2s
+ok   seq/jobs.run/C,R                             CRRRR -> attempts CRRRR raised UnknownOutcomeError    8.1s
+ok   seq/secrets.set/C,C                          CCCCC -> attempts CCCCC raised TransportError         8.0s
+ok   seq/jobs.run/C,C                             CCCCC -> attempts CCCCC raised UnknownOutcomeError    7.9s
+ok   seq/status/C,C                               CCCCC -> attempts CCCCC raised TransportError         8.1s
+ok   seq/status/C,R                               CRRRR -> attempts CRRRR raised TransportError         8.4s
+ok   seq/secrets.set/C,K                          CKKKK -> attempts CKKKK raised TransportError         7.9s
+ok   seq/jobs.run/U,K                             UKKKK -> attempts UKKKK raised UnknownOutcomeError    8.5s
+FAIL seq/jobs.run/C,U: raised UnavailableError, the rule gives UnknownOutcomeError (attempts CUUUU)
+FAIL seq/jobs.run/C,U                             CUUUU -> attempts CUUUU raised UnavailableError       8.3s
+ok   seq/jobs.run/C,K                             CKKKK -> attempts CKKKK raised UnknownOutcomeError    8.0s
+ok   seq/secrets.set/C,R                          CRRRR -> attempts CRRRR raised TransportError         8.7s
+FAIL seq/status/C,U: raised UnavailableError, the rule gives TransportError (attempts CUUUU)
+FAIL seq/status/C,U                               CUUUU -> attempts CUUUU raised UnavailableError       8.9s
+ok   seq/status/C,K                               CKKKK -> attempts CKKKK raised TransportError         8.8s
+ok   seq/jobs.run/K,R                             KRRRR -> attempts KRRRR raised UnknownOutcomeError    7.8s
+ok   seq/status/K,R                               KRRRR -> attempts KRRRR raised TransportError         8.3s
+FAIL seq/jobs.run/K,U: raised UnavailableError, the rule gives UnknownOutcomeError (attempts KUUUU)
+FAIL seq/jobs.run/K,U                             KUUUU -> attempts KUUUU raised UnavailableError       7.9s
+ok   seq/jobs.run/K,C                             KCCCC -> attempts KCCCC raised UnknownOutcomeError    8.2s
+FAIL seq/secrets.set/K,U: raised UnavailableError, the rule gives TransportError (attempts KUUUU)
+FAIL seq/secrets.set/K,U                          KUUUU -> attempts KUUUU raised UnavailableError       8.5s
+ok   seq/status/R,R,R                             RRRRR -> attempts RRRRR raised TransportError         8.1s
+ok   seq/secrets.set/K,R                          KRRRR -> attempts KRRRR raised TransportError         8.7s
+ok   seq/jobs.run/K,K                             KKKKK -> attempts KKKKK raised UnknownOutcomeError    8.2s
+ok   seq/status/K,C                               KCCCC -> attempts KCCCC raised TransportError         8.5s
+ok   seq/secrets.set/R,R,R                        RRRRR -> attempts RRRRR raised TransportError         8.1s
+ok   seq/secrets.set/K,C                          KCCCC -> attempts KCCCC raised TransportError         8.6s
+FAIL seq/status/K,U: raised UnavailableError, the rule gives TransportError (attempts KUUUU)
+FAIL seq/status/K,U                               KUUUU -> attempts KUUUU raised UnavailableError       9.0s
+ok   seq/status/K,K                               KKKKK -> attempts KKKKK raised TransportError         8.8s
+ok   seq/jobs.run/R,R,R                           RRRRR -> attempts RRRRR raised TransportError         8.3s
+FAIL seq/status/R,R,U: raised UnavailableError, the rule gives TransportError (attempts RRUUU)
+FAIL seq/status/R,R,U                             RRUUU -> attempts RRUUU raised UnavailableError       8.3s
+ok   seq/secrets.set/K,K                          KKKKK -> attempts KKKKK raised TransportError         9.0s
+ok   seq/status/R,R,C                             RRCCC -> attempts RRCCC raised TransportError         7.9s
+FAIL seq/secrets.set/R,R,U: raised UnavailableError, the rule gives TransportError (attempts RRUUU)
+FAIL seq/secrets.set/R,R,U                        RRUUU -> attempts RRUUU raised UnavailableError       8.4s
+ok   seq/jobs.run/R,R,C                           RRCCC -> attempts RRCCC raised UnknownOutcomeError    7.8s
+ok   seq/status/R,U,R                             RURRR -> attempts RURRR raised TransportError         7.8s
+FAIL seq/jobs.run/R,R,U: raised UnavailableError, the rule gives TransportError (attempts RRUUU)
+FAIL seq/jobs.run/R,R,U                           RRUUU -> attempts RRUUU raised UnavailableError       8.6s
+ok   seq/secrets.set/R,R,C                        RRCCC -> attempts RRCCC raised TransportError         8.2s
+ok   seq/jobs.run/R,R,K                           RRKKK -> attempts RRKKK raised UnknownOutcomeError    8.0s
+ok   seq/secrets.set/R,U,R                        RURRR -> attempts RURRR raised TransportError         8.0s
+FAIL seq/secrets.set/R,U,U: raised UnavailableError, the rule gives TransportError (attempts RUUUU)
+FAIL seq/secrets.set/R,U,U                        RUUUU -> attempts RUUUU raised UnavailableError       7.9s
+ok   seq/status/R,R,K                             RRKKK -> attempts RRKKK raised TransportError         8.5s
+ok   seq/jobs.run/R,U,R                           RURRR -> attempts RURRR raised TransportError         8.2s
+ok   seq/secrets.set/R,R,K                        RRKKK -> attempts RRKKK raised TransportError         8.5s
+FAIL seq/jobs.run/R,U,U: raised UnavailableError, the rule gives TransportError (attempts RUUUU)
+FAIL seq/jobs.run/R,U,U                           RUUUU -> attempts RUUUU raised UnavailableError       8.0s
+ok   seq/secrets.set/R,U,C                        RUCCC -> attempts RUCCC raised TransportError         7.9s
+FAIL seq/status/R,U,U: raised UnavailableError, the rule gives TransportError (attempts RUUUU)
+FAIL seq/status/R,U,U                             RUUUU -> attempts RUUUU raised UnavailableError       8.8s
+ok   seq/status/R,U,C                             RUCCC -> attempts RUCCC raised TransportError         8.5s
+ok   seq/jobs.run/R,U,C                           RUCCC -> attempts RUCCC raised UnknownOutcomeError    8.4s
+ok   seq/jobs.run/R,C,R                           RCRRR -> attempts RCRRR raised UnknownOutcomeError    7.7s
+ok   seq/status/R,U,K                             RUKKK -> attempts RUKKK raised TransportError         8.3s
+ok   seq/secrets.set/R,U,K                        RUKKK -> attempts RUKKK raised TransportError         8.2s
+ok   seq/status/R,C,R                             RCRRR -> attempts RCRRR raised TransportError         8.5s
+ok   seq/status/R,C,C                             RCCCC -> attempts RCCCC raised TransportError         7.9s
+ok   seq/jobs.run/R,U,K                           RUKKK -> attempts RUKKK raised UnknownOutcomeError    8.6s
+ok   seq/secrets.set/R,C,R                        RCRRR -> attempts RCRRR raised TransportError         8.4s
+FAIL seq/status/R,C,U: raised UnavailableError, the rule gives TransportError (attempts RCUUU)
+FAIL seq/status/R,C,U                             RCUUU -> attempts RCUUU raised UnavailableError       8.5s
+ok   seq/secrets.set/R,C,C                        RCCCC -> attempts RCCCC raised TransportError         8.3s
+FAIL seq/secrets.set/R,C,U: raised UnavailableError, the rule gives TransportError (attempts RCUUU)
+FAIL seq/secrets.set/R,C,U                        RCUUU -> attempts RCUUU raised UnavailableError       8.4s
+ok   seq/jobs.run/R,C,C                           RCCCC -> attempts RCCCC raised UnknownOutcomeError    8.2s
+FAIL seq/jobs.run/R,C,U: raised UnavailableError, the rule gives UnknownOutcomeError (attempts RCUUU)
+FAIL seq/jobs.run/R,C,U                           RCUUU -> attempts RCUUU raised UnavailableError       8.5s
+ok   seq/secrets.set/R,C,K                        RCKKK -> attempts RCKKK raised TransportError         7.9s
+ok   seq/status/R,C,K                             RCKKK -> attempts RCKKK raised TransportError         8.3s
+ok   seq/jobs.run/R,C,K                           RCKKK -> attempts RCKKK raised UnknownOutcomeError    8.1s
+ok   seq/secrets.set/R,K,R                        RKRRR -> attempts RKRRR raised TransportError         8.1s
+ok   seq/status/R,K,R                             RKRRR -> attempts RKRRR raised TransportError         8.3s
+ok   seq/jobs.run/R,K,R                           RKRRR -> attempts RKRRR raised UnknownOutcomeError    8.1s
+FAIL seq/status/R,K,U: raised UnavailableError, the rule gives TransportError (attempts RKUUU)
+FAIL seq/status/R,K,U                             RKUUU -> attempts RKUUU raised UnavailableError       8.2s
+ok   seq/secrets.set/R,K,C                        RKCCC -> attempts RKCCC raised TransportError         8.1s
+ok   seq/jobs.run/R,K,C                           RKCCC -> attempts RKCCC raised UnknownOutcomeError    8.1s
+FAIL seq/jobs.run/R,K,U: raised UnavailableError, the rule gives UnknownOutcomeError (attempts RKUUU)
+FAIL seq/jobs.run/R,K,U                           RKUUU -> attempts RKUUU raised UnavailableError       8.3s
+ok   seq/jobs.run/U,R,R                           URRRR -> attempts URRRR raised TransportError         7.9s
+FAIL seq/secrets.set/R,K,U: raised UnavailableError, the rule gives TransportError (attempts RKUUU)
+FAIL seq/secrets.set/R,K,U                        RKUUU -> attempts RKUUU raised UnavailableError       8.6s
+ok   seq/status/U,R,R                             URRRR -> attempts URRRR raised TransportError         8.0s
+ok   seq/secrets.set/R,K,K                        RKKKK -> attempts RKKKK raised TransportError         8.2s
+ok   seq/status/R,K,C                             RKCCC -> attempts RKCCC raised TransportError         8.6s
+ok   seq/secrets.set/U,R,R                        URRRR -> attempts URRRR raised TransportError         8.4s
+ok   seq/status/R,K,K                             RKKKK -> attempts RKKKK raised TransportError         8.8s
+ok   seq/jobs.run/R,K,K                           RKKKK -> attempts RKKKK raised UnknownOutcomeError    8.7s
+FAIL seq/status/U,R,U: raised UnavailableError, the rule gives TransportError (attempts URUUU)
+FAIL seq/status/U,R,U                             URUUU -> attempts URUUU raised UnavailableError       8.2s
+FAIL seq/jobs.run/U,R,U: raised UnavailableError, the rule gives TransportError (attempts URUUU)
+FAIL seq/jobs.run/U,R,U                           URUUU -> attempts URUUU raised UnavailableError       8.1s
+ok   seq/secrets.set/U,R,C                        URCCC -> attempts URCCC raised TransportError         8.3s
+ok   seq/secrets.set/U,R,K                        URKKK -> attempts URKKK raised TransportError         7.7s
+FAIL seq/secrets.set/U,R,U: raised UnavailableError, the rule gives TransportError (attempts URUUU)
+FAIL seq/secrets.set/U,R,U                        URUUU -> attempts URUUU raised UnavailableError       8.6s
+ok   seq/status/U,R,C                             URCCC -> attempts URCCC raised TransportError         8.6s
+ok   seq/jobs.run/U,R,C                           URCCC -> attempts URCCC raised UnknownOutcomeError    8.4s
+ok   seq/status/U,R,K                             URKKK -> attempts URKKK raised TransportError         8.4s
+ok   seq/status/U,U,R                             UURRR -> attempts UURRR raised TransportError         8.4s
+ok   seq/secrets.set/U,U,R                        UURRR -> attempts UURRR raised TransportError         8.4s
+ok   seq/secrets.set/U,U,U                        UUUUU -> attempts UUUUU raised UnavailableError       8.1s
+ok   seq/jobs.run/U,U,R                           UURRR -> attempts UURRR raised TransportError         8.6s
+ok   seq/jobs.run/U,R,K                           URKKK -> attempts URKKK raised UnknownOutcomeError    8.7s
+ok   seq/status/U,U,U                             UUUUU -> attempts UUUUU raised UnavailableError       8.8s
+ok   seq/status/U,U,C                             UUCCC -> attempts UUCCC raised TransportError         8.4s
+ok   seq/secrets.set/U,U,C                        UUCCC -> attempts UUCCC raised TransportError         8.5s
+ok   seq/jobs.run/U,U,U                           UUUUU -> attempts UUUUU raised UnavailableError       8.7s
+ok   seq/jobs.run/U,U,C                           UUCCC -> attempts UUCCC raised UnknownOutcomeError    8.0s
+ok   seq/status/U,U,K                             UUKKK -> attempts UUKKK raised TransportError         8.1s
+ok   seq/secrets.set/U,U,K                        UUKKK -> attempts UUKKK raised TransportError         8.2s
+ok   seq/jobs.run/U,U,K                           UUKKK -> attempts UUKKK raised UnknownOutcomeError    8.5s
+ok   seq/status/U,C,R                             UCRRR -> attempts UCRRR raised TransportError         8.4s
+ok   seq/jobs.run/U,C,R                           UCRRR -> attempts UCRRR raised UnknownOutcomeError    8.3s
+ok   seq/status/U,C,C                             UCCCC -> attempts UCCCC raised TransportError         8.0s
+FAIL seq/jobs.run/U,C,U: raised UnavailableError, the rule gives UnknownOutcomeError (attempts UCUUU)
+FAIL seq/jobs.run/U,C,U                           UCUUU -> attempts UCUUU raised UnavailableError       8.1s
+ok   seq/jobs.run/U,C,C                           UCCCC -> attempts UCCCC raised UnknownOutcomeError    7.8s
+ok   seq/secrets.set/U,C,R                        UCRRR -> attempts UCRRR raised TransportError         8.6s
+ok   seq/secrets.set/U,C,C                        UCCCC -> attempts UCCCC raised TransportError         8.1s
+FAIL seq/secrets.set/U,C,U: raised UnavailableError, the rule gives TransportError (attempts UCUUU)
+FAIL seq/secrets.set/U,C,U                        UCUUU -> attempts UCUUU raised UnavailableError       8.6s
+FAIL seq/status/U,C,U: raised UnavailableError, the rule gives TransportError (attempts UCUUU)
+FAIL seq/status/U,C,U                             UCUUU -> attempts UCUUU raised UnavailableError       8.8s
+ok   seq/status/U,C,K                             UCKKK -> attempts UCKKK raised TransportError         8.4s
+ok   seq/jobs.run/U,C,K                           UCKKK -> attempts UCKKK raised UnknownOutcomeError    8.0s
+ok   seq/secrets.set/U,C,K                        UCKKK -> attempts UCKKK raised TransportError         8.2s
+ok   seq/status/U,K,R                             UKRRR -> attempts UKRRR raised TransportError         8.8s
+ok   seq/jobs.run/U,K,R                           UKRRR -> attempts UKRRR raised UnknownOutcomeError    8.2s
+ok   seq/secrets.set/U,K,R                        UKRRR -> attempts UKRRR raised TransportError         8.6s
+FAIL seq/status/U,K,U: raised UnavailableError, the rule gives TransportError (attempts UKUUU)
+FAIL seq/status/U,K,U                             UKUUU -> attempts UKUUU raised UnavailableError       8.4s
+FAIL seq/secrets.set/U,K,U: raised UnavailableError, the rule gives TransportError (attempts UKUUU)
+FAIL seq/secrets.set/U,K,U                        UKUUU -> attempts UKUUU raised UnavailableError       8.3s
+ok   seq/secrets.set/U,K,C                        UKCCC -> attempts UKCCC raised TransportError         7.9s
+ok   seq/jobs.run/U,K,C                           UKCCC -> attempts UKCCC raised UnknownOutcomeError    8.0s
+FAIL seq/jobs.run/U,K,U: raised UnavailableError, the rule gives UnknownOutcomeError (attempts UKUUU)
+FAIL seq/jobs.run/U,K,U                           UKUUU -> attempts UKUUU raised UnavailableError       8.5s
+ok   seq/jobs.run/U,K,K                           UKKKK -> attempts UKKKK raised UnknownOutcomeError    8.0s
+ok   seq/status/U,K,K                             UKKKK -> attempts UKKKK raised TransportError         8.5s
+ok   seq/status/C,R,R                             CRRRR -> attempts CRRRR raised TransportError         8.2s
+ok   seq/secrets.set/C,R,R                        CRRRR -> attempts CRRRR raised TransportError         8.1s
+ok   seq/status/U,K,C                             UKCCC -> attempts UKCCC raised TransportError         8.9s
+ok   seq/secrets.set/U,K,K                        UKKKK -> attempts UKKKK raised TransportError         8.7s
+FAIL seq/status/C,R,U: raised UnavailableError, the rule gives TransportError (attempts CRUUU)
+FAIL seq/status/C,R,U                             CRUUU -> attempts CRUUU raised UnavailableError       8.3s
+ok   seq/jobs.run/C,R,R                           CRRRR -> attempts CRRRR raised UnknownOutcomeError    8.6s
+FAIL seq/jobs.run/C,R,U: raised UnavailableError, the rule gives UnknownOutcomeError (attempts CRUUU)
+FAIL seq/jobs.run/C,R,U                           CRUUU -> attempts CRUUU raised UnavailableError       8.1s
+ok   seq/status/C,R,C                             CRCCC -> attempts CRCCC raised TransportError         8.2s
+FAIL seq/secrets.set/C,R,U: raised UnavailableError, the rule gives TransportError (attempts CRUUU)
+FAIL seq/secrets.set/C,R,U                        CRUUU -> attempts CRUUU raised UnavailableError       8.4s
+ok   seq/status/C,R,K                             CRKKK -> attempts CRKKK raised TransportError         8.2s
+ok   seq/secrets.set/C,R,C                        CRCCC -> attempts CRCCC raised TransportError         8.4s
+ok   seq/secrets.set/C,R,K                        CRKKK -> attempts CRKKK raised TransportError         8.2s
+ok   seq/jobs.run/C,R,C                           CRCCC -> attempts CRCCC raised UnknownOutcomeError    8.5s
+ok   seq/jobs.run/C,R,K                           CRKKK -> attempts CRKKK raised UnknownOutcomeError    8.2s
+ok   seq/status/C,U,R                             CURRR -> attempts CURRR raised TransportError         8.3s
+ok   seq/secrets.set/C,U,R                        CURRR -> attempts CURRR raised TransportError         8.2s
+ok   seq/jobs.run/C,U,R                           CURRR -> attempts CURRR raised UnknownOutcomeError    8.0s
+FAIL seq/jobs.run/C,U,U: raised UnavailableError, the rule gives UnknownOutcomeError (attempts CUUUU)
+FAIL seq/jobs.run/C,U,U                           CUUUU -> attempts CUUUU raised UnavailableError       8.0s
+ok   seq/status/C,U,C                             CUCCC -> attempts CUCCC raised TransportError         8.2s
+ok   seq/secrets.set/C,U,C                        CUCCC -> attempts CUCCC raised TransportError         8.0s
+FAIL seq/status/C,U,U: raised UnavailableError, the rule gives TransportError (attempts CUUUU)
+FAIL seq/status/C,U,U                             CUUUU -> attempts CUUUU raised UnavailableError       8.6s
+FAIL seq/secrets.set/C,U,U: raised UnavailableError, the rule gives TransportError (attempts CUUUU)
+FAIL seq/secrets.set/C,U,U                        CUUUU -> attempts CUUUU raised UnavailableError       8.6s
+ok   seq/secrets.set/C,U,K                        CUKKK -> attempts CUKKK raised TransportError         8.1s
+ok   seq/jobs.run/C,C,R                           CCRRR -> attempts CCRRR raised UnknownOutcomeError    7.7s
+ok   seq/status/C,C,R                             CCRRR -> attempts CCRRR raised TransportError         8.0s
+ok   seq/jobs.run/C,U,C                           CUCCC -> attempts CUCCC raised UnknownOutcomeError    8.7s
+ok   seq/secrets.set/C,C,R                        CCRRR -> attempts CCRRR raised TransportError         8.1s
+ok   seq/status/C,U,K                             CUKKK -> attempts CUKKK raised TransportError         8.7s
+ok   seq/jobs.run/C,U,K                           CUKKK -> attempts CUKKK raised UnknownOutcomeError    8.4s
+FAIL seq/jobs.run/C,C,U: raised UnavailableError, the rule gives UnknownOutcomeError (attempts CCUUU)
+FAIL seq/jobs.run/C,C,U                           CCUUU -> attempts CCUUU raised UnavailableError       7.9s
+FAIL seq/status/C,C,U: raised UnavailableError, the rule gives TransportError (attempts CCUUU)
+FAIL seq/status/C,C,U                             CCUUU -> attempts CCUUU raised UnavailableError       8.4s
+FAIL seq/secrets.set/C,C,U: raised UnavailableError, the rule gives TransportError (attempts CCUUU)
+FAIL seq/secrets.set/C,C,U                        CCUUU -> attempts CCUUU raised UnavailableError       8.2s
+ok   seq/status/C,C,C                             CCCCC -> attempts CCCCC raised TransportError         8.2s
+ok   seq/secrets.set/C,C,C                        CCCCC -> attempts CCCCC raised TransportError         8.4s
+ok   seq/jobs.run/C,C,K                           CCKKK -> attempts CCKKK raised UnknownOutcomeError    8.2s
+ok   seq/status/C,C,K                             CCKKK -> attempts CCKKK raised TransportError         8.4s
+ok   seq/secrets.set/C,C,K                        CCKKK -> attempts CCKKK raised TransportError         8.3s
+ok   seq/jobs.run/C,C,C                           CCCCC -> attempts CCCCC raised UnknownOutcomeError    8.7s
+ok   seq/secrets.set/C,K,R                        CKRRR -> attempts CKRRR raised TransportError         8.0s
+ok   seq/status/C,K,R                             CKRRR -> attempts CKRRR raised TransportError         8.5s
+FAIL seq/secrets.set/C,K,U: raised UnavailableError, the rule gives TransportError (attempts CKUUU)
+FAIL seq/secrets.set/C,K,U                        CKUUU -> attempts CKUUU raised UnavailableError       8.2s
+FAIL seq/jobs.run/C,K,U: raised UnavailableError, the rule gives UnknownOutcomeError (attempts CKUUU)
+FAIL seq/jobs.run/C,K,U                           CKUUU -> attempts CKUUU raised UnavailableError       8.4s
+FAIL seq/status/C,K,U: raised UnavailableError, the rule gives TransportError (attempts CKUUU)
+FAIL seq/status/C,K,U                             CKUUU -> attempts CKUUU raised UnavailableError       8.6s
+ok   seq/jobs.run/C,K,R                           CKRRR -> attempts CKRRR raised UnknownOutcomeError    8.7s
+ok   seq/jobs.run/C,K,C                           CKCCC -> attempts CKCCC raised UnknownOutcomeError    8.1s
+ok   seq/status/C,K,C                             CKCCC -> attempts CKCCC raised TransportError         8.5s
+ok   seq/secrets.set/C,K,C                        CKCCC -> attempts CKCCC raised TransportError         8.4s
+ok   seq/jobs.run/C,K,K                           CKKKK -> attempts CKKKK raised UnknownOutcomeError    7.8s
+ok   seq/secrets.set/C,K,K                        CKKKK -> attempts CKKKK raised TransportError         8.1s
+ok   seq/status/C,K,K                             CKKKK -> attempts CKKKK raised TransportError         8.4s
+ok   seq/secrets.set/K,R,R                        KRRRR -> attempts KRRRR raised TransportError         8.1s
+ok   seq/status/K,R,R                             KRRRR -> attempts KRRRR raised TransportError         8.3s
+ok   seq/jobs.run/K,R,R                           KRRRR -> attempts KRRRR raised UnknownOutcomeError    8.5s
+FAIL seq/status/K,R,U: raised UnavailableError, the rule gives TransportError (attempts KRUUU)
+FAIL seq/status/K,R,U                             KRUUU -> attempts KRUUU raised UnavailableError       8.7s
+FAIL seq/secrets.set/K,R,U: raised UnavailableError, the rule gives TransportError (attempts KRUUU)
+FAIL seq/secrets.set/K,R,U                        KRUUU -> attempts KRUUU raised UnavailableError       8.3s
+FAIL seq/jobs.run/K,R,U: raised UnavailableError, the rule gives UnknownOutcomeError (attempts KRUUU)
+FAIL seq/jobs.run/K,R,U                           KRUUU -> attempts KRUUU raised UnavailableError       8.1s
+ok   seq/status/K,R,C                             KRCCC -> attempts KRCCC raised TransportError         8.2s
+ok   seq/jobs.run/K,R,C                           KRCCC -> attempts KRCCC raised UnknownOutcomeError    8.2s
+ok   seq/jobs.run/K,U,R                           KURRR -> attempts KURRR raised UnknownOutcomeError    7.9s
+ok   seq/secrets.set/K,R,C                        KRCCC -> attempts KRCCC raised TransportError         8.4s
+ok   seq/jobs.run/K,R,K                           KRKKK -> attempts KRKKK raised UnknownOutcomeError    8.2s
+ok   seq/secrets.set/K,R,K                        KRKKK -> attempts KRKKK raised TransportError         8.3s
+ok   seq/status/K,U,R                             KURRR -> attempts KURRR raised TransportError         8.4s
+FAIL seq/status/K,U,U: raised UnavailableError, the rule gives TransportError (attempts KUUUU)
+FAIL seq/status/K,U,U                             KUUUU -> attempts KUUUU raised UnavailableError       8.3s
+ok   seq/secrets.set/K,U,R                        KURRR -> attempts KURRR raised TransportError         8.3s
+ok   seq/status/K,R,K                             KRKKK -> attempts KRKKK raised TransportError         8.7s
+FAIL seq/secrets.set/K,U,U: raised UnavailableError, the rule gives TransportError (attempts KUUUU)
+FAIL seq/secrets.set/K,U,U                        KUUUU -> attempts KUUUU raised UnavailableError       8.3s
+ok   seq/status/K,U,C                             KUCCC -> attempts KUCCC raised TransportError         8.4s
+FAIL seq/jobs.run/K,U,U: raised UnavailableError, the rule gives UnknownOutcomeError (attempts KUUUU)
+FAIL seq/jobs.run/K,U,U                           KUUUU -> attempts KUUUU raised UnavailableError       8.9s
+ok   seq/secrets.set/K,U,C                        KUCCC -> attempts KUCCC raised TransportError         8.3s
+ok   seq/jobs.run/K,U,C                           KUCCC -> attempts KUCCC raised UnknownOutcomeError    8.5s
+ok   seq/status/K,U,K                             KUKKK -> attempts KUKKK raised TransportError         8.5s
+ok   seq/secrets.set/K,U,K                        KUKKK -> attempts KUKKK raised TransportError         8.3s
+ok   seq/status/K,C,R                             KCRRR -> attempts KCRRR raised TransportError         8.0s
+ok   seq/jobs.run/K,C,R                           KCRRR -> attempts KCRRR raised UnknownOutcomeError    8.2s
+ok   seq/secrets.set/K,C,C                        KCCCC -> attempts KCCCC raised TransportError         7.9s
+FAIL seq/secrets.set/K,C,U: raised UnavailableError, the rule gives TransportError (attempts KCUUU)
+FAIL seq/secrets.set/K,C,U                        KCUUU -> attempts KCUUU raised UnavailableError       8.1s
+ok   seq/jobs.run/K,U,K                           KUKKK -> attempts KUKKK raised UnknownOutcomeError    8.5s
+ok   seq/secrets.set/K,C,R                        KCRRR -> attempts KCRRR raised TransportError         8.5s
+FAIL seq/jobs.run/K,C,U: raised UnavailableError, the rule gives UnknownOutcomeError (attempts KCUUU)
+FAIL seq/jobs.run/K,C,U                           KCUUU -> attempts KCUUU raised UnavailableError       8.6s
+ok   seq/status/K,C,C                             KCCCC -> attempts KCCCC raised TransportError         8.7s
+FAIL seq/status/K,C,U: raised UnavailableError, the rule gives TransportError (attempts KCUUU)
+FAIL seq/status/K,C,U                             KCUUU -> attempts KCUUU raised UnavailableError       9.0s
+ok   seq/jobs.run/K,C,C                           KCCCC -> attempts KCCCC raised UnknownOutcomeError    8.3s
+ok   seq/jobs.run/K,C,K                           KCKKK -> attempts KCKKK raised UnknownOutcomeError    8.3s
+ok   seq/status/K,C,K                             KCKKK -> attempts KCKKK raised TransportError         8.6s
+ok   seq/secrets.set/K,C,K                        KCKKK -> attempts KCKKK raised TransportError         9.0s
+ok   seq/status/K,K,R                             KKRRR -> attempts KKRRR raised TransportError         7.7s
+ok   seq/jobs.run/K,K,R                           KKRRR -> attempts KKRRR raised UnknownOutcomeError    7.8s
+ok   seq/secrets.set/K,K,R                        KKRRR -> attempts KKRRR raised TransportError         8.6s
+ok   seq/secrets.set/K,K,C                        KKCCC -> attempts KKCCC raised TransportError         8.1s
+FAIL seq/status/K,K,U: raised UnavailableError, the rule gives TransportError (attempts KKUUU)
+FAIL seq/status/K,K,U                             KKUUU -> attempts KKUUU raised UnavailableError       8.8s
+FAIL seq/secrets.set/K,K,U: raised UnavailableError, the rule gives TransportError (attempts KKUUU)
+FAIL seq/secrets.set/K,K,U                        KKUUU -> attempts KKUUU raised UnavailableError       8.6s
+ok   seq/status/K,K,C                             KKCCC -> attempts KKCCC raised TransportError         8.4s
+ok   seq/jobs.run/K,K,C                           KKCCC -> attempts KKCCC raised UnknownOutcomeError    8.4s
+FAIL seq/jobs.run/K,K,U: raised UnavailableError, the rule gives UnknownOutcomeError (attempts KKUUU)
+FAIL seq/jobs.run/K,K,U                           KKUUU -> attempts KKUUU raised UnavailableError       8.6s
+ok   seq/status/K,K,K                             KKKKK -> attempts KKKKK raised TransportError         8.4s
+ok   seq/secrets.set/K,K,K                        KKKKK -> attempts KKKKK raised TransportError         8.4s
+ok   seq/jobs.run/K,K,K                           KKKKK -> attempts KKKKK raised UnknownOutcomeError    8.5s
+sequence cases: 252; matching the rule: 198
+closed/ cases 0: 
+unknown/ cases 0: 
+uptime at the end: 17:56:59 up  6:05,  1 user,  load average: 18.40, 11.96, 10.10
+FAIL: 54 failures of 252 cases

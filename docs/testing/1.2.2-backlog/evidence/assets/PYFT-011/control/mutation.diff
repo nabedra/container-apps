@@ -1,0 +1,12 @@
+diff -ru -x __pycache__ /home/dev/nca123/t6/sdk/python/src/nabedra_container_apps/_transport.py /tmp/tmp.70eF8vBpcY/nabedra_container_apps/_transport.py
+--- /home/dev/nca123/t6/sdk/python/src/nabedra_container_apps/_transport.py	2026-12-15 17:55:25.599269258 +0100
++++ /tmp/tmp.70eF8vBpcY/nabedra_container_apps/_transport.py	2026-12-16 17:54:44.115362364 +0100
+@@ -1318,6 +1318,8 @@
+             raise _exhausted(
+                 TransportError(f"{method} {path}: the call's time budget ran out before an attempt to {self.endpoint}")
+             )
++        if outcomes[-1] == "unavailable" and last_error is not None:  # CONTROL: the last error seen decides
++            raise _exhausted(last_error)
+         if all(outcome == "unavailable" for outcome in outcomes) and last_error is not None:
+             if isinstance(last_error, UnavailableError):
+                 raise _exhausted(last_error)
