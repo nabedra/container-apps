@@ -1,0 +1,11 @@
+seeds 20 checks 9254 failures 0
+steps 200 controller answers 632 standby answers 142 voter answers 490
+steps read more than once 0
+quiet wait ms: min 3017 max 4002
+leaver roles {'standby': 9, 'member': 11}
+worker joined as node {3: 3, 4: 2, 2: 8, 1: 6}
+leave states seen {('left',): 11, ('absent',): 9}
+steps with the pending app p listed 80 of 200 ; steps with p and pod_count counting it: 80
+page requests per controller answer: min 2 max 9
+expected revision by step number {'1': [0], '2': [0], '3': [0], '4': [0], '5': [0], '6': [1], '7': [2], '8': [3], '9': [4], '10': [4]}
+committed log entries by kind, from the start of each quiet window to the end of its reads: {'Membership': 69, 'activate_job_volume_receipts': 20, 'activate_pod_restarts': 20, 'batch': 240, 'expire_idempotency': 1269, 'idle_episode': 38, 'shortage': 14, 'webhook_protocol': 1270, 'activate_route_receipts': 1, 'activate_machine_idle': 2, 'activate_lifecycle_events': 4, 'activate_volume_receipts': 1, 'activate_machine_suspicion': 1}

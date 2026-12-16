@@ -1,0 +1,6 @@
+[14:16:42] phase wtls load 17.53 17.77 15.31
+[14:17:11] phase wtls load 17.51 17.70 15.35
+[14:17:11] HOLDS | the worker's TLS port is reachable: its certificate verifies against the worker CA, and a controller's certificate gets /peer/v1/ping | status 200
+[14:17:11] HOLDS | worker m3 TLS port 7400, admin key: all 85 routes (admin, local and join) are refused 403 forbidden | 85 requests, statuses 403: 85; e.g. GET /v3/info -> 403 forbidden "this machine is a worker: it serves no admin API; call a controller's endpoint"
+[14:17:12] HOLDS | worker m3 TLS port 7400, no key: all 85 routes (admin, local and join) are refused 403 forbidden | 85 requests, statuses 403: 85; e.g. GET /v3/info -> 403 forbidden "this machine is a worker: it serves no admin API; call a controller's endpoint"
+[14:17:12] HOLDS | worker m3 TLS port 7400, infrastructure key: all 85 routes (admin, local and join) are refused 403 forbidden | 85 requests, statuses 403: 85; e.g. GET /v3/info -> 403 forbidden "this machine is a worker: it serves no admin API; call a controller's endpoint"

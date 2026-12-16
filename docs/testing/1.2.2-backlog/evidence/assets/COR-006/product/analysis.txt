@@ -1,0 +1,94 @@
+# Start, join and restart events per machine (UTC seconds since the first daemon start)
+m1	install	begin +    0.0	end +    1.1	(1.1 s)
+m1	init	begin +   22.2	end +   24.8	(2.6 s)
+m2	install	begin +    1.3	end +    2.5	(1.1 s)
+m2	join	begin +   25.1	end +   26.5	(1.3 s)
+m2	restart	begin +  225.8	end +  228.0	(2.3 s)
+m3	install	begin +    2.7	end +    3.7	(1.0 s)
+m3	join	begin +   27.0	end +   29.0	(2.0 s)
+m4	install	begin +  155.7	end +  156.7	(1.0 s)
+m4	join	begin +  157.0	end +  159.1	(2.0 s)
+run: 664.8 s from the first daemon start to the end
+
+# Sink log (404 sink behind 169.254.169.254:80), request by request
+2026-12-16T14:18:07.336Z	m1	PUT	/latest/api/token	token	init +   2.0s	IN	headers: ['host', 'user-agent', 'x-aws-ec2-metadata-token-ttl-seconds']
+2026-12-16T14:18:07.337Z	m1	GET	/computeMetadata/v1/instance/id	other	init +   2.0s	IN	headers: ['host', 'metadata-flavor', 'user-agent']
+2026-12-16T14:18:07.339Z	m1	GET	/metadata/instance/compute?api-version=2021-02-01	other	init +   2.0s	IN	headers: ['host', 'metadata', 'user-agent']
+2026-12-16T14:18:07.340Z	m1	GET	/hetzner/v1/metadata/instance-id	other	init +   2.0s	IN	headers: ['host', 'user-agent']
+2026-12-16T14:18:07.647Z	m1	PUT	/latest/api/token	token	init +   2.3s	IN	headers: ['host', 'user-agent', 'x-aws-ec2-metadata-token-ttl-seconds']
+2026-12-16T14:18:07.649Z	m1	GET	/computeMetadata/v1/instance/id	other	init +   2.3s	IN	headers: ['host', 'metadata-flavor', 'user-agent']
+2026-12-16T14:18:07.651Z	m1	GET	/metadata/instance/compute?api-version=2021-02-01	other	init +   2.3s	IN	headers: ['host', 'metadata', 'user-agent']
+2026-12-16T14:18:07.652Z	m1	GET	/hetzner/v1/metadata/instance-id	other	init +   2.3s	IN	headers: ['host', 'user-agent']
+2026-12-16T14:18:08.387Z	m2	PUT	/latest/api/token	token	join +   0.1s	IN	headers: ['host', 'user-agent', 'x-aws-ec2-metadata-token-ttl-seconds']
+2026-12-16T14:18:08.389Z	m2	GET	/computeMetadata/v1/instance/id	other	join +   0.1s	IN	headers: ['host', 'metadata-flavor', 'user-agent']
+2026-12-16T14:18:08.390Z	m2	GET	/metadata/instance/compute?api-version=2021-02-01	other	join +   0.1s	IN	headers: ['host', 'metadata', 'user-agent']
+2026-12-16T14:18:08.392Z	m2	GET	/hetzner/v1/metadata/instance-id	other	join +   0.1s	IN	headers: ['host', 'user-agent']
+2026-12-16T14:18:08.665Z	m2	PUT	/latest/api/token	token	join +   0.4s	IN	headers: ['host', 'user-agent', 'x-aws-ec2-metadata-token-ttl-seconds']
+2026-12-16T14:18:08.666Z	m2	GET	/computeMetadata/v1/instance/id	other	join +   0.4s	IN	headers: ['host', 'metadata-flavor', 'user-agent']
+2026-12-16T14:18:08.667Z	m2	GET	/metadata/instance/compute?api-version=2021-02-01	other	join +   0.4s	IN	headers: ['host', 'metadata', 'user-agent']
+2026-12-16T14:18:08.667Z	m2	GET	/hetzner/v1/metadata/instance-id	other	join +   0.4s	IN	headers: ['host', 'user-agent']
+2026-12-16T14:18:10.399Z	m3	PUT	/latest/api/token	token	join +   0.2s	IN	headers: ['host', 'user-agent', 'x-aws-ec2-metadata-token-ttl-seconds']
+2026-12-16T14:18:10.400Z	m3	GET	/computeMetadata/v1/instance/id	other	join +   0.2s	IN	headers: ['host', 'metadata-flavor', 'user-agent']
+2026-12-16T14:18:10.403Z	m3	GET	/metadata/instance/compute?api-version=2021-02-01	other	join +   0.2s	IN	headers: ['host', 'metadata', 'user-agent']
+2026-12-16T14:18:10.404Z	m3	GET	/hetzner/v1/metadata/instance-id	other	join +   0.2s	IN	headers: ['host', 'user-agent']
+2026-12-16T14:18:10.719Z	m3	PUT	/latest/api/token	token	join +   0.5s	IN	headers: ['host', 'user-agent', 'x-aws-ec2-metadata-token-ttl-seconds']
+2026-12-16T14:18:10.720Z	m3	GET	/computeMetadata/v1/instance/id	other	join +   0.5s	IN	headers: ['host', 'metadata-flavor', 'user-agent']
+2026-12-16T14:18:10.721Z	m3	GET	/metadata/instance/compute?api-version=2021-02-01	other	join +   0.5s	IN	headers: ['host', 'metadata', 'user-agent']
+2026-12-16T14:18:10.723Z	m3	GET	/hetzner/v1/metadata/instance-id	other	join +   0.5s	IN	headers: ['host', 'user-agent']
+2026-12-16T14:20:20.288Z	m4	PUT	/latest/api/token	token	join +   0.1s	IN	headers: ['host', 'user-agent', 'x-aws-ec2-metadata-token-ttl-seconds']
+2026-12-16T14:20:20.289Z	m4	GET	/computeMetadata/v1/instance/id	other	join +   0.1s	IN	headers: ['host', 'metadata-flavor', 'user-agent']
+2026-12-16T14:20:20.290Z	m4	GET	/metadata/instance/compute?api-version=2021-02-01	other	join +   0.1s	IN	headers: ['host', 'metadata', 'user-agent']
+2026-12-16T14:20:20.291Z	m4	GET	/hetzner/v1/metadata/instance-id	other	join +   0.1s	IN	headers: ['host', 'user-agent']
+2026-12-16T14:20:20.555Z	m4	PUT	/latest/api/token	token	join +   0.3s	IN	headers: ['host', 'user-agent', 'x-aws-ec2-metadata-token-ttl-seconds']
+2026-12-16T14:20:20.556Z	m4	GET	/computeMetadata/v1/instance/id	other	join +   0.3s	IN	headers: ['host', 'metadata-flavor', 'user-agent']
+2026-12-16T14:20:20.557Z	m4	GET	/metadata/instance/compute?api-version=2021-02-01	other	join +   0.3s	IN	headers: ['host', 'metadata', 'user-agent']
+2026-12-16T14:20:20.558Z	m4	GET	/hetzner/v1/metadata/instance-id	other	join +   0.3s	IN	headers: ['host', 'user-agent']
+2026-12-16T14:21:30.759Z	m2	PUT	/latest/api/token	token	restart +   1.8s	IN	headers: ['host', 'user-agent', 'x-aws-ec2-metadata-token-ttl-seconds']
+2026-12-16T14:21:30.760Z	m2	GET	/computeMetadata/v1/instance/id	other	restart +   1.8s	IN	headers: ['host', 'metadata-flavor', 'user-agent']
+2026-12-16T14:21:30.762Z	m2	GET	/metadata/instance/compute?api-version=2021-02-01	other	restart +   1.8s	IN	headers: ['host', 'metadata', 'user-agent']
+2026-12-16T14:21:30.763Z	m2	GET	/hetzner/v1/metadata/instance-id	other	restart +   1.8s	IN	headers: ['host', 'user-agent']
+
+requests of our own to the sink (excluded above): 2: 2026-12-16T14:17:36.442Z 172.31.254.1 GET /own-check-from-host; 2026-12-16T14:18:01.660Z m1 GET /own-check-from-m1
+
+# Sink summary per machine (count by class)
+m1: other 6, token 2
+m2: other 9, token 3
+m3: other 6, token 2
+m4: other 6, token 2
+requests that carry an Authorization header: 0 []
+requests outside every 60 s window after a start, init, join or restart of their machine: 0 []
+requests that are neither the token request nor a GET under /latest/meta-data/ or /latest/dynamic/: 27
+  ('m1', 'GET', '/computeMetadata/v1/instance/id'): 2
+  ('m1', 'GET', '/metadata/instance/compute?api-version=2021-02-01'): 2
+  ('m1', 'GET', '/hetzner/v1/metadata/instance-id'): 2
+  ('m2', 'GET', '/computeMetadata/v1/instance/id'): 3
+  ('m2', 'GET', '/metadata/instance/compute?api-version=2021-02-01'): 3
+  ('m2', 'GET', '/hetzner/v1/metadata/instance-id'): 3
+  ('m3', 'GET', '/computeMetadata/v1/instance/id'): 2
+  ('m3', 'GET', '/metadata/instance/compute?api-version=2021-02-01'): 2
+  ('m3', 'GET', '/hetzner/v1/metadata/instance-id'): 2
+  ('m4', 'GET', '/computeMetadata/v1/instance/id'): 2
+  ('m4', 'GET', '/metadata/instance/compute?api-version=2021-02-01'): 2
+  ('m4', 'GET', '/hetzner/v1/metadata/instance-id'): 2
+
+# Drop log (per machine's own network namespace; prefix = the rule that logged, cg = source cgroup)
+packets logged and dropped, not counting the positive tests to 203.0.113.7:9999: 0
+packets from the nca.service cgroup in the drop log, outside the positive tests: 0
+positive tests (packets to 203.0.113.7:9999): 8
+  2026-12-16T14:17:53.050Z	m1	out cg=system.slice/nca.service	172.31.254.11:52776	203.0.113.7:9999	S
+  2026-12-16T14:17:53.050Z	m1	out cg=system.slice/nca.service	172.31.254.11:52776	203.0.113.7:9999	S
+  2026-12-16T14:17:55.125Z	m1	out cg=system.slice/docker.service	172.31.254.11:52780	203.0.113.7:9999	S
+  2026-12-16T14:17:55.125Z	m1	out cg=system.slice/docker.service	172.31.254.11:52780	203.0.113.7:9999	S
+  2026-12-16T14:17:57.241Z	m1	out cg=other	172.31.254.11:58058	203.0.113.7:9999	S
+  2026-12-16T14:17:57.241Z	m1	out cg=other	172.31.254.11:58058	203.0.113.7:9999	S
+  2026-12-16T14:17:59.929Z	m1	fwd	10.210.0.2:58564	203.0.113.7:9999	S
+  2026-12-16T14:18:00.950Z	m1	fwd	10.210.0.2:58564	203.0.113.7:9999	S
+
+# Webhook receiver (a container on the subnet)
+deliveries received with a valid X-NCA-Signature: 21; invalid: 0; by event type: {'app.ready': 1, 'run.started': 10, 'run.succeeded': 10}
+
+# Checks, as numbers
+sink, windows and headers: requests outside the 60 s windows 0 (must be 0); with an Authorization header 0 (must be 0): holds
+sink, literal list (only the token request and GETs under /latest/meta-data/ or /latest/dynamic/): requests of another kind 27 (must be 0): does not hold; the other kinds are the GCP, Azure and Hetzner reads listed above
+drop log: packets from the nca.service cgroup 0 (must be 0): holds
+webhook signatures: valid 21, invalid 0

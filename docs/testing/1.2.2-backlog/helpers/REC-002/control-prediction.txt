@@ -1,0 +1,23 @@
+Written before the control run (build mut-REC-002 = patch-build.patch + layout-rename-column.patch).
+
+The change: `cron_protocol.activated_at` is renamed `activated_ms` in the schema text (state/schema.rs) and in
+its two statements (state/jobs.rs: the SELECT in `cron_protocol()` and the INSERT), with no migration. The
+cluster the control starts from holds a state.db written by the product (its `cron_protocol` table has the
+column `activated_at` and one row).
+
+Prediction. `StateStore::open` runs `schema::STATE_DB`: every statement is CREATE ... IF NOT EXISTS, so the
+existing table is kept and the open does not fail there. It then calls `jobs::cron_protocol(&conn)`
+(state/mod.rs, the line after `mark_state_format`), which prepares `SELECT activated_ms, ...`; SQLite answers
+`no such column: activated_ms`. The daemon of every controller (m1, m2, m4) therefore exits during start with
+that error in the journal, and systemd (Restart=always, RestartSec=2) starts it again until the start limit.
+The worker m3 has no state.db and starts, but no voter answers it.
+
+What the check must show on the control (all against the same check.py):
+ - failing: `nca status` reports the daemon running with the cluster id on m1, m2 and m4; the write
+   through each of the three controllers within the leader wait; "cluster healthy again"; the SDK reads
+   (apps.list, history, pods, machines, status); the logs of the controllers cannot be compared as a
+   running group.
+ - still passing, because the daemon is not what holds them: the workload containers of every machine
+   (same ids and start times: nothing stops them), machine ids, certificate fingerprints, address blocks,
+   the cached view file and the offline reads of raft.db and state.db, since the files are not touched
+   before the failure.

@@ -1,0 +1,84 @@
+step up 2026-12-16T13:16:20Z; commit 95af5edd1f549456fd9cc3d5f584270b3d14632c; binary /home/dev/nca123/rel/nca-d93679da sha256 6049e0edeef346b876838ce444377cc77781a7503831d3dbb2832c6f3ffe6c4c
+ 14:16:20 up  2:24,  1 user,  load average: 18.75, 17.98, 15.31
+Prepared nca-bl-sec001 at 172.31.242.29:5000; log /home/dev/nca123/live-nca-bl-sec001/fixture.log
+Python 3.11.18
+sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1
+Docker version 26.1.5+dfsg1, build a72d7cd
+ls: cannot access '/usr/local/bin/nca': No such file or directory
+Docker version 26.1.5+dfsg1, build a72d7cd
+ls: cannot access '/usr/local/bin/nca': No such file or directory
+Docker version 26.1.5+dfsg1, build a72d7cd
+ls: cannot access '/usr/local/bin/nca': No such file or directory
+state fixture; machines ['m1', 'm2', 'm3']; ingress []; 2026-12-16T13:17:04Z; load ['17.11', '17.63', '15.31']
+ok   [fixture m1] every expected listener of the root namespace is there
+ok   [fixture m1] no listener beyond the table in the root namespace
+ok   [fixture m1] the process of each expected listener is the one named
+ok   [fixture m1] exact agreement: 3 listeners in the root namespace, 3 expected
+ok   [fixture m1] other namespaces (0: ['root']): only a web pod's 8080 and Docker's embedded DNS
+ok   [fixture m1] `ss -lnup` and the UDP rows of `ss -lntup` list the same 1 sockets
+ok   [fixture m1] no raw socket in any namespace
+NOTE [fixture m1] packet sockets: 0
+ok   [fixture m1] no UDP VXLAN listener (4789, 8472) in any namespace
+ok   [fixture m1] no vxlan link
+ok   [fixture m1] no WireGuard interface before enrolment: []
+ok   [fixture m1] underlay TCP (wildcard or eth0 address): [] (documented [])
+ok   [fixture m1] underlay UDP (wildcard or eth0 address): [] (documented [])
+ok   [fixture m1] every `ss` ran without error
+NOTE [fixture m1] listeners in the table that no 1.2.2 document names: ['tcp 127.0.0.1:eph']
+ok   [fixture m2] every expected listener of the root namespace is there
+ok   [fixture m2] no listener beyond the table in the root namespace
+ok   [fixture m2] the process of each expected listener is the one named
+ok   [fixture m2] exact agreement: 3 listeners in the root namespace, 3 expected
+ok   [fixture m2] other namespaces (0: ['root']): only a web pod's 8080 and Docker's embedded DNS
+ok   [fixture m2] `ss -lnup` and the UDP rows of `ss -lntup` list the same 1 sockets
+ok   [fixture m2] no raw socket in any namespace
+NOTE [fixture m2] packet sockets: 0
+ok   [fixture m2] no UDP VXLAN listener (4789, 8472) in any namespace
+ok   [fixture m2] no vxlan link
+ok   [fixture m2] no WireGuard interface before enrolment: []
+ok   [fixture m2] underlay TCP (wildcard or eth0 address): [] (documented [])
+ok   [fixture m2] underlay UDP (wildcard or eth0 address): [] (documented [])
+ok   [fixture m2] every `ss` ran without error
+NOTE [fixture m2] listeners in the table that no 1.2.2 document names: ['tcp 127.0.0.1:eph']
+ok   [fixture m3] every expected listener of the root namespace is there
+ok   [fixture m3] no listener beyond the table in the root namespace
+ok   [fixture m3] the process of each expected listener is the one named
+ok   [fixture m3] exact agreement: 3 listeners in the root namespace, 3 expected
+ok   [fixture m3] other namespaces (0: ['root']): only a web pod's 8080 and Docker's embedded DNS
+ok   [fixture m3] `ss -lnup` and the UDP rows of `ss -lntup` list the same 1 sockets
+ok   [fixture m3] no raw socket in any namespace
+NOTE [fixture m3] packet sockets: 0
+ok   [fixture m3] no UDP VXLAN listener (4789, 8472) in any namespace
+ok   [fixture m3] no vxlan link
+ok   [fixture m3] no WireGuard interface before enrolment: []
+ok   [fixture m3] underlay TCP (wildcard or eth0 address): [] (documented [])
+ok   [fixture m3] underlay UDP (wildcard or eth0 address): [] (documented [])
+ok   [fixture m3] every `ss` ran without error
+NOTE [fixture m3] listeners in the table that no 1.2.2 document names: ['tcp 127.0.0.1:eph']
+ok   [fixture m1] TCP scan of 172.31.242.11 covered 65535 ports (open 0, refused 65535, filtered 0, other 0) in 30.1 s
+ok   [fixture m1] TCP ports open from outside: [] (documented [])
+ok   [fixture m1] TCP ports open from outside equal the underlay listeners of the inventory: []
+NOTE [fixture m1] UDP probes 172.31.242.11: {53: 'refused', 7400: 'refused', 51820: 'refused', 443: 'refused', 4789: 'refused', 8472: 'refused'}
+ok   [fixture m1] UDP 4789 and 8472 refused (no VXLAN listener): refused, refused
+ok   [fixture m1] UDP 53 on the host address is not answered: refused
+ok   [fixture m1] UDP 7400 refused and 51820 refused (refused expected)
+ok   [fixture m1] UDP 443 refused; the inventory has a UDP 443 underlay listener: False
+ok   [fixture m2] TCP scan of 172.31.242.12 covered 65535 ports (open 0, refused 65535, filtered 0, other 0) in 28.4 s
+ok   [fixture m2] TCP ports open from outside: [] (documented [])
+ok   [fixture m2] TCP ports open from outside equal the underlay listeners of the inventory: []
+NOTE [fixture m2] UDP probes 172.31.242.12: {53: 'refused', 7400: 'refused', 51820: 'refused', 443: 'refused', 4789: 'refused', 8472: 'refused'}
+ok   [fixture m2] UDP 4789 and 8472 refused (no VXLAN listener): refused, refused
+ok   [fixture m2] UDP 53 on the host address is not answered: refused
+ok   [fixture m2] UDP 7400 refused and 51820 refused (refused expected)
+ok   [fixture m2] UDP 443 refused; the inventory has a UDP 443 underlay listener: False
+ok   [fixture m3] TCP scan of 172.31.242.13 covered 65535 ports (open 0, refused 65535, filtered 0, other 0) in 25.0 s
+ok   [fixture m3] TCP ports open from outside: [] (documented [])
+ok   [fixture m3] TCP ports open from outside equal the underlay listeners of the inventory: []
+NOTE [fixture m3] UDP probes 172.31.242.13: {53: 'refused', 7400: 'refused', 51820: 'refused', 443: 'refused', 4789: 'refused', 8472: 'refused'}
+ok   [fixture m3] UDP 4789 and 8472 refused (no VXLAN listener): refused, refused
+ok   [fixture m3] UDP 53 on the host address is not answered: refused
+ok   [fixture m3] UDP 7400 refused and 51820 refused (refused expected)
+ok   [fixture m3] UDP 443 refused; the inventory has a UDP 443 underlay listener: False
+SUMMARY fixture: 0 failing
+exit 0 for fixture

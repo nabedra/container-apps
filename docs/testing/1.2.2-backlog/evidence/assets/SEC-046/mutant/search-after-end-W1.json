@@ -1,0 +1,45 @@
+{
+ "cache": [],
+ "containers": [],
+ "sources": {
+  "W1-after-end:files:/etc/nca": {
+   "bytes": 2919,
+   "groups": {},
+   "items": 1
+  },
+  "W1-after-end:files:/var/lib/nca": {
+   "bytes": 1291737,
+   "groups": {},
+   "items": 15
+  },
+  "W1-after-end:journal": {
+   "bytes": 2422764,
+   "groups": {},
+   "items": 1
+  },
+  "W1-after-end:journal-files": {
+   "bytes": 8388608,
+   "groups": {},
+   "items": 1
+  },
+  "W1-after-end:memory-dockerd": {
+   "bytes": 341422080,
+   "groups": {
+    "R1p1": 2,
+    "S1v1": 40,
+    "S1v2": 35
+   },
+   "items": 1
+  },
+  "W1-after-end:memory-nca": {
+   "bytes": 117067776,
+   "groups": {},
+   "items": 1
+  },
+  "W1-after-end:sqlite-dump": {
+   "bytes": 41151,
+   "groups": {},
+   "items": 4
+  }
+ }
+}

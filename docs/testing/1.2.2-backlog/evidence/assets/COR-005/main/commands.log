@@ -1,0 +1,58 @@
+1797428436.641617243 m1 install
+1797428437.653757614 m2 install
+1797428439.353392400 m3 install
+1797428441.048024315 m4 install
+1797428442.094260624 m1 --json init --name nca-bl-cor005 --advertise 172.31.250.11:7400
+1797428445.648873707 m1 --json cluster status
+1797428445.789755798 m1 --json machine invite --role controller
+1797428445.958831616 m2 join --peer 172.31.250.11:7400 --token-stdin --advertise 172.31.250.12:7400 --ingress
+1797428447.829067303 m2 --json machine invite --role worker
+1797428448.083080014 m3 join --peer 172.31.250.12:7400 --token-stdin --advertise 172.31.250.13:7400
+1797428450.691483823 m1 --json machines
+1797428450.852683259 m1 --json machines
+1797428474.756636290 m1 --json app get no-such-app
+1797428474.857079885 m1 --json job trigger no-such-job
+1797428474.934519001 m3 join --peer 172.31.250.11:7400 --token-stdin --advertise 172.31.250.13:7400
+1797428475.074912147 m1 --json status
+1797428475.198366438 m1 --json cluster status
+1797428475.299434633 m1 --json machines
+1797428475.405995247 m1 --json apps
+1797428475.498598677 m1 --json jobs
+1797428475.606485874 m1 --json job runs
+1797428475.693262245 m1 --json webhook list
+1797428475.788253676 m1 --json webhook deliveries hook1
+1797428475.897759382 m1 --json events --limit 5
+1797428475.999662614 m1 cluster backup --out /root/backup.db
+1797428476.258542941 m1 cluster restore-authority --out /root/authority.json
+1797428476.592848048 m4 init --name restored --advertise 172.31.250.14:7400 --restore /root/bad.db --restore-authority /root/authority.json --restore-authority-sha256 c1db6e7762b247bc9c7806989e85b98fd6792d0b8acae0b994eef8c8dd84415a
+1797428476.692491820 m4 --json cluster status
+1797428476.792882450 m4 --json init --name restored --advertise 172.31.250.14:7400 --restore /root/backup.db --restore-authority /root/authority.json --restore-authority-sha256 c1db6e7762b247bc9c7806989e85b98fd6792d0b8acae0b994eef8c8dd84415a
+1797428478.086262254 m4 --json app status web
+1797428481.258009909 m4 --json app status web
+1797428481.352314988 m4 --json app status flaky
+1797428484.470819993 m4 --json app status web
+1797428484.577696169 m4 --json app status flaky
+1797428484.688573142 m4 --json apps
+1797428484.802613459 m4 --json jobs
+1797428484.911582963 m4 --json machines
+1797428485.052458523 m4 --json status
+1797428515.164342863 m4 --json status
+1797428545.311654187 m4 --json status
+1797428575.634594748 m4 --json status
+1797428605.801771311 m4 --json status
+1797428635.924231987 m4 --json status
+1797428666.078749207 m4 --json status
+1797428696.219401495 m4 --json status
+1797428726.339562789 m4 --json status
+1797428756.485316716 m4 --json status
+1797428786.726741503 m4 --json status
+1797428816.901984498 m4 --json status
+1797428847.013312507 m4 --json status
+1797428877.227026678 m4 --json status
+1797428907.385509043 m4 --json status
+1797428937.774974154 m4 --json status
+1797428968.136367831 m4 --json status
+1797428998.662461739 m4 --json status
+1797429028.952149775 m4 --json status
+1797429059.631191703 m4 --json job runs tick
+1797429059.824796598 m1 --json job runs tick

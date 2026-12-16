@@ -1,0 +1,10 @@
+STEP sdk-status PASS revision 0
+STEP deploy-accepted PASS d-1 created
+STEP deploy-ready PASS state ready
+STEP app-web-ready PASS state ready ready_pods 2/2
+STEP app-flaky-ready PASS state ready ready_pods 1/1
+STEP job-manual-run PASS run r-5d6224792a103bcd trigger manual state succeeded exit 0
+STEP webhook-test PASS ok True
+STEP failing-deploy PASS refused at deploy: ValidationError: invalid: resources[0].image: image "172.31.250.29:5000/live/does-not-exist:1" was not found (request req_04ea3d7fcdf24d43a98fe9fc73b675cc)
+STEP sdk-status-after-failure PASS revision 1
+sdk client exit 0

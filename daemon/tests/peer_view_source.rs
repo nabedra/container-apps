@@ -1,6 +1,8 @@
 use nabedra_container_apps::machine::view::build_view;
 use nabedra_container_apps::state::StateStore;
-use nabedra_container_apps::types::{App, ClusterSettings, MachineId, MachineInfo, Pod, View};
+use nabedra_container_apps::types::{
+    App, ClusterSettings, MachineId, MachineInfo, Pod, Route, View,
+};
 use rusqlite::{Connection, params};
 use std::collections::BTreeMap;
 
@@ -177,4 +179,39 @@ fn private_view_sections_follow_one_allocation_snapshot() {
         Some("fixture-1")
     );
     assert_eq!(check_view(&build_view(&state, SECOND).unwrap()), None);
+}
+
+/// A machine that is not ingress receives the routes of its own apps (its policy admits the
+/// ingress proxies to their pods) and no other route.
+#[test]
+fn a_member_view_carries_the_routes_of_its_own_apps() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.db");
+    let store = StateStore::open(&path).unwrap();
+    let mut writer = Connection::open(&path).unwrap();
+    seed(&writer);
+    assign(&mut writer, Some(FIRST), 1);
+    let route = Route {
+        name: "web".into(),
+        domain: "web.example.com".into(),
+        target: format!("{POD}:8080"),
+        ..Route::default()
+    };
+    writer
+        .execute(
+            "INSERT INTO resource VALUES ('route', ?1, 'web', ?2, 1, 1)",
+            params![APP, serde_json::to_string(&route).unwrap()],
+        )
+        .unwrap();
+    let state = store.reader();
+    let first = build_view(&state, FIRST).unwrap();
+    assert_eq!(
+        first.routes,
+        vec![Route {
+            app: Some(APP.into()),
+            ..route
+        }]
+    );
+    // Negative control: the other machine runs no pod of the app.
+    assert!(build_view(&state, SECOND).unwrap().routes.is_empty());
 }
