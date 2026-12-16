@@ -25,3 +25,13 @@ for e in r["log"]:
     for m, w in res["workers"].items():
         print(f"   worker {m}: raw HTTP {w['raw_status']} {w['raw_code']}, SDK {w['sdk']}")
     print(f"   own status: voters {voters}, standby {standby}, self-named leader {leader}")
+for e in r["log"]:
+    if e["kind"] == "watch":
+        print("watch (250 ms, steps 1 to 10 and the idle window):")
+        for m, s in e["summary"].items():
+            print(f"   {m}: {s['answers']} answers, {s['false']} false, {s['no_answer']} without answer, slowest {s['rtt_max_s']} s; "
+                  + ", ".join(f"{ph}: {c[0]}/{c[1]}/{c[2]}" for ph, c in s["per_phase"].items()))
+            for ev in s["events"][:5]:
+                print("      ", ev)
+    if e["kind"] in ("quorum-plan", "quorum-one-down", "quorum-flip", "quorum-standby-minus-leader", "quorum-back"):
+        print(e["kind"], {k: v for k, v in e.items() if k not in ("kind", "t", "wall")})
