@@ -221,7 +221,9 @@ def web(app_id: str, **kw) -> App:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default=str(HERE.parent.parent / "evidence" / "assets" / "PYEDGE-009"))
-    out = Path(parser.parse_args().out)
+    parser.add_argument("--part", choices=("all", "wf"), default="all")
+    args = parser.parse_args()
+    out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="nca-bl-pyedge009."))
     say(f"sdk {nca.__file__} version {nca.__version__}; python {sys.version.split()[0]}; image {IMAGE}; tag {TAG}")
@@ -232,7 +234,7 @@ def main() -> int:
     B = nca.Cluster(f"https://{live.ip_of('m2')}:{live.ADMIN_PORT}", api_key=key)
     C = nca.Cluster(f"https://{live.ip_of('m4')}:{live.ADMIN_PORT}", api_key=key)
     try:
-        run(A, B, C, work)
+        (well_formed if args.part == "wf" else run)(A, B, C, work)
     finally:
         for cluster in (A, B, C):
             cluster.close()
@@ -249,6 +251,37 @@ def main() -> int:
         say(f"  FAILED: {item}")
     say("PASS: 0 failures" if not FAILS else f"FAIL: {len(FAILS)} failures")
     return 1 if FAILS else 0
+
+
+def well_formed(A, B, C, work: Path) -> None:
+    """Part ``wf`` (X8 of expectations.md): the names that never existed, in the shapes the cluster issues."""
+    ctl = {"A": "m1", "B": "m2", "C": "m4"}
+    clients = {"A": A, "B": B, "C": C}
+    machine, volume, run_id, token = "00000000000000ff", "v-00000000000000ff", "r-00000000000000ff", "0123456789ab"
+    say("== wf: never existed, well-formed unknown IDs (read on A, B and C) ==")
+    for coll, get, ident in (("machines", lambda c, i: c.machines.get(i), machine),
+                             ("volumes", lambda c, i: c.volumes.get(i), volume),
+                             ("jobs.runs", lambda c, i: c.jobs.runs.get(i), run_id)):
+        for who in "ABC":
+            nf("wf", coll, "never existed (well-formed)", ctl[who], f"get({ident})", lambda g=get, c=clients[who], i=ident: g(c, i))
+
+    def removal(label, fn):
+        rev_a, snap_a = revision(A), snapshot(A)
+        value, exc, ms, wire = call(fn)
+        rev_b, snap_b = revision(A), snapshot(A)
+        record("wf", label.split(".")[0], "missing name (well-formed)", "m1", label, value, exc, ms, wire,
+               "ok" if exc is None else "FAIL", [] if exc is None else [f"{type(exc).__name__}: {exc}"])
+        expect(exc is None, f"wf {label}: no error ({'none' if exc is None else type(exc).__name__ + ' ' + str(exc)[:100]})")
+        expect(value is None, f"wf {label}: returns None (returned {desc(value)})")
+        expect(rev_a == rev_b, f"wf {label}: revision {rev_a} == {rev_b}")
+        expect(snap_diff(snap_a, snap_b) == [], f"wf {label}: every list equal (differing {snap_diff(snap_a, snap_b)})")
+
+    say("== wf: removals of a well-formed unknown name ==")
+    removal("machines.remove", lambda: A.machines.remove(machine))
+    removal("machines.remove(force=True)", lambda: A.machines.remove(machine, force=True))
+    removal("tokens.revoke", lambda: A.tokens.revoke(token))
+    nf("wf", "volumes", "missing name (well-formed)", "m1", "volumes.remove", lambda: A.volumes.remove(volume), extra=True)
+    nf("wf", "jobs.runs", "missing name (well-formed)", "m1", "jobs.runs.cancel", lambda: A.jobs.runs.cancel(run_id), extra=True)
 
 
 def run(A, B, C, work: Path) -> None:

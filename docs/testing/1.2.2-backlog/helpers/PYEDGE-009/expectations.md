@@ -133,3 +133,20 @@ integers.
 
 Rerun: `bash docs/testing/1.2.2-backlog/helpers/PYEDGE-009/run.sh` (`LIVE_PREFIX=nca-bl-pyedge009 LIVE_SUBNET_PREFIX=172.31.239
 LIVE_CLONE=t12`).
+
+## X8 Part `wf`: a fault of the harness found in the first run, and the one rerun of that part
+
+Written after the first full run and before the rerun. In the first run the identifiers of "a name that never existed" for the
+server-issued kinds were `never-<tag>-...` strings: not the shapes the cluster issues (machine: 16 hex characters, volume:
+`v-` and 16 hex, run: `r-` and 16 hex, token: 12 hex). The daemon parses a machine ID before it looks the machine up
+(`daemon/src/api/v2/machines.rs:25-39`, `machine_id`): a string that is no machine ID is answered `404 not_found`, a
+well-formed unknown ID takes the lookup path whose answer is `removed: false` (`machines.rs:660-665`). So the first run's
+`machines.remove(...)` of a malformed ID raised `NotFoundError` and was not the case X4 means ("a name that never existed").
+The same holds for the unknown IDs of `volumes` and `jobs.runs`, where the first run only exercised the malformed path. Both
+sets of results stay in the note; nothing of the first run is replaced.
+
+The part `wf` runs once, on the cluster left after the first run (3 controllers), with these well-formed unknown identifiers:
+machine `00000000000000ff`, volume `v-00000000000000ff`, run `r-00000000000000ff`, token `0123456789ab`. Expectations, the same
+as before: `machines.get`, `volumes.get`, `jobs.runs.get` on A, B and C raise N1 to N6; `machines.remove` (also `force=True`)
+and `tokens.revoke` return `None` with the revision and every list unchanged; `volumes.remove` and `jobs.runs.cancel` raise
+N1 to N6 (X4: no text makes them idempotent). Command: `python3 check.py --part wf --out <dir>`.

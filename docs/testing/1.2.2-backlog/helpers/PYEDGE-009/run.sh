@@ -107,11 +107,26 @@ PY
     echo "(an empty list above: the product tree is unchanged)" | tee -a "$OUT/control/run.log"
 }
 
+stage_wf() {
+    # The one rerun of a part (expectations.md X8): run on the cluster that `check` left, before `live clean`.
+    mkdir -p "$OUT/rerun-wf"
+    {
+        echo "commit $(git rev-parse HEAD)"
+        echo "uptime $(uptime)"
+        echo "== part wf (well-formed unknown IDs) =="
+    } | tee "$OUT/rerun-wf/run.log"
+    python3 -I -B "$HERE/check.py" --part wf --out "$OUT/rerun-wf" 2>&1 | tee -a "$OUT/rerun-wf/run.log"
+    echo "exit code ${PIPESTATUS[0]}" | tee -a "$OUT/rerun-wf/run.log"
+    echo "uptime $(uptime)" | tee -a "$OUT/rerun-wf/run.log"
+}
+
 case ${1:-all} in
+    wf) stage_wf ;;
     check) stage_check ;;
     control) stage_control ;;
     all)
         stage_check
+        stage_wf
         ~/nca123/bin/live clean
         stage_control
         ~/nca123/bin/live clean
