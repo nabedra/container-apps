@@ -1051,6 +1051,21 @@ fn build_sections(
                 }
             }
         }
+    } else {
+        // Elsewhere the routes of this machine's apps: its policy admits the ingress proxies
+        // to their pods (`net::policy_from_view`).
+        for (app, r) in &route_specs {
+            let Some(a) = r.app.as_deref().filter(|a| !a.is_empty()).or(*app) else {
+                continue;
+            };
+            if own.contains(a) {
+                let mut r = r.clone();
+                r.app = Some(a.to_string());
+                if !routes.contains(&r) {
+                    routes.push(r);
+                }
+            }
+        }
     }
 
     // Ingress machines proxying to this machine's pods need a route back: if a route
@@ -1413,6 +1428,72 @@ enum EndpointWrite {
     },
 }
 
+/// Writes `view` to `local.db` in one transaction, with the endpoint rows `eps` names; the
+/// sealed secrets the view no longer authorizes go in the same transaction.
+fn persist(
+    local: &crate::local::LocalHandle,
+    view: &mut View,
+    eps: &EndpointWrite,
+    pod_cidr: bool,
+) -> Result<()> {
+    let endpoints = std::mem::take(&mut view.endpoints);
+    let body = serde_json::to_string(&*view);
+    view.endpoints = endpoints;
+    let body = body?;
+    let view = &*view;
+    let conn = local
+        .conn
+        .lock()
+        .map_err(|_| Error::internal("local.db lock poisoned"))?;
+    let tx = conn.unchecked_transaction()?;
+    super::secrets::prune(&tx, view)?;
+    tx.execute(
+        "INSERT INTO view (id, cursor, body, confirmed_at) VALUES (1, ?1, ?2, ?3)
+         ON CONFLICT (id) DO UPDATE SET cursor = ?1, body = ?2, confirmed_at = ?3",
+        rusqlite::params![view.cursor as i64, body, now_ms()],
+    )?;
+    if pod_cidr {
+        tx.execute(
+            "INSERT INTO identity (key, value) VALUES (?1, ?2)
+             ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+            rusqlite::params![POD_CIDR_KEY, view.settings.pod_cidr.to_string().as_bytes()],
+        )?;
+    }
+    let (upserts, removed): (&[Endpoint], &[EndpointKey]) = match eps {
+        EndpointWrite::All => {
+            tx.execute("DELETE FROM view_endpoint", [])?;
+            (&view.endpoints, &[])
+        }
+        EndpointWrite::Patch { upserts, removed } => (upserts, removed),
+    };
+    {
+        let mut del = tx.prepare_cached("DELETE FROM view_endpoint WHERE key = ?1")?;
+        for k in removed {
+            del.execute([endpoint_row_key(k)])?;
+        }
+        let mut put = tx.prepare_cached(
+            "INSERT INTO view_endpoint (key, body) VALUES (?1, ?2)
+             ON CONFLICT (key) DO UPDATE SET body = ?2",
+        )?;
+        for e in upserts {
+            put.execute(rusqlite::params![
+                endpoint_row_key(&e.key()),
+                serde_json::to_string(e)?
+            ])?;
+        }
+    }
+    tx.commit()?;
+    Ok(())
+}
+
+/// The voters `view` names (empty when it names none).
+pub(super) fn listed_voters(view: &View) -> Vec<std::net::SocketAddr> {
+    view.extra
+        .get(super::VOTERS_KEY)
+        .and_then(|v| serde_json::from_value(v.clone()).ok())
+        .unwrap_or_default()
+}
+
 /// The current view, shared by the machine reconciler, DNS, policy and proxy feeders.
 #[derive(Clone)]
 pub struct ViewCache {
@@ -1428,7 +1509,13 @@ pub struct ViewCache {
     /// The last leader this machine knew of (FT-036): local status answers with it while
     /// no leader is known now. Kept in `local.db` (identity key [`LAST_LEADER_KEY`]).
     last_leader: Arc<Mutex<Option<KnownLeader>>>,
+    /// (1.2.2) When the last store of the view in `local.db` failed (a full disk), while the
+    /// copy there is behind the view published: `None` once a store worked again.
+    unstored: Arc<Mutex<Option<std::time::Instant>>>,
 }
+
+/// (1.2.2) How often a view that could not be stored is tried again.
+const STORE_RETRY: Duration = Duration::from_secs(5);
 
 /// `local.db` identity key holding the last known leader (JSON [`KnownLeader`]).
 pub const LAST_LEADER_KEY: &str = "last_leader";
@@ -1558,6 +1645,7 @@ impl ViewCache {
             answered_at: Arc::new(AtomicI64::new(0)),
             answered_mono: Arc::new(Mutex::new(None)),
             last_leader: Arc::new(Mutex::new(None)),
+            unstored: Arc::new(Mutex::new(None)),
         }
     }
 
@@ -1634,80 +1722,87 @@ impl ViewCache {
         self.confirmed.load(Ordering::SeqCst)
     }
 
-    /// Persists `view` in `local.db` (every endpoint row), then publishes it.
-    pub fn store(&self, local: &crate::local::LocalHandle, view: View) -> Result<()> {
+    /// (1.2.2) True while the copy of the view in `local.db` is behind the view published.
+    pub fn unstored(&self) -> bool {
+        lock(&self.unstored).is_some()
+    }
+
+    /// Persists `view` in `local.db` (every endpoint row) when it can, then publishes it.
+    pub fn store(&self, local: &crate::local::LocalHandle, view: View) {
         self.write(local, view, EndpointWrite::All)
     }
 
     /// Persists `view` in one `local.db` transaction, writing the endpoint rows `eps` names
     /// (the view row is small: its body lists no endpoints), then publishes it. The stored
     /// view is always one a voter produced, whole: after a restart, stateless instances
-    /// start from exactly the view held before.
-    fn write(
-        &self,
-        local: &crate::local::LocalHandle,
-        mut view: View,
-        eps: EndpointWrite,
-    ) -> Result<()> {
-        let remember_pod_cidr = self
+    /// start from exactly the view held before, or from an older one if storing failed.
+    /// A view that cannot be stored (a full disk) is published all the same and used from
+    /// memory; the copy in `local.db` stays the last one stored ([`ViewCache::keep`]).
+    fn write(&self, local: &crate::local::LocalHandle, mut view: View, eps: EndpointWrite) {
+        let pod_cidr_changed = self
             .rx
             .borrow()
             .as_ref()
             .is_none_or(|held| held.settings.pod_cidr != view.settings.pod_cidr);
-        let endpoints = std::mem::take(&mut view.endpoints);
-        let body = serde_json::to_string(&view);
-        view.endpoints = endpoints;
-        let body = body?;
-        {
-            let conn = local
-                .conn
-                .lock()
-                .map_err(|_| Error::internal("local.db lock poisoned"))?;
-            let tx = conn.unchecked_transaction()?;
-            super::secrets::prune(&tx, &view)?;
-            tx.execute(
-                "INSERT INTO view (id, cursor, body, confirmed_at) VALUES (1, ?1, ?2, ?3)
-                 ON CONFLICT (id) DO UPDATE SET cursor = ?1, body = ?2, confirmed_at = ?3",
-                rusqlite::params![view.cursor as i64, body, now_ms()],
-            )?;
-            if remember_pod_cidr {
-                tx.execute(
-                    "INSERT INTO identity (key, value) VALUES (?1, ?2)
-                     ON CONFLICT (key) DO UPDATE SET value = excluded.value",
-                    rusqlite::params![POD_CIDR_KEY, view.settings.pod_cidr.to_string().as_bytes()],
-                )?;
-            }
-            let (upserts, removed): (&[Endpoint], &[EndpointKey]) = match &eps {
-                EndpointWrite::All => {
-                    tx.execute("DELETE FROM view_endpoint", [])?;
-                    (&view.endpoints, &[])
-                }
-                EndpointWrite::Patch { upserts, removed } => (upserts, removed),
-            };
-            {
-                let mut del = tx.prepare_cached("DELETE FROM view_endpoint WHERE key = ?1")?;
-                for k in removed {
-                    del.execute([endpoint_row_key(k)])?;
-                }
-                let mut put = tx.prepare_cached(
-                    "INSERT INTO view_endpoint (key, body) VALUES (?1, ?2)
-                     ON CONFLICT (key) DO UPDATE SET body = ?2",
-                )?;
-                for e in upserts {
-                    put.execute(rusqlite::params![
-                        endpoint_row_key(&e.key()),
-                        serde_json::to_string(e)?
-                    ])?;
-                }
-            }
-            tx.commit()?;
-        }
+        self.keep(local, &mut view, eps, pod_cidr_changed);
         let leader = view_leader(&view);
         self.tx.send_replace(Some(Arc::new(view)));
         if let Some(leader) = leader {
             self.note_leader(local, leader);
         }
-        Ok(())
+    }
+
+    /// (1.2.2) Stores the view published again while the copy in `local.db` is behind it.
+    fn store_again(&self, local: &crate::local::LocalHandle) {
+        if let Some(view) = self.current()
+            && self.unstored()
+        {
+            self.keep(local, &mut (*view).clone(), EndpointWrite::All, true);
+        }
+    }
+
+    /// Stores `view` and the voter list it names, unless a store failed less than
+    /// [`STORE_RETRY`] ago. After a failed store the next one writes every endpoint row and
+    /// the pod cidr: the patches in between were never stored. Logs once when storing starts
+    /// to fail and once when it works again.
+    fn keep(
+        &self,
+        local: &crate::local::LocalHandle,
+        view: &mut View,
+        eps: EndpointWrite,
+        pod_cidr_changed: bool,
+    ) {
+        let failed = *lock(&self.unstored);
+        if failed.is_some_and(|at| at.elapsed() < STORE_RETRY) {
+            return;
+        }
+        let behind = failed.is_some();
+        let eps = if behind { EndpointWrite::All } else { eps };
+        match persist(local, view, &eps, behind || pod_cidr_changed) {
+            Ok(()) => {
+                if lock(&self.unstored).take().is_some() {
+                    tracing::info!(cursor = view.cursor, "the view is stored in local.db again");
+                }
+                let voters = listed_voters(view);
+                // Keep the voter list current on every machine (sync, status, relays).
+                if !voters.is_empty()
+                    && let Err(e) = crate::cluster::store_voters(local, &voters)
+                {
+                    tracing::warn!("storing the voter list failed: {e}");
+                }
+            }
+            Err(e) => {
+                if lock(&self.unstored)
+                    .replace(std::time::Instant::now())
+                    .is_none()
+                {
+                    tracing::warn!(
+                        cursor = view.cursor,
+                        "storing the view in local.db failed, using it from memory until it can be stored: {e}"
+                    );
+                }
+            }
+        }
     }
 
     fn confirm(&self) {
@@ -1759,8 +1854,9 @@ pub async fn fence(ctx: &super::MachineContext) {
 }
 
 /// Long-poll loop against the voters listed in `local.db`, rotating on errors or idle polls.
-/// Persists each merged view, then publishes it. On `gone`: removes every `nca` container
-/// and stops the daemon (rule "Boot fencing").
+/// Persists each merged view, then publishes it; a view that cannot be stored is published
+/// all the same and stored again every [`STORE_RETRY`] while a poll waits. On `gone`:
+/// removes every `nca` container and stops the daemon (rule "Boot fencing").
 pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool>) {
     let mut next = 0usize;
     let mut failures = 0u32;
@@ -1819,10 +1915,20 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
         crate::probe::view_voter(addr, false);
         let call = client.request_view(&path);
         let limit = ctx.cfg.view_poll_timeout + Duration::from_secs(15);
-        let result = tokio::select! {
-            r = tokio::time::timeout(limit, call) => r
-                .unwrap_or_else(|_| Err(Error::unavailable("view poll timed out"))),
-            _ = shutdown.changed() => return,
+        let mut call = std::pin::pin!(tokio::time::timeout(limit, call));
+        let result = loop {
+            tokio::select! {
+                r = &mut call => break r
+                    .unwrap_or_else(|_| Err(Error::unavailable("view poll timed out"))),
+                // The copy in `local.db` is behind (a full disk): it becomes the current view
+                // soon after space is back, without waiting for a change.
+                _ = tokio::time::sleep(STORE_RETRY), if ctx.view.unstored() => {
+                    let cache = ctx.view.clone();
+                    let local = ctx.local.clone();
+                    let _ = crate::probe::blocking(move || cache.store_again(&local)).await;
+                }
+                _ = shutdown.changed() => return,
+            }
         };
         match result {
             Ok(delta) => {
@@ -1838,7 +1944,8 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
                 // in this run and the view we hold is that answer. `confirmed` lives in
                 // memory only and starts false on every `ViewCache::load`, so the cached view
                 // from `local.db` never starts a stateful instance by itself. Confirm only
-                // after the voter's view is the one published, never before it is stored.
+                // after the voter's view is the one published, also when it could not be
+                // stored (a full disk): it is used from memory.
                 if is_empty(&delta) && delta.to == cursor && poll.cursor == cursor {
                     if held.is_some() {
                         ctx.view.confirm();
@@ -1856,7 +1963,7 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
                 // SWIM tasks need.
                 let cache = ctx.view.clone();
                 let local = ctx.local.clone();
-                let stored = crate::probe::blocking(move || -> Result<bool> {
+                let applied = crate::probe::blocking(move || -> bool {
                     let t = std::time::Instant::now();
                     let whole = delta.full.is_some() || delta.endpoints.is_some();
                     let patch = if whole {
@@ -1873,40 +1980,27 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
                         let mut view = (*held).clone();
                         match merge(&mut view, delta) {
                             Merged::Applied => view,
-                            Merged::Ignored => return Ok(true),
-                            Merged::Drifted => return Ok(false),
+                            Merged::Ignored => return true,
+                            Merged::Drifted => return false,
                         }
                     } else {
-                        return Ok(true);
+                        return true;
                     };
-                    let voters: Vec<std::net::SocketAddr> = view
-                        .extra
-                        .get(super::VOTERS_KEY)
-                        .and_then(|v| serde_json::from_value(v.clone()).ok())
-                        .unwrap_or_default();
-                    let r = cache.write(&local, view, patch);
+                    cache.write(&local, view, patch);
                     crate::probe::VIEW_STORE.since(t);
-                    r?;
                     cache.confirm();
-                    // Keep the voter list current on every machine (sync, status, relays).
-                    if !voters.is_empty() {
-                        if let Err(e) = crate::cluster::store_voters(&local, &voters) {
-                            tracing::warn!("storing the voter list failed: {e}");
-                        }
-                    }
-                    Ok(true)
+                    true
                 })
                 .await;
-                match stored {
-                    Ok(Ok(true)) => need_full = false,
-                    Ok(Ok(false)) => {
+                match applied {
+                    Ok(true) => need_full = false,
+                    Ok(false) => {
                         tracing::info!(
                             "view delta did not match the voter's digest; asking for a full view"
                         );
                         need_full = true;
                     }
-                    Ok(Err(e)) => tracing::warn!("persisting the view failed: {e}"),
-                    Err(e) => tracing::warn!("persisting the view failed: {e}"),
+                    Err(e) => tracing::warn!("applying the view failed: {e}"),
                 }
             }
             Err(e) if e.code == ErrorCode::Gone => {
@@ -1945,4 +2039,119 @@ fn view_leader(view: &View) -> Option<KnownLeader> {
             id: None,
             addr: addr.clone(),
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn endpoint(ordinal: u32) -> Endpoint {
+        Endpoint {
+            instance: InstanceId::new("web", "main", ordinal),
+            machine: MachineId(1),
+            ip: std::net::Ipv4Addr::new(10, 44, 1, 10 + ordinal as u8),
+            ready: true,
+            ports: vec![80],
+        }
+    }
+
+    fn view(cursor: LogIndex, endpoints: Vec<Endpoint>) -> View {
+        View {
+            machine: MachineId(1),
+            cursor,
+            settings: ClusterSettings {
+                id: uuid::Uuid::nil(),
+                name: "view".into(),
+                pod_cidr: "10.44.0.0/16".parse().unwrap(),
+                machine_prefix: 24,
+            },
+            record: MachineRecord {
+                id: MachineId(1),
+                install_id: uuid::Uuid::nil(),
+                info: MachineInfo {
+                    hostname: "m1".into(),
+                    addresses: vec![],
+                    advertise: "127.0.0.1:7400".parse().unwrap(),
+                    architecture: "x86_64".into(),
+                    operating_system: "linux".into(),
+                    daemon_version: "test".into(),
+                    capacity: Default::default(),
+                    allocatable: Default::default(),
+                    labels: Default::default(),
+                    cell: None,
+                    ingress: false,
+                    facts: Default::default(),
+                    reserve: Default::default(),
+                },
+                state: OperationalState::Active,
+                reachable: true,
+                joined: true,
+                token: None,
+                block: "10.44.1.0/24".parse().unwrap(),
+                changed_at: 1,
+            },
+            allocations: vec![],
+            secrets: vec![],
+            endpoints_digest: endpoints_digest(&endpoints),
+            endpoints,
+            connections: vec![],
+            routes: vec![],
+            peers: vec![],
+            prepull: vec![],
+            volumes_v2: vec![],
+            certificates: vec![],
+            extra: BTreeMap::new(),
+            endpoints_at: cursor,
+            sections_hash: 0,
+            reach_hash: 0,
+        }
+    }
+
+    fn stored(local: &crate::local::LocalHandle) -> Arc<View> {
+        ViewCache::load(local).unwrap().current().unwrap()
+    }
+
+    /// A view `local.db` refuses is published from memory, the stored one stays whole, and
+    /// once storing works the next store writes every endpoint row, also for a patch.
+    #[test]
+    fn a_view_that_cannot_be_stored_is_used_and_stored_whole_later() {
+        let dir = tempfile::tempdir().unwrap();
+        let local = crate::local::LocalHandle::open(&dir.path().join("local.db")).unwrap();
+        let cache = ViewCache::new(None);
+        cache.store(&local, view(1, vec![endpoint(0), endpoint(1)]));
+        let read_only = |on: bool| {
+            let conn = local.conn.lock().unwrap();
+            conn.pragma_update(None, "query_only", on).unwrap();
+        };
+        let patch = |upserts, removed| EndpointWrite::Patch { upserts, removed };
+
+        read_only(true);
+        cache.write(
+            &local,
+            view(2, vec![endpoint(0), endpoint(2)]),
+            patch(vec![endpoint(2)], vec![endpoint(1).key()]),
+        );
+        assert_eq!(cache.current().unwrap().cursor, 2);
+        assert!(cache.unstored());
+        assert_eq!(stored(&local).cursor, 1);
+        assert_eq!(stored(&local).endpoints, vec![endpoint(0), endpoint(1)]);
+
+        read_only(false);
+        // Within the retry interval no store is tried.
+        cache.write(
+            &local,
+            view(3, vec![endpoint(0), endpoint(2)]),
+            patch(vec![], vec![]),
+        );
+        assert_eq!(stored(&local).cursor, 1);
+        *lock(&cache.unstored) = std::time::Instant::now().checked_sub(STORE_RETRY);
+        cache.write(
+            &local,
+            view(4, vec![endpoint(0), endpoint(2)]),
+            patch(vec![], vec![]),
+        );
+        assert!(!cache.unstored());
+        assert_eq!(stored(&local).cursor, 4);
+        assert_eq!(stored(&local).endpoints, vec![endpoint(0), endpoint(2)]);
+    }
 }

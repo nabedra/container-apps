@@ -1,0 +1,24 @@
+[14:18:10] phase idle load 18.96 18.00 15.60
+[14:18:14] batteries took 93 s; idle window 93 s; load 17.85 17.79 15.54
+[14:19:49] HOLDS | m1: across the refusal batteries no table of state.db changed that did not also change in an idle window of the same length | changed during the batteries ['applied']; changed during 93 s idle ['applied', 'usage_days', 'usage_meter', 'usage_report']; only in the batteries []
+[14:19:49] HOLDS | m1: none of the tables that the permitted writes changed (['applied', 'idempotency', 'secret', 'secret_meta', 'token']) changed across the batteries, apart from those that also move at rest | touched by the batteries and not at rest: []
+[14:19:49] HOLDS | m1: the row counts of secret, token, machine, certificate, app_decl, job_run are the same before and after the batteries | secret 1->1, token 9->9, machine 4->4, certificate 0->0, app_decl 1->1, job_run 0->0, decl 1->1
+[14:19:49] m1 raft last index 216 221 226
+[14:19:49] HOLDS | m2: across the refusal batteries no table of state.db changed that did not also change in an idle window of the same length | changed during the batteries ['applied']; changed during 93 s idle ['applied', 'usage_days', 'usage_meter', 'usage_report']; only in the batteries []
+[14:19:49] HOLDS | m2: none of the tables that the permitted writes changed (['applied', 'idempotency', 'secret', 'secret_meta', 'token']) changed across the batteries, apart from those that also move at rest | touched by the batteries and not at rest: []
+[14:19:49] HOLDS | m2: the row counts of secret, token, machine, certificate, app_decl, job_run are the same before and after the batteries | secret 1->1, token 9->9, machine 4->4, certificate 0->0, app_decl 1->1, job_run 0->0, decl 1->1
+[14:19:49] m2 raft last index 216 221 226
+[14:19:49] HOLDS | m4: across the refusal batteries no table of state.db changed that did not also change in an idle window of the same length | changed during the batteries ['applied']; changed during 93 s idle ['applied', 'usage_days', 'usage_meter', 'usage_report']; only in the batteries []
+[14:19:49] HOLDS | m4: none of the tables that the permitted writes changed (['applied', 'idempotency', 'secret', 'secret_meta', 'token']) changed across the batteries, apart from those that also move at rest | touched by the batteries and not at rest: []
+[14:19:49] HOLDS | m4: the row counts of secret, token, machine, certificate, app_decl, job_run are the same before and after the batteries | secret 1->1, token 9->9, machine 4->4, certificate 0->0, app_decl 1->1, job_run 0->0, decl 1->1
+[14:19:49] m4 raft last index 216 221 226
+[14:19:49] HOLDS | the declaration revision is the same before and after the batteries | revision 1 -> 1 -> 1 (idle); machines 4 -> 4, apps 1 -> 1
+[14:19:49] HOLDS | the app s35new (deploy probe) does not exist | status 404
+[14:19:49] HOLDS | the app s35app (target of the stop, restart, remove probes) still exists | status 200
+[14:19:49] HOLDS | the secret s35sec (target of the delete probe) still exists | status 200
+[14:19:49] HOLDS | the token s35tok (target of the revoke probe) is still listed | 4 tokens listed
+[14:19:49] HOLDS | all four machines are still active (drain and delete probes on the worker were refused) | controller active, controller active, worker active, controller active
+[14:19:49] HOLDS | m1: no backup file was written by the /v3/local/backup probes | ls: cannot access '/root/s35/probe-backup.db': No such file or directory
+[14:19:49] HOLDS | m2: no backup file was written by the /v3/local/backup probes | ls: cannot access '/root/s35/probe-backup.db': No such file or directory
+[14:19:49] HOLDS | m3: no backup file was written by the /v3/local/backup probes | ls: cannot access '/root/s35/probe-backup.db': No such file or directory
+[14:19:49] HOLDS | m4: no backup file was written by the /v3/local/backup probes | ls: cannot access '/root/s35/probe-backup.db': No such file or directory

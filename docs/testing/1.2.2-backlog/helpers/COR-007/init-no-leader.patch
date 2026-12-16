@@ -1,0 +1,11 @@
+--- a/daemon/src/api/v2/info.rs
++++ b/daemon/src/api/v2/info.rs
+@@ -41,7 +41,7 @@
+         id: settings.id.hyphenated().to_string(),
+         name: settings.name,
+         revision: counts.revision,
+-        leader_id: leader.as_ref().map(|l| l.id.to_string()),
++        leader_id: leader.as_ref().and(None::<String>),
+         voter_ids: voters,
+         // Not merely a known leader: a leader stuck without its quorum stays leader.
+         quorum_available,
