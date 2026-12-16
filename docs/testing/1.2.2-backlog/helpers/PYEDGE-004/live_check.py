@@ -17,8 +17,12 @@ daemon, and the daemon answers `400 invalid`, which the SDK raises as ``Validati
       woken app is deployed first and must be accepted): "``connects_to`` names a request-woken app: 400 invalid";
   L3  deploy that makes an app request-woken (``Autoscale(min=0)`` and a route) while another app connects to it:
       "An app another app connects to becomes request-woken: 400 invalid", path ``scale.min``;
-  L4  deploy of a job that handles ``capacity.needed`` on a cluster without ``machine_scale``:
-      "A responder for ``capacity.needed`` and no ``machine_scale``: 400 invalid";
+  L4  deploy of an infrastructure job (``infrastructure=True``) that handles ``capacity.needed`` on a cluster
+      without ``machine_scale``: "A responder for ``capacity.needed`` and no ``machine_scale``: 400 invalid".
+      (First run: the job was an ordinary job, which is not a responder, the daemon accepted it and L4 failed;
+      that was a mistake of the check, not of the product: only infrastructure jobs are responders, as
+      docs/testing/1.2.2/daemon/evidence/machine_scale/VMS-001.md S10 and daemon/src/state/responders.rs say.
+      L4 was corrected and the live part run once more, see the note.)
   L5  ``certificates.add(b"not a certificate")``: "A file is none of the accepted kinds: 400 invalid".
 
 Contrast, not counted: a call the SDK refuses itself (``apps.get("A/b")``) raises ValidationError with no request_id
@@ -146,12 +150,18 @@ def main() -> int:
         r and reasons.append(r)
         say("== L4: a responder for capacity.needed and no machine_scale")
         r = server_rejection("L4 capacity.needed responder", lambda: cluster.deploy(
-            nca.Job(cap, image=IMAGE, on=["capacity.needed"], **KW)))
+            nca.Job(cap, image=IMAGE, on=["capacity.needed"], infrastructure=True, **KW)))
         r and reasons.append(r)
         say("== L5: a certificate file that is none of the accepted kinds")
         r = server_rejection("L5 certificates.add(garbage)", lambda: cluster.certificates.add(b"not a certificate"))
         r and reasons.append(r)
     finally:
+        try:
+            cluster.jobs.remove(cap)
+        except nca.errors.NotFoundError:
+            pass
+        except Exception as exc:  # noqa: BLE001
+            say(f"cleanup: jobs.remove({cap}) -> {type(exc).__name__}")
         for ident in reversed(made):
             try:
                 cluster.apps.remove(ident)
