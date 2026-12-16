@@ -50,10 +50,11 @@ READ_THROUGH = ["m1", "m2", "m4"]  # the controllers: the endpoints that serve t
 IMAGE = f"{live.SUBNET}.29:5000/live/busybox:stable"
 JOB = "lg"
 OUT_LINES, ERR_LINES = 2000, 10
-# When the follow stream is opened: "running" = as soon as the run lists attempt 2 as started (its
-# container exists); "placed" = as soon as the run lists attempt 2 on a machine, which is before the
-# container exists (the first run of this check used "placed", see the evidence note).
-OPEN_AT = os.environ.get("OPEN_FOLLOW_AT", "running")
+# When the follow stream is opened: "placed" = as soon as the run lists attempt 2 on a machine, which
+# is before the container exists (the default, as in the first run of this check; on a daemon with
+# the fix of PR #244 the follow waits for the container); "running" = only once the run lists attempt 2
+# as started (a later opening, kept for a diagnosis; not used in the second attempt).
+OPEN_AT = os.environ.get("OPEN_FOLLOW_AT", "placed")
 RESULTS = {"checks": [], "timeline": [], "reads": {}}
 T0 = time.monotonic()
 
