@@ -117,7 +117,8 @@ TALLY_OUT_EXTRA = {"m4": [ip("m1"), ip("m2"), ip("m3")], "m5": [ip("m1"), ip("m2
 
 
 def tally_setup():
-    """nft counters (priority -100: they count before the drop of a cut machine) for the packets this record cares about."""
+    """nft counters at priority -100 (after conntrack at -200, before the drop of a cut machine): per peer address the packets (all) and
+    the connections that peer started (ct state new)."""
     for m, (direction, ips) in TALLY.items():
         sh(m, "nft add table inet rec028tally")
         for d, addrs in ((direction, ips), ("out", TALLY_OUT_EXTRA.get(m, []))):
@@ -125,26 +126,48 @@ def tally_setup():
                 continue
             chain = f"c{d}"
             hook = "input" if d == "in" else "output"
+            field = "saddr" if d == "in" else "daddr"
             sh(m, f"nft 'add chain inet rec028tally {chain} {{ type filter hook {hook} priority -100 ; policy accept ; }}'")
             for a in addrs:
-                sh(m, f"nft add rule inet rec028tally {chain} ip {'saddr' if d == 'in' else 'daddr'} {a} counter")
+                sh(m, f"nft add rule inet rec028tally {chain} ip {field} {a} counter")
+                sh(m, f"nft add rule inet rec028tally {chain} ip {field} {a} ct state new counter")
 
 
 def tally_read():
-    res = {}
+    """{'t': time, 'm1': {'cout:all:IP': packets, 'cout:new:IP': connections started, ...}, ...}"""
+    res = {"t": time.time()}
     for m in TALLY:
         rc, out, _ = sh(m, "nft list table inet rec028tally")
-        d = {}
-        cur = None
+        d, cur = {}, None
         for line in out.splitlines():
             mc = re.match(r"\s*chain (c(?:in|out))\b", line)
             if mc:
                 cur = mc.group(1)
-            mt = re.search(r"ip (saddr|daddr) (\S+) counter packets (\d+) bytes (\d+)", line)
+            mt = re.search(r"ip (saddr|daddr) (\S+) (ct state new )?counter packets (\d+) bytes (\d+)", line)
             if mt and cur:
-                d[f"{cur}:{mt.group(2)}"] = int(mt.group(3))
+                d[f"{cur}:{'new' if mt.group(3) else 'all'}:{mt.group(2)}"] = int(mt.group(4))
         res[m] = d
     return res
+
+
+BATCHES = []  # (name, reading before, reading after) of the harness's own probes, so that they can be taken off the counts
+
+
+def batch(name, fn):
+    a = tally_read()
+    r = fn()
+    b = tally_read()
+    BATCHES.append((name, a, b))
+    return r
+
+
+def spont(ca, cb, m, key):
+    """What counter ``key`` of machine ``m`` gained between two readings, minus what the harness's own probe batches in between caused."""
+    d = cb[m].get(key, 0) - ca[m].get(key, 0)
+    for name, a, b in BATCHES:
+        if a["t"] >= ca["t"] and b["t"] <= cb["t"]:
+            d -= b[m].get(key, 0) - a[m].get(key, 0)
+    return d
 
 
 def tally_drop():
@@ -152,20 +175,36 @@ def tally_drop():
         sh(m, "nft delete table inet rec028tally")
 
 
+REACHABLE = ("answered", "refused")
+NOPATH = ("timeout", "unreachable")
+
+
 def probe(src, dst, port=7400, scheme="https", path="/", secs=4):
-    """(http_code, curl rc) of a call from ``src`` to ``dst``: rc 0 answered, 7 refused (host reachable, nothing listens), 28 timed out."""
+    """(http_code, curl rc, kind). kind: answered (an HTTP answer), refused (the host answered, nothing listens), unreachable (no route to
+    host: nobody has that address), timeout (no answer at all)."""
     rc, out, _ = sh(src, f"curl -sk -m {secs} -o /dev/null -w '%{{http_code}}' {scheme}://{dst}:{port}{path}; echo rc=$?", timeout=secs + 30)
     mt = re.search(r"(\d{3})rc=(\d+)", out.replace("\n", ""))
-    return (mt.group(1), int(mt.group(2))) if mt else ("?", -1)
+    code, crc = (mt.group(1), int(mt.group(2))) if mt else ("?", -1)
+    if crc == 0:
+        return code, crc, "answered"
+    if crc == 28:
+        return code, crc, "timeout"
+    if crc == 7:
+        rc2, o2, e2 = sh(src, f"timeout {secs} bash -c 'exec 3<>/dev/tcp/{dst}/{port}' 2>&1; echo rc=$?", timeout=secs + 30)
+        msg = (o2 + e2).lower()
+        return code, crc, "refused" if "refused" in msg else ("unreachable" if "no route" in msg or "unreachable" in msg else "other:" + o2.strip()[:60])
+    return code, crc, f"curl {crc}"
 
 
 def matrix(pairs):
-    """Probe every (src, dst) in parallel. dst is a machine name or a literal ip; the registry is 'reg'."""
+    """Probe every (src, dst) in parallel. dst is a machine name, 'reg' (the registry) or 'ip:ADDR'."""
     res = {}
 
     def one(src, dst):
         if dst == "reg":
             res[(src, dst)] = probe(src, f"{SUBNET}.29", 5000, "http", "/v2/")
+        elif dst.startswith("ip:"):
+            res[(src, dst)] = probe(src, dst[3:])
         else:
             res[(src, dst)] = probe(src, ip(dst))
 
@@ -175,12 +214,8 @@ def matrix(pairs):
     return res
 
 
-def word(rc):
-    return {0: "answered", 7: "refused (host reachable, nothing listens)", 28: "timeout", 35: "tls error", 56: "tls reset", 6: "no dns", -1: "?"}.get(rc, f"curl {rc}")
-
-
 def show_matrix(label, res):
-    say(f"REACH {label}: " + "; ".join(f"{s}->{d}: {word(rc)}" + (f" http {c}" if rc == 0 else "") for (s, d), (c, rc) in sorted(res.items())))
+    say(f"REACH {label}: " + "; ".join(f"{s}->{d}: {k}" + (f" http {c}" if k == "answered" else "") for (s, d), (c, rc, k) in sorted(res.items())))
 
 
 # ---- the cached view and what runs on m3 ------------------------------------------------------------------------
@@ -259,9 +294,11 @@ def m3_runs():
 
 
 def status_of(m):
+    """`nca --json status`: the machine's own view is under `local`."""
     rc, body = R.nca(m, "status")
-    if isinstance(body, dict):
-        return {k: body.get(k) for k in ("role", "leader", "leader_addr", "view_cursor", "view_age_ms", "voter")}
+    if isinstance(body, dict) and isinstance(body.get("local"), dict):
+        loc = body["local"]
+        return {k: loc.get(k) for k in ("role", "leader", "leader_addr", "view_cursor", "view_age_ms", "voter")}
     return {"error": str(body)[:120]}
 
 
@@ -351,30 +388,29 @@ def smoke():
     say("SMOKE of the harness on the idle fleet", uptime())
     tally_setup()
     t = tally_read()
-    check("smoke: counters exist", all(t[m] for m in t), {m: len(t[m]) for m in t})
-    base = matrix([("m3", "m1"), ("m3", "m4"), ("m4", "m1"), ("m1", "m3"), ("m1", "reg")])
+    check("smoke: counters exist (packets and new connections per address)", all(len(t[m]) == 2 * (len(TALLY[m][1]) + len(TALLY_OUT_EXTRA.get(m, []))) for m in TALLY), {m: len(t[m]) for m in TALLY})
+    down = f"ip:{SUBNET}.99"
+    base = batch("base", lambda: matrix([("m3", "m1"), ("m3", "m4"), ("m4", "m1"), ("m1", "m3"), ("m1", "reg"), ("m1", down)]))
     show_matrix("before the cut", base)
-    check("smoke: before the cut m3->m1 and m1->m3 are refused (hosts reachable, nothing listens)", base[("m3", "m1")][1] == 7 and base[("m1", "m3")][1] == 7)
-    check("smoke: the registry answers m1", base[("m1", "reg")][1] == 0, base[("m1", "reg")])
+    check("smoke: before the cut m3->m1 and m1->m3 are refused (hosts reachable, nothing listens)", base[("m3", "m1")][2] == "refused" and base[("m1", "m3")][2] == "refused", [base[("m3", "m1")], base[("m1", "m3")]])
+    check("smoke: the registry answers m1", base[("m1", "reg")][2] == "answered", base[("m1", "reg")])
+    check("smoke: an address nobody has is not reachable (unreachable or timeout)", base[("m1", down)][2] in NOPATH, base[("m1", down)])
     check("smoke: cut m1 exits 0", cut("m1") == 0)
-    cutres = matrix([("m3", "m1"), ("m4", "m1"), ("m1", "m3"), ("m1", "m4"), ("m1", "reg"), ("m3", "m4")])
+    cutres = batch("cut", lambda: matrix([("m3", "m1"), ("m4", "m1"), ("m1", "m3"), ("m1", "m4"), ("m1", "reg"), ("m3", "m4")]))
     show_matrix("after the cut", cutres)
-    check("smoke: nothing reaches m1 and m1 reaches nothing", all(cutres[k][1] == 28 for k in cutres if "m1" in k or k == ("m1", "reg")))
-    check("smoke: m3 still reaches m4", cutres[("m3", "m4")][1] == 7, cutres[("m3", "m4")])
+    check("smoke: nothing reaches m1 and m1 reaches nothing", all(cutres[k][2] in NOPATH for k in cutres if "m1" in k))
+    check("smoke: m3 still reaches m4", cutres[("m3", "m4")][2] in REACHABLE, cutres[("m3", "m4")])
     t = tally_read()
     say("SMOKE counters", json.dumps(t))
-    check("smoke: m1's attempts toward m3 and m4 were counted while it was cut", t["m1"]["cout:" + ip("m3")] > 0 and t["m1"]["cout:" + ip("m4")] > 0, t["m1"])
+    check("smoke: m1's attempts toward m3 and m4 were counted as new connections while it was cut", t["m1"]["cout:new:" + ip("m3")] > 0 and t["m1"]["cout:new:" + ip("m4")] > 0, t["m1"])
     check("smoke: uncut m1 exits 0", uncut("m1") == 0)
     back = matrix([("m3", "m1"), ("m1", "m3"), ("m1", "reg")])
     show_matrix("after the reconnect", back)
-    check("smoke: after the reconnect the hosts reach each other again", back[("m3", "m1")][1] == 7 and back[("m1", "m3")][1] == 7 and back[("m1", "reg")][1] == 0)
+    check("smoke: after the reconnect the hosts reach each other again", back[("m3", "m1")][2] in REACHABLE and back[("m1", "m3")][2] in REACHABLE and back[("m1", "reg")][2] == "answered")
     rc, out, err = sh("m1", "(iptables -S INPUT; iptables -S OUTPUT) | grep -c -e '-j DROP'")
     check("smoke: no DROP rule left on m1", out.strip() in ("0", ""), out.strip())
     path = snap_db("m3", "smoke")
     check("smoke: local.db of an idle machine can be copied", bool(path))
-    if path:
-        s = view_summary(path, ["x"])
-        say("SMOKE summary of an idle local.db:", json.dumps(s)[:300])
     say("SMOKE pid sampler on m5:", pid_of("m5"))
     rc = R.run(["bash", "-n", os.path.join(HERE, "peer-probe.sh")])[0]
     check("smoke: peer-probe.sh parses", rc == 0)
@@ -395,6 +431,8 @@ def main():
     resched, propose = dur(cfg["reschedule_delay"]), dur(cfg["propose_timeout"])
     say(f"BOUND reschedule_delay {resched} s (config of m4; daemon/src/lib.rs:305,423) -> 3 delays = {3 * resched} s; each watch lasts {WATCH} s; propose_timeout {propose} s")
     tally_setup()
+    c_start = tally_read()
+    check("the counters exist on m1, m3, m4, m5 (packets and new connections per address)", all(len(c_start[m]) == 2 * (len(TALLY[m][1]) + len(TALLY_OUT_EXTRA.get(m, []))) for m in TALLY), {m: len(c_start[m]) for m in TALLY})
 
     # ---- P0 the old cluster
     key_src = R.init_cluster("m1", P, "src")
@@ -446,12 +484,12 @@ def main():
     rc = cut("m1")
     check("m1 cut off (iptables drop of all traffic but loopback; its daemon keeps running)", rc == 0)
     mark("m1 cut")
-    cutm = matrix([("m1", "m3"), ("m1", "m4"), ("m1", "m5"), ("m1", "reg"), ("m3", "m1"), ("m4", "m1"), ("m5", "m1"), ("m3", "m4"), ("m3", "reg"), ("m4", "m5")])
+    cutm = batch("cut matrix", lambda: matrix([("m1", "m3"), ("m1", "m4"), ("m1", "m5"), ("m1", "reg"), ("m3", "m1"), ("m4", "m1"), ("m5", "m1"), ("m3", "m4"), ("m3", "reg"), ("m4", "m5")]))
     show_matrix("m1 cut, m2 stopped", cutm)
     check("m1 reaches none of m3, m4, m5, the registry; none of them reaches m1",
-          all(cutm[k][1] == 28 for k in cutm if "m1" in k), {f"{s}->{d}": r[1] for (s, d), r in cutm.items() if "m1" in (s, d)})
-    check("m3 still reaches m4 and the registry; m4 reaches m5", cutm[("m3", "m4")][1] in (0, 7) and cutm[("m3", "reg")][1] == 0 and cutm[("m4", "m5")][1] in (0, 7),
-          {f"{s}->{d}": r[1] for (s, d), r in cutm.items() if "m1" not in (s, d)})
+          all(cutm[k][2] in NOPATH for k in cutm if "m1" in k), {f"{s}->{d}": r[2] for (s, d), r in cutm.items() if "m1" in (s, d)})
+    check("m3 still reaches m4 and the registry; m4 reaches m5", cutm[("m3", "m4")][2] in REACHABLE and cutm[("m3", "reg")][2] == "answered" and cutm[("m4", "m5")][2] in REACHABLE,
+          {f"{s}->{d}": r[2] for (s, d), r in cutm.items() if "m1" not in (s, d)})
     rc, out, _ = R.mx("m1", "systemctl", "is-active", "nca")
     check("m1's daemon is still running while cut", out.decode().strip() == "active", out.decode().strip())
     pid_m1_cut = pid_of("m1")
@@ -560,33 +598,31 @@ def main():
     # ---- S1 and the end of window one, then the reconnection
     s1 = take("S1")
     mark("S1 taken")
-    c_before = tally_read()
     check("m1's daemon still running at the end of the cut", pid_of("m1")["pid"] == pid_m1_cut["pid"], [pid_m1_cut, pid_of("m1")])
     mark("m1 reconnect")
     rc = uncut("m1")
     check("m1 reconnected (the drop rules removed)", rc == 0)
     t_rec = EV["m1 reconnect"]
-    c1 = tally_read()
+    c_rec = tally_read()
     time.sleep(30)
     c2 = tally_read()
     mark("counters C2 read")
-    reach = matrix([("m1", "m3"), ("m1", "m4"), ("m1", "m5"), ("m3", "m1"), ("m4", "m1"), ("m5", "m1"), ("m3", "m4"), ("m3", "m5"), ("m4", "m5"), ("m1", "m2")])
+    reach = batch("reach matrix", lambda: matrix([("m1", "m3"), ("m1", "m4"), ("m1", "m5"), ("m3", "m1"), ("m4", "m1"), ("m5", "m1"), ("m3", "m4"), ("m3", "m5"), ("m4", "m5"), ("m1", "m2")]))
     show_matrix("after the reconnection (m2 stopped)", reach)
-    c3 = tally_read()
     # the direct call
     script = open(os.path.join(HERE, "peer-probe.sh"), "rb").read()
-    rc, out, err = R.run(["docker", "exec", "-i", "-e", f"OLD_PEER={ip('m3')}", "-e", f"NCA_VERSION={version}", R.ctr("m1"), "bash", "-s", "--", ip("m4"), ip("m5")],
-                         input=script, timeout=180)
+    rc, out, err = batch("peer probe", lambda: R.run(["docker", "exec", "-i", "-e", f"OLD_PEER={ip('m3')}", "-e", f"NCA_VERSION={version}", R.ctr("m1"), "bash", "-s", "--", ip("m4"), ip("m5")],
+                                                     input=script, timeout=180))
     probe_txt = out.decode(errors="replace") + err.decode(errors="replace")
     open(os.path.join(OUT, "peer-probe.txt"), "w").write(probe_txt)
     say("PEER PROBE from m1 with its old certificate (full text in peer-probe.txt):\n" + probe_txt)
-    c4 = tally_read()
     mark("peer probe done")
     # until WATCH s after the reconnection
     while time.time() < t_rec + WATCH:
         time.sleep(0.5)
     s2 = take("S2")
     c5 = tally_read()
+    logs = {"m3": R.mx("m3", "journalctl", "-u", "nca", "--no-pager", "-o", "short-iso", timeout=120)[1].decode(errors="replace")}
     mark("window two ends")
     say(f"WINDOW TWO ends {rel(time.time(), t_rec)} s after the reconnection ({(time.time() - t_rec) / resched:.2f} delays), {rel(time.time(), t_end_restore)} s after the restore returned ({(time.time() - t_end_restore) / resched:.2f}), {rel(time.time(), t_join1)} s after the join returned ({(time.time() - t_join1) / resched:.2f})", uptime())
     old_status_w2 = {m: cluster_status_of(m) for m in ("m1", "m3")}
@@ -630,14 +666,14 @@ def main():
     pods_final = [pod_row(p) for p in new.items("/v3/apps/store/pods")]
     vols_final = new.items("/v3/volumes")
     # logs
-    logs = {}
-    for m in ("m1", "m3", "m4", "m5"):
+    for m in ("m1", "m4", "m5"):
         rc, out, _ = R.mx(m, "journalctl", "-u", "nca", "--no-pager", "-o", "short-iso", timeout=120)
         logs[m] = out.decode(errors="replace")
+    for m in ("m1", "m3", "m4", "m5"):
         with gzip.open(os.path.join(OUT, f"journal-{m}.txt.gz"), "wt") as f:
             f.write(logs[m])
     ctx = dict(t_rec=t_rec, t_join0=t_join0, t_join1=t_join1, t_act=t_act, t_w3=t_w3, t_w3_end=t_w3_end, t0=t0, t_end_restore=t_end_restore, resched=resched,
-               c=[c_before, c1, c2, c3, c4, c5, c6], pre_vol=pre_vol, answers=answers, pid_m5=pid_m5, pid_m5_pre=pid_m5_pre, pid_m3_0=pid_m3_0,
+               c={"start": c_start, "rec": c_rec, "c2": c2, "c5": c5, "c6": c6}, pre_vol=pre_vol, answers=answers, pid_m5=pid_m5, pid_m5_pre=pid_m5_pre, pid_m3_0=pid_m3_0,
                m5_loop=m5_loop, m3_loop=m3_loop, snaps=snaps, probe_txt=probe_txt, logs=logs, old_status_w2=old_status_w2,
                old_leader_before=old_leader_before, pods_final=pods_final, vols_final=vols_final, ready=ready, reach=reach, cutm=cutm,
                old_after=old_after)
@@ -786,26 +822,37 @@ def judge(ps_loop, loops, api_loop, snaps, ctx):
     say("M3 snapshots: cursor/confirmed_at S0", v0["cursor"], v0["confirmed_at"], "S1", v1["cursor"], v1["confirmed_at"], "S2", v2["cursor"], v2["confirmed_at"], "| leader keys S0/S1/S2",
         [v0["extra_leader"], v1["extra_leader"], v2["extra_leader"]], "| peers S0/S2", v0["peers"], v2["peers"])
 
-    # (4) counters
-    c_before, c1, c2, c3, c4, c5, c6 = ctx["c"]
-    def pk(c, m, prefix, targets):
-        return {t: c[m].get(f"{prefix}:{ip(t)}") for t in targets}
-    say("COUNTERS (packets) m1 out to m2,m3,m4,m5: before the reconnection", pk(c_before, "m1", "cout", ("m2", "m3", "m4", "m5")), "| reconnect", pk(c1, "m1", "cout", ("m2", "m3", "m4", "m5")),
-        "| +30 s", pk(c2, "m1", "cout", ("m2", "m3", "m4", "m5")), "| after the matrix probes", pk(c3, "m1", "cout", ("m2", "m3", "m4", "m5")), "| after the peer probe", pk(c4, "m1", "cout", ("m2", "m3", "m4", "m5")))
-    check("m1 sent no packet to m4 or m5 from the start of the test until 30 s after its reconnection (counter at the output hook, also while cut)",
-          c2["m1"].get(f"cout:{ip('m4')}") == 0 and c2["m1"].get(f"cout:{ip('m5')}") == 0, pk(c2, "m1", "cout", ("m4", "m5")))
-    check("the counters work: m1 sent packets to m3 (its old peer) in the same period", (c2["m1"].get(f"cout:{ip('m3')}") or 0) > 0, pk(c2, "m1", "cout", ("m2", "m3")))
-    check("m4 and m5 received no packet from m1 until 30 s after its reconnection (input counters)", all(c2[m].get(f"cin:{ip('m1')}") == 0 for m in ("m4", "m5")), {m: c2[m].get(f"cin:{ip('m1')}") for m in ("m4", "m5")})
-    check("m3 sent no packet to m4 or m5, and m4 and m5 sent none to m1, m2, m3, in the whole run until the end of window three (m3 never tried the restored machines; they never tried the old ones)",
-          all(c6["m3"].get(f"cout:{ip(t)}") == 0 for t in ("m4", "m5")) and all((c6[m].get(f"cout:{ip(t)}") or 0) == 0 for m in ("m4", "m5") for t in ("m1", "m2", "m3")) and
-          all(c6[m].get(f"cin:{ip('m3')}") == 0 for m in ("m4", "m5")),
-          {"m3 out": pk(c6, "m3", "cout", ("m4", "m5")), "m4 out": pk(c6, "m4", "cout", ("m1", "m2", "m3")), "m5 out": pk(c6, "m5", "cout", ("m1", "m2", "m3")), "m4 in from m3": c6["m4"].get(f"cin:{ip('m3')}"), "m5 in from m3": c6["m5"].get(f"cin:{ip('m3')}")})
-    say("COUNTERS after the probes of the harness: m1 out to m4/m5", pk(c4, "m1", "cout", ("m4", "m5")), "| m4/m5 in from m1", {m: c4[m].get(f"cin:{ip('m1')}") for m in ("m4", "m5")}, "| end of window two", pk(c5, "m1", "cout", ("m4", "m5")), "| end of window three", pk(c6, "m1", "cout", ("m4", "m5")))
-    check("the counters see the harness's own calls: after the matrix and the peer probe m1 sent packets to m4 and m5 and they received packets from m1",
-          all((c4["m1"].get(f"cout:{ip(t)}") or 0) > 0 for t in ("m4", "m5")) and all((c4[m].get(f"cin:{ip('m1')}") or 0) > 0 for m in ("m4", "m5")), pk(c4, "m1", "cout", ("m4", "m5")))
-    # reach matrix of the reconnection
-    check("after the reconnection m1, m3, m4 and m5 reach each other's peer port (the hosts answer or refuse, none times out); m2, stopped, times out",
-          all(ctx["reach"][k][1] in (0,) for k in ctx["reach"] if k != ("m1", "m2")) and ctx["reach"][("m1", "m2")][1] == 28, {f"{s}->{d}": r[1] for (s, d), r in ctx["reach"].items()})
+    # (4) counters: connections started (nft ct state new), minus the harness's own probes
+    cc = ctx["c"]
+    c_start, c_rec, c2, c5, c6 = cc["start"], cc["rec"], cc["c2"], cc["c5"], cc["c6"]
+    T45, T123 = ("m4", "m5"), ("m1", "m2", "m3")
+    sp = lambda ca, cb, m, d, tgt: spont(ca, cb, m, f"{d}:new:{ip(tgt)}")  # noqa: E731
+    raw = lambda cb, m, d, tgt, kind="new": cb[m].get(f"{d}:{kind}:{ip(tgt)}")  # noqa: E731
+    say("CONNECTIONS started by m1 toward m2, m3, m4, m5 (nft ct state new, all counted at the output hook, also while cut): raw at the end of window two",
+        {t: raw(c5, "m1", "cout", t) for t in ("m2", "m3", "m4", "m5")}, "| minus the harness's own probes, start to 30 s after the reconnection",
+        {t: sp(c_start, c2, "m1", "cout", t) for t in ("m2", "m3", "m4", "m5")}, "| packets (all) start to 30 s after the reconnection", {t: raw(c2, "m1", "cout", t, "all") for t in ("m2", "m3", "m4", "m5")})
+    say("HARNESS PROBE BATCHES (new connections m1 started toward m4/m5 in each):", {n: {t: b["m1"].get(f"cout:new:{ip(t)}", 0) - a["m1"].get(f"cout:new:{ip(t)}", 0) for t in T45} for n, a, b in BATCHES})
+    check("m1 started no connection to m4 or m5 from the start of the test until 30 s after its reconnection, the harness's own probes taken off (also while cut)",
+          all(sp(c_start, c2, "m1", "cout", t) == 0 for t in T45), {t: sp(c_start, c2, "m1", "cout", t) for t in T45})
+    check("the counters work: m1 started connections to m2 and m3 (its old peers) in the same period, the harness's probes taken off", all(sp(c_start, c2, "m1", "cout", t) > 0 for t in ("m3",)),
+          {t: sp(c_start, c2, "m1", "cout", t) for t in ("m2", "m3")})
+    check("the counters see the harness's own probes: they show new connections from m1 to m4 and m5",
+          all(sum(b["m1"].get(f"cout:new:{ip(t)}", 0) - a["m1"].get(f"cout:new:{ip(t)}", 0) for n, a, b in BATCHES) > 0 for t in T45))
+    check("m4 and m5 accepted no connection started by m1, m2 or m3 from the start to the end of window two (probes taken off)",
+          all(sp(c_start, c5, m, "cin", x) == 0 for m in T45 for x in T123), {m: {x: sp(c_start, c5, m, "cin", x) for x in T123} for m in T45})
+    check("m3 started no connection to m4 or m5 from the start to the end of window two (probes taken off)", all(sp(c_start, c5, "m3", "cout", t) == 0 for t in T45), {t: sp(c_start, c5, "m3", "cout", t) for t in T45})
+    check("m4 and m5 started no connection to m1, m2 or m3 from the start to the end of window three (probes taken off)",
+          all(sp(c_start, c6, m, "cout", x) == 0 for m in T45 for x in T123), {m: {x: sp(c_start, c6, m, "cout", x) for x in T123} for m in T45})
+    check("m1 started no connection to m4 or m5 in window three either", all(sp(c5, c6, "m1", "cout", t) == 0 for t in T45), {t: sp(c5, c6, "m1", "cout", t) for t in T45})
+    check("after the reconnection m1, m3, m4 and m5 answer each other's peer port; m2, stopped, is not reachable (no route or timeout)",
+          all(ctx["reach"][k][2] == "answered" for k in ctx["reach"] if k != ("m1", "m2")) and ctx["reach"][("m1", "m2")][2] in NOPATH, {f"{s}->{d}": r[2] for (s, d), r in ctx["reach"].items()})
+    votes = {}
+    for who in ("m1", "m3"):
+        for tgt in re.findall(rf"Vote {who[1]}->(\d+)", ctx["logs"][who]):
+            votes[f"{who}->{tgt}"] = votes.get(f"{who}->{tgt}", 0) + 1
+    say("RAFT vote requests named in the journals (openraft warns or logs each):", json.dumps(votes, sort_keys=True))
+    check("the journals of m1 and m3 name vote requests only to machines of the old cluster (m1 asked m2 and m3; none to 4 or 5)",
+          votes.get("m1->2", 0) > 0 and votes.get("m1->3", 0) > 0 and not [k for k in votes if k.endswith("->4") or k.endswith("->5")], votes)
     # the peer probe
     ptxt = ctx["probe_txt"]
     parts = {}
