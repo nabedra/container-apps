@@ -1,0 +1,80 @@
+{"run": "pcz-01", "check": "Z1: deploy action", "ok": true, "action": "created"}
+{"run": "pcz-01", "check": "Z1: ready", "ok": true, "seconds": 25.9}
+{"run": "pcz-01", "check": "Z2: held at 3 pods by the pushed metric", "ok": true, "seconds": 0.0}
+{"run": "pcz-01", "check": "Z3: identical redeploy is `unchanged`", "ok": true, "action": "unchanged"}
+{"run": "pcz-01", "check": "Z3: 3 pods, same pods, same revision and generation for 60 s", "ok": true, "polls": 75, "broken": [], "seconds": 61.3, "R0": 81, "G0": 2}
+{"run": "pcz-01", "check": "Z3: the declaration is unchanged", "ok": true}
+{"run": "pcz-01", "check": "Z3: no container of the app created or started, exactly 3 running in every 2 s bin", "ok": true, "bins": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "sweeps": {"m1": 122, "m2": 121, "m3": 122, "m4": 123}, "live_container_sightings": [[0.3, "m1", "nca-pcz-01-main-0-g2", "running"], [0.3, "m3", "nca-pcz-01-main-2-g2", "running"], [0.3, "m2", "nca-pcz-01-main-1-g2", "running"], [0.9, "m1", "nca-pcz-01-main-0-g2", "running"], [0.9, "m3", "nca-pcz-01-main-2-g2", "running"], [1.0, "m2", "nca-pcz-01-main-1-g2", "running"], [1.4, "m1", "nca-pcz-01-main-0-g2", "running"], [1.4, "m3", "nca-pcz-01-main-2-g2", "running"], [1.5, "m2", "nca-pcz-01-main-1-g2", "running"], [1.9, "m1", "nca-pcz-01-main-0-g2", "running"]], "n_live_sightings": 365, "events": [], "n_events": 0}
+{"run": "pcz-01", "check": "Z3: pushes kept coming (none failed, longest gap < 30 s)", "ok": true, "pushes_ok": 18, "failed": [], "longest_gap": 6.9}
+{"run": "pcz-02", "check": "Z1: deploy action", "ok": true, "action": "created"}
+{"run": "pcz-02", "check": "Z1: ready", "ok": true, "seconds": 25.8}
+{"run": "pcz-02", "check": "Z2: held at 3 pods by the pushed metric", "ok": true, "seconds": 0.0}
+{"run": "pcz-02", "check": "Z3: identical redeploy is `unchanged`", "ok": true, "action": "unchanged"}
+{"run": "pcz-02", "check": "Z3: 3 pods, same pods, same revision and generation for 60 s", "ok": true, "polls": 75, "broken": [], "seconds": 61.3, "R0": 85, "G0": 2}
+{"run": "pcz-02", "check": "Z3: the declaration is unchanged", "ok": true}
+{"run": "pcz-02", "check": "Z3: no container of the app created or started, exactly 3 running in every 2 s bin", "ok": true, "bins": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "sweeps": {"m1": 122, "m2": 121, "m3": 122, "m4": 123}, "live_container_sightings": [[0.2, "m1", "nca-pcz-02-main-0-g2", "running"], [0.2, "m3", "nca-pcz-02-main-2-g2", "running"], [0.2, "m2", "nca-pcz-02-main-1-g2", "running"], [0.8, "m1", "nca-pcz-02-main-0-g2", "running"], [0.8, "m3", "nca-pcz-02-main-2-g2", "running"], [0.9, "m2", "nca-pcz-02-main-1-g2", "running"], [1.3, "m1", "nca-pcz-02-main-0-g2", "running"], [1.3, "m3", "nca-pcz-02-main-2-g2", "running"], [1.4, "m2", "nca-pcz-02-main-1-g2", "running"], [1.8, "m1", "nca-pcz-02-main-0-g2", "running"]], "n_live_sightings": 365, "events": [], "n_events": 0}
+{"run": "pcz-02", "check": "Z3: pushes kept coming (none failed, longest gap < 30 s)", "ok": true, "pushes_ok": 18, "failed": [], "longest_gap": 6.9}
+{"run": "pcz-03", "check": "Z1: deploy action", "ok": true, "action": "created"}
+{"run": "pcz-03", "check": "Z1: ready", "ok": true, "seconds": 25.8}
+{"run": "pcz-03", "check": "Z2: held at 3 pods by the pushed metric", "ok": true, "seconds": 0.0}
+{"run": "pcz-03", "check": "Z3: identical redeploy is `unchanged`", "ok": true, "action": "unchanged"}
+{"run": "pcz-03", "check": "Z3: 3 pods, same pods, same revision and generation for 60 s", "ok": true, "polls": 75, "broken": [], "seconds": 61.3, "R0": 82, "G0": 2}
+{"run": "pcz-03", "check": "Z3: the declaration is unchanged", "ok": true}
+{"run": "pcz-03", "check": "Z3: no container of the app created or started, exactly 3 running in every 2 s bin", "ok": true, "bins": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "sweeps": {"m1": 122, "m2": 121, "m3": 122, "m4": 123}, "live_container_sightings": [[0.3, "m1", "nca-pcz-03-main-0-g2", "running"], [0.3, "m3", "nca-pcz-03-main-2-g2", "running"], [0.3, "m2", "nca-pcz-03-main-1-g2", "running"], [0.9, "m1", "nca-pcz-03-main-0-g2", "running"], [0.9, "m3", "nca-pcz-03-main-2-g2", "running"], [1.0, "m2", "nca-pcz-03-main-1-g2", "running"], [1.4, "m1", "nca-pcz-03-main-0-g2", "running"], [1.4, "m3", "nca-pcz-03-main-2-g2", "running"], [1.5, "m2", "nca-pcz-03-main-1-g2", "running"], [1.9, "m1", "nca-pcz-03-main-0-g2", "running"]], "n_live_sightings": 365, "events": [], "n_events": 0}
+{"run": "pcz-03", "check": "Z3: pushes kept coming (none failed, longest gap < 30 s)", "ok": true, "pushes_ok": 18, "failed": [], "longest_gap": 6.9}
+{"run": "pcz-04", "check": "Z1: deploy action", "ok": true, "action": "created"}
+{"run": "pcz-04", "check": "Z1: ready", "ok": true, "seconds": 25.8}
+{"run": "pcz-04", "check": "Z2: held at 3 pods by the pushed metric", "ok": true, "seconds": 0.0}
+{"run": "pcz-04", "check": "Z3: identical redeploy is `unchanged`", "ok": true, "action": "unchanged"}
+{"run": "pcz-04", "check": "Z3: 3 pods, same pods, same revision and generation for 60 s", "ok": true, "polls": 75, "broken": [], "seconds": 61.3, "R0": 84, "G0": 2}
+{"run": "pcz-04", "check": "Z3: the declaration is unchanged", "ok": true}
+{"run": "pcz-04", "check": "Z3: no container of the app created or started, exactly 3 running in every 2 s bin", "ok": true, "bins": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "sweeps": {"m1": 122, "m2": 121, "m3": 122, "m4": 123}, "live_container_sightings": [[0.3, "m1", "nca-pcz-04-main-0-g2", "running"], [0.3, "m3", "nca-pcz-04-main-2-g2", "running"], [0.3, "m2", "nca-pcz-04-main-1-g2", "running"], [0.9, "m1", "nca-pcz-04-main-0-g2", "running"], [0.9, "m3", "nca-pcz-04-main-2-g2", "running"], [1.0, "m2", "nca-pcz-04-main-1-g2", "running"], [1.4, "m1", "nca-pcz-04-main-0-g2", "running"], [1.4, "m3", "nca-pcz-04-main-2-g2", "running"], [1.5, "m2", "nca-pcz-04-main-1-g2", "running"], [1.9, "m1", "nca-pcz-04-main-0-g2", "running"]], "n_live_sightings": 365, "events": [], "n_events": 0}
+{"run": "pcz-04", "check": "Z3: pushes kept coming (none failed, longest gap < 30 s)", "ok": true, "pushes_ok": 18, "failed": [], "longest_gap": 6.9}
+{"run": "pcz-05", "check": "Z1: deploy action", "ok": true, "action": "created"}
+{"run": "pcz-05", "check": "Z1: ready", "ok": true, "seconds": 26.8}
+{"run": "pcz-05", "check": "Z2: held at 3 pods by the pushed metric", "ok": true, "seconds": 0.0}
+{"run": "pcz-05", "check": "Z3: identical redeploy is `unchanged`", "ok": true, "action": "unchanged"}
+{"run": "pcz-05", "check": "Z3: 3 pods, same pods, same revision and generation for 60 s", "ok": true, "polls": 75, "broken": [], "seconds": 60.9, "R0": 83, "G0": 2}
+{"run": "pcz-05", "check": "Z3: the declaration is unchanged", "ok": true}
+{"run": "pcz-05", "check": "Z3: no container of the app created or started, exactly 3 running in every 2 s bin", "ok": true, "bins": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "sweeps": {"m1": 125, "m2": 125, "m3": 125, "m4": 126}, "live_container_sightings": [[0.0, "m2", "nca-pcz-05-main-1-g2", "running"], [0.4, "m1", "nca-pcz-05-main-0-g2", "running"], [0.4, "m3", "nca-pcz-05-main-2-g2", "running"], [0.5, "m2", "nca-pcz-05-main-1-g2", "running"], [0.9, "m1", "nca-pcz-05-main-0-g2", "running"], [0.9, "m3", "nca-pcz-05-main-2-g2", "running"], [1.0, "m2", "nca-pcz-05-main-1-g2", "running"], [1.3, "m1", "nca-pcz-05-main-0-g2", "running"], [1.4, "m3", "nca-pcz-05-main-2-g2", "running"], [1.4, "m2", "nca-pcz-05-main-1-g2", "running"]], "n_live_sightings": 375, "events": [], "n_events": 0}
+{"run": "pcz-05", "check": "Z3: pushes kept coming (none failed, longest gap < 30 s)", "ok": true, "pushes_ok": 18, "failed": [], "longest_gap": 6.9}
+{"run": "pcz-06", "check": "Z1: deploy action", "ok": true, "action": "created"}
+{"run": "pcz-06", "check": "Z1: ready", "ok": true, "seconds": 18.8}
+{"run": "pcz-06", "check": "Z2: held at 3 pods by the pushed metric", "ok": true, "seconds": 0.0}
+{"run": "pcz-06", "check": "Z3: identical redeploy is `unchanged`", "ok": true, "action": "unchanged"}
+{"run": "pcz-06", "check": "Z3: 3 pods, same pods, same revision and generation for 60 s", "ok": true, "polls": 87, "broken": [], "seconds": 60.4, "R0": 90, "G0": 2}
+{"run": "pcz-06", "check": "Z3: the declaration is unchanged", "ok": true}
+{"run": "pcz-06", "check": "Z3: no container of the app created or started, exactly 3 running in every 2 s bin", "ok": true, "bins": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "sweeps": {"m1": 121, "m2": 121, "m3": 121, "m4": 121}, "live_container_sightings": [[0.2, "m2", "nca-pcz-06-main-1-g2", "running"], [0.2, "m1", "nca-pcz-06-main-0-g2", "running"], [0.3, "m3", "nca-pcz-06-main-2-g2", "running"], [0.7, "m2", "nca-pcz-06-main-1-g2", "running"], [0.7, "m1", "nca-pcz-06-main-0-g2", "running"], [0.8, "m3", "nca-pcz-06-main-2-g2", "running"], [1.2, "m2", "nca-pcz-06-main-1-g2", "running"], [1.2, "m1", "nca-pcz-06-main-0-g2", "running"], [1.3, "m3", "nca-pcz-06-main-2-g2", "running"], [1.7, "m1", "nca-pcz-06-main-0-g2", "running"]], "n_live_sightings": 363, "events": [], "n_events": 0}
+{"run": "pcz-06", "check": "Z3: pushes kept coming (none failed, longest gap < 30 s)", "ok": true, "pushes_ok": 16, "failed": [], "longest_gap": 7.0}
+{"run": "pcz-07", "check": "Z1: deploy action", "ok": true, "action": "created"}
+{"run": "pcz-07", "check": "Z1: ready", "ok": true, "seconds": 20.6}
+{"run": "pcz-07", "check": "Z2: held at 3 pods by the pushed metric", "ok": true, "seconds": 0.0}
+{"run": "pcz-07", "check": "Z3: identical redeploy is `unchanged`", "ok": true, "action": "unchanged"}
+{"run": "pcz-07", "check": "Z3: 3 pods, same pods, same revision and generation for 60 s", "ok": true, "polls": 90, "broken": [], "seconds": 60.7, "R0": 92, "G0": 2}
+{"run": "pcz-07", "check": "Z3: the declaration is unchanged", "ok": true}
+{"run": "pcz-07", "check": "Z3: no container of the app created or started, exactly 3 running in every 2 s bin", "ok": true, "bins": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "sweeps": {"m1": 125, "m2": 125, "m3": 125, "m4": 125}, "live_container_sightings": [[0.2, "m2", "nca-pcz-07-main-1-g2", "running"], [0.2, "m1", "nca-pcz-07-main-0-g2", "running"], [0.3, "m3", "nca-pcz-07-main-2-g2", "running"], [0.7, "m2", "nca-pcz-07-main-1-g2", "running"], [0.7, "m1", "nca-pcz-07-main-0-g2", "running"], [0.7, "m3", "nca-pcz-07-main-2-g2", "running"], [1.2, "m2", "nca-pcz-07-main-1-g2", "running"], [1.2, "m1", "nca-pcz-07-main-0-g2", "running"], [1.2, "m3", "nca-pcz-07-main-2-g2", "running"], [1.7, "m1", "nca-pcz-07-main-0-g2", "running"]], "n_live_sightings": 375, "events": [], "n_events": 0}
+{"run": "pcz-07", "check": "Z3: pushes kept coming (none failed, longest gap < 30 s)", "ok": true, "pushes_ok": 17, "failed": [], "longest_gap": 6.8}
+{"run": "pcz-08", "check": "Z1: deploy action", "ok": true, "action": "created"}
+{"run": "pcz-08", "check": "Z1: ready", "ok": true, "seconds": 20.6}
+{"run": "pcz-08", "check": "Z2: held at 3 pods by the pushed metric", "ok": true, "seconds": 0.0}
+{"run": "pcz-08", "check": "Z3: identical redeploy is `unchanged`", "ok": true, "action": "unchanged"}
+{"run": "pcz-08", "check": "Z3: 3 pods, same pods, same revision and generation for 60 s", "ok": true, "polls": 90, "broken": [], "seconds": 60.8, "R0": 93, "G0": 2}
+{"run": "pcz-08", "check": "Z3: the declaration is unchanged", "ok": true}
+{"run": "pcz-08", "check": "Z3: no container of the app created or started, exactly 3 running in every 2 s bin", "ok": true, "bins": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "sweeps": {"m1": 121, "m2": 121, "m3": 121, "m4": 121}, "live_container_sightings": [[0.3, "m2", "nca-pcz-08-main-1-g2", "running"], [0.3, "m1", "nca-pcz-08-main-0-g2", "running"], [0.3, "m3", "nca-pcz-08-main-2-g2", "running"], [0.8, "m2", "nca-pcz-08-main-1-g2", "running"], [0.8, "m1", "nca-pcz-08-main-0-g2", "running"], [0.8, "m3", "nca-pcz-08-main-2-g2", "running"], [1.3, "m2", "nca-pcz-08-main-1-g2", "running"], [1.3, "m1", "nca-pcz-08-main-0-g2", "running"], [1.3, "m3", "nca-pcz-08-main-2-g2", "running"], [1.8, "m1", "nca-pcz-08-main-0-g2", "running"]], "n_live_sightings": 363, "events": [], "n_events": 0}
+{"run": "pcz-08", "check": "Z3: pushes kept coming (none failed, longest gap < 30 s)", "ok": true, "pushes_ok": 17, "failed": [], "longest_gap": 6.8}
+{"run": "pcz-09", "check": "Z1: deploy action", "ok": true, "action": "created"}
+{"run": "pcz-09", "check": "Z1: ready", "ok": true, "seconds": 20.8}
+{"run": "pcz-09", "check": "Z2: held at 3 pods by the pushed metric", "ok": true, "seconds": 0.0}
+{"run": "pcz-09", "check": "Z3: identical redeploy is `unchanged`", "ok": true, "action": "unchanged"}
+{"run": "pcz-09", "check": "Z3: 3 pods, same pods, same revision and generation for 60 s", "ok": true, "polls": 90, "broken": [], "seconds": 60.7, "R0": 91, "G0": 2}
+{"run": "pcz-09", "check": "Z3: the declaration is unchanged", "ok": true}
+{"run": "pcz-09", "check": "Z3: no container of the app created or started, exactly 3 running in every 2 s bin", "ok": true, "bins": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "sweeps": {"m1": 121, "m2": 121, "m3": 121, "m4": 121}, "live_container_sightings": [[0.3, "m2", "nca-pcz-09-main-1-g2", "running"], [0.3, "m1", "nca-pcz-09-main-0-g2", "running"], [0.3, "m3", "nca-pcz-09-main-2-g2", "running"], [0.8, "m2", "nca-pcz-09-main-1-g2", "running"], [0.8, "m1", "nca-pcz-09-main-0-g2", "running"], [0.8, "m3", "nca-pcz-09-main-2-g2", "running"], [1.3, "m2", "nca-pcz-09-main-1-g2", "running"], [1.3, "m1", "nca-pcz-09-main-0-g2", "running"], [1.3, "m3", "nca-pcz-09-main-2-g2", "running"], [1.8, "m1", "nca-pcz-09-main-0-g2", "running"]], "n_live_sightings": 363, "events": [], "n_events": 0}
+{"run": "pcz-09", "check": "Z3: pushes kept coming (none failed, longest gap < 30 s)", "ok": true, "pushes_ok": 17, "failed": [], "longest_gap": 7.0}
+{"run": "pcz-10", "check": "Z1: deploy action", "ok": true, "action": "created"}
+{"run": "pcz-10", "check": "Z1: ready", "ok": true, "seconds": 18.4}
+{"run": "pcz-10", "check": "Z2: held at 3 pods by the pushed metric", "ok": true, "seconds": 0.0}
+{"run": "pcz-10", "check": "Z3: identical redeploy is `unchanged`", "ok": true, "action": "unchanged"}
+{"run": "pcz-10", "check": "Z3: 3 pods, same pods, same revision and generation for 60 s", "ok": true, "polls": 90, "broken": [], "seconds": 60.7, "R0": 95, "G0": 2}
+{"run": "pcz-10", "check": "Z3: the declaration is unchanged", "ok": true}
+{"run": "pcz-10", "check": "Z3: no container of the app created or started, exactly 3 running in every 2 s bin", "ok": true, "bins": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "sweeps": {"m1": 125, "m2": 125, "m3": 125, "m4": 125}, "live_container_sightings": [[0.2, "m2", "nca-pcz-10-main-1-g2", "running"], [0.2, "m1", "nca-pcz-10-main-0-g2", "running"], [0.3, "m3", "nca-pcz-10-main-2-g2", "running"], [0.7, "m2", "nca-pcz-10-main-1-g2", "running"], [0.7, "m1", "nca-pcz-10-main-0-g2", "running"], [0.7, "m3", "nca-pcz-10-main-2-g2", "running"], [1.2, "m2", "nca-pcz-10-main-1-g2", "running"], [1.2, "m1", "nca-pcz-10-main-0-g2", "running"], [1.2, "m3", "nca-pcz-10-main-2-g2", "running"], [1.7, "m1", "nca-pcz-10-main-0-g2", "running"]], "n_live_sightings": 375, "events": [], "n_events": 0}
+{"run": "pcz-10", "check": "Z3: pushes kept coming (none failed, longest gap < 30 s)", "ok": true, "pushes_ok": 17, "failed": [], "longest_gap": 5.4}
