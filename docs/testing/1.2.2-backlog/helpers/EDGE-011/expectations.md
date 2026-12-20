@@ -73,6 +73,10 @@ vehicle where it can reach the validator.
   `e011q` (one); L4 the hostname of the pod's container is at most 63 characters (read, not judged). The querier declares
   `connects_to` because "a pod resolves `<app-id>.internal` to the ready pods of its own app and of the apps in its `connects_to`"
   (`docs/api/v3.md`; the row of COR-074).
+- **Retry rule** (added after the first attempt, see the note): a write answered `503` or `504` (`unavailable`, `unknown_outcome`, for example
+  on a leader change) is sent again with the same body and the same `Idempotency-Key` (`docs/api/v3.md` "Transport": "A write retry uses
+  the same body and `Idempotency-Key`"), up to 3 sends; the answer that is judged is the last one, and the number of sends is in `sends.tsv`.
+  No expectation changes: the answer judged must still be 200 (accepted) or 400 `invalid` (refused).
 - **Load**: `uptime` at the start and at the end of each run. Nothing in the record is time-bounded; the load changes no result.
 - **Control** (`keep-last-duplicate.patch`, built with `~/nca123/bin/mutant` from `2d68f36e` as `mut-EDGE-011`): in
   `daemon/src/api/v2/batch.rs` a repeated `(kind, id)` of a deploy removes the earlier resource instead of refusing; in

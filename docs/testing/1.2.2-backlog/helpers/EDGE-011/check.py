@@ -143,13 +143,25 @@ def exists_app(i):
 
 
 def send_raw(machine, method, path, body):
-    c = Raw(machine).connect()
-    try:
-        status, b, t0, t1 = c.call(method, path, body)
-    finally:
-        c.close()
+    """One write or read. An answer 503 or 504 (``unavailable``, ``unknown_outcome``: a leader change, a busy host) is sent again with the same
+    body and the same ``Idempotency-Key``, the documented retry rule, up to 3 sends; the answer judged is the last one."""
+    import uuid
+    key = uuid.uuid4().hex
+    attempts = 0
+    while True:
+        attempts += 1
+        c = Raw(machine).connect()
+        try:
+            status, b, t0, t1 = c.call(method, path, body, headers={"Idempotency-Key": key})
+        finally:
+            c.close()
+        if status in (503, 504) and attempts < 3:
+            say("RETRY", machine=machine, method=method, path=path[:60], status=status, attempt=attempts)
+            time.sleep(3)
+            continue
+        break
     err = b.get("error", {}) if isinstance(b, dict) else {}
-    return dict(status=status, code=err.get("code"), message=err.get("message"), path=err.get("path"), secs=round(t1 - t0, 3), body=b)
+    return dict(status=status, code=err.get("code"), message=err.get("message"), path=err.get("path"), secs=round(t1 - t0, 3), body=b, sends=attempts)
 
 
 def next_machine():
@@ -185,7 +197,7 @@ def refuse(series, eid, label, machine, method, path, body, absent=()):
     check(eid, f"{label}@{machine}: none of {list(absent)} exists afterwards", not gone, gone)
     ROWS.append(dict(id=eid, send=label, controller=machine, leader=LEADER[0], method=method, status=r["status"], code=r["code"], path=r["path"],
                      secs=r["secs"], load1=load1(), api_keys_changed=len(api_ch), tables_changed=json.dumps(tab_ch),
-                     idempotency_rows_added=json.dumps(idem), message=str(r["message"])[:240]))
+                     idempotency_rows_added=json.dumps(idem), sends=r.get("sends"), message=str(r["message"])[:240]))
     return r
 
 
@@ -222,7 +234,7 @@ def accept(series, vehicle, name):
     check(eid, f"read back by name: {len(str(got))} characters, equal to the name sent", got == name and len(got) == 63, got)
     ROWS.append(dict(id=eid, send="63 characters", controller=machine, leader=LEADER[0], method=method, status=r["status"], code=r["code"],
                      path=r["path"], secs=r["secs"], load1=load1(), api_keys_changed="", tables_changed="", idempotency_rows_added="",
-                     message=str(r["message"])[:240]))
+                     sends=r.get("sends"), message=str(r["message"])[:240]))
     series.resettle(f"{eid} after the accepted send")
 
 
@@ -264,7 +276,7 @@ DUPS = {
                twin=lambda: [res("app", {**app_spec("e011d4", volumes={"/b": nca.Volume("e011y")}),
                                          "volumes": {"/b": {"name": "e011same", "type": "ephemeral", "size": None, "retain": False}}})]),
     "D5": dict(title="one connects_to target named twice", ids=["e011d5"],
-               doc=lambda: [res("app", app_spec("e011d5", connects_to=[APP63[0], APP63[0]]))],
+               doc=lambda: [res("app", {**app_spec("e011d5"), "connects_to": [APP63[0], APP63[0]]})],
                twin=lambda: [res("app", app_spec("e011d5", connects_to=[APP63[0]]))]),
 }
 APP63 = [None]
@@ -308,7 +320,7 @@ def phase_dups(series):
     check("D1-sdk", "e011d1 does not exist afterwards", not exists_app("e011d1"))
     ROWS.append(dict(id="D1-sdk", send="Cluster.deploy(App, App)", controller=machine, leader=LEADER[0], method="SDK", status=out["status"],
                      code=out["code"], path="", secs="", load1=load1(), api_keys_changed=len(api_ch), tables_changed=json.dumps(tab_ch),
-                     idempotency_rows_added="", message=f"{out['exc']}: {str(out['message'])[:200]}"))
+                     idempotency_rows_added="", sends=1, message=f"{out['exc']}: {str(out['message'])[:200]}"))
     # the twins: one copy of the document
     for did, d in DUPS.items():
         series.resettle(f"{did} before its twin")
