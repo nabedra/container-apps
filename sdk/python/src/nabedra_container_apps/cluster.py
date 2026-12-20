@@ -20,7 +20,7 @@ from ._jobs import JobCollection
 from ._key import ApiKey
 from ._machine_scale import MachineScaleCollection
 from ._machines import MachineCollection
-from ._prices import PriceCollection
+from ._quotas import QuotaCollection
 from ._secrets import SecretCollection
 from ._tokens import TokenCollection
 from ._transport import Transport, parse_endpoint
@@ -30,17 +30,17 @@ from ._volumes import VolumeCollection
 from ._webhooks import WebhookCollection
 from .errors import ValidationError
 from .events import Watch
-from .specs import App, Job, MachineScale, PriceSheet, Webhook, _Fields, _Resource, _sequence
+from .specs import App, Job, MachineScale, UsageWebhook, Webhook, _Fields, _Resource, _sequence
 from .status import ClusterResources, ClusterStatus, Metrics
 
 __all__ = ["Cluster"]
 
 
-_Declaration = App | Job | Webhook | PriceSheet | MachineScale
+_Declaration = App | Job | Webhook | UsageWebhook | MachineScale
 _KINDS: dict[str, type[_Declaration]] = {
-    "app": App, "job": Job, "webhook": Webhook, "prices": PriceSheet, "machine_scale": MachineScale,
+    "app": App, "job": Job, "webhook": Webhook, "usage_webhook": UsageWebhook, "machine_scale": MachineScale,
 }
-_EXPECTED = "must be an App, Job, Webhook, PriceSheet or MachineScale"
+_EXPECTED = "must be an App, Job, Webhook, UsageWebhook or MachineScale"
 _Method = TypeVar("_Method", bound=Callable[..., Any])
 
 
@@ -58,10 +58,8 @@ def _identity(resource: _Declaration, index: int, seen: set[tuple[str, str]]) ->
     for kind, cls in _KINDS.items():
         if isinstance(resource, cls):
             # The one declaration of a singleton kind has a fixed identity.
-            if isinstance(resource, PriceSheet):
-                key = (kind, "prices")
-            elif isinstance(resource, MachineScale):
-                key = (kind, "machine_scale")
+            if isinstance(resource, (UsageWebhook, MachineScale)):
+                key = (kind, kind)
             else:
                 key = (kind, resource.id)
             if key in seen:
@@ -81,7 +79,7 @@ class Cluster:
 
     Each collection is an attribute: ``apps``, ``machines``, ``machine_scale``, ``secrets``,
     ``certificates``, ``volumes``, ``jobs`` (with ``jobs.runs``), ``tokens``,
-    ``usage``, ``prices`` and ``webhooks``. Use the client as a context manager, or call
+    ``usage``, ``quotas`` and ``webhooks``. Use the client as a context manager, or call
     :meth:`close`; afterwards every call raises ``TransportError``.
     """
 
@@ -94,7 +92,7 @@ class Cluster:
     jobs: JobCollection
     tokens: TokenCollection
     usage: UsageCollection
-    prices: PriceCollection
+    quotas: QuotaCollection
     webhooks: WebhookCollection
 
     @scrubbed
@@ -118,7 +116,7 @@ class Cluster:
         self.jobs = JobCollection(transport)
         self.tokens = TokenCollection(transport)
         self.usage = UsageCollection(transport)
-        self.prices = PriceCollection(transport)
+        self.quotas = QuotaCollection(transport)
         self.webhooks = WebhookCollection(transport)
 
     @classmethod
@@ -168,7 +166,7 @@ class Cluster:
             fields = _Fields(item, path, ("kind", "spec"))
             kind = fields.get("kind")
             if not isinstance(kind, str) or kind not in _KINDS:
-                raise invalid(f"{path}.kind", "must be app, job, webhook, prices or machine_scale")
+                raise invalid(f"{path}.kind", "must be app, job, webhook, usage_webhook or machine_scale")
             if not isinstance(fields.get("spec"), dict):
                 raise invalid(f"{path}.spec", "must be an object")
             resource = _KINDS[kind]._read(fields.get("spec"), path)

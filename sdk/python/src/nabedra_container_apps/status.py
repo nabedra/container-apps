@@ -2,8 +2,7 @@
 "Result types" of each module; wire: ``docs/api/v3.md`` §9 and §10).
 
 Every class is a frozen snapshot: no field reads the network. Timestamps are timezone-aware UTC
-``datetime`` (integer Unix milliseconds on the wire), dates are ``datetime.date`` and money is
-``decimal.Decimal`` read from the wire's decimal strings, never through ``float``.
+``datetime`` (integer Unix milliseconds on the wire) and dates are ``datetime.date``.
 
 Each class reads its wire JSON with the private ``Cls._from_wire(data)``. Fields a newer server
 adds are ignored, and an enumeration value this SDK does not know is kept as the string the
@@ -17,13 +16,15 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from types import MappingProxyType
 from typing import Any, Literal, Self, cast
 
 from ._units import _EPOCH, JSON, datetime_from_ms, format_duration
 from .errors import ContainerAppsError, ValidationError, _malformed_answer
+from .specs import Secret
 
 __all__ = [
     "PodState",
@@ -50,7 +51,11 @@ __all__ = [
     "Certificate",
     "Token",
     "UsageRow",
-    "CostRow",
+    "Held",
+    "UsageRecord",
+    "UsageBatch",
+    "UsageStatus",
+    "Quota",
     "Revision",
     "Change",
     "DeploymentStatus",
@@ -61,7 +66,7 @@ MachineState = Literal["joining", "active", "suspect", "unreachable", "draining"
 RunState = Literal["pending", "running", "succeeded", "failed", "cancelled", "skipped", "unknown"]
 DeploymentAction = Literal["created", "updated", "unchanged", "restarted"]
 DeploymentState = Literal["pending", "rolling_out", "ready", "failed", "superseded", "stopped"]
-TokenScope = Literal["admin", "read", "infrastructure", "deploy", "join-as-worker", "join-as-controller"]
+TokenScope = Literal["admin", "read", "infrastructure", "deploy", "billing", "join-as-worker", "join-as-controller"]
 
 # ``AppStatus.state`` (admin API v3): the deployment states of the app's current generation
 # (never ``superseded``) plus ``degraded`` (decision 47). A deployment's own state is a
@@ -181,20 +186,6 @@ class _Wire:
         except ValueError:
             raise self._bad(name, "must be a date \"YYYY-MM-DD\"") from None
 
-    def money(self, name: str) -> Decimal:
-        value = self._need(name)
-        if isinstance(value, int) and not isinstance(value, bool):
-            return Decimal(value)
-        if not isinstance(value, str):
-            raise self._bad(name, "must be a decimal string")
-        try:
-            amount = Decimal(value)
-        except InvalidOperation:
-            raise self._bad(name, "must be a decimal string") from None
-        if not amount.is_finite():
-            raise self._bad(name, "must be a finite decimal")
-        return amount
-
     def obj(self, name: str) -> JSON:
         value = self._need(name)
         if not isinstance(value, dict):
@@ -234,6 +225,12 @@ class _Wire:
                 raise self._bad(name, "must map names to finite numbers")
             numbers[key] = number
         return numbers
+
+    def integer_map(self, name: str) -> dict[str, int]:
+        value = self.obj(name)
+        if not all(isinstance(item, int) and not isinstance(item, bool) for item in value.values()):
+            raise self._bad(name, "must map names to integers")
+        return value
 
 
 # ── capacity and cluster ───────────────────────────────────────────────────────────────────
@@ -646,13 +643,12 @@ class VolumeStatus:
         )
 
 
-# ── usage and costs ────────────────────────────────────────────────────────────────────────
+# ── usage and quotas ───────────────────────────────────────────────────────────────────────
 
 
 @dataclass(frozen=True)
 class UsageRow:
-    """Metered usage of one group (and day with ``daily=True``): integer core-ms and MiB-ms.
-    ``complete`` is ``False`` while the range includes today."""
+    """The metered usage of a finished job run (``JobRun.usage``): integer core-ms and MiB-ms."""
 
     day: date | None
     group: dict[str, str | None]
@@ -685,31 +681,164 @@ class UsageRow:
 
 
 @dataclass(frozen=True)
-class CostRow:
-    """Computed cost of one group (and day): exact decimals rounded once to the currency's minor
-    unit."""
+class Held:
+    """What a resource or a quota's group holds: placed ``pods``, CPU in cores at the reservation
+    and at the maximum, memory in bytes at the reservation and at the maximum, and ``disk`` in
+    bytes. Zero for what does not apply."""
 
-    day: date | None
-    group: dict[str, str | None]
-    currency: str
-    cpu: Decimal
-    memory: Decimal
-    disk: Decimal
-    total: Decimal
-    complete: bool
+    pods: int
+    reserved_cpu: float
+    max_cpu: float
+    reserved_memory: int
+    max_memory: int
+    disk: int
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
-        wire = _Wire(data, path, "CostRow")
+        wire = _Wire(data, path, "Held")
         return cls(
-            day=wire.opt_day("day"),
-            group=wire.opt_text_map("group"),
-            currency=wire.text("currency"),
-            cpu=wire.money("cpu"),
-            memory=wire.money("memory"),
-            disk=wire.money("disk"),
-            total=wire.money("total"),
-            complete=wire.flag("complete"),
+            pods=wire.integer("pods"),
+            reserved_cpu=wire.number("reserved_cpu"),
+            max_cpu=wire.number("max_cpu"),
+            reserved_memory=wire.integer("reserved_memory"),
+            max_memory=wire.integer("max_memory"),
+            disk=wire.integer("disk"),
+        )
+
+
+@dataclass(frozen=True)
+class UsageRecord:
+    """The usage of one resource under one set of labels from ``start`` to ``end``.
+
+    ``kind`` is ``"app"``, ``"job"``, ``"volume"`` or ``"machine"`` (a kind this SDK does not know
+    is kept as sent) and ``resource_id`` the app, job, volume or machine. ``labels`` are the
+    workload's labels (empty for a machine) and ``machine_labels`` those of its machines.
+    ``usage`` maps quantity names (``"cpu_reserved_core_ms"``, ``"egress_bytes"``...) to the
+    integer amount used in the window; only quantities that are not zero appear, and a name this
+    SDK does not know is kept. ``held`` is what the resource holds at ``end``. ``id`` is unique
+    and the same on every delivery attempt."""
+
+    id: str
+    kind: str
+    resource_id: str
+    labels: Mapping[str, str]
+    machine_labels: Mapping[str, str]
+    start: datetime
+    end: datetime
+    usage: Mapping[str, int]
+    held: Held
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "UsageRecord")
+        return cls(
+            id=wire.text("id"),
+            kind=wire.text("kind"),
+            resource_id=wire.text("resource_id"),
+            labels=MappingProxyType(wire.text_map("labels")),
+            machine_labels=MappingProxyType(wire.text_map("machine_labels")),
+            start=wire.time("start"),
+            end=wire.time("end"),
+            usage=MappingProxyType(wire.integer_map("usage")),
+            held=Held._from_wire(wire.sub("held"), path=wire.at("held")),
+        )
+
+
+@dataclass(frozen=True)
+class UsageBatch:
+    """One delivery of a :class:`~nabedra_container_apps.UsageWebhook`, as
+    ``webhook.verify_usage`` returns it. ``id`` is the same on every attempt: deduplicate on it.
+    ``split`` is the value of the ``split_by`` label that every record has, or ``None``. A test
+    delivery (``cluster.usage.test()``) has no records."""
+
+    id: str
+    cluster_id: str
+    split: str | None
+    records: tuple[UsageRecord, ...]
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "UsageBatch")
+        at = wire.at("records")
+        return cls(
+            id=wire.text("id"),
+            cluster_id=wire.text("cluster_id"),
+            split=wire.opt_text("split"),
+            records=tuple(
+                UsageRecord._from_wire(item, path=f"{at}[{index}]") for index, item in enumerate(wire.items("records"))
+            ),
+        )
+
+
+def _secret_reference(wire: _Wire, name: str) -> Secret:
+    """A ``{"secret": "<name>"}`` reference of an answer as a :class:`Secret`."""
+    ref = _Wire(wire.sub(name), wire.at(name), wire.what)
+    try:
+        return Secret(ref.text("secret"))
+    except ValidationError:
+        raise ref._bad("secret", "must be a secret name (a lowercase DNS label)") from None
+
+
+@dataclass(frozen=True)
+class UsageStatus:
+    """The deployed :class:`~nabedra_container_apps.UsageWebhook` and its delivery backlog:
+    ``undelivered`` batches are waiting, the oldest sealed at ``oldest_undelivered``;
+    ``last_error`` is the last failed attempt's short reason, ``None`` once a later attempt of
+    every batch succeeded. ``every`` is a ``Duration`` string. ``version`` is the declaration's
+    version."""
+
+    url: str
+    secret: Secret
+    every: str
+    split_by: str | None
+    undelivered: int
+    oldest_undelivered: datetime | None
+    last_error: str | None
+    version: int | None = None
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "UsageStatus")
+        every = wire.integer("every")
+        if every <= 0:
+            raise wire._bad("every", "must be a positive number of milliseconds")
+        return cls(
+            url=wire.text("url"),
+            secret=_secret_reference(wire, "secret"),
+            every=format_duration(every),
+            split_by=wire.opt_text("split_by"),
+            undelivered=wire.integer("undelivered"),
+            oldest_undelivered=wire.opt_time("oldest_undelivered"),
+            last_error=wire.opt_text("last_error"),
+            version=wire.opt_integer("version"),
+        )
+
+
+@dataclass(frozen=True)
+class Quota:
+    """The limits in force for one label pair (``selector``, value ``"*"`` for the default of its
+    key) and what the apps and jobs with that pair hold now, counted at their maximums. ``cpu`` is
+    in cores and ``memory`` in bytes; ``None`` is unlimited. ``explicit`` is ``False`` when the
+    pair has no quota of its own and the ``*`` quota of the key (or none) applies."""
+
+    selector: Mapping[str, str]
+    cpu: float | None
+    memory: int | None
+    pods: int | None
+    explicit: bool
+    held: Held
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "Quota")
+        cpu_milli = wire.opt_integer("cpu_milli")
+        return cls(
+            selector=MappingProxyType({wire.text("key"): wire.text("value")}),
+            cpu=None if cpu_milli is None else cpu_milli / 1000,
+            memory=wire.opt_integer("memory_bytes"),
+            pods=wire.opt_integer("pods"),
+            explicit=wire.flag("explicit"),
+            held=Held._from_wire(wire.sub("held"), path=wire.at("held")),
         )
 
 

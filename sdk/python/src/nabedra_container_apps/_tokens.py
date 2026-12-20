@@ -54,13 +54,15 @@ class TokenCollection:
     def create(
         self,
         *,
-        scope: Literal["admin", "read", "infrastructure", "deploy"],
+        scope: Literal["admin", "read", "infrastructure", "deploy", "billing"],
         expires_in: Duration | None = None,
         workloads: Sequence[str] | None = None,
     ) -> Token:
-        """Issue an API key. A deploy key requires an explicit app/id or job/id allowlist."""
+        """Issue an API key. A deploy key requires an explicit app/id or job/id allowlist. A
+        billing key, for a usage receiver, may call the quota routes, ``usage.get``,
+        ``apps.list``, ``apps.stop`` and ``apps.start``, and nothing else."""
         if scope not in get_args(TokenScope) or scope in _JOIN_SCOPES:
-            raise invalid("scope", "must be admin, read, infrastructure or deploy")
+            raise invalid("scope", "must be admin, read, infrastructure, deploy or billing")
         body: dict[str, Any] = {
             "scope": scope, "expires_in": None if expires_in is None else duration_ms(expires_in, "expires_in"),
         }
