@@ -1,0 +1,6 @@
+binary on m1 b39d8312df34541d ; nca-9aa443fe b39d8312df34541d
+uptime start:  15:14:19 up 15:57,  1 user,  load average: 6.53, 3.28, 1.81
+uptime end:  15:46:20 up 16:29,  1 user,  load average: 5.72, 11.63, 12.85
+m1 b39d8312df34541d
+m3 b39d8312df34541d
+m5 b39d8312df34541d

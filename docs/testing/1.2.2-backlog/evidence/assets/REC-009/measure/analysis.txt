@@ -1,0 +1,21 @@
+seed-u003.json.gz PASS
+    ok   1 completes 56.4 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 265 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003', '0000000000000005'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9u003k0:0:59: stopped +1841 ms, detach confirmed +2784, attach confirmed +3805, started +5344, zone rec009-a on 0000000000000001; r9u003k0:1:59: stopped +1902 ms, detach confirmed +2684, attach confirmed +3694, started +6212, zone rec009-a on 0000000000000001
+    ok   6 interruption uninterrupted, drain calls 1
+seed-u013.json.gz PASS
+    ok   1 completes 31.1 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 161 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9u013k0:0:223: stopped +1618 ms, detach confirmed +2434, attach confirmed +3462, started +4987, zone rec009-a on 0000000000000001; r9u013k1:0:223: stopped +1618 ms, detach confirmed +2342, attach confirmed +3332, started +5925, zone rec009-a on 0000000000000001
+    ok   6 interruption uninterrupted, drain calls 1
+seed-u023.json.gz PASS
+    ok   1 completes 16.3 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 104 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9u023k0:0:376: stopped +2121 ms, detach confirmed +3322, attach confirmed +5205, started +6882, zone rec009-a on 0000000000000001; r9u023k0:1:376: stopped +2221 ms, detach confirmed +3216, attach confirmed +4850, started +6077, zone rec009-a on 0000000000000001
+    ok   6 interruption uninterrupted, drain calls 1

@@ -1,0 +1,56 @@
+binary nca-468cc045 | prefix nca-bl-cor038 | load at start 6.49 3.32 1.83 2/2402 59605 | at end 19.30 21.23 14.70 5/5303 905550
+constants {'batch_size': 21, 'bound_down_s': 60.0, 'bound_up_s': 120.0, 'hard_limit_s': 300.0, 'max_seeds': 100, 'rounds': 20}
+
+SEQUENCES
+  seeds_run 100
+  scale_changes_sent 920
+  rounds_judged 740
+  sequence_minutes 15.6
+  batch_minutes [9.8, 5.5]
+  unsettled_apps []
+  impatient_seeds [64, 68, 72, 76, 80, 88, 92, 96, 100]
+  seeds 64..100 count 37
+
+ROUNDS judged 740 | single-step 560 | two scale changes in a row (impatient) 180
+  transitions {'up': 269, 'down': 238, 'same': 53, 'to_zero': 48, 'from_zero': 46}
+SETTLE TIMES (end of the last deploy call to the first of two agreeing polls)
+  up: n 269, median 10.6 s, p95 19.7 s, max 41.9 s, over 120 s: 0
+  down: n 238, median 11.2 s, p95 23.5 s, max 41.9 s, over 60 s: 0
+  same: n 53, median 0.2 s, p95 1.0 s, max 1.2 s, over 60 s: 0
+  two changes: n 180, median 12.2 s, p95 23.1 s, max 33.2 s, over 120 s: 0
+  unsettled in 300 s: 0 | deploy refused: 0
+  rounds with a retried deploy call: 0
+
+SLOTS: largest N seen 8 | rounds with N=0 72
+LOAD (1 min) seen in timeline: min 6.49 max 36.73 median 20.025
+
+AGGREGATES (evaluated / failed)
+     740    0  a scale-only deploy is not a rollout (receipt action updated or unchanged)
+    1277    0  added pods are at the current generation and image digest
+     740    0  bound of the record (120 s up, 60 s down)
+     740    0  declaration keeps scale N (apps.get)
+     740    0  desired_pods equals N
+    3028    0  every container runs the app's image (same image id as the first)
+     740    0  idle_stable: containers unchanged between a settled state and the next round
+      37    0  initial deploy at scale 2: slots exactly 0..1 ready
+     314    0  released slots N..M-1 are listed on no machine (docker ps -a)
+    1751    0  remaining pods' containers untouched: no docker die, kill, stop, start, restart or oom event in the change window
+    1751    0  remaining pods' containers untouched: same id, StartedAt, RestartCount
+      72    0  scale 0: nothing runs and the declaration is kept
+     740    0  settled within 300 s
+     740    0  slots are exactly 0..N-1 (API pods and nca.alloc labels, one container per slot, none of slots N..M-1 on any machine)
+      37    0  the generation after the whole sequence equals the one before it
+     740    0  the generation does not change (status, pods, nca.generation labels, deployment receipts)
+      99    0  volume app: a slot's data (token) and slot file are intact after every change
+      99    0  volume app: a slot's pod runs on its volume's machine
+      99    0  volume app: a slot's volume id never changes
+      20    0  volume app: volumes list has exactly one row per slot 0..N-1
+
+SIGTERM to die {'containers': 1281, 'max_s': 11.04, 'over_2s': [[2.673, 'b3-s00/main/0'], [9.663, 'b3-s01/main/0'], [2.735, 'b3-s02/main/0'], [2.72, 'b3-s03/main/0'], [3.202, 'b3-s06/main/0'], [6.308, 'b3-s10/main/0'], [2.845, 'b3-s15/main/0'], [8.366, 'b3-s13/main/0'], [2.562, 'b3-s14/main/0'], [3.023, 'b3-s00/main/4'], [3.077, 'b3-s05/main/0'], [2.241, 'b3-s03/main/4'], [2.582, 'b3-s09/main/4'], [2.225, 'b3-s06/main/4'], [2.952, 'b3-s07/main/0'], [2.033, 'b3-s01/main/4'], [2.701, 'b3-s04/main/4'], [2.67, 'b3-s08/main/2'], [2.357, 'b3-s02/main/4'], [3.573, 'b3-s05/main/4']]}
+
+CHECKS not from the aggregates
+  FAIL fixture: every stopped container exits within 2 s of SIGTERM (kill event with signal 15 to die event) {}
+
+REQUIRED FAILED 1 of 21
+  FAILED fixture: every stopped container exits within 2 s of SIGTERM (kill event with signal 15 to die event)
+release order of web (kill events): []

@@ -1,0 +1,189 @@
+seed-c153.json.gz PASS
+    ok   1 completes 43.0 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 179 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9c153k0:0:2820: stopped +1865 ms, detach confirmed +3323, attach confirmed +4378, started +6080, zone rec009-a on 0000000000000001; r9c153k1:0:2820: stopped +1787 ms, detach confirmed +3180, attach confirmed +4262, started +7167, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 3.78, "at": 12.67114543914795, "pods_left": 4, "leader_before": "m2", "frozen_s": 12.0, "t_interrupt_end": 25.44439148902893, "leader_after": "m1", "done": true}
+seed-c163.json.gz PASS
+    ok   1 completes 25.5 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 44 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 110 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9c163k0:0:2977: stopped +1891 ms, detach confirmed +3023, attach confirmed +4041, started +5612, zone rec009-a on 0000000000000001; r9c163k1:0:2977: stopped +2002 ms, detach confirmed +3124, attach confirmed +4150, started +6589, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 4.18, "at": 11.125255107879639, "pods_left": 4, "leader_before": "m1", "frozen_s": 12.0, "t_interrupt_end": 23.869399070739746, "leader_after": "m4", "done": true}
+seed-c173.json.gz PASS
+    ok   1 completes 67.8 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 270 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9c173k0:0:3119: stopped +1979 ms, detach confirmed +2422, attach confirmed +3552, started +4655, zone rec009-a on 0000000000000001; r9c173k1:0:3119: stopped +1979 ms, detach confirmed +2947, attach confirmed +3459, started +5823, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 1.46, "at": 9.30416989326477, "pods_left": 4, "leader_before": "m4", "frozen_s": 12.0, "t_interrupt_end": 22.063812255859375, "leader_after": "m1", "done": true}
+seed-c183.json.gz PASS
+    ok   1 completes 50.1 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 208 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9c183k0:0:3293: stopped +2363 ms, detach confirmed +3131, attach confirmed +4190, started +5670, zone rec009-a on 0000000000000001; r9c183k0:1:3293: stopped +2363 ms, detach confirmed +3283, attach confirmed +4285, started +6587, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 0.18, "at": 7.746041536331177, "pods_left": 4, "leader_before": "m1", "frozen_s": 12.0, "t_interrupt_end": 20.493359565734863, "leader_after": "m4", "done": true}
+seed-c193.json.gz PASS
+    ok   1 completes 38.0 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 158 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9c193k0:0:3448: stopped +1657 ms, detach confirmed +2580, attach confirmed +3732, started +5356, zone rec009-a on 0000000000000001; r9c193k1:0:3448: stopped +1657 ms, detach confirmed +2735, attach confirmed +3858, started +6035, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 1.22, "at": 7.999762773513794, "pods_left": 4, "leader_before": "m4", "frozen_s": 12.0, "t_interrupt_end": 20.746697425842285, "leader_after": "m1", "done": true}
+seed-c203.json.gz PASS
+    ok   1 completes 28.8 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 46 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 119 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9c203k0:0:3601: stopped +3122 ms, detach confirmed +4393, attach confirmed +5427, started +7492, zone rec009-a on 0000000000000001; r9c203k0:1:3601: stopped +2867 ms, detach confirmed +4690, attach confirmed +6161, started +9018, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 4.1, "at": 14.481672286987305, "pods_left": 4, "leader_before": "m1", "frozen_s": 12.0, "t_interrupt_end": 27.666626691818237, "leader_after": "m4", "done": true}
+seed-c213.json.gz PASS
+    ok   1 completes 71.4 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 283 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9c213k0:0:3739: stopped +2896 ms, detach confirmed +4804, attach confirmed +5855, started +9147, zone rec009-a on 0000000000000001; r9c213k1:0:3739: stopped +3057 ms, detach confirmed +4569, attach confirmed +5566, started +11831, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 1.59, "at": 14.638474225997925, "pods_left": 4, "leader_before": "m4", "frozen_s": 12.0, "t_interrupt_end": 27.379437685012817, "leader_after": "m1", "done": true}
+seed-c223.json.gz PASS
+    ok   1 completes 38.2 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 160 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9c223k0:0:3915: stopped +1742 ms, detach confirmed +1886, attach confirmed +2937, started +4535, zone rec009-a on 0000000000000001; r9c223k0:1:3915: stopped +1672 ms, detach confirmed +2375, attach confirmed +3438, started +5207, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 3.36, "at": 10.148297548294067, "pods_left": 4, "leader_before": "m1", "frozen_s": 12.0, "t_interrupt_end": 22.8698468208313, "leader_after": "m4", "done": true}
+seed-c233.json.gz PASS
+    ok   1 completes 64.9 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 266 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9c233k0:0:4061: stopped +1938 ms, detach confirmed +3099, attach confirmed +4140, started +6325, zone rec009-a on 0000000000000001; r9c233k1:0:4061: stopped +2065 ms, detach confirmed +3215, attach confirmed +4252, started +7369, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 1.24, "at": 8.951519250869751, "pods_left": 4, "leader_before": "m4", "frozen_s": 12.0, "t_interrupt_end": 21.70952272415161, "leader_after": "m1", "done": true}
+seed-d153.json.gz PASS
+    ok   1 completes 45.9 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 42 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 210 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9d153k0:0:63: stopped +1717 ms, detach confirmed +2382, attach confirmed +3610, started +4908, zone rec009-a on 0000000000000001; r9d153k0:1:63: stopped +1657 ms, detach confirmed +2295, attach confirmed +3375, started +6018, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 0.58, "at": 7.820565462112427, "pods_left": 4, "restart_s": 0.26, "done": true}
+seed-d165.json.gz PASS
+    ok   1 completes 15.9 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 102 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9d165k0:0:64: stopped +1893 ms, detach confirmed +3254, attach confirmed +4226, started +6263, zone rec009-b on 0000000000000002; r9d165k0:1:64: stopped +1959 ms, detach confirmed +3422, attach confirmed +4326, started +6350, zone rec009-b on 0000000000000003
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 0.16, "at": 8.34082579612732, "pods_left": 4, "restart_s": 0.38, "done": true}
+seed-d175.json.gz PASS
+    ok   1 completes 37.4 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 41 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 161 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9d175k0:0:292: stopped +2491 ms, detach confirmed +3525, attach confirmed +4920, started +6460, zone rec009-b on 0000000000000002; r9d175k1:0:292: stopped +2697 ms, detach confirmed +3755, attach confirmed +4993, started +7430, zone rec009-b on 0000000000000002
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 4.1, "at": 12.490835905075073, "pods_left": 4, "restart_s": 1.12, "done": true}
+seed-d183.json.gz PASS
+    ok   1 completes 19.1 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 36 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 93 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9d183k0:0:420: stopped +3000 ms, detach confirmed +4503, attach confirmed +5940, started +6917, zone rec009-a on 0000000000000001; r9d183k1:0:420: stopped +3000 ms, detach confirmed +3944, attach confirmed +5845, started +7554, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 3.75, "at": 12.628583669662476, "pods_left": 4, "restart_s": 0.62, "done": true}
+seed-d195.json.gz PASS
+    ok   1 completes 15.5 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 41 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 95 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9d195k0:0:591: stopped +2864 ms, detach confirmed +4201, attach confirmed +4717, started +5808, zone rec009-b on 0000000000000002; r9d195k1:0:591: stopped +2864 ms, detach confirmed +4105, attach confirmed +5239, started +7001, zone rec009-b on 0000000000000002
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 5.81, "at": 13.942495346069336, "pods_left": 4, "restart_s": 0.14, "done": true}
+seed-d203.json.gz PASS
+    ok   1 completes 18.8 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 112 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9d203k0:0:646: stopped +2235 ms, detach confirmed +3305, attach confirmed +4270, started +6316, zone rec009-a on 0000000000000001; r9d203k0:1:646: stopped +2336 ms, detach confirmed +3389, attach confirmed +4392, started +7228, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 3.61, "at": 11.639410972595215, "pods_left": 4, "restart_s": 0.14, "done": true}
+seed-d215.json.gz PASS
+    ok   1 completes 41.7 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 204 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9d215k0:0:866: stopped +2599 ms, detach confirmed +3192, attach confirmed +4030, started +5806, zone rec009-b on 0000000000000002; r9d215k0:1:866: stopped +2682 ms, detach confirmed +3459, attach confirmed +4535, started +6505, zone rec009-b on 0000000000000003
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 0.25, "at": 8.244314193725586, "pods_left": 4, "restart_s": 0.12, "done": true}
+seed-d223.json.gz PASS
+    ok   1 completes 46.8 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 42 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 224 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9d223k0:0:904: stopped +3875 ms, detach confirmed +5467, attach confirmed +6319, started +8064, zone rec009-a on 0000000000000001; r9d223k1:0:904: stopped +3949 ms, detach confirmed +5611, attach confirmed +6531, started +8984, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 2.24, "at": 11.926919937133789, "pods_left": 4, "restart_s": 0.12, "done": true}
+seed-d235.json.gz PASS
+    ok   1 completes 47.5 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 42 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 184 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9d235k0:0:1137: stopped +1894 ms, detach confirmed +3779, attach confirmed +5045, started +6065, zone rec009-b on 0000000000000002; r9d235k0:1:1137: stopped +1995 ms, detach confirmed +4130, attach confirmed +5148, started +8658, zone rec009-b on 0000000000000003
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 0.97, "at": 11.235121965408325, "pods_left": 4, "restart_s": 0.84, "done": true}
+seed-l153.json.gz PASS
+    ok   1 completes 74.2 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 40 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 293 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9l153k0:0:1348: stopped +3180 ms, detach confirmed +4559, attach confirmed +5835, started +7027, zone rec009-a on 0000000000000001; r9l153k1:0:1348: stopped +3180 ms, detach confirmed +4690, attach confirmed +6039, started +9346, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 1.55, "at": 12.474936246871948, "pods_left": 4, "leader_before": "m1", "restart_s": 0.79, "t_interrupt_end": 13.77721881866455, "leader_after": "m1", "done": true}
+seed-l163.json.gz PASS
+    ok   1 completes 53.2 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 41 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 234 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9l163k0:0:1525: stopped +3097 ms, detach confirmed +4084, attach confirmed +4878, started +6192, zone rec009-a on 0000000000000001; r9l163k0:1:1525: stopped +3097 ms, detach confirmed +3851, attach confirmed +4649, started +7742, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 4.15, "at": 13.781432151794434, "pods_left": 4, "leader_before": "m1", "restart_s": 0.12, "t_interrupt_end": 14.405075311660767, "leader_after": "m1", "done": true}
+seed-l173.json.gz PASS
+    ok   1 completes 65.6 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 260 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9l173k0:0:1688: stopped +3130 ms, detach confirmed +3712, attach confirmed +6654, started +18319, zone rec009-a on 0000000000000001; r9l173k0:1:1688: stopped +3130 ms, detach confirmed +3883, attach confirmed +10005, started +20719, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 3, "drain_state": "running", "delta": 4.96, "at": 24.55202293395996, "pods_left": 3, "leader_before": "m2", "restart_s": 0.25, "t_interrupt_end": 25.3133225440979, "leader_after": "m2", "done": true}
+seed-l183.json.gz PASS
+    ok   1 completes 59.1 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 41 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 258 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9l183k0:0:1863: stopped +2114 ms, detach confirmed +3791, attach confirmed +7399, started +11338, zone rec009-a on 0000000000000001; r9l183k1:0:1863: stopped +1987 ms, detach confirmed +2613, attach confirmed +3605, started +9373, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 1.5, "at": 14.040265560150146, "pods_left": 4, "leader_before": "m2", "restart_s": 0.13, "t_interrupt_end": 14.678937673568726, "leader_after": "m2", "done": true}
+seed-l193.json.gz PASS
+    ok   1 completes 17.4 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 105 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9l193k0:0:2027: stopped +2902 ms, detach confirmed +3390, attach confirmed +4451, started +7952, zone rec009-a on 0000000000000001; r9l193k1:0:2027: stopped +2702 ms, detach confirmed +3909, attach confirmed +4617, started +9826, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 2.71, "at": 14.474508285522461, "pods_left": 4, "leader_before": "m2", "restart_s": 0.24, "t_interrupt_end": 15.284822940826416, "leader_after": "m2", "done": true}
+seed-l203.json.gz PASS
+    ok   1 completes 46.6 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 208 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9l203k0:0:2162: stopped +1852 ms, detach confirmed +2941, attach confirmed +5426, started +8715, zone rec009-a on 0000000000000001; r9l203k1:0:2162: stopped +1728 ms, detach confirmed +1991, attach confirmed +3511, started +6152, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 1.21, "at": 11.00165581703186, "pods_left": 4, "leader_before": "m2", "restart_s": 0.29, "t_interrupt_end": 11.90924072265625, "leader_after": "m2", "done": true}
+seed-l213.json.gz PASS
+    ok   1 completes 57.2 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 260 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9l213k0:0:2336: stopped +4241 ms, detach confirmed +5474, attach confirmed +7054, started +9365, zone rec009-a on 0000000000000001; r9l213k0:1:2336: stopped +4344 ms, detach confirmed +5364, attach confirmed +6422, started +10291, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 3.65, "at": 14.515822649002075, "pods_left": 4, "leader_before": "m2", "restart_s": 0.09, "t_interrupt_end": 15.117119073867798, "leader_after": "m2", "done": true}
+seed-l223.json.gz PASS
+    ok   1 completes 46.4 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 222 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9l223k0:0:2499: stopped +2357 ms, detach confirmed +3550, attach confirmed +4706, started +6304, zone rec009-a on 0000000000000001; r9l223k1:0:2499: stopped +2357 ms, detach confirmed +4061, attach confirmed +4879, started +7268, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 1.5, "at": 9.377132654190063, "pods_left": 4, "leader_before": "m2", "restart_s": 0.19, "t_interrupt_end": 10.076185464859009, "leader_after": "m2", "done": true}
+seed-l233.json.gz PASS
+    ok   1 completes 56.7 s (bound 126.4 s, drain timeout 600 s)
+    ok   2 empty pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0
+    ok   3 never reverts 263 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0
+    ok   4 moved once 6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2
+    ok   5 disk order r9l233k0:0:2653: stopped +1587 ms, detach confirmed +3247, attach confirmed +3942, started +6007, zone rec009-a on 0000000000000001; r9l233k0:1:2653: stopped +2075 ms, detach confirmed +3434, attach confirmed +4852, started +6699, zone rec009-a on 0000000000000001
+    ok   6 interruption drain calls 1, interruption {"moved": 2, "drain_state": "running", "delta": 2.34, "at": 9.723420143127441, "pods_left": 4, "leader_before": "m2", "restart_s": 0.12, "t_interrupt_end": 10.355341911315918, "leader_after": "m2", "done": true}
