@@ -82,3 +82,11 @@ Part A of the product ran twice. Run 1 (`product-A-run1/`, commit `22543332`) ju
     bash docs/testing/1.2.2-backlog/helpers/EDGE-017/run.sh L control OUT/control-L     # exits 1
 
 `run.sh` brings up its own cluster, removes it afterwards and exits non-zero when a judged line fails.
+
+## Verdict
+
+PASS. On a live cluster of three controllers, in place of the simulated one, an app with a history of 3 revisions and 2 pods: a rollback to 0, to the revision above the newest and to 999 answered `not_found` in 30 of 30 calls (the SDK raised `NotFoundError`, the raw request `404`, the CLI exited 1), and -1 and `x` answered `invalid` in 20 of 20 (the SDK raised `ValidationError` before sending anything, the raw request `400`, the CLI's parser exited 2). The answer was the same with and without a matching `if_version` in 25 of 25 pairs. After each of the 50 calls the history had its 3 entries in order, `apps.get`, the event count, the pods and the stored state of the three controllers were equal, and Docker showed no container start or stop on any machine. On a cluster of one machine `nca app rollback APP 999` exited 1 four times. The control that clamps a revision above the newest answers success for 4 and 999 and fails.
+
+Named: on the control no revision is added to the history, because a rollback to the newest revision is `unchanged`; the control fails on the answer and on the stored deployment record. The record's `expected_revision` is `if_version`, the app's own version, as the row of COR-022 says. Part A ran twice: the first run did not show that the reader of Docker events sees a container event, a rollback after the window was added to show it, and the check ran again from a fresh cluster; both runs are kept.
+
+Seen and not judged: with a stale `if_version` and revision 999 the answer is `409 conflict`, since the version is checked first.
