@@ -106,3 +106,11 @@ On a clone at `2d68f36e` with the WSL fixture, from the repository root:
     bash $H/run.sh single control $A/single-control
 
 Each run makes its own fresh cluster and removes it; `check.py` takes `--mode multi|single`, `--control`, `--seed`. Product exit codes 0 and 0, control exit codes 1 and 1.
+
+## Verdict
+
+PASS, with a reading. On a live cluster of three voters, in place of the simulated one: an app that leaves every collection out, then the same app with all 7 given empty (`routes`, `connects_to`, `volumes`, `labels`, `env`, `files`, `requires`), 3 times through different controllers, and in the reverse order, and one collection at a time. Every second deploy answered `unchanged` with the same revision, the same history and the same containers, and no Docker event (107 expectations, none failing). Two identical copies of an app with 1 route, 1 volume and labels, one redeployed with the three fields empty and the other with them omitted, read back equal, had the same pods removed and added, the same events and the same stored rows on the three controllers. On a fresh cluster of one machine `nca deploy -f` of a document with `"routes": []` exited 0 and the same document without the field was `unchanged` (17 expectations, none failing). The control that hashes an empty collection differently from an omitted one answers `updated` and fails.
+
+Reading: an app has no `handlers` on 1.2, where a handler is a job with `on`; the record's `handlers=[]` is left out. `files`, `connects_to` and `requires` are judged in its place as collections of 1.2.
+
+Seen and not judged: `on: []` of a job and `command: []` are refused, since both must be non-empty when given.
