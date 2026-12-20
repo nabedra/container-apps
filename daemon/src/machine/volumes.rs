@@ -338,8 +338,11 @@ pub(super) fn clean_local(
 // mounted at `volumes/_mounts/<volume_id>` and bound into the containers of its slot (or of
 // its app) from there. The machine mounts only what its view says is ready for it
 // (`ViewVolume::mountable_on`); until then a pod waits and its status says why
-// ([`waiting_for`]). A blank disk is formatted ext4 at its first mount; a disk with a
-// partition table but no filesystem is refused (never formatted). A disk is unmounted once no
+// ([`waiting_for`]). A disk is formatted ext4 at its first mount only when it is blank
+// ([`blank`]); a disk that holds anything else but no filesystem the host recognizes is
+// refused (never formatted). While a disk cannot be mounted (not found, refused, or its
+// filesystem does not mount), the pod stays pending with the reason ([`MOUNT_FAILED_PREFIX`])
+// and its start is tried again under backoff. A disk is unmounted once no
 // container of its slot runs here (before the leader asks for its detach), and grown with
 // `resize2fs` once its provisioned size grew.
 //
@@ -433,6 +436,17 @@ pub fn bind_source(
     })
 }
 
+/// Start of the error of a start that could not mount a provisioned volume of its pod on this
+/// machine (its disk has not appeared, is refused, or its filesystem does not mount): the
+/// machine reports the pod pending with it, not failed, and tries the start again under
+/// backoff (`reconciler::record_start_error`).
+const MOUNT_FAILED_PREFIX: &str = "cannot mount volume ";
+
+/// Whether a start error is a volume that could not be mounted ([`MOUNT_FAILED_PREFIX`]).
+pub fn mount_failed(message: &str) -> bool {
+    message.starts_with(MOUNT_FAILED_PREFIX)
+}
+
 /// Mounts the provisioned volumes `alloc` needs (formatting a blank disk first), off the
 /// async workers. Done before its container is created.
 pub async fn prepare(
@@ -457,7 +471,10 @@ pub async fn prepare(
     let cfg = cfg.clone();
     tokio::task::spawn_blocking(move || {
         for v in &wanted {
-            ensure_mounted(&cfg, v)?;
+            ensure_mounted(&cfg, v).map_err(|e| Error {
+                message: format!("{MOUNT_FAILED_PREFIX}{}: {}", v.display_name(), e.message),
+                ..e
+            })?;
         }
         Ok(())
     })
@@ -701,13 +718,84 @@ fn find_device(v: &ViewVolume) -> Result<PathBuf> {
     )))
 }
 
-/// Formats a blank device ext4; refuses one that holds anything but a filesystem.
+/// Bytes [`blank`] reads at the start and at the end of a disk.
+const BLANK_EDGE: u64 = 1 << 20;
+/// Bytes [`blank`] reads where a filesystem may keep a copy of its superblock.
+const BLANK_SPOT: u64 = 4096;
+
+/// The `(offset, length)` ranges [`blank`] reads on a disk of `size` bytes: the first and the
+/// last MiB (partition tables, backup GPT, the superblocks and labels of most filesystems,
+/// RAID and LVM), the btrfs superblock copies (64 MiB, 256 GiB), and every ext4 backup
+/// superblock inside the disk for 1, 2 and 4 KiB blocks (groups 1 and the powers of 3, 5 and
+/// 7), which outlive a damaged or zeroed start.
+fn blank_spots(size: u64) -> Vec<(u64, u64)> {
+    let edge = size.min(BLANK_EDGE);
+    let mut spots = vec![(0, edge), (size - edge, edge)];
+    for at in [64u64 << 20, 256 << 30] {
+        if at + BLANK_SPOT <= size {
+            spots.push((at, BLANK_SPOT));
+        }
+    }
+    for block in [1024u64, 2048, 4096] {
+        let group = 8 * block * block;
+        // With 1 KiB blocks the groups start at block 1.
+        let first = if block == 1024 { 1024 } else { 0 };
+        for base in [3u64, 5, 7] {
+            let mut g = 1u64;
+            while let Some(at) = g.checked_mul(group).and_then(|o| o.checked_add(first)) {
+                if at.saturating_add(BLANK_SPOT) > size {
+                    break;
+                }
+                spots.push((at, BLANK_SPOT));
+                let Some(next) = g.checked_mul(base) else {
+                    break;
+                };
+                g = next;
+            }
+        }
+    }
+    spots.sort_unstable();
+    spots.dedup();
+    spots
+}
+
+/// Whether every byte of [`blank_spots`] on `device` is zero: a disk nothing was written to (a
+/// new cloud disk made without a snapshot reads zeros throughout). Reads at most a few MiB.
+fn blank(device: &Path) -> Result<bool> {
+    use std::io::{Seek, SeekFrom};
+    use std::os::unix::fs::FileExt;
+    let unreadable =
+        |e: std::io::Error| Error::unavailable(format!("reading {} failed: {e}", device.display()));
+    let mut f = std::fs::File::open(device).map_err(unreadable)?;
+    let size = f.seek(SeekFrom::End(0)).map_err(unreadable)?;
+    let mut buf = Vec::new();
+    for (at, len) in blank_spots(size) {
+        buf.resize(len as usize, 0);
+        f.read_exact_at(&mut buf, at).map_err(unreadable)?;
+        if buf.iter().any(|b| *b != 0) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// Formats a blank device ext4; refuses one that holds anything but a filesystem. `mkfs.ext4`
+/// writes the primary superblock at its end, so a format cut short (the daemon or the host
+/// stopped during it) leaves a disk with no filesystem `blkid` sees that is not blank: it is
+/// refused like any other until an operator clears it, never formatted over.
 fn ensure_filesystem(device: &Path) -> Result<()> {
     let dev = device.to_string_lossy().into_owned();
     let out = run("blkid", &["-p", "-s", "TYPE", "-o", "value", &dev])?;
     match out.status.code() {
-        // Nothing on the device: a new disk.
+        // No filesystem the host recognizes: a new disk only if nothing was ever written to it.
         Some(2) => {
+            if !blank(device)? {
+                return Err(Error::unavailable(format!(
+                    "device {dev} holds data but no filesystem this machine recognizes; it is \
+                     not formatted. If its data is not needed, zero it (`blkdiscard -z {dev}`) \
+                     or make a filesystem on it (`mkfs.ext4 {dev}`)"
+                )));
+            }
             run_ok("mkfs.ext4", &["-q", "-F", "-L", "nca", &dev])?;
             tracing::info!(device = %dev, "formatted a new volume disk (ext4)");
             Ok(())
@@ -1033,5 +1121,18 @@ mod tests {
             host_path(&cfg, "app", &volume, &instance, 1, 1).unwrap(),
             root
         );
+    }
+
+    #[test]
+    fn a_disk_is_blank_only_when_its_metadata_spots_are_zero() {
+        use std::os::unix::fs::FileExt;
+        let tmp = tempfile::tempdir().unwrap();
+        let disk = tmp.path().join("disk");
+        let f = std::fs::File::create(&disk).unwrap();
+        f.set_len(256 << 20).unwrap();
+        assert!(blank(&disk).unwrap());
+        // An ext4 magic in the first backup superblock (4 KiB blocks), the start all zeros.
+        f.write_all_at(&[0x53, 0xef], (128 << 20) + 0x38).unwrap();
+        assert!(!blank(&disk).unwrap());
     }
 }
