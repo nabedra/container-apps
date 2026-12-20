@@ -57,3 +57,9 @@ Build `mut-EDGE-204`: `helpers/EDGE-204/skip-reference-checks.patch` removes thr
 ## What is run once
 
 One full run on the product and one run of the control. A part that fails is rerun once, and only for a fault of the harness (said where it happens). No expectation is loosened after a failure.
+
+## Control B (written after control A, before it was run)
+
+Control A (`skip-reference-checks.patch`) was run first. In its live part `nca secret remove` still exited 1: `error: conflict: secret ... is still pinned to an active allocation`. That is a second, independent check in `forget_unassigned` (`daemon/src/state/secrets.rs`, line 567 at `9aa443fe`) that refuses to forget a secret while an active allocation holds it, so a secret used by a running container is protected even without the reference check, and control A could not remove the secret of the live part. Control B is a second build, `mut-EDGE-204-pin`, made with `helpers/EDGE-204/skip-reference-and-pin-checks.patch`: the patch of control A plus `if false && assigned` in `forget_unassigned`. It is run for the live part only (`check.py --only live` on a new cluster; the races are not repeated, control A made them). Expected on it: `nca secret remove` exits 0 on m1; the secret is gone from `secrets.list`; so the expectations of E9 "exits non-zero", "the secret is still listed" and "reads the value after the restart" fail.
+
+Control A also leaves dangling references of its own from the parts before the races, so its per-seed "no dangling reference" fails in every seed. `analyse_control.py` reads `races.tsv` and keeps, for each seed, only the references that name that race's own resources; the seeds that count for the control are those.
