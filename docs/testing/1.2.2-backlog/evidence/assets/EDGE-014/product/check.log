@@ -1,0 +1,154 @@
+[    0.0s load 33.55 30.57 20.98] info start {"mode": "product", "uptime": "19:51:53 up 20:35,  1 user,  load average: 33.55, 30.57, 20.98"}
+[    0.1s load 33.55 30.57 20.98] info leader {"leader": "m1", "followers": ["m2", "m4"]}
+[    0.1s load 33.55 30.57 20.98] info part A start {"uptime": "19:51:53 up 20:35,  1 user,  load average: 33.55, 30.57, 20.98", "leader": "m1", "followers": ["m2", "m4"]}
+[    5.3s load 32.54 30.41 20.98] ok   [A0] setup: a new cluster, revision 0, no app  [revision 0 apps 0]
+[    6.0s load 32.54 30.41 20.98] ok   [A0] m1 (leader): bodies built: 4194304 / 4194305 / 4194305 bytes, 8 apps, 32 entries  [last entry 129911 bytes]
+[    6.0s load 32.54 30.41 20.98] ok   [A2] m1 (leader): body of 4194305 bytes (one more env character) answers 400 invalid  [status=400 code=invalid msg=request body unreadable or too large: length limit exceeded]
+[   10.8s load 31.86 30.31 21.00] ok   [A2] m1 (leader) one more env character: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 0 apps 0 events [0, 0]]
+[   10.8s load 31.86 30.31 21.00] ok   [A2] m1 (leader) one more env character: the three controllers agree after the call
+[   10.8s load 31.86 30.31 21.00] ok   [A2] m1 (leader): body of 4194305 bytes (one trailing space) answers 400 invalid  [status=400 code=invalid msg=request body unreadable or too large: length limit exceeded]
+[   16.6s load 31.55 30.27 21.04] ok   [A2] m1 (leader) one trailing space: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 0 apps 0 events [0, 0]]
+[   16.6s load 31.55 30.27 21.04] ok   [A2] m1 (leader) one trailing space: the three controllers agree after the call
+[   18.4s load 31.55 30.27 21.04] ok   [A5] m1 (leader): body of 4194303 bytes (one byte less) answers 200  [status 200 {"action":"created","app_id":null,"changes":[{"action":"create","diff":{"connects_to":{"after":[],"b]
+[   25.2s load 34.64 30.95 21.36] ok   [A5] m1: revision 0 -> 1, apps 0 -> 8 (+8)
+[   26.0s load 34.64 30.95 21.36] ok   [A1] m1 (leader): body of 4194304 bytes answers 200 with a deployment  [status 200 id d-2 changes 1 ]
+[   31.4s load 32.42 30.56 21.28] ok   [A1] m1 (leader): cluster revision 1 -> 2 (one revision)
+[   31.4s load 32.42 30.56 21.28] ok   [A1] m1 (leader): apps.list unchanged at 8 (the apps exist), 1 change(s) in the answer
+[   31.4s load 32.42 30.56 21.28] ok   [A1] m1 (leader): events [8, 16] -> [9, 17]
+[   31.4s load 32.42 30.56 21.28] ok   [A1] m1 (leader): the three controllers agree after the commit (settled in 5.4 s)
+[   31.7s load 32.42 30.56 21.28] ok   [A1] m1 (leader) applied document: 96 env entries of 8 apps read through 3 controllers equal what was sent
+[   32.3s load 32.42 30.56 21.28] ok   [A0] m2 (follower): bodies built: 4194304 / 4194305 / 4194305 bytes, 8 apps, 32 entries  [last entry 129911 bytes]
+[   32.3s load 32.42 30.56 21.28] ok   [A2] m2 (follower): body of 4194305 bytes (one more env character) answers 400 invalid  [status=400 code=invalid msg=request body unreadable or too large: length limit exceeded]
+[   37.7s load 30.71 30.23 21.23] ok   [A2] m2 (follower) one more env character: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 2 apps 8 events [9, 17]]
+[   37.7s load 30.71 30.23 21.23] ok   [A2] m2 (follower) one more env character: the three controllers agree after the call
+[   37.7s load 30.71 30.23 21.23] ok   [A2] m2 (follower): body of 4194305 bytes (one trailing space) answers 400 invalid  [status=400 code=invalid msg=request body unreadable or too large: length limit exceeded]
+[   42.9s load 30.97 30.30 21.30] ok   [A2] m2 (follower) one trailing space: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 2 apps 8 events [9, 17]]
+[   42.9s load 30.97 30.30 21.30] ok   [A2] m2 (follower) one trailing space: the three controllers agree after the call
+[   45.0s load 30.25 30.16 21.30] ok   [A1] m2 (follower): body of 4194304 bytes answers 200 with a deployment  [status 200 id d-3 changes 8 ]
+[   51.9s load 29.99 30.10 21.33] ok   [A1] m2 (follower): cluster revision 2 -> 3 (one revision)
+[   51.9s load 29.99 30.10 21.33] ok   [A1] m2 (follower): apps.list 8 -> 16 (+8), 8 changes in the answer
+[   51.9s load 29.99 30.10 21.33] ok   [A1] m2 (follower): events [9, 17] -> [17, 25]
+[   51.9s load 29.99 30.10 21.33] ok   [A1] m2 (follower): the three controllers agree after the commit (settled in 7.0 s)
+[   52.2s load 29.99 30.10 21.33] ok   [A1] m2 (follower) applied document: 96 env entries of 8 apps read through 3 controllers equal what was sent
+[   52.9s load 29.99 30.10 21.33] ok   [A0] m4 (follower): bodies built: 4194304 / 4194305 / 4194305 bytes, 8 apps, 32 entries  [last entry 129911 bytes]
+[   52.9s load 29.99 30.10 21.33] ok   [A2] m4 (follower): body of 4194305 bytes (one more env character) answers 400 invalid  [status=400 code=invalid msg=request body unreadable or too large: length limit exceeded]
+[   60.5s load 29.81 30.05 21.41] ok   [A2] m4 (follower) one more env character: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 3 apps 16 events [17, 25]]
+[   60.5s load 29.81 30.05 21.41] ok   [A2] m4 (follower) one more env character: the three controllers agree after the call
+[   60.5s load 29.81 30.05 21.41] ok   [A2] m4 (follower): body of 4194305 bytes (one trailing space) answers 400 invalid  [status=400 code=invalid msg=request body unreadable or too large: length limit exceeded]
+[   68.7s load 29.83 30.05 21.45] ok   [A2] m4 (follower) one trailing space: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 3 apps 16 events [17, 25]]
+[   68.7s load 29.83 30.05 21.45] ok   [A2] m4 (follower) one trailing space: the three controllers agree after the call
+[   74.0s load 32.08 30.52 21.65] ok   [A1] m4 (follower): body of 4194304 bytes answers 200 with a deployment  [status 200 id d-4 changes 8 ]
+[   84.3s load 32.65 30.72 21.86] ok   [A1] m4 (follower): cluster revision 3 -> 4 (one revision)
+[   84.3s load 32.65 30.72 21.86] ok   [A1] m4 (follower): apps.list 16 -> 24 (+8), 8 changes in the answer
+[   84.3s load 32.65 30.72 21.86] ok   [A1] m4 (follower): events [17, 25] -> [25, 33]
+[   84.3s load 32.65 30.72 21.86] ok   [A1] m4 (follower): the three controllers agree after the commit (settled in 10.3 s)
+[   84.6s load 32.65 30.72 21.86] ok   [A1] m4 (follower) applied document: 96 env entries of 8 apps read through 3 controllers equal what was sent
+[   84.6s load 32.65 30.72 21.86] info A3 sdk {"uptime": "19:53:17 up 20:36,  1 user,  load average: 32.65, 30.72, 21.86"}
+[   88.0s load 32.65 30.72 21.86] ok   [A3] SDK cluster.deploy of [4194305] bytes raises exactly ValidationError  [{'ok': False, 'exact': <class 'nabedra_container_apps.errors.ValidationError'>, 'status': 400, 'code': 'invalid', 'msg': 'invalid: request body unreadable or too large: length limit exceeded (request req_dc392bb100c24df08500dc2d81c9bac1)'}]
+[   97.9s load 33.55 30.98 22.04] ok   [A3] SDK 4,194,305: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 4 apps 24 events [25, 33]]
+[   97.9s load 33.55 30.98 22.04] ok   [A3] SDK 4,194,305: the three controllers agree after the call
+[  110.6s load 32.67 30.91 22.16] ok   [A3] SDK cluster.deploy of [4194304] bytes commits: revision 4 -> 5, apps +8 (deployment d-5)
+[  110.9s load 32.67 30.91 22.16] ok   [A3] SDK applied document: 96 env entries of 8 apps read through 3 controllers equal what was sent
+[  111.0s load 32.67 30.91 22.16] info A4 cli {"uptime": "19:53:44 up 20:37,  1 user,  load average: 32.67, 30.91, 22.16"}
+[  111.9s load 32.67 30.91 22.16] info cli files {"ok_file": 4194234, "over_file": 4194235, "ok_body": 4194304, "over_body": 4194305}
+[  112.0s load 32.67 30.91 22.16] ok   [A4] CLI `nca deploy -f` with a sent body of 4,194,305 bytes exits 1 with `error: invalid:`  [rc 1 'error: invalid: request body unreadable or too large: length limit exceeded (request req_02fd64011424476897ca60ac570b831a)\n']
+[  123.6s load 33.57 31.16 22.34] ok   [A4] CLI 4,194,305: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 5 apps 32 events [33, 41]]
+[  123.6s load 33.57 31.16 22.34] ok   [A4] CLI 4,194,305: the three controllers agree after the call
+[  124.4s load 34.17 31.33 22.44] ok   [A4] CLI `nca deploy -f` with a sent body of 4,194,304 bytes exits 0  [rc 0 'batch app/e14-cli-00,app/e14-cli-01,app/e14-cli-02,app/e14-cli-03…: created (revision 6, deployment ' '']
+[  139.6s load 38.89 32.52 22.97] ok   [A4] CLI: revision 5 -> 6, apps +8
+[  140.5s load 38.89 32.52 22.97] ok   [A4] CLI applied document: 96 env entries of 8 apps read through 3 controllers equal what was sent
+[  142.1s load 38.89 32.52 22.97] info B-side file of exactly 4,194,304 bytes {"file_bytes": 4194304, "body_bytes": 4194374, "rc": 1, "stderr": "error: invalid: request body unreadable or too large: length limit exceeded (request req_7f2c41094fc04940a806de8f95a05c26)\n", "stdout": ""}
+[  161.6s load 52.79 36.11 24.36] info B-side file exact: snapshot differs {"diff": []}
+[  161.6s load 52.79 36.11 24.36] info B-side file of 4,194,305 bytes {"file_bytes": 4194305, "rc": 1, "stderr": "error: invalid: ~/nca123/live-nca-bl-edge014/e14-clf-over.json: larger than 4 MiB\n", "stdout": ""}
+[  178.5s load 54.69 37.35 24.95] info B-side file over: snapshot differs {"diff": []}
+[  178.5s load 54.69 37.35 24.95] info part B start {"uptime": "19:54:51 up 20:38,  1 user,  load average: 54.69, 37.35, 24.95"}
+[  178.5s load 54.69 37.35 24.95] info values {"value_bytes": 131058, "value_chars": 81912, "sha256_with_newline": "a42be38c6c4936ae85195d4445edc2fc1af577c860478aef0bde80a099f58dc6", "big_bytes": 131059}
+[  178.7s load 54.69 37.35 24.95] info B1 sdk deploy {"deployment": "d-7", "revision": 7, "seconds": 0.14}
+[  184.2s load 50.53 37.04 24.98] ok   [B1] SDK cluster.deploy at the leader: e14-envs3 has 3 of 3 pods ready after 5.5 s  [states ['ready', 'ready', 'ready']]
+[  184.2s load 50.53 37.04 24.98] info e14-envs3 pods {"machines": ["m1", "m2", "m3"], "pods": ["e14-envs3:0:60", "e14-envs3:1:60", "e14-envs3:2:60"]}
+[  185.0s load 50.53 37.04 24.98] ok   [B1] SDK cluster.deploy at the leader: e14-envs3 on m1 (nca-e14-envs3-main-0-g1): printenv returns 131059 bytes, sha256 a42be38c6c4936ae (sent 131059 bytes, a42be38c6c4936ae)  [rc 0 ]
+[  185.9s load 50.53 37.04 24.98] ok   [B1] SDK cluster.deploy at the leader: e14-envs3 on m2 (nca-e14-envs3-main-1-g1): printenv returns 131059 bytes, sha256 a42be38c6c4936ae (sent 131059 bytes, a42be38c6c4936ae)  [rc 0 ]
+[  186.7s load 50.53 37.04 24.98] ok   [B1] SDK cluster.deploy at the leader: e14-envs3 on m3 (nca-e14-envs3-main-2-g1): printenv returns 131059 bytes, sha256 a42be38c6c4936ae (sent 131059 bytes, a42be38c6c4936ae)  [rc 0 ]
+[  186.8s load 50.53 37.04 24.98] ok   [B1] SDK cluster.deploy at the leader: e14-envs3: 3 running containers read, 3 expected on machines ['m1', 'm2', 'm3']
+[  186.8s load 50.53 37.04 24.98] ok   [B1] SDK cluster.deploy at the leader: e14-envs3 pod e14-envs3:0:60: the container's own `printenv | sha256sum` is a42be38c6c4936ae, expected a42be38c6c4936ae
+[  186.8s load 50.53 37.04 24.98] ok   [B1] SDK cluster.deploy at the leader: e14-envs3 pod e14-envs3:1:60: the container's own `printenv | sha256sum` is a42be38c6c4936ae, expected a42be38c6c4936ae
+[  186.9s load 50.53 37.04 24.98] ok   [B1] SDK cluster.deploy at the leader: e14-envs3 pod e14-envs3:2:60: the container's own `printenv | sha256sum` is a42be38c6c4936ae, expected a42be38c6c4936ae
+[  186.9s load 50.53 37.04 24.98] ok   [B1] SDK cluster.deploy at the leader: e14-envs3: apps.get returns the 131058-byte value byte for byte
+[  187.0s load 50.53 37.04 24.98] ok   [B1] raw deploy of the 131,072-byte entry through follower m2 answers 200  [status 200 ]
+[  192.4s load 50.00 37.15 25.09] ok   [B1] raw through m2: e14-envraw has 1 of 1 pods ready after 5.3 s  [states ['ready']]
+[  192.4s load 50.00 37.15 25.09] info e14-envraw pods {"machines": ["m1"], "pods": ["e14-envraw:0:72"]}
+[  193.4s load 50.00 37.15 25.09] ok   [B1] raw through m2: e14-envraw on m1 (nca-e14-envraw-main-0-g1): printenv returns 131059 bytes, sha256 a42be38c6c4936ae (sent 131059 bytes, a42be38c6c4936ae)  [rc 0 ]
+[  193.7s load 50.00 37.15 25.09] ok   [B1] raw through m2: e14-envraw: 1 running containers read, 1 expected on machines ['m1']
+[  193.7s load 50.00 37.15 25.09] ok   [B1] raw through m2: e14-envraw pod e14-envraw:0:72: the container's own `printenv | sha256sum` is a42be38c6c4936ae, expected a42be38c6c4936ae
+[  193.7s load 50.00 37.15 25.09] ok   [B1] raw through m2: e14-envraw: apps.get returns the 131058-byte value byte for byte
+[  194.5s load 47.36 36.82 25.04] ok   [B1] `nca deploy -f` of the 131,072-byte entry exits 0  [rc 0 'batch app/e14-envcli: created (revision 9, deployment d-9)\nCHANGE  KIND  RESOURC' '']
+[  199.7s load 46.21 36.75 25.09] ok   [B1] CLI nca deploy -f at the leader: e14-envcli has 1 of 1 pods ready after 5.3 s  [states ['ready']]
+[  199.7s load 46.21 36.75 25.09] info e14-envcli pods {"machines": ["m1"], "pods": ["e14-envcli:0:77"]}
+[  200.5s load 46.21 36.75 25.09] ok   [B1] CLI nca deploy -f at the leader: e14-envcli on m1 (nca-e14-envcli-main-0-g1): printenv returns 131059 bytes, sha256 a42be38c6c4936ae (sent 131059 bytes, a42be38c6c4936ae)  [rc 0 ]
+[  200.8s load 46.21 36.75 25.09] ok   [B1] CLI nca deploy -f at the leader: e14-envcli: 1 running containers read, 1 expected on machines ['m1']
+[  200.8s load 46.21 36.75 25.09] ok   [B1] CLI nca deploy -f at the leader: e14-envcli pod e14-envcli:0:77: the container's own `printenv | sha256sum` is a42be38c6c4936ae, expected a42be38c6c4936ae
+[  200.8s load 46.21 36.75 25.09] ok   [B1] CLI nca deploy -f at the leader: e14-envcli: apps.get returns the 131058-byte value byte for byte
+[  211.1s load 44.19 36.64 25.18] info part B baseline {"settled_s": 10.3, "revision": 9, "events": [62, 70], "pod_failed": 0}
+[  211.1s load 44.19 36.64 25.18] ok   [B1] no pod.failed event in the cluster after the three accepted deployments  [0]
+[  211.1s load 44.19 36.64 25.18] ok   [B2] update of e14-envs3 raw/m1: entry of 131073 bytes is refused invalid  [status=400 code=invalid msg=resources[0].env["EDGE14_ENTRY"]: the entry NAME=value with its terminating byte is 131073 bytes; at most 1310 path-in-answer=True]
+[  224.8s load 37.07 35.44 24.96] ok   [B2] update of e14-envs3 raw/m1: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 9 apps 43 events [62, 70]]
+[  224.8s load 37.07 35.44 24.96] ok   [B2] update of e14-envs3 raw/m1: the three controllers agree after the call
+[  224.8s load 37.07 35.44 24.96] ok   [B2] update of e14-envs3 raw/m1: 0 container events on m1..m4 in the window  [events 0 rc!=0 []]
+[  224.8s load 37.07 35.44 24.96] ok   [B2] update of e14-envs3 raw/m1: 0 pod.failed events in the cluster  [0]
+[  224.8s load 37.07 35.44 24.96] ok   [B2] update of e14-envs3 raw/m2: entry of 131073 bytes is refused invalid  [status=400 code=invalid msg=resources[0].env["EDGE14_ENTRY"]: the entry NAME=value with its terminating byte is 131073 bytes; at most 1310 path-in-answer=True]
+[  243.0s load 36.37 35.34 25.10] ok   [B2] update of e14-envs3 raw/m2: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 9 apps 43 events [62, 70]]
+[  243.0s load 36.37 35.34 25.10] ok   [B2] update of e14-envs3 raw/m2: the three controllers agree after the call
+[  243.0s load 36.37 35.34 25.10] ok   [B2] update of e14-envs3 raw/m2: 0 container events on m1..m4 in the window  [events 0 rc!=0 []]
+[  243.0s load 36.37 35.34 25.10] ok   [B2] update of e14-envs3 raw/m2: 0 pod.failed events in the cluster  [0]
+[  243.0s load 36.37 35.34 25.10] ok   [B2] update of e14-envs3 raw/m4: entry of 131073 bytes is refused invalid  [status=400 code=invalid msg=resources[0].env["EDGE14_ENTRY"]: the entry NAME=value with its terminating byte is 131073 bytes; at most 1310 path-in-answer=True]
+[  262.8s load 33.23 34.71 25.11] ok   [B2] update of e14-envs3 raw/m4: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 9 apps 43 events [62, 70]]
+[  262.8s load 33.23 34.71 25.11] ok   [B2] update of e14-envs3 raw/m4: the three controllers agree after the call
+[  262.8s load 33.23 34.71 25.11] ok   [B2] update of e14-envs3 raw/m4: 0 container events on m1..m4 in the window  [events 0 rc!=0 []]
+[  262.8s load 33.23 34.71 25.11] ok   [B2] update of e14-envs3 raw/m4: 0 pod.failed events in the cluster  [0]
+[  263.2s load 33.23 34.71 25.11] ok   [B2] update of e14-envs3 sdk: entry of 131073 bytes is refused invalid  [ValidationError status=400 requests=1 invalid: resources[0].env["EDGE14_ENTRY"]: the entry NAME=value with its terminating byte is 131073 ]
+[  280.3s load 30.05 33.87 25.04] ok   [B2] update of e14-envs3 sdk: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 9 apps 43 events [62, 70]]
+[  280.3s load 30.05 33.87 25.04] ok   [B2] update of e14-envs3 sdk: the three controllers agree after the call
+[  280.3s load 30.05 33.87 25.04] ok   [B2] update of e14-envs3 sdk: 0 container events on m1..m4 in the window  [events 0 rc!=0 []]
+[  280.3s load 30.05 33.87 25.04] ok   [B2] update of e14-envs3 sdk: 0 pod.failed events in the cluster  [0]
+[  280.4s load 30.05 33.87 25.04] ok   [B2] update of e14-envs3 cli: entry of 131073 bytes is refused invalid  [rc 1 'error: invalid: resources[0].env["EDGE14_ENTRY"]: the entry NAME=value with its terminating byte is 131073 bytes; at most 131072 (128 KiB) (request re']
+[  295.5s load 28.85 33.40 25.02] ok   [B2] update of e14-envs3 cli: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 9 apps 43 events [62, 70]]
+[  295.5s load 28.85 33.40 25.02] ok   [B2] update of e14-envs3 cli: the three controllers agree after the call
+[  295.5s load 28.85 33.40 25.02] ok   [B2] update of e14-envs3 cli: 0 container events on m1..m4 in the window  [events 0 rc!=0 []]
+[  295.5s load 28.85 33.40 25.02] ok   [B2] update of e14-envs3 cli: 0 pod.failed events in the cluster  [0]
+[  295.5s load 28.85 33.40 25.02] ok   [B3] new app e14-envnew raw/m1: entry of 131073 bytes is refused invalid  [status=400 code=invalid msg=resources[0].env["EDGE14_ENTRY"]: the entry NAME=value with its terminating byte is 131073 bytes; at most 1310 path-in-answer=True]
+[  316.9s load 33.22 34.07 25.42] ok   [B3] new app e14-envnew raw/m1: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 9 apps 43 events [62, 70]]
+[  316.9s load 33.22 34.07 25.42] ok   [B3] new app e14-envnew raw/m1: the three controllers agree after the call
+[  316.9s load 33.22 34.07 25.42] ok   [B3] new app e14-envnew raw/m1: 0 container events on m1..m4 in the window  [events 0 rc!=0 []]
+[  316.9s load 33.22 34.07 25.42] ok   [B3] new app e14-envnew raw/m1: 0 pod.failed events in the cluster  [0]
+[  316.9s load 33.22 34.07 25.42] ok   [B3] new app e14-envnew raw/m2: entry of 131073 bytes is refused invalid  [status=400 code=invalid msg=resources[0].env["EDGE14_ENTRY"]: the entry NAME=value with its terminating byte is 131073 bytes; at most 1310 path-in-answer=True]
+[  338.6s load 38.94 35.33 26.02] ok   [B3] new app e14-envnew raw/m2: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 9 apps 43 events [62, 70]]
+[  338.6s load 38.94 35.33 26.02] ok   [B3] new app e14-envnew raw/m2: the three controllers agree after the call
+[  338.6s load 38.94 35.33 26.02] ok   [B3] new app e14-envnew raw/m2: 0 container events on m1..m4 in the window  [events 0 rc!=0 []]
+[  338.6s load 38.94 35.33 26.02] ok   [B3] new app e14-envnew raw/m2: 0 pod.failed events in the cluster  [0]
+[  338.6s load 38.94 35.33 26.02] ok   [B3] new app e14-envnew raw/m4: entry of 131073 bytes is refused invalid  [status=400 code=invalid msg=resources[0].env["EDGE14_ENTRY"]: the entry NAME=value with its terminating byte is 131073 bytes; at most 1310 path-in-answer=True]
+[  355.7s load 33.94 34.43 25.93] ok   [B3] new app e14-envnew raw/m4: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 9 apps 43 events [62, 70]]
+[  355.7s load 33.94 34.43 25.93] ok   [B3] new app e14-envnew raw/m4: the three controllers agree after the call
+[  355.7s load 33.94 34.43 25.93] ok   [B3] new app e14-envnew raw/m4: 0 container events on m1..m4 in the window  [events 0 rc!=0 []]
+[  355.7s load 33.94 34.43 25.93] ok   [B3] new app e14-envnew raw/m4: 0 pod.failed events in the cluster  [0]
+[  356.3s load 33.94 34.43 25.93] ok   [B3] new app e14-envnew sdk: entry of 131073 bytes is refused invalid  [ValidationError status=400 requests=1 invalid: resources[0].env["EDGE14_ENTRY"]: the entry NAME=value with its terminating byte is 131073 ]
+[  372.6s load 33.75 34.32 26.02] ok   [B3] new app e14-envnew sdk: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 9 apps 43 events [62, 70]]
+[  372.6s load 33.75 34.32 26.02] ok   [B3] new app e14-envnew sdk: the three controllers agree after the call
+[  372.6s load 33.75 34.32 26.02] ok   [B3] new app e14-envnew sdk: 0 container events on m1..m4 in the window  [events 0 rc!=0 []]
+[  372.6s load 33.75 34.32 26.02] ok   [B3] new app e14-envnew sdk: 0 pod.failed events in the cluster  [0]
+[  372.7s load 33.75 34.32 26.02] ok   [B3] new app e14-envnew cli: entry of 131073 bytes is refused invalid  [rc 1 'error: invalid: resources[0].env["EDGE14_ENTRY"]: the entry NAME=value with its terminating byte is 131073 bytes; at most 131072 (128 KiB) (request re']
+[  395.1s load 41.24 35.95 26.78] ok   [B3] new app e14-envnew cli: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before  [revision 9 apps 43 events [62, 70]]
+[  395.1s load 41.24 35.95 26.78] ok   [B3] new app e14-envnew cli: the three controllers agree after the call
+[  395.1s load 41.24 35.95 26.78] ok   [B3] new app e14-envnew cli: 0 container events on m1..m4 in the window  [events 0 rc!=0 []]
+[  395.1s load 41.24 35.95 26.78] ok   [B3] new app e14-envnew cli: 0 pod.failed events in the cluster  [0]
+[  395.1s load 41.24 35.95 26.78] ok   [B3] m1: GET /v3/apps/e14-envnew answers 404 (the app does not exist)  [404]
+[  395.1s load 41.24 35.95 26.78] ok   [B3] m2: GET /v3/apps/e14-envnew answers 404 (the app does not exist)  [404]
+[  395.2s load 41.24 35.95 26.78] ok   [B3] m4: GET /v3/apps/e14-envnew answers 404 (the app does not exist)  [404]
+[  396.7s load 41.24 35.95 26.78] ok   [B3] no container named for e14-envnew on m1..m4  [[]]
+[  397.4s load 41.24 35.95 26.78] ok   [B4] dry run: name of 1 bytes, entry of 131072 bytes answers 200  [status 200 None]
+[  397.5s load 41.24 35.95 26.78] ok   [B4] dry run: name of 1 bytes, entry of 131073 bytes answers 400  [status 400 invalid]
+[  397.6s load 41.24 35.95 26.78] ok   [B4] dry run: name of 13 bytes, entry of 131072 bytes answers 200  [status 200 None]
+[  397.6s load 41.24 35.95 26.78] ok   [B4] dry run: name of 13 bytes, entry of 131073 bytes answers 400  [status 400 invalid]
+[  397.8s load 41.24 35.95 26.78] ok   [B4] dry run: name of 64 bytes, entry of 131072 bytes answers 200  [status 200 None]
+[  397.8s load 41.24 35.95 26.78] ok   [B4] dry run: name of 64 bytes, entry of 131073 bytes answers 400  [status 400 invalid]
+[  397.9s load 41.24 35.95 26.78] ok   [B4] the dry runs commit nothing: cluster revision equal  [9 -> 9]
+[  397.9s load 41.24 35.95 26.78] info end {"uptime": "19:58:31 up 20:41,  1 user,  load average: 41.24, 35.95, 26.78"}
