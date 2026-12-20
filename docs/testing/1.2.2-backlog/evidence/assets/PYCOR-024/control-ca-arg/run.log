@@ -1,0 +1,37 @@
+patched /tmp/nca-bl-pycor024.TSJGMe/ca-arg/src/nabedra_container_apps/cluster.py ca-arg
+--- sdk/python/src/nabedra_container_apps/cluster.py	2026-12-16 19:53:04.766958301 +0000
++++ /tmp/nca-bl-pycor024.TSJGMe/ca-arg/src/nabedra_container_apps/cluster.py	2026-12-20 15:24:40.883881634 +0000
+@@ -98,7 +98,7 @@
+     webhooks: WebhookCollection
+ 
+     @scrubbed
+-    def __init__(self, endpoint: str, *, api_key: str, timeout: Timeout = "30s") -> None:
++    def __init__(self, endpoint: str, *, api_key: str, ca: str, timeout: Timeout = "30s") -> None:  # CONTROL: a CA argument is required
+         parse_endpoint(endpoint)
+         key = ApiKey.parse(api_key)
+         seconds = parse_timeout(timeout, path="timeout")
+uptime  15:24:40 up 16:08,  1 user,  load average: 35.87, 22.48, 12.07
+PYCOR-024 check; sdk /tmp/nca-bl-pycor024.TSJGMe/ca-arg/src sha256 2acb51a79b14bc0ea597835ab4fb7fed68e7b391f0da6782030a1b938c66e6de; uptime 35.87 22.48 12.07 4/5129 615809; seed 24
+scripted child exit 1
+15:24:41 FAIL S0 the scripted child ran: no JSON; stderr tail: Traceback (most recent call last):
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-024/child_scripted.py", line 110, in <module>
+    cluster = nca.Cluster(good["url"], api_key=good["key"])
+  File "/tmp/nca-bl-pycor024.TSJGMe/ca-arg/src/nabedra_container_apps/_common.py", line 71, in scrub
+    return call(*args, **kwargs)
+TypeError: Cluster.__init__() missing 1 required keyword-only argument: 'ca'
+
+live cluster 3 voters, leader m1, controllers ['m1', 'm2', 'm4']; load (35.87109375, 22.47998046875, 12.07080078125)
+  m1 admin: exit 0, env_len 0, build False/TypeError, call False/None, connects [], opened 0, non-module opens []
+  m1 read: exit 0, env_len 0, build False/TypeError, call False/None, connects [], opened 0, non-module opens []
+  m2 admin: exit 0, env_len 0, build False/TypeError, call False/None, connects [], opened 0, non-module opens []
+  m2 read: exit 0, env_len 0, build False/TypeError, call False/None, connects [], opened 0, non-module opens []
+  m4 admin: exit 0, env_len 0, build False/TypeError, call False/None, connects [], opened 0, non-module opens []
+  m4 read: exit 0, env_len 0, build False/TypeError, call False/None, connects [], opened 0, non-module opens []
+15:24:43 PASS L1 the child ran with an empty environment: 6 of 6 children were given an environment block of 0 bytes (/proc/self/environ); the interpreter added ['LC_CTYPE'] itself, removed before the SDK import; len(os.environ) at the SDK's use [0], names []; exit codes [0, 0, 0, 0, 0, 0]; python ['3.14.4']
+15:24:43 FAIL L2 status() returns the id printed by `nca cluster status --json`: 0 of 6 (3 controllers x admin and read): status().id equals the CLI's id cf12c351-1ca1-49eb-bc28-c53f7ca84ee6; failures [('m1', 'admin', 'TypeError', None), ('m1', 'read', 'TypeError', None), ('m2', 'admin', 'TypeError', None), ('m2', 'read', 'TypeError', None), ('m4', 'admin', 'TypeError', None), ('m4', 'read', 'TypeError', None)]
+15:24:43 FAIL L3 no file opened but modules, one address connected: 0 of 6; opened per child [0, 0, 0, 0, 0, 0] (module files only); connects []
+15:24:43 PASS L4 the cluster CA is in no system store: ssl.create_default_context() handshake: ['SSLCertVerificationError', 'SSLCertVerificationError', 'SSLCertVerificationError'] (verify codes [19, 19, 19]); openssl s_client default store: {'m1': 'Verify return code: 19 (self-signed certificate in certificate chain)', 'm2': 'Verify return code: 19 (self-signed certificate in certificate chain)', 'm4': 'Verify return code: 19 (self-signed certificate in certificate chain)'}
+15:24:43 FAIL L5 (beyond the record) an altered key is refused by the server at the first call: [(0, None, None), (0, None, None), (0, None, None)] (events at construction, class at the first call, error text free of the key)
+15:24:43 FAIL L6 (beyond the record) api_key=None is a ValidationError with no event: [{'raised': 'TypeError', 'events': 0}]
+FAILED: 2 of 7 expectations held; failed ['S0 the scripted child ran', 'L2 status() returns the id printed by `nca cluster status --json`', 'L3 no file opened but modules, one address connected', 'L5 (beyond the record) an altered key is refused by the server at the first call', 'L6 (beyond the record) api_key=None is a ValidationError with no event']; load 35.87 22.48 12.07 5/5237 617964
+exit code 1 (must not be 0)
