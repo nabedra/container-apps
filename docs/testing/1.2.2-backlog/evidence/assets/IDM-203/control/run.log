@@ -1,0 +1,649 @@
+START {"binary_sha256_prefix": "7b567941dd0ba0ac", "leader": "m1", "python": "3.14.4", "quorum": true, "sdk": "1.2.2", "seeds": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], "uptime": "19:42:34 up 20:25,  1 user,  load average: 22.72, 21.05, 12.64", "version": "nca 1.2.2", "voters": ["m1", "m2", "m4"], "wave": 5}
+OK {"detail": "voters ['m1', 'm2', 'm4']", "name": "preflight: 3 voters, quorum", "seed": 0}
+WAVE {"seeds": [1, 2, 3, 4, 5], "uptime": "19:42:36 up 20:25,  1 user,  load average: 22.72, 21.05, 12.64"}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 1}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 1}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 1}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 5}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 5}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 5}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 1}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 1}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 1}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 4}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 4}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 4}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 5}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 5}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 5}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 4}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 4}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 4}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 2}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 2}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 2}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 3}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 3}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 3}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 2}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 2}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 2}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 3}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 3}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 3}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 1}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 5}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 4}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 2}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 3}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 1}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 1}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 1}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 5}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 5}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 5}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 4}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 4}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 4}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 2}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 2}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 2}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 3}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 3}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 3}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 1}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 1}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 1}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 4}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 4}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 4}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 5}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 5}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 5}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 2}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 2}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 2}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 3}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 3}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 3}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 1}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 1}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 3}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 3}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 1}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 1}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 1}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 3}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 3}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 3}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 5}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 5}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 4}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 4}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 2}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 2}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 1}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 4}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 4}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 4}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 3}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 4}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 2}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 2}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 2}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 5}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 5}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 5}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 2}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 5}
+WAVE {"seeds": [6, 7, 8, 9, 10], "uptime": "19:43:15 up 20:26,  1 user,  load average: 19.93, 20.54, 12.83"}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 8}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 8}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 8}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 8}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 8}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 8}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 7}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 7}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 7}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 7}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 7}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 7}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 10}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 10}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 10}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 9}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 9}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 9}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 6}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 6}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 6}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 10}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 10}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 10}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 8}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 9}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 9}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 9}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 6}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 6}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 6}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 7}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 10}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 9}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 6}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 8}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 8}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 8}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 7}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 7}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 7}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 10}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 10}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 10}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 9}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 9}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 9}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 6}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 6}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 6}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 8}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 8}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 8}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 7}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 7}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 7}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 10}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 10}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 10}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 6}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 6}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 6}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 9}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 9}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 9}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 8}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 8}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 8}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 8}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 9}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 9}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 8}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 7}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 7}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 10}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 10}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 6}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 6}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 8}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 9}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 9}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 9}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 7}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 7}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 7}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 10}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 10}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 10}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 6}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 6}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 6}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 9}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 7}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 10}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 6}
+WAVE {"seeds": [11, 12, 13, 14, 15], "uptime": "19:44:05 up 20:27,  1 user,  load average: 25.01, 21.81, 13.66"}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 13}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 13}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 13}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 15}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 15}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 15}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 13}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 13}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 13}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 15}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 15}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 15}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 11}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 11}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 11}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 12}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 12}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 12}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 14}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 14}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 14}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 11}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 11}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 11}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 14}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 14}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 14}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 12}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 12}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 12}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 13}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 15}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 11}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 14}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 12}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 13}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 13}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 13}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 15}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 15}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 15}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 11}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 11}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 11}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 14}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 14}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 14}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 12}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 12}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 12}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 13}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 13}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 13}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 15}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 15}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 15}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 11}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 11}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 11}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 12}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 12}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 12}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 14}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 14}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 14}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 15}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 15}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 13}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 13}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 11}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 11}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 14}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 14}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 12}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 12}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 15}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 15}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 15}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 13}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 13}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 13}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 11}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 11}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 11}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 12}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 12}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 14}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 14}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 12}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 14}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 15}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 13}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 11}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 12}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 14}
+WAVE {"seeds": [16, 17, 18, 19, 20], "uptime": "19:45:19 up 20:28,  1 user,  load average: 29.52, 24.12, 15.12"}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 20}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 20}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 20}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 16}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 16}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 16}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 20}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 20}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 20}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 18}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 18}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 18}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 17}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 17}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 17}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 16}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 16}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 16}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 18}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 18}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 18}
+OK {"detail": "returned 10 distinct of 10, exceptions []", "name": "1a 10 distinct run ids returned", "seed": 19}
+FAIL {"detail": "runs on m1/m2/m4: [20, 20, 20], equal sets False", "name": "1b the job has exactly 10 runs on each controller", "seed": 19}
+FAIL {"detail": "keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 0, result == first answer 0", "name": "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result", "seed": 19}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 17}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 17}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 17}
+OK {"detail": "distinct ids 20, keys 20, requests 20, exceptions []", "name": "2a 20 distinct run ids, 20 distinct keys", "seed": 19}
+OK {"detail": "runs on m1/m2/m4: [20, 20, 20]", "name": "2b the job has exactly the 20 runs on each controller", "seed": 19}
+OK {"detail": "in flight at the proxies 20, at the clients 20", "name": "2c the calls overlapped (at least 10 in flight at the proxies)", "seed": 19}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 16}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 20}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 18}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 17}
+OK {"detail": "C running, B running", "name": "3 runs seen running before the first cancel", "seed": 19}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 20}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 20}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 20}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 16}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 16}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 16}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 18}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 18}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 18}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 17}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 17}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 17}
+OK {"detail": "8 of 8 returned without exception []", "name": "3a C 3 sequential + 5 concurrent: every cancel call succeeds", "seed": 19}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b C 3 sequential + 5 concurrent: final state cancelled on each controller", "seed": 19}
+OK {"detail": "equal", "name": "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading", "seed": 19}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 20}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 20}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 20}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 16}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 16}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 16}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 18}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 18}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 18}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 17}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 17}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 17}
+OK {"detail": "5 of 5 returned without exception []", "name": "3a B 5 concurrent: every cancel call succeeds", "seed": 19}
+OK {"detail": "{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}", "name": "3b B 5 concurrent: final state cancelled on each controller", "seed": 19}
+OK {"detail": "equal", "name": "3c B 5 concurrent: no change after the first cancelled reading", "seed": 19}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 20}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 20}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 19}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 19}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 16}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 16}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 20}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 20}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 20}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 18}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 18}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 19}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 19}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 19}
+OK {"detail": "state before succeeded, exceptions []", "name": "4a ok: both cancels on the succeeded run succeed", "seed": 17}
+OK {"detail": "before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]", "name": "4b ok: run unchanged on each controller (state succeeded, exit code 0)", "seed": 17}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 18}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 18}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 18}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 20}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 16}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 16}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 16}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 19}
+OK {"detail": "state before failed, exceptions []", "name": "4a bad: both cancels on the failed run succeed", "seed": 17}
+OK {"detail": "before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]", "name": "4b bad: run unchanged on each controller (state failed, exit code 3)", "seed": 17}
+OK {"detail": "SDK NotFoundError, raw 404 not_found", "name": "5 an unknown run id is not_found", "seed": 17}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 18}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 16}
+FAIL {"detail": "40 runs, 0 non-200", "name": "6 the 30 pending runs cancelled with status 200", "seed": 17}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 1}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 1}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 1}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 1}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 1}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 1}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 1}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 1}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 1}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 2}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m4'] (run machine m4), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 2}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 2}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 2}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 2}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 2}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 2}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 2}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 2}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 3}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 3}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 3}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 3}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 3}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 3}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 3}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 3}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 3}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 4}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m3'] (run machine m3), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 4}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 4}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m4'] (run machine m4), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 4}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 4}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 4}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 4}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 4}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 4}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 5}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 5}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 5}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m3'] (run machine m3), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 5}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 5}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 5}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 5}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 5}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 5}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 6}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 6}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 6}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m3'] (run machine m3), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 6}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 6}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 6}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 6}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 6}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 6}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 7}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m3'] (run machine m3), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 7}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 7}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 7}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 7}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 7}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 7}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 7}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 7}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 8}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 8}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 8}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 8}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 8}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 8}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 8}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 8}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 8}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 9}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 9}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 9}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 9}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 9}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 9}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 9}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 9}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 9}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 10}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m4'] (run machine m4), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 10}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 10}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m3'] (run machine m3), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 10}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 10}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 10}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 10}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 10}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 10}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 11}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m4'] (run machine m4), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 11}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 11}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m4'] (run machine m4), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 11}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 11}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 11}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 11}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 11}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 11}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 12}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 12}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 12}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 12}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 12}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 12}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 12}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 12}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 12}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 13}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 13}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 13}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m3'] (run machine m3), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 13}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 13}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 13}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 13}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 13}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 13}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 14}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 14}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 14}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 14}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 14}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 14}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 14}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 14}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 14}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 15}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 15}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 15}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m3'] (run machine m3), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 15}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 15}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 15}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 15}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 15}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 15}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 16}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 16}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 16}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 16}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 16}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 16}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 16}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 16}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 16}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 17}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m4'] (run machine m4), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 17}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 17}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m4'] (run machine m4), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 17}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 17}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 17}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 17}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 17}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 17}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 18}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m3'] (run machine m3), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 18}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 18}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m3'] (run machine m3), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 18}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 18}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 18}
+FAIL {"detail": "events ['run.failed']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 18}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 18}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 18}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 19}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 19}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 19}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 19}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 19}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 19}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 19}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 19}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 19}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d C: one run.cancelled event, one run.started, nothing else", "seed": 20}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0", "name": "3e C: one container stop on the run's machine only", "seed": 20}
+OK {"detail": "events ['run.cancelled', 'run.started']", "name": "3d B: one run.cancelled event, one run.started, nothing else", "seed": 20}
+OK {"detail": "container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0", "name": "3e B: one container stop on the run's machine only", "seed": 20}
+OK {"detail": "events ['run.started', 'run.succeeded']", "name": "4c ok: only the run's own events, no run.cancelled", "seed": 20}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d ok: no kill or stop of the container", "seed": 20}
+OK {"detail": "events ['run.failed', 'run.started']", "name": "4c bad: only the run's own events, no run.cancelled", "seed": 20}
+OK {"detail": "container events ['create', 'destroy', 'die', 'start']", "name": "4d bad: no kill or stop of the container", "seed": 20}
+FAIL {"detail": "40 of 40, first wrong []", "name": "6 each of the 30 pending runs has exactly one run.cancelled event", "seed": 20}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 1}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 1}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 1}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 1}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 2}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 2}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 2}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 2}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 3}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 3}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 3}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 3}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 4}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 4}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 4}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 4}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 5}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 5}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 5}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 5}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 6}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 6}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 6}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 6}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 7}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 7}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 7}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 7}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 8}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 8}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 8}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 8}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 9}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 9}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 9}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 9}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 10}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 10}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 10}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 10}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 11}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 11}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 11}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 11}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 12}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 12}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 12}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 12}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 13}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 13}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 13}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 13}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 14}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 14}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 14}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 14}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 15}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 15}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 15}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 15}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 16}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 16}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 16}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 16}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 17}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 17}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 17}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 17}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 18}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 18}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 18}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 18}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 19}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 19}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 19}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 19}
+OK {"detail": "equal", "name": "4b' ok: still unchanged at the end of the campaign", "seed": 20}
+OK {"detail": "equal", "name": "4b' bad: still unchanged at the end of the campaign", "seed": 20}
+OK {"detail": "equal", "name": "3c' C: still unchanged at the end of the campaign", "seed": 20}
+OK {"detail": "equal", "name": "3c' B: still unchanged at the end of the campaign", "seed": 20}
+OK {"detail": "leader 0000000000000001 -> 0000000000000001", "name": "the leader did not change during the run", "seed": 0}
+SUMMARY {"per_expectation": {"1a 10 distinct run ids returned": "20 of 20", "1b the job has exactly 10 runs on each controller": "0 of 20", "1c each key: first answer cut, retried with the same key, same run id in every answer and in the result": "0 of 20", "2a 20 distinct run ids, 20 distinct keys": "20 of 20", "2b the job has exactly the 20 runs on each controller": "20 of 20", "2c the calls overlapped (at least 10 in flight at the proxies)": "20 of 20", "3 runs seen running before the first cancel": "20 of 20", "3a B 5 concurrent: every cancel call succeeds": "20 of 20", "3a C 3 sequential + 5 concurrent: every cancel call succeeds": "20 of 20", "3b B 5 concurrent: final state cancelled on each controller": "20 of 20", "3b C 3 sequential + 5 concurrent: final state cancelled on each controller": "20 of 20", "3c B 5 concurrent: no change after the first cancelled reading": "20 of 20", "3c C 3 sequential + 5 concurrent: no change after the first cancelled reading": "20 of 20", "3c' B: still unchanged at the end of the campaign": "20 of 20", "3c' C: still unchanged at the end of the campaign": "20 of 20", "3d B: one run.cancelled event, one run.started, nothing else": "20 of 20", "3d C: one run.cancelled event, one run.started, nothing else": "20 of 20", "3e B: one container stop on the run's machine only": "20 of 20", "3e C: one container stop on the run's machine only": "20 of 20", "4a bad: both cancels on the failed run succeed": "20 of 20", "4a ok: both cancels on the succeeded run succeed": "20 of 20", "4b bad: run unchanged on each controller (state failed, exit code 3)": "20 of 20", "4b ok: run unchanged on each controller (state succeeded, exit code 0)": "20 of 20", "4b' bad: still unchanged at the end of the campaign": "20 of 20", "4b' ok: still unchanged at the end of the campaign": "20 of 20", "4c bad: only the run's own events, no run.cancelled": "19 of 20", "4c ok: only the run's own events, no run.cancelled": "20 of 20", "4d bad: no kill or stop of the container": "20 of 20", "4d ok: no kill or stop of the container": "20 of 20", "5 an unknown run id is not_found": "20 of 20", "6 each of the 30 pending runs has exactly one run.cancelled event": "0 of 20", "6 the 30 pending runs cancelled with status 200": "0 of 20", "preflight: 3 voters, quorum": "1 of 1", "the leader did not change during the run": "1 of 1"}, "uptime": "19:46:21 up 20:29,  1 user,  load average: 27.38, 24.57, 15.84"}
+FAIL: 81 failures of 642 expectations over 20 seeds

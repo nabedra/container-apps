@@ -1,0 +1,56 @@
+expectations judged: 138, failing: 43
+  A0: 4 ok, 0 failing
+  A1: 18 ok, 0 failing
+  A2: 18 ok, 0 failing
+  A3: 5 ok, 0 failing
+  A4: 6 ok, 0 failing
+  A5: 2 ok, 0 failing
+  B1: 22 ok, 0 failing
+  B2: 7 ok, 18 failing
+  B3: 7 ok, 22 failing
+  B4: 4 ok, 3 failing
+  C2: 2 ok, 0 failing
+failing:
+  B2 update of e14-envs3 raw/m1: entry of 131073 bytes is refused invalid
+  B2 update of e14-envs3 raw/m1: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before
+  B2 update of e14-envs3 raw/m1: 0 container events on m1..m4 in the window
+  B2 update of e14-envs3 raw/m1: 0 pod.failed events in the cluster
+  B2 update of e14-envs3 raw/m2: entry of 131073 bytes is refused invalid
+  B2 update of e14-envs3 raw/m2: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before
+  B2 update of e14-envs3 raw/m2: 0 container events on m1..m4 in the window
+  B2 update of e14-envs3 raw/m2: 0 pod.failed events in the cluster
+  B2 update of e14-envs3 raw/m4: entry of 131073 bytes is refused invalid
+  B2 update of e14-envs3 raw/m4: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before
+  B2 update of e14-envs3 raw/m4: 0 container events on m1..m4 in the window
+  B2 update of e14-envs3 raw/m4: 0 pod.failed events in the cluster
+  B2 update of e14-envs3 sdk: entry of 131073 bytes is refused invalid
+  B2 update of e14-envs3 sdk: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before
+  B2 update of e14-envs3 sdk: 0 pod.failed events in the cluster
+  B2 update of e14-envs3 cli: entry of 131073 bytes is refused invalid
+  B2 update of e14-envs3 cli: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before
+  B2 update of e14-envs3 cli: 0 pod.failed events in the cluster
+  B3 new app e14-envnew raw/m1: entry of 131073 bytes is refused invalid
+  B3 new app e14-envnew raw/m1: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before
+  B3 new app e14-envnew raw/m1: 0 container events on m1..m4 in the window
+  B3 new app e14-envnew raw/m1: 0 pod.failed events in the cluster
+  B3 new app e14-envnew raw/m2: entry of 131073 bytes is refused invalid
+  B3 new app e14-envnew raw/m2: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before
+  B3 new app e14-envnew raw/m2: 0 container events on m1..m4 in the window
+  B3 new app e14-envnew raw/m2: 0 pod.failed events in the cluster
+  B3 new app e14-envnew raw/m4: entry of 131073 bytes is refused invalid
+  B3 new app e14-envnew raw/m4: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before
+  B3 new app e14-envnew raw/m4: 0 pod.failed events in the cluster
+  B3 new app e14-envnew sdk: entry of 131073 bytes is refused invalid
+  B3 new app e14-envnew sdk: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before
+  B3 new app e14-envnew sdk: 0 pod.failed events in the cluster
+  B3 new app e14-envnew cli: entry of 131073 bytes is refused invalid
+  B3 new app e14-envnew cli: cluster revision, apps.list, events and stored state of m1, m2, m4 equal to before
+  B3 new app e14-envnew cli: 0 container events on m1..m4 in the window
+  B3 new app e14-envnew cli: 0 pod.failed events in the cluster
+  B3 m1: GET /v3/apps/e14-envnew answers 404 (the app does not exist)
+  B3 m2: GET /v3/apps/e14-envnew answers 404 (the app does not exist)
+  B3 m4: GET /v3/apps/e14-envnew answers 404 (the app does not exist)
+  B3 no container named for e14-envnew on m1..m4
+  B4 dry run: name of 1 bytes, entry of 131073 bytes answers 400
+  B4 dry run: name of 13 bytes, entry of 131073 bytes answers 400
+  B4 dry run: name of 64 bytes, entry of 131073 bytes answers 400

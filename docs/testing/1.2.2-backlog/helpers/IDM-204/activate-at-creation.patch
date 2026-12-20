@@ -1,0 +1,11 @@
+--- a/daemon/src/api/v2/tokens.rs
++++ b/daemon/src/api/v2/tokens.rs
+@@ -241,7 +241,7 @@
+         scoped_role: None,
+         v2: Some(TokenV2 {
+             scope: scope.as_str().to_string(),
+-            state: TokenState::Inactive,
++            state: TokenState::Active,
+             labels,
+             created_by: Some(owner.clone()),
+             pending_until: Some(now_ms().saturating_add(PENDING_MS)),
