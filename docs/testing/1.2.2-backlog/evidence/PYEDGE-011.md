@@ -80,3 +80,9 @@ None found in this attempt. `docs/api/v3.md:81` now describes the loss of a foll
 ## First attempt, on `nca-99c364ed` and the SDK of `730035b0` (history)
 
 The scripted part held (57 of 57; S4 peak 16.42 MiB). The live part failed one sentence: `apps.logs(follow=True)` yielded 4,426,910 of 5,368,710 lines (941,800 lost in 14 gaps, each one or two whole 10 MB files, 17.5 %; the others in order and equal), peak 0.40 MiB, first record 0.114 s; the reader ran at 9.7k to 20.6k lines/s against the writer's 20.97k lines/s at load 10 to 25 and its lag grew to 1,061,790 lines. The same SDK read the retained log at 21.1k records/s with `tracemalloc` at load about 11. The control failed as named (scripted 21 of 57, live peak 36.42 MiB with no first record in 8.2 s). Raw data: `assets/PYEDGE-011/{scripted,live,control-scripted,control-live}/`. The product change between the attempts is #387 (a cheaper follow per line, `_transport.py`, `_json.py`, `status.py`, `_units.py`) and the rewritten `/logs` paragraph of `docs/api/v3.md`.
+
+## Verdict
+
+PASS on the second attempt. On the first attempt `apps.logs(follow=True)` lost 941,800 of 5,368,710 lines at 2 MiB/s, because the reader was slower than the writer; #387 made the follow cheaper per line. On `nca-2b0f1eaa` and its SDK the container wrote 5,368,710 lines of 100 bytes at 1.999 MiB/s and the follow yielded every one in order, with no gap, repeat or swap, through 91 rotations of the log file. The `tracemalloc` peak was 0.49 MiB and the first record came after 0.069 s. On the scripted endpoint the 16 KiB line arrived whole in 9 of 9, and 64 MiB without a line end raised `TransportError` in 3 of 3 with a peak of 18.05 MiB. The control that reads the whole body before splitting it exceeds both bounds.
+
+Not observed: a reader slower than the writer on the fixed SDK, which `docs/api/v3.md` says can lose whole files, and the reader's highest rate.
