@@ -27,7 +27,9 @@
 //! carries the old labels and ends there, the one after carries the new ones and starts there,
 //! and is sealed only once the one before is acknowledged (one seal cuts at most one record per
 //! series, so records of one resource arrive in order).
-//! A row is deleted once it is sealed, its key acknowledged and its day over on its machine.
+//! A row is deleted once it is sealed, its key acknowledged and its day over on its machine:
+//! checked at every seal and at every acknowledgement, so the rows of a day that is over go at
+//! the acknowledgement of their last record even while the resource has newer usage.
 
 use super::apply::Ctx;
 use super::db;
@@ -1799,6 +1801,11 @@ pub(crate) fn ack(
     }
     let mut failing_since = w.failing_since;
     if acked > 0 {
+        // The acknowledged keys are free until the next seal: the rows of theirs that are
+        // sealed and whose day is over on their machine go now. At the end of a seal they
+        // would not: a resource with newer usage is busy again by then, and its rows of an
+        // earlier day would stay for as long as it runs.
+        trim(ctx)?;
         ctx.c.execute(
             "UPDATE usage_webhook SET last_ack_at = ?1 WHERE id = 1",
             [ctx.at],
