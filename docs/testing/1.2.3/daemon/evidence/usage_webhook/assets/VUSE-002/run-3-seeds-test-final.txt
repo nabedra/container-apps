@@ -1,0 +1,530 @@
+   Compiling nabedra-container-apps v1.2.3 (/home/dev/nca124/a2/daemon)
+    Finished `test` profile [optimized] target(s) in 52.76s
+     Running tests/v3_usage_delivery.rs (target/debug/deps/v3_usage_delivery-958be8cdf19916ba)
+running 1 test
+===== SEED 1 =====
+OBS  [seed 1] deployed the webhook and 13 apps at 1797798860868; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 1] leader kill: node 0 was leader, 2 made leader 1076 ms after the kill began; first kill (request held) true, request 19 held; in flight at the receiver 11 just before the kill and 11 just after; node 0 started again by 1125 ms after the kill
+OBS  [seed 1] leader kill: node 2 was leader, 0 made leader 976 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 11 just before the kill and 11 just after; node 2 started again by 1026 ms after the kill
+test delivery_at_least_once_counted_once_over_ten_seeds has been running for over 60 seconds
+OBS  [seed 1] 60 s after the deploy: 77 requests, 31 retried deliveries; stopping the apps
+OBS  [seed 1] apps stopped 60 s after the deploy; quiescence reached 102 s after the deploy
+OK   [seed 1] quiescence: every pod stopped (last stop 61169), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 1] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:37389/nca/usage"), "version": Number(1)})
+SEED 1: requests 113, unique batches 71, retried deliveries 42, failed answers 42 (500: 16, closed unanswered: 15; 37.2 % of requests), unanswered at the end 11, leader changes 2 (kills; leaders seen in order [0, 2, 0]), unique records 267, batches of 5 records 42, most records in a batch 5, most requests in flight at the receiver 12
+OK   [seed 1] (1) every batch id has the form <cluster_id>.<series>.<seq> (71 of 71)
+OK   [seed 1] (1) every id was received at least once: one cluster {"ae431135-3aee-4476-b801-ce6a990cb6cf"}, series {1}, seq 1 to 71 with no seq missing (71 distinct ids, missing [])
+OK   [seed 1] (1) each record id is <batch id>.<index in records> []
+OK   [seed 1] (1) all bodies received under one id are byte for byte the same (42 repeated deliveries) []
+OK   [seed 1] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 1] 31 ids were received more than once (most attempts 4); 31 of them carry a different t on some attempt
+OK   [seed 1] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OK   [seed 1] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OBS  [seed 1] (2) over the 13 apps pod_ms 2380128 against 2380128 in the event log; largest difference 2.0: d-a1 cpu_reserved_core_ms: got 45601, oracle 45603.0, diff -2.0, allowed +-18.8 -> ok
+OK   [seed 1] (2) each of the 33 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 1] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 1] (3) no batch holds more than 5 records (most 5; 42 batches hold exactly 5) []
+OK   [seed 1] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 1] (3) the app without the label (18 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 1] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 1] (3) the shortened batch size was reached: 42 batches hold exactly 5 records
+OBS  [seed 1] (4) in order of time 0 violation(s); in order of arrival 0 violation(s)
+OK   [seed 1] (4) for each resource, in order of arrival, each record's start equals the end of the one before []
+OK   [seed 1] no record is empty, holds a zero or ends before it starts []
+OK   [seed 1] (5) at least 20 retried deliveries happened: 42 (113 requests carrying 71 ids; 42 failed answers)
+OK   [seed 1] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 2, 0])
+OK   [seed 1] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 2, hold: true, held_n: 19, in_flight_before: 11, in_flight_after: 11, killed_at_ms: 1797798881249, elected_after_ms: 1076, back_at_ms: 1797798882374 })
+OK   [seed 1] the receiver answered as its schedule says and the schedule fails 30.1 % of the 113 requests (500 answered: 16, closed unanswered: 15, 200 answered: 71, never answered because the leader that sent them was killed: 11) []
+OK   [seed 1] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:37389/nca/usage"), "version": Number(1)})
+OK   [seed 1] (6) usage.get() reported a last error while the receiver was failing: 64 of 441 readings carried one; distinct values {"500 Internal Server Error", "http: connection error"}
+OBS  [seed 1] (6) most batches undelivered in a reading 11; readings with a batch undelivered 93; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 1] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 1] (6) first failed answer at request 1 (372 ms after the deploy); first reading with a last error after it: Some((500, Some("500 Internal Server Error")))
+OBS  [seed 1] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 20 cases, min 14 ms, median 189 ms, max 1253 ms
+OBS  [seed 1] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 6 cases, min 107 ms, median 318 ms, max 2012 ms
+OBS  [seed 1] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 2 cases, min 1060 ms, median 1117 ms, max 1117 ms
+OBS  [seed 1] backoff: 22 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 14 repeats across a leader kill left out
+OBS  [seed 1] the nodes after the run: leaders in order [0, 2, 0]; killed [0, 2]
+===== SEED 1 done in 108 s: 0 false observation(s) =====
+===== SEED 2 =====
+OBS  [seed 2] deployed the webhook and 13 apps at 1797798968413; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 2] leader kill: node 0 was leader, 2 made leader 978 ms after the kill began; first kill (request held) true, request 18 held; in flight at the receiver 11 just before the kill and 11 just after; node 0 started again by 1023 ms after the kill
+OBS  [seed 2] leader kill: node 2 was leader, 1 made leader 1078 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 12 just before the kill and 12 just after; node 2 started again by 1135 ms after the kill
+OBS  [seed 2] 60 s after the deploy: 97 requests, 40 retried deliveries; stopping the apps
+OBS  [seed 2] apps stopped 60 s after the deploy; quiescence reached 99 s after the deploy
+OK   [seed 2] quiescence: every pod stopped (last stop 60662), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 2] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:34777/nca/usage"), "version": Number(1)})
+SEED 2: requests 117, unique batches 71, retried deliveries 46, failed answers 45 (500: 19, closed unanswered: 12; 38.5 % of requests), unanswered at the end 14, leader changes 2 (kills; leaders seen in order [0, 2, 1]), unique records 267, batches of 5 records 42, most records in a batch 5, most requests in flight at the receiver 12
+OK   [seed 2] (1) every batch id has the form <cluster_id>.<series>.<seq> (71 of 71)
+OK   [seed 2] (1) every id was received at least once: one cluster {"22a63ed9-6dd3-4c03-8093-074c8d198d60"}, series {1}, seq 1 to 71 with no seq missing (71 distinct ids, missing [])
+OK   [seed 2] (1) each record id is <batch id>.<index in records> []
+OK   [seed 2] (1) all bodies received under one id are byte for byte the same (46 repeated deliveries) []
+OK   [seed 2] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 2] 33 ids were received more than once (most attempts 5); 33 of them carry a different t on some attempt
+OK   [seed 2] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OK   [seed 2] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OBS  [seed 2] (2) over the 13 apps pod_ms 2361582 against 2361595 in the event log; largest difference 64.0: d-a1 memory_reserved_mib_ms: got 11582592, oracle 11582656.0, diff -64.0, allowed +-4800.0 -> ok
+OK   [seed 2] (2) each of the 33 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 2] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 2] (3) no batch holds more than 5 records (most 5; 42 batches hold exactly 5) []
+OK   [seed 2] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 2] (3) the app without the label (18 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 2] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 2] (3) the shortened batch size was reached: 42 batches hold exactly 5 records
+OBS  [seed 2] (4) in order of time 0 violation(s); in order of arrival 0 violation(s)
+OK   [seed 2] (4) for each resource, in order of arrival, each record's start equals the end of the one before []
+OK   [seed 2] no record is empty, holds a zero or ends before it starts []
+OK   [seed 2] (5) at least 20 retried deliveries happened: 46 (117 requests carrying 71 ids; 45 failed answers)
+OK   [seed 2] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 2, 1])
+OK   [seed 2] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 2, hold: true, held_n: 18, in_flight_before: 11, in_flight_after: 11, killed_at_ms: 1797798989350, elected_after_ms: 978, back_at_ms: 1797798990373 })
+OK   [seed 2] the receiver answered as its schedule says and the schedule fails 29.9 % of the 117 requests (500 answered: 19, closed unanswered: 12, 200 answered: 72, never answered because the leader that sent them was killed: 14) []
+OK   [seed 2] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:34777/nca/usage"), "version": Number(1)})
+OK   [seed 2] (6) usage.get() reported a last error while the receiver was failing: 63 of 413 readings carried one; distinct values {"500 Internal Server Error", "http: connection error"}
+OBS  [seed 2] (6) most batches undelivered in a reading 11; readings with a batch undelivered 97; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 2] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 2] (6) first failed answer at request 2 (10930 ms after the deploy); first reading with a last error after it: Some((1220, Some("http: connection error")))
+OBS  [seed 2] backoff: batch 22a63ed9-6dd3-4c03-8093-074c8d198d60.1.53 attempt 1 (request 91, answered Some(Status(500))) was followed by attempt 2 (request 93) after 33 ms with no other 200 completing in between; elections seen: leaders [0, 2, 1]
+OBS  [seed 2] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 22 cases, min 12 ms, median 136 ms, max 1087 ms
+OBS  [seed 2] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 5 cases, min 244 ms, median 278 ms, max 489 ms
+OBS  [seed 2] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 2 cases, min 1814 ms, median 4138 ms, max 4138 ms
+OBS  [seed 2] backoff: 24 waits shorter than 1 s with another batch acknowledged in between, 1 shorter than 1 s without one, 17 repeats across a leader kill left out
+OBS  [seed 2] the nodes after the run: leaders in order [0, 2, 1]; killed [0, 2]
+===== SEED 2 done in 104 s: 0 false observation(s) =====
+===== SEED 3 =====
+OBS  [seed 3] deployed the webhook and 13 apps at 1797799072420; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 3] leader kill: node 0 was leader, 2 made leader 1183 ms after the kill began; first kill (request held) true, request 19 held; in flight at the receiver 11 just before the kill and 11 just after; node 0 started again by 1225 ms after the kill
+OBS  [seed 3] leader kill: node 2 was leader, 0 made leader 974 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 11 just before the kill and 11 just after; node 2 started again by 1026 ms after the kill
+OBS  [seed 3] 60 s after the deploy: 97 requests, 40 retried deliveries; stopping the apps
+OBS  [seed 3] apps stopped 60 s after the deploy; quiescence reached 99 s after the deploy
+OK   [seed 3] quiescence: every pod stopped (last stop 60790), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 3] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:35495/nca/usage"), "version": Number(1)})
+SEED 3: requests 115, unique batches 70, retried deliveries 45, failed answers 43 (500: 14, closed unanswered: 16; 37.4 % of requests), unanswered at the end 13, leader changes 2 (kills; leaders seen in order [0, 2, 0]), unique records 267, batches of 5 records 39, most records in a batch 5, most requests in flight at the receiver 12
+OK   [seed 3] (1) every batch id has the form <cluster_id>.<series>.<seq> (70 of 70)
+OK   [seed 3] (1) every id was received at least once: one cluster {"ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a"}, series {1}, seq 1 to 70 with no seq missing (70 distinct ids, missing [])
+OK   [seed 3] (1) each record id is <batch id>.<index in records> []
+OK   [seed 3] (1) all bodies received under one id are byte for byte the same (45 repeated deliveries) []
+OK   [seed 3] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 3] 29 ids were received more than once (most attempts 6); 29 of them carry a different t on some attempt
+OK   [seed 3] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OK   [seed 3] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OBS  [seed 3] (2) over the 13 apps pod_ms 2367071 against 2367071 in the event log; largest difference 1.0: d-a2 cpu_reserved_core_ms: got 45534, oracle 45535.0, diff -1.0, allowed +-18.8 -> ok
+OK   [seed 3] (2) each of the 33 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 3] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 3] (3) no batch holds more than 5 records (most 5; 39 batches hold exactly 5) []
+OK   [seed 3] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 3] (3) the app without the label (18 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 3] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 3] (3) the shortened batch size was reached: 39 batches hold exactly 5 records
+OBS  [seed 3] (4) in order of time 13 violation(s); in order of arrival 13 violation(s)
+FAIL [seed 3] (4) for each resource, in order of arrival, each record's start equals the end of the one before ["app d-none {\"rack\": \"r4\"}: record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.65.0 starts 1797799139266 but the one before (ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.47.1) ended 1797799129270 (gap 9996 ms)", "app d-b1 {\"rack\": \"r4\"}: record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.67.0 starts 1797799139266 but the one before (ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.52.1) ended 1797799129270 (gap 9996 ms)", "app d-b2 {\"rack\": \"r4\"}: record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.67.1 starts 1797799139266 but the one before (ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.52.4) ended 1797799129270 (gap 9996 ms)", "app d-b3 {\"rack\": \"r4\"}: record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.67.2 starts 1797799139266 but the one before (ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.53.2) ended 1797799129270 (gap 9996 ms)", "app d-b4 {\"rack\": \"r4\"}: record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.67.3 starts 1797799139266 but the one before (ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.54.0) ended 1797799129270 (gap 9996 ms)", "app d-a1 {\"rack\": \"r4\"}: record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.66.0 starts 1797799139266 but the one before (ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.49.1) ended 1797799129270 (gap 9996 ms)", "app d-a2 {\"rack\": \"r4\"}: record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.66.1 starts 1797799139266 but the one before (ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.49.4) ended 1797799129270 (gap 9996 ms)", "app d-a3 {\"rack\": \"r4\"}: record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.66.2 starts 1797799139266 but the one before (ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.50.2) ended 1797799129270 (gap 9996 ms)", "app d-a4 {\"rack\": \"r4\"}: record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.66.3 starts 1797799139266 but the one before (ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.51.0) ended 1797799129270 (gap 9996 ms)", "app d-c1 {\"rack\": \"r4\"}: record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.68.0 starts 1797799139266 but the one before (ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.55.1) ended 1797799129270 (gap 9996 ms)", "app d-c2 {\"rack\": \"r4\"}: record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.68.1 starts 1797799139266 but the one before (ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.55.4) ended 1797799129270 (gap 9996 ms)", "app d-c3 {\"rack\": \"r4\"}: record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.68.2 starts 1797799139266 but the one before (ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.56.2) ended 1797799129270 (gap 9996 ms)", "app d-c4 {\"rack\": \"r4\"}: record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.68.3 starts 1797799139266 but the one before (ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.57.0) ended 1797799129270 (gap 9996 ms)"]
+OBS  [seed 3] (4) the violations in full: [
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.47.1 app d-none labels {"env": "prod"} machine {"rack": "r4"} [1797799118766, 1797799129270] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.47 (split None, first arrival 83 at 1797799129422, 1 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.52.1 app d-b1 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799118766, 1797799129270] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.52 (split Some("b"), first arrival 85 at 1797799129426, 3 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.52.4 app d-b2 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799118766, 1797799129270] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.52 (split Some("b"), first arrival 85 at 1797799129426, 3 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.55.1 app d-c1 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799118766, 1797799129270] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.55 (split Some("c"), first arrival 86 at 1797799129427, 1 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.55.4 app d-c2 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799118766, 1797799129270] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.55 (split Some("c"), first arrival 86 at 1797799129427, 1 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.53.2 app d-b3 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799118766, 1797799129270] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.53 (split Some("b"), first arrival 87 at 1797799129429, 1 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.51.0 app d-a4 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799118766, 1797799129270] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.51 (split Some("a"), first arrival 88 at 1797799129430, 1 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.54.0 app d-b4 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799118766, 1797799129270] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.54 (split Some("b"), first arrival 89 at 1797799129432, 1 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.57.0 app d-c4 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799118766, 1797799129270] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.57 (split Some("c"), first arrival 90 at 1797799129433, 3 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.49.1 app d-a1 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799118766, 1797799129270] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.49 (split Some("a"), first arrival 91 at 1797799129434, 1 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.49.4 app d-a2 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799118766, 1797799129270] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.49 (split Some("a"), first arrival 91 at 1797799129434, 1 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.50.2 app d-a3 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799118766, 1797799129270] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.50 (split Some("a"), first arrival 92 at 1797799129436, 2 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.56.2 app d-c3 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799118766, 1797799129270] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.56 (split Some("c"), first arrival 93 at 1797799129437, 1 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.65.0 app d-none labels {"env": "prod"} machine {"rack": "r4"} [1797799139266, 1797799149770] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.65 (split None, first arrival 109 at 1797799149818, 1 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.67.0 app d-b1 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799139266, 1797799149770] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.67 (split Some("b"), first arrival 110 at 1797799149819, 1 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.67.1 app d-b2 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799139266, 1797799149770] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.67 (split Some("b"), first arrival 110 at 1797799149819, 1 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.67.2 app d-b3 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799139266, 1797799149770] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.67 (split Some("b"), first arrival 110 at 1797799149819, 1 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.67.3 app d-b4 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799139266, 1797799149770] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.67 (split Some("b"), first arrival 110 at 1797799149819, 1 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.66.0 app d-a1 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799139266, 1797799149770] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.66 (split Some("a"), first arrival 111 at 1797799149821, 2 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.66.1 app d-a2 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799139266, 1797799149770] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.66 (split Some("a"), first arrival 111 at 1797799149821, 2 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.66.2 app d-a3 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799139266, 1797799149770] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.66 (split Some("a"), first arrival 111 at 1797799149821, 2 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.66.3 app d-a4 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799139266, 1797799149770] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.66 (split Some("a"), first arrival 111 at 1797799149821, 2 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.68.0 app d-c1 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799139266, 1797799149770] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.68 (split Some("c"), first arrival 112 at 1797799149823, 1 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.68.1 app d-c2 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799139266, 1797799149770] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.68 (split Some("c"), first arrival 112 at 1797799149823, 1 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.68.2 app d-c3 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799139266, 1797799149770] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.68 (split Some("c"), first arrival 112 at 1797799149823, 1 attempts)
+OBS  [seed 3] (4) record ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.68.3 app d-c4 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799139266, 1797799149770] in batch ffc8ff3c-873c-4cab-95ef-d0f8a5d4307a.1.68 (split Some("c"), first arrival 112 at 1797799149823, 1 attempts)
+OBS  [seed 3] (4) kills: [(0, 2, 1797799093354, 1797799094579), (2, 0, 1797799106533, 1797799107559)]
+OBS  [seed 3] (4) a window with no record in 1 series: [56850, 66846] ms after the deploy (9996 ms), machine labels {"\"r4\"}"}; leader kills inside it []; the stop was requested at 60209 ms and the last pod stopped at 60790 ms after the deploy
+OK   [seed 3] no record is empty, holds a zero or ends before it starts []
+OK   [seed 3] (5) at least 20 retried deliveries happened: 45 (115 requests carrying 70 ids; 43 failed answers)
+OK   [seed 3] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 2, 0])
+OK   [seed 3] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 2, hold: true, held_n: 19, in_flight_before: 11, in_flight_after: 11, killed_at_ms: 1797799093354, elected_after_ms: 1183, back_at_ms: 1797799094579 })
+OK   [seed 3] the receiver answered as its schedule says and the schedule fails 29.6 % of the 115 requests (500 answered: 14, closed unanswered: 16, 200 answered: 72, never answered because the leader that sent them was killed: 13) []
+OK   [seed 3] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:35495/nca/usage"), "version": Number(1)})
+OK   [seed 3] (6) usage.get() reported a last error while the receiver was failing: 86 of 410 readings carried one; distinct values {"500 Internal Server Error", "http: connection error"}
+OBS  [seed 3] (6) most batches undelivered in a reading 11; readings with a batch undelivered 118; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 3] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 3] (6) first failed answer at request 4 (10324 ms after the deploy); first reading with a last error after it: Some((216, Some("500 Internal Server Error")))
+OBS  [seed 3] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 18 cases, min 58 ms, median 226 ms, max 603 ms
+OBS  [seed 3] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 7 cases, min 92 ms, median 2015 ms, max 2230 ms
+OBS  [seed 3] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 1 cases, min 4150 ms, median 4150 ms, max 4150 ms
+OBS  [seed 3] backoff: wait before repeat attempt 6 (gap between arrivals minus the receiver's delay on the failed one): 1 cases, min 1052 ms, median 1052 ms, max 1052 ms
+OBS  [seed 3] backoff: 21 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 18 repeats across a leader kill left out
+OBS  [seed 3] the nodes after the run: leaders in order [0, 2, 0]; killed [0, 2]
+===== SEED 3 done in 104 s: 1 false observation(s) =====
+===== SEED 4 =====
+OBS  [seed 4] deployed the webhook and 13 apps at 1797799177174; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 4] leader kill: node 0 was leader, 1 made leader 1134 ms after the kill began; first kill (request held) true, request 17 held; in flight at the receiver 1 just before the kill and 1 just after; node 0 started again by 1185 ms after the kill
+OBS  [seed 4] leader kill: node 1 was leader, 0 made leader 1181 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 1 just before the kill and 1 just after; node 1 started again by 1233 ms after the kill
+OBS  [seed 4] 60 s after the deploy: 68 requests, 21 retried deliveries; stopping the apps
+OBS  [seed 4] apps stopped 60 s after the deploy; quiescence reached 94 s after the deploy
+OK   [seed 4] quiescence: every pod stopped (last stop 60846), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 4] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:45113/nca/usage"), "version": Number(1)})
+SEED 4: requests 86, unique batches 61, retried deliveries 25, failed answers 25 (500: 10, closed unanswered: 14; 29.1 % of requests), unanswered at the end 1, leader changes 2 (kills; leaders seen in order [0, 1, 0]), unique records 228, batches of 5 records 35, most records in a batch 5, most requests in flight at the receiver 11
+OK   [seed 4] (1) every batch id has the form <cluster_id>.<series>.<seq> (61 of 61)
+OK   [seed 4] (1) every id was received at least once: one cluster {"0c2e5ce7-6694-4075-a7c2-6d0b3faf8637"}, series {1}, seq 1 to 61 with no seq missing (61 distinct ids, missing [])
+OK   [seed 4] (1) each record id is <batch id>.<index in records> []
+OK   [seed 4] (1) all bodies received under one id are byte for byte the same (25 repeated deliveries) []
+OK   [seed 4] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 4] 16 ids were received more than once (most attempts 5); 16 of them carry a different t on some attempt
+OK   [seed 4] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OK   [seed 4] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OBS  [seed 4] (2) over the 13 apps pod_ms 2365544 against 2365544 in the event log; largest difference 2.0: d-a1 cpu_reserved_core_ms: got 45315, oracle 45317.0, diff -2.0, allowed +-18.8 -> ok
+OK   [seed 4] (2) each of the 33 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 4] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 4] (3) no batch holds more than 5 records (most 5; 35 batches hold exactly 5) []
+OK   [seed 4] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 4] (3) the app without the label (15 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 4] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 4] (3) the shortened batch size was reached: 35 batches hold exactly 5 records
+OBS  [seed 4] (4) in order of time 0 violation(s); in order of arrival 0 violation(s)
+OK   [seed 4] (4) for each resource, in order of arrival, each record's start equals the end of the one before []
+OK   [seed 4] no record is empty, holds a zero or ends before it starts []
+OK   [seed 4] (5) at least 20 retried deliveries happened: 25 (86 requests carrying 61 ids; 25 failed answers)
+OK   [seed 4] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 1, 0])
+OK   [seed 4] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 1, hold: true, held_n: 17, in_flight_before: 1, in_flight_after: 1, killed_at_ms: 1797799194019, elected_after_ms: 1134, back_at_ms: 1797799195204 })
+OK   [seed 4] the receiver answered as its schedule says and the schedule fails 29.1 % of the 86 requests (500 answered: 10, closed unanswered: 14, 200 answered: 61, never answered because the leader that sent them was killed: 1) []
+OK   [seed 4] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:45113/nca/usage"), "version": Number(1)})
+OK   [seed 4] (6) usage.get() reported a last error while the receiver was failing: 71 of 391 readings carried one; distinct values {"500 Internal Server Error", "http: connection error"}
+OBS  [seed 4] (6) most batches undelivered in a reading 11; readings with a batch undelivered 106; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 4] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 4] (6) first failed answer at request 2 (11233 ms after the deploy); first reading with a last error after it: Some((287, Some("500 Internal Server Error")))
+OBS  [seed 4] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 16 cases, min 26 ms, median 177 ms, max 1203 ms
+OBS  [seed 4] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 6 cases, min 107 ms, median 2039 ms, max 2171 ms
+OBS  [seed 4] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 2 cases, min 4026 ms, median 4164 ms, max 4164 ms
+OBS  [seed 4] backoff: 15 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 1 repeats across a leader kill left out
+OBS  [seed 4] the nodes after the run: leaders in order [0, 1, 0]; killed [0, 1]
+===== SEED 4 done in 100 s: 0 false observation(s) =====
+===== SEED 5 =====
+OBS  [seed 5] deployed the webhook and 13 apps at 1797799276688; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 5] leader kill: node 0 was leader, 2 made leader 1033 ms after the kill began; first kill (request held) true, request 18 held; in flight at the receiver 11 just before the kill and 11 just after; node 0 started again by 1073 ms after the kill
+OBS  [seed 5] leader kill: node 2 was leader, 1 made leader 1086 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 11 just before the kill and 11 just after; node 2 started again by 1138 ms after the kill
+OBS  [seed 5] 60 s after the deploy: 93 requests, 36 retried deliveries; stopping the apps
+OBS  [seed 5] apps stopped 60 s after the deploy; quiescence reached 103 s after the deploy
+OK   [seed 5] quiescence: every pod stopped (last stop 60677), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 5] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:38019/nca/usage"), "version": Number(1)})
+SEED 5: requests 114, unique batches 71, retried deliveries 43, failed answers 43 (500: 17, closed unanswered: 14; 37.7 % of requests), unanswered at the end 12, leader changes 2 (kills; leaders seen in order [0, 2, 1]), unique records 267, batches of 5 records 42, most records in a batch 5, most requests in flight at the receiver 12
+OK   [seed 5] (1) every batch id has the form <cluster_id>.<series>.<seq> (71 of 71)
+OK   [seed 5] (1) every id was received at least once: one cluster {"76a8d86b-3949-4cce-9cac-94b4a2317f1b"}, series {1}, seq 1 to 71 with no seq missing (71 distinct ids, missing [])
+OK   [seed 5] (1) each record id is <batch id>.<index in records> []
+OK   [seed 5] (1) all bodies received under one id are byte for byte the same (43 repeated deliveries) []
+OK   [seed 5] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 5] 31 ids were received more than once (most attempts 6); 31 of them carry a different t on some attempt
+OK   [seed 5] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OK   [seed 5] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OBS  [seed 5] (2) over the 13 apps pod_ms 2361669 against 2361669 in the event log; largest difference 2.2: d-a2 cpu_reserved_core_ms: got 45429, oracle 45431.2, diff -2.2, allowed +-18.8 -> ok
+OK   [seed 5] (2) each of the 33 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 5] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 5] (3) no batch holds more than 5 records (most 5; 42 batches hold exactly 5) []
+OK   [seed 5] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 5] (3) the app without the label (18 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 5] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 5] (3) the shortened batch size was reached: 42 batches hold exactly 5 records
+OBS  [seed 5] (4) in order of time 0 violation(s); in order of arrival 0 violation(s)
+OK   [seed 5] (4) for each resource, in order of arrival, each record's start equals the end of the one before []
+OK   [seed 5] no record is empty, holds a zero or ends before it starts []
+OK   [seed 5] (5) at least 20 retried deliveries happened: 43 (114 requests carrying 71 ids; 43 failed answers)
+OK   [seed 5] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 2, 1])
+OK   [seed 5] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 2, hold: true, held_n: 18, in_flight_before: 11, in_flight_after: 11, killed_at_ms: 1797799298034, elected_after_ms: 1033, back_at_ms: 1797799299107 })
+OK   [seed 5] the receiver answered as its schedule says and the schedule fails 29.8 % of the 114 requests (500 answered: 17, closed unanswered: 14, 200 answered: 71, never answered because the leader that sent them was killed: 12) []
+OK   [seed 5] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:38019/nca/usage"), "version": Number(1)})
+OK   [seed 5] (6) usage.get() reported a last error while the receiver was failing: 70 of 448 readings carried one; distinct values {"500 Internal Server Error", "http: connection error"}
+OBS  [seed 5] (6) most batches undelivered in a reading 11; readings with a batch undelivered 103; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 5] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 5] (6) first failed answer at request 4 (10942 ms after the deploy); first reading with a last error after it: Some((1603, Some("http: connection error")))
+OBS  [seed 5] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 20 cases, min 30 ms, median 200 ms, max 1315 ms
+OBS  [seed 5] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 5 cases, min 274 ms, median 2128 ms, max 2171 ms
+OBS  [seed 5] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 2 cases, min 238 ms, median 547 ms, max 547 ms
+OBS  [seed 5] backoff: 23 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 16 repeats across a leader kill left out
+OBS  [seed 5] the nodes after the run: leaders in order [0, 2, 1]; killed [0, 2]
+===== SEED 5 done in 108 s: 0 false observation(s) =====
+===== SEED 6 =====
+OBS  [seed 6] deployed the webhook and 13 apps at 1797799384693; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 6] leader kill: node 0 was leader, 1 made leader 1030 ms after the kill began; first kill (request held) true, request 18 held; in flight at the receiver 11 just before the kill and 11 just after; node 0 started again by 1072 ms after the kill
+OBS  [seed 6] leader kill: node 1 was leader, 0 made leader 930 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 11 just before the kill and 11 just after; node 1 started again by 986 ms after the kill
+OBS  [seed 6] 60 s after the deploy: 92 requests, 35 retried deliveries; stopping the apps
+OBS  [seed 6] apps stopped 60 s after the deploy; quiescence reached 101 s after the deploy
+OK   [seed 6] quiescence: every pod stopped (last stop 61134), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 6] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:44679/nca/usage"), "version": Number(1)})
+SEED 6: requests 113, unique batches 71, retried deliveries 42, failed answers 42 (500: 12, closed unanswered: 18; 37.2 % of requests), unanswered at the end 12, leader changes 2 (kills; leaders seen in order [0, 1, 0]), unique records 267, batches of 5 records 39, most records in a batch 5, most requests in flight at the receiver 12
+OK   [seed 6] (1) every batch id has the form <cluster_id>.<series>.<seq> (71 of 71)
+OK   [seed 6] (1) every id was received at least once: one cluster {"79bad8f2-2bd3-4e98-88db-524471c1b272"}, series {1}, seq 1 to 71 with no seq missing (71 distinct ids, missing [])
+OK   [seed 6] (1) each record id is <batch id>.<index in records> []
+OK   [seed 6] (1) all bodies received under one id are byte for byte the same (42 repeated deliveries) []
+OK   [seed 6] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 6] 30 ids were received more than once (most attempts 5); 30 of them carry a different t on some attempt
+OK   [seed 6] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OK   [seed 6] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OBS  [seed 6] (2) over the 13 apps pod_ms 2380592 against 2380592 in the event log; largest difference 1.8: d-a2 cpu_reserved_core_ms: got 45793, oracle 45794.8, diff -1.8, allowed +-18.8 -> ok
+OK   [seed 6] (2) each of the 33 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 6] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 6] (3) no batch holds more than 5 records (most 5; 39 batches hold exactly 5) []
+OK   [seed 6] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 6] (3) the app without the label (18 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 6] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 6] (3) the shortened batch size was reached: 39 batches hold exactly 5 records
+OBS  [seed 6] (4) in order of time 13 violation(s); in order of arrival 13 violation(s)
+FAIL [seed 6] (4) for each resource, in order of arrival, each record's start equals the end of the one before ["app d-a4 {\"rack\": \"r4\"}: record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.66.0 starts 1797799452400 but the one before (79bad8f2-2bd3-4e98-88db-524471c1b272.1.51.0) ended 1797799441902 (gap 10498 ms)", "app d-b1 {\"rack\": \"r4\"}: record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.67.0 starts 1797799452400 but the one before (79bad8f2-2bd3-4e98-88db-524471c1b272.1.52.1) ended 1797799441902 (gap 10498 ms)", "app d-b2 {\"rack\": \"r4\"}: record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.67.1 starts 1797799452400 but the one before (79bad8f2-2bd3-4e98-88db-524471c1b272.1.52.4) ended 1797799441902 (gap 10498 ms)", "app d-b3 {\"rack\": \"r4\"}: record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.67.2 starts 1797799452400 but the one before (79bad8f2-2bd3-4e98-88db-524471c1b272.1.53.2) ended 1797799441902 (gap 10498 ms)", "app d-b4 {\"rack\": \"r4\"}: record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.67.3 starts 1797799452400 but the one before (79bad8f2-2bd3-4e98-88db-524471c1b272.1.54.0) ended 1797799441902 (gap 10498 ms)", "app d-none {\"rack\": \"r4\"}: record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.65.0 starts 1797799452400 but the one before (79bad8f2-2bd3-4e98-88db-524471c1b272.1.47.1) ended 1797799441902 (gap 10498 ms)", "app d-c1 {\"rack\": \"r4\"}: record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.68.0 starts 1797799452400 but the one before (79bad8f2-2bd3-4e98-88db-524471c1b272.1.55.1) ended 1797799441902 (gap 10498 ms)", "app d-c2 {\"rack\": \"r4\"}: record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.68.1 starts 1797799452400 but the one before (79bad8f2-2bd3-4e98-88db-524471c1b272.1.55.4) ended 1797799441902 (gap 10498 ms)", "app d-c3 {\"rack\": \"r4\"}: record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.68.2 starts 1797799452400 but the one before (79bad8f2-2bd3-4e98-88db-524471c1b272.1.56.2) ended 1797799441902 (gap 10498 ms)", "app d-c4 {\"rack\": \"r4\"}: record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.68.3 starts 1797799452400 but the one before (79bad8f2-2bd3-4e98-88db-524471c1b272.1.57.0) ended 1797799441902 (gap 10498 ms)", "app d-a1 {\"rack\": \"r4\"}: record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.70.0 starts 1797799452400 but the one before (79bad8f2-2bd3-4e98-88db-524471c1b272.1.49.1) ended 1797799441902 (gap 10498 ms)", "app d-a2 {\"rack\": \"r4\"}: record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.70.1 starts 1797799452400 but the one before (79bad8f2-2bd3-4e98-88db-524471c1b272.1.49.4) ended 1797799441902 (gap 10498 ms)", "app d-a3 {\"rack\": \"r4\"}: record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.70.2 starts 1797799452400 but the one before (79bad8f2-2bd3-4e98-88db-524471c1b272.1.50.2) ended 1797799441902 (gap 10498 ms)"]
+OBS  [seed 6] (4) the violations in full: [
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.52.1 app d-b1 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799431402, 1797799441902] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.52 (split Some("b"), first arrival 77 at 1797799442055, 1 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.52.4 app d-b2 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799431402, 1797799441902] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.52 (split Some("b"), first arrival 77 at 1797799442055, 1 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.47.1 app d-none labels {"env": "prod"} machine {"rack": "r4"} [1797799431402, 1797799441902] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.47 (split None, first arrival 78 at 1797799442056, 1 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.54.0 app d-b4 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799431402, 1797799441902] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.54 (split Some("b"), first arrival 79 at 1797799442057, 2 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.49.1 app d-a1 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799431402, 1797799441902] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.49 (split Some("a"), first arrival 80 at 1797799442058, 2 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.49.4 app d-a2 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799431402, 1797799441902] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.49 (split Some("a"), first arrival 80 at 1797799442058, 2 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.55.1 app d-c1 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799431402, 1797799441902] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.55 (split Some("c"), first arrival 81 at 1797799442059, 1 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.55.4 app d-c2 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799431402, 1797799441902] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.55 (split Some("c"), first arrival 81 at 1797799442059, 1 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.57.0 app d-c4 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799431402, 1797799441902] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.57 (split Some("c"), first arrival 82 at 1797799442060, 1 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.50.2 app d-a3 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799431402, 1797799441902] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.50 (split Some("a"), first arrival 83 at 1797799442062, 2 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.51.0 app d-a4 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799431402, 1797799441902] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.51 (split Some("a"), first arrival 84 at 1797799442063, 2 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.53.2 app d-b3 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799431402, 1797799441902] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.53 (split Some("b"), first arrival 86 at 1797799442065, 2 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.56.2 app d-c3 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799431402, 1797799441902] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.56 (split Some("c"), first arrival 87 at 1797799442066, 1 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.66.0 app d-a4 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799452400, 1797799462900] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.66 (split Some("a"), first arrival 104 at 1797799463054, 1 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.67.0 app d-b1 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799452400, 1797799462900] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.67 (split Some("b"), first arrival 105 at 1797799463056, 1 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.67.1 app d-b2 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799452400, 1797799462900] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.67 (split Some("b"), first arrival 105 at 1797799463056, 1 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.67.2 app d-b3 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799452400, 1797799462900] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.67 (split Some("b"), first arrival 105 at 1797799463056, 1 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.67.3 app d-b4 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799452400, 1797799462900] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.67 (split Some("b"), first arrival 105 at 1797799463056, 1 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.65.0 app d-none labels {"env": "prod"} machine {"rack": "r4"} [1797799452400, 1797799462900] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.65 (split None, first arrival 106 at 1797799463058, 1 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.68.0 app d-c1 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799452400, 1797799462900] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.68 (split Some("c"), first arrival 107 at 1797799463059, 1 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.68.1 app d-c2 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799452400, 1797799462900] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.68 (split Some("c"), first arrival 107 at 1797799463059, 1 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.68.2 app d-c3 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799452400, 1797799462900] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.68 (split Some("c"), first arrival 107 at 1797799463059, 1 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.68.3 app d-c4 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799452400, 1797799462900] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.68 (split Some("c"), first arrival 107 at 1797799463059, 1 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.70.0 app d-a1 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799452400, 1797799473405] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.70 (split Some("a"), first arrival 109 at 1797799473454, 2 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.70.1 app d-a2 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799452400, 1797799473405] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.70 (split Some("a"), first arrival 109 at 1797799473454, 2 attempts)
+OBS  [seed 6] (4) record 79bad8f2-2bd3-4e98-88db-524471c1b272.1.70.2 app d-a3 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799452400, 1797799473405] in batch 79bad8f2-2bd3-4e98-88db-524471c1b272.1.70 (split Some("a"), first arrival 109 at 1797799473454, 2 attempts)
+OBS  [seed 6] (4) kills: [(0, 1, 1797799405625, 1797799406697), (1, 0, 1797799419202, 1797799420188)]
+OBS  [seed 6] (4) a window with no record in 1 series: [57209, 67707] ms after the deploy (10498 ms), machine labels {"\"r4\"}"}; leader kills inside it []; the stop was requested at 60555 ms and the last pod stopped at 61134 ms after the deploy
+OK   [seed 6] no record is empty, holds a zero or ends before it starts []
+OK   [seed 6] (5) at least 20 retried deliveries happened: 42 (113 requests carrying 71 ids; 42 failed answers)
+OK   [seed 6] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 1, 0])
+OK   [seed 6] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 1, hold: true, held_n: 18, in_flight_before: 11, in_flight_after: 11, killed_at_ms: 1797799405625, elected_after_ms: 1030, back_at_ms: 1797799406697 })
+OK   [seed 6] the receiver answered as its schedule says and the schedule fails 30.1 % of the 113 requests (500 answered: 12, closed unanswered: 18, 200 answered: 71, never answered because the leader that sent them was killed: 12) []
+OK   [seed 6] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:44679/nca/usage"), "version": Number(1)})
+OK   [seed 6] (6) usage.get() reported a last error while the receiver was failing: 107 of 424 readings carried one; distinct values {"500 Internal Server Error", "http: connection error"}
+OBS  [seed 6] (6) most batches undelivered in a reading 11; readings with a batch undelivered 142; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 6] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 6] (6) first failed answer at request 1 (321 ms after the deploy); first reading with a last error after it: Some((544, Some("http: connection error")))
+OBS  [seed 6] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 19 cases, min 29 ms, median 185 ms, max 1279 ms
+OBS  [seed 6] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 3 cases, min 240 ms, median 488 ms, max 2225 ms
+OBS  [seed 6] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 2 cases, min 355 ms, median 4376 ms, max 4376 ms
+OBS  [seed 6] backoff: wait before repeat attempt 5 (gap between arrivals minus the receiver's delay on the failed one): 1 cases, min 3511 ms, median 3511 ms, max 3511 ms
+OBS  [seed 6] backoff: 18 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 17 repeats across a leader kill left out
+OBS  [seed 6] the nodes after the run: leaders in order [0, 1, 0]; killed [0, 1]
+===== SEED 6 done in 106 s: 1 false observation(s) =====
+===== SEED 7 =====
+OBS  [seed 7] deployed the webhook and 13 apps at 1797799490677; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 7] leader kill: node 0 was leader, 1 made leader 979 ms after the kill began; first kill (request held) true, request 19 held; in flight at the receiver 11 just before the kill and 11 just after; node 0 started again by 1032 ms after the kill
+OBS  [seed 7] leader kill: node 1 was leader, 0 made leader 927 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 11 just before the kill and 11 just after; node 1 started again by 980 ms after the kill
+OBS  [seed 7] 60 s after the deploy: 79 requests, 33 retried deliveries; stopping the apps
+OBS  [seed 7] apps stopped 60 s after the deploy; quiescence reached 103 s after the deploy
+OK   [seed 7] quiescence: every pod stopped (last stop 60589), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 7] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:46057/nca/usage"), "version": Number(1)})
+SEED 7: requests 100, unique batches 61, retried deliveries 39, failed answers 39 (500: 14, closed unanswered: 14; 39.0 % of requests), unanswered at the end 11, leader changes 2 (kills; leaders seen in order [0, 1, 0]), unique records 228, batches of 5 records 35, most records in a batch 5, most requests in flight at the receiver 12
+OK   [seed 7] (1) every batch id has the form <cluster_id>.<series>.<seq> (61 of 61)
+OK   [seed 7] (1) every id was received at least once: one cluster {"185b0373-f43d-45f7-a5d6-fff99c85a2f2"}, series {1}, seq 1 to 61 with no seq missing (61 distinct ids, missing [])
+OK   [seed 7] (1) each record id is <batch id>.<index in records> []
+OK   [seed 7] (1) all bodies received under one id are byte for byte the same (39 repeated deliveries) []
+OK   [seed 7] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 7] 27 ids were received more than once (most attempts 4); 27 of them carry a different t on some attempt
+OK   [seed 7] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OK   [seed 7] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OBS  [seed 7] (2) over the 13 apps pod_ms 2359514 against 2359514 in the event log; largest difference 1.5: d-a1 cpu_reserved_core_ms: got 45200, oracle 45201.5, diff -1.5, allowed +-18.8 -> ok
+OK   [seed 7] (2) each of the 33 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 7] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 7] (3) no batch holds more than 5 records (most 5; 35 batches hold exactly 5) []
+OK   [seed 7] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 7] (3) the app without the label (15 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 7] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 7] (3) the shortened batch size was reached: 35 batches hold exactly 5 records
+OBS  [seed 7] (4) in order of time 0 violation(s); in order of arrival 0 violation(s)
+OK   [seed 7] (4) for each resource, in order of arrival, each record's start equals the end of the one before []
+OK   [seed 7] no record is empty, holds a zero or ends before it starts []
+OK   [seed 7] (5) at least 20 retried deliveries happened: 39 (100 requests carrying 61 ids; 39 failed answers)
+OK   [seed 7] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 1, 0])
+OK   [seed 7] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 1, hold: true, held_n: 19, in_flight_before: 11, in_flight_after: 11, killed_at_ms: 1797799511567, elected_after_ms: 979, back_at_ms: 1797799512599 })
+OK   [seed 7] the receiver answered as its schedule says and the schedule fails 30.0 % of the 100 requests (500 answered: 14, closed unanswered: 14, 200 answered: 61, never answered because the leader that sent them was killed: 11) []
+OK   [seed 7] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:46057/nca/usage"), "version": Number(1)})
+OK   [seed 7] (6) usage.get() reported a last error while the receiver was failing: 57 of 446 readings carried one; distinct values {"500 Internal Server Error", "http: connection error"}
+OBS  [seed 7] (6) most batches undelivered in a reading 11; readings with a batch undelivered 83; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 7] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 7] (6) first failed answer at request 3 (10874 ms after the deploy); first reading with a last error after it: Some((1262, Some("http: connection error")))
+OBS  [seed 7] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 16 cases, min 46 ms, median 209 ms, max 1139 ms
+OBS  [seed 7] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 6 cases, min 67 ms, median 567 ms, max 2188 ms
+OBS  [seed 7] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 2 cases, min 2042 ms, median 2202 ms, max 2202 ms
+OBS  [seed 7] backoff: 19 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 15 repeats across a leader kill left out
+OBS  [seed 7] the nodes after the run: leaders in order [0, 1, 0]; killed [0, 1]
+===== SEED 7 done in 108 s: 0 false observation(s) =====
+===== SEED 8 =====
+OBS  [seed 8] deployed the webhook and 13 apps at 1797799598501; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 8] leader kill: node 0 was leader, 2 made leader 925 ms after the kill began; first kill (request held) true, request 18 held; in flight at the receiver 11 just before the kill and 11 just after; node 0 started again by 989 ms after the kill
+OBS  [seed 8] leader kill: node 2 was leader, 1 made leader 1031 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 11 just before the kill and 11 just after; node 2 started again by 1084 ms after the kill
+OBS  [seed 8] 60 s after the deploy: 77 requests, 31 retried deliveries; stopping the apps
+OBS  [seed 8] apps stopped 60 s after the deploy; quiescence reached 103 s after the deploy
+OK   [seed 8] quiescence: every pod stopped (last stop 61009), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 8] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:35229/nca/usage"), "version": Number(1)})
+SEED 8: requests 100, unique batches 61, retried deliveries 39, failed answers 39 (500: 19, closed unanswered: 9; 39.0 % of requests), unanswered at the end 11, leader changes 2 (kills; leaders seen in order [0, 2, 1]), unique records 228, batches of 5 records 35, most records in a batch 5, most requests in flight at the receiver 12
+OK   [seed 8] (1) every batch id has the form <cluster_id>.<series>.<seq> (61 of 61)
+OK   [seed 8] (1) every id was received at least once: one cluster {"60e87aca-2931-46d9-908d-a6b8ee815c16"}, series {1}, seq 1 to 61 with no seq missing (61 distinct ids, missing [])
+OK   [seed 8] (1) each record id is <batch id>.<index in records> []
+OK   [seed 8] (1) all bodies received under one id are byte for byte the same (39 repeated deliveries) []
+OK   [seed 8] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 8] 28 ids were received more than once (most attempts 4); 28 of them carry a different t on some attempt
+OK   [seed 8] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OK   [seed 8] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OBS  [seed 8] (2) over the 13 apps pod_ms 2374716 against 2374716 in the event log; largest difference 0.8: d-a2 cpu_reserved_core_ms: got 45681, oracle 45681.8, diff -0.8, allowed +-18.8 -> ok
+OK   [seed 8] (2) each of the 33 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 8] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 8] (3) no batch holds more than 5 records (most 5; 35 batches hold exactly 5) []
+OK   [seed 8] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 8] (3) the app without the label (15 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 8] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 8] (3) the shortened batch size was reached: 35 batches hold exactly 5 records
+OBS  [seed 8] (4) in order of time 0 violation(s); in order of arrival 0 violation(s)
+OK   [seed 8] (4) for each resource, in order of arrival, each record's start equals the end of the one before []
+OK   [seed 8] no record is empty, holds a zero or ends before it starts []
+OK   [seed 8] (5) at least 20 retried deliveries happened: 39 (100 requests carrying 61 ids; 39 failed answers)
+OK   [seed 8] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 2, 1])
+OK   [seed 8] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 2, hold: true, held_n: 18, in_flight_before: 11, in_flight_after: 11, killed_at_ms: 1797799619455, elected_after_ms: 925, back_at_ms: 1797799620444 })
+OK   [seed 8] the receiver answered as its schedule says and the schedule fails 30.0 % of the 100 requests (500 answered: 19, closed unanswered: 9, 200 answered: 61, never answered because the leader that sent them was killed: 11) []
+OK   [seed 8] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:35229/nca/usage"), "version": Number(1)})
+OK   [seed 8] (6) usage.get() reported a last error while the receiver was failing: 41 of 444 readings carried one; distinct values {"500 Internal Server Error", "http: connection error"}
+OBS  [seed 8] (6) most batches undelivered in a reading 11; readings with a batch undelivered 81; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 8] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 8] (6) first failed answer at request 1 (345 ms after the deploy); first reading with a last error after it: Some((933, Some("http: connection error")))
+OBS  [seed 8] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 17 cases, min 15 ms, median 189 ms, max 1196 ms
+OBS  [seed 8] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 4 cases, min 180 ms, median 256 ms, max 2101 ms
+OBS  [seed 8] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 2 cases, min 58 ms, median 166 ms, max 166 ms
+OBS  [seed 8] backoff: 19 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 16 repeats across a leader kill left out
+OBS  [seed 8] the nodes after the run: leaders in order [0, 2, 1]; killed [0, 2]
+===== SEED 8 done in 108 s: 0 false observation(s) =====
+===== SEED 9 =====
+OBS  [seed 9] deployed the webhook and 13 apps at 1797799706272; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 9] leader kill: node 0 was leader, 1 made leader 975 ms after the kill began; first kill (request held) true, request 18 held; in flight at the receiver 11 just before the kill and 11 just after; node 0 started again by 1035 ms after the kill
+OBS  [seed 9] leader kill: node 1 was leader, 2 made leader 1080 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 11 just before the kill and 11 just after; node 1 started again by 1132 ms after the kill
+OBS  [seed 9] 60 s after the deploy: 88 requests, 31 retried deliveries; stopping the apps
+OBS  [seed 9] apps stopped 60 s after the deploy; quiescence reached 100 s after the deploy
+OK   [seed 9] quiescence: every pod stopped (last stop 60813), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 9] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:44975/nca/usage"), "version": Number(1)})
+SEED 9: requests 111, unique batches 71, retried deliveries 40, failed answers 40 (500: 15, closed unanswered: 14; 36.0 % of requests), unanswered at the end 11, leader changes 2 (kills; leaders seen in order [0, 1, 2]), unique records 267, batches of 5 records 42, most records in a batch 5, most requests in flight at the receiver 12
+OK   [seed 9] (1) every batch id has the form <cluster_id>.<series>.<seq> (71 of 71)
+OK   [seed 9] (1) every id was received at least once: one cluster {"7ce5861e-bee2-41ac-8b2d-b7074812a2cf"}, series {1}, seq 1 to 71 with no seq missing (71 distinct ids, missing [])
+OK   [seed 9] (1) each record id is <batch id>.<index in records> []
+OK   [seed 9] (1) all bodies received under one id are byte for byte the same (40 repeated deliveries) []
+OK   [seed 9] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 9] 30 ids were received more than once (most attempts 4); 30 of them carry a different t on some attempt
+OK   [seed 9] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OK   [seed 9] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OBS  [seed 9] (2) over the 13 apps pod_ms 2368333 against 2368333 in the event log; largest difference 2.0: d-a2 cpu_reserved_core_ms: got 45557, oracle 45559.0, diff -2.0, allowed +-18.8 -> ok
+OK   [seed 9] (2) each of the 33 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 9] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 9] (3) no batch holds more than 5 records (most 5; 42 batches hold exactly 5) []
+OK   [seed 9] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 9] (3) the app without the label (18 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 9] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 9] (3) the shortened batch size was reached: 42 batches hold exactly 5 records
+OBS  [seed 9] (4) in order of time 0 violation(s); in order of arrival 0 violation(s)
+OK   [seed 9] (4) for each resource, in order of arrival, each record's start equals the end of the one before []
+OK   [seed 9] no record is empty, holds a zero or ends before it starts []
+OK   [seed 9] (5) at least 20 retried deliveries happened: 40 (111 requests carrying 71 ids; 40 failed answers)
+OK   [seed 9] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 1, 2])
+OK   [seed 9] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 1, hold: true, held_n: 18, in_flight_before: 11, in_flight_after: 11, killed_at_ms: 1797799727650, elected_after_ms: 975, back_at_ms: 1797799728685 })
+OK   [seed 9] the receiver answered as its schedule says and the schedule fails 29.7 % of the 111 requests (500 answered: 15, closed unanswered: 14, 200 answered: 71, never answered because the leader that sent them was killed: 11) []
+OK   [seed 9] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:44975/nca/usage"), "version": Number(1)})
+OK   [seed 9] (6) usage.get() reported a last error while the receiver was failing: 58 of 420 readings carried one; distinct values {"500 Internal Server Error", "http: connection error"}
+OBS  [seed 9] (6) most batches undelivered in a reading 11; readings with a batch undelivered 85; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 9] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 9] (6) first failed answer at request 5 (10962 ms after the deploy); first reading with a last error after it: Some((1570, Some("http: connection error")))
+OBS  [seed 9] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 19 cases, min 56 ms, median 218 ms, max 1205 ms
+OBS  [seed 9] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 6 cases, min 52 ms, median 2005 ms, max 2181 ms
+OBS  [seed 9] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 1 cases, min 299 ms, median 299 ms, max 299 ms
+OBS  [seed 9] backoff: 20 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 14 repeats across a leader kill left out
+OBS  [seed 9] the nodes after the run: leaders in order [0, 1, 2]; killed [0, 1]
+===== SEED 9 done in 106 s: 0 false observation(s) =====
+===== SEED 10 =====
+OBS  [seed 10] deployed the webhook and 13 apps at 1797799812033; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 10] leader kill: node 0 was leader, 1 made leader 1153 ms after the kill began; first kill (request held) true, request 17 held; in flight at the receiver 1 just before the kill and 1 just after; node 0 started again by 1311 ms after the kill
+OBS  [seed 10] leader kill: node 1 was leader, 0 made leader 1178 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 1 just before the kill and 1 just after; node 1 started again by 1226 ms after the kill
+OBS  [seed 10] 70 s after the deploy: 82 requests, 24 retried deliveries; stopping the apps
+OBS  [seed 10] apps stopped 70 s after the deploy; quiescence reached 110 s after the deploy
+OK   [seed 10] quiescence: every pod stopped (last stop 70753), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 10] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:41755/nca/usage"), "version": Number(1)})
+SEED 10: requests 101, unique batches 71, retried deliveries 30, failed answers 30 (500: 19, closed unanswered: 10; 29.7 % of requests), unanswered at the end 1, leader changes 2 (kills; leaders seen in order [0, 1, 0]), unique records 270, batches of 5 records 39, most records in a batch 5, most requests in flight at the receiver 11
+OK   [seed 10] (1) every batch id has the form <cluster_id>.<series>.<seq> (71 of 71)
+OK   [seed 10] (1) every id was received at least once: one cluster {"94070a3b-e6a3-4ace-b1eb-e7092c241400"}, series {1}, seq 1 to 71 with no seq missing (71 distinct ids, missing [])
+OK   [seed 10] (1) each record id is <batch id>.<index in records> []
+OK   [seed 10] (1) all bodies received under one id are byte for byte the same (30 repeated deliveries) []
+OK   [seed 10] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 10] 22 ids were received more than once (most attempts 5); 22 of them carry a different t on some attempt
+OK   [seed 10] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OK   [seed 10] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 117 sums) []
+OBS  [seed 10] (2) over the 13 apps pod_ms 2755887 against 2755887 in the event log; largest difference 1.8: d-a2 cpu_reserved_core_ms: got 53010, oracle 53011.8, diff -1.8, allowed +-18.8 -> ok
+OK   [seed 10] (2) each of the 36 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 10] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 10] (3) no batch holds more than 5 records (most 5; 39 batches hold exactly 5) []
+OK   [seed 10] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 10] (3) the app without the label (18 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 10] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 10] (3) the shortened batch size was reached: 39 batches hold exactly 5 records
+OBS  [seed 10] (4) in order of time 13 violation(s); in order of arrival 13 violation(s)
+FAIL [seed 10] (4) for each resource, in order of arrival, each record's start equals the end of the one before ["app d-none {\"rack\": \"r4\"}: record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.66.0 starts 1797799891094 but the one before (94070a3b-e6a3-4ace-b1eb-e7092c241400.1.48.1) ended 1797799881093 (gap 10001 ms)", "app d-a1 {\"rack\": \"r4\"}: record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.67.0 starts 1797799891094 but the one before (94070a3b-e6a3-4ace-b1eb-e7092c241400.1.50.1) ended 1797799881093 (gap 10001 ms)", "app d-a2 {\"rack\": \"r4\"}: record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.67.1 starts 1797799891094 but the one before (94070a3b-e6a3-4ace-b1eb-e7092c241400.1.50.4) ended 1797799881093 (gap 10001 ms)", "app d-a3 {\"rack\": \"r4\"}: record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.67.2 starts 1797799891094 but the one before (94070a3b-e6a3-4ace-b1eb-e7092c241400.1.51.2) ended 1797799881093 (gap 10001 ms)", "app d-a4 {\"rack\": \"r4\"}: record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.67.3 starts 1797799891094 but the one before (94070a3b-e6a3-4ace-b1eb-e7092c241400.1.52.0) ended 1797799881093 (gap 10001 ms)", "app d-b1 {\"rack\": \"r4\"}: record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.68.0 starts 1797799891094 but the one before (94070a3b-e6a3-4ace-b1eb-e7092c241400.1.53.1) ended 1797799881093 (gap 10001 ms)", "app d-b2 {\"rack\": \"r4\"}: record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.68.1 starts 1797799891094 but the one before (94070a3b-e6a3-4ace-b1eb-e7092c241400.1.53.4) ended 1797799881093 (gap 10001 ms)", "app d-b3 {\"rack\": \"r4\"}: record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.68.2 starts 1797799891094 but the one before (94070a3b-e6a3-4ace-b1eb-e7092c241400.1.54.2) ended 1797799881093 (gap 10001 ms)", "app d-b4 {\"rack\": \"r4\"}: record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.68.3 starts 1797799891094 but the one before (94070a3b-e6a3-4ace-b1eb-e7092c241400.1.55.0) ended 1797799881093 (gap 10001 ms)", "app d-c1 {\"rack\": \"r4\"}: record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.69.0 starts 1797799891094 but the one before (94070a3b-e6a3-4ace-b1eb-e7092c241400.1.56.1) ended 1797799881093 (gap 10001 ms)", "app d-c2 {\"rack\": \"r4\"}: record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.69.1 starts 1797799891094 but the one before (94070a3b-e6a3-4ace-b1eb-e7092c241400.1.56.4) ended 1797799881093 (gap 10001 ms)", "app d-c3 {\"rack\": \"r4\"}: record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.69.2 starts 1797799891094 but the one before (94070a3b-e6a3-4ace-b1eb-e7092c241400.1.57.2) ended 1797799881093 (gap 10001 ms)", "app d-c4 {\"rack\": \"r4\"}: record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.69.3 starts 1797799891094 but the one before (94070a3b-e6a3-4ace-b1eb-e7092c241400.1.58.0) ended 1797799881093 (gap 10001 ms)"]
+OBS  [seed 10] (4) the violations in full: [
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.48.1 app d-none labels {"env": "prod"} machine {"rack": "r4"} [1797799871092, 1797799881093] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.48 (split None, first arrival 67 at 1797799881143, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.55.0 app d-b4 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799871092, 1797799881093] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.55 (split Some("b"), first arrival 68 at 1797799881144, 2 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.58.0 app d-c4 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799871092, 1797799881093] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.58 (split Some("c"), first arrival 69 at 1797799881145, 2 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.56.1 app d-c1 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799871092, 1797799881093] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.56 (split Some("c"), first arrival 70 at 1797799881146, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.56.4 app d-c2 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799871092, 1797799881093] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.56 (split Some("c"), first arrival 70 at 1797799881146, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.54.2 app d-b3 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799871092, 1797799881093] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.54 (split Some("b"), first arrival 71 at 1797799881147, 2 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.50.1 app d-a1 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799871092, 1797799881093] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.50 (split Some("a"), first arrival 73 at 1797799881149, 2 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.50.4 app d-a2 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799871092, 1797799881093] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.50 (split Some("a"), first arrival 73 at 1797799881149, 2 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.57.2 app d-c3 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799871092, 1797799881093] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.57 (split Some("c"), first arrival 74 at 1797799881150, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.51.2 app d-a3 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799871092, 1797799881093] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.51 (split Some("a"), first arrival 75 at 1797799881151, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.53.1 app d-b1 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799871092, 1797799881093] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.53 (split Some("b"), first arrival 76 at 1797799881152, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.53.4 app d-b2 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799871092, 1797799881093] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.53 (split Some("b"), first arrival 76 at 1797799881152, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.52.0 app d-a4 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799871092, 1797799881093] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.52 (split Some("a"), first arrival 77 at 1797799881153, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.66.0 app d-none labels {"env": "prod"} machine {"rack": "r4"} [1797799891094, 1797799901590] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.66 (split None, first arrival 94 at 1797799901743, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.67.0 app d-a1 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799891094, 1797799901590] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.67 (split Some("a"), first arrival 95 at 1797799901745, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.67.1 app d-a2 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799891094, 1797799901590] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.67 (split Some("a"), first arrival 95 at 1797799901745, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.67.2 app d-a3 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799891094, 1797799901590] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.67 (split Some("a"), first arrival 95 at 1797799901745, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.67.3 app d-a4 labels {"account": "a", "env": "prod"} machine {"rack": "r4"} [1797799891094, 1797799901590] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.67 (split Some("a"), first arrival 95 at 1797799901745, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.68.0 app d-b1 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799891094, 1797799901590] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.68 (split Some("b"), first arrival 96 at 1797799901746, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.68.1 app d-b2 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799891094, 1797799901590] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.68 (split Some("b"), first arrival 96 at 1797799901746, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.68.2 app d-b3 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799891094, 1797799901590] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.68 (split Some("b"), first arrival 96 at 1797799901746, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.68.3 app d-b4 labels {"account": "b", "env": "prod"} machine {"rack": "r4"} [1797799891094, 1797799901590] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.68 (split Some("b"), first arrival 96 at 1797799901746, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.69.0 app d-c1 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799891094, 1797799901590] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.69 (split Some("c"), first arrival 97 at 1797799901747, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.69.1 app d-c2 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799891094, 1797799901590] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.69 (split Some("c"), first arrival 97 at 1797799901747, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.69.2 app d-c3 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799891094, 1797799901590] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.69 (split Some("c"), first arrival 97 at 1797799901747, 1 attempts)
+OBS  [seed 10] (4) record 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.69.3 app d-c4 labels {"account": "c", "env": "prod"} machine {"rack": "r4"} [1797799891094, 1797799901590] in batch 94070a3b-e6a3-4ace-b1eb-e7092c241400.1.69 (split Some("c"), first arrival 97 at 1797799901747, 1 attempts)
+OBS  [seed 10] (4) kills: [(0, 1, 1797799827979, 1797799829290), (1, 0, 1797799838797, 1797799840023)]
+OBS  [seed 10] (4) a window with no record in 1 series: [69060, 79061] ms after the deploy (10001 ms), machine labels {"\"r4\"}"}; leader kills inside it []; the stop was requested at 70177 ms and the last pod stopped at 70753 ms after the deploy
+OK   [seed 10] no record is empty, holds a zero or ends before it starts []
+OK   [seed 10] (5) at least 20 retried deliveries happened: 30 (101 requests carrying 71 ids; 30 failed answers)
+OK   [seed 10] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 1, 0])
+OK   [seed 10] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 1, hold: true, held_n: 17, in_flight_before: 1, in_flight_after: 1, killed_at_ms: 1797799827979, elected_after_ms: 1153, back_at_ms: 1797799829290 })
+OK   [seed 10] the receiver answered as its schedule says and the schedule fails 29.7 % of the 101 requests (500 answered: 19, closed unanswered: 10, 200 answered: 71, never answered because the leader that sent them was killed: 1) []
+OK   [seed 10] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:41755/nca/usage"), "version": Number(1)})
+OK   [seed 10] (6) usage.get() reported a last error while the receiver was failing: 74 of 467 readings carried one; distinct values {"500 Internal Server Error", "http: connection error"}
+OBS  [seed 10] (6) most batches undelivered in a reading 11; readings with a batch undelivered 106; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 10] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 10] (6) first failed answer at request 2 (10267 ms after the deploy); first reading with a last error after it: Some((325, Some("500 Internal Server Error")))
+OBS  [seed 10] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 22 cases, min 33 ms, median 174 ms, max 1150 ms
+OBS  [seed 10] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 6 cases, min 39 ms, median 429 ms, max 2114 ms
+OBS  [seed 10] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 1 cases, min 4078 ms, median 4078 ms, max 4078 ms
+OBS  [seed 10] backoff: 26 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 1 repeats across a leader kill left out
+OBS  [seed 10] the nodes after the run: leaders in order [0, 1, 0]; killed [0, 1]
+===== SEED 10 done in 115 s: 1 false observation(s) =====
+test delivery_at_least_once_counted_once_over_ten_seeds ... FAILED
+failures:
+failures:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 1066.64s
+error: test failed, to rerun pass `--test v3_usage_delivery`
