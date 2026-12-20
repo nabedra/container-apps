@@ -86,3 +86,27 @@ A copy of the SDK with one change in `Stream.__next__` (`_transport.py`): the on
 S2 (peak above 32 MiB), S4 (peak above 40 MiB, after 64 MiB were read), and the live follow (no first record within 2 s, and the `tracemalloc`
 peak above 32 MiB inside the first minute; the follower is then cancelled and the writer stopped). The scripted part runs on the copy in full; the live
 control is a follow of a second app (`pyedge011-c`) with the same writer, cancelled when the peak passes 32 MiB or after 90 s.
+
+## Second attempt (written before the second run; binary `nca-2b0f1eaa`, SDK at `2b0f1eaa` after merging `origin/backlog/1.2.2`)
+
+No expectation, bound, count or definition of "equal" changes: every line in order with the count equal to the lines written (5,368,710), a
+`tracemalloc` peak under 32 MiB, the first record within 2 s of the call, the 16 KiB line whole, 64 MiB without a line end raising
+`TransportError` with a peak under 40 MiB, the negative control exceeding the bound. Everything above stands as written.
+
+What the contract promises at this rate (`docs/api/v3.md:81`, the `/logs` paragraph as changed by #387): at most 50 MiB per container in rotated
+files; "a follow can miss output when it falls behind the container by more than one file" (Docker's own reader skips the files in between when
+the container's log has rotated more than once since it ended the file it read); one file is 10 MB of Docker's log; "for 100-byte lines at 2
+MiB/s, about 59,000 lines or 2.8 seconds"; the lines on their way let the client fall "somewhat further behind than that (about twice as far was
+measured)"; and "a follow that reads more slowly than the container writes for longer than that loses output". So at 2 MiB/s (20,971.52 lines/s)
+the document promises every line, in order, to a follow that keeps up with the writer, and promises nothing to one that reads more slowly for
+longer than about 5.6 s (twice 2.8 s). The measured claim of #387 is that the SDK reads 1.83 to 1.95 times faster with `tracemalloc` on than before;
+whether that is fast enough here (the first attempt's reader ran at 9.7k to 20.6k lines/s against 20.97k written, at load 10 to 25) is what
+this run measures; a lost line is reported as it is, with the reader's and the writer's rates.
+
+Changes of the harness, each only where the fixed product differs from what the script assumed, none of them an expectation:
+- `mutate.py`: the first attempt's mutation replaced `data = self._reader.read(deadline)` in `Stream.__next__`; at `2b0f1eaa` that step is
+  `more = self._reader.read_into(pending, deadline)` (`_transport.py:899`, it appends what has arrived to `pending`). The same idea is ported:
+  the copy repeats `read_into` until the body ends (the whole body is in `pending` before any line is split); the `MAX_LINE` check stays where it is.
+- `run.sh`: new raw data goes under `evidence/assets/PYEDGE-011/rerun/`; `NCA_BIN` defaults to `~/nca123/rel/nca-2b0f1eaa`; before each counted part
+  the script waits until the 1-minute load average is below 8 (every 30 s, up to 30 minutes, then runs anyway and says so).
+- `client.py` patches `_Conn.__init__` and reads `_Conn.received`: both exist at `2b0f1eaa` (`_transport.py:451`, `:459`), unchanged.
