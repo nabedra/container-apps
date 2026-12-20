@@ -121,6 +121,12 @@ fn first_workload_error(kind: &str, value: &Value, original: Error) -> Error {
 }
 
 fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)> {
+    if !matches!(
+        resource.kind.as_str(),
+        "app" | "job" | "webhook" | "machine_scale"
+    ) {
+        return Err(Error::invalid_at("kind", "unknown deployment resource"));
+    }
     let internal = if matches!(resource.kind.as_str(), "app" | "job") {
         resource.spec
     } else {
@@ -136,11 +142,6 @@ fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)
             crate::webhooks::target::check_declared(&r.ctx.cfg, state, &spec.url)?;
             (DeclKind::Webhook, spec.name, normalized)
         }
-        "prices" => (
-            DeclKind::Prices,
-            "prices".into(),
-            normalize::prices(&wire::from_value(&internal)?)?,
-        ),
         "machine_scale" => (
             DeclKind::MachineScale,
             "machine_scale".into(),

@@ -396,8 +396,6 @@ pub struct NodeConfig {
     // extend here: P10 (usage)
     /// Worker usage settle period (and the leader's batching tick).
     pub usage_settle: Duration,
-    /// Days of usage rows kept (the cluster setting `usage_retention_days` overrides it).
-    pub usage_retention_days: u32,
     /// Added to this machine's wall clock when usage is attributed to UTC days (ms). Zero in
     /// production; tests move a machine's clock near 00:00 UTC with it.
     pub usage_clock_offset_ms: i64,
@@ -489,7 +487,6 @@ impl Default for NodeConfig {
             metadata_url: None,
             ecr_endpoint: None,
             usage_settle: Duration::from_secs(5 * 60),
-            usage_retention_days: 400,
             usage_clock_offset_ms: 0,
             extra_webhook_roots: Vec::new(),
             allow_loopback_webhooks: false,

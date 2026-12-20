@@ -1,6 +1,6 @@
 //! Owner: P10 (usage). Usage metering shared by the worker side (`machine/usage.rs`), apply
-//! (`state/usage.rs`) and the API (`api/v2/usage.rs`): UTC day arithmetic, the query and
-//! price types, the leader's report inbox and the leader's [`UsageTask`] (plan
+//! (`state/usage.rs`): UTC day arithmetic, the leader's report inbox and the leader's
+//! [`UsageTask`] (plan
 //! `cluster/usage.md`, change-map 2.7).
 //!
 //! Report protocol as built:
@@ -72,186 +72,6 @@ pub fn split_days(from: Millis, to: Millis) -> Vec<(String, u64)> {
         at = end;
     }
     out
-}
-
-// ───────────────────────────── queries ─────────────────────────────
-
-/// One `group_by` key (v2.md §11.12).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum GroupKey {
-    Kind,
-    AppId,
-    Cron,
-    Volume,
-    MachineId,
-    InstanceType,
-    Label(String),
-    MachineLabel(String),
-}
-
-impl GroupKey {
-    pub fn parse(s: &str) -> Option<GroupKey> {
-        let label_key = |k: &str| {
-            let ok = !k.is_empty()
-                && k.len() <= 63
-                && k.bytes().all(|b| {
-                    b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')
-                })
-                && k.as_bytes()[0].is_ascii_alphanumeric()
-                && k.as_bytes()[k.len() - 1].is_ascii_alphanumeric();
-            ok.then(|| k.to_string())
-        };
-        Some(match s {
-            "kind" => GroupKey::Kind,
-            "app_id" => GroupKey::AppId,
-            "job_id" => GroupKey::Cron,
-            "volume" => GroupKey::Volume,
-            "machine_id" => GroupKey::MachineId,
-            "instance_type" => GroupKey::InstanceType,
-            _ => {
-                if let Some(k) = s.strip_prefix("label:") {
-                    GroupKey::Label(label_key(k)?)
-                } else if let Some(k) = s.strip_prefix("machine_label:") {
-                    GroupKey::MachineLabel(label_key(k)?)
-                } else {
-                    return None;
-                }
-            }
-        })
-    }
-
-    /// The name in a result's `group`.
-    pub fn name(&self) -> String {
-        match self {
-            GroupKey::Kind => "kind".into(),
-            GroupKey::AppId => "app_id".into(),
-            GroupKey::Cron => "job_id".into(),
-            GroupKey::Volume => "volume".into(),
-            GroupKey::MachineId => "machine_id".into(),
-            GroupKey::InstanceType => "instance_type".into(),
-            GroupKey::Label(k) => format!("label:{k}"),
-            GroupKey::MachineLabel(k) => format!("machine_label:{k}"),
-        }
-    }
-}
-
-/// A validated `usage.query` / `usage.costs` request.
-#[derive(Clone, Debug)]
-pub struct UsageQuery {
-    pub start: String,
-    pub end: String,
-    pub group_by: Vec<GroupKey>,
-    /// Workload label filter: every pair must match.
-    pub labels: Vec<(String, String)>,
-    pub daily: bool,
-    /// Today (UTC): a range or day that includes it is not `complete`.
-    pub today: String,
-}
-
-/// Summed quantities of one result row.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Quantities {
-    pub pod_ms: u128,
-    pub cpu_reserved_core_ms: u128,
-    pub cpu_used_core_ms: u128,
-    pub cpu_burst_core_ms: u128,
-    pub memory_reserved_mib_ms: u128,
-    pub memory_used_mib_ms: u128,
-    pub memory_burst_mib_ms: u128,
-    pub disk_mib_ms: u128,
-}
-
-impl Quantities {
-    pub fn add(&mut self, o: &Quantities) {
-        self.pod_ms += o.pod_ms;
-        self.cpu_reserved_core_ms += o.cpu_reserved_core_ms;
-        self.cpu_used_core_ms += o.cpu_used_core_ms;
-        self.cpu_burst_core_ms += o.cpu_burst_core_ms;
-        self.memory_reserved_mib_ms += o.memory_reserved_mib_ms;
-        self.memory_used_mib_ms += o.memory_used_mib_ms;
-        self.memory_burst_mib_ms += o.memory_burst_mib_ms;
-        self.disk_mib_ms += o.disk_mib_ms;
-    }
-
-    pub fn wire(
-        &self,
-        day: Option<String>,
-        group: BTreeMap<String, Option<String>>,
-        complete: bool,
-    ) -> crate::v2::wire::UsageRow {
-        let c = |v: u128| u64::try_from(v).unwrap_or(u64::MAX);
-        crate::v2::wire::UsageRow {
-            day,
-            group,
-            pod_ms: c(self.pod_ms),
-            cpu_reserved_core_ms: c(self.cpu_reserved_core_ms),
-            cpu_used_core_ms: c(self.cpu_used_core_ms),
-            cpu_burst_core_ms: c(self.cpu_burst_core_ms),
-            memory_reserved_mib_ms: c(self.memory_reserved_mib_ms),
-            memory_used_mib_ms: c(self.memory_used_mib_ms),
-            memory_burst_mib_ms: c(self.memory_burst_mib_ms),
-            disk_mib_ms: c(self.disk_mib_ms),
-            complete,
-        }
-    }
-}
-
-/// One rule of a parsed price sheet.
-#[derive(Clone, Debug)]
-pub struct PriceRule {
-    pub match_labels: Labels,
-    pub cpu_core_hour: crate::v2::decimal::Price,
-    pub memory_gib_hour: crate::v2::decimal::Price,
-    pub disk_gib_month: crate::v2::decimal::Price,
-}
-
-/// A price sheet ready for pricing (from its normalized declaration).
-#[derive(Clone, Debug)]
-pub struct Prices {
-    pub currency: String,
-    pub basis: crate::v2::wire::PriceBasis,
-    pub rules: Vec<PriceRule>,
-}
-
-impl Prices {
-    /// From a normalized `PriceSheet` declaration (`normalize::prices`).
-    pub fn from_declared(v: &serde_json::Value) -> Result<Prices> {
-        let sheet: crate::v2::wire::PriceSheet = crate::v2::wire::from_value(v)?;
-        let mut rules = Vec::with_capacity(sheet.rules.len());
-        for r in &sheet.rules {
-            rules.push(PriceRule {
-                match_labels: r.match_labels.clone().unwrap_or_default(),
-                cpu_core_hour: crate::v2::decimal::Price::parse(&r.cpu_core_hour)?,
-                memory_gib_hour: crate::v2::decimal::Price::parse(&r.memory_gib_hour)?,
-                disk_gib_month: crate::v2::decimal::Price::parse(&r.disk_gib_month)?,
-            });
-        }
-        Ok(Prices {
-            currency: sheet.currency,
-            basis: sheet.basis,
-            rules,
-        })
-    }
-
-    /// The first rule whose `match` labels are all present on the machine; the last rule is
-    /// the default, so every row has one.
-    pub fn rule_for(&self, machine_labels: &Labels) -> Option<&PriceRule> {
-        self.rules.iter().find(|r| {
-            r.match_labels
-                .iter()
-                .all(|(k, v)| machine_labels.get(k) == Some(v))
-        })
-    }
-}
-
-/// One result row of a query, with its exact cost when priced.
-#[derive(Clone, Debug)]
-pub struct Grouped {
-    pub day: Option<String>,
-    pub group: BTreeMap<String, Option<String>>,
-    pub sums: Quantities,
-    pub cost: [crate::v2::decimal::Money; 3],
-    pub complete: bool,
 }
 
 // ───────────────────────────── the leader's inbox ─────────────────────────────
@@ -400,8 +220,7 @@ fn put_back(state: &crate::state::StateReader, reports: Vec<UsageReport>) {
 // ───────────────────────────── the leader's task ─────────────────────────────
 
 /// Each `usage_settle`: one `RecordUsage` with every report taken since the last tick (it
-/// also meters volumes and fills removed machines), and `TrimUsage` once rows are older than
-/// the retention (`usage_retention_days`, cluster setting over node configuration).
+/// also meters volumes and fills removed machines).
 #[derive(Default)]
 pub struct UsageTask;
 
@@ -422,17 +241,13 @@ impl LeaderTask for UsageTask {
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
         let mut reports = take_inbox(&ctx.state);
         let state = ctx.state.clone();
-        let cfg = ctx.cfg.clone();
-        let now = now_ms();
-        let (committed, pending, oldest, retention) = tokio::task::spawn_blocking(move || {
+        let (committed, pending) = tokio::task::spawn_blocking(move || {
             let mut committed = BTreeMap::new();
             for m in state.usage_report_seqs()? {
                 committed.insert(m.0, m.1);
             }
             let pending = state.usage_leader_work()?;
-            let oldest = state.usage_oldest_day()?;
-            let retention = state.usage_retention_days(cfg.usage_retention_days)?;
-            Ok::<_, crate::Error>((committed, pending, oldest, retention))
+            Ok::<_, crate::Error>((committed, pending))
         })
         .await
         .map_err(crate::Error::internal)??;
@@ -449,16 +264,6 @@ impl LeaderTask for UsageTask {
                         return Err(e);
                     }
                 }
-            }
-        }
-        let cutoff = day_of(now - i64::from(retention) * DAY_MS);
-        if oldest.is_some_and(|d| d < cutoff) {
-            match ctx
-                .propose(Command::TrimUsage { before_day: cutoff })
-                .await?
-            {
-                Ok(_) => {}
-                Err(e) => tracing::warn!(error = %e, "usage trim rejected"),
             }
         }
         Ok(())

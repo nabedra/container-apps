@@ -562,7 +562,6 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::AckHandler { app, seq, outcome } => super::handlers::ack(ctx, app, *seq, *outcome),
         // extend here: P10
         Command::RecordUsage { reports } => super::usage::record(ctx, reports),
-        Command::TrimUsage { before_day } => super::usage::trim(ctx, before_day),
         // extend here: P3
         Command::SetRolloutState {
             app,

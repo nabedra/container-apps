@@ -1870,8 +1870,7 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 /// `generation_digest`, `pinned_secret`, `pod_scale_clock`, `handler`), secrets and their
 /// versions (`secret`, `secret_version`, `secret_version_floor`,
 /// `secret_meta`; the data key comes with the backup), `cluster_config` (the cluster-wide
-/// admin SANs among it), `price_sheet`, usage (`usage_days`, `usage_run`, `usage_report`,
-/// `usage_volume`), the event log and every counter in `state_meta` (event, machine,
+/// admin SANs among it), usage (`usage_run`, `usage_report`, `usage_volume`), the event log and every counter in `state_meta` (event, machine,
 /// shortage and revision sequences never go back), cron runs and occurrences (`run`,
 /// `job_run`, `cron_run`, `cron_occurrence`), handler cursors and deliveries, webhook cursors,
 /// delivery log and dead letters (webhooks and handlers deliver at least once, so events after

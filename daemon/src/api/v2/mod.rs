@@ -30,12 +30,10 @@ pub mod info; // P1
 pub mod local; // P0 (unowned routes, see the file)
 pub mod machine_scale; // 1.2.2
 pub mod machines; // P6 (P9: cluster_metrics, metrics)
-pub mod prices; // P10
 pub mod runs; // P4 (P10: run usage)
 pub mod scope; // P1
 pub mod secrets; // P5
 pub mod tokens; // P1
-pub mod usage; // P10
 pub mod volumes; // P7
 pub mod webhooks; // P5
 
@@ -158,10 +156,6 @@ pub fn router(ctx: ApiContext) -> Router {
                 .post(webhooks::action),
         )
         .route("/v3/webhooks/{name}/deliveries", get(webhooks::deliveries))
-        // §11.12 usage, costs and prices
-        .route("/v3/usage", get(usage::usage))
-        .route("/v3/usage:costs", post(usage::costs))
-        .route("/v3/prices", get(prices::get).delete(prices::remove))
         .route(
             "/v3/machine-scale",
             get(machine_scale::get).delete(machine_scale::remove),
@@ -291,8 +285,6 @@ pub fn gate(
         };
     }
     match (t, verb) {
-        // A read sent as POST.
-        ("/v3/usage:costs", _) => Read,
         ("/v3/machines:invite", _) => InfraOrAdmin,
         ("/v3/machines/{id}", Some("drain")) => InfraOrAdmin,
         ("/v3/machines/{id}", None) if *method == Method::DELETE => InfraOrAdmin,

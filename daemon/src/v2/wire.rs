@@ -623,13 +623,6 @@ pub struct Webhook {
     pub secret: SecretRef,
 }
 
-fn default_currency() -> String {
-    "USD".into()
-}
-fn default_price() -> String {
-    "0".into()
-}
-
 /// `MachineScale`: the bounds on the cluster's workers. `min` defaults to 0; `max` is
 /// required (`normalize::machine_scale` checks `min <= max` and `max >= 1`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -638,44 +631,6 @@ pub struct MachineScale {
     #[serde(default)]
     pub min: u64,
     pub max: u64,
-}
-
-/// §7.5 `PriceSheet`. Prices are decimal strings (`v2::decimal`). `currency`, `basis` and
-/// each price are optional with the plan's defaults (`usage.md`: `"USD"`, `reserved+burst`,
-/// `"0"`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PriceSheet {
-    #[serde(default = "default_currency")]
-    pub currency: String,
-    #[serde(default)]
-    pub basis: PriceBasis,
-    pub rules: Vec<PriceRule>,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum PriceBasis {
-    #[serde(rename = "reserved")]
-    Reserved,
-    #[serde(rename = "used")]
-    Used,
-    #[default]
-    #[serde(rename = "reserved+burst")]
-    ReservedBurst,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PriceRule {
-    /// `{}` or `null` matches every machine.
-    #[serde(rename = "match", default)]
-    pub match_labels: Option<Labels>,
-    #[serde(default = "default_price")]
-    pub cpu_core_hour: String,
-    #[serde(default = "default_price")]
-    pub memory_gib_hour: String,
-    #[serde(default = "default_price")]
-    pub disk_gib_month: String,
 }
 
 // ───────────────────────────── §7.6 and §11 request bodies ─────────────────────────────
@@ -826,22 +781,6 @@ pub struct TokenCreate {
     pub max_uses: Option<u32>,
     #[serde(default)]
     pub labels: Option<Labels>,
-}
-
-/// `POST /v2/usage:costs`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CostsRequest {
-    pub start: String,
-    pub end: String,
-    #[serde(default = "default_group_by")]
-    pub group_by: Vec<String>,
-    #[serde(default)]
-    pub labels: Labels,
-    #[serde(default)]
-    pub daily: bool,
-    #[serde(default)]
-    pub prices: Option<PriceSheet>,
 }
 
 // ───────────────────────────── §4 scopes ─────────────────────────────
@@ -1256,19 +1195,6 @@ pub struct UsageRow {
     pub complete: bool,
 }
 
-/// Money as decimal strings, rounded once to the currency's minor unit.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CostRow {
-    pub day: Option<String>,
-    pub group: BTreeMap<String, Option<String>>,
-    pub currency: String,
-    pub cpu: String,
-    pub memory: String,
-    pub disk: String,
-    pub total: String,
-    pub complete: bool,
-}
-
 /// `DELETE` answers of declarations: `{"revision", "removed"}`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Removed {
@@ -1309,7 +1235,6 @@ pub enum DeploymentKind {
     Connection,
     Cron,
     Webhook,
-    Prices,
     MachineScale,
 }
 
@@ -1325,7 +1250,7 @@ pub enum DeploymentAction {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Change {
     pub action: ChangeAction,
-    /// `app`, `connection`, `cron`, `webhook`, `prices`, `route`, `volume`, `handler`.
+    /// `app`, `connection`, `cron`, `webhook`, `machine_scale`, `route`, `volume`, `handler`.
     pub kind: String,
     pub resource_id: String,
     pub requires_rollout: bool,

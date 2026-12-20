@@ -205,7 +205,7 @@ CREATE TABLE IF NOT EXISTS app_activation (
 );
 CREATE INDEX IF NOT EXISTS app_expiries ON app_activation(expires_at)
     WHERE stopped = 0 AND expires_at IS NOT NULL;
--- kind: connection | cron | webhook | prices | machine_scale
+-- kind: connection | cron | webhook | machine_scale
 CREATE TABLE IF NOT EXISTS decl (kind TEXT, id TEXT, declared TEXT NOT NULL, normalized_hash BLOB NOT NULL,
                          resolved_images TEXT NOT NULL DEFAULT '{}', revision INTEGER NOT NULL, PRIMARY KEY (kind, id));
 CREATE TABLE IF NOT EXISTS job_identity (id TEXT PRIMARY KEY, incarnation INTEGER NOT NULL);
@@ -298,7 +298,7 @@ CREATE TABLE IF NOT EXISTS secret_meta (name TEXT PRIMARY KEY, digest BLOB,
 CREATE TABLE IF NOT EXISTS webhook_delivery (webhook TEXT NOT NULL, event_seq INTEGER NOT NULL,
                          attempts INTEGER NOT NULL, state TEXT NOT NULL, last_attempt_at INTEGER,
                          message TEXT, PRIMARY KEY (webhook, event_seq));
--- extend here: P0/P6/P10 (admin_sans, capacity_grace, capacity_repeat, idle_after, usage_retention_days)
+-- extend here: P0/P6 (admin_sans, capacity_grace, capacity_repeat, idle_after)
 CREATE TABLE IF NOT EXISTS cluster_config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 -- extend here: P6 (machines)
 CREATE TABLE IF NOT EXISTS drain_episode (machine TEXT PRIMARY KEY, started_at INTEGER NOT NULL, deadline INTEGER,
@@ -337,7 +337,7 @@ CREATE TABLE IF NOT EXISTS local_disk (
 CREATE INDEX IF NOT EXISTS local_disk_by_machine ON local_disk(machine,deleting);
 -- Deleted volumes, so a late answer is `applied: false` rather than `404` (kept 7 days).
 CREATE TABLE IF NOT EXISTS volume_gone (volume_id TEXT PRIMARY KEY, at INTEGER NOT NULL);
--- extend here: P10 (usage, plan cluster/usage.md; price sheet)
+-- extend here: P10 (usage, plan cluster/usage.md)
 CREATE TABLE IF NOT EXISTS usage_days (day TEXT NOT NULL, kind TEXT NOT NULL, resource_id TEXT NOT NULL,
                          machine_id TEXT NOT NULL, labels TEXT NOT NULL, machine_labels TEXT NOT NULL,
                          pod_ms INTEGER NOT NULL DEFAULT 0, cpu_reserved_core_ms INTEGER NOT NULL DEFAULT 0,
@@ -367,7 +367,6 @@ CREATE TABLE IF NOT EXISTS usage_volume (volume_id TEXT PRIMARY KEY, at INTEGER 
 -- The last measured bytes of each shared volume declared without a size (charged as its size).
 CREATE TABLE IF NOT EXISTS usage_volume_bytes (volume_id TEXT PRIMARY KEY, bytes INTEGER NOT NULL,
                          measured_ms INTEGER NOT NULL, machine TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS price_sheet (id INTEGER PRIMARY KEY CHECK (id = 1), spec TEXT NOT NULL);
 -- (1.2.1) Uploaded certificates (`state/certificates.rs`).
 CREATE TABLE IF NOT EXISTS certificate (
     id TEXT PRIMARY KEY, fingerprint BLOB NOT NULL UNIQUE,   -- SHA-256 of the leaf DER

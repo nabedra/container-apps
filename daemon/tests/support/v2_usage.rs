@@ -105,8 +105,6 @@ pub fn around_today() -> (String, String) {
 pub struct Cfg {
     /// `usage_settle` of every node (default 1000 ms).
     pub settle_ms: Option<u64>,
-    /// `usage_retention_days` of every node.
-    pub retention: Option<u32>,
     /// `usage_clock_offset_ms` of every node.
     pub offset_ms: Option<i64>,
     /// `usage_settle` of single nodes (index, ms), over `settle_ms`.
@@ -147,9 +145,6 @@ pub async fn fleet(lane: usize, specs: Vec<Spec>, controllers: usize, cfg: Cfg) 
             c.volume_idle_detach = Duration::from_secs(s);
         }
         c.usage_settle = Duration::from_millis(cfg.settle_ms.unwrap_or(1_000));
-        if let Some(r) = cfg.retention {
-            c.usage_retention_days = r;
-        }
         if let Some(o) = cfg.offset_ms {
             c.usage_clock_offset_ms = o;
         }

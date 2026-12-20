@@ -1090,7 +1090,7 @@ dependencies = [
 
 [[package]]
 name = "nabedra-container-apps"
-version = "1.2.2"
+version = "1.2.3"
 dependencies = [
  "async-trait",
  "axum",

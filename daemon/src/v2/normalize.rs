@@ -283,11 +283,6 @@ pub fn webhook(spec: &wire::Webhook) -> Result<Normalized, Error> {
     validate::webhook::normalized(spec).map(Normalized::new)
 }
 
-/// Validates and normalizes a `PriceSheet` (v2.md §7.5).
-pub fn prices(spec: &wire::PriceSheet) -> Result<Normalized, Error> {
-    validate::prices::normalized(spec).map(Normalized::new)
-}
-
 /// Validates and normalizes a `MachineScale`: `max >= 1`, `min <= max`, both stored as
 /// SQLite integers.
 pub fn machine_scale(spec: &wire::MachineScale) -> Result<Normalized, Error> {

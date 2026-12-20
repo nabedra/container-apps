@@ -54,9 +54,6 @@ async fn main() {
         Command::Deploy(a) => cli::deploy(&g, a).await,
         Command::Volumes(a) => cli::volumes(&g, a).await,
         Command::Volume(c) => cli::volume(&g, c).await,
-        Command::Usage(a) => cli::usage(&g, a).await,
-        Command::Costs(a) => cli::costs(&g, a).await,
-        Command::Prices(c) => cli::prices(&g, c).await,
         Command::MachineScale(c) => cli::machine_scale(&g, c).await,
     };
     if let Err(e) = result {
