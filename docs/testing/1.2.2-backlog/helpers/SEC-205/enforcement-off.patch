@@ -1,0 +1,10 @@
+--- a/daemon/src/net/policy.rs
++++ b/daemon/src/net/policy.rs
+@@ -305,6 +305,7 @@
+         "\t\ttype filter hook forward priority filter; policy accept;"
+     );
+     let _ = writeln!(out, "\t\tmeta nfproto != ipv4 accept");
++    let _ = writeln!(out, "\t\taccept");
+     if let Some((bridge, overlay)) = devices {
+         guard_ingress(&mut out, cidr, block, bridge, overlay);
+         let _ = writeln!(
