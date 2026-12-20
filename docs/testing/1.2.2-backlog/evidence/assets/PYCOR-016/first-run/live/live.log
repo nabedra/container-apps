@@ -1,0 +1,40 @@
+live part (product) at 19:18:21  load 33.69 31.91 22.40  python 3.11.18  tag 7ce0
+sdk ~/nca123/t12/sdk/python/src/nabedra_container_apps  tree sha256 8800171fc2e30996360dc06bcd3029ebfb13f28b1fc45f647afe890363362300
+cluster nca-bl-pycor016  voters 3  machines 4  quorum True
+ok   the cluster has 3 controllers (voters) and a quorum (3 voters)
+setup: p167ce0-web ready, desired pods 1, ready 1
+== L1 20 methods through the counting proxy (load 32.19 31.63 22.36) ==
+ok   L1  1 cluster.status: 2 request(s) to the proxy: ['GET /v3/info', 'GET /v3/cluster/status'] status [200, 200]
+ok   L1  2 cluster.resources: 1 request(s) to the proxy: ['GET /v3/cluster/resources'] status [200]
+ok   L1  3 cluster.metrics: 1 request(s) to the proxy: ['GET /v3/cluster/metrics'] status [200]
+ok   L1  4 apps.list: 1 request(s) to the proxy: ['GET /v3/apps'] status [200]
+ok   L1  5 apps.get: 1 request(s) to the proxy: ['GET /v3/apps/p167ce0-web'] status [200]
+ok   L1  6 apps.status: 1 request(s) to the proxy: ['GET /v3/apps/p167ce0-web/status'] status [200]
+ok   L1  7 apps.pods: 1 request(s) to the proxy: ['GET /v3/apps/p167ce0-web/pods'] status [200]
+ok   L1  8 apps.metrics: 1 request(s) to the proxy: ['GET /v3/apps/p167ce0-web/metrics'] status [200]
+ok   L1  9 apps.history: 1 request(s) to the proxy: ['GET /v3/apps/p167ce0-web/history'] status [200]
+ok   L1 10 apps.sources: 1 request(s) to the proxy: ['GET /v3/apps/p167ce0-web/sources'] status [200]
+ok   L1 11 secrets.set: 1 request(s) to the proxy: ['PUT /v3/secrets/p167ce0-sec'] status [200]
+ok   L1 12 secrets.get: 1 request(s) to the proxy: ['GET /v3/secrets/p167ce0-sec'] status [200]
+ok   L1 13 secrets.list: 1 request(s) to the proxy: ['GET /v3/secrets'] status [200]
+ok   L1 14 secrets.remove: 1 request(s) to the proxy: ['DELETE /v3/secrets/p167ce0-sec'] status [200]
+ok   L1 15 machines.list: 1 request(s) to the proxy: ['GET /v3/machines'] status [200]
+ok   L1 16 machines.get: 1 request(s) to the proxy: ['GET /v3/machines/0000000000000001'] status [200]
+ok   L1 17 jobs.list: 1 request(s) to the proxy: ['GET /v3/jobs'] status [200]
+ok   L1 18 jobs.run: 1 request(s) to the proxy: ['POST /v3/jobs/p167ce0-job/runs'] status [201]
+ok   L1 19 jobs.runs.list: 1 request(s) to the proxy: ['GET /v3/runs'] status [200]
+ok   L1 20 webhooks.list: 1 request(s) to the proxy: ['GET /v3/webhooks'] status [200]
+ok   L1 20 of 20 methods logged exactly 1 request on the table's route (plus the handshake of the first call): 20 of 20; the proxy counted 21 requests (20 without the handshake) on 1 connection(s)
+== L2 apps.status before and after a second client's scale change (load 32.19 31.63 22.36) ==
+L2 desired pods: first call 1, after the second client's deploy 3, third call 3; first call at +0 ms, deploy done at +71 ms, second call returned at +99 ms (the 5 s window of a cache is 5000 ms)
+L2 requests at the proxy: ['GET /v3/apps/p167ce0-web/status', 'GET /v3/apps/p167ce0-web/status', 'GET /v3/apps/p167ce0-web/status']
+ok   L2 the first apps.status returns 1 desired pod (1)
+ok   L2 the second apps.status, 90 ms after the first, returns the new count 3 (3)
+ok   L2 3 status calls reached the proxy as 3 status requests, none answered by the client (3 requests)
+ok   L2 the whole before/after sequence took 0.10 s, inside the 5 s of a cache
+== L3 50 result objects printed and read (load 32.19 31.63 22.36) ==
+== cleanup ==
+cleanup: remove app done
+cleanup: wait runs done
+cleanup: remove job done
+cleanup: remove secret done

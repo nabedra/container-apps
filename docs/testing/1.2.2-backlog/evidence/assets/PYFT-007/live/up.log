@@ -1,0 +1,4 @@
+commit ff789c160b5549b84bc552ad249bf71a86c986b6; binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9; machines m1 m2 m3 m4 m5 m6
+load 17.71 27.33 21.54
+Prepared nca-bl-pyft007 at 172.31.238.29:5000; log /home/dev/nca123/live-nca-bl-pyft007/fixture.log
+fleet up: m1 m2 m3 m4 m5 m6 idle; load 11.62 23.19 20.56

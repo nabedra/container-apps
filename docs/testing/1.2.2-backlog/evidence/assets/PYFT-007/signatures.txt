@@ -1,0 +1,10 @@
+SDK /home/dev/nca123/t6/sdk/python/src/nabedra_container_apps/__init__.py
+public methods with a parameter named like timeout/wait/deadline/poll/until, or a name starting with wait:
+  Deployment.wait_ready(self, *, timeout: 'Timeout | None' = '5m') -> 'DeploymentStatus'
+  JobRunCollection.wait(self, run_id: 'str', *, timeout: 'Timeout | None' = '5m') -> 'JobRun'
+  MachineCollection.drain(self, machine_id: 'str', *, timeout: 'Timeout | None' = '10m') -> 'None'
+  cluster.Transport.stream(self, path: 'str', *, query: 'Query | None' = None, idle_timeout: 'float | None' = 45.0, retry: 'bool' = True, budget: 'float | None' = None, replace_invalid: 'bool' = False) -> 'Stream'
+callers of wait_until (the loop of every wait):
+  _deployment.py:129: return wait_until(self._transport, poll, interval=_POLL_SECONDS, deadline=deadline, expired=expired)
+  _jobs.py:106: return wait_until(self._transport, poll, interval=_WAIT_POLL_SECONDS, deadline=deadline, expired=expired)
+  _machines.py:214: wait_until(

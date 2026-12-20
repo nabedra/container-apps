@@ -1,0 +1,21 @@
+commit 9ac3c99eaab38b961d3cf0cdf41745ff22b6b0d5  python3 Python 3.14.4  python3.11 Python 3.11.18  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+sdk tree sha256 e5917c38d2c9e3fc2ae518650a86f9effea368f5fa07f3a6d56da16eb32787db
+binary ~/nca123/rel/nca-99c364ed sha256 92e7d313cb29297f
+uptime at the start:  19:14:47 up  7:22,  1 user,  load average: 43.55, 25.39, 18.01
+== scripted part on the SDK of this clone ==
+scripted exit code 0
+ok   S1 deployment.wait_ready [deploy, then wait_ready], second call: POST /v3/deploy ; GET /v3/deployments/d-18
+
+797 table rows; 0 gating failures; 0 notes
+RESULT PASS
+== live cluster ==
+live: product
+live exit code 1
+  File "~/nca123/t12/sdk/python/src/nabedra_container_apps/_transport.py", line 1061, in stream
+    answer = self._call(
+             ^^^^^^^^^^^
+  File "~/nca123/t12/sdk/python/src/nabedra_container_apps/_transport.py", line 1353, in _call
+    raise _exhausted(
+nabedra_container_apps.errors.TransportError: transport: GET /v3/events: no answer from https://127.0.0.1:38611 after 5 attempt(s): timed out talking to https://127.0.0.1:38611
+uptime at the end:  19:28:32 up  7:36,  1 user,  load average: 5.52, 9.82, 15.03
+== git status of the product tree (must print nothing) ==
