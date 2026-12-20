@@ -21,12 +21,14 @@
 //!    usage of machines that were removed for good, from their last committed meters up to the
 //!    release of each allocation, then fences the machine's reports.
 //!
-//! (1.2.3) While a `UsageWebhook` is deployed, machines settle every `every` (the view's usage
-//! section carries it and `since`, where metering for delivery starts) and keep day rows only
-//! for time from `since`; without one they settle every `usage_settle` and keep no rows (the
-//! meters and the run totals of `CronRun.usage` still work). The leader proposes `RecordUsage`
-//! then `SealUsage` every `every` ([`seal`]: records and batches into the outbox) and delivers
-//! the outbox ([`deliver`]).
+//! (1.2.3) While a `UsageWebhook` is deployed, machines settle at every whole multiple of
+//! `every` on their usage clock (the view's usage section carries it and `since`, where
+//! metering for delivery starts), report through when they settled (`UsageReport::settled_ms`)
+//! and keep day rows only for time from `since`; without one they settle every `usage_settle`
+//! and keep no rows (the meters and the run totals of `CronRun.usage` still work). The leader
+//! proposes `RecordUsage` then `SealUsage` just after each multiple of `every`
+//! ([`UsageTask`]; [`seal`]: records and batches into the outbox) and delivers the outbox
+//! ([`deliver`]).
 
 pub mod deliver;
 pub mod seal;
@@ -230,11 +232,30 @@ fn put_back(state: &crate::state::StateReader, reports: Vec<UsageReport>) {
 // ───────────────────────────── the leader's task ─────────────────────────────
 
 /// One `RecordUsage` with every report taken since the last pass (it also meters volumes and
-/// fills removed machines) every `usage_settle`, or (1.2.3) every `every` of the deployed
-/// `UsageWebhook`, followed then by one `SealUsage` (`state::usage::seal`).
+/// fills removed machines) every `usage_settle`, or (1.2.3) while a `UsageWebhook` is
+/// deployed, at every whole multiple of its `every` on the leader's clock plus
+/// [`seal_grace_ms`], followed then by one `SealUsage` (`state::usage::seal`). The machines
+/// settle at those multiples (`machine::usage`), so the seal finds the reports of that instant
+/// in. A seal at another time (the first of a term, a late tick) distorts no window: an app's
+/// or job's record ends where its machines' reports were settled, not at the seal.
 #[derive(Default)]
 pub struct UsageTask {
     next: Option<std::time::Instant>,
+    /// (1.2.3) With a `UsageWebhook`: the leader wall-clock time of the next seal.
+    next_seal: Option<Millis>,
+}
+
+/// (1.2.3) How long after a boundary of `every` the leader seals: the smaller of 2 s and a fifth
+/// of `every`.
+pub fn seal_grace_ms(every_ms: i64) -> i64 {
+    (every_ms / 5).clamp(0, 2_000)
+}
+
+/// (1.2.3) The first seal time after `now`: a whole multiple of `every_ms` plus its grace.
+fn next_seal_after(now: Millis, every_ms: i64) -> Millis {
+    let every = every_ms.max(1);
+    let grace = seal_grace_ms(every);
+    ((now - grace).div_euclid(every) + 1) * every + grace
 }
 
 #[async_trait::async_trait]
@@ -253,25 +274,43 @@ impl LeaderTask for UsageTask {
         // whatever has not been committed.
         take_inbox(&ctx.state);
         self.next = None;
+        self.next_seal = None;
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
         let webhook = ctx.state.usage_webhook()?;
-        let period = match &webhook {
-            Some(w) => Duration::from_millis(u64::try_from(w.every_ms).unwrap_or(60_000)),
-            None => ctx.cfg.usage_settle,
+        let Some(w) = webhook else {
+            self.next_seal = None;
+            let period = ctx.cfg.usage_settle;
+            let now = std::time::Instant::now();
+            match self.next {
+                Some(at) if at > now && at <= now + period => return Ok(()),
+                _ => {}
+            }
+            self.next = Some(now + period);
+            return record(ctx).await;
         };
-        let now = std::time::Instant::now();
-        match self.next {
-            Some(at) if at > now && at <= now + period => return Ok(()),
+        // (1.2.3) At the boundaries of `every`, plus the grace; the first tick of a term (or of
+        // a deploy) seals at once, and a new, shorter `every` takes effect at once. A wall clock
+        // that stands still or steps back delays a seal by at most one period of the
+        // monotonic clock (`next`, the time of the last seal plus `every` and the grace).
+        let every = w.every_ms.max(1);
+        let span = Duration::from_millis(u64::try_from(every + seal_grace_ms(every)).unwrap_or(0));
+        let now = now_ms();
+        let mono = std::time::Instant::now();
+        match (self.next_seal, self.next) {
+            (Some(at), Some(by))
+                if at > now && at <= now + every + seal_grace_ms(every) && by > mono =>
+            {
+                return Ok(());
+            }
             _ => {}
         }
-        self.next = Some(now + period);
+        self.next_seal = Some(next_seal_after(now, every));
+        self.next = Some(mono + span);
         record(ctx).await?;
-        if webhook.is_some() {
-            let batch_records = ctx.cfg.usage_batch_records.max(1);
-            ctx.propose(Command::SealUsage { batch_records }).await??;
-        }
+        let batch_records = ctx.cfg.usage_batch_records.max(1);
+        ctx.propose(Command::SealUsage { batch_records }).await??;
         Ok(())
     }
 }

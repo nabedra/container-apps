@@ -1305,8 +1305,9 @@ pub struct UsageReport {
     #[serde(default)]
     pub since: Option<Millis>,
     /// (1.2.3) The machine's usage clock at this settle (wall clock plus
-    /// `usage_clock_offset_ms`): once committed, rows of days that ended before it no longer
-    /// change.
+    /// `usage_clock_offset_ms`): the rows and meter totals count every open meter up to it, so
+    /// a record its usage goes in ends there (`state::usage::seal`); once committed, rows of
+    /// days that ended before it no longer change.
     #[serde(default)]
     pub settled_ms: Millis,
 }
