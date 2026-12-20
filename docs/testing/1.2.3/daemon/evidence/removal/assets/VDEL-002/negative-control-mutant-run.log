@@ -1,0 +1,51 @@
+applied
+ daemon/src/api/v2/mod.rs   | 1 +
+ daemon/src/api/v2/runs.rs  | 2 +-
+ daemon/src/state/deploy.rs | 2 ++
+ 3 files changed, 4 insertions(+), 1 deletion(-)
+warning: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.3 (/home/dev/nca124/a4/daemon)
+    Finished `test` profile [optimized] target(s) in 6m 15s
+     Running tests/v3_usage_removed.rs (target/debug/deps/v3_usage_removed-c79b249500465c46)
+
+running 3 tests
+[S2] files searched under daemon/src and sdk/python/src: 194
+[S2] PriceSheet: 1 hit(s)
+
+thread 'source_tree_has_no_removed_name_or_file' (2960847) panicked at tests/v3_usage_removed.rs:251:9:
+[S2] "PriceSheet" is defined or used in the source tree:
+/home/dev/nca124/a4/daemon/src/state/deploy.rs:302: pub struct PriceSheet;
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test source_tree_has_no_removed_name_or_file ... FAILED
+2026-12-20T17:02:50.102300Z  WARN openraft::raft::responder::impls::progress_responder: ProgressResponder.complete_tx.send: is_ok: false
+[S8] apps.metrics: {"cpu_usage":0.3,"custom":{},"memory_usage":67108864,"timestamp":1797786173437}
+test finished_job_run_usage_and_app_metrics_still_answer has been running for over 60 seconds
+test removed_routes_answer_404 has been running for over 60 seconds
+
+thread 'finished_job_run_usage_and_app_metrics_still_answer' (2960845) panicked at tests/v3_usage_removed.rs:1088:9:
+[S8] after 90 s the finished run has no complete usage: {"attempt":1,"attempts":[{"attempt":1,"created_at":1797786173491,"exit_code":0,"finished_at":1797786176558,"machine_id":"0000000000000001","message":null,"pending_ms":35,"pod_id":"_crons:usage-job.r-476be43d921f3159:1","started_at":1797786173526,"state":"succeeded"}],"created_at":1797786173491,"event_id":null,"exit_code":0,"finished_at":1797786176558,"id":"r-476be43d921f3159","image":"docker.io/fixture/usage-job@sha256:7131a36ef3e43da03889fd002731bfe2dd4ede982a1ee2a7350b04d1c9ea2020","job_id":"usage-job","job_incarnation":1,"message":null,"reason":null,"revision":1,"scheduled_at":null,"started_at":1797786173526,"state":"succeeded","trigger":"manual","usage":null}
+test finished_job_run_usage_and_app_metrics_still_answer ... FAILED
+[S3] admin key: GET /v3/prices -> 200 {"api_version":3,"cluster_id":"1ad62366-cd7f-4d70-88e3-b1474eae2970","cluster_name":"certificates-160","daemon_version":"1.2.3","machine_id":"0000000000000001","scope":"admin"}
+
+thread 'removed_routes_answer_404' (2960846) panicked at tests/v3_usage_removed.rs:331:25:
+assertion `left == right` failed: [S3] GET /v3/prices -> 200 {"api_version":3,"cluster_id":"1ad62366-cd7f-4d70-88e3-b1474eae2970","cluster_name":"certificates-160","daemon_version":"1.2.3","machine_id":"0000000000000001","scope":"admin"}
+  left: 200
+ right: 404
+test removed_routes_answer_404 ... FAILED
+
+failures:
+
+failures:
+    finished_job_run_usage_and_app_metrics_still_answer
+    removed_routes_answer_404
+    source_tree_has_no_removed_name_or_file
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 5 filtered out; finished in 94.68s
+
+error: test failed, to rerun pass `--test v3_usage_removed`
+run exit 101
+?? daemon/tests/v3_usage_removed.rs
+?? docs/testing/1.2.3/daemon/helpers/
