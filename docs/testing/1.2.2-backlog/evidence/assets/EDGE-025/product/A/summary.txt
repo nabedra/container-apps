@@ -1,0 +1,10 @@
+expectations judged: 269, failing: 0
+  B1: 2 ok, 0 failing
+  B2: 1 ok, 0 failing
+  B3: 1 ok, 0 failing
+  E1: 19 ok, 0 failing
+  E2: 66 ok, 0 failing
+  E3: 171 ok, 0 failing
+  E4: 7 ok, 0 failing
+  S: 2 ok, 0 failing
+failing:
