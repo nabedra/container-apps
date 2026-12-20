@@ -1,0 +1,4 @@
+uptime at start:  13:16:59 up 14:00,  1 user,  load average: 3.53, 8.44, 9.80
+binary ~/nca123/rel/mut-EDGE-305 sha256 12561c7dce0b16fb692df3d7196a75be785befb2dcf9eca662b0e00cb38bfff7
+driver exit 0
+uptime at end:  13:37:35 up 14:20,  1 user,  load average: 3.52, 5.15, 6.53

@@ -1,0 +1,369 @@
+[
+ {
+  "controller": "m1",
+  "role": "leader",
+  "scope": "admin",
+  "exit": 0,
+  "python": "3.14.4",
+  "env_len": 1,
+  "env_names": [
+   "LC_CTYPE"
+  ],
+  "import": {
+   "judged": 83,
+   "judged_by_name": {
+    "open": 83
+   },
+   "other_names": {
+    "builtins.id": 64,
+    "code.__new__": 1,
+    "compile": 37,
+    "exec": 120,
+    "import": 111,
+    "marshal.loads": 83,
+    "object.__getattr__": 42,
+    "object.__setattr__": 17,
+    "os.listdir": 6,
+    "sys._getframemodulename": 6
+   }
+  },
+  "sdk_dir": "sdk",
+  "build": {
+   "ok": false,
+   "raised": "KeyError",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 5,
+     "object.__getattr__": 5
+    }
+   },
+   "events": []
+  },
+  "call": {
+   "ok": false,
+   "raised": null,
+   "id": null,
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {}
+   },
+   "events": []
+  },
+  "opened": [],
+  "non_module_opens": [],
+  "connects": [],
+  "default_ctx": "SSLCertVerificationError",
+  "default_ctx_code": 19,
+  "altered": {
+   "build_events": 0,
+   "call_raised": null,
+   "error_text_clean": null
+  },
+  "none": {
+   "raised": "ValidationError",
+   "events": 0
+  }
+ },
+ {
+  "controller": "m1",
+  "role": "leader",
+  "scope": "read",
+  "exit": 0,
+  "python": "3.14.4",
+  "env_len": 1,
+  "env_names": [
+   "LC_CTYPE"
+  ],
+  "import": {
+   "judged": 83,
+   "judged_by_name": {
+    "open": 83
+   },
+   "other_names": {
+    "builtins.id": 64,
+    "code.__new__": 1,
+    "compile": 37,
+    "exec": 120,
+    "import": 111,
+    "marshal.loads": 83,
+    "object.__getattr__": 42,
+    "object.__setattr__": 17,
+    "os.listdir": 6,
+    "sys._getframemodulename": 6
+   }
+  },
+  "sdk_dir": "sdk",
+  "build": {
+   "ok": false,
+   "raised": "KeyError",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 5,
+     "object.__getattr__": 5
+    }
+   },
+   "events": []
+  },
+  "call": {
+   "ok": false,
+   "raised": null,
+   "id": null,
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {}
+   },
+   "events": []
+  },
+  "opened": [],
+  "non_module_opens": [],
+  "connects": []
+ },
+ {
+  "controller": "m2",
+  "role": "follower",
+  "scope": "admin",
+  "exit": 0,
+  "python": "3.14.4",
+  "env_len": 1,
+  "env_names": [
+   "LC_CTYPE"
+  ],
+  "import": {
+   "judged": 83,
+   "judged_by_name": {
+    "open": 83
+   },
+   "other_names": {
+    "builtins.id": 64,
+    "code.__new__": 1,
+    "compile": 37,
+    "exec": 120,
+    "import": 111,
+    "marshal.loads": 83,
+    "object.__getattr__": 42,
+    "object.__setattr__": 17,
+    "os.listdir": 6,
+    "sys._getframemodulename": 6
+   }
+  },
+  "sdk_dir": "sdk",
+  "build": {
+   "ok": false,
+   "raised": "KeyError",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 5,
+     "object.__getattr__": 5
+    }
+   },
+   "events": []
+  },
+  "call": {
+   "ok": false,
+   "raised": null,
+   "id": null,
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {}
+   },
+   "events": []
+  },
+  "opened": [],
+  "non_module_opens": [],
+  "connects": [],
+  "default_ctx": "SSLCertVerificationError",
+  "default_ctx_code": 19,
+  "altered": {
+   "build_events": 0,
+   "call_raised": null,
+   "error_text_clean": null
+  }
+ },
+ {
+  "controller": "m2",
+  "role": "follower",
+  "scope": "read",
+  "exit": 0,
+  "python": "3.14.4",
+  "env_len": 1,
+  "env_names": [
+   "LC_CTYPE"
+  ],
+  "import": {
+   "judged": 83,
+   "judged_by_name": {
+    "open": 83
+   },
+   "other_names": {
+    "builtins.id": 64,
+    "code.__new__": 1,
+    "compile": 37,
+    "exec": 120,
+    "import": 111,
+    "marshal.loads": 83,
+    "object.__getattr__": 42,
+    "object.__setattr__": 17,
+    "os.listdir": 6,
+    "sys._getframemodulename": 6
+   }
+  },
+  "sdk_dir": "sdk",
+  "build": {
+   "ok": false,
+   "raised": "KeyError",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 5,
+     "object.__getattr__": 5
+    }
+   },
+   "events": []
+  },
+  "call": {
+   "ok": false,
+   "raised": null,
+   "id": null,
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {}
+   },
+   "events": []
+  },
+  "opened": [],
+  "non_module_opens": [],
+  "connects": []
+ },
+ {
+  "controller": "m4",
+  "role": "follower",
+  "scope": "admin",
+  "exit": 0,
+  "python": "3.14.4",
+  "env_len": 1,
+  "env_names": [
+   "LC_CTYPE"
+  ],
+  "import": {
+   "judged": 83,
+   "judged_by_name": {
+    "open": 83
+   },
+   "other_names": {
+    "builtins.id": 64,
+    "code.__new__": 1,
+    "compile": 37,
+    "exec": 120,
+    "import": 111,
+    "marshal.loads": 83,
+    "object.__getattr__": 42,
+    "object.__setattr__": 17,
+    "os.listdir": 6,
+    "sys._getframemodulename": 6
+   }
+  },
+  "sdk_dir": "sdk",
+  "build": {
+   "ok": false,
+   "raised": "KeyError",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 5,
+     "object.__getattr__": 5
+    }
+   },
+   "events": []
+  },
+  "call": {
+   "ok": false,
+   "raised": null,
+   "id": null,
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {}
+   },
+   "events": []
+  },
+  "opened": [],
+  "non_module_opens": [],
+  "connects": [],
+  "default_ctx": "SSLCertVerificationError",
+  "default_ctx_code": 19,
+  "altered": {
+   "build_events": 0,
+   "call_raised": null,
+   "error_text_clean": null
+  }
+ },
+ {
+  "controller": "m4",
+  "role": "follower",
+  "scope": "read",
+  "exit": 0,
+  "python": "3.14.4",
+  "env_len": 1,
+  "env_names": [
+   "LC_CTYPE"
+  ],
+  "import": {
+   "judged": 83,
+   "judged_by_name": {
+    "open": 83
+   },
+   "other_names": {
+    "builtins.id": 64,
+    "code.__new__": 1,
+    "compile": 37,
+    "exec": 120,
+    "import": 111,
+    "marshal.loads": 83,
+    "object.__getattr__": 42,
+    "object.__setattr__": 17,
+    "os.listdir": 6,
+    "sys._getframemodulename": 6
+   }
+  },
+  "sdk_dir": "sdk",
+  "build": {
+   "ok": false,
+   "raised": "KeyError",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 5,
+     "object.__getattr__": 5
+    }
+   },
+   "events": []
+  },
+  "call": {
+   "ok": false,
+   "raised": null,
+   "id": null,
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {}
+   },
+   "events": []
+  },
+  "opened": [],
+  "non_module_opens": [],
+  "connects": []
+ }
+]

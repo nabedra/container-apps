@@ -1,0 +1,52 @@
+[    0.0s load 37.35] EDGE-005 diagnose; load 37.35 36.87 24.26 57/3532 2489170
+[    1.5s load 37.35] seed 13: order ['R', 'F', 'L'] scale 3 pauses {'R': 0.184, 'F': 0.118, 'L': 0.18} twin_first {'R': False, 'F': True, 'L': False} write_first secret
+[    1.6s load 37.35] CHECK {"body": null, "check": "deploy answers 200", "ok": true, "seed": 13, "status": 200}
+[    8.7s load 36.36] CHECK {"check": "E1 before: 1 machine active controller leader voter, pods ready, events steady", "machines": 1, "ok": true, "pods_ready": true, "seed": 13, "state": "active", "steady": true, "voters": ["0000000000000001"]}
+[    9.8s load 36.50] CHECK {"check": "E2 remove (remote): command line exits non-zero with 'error: conflict:' and 'only voter'", "ok": true, "rc": 1, "seconds": 0.036, "seed": 13, "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_60ead76fee144fd1a2b1579be7ac2091)\n", "timed_out": false}
+[    9.8s load 36.50] CHECK {"check": "E3 remove (remote): raw twin 409 conflict with 'only voter'", "code": "conflict", "message": "cannot remove machine 0000000000000001: it is the only voter and no controller can take over", "ok": true, "seconds": 0.008, "seed": 13, "status": 409}
+[   10.0s load 36.50] CHECK {"check": "E2 remove --force (remote): command line exits non-zero with 'error: conflict:' and 'only voter'", "ok": true, "rc": 1, "seconds": 0.017, "seed": 13, "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_b8313fd6e1f84a5885b215d6331beddc)\n", "timed_out": false}
+[   10.0s load 36.50] CHECK {"check": "E3 remove --force (remote): raw twin 409 conflict with 'only voter'", "code": "conflict", "message": "cannot remove machine 0000000000000001: it is the only voter and no controller can take over", "ok": true, "seconds": 0.007, "seed": 13, "status": 409}
+[   10.3s load 36.50] CHECK {"check": "E2 leave (socket): command line exits non-zero with 'error: conflict:' and 'only voter'", "ok": true, "rc": 1, "seconds": 0.122, "seed": 13, "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_8817177440644b59a6413f0662ea1b87)\n", "timed_out": false}
+[   10.4s load 36.50] CHECK {"check": "E3 leave (socket): raw twin 409 conflict with 'only voter'", "code": "conflict", "message": "machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)", "ok": true, "seconds": 0.094, "seed": 13, "status": 409}
+[   12.0s load 36.50] CHECK {"check": "E4 machine, status, pods, collections, events, pod containers, state tables equal before and after", "differing": [], "events_after": 13, "events_before": 13, "ok": true, "pods": ["e5s13/main/0", "e5s13/main/1", "e5s13/main/2"], "seed": 13, "state": "active", "tables": 89, "voters": ["0000000000000001"]}
+[   12.0s load 36.50] CHECK {"check": "E5 no machine.left event, no machine.left/removed audit line", "journal_after": 0, "journal_before": 0, "machine_left_events": 0, "ok": true, "seed": 13}
+[   12.0s load 36.50] CHECK {"check": "E6 no container lifecycle event in Docker between the snapshots", "events": [], "ok": true, "seed": 13, "window_s": 0.768}
+[   12.1s load 36.50] CHECK {"check": "E7 two writes right after succeed and read back", "first_write_after_last_refusal_s": 1.645, "ok": true, "order": ["secret", "label"], "seed": 13, "writes": {"label": {"cli": {"rc": 0, "stderr": "", "timed_out": false}, "label": "13"}, "secret": {"cli": {"rc": 0, "stderr": "", "timed_out": false}, "listed": true}}}
+[   13.7s load 36.50] seed 13 done in 12.2 s
+[   13.7s load 36.50] seed 16: order ['R', 'F', 'L'] scale 2 pauses {'R': 0.334, 'F': 0.357, 'L': 0.328} twin_first {'R': False, 'F': True, 'L': False} write_first secret
+[   13.7s load 36.50] CHECK {"body": null, "check": "deploy answers 200", "ok": true, "seed": 16, "status": 200}
+[   20.3s load 34.92] CHECK {"check": "E1 before: 1 machine active controller leader voter, pods ready, events steady", "machines": 1, "ok": true, "pods_ready": true, "seed": 16, "state": "active", "steady": true, "voters": ["0000000000000001"]}
+[   21.8s load 34.92] CHECK {"check": "E2 remove (remote): command line exits non-zero with 'error: conflict:' and 'only voter'", "ok": true, "rc": 1, "seconds": 0.019, "seed": 16, "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_fc06b9c6022d44a68ab6051a0a7258e3)\n", "timed_out": false}
+[   21.8s load 34.92] CHECK {"check": "E3 remove (remote): raw twin 409 conflict with 'only voter'", "code": "conflict", "message": "cannot remove machine 0000000000000001: it is the only voter and no controller can take over", "ok": true, "seconds": 0.007, "seed": 16, "status": 409}
+[   22.2s load 34.92] CHECK {"check": "E2 remove --force (remote): command line exits non-zero with 'error: conflict:' and 'only voter'", "ok": true, "rc": 1, "seconds": 0.02, "seed": 16, "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_82a312a9da064c0084e7df84b2b3c56f)\n", "timed_out": false}
+[   22.2s load 34.92] CHECK {"check": "E3 remove --force (remote): raw twin 409 conflict with 'only voter'", "code": "conflict", "message": "cannot remove machine 0000000000000001: it is the only voter and no controller can take over", "ok": true, "seconds": 0.005, "seed": 16, "status": 409}
+[   23.1s load 34.92] CHECK {"check": "E2 leave (socket): command line exits non-zero with 'error: conflict:' and 'only voter'", "ok": true, "rc": 1, "seconds": 0.131, "seed": 16, "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_515d01cedb4b4bc597769879d0b4008e)\n", "timed_out": false}
+[   23.1s load 34.92] CHECK {"check": "E3 leave (socket): raw twin 409 conflict with 'only voter'", "code": "conflict", "message": "machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)", "ok": true, "seconds": 0.423, "seed": 16, "status": 409}
+[   24.4s load 34.92] CHECK {"check": "E4 machine, status, pods, collections, events, pod containers, state tables equal before and after", "differing": [], "events_after": 28, "events_before": 28, "ok": true, "pods": ["e5s16/main/0", "e5s16/main/1"], "seed": 16, "state": "active", "tables": 89, "voters": ["0000000000000001"]}
+[   24.4s load 34.92] CHECK {"check": "E5 no machine.left event, no machine.left/removed audit line", "journal_after": 0, "journal_before": 0, "machine_left_events": 0, "ok": true, "seed": 16}
+[   24.4s load 34.92] CHECK {"check": "E6 no container lifecycle event in Docker between the snapshots", "events": [], "ok": true, "seed": 16, "window_s": 1.632}
+[   25.2s load 34.52] CHECK {"check": "E7 two writes right after succeed and read back", "first_write_after_last_refusal_s": 1.285, "ok": true, "order": ["secret", "label"], "seed": 16, "writes": {"label": {"cli": {"rc": 0, "stderr": "", "timed_out": false}, "label": "16"}, "secret": {"cli": {"rc": 0, "stderr": "", "timed_out": false}, "listed": true}}}
+[   28.4s load 34.52] seed 16 done in 14.7 s
+[   28.4s load 34.52] sham app deploy 200
+[   38.2s load 33.28] SHAM {"i": 0, "load": "33.28", "applied_a": 57, "applied_b": 57, "differing": [], "gap_s": 0.676}
+[   40.6s load 31.81] SHAM {"i": 1, "load": "31.81", "applied_a": 57, "applied_b": 57, "differing": [], "gap_s": 0.108}
+[   43.3s load 31.81] SHAM {"i": 2, "load": "31.81", "applied_a": 57, "applied_b": 57, "differing": [], "gap_s": 0.765}
+[   45.4s load 31.27] SHAM {"i": 3, "load": "31.27", "applied_a": 57, "applied_b": 57, "differing": [], "gap_s": 0.191}
+[   47.5s load 31.27] SHAM {"i": 4, "load": "31.27", "applied_a": 57, "applied_b": 57, "differing": [], "gap_s": 0.189}
+[   50.3s load 30.85] SHAM {"i": 5, "load": "30.85", "applied_a": 57, "applied_b": 57, "differing": [], "gap_s": 0.498}
+[   53.7s load 30.85] SHAM {"i": 6, "load": "30.85", "applied_a": 57, "applied_b": 57, "differing": [], "gap_s": 0.635}
+[   57.1s load 31.90] SHAM {"i": 7, "load": "31.90", "applied_a": 57, "applied_b": 58, "differing": ["tables:applied"], "gap_s": 0.263}
+[   61.7s load 32.31] SHAM {"i": 8, "load": "32.31", "applied_a": 60, "applied_b": 60, "differing": [], "gap_s": 0.182}
+[   65.6s load 34.85] SHAM {"i": 9, "load": "34.85", "applied_a": 60, "applied_b": 60, "differing": [], "gap_s": 0.374}
+[   69.0s load 34.85] SHAM {"i": 10, "load": "34.85", "applied_a": 60, "applied_b": 60, "differing": [], "gap_s": 0.457}
+[   72.9s load 34.38] SHAM {"i": 11, "load": "34.38", "applied_a": 60, "applied_b": 60, "differing": [], "gap_s": 0.362}
+[   79.1s load 35.79] SHAM {"i": 12, "load": "35.79", "applied_a": 60, "applied_b": 60, "differing": [], "gap_s": 0.38}
+[   82.2s load 37.73] SHAM {"i": 13, "load": "37.73", "applied_a": 60, "applied_b": 60, "differing": [], "gap_s": 0.207}
+[   87.3s load 39.11] SHAM {"i": 14, "load": "39.11", "applied_a": 60, "applied_b": 60, "differing": [], "gap_s": 0.086}
+[   92.8s load 39.90] SHAM {"i": 15, "load": "39.90", "applied_a": 60, "applied_b": 60, "differing": [], "gap_s": 0.777}
+[   97.1s load 39.91] SHAM {"i": 16, "load": "39.91", "applied_a": 60, "applied_b": 60, "differing": [], "gap_s": 0.29}
+[  100.4s load 39.60] SHAM {"i": 17, "load": "39.60", "applied_a": 60, "applied_b": 60, "differing": [], "gap_s": 0.418}
+[  104.4s load 39.60] SHAM {"i": 18, "load": "39.60", "applied_a": 60, "applied_b": 60, "differing": [], "gap_s": 0.146}
+[  107.8s load 38.91] SHAM {"i": 19, "load": "38.91", "applied_a": 60, "applied_b": 60, "differing": [], "gap_s": 0.542}
+[  112.7s load 40.76] SHAM {"i": 20, "load": "40.76", "applied_a": 60, "applied_b": 60, "differing": [], "gap_s": 0.725}
+[  112.8s load 40.76] DONE {"windows": 21, "applied_moved": 1, "other_tables_differ": 0}

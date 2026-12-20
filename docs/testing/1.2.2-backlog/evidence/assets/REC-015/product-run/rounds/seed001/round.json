@@ -1,0 +1,118 @@
+{
+ "cache_instances": [
+  "nca-r01a-main-0-g1",
+  "nca-r01a-main-1-g1",
+  "nca-r01b-main-0-g1"
+ ],
+ "daemon_start": 1797762269.703223,
+ "deploy_s": 16.1,
+ "end_detail": {
+  "api": {
+   "r01a": [
+    [
+     0,
+     true,
+     "0000000000000005"
+    ],
+    [
+     1,
+     true,
+     "0000000000000005"
+    ]
+   ],
+   "r01c": [
+    [
+     0,
+     true,
+     "0000000000000005"
+    ]
+   ]
+  },
+  "slots": {
+   "r01a/0": [
+    "running"
+   ],
+   "r01a/1": [
+    "running"
+   ],
+   "r01c/0": [
+    "running"
+   ]
+  }
+ },
+ "load_end": [
+  "35.66",
+  "31.67",
+  "22.06"
+ ],
+ "load_start": [
+  "32.06",
+  "29.77",
+  "20.91"
+ ],
+ "ops": [
+  {
+   "ok": true,
+   "op": {
+    "app": "r01b",
+    "op": "remove"
+   },
+   "seconds": 0.02
+  },
+  {
+   "ok": true,
+   "op": {
+    "app": "r01c",
+    "kind": "P",
+    "op": "new",
+    "scale": 1
+   },
+   "seconds": 0.06
+  }
+ ],
+ "plan": {
+  "add": "new_app",
+  "apps": [
+   {
+    "id": "r01a",
+    "kind": "N",
+    "scale": 2
+   },
+   {
+    "id": "r01b",
+    "kind": "N",
+    "scale": 1
+   }
+  ],
+  "member": "m5",
+  "mode": "a",
+  "ops": [
+   {
+    "app": "r01b",
+    "op": "remove"
+   },
+   {
+    "app": "r01c",
+    "kind": "P",
+    "op": "new",
+    "scale": 1
+   }
+  ],
+  "release": "remove_app",
+  "seed": 1
+ },
+ "split": true,
+ "t_alive": 1797762270.2500913,
+ "t_boot_cmd_returned": 1797762267.7992618,
+ "t_cmd": 1797762255.6375194,
+ "t_end": 1797762279.2586322,
+ "t_end_state": 1797762275.4392722,
+ "t_start": 1797762229.669566,
+ "t_stopped": 1797762267.2953932,
+ "view_post": {
+  "body_sha": "ec0346485636ecbb",
+  "confirmed_at": 1797762273876,
+  "cursor": 552,
+  "endpoints_sha": "995c1e4fd335bab2"
+ }
+}

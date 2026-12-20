@@ -1,0 +1,50 @@
+list#475 of S00-T15 still running after 30.2 s (bound 30.0 s)
+Thread 0x00007314f8ff96c0 [S00-T15] (most recent call first):
+  File "/usr/lib/python3.14/threading.py", line 373 in wait
+  File "/usr/lib/python3.14/threading.py", line 670 in wait
+  File "~/nca123/rel/mut-PYCOR-004/src/nabedra_container_apps/_transport.py", line 1256 in _call
+  File "~/nca123/rel/mut-PYCOR-004/src/nabedra_container_apps/_transport.py", line 1002 in exchange
+  File "~/nca123/rel/mut-PYCOR-004/src/nabedra_container_apps/_transport.py", line 967 in request
+  File "~/nca123/rel/mut-PYCOR-004/src/nabedra_container_apps/_transport.py", line 1026 in iter_pages
+  File "~/nca123/rel/mut-PYCOR-004/src/nabedra_container_apps/_transport.py", line 1008 in paginate
+  File "~/nca123/rel/mut-PYCOR-004/src/nabedra_container_apps/_secrets.py", line 45 in list
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 236 in scripted_call
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 280 in worker
+  File "/usr/lib/python3.14/threading.py", line 1024 in run
+  File "/usr/lib/python3.14/threading.py", line 1082 in _bootstrap_inner
+  File "/usr/lib/python3.14/threading.py", line 1044 in _bootstrap
+
+Thread 0x00007314fa7fc6c0 [S00-T12] (most recent call first):
+  File "/usr/lib/python3.14/threading.py", line 373 in wait
+  File "/usr/lib/python3.14/threading.py", line 670 in wait
+  File "~/nca123/rel/mut-PYCOR-004/src/nabedra_container_apps/_transport.py", line 1256 in _call
+  File "~/nca123/rel/mut-PYCOR-004/src/nabedra_container_apps/_transport.py", line 1002 in exchange
+  File "~/nca123/rel/mut-PYCOR-004/src/nabedra_container_apps/_transport.py", line 967 in request
+  File "~/nca123/rel/mut-PYCOR-004/src/nabedra_container_apps/cluster.py", line 231 in deploy
+  File "~/nca123/rel/mut-PYCOR-004/src/nabedra_container_apps/cluster.py", line 53 in checked
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 231 in scripted_call
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 280 in worker
+  File "/usr/lib/python3.14/threading.py", line 1024 in run
+  File "/usr/lib/python3.14/threading.py", line 1082 in _bootstrap_inner
+  File "/usr/lib/python3.14/threading.py", line 1044 in _bootstrap
+
+Thread 0x00007315323d06c0 [Thread-1 (serve] (most recent call first):
+  File "/usr/lib/python3.14/selectors.py", line 398 in select
+  File "/usr/lib/python3.14/socketserver.py", line 235 in serve_forever
+  File "/usr/lib/python3.14/threading.py", line 1024 in run
+  File "/usr/lib/python3.14/threading.py", line 1082 in _bootstrap_inner
+  File "/usr/lib/python3.14/threading.py", line 1044 in _bootstrap
+
+Current thread 0x0000731532bd56c0 [deadlock-watch] (most recent call first):
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 120 in dump
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 135 in _run
+  File "/usr/lib/python3.14/threading.py", line 1024 in run
+  File "/usr/lib/python3.14/threading.py", line 1082 in _bootstrap_inner
+  File "/usr/lib/python3.14/threading.py", line 1044 in _bootstrap
+
+Thread 0x00007315343b61c0 [python3] (most recent call first):
+  File "/usr/lib/python3.14/threading.py", line 1133 in join
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 297 in run_seed
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 349 in scripted
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 853 in main
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 861 in <module>

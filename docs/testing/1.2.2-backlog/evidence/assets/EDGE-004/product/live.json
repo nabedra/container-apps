@@ -1,0 +1,93 @@
+{
+ "load_start": "20.59",
+ "uptime_start": "20.59 17.64 20.84 56/2702 2917289",
+ "blocks": {
+  "0000000000000001": "100.64.0.0/29",
+  "0000000000000002": "100.64.0.8/29"
+ },
+ "invite": {
+  "id": "6d4ad63c7d74",
+  "uses_left": 2
+ },
+ "pods_before": [
+  [
+   "e4:0:33",
+   "0000000000000001",
+   "ready",
+   true,
+   "1797786014827"
+  ],
+  [
+   "e4:1:33",
+   "0000000000000002",
+   "ready",
+   true,
+   "1797786014827"
+  ]
+ ],
+ "leader": "0000000000000001",
+ "a1": {
+  "peer": "m1",
+  "rc": 1,
+  "code": "conflict",
+  "message": "the pod CIDR has no free machine block",
+  "seconds": 0.93,
+  "t_start": 1797786044.71,
+  "t_end": 1797786045.638,
+  "raw_head": "{\"error\":{\"code\":\"conflict\",\"message\":\"the pod CIDR has no free machine block (request req_b488a53f46f3411d971590cf79840733) (request req_23653c145d16409ba50fdaee9d0ebdb6)\",\"path\":null}}",
+  "message_has_cidr_value": false
+ },
+ "install_id": "02fea097-7c4c-44f1-b9de-cf0404b7fbbf",
+ "a2": {
+  "peer": "m2",
+  "rc": 1,
+  "code": "conflict",
+  "message": "the pod CIDR has no free machine block",
+  "seconds": 0.96,
+  "t_start": 1797786048.399,
+  "t_end": 1797786049.357,
+  "raw_head": "{\"error\":{\"code\":\"conflict\",\"message\":\"the pod CIDR has no free machine block (request req_651eab25d2a54b9a9c23601063fea4ab) (request req_f085af49db934eb6a100051988b73ae9)\",\"path\":null}}",
+  "message_has_cidr_value": false
+ },
+ "a3": {
+  "peer": "m1",
+  "rc": 1,
+  "code": "conflict",
+  "message": "the pod CIDR has no free machine block",
+  "seconds": 1.03,
+  "t_start": 1797786053.224,
+  "t_end": 1797786054.254,
+  "raw_head": "{\"error\":{\"code\":\"conflict\",\"message\":\"the pod CIDR has no free machine block (request req_25e259f7711c4268beaf45ac6165a297) (request req_1ebb5c2462bc44709a877efc47e6acb0)\",\"path\":null}}",
+  "message_has_cidr_value": false
+ },
+ "m2_seen_left_after": 0.45,
+ "a_leaving": {
+  "peer": "m1",
+  "listed_after_attempt": true,
+  "rc": 1,
+  "code": "conflict",
+  "message": "the pod CIDR has no free machine block",
+  "seconds": 0.97,
+  "t_start": 1797786058.295,
+  "t_end": 1797786059.263,
+  "raw_head": "{\"error\":{\"code\":\"conflict\",\"message\":\"the pod CIDR has no free machine block (request req_e75d815d1f644907be435645762a55cf) (request req_65baf4b48e6a474282faa9c325123242)\",\"path\":null}}"
+ },
+ "a4": {
+  "rc": 0,
+  "code": null,
+  "message": "{\"machine\": \"0000000000000003\"}",
+  "seconds": 5.05,
+  "t_start": 1797786080.187,
+  "t_end": 1797786085.234,
+  "raw_head": "{\n  \"machine\": \"0000000000000003\"\n}"
+ },
+ "leave": {
+  "rc": 0,
+  "seconds": 20.3,
+  "t0": 1797786057.8493266,
+  "err": ""
+ },
+ "seconds": 88.4,
+ "load_end": "26.72",
+ "uptime_end": "26.72 20.90 21.73 14/2918 2946179"
+}

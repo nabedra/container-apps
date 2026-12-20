@@ -1,0 +1,591 @@
+[
+ {
+  "controller": "m1",
+  "role": "leader",
+  "scope": "admin",
+  "exit": 0,
+  "python": "3.14.4",
+  "env_len": 2,
+  "env_names": [
+   "HOME",
+   "LC_CTYPE"
+  ],
+  "import": {
+   "judged": 83,
+   "judged_by_name": {
+    "open": 83
+   },
+   "other_names": {
+    "builtins.id": 64,
+    "code.__new__": 1,
+    "compile": 37,
+    "exec": 120,
+    "import": 111,
+    "marshal.loads": 83,
+    "object.__getattr__": 42,
+    "object.__setattr__": 17,
+    "os.listdir": 6,
+    "sys._getframemodulename": 6
+   }
+  },
+  "sdk_dir": "sdk",
+  "build": {
+   "ok": true,
+   "raised": null,
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {}
+   },
+   "events": []
+  },
+  "call": {
+   "ok": true,
+   "raised": null,
+   "id": "1b9250ef-27b1-4280-a43b-88a67ceac495",
+   "window": {
+    "judged": 6,
+    "judged_by_name": {
+     "open": 2,
+     "socket.getaddrinfo": 1,
+     "socket.__new__": 2,
+     "socket.connect": 1
+    },
+    "other_names": {
+     "exec": 2,
+     "import": 3,
+     "marshal.loads": 2
+    }
+   },
+   "events": [
+    [
+     "open",
+     "/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r"
+    ],
+    [
+     "open",
+     "/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r"
+    ],
+    [
+     "socket.getaddrinfo",
+     "172.31.235.11:7400"
+    ],
+    [
+     "socket.__new__",
+     ""
+    ],
+    [
+     "socket.connect",
+     "('172.31.235.11', 7400)"
+    ],
+    [
+     "socket.__new__",
+     ""
+    ]
+   ]
+  },
+  "opened": [
+   "/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r",
+   "/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r"
+  ],
+  "non_module_opens": [],
+  "connects": [
+   "('172.31.235.11', 7400)"
+  ],
+  "default_ctx": "SSLCertVerificationError",
+  "default_ctx_code": 19,
+  "altered": {
+   "build_events": 0,
+   "call_raised": "AuthenticationError",
+   "error_text_clean": true
+  },
+  "none": {
+   "raised": "ValidationError",
+   "events": 0
+  }
+ },
+ {
+  "controller": "m1",
+  "role": "leader",
+  "scope": "read",
+  "exit": 0,
+  "python": "3.14.4",
+  "env_len": 2,
+  "env_names": [
+   "HOME",
+   "LC_CTYPE"
+  ],
+  "import": {
+   "judged": 83,
+   "judged_by_name": {
+    "open": 83
+   },
+   "other_names": {
+    "builtins.id": 64,
+    "code.__new__": 1,
+    "compile": 37,
+    "exec": 120,
+    "import": 111,
+    "marshal.loads": 83,
+    "object.__getattr__": 42,
+    "object.__setattr__": 17,
+    "os.listdir": 6,
+    "sys._getframemodulename": 6
+   }
+  },
+  "sdk_dir": "sdk",
+  "build": {
+   "ok": true,
+   "raised": null,
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {}
+   },
+   "events": []
+  },
+  "call": {
+   "ok": true,
+   "raised": null,
+   "id": "1b9250ef-27b1-4280-a43b-88a67ceac495",
+   "window": {
+    "judged": 6,
+    "judged_by_name": {
+     "open": 2,
+     "socket.getaddrinfo": 1,
+     "socket.__new__": 2,
+     "socket.connect": 1
+    },
+    "other_names": {
+     "exec": 2,
+     "import": 3,
+     "marshal.loads": 2
+    }
+   },
+   "events": [
+    [
+     "open",
+     "/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r"
+    ],
+    [
+     "open",
+     "/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r"
+    ],
+    [
+     "socket.getaddrinfo",
+     "172.31.235.11:7400"
+    ],
+    [
+     "socket.__new__",
+     ""
+    ],
+    [
+     "socket.connect",
+     "('172.31.235.11', 7400)"
+    ],
+    [
+     "socket.__new__",
+     ""
+    ]
+   ]
+  },
+  "opened": [
+   "/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r",
+   "/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r"
+  ],
+  "non_module_opens": [],
+  "connects": [
+   "('172.31.235.11', 7400)"
+  ]
+ },
+ {
+  "controller": "m2",
+  "role": "follower",
+  "scope": "admin",
+  "exit": 0,
+  "python": "3.14.4",
+  "env_len": 2,
+  "env_names": [
+   "HOME",
+   "LC_CTYPE"
+  ],
+  "import": {
+   "judged": 83,
+   "judged_by_name": {
+    "open": 83
+   },
+   "other_names": {
+    "builtins.id": 64,
+    "code.__new__": 1,
+    "compile": 37,
+    "exec": 120,
+    "import": 111,
+    "marshal.loads": 83,
+    "object.__getattr__": 42,
+    "object.__setattr__": 17,
+    "os.listdir": 6,
+    "sys._getframemodulename": 6
+   }
+  },
+  "sdk_dir": "sdk",
+  "build": {
+   "ok": true,
+   "raised": null,
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {}
+   },
+   "events": []
+  },
+  "call": {
+   "ok": true,
+   "raised": null,
+   "id": "1b9250ef-27b1-4280-a43b-88a67ceac495",
+   "window": {
+    "judged": 6,
+    "judged_by_name": {
+     "open": 2,
+     "socket.getaddrinfo": 1,
+     "socket.__new__": 2,
+     "socket.connect": 1
+    },
+    "other_names": {
+     "exec": 2,
+     "import": 3,
+     "marshal.loads": 2
+    }
+   },
+   "events": [
+    [
+     "open",
+     "/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r"
+    ],
+    [
+     "open",
+     "/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r"
+    ],
+    [
+     "socket.getaddrinfo",
+     "172.31.235.12:7400"
+    ],
+    [
+     "socket.__new__",
+     ""
+    ],
+    [
+     "socket.connect",
+     "('172.31.235.12', 7400)"
+    ],
+    [
+     "socket.__new__",
+     ""
+    ]
+   ]
+  },
+  "opened": [
+   "/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r",
+   "/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r"
+  ],
+  "non_module_opens": [],
+  "connects": [
+   "('172.31.235.12', 7400)"
+  ],
+  "default_ctx": "SSLCertVerificationError",
+  "default_ctx_code": 19,
+  "altered": {
+   "build_events": 0,
+   "call_raised": "AuthenticationError",
+   "error_text_clean": true
+  }
+ },
+ {
+  "controller": "m2",
+  "role": "follower",
+  "scope": "read",
+  "exit": 0,
+  "python": "3.14.4",
+  "env_len": 2,
+  "env_names": [
+   "HOME",
+   "LC_CTYPE"
+  ],
+  "import": {
+   "judged": 83,
+   "judged_by_name": {
+    "open": 83
+   },
+   "other_names": {
+    "builtins.id": 64,
+    "code.__new__": 1,
+    "compile": 37,
+    "exec": 120,
+    "import": 111,
+    "marshal.loads": 83,
+    "object.__getattr__": 42,
+    "object.__setattr__": 17,
+    "os.listdir": 6,
+    "sys._getframemodulename": 6
+   }
+  },
+  "sdk_dir": "sdk",
+  "build": {
+   "ok": true,
+   "raised": null,
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {}
+   },
+   "events": []
+  },
+  "call": {
+   "ok": true,
+   "raised": null,
+   "id": "1b9250ef-27b1-4280-a43b-88a67ceac495",
+   "window": {
+    "judged": 6,
+    "judged_by_name": {
+     "open": 2,
+     "socket.getaddrinfo": 1,
+     "socket.__new__": 2,
+     "socket.connect": 1
+    },
+    "other_names": {
+     "exec": 2,
+     "import": 3,
+     "marshal.loads": 2
+    }
+   },
+   "events": [
+    [
+     "open",
+     "/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r"
+    ],
+    [
+     "open",
+     "/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r"
+    ],
+    [
+     "socket.getaddrinfo",
+     "172.31.235.12:7400"
+    ],
+    [
+     "socket.__new__",
+     ""
+    ],
+    [
+     "socket.connect",
+     "('172.31.235.12', 7400)"
+    ],
+    [
+     "socket.__new__",
+     ""
+    ]
+   ]
+  },
+  "opened": [
+   "/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r",
+   "/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r"
+  ],
+  "non_module_opens": [],
+  "connects": [
+   "('172.31.235.12', 7400)"
+  ]
+ },
+ {
+  "controller": "m4",
+  "role": "follower",
+  "scope": "admin",
+  "exit": 0,
+  "python": "3.14.4",
+  "env_len": 2,
+  "env_names": [
+   "HOME",
+   "LC_CTYPE"
+  ],
+  "import": {
+   "judged": 83,
+   "judged_by_name": {
+    "open": 83
+   },
+   "other_names": {
+    "builtins.id": 64,
+    "code.__new__": 1,
+    "compile": 37,
+    "exec": 120,
+    "import": 111,
+    "marshal.loads": 83,
+    "object.__getattr__": 42,
+    "object.__setattr__": 17,
+    "os.listdir": 6,
+    "sys._getframemodulename": 6
+   }
+  },
+  "sdk_dir": "sdk",
+  "build": {
+   "ok": true,
+   "raised": null,
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {}
+   },
+   "events": []
+  },
+  "call": {
+   "ok": true,
+   "raised": null,
+   "id": "1b9250ef-27b1-4280-a43b-88a67ceac495",
+   "window": {
+    "judged": 6,
+    "judged_by_name": {
+     "open": 2,
+     "socket.getaddrinfo": 1,
+     "socket.__new__": 2,
+     "socket.connect": 1
+    },
+    "other_names": {
+     "exec": 2,
+     "import": 3,
+     "marshal.loads": 2
+    }
+   },
+   "events": [
+    [
+     "open",
+     "/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r"
+    ],
+    [
+     "open",
+     "/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r"
+    ],
+    [
+     "socket.getaddrinfo",
+     "172.31.235.14:7400"
+    ],
+    [
+     "socket.__new__",
+     ""
+    ],
+    [
+     "socket.connect",
+     "('172.31.235.14', 7400)"
+    ],
+    [
+     "socket.__new__",
+     ""
+    ]
+   ]
+  },
+  "opened": [
+   "/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r",
+   "/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r"
+  ],
+  "non_module_opens": [],
+  "connects": [
+   "('172.31.235.14', 7400)"
+  ],
+  "default_ctx": "SSLCertVerificationError",
+  "default_ctx_code": 19,
+  "altered": {
+   "build_events": 0,
+   "call_raised": "AuthenticationError",
+   "error_text_clean": true
+  }
+ },
+ {
+  "controller": "m4",
+  "role": "follower",
+  "scope": "read",
+  "exit": 0,
+  "python": "3.14.4",
+  "env_len": 2,
+  "env_names": [
+   "HOME",
+   "LC_CTYPE"
+  ],
+  "import": {
+   "judged": 83,
+   "judged_by_name": {
+    "open": 83
+   },
+   "other_names": {
+    "builtins.id": 64,
+    "code.__new__": 1,
+    "compile": 37,
+    "exec": 120,
+    "import": 111,
+    "marshal.loads": 83,
+    "object.__getattr__": 42,
+    "object.__setattr__": 17,
+    "os.listdir": 6,
+    "sys._getframemodulename": 6
+   }
+  },
+  "sdk_dir": "sdk",
+  "build": {
+   "ok": true,
+   "raised": null,
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {}
+   },
+   "events": []
+  },
+  "call": {
+   "ok": true,
+   "raised": null,
+   "id": "1b9250ef-27b1-4280-a43b-88a67ceac495",
+   "window": {
+    "judged": 6,
+    "judged_by_name": {
+     "open": 2,
+     "socket.getaddrinfo": 1,
+     "socket.__new__": 2,
+     "socket.connect": 1
+    },
+    "other_names": {
+     "exec": 2,
+     "import": 3,
+     "marshal.loads": 2
+    }
+   },
+   "events": [
+    [
+     "open",
+     "/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r"
+    ],
+    [
+     "open",
+     "/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r"
+    ],
+    [
+     "socket.getaddrinfo",
+     "172.31.235.14:7400"
+    ],
+    [
+     "socket.__new__",
+     ""
+    ],
+    [
+     "socket.connect",
+     "('172.31.235.14', 7400)"
+    ],
+    [
+     "socket.__new__",
+     ""
+    ]
+   ]
+  },
+  "opened": [
+   "/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r",
+   "/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r"
+  ],
+  "non_module_opens": [],
+  "connects": [
+   "('172.31.235.14', 7400)"
+  ]
+ }
+]

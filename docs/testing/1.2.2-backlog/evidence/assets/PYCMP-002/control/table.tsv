@@ -1,0 +1,135 @@
+group	tag	route	label	wire_code	wire_status	expected_class	gate	observed_class	exc_code	exc_status	exc_message	exc_request_id	last_answer_id	requests	answers	elapsed_s	load	verdict
+S1	t001	R1	jobs.run	invalid	400	ValidationError	full	ValidationError	invalid	400	message t001 1	req_t001_1	req_t001_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t002	R2	apps.restart	invalid	400	ValidationError	full	ValidationError	invalid	400	message t002 1	req_t002_1	req_t002_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t003	R3	apps.rollback	invalid	400	ValidationError	full	ValidationError	invalid	400	message t003 1	req_t003_1	req_t003_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t004	R4	apps.start	invalid	400	ValidationError	full	ValidationError	invalid	400	message t004 1	req_t004_1	req_t004_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t005	R5	secrets.set	invalid	400	ValidationError	full	ValidationError	invalid	400	message t005 1	req_t005_1	req_t005_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t006	R6	apps.remove	invalid	400	ValidationError	full	ValidationError	invalid	400	message t006 1	req_t006_1	req_t006_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t007	R7	cluster.deploy	invalid	400	ValidationError	full	ValidationError	invalid	400	message t007 1	req_t007_1	req_t007_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t008	R8	apps.get	invalid	400	ValidationError	full	ValidationError	invalid	400	message t008 1	req_t008_1	req_t008_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t009	R9	apps.list	invalid	400	ValidationError	full	ValidationError	invalid	400	message t009 1	req_t009_1	req_t009_1	1	1	0.0	7.47 15.88 13.54	ok
+S1	t010	R10	usage.costs	invalid	400	ValidationError	full	ValidationError	invalid	400	message t010 1	req_t010_1	req_t010_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t011	R1	jobs.run	unauthenticated	401	AuthenticationError	full	AuthenticationError	unauthenticated	401	message t011 1	req_t011_1	req_t011_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t012	R2	apps.restart	unauthenticated	401	AuthenticationError	full	AuthenticationError	unauthenticated	401	message t012 1	req_t012_1	req_t012_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t013	R3	apps.rollback	unauthenticated	401	AuthenticationError	full	AuthenticationError	unauthenticated	401	message t013 1	req_t013_1	req_t013_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t014	R4	apps.start	unauthenticated	401	AuthenticationError	full	AuthenticationError	unauthenticated	401	message t014 1	req_t014_1	req_t014_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t015	R5	secrets.set	unauthenticated	401	AuthenticationError	full	AuthenticationError	unauthenticated	401	message t015 1	req_t015_1	req_t015_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t016	R6	apps.remove	unauthenticated	401	AuthenticationError	full	AuthenticationError	unauthenticated	401	message t016 1	req_t016_1	req_t016_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t017	R7	cluster.deploy	unauthenticated	401	AuthenticationError	full	AuthenticationError	unauthenticated	401	message t017 1	req_t017_1	req_t017_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t018	R8	apps.get	unauthenticated	401	AuthenticationError	full	AuthenticationError	unauthenticated	401	message t018 1	req_t018_1	req_t018_1	1	1	0.0	7.47 15.88 13.54	ok
+S1	t019	R9	apps.list	unauthenticated	401	AuthenticationError	full	AuthenticationError	unauthenticated	401	message t019 1	req_t019_1	req_t019_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t020	R10	usage.costs	unauthenticated	401	AuthenticationError	full	AuthenticationError	unauthenticated	401	message t020 1	req_t020_1	req_t020_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t021	R1	jobs.run	forbidden	403	ForbiddenError	full	ForbiddenError	forbidden	403	message t021 1	req_t021_1	req_t021_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t022	R2	apps.restart	forbidden	403	ForbiddenError	full	ForbiddenError	forbidden	403	message t022 1	req_t022_1	req_t022_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t023	R3	apps.rollback	forbidden	403	ForbiddenError	full	ForbiddenError	forbidden	403	message t023 1	req_t023_1	req_t023_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t024	R4	apps.start	forbidden	403	ForbiddenError	full	ForbiddenError	forbidden	403	message t024 1	req_t024_1	req_t024_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t025	R5	secrets.set	forbidden	403	ForbiddenError	full	ForbiddenError	forbidden	403	message t025 1	req_t025_1	req_t025_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t026	R6	apps.remove	forbidden	403	ForbiddenError	full	ForbiddenError	forbidden	403	message t026 1	req_t026_1	req_t026_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t027	R7	cluster.deploy	forbidden	403	ForbiddenError	full	ForbiddenError	forbidden	403	message t027 1	req_t027_1	req_t027_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t028	R8	apps.get	forbidden	403	ForbiddenError	full	ForbiddenError	forbidden	403	message t028 1	req_t028_1	req_t028_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t029	R9	apps.list	forbidden	403	ForbiddenError	full	ForbiddenError	forbidden	403	message t029 1	req_t029_1	req_t029_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t030	R10	usage.costs	forbidden	403	ForbiddenError	full	ForbiddenError	forbidden	403	message t030 1	req_t030_1	req_t030_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t031	R1	jobs.run	not_found	404	NotFoundError	full	NotFoundError	not_found	404	message t031 1	req_t031_1	req_t031_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t032	R2	apps.restart	not_found	404	NotFoundError	full	NotFoundError	not_found	404	message t032 1	req_t032_1	req_t032_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t033	R3	apps.rollback	not_found	404	NotFoundError	full	NotFoundError	not_found	404	message t033 1	req_t033_1	req_t033_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t034	R4	apps.start	not_found	404	NotFoundError	full	NotFoundError	not_found	404	message t034 1	req_t034_1	req_t034_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t035	R5	secrets.set	not_found	404	NotFoundError	full	NotFoundError	not_found	404	message t035 1	req_t035_1	req_t035_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t036	R6	apps.remove	not_found	404	NotFoundError	full	NotFoundError	not_found	404	message t036 1	req_t036_1	req_t036_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t037	R7	cluster.deploy	not_found	404	NotFoundError	full	NotFoundError	not_found	404	message t037 1	req_t037_1	req_t037_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t038	R8	apps.get	not_found	404	NotFoundError	full	NotFoundError	not_found	404	message t038 1	req_t038_1	req_t038_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t039	R9	apps.list	not_found	404	NotFoundError	full	NotFoundError	not_found	404	message t039 1	req_t039_1	req_t039_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t040	R10	usage.costs	not_found	404	NotFoundError	full	NotFoundError	not_found	404	message t040 1	req_t040_1	req_t040_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t041	R1	jobs.run	conflict	409	ConflictError	full	ConflictError	conflict	409	message t041 1	req_t041_1	req_t041_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t042	R2	apps.restart	conflict	409	ConflictError	full	ConflictError	conflict	409	message t042 1	req_t042_1	req_t042_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t043	R3	apps.rollback	conflict	409	ConflictError	full	ConflictError	conflict	409	message t043 1	req_t043_1	req_t043_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t044	R4	apps.start	conflict	409	ConflictError	full	ConflictError	conflict	409	message t044 1	req_t044_1	req_t044_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t045	R5	secrets.set	conflict	409	ConflictError	full	ConflictError	conflict	409	message t045 1	req_t045_1	req_t045_1	1	1	0.0	7.47 15.88 13.54	ok
+S1	t046	R6	apps.remove	conflict	409	ConflictError	full	ConflictError	conflict	409	message t046 1	req_t046_1	req_t046_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t047	R7	cluster.deploy	conflict	409	ConflictError	full	ConflictError	conflict	409	message t047 1	req_t047_1	req_t047_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t048	R8	apps.get	conflict	409	ConflictError	full	ConflictError	conflict	409	message t048 1	req_t048_1	req_t048_1	1	1	0.0	7.47 15.88 13.54	ok
+S1	t049	R9	apps.list	conflict	409	ConflictError	full	ConflictError	conflict	409	message t049 1	req_t049_1	req_t049_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t050	R10	usage.costs	conflict	409	ConflictError	full	ConflictError	conflict	409	message t050 1	req_t050_1	req_t050_1	1	1	0.1	7.47 15.88 13.54	ok
+S1	t051	R1	jobs.run	unavailable	503	UnavailableError	full	TransportError	unavailable	503	message t051 1	req_t051_1	req_t051_1	1	1	0.1	7.47 15.88 13.54	FAIL: class TransportError != UnavailableError
+S1	t052	R2	apps.restart	unavailable	503	UnavailableError	full	TransportError	unavailable	503	message t052 1	req_t052_1	req_t052_1	1	1	0.1	7.47 15.88 13.54	FAIL: class TransportError != UnavailableError
+S1	t053	R3	apps.rollback	unavailable	503	UnavailableError	full	TransportError	unavailable	503	message t053 1	req_t053_1	req_t053_1	1	1	0.1	7.47 15.88 13.54	FAIL: class TransportError != UnavailableError
+S1	t054	R4	apps.start	unavailable	503	UnavailableError	full	TransportError	unavailable	503	message t054 1	req_t054_1	req_t054_1	1	1	0.1	7.47 15.88 13.54	FAIL: class TransportError != UnavailableError
+S1	t055	R5	secrets.set	unavailable	503	UnavailableError	full	TransportError	unavailable	503	message t055 1	req_t055_1	req_t055_1	1	1	0.1	7.47 15.88 13.54	FAIL: class TransportError != UnavailableError
+S1	t056	R6	apps.remove	unavailable	503	UnavailableError	full	TransportError	unavailable	503	message t056 1	req_t056_1	req_t056_1	1	1	0.1	7.47 15.88 13.54	FAIL: class TransportError != UnavailableError
+S1	t057	R7	cluster.deploy	unavailable	503	UnavailableError	full	TransportError	unavailable	503	message t057 1	req_t057_1	req_t057_1	1	1	0.1	7.47 15.88 13.54	FAIL: class TransportError != UnavailableError
+S1	t058	R8	apps.get	unavailable	503	UnavailableError	full	TransportError	unavailable	503	message t058 1	req_t058_1	req_t058_1	1	1	0.1	7.47 15.88 13.54	FAIL: class TransportError != UnavailableError
+S1	t059	R9	apps.list	unavailable	503	UnavailableError	full	TransportError	unavailable	503	message t059 1	req_t059_1	req_t059_1	1	1	0.1	7.47 15.88 13.54	FAIL: class TransportError != UnavailableError
+S1	t060	R10	usage.costs	unavailable	503	UnavailableError	full	TransportError	unavailable	503	message t060 1	req_t060_1	req_t060_1	1	1	0.1	7.47 15.88 13.54	FAIL: class TransportError != UnavailableError
+S1	t061	R1	jobs.run	unknown_outcome	504	UnknownOutcomeError	full	UnknownOutcomeError	unknown_outcome	504	message t061 5	req_t061_5	req_t061_5	5	5	8.8	6.94 15.49 13.44	ok
+S1	t062	R2	apps.restart	unknown_outcome	504	UnknownOutcomeError	full	UnknownOutcomeError	unknown_outcome	504	message t062 5	req_t062_5	req_t062_5	5	5	8.2	6.94 15.49 13.44	ok
+S1	t063	R3	apps.rollback	unknown_outcome	504	UnknownOutcomeError	full	UnknownOutcomeError	unknown_outcome	504	message t063 5	req_t063_5	req_t063_5	5	5	8.7	6.94 15.49 13.44	ok
+S1	t064	R4	apps.start	unknown_outcome	504	TransportError	class	TransportError	transport	None	POST /v3/apps/t064:start: no answer from https://127.0.0.1:34615 after 5 attempt(s): message t064 5	req_t064_5	req_t064_5	5	5	7.9	6.94 15.49 13.44	ok
+S1	t065	R5	secrets.set	unknown_outcome	504	TransportError	class	TransportError	transport	None	PUT /v3/secrets/t065: no answer from https://127.0.0.1:34615 after 5 attempt(s): message t065 5	req_t065_5	req_t065_5	5	5	7.9	6.94 15.49 13.44	ok
+S1	t066	R6	apps.remove	unknown_outcome	504	TransportError	class	TransportError	transport	None	DELETE /v3/apps/t066: no answer from https://127.0.0.1:34615 after 5 attempt(s): message t066 5	req_t066_5	req_t066_5	5	5	8.2	6.94 15.49 13.44	ok
+S1	t067	R7	cluster.deploy	unknown_outcome	504	TransportError	class	TransportError	transport	None	POST /v3/deploy: no answer from https://127.0.0.1:34615 after 5 attempt(s): message t067 5	req_t067_5	req_t067_5	5	5	8.3	6.94 15.49 13.44	ok
+S1	t068	R8	apps.get	unknown_outcome	504	TransportError	class	TransportError	transport	None	GET /v3/apps/t068: no answer from https://127.0.0.1:34615 after 5 attempt(s): message t068 5	req_t068_5	req_t068_5	5	5	8.3	6.94 15.49 13.44	ok
+S1	t069	R9	apps.list	unknown_outcome	504	TransportError	class	TransportError	transport	None	GET /v3/apps: no answer from https://127.0.0.1:34615 after 5 attempt(s): message t069 5	req_t069_5	req_t069_5	5	5	8.3	6.95 15.34 13.40	ok
+S1	t070	R10	usage.costs	unknown_outcome	504	TransportError	class	TransportError	transport	None	POST /v3/usage:costs: no answer from https://127.0.0.1:34615 after 5 attempt(s): message t070 5	req_t070_5	req_t070_5	5	5	8.0	6.95 15.34 13.40	ok
+S2	t071	R1	jobs.run	teapot	418	ContainerAppsError	base	ContainerAppsError	teapot	418	message t071 1	req_t071_1	req_t071_1	1	1	0.1	6.94 15.49 13.44	ok
+S2	t072	R1	jobs.run	(non-JSON)	502	ContainerAppsError	base	ContainerAppsError	http_502	502	HTTP 502	req_t072_1	req_t072_1	1	1	0.1	6.94 15.49 13.44	ok
+S2	t073	R2	apps.restart	teapot	418	ContainerAppsError	base	ContainerAppsError	teapot	418	message t073 1	req_t073_1	req_t073_1	1	1	0.1	6.94 15.49 13.44	ok
+S2	t074	R2	apps.restart	(non-JSON)	502	ContainerAppsError	base	ContainerAppsError	http_502	502	HTTP 502	req_t074_1	req_t074_1	1	1	0.0	6.94 15.49 13.44	ok
+S2	t075	R3	apps.rollback	teapot	418	ContainerAppsError	base	ContainerAppsError	teapot	418	message t075 1	req_t075_1	req_t075_1	1	1	0.1	6.94 15.49 13.44	ok
+S2	t076	R3	apps.rollback	(non-JSON)	502	ContainerAppsError	base	ContainerAppsError	http_502	502	HTTP 502	req_t076_1	req_t076_1	1	1	0.1	6.94 15.49 13.44	ok
+S2	t077	R4	apps.start	teapot	418	ContainerAppsError	base	ContainerAppsError	teapot	418	message t077 1	req_t077_1	req_t077_1	1	1	0.1	6.94 15.49 13.44	ok
+S2	t078	R4	apps.start	(non-JSON)	502	ContainerAppsError	base	ContainerAppsError	http_502	502	HTTP 502	req_t078_1	req_t078_1	1	1	0.0	6.94 15.49 13.44	ok
+S2	t079	R5	secrets.set	teapot	418	ContainerAppsError	base	ContainerAppsError	teapot	418	message t079 1	req_t079_1	req_t079_1	1	1	0.1	6.94 15.49 13.44	ok
+S2	t080	R5	secrets.set	(non-JSON)	502	ContainerAppsError	base	ContainerAppsError	http_502	502	HTTP 502	req_t080_1	req_t080_1	1	1	0.1	6.94 15.49 13.44	ok
+S2	t081	R6	apps.remove	teapot	418	ContainerAppsError	base	ContainerAppsError	teapot	418	message t081 1	req_t081_1	req_t081_1	1	1	0.1	6.94 15.49 13.44	ok
+S2	t082	R6	apps.remove	(non-JSON)	502	ContainerAppsError	base	ContainerAppsError	http_502	502	HTTP 502	req_t082_1	req_t082_1	1	1	0.1	6.94 15.49 13.44	ok
+S2	t083	R7	cluster.deploy	teapot	418	ContainerAppsError	base	ContainerAppsError	teapot	418	message t083 1	req_t083_1	req_t083_1	1	1	0.1	6.94 15.49 13.44	ok
+S2	t084	R7	cluster.deploy	(non-JSON)	502	ContainerAppsError	base	ContainerAppsError	http_502	502	HTTP 502	req_t084_1	req_t084_1	1	1	0.1	6.94 15.49 13.44	ok
+S2	t085	R8	apps.get	teapot	418	ContainerAppsError	base	ContainerAppsError	teapot	418	message t085 1	req_t085_1	req_t085_1	1	1	0.1	6.94 15.49 13.44	ok
+S2	t086	R8	apps.get	(non-JSON)	502	ContainerAppsError	base	ContainerAppsError	http_502	502	HTTP 502	req_t086_1	req_t086_1	1	1	0.1	6.94 15.49 13.44	ok
+S2	t087	R9	apps.list	teapot	418	ContainerAppsError	base	ContainerAppsError	teapot	418	message t087 1	req_t087_1	req_t087_1	1	1	0.1	6.94 15.49 13.44	ok
+S2	t088	R9	apps.list	(non-JSON)	502	ContainerAppsError	base	ContainerAppsError	http_502	502	HTTP 502	req_t088_1	req_t088_1	1	1	0.1	6.94 15.49 13.44	ok
+S2	t089	R10	usage.costs	teapot	418	ContainerAppsError	base	ContainerAppsError	teapot	418	message t089 1	req_t089_1	req_t089_1	1	1	0.1	6.94 15.49 13.44	ok
+S2	t090	R10	usage.costs	(non-JSON)	502	ContainerAppsError	base	ContainerAppsError	http_502	502	HTTP 502	req_t090_1	req_t090_1	1	1	0.1	6.94 15.49 13.44	ok
+S3	t091	T1	apps.logs	invalid	400	ValidationError	full	ValidationError	invalid	400	message t091 1	req_t091_1	req_t091_1	1	1	0.1	6.94 15.49 13.44	ok
+S3	t092	T2	jobs.runs.logs	invalid	400	ValidationError	full	ValidationError	invalid	400	message t092 1	req_t092_1	req_t092_1	1	1	0.1	6.94 15.49 13.44	ok
+S3	t093	T3	cluster.watch	invalid	400	ValidationError	full	ValidationError	invalid	400	message t093 1	req_t093_1	req_t093_1	1	1	0.1	6.94 15.49 13.44	ok
+S3	t094	T1	apps.logs	unauthenticated	401	AuthenticationError	full	AuthenticationError	unauthenticated	401	message t094 1	req_t094_1	req_t094_1	1	1	0.1	6.94 15.49 13.44	ok
+S3	t095	T2	jobs.runs.logs	unauthenticated	401	AuthenticationError	full	AuthenticationError	unauthenticated	401	message t095 1	req_t095_1	req_t095_1	1	1	0.1	6.94 15.49 13.44	ok
+S3	t096	T3	cluster.watch	unauthenticated	401	AuthenticationError	full	AuthenticationError	unauthenticated	401	message t096 1	req_t096_1	req_t096_1	1	1	0.1	6.94 15.49 13.44	ok
+S3	t097	T1	apps.logs	forbidden	403	ForbiddenError	full	ForbiddenError	forbidden	403	message t097 1	req_t097_1	req_t097_1	1	1	0.1	6.94 15.49 13.44	ok
+S3	t098	T2	jobs.runs.logs	forbidden	403	ForbiddenError	full	ForbiddenError	forbidden	403	message t098 1	req_t098_1	req_t098_1	1	1	0.1	6.94 15.49 13.44	ok
+S3	t099	T3	cluster.watch	forbidden	403	ForbiddenError	full	ForbiddenError	forbidden	403	message t099 1	req_t099_1	req_t099_1	1	1	0.1	6.94 15.49 13.44	ok
+S3	t100	T1	apps.logs	not_found	404	NotFoundError	full	NotFoundError	not_found	404	message t100 1	req_t100_1	req_t100_1	1	1	0.1	6.94 15.49 13.44	ok
+S3	t101	T2	jobs.runs.logs	not_found	404	NotFoundError	full	NotFoundError	not_found	404	message t101 1	req_t101_1	req_t101_1	1	1	0.1	6.94 15.49 13.44	ok
+S3	t102	T3	cluster.watch	not_found	404	NotFoundError	full	NotFoundError	not_found	404	message t102 1	req_t102_1	req_t102_1	1	1	0.1	6.94 15.49 13.44	ok
+S3	t103	T1	apps.logs	conflict	409	ConflictError	full	ConflictError	conflict	409	message t103 1	req_t103_1	req_t103_1	1	1	0.1	6.94 15.49 13.44	ok
+S3	t104	T2	jobs.runs.logs	conflict	409	ConflictError	full	ConflictError	conflict	409	message t104 1	req_t104_1	req_t104_1	1	1	0.1	6.94 15.49 13.44	ok
+S3	t105	T3	cluster.watch	conflict	409	ConflictError	full	ConflictError	conflict	409	message t105 1	req_t105_1	req_t105_1	1	1	0.1	6.94 15.49 13.44	ok
+S3	t106	T1	apps.logs	unavailable	503	UnavailableError	full	TransportError	unavailable	503	message t106 1	req_t106_1	req_t106_1	1	1	0.1	6.94 15.49 13.44	FAIL: class TransportError != UnavailableError
+S3	t107	T2	jobs.runs.logs	unavailable	503	UnavailableError	full	TransportError	unavailable	503	message t107 1	req_t107_1	req_t107_1	1	1	0.1	6.94 15.49 13.44	FAIL: class TransportError != UnavailableError
+S3	t108	T3	cluster.watch	unavailable	503	UnavailableError	full	TransportError	unavailable	503	message t108 1	req_t108_1	req_t108_1	1	1	0.1	6.94 15.49 13.44	FAIL: class TransportError != UnavailableError
+S3	t109	T1	apps.logs	unknown_outcome	504	TransportError	class	TransportError	transport	None	GET /v3/apps/t109/logs: no answer from https://127.0.0.1:34615 after 5 attempt(s): message t109 5	req_t109_5	req_t109_5	5	5	8.5	6.47 15.11 13.33	ok
+S3	t110	T2	jobs.runs.logs	unknown_outcome	504	TransportError	class	TransportError	transport	None	GET /v3/runs/t110/logs: no answer from https://127.0.0.1:34615 after 5 attempt(s): message t110 5	req_t110_5	req_t110_5	5	5	8.6	6.47 15.11 13.33	ok
+S3	t111	T3	cluster.watch	unknown_outcome	504	TransportError	class	TransportError	transport	None	GET /v3/events: no answer from https://127.0.0.1:34615 after 5 attempt(s): message t111 5	req_t111_5	req_t111_5	5	5	8.5	6.47 15.11 13.33	ok
+S4a	t112	R1	jobs.run	internal	500	ContainerAppsError	base	ContainerAppsError	internal	500	message t112 1	req_t112_1	req_t112_1	1	1	0.1	6.94 15.49 13.44	ok
+S4a	t113	R2	apps.restart	internal	500	ContainerAppsError	base	ContainerAppsError	internal	500	message t113 1	req_t113_1	req_t113_1	1	1	0.1	6.94 15.49 13.44	ok
+S4a	t114	R3	apps.rollback	internal	500	ContainerAppsError	base	ContainerAppsError	internal	500	message t114 1	req_t114_1	req_t114_1	1	1	0.1	6.94 15.49 13.44	ok
+S4a	t115	R4	apps.start	internal	500	ContainerAppsError	base	ContainerAppsError	internal	500	message t115 1	req_t115_1	req_t115_1	1	1	0.1	6.94 15.49 13.44	ok
+S4a	t116	R5	secrets.set	internal	500	ContainerAppsError	base	ContainerAppsError	internal	500	message t116 1	req_t116_1	req_t116_1	1	1	0.1	6.94 15.49 13.44	ok
+S4a	t117	R6	apps.remove	internal	500	ContainerAppsError	base	ContainerAppsError	internal	500	message t117 1	req_t117_1	req_t117_1	1	1	0.1	6.94 15.49 13.44	ok
+S4a	t118	R7	cluster.deploy	internal	500	ContainerAppsError	base	ContainerAppsError	internal	500	message t118 1	req_t118_1	req_t118_1	1	1	0.1	6.94 15.49 13.44	ok
+S4a	t119	R8	apps.get	internal	500	ContainerAppsError	base	ContainerAppsError	internal	500	message t119 1	req_t119_1	req_t119_1	1	1	0.1	6.94 15.49 13.44	ok
+S4a	t120	R9	apps.list	internal	500	ContainerAppsError	base	ContainerAppsError	internal	500	message t120 1	req_t120_1	req_t120_1	1	1	0.1	6.94 15.49 13.44	ok
+S4a	t121	R10	usage.costs	internal	500	ContainerAppsError	base	ContainerAppsError	internal	500	message t121 1	req_t121_1	req_t121_1	1	1	0.1	6.94 15.49 13.44	ok
+S4b	t122	T1	apps.logs	invalid	200	ValidationError	codeclass	ValidationError	invalid	None	message t122 1	req_t122_1	req_t122_1	1	1	0.1	6.94 15.49 13.44	ok
+S4b	t123	T1	apps.logs	unauthenticated	200	AuthenticationError	codeclass	AuthenticationError	unauthenticated	None	message t123 1	req_t123_1	req_t123_1	1	1	0.1	6.94 15.49 13.44	ok
+S4b	t124	T1	apps.logs	forbidden	200	ForbiddenError	codeclass	ForbiddenError	forbidden	None	message t124 1	req_t124_1	req_t124_1	1	1	0.1	6.94 15.49 13.44	ok
+S4b	t125	T1	apps.logs	not_found	200	NotFoundError	codeclass	NotFoundError	not_found	None	message t125 1	req_t125_1	req_t125_1	1	1	0.1	6.94 15.49 13.44	ok
+S4b	t126	T1	apps.logs	conflict	200	ConflictError	codeclass	ConflictError	conflict	None	message t126 1	req_t126_1	req_t126_1	1	1	0.0	6.94 15.49 13.44	ok
+S4b	t127	T1	apps.logs	unavailable	200	UnavailableError	codeclass	TransportError	unavailable	None	message t127 1	req_t127_1	req_t127_1	1	1	0.1	6.94 15.49 13.44	FAIL: class TransportError != UnavailableError
+S4b	t128	T1	apps.logs	unknown_outcome	200	None	none	UnknownOutcomeError	unknown_outcome	None	message t128 1	req_t128_1	req_t128_1	1	1	0.0	6.94 15.49 13.44	ok
+S4c	t129	R8	apps.get	not_found	404	NotFoundError	full_hdrid	NotFoundError	not_found	404	message t129 1	req_t129_1	req_t129_1	1	1	0.1	6.94 15.49 13.44	ok
+S4c	t130	R4	apps.start	conflict	409	ConflictError	full_hdrid	ConflictError	conflict	409	message t130 1	req_t130_1	req_t130_1	1	1	0.1	6.94 15.49 13.44	ok
+S4c	t131	R8	apps.get	not_found	404	NotFoundError	none	NotFoundError	not_found	404	message t131 1	req_t131_1_body	req_t131_1	1	1	0.0	6.94 15.49 13.44	ok
+S4c	t132	R4	apps.start	conflict	409	ConflictError	none	ConflictError	conflict	409	message t132 1	req_t132_1_body	req_t132_1	1	1	0.0	6.94 15.49 13.44	ok
+S4d	t133	R8	apps.get	(non-JSON)	503	ContainerAppsError	base	ContainerAppsError	http_503	503	HTTP 503	req_t133_1	req_t133_1	1	1	0.1	6.94 15.49 13.44	ok
+S4d	t134	R1	jobs.run	(non-JSON)	503	ContainerAppsError	base	ContainerAppsError	http_503	503	HTTP 503	req_t134_1	req_t134_1	1	1	0.0	6.94 15.49 13.44	ok

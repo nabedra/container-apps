@@ -1,0 +1,37 @@
+controller	scope	window	event	detail
+m1	admin	call	open	/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r
+m1	admin	call	open	/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r
+m1	admin	call	socket.getaddrinfo	172.31.235.11:7400
+m1	admin	call	socket.__new__	
+m1	admin	call	socket.connect	('172.31.235.11', 7400)
+m1	admin	call	socket.__new__	
+m1	read	call	open	/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r
+m1	read	call	open	/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r
+m1	read	call	socket.getaddrinfo	172.31.235.11:7400
+m1	read	call	socket.__new__	
+m1	read	call	socket.connect	('172.31.235.11', 7400)
+m1	read	call	socket.__new__	
+m2	admin	call	open	/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r
+m2	admin	call	open	/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r
+m2	admin	call	socket.getaddrinfo	172.31.235.12:7400
+m2	admin	call	socket.__new__	
+m2	admin	call	socket.connect	('172.31.235.12', 7400)
+m2	admin	call	socket.__new__	
+m2	read	call	open	/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r
+m2	read	call	open	/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r
+m2	read	call	socket.getaddrinfo	172.31.235.12:7400
+m2	read	call	socket.__new__	
+m2	read	call	socket.connect	('172.31.235.12', 7400)
+m2	read	call	socket.__new__	
+m4	admin	call	open	/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r
+m4	admin	call	open	/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r
+m4	admin	call	socket.getaddrinfo	172.31.235.14:7400
+m4	admin	call	socket.__new__	
+m4	admin	call	socket.connect	('172.31.235.14', 7400)
+m4	admin	call	socket.__new__	
+m4	read	call	open	/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r
+m4	read	call	open	/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r
+m4	read	call	socket.getaddrinfo	172.31.235.14:7400
+m4	read	call	socket.__new__	
+m4	read	call	socket.connect	('172.31.235.14', 7400)
+m4	read	call	socket.__new__	

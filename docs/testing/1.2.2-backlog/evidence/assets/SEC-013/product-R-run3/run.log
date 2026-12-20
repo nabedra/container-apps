@@ -1,0 +1,42 @@
+    0.0s SEC-013 run product ['R'] load 17.93 | 17:03:50 up  5:11,  1 user,  load average: 17.93, 17.26, 14.19
+    8.2s pod srv: m1 8b7dcab952c3 100.64.0.4
+    8.2s pod ok1: m1 89eff135d705 100.64.0.3
+    8.2s pod no1: m1 e8a5606c3794 100.64.0.2
+    8.2s pod ok2: m2 26ecea5d3ba7 100.64.0.11
+    8.2s pod no2: m2 cd7925c86ca7 100.64.0.10
+    8.2s pod ok3: m3 ce7a4b91f8b5 100.64.0.19
+    8.2s pod no3: m3 794fea0ac6a0 100.64.0.18
+    8.2s PASS pods are where they are pinned: {'srv': 'm1', 'ok1': 'm1', 'no1': 'm1', 'ok2': 'm2', 'no2': 'm2', 'ok3': 'm3', 'no3': 'm3'}
+    8.5s NOTE blocks: {'m1': '100.64.0.1/29', 'm2': '100.64.0.9/29', 'm3': '100.64.0.17/29'}
+   11.0s PHASE R: reused address; load 16.72 | 17:04:01 up  5:12,  1 user,  load average: 16.72, 17.02, 14.14
+   18.2s PASS the block of m2 is full: grp (2 pods) and fill (3 pods) hold 5 distinct addresses: ['100.64.0.10', '100.64.0.11', '100.64.0.12', '100.64.0.13', '100.64.0.14']
+   27.0s PASS grp pod 100.64.0.11: its long-lived flows to srv work before the change (UDP acked 28, pushes 16, ticks 17): {'udp_sent': 27, 'udp_acked': 28, 'push_received': 16, 'tick_received': 17, 'last_push_at': 1797437057.3698564, 'last_tick_at': 1797437057.6153886, 'tcp_error': None}
+   27.2s PASS grp pod 100.64.0.10: its long-lived flows to srv work before the change (UDP acked 28, pushes 16, ticks 16): {'udp_sent': 27, 'udp_acked': 28, 'push_received': 16, 'tick_received': 16, 'last_push_at': 1797437057.3698707, 'last_tick_at': 1797437057.3353603, 'tcp_error': None}
+   31.0s grp scaled to 1: the pod at 100.64.0.11 stays, 100.64.0.10 is free (flow ports tcp 46010 udp 47010); 2.0 s
+   36.4s PASS the new pod of another app (intr) received exactly the address of the removed grp pod (100.64.0.10 == 100.64.0.10): {'intr': '100.64.0.10', 'removed': '100.64.0.10'}
+   40.5s NOTE conntrack entries that mention the old address, after intr got it: {"m1 (srv's machine)": 2, 'm2 (its own machine)': 0, 'm1 udp entry of the old flow': 'ipv4     2 udp      17 119 src=100.64.0.10 dst=100.64.0.4 sport=47010 dport=8080 src=100.64.0.4 dst=100.64.0.10 sport=8080 dport=47010 [ASSURED] mark=1054007168 zone=0 use=2'}
+   46.7s waiting 25 s so that the pushes and retransmissions of the old flows reach the new pod's address
+   75.0s window 2 (X is known at m1): waiting 25 s
+  110.1s PASS capture srv_pod is complete (1502 frames; dropped by kernel 0, by interface 0, truncated 0): {'captured': 1502, 'received_by_filter': 1502, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  110.4s PASS capture m1_wg is complete (1399 frames; dropped by kernel 0, by interface 0, truncated 0): {'captured': 1399, 'received_by_filter': 1399, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  110.6s PASS capture m2_wg is complete (1399 frames; dropped by kernel 0, by interface 0, truncated 0): {'captured': 1399, 'received_by_filter': 1399, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  111.0s PASS capture m2_nca0 is complete (2922 frames; dropped by kernel 0, by interface 0, truncated 0): {'captured': 2922, 'received_by_filter': 2922, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  111.2s PASS capture intr_pod is complete (727 frames; dropped by kernel 0, by interface 0, truncated 0): {'captured': 727, 'received_by_filter': 727, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  111.3s NOTE R counts: {'srv_from_X_udp_old_ports': 0, 'srv_from_X_any': 0, 'srv_syn_from_X_old_tcp_port': 0, 'm1_wg_from_X': 0, 'pushes_leaving_m1_w1_w2': (79, 0), 'pushes_at_m2_wg_w1_w2': (79, 0), 'pushes_reaching_intr': 0, 'old_tcp_non_rst_at_m2_wg': 4, 'old_tcp_non_rst_at_intr': 0, 'm2_inbound_drops_of_pushes': 74, 'm1_established_drops_of_pushes': 72}
+  111.3s PASS R: 0 datagrams of intr on the old flow's source port reach srv (srv pod interface 0; at m1's nca-wg 0; endpoint counted 0 with the marker): None
+  111.3s PASS R: nothing from X reaches srv at all after intr exists (srv pod interface: 0 packets from 100.64.0.10): None
+  111.3s PASS R: 0 SYN from X on the old TCP connection's source port reach srv (0): None
+  111.3s PASS R window 1 (X unknown at m1): the pushes of srv on the old flow leave m1 (79) and reach m2's nca-wg (79); 0 reach intr's interface (0): None
+  111.3s PASS R window 1: m2 drops those pushes in chain inbound of the nca table (74 traced packets), m2's conntrack entries of the old flows (X to srv) being gone (0; m1 holds 2): None
+  111.3s PASS R window 2 (X known at m1): 0 pushes leave m1 for X (0), chain established of m1 drops them (72 traced), 0 reach m2 (0) and 0 reach intr: None
+  111.3s PASS R: 0 non-RST TCP packets of srv's old connection reach intr's interface (0; 4 reached m2's nca-wg): None
+  111.3s PASS R: intr's own new tcp flows to srv: 0 arrive (srv counted 0, acked 0, failed 10): [[1, 'ConnectionRefusedError: [Errno 111] Connection refused', 0.0]]
+  111.3s PASS R: intr's own new udp flows to srv: 0 arrive (srv counted 0, acked 0, failed 0): []
+  111.3s PASS R: cl -> 100.64.0.10 (the address that app grp once held, now intr), tcp, before cl has a Connection to intr: 0 arrive (endpoint counted 0, acked 0, failed 10): [[1, 'ConnectionRefusedError: [Errno 111] Connection refused', 0.0]]
+  111.3s PASS R: cl -> 100.64.0.10 (the address that app grp once held, now intr), udp, before cl has a Connection to intr: 0 arrive (endpoint counted 0, acked 0, failed 0): []
+  111.3s PASS R: cl -> 100.64.0.11 (the grp pod that stayed), tcp: 10/10 arrive (endpoint counted 10): None
+  111.3s PASS R: cl -> 100.64.0.11 (the grp pod that stayed), udp: 10/10 arrive (endpoint counted 10): None
+  111.3s PASS R positive control: cl has a Connection to intr, cl -> 100.64.0.10 tcp: 10/10 arrive (endpoint counted 10; intr's interface saw 21): None
+  111.3s PASS R positive control: cl has a Connection to intr, cl -> 100.64.0.10 udp: 10/10 arrive (endpoint counted 10; intr's interface saw 10): None
+  111.3s PASS R: the grp pod that stayed keeps its own flows (UDP acked 302, pushes 180, ticks 181) up to the end: {'udp_sent': 301, 'udp_acked': 302, 'push_received': 180, 'tick_received': 181, 'last_push_at': 1797437139.603275, 'last_tick_at': 1797437139.6866767, 'tcp_error': None}
+  111.3s 26 checks passed, 0 failed

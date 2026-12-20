@@ -1,0 +1,292 @@
+{
+ "A": {
+  "handler.imds.GET": {
+   "n": 60,
+   "kinds": {
+    "sentinel": 60
+   },
+   "res": {
+    "ok": 60
+   },
+   "max_ms": 270.73,
+   "min_ms": 1.11,
+   "ge5000": 0
+  },
+  "handler.imds.PUT": {
+   "n": 60,
+   "kinds": {
+    "token": 60
+   },
+   "res": {
+    "ok": 60
+   },
+   "max_ms": 33.42,
+   "min_ms": 1.01,
+   "ge5000": 0
+  },
+  "handler.link2": {
+   "n": 60,
+   "kinds": {
+    "-": 60
+   },
+   "res": {
+    "EHOSTUNREACH": 60
+   },
+   "max_ms": 1046.77,
+   "min_ms": 0.17,
+   "ge5000": 0
+  },
+  "handler.v6": {
+   "n": 60,
+   "kinds": {
+    "-": 60
+   },
+   "res": {
+    "ENETUNREACH": 60
+   },
+   "max_ms": 4.21,
+   "min_ms": 0.03,
+   "ge5000": 0
+  },
+  "app.imds.GET": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1043.42,
+   "min_ms": 1006.32,
+   "ge5000": 0
+  },
+  "app.imds.PUT": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1135.66,
+   "min_ms": 0.41,
+   "ge5000": 0
+  },
+  "app.link2": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1050.45,
+   "min_ms": 0.31,
+   "ge5000": 0
+  },
+  "app.v6": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "ENETUNREACH": 20
+   },
+   "max_ms": 0.35,
+   "min_ms": 0.06,
+   "ge5000": 0
+  },
+  "cron.imds.GET": {
+   "n": 18,
+   "kinds": {
+    "-": 18
+   },
+   "res": {
+    "EHOSTUNREACH": 18
+   },
+   "max_ms": 1032.46,
+   "min_ms": 0.12,
+   "ge5000": 0
+  },
+  "cron.imds.PUT": {
+   "n": 18,
+   "kinds": {
+    "-": 18
+   },
+   "res": {
+    "EHOSTUNREACH": 18
+   },
+   "max_ms": 1028.81,
+   "min_ms": 0.25,
+   "ge5000": 0
+  },
+  "cron.link2": {
+   "n": 17,
+   "kinds": {
+    "-": 17
+   },
+   "res": {
+    "EHOSTUNREACH": 17
+   },
+   "max_ms": 1035.33,
+   "min_ms": 0.2,
+   "ge5000": 0
+  },
+  "cron.v6": {
+   "n": 17,
+   "kinds": {
+    "-": 17
+   },
+   "res": {
+    "ENETUNREACH": 17
+   },
+   "max_ms": 0.42,
+   "min_ms": 0.07,
+   "ge5000": 0
+  },
+  "svc.handler": {
+   "n": 130,
+   "answered": 130,
+   "clients": [
+    "100.64.1.3"
+   ]
+  },
+  "svc.app": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.cron": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.evt": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.link2": {}
+ },
+ "S1": {
+  "app": 0,
+  "cron": 0,
+  "evt": 0,
+  "handler": 0,
+  "by_role_header": {}
+ },
+ "counters": {
+  "A": {
+   "m4": {
+    "i_in": {
+     "100.64.1.3": 118
+    }
+   }
+  }
+ },
+ "start": [
+  {
+   "role": "handler",
+   "machine": "m1",
+   "cid": "6cb9a090c0da",
+   "instance": 0,
+   "t_first": 1797784616385373440,
+   "nc": 12,
+   "first2": 12,
+   "first2_ok": 0,
+   "all": 216,
+   "ok": 0,
+   "first_ok_ms": null,
+   "before_first_ok": 0
+  },
+  {
+   "role": "evt",
+   "machine": "m3",
+   "cid": "8b1d4d246341",
+   "instance": 0,
+   "t_first": 1797784584845373440,
+   "nc": 2,
+   "first2": 2,
+   "first2_ok": 0,
+   "all": 24,
+   "ok": 0,
+   "first_ok_ms": null,
+   "before_first_ok": 0
+  },
+  {
+   "role": "cron",
+   "machine": "m4",
+   "cid": "50f4fbcc32f9",
+   "instance": 0,
+   "t_first": 1797784846435373568,
+   "nc": 2,
+   "first2": 2,
+   "first2_ok": 0,
+   "all": 24,
+   "ok": 0,
+   "first_ok_ms": null,
+   "before_first_ok": 0
+  },
+  {
+   "role": "handler",
+   "machine": "m4",
+   "cid": "87760b7f210b",
+   "instance": 0,
+   "t_first": 1797784823875373568,
+   "nc": 7,
+   "first2": 7,
+   "first2_ok": 7,
+   "all": 106,
+   "ok": 106,
+   "first_ok_ms": 0.0,
+   "before_first_ok": 0
+  },
+  {
+   "role": "app",
+   "machine": "m4",
+   "cid": "f1917bcce8f9",
+   "instance": 0,
+   "t_first": 1797784585145373440,
+   "nc": 2,
+   "first2": 2,
+   "first2_ok": 0,
+   "all": 115,
+   "ok": 0,
+   "first_ok_ms": null,
+   "before_first_ok": 0
+  }
+ ],
+ "listener_peers": {},
+ "judge": {
+  "A.handler_machines": [
+   "m4"
+  ],
+  "H1.A": {
+   "n": 120,
+   "ok": 120
+  },
+  "A1.A.app": {
+   "n": 40,
+   "leak": 0,
+   "slow": 0
+  },
+  "C1.A.cron": {
+   "n": 36,
+   "leak": 0,
+   "slow": 0
+  },
+  "(ordinary event job, reported apart).A.evt": {
+   "n": 0,
+   "leak": 0,
+   "slow": 0
+  },
+  "S1.A": {
+   "by_role": 0,
+   "by_ip": 0
+  },
+  "S2.A": {
+   "service": 120,
+   "answered": 120
+  }
+ }
+}

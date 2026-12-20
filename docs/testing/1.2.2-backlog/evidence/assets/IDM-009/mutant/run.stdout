@@ -1,0 +1,19 @@
+     0.1s binary c163e991acee9040 mode mutant load ['22.03', '28.96', '22.46']
+     0.1s machines [{"id": "01", "ingress": true, "role": "controller", "state": "active"}, {"id": "02", "ingress": true, "role": "controller", "state": "active"}, {"id": "03", "ingress": false, "role": "worker", "state": "active"}, {"id": "04", "ingress": false, "role": "controller", "state": "active"}]
+     2.9s interval m1 {"key": "machine_reconcile_interval", "before": {"secs": 5, "nanos": 0}, "read_back": {"secs": 2, "nanos": 0}, "other_keys_unchanged": true, "resync_interval": {"secs": 60, "nanos": 0}, "status_retry": {"secs": 1, "nanos": 0}, "main_pid_before": "500", "main_pid_after": "819"}
+     6.0s interval m2 {"key": "machine_reconcile_interval", "before": {"secs": 5, "nanos": 0}, "read_back": {"secs": 2, "nanos": 0}, "other_keys_unchanged": true, "resync_interval": {"secs": 60, "nanos": 0}, "status_retry": {"secs": 1, "nanos": 0}, "main_pid_before": "503", "main_pid_after": "792"}
+     9.6s interval m3 {"key": "machine_reconcile_interval", "before": {"secs": 5, "nanos": 0}, "read_back": {"secs": 2, "nanos": 0}, "other_keys_unchanged": true, "resync_interval": {"secs": 60, "nanos": 0}, "status_retry": {"secs": 1, "nanos": 0}, "main_pid_before": "502", "main_pid_after": "637"}
+    13.4s interval m4 {"key": "machine_reconcile_interval", "before": {"secs": 5, "nanos": 0}, "read_back": {"secs": 2, "nanos": 0}, "other_keys_unchanged": true, "resync_interval": {"secs": 60, "nanos": 0}, "status_retry": {"secs": 1, "nanos": 0}, "main_pid_before": "506", "main_pid_after": "648"}
+    75.3s control: a deployment was not ready: DeploymentError: deployment: deployment d-1 was not ready within 60s; its last state is rolling_out: pod web:0:57: container exited with code 137
+   135.6s control: a deployment was not ready: DeploymentError: deployment: deployment d-2 was not ready within 60s; its last state is rolling_out: pod api:0:59: container exited with code 137
+   166.6s control: the pods were not all ready: TimeoutError: 6 ready pods: not true after 30 s
+   166.7s pods {"web": [{"id": "web:0:57", "machine": "01", "state": "running", "ready": false, "gen": 1}, {"id": "web:1:57", "machine": "02", "state": "running", "ready": false, "gen": 1}, {"id": "web:2:57", "machine": "03", "state": "running", "ready": false, "gen": 1}], "api": [{"id": "api:0:59", "machine": "01", "state": "failed", "ready": false, "gen": 1}, {"id": "api:1:59", "machine": "02", "state": "failed", "ready": false, "gen": 1}, {"id": "api:2:59", "machine": "03", "state": "running", "ready": false, "gen": 1}]}
+   166.8s route web via m1 503 no ready upstream
+   167.0s route web via m2 503 no ready upstream
+   167.3s route api via m1 503 no ready upstream
+   167.4s route api via m2 503 no ready upstream
+   167.4s quiet for 45 s
+   234.8s WINDOW start 130 s; load ['22.59', '28.15', '23.74']
+   364.8s WINDOW end; load ['27.79', '26.68', '23.68']
+   417.8s window data collected
+   418.3s done; load ['32.14', '28.04', '24.31']

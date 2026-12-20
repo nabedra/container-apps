@@ -1,0 +1,91 @@
+COR-020 mutant; machines nca-bl-cor020-m1, nca-bl-cor020-m2, nca-bl-cor020-m4; load 2.22; uptime: 65174.62 s
+cluster revision 0, leader 0000000000000001, voters ['0000000000000001', '0000000000000002', '0000000000000004'], apps 0
+machines: [('01', '172.31.235.11:7400', 'controller', 'leader'), ('02', '172.31.235.12:7400', 'controller', 'follower'), ('03', '172.31.235.13:7400', 'worker', None), ('04', '172.31.235.14:7400', 'controller', 'follower')]
+seed 1: start, load 2.22
+seed 1: 500 answers, leader m1 -> m1, revision 2 -> 2, 5.4 s, load 2.22 -> 2.20
+seed 2: start, load 2.20
+seed 2: 500 answers, leader m1 -> m1, revision 4 -> 4, 6.4 s, load 2.20 -> 2.35
+seed 3: start, load 2.35
+seed 3: 500 answers, leader m1 -> m1, revision 6 -> 6, 5.5 s, load 2.35 -> 2.48
+seed 4: start, load 2.48
+seed 4: 500 answers, leader m1 -> m1, revision 8 -> 8, 6.4 s, load 2.48 -> 2.63
+seed 5: start, load 2.63
+seed 5: 500 answers, leader m1 -> m1, revision 10 -> 10, 5.6 s, load 2.63 -> 2.98
+seed 6: start, load 2.98
+seed 6: 500 answers, leader m1 -> m1, revision 12 -> 12, 5.2 s, load 2.98 -> 2.90
+seed 7: start, load 2.90
+seed 7: 500 answers, leader m1 -> m1, revision 14 -> 14, 6.3 s, load 2.90 -> 2.91
+seed 8: start, load 2.91
+seed 8: 500 answers, leader m1 -> m1, revision 16 -> 16, 5.3 s, load 2.91 -> 2.76
+seed 9: start, load 2.76
+seed 9: 500 answers, leader m1 -> m1, revision 18 -> 18, 6.9 s, load 2.76 -> 3.82
+seed 10: start, load 3.82
+seed 10: 500 answers, leader m1 -> m1, revision 20 -> 20, 6.0 s, load 3.82 -> 3.91
+seed 11: start, load 3.91
+seed 11: 500 answers, leader m1 -> m1, revision 22 -> 22, 6.4 s, load 3.91 -> 3.84
+seed 12: start, load 3.84
+seed 12: 500 answers, leader m1 -> m1, revision 24 -> 24, 6.8 s, load 3.84 -> 3.93
+seed 13: start, load 3.93
+seed 13: 500 answers, leader m1 -> m1, revision 26 -> 26, 7.2 s, load 3.93 -> 4.16
+seed 14: start, load 4.16
+seed 14: 500 answers, leader m1 -> m1, revision 28 -> 28, 6.7 s, load 4.16 -> 4.71
+seed 15: start, load 4.71
+seed 15: 500 answers, leader m1 -> m1, revision 30 -> 30, 13.3 s, load 4.71 -> 4.47
+seed 16: start, load 4.47
+seed 16: 500 answers, leader m1 -> m1, revision 32 -> 32, 5.6 s, load 4.47 -> 4.27
+seed 17: start, load 4.27
+seed 17: 500 answers, leader m1 -> m1, revision 34 -> 34, 5.9 s, load 4.27 -> 4.41
+seed 18: start, load 4.41
+seed 18: 500 answers, leader m1 -> m1, revision 36 -> 36, 5.2 s, load 4.41 -> 4.46
+seed 19: start, load 4.46
+seed 19: 500 answers, leader m1 -> m1, revision 38 -> 38, 6.5 s, load 4.46 -> 4.26
+seed 20: start, load 4.26
+seed 20: 500 answers, leader m1 -> m1, revision 40 -> 40, 6.1 s, load 4.26 -> 4.53
+local socket phase
+socket m1 not_found: socket 404 application/json {"error":{"code":"not_found","message":"app \"c20-sock-missing\" not found","request_id":"req_3eeb21ff43d8476d8be26aa43e17e32a"}}
+socket m1 conflict: socket 409 application/json {"error":{"code":"conflict","message":"stale app version for c20-sock","request_id":"req_759b87690d4f4257b586f52ff46a6a45"}}
+socket m1 invalid: socket 400 application/json {"error":{"code":"invalid","message":"resources[0].id: expected a DNS label","path":"resources[0].id","request_id":"req_decf0aa2b559433db781677155d1f314"}}
+socket m2 not_found: socket 404 application/json {"error":{"code":"not_found","message":"app \"c20-sock-missing\" not found","request_id":"req_2d4f48f589304ebabd8d20ea90e3fbfc"}}
+socket m2 conflict: socket 400 application/json {"error":{"code":"invalid","message":"stale app version for c20-sock","request_id":"req_08b10190b5bb46a2b05512e950a1761c"}}
+socket m2 invalid: socket 400 application/json {"error":{"code":"invalid","message":"resources[0].id: expected a DNS label","path":"resources[0].id","request_id":"req_544dacf77fd74c4f9170147d72ee85d9"}}
+socket m4 not_found: socket 404 application/json {"error":{"code":"not_found","message":"app \"c20-sock-missing\" not found","request_id":"req_23fe538175ba4c7bb49604fdbaa36ba9"}}
+socket m4 conflict: socket 400 application/json {"error":{"code":"invalid","message":"stale app version for c20-sock","request_id":"req_0f3b988148c24e6a98093acd4ef823b6"}}
+socket m4 invalid: socket 400 application/json {"error":{"code":"invalid","message":"resources[0].id: expected a DNS label","path":"resources[0].id","request_id":"req_4bdc987afbd54d41b4fe3edebbc8d44d"}}
+read key revoked: 200
+CHECK PASS: 20 seeds x 500 answers were obtained -- 10000 answers, 0 transport errors
+case unauthenticated: 2000 answers; leader 1000, follower 1000; machines {'m1': 1000, 'm4': 518, 'm2': 482}
+case forbidden: 2000 answers; leader 1000, follower 1000; machines {'m1': 1000, 'm2': 481, 'm4': 519}
+case not_found: 2000 answers; leader 1000, follower 1000; machines {'m1': 1000, 'm4': 484, 'm2': 516}
+case conflict: 2000 answers; leader 1000, follower 1000; machines {'m1': 1000, 'm2': 516, 'm4': 484}
+case invalid: 2000 answers; leader 1000, follower 1000; machines {'m1': 1000, 'm2': 516, 'm4': 484}
+CHECK PASS: Content-Type is application/json on every answer -- 0 of 10000 differ; values {'application/json': 10000}
+CHECK PASS: the body is a JSON object whose only top-level key is error -- 0 of 10000 differ
+CHECK FAIL: error holds exactly code, message and request_id (no extra key), every answer -- 2000 of 10000 differ, by case {'invalid': 2000}; key sets {"('invalid', ('code', 'message', 'path', 'request_id'))": 2000}
+CHECK PASS: (tolerant reading, not the record's words) error holds code, message, request_id and at most path or details -- 0 of 10000 differ
+CHECK PASS: code is one of the documented codes -- 0 differ
+CHECK FAIL: the code is the expected one of its case -- 1000 differ; codes by case {'unauthenticated': {'unauthenticated': 2000}, 'forbidden': {'forbidden': 2000}, 'not_found': {'not_found': 2000}, 'conflict': {'conflict': 1000, 'invalid': 1000}, 'invalid': {'invalid': 2000}}
+CHECK FAIL: the HTTP status is the expected one of its code (401, 403, 404, 409, 400) -- 1000 differ; statuses by case {'unauthenticated': {401: 2000}, 'forbidden': {403: 2000}, 'not_found': {404: 2000}, 'conflict': {409: 1000, 400: 1000}, 'invalid': {400: 2000}}
+CHECK PASS: message is non-empty -- 0 differ
+CHECK PASS: request_id has the form req_<32 hex> and equals the X-Request-Id header -- form: 0 differ; equals header: 0 differ
+CHECK PASS: the 500 request_ids of every seed are distinct -- seeds with 500 distinct: 20 of 20
+CHECK PASS: (beyond the record) all request_ids of the whole run, 20 seeds and the socket phase, are distinct -- 10018 ids, 10018 distinct
+CHECK FAIL: a follower's body equals the leader's except request_id (and status and content type), per seed and case -- 80 of 100 (seed, case) pairs equal; first difference {'seed': 1, 'case': 'conflict', 'leader_bodies': ['{"error": {"code": "conflict", "message": "stale app version for c20-s01"}}'], 'follower_bodies': ['{"error": {"code": "invalid", "message": "stale app version for c20-s01"}}'], 'statuses': [[409], [400]]}
+CHECK PASS: the leader did not change during any seed (so that 'leader' and 'follower' are as labelled) -- seeds with a change: []
+CHECK PASS: setup: every seed's app was changed once after its first deploy and the new version was on all three controllers before its errors -- 20 of 20
+CHECK PASS: no error request changed state: cluster revision equal before and after each seed, app still at its version on all three -- revisions equal; versions after [(2, 2, 2), (4, 4, 4), (6, 6, 6), (8, 8, 8), (10, 10, 10), (12, 12, 12), (14, 14, 14), (16, 16, 16), (18, 18, 18), (20, 20, 20), (22, 22, 22), (24, 24, 24), (26, 26, 26), (28, 28, 28), (30, 30, 30), (32, 32, 32), (34, 34, 34), (36, 36, 36), (38, 38, 38), (40, 40, 40)]
+CHECK PASS: no app of the forbidden or invalid requests exists afterwards (the apps are the seed apps only) -- 21 apps: equal to the expected list
+CHECK FAIL: socket: not_found, conflict and invalid once on each controller: status, JSON, only key error, code, message, request_id -- 7 of 9 pass; statuses [('m1', 'not_found', 404), ('m1', 'conflict', 409), ('m1', 'invalid', 400), ('m2', 'not_found', 404), ('m2', 'conflict', 400), ('m2', 'invalid', 400), ('m4', 'not_found', 404), ('m4', 'conflict', 400), ('m4', 'invalid', 400)]
+CHECK FAIL: socket: exactly code, message and request_id (strict) -- 3 of 9 differ: [('invalid', ('code', 'message', 'path', 'request_id'))]
+CHECK PASS: socket: the body equals the TLS body of the same request to the same machine except request_id -- 9 of 9 equal
+timing unauthenticated/leader: n 1000, median 3.8 ms, p95 5.8 ms, max 8.5 ms
+timing unauthenticated/follower: n 1000, median 3.8 ms, p95 5.9 ms, max 24.0 ms
+timing forbidden/leader: n 1000, median 4.1 ms, p95 6.8 ms, max 26.6 ms
+timing forbidden/follower: n 1000, median 4.2 ms, p95 6.5 ms, max 26.0 ms
+timing not_found/leader: n 1000, median 8.5 ms, p95 12.5 ms, max 34.9 ms
+timing not_found/follower: n 1000, median 10.8 ms, p95 15.3 ms, max 130.6 ms
+timing conflict/leader: n 1000, median 26.4 ms, p95 53.9 ms, max 4931.1 ms
+timing conflict/follower: n 1000, median 29.9 ms, p95 59.7 ms, max 1356.3 ms
+timing invalid/leader: n 1000, median 4.5 ms, p95 6.9 ms, max 10.8 ms
+timing invalid/follower: n 1000, median 4.5 ms, p95 6.8 ms, max 9.6 ms
+load at the end 4.53; final cluster revision 42, apps 21
+14 of 20 checks pass; load 4.53

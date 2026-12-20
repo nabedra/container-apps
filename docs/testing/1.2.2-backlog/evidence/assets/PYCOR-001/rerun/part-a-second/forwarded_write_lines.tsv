@@ -1,0 +1,7 @@
+machine	t	line
+m1	1797771924.615	2026-12-20T13:05:24.614625+00:00 m1 nca[515]: 2026-12-20T13:05:24.614618Z DEBUG nabedra_container_apps::raft: committed a write another controller forwarded index=52
+m1	1797771926.292	2026-12-20T13:05:26.292323+00:00 m1 nca[515]: 2026-12-20T13:05:26.291932Z DEBUG nabedra_container_apps::raft: committed a write another controller forwarded index=53
+m1	1797771927.924	2026-12-20T13:05:27.924537+00:00 m1 nca[515]: 2026-12-20T13:05:27.924170Z DEBUG nabedra_container_apps::raft: committed a write another controller forwarded index=54
+m1	1797771931.276	2026-12-20T13:05:31.275885+00:00 m1 nca[515]: 2026-12-20T13:05:31.275716Z DEBUG nabedra_container_apps::raft: committed a write another controller forwarded index=56
+m1	1797771932.955	2026-12-20T13:05:32.955365+00:00 m1 nca[515]: 2026-12-20T13:05:32.955277Z DEBUG nabedra_container_apps::raft: committed a write another controller forwarded index=57
+m1	1797771934.588	2026-12-20T13:05:34.588329+00:00 m1 nca[515]: 2026-12-20T13:05:34.588263Z DEBUG nabedra_container_apps::raft: committed a write another controller forwarded index=58

@@ -1,0 +1,7 @@
+/dev/loop1 $WORK/img/dev2-xfs.img
+/dev/loop6 $WORK/img/dev7-decoy.img
+/dev/loop4 $WORK/img/dev4-unrelated.img
+/dev/loop2 $WORK/img/dev3-corrupt.img
+/dev/loop0 $WORK/img/dev1-blank.img
+/dev/loop5 $WORK/img/dev5-path.img
+/dev/loop3 $WORK/img/dev3b-nosig.img

@@ -1,0 +1,11 @@
+diff -ru /home/dev/nca123/t9/daemon/src/state/usage.rs /home/dev/nca123/t9/.run/mut/daemon/src/state/usage.rs
+--- /home/dev/nca123/t9/daemon/src/state/usage.rs	2026-12-15 18:03:30.591560081 +0100
++++ /home/dev/nca123/t9/.run/mut/daemon/src/state/usage.rs	2026-12-16 18:11:29.675223065 +0100
+@@ -563,6 +563,7 @@
+              WHERE scope != '' AND (machine IN (SELECT id FROM machine)
+                  OR EXISTS(SELECT 1 FROM local_disk d WHERE d.instance=volume_home.instance
+                     AND d.name=volume_home.volume AND d.app=volume_home.scope))
++               AND EXISTS(SELECT 1 FROM allocation a WHERE a.instance = volume_home.instance)
+                AND (?1 OR (scope = ?2 AND volume = ?3))
+              ORDER BY scope, volume, instance",
+         )?;

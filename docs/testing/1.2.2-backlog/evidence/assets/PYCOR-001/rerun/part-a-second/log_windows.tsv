@@ -1,0 +1,23 @@
+call	write	sent_to	leader	lines	on_leader	on_other	machines
+m1 (leader) status	False	m1	m1	0	0	0	
+m1 (leader) deploy	True	m1	m1	0	0	0	
+m1 (leader) apps.get	False	m1	m1	0	0	0	
+m1 (leader) secrets.set	True	m1	m1	0	0	0	
+m1 (leader) apps.list	False	m1	m1	0	0	0	
+m1 (leader) apps.remove	True	m1	m1	0	0	0	
+m2 (follower) status	False	m2	m1	0	0	0	
+m2 (follower) deploy	True	m2	m1	1	1	0	m1
+m2 (follower) apps.get	False	m2	m1	0	0	0	
+m2 (follower) secrets.set	True	m2	m1	1	1	0	m1
+m2 (follower) apps.list	False	m2	m1	0	0	0	
+m2 (follower) apps.remove	True	m2	m1	1	1	0	m1
+m4 (follower) status	False	m4	m1	0	0	0	
+m4 (follower) deploy	True	m4	m1	1	1	0	m1
+m4 (follower) apps.get	False	m4	m1	0	0	0	
+m4 (follower) secrets.set	True	m4	m1	1	1	0	m1
+m4 (follower) apps.list	False	m4	m1	0	0	0	
+m4 (follower) apps.remove	True	m4	m1	1	1	0	m1
+setup/cleanup client: setup deploy of the base app	True	m1	m1	0	0	0	
+setup/cleanup client: cleanup of the secret of entry m1	True	m1	m1	0	0	0	
+setup/cleanup client: cleanup of the secret of entry m2	True	m1	m1	0	0	0	
+setup/cleanup client: cleanup of the secret of entry m4	True	m1	m1	0	0	0	

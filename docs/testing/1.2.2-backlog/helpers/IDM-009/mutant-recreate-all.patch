@@ -1,0 +1,13 @@
+# IDM-009 negative control: the planner treats no listed container as kept, so every container it knows
+# is removed in one pass and created again in the next. One line of daemon/src/machine/reconciler.rs (plan).
+--- a/daemon/src/machine/reconciler.rs	2026-12-16 20:13:31.363638256 +0100
++++ b/daemon/src/machine/reconciler.rs	2026-12-16 20:13:31.374898276 +0100
+@@ -320,7 +320,7 @@
+     for c in ordered {
+         let key = AllocKey::of_container(c);
+         match key {
+-            Some(k) if active.contains_key(&k) && !kept.contains_key(&k) => {
++            Some(k) if false && active.contains_key(&k) && !kept.contains_key(&k) => {
+                 kept.insert(k, c);
+             }
+             Some(k) if !boot_confirmed && k.allocated_at > view.cursor => {}

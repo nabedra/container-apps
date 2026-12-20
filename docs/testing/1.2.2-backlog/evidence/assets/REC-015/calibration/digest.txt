@@ -1,0 +1,4 @@
+seed mode member pods(before>after) split ops | checks true/total | worst ready s (cache) | released gone s | added worst s | view cursor before>after | load start>end | false checks
+901 a m4 7 R - | 4/4 | 6.19 | 0.0 | 0 | 438>460 | ['20.05', '28.80', '19.64']>['20.40', '27.64', '19.63'] | []
+902 a m4 4 S remove:b,new:c | 5/5 | 2.5 | 2.5 | 5.48 | 483>506 | ['20.40', '27.64', '19.63']>['34.17', '30.01', '20.80'] | []
+rounds with every check true: a 2 of 2, b 0 of 0

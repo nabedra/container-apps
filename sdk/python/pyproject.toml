@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,11 +8,11 @@ version = "1.2.2"
 description = "Python SDK for Nabedra Container Apps: declare apps and jobs and administer a cluster through admin API v3."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "FSL-1.1-ALv2"
+license-files = ["LICENSE"]
 authors = [{ name = "Nabedra" }]
 dependencies = []
 classifiers = [
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
 ]

@@ -1,0 +1,2 @@
+start 10:33:43  10:33:43 up 11:17,  1 user,  load average: 32.88, 28.04, 24.27
+head a377b0e5 binary nca-468cc045
