@@ -1,0 +1,15 @@
+diff --git a/daemon/src/lib.rs b/daemon/src/lib.rs
+index f839284..ad6c5f9 100644
+--- a/daemon/src/lib.rs
++++ b/daemon/src/lib.rs
+@@ -477,8 +477,8 @@ impl Default for NodeConfig {
+             webhook_backoff_max: Duration::from_secs(300),
+             webhook_timeout: Duration::from_secs(10),
+             idempotency_ttl: Duration::from_secs(24 * 3600),
+-            event_retention: Duration::from_secs(7 * 24 * 3600),
+-            housekeeping_interval: Duration::from_secs(60),
++            event_retention: Duration::from_secs(400),
++            housekeeping_interval: Duration::from_secs(5),
+             stop_grace: Duration::from_secs(30),
+             page_limit_default: 100,
+             page_limit_max: 1_000,
