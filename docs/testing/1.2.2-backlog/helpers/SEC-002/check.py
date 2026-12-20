@@ -182,6 +182,18 @@ def sdk_invite(ep, key, role, expires_in, max_uses, revoke=False):
     return {"id": lines[0].strip(), "value": lines[1].strip(), "expires_ms": int(lines[2]), "uses_left": int(lines[3])}
 
 
+def setup_invite(ep, key, role, obs):
+    """sdk_invite for the setup of a seed: a failure is retried up to 5 times, 3 s apart, and the retries are written."""
+    for n in range(5):
+        try:
+            return sdk_invite(ep, key, role, "60m", 1)
+        except RuntimeError as e:
+            obs.setdefault("setup_invite_retries", []).append({"endpoint": ep, "role": role, "error": scrub(str(e))[-160:]})
+            say(f"setup invite on {ep} failed (try {n + 1}): {scrub(str(e))[-160:]}")
+            time.sleep(3.0)
+    return sdk_invite(ep, key, role, "60m", 1)
+
+
 def envelope(value):
     body = value[len("ncaj_"):]
     return json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
@@ -339,13 +351,17 @@ def run_seed(seed):
     controllers = ["m1", "m2", "m3"]
     rc, body, sec = R.join("m2", "m1", role="controller")
     check(part, seed, "setup: m2 joins as controller (exit 0)", rc == 0, f"rc {rc} {body} {sec:.1f} s")
+    # (seed 5 of the first run: an invite sent to m2 at once was answered unauthenticated, m2 had not yet applied the admin key; harness
+    # fault, so the setup waits for two active machines and retries a setup invite; the refusals themselves are never retried)
+    R.wait_until("2 active", active_n(api, 2), 60, 1)
+    time.sleep(3.0)
     ep_c = rng.choice(["m1", "m2"])
-    tc = sdk_invite(ep_c, key, "controller", "60m", 1)
+    tc = setup_invite(ep_c, key, "controller", obs)
     peer_c = rng.choice(["m1", "m2"])
     r = join_try("m3", peer_c, tc["value"])
     check(part, seed, "setup: m3 joins as controller with a max_uses=1 token (exit 0)", r["rc"] == 0, f"rc {r['rc']} {r['message']}")
     ep_w = rng.choice(controllers)
-    tw = sdk_invite(ep_w, key, "worker", "60m", 1)
+    tw = setup_invite(ep_w, key, "worker", obs)
     peer_w = rng.choice(controllers)
     r = join_try("m4", peer_w, tw["value"])
     check(part, seed, "setup: m4 joins as worker with a max_uses=1 token (exit 0)", r["rc"] == 0, f"rc {r['rc']} {r['message']}")
