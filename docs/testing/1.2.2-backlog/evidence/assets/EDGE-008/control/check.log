@@ -1,0 +1,38 @@
+18:41:08 EDGE-008 check; seed 8008; load 9.88 9.51 6.62; uptime 18:41:08 up 19:24,  1 user,  load average: 9.88, 9.51, 6.62
+18:41:08 leader 0000000000000001 voters ['0000000000000001', '0000000000000002', '0000000000000004']
+18:41:08 tokens of cluster B for: ['apps', 'events', 'history', 'machines', 'tokens']
+18:41:08 --- controller m1 (172.31.251.11) load 9.88 9.51 6.62
+18:41:12   references: apps=150, machines=4, events=2100, history=14, tokens=8, secrets=3, jobs=2, runs=0, webhooks=0, certificates=0, volumes=0, app-pods=0, app-sources=0, machine-pods=0
+18:41:19   rows so far 1922, requests on this connection 2291, load 8.81 9.30 6.58
+18:41:19 --- controller m2 (172.31.251.12) load 8.81 9.30 6.58
+18:41:22   references: apps=150, machines=4, events=2100, history=14, tokens=8, secrets=3, jobs=2, runs=0, webhooks=0, certificates=0, volumes=0, app-pods=0, app-sources=0, machine-pods=0
+18:41:33   rows so far 3844, requests on this connection 2290, load 8.61 9.24 6.59
+18:41:33 --- controller m4 (172.31.251.14) load 8.61 9.24 6.59
+18:41:36   references: apps=150, machines=4, events=2100, history=14, tokens=8, secrets=3, jobs=2, runs=0, webhooks=0, certificates=0, volumes=0, app-pods=0, app-sources=0, machine-pods=0
+18:41:46   rows so far 5766, requests on this connection 2290, load 8.47 9.19 6.62
+18:41:46 SDK part
+18:41:46 SDK: {"apps.list": {"items": 150, "equal_to_raw": true}, "machines.list": {"items": 4, "equal_to_raw": true}, "apps.history": {"items": 14, "equal_to_raw": true}, "tokens.list": {"items": 8, "equal_to_raw": true}, "apps.history(limit=1)": {"items": 1}, "apps.history(limit=0)": {"raised": "ValidationError"}, "apps.history(limit=-1)": {"raised": "ValidationError"}, "ok": true}
+18:41:47 rows 5808, judged 5658, failed 138, 5xx 0, no answer 0, sdk ok True, restarts zero True, same leader True
+18:41:47   E1/R5: 90 rows, 0 failed
+18:41:47   E1/extra: 135 rows, 0 failed
+18:41:47   E2/R5: 15 rows, 0 failed
+18:41:47   E2/extra: 6 rows, 0 failed
+18:41:47   E3/R5: 60 rows, 15 failed
+18:41:47   E3/extra: 108 rows, 36 failed
+18:41:47   E3x/R5: 240 rows, 15 failed
+18:41:47   E3x/extra: 432 rows, 72 failed
+18:41:47   E4a/R5: 90 rows, 0 failed
+18:41:47   E4a/extra: 36 rows, 0 failed
+18:41:47   E4b/R5: 1380 rows, 0 failed
+18:41:47   E4b/extra: 585 rows, 0 failed
+18:41:47   E4c/R5: 816 rows, 0 failed
+18:41:47   E4c/extra: 345 rows, 0 failed
+18:41:47   E4d/R5: 855 rows, 0 failed
+18:41:47   E4d/extra: 342 rows, 0 failed
+18:41:47   E4e/R5: 15 rows, 0 failed
+18:41:47   E4f/R5: 42 rows, 0 failed
+18:41:47   E4v/R5: 39 rows, 0 failed
+18:41:47   E4v/extra: 6 rows, 0 failed
+18:41:47   E5/R5: 15 rows, 0 failed
+18:41:47   E5/extra: 6 rows, 0 failed
+18:41:47 RESULT some judged rows fail

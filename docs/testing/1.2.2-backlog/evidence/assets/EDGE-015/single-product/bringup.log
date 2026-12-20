@@ -1,0 +1,4 @@
+commit 2d68f36e9d9db26b8156109db5ad921621d11712; binary /home/dev/nca123/rel/nca-2d68f36e sha256 a7b7366b6a3b7314a9e78794d03f87f3df5cfaabcf2364b5fa4d8259e09d3d5c; machines m1
+load 8.75 9.28 6.59
+Prepared nca-bl-edge015 at 172.31.240.29:5000; log /home/dev/nca123/live-nca-bl-edge015/fixture.log
+fleet up: m1 idle; load 8.86 9.28 6.63

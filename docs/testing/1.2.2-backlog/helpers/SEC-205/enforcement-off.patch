@@ -1,0 +1,12 @@
+diff --git a/daemon/src/net/policy.rs b/daemon/src/net/policy.rs
+index 79c1c6a8..c054ade4 100644
+--- a/daemon/src/net/policy.rs
++++ b/daemon/src/net/policy.rs
+@@ -317,6 +317,7 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
+         "\t\ttype filter hook forward priority filter; policy accept;"
+     );
+     let _ = writeln!(out, "\t\tmeta nfproto != ipv4 accept");
++    let _ = writeln!(out, "\t\taccept");
+     if let Some((bridge, overlay)) = devices {
+         guard_ingress(&mut out, cidr, block, bridge, overlay);
+     }

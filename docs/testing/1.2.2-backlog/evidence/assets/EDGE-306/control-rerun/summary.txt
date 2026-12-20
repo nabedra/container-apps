@@ -1,0 +1,23 @@
+invocations 12 meeting the expectation 6
+
+reject: 12 invocations, rows [1, 2, 9]
+  answer ('raw', 'accepted', '', 200, None) 6
+  answer ('sdk', 'refused', 'sdk-construct', None, 'invalid') 6
+  revision unchanged: 6
+  every watched version unchanged: 6
+  apps and jobs list unchanged: 6
+  API state keys changed (none): 6
+  stored tables changed (none): 6
+  idempotency rows added, total over invocations: 0
+
+accept: 0 invocations, rows []
+  revision +1: 0
+  every declared id at version == revision: 0
+
+settled dump before: 12  three controllers equal before: 12
+not met: 1 raw alone expected a validation error, got {"action":"updated","id":"d-2","kind":"accepted","revision":2,"seconds":0.206,"status":200}; state after the deploy unreadable by the SDK: TransportError: invalid_resp
+not met: 1 raw batch expected a validation error, got {"action":"updated","id":"d-4","kind":"accepted","revision":4,"seconds":0.136,"status":200}; state after the deploy unreadable by the SDK: TransportError: invalid_resp
+not met: 2 raw alone expected a validation error, got {"action":"updated","id":"d-8","kind":"accepted","revision":7,"seconds":0.093,"status":200}; state after the deploy unreadable by the SDK: TransportError: invalid_resp
+not met: 2 raw batch expected a validation error, got {"action":"updated","id":"d-10","kind":"accepted","revision":9,"seconds":0.201,"status":200}; state after the deploy unreadable by the SDK: TransportError: invalid_res
+not met: 9 raw alone expected a validation error, got {"action":"updated","id":"d-14","kind":"accepted","revision":12,"seconds":0.255,"status":200}; state after the deploy unreadable by the SDK: TransportError: invalid_re
+not met: 9 raw batch expected a validation error, got {"action":"updated","id":"d-16","kind":"accepted","revision":14,"seconds":0.327,"status":200}; state after the deploy unreadable by the SDK: TransportError: invalid_re

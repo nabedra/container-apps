@@ -1,0 +1,2608 @@
+[
+ {
+  "layer": "raw",
+  "mode": "alone",
+  "ok": false,
+  "problems": [
+   "harness: TransportError: invalid_response: the cluster sent a malformed Job (items[0]): on[1]: overlapping event patterns"
+  ],
+  "row": 1
+ },
+ {
+  "layer": "raw",
+  "mode": "batch",
+  "ok": false,
+  "problems": [
+   "harness: TransportError: invalid_response: the cluster sent a malformed Job (items[0]): on[1]: overlapping event patterns"
+  ],
+  "row": 1
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "on[1]: overlapping event patterns",
+   "path": "on[1]",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "duplicate exact type",
+  "ok": true,
+  "problems": [],
+  "revision_after": 5,
+  "revision_before": 5,
+  "row": 1,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r1": 5,
+   "s1": 5
+  },
+  "versions_before": {
+   "r1": 5,
+   "s1": 5
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "on[1]: overlapping event patterns",
+   "path": "on[1]",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "duplicate exact type",
+  "ok": true,
+  "problems": [],
+  "revision_after": 5,
+  "revision_before": 5,
+  "row": 1,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r1": 5,
+   "s1": 5
+  },
+  "versions_before": {
+   "r1": 5,
+   "s1": 5
+  }
+ },
+ {
+  "layer": "raw",
+  "mode": "alone",
+  "ok": false,
+  "problems": [
+   "harness: TransportError: invalid_response: the cluster sent a malformed Job (items[1]): on[1]: overlapping event patterns"
+  ],
+  "row": 2
+ },
+ {
+  "layer": "raw",
+  "mode": "batch",
+  "ok": false,
+  "problems": [
+   "harness: TransportError: invalid_response: the cluster sent a malformed Job (items[1]): on[1]: overlapping event patterns"
+  ],
+  "row": 2
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "on[1]: overlapping event patterns",
+   "path": "on[1]",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "duplicate volume.*",
+  "ok": true,
+  "problems": [],
+  "revision_after": 10,
+  "revision_before": 10,
+  "row": 2,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r2": 10,
+   "s2": 10
+  },
+  "versions_before": {
+   "r2": 10,
+   "s2": 10
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "on[1]: overlapping event patterns",
+   "path": "on[1]",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "duplicate volume.*",
+  "ok": true,
+  "problems": [],
+  "revision_after": 10,
+  "revision_before": 10,
+  "row": 2,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r2": 10,
+   "s2": 10
+  },
+  "versions_before": {
+   "r2": 10,
+   "s2": 10
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[0].timeout: must be greater than 0, or null for no timeout",
+   "path": "resources[0].timeout",
+   "seconds": 0.018,
+   "stage": "daemon",
+   "status": 400
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "raw",
+  "mode": "alone",
+  "name": "timeout 0s",
+  "ok": true,
+  "problems": [],
+  "revision_after": 11,
+  "revision_before": 11,
+  "row": 3,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r3": 11,
+   "s3": 11
+  },
+  "versions_before": {
+   "r3": 11,
+   "s3": 11
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[0].timeout: must be greater than 0, or null for no timeout",
+   "path": "resources[0].timeout",
+   "seconds": 0.011,
+   "stage": "daemon",
+   "status": 400
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "raw",
+  "mode": "batch",
+  "name": "timeout 0s",
+  "ok": true,
+  "problems": [],
+  "revision_after": 11,
+  "revision_before": 11,
+  "row": 3,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r3": 11,
+   "s3": 11
+  },
+  "versions_before": {
+   "r3": 11,
+   "s3": 11
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "timeout: must be positive",
+   "path": "timeout",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "timeout 0s",
+  "ok": true,
+  "problems": [],
+  "revision_after": 11,
+  "revision_before": 11,
+  "row": 3,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r3": 11,
+   "s3": 11
+  },
+  "versions_before": {
+   "r3": 11,
+   "s3": 11
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "timeout: must be positive",
+   "path": "timeout",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "timeout 0s",
+  "ok": true,
+  "problems": [],
+  "revision_after": 11,
+  "revision_before": 11,
+  "row": 3,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r3": 11,
+   "s3": 11
+  },
+  "versions_before": {
+   "r3": 11,
+   "s3": 11
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[0].image: required",
+   "path": "resources[0].image",
+   "seconds": 0.024,
+   "stage": "daemon",
+   "status": 400
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "raw",
+  "mode": "alone",
+  "name": "PodSpec without image",
+  "ok": true,
+  "problems": [],
+  "revision_after": 12,
+  "revision_before": 12,
+  "row": 4,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r4": 12,
+   "s4": 12
+  },
+  "versions_before": {
+   "r4": 12,
+   "s4": 12
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[0].image: required",
+   "path": "resources[0].image",
+   "seconds": 0.015,
+   "stage": "daemon",
+   "status": 400
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "raw",
+  "mode": "batch",
+  "name": "PodSpec without image",
+  "ok": true,
+  "problems": [],
+  "revision_after": 12,
+  "revision_before": 12,
+  "row": 4,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r4": 12,
+   "s4": 12
+  },
+  "versions_before": {
+   "r4": 12,
+   "s4": 12
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "image: required",
+   "path": "image",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "PodSpec without image",
+  "ok": true,
+  "problems": [],
+  "revision_after": 12,
+  "revision_before": 12,
+  "row": 4,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r4": 12,
+   "s4": 12
+  },
+  "versions_before": {
+   "r4": 12,
+   "s4": 12
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "image: required",
+   "path": "image",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "PodSpec without image",
+  "ok": true,
+  "problems": [],
+  "revision_after": 12,
+  "revision_before": 12,
+  "row": 4,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r4": 12,
+   "s4": 12
+  },
+  "versions_before": {
+   "r4": 12,
+   "s4": 12
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[0].image: required",
+   "path": "resources[0].image",
+   "seconds": 0.005,
+   "stage": "daemon",
+   "status": 400
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "raw",
+  "mode": "alone",
+  "name": "app with neither pod_spec nor handlers",
+  "ok": true,
+  "problems": [],
+  "revision_after": 13,
+  "revision_before": 13,
+  "row": 5,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r5": 13,
+   "s5": 13
+  },
+  "versions_before": {
+   "r5": 13,
+   "s5": 13
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[0].image: required",
+   "path": "resources[0].image",
+   "seconds": 0.005,
+   "stage": "daemon",
+   "status": 400
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "raw",
+  "mode": "batch",
+  "name": "app with neither pod_spec nor handlers",
+  "ok": true,
+  "problems": [],
+  "revision_after": 13,
+  "revision_before": 13,
+  "row": 5,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r5": 13,
+   "s5": 13
+  },
+  "versions_before": {
+   "r5": 13,
+   "s5": 13
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "image: required",
+   "path": "image",
+   "seconds": 0.001,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "app with neither pod_spec nor handlers",
+  "ok": true,
+  "problems": [],
+  "revision_after": 13,
+  "revision_before": 13,
+  "row": 5,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r5": 13,
+   "s5": 13
+  },
+  "versions_before": {
+   "r5": 13,
+   "s5": 13
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "image: required",
+   "path": "image",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "app with neither pod_spec nor handlers",
+  "ok": true,
+  "problems": [],
+  "revision_after": 13,
+  "revision_before": 13,
+  "row": 5,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r5": 13,
+   "s5": 13
+  },
+  "versions_before": {
+   "r5": 13,
+   "s5": 13
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[0].scale: unknown field",
+   "path": "resources[0].scale",
+   "seconds": 0.042,
+   "stage": "daemon",
+   "status": 400
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "raw",
+  "mode": "alone",
+  "name": "handler-only app with scale=2",
+  "ok": true,
+  "problems": [],
+  "revision_after": 14,
+  "revision_before": 14,
+  "row": 6,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r6": 14,
+   "s6": 14
+  },
+  "versions_before": {
+   "r6": 14,
+   "s6": 14
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[0].scale: unknown field",
+   "path": "resources[0].scale",
+   "seconds": 0.032,
+   "stage": "daemon",
+   "status": 400
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "raw",
+  "mode": "batch",
+  "name": "handler-only app with scale=2",
+  "ok": true,
+  "problems": [],
+  "revision_after": 14,
+  "revision_before": 14,
+  "row": 6,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r6": 14,
+   "s6": 14
+  },
+  "versions_before": {
+   "r6": 14,
+   "s6": 14
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "scale: unknown field",
+   "path": "scale",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "handler-only app with scale=2",
+  "ok": true,
+  "problems": [],
+  "revision_after": 14,
+  "revision_before": 14,
+  "row": 6,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r6": 14,
+   "s6": 14
+  },
+  "versions_before": {
+   "r6": 14,
+   "s6": 14
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "scale: unknown field",
+   "path": "scale",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "handler-only app with scale=2",
+  "ok": true,
+  "problems": [],
+  "revision_after": 14,
+  "revision_before": 14,
+  "row": 6,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r6": 14,
+   "s6": 14
+  },
+  "versions_before": {
+   "r6": 14,
+   "s6": 14
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[0].routes: unknown field",
+   "path": "resources[0].routes",
+   "seconds": 0.016,
+   "stage": "daemon",
+   "status": 400
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "raw",
+  "mode": "alone",
+  "name": "handler-only app with routes",
+  "ok": true,
+  "problems": [],
+  "revision_after": 15,
+  "revision_before": 15,
+  "row": 7,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r7": 15,
+   "s7": 15
+  },
+  "versions_before": {
+   "r7": 15,
+   "s7": 15
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[0].routes: unknown field",
+   "path": "resources[0].routes",
+   "seconds": 0.076,
+   "stage": "daemon",
+   "status": 400
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "raw",
+  "mode": "batch",
+  "name": "handler-only app with routes",
+  "ok": true,
+  "problems": [],
+  "revision_after": 15,
+  "revision_before": 15,
+  "row": 7,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r7": 15,
+   "s7": 15
+  },
+  "versions_before": {
+   "r7": 15,
+   "s7": 15
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "routes: unknown field",
+   "path": "routes",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "handler-only app with routes",
+  "ok": true,
+  "problems": [],
+  "revision_after": 15,
+  "revision_before": 15,
+  "row": 7,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r7": 15,
+   "s7": 15
+  },
+  "versions_before": {
+   "r7": 15,
+   "s7": 15
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "routes: unknown field",
+   "path": "routes",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "handler-only app with routes",
+  "ok": true,
+  "problems": [],
+  "revision_after": 15,
+  "revision_before": 15,
+  "row": 7,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r7": 15,
+   "s7": 15
+  },
+  "versions_before": {
+   "r7": 15,
+   "s7": 15
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[0].volumes: unknown field",
+   "path": "resources[0].volumes",
+   "seconds": 0.027,
+   "stage": "daemon",
+   "status": 400
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "raw",
+  "mode": "alone",
+  "name": "handler-only app with volumes",
+  "ok": true,
+  "problems": [],
+  "revision_after": 16,
+  "revision_before": 16,
+  "row": 8,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r8": 16,
+   "s8": 16
+  },
+  "versions_before": {
+   "r8": 16,
+   "s8": 16
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[0].volumes: unknown field",
+   "path": "resources[0].volumes",
+   "seconds": 0.027,
+   "stage": "daemon",
+   "status": 400
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "raw",
+  "mode": "batch",
+  "name": "handler-only app with volumes",
+  "ok": true,
+  "problems": [],
+  "revision_after": 16,
+  "revision_before": 16,
+  "row": 8,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r8": 16,
+   "s8": 16
+  },
+  "versions_before": {
+   "r8": 16,
+   "s8": 16
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "volumes: unknown field",
+   "path": "volumes",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "handler-only app with volumes",
+  "ok": true,
+  "problems": [],
+  "revision_after": 16,
+  "revision_before": 16,
+  "row": 8,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r8": 16,
+   "s8": 16
+  },
+  "versions_before": {
+   "r8": 16,
+   "s8": 16
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "volumes: unknown field",
+   "path": "volumes",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "handler-only app with volumes",
+  "ok": true,
+  "problems": [],
+  "revision_after": 16,
+  "revision_before": 16,
+  "row": 8,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r8": 16,
+   "s8": 16
+  },
+  "versions_before": {
+   "r8": 16,
+   "s8": 16
+  }
+ },
+ {
+  "layer": "raw",
+  "mode": "alone",
+  "ok": false,
+  "problems": [
+   "harness: TransportError: invalid_response: the cluster sent a malformed Job (items[7]): on[1]: overlapping event patterns"
+  ],
+  "row": 9
+ },
+ {
+  "layer": "raw",
+  "mode": "batch",
+  "ok": false,
+  "problems": [
+   "harness: TransportError: invalid_response: the cluster sent a malformed Job (items[7]): on[1]: overlapping event patterns"
+  ],
+  "row": 9
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "on[1]: overlapping event patterns",
+   "path": "on[1]",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "exact type plus covering pattern in one job",
+  "ok": true,
+  "problems": [],
+  "revision_after": 21,
+  "revision_before": 21,
+  "row": 9,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r9": 21,
+   "s9": 21
+  },
+  "versions_before": {
+   "r9": 21,
+   "s9": 21
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "on[1]: overlapping event patterns",
+   "path": "on[1]",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "exact type plus covering pattern in one job",
+  "ok": true,
+  "problems": [],
+  "revision_after": 21,
+  "revision_before": 21,
+  "row": 9,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r9": 21,
+   "s9": 21
+  },
+  "versions_before": {
+   "r9": 21,
+   "s9": 21
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-44",
+   "kind": "accepted",
+   "revision": 23,
+   "seconds": 0.108,
+   "status": 200
+  },
+  "api_changed": [
+   "apps/r10",
+   "jobs/r10-h",
+   "status/revision"
+  ],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "accept",
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "layer": "raw",
+  "mode": "alone",
+  "name": "app plus event job",
+  "ok": true,
+  "problems": [],
+  "revision_after": 23,
+  "revision_before": 22,
+  "row": 10,
+  "settled_before": true,
+  "stored_changed": {
+   "m1": [
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m2": [
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m4": [
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ]
+  },
+  "versions_after": {
+   "r10": 23,
+   "r10-h": 23,
+   "s10": 22
+  },
+  "versions_before": {
+   "r10": 22,
+   "r10-h": 22,
+   "s10": 22
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-46",
+   "kind": "accepted",
+   "revision": 25,
+   "seconds": 0.125,
+   "status": 200
+  },
+  "api_changed": [
+   "apps/r10",
+   "apps/s10",
+   "jobs/r10-h",
+   "status/revision"
+  ],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "accept",
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "layer": "raw",
+  "mode": "batch",
+  "name": "app plus event job",
+  "ok": true,
+  "problems": [],
+  "revision_after": 25,
+  "revision_before": 24,
+  "row": 10,
+  "settled_before": true,
+  "stored_changed": {
+   "m1": [
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m2": [
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m4": [
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ]
+  },
+  "versions_after": {
+   "r10": 25,
+   "r10-h": 25,
+   "s10": 25
+  },
+  "versions_before": {
+   "r10": 24,
+   "r10-h": 24,
+   "s10": 22
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-48",
+   "kind": "accepted",
+   "revision": 27,
+   "seconds": 0.162,
+   "status": 200
+  },
+  "api_changed": [
+   "apps/r10",
+   "jobs/r10-h",
+   "status/revision"
+  ],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "accept",
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "app plus event job",
+  "ok": true,
+  "problems": [],
+  "revision_after": 27,
+  "revision_before": 26,
+  "row": 10,
+  "settled_before": true,
+  "stored_changed": {
+   "m1": [
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m2": [
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m4": [
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ]
+  },
+  "versions_after": {
+   "r10": 27,
+   "r10-h": 27,
+   "s10": 26
+  },
+  "versions_before": {
+   "r10": 26,
+   "r10-h": 26,
+   "s10": 26
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-50",
+   "kind": "accepted",
+   "revision": 29,
+   "seconds": 0.179,
+   "status": 200
+  },
+  "api_changed": [
+   "apps/r10",
+   "apps/s10",
+   "jobs/r10-h",
+   "status/revision"
+  ],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "accept",
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "app plus event job",
+  "ok": true,
+  "problems": [],
+  "revision_after": 29,
+  "revision_before": 28,
+  "row": 10,
+  "settled_before": true,
+  "stored_changed": {
+   "m1": [
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m2": [
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m4": [
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ]
+  },
+  "versions_after": {
+   "r10": 29,
+   "r10-h": 29,
+   "s10": 29
+  },
+  "versions_before": {
+   "r10": 28,
+   "r10-h": 28,
+   "s10": 26
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-52",
+   "kind": "accepted",
+   "revision": 31,
+   "seconds": 0.053,
+   "status": 200
+  },
+  "api_changed": [
+   "jobs/r11",
+   "status/revision"
+  ],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "accept",
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "layer": "raw",
+  "mode": "alone",
+  "name": "three handlers, different types",
+  "ok": true,
+  "problems": [],
+  "revision_after": 31,
+  "revision_before": 30,
+  "row": 11,
+  "settled_before": true,
+  "stored_changed": {
+   "m1": [
+    "decl",
+    "deployment",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m2": [
+    "decl",
+    "deployment",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m4": [
+    "decl",
+    "deployment",
+    "revision_v2",
+    "state_meta"
+   ]
+  },
+  "versions_after": {
+   "r11": 31,
+   "s11": 30
+  },
+  "versions_before": {
+   "r11": 30,
+   "s11": 30
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-54",
+   "kind": "accepted",
+   "revision": 33,
+   "seconds": 0.07,
+   "status": 200
+  },
+  "api_changed": [
+   "apps/s11",
+   "jobs/r11",
+   "status/revision"
+  ],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "accept",
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "layer": "raw",
+  "mode": "batch",
+  "name": "three handlers, different types",
+  "ok": true,
+  "problems": [],
+  "revision_after": 33,
+  "revision_before": 32,
+  "row": 11,
+  "settled_before": true,
+  "stored_changed": {
+   "m1": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m2": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m4": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ]
+  },
+  "versions_after": {
+   "r11": 33,
+   "s11": 33
+  },
+  "versions_before": {
+   "r11": 32,
+   "s11": 30
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-56",
+   "kind": "accepted",
+   "revision": 35,
+   "seconds": 0.045,
+   "status": 200
+  },
+  "api_changed": [
+   "jobs/r11",
+   "status/revision"
+  ],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "accept",
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "three handlers, different types",
+  "ok": true,
+  "problems": [],
+  "revision_after": 35,
+  "revision_before": 34,
+  "row": 11,
+  "settled_before": true,
+  "stored_changed": {
+   "m1": [
+    "decl",
+    "deployment",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m2": [
+    "decl",
+    "deployment",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m4": [
+    "decl",
+    "deployment",
+    "revision_v2",
+    "state_meta"
+   ]
+  },
+  "versions_after": {
+   "r11": 35,
+   "s11": 34
+  },
+  "versions_before": {
+   "r11": 34,
+   "s11": 34
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-58",
+   "kind": "accepted",
+   "revision": 37,
+   "seconds": 0.216,
+   "status": 200
+  },
+  "api_changed": [
+   "apps/s11",
+   "jobs/r11",
+   "status/revision"
+  ],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "accept",
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "three handlers, different types",
+  "ok": true,
+  "problems": [],
+  "revision_after": 37,
+  "revision_before": 36,
+  "row": 11,
+  "settled_before": true,
+  "stored_changed": {
+   "m1": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m2": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m4": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ]
+  },
+  "versions_after": {
+   "r11": 37,
+   "s11": 37
+  },
+  "versions_before": {
+   "r11": 36,
+   "s11": 34
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-60",
+   "kind": "accepted",
+   "revision": 39,
+   "seconds": 0.054,
+   "status": 200
+  },
+  "api_changed": [
+   "jobs/r12",
+   "status/revision"
+  ],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "accept",
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "layer": "raw",
+  "mode": "alone",
+  "name": "timeout 10m",
+  "ok": true,
+  "problems": [],
+  "revision_after": 39,
+  "revision_before": 38,
+  "row": 12,
+  "settled_before": true,
+  "stored_changed": {
+   "m1": [
+    "decl",
+    "deployment",
+    "resource",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m2": [
+    "decl",
+    "deployment",
+    "resource",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m4": [
+    "decl",
+    "deployment",
+    "resource",
+    "revision_v2",
+    "state_meta"
+   ]
+  },
+  "versions_after": {
+   "r12": 39,
+   "s12": 38
+  },
+  "versions_before": {
+   "r12": 38,
+   "s12": 38
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-62",
+   "kind": "accepted",
+   "revision": 41,
+   "seconds": 0.063,
+   "status": 200
+  },
+  "api_changed": [
+   "apps/s12",
+   "jobs/r12",
+   "status/revision"
+  ],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "accept",
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "layer": "raw",
+  "mode": "batch",
+  "name": "timeout 10m",
+  "ok": true,
+  "problems": [],
+  "revision_after": 41,
+  "revision_before": 40,
+  "row": 12,
+  "settled_before": true,
+  "stored_changed": {
+   "m1": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "resource",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m2": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "resource",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m4": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "resource",
+    "revision_v2",
+    "state_meta"
+   ]
+  },
+  "versions_after": {
+   "r12": 41,
+   "s12": 41
+  },
+  "versions_before": {
+   "r12": 40,
+   "s12": 38
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-64",
+   "kind": "accepted",
+   "revision": 43,
+   "seconds": 0.036,
+   "status": 200
+  },
+  "api_changed": [
+   "jobs/r12",
+   "status/revision"
+  ],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "accept",
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "timeout 10m",
+  "ok": true,
+  "problems": [],
+  "revision_after": 43,
+  "revision_before": 42,
+  "row": 12,
+  "settled_before": true,
+  "stored_changed": {
+   "m1": [
+    "decl",
+    "deployment",
+    "resource",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m2": [
+    "decl",
+    "deployment",
+    "resource",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m4": [
+    "decl",
+    "deployment",
+    "resource",
+    "revision_v2",
+    "state_meta"
+   ]
+  },
+  "versions_after": {
+   "r12": 43,
+   "s12": 42
+  },
+  "versions_before": {
+   "r12": 42,
+   "s12": 42
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-66",
+   "kind": "accepted",
+   "revision": 45,
+   "seconds": 0.071,
+   "status": 200
+  },
+  "api_changed": [
+   "apps/s12",
+   "jobs/r12",
+   "status/revision"
+  ],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "accept",
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "timeout 10m",
+  "ok": true,
+  "problems": [],
+  "revision_after": 45,
+  "revision_before": 44,
+  "row": 12,
+  "settled_before": true,
+  "stored_changed": {
+   "m1": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "resource",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m2": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "resource",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m4": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "resource",
+    "revision_v2",
+    "state_meta"
+   ]
+  },
+  "versions_after": {
+   "r12": 45,
+   "s12": 45
+  },
+  "versions_before": {
+   "r12": 44,
+   "s12": 42
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-68",
+   "kind": "accepted",
+   "revision": 47,
+   "seconds": 0.257,
+   "status": 200
+  },
+  "api_changed": [
+   "jobs/r13",
+   "jobs/r13-p",
+   "status/revision"
+  ],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "accept",
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "layer": "raw",
+  "mode": "alone",
+  "name": "two jobs, exact and pattern",
+  "ok": true,
+  "problems": [],
+  "revision_after": 47,
+  "revision_before": 46,
+  "row": 13,
+  "settled_before": true,
+  "stored_changed": {
+   "m1": [
+    "decl",
+    "deployment",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m2": [
+    "decl",
+    "deployment",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m4": [
+    "decl",
+    "deployment",
+    "revision_v2",
+    "state_meta"
+   ]
+  },
+  "versions_after": {
+   "r13": 47,
+   "r13-p": 47,
+   "s13": 46
+  },
+  "versions_before": {
+   "r13": 46,
+   "r13-p": 46,
+   "s13": 46
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-70",
+   "kind": "accepted",
+   "revision": 49,
+   "seconds": 0.147,
+   "status": 200
+  },
+  "api_changed": [
+   "apps/s13",
+   "jobs/r13",
+   "jobs/r13-p",
+   "status/revision"
+  ],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "accept",
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "layer": "raw",
+  "mode": "batch",
+  "name": "two jobs, exact and pattern",
+  "ok": true,
+  "problems": [],
+  "revision_after": 49,
+  "revision_before": 48,
+  "row": 13,
+  "settled_before": true,
+  "stored_changed": {
+   "m1": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m2": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m4": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ]
+  },
+  "versions_after": {
+   "r13": 49,
+   "r13-p": 49,
+   "s13": 49
+  },
+  "versions_before": {
+   "r13": 48,
+   "r13-p": 48,
+   "s13": 46
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-72",
+   "kind": "accepted",
+   "revision": 51,
+   "seconds": 0.15,
+   "status": 200
+  },
+  "api_changed": [
+   "jobs/r13",
+   "jobs/r13-p",
+   "status/revision"
+  ],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "accept",
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "two jobs, exact and pattern",
+  "ok": true,
+  "problems": [],
+  "revision_after": 51,
+  "revision_before": 50,
+  "row": 13,
+  "settled_before": true,
+  "stored_changed": {
+   "m1": [
+    "decl",
+    "deployment",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m2": [
+    "decl",
+    "deployment",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m4": [
+    "decl",
+    "deployment",
+    "revision_v2",
+    "state_meta"
+   ]
+  },
+  "versions_after": {
+   "r13": 51,
+   "r13-p": 51,
+   "s13": 50
+  },
+  "versions_before": {
+   "r13": 50,
+   "r13-p": 50,
+   "s13": 50
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-74",
+   "kind": "accepted",
+   "revision": 53,
+   "seconds": 0.504,
+   "status": 200
+  },
+  "api_changed": [
+   "apps/s13",
+   "jobs/r13",
+   "jobs/r13-p",
+   "status/revision"
+  ],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "accept",
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "two jobs, exact and pattern",
+  "ok": true,
+  "problems": [],
+  "revision_after": 53,
+  "revision_before": 52,
+  "row": 13,
+  "settled_before": true,
+  "stored_changed": {
+   "m1": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m2": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ],
+   "m4": [
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "revision_v2",
+    "state_meta"
+   ]
+  },
+  "versions_after": {
+   "r13": 53,
+   "r13-p": 53,
+   "s13": 53
+  },
+  "versions_before": {
+   "r13": 52,
+   "r13-p": 52,
+   "s13": 50
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[0].handlers: unknown field",
+   "path": "resources[0].handlers",
+   "seconds": 0.035,
+   "stage": "daemon",
+   "status": 400
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "raw",
+  "mode": "alone",
+  "name": "app document with handlers",
+  "ok": true,
+  "problems": [],
+  "revision_after": 54,
+  "revision_before": 54,
+  "row": 14,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r14": 54,
+   "s14": 54
+  },
+  "versions_before": {
+   "r14": 54,
+   "s14": 54
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[0].handlers: unknown field",
+   "path": "resources[0].handlers",
+   "seconds": 0.007,
+   "stage": "daemon",
+   "status": 400
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "raw",
+  "mode": "batch",
+  "name": "app document with handlers",
+  "ok": true,
+  "problems": [],
+  "revision_after": 54,
+  "revision_before": 54,
+  "row": 14,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r14": 54,
+   "s14": 54
+  },
+  "versions_before": {
+   "r14": 54,
+   "s14": 54
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "handlers: unknown field",
+   "path": "handlers",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "app document with handlers",
+  "ok": true,
+  "problems": [],
+  "revision_after": 54,
+  "revision_before": 54,
+  "row": 14,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r14": 54,
+   "s14": 54
+  },
+  "versions_before": {
+   "r14": 54,
+   "s14": 54
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "handlers: unknown field",
+   "path": "handlers",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "app document with handlers",
+  "ok": true,
+  "problems": [],
+  "revision_after": 54,
+  "revision_before": 54,
+  "row": 14,
+  "settled_before": true,
+  "stored_changed": {},
+  "versions_after": {
+   "r14": 54,
+   "s14": 54
+  },
+  "versions_before": {
+   "r14": 54,
+   "s14": 54
+  }
+ }
+]

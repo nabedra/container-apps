@@ -1,0 +1,643 @@
+seed	expectation	ok	detail
+0	preflight: 3 voters, quorum	1	voters ['m1', 'm2', 'm4']
+4	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+4	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+4	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+5	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+5	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+5	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+5	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+5	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+5	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+4	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+4	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+4	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+1	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+1	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+1	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+2	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+2	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+2	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+2	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+2	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+2	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+1	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+1	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+1	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+3	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+3	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+3	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+3	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+3	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+3	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+5	3 runs seen running before the first cancel	1	C running, B running
+4	3 runs seen running before the first cancel	1	C running, B running
+2	3 runs seen running before the first cancel	1	C running, B running
+1	3 runs seen running before the first cancel	1	C running, B running
+3	3 runs seen running before the first cancel	1	C running, B running
+5	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+5	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+5	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+2	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+2	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+2	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+4	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+4	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+4	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+1	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+1	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+1	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+3	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+3	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+3	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+5	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+5	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+5	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+2	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+2	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+2	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+4	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+4	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+4	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+1	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+1	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+1	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+3	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+3	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+3	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+5	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+5	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+2	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+2	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+3	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+3	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+4	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+4	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+1	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+1	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+2	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+2	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+2	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+5	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+5	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+5	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+2	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+5	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+3	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+3	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+3	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+4	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+4	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+1	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+1	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+4	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+1	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+3	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+1	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+4	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+8	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+8	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+8	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+8	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+8	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+8	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+7	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+7	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+7	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+7	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+7	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+7	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+9	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+9	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+9	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+10	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+10	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+10	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+6	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+6	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+6	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+9	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+9	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+9	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+10	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+10	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+10	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+6	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+6	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+6	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+8	3 runs seen running before the first cancel	1	C running, B running
+7	3 runs seen running before the first cancel	1	C running, B running
+6	3 runs seen running before the first cancel	1	C running, B running
+9	3 runs seen running before the first cancel	1	C running, B running
+10	3 runs seen running before the first cancel	1	C running, B running
+8	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+8	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+8	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+7	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+7	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+7	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+6	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+6	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+6	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+9	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+9	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+9	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+10	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+10	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+10	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+8	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+8	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+8	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+7	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+7	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+7	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+6	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+6	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+6	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+9	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+9	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+9	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+10	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+10	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+10	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+7	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+7	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+8	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+8	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+9	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+9	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+9	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+9	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+9	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+7	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+7	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+7	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+6	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+6	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+10	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+10	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+9	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+7	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+8	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+8	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+8	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+8	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+6	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+6	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+6	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+6	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+10	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+10	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+10	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+10	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+15	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+15	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+15	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+15	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+15	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+15	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+13	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+13	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+13	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+13	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+13	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+13	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+11	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+11	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+11	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+11	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+11	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+11	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+15	3 runs seen running before the first cancel	1	C running, B running
+12	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+12	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+12	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+12	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+12	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+12	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+13	3 runs seen running before the first cancel	1	C running, B running
+14	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+14	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+14	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+14	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+14	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+14	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+11	3 runs seen running before the first cancel	1	C running, B running
+12	3 runs seen running before the first cancel	1	C running, B running
+14	3 runs seen running before the first cancel	1	C running, B running
+15	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+15	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+15	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+13	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+13	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+13	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+11	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+11	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+11	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+12	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+12	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+12	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+14	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+14	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+14	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+15	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+15	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+15	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+13	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+13	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+13	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+15	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+15	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+11	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+11	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+11	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+12	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+12	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+12	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+14	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+14	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+14	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+13	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+13	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+14	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+14	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+13	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+13	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+13	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+13	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+15	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+15	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+15	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+15	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+11	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+11	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+12	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+12	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+14	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+14	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+14	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+14	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+11	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+11	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+11	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+12	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+12	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+12	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+11	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+12	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+20	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+20	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+20	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+20	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+20	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+20	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+17	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+17	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+17	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+18	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+18	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+18	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+16	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+16	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+16	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+17	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+17	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+17	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+18	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+18	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+18	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 19, at the clients 20
+16	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+16	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+16	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+19	1a 10 distinct run ids returned	1	returned 10 distinct of 10, exceptions []
+19	1b the job has exactly 10 runs on each controller	1	runs on m1/m2/m4: [10, 10, 10], equal sets True
+19	1c each key: first answer cut, retried with the same key, same run id in every answer and in the result	1	keys 10, attempts [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], first cut 10, ids same in every answer 10, result == first answer 10
+19	2a 20 distinct run ids, 20 distinct keys	1	distinct ids 20, keys 20, requests 20, exceptions []
+19	2b the job has exactly the 20 runs on each controller	1	runs on m1/m2/m4: [20, 20, 20]
+19	2c the calls overlapped (at least 10 in flight at the proxies)	1	in flight at the proxies 20, at the clients 20
+20	3 runs seen running before the first cancel	1	C running, B running
+17	3 runs seen running before the first cancel	1	C running, B running
+18	3 runs seen running before the first cancel	1	C running, B running
+19	3 runs seen running before the first cancel	1	C running, B running
+16	3 runs seen running before the first cancel	1	C running, B running
+17	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+17	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+17	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+20	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+20	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+20	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+18	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+18	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+18	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+19	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+19	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+19	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+16	3a C 3 sequential + 5 concurrent: every cancel call succeeds	1	8 of 8 returned without exception []
+16	3b C 3 sequential + 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+16	3c C 3 sequential + 5 concurrent: no change after the first cancelled reading	1	equal
+17	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+17	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+17	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+20	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+20	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+20	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+18	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+18	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+18	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+19	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+19	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+19	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+16	3a B 5 concurrent: every cancel call succeeds	1	5 of 5 returned without exception []
+16	3b B 5 concurrent: final state cancelled on each controller	1	{'m1': 'cancelled', 'm2': 'cancelled', 'm4': 'cancelled'}
+16	3c B 5 concurrent: no change after the first cancelled reading	1	equal
+17	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+17	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+16	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+16	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+17	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+17	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+17	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+17	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+18	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+18	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+20	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+20	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+19	4a ok: both cancels on the succeeded run succeed	1	state before succeeded, exceptions []
+19	4b ok: run unchanged on each controller (state succeeded, exit code 0)	1	before ('succeeded', 0), after [('succeeded', 0), ('succeeded', 0), ('succeeded', 0)]
+16	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+16	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+16	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+16	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+18	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+18	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+18	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+18	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+19	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+19	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+19	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+20	4a bad: both cancels on the failed run succeed	1	state before failed, exceptions []
+20	4b bad: run unchanged on each controller (state failed, exit code 3)	1	before ('failed', 3), after [('failed', 3), ('failed', 3), ('failed', 3)]
+20	5 an unknown run id is not_found	1	SDK NotFoundError, raw 404 not_found
+19	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+20	6 the 30 pending runs cancelled with status 200	1	30 runs, 0 non-200
+1	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+1	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m4'] (run machine m4), kill signal 15: 1, other signals 0
+1	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+1	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0
+1	4c ok: only the run's own events, no run.cancelled	1	events ['run.started', 'run.succeeded']
+1	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+1	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+1	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+1	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+2	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+2	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m3'] (run machine m3), kill signal 15: 1, other signals 0
+2	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+2	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m4'] (run machine m4), kill signal 15: 1, other signals 0
+2	4c ok: only the run's own events, no run.cancelled	0	events ['run.succeeded']
+2	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+2	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+2	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+2	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+3	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+3	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0
+3	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+3	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0
+3	4c ok: only the run's own events, no run.cancelled	1	events ['run.started', 'run.succeeded']
+3	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+3	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+3	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+3	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+4	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+4	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0
+4	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+4	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m3'] (run machine m3), kill signal 15: 1, other signals 0
+4	4c ok: only the run's own events, no run.cancelled	1	events ['run.started', 'run.succeeded']
+4	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+4	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+4	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+4	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+5	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+5	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0
+5	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+5	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0
+5	4c ok: only the run's own events, no run.cancelled	1	events ['run.started', 'run.succeeded']
+5	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+5	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+5	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+5	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+6	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+6	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0
+6	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+6	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0
+6	4c ok: only the run's own events, no run.cancelled	1	events ['run.started', 'run.succeeded']
+6	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+6	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+6	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+6	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+7	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+7	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0
+7	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+7	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m4'] (run machine m4), kill signal 15: 1, other signals 0
+7	4c ok: only the run's own events, no run.cancelled	1	events ['run.started', 'run.succeeded']
+7	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+7	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+7	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+7	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+8	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+8	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0
+8	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+8	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m3'] (run machine m3), kill signal 15: 1, other signals 0
+8	4c ok: only the run's own events, no run.cancelled	1	events ['run.started', 'run.succeeded']
+8	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+8	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+8	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+8	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+9	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+9	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m4'] (run machine m4), kill signal 15: 1, other signals 0
+9	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+9	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0
+9	4c ok: only the run's own events, no run.cancelled	0	events ['run.succeeded']
+9	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+9	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+9	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+9	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+10	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+10	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m4'] (run machine m4), kill signal 15: 1, other signals 0
+10	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+10	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0
+10	4c ok: only the run's own events, no run.cancelled	1	events ['run.started', 'run.succeeded']
+10	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+10	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+10	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+10	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+11	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+11	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0
+11	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+11	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m3'] (run machine m3), kill signal 15: 1, other signals 0
+11	4c ok: only the run's own events, no run.cancelled	1	events ['run.started', 'run.succeeded']
+11	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+11	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+11	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+11	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+12	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+12	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0
+12	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+12	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m4'] (run machine m4), kill signal 15: 1, other signals 0
+12	4c ok: only the run's own events, no run.cancelled	1	events ['run.started', 'run.succeeded']
+12	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+12	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+12	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+12	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+13	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+13	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0
+13	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+13	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m4'] (run machine m4), kill signal 15: 1, other signals 0
+13	4c ok: only the run's own events, no run.cancelled	1	events ['run.started', 'run.succeeded']
+13	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+13	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+13	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+13	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+14	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+14	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0
+14	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+14	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0
+14	4c ok: only the run's own events, no run.cancelled	1	events ['run.started', 'run.succeeded']
+14	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+14	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+14	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+14	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+15	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+15	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0
+15	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+15	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m3'] (run machine m3), kill signal 15: 1, other signals 0
+15	4c ok: only the run's own events, no run.cancelled	0	events ['run.succeeded']
+15	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+15	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+15	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+15	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+16	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+16	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m3'] (run machine m3), kill signal 15: 1, other signals 0
+16	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+16	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m4'] (run machine m4), kill signal 15: 1, other signals 0
+16	4c ok: only the run's own events, no run.cancelled	1	events ['run.started', 'run.succeeded']
+16	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+16	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+16	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+16	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+17	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+17	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0
+17	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+17	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m3'] (run machine m3), kill signal 15: 1, other signals 0
+17	4c ok: only the run's own events, no run.cancelled	1	events ['run.started', 'run.succeeded']
+17	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+17	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+17	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+17	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+18	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+18	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m4'] (run machine m4), kill signal 15: 1, other signals 0
+18	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+18	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m4'] (run machine m4), kill signal 15: 1, other signals 0
+18	4c ok: only the run's own events, no run.cancelled	1	events ['run.started', 'run.succeeded']
+18	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+18	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+18	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+18	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+19	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+19	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m2'] (run machine m2), kill signal 15: 1, other signals 0
+19	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+19	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0
+19	4c ok: only the run's own events, no run.cancelled	1	events ['run.started', 'run.succeeded']
+19	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+19	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+19	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+19	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+20	3d C: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+20	3e C: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0
+20	3d B: one run.cancelled event, one run.started, nothing else	1	events ['run.cancelled', 'run.started']
+20	3e B: one container stop on the run's machine only	1	container events ['create', 'destroy', 'die', 'kill', 'start', 'stop'] on ['m1'] (run machine m1), kill signal 15: 1, other signals 0
+20	4c ok: only the run's own events, no run.cancelled	1	events ['run.started', 'run.succeeded']
+20	4d ok: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+20	4c bad: only the run's own events, no run.cancelled	1	events ['run.failed', 'run.started']
+20	4d bad: no kill or stop of the container	1	container events ['create', 'destroy', 'die', 'start']
+20	6 each of the 30 pending runs has exactly one run.cancelled event	1	30 of 30, first wrong []
+1	4b' ok: still unchanged at the end of the campaign	1	equal
+1	4b' bad: still unchanged at the end of the campaign	1	equal
+1	3c' C: still unchanged at the end of the campaign	1	equal
+1	3c' B: still unchanged at the end of the campaign	1	equal
+2	4b' ok: still unchanged at the end of the campaign	1	equal
+2	4b' bad: still unchanged at the end of the campaign	1	equal
+2	3c' C: still unchanged at the end of the campaign	1	equal
+2	3c' B: still unchanged at the end of the campaign	1	equal
+3	4b' ok: still unchanged at the end of the campaign	1	equal
+3	4b' bad: still unchanged at the end of the campaign	1	equal
+3	3c' C: still unchanged at the end of the campaign	1	equal
+3	3c' B: still unchanged at the end of the campaign	1	equal
+4	4b' ok: still unchanged at the end of the campaign	1	equal
+4	4b' bad: still unchanged at the end of the campaign	1	equal
+4	3c' C: still unchanged at the end of the campaign	1	equal
+4	3c' B: still unchanged at the end of the campaign	1	equal
+5	4b' ok: still unchanged at the end of the campaign	1	equal
+5	4b' bad: still unchanged at the end of the campaign	1	equal
+5	3c' C: still unchanged at the end of the campaign	1	equal
+5	3c' B: still unchanged at the end of the campaign	1	equal
+6	4b' ok: still unchanged at the end of the campaign	1	equal
+6	4b' bad: still unchanged at the end of the campaign	1	equal
+6	3c' C: still unchanged at the end of the campaign	1	equal
+6	3c' B: still unchanged at the end of the campaign	1	equal
+7	4b' ok: still unchanged at the end of the campaign	1	equal
+7	4b' bad: still unchanged at the end of the campaign	1	equal
+7	3c' C: still unchanged at the end of the campaign	1	equal
+7	3c' B: still unchanged at the end of the campaign	1	equal
+8	4b' ok: still unchanged at the end of the campaign	1	equal
+8	4b' bad: still unchanged at the end of the campaign	1	equal
+8	3c' C: still unchanged at the end of the campaign	1	equal
+8	3c' B: still unchanged at the end of the campaign	1	equal
+9	4b' ok: still unchanged at the end of the campaign	1	equal
+9	4b' bad: still unchanged at the end of the campaign	1	equal
+9	3c' C: still unchanged at the end of the campaign	1	equal
+9	3c' B: still unchanged at the end of the campaign	1	equal
+10	4b' ok: still unchanged at the end of the campaign	1	equal
+10	4b' bad: still unchanged at the end of the campaign	1	equal
+10	3c' C: still unchanged at the end of the campaign	1	equal
+10	3c' B: still unchanged at the end of the campaign	1	equal
+11	4b' ok: still unchanged at the end of the campaign	1	equal
+11	4b' bad: still unchanged at the end of the campaign	1	equal
+11	3c' C: still unchanged at the end of the campaign	1	equal
+11	3c' B: still unchanged at the end of the campaign	1	equal
+12	4b' ok: still unchanged at the end of the campaign	1	equal
+12	4b' bad: still unchanged at the end of the campaign	1	equal
+12	3c' C: still unchanged at the end of the campaign	1	equal
+12	3c' B: still unchanged at the end of the campaign	1	equal
+13	4b' ok: still unchanged at the end of the campaign	1	equal
+13	4b' bad: still unchanged at the end of the campaign	1	equal
+13	3c' C: still unchanged at the end of the campaign	1	equal
+13	3c' B: still unchanged at the end of the campaign	1	equal
+14	4b' ok: still unchanged at the end of the campaign	1	equal
+14	4b' bad: still unchanged at the end of the campaign	1	equal
+14	3c' C: still unchanged at the end of the campaign	1	equal
+14	3c' B: still unchanged at the end of the campaign	1	equal
+15	4b' ok: still unchanged at the end of the campaign	1	equal
+15	4b' bad: still unchanged at the end of the campaign	1	equal
+15	3c' C: still unchanged at the end of the campaign	1	equal
+15	3c' B: still unchanged at the end of the campaign	1	equal
+16	4b' ok: still unchanged at the end of the campaign	1	equal
+16	4b' bad: still unchanged at the end of the campaign	1	equal
+16	3c' C: still unchanged at the end of the campaign	1	equal
+16	3c' B: still unchanged at the end of the campaign	1	equal
+17	4b' ok: still unchanged at the end of the campaign	1	equal
+17	4b' bad: still unchanged at the end of the campaign	1	equal
+17	3c' C: still unchanged at the end of the campaign	1	equal
+17	3c' B: still unchanged at the end of the campaign	1	equal
+18	4b' ok: still unchanged at the end of the campaign	1	equal
+18	4b' bad: still unchanged at the end of the campaign	1	equal
+18	3c' C: still unchanged at the end of the campaign	1	equal
+18	3c' B: still unchanged at the end of the campaign	1	equal
+19	4b' ok: still unchanged at the end of the campaign	1	equal
+19	4b' bad: still unchanged at the end of the campaign	1	equal
+19	3c' C: still unchanged at the end of the campaign	1	equal
+19	3c' B: still unchanged at the end of the campaign	1	equal
+20	4b' ok: still unchanged at the end of the campaign	1	equal
+20	4b' bad: still unchanged at the end of the campaign	1	equal
+20	3c' C: still unchanged at the end of the campaign	1	equal
+20	3c' B: still unchanged at the end of the campaign	1	equal
+0	the leader did not change during the run	1	leader 0000000000000004 -> 0000000000000004

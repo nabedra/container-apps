@@ -1,0 +1,56 @@
+    0.0s SEC-205 control fwd; load 3.15 5.24 5.76; binary of the machines: a7b7366b6a3b7314a9e78794d03f87f3df5cfaabcf2364b5fa4d8259e09d3d5c
+    0.1s installing mut-SEC-205-fwd sha256 0ccc4f662a42551d17dbb24756844a67e2f7d5e5668b733abc242fe3e8065b14
+    9.7s control fwd: binary /home/dev/nca123/rel/mut-SEC-205-fwd sha256 0ccc4f662a42551d17dbb24756844a67e2f7d5e5668b733abc242fe3e8065b14; load 3.59 5.27 5.77
+   61.0s C-fwd web -> api/tcp: 0 of 16 pairs admitted; before that 16 had failed attempts; max after return None
+  101.9s C-fwd api -> db/tcp: 0 of 16 pairs admitted; before that 16 had failed attempts; max after return None
+  142.6s C-fwd api -> statsd/udp: 0 of 16 pairs admitted; before that 16 had failed attempts; max after return None
+  183.7s C-fwd coordinator <-> worker: 0 of 32 pairs admitted; before that 32 had failed attempts; max after return None
+  187.7s part matrix C-fwd-P4: load at start 2.58 4.14 5.24 after waiting 0 s
+  187.7s == phase C-fwd-P4: control, fwd: all four connections; load 2.58 4.14 5.24
+  187.7s PASS C-fwd-P4: connections read back from the API equal the declared ones: read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]
+  188.0s PASS C-fwd-P4: every pod has a container and is ready: 24 pods: web=4, api=4, db=4, statsd=4, coordinator=4, worker=4
+  198.5s C-fwd P4: expected admitted 416, not reached 416; expected denied 2304, reached 0; denied TCP outcomes {'reset': 1104, 'timeout': 23, 'unreach': 1}; denied UDP outcomes {'icmp': 146, 'noanswer': 1030}; datagrams of denied cases at targets 0; routes {'requests': 70, 'metrics_or_other_reached': 0, 'sanity_answered': 10, 'sanity_total': 10, 'errors': 0}
+  208.8s PASS C-fwd-RT: apps src, dst1, dst2 at scale=2 ({'src': ['m1', 'm2'], 'dst1': ['m1', 'm2'], 'dst2': ['m1', 'm2']}); pairs across machines {'src>dst1 tcp': 2, 'src>dst2 udp': 2, 'dst1>dst2 tcp': 2, 'dst2>dst1 tcp': 2} of 4 each (at least half of 16: 8)
+  208.8s part runtime commit 1: load at start 4.79 4.57 5.36 after waiting 0 s
+  254.1s C-fwd-RT commit 1 (Connection(src, dst1)): before {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0}; ok 5.5 s after the call returned {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0}
+  254.1s PASS C-fwd-RT commit 1 Connection(src, dst1): before the commit {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} succeed (expected {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})
+  254.1s FAIL C-fwd-RT commit 1 Connection(src, dst1): src>dst1 tcp: 0 of 4 admitted, first success n/a s after the deploy call returned (max; n/a s after it began), replies received
+  254.1s FAIL C-fwd-RT commit 1 Connection(src, dst1): 5.5 s after the call: succeeded per group {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})
+  254.1s PASS C-fwd-RT commit 1 Connection(src, dst1): pod ids and start times unchanged for all 6 pods (API created_at and container StartedAt, ids, restart counts); deploy updated, changes [('src', False)]: []
+  254.1s part runtime commit 2: load at start 4.27 4.50 5.30 after waiting 0 s
+  305.4s C-fwd-RT commit 2 (Connection(src, dst2, protocol=udp)): before {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0}; ok 5.5 s after the call returned {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0}
+  305.4s FAIL C-fwd-RT commit 2 Connection(src, dst2, protocol=udp): before the commit {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} succeed (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})
+  305.4s FAIL C-fwd-RT commit 2 Connection(src, dst2, protocol=udp): src>dst2 udp: 0 of 4 admitted, first success n/a s after the deploy call returned (max; n/a s after it began), replies received
+  305.4s FAIL C-fwd-RT commit 2 Connection(src, dst2, protocol=udp): 5.5 s after the call: succeeded per group {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})
+  305.4s PASS C-fwd-RT commit 2 Connection(src, dst2, protocol=udp): pod ids and start times unchanged for all 6 pods (API created_at and container StartedAt, ids, restart counts); deploy updated, changes [('src', False)]: []
+  305.4s part runtime commit 3: load at start 2.56 3.97 5.08 after waiting 0 s
+  365.5s C-fwd-RT commit 3 (Connection(dst1, dst2, bidirectional=True)): before {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0}; ok 5.5 s after the call returned {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0}
+  365.5s FAIL C-fwd-RT commit 3 Connection(dst1, dst2, bidirectional=True): before the commit {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} succeed (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})
+  365.5s FAIL C-fwd-RT commit 3 Connection(dst1, dst2, bidirectional=True): dst1>dst2 tcp: 0 of 4 admitted, first success n/a s after the deploy call returned (max; n/a s after it began), replies received
+  365.5s FAIL C-fwd-RT commit 3 Connection(dst1, dst2, bidirectional=True): dst2>dst1 tcp: 0 of 4 admitted, first success n/a s after the deploy call returned (max; n/a s after it began), replies received
+  365.5s FAIL C-fwd-RT commit 3 Connection(dst1, dst2, bidirectional=True): 5.5 s after the call: succeeded per group {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 4, 'dst2>dst1 tcp': 4})
+  365.5s PASS C-fwd-RT commit 3 Connection(dst1, dst2, bidirectional=True): pod ids and start times unchanged for all 6 pods (API created_at and container StartedAt, ids, restart counts); deploy updated, changes [('dst1', False), ('dst2', False)]: []
+  366.5s part matrix C-fwd-RT-matrix: load at start 2.21 3.56 4.86 after waiting 0 s
+  366.5s == phase C-fwd-RT-matrix: src, dst1, dst2 with the three connections (also the other ports and protocols); load 2.21 3.56 4.86
+  366.5s PASS C-fwd-RT-matrix: connections read back from the API equal the declared ones: read back [('dst1', 'dst2', 'tcp'), ('dst2', 'dst1', 'tcp'), ('src', 'dst1', 'tcp'), ('src', 'dst2', 'udp')]
+  366.7s PASS C-fwd-RT-matrix: every pod has a container and is ready: 6 pods: src=2, dst1=2, dst2=2
+  373.9s PASS C-fwd-RT-matrix: 156 probe cases (>= 40); 40 expected admitted, 116 expected denied; 96 across machines, 60 on one machine
+  373.9s FAIL C-fwd-RT-matrix: every case ends as the connections say (expected admitted: 0 of 40 reached; expected denied: 0 of 116 reached): 40 mismatches, 0 wrong answers
+  373.9s FAIL C-fwd-RT-matrix: every denied TCP connect is answered with a reset within 1 s (48 of 54; max 53.7 ms, median 1.7 ms; load 1.87 3.45 4.81): outcomes {'reset': 48, 'timeout': 6}
+  373.9s PASS C-fwd-RT-matrix: every denied TCP connect to a pod is answered with a reset within 1 s (36 of 36); to an address no pod holds: 12 of 12 on another machine's block with a reset, 6 on the own machine's block with {'timeout': 6}
+  373.9s PASS C-fwd-RT-matrix: 0 refused UDP datagrams at the target (0 of 62 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 4 of 4 cross-app UDP datagrams: no capture for 0 cases; start failures ['0', '0', '0']
+  373.9s PASS C-fwd-RT-matrix: name lookups: 9 of 9 as the 1.2 rule says; addresses given to denied pairs: 0
+  373.9s FAIL C-fwd-RT-matrix: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 9 of 10 plain route requests answered by the primary listener
+  374.0s 13 of 25 checks passed; load 1.87 3.45 4.81
+  374.0s FAILED: C-fwd-RT commit 1 Connection(src, dst1): src>dst1 tcp: 0 of 4 admitted, first success n/a s after the deploy call returned (max; n/a s after it began), replies received 
+  374.0s FAILED: C-fwd-RT commit 1 Connection(src, dst1): 5.5 s after the call: succeeded per group {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0}) 
+  374.0s FAILED: C-fwd-RT commit 2 Connection(src, dst2, protocol=udp): before the commit {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} succeed (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0}) 
+  374.0s FAILED: C-fwd-RT commit 2 Connection(src, dst2, protocol=udp): src>dst2 udp: 0 of 4 admitted, first success n/a s after the deploy call returned (max; n/a s after it began), replies received 
+  374.0s FAILED: C-fwd-RT commit 2 Connection(src, dst2, protocol=udp): 5.5 s after the call: succeeded per group {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0}) 
+  374.0s FAILED: C-fwd-RT commit 3 Connection(dst1, dst2, bidirectional=True): before the commit {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} succeed (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0}) 
+  374.0s FAILED: C-fwd-RT commit 3 Connection(dst1, dst2, bidirectional=True): dst1>dst2 tcp: 0 of 4 admitted, first success n/a s after the deploy call returned (max; n/a s after it began), replies received 
+  374.0s FAILED: C-fwd-RT commit 3 Connection(dst1, dst2, bidirectional=True): dst2>dst1 tcp: 0 of 4 admitted, first success n/a s after the deploy call returned (max; n/a s after it began), replies received 
+  374.0s FAILED: C-fwd-RT commit 3 Connection(dst1, dst2, bidirectional=True): 5.5 s after the call: succeeded per group {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 4, 'dst2>dst1 tcp': 4}) 
+  374.0s FAILED: C-fwd-RT-matrix: every case ends as the connections say (expected admitted: 0 of 40 reached; expected denied: 0 of 116 reached) 40 mismatches, 0 wrong answers
+  374.0s FAILED: C-fwd-RT-matrix: every denied TCP connect is answered with a reset within 1 s (48 of 54; max 53.7 ms, median 1.7 ms; load 1.87 3.45 4.81) outcomes {'reset': 48, 'timeout': 6}
+  374.0s FAILED: C-fwd-RT-matrix: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 9 of 10 plain route requests answered by the primary listener 

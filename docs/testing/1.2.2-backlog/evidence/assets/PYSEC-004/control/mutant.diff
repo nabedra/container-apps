@@ -1,0 +1,11 @@
+--- ~/nca123/pysec004-work/venv-real/lib/python3.14/site-packages/nabedra_container_apps/_transport.py	2026-12-20 15:36:20.084217551 +0000
++++ ~/nca123/pysec004-work/venv-control/lib/python3.14/site-packages/nabedra_container_apps/_transport.py	2026-12-20 15:38:03.935433124 +0000
+@@ -1437,7 +1437,7 @@
+             )
+         raise _exhausted(
+             TransportError(
+-                f"{method} {path}: no answer from {self.endpoint} after {count} attempt(s): {last_detail}",
++                f"{method} {path}: no answer from {self.endpoint} after {count} attempt(s): {last_detail} | request head: {self._head(method, target, payload, key, if_match, stream).decode('latin-1')}",  # mutant
+                 request_id=request_id,
+             )
+         )

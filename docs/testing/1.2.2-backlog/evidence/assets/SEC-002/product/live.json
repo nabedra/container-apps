@@ -1,0 +1,321 @@
+{
+ "uptime_start": "31.77 32.43 28.60 42/3517 2636580",
+ "attempts": [
+  {
+   "role": "worker",
+   "case": "expired",
+   "peer": "m2",
+   "leader": "m1",
+   "peer_is_leader": false,
+   "token_id": "8220e6d474f7",
+   "margin_ms": 1000,
+   "install_id": "a3ba55f3-cc64-45f8-8fc9-86e7e5faa9fa",
+   "joiner": {
+    "initialised": false,
+    "cluster": null,
+    "identity_rows": [
+     "install_id",
+     "key.pem",
+     "reserve"
+    ],
+    "files": [
+     "local.db",
+     "local.db-shm",
+     "local.db-wal"
+    ]
+   },
+   "uptime": "33.66 32.84 28.92 26/3644 2673820",
+   "rc": 1,
+   "code": "unauthenticated",
+   "message": "join token expired",
+   "seconds": 0.82,
+   "t_start": 1797797225.433,
+   "t_end": 1797797226.249
+  },
+  {
+   "role": "worker",
+   "case": "revoked",
+   "peer": "m1",
+   "leader": "m1",
+   "peer_is_leader": true,
+   "token_id": "ec1388188105",
+   "margin_ms": null,
+   "install_id": "336b7213-de99-4f48-ac37-9eabf3861c68",
+   "joiner": {
+    "initialised": false,
+    "cluster": null,
+    "identity_rows": [
+     "install_id",
+     "key.pem",
+     "reserve"
+    ],
+    "files": [
+     "local.db",
+     "local.db-shm",
+     "local.db-wal"
+    ]
+   },
+   "uptime": "36.65 33.53 29.18 52/3585 2688655",
+   "rc": 1,
+   "code": "unauthenticated",
+   "message": "unknown or revoked token",
+   "seconds": 0.78,
+   "t_start": 1797797235.083,
+   "t_end": 1797797235.865
+  },
+  {
+   "role": "worker",
+   "case": "unknown",
+   "peer": "m3",
+   "leader": "m1",
+   "peer_is_leader": false,
+   "token_id": "4384932af3bd",
+   "margin_ms": null,
+   "install_id": "0f3c6d88-c12a-4e33-b094-363abf53b555",
+   "joiner": {
+    "initialised": false,
+    "cluster": null,
+    "identity_rows": [
+     "install_id",
+     "key.pem",
+     "reserve"
+    ],
+    "files": [
+     "local.db",
+     "local.db-shm",
+     "local.db-wal"
+    ]
+   },
+   "uptime": "34.28 33.09 29.06 45/3675 2700569",
+   "rc": 1,
+   "code": "unauthenticated",
+   "message": "unknown or revoked token",
+   "seconds": 0.73,
+   "t_start": 1797797243.862,
+   "t_end": 1797797244.588
+  },
+  {
+   "role": "worker",
+   "case": "malformed",
+   "peer": "m3",
+   "leader": "m1",
+   "peer_is_leader": false,
+   "token_id": null,
+   "margin_ms": null,
+   "install_id": "0fef9311-2b79-495f-aa16-720d9253ca2d",
+   "joiner": {
+    "initialised": false,
+    "cluster": null,
+    "identity_rows": [
+     "install_id",
+     "key.pem"
+    ],
+    "files": [
+     "local.db",
+     "local.db-shm",
+     "local.db-wal"
+    ]
+   },
+   "uptime": "33.64 33.02 29.08 23/3668 2711232",
+   "rc": 1,
+   "code": "invalid",
+   "message": "join token has a bad bearer",
+   "seconds": 0.28,
+   "t_start": 1797797251.972,
+   "t_end": 1797797252.256
+  },
+  {
+   "role": "worker",
+   "case": "exhausted",
+   "peer": "m2",
+   "leader": "m1",
+   "peer_is_leader": false,
+   "token_id": "3b8d30f69c92",
+   "margin_ms": null,
+   "install_id": "780cc35c-4308-4212-98ec-c8594c80d8a8",
+   "joiner": {
+    "initialised": false,
+    "cluster": null,
+    "identity_rows": [
+     "install_id",
+     "key.pem",
+     "reserve"
+    ],
+    "files": [
+     "local.db",
+     "local.db-shm",
+     "local.db-wal"
+    ]
+   },
+   "uptime": "32.99 32.88 29.14 51/3764 2738332",
+   "rc": 1,
+   "code": "unauthenticated",
+   "message": "join token has no uses left",
+   "seconds": 0.74,
+   "t_start": 1797797274.719,
+   "t_end": 1797797275.46
+  },
+  {
+   "role": "controller",
+   "case": "expired",
+   "peer": "m3",
+   "leader": "m1",
+   "peer_is_leader": false,
+   "token_id": "3e7caa3eefa7",
+   "margin_ms": 1000,
+   "install_id": "d77bbb9e-a016-4206-b973-181f39405bf8",
+   "joiner": {
+    "initialised": false,
+    "cluster": null,
+    "identity_rows": [
+     "install_id",
+     "key.pem",
+     "reserve"
+    ],
+    "files": [
+     "local.db",
+     "local.db-shm",
+     "local.db-wal"
+    ]
+   },
+   "uptime": "34.47 33.21 29.29 63/3672 2751298",
+   "rc": 1,
+   "code": "unauthenticated",
+   "message": "join token expired",
+   "seconds": 0.94,
+   "t_start": 1797797286.584,
+   "t_end": 1797797287.523
+  },
+  {
+   "role": "controller",
+   "case": "revoked",
+   "peer": "m1",
+   "leader": "m1",
+   "peer_is_leader": true,
+   "token_id": "44a7fabd3609",
+   "margin_ms": null,
+   "install_id": "ea4fdad7-131a-4ab1-b24e-c161c0cbd90f",
+   "joiner": {
+    "initialised": false,
+    "cluster": null,
+    "identity_rows": [
+     "install_id",
+     "key.pem",
+     "reserve"
+    ],
+    "files": [
+     "local.db",
+     "local.db-shm",
+     "local.db-wal"
+    ]
+   },
+   "uptime": "39.18 34.35 29.73 42/3713 2761102",
+   "rc": 1,
+   "code": "unauthenticated",
+   "message": "unknown or revoked token",
+   "seconds": 0.98,
+   "t_start": 1797797300.93,
+   "t_end": 1797797301.905
+  },
+  {
+   "role": "controller",
+   "case": "unknown",
+   "peer": "m2",
+   "leader": "m1",
+   "peer_is_leader": false,
+   "token_id": "412c876d8efb",
+   "margin_ms": null,
+   "install_id": "886cb8fe-abdb-4cc5-8cdd-6e590e6dc57f",
+   "joiner": {
+    "initialised": false,
+    "cluster": null,
+    "identity_rows": [
+     "install_id",
+     "key.pem",
+     "reserve"
+    ],
+    "files": [
+     "local.db",
+     "local.db-shm",
+     "local.db-wal"
+    ]
+   },
+   "uptime": "46.23 36.02 30.32 31/3589 2772473",
+   "rc": 1,
+   "code": "unauthenticated",
+   "message": "unknown or revoked token",
+   "seconds": 1.06,
+   "t_start": 1797797312.783,
+   "t_end": 1797797313.843
+  },
+  {
+   "role": "controller",
+   "case": "malformed",
+   "peer": "m2",
+   "leader": "m1",
+   "peer_is_leader": false,
+   "token_id": null,
+   "margin_ms": null,
+   "install_id": "06d0a3ef-e2cc-4bdb-b623-7c18b1ffd602",
+   "joiner": {
+    "initialised": false,
+    "cluster": null,
+    "identity_rows": [
+     "install_id",
+     "key.pem"
+    ],
+    "files": [
+     "local.db",
+     "local.db-shm",
+     "local.db-wal"
+    ]
+   },
+   "uptime": "47.20 36.56 30.56 73/3671 2780237",
+   "rc": 1,
+   "code": "invalid",
+   "message": "join token has a bad bearer",
+   "seconds": 0.68,
+   "t_start": 1797797323.706,
+   "t_end": 1797797324.383
+  },
+  {
+   "role": "controller",
+   "case": "exhausted",
+   "peer": "m1",
+   "leader": "m1",
+   "peer_is_leader": true,
+   "token_id": "fa52a4720ecf",
+   "margin_ms": null,
+   "install_id": "19f7e273-0811-424f-845c-34619dc4e963",
+   "joiner": {
+    "initialised": false,
+    "cluster": null,
+    "identity_rows": [
+     "install_id",
+     "key.pem",
+     "reserve"
+    ],
+    "files": [
+     "local.db",
+     "local.db-shm",
+     "local.db-wal"
+    ]
+   },
+   "uptime": "48.63 37.23 30.84 38/3678 2789289",
+   "rc": 1,
+   "code": "unauthenticated",
+   "message": "join token has no uses left",
+   "seconds": 0.97,
+   "t_start": 1797797333.985,
+   "t_end": 1797797334.957
+  }
+ ],
+ "leader_at_start": "m1",
+ "leave": {
+  "tries": 2,
+  "seconds_after_join": 7.3,
+  "rc": 0
+ },
+ "seconds": 153.3,
+ "uptime_end": "48.63 37.23 30.84 36/3673 2789290"
+}

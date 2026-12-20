@@ -1,0 +1,35 @@
+seeds counted: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] (20); directories ['.run/sec002/product', '.run/sec002/product-rerun/s5', '.run/sec002/product-rerun/s18']
+checks: S pass 6480 fail 0; L pass 341 fail 0
+refusals in the seeds: 200
+role case: count; status; code; messages
+  controller exhausted  n= 20 status={'401': 20} code={'unauthenticated': 20} msg={'join token has no uses left': 20}
+  controller expired    n= 20 status={'401': 20} code={'unauthenticated': 20} msg={'join token expired': 20}
+  controller malformed  n= 20 status={'401': 20} code={'unauthenticated': 20} msg={'malformed token': 20}
+  controller revoked    n= 20 status={'401': 20} code={'unauthenticated': 20} msg={'unknown or revoked token': 20}
+  controller unknown    n= 20 status={'401': 20} code={'unauthenticated': 20} msg={'unknown or revoked token': 20}
+  worker     exhausted  n= 20 status={'401': 20} code={'unauthenticated': 20} msg={'join token has no uses left': 20}
+  worker     expired    n= 20 status={'401': 20} code={'unauthenticated': 20} msg={'join token expired': 20}
+  worker     malformed  n= 20 status={'401': 20} code={'unauthenticated': 20} msg={'malformed token': 20}
+  worker     revoked    n= 20 status={'401': 20} code={'unauthenticated': 20} msg={'unknown or revoked token': 20}
+  worker     unknown    n= 20 status={'401': 20} code={'unauthenticated': 20} msg={'unknown or revoked token': 20}
+peer used: {'m2': 66, 'm3': 64, 'm1': 70}
+leader at the time: {'m1': 192, 'm3': 8}
+peer was the leader: {'False': 133, 'True': 67}
+  worker: peers {'m2': 33, 'm3': 30, 'm1': 37}; leader/follower {'False': 66, 'True': 34}
+  controller: peers {'m2': 33, 'm3': 34, 'm1': 33}; leader/follower {'False': 67, 'True': 33}
+expired margin ms: n=40 min 1000 median 1000.0 max 1007
+answer time s: min 0.003 median 0.008 max 1.861
+install ids: 200 used, 200 distinct
+malformed forms drawn: {'malformed-0': 8, 'malformed-1': 4, 'malformed-2': 12, 'malformed-3': 4, 'malformed-4': 6, 'malformed-5': 6}
+uptime first/last attempt: 20.79 20.69 12.62 20/4125 1487565 | 11.85 28.65 29.63 2/2664 2915498
+live part: {'uptime_start': '31.77 32.43 28.60 42/3517 2636580', 'leader_at_start': 'm1', 'leave': {'tries': 2, 'seconds_after_join': 7.3, 'rc': 0}, 'seconds': 153.3, 'uptime_end': '48.63 37.23 30.84 36/3673 2789290'}
+  worker     expired    via m2 (leader m1) exit 1 code unauthenticated 'join token expired' 0.82 s margin 1000 joiner False rows ['install_id', 'key.pem', 'reserve']
+  worker     revoked    via m1 (leader m1) exit 1 code unauthenticated 'unknown or revoked token' 0.78 s margin None joiner False rows ['install_id', 'key.pem', 'reserve']
+  worker     unknown    via m3 (leader m1) exit 1 code unauthenticated 'unknown or revoked token' 0.73 s margin None joiner False rows ['install_id', 'key.pem', 'reserve']
+  worker     malformed  via m3 (leader m1) exit 1 code invalid 'join token has a bad bearer' 0.28 s margin None joiner False rows ['install_id', 'key.pem']
+  worker     exhausted  via m2 (leader m1) exit 1 code unauthenticated 'join token has no uses left' 0.74 s margin None joiner False rows ['install_id', 'key.pem', 'reserve']
+  controller expired    via m3 (leader m1) exit 1 code unauthenticated 'join token expired' 0.94 s margin 1000 joiner False rows ['install_id', 'key.pem', 'reserve']
+  controller revoked    via m1 (leader m1) exit 1 code unauthenticated 'unknown or revoked token' 0.98 s margin None joiner False rows ['install_id', 'key.pem', 'reserve']
+  controller unknown    via m2 (leader m1) exit 1 code unauthenticated 'unknown or revoked token' 1.06 s margin None joiner False rows ['install_id', 'key.pem', 'reserve']
+  controller malformed  via m2 (leader m1) exit 1 code invalid 'join token has a bad bearer' 0.68 s margin None joiner False rows ['install_id', 'key.pem']
+  controller exhausted  via m1 (leader m1) exit 1 code unauthenticated 'join token has no uses left' 0.97 s margin None joiner False rows ['install_id', 'key.pem', 'reserve']

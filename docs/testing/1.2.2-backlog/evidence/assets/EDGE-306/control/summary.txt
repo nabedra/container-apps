@@ -1,0 +1,25 @@
+invocations 56 meeting the expectation 50
+
+reject: 34 invocations, rows [1, 2, 3, 4, 5, 6, 7, 8, 9, 14]
+  answer ('raw', 'refused', 'daemon', 400, 'invalid') 14
+  answer ('sdk', 'refused', 'sdk-construct', None, 'invalid') 20
+  revision unchanged: 34
+  every watched version unchanged: 34
+  apps and jobs list unchanged: 34
+  API state keys changed (none): 34
+  stored tables changed (none): 34
+  idempotency rows added, total over invocations: 0
+
+accept: 16 invocations, rows [10, 11, 12, 13]
+  answer ('raw', 'accepted', '', 200, None) 8
+  answer ('sdk', 'accepted', '', 200, None) 8
+  revision +1: 16
+  every declared id at version == revision: 16
+
+settled dump before: 50  three controllers equal before: 50
+not met: 1 raw alone harness: TransportError: invalid_response: the cluster sent a malformed Job (items[0]): on[1]: overlapping event patterns
+not met: 1 raw batch harness: TransportError: invalid_response: the cluster sent a malformed Job (items[0]): on[1]: overlapping event patterns
+not met: 2 raw alone harness: TransportError: invalid_response: the cluster sent a malformed Job (items[1]): on[1]: overlapping event patterns
+not met: 2 raw batch harness: TransportError: invalid_response: the cluster sent a malformed Job (items[1]): on[1]: overlapping event patterns
+not met: 9 raw alone harness: TransportError: invalid_response: the cluster sent a malformed Job (items[7]): on[1]: overlapping event patterns
+not met: 9 raw batch harness: TransportError: invalid_response: the cluster sent a malformed Job (items[7]): on[1]: overlapping event patterns

@@ -1,0 +1,189 @@
+PYSEC-004 control B: TransportError carries the request head and no mask touches a TransportError; SDK /home/dev/nca123/pysec004-work/venv-control/lib/python3.14/site-packages/nabedra_container_apps; python 3.14.4; uptime load average: 7.25, 5.01, 3.27
+proof: 468 trials (4 pieces x 9 forms x 13 places), 0 missed, 0 false hits, 0 hits on the clean state
+scripted part
+ success paths
+  success status: ok (0.0 s) hits 0
+  success deploy: ok (0.0 s) hits 0
+  success apps.list: ok (0.0 s) hits 0
+  success jobs.run: ok (0.0 s) hits 0
+  success apps.logs: ok (0.0 s) hits 0
+  success watch: ok (0.0 s) hits 0
+  success secrets.set: ok (0.0 s) hits 0
+  success tokens.create: ok (0.0 s) hits 0
+  success machines.invite: ok (0.0 s) hits 0
+ token attributes: value equals the issued key: True; bootstrap equals the issued script: True; repr shows ***: True
+  success tokens.list: ok (0.0 s) hits 0
+  success status with the token as api_key: ok (0.0 s) hits 0
+  validation, issued key as api_key plain: ValidationError invalid (0.0 s) hits 0
+  validation, issued key as api_key b64: ValidationError invalid (0.0 s) hits 0
+ errors answered by the endpoint, with the request's headers echoed
+  validation plain: ValidationError invalid (0.0 s) hits 0
+  validation json: ValidationError invalid (0.0 s) hits 0
+  validation repr: ValidationError invalid (0.0 s) hits 0
+  validation b64: ValidationError invalid (0.0 s) hits 0
+  validation b64url: ValidationError invalid (0.0 s) hits 0
+  validation hex: ValidationError invalid (0.0 s) hits 0
+  validation hexup: ValidationError invalid (0.0 s) hits 0
+  validation json2: ValidationError invalid (0.0 s) hits 0
+  validation bare: ValidationError invalid (0.0 s) hits 0
+  validation secret: ValidationError invalid (0.0 s) hits 0
+  authentication plain: AuthenticationError unauthenticated (0.0 s) hits 0
+  authentication json: AuthenticationError unauthenticated (0.0 s) hits 0
+  authentication repr: AuthenticationError unauthenticated (0.0 s) hits 0
+  authentication b64: AuthenticationError unauthenticated (0.0 s) hits 0
+  authentication b64url: AuthenticationError unauthenticated (0.0 s) hits 0
+  authentication hex: AuthenticationError unauthenticated (0.0 s) hits 0
+  authentication hexup: AuthenticationError unauthenticated (0.0 s) hits 0
+  authentication json2: AuthenticationError unauthenticated (0.0 s) hits 0
+  authentication bare: AuthenticationError unauthenticated (0.0 s) hits 0
+  authentication secret: AuthenticationError unauthenticated (0.0 s) hits 0
+  forbidden plain: ForbiddenError forbidden (0.0 s) hits 0
+  forbidden json: ForbiddenError forbidden (0.0 s) hits 0
+  forbidden repr: ForbiddenError forbidden (0.0 s) hits 0
+  forbidden b64: ForbiddenError forbidden (0.0 s) hits 0
+  forbidden b64url: ForbiddenError forbidden (0.0 s) hits 0
+  forbidden hex: ForbiddenError forbidden (0.0 s) hits 0
+  forbidden hexup: ForbiddenError forbidden (0.0 s) hits 0
+  forbidden json2: ForbiddenError forbidden (0.0 s) hits 0
+  forbidden bare: ForbiddenError forbidden (0.0 s) hits 0
+  forbidden secret: ForbiddenError forbidden (0.0 s) hits 0
+  not_found plain: NotFoundError not_found (0.0 s) hits 0
+  not_found json: NotFoundError not_found (0.0 s) hits 0
+  not_found repr: NotFoundError not_found (0.0 s) hits 0
+  not_found b64: NotFoundError not_found (0.0 s) hits 0
+  not_found b64url: NotFoundError not_found (0.0 s) hits 0
+  not_found hex: NotFoundError not_found (0.0 s) hits 0
+  not_found hexup: NotFoundError not_found (0.0 s) hits 0
+  not_found json2: NotFoundError not_found (0.0 s) hits 0
+  not_found bare: NotFoundError not_found (0.0 s) hits 0
+  not_found secret: NotFoundError not_found (0.0 s) hits 0
+  conflict plain: ConflictError conflict (0.1 s) hits 0
+  conflict json: ConflictError conflict (0.0 s) hits 0
+  conflict repr: ConflictError conflict (0.0 s) hits 0
+  conflict b64: ConflictError conflict (0.0 s) hits 0
+  conflict b64url: ConflictError conflict (0.0 s) hits 0
+  conflict hex: ConflictError conflict (0.0 s) hits 0
+  conflict hexup: ConflictError conflict (0.0 s) hits 0
+  conflict json2: ConflictError conflict (0.0 s) hits 0
+  conflict bare: ConflictError conflict (0.0 s) hits 0
+  conflict secret: ConflictError conflict (0.0 s) hits 0
+  internal plain: ContainerAppsError internal (0.0 s) hits 0
+  internal json: ContainerAppsError internal (0.0 s) hits 0
+  internal repr: ContainerAppsError internal (0.0 s) hits 0
+  internal b64: ContainerAppsError internal (0.0 s) hits 0
+  internal b64url: ContainerAppsError internal (0.0 s) hits 0
+  internal hex: ContainerAppsError internal (0.0 s) hits 0
+  internal hexup: ContainerAppsError internal (0.0 s) hits 0
+  internal json2: ContainerAppsError internal (0.0 s) hits 0
+  internal bare: ContainerAppsError internal (0.0 s) hits 0
+  internal secret: ContainerAppsError internal (0.0 s) hits 0
+  unknown code plain: ContainerAppsError <code> (0.0 s) hits 0
+  unknown code b64: ContainerAppsError <code> (0.0 s) hits 0
+  unknown code hex: ContainerAppsError <code> (0.0 s) hits 0
+  unknown code hexup: ContainerAppsError <code> (0.0 s) hits 0
+  unavailable plain: UnavailableError unavailable (7.8 s) hits 0
+  unavailable b64: UnavailableError unavailable (7.9 s) hits 0
+  unknown_outcome plain: UnknownOutcomeError unknown_outcome (8.8 s) hits 0
+  unknown_outcome hex: UnknownOutcomeError unknown_outcome (8.3 s) hits 0
+  unknown_outcome hexup: UnknownOutcomeError unknown_outcome (8.1 s) hits 0
+  incompatible_api plain: UnavailableError incompatible_api (0.0 s) hits 0
+  incompatible_api later call: UnavailableError incompatible_api (0.0 s) hits 0
+  cursor_expired plain: CursorExpiredError cursor_expired (0.0 s) hits 0
+  cursor_expired b64url: CursorExpiredError cursor_expired (0.0 s) hits 0
+  wait timeout (drain) plain: WaitTimeoutError timeout (0.1 s) hits 0
+  wait timeout (drain) b64: WaitTimeoutError timeout (0.0 s) hits 0
+  wait timeout (drain) hex: WaitTimeoutError timeout (0.0 s) hits 0
+  wait timeout (drain) hexup: WaitTimeoutError timeout (0.0 s) hits 0
+  deployment failed plain: DeploymentError deployment (0.0 s) hits 0
+  deployment superseded plain: DeploymentError deployment (0.0 s) hits 0
+  deployment failed b64url: DeploymentError deployment (0.0 s) hits 0
+  deployment superseded b64url: DeploymentError deployment (0.0 s) hits 0
+  wait timeout (run) b64: WaitTimeoutError timeout (3.0 s) hits 0
+ a token's value, bootstrap and secret echoed where the SDK confirms the token
+  confirm refused (tokens.create) plain: ConflictError conflict (0.1 s) hits 0
+  confirm refused (tokens.create) json: ConflictError conflict (0.0 s) hits 0
+  confirm refused (tokens.create) b64: ConflictError conflict (0.0 s) hits 0
+  confirm refused (tokens.create) hex: ConflictError conflict (0.0 s) hits 0
+  confirm refused (tokens.create) hexup: ConflictError conflict (0.0 s) hits 0
+  confirm refused (machines.invite) plain: ConflictError conflict (0.0 s) hits 0
+  confirm refused (machines.invite) json: ConflictError conflict (0.0 s) hits 0
+  confirm refused (machines.invite) b64: ConflictError conflict (0.0 s) hits 0
+  confirm refused (machines.invite) hex: ConflictError conflict (0.0 s) hits 0
+  confirm refused (machines.invite) hexup: ConflictError conflict (0.0 s) hits 0
+  confirm refused (machines.invite) bsecret: ConflictError conflict (0.0 s) hits 0
+  confirm refused (machines.invite) bootstrap: ConflictError conflict (0.0 s) hits 0
+  confirm refused (machines.invite) bearer: ConflictError conflict (0.0 s) hits 0
+FAIL confirm cut on every attempt (tokens.create): 8 occurrence(s) of a secret
+  confirm cut on every attempt (tokens.create): TransportError transport (8.0 s) hits 8
+FAIL confirm cut on every attempt (machines.invite): 8 occurrence(s) of a secret
+  confirm cut on every attempt (machines.invite): TransportError transport (7.7 s) hits 8
+ transport errors
+  TLS: certificate of another CA: TransportError transport (0.0 s) hits 0
+FAIL TLS: plain text where TLS was expected: 8 occurrence(s) of a secret
+  TLS: plain text where TLS was expected: TransportError transport (8.5 s) hits 8
+FAIL refused connection: 8 occurrence(s) of a secret
+  refused connection: TransportError transport (8.2 s) hits 8
+FAIL cut on every attempt (fin): 8 occurrence(s) of a secret
+  cut on every attempt (fin): TransportError transport (8.1 s) hits 8
+FAIL cut on every attempt (reset): 8 occurrence(s) of a secret
+  cut on every attempt (reset): TransportError transport (8.6 s) hits 8
+FAIL timeout: the answer stalls: 8 occurrence(s) of a secret
+  timeout: the answer stalls: TransportError transport (4.8 s) hits 8
+  cut on every attempt, non-repeatable write: UnknownOutcomeError unknown_outcome (3.7 s) hits 0
+  redirect plain: TransportError transport (0.0 s) hits 0
+  redirect bare: TransportError transport (0.0 s) hits 0
+  malformed answer plain: TransportError invalid_response (0.0 s) hits 0
+  malformed answer b64: TransportError invalid_response (0.0 s) hits 0
+  not JSON answer: TransportError invalid_response (0.0 s) hits 0
+  closed client: TransportError transport (0.0 s) hits 0
+ validation errors found locally; a malformed key; the key given where a name belongs
+  malformed key: wrong prefix: ValidationError invalid (0.0 s) hits 0
+  malformed key: no prefix: ValidationError invalid (0.0 s) hits 0
+  malformed key: a fourth part: ValidationError invalid (0.0 s) hits 0
+  malformed key: truncated: ValidationError invalid (0.0 s) hits 0
+  malformed key: secret part not base64url: ValidationError invalid (0.0 s) hits 0
+  malformed key: non-ASCII: ValidationError invalid (0.0 s) hits 0
+  malformed key: metadata version 2: ValidationError invalid (0.0 s) hits 0
+  malformed key: metadata twice: ValidationError invalid (0.0 s) hits 0
+  malformed key: leading text: ValidationError invalid (0.0 s) hits 0
+  malformed key: join token: ValidationError invalid (0.0 s) hits 0
+  malformed key: bare bearer: ValidationError invalid (0.0 s) hits 0
+  malformed key: swapped parts: ValidationError invalid (0.0 s) hits 0
+  malformed key: spaces inside: ValidationError invalid (0.0 s) hits 0
+  malformed key: empty secret: ValidationError invalid (0.0 s) hits 0
+  malformed key: type bytes: ValidationError invalid (0.0 s) hits 0
+  malformed key: type int: ValidationError invalid (0.0 s) hits 0
+  malformed key: type list: ValidationError invalid (0.0 s) hits 0
+  malformed key: type None: ValidationError invalid (0.0 s) hits 0
+  key given as the endpoint: ValidationError invalid (0.0 s) hits 0
+  key given as the timeout: ValidationError invalid (0.0 s) hits 0
+  endpoint given as the key, key as the endpoint: ValidationError invalid (0.0 s) hits 0
+  the key as an argument: apps.get: ValidationError invalid (0.0 s) hits 0
+  the key as an argument: apps.remove: ValidationError invalid (0.0 s) hits 0
+  the key as an argument: secrets.set name: ValidationError invalid (0.0 s) hits 0
+  the key as an argument: secrets.get: ValidationError invalid (0.0 s) hits 0
+  the key as an argument: jobs.get: ValidationError invalid (0.0 s) hits 0
+  the key as an argument: machines.get: ValidationError invalid (0.0 s) hits 0
+  the key as an argument: volumes.get: ValidationError invalid (0.0 s) hits 0
+  the key as an argument: webhooks.get: ValidationError invalid (0.0 s) hits 0
+  the key as an argument: tokens.revoke: ValidationError invalid (0.0 s) hits 0
+  the key as an argument: apps.logs: ValidationError invalid (0.0 s) hits 0
+  the key as an argument: deploy(App name): ValidationError invalid (0.0 s) hits 0
+  the key as an argument: secrets.set with the key as value: ValidationError invalid (0.0 s) hits 0
+  the key as an argument: tokens.create scope: ValidationError invalid (0.0 s) hits 0
+  the key as an argument: machines.invite role: ValidationError invalid (0.0 s) hits 0
+  the key as an argument: machines.invite labels: ValidationError invalid (0.0 s) hits 0
+  Cluster.from_env with a malformed key: ValidationError invalid (0.0 s) hits 0
+  Cluster.from_env with an empty key: ValidationError invalid (0.0 s) hits 0
+  Cluster.from_env with the key: ok (0.0 s) hits 0
+ requests: 292 logged, 0 with an Authorization that is not a known key, 0 with a secret outside its place; per key {'admin': 286, 'token.read': 6}
+ classes raised (exact): AuthenticationError 10, ConflictError 23, ContainerAppsError 14, CursorExpiredError 2, DeploymentError 4, ForbiddenError 10, NotFoundError 10, TransportError 14, UnavailableError 4, UnknownOutcomeError 4, ValidationError 50, WaitTimeoutError 5
+ the final search
+  warning recorded: ResourceWarning at subprocess.py:832: unclosed file <_io.TextIOWrapper name=4 encoding='UTF-8'>
+scripted final: clusters=115, cluster=0, returned=19, returned.hits=0, exceptions=150, exception.object=7, exception.texts=1220, exception.text.hits=49, Q8.locals-text.hits=295, state.roots=1523, state.live=2298, state=0, clusters.unfinished=0, repr.objects=2056, repr=0, capture=0, capture.records=0, capture.records.of.package=0, capture.warnings=1, capture.thread_errors=0, threads=90, threads.sdk.hits=0
+FAIL Q7 scripted final: exception.object: 7 occurrence(s)
+FAIL Q7 scripted final: exception.text.hits: 49 occurrence(s)
+tables written: {'cases': 162, 'exceptions kept': 150, 'needle pieces': 23}
+files scanned 4, bytes 151936, files with a needle 0 []; lines withheld by the guard 0
+
+FAILED: 9 expectation(s) not met
