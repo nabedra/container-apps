@@ -1,0 +1,26 @@
+[
+ {
+  "case": "D12",
+  "steps": [
+   "volume handler d12vh deployed"
+  ],
+  "transport": "sdk",
+  "controller": "m2",
+  "accepted": true,
+  "revision_before": 1,
+  "revision_after": 2,
+  "load1": "3.57"
+ },
+ {
+  "case": "D12b",
+  "steps": [
+   "volume handler d12vh deployed"
+  ],
+  "transport": "raw",
+  "controller": "m4",
+  "accepted": true,
+  "revision_before": 2,
+  "revision_after": 3,
+  "load1": "3.18"
+ }
+]
