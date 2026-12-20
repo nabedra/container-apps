@@ -1,0 +1,3 @@
+leader: 3 pods with more than 3.8 s between their first ready reading and their retirement; 3 show ready -> starting; 0 do not []
+follower: 3 pods with more than 3.8 s between their first ready reading and their retirement; 3 show ready -> starting; 0 do not []
+cli: 6 pods with more than 3.8 s between their first ready reading and their retirement; 4 show ready -> starting; 2 do not ['c40s05:2:202 4.1 s before retirement: starting>ready>draining', 'c40s05:3:202 4.1 s before retirement: starting>ready>draining']

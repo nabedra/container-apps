@@ -1,0 +1,16 @@
+19:59:46 sdk /tmp/nca-bl-pyft007-mut.KoTPTl/src/nabedra_container_apps/__init__.py python 3.14.4 load 6.20
+19:59:46 machines {'m1': '0000000000000001', 'm2': '0000000000000002', 'm3': '0000000000000004', 'm4': '0000000000000003', 'm5': '0000000000000005', 'm6': '0000000000000009'}
+20:01:46 FAIL P1 wait_ready timeout='20s' #1 exact class: watchdog: None
+20:01:46 FAIL P1 wait_ready timeout='20s' #1 window 20 <= t < 51: 120.00 s
+20:01:46 FAIL P1 wait_ready timeout='20s' #1 message names the deployment and its state: message None; raw read of the deployment right after (m1): None; SDK status right after: None; app state None; targets None
+20:01:46 FAIL P1 wait_ready timeout='20s' #1 message has the documented form: message None; timeout as given '20s'; raw state None
+20:01:46 FAIL P1 runs.wait timeout='20s' #1 exact class: watchdog: None
+20:01:46 FAIL P1 runs.wait timeout='20s' #1 window 20 <= t < 51: 120.00 s
+20:01:46 FAIL P1 runs.wait timeout='20s' #1 message names the run and its state: message None; run state read right after: None
+20:01:48 FAIL P1 drain timeout='20s' #1 exact class: watchdog: None
+20:01:48 FAIL P1 drain timeout='20s' #1 window 20 <= t < 51: 120.00 s
+20:01:48 FAIL P1 drain timeout='20s' #1 message names the machine and its status: message None; machine m3 state read right after: 'draining'
+20:01:48 FAIL P1 drain timeout='20s' #1 machine active again, drain failed with reason timeout: machine state 'draining', drain read {state: 'running', reason: None, message: None}
+20:01:54 PASS P1 drain timeout='20s' #1 a pod placed on it by selector is ready there: [('m3', 'ready', True)] after 6.3 s
+20:01:55 load at the end 7.42; 128 s
+20:01:55 FAIL: 11 failures

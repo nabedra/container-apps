@@ -1,0 +1,11 @@
+--- sdk/python/src/nabedra_container_apps/_transport.py	2026-12-16 19:25:02.464610620 +0100
++++ /tmp/nca-bl-pysec006.5Q0XzQ/src/nabedra_container_apps/_transport.py	2026-12-16 19:50:15.500322953 +0100
+@@ -991,6 +991,8 @@
+         method = self._check_request(method, path, write)
+         self._check_usable()
+         payload = self._encode_body(body)
++        if payload is not None:
++            self._last_body = payload  # mutant: keeps the last request body on the transport
+         if if_match is not None and (not isinstance(if_match, int) or isinstance(if_match, bool) or if_match < 0):
+             raise ValidationError("if_version must be a nonnegative integer", path="if_version")
+         target = path + self._query(query)

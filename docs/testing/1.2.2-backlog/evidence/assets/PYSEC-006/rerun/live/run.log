@@ -1,0 +1,107 @@
+PYSEC-006 real SDK, live: parts ['live', 'proof']; SDK 1.2.2 from this clone; python 3.14.4; uptime ['6.94', '10.06', '11.38']
+== proof of the scan ==
+  in flight, the SDK's own frames of the calling thread held the probe in form(s) ['json', 'plain']: the frame scan sees SDK frames
+proof: 63 trials, 0 missed, 0 false hits on a value that was never planted, 0 hits on the clean state
+ok   Q10: the scan finds every planted value: 63 trials (9 places x 5 forms in the Cluster, a returned object, a transport buffer, bytes, a set key, a closure, an exception chain and a traceback frame; 3 text channels; 5 exception texts; 5 files; SDK module, class and orphan instance; a harness thread frame and an SDK frame in flight), 0 missed, 0 false hits, 0 hits on the clean state
+== live part: a cluster behind a recording forwarding proxy ==
+cluster: voters 3, machines 4, quorum True
+ok   setup: 3 controllers and 4 machines with quorum (voters 3, machines 4)
+== flow: set and rotate 3 secrets, set 2 login passwords ==
+ok   Q4: tok-api #1: SecretInfo id 'tok-api' version 1 (expected version 1); raised None
+ok   Q4: tok-api #2: SecretInfo id 'tok-api' version 2 (expected version 2); raised None
+ok   Q4: tok-db #1: SecretInfo id 'tok-db' version 1 (expected version 1); raised None
+ok   Q4: tok-db #2: SecretInfo id 'tok-db' version 2 (expected version 2); raised None
+ok   Q4: tok-hook #1: SecretInfo id 'tok-hook' version 1 (expected version 1); raised None
+ok   Q4: tok-hook #2: SecretInfo id 'tok-hook' version 2 (expected version 2); raised None
+ok   Q4: reg-pw-a: SecretInfo version 1; raised None
+ok   Q4: reg-pw-b: SecretInfo version 1; raised None
+== flow: deploy an app, a worker (PrivateImage with a password secret each) and a webhook ==
+deploy #1: action created, revision 1, 3 change(s) (app/create, webhook/create)
+deploy #2: action updated, revision 2, 2 change(s) (app/update)
+deployment #1 reached state ready
+== flow: reads ==
+history of pysec006-api: 2 revision(s); get: App; secrets.list: 5 item(s)
+== flow: watch ==
+watch from cursor 0: 20 event(s) in 8 type(s): {'app.created': 2, 'app.ready': 2, 'app.updated': 2, 'machine.joined': 4, 'machine.ready': 4, 'pod.ready': 2, 'pod.scheduled': 2, 'pod.started': 2}; reader errors []
+== failures ==
+ok   Q9: scripted invalid: raised ValidationError code 'invalid' status 400
+ok   Q9: invalid that echoes the value (plain in message): raised ValidationError code 'invalid'; masked marker in the text: True
+ok   Q9: invalid that echoes the value (JSON-escaped in message): raised ValidationError code 'invalid'; masked marker in the text: True
+ok   Q9: invalid that echoes the value (URL-encoded in message): raised ValidationError code 'invalid'; masked marker in the text: True
+ok   Q9: invalid that echoes the value (base64 in message): raised ValidationError code 'invalid'; masked marker in the text: True
+ok   Q9: invalid that echoes the value (base64 URL-safe without padding in message): raised ValidationError code 'invalid'; masked marker in the text: True
+ok   Q9: invalid that echoes the value (base64 of the whole JSON request body in message): raised ValidationError code 'invalid'; masked marker in the text: True
+ok   Q9: invalid that echoes the value (plain in path, URL-encoded in request id): raised ValidationError code 'invalid'; masked marker in the text: True
+ok   Q9: invalid that echoes the value (plain in message), exception dropped at once: raised ValidationError
+ok   Q9: invalid that echoes the value (base64 in message), exception dropped at once: raised ValidationError
+ok   Q9: connection cut after the request on the first attempt: returned a SecretInfo (version 1); raised None
+ok   Q9: connection cut after the request on every attempt: raised TransportError after 15.2 s (a repeatable write: TransportError)
+ok   Q9: refused connection: raised TransportError after 8.6 s; requests logged by the endpoint during the call: 0
+ok   Q13: X1 (the caller handles its own RuntimeError): raised ValidationError code 'invalid'; __context__ is the exception the caller was handling: True
+ok   Q13: X1 (the caller handles its own RuntimeError): occurrences of the call's own value in the exception, its chain and the frames of its traceback and chain, by bucket: {'caller-frame': 1} (caller-frame is reported apart; the walk visited 35 objects)
+ok   Q13: X1 (the caller handles its own RuntimeError): the finished frame of the caller's own exception (helper) still holds its local variable `marker` after the call: True (frames of the caller are not cleared)
+ok   Q13: X2 (the caller handles a failed secrets.set): raised ValidationError code 'invalid'; __context__ is the exception the caller was handling: True
+ok   Q13: X2 (the caller handles a failed secrets.set): occurrences of the call's own value in the exception, its chain and the frames of its traceback and chain, by bucket: {'caller-frame': 1} (caller-frame is reported apart; the walk visited 65 objects)
+ok   Q13: X2 (the caller handles a failed secrets.set): the handled exception (a failed secrets.set, traceback frames ['_call', 'except_cases', 'exchange', 'put', 'request', 'scrub', 'set']) holds 0 occurrences of any value outside the caller's frames; found 0
+== wire: what each value caused at the endpoint ==
+  V01 set tok-api #1: 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V02 rotate tok-api (second set): 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V03 set tok-db #1: 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V04 rotate tok-db (second set): 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V05 set tok-hook #1: 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V06 rotate tok-hook (second set): 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V07 set reg-pw-a (password of a PrivateImage login): 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V08 set reg-pw-b (password of a PrivateImage login): 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V09 failure: scripted invalid: 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V10 failure: invalid echoing the value (plain in message): 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V11 failure: invalid echoing the value (JSON-escaped in message): 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V12 failure: invalid echoing the value (URL-encoded in message): 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V13 failure: invalid echoing the value (base64 in message): 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V14 failure: invalid echoing the value (base64 URL-safe without padding in message): 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V15 failure: invalid echoing the value (base64 of the whole JSON request body in message): 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V16 failure: invalid echoing the value (plain in path, URL-encoded in request id): 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V17 failure: invalid echoing the value (plain in message), exception dropped: 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V18 failure: invalid echoing the value (base64 in message), exception dropped: 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V19 failure inside an except block: the caller's own exception is being handled (plain echo): 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V20 failure: first of two, its exception is then handled by the caller (plain echo): 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V21 failure inside an except block: the exception of a failed secrets.set is being handled (URL-encoded echo): 1 request(s) carry it (expected 1: one attempt), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V22 failure: connection cut after the request, first attempt only: 2 request(s) carry it (expected 2: cut once, retried), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V23 failure: connection cut after the request, every attempt: 6 request(s) carry it (expected 6: 5 attempts plus the free resend of a dead kept-alive connection), in ['body'], form ['json'], [1] per request, 1 Idempotency-Key, 1 distinct body
+  V24 failure: connection refused: 0 request(s) carry it (expected 0: the listener was gone), in -, form -, - per request, 0 Idempotency-Key, 0 distinct body
+ok   Q3: 24 value-carrying calls: the value is in the body of exactly the expected requests and nowhere else (target, headers); 0 deviating
+ok   Q3: 60 requests logged; 0 request(s) outside PUT /v3/secrets/* carry a value (deploy, reads, events: names only)
+== daemons: journals and events ==
+  journals (lines, bytes, occurrences, audit secret.set lines): m1 (148, 33718, 0, 0), m2 (76, 16845, 0, 10), m3 (16, 3739, 0, 0), m4 (64, 14035, 0, 0)
+ok   Q11: 0 occurrences of any value in the journals of the 4 daemons (304 lines read since the start of the run); found 0
+note Q11: PUT /v3/secrets requests the proxy passed on: 16; audit lines `secret.set` in the 4 journals: 10 (one per request that reached a daemon; not part of the record)
+ok   Q11: 0 occurrences in the data and repr of the 20 event(s) read by the watch from cursor 0; found 0
+ok   Q4: SecretInfo fields ['id', 'updated_at', 'version']; daemon answer of GET /v3/secrets/tok-api has keys ['name', 'updated_at', 'version']; GET /v3/secrets items have keys ['name', 'updated_at', 'version']
+== checkpoints ==
+ok   Q5: 27 checkpoints (one after every call that carried a value, success or failure, plus the deploys, reads and the watch): 0 occurrences reachable from the Cluster, the returned objects and the kept exceptions at every one; 0 checkpoint(s) with a hit
+note Q5: calls whose own value was held by the SDK at the checkpoint right after the call: 0 of 24
+note Q7: occurrences in SDK or standard-library frames kept alive by tracebacks, summed over the checkpoints: 0
+== final scan (after gc.collect) ==
+  group cluster: 2 root(s), 86 objects walked; occurrences by bucket {}
+  group returned: 48 root(s), 669 objects walked; occurrences by bucket {}
+  group exceptions: 13 root(s), 295 objects walked; occurrences by bucket {'caller-frame': 14}
+  group ctor-exceptions: 0 root(s), 0 objects walked; occurrences by bucket {}
+ok   Q6: 0 occurrences in str, bytes, bytearray, memoryview reachable from the Cluster object(s) (86 objects); found 0
+ok   Q6: 0 occurrences reachable from the 48 objects the SDK calls returned (669 objects); found 0
+ok   Q6: 0 occurrences in the attributes, args, __cause__ and __context__ chain of the 13 + 0 exceptions kept (calls + constructors; 295 objects with their frames); found 0 + 0
+ok   Q7: 0 occurrences in the local variables of the SDK's and the standard library's frames that the tracebacks of the exceptions of the calls to the cluster (13 kept) keep alive (frames seen {'caller-frame': 18, 'sdk-frame': 70}); found 0
+ok   Q7: 0 occurrences in the local variables of the SDK's and the standard library's frames that the tracebacks of the exceptions of constructors given a value in place of a name (0 kept) keep alive (frames seen {}); found 0
+note Q8: the frame of the caller (the harness: function/local variable) keeps the value it passed in these places of the kept exceptions' tracebacks (group:place -> number of checkpoints and scans that saw it): {'exceptions:put/v': 1}; this is the caller's own frame, not the SDK's, and is not counted
+ok   Q6: 0 occurrences in 162 texts: repr, str, to_dict and the fields of every returned object, including 4 Revision.spec and 5 Change.diff; 0 text(s) with a value 
+ok   Q6: 0 occurrences in 75 exception texts (str, repr, args, attributes, pickle of the 13 + 0 kept exceptions and of their __cause__/__context__ chains); found in 0
+note Q6: exceptions in the __cause__/__context__ chains below the 13 kept ones: {'RuntimeError': 1, 'ValidationError': 1}
+ok   Q6: 0 occurrences in the SDK's module globals and class attributes and in 149 live objects of SDK classes (405 roots, 1609 objects) that no kept exception holds; found 0
+note Q7: live SDK objects that are alive only because a kept exception's traceback holds their frame (an _Answer with the answer body, a _Fields of a constructor): 0 occurrence(s) in 0 object(s)
+ok   Q6: 0 occurrences in the SDK-code frames of the other threads: 1 thread scan row(s) over 2 scans, {'stdlib-frame': 5} frames, thread names {'Thread-N (serve_forever)': 1}; found 0
+note Q6: other threads: occurrences in standard-library frames 0, in harness frames (the in-process endpoint threads, which are the server of the test, not the SDK) 0
+note Q6: Cluster#0 transport: 1 idle connection(s) holding 0 buffered byte(s), 0 open stream(s), attributes ['_closed_event', '_ctx', '_endpoint', '_fatal', '_handshake_lock', '_idle', '_info', '_key', '_lock', '_streams', 'timeout']
+note Q6: Cluster#1 transport: 0 idle connection(s) holding 0 buffered byte(s), 0 open stream(s), attributes ['_closed_event', '_ctx', '_endpoint', '_fatal', '_handshake_lock', '_idle', '_info', '_key', '_lock', '_streams', 'timeout']
+ok   Q6: 0 occurrences in 3 logging record(s) (all attributes, formatted messages, exception info; 0 from a logger of the SDK; loggers {'probe-logger': 2, 'probe-logger.child': 1}), 1 warning(s), 0 uncaught thread error(s), 0 bytes written to stdout and 0 to stderr by anything but the report; found 0
+asset scan from inside the process: 47 file(s), 276053 bytes under assets/PYSEC-006/, 24 values x 4 forms; files with a value: 0; report lines withheld by the guard: 0
+ok   assets: 0 occurrences in the assets (0 file(s), 0 withheld line(s))
+== sentences == Q10 ok, setup ok, Q4 ok, Q9 ok, Q13 ok, Q3 ok, Q11 ok, Q5 ok, Q6 ok, Q7 ok, assets ok
+0 expectation(s) not met

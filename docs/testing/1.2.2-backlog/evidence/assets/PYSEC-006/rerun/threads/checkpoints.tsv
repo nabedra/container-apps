@@ -1,0 +1,17 @@
+checkpoint	group	objects	object	sdk-frame	stdlib-frame	caller-frame
+set tok-api	cluster	45	0	0	0	0
+set tok-api	returned	3	0	0	0	0
+set tok-api	exceptions	0	0	0	0	0
+set tok-api	ctor-exceptions	0	0	0	0	0
+set tok-db	cluster	45	0	0	0	0
+set tok-db	returned	6	0	0	0	0
+set tok-db	exceptions	0	0	0	0	0
+set tok-db	ctor-exceptions	0	0	0	0	0
+set tok-hook	cluster	45	0	0	0	0
+set tok-hook	returned	9	0	0	0	0
+set tok-hook	exceptions	0	0	0	0	0
+set tok-hook	ctor-exceptions	0	0	0	0	0
+failed call, exception dropped	cluster	38	0	0	0	0
+failed call, exception dropped	returned	9	0	0	0	0
+failed call, exception dropped	exceptions	0	0	0	0	0
+failed call, exception dropped	ctor-exceptions	0	0	0	0	0

@@ -1,0 +1,5 @@
+python 3.14.4; sdk /home/dev/nca123/t15/sdk/python/src/nabedra_container_apps/__init__.py; load (7.505859375, 6.5341796875, 7.67431640625)
+== S7: the 5 minute window, Cluster(timeout=120 s), every reconnect request unanswered (about 5 minutes) ==
+S7: requests 4, attempts started at [0.0, 120.52, 241.55] s after the break, raised TransportError 300.0 s after the break; ok
+load (14.28369140625, 7.6083984375, 7.59033203125)
+PASS: 0 failures

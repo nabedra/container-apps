@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import support  # noqa: F401  (makes the package importable and must come first)
 
+import base64
+import json
 import logging
 import unittest
 from typing import Any, Callable
@@ -207,6 +209,27 @@ class IssuedTokenLeakTests(FakeCase):
         for obj in (self.client, self.client.apps, self.client.secrets, self.client.tokens, self.client.crons.runs, self.client.usage):
             with self.subTest(type(obj).__name__):
                 self.assertEqual(leaks(repr(obj) + str(obj), [key, key.split(".")[-1]]), [])
+
+
+class Base64MaskTests(unittest.TestCase):
+    def test_a_base64_echo_is_masked_from_6_bytes_on_and_a_shorter_value_masks_no_word(self) -> None:
+        """Standard and URL-safe base64, padded or not, alone or inside an encoded body at each of the 3
+        alignments, is masked from 6 bytes of UTF-8 on; the base64 of a shorter value is a few letters and stays."""
+        from nabedra_container_apps._key import mask
+
+        value = 'made-up?value>"é~'
+        raw = value.encode("utf-8")
+        std, url = base64.b64encode(raw).decode(), base64.urlsafe_b64encode(raw).decode()
+        self.assertNotEqual(std, url, "the value has + or / in standard base64")
+        for form in (std, url, std.rstrip("="), url.rstrip("=")):
+            self.assertEqual(mask(f"bad value {form}.", [value]), "bad value ***.", form)
+        escaped = json.dumps(value, ensure_ascii=False)[1:-1].encode("utf-8")
+        for prefix in (b'{"value":"', b'{"value": "', b'{"value":  "'):
+            body = base64.b64encode(prefix + escaped + b'"}').decode()
+            self.assertIn("***", mask(f"body {body}", [value]), prefix)
+        self.assertEqual(mask("x " + base64.b64encode(b"6bytes").decode(), ["6bytes"]), "x ***")
+        self.assertEqual(mask("x " + base64.b64encode(b"5byte").decode(), ["5byte"]), "x NWJ5dGU=")
+        self.assertEqual(mask("see the segment", ["z"]), "see the segment", "the base64 of z is eg")
 
 
 if __name__ == "__main__":
