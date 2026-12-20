@@ -1,0 +1,17 @@
+{"recv": 1797785804.166, "time_ns": 1797785804164776707, "type": "container", "action": "start", "name": "nca-caddy"}
+{"recv": 1797785806.571, "time_ns": 1797785806569426377, "type": "container", "action": "create", "name": "nca-e5s00-main-0-g1"}
+{"recv": 1797785806.607, "time_ns": 1797785806606229644, "type": "network", "action": "connect", "name": "nca"}
+{"recv": 1797785807.944, "time_ns": 1797785807943121655, "type": "container", "action": "start", "name": "nca-e5s00-main-0-g1"}
+{"recv": 1797785873.306, "time_ns": 1797785873304668809, "type": "container", "action": "kill", "name": "nca-e5s00-main-0-g1"}
+{"recv": 1797785873.455, "time_ns": 1797785873450103839, "type": "network", "action": "disconnect", "name": "nca"}
+{"recv": 1797785873.531, "time_ns": 1797785873530015599, "type": "container", "action": "die", "name": "nca-e5s00-main-0-g1"}
+{"recv": 1797785873.538, "time_ns": 1797785873537402403, "type": "container", "action": "destroy", "name": "nca-e5s00-main-0-g1"}
+{"recv": 1797785873.562, "time_ns": 1797785873560688716, "type": "container", "action": "kill", "name": "nca-caddy"}
+{"recv": 1797785873.608, "time_ns": 1797785873606786330, "type": "network", "action": "disconnect", "name": "host"}
+{"recv": 1797785873.644, "time_ns": 1797785873642693574, "type": "container", "action": "die", "name": "nca-caddy"}
+{"recv": 1797785873.652, "time_ns": 1797785873650857344, "type": "container", "action": "destroy", "name": "nca-caddy"}
+{"recv": 1797785873.674, "time_ns": 1797785873673309820, "type": "container", "action": "kill", "name": "nca-caddy-dns"}
+{"recv": 1797785873.723, "time_ns": 1797785873721925486, "type": "network", "action": "disconnect", "name": "host"}
+{"recv": 1797785873.758, "time_ns": 1797785873757196056, "type": "container", "action": "die", "name": "nca-caddy-dns"}
+{"recv": 1797785873.765, "time_ns": 1797785873764109733, "type": "container", "action": "destroy", "name": "nca-caddy-dns"}
+{"recv": 1797785874.008, "time_ns": 1797785874007485893, "type": "network", "action": "destroy", "name": "nca"}
