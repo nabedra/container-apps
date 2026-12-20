@@ -262,6 +262,18 @@ def main(path, control):
     res("K1", not bad and any(a["kind"] == "app" for a in allocs),
         f"pod.scheduled / pod.stopped events equal the allocate / release entries' times for {sum(a['kind'] == 'app' for a in allocs)} pods; differences: {bad}")
 
+    # D1 (a diagnostic: nothing passes or fails on it) where the containers died and were destroyed against the commits
+    dev = [e for d in raw.get("docker_events", []) for e in d.get("items", [])]
+    if dev:
+        for a in allocs:
+            label = a["instance"] if a["kind"] == "app" else f"_crons/{a['owner']}.{a['run']}/{a['generation']}"
+            mine = [e for e in dev if e.get("alloc") == label]
+            t = {x["action"]: x["timeNano"] / 1e6 for x in sorted(mine, key=lambda x: x["timeNano"])}
+            if a["stop"] is not None and mine:
+                print(f"   D1 {a['instance']:34s} commit placed {a['start']}: create {t.get('create', 0) - a['start']:+.0f} ms, start "
+                      f"{t.get('start', 0) - a['start']:+.0f} ms; commit stopped {a['stop']}: die {t.get('die', 0) - a['stop']:+.0f} ms, "
+                      f"destroy {t.get('destroy', 0) - a['stop']:+.0f} ms")
+
     # U5
     proxy = (raw.get("proxy") or [{"lines": []}])[-1]["lines"]
     blobs = [p for p in proxy if p["throttled"]]

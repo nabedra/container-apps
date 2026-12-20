@@ -49,7 +49,8 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(length) if length else None
         conn = http.client.HTTPConnection(UP_HOST, UP_PORT, timeout=300)
-        headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP}
+        # a header that occurs several times (Docker sends one `Accept` line per media type) is forwarded whole
+        headers = {k: ", ".join(self.headers.get_all(k)) for k in set(self.headers.keys()) if k.lower() not in HOP}
         conn.request(self.command, self.path, body=body, headers=headers)
         resp = conn.getresponse()
         size = resp.getheader("Content-Length")

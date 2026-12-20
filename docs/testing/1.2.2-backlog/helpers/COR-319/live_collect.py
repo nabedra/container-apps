@@ -54,6 +54,9 @@ def now_ms():
     return int(time.time() * 1000)
 
 
+T_START = int(time.time() * 1000)
+
+
 def emit(kind, data):
     with LOCK:
         RAW.write(json.dumps({"kind": kind, "data": data}, sort_keys=True, default=str) + "\n")
@@ -205,6 +208,27 @@ def dump_log():
     emit("log_done", {"entries": n, "rc": rc, "err": err[:200]})
 
 
+def docker_events(since_ms):
+    """The container events of every machine's own Docker over the run (a diagnostic: where a container died and was
+    removed, by the machines' clock, which is the laptop's). Not used to pass or fail anything."""
+    keep = ("create", "start", "die", "stop", "kill", "destroy")
+    until = int(time.time()) + 1
+    for m in ("m1", "m2", "m3", "m4"):
+        rc, out, err = run(["docker", "exec", live.container(m), "docker", "events", "--since", str(int(since_ms / 1000) - 5),
+                            "--until", str(until), "--filter", "type=container", "--format", "{{json .}}"], timeout=300)
+        items = []
+        for line in out.splitlines():
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if e.get("Action") in keep:
+                a = e.get("Actor", {}).get("Attributes", {})
+                items.append({"action": e["Action"], "timeNano": e.get("timeNano"), "name": a.get("name"),
+                              "alloc": a.get("nca.alloc"), "generation": a.get("nca.generation"), "exitCode": a.get("exitCode")})
+        emit("docker_events", {"machine": m, "rc": rc, "err": err[:200], "items": items})
+
+
 def usage_queries(via):
     today = datetime.datetime.now(datetime.timezone.utc).date()
     a, b = (today - datetime.timedelta(days=1)).isoformat(), (today + datetime.timedelta(days=1)).isoformat()
@@ -269,7 +293,7 @@ def main():
             try:
                 time.sleep(max(0, (t_deploy + 60000 - now_ms()) / 1000.0))
                 emit("pods", {"t": now_ms(), "tag": "pend319 before removal", "apps": {"pend319": pods_of(CL, "pend319")}})
-                CL.apps.remove("pend319")
+                retry(CL.apps.remove, "pend319")
                 phase("remove pend319 (60 s after its deployment)")
             except Exception as exc:  # noqa: BLE001
                 errors.append(f"pend319: {exc!r}")
@@ -372,6 +396,10 @@ def main():
     finally:
         sampler.stop_flag = True
         dump_log()
+        try:
+            docker_events(T_START)
+        except Exception as exc:  # noqa: BLE001
+            emit("docker_events", {"error": repr(exc)[:300]})
         pl = os.path.join(live.WORK, "slowreg", "proxy.jsonl")
         if os.path.exists(pl):
             emit("proxy", {"lines": [json.loads(x) for x in open(pl) if x.strip()]})
