@@ -1,0 +1,94 @@
+COR-018 Leave removes a machine for good: expectations, fixed before the counted run.
+
+Reading (README "How a 1.1 record is read on 1.2.2", rows RES-004 and EDGE-006, docs/api/v3.md "Command line",
+docs/testing/1.2.2-backlog/ briefing for in-process records):
+  * `nca machine leave` takes no ID and acts on the machine it runs on: `docker exec <machine container> nca machine
+    leave` (POST /v3/local/leave over the machine's own socket, then GET /v3/local/status until it left). The CLI of
+    1.2.2 returns at the END of the leave. The 120 s of the record are counted from the start of that command.
+  * "Simulated cluster of 4 nodes, 50 seeds": no table covers it; it is run on the live cluster of 4 machines (3
+    controllers m1..m3 = the 3 endpoints, machine 4 = container m4), one full leave per seed, seeds 1..50. Seed s =
+    random.Random(s); it chooses the role of machine 4 (worker or controller standby), the number and scale of the
+    apps, which controller issues the invite and serves the deploy, the order in which labels go on m1..m3, the pause
+    before the command and the order in which the three controllers are read. The seed and every choice are written
+    to the raw data. Each seed uses its own app ids and its own label value, so a seed can be run again alone
+    (SEEDS=n).
+  * "Machine 4": the fourth machine of the cluster (container m4). A machine that left can never rejoin under its old
+    identity (RemovedStaysRemoved), so after each seed `nca uninstall --purge` and `nca install` make m4 a fresh host
+    and the next seed joins it again as a new machine (new machine ID, always larger than the one before). A harness smoke
+    seed (999, not counted, same code) ran on this cluster before the counted run and used machine ID 4, so seed 1 is
+    machine ID 5; its block is the same free block, 100.64.3.0/24.
+  * "A pod CIDR that holds exactly 4 blocks": `nca init --pod-cidr 100.64.0.0/22 --machine-prefix 24` (blocks
+    100.64.0.0/24 .. 100.64.3.0/24). A machine's block is read as the subnet of the Docker network `nca` in its own
+    Docker (`docker network inspect nca`), which is the block the daemon allocated to it.
+  * "The fifth machine joined afterwards": (a) in every seed the join of the next seed (a new identity on the same
+    host, after the purge) is the later join; (b) after seed 50 the host m5 (a distinct container) joins; and then, to
+    show that the CIDR really holds 4 blocks, m4 tries to join a fifth time (extra, not a sentence of the record).
+  * "docker ps on machine 4 lists 0 nca containers": `docker ps -a` in the machine container's own Docker. A container
+    counts as "nca" when its name starts with `nca` or one of its labels starts with `nca.`. The total number of
+    containers is reported too. "The VM container still runs": `docker inspect` of the machine container says Running,
+    with the same StartedAt as before the command and RestartCount 0, and `docker exec` into it works.
+  * The 1.1 wording `machines.drain` is `nca machine drain` / POST /v3/machines/{id}:drain. Leave does its own drain
+    (state `leaving`); no explicit drain is run. "Moves its pods off as under drain" is judged by the pods: every pod
+    that ran on machine 4 is stopped by SIGTERM (docker `kill` signal 15, then `die`, no signal 9) and replaced.
+  * Sentences about usage rows, prices or costs: none in this record.
+
+The cluster: fixture of `fleet.sh` with 5 machine containers (m1..m5), registry and client; m1 init with the pod CIDR
+above, m2 and m3 join as controllers: 3 voters (m1, m2, m3), 3 active machines, blocks .0 .1 .2. Binary
+nca-dc345086 (sha256 473f6b1c...). Image: busybox:stable from the fixture registry. Apps: command
+`sh -c "trap 'exit 0' TERM; sleep 3600 & wait"`, no port, no volume (stateless), reserved_cpu 0.05,
+reserved_memory 32Mi, stop_timeout 20s (a pod that ignores SIGTERM would show as a stop of about 20 s).
+Pinned apps `requires {c18s: <seed>}`: the label is set on machine 4 only, so every pinned pod is placed on it.
+Immediately before the leave the same label value is put on m1..m3 so the pods can move there. Unpinned apps have
+no requirement and are spread over the machines.
+
+Expectations of each seed (each is a check in run.py; "ok" = observed true):
+  S1  Precondition (immediately before the command, after the label change and the seeded pause): machine 4 is
+      `active`, is not in `voter_ids` of any of the three controllers, and has raft_role absent (worker) or `learner`
+      (controller). The voter set read from m1, m2 and m3 is the same and has 3 members, m1..m3.
+  S2  Precondition: machine 4 hosts at least 2 pods that are `ready` (API: GET apps/{id}/pods, machine_id = machine 4,
+      state ready, ready true), all of apps with no volume; and `docker ps` in machine 4's Docker shows at least 2
+      pod containers.
+  S3  The command exits 0.
+  S4  Within 120 s of the start of the command, ALL of the following hold at the same poll cycle (the first such
+      cycle is reported; the pass needs it at or before 120.0 s):
+        a. on each of m1, m2, m3: GET /v3/machines (its own endpoint) does not list machine 4's ID, and
+           `nca machines` run on that machine does not list it;
+        b. on each of m1, m2, m3: `machines.get(<id>)` of the SDK raises NotFoundError, and the raw GET answers 404;
+        c. every app of the seed has its declared scale in pods that are state ready and ready true, all placed on
+           machines 1 to 3 (no pod of any app names machine 4);
+        d. the voter set read from m1, m2 and m3 equals the set before the command, and every sample of the
+           sampler (every ~0.3 s from before the command to the end of the window, on all three controllers) shows
+           that same set (a failed request is not a sample);
+        e. `docker ps -a` on machine 4 lists 0 nca containers;
+        f. the machine container is still running (same StartedAt, RestartCount 0) and `docker exec` works.
+      The sub-results a..f are also reported separately with their own first-true time.
+  S5  Pods stop on SIGTERM: in `docker events` of machine 4, every pod container that existed before the command gets
+      `kill` with signal 15 and `die` within 2.0 s of the kill with exitCode 0; no kill with signal 9; the number of
+      such containers equals the number counted before the command.
+  S6  The block of machine 4 is free again, and the machine that joins afterwards gets it: the next join (the next
+      seed's m4, or m5 after seed 50) receives machine ID > the leaver's, is `active`, and its block (subnet of its
+      Docker network `nca`) equals the block of the machine that left. With 3 other machines holding .0 .1 .2, the
+      only free block of the CIDR is the leaver's, so an equal block shows it was reused.
+  S7  After the window, the final state: the machine list on each controller holds exactly the 3 controllers, and
+      `nca uninstall --purge` on machine 4 exits 0 (so that the host can be installed again).
+Final stage (after seed 50, once):
+  F1  m5 (a distinct host) joins with a fresh worker token, is active, and its block equals the block of the machine
+      that left in seed 50 (100.64.3.0/24).
+  F2  (extra) with m1, m2, m3, m5 holding the four blocks, a fifth join of m4 (fresh install, fresh token) is refused
+      and the machine list stays at 4. Reported as observed; not a sentence of the record.
+Counts: 50 seeds; every seed S1..S7 must hold for the sentence to be "observed true in 50 of 50". A seed that fails
+is reported with its number. Nothing is loosened after seeing a result.
+
+Timing: `uptime` is recorded at the start and the end of every seed. A seed whose S4 first-true time is above 120 s is
+reported as false for that seed with its load, not excused.
+
+Negative control (declared before the run): mutant `mut-COR-018` = leave-never-removes.patch: in
+daemon/src/reconciler/mod.rs `leavable` returns no machine, so a `leaving` machine whose pods are all gone is never
+removed. The same run.py runs on it for seed 1, followed by the final stage. Expected: the machine stays listed
+(state `leaving`) so S4a fails, `machines.get` does not raise so S4b fails, the command does not exit within the
+bound (it is cut after 180 s) so S3 fails, and the fifth machine's join (F1) is refused for lack of a free block
+because machine 4 still holds its block (S6/F1 fail). S2, S4c-f and S5 are expected to hold as on the product (the
+pods are moved, the voter set is unchanged). If the control does not fail S4a, S4b and F1, the control has failed
+and is reported so.
+
+Reruns: only for a fault of the harness, once, named in the note.
