@@ -567,6 +567,8 @@ fn forged(
             stop,
             ..UsageMeter::default()
         }],
+        since: None,
+        settled_ms: 0,
     }
 }
 

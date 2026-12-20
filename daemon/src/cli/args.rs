@@ -123,6 +123,9 @@ pub enum Command {
     /// The cluster's bounds on its workers (declared with `nca deploy`, kind machine_scale).
     #[command(subcommand)]
     MachineScale(MachineScaleCmd),
+    /// The cluster's usage webhook (declared with `nca deploy`, kind usage_webhook).
+    #[command(subcommand)]
+    Usage(UsageCmd),
 }
 
 /// `--reserve-*`: resources kept for the system on this machine (both init and join).
@@ -594,6 +597,14 @@ pub enum VolumeCmd {
     Remove {
         id: String,
     },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum UsageCmd {
+    /// The usage webhook and its delivery: undelivered batches, the oldest, the last error.
+    Status,
+    /// Post one signed batch with no records to the usage webhook's URL.
+    Test,
 }
 
 #[derive(Subcommand, Debug)]

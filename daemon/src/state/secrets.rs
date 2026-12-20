@@ -185,7 +185,7 @@ pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<Decl
             image(&mut out, "", declared.get("pod_spec"));
             bindings(&mut out, "", declared.get("pod_spec"), RefSite::Cron);
         }
-        DeclKind::Webhook => {
+        DeclKind::Webhook | DeclKind::UsageWebhook => {
             if let Some(secret) = declared
                 .get("secret")
                 .and_then(|s| s.get("secret"))
@@ -257,7 +257,7 @@ fn declarations_mentioning(c: &Connection, name: &str) -> Result<Vec<(DeclKind, 
         out.push((DeclKind::App, id, serde_json::from_str(&declared)?));
     }
     let mut st = c.prepare_cached(
-        "SELECT kind, id, declared FROM decl WHERE kind IN ('cron', 'webhook')
+        "SELECT kind, id, declared FROM decl WHERE kind IN ('cron', 'webhook', 'usage_webhook')
          AND instr(declared, ?1) > 0",
     )?;
     for row in st.query_map([&needle], |r| {
@@ -268,10 +268,10 @@ fn declarations_mentioning(c: &Connection, name: &str) -> Result<Vec<(DeclKind, 
         ))
     })? {
         let (kind, id, declared) = row?;
-        let kind = if kind == "cron" {
-            DeclKind::Cron
-        } else {
-            DeclKind::Webhook
+        let kind = match kind.as_str() {
+            "cron" => DeclKind::Cron,
+            "usage_webhook" => DeclKind::UsageWebhook,
+            _ => DeclKind::Webhook,
         };
         out.push((kind, id, serde_json::from_str(&declared)?));
     }

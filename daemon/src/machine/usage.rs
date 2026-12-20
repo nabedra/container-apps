@@ -59,13 +59,16 @@ CREATE TABLE IF NOT EXISTS day_row (day TEXT NOT NULL, kind TEXT NOT NULL, resou
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
 ";
 
-/// The voter side's view section: how each pod in `allocations` is attributed.
+/// The voter side's view section: how each pod in `allocations` is attributed (`pods`) and,
+/// (1.2.3) while a `UsageWebhook` is deployed, its settle period `every` and `since`, where
+/// metering for delivery starts (cluster clock).
 pub(crate) fn view_section(
     state: &crate::state::StateReader,
     allocations: &[ViewAllocation],
     extra: &mut BTreeMap<String, serde_json::Value>,
 ) -> Result<()> {
-    if allocations.is_empty() {
+    let webhook = state.usage_webhook()?;
+    if allocations.is_empty() && webhook.is_none() {
         return Ok(());
     }
     let pods: Vec<(InstanceId, u64, LogIndex)> = allocations
@@ -78,8 +81,25 @@ pub(crate) fn view_section(
             )
         })
         .collect();
-    extra.insert(VIEW_KEY.into(), state.usage_attribution(&pods)?);
+    let mut section = serde_json::Map::new();
+    section.insert("pods".into(), state.usage_attribution(&pods)?);
+    if let Some(w) = webhook {
+        section.insert("every".into(), w.every_ms.into());
+        section.insert("since".into(), w.since.into());
+    }
+    extra.insert(VIEW_KEY.into(), serde_json::Value::Object(section));
     Ok(())
+}
+
+/// The view's usage section ([`view_section`]).
+#[derive(Clone, Debug, Default, Deserialize)]
+struct Section {
+    #[serde(default)]
+    pods: HashMap<String, Attribution>,
+    #[serde(default)]
+    every: Option<u64>,
+    #[serde(default)]
+    since: Option<Millis>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -127,6 +147,7 @@ pub fn pod_removed(ctx: &MachineContext, key: &AllocKey) {
 
 /// Quantities in fine units: ms, milli-core-ms, KiB-ms.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 struct Fine {
     pod_ms: u64,
     cpu_reserved: u64,
@@ -135,6 +156,10 @@ struct Fine {
     memory_reserved: u64,
     memory_used: u64,
     memory_burst: u64,
+    /// (1.2.3) Bytes; nothing meters them yet, so they stay zero.
+    ingress: u64,
+    egress: u64,
+    private: u64,
 }
 
 impl Fine {
@@ -146,6 +171,9 @@ impl Fine {
         self.memory_reserved = self.memory_reserved.saturating_add(o.memory_reserved);
         self.memory_used = self.memory_used.saturating_add(o.memory_used);
         self.memory_burst = self.memory_burst.saturating_add(o.memory_burst);
+        self.ingress = self.ingress.saturating_add(o.ingress);
+        self.egress = self.egress.saturating_add(o.egress);
+        self.private = self.private.saturating_add(o.private);
     }
 
     /// The share `part / whole` of every quantity.
@@ -159,6 +187,9 @@ impl Fine {
             memory_reserved: s(self.memory_reserved),
             memory_used: s(self.memory_used),
             memory_burst: s(self.memory_burst),
+            ingress: s(self.ingress),
+            egress: s(self.egress),
+            private: s(self.private),
         }
     }
 
@@ -171,6 +202,9 @@ impl Fine {
             memory_reserved: self.memory_reserved.saturating_sub(o.memory_reserved),
             memory_used: self.memory_used.saturating_sub(o.memory_used),
             memory_burst: self.memory_burst.saturating_sub(o.memory_burst),
+            ingress: self.ingress.saturating_sub(o.ingress),
+            egress: self.egress.saturating_sub(o.egress),
+            private: self.private.saturating_sub(o.private),
         }
     }
 
@@ -184,6 +218,9 @@ impl Fine {
             memory_reserved_mib_ms: self.memory_reserved / 1024,
             memory_used_mib_ms: self.memory_used / 1024,
             memory_burst_mib_ms: self.memory_burst / 1024,
+            ingress_bytes: self.ingress,
+            egress_bytes: self.egress,
+            private_bytes: self.private,
             ..UsageRow::default()
         }
     }
@@ -281,6 +318,11 @@ struct Recorder {
     /// `ViewVolume::measure`): volume id -> (bytes, measured at, the settle it belongs to).
     /// Reported until the cluster committed that settle.
     volumes: BTreeMap<String, (u64, Millis, u64)>,
+    /// (1.2.3) Where metering for delivery starts (cluster clock), from the view: day rows are
+    /// kept only for time from here, and none without a `UsageWebhook`.
+    since: Option<Millis>,
+    /// (1.2.3) The settle period of the deployed `UsageWebhook`.
+    every: Option<Duration>,
 }
 
 fn key_labels(l: &Labels) -> String {
@@ -303,6 +345,11 @@ impl Recorder {
         };
         let seq = meta("seq")?;
         let acked = meta("acked")?;
+        let since: Option<Millis> = conn
+            .query_row("SELECT value FROM meta WHERE key = 'since'", [], |r| {
+                r.get(0)
+            })
+            .optional()?;
         let mut meters = BTreeMap::new();
         {
             let mut st = conn.prepare("SELECT body FROM meter")?;
@@ -348,7 +395,103 @@ impl Recorder {
             view_seen: false,
             counters: true,
             volumes: BTreeMap::new(),
+            since,
+            every: None,
         })
+    }
+
+    /// (1.2.3) The view's `UsageWebhook` metering: a new `since` (a deploy, a redeploy after a
+    /// removal, a restore) or none (removed) drops the day rows kept so far; they belong to
+    /// metering that is over.
+    fn on_metering(&mut self, since: Option<Millis>, every: Option<u64>) {
+        self.every = every.map(Duration::from_millis);
+        if since == self.since {
+            return;
+        }
+        self.since = since;
+        self.rows.clear();
+        self.dirty_rows.clear();
+        let write = || -> Result<()> {
+            let tx = self.conn.unchecked_transaction()?;
+            tx.execute("DELETE FROM day_row", [])?;
+            match since {
+                Some(v) => tx.execute(
+                    "INSERT OR REPLACE INTO meta (key, value) VALUES ('since', ?1)",
+                    [v],
+                )?,
+                None => tx.execute("DELETE FROM meta WHERE key = 'since'", [])?,
+            };
+            tx.commit()?;
+            Ok(())
+        };
+        if let Err(e) = write() {
+            tracing::warn!(error = %e, "could not write usage.db");
+        }
+    }
+
+    /// The settle period: `every` of the deployed `UsageWebhook`, else `usage_settle`.
+    fn settle_every(&self, cfg: &crate::NodeConfig) -> Duration {
+        self.every
+            .unwrap_or(cfg.usage_settle)
+            .max(Duration::from_millis(100))
+    }
+
+    /// `since` on this machine's usage clock (`None`: no rows are kept).
+    fn rows_from(&self) -> Option<Millis> {
+        self.since.map(|s| s.saturating_add(self.clock_offset))
+    }
+
+    /// Adds `part`, metered over `[from, to)`, to the day rows of `key` (kind, resource,
+    /// labels, machine labels), only for the time from [`Self::rows_from`]; `subtract` takes
+    /// it back instead. The last day takes the remainder, so nothing is lost to rounding.
+    fn charge_rows(
+        &mut self,
+        key: (String, String, String, String),
+        part: Fine,
+        from: Millis,
+        to: Millis,
+        subtract: bool,
+    ) {
+        let Some(start) = self.rows_from() else {
+            return;
+        };
+        let lo = from.max(start);
+        if lo >= to {
+            return;
+        }
+        let ms = (to - from) as u64;
+        let kept = if lo == from {
+            part
+        } else {
+            part.share((to - lo) as u64, ms)
+        };
+        let days = split_days(lo, to);
+        let n = days.len();
+        let mut rest = kept;
+        for (i, (day, len)) in days.into_iter().enumerate() {
+            let share = if i + 1 == n {
+                rest
+            } else {
+                kept.share(len, (to - lo) as u64)
+            };
+            rest = rest.minus(&share);
+            let k = (
+                day,
+                key.0.clone(),
+                key.1.clone(),
+                key.2.clone(),
+                key.3.clone(),
+            );
+            let entry = self.rows.entry(k.clone()).or_default();
+            entry.0 = if subtract {
+                entry.0.minus(&share)
+            } else {
+                let mut q = entry.0;
+                q.add(&share);
+                q
+            };
+            self.dirty_rows.push(k);
+        }
     }
 
     /// Measures the shared volumes without a size this machine is the measurer of (once per
@@ -430,37 +573,17 @@ impl Recorder {
             memory_reserved,
             memory_used,
             memory_burst: memory_used.saturating_sub(memory_reserved),
+            ..Fine::default()
         };
         m.row.totals.add(&interval);
         m.row.settled_ms = to;
-        let (kind, resource, labels, machine_labels) = (
+        let key = (
             m.row.kind.clone(),
             m.row.resource_id.clone(),
             key_labels(&m.row.labels),
             key_labels(&m.row.machine_labels),
         );
-        let days = split_days(from, to);
-        let mut rest = interval;
-        let n = days.len();
-        for (i, (day, part)) in days.into_iter().enumerate() {
-            // The last day takes the remainder: nothing is lost to rounding.
-            let share = if i + 1 == n {
-                rest
-            } else {
-                interval.share(part, ms)
-            };
-            rest = rest.minus(&share);
-            let key = (
-                day,
-                kind.clone(),
-                resource.clone(),
-                labels.clone(),
-                machine_labels.clone(),
-            );
-            let entry = self.rows.entry(key.clone()).or_default();
-            entry.0.add(&share);
-            self.dirty_rows.push(key);
-        }
+        self.charge_rows(key, interval, from, to, false);
     }
 
     /// Closes a meter (settled up to `at` when it was seen in this run, else where it stood).
@@ -479,11 +602,13 @@ impl Recorder {
         let now = Instant::now();
         let first = !self.view_seen;
         self.view_seen = true;
-        let attribution: HashMap<String, Attribution> = view
+        let section: Section = view
             .extra
             .get(VIEW_KEY)
             .and_then(|v| serde_json::from_value(v.clone()).ok())
             .unwrap_or_default();
+        self.on_metering(section.since, section.every);
+        let attribution = section.pods;
         let machine_labels = view.record.info.labels.clone();
         // Meter id -> how long ago its pod was placed (0 for the machine meter).
         let mut backdate: HashMap<String, i64> = HashMap::new();
@@ -843,22 +968,14 @@ impl Recorder {
                     ..Fine::default()
                 };
                 total.add(&part);
+                let start = crate::usage::day_start(&day).unwrap_or(lo).max(lo);
                 let key = (
-                    day,
                     kind.clone(),
                     resource.clone(),
                     labels.clone(),
                     machine_labels.clone(),
                 );
-                let entry = self.rows.entry(key.clone()).or_default();
-                entry.0 = if add {
-                    let mut q = entry.0;
-                    q.add(&part);
-                    q
-                } else {
-                    entry.0.minus(&part)
-                };
-                self.dirty_rows.push(key);
+                self.charge_rows(key, part, start, start + ms as i64, !add);
             }
             if let Some(m) = self.meters.get_mut(&s.id) {
                 m.row.totals = if add {
@@ -921,12 +1038,13 @@ impl Recorder {
             .iter()
             .filter(|(_, (_, seq))| *seq > self.acked)
             .map(
-                |((day, kind, resource, labels, machine_labels), (q, _))| UsageRow {
+                |((day, kind, resource, labels, machine_labels), (q, seq))| UsageRow {
                     day: day.clone(),
                     kind: kind.clone(),
                     resource_id: resource.clone(),
                     labels: serde_json::from_str(labels).unwrap_or_default(),
                     machine_labels: serde_json::from_str(machine_labels).unwrap_or_default(),
+                    seq: *seq,
                     ..q.row()
                 },
             )
@@ -971,6 +1089,8 @@ impl Recorder {
             seq: self.seq,
             rows,
             meters,
+            since: self.since,
+            settled_ms: self.wall(),
         }
     }
 
@@ -1039,8 +1159,8 @@ async fn send(ctx: &MachineContext, report: &UsageReport) -> Option<ReportAck> {
     None
 }
 
-/// The machine's usage recorder: samples, settles every `usage_settle` and on every pod
-/// stop, and reports.
+/// The machine's usage recorder: samples, settles every `usage_settle` (every `every` while a
+/// `UsageWebhook` is deployed) and on every pod stop, and reports.
 pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
     let mut rec = loop {
         match Recorder::open(&ctx) {
@@ -1056,17 +1176,24 @@ pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver
     if let Ok(mut all) = stops().lock() {
         all.insert(ctx.cfg.data_dir.clone(), tx);
     }
-    let settle_every = ctx.cfg.usage_settle.max(Duration::from_millis(100));
-    let mut settle = tokio::time::interval(settle_every);
-    settle.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-    let mut sample = tokio::time::interval(SAMPLE.min(settle_every));
+    let base = ctx.cfg.usage_settle.max(Duration::from_millis(100));
+    let mut sample = tokio::time::interval(SAMPLE.min(base));
     sample.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     let mut views = ctx.view.subscribe();
     if let Some(v) = ctx.view.current() {
         rec.on_view(&v);
     }
+    // (1.2.3) The settle period follows the view (`every` of a deployed `UsageWebhook`): a
+    // shorter one takes effect at once.
+    let mut period = rec.settle_every(&ctx.cfg);
+    let mut next_settle = tokio::time::Instant::now() + period;
     loop {
         let mut report_now = false;
+        let now_period = rec.settle_every(&ctx.cfg);
+        if now_period != period {
+            period = now_period;
+            next_settle = next_settle.min(tokio::time::Instant::now() + period);
+        }
         tokio::select! {
             _ = shutdown.changed() => {
                 if *shutdown.borrow() {
@@ -1091,7 +1218,8 @@ pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver
                 report_now = true;
             }
             _ = sample.tick() => rec.sample(&ctx).await,
-            _ = settle.tick() => {
+            _ = tokio::time::sleep_until(next_settle) => {
+                next_settle = tokio::time::Instant::now() + period;
                 rec.sample(&ctx).await;
                 rec.measure_volumes(&ctx).await;
                 report_now = true;

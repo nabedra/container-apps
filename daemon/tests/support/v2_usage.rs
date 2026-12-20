@@ -567,6 +567,7 @@ pub fn reports(rows: &[Syn], seq: u64) -> Vec<UsageReport> {
             memory_used_mib_ms: r.q[5],
             memory_burst_mib_ms: r.q[6],
             disk_mib_ms: r.q[7],
+            ..WireRow::default()
         });
     }
     by_machine
@@ -576,6 +577,8 @@ pub fn reports(rows: &[Syn], seq: u64) -> Vec<UsageReport> {
             seq,
             rows,
             meters: Vec::new(),
+            since: None,
+            settled_ms: 0,
         })
         .collect()
 }

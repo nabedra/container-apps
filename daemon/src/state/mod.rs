@@ -45,6 +45,7 @@ pub mod cluster_config; // P0 (P6, P10 add keys)
 mod decl; // P2, P4, P5, P10 (one function each)
 mod decl_connection; // P5b
 mod decl_machine_scale; // 1.2.2
+mod decl_usage_webhook; // 1.2.3
 mod decl_webhook; // P5b
 mod deploy; // P2
 pub mod drain; // P6
@@ -52,7 +53,7 @@ pub mod handlers; // P8
 pub mod rollout; // P3
 pub mod shortage; // P6
 pub mod tokens; // P1
-mod usage; // P10
+pub(crate) mod usage; // P10
 pub mod volumes_v2; // P7
 
 pub(crate) use alloc::quota_limits;

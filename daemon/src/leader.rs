@@ -214,7 +214,8 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     // extend here: P8
     tasks.push(Box::new(crate::handlers::HandlerTask::default()));
     // extend here: P10
-    tasks.push(Box::new(crate::usage::UsageTask));
+    tasks.push(Box::new(crate::usage::UsageTask::default()));
+    tasks.push(Box::new(crate::usage::deliver::UsageDeliveryTask::default()));
     // extend here: 1.2.1 certificates
     tasks.push(Box::new(CertificateExpiryTask));
     tasks

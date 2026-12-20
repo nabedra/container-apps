@@ -562,6 +562,19 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::AckHandler { app, seq, outcome } => super::handlers::ack(ctx, app, *seq, *outcome),
         // extend here: P10
         Command::RecordUsage { reports } => super::usage::record(ctx, reports),
+        Command::SealUsage { batch_records } => super::usage::seal(ctx, *batch_records),
+        Command::AckUsage {
+            seqs,
+            set_error,
+            last_error,
+            failing,
+        } => super::usage::ack(
+            ctx,
+            seqs,
+            *set_error,
+            last_error.as_deref(),
+            failing.as_ref(),
+        ),
         // extend here: P3
         Command::SetRolloutState {
             app,

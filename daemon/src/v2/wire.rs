@@ -633,6 +633,24 @@ pub struct MachineScale {
     pub max: u64,
 }
 
+fn default_usage_every() -> u64 {
+    60_000
+}
+
+/// (1.2.3) `UsageWebhook`: where usage records are posted. `every` is in milliseconds
+/// (10000 to 3600000, default 60000); `split_by` is a label key or `null`
+/// (`normalize::usage_webhook` checks the rules).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UsageWebhook {
+    pub url: String,
+    pub secret: SecretRef,
+    #[serde(default = "default_usage_every")]
+    pub every: u64,
+    #[serde(default)]
+    pub split_by: Option<String>,
+}
+
 // ───────────────────────────── §7.6 and §11 request bodies ─────────────────────────────
 
 /// `PUT /v2/secrets/{name}`, `POST /v2/secrets/{name}:rotate`. Never printed.
@@ -1236,6 +1254,7 @@ pub enum DeploymentKind {
     Cron,
     Webhook,
     MachineScale,
+    UsageWebhook,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

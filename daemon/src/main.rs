@@ -55,6 +55,7 @@ async fn main() {
         Command::Volumes(a) => cli::volumes(&g, a).await,
         Command::Volume(c) => cli::volume(&g, c).await,
         Command::MachineScale(c) => cli::machine_scale(&g, c).await,
+        Command::Usage(c) => cli::usage(&g, c).await,
     };
     if let Err(e) = result {
         if g.json {
