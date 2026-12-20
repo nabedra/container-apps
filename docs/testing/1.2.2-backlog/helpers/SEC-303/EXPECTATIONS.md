@@ -195,3 +195,24 @@ sentence T1, which this run does not touch. Phases run: `init,P,A`. Nothing else
 
 If the handler pod is not on `m4` in window A, or the service of mode A is not up on `m4`, H1 A is not observed and is reported so. The
 negative control is not run again.
+
+## Amendment before the second run of the completion (the first run stopped in phase `P`, a fault of the plan above)
+
+The first run of the completion (16:28 to 16:30, cluster enrolled by `live enroll`) drained `m3` and `m2` (both `completed`) and
+the third drain, of `m1`, was refused by the product: `cannot drain machine 0000000000000001: 1 of the other 2 voters are active and
+reachable, so the cluster would lose its quorum` (`api/v2/machines.rs`, `quorum_guard`: with 3 voters a voter can be drained only
+while the other two are active). The product did what it documents; the plan above (drain `m2` and `m1` both) could not work. No
+window was run, no number of that run is used. The run's log lines were copied into the note.
+
+What changes, before the second run, and nothing else:
+
+1. A cluster whose handler machine is not an ingress machine, by the join order alone: `enroll-order.sh` enrolls `m1` (init, ingress),
+   then `m4` as a controller without `--ingress` (machine id 2), then `m2` as a controller with `--ingress` (id 3), then `m3` as a worker.
+   Machine ids follow the join order and `handler_rule::place` takes the first controller of the id-ordered list on equal room, so with
+   `m1` drained the handler run goes to `m4`, the machine without ingress. The fake service of mode A (started by phase `init` on every
+   machine whose `:80` is free) runs on `m4` and `m3`.
+2. Phase `P` drains `m3` (so the app and cron pods of the pool `a` = `m3`, `m4` can only go to `m4`) and `m1` (one voter, the quorum rule
+   allows it), not `m2`. The note on the other tenant stays: `s303other` is not deployed (`SEC303_NO_OTHER=1`) because sentence T1 is not
+   part of this run, not because of a refused drain.
+3. The judged items H1 A, A1 A, C1 A, S1 A, L1 A and their bounds are those of the table above, all on `m4`. If the handler pod of window A
+   is not on `m4`, H1 A is not observed and is reported so.

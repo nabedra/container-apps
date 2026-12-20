@@ -640,11 +640,13 @@ def phase_init():
 
 def phase_P():
     """Placement for the mode A completion run. A handler run goes on a controller only (`scheduler::handler_rule::place`,
-    `state::handlers::check_run_fit`) and the ingress proxy of m1 and m2 holds :80, so the fake service of mode A cannot run
-    there. m4 is the one controller without ingress. Drain m3, m2 and m1 (`nca machine drain`, the product's own way) so that
-    m4 is the only machine that takes pods: the handler run, the app pod and the cron pod then run on m4, where the service
-    of mode A (started in phase init) holds 169.254.169.254:80 on a dummy interface of the machine itself."""
-    for X in ("m3", "m2", "m1"):
+    `state::handlers::check_run_fit`), the first controller by machine id on equal room, and the ingress proxy of m1 and
+    m2 holds :80, so the fake service of mode A cannot run there. The cluster is enrolled by `enroll-order.sh`: m4 joined
+    second (id 2, a controller without ingress), m2 third (id 3, ingress). Drain m3 (a worker, so that the app and cron
+    pods, which `requires` the pool of m3 and m4, can only go to m4) and m1 (ingress; the first controller): the handler
+    run's next attempt then goes to m4 (the product allows one drain of a voter at a time: `quorum_guard`). The service
+    of mode A (started in phase init) holds 169.254.169.254:80 on a dummy interface of m4 itself."""
+    for X in ("m3", "m1"):
         mark(f"P.drain.{X}.start")
         rc, o, e = nca("m4", "--json", "machine", "drain", mid()[X], "--timeout", "3m", timeout=400)
         mark(f"P.drain.{X}.end", rc=rc)
