@@ -1,0 +1,126 @@
+{
+ "checks": {
+  "E10": {
+   "ok": false,
+   "text": "shared volume v-42490b7b4d067cdd: first measurement entry 1797767612564 (100.0039 MiB; 48 measurement values over the life), delete answer 1797769394727 = 1782163 ms; expected 178223262 MiB-ms, observed 142222146, difference -36001116 = -359997 ms of its size (bound 30000 ms = one settle period of this run); product measured bytes [104861696]; handler du -sb before create 104857600, before delete 104857600; last row write 1797769394727 (delete answer 1797769394727)"
+  },
+  "E10b": {
+   "ok": false,
+   "text": "shared volume while its app is stopped (360002 ms = 12.0 settle periods): 0 consecutive states grew by bytes*time within 25 ms of its size, 0 did not (needs at least 6): []"
+  },
+  "E10c[5min]": {
+   "ok": false,
+   "text": "the same difference, -400602 ms of its size, against 5 minutes of its size (300000 ms)"
+  },
+  "E10c[settle]": {
+   "ok": false,
+   "text": "charge against the first measured bytes x (delete answer 1797769394727 - create answer 1797767571959) = 1822768 ms: expected 182283920, observed 142222146, difference -40061774 = -400602 ms of its size (bound 30000 ms)"
+  },
+  "E10lag[5min]": {
+   "ok": true,
+   "text": "the same lag, 40.6 s, against 5 minutes (300 s)"
+  },
+  "E10lag[settle]": {
+   "ok": false,
+   "text": "create answer 1797767571959 to first measurement entry 1797767612564: 40605 ms = 40.6 s against one settle period of this run 30 s"
+  },
+  "E4": {
+   "ok": true,
+   "text": "last deletion at 1797769394727; watch 346037 ms = 11.5 settle periods, 11 record_usage entries after it; rows written after a deletion: []"
+  },
+  "E5": {
+   "ok": true,
+   "text": "volume rows seen: ['shr/sh']; rows for ephemeral volumes []; max disk in rows of other kinds 0"
+  },
+  "E9": {
+   "ok": true,
+   "text": "never-placed slot unplaced/data: rows []; homes []"
+  }
+ },
+ "hour_ms": 360000,
+ "record_usage_gap_ms": {
+  "median": 30000,
+  "n": 71,
+  "p10": 29998,
+  "p90": 30002
+ },
+ "settle_ms": 30000,
+ "usage_api_labels": {
+  "items": [
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 89695,
+    "cpu_used_core_ms": 82,
+    "day": null,
+    "disk_mib_ms": 0,
+    "group": {
+     "kind": "app",
+     "label:team": "cor321",
+     "label:tier": "shr",
+     "volume": null
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 28702752,
+    "memory_used_mib_ms": 763906,
+    "pod_ms": 1793922
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 436,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 0,
+    "group": {
+     "kind": "job",
+     "label:team": null,
+     "label:tier": null,
+     "volume": null
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 139536,
+    "memory_used_mib_ms": 0,
+    "pod_ms": 8721
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 15990242,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 0,
+    "group": {
+     "kind": "machine",
+     "label:team": null,
+     "label:tier": null,
+     "volume": null
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 22083049940,
+    "memory_used_mib_ms": 0,
+    "pod_ms": 0
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 0,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 142222146,
+    "group": {
+     "kind": "volume",
+     "label:team": "cor321",
+     "label:tier": "shr",
+     "volume": "shr/sh"
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 0,
+    "memory_used_mib_ms": 0,
+    "pod_ms": 0
+   }
+  ],
+  "next_page_token": null
+ },
+ "volumes": {}
+}

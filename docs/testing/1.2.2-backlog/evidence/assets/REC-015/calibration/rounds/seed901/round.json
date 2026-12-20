@@ -1,0 +1,124 @@
+{
+ "cache_instances": [
+  "nca-r90a-main-0-g4",
+  "nca-r90a-main-1-g4",
+  "nca-r90a-main-2-g4",
+  "nca-r90a-main-3-g4",
+  "nca-r90b-main-0-g4",
+  "nca-r90b-main-1-g4",
+  "nca-r90b-main-2-g4"
+ ],
+ "daemon_start": 1797762152.571154,
+ "deploy_s": 5.1,
+ "end_detail": {
+  "api": {
+   "r90a": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ],
+    [
+     1,
+     true,
+     "0000000000000004"
+    ],
+    [
+     2,
+     true,
+     "0000000000000004"
+    ],
+    [
+     3,
+     true,
+     "0000000000000004"
+    ]
+   ],
+   "r90b": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ],
+    [
+     1,
+     true,
+     "0000000000000004"
+    ],
+    [
+     2,
+     true,
+     "0000000000000004"
+    ]
+   ]
+  },
+  "slots": {
+   "r90a/0": [
+    "running"
+   ],
+   "r90a/1": [
+    "running"
+   ],
+   "r90a/2": [
+    "running"
+   ],
+   "r90a/3": [
+    "running"
+   ],
+   "r90b/0": [
+    "running"
+   ],
+   "r90b/1": [
+    "running"
+   ],
+   "r90b/2": [
+    "running"
+   ]
+  }
+ },
+ "load_end": [
+  "20.40",
+  "27.64",
+  "19.63"
+ ],
+ "load_start": [
+  "20.05",
+  "28.80",
+  "19.64"
+ ],
+ "ops": [],
+ "plan": {
+  "add": null,
+  "apps": [
+   {
+    "id": "r90a",
+    "kind": "H",
+    "scale": 4
+   },
+   {
+    "id": "r90b",
+    "kind": "H",
+    "scale": 3
+   }
+  ],
+  "member": "m4",
+  "mode": "a",
+  "ops": [],
+  "release": null,
+  "seed": 901
+ },
+ "split": false,
+ "t_alive": 1797762153.0844328,
+ "t_boot_cmd_returned": 1797762151.3539546,
+ "t_cmd": 1797762139.261292,
+ "t_end": 1797762164.7416592,
+ "t_end_state": 1797762161.2876325,
+ "t_start": 1797762123.4440832,
+ "t_stopped": null,
+ "view_post": {
+  "body_sha": "21d5d4ae2a7be698",
+  "confirmed_at": 1797762159757,
+  "cursor": 460,
+  "endpoints_sha": "332dfcb1314fae45"
+ }
+}

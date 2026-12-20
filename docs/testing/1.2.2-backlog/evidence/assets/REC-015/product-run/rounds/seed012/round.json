@@ -1,0 +1,227 @@
+{
+ "cache_instances": [
+  "nca-r12a-main-0-g1",
+  "nca-r12a-main-1-g1",
+  "nca-r12b-main-0-g1",
+  "nca-r12b-main-1-g1",
+  "nca-r12b-main-2-g1"
+ ],
+ "cut_applied_at": 1797763219.3802958,
+ "daemon_start": 1797763221.904047,
+ "deploy_s": 24.7,
+ "end_detail": {
+  "api": {
+   "r12a": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ],
+    [
+     1,
+     true,
+     "0000000000000004"
+    ]
+   ],
+   "r12b": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ],
+    [
+     1,
+     true,
+     "0000000000000004"
+    ],
+    [
+     2,
+     true,
+     "0000000000000004"
+    ]
+   ],
+   "r12c": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ]
+   ]
+  },
+  "slots": {
+   "r12a/0": [
+    "running"
+   ],
+   "r12a/1": [
+    "running"
+   ],
+   "r12b/0": [
+    "running"
+   ],
+   "r12b/1": [
+    "running"
+   ],
+   "r12b/2": [
+    "running"
+   ],
+   "r12c/0": [
+    "running"
+   ]
+  }
+ },
+ "lift": {
+  "begin": 1797763289.4392374,
+  "end": 1797763289.7378917,
+  "host_after": 1797763289.8524609,
+  "host_before": 1797763288.679742,
+  "left_rules": "-P INPUT ACCEPT\n-P FORWARD ACCEPT\n-P OUTPUT ACCEPT\n-N DOCKER\n-N DOCKER-ISOLATION-STAGE-1\n-N DOCKER-ISOLATION-STAGE-2\n-N DOCKER-USER\n-A FORWARD -j DOCKER-USER\n-A FORWARD -j DOCKER-ISOLATION-STAGE-1\n-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o docker0 -j DOCKER\n-A FORWARD -i docker0 ! -o docker0 -j ACCEPT\n-A FORWARD -i docker0 -o docker0 -j ACCEPT\n-A FORWARD -o nca0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o nca0 -j DOCKER\n-A FORWARD -i nca0 ! -o nca0 -j ACCEPT\n-A FORWARD -i nca0 -o nca0 -j ACCEPT\n-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -i nca0 ! -o nca0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -j RETURN\n-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -o nca0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -j RETURN\n-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT\n-A DOCKER-USER -j RETURN",
+  "rc": 0
+ },
+ "load_end": [
+  "115.36",
+  "74.26",
+  "45.48"
+ ],
+ "load_start": [
+  "93.65",
+  "55.92",
+  "36.06"
+ ],
+ "ops": [
+  {
+   "ok": true,
+   "op": {
+    "app": "r12c",
+    "kind": "N",
+    "op": "new",
+    "scale": 1
+   },
+   "seconds": 0.07
+  }
+ ],
+ "plan": {
+  "add": "new_app",
+  "apps": [
+   {
+    "id": "r12a",
+    "kind": "N",
+    "scale": 2
+   },
+   {
+    "id": "r12b",
+    "kind": "P",
+    "scale": 3
+   }
+  ],
+  "member": "m4",
+  "mode": "b",
+  "ops": [
+   {
+    "app": "r12c",
+    "kind": "N",
+    "op": "new",
+    "scale": 1
+   }
+  ],
+  "release": null,
+  "seed": 12
+ },
+ "probes": {
+  "p20": {
+   "at": 1797763243.0724137,
+   "curl_rc": {
+    "m1": 28,
+    "m2": 28,
+    "m3": 28
+   },
+   "drop": {
+    "INPUT 172.31.240.11": 28,
+    "INPUT 172.31.240.12": 30,
+    "INPUT 172.31.240.13": 28,
+    "OUTPUT 172.31.240.11": 61,
+    "OUTPUT 172.31.240.12": 57,
+    "OUTPUT 172.31.240.13": 60
+   },
+   "load": [
+    "103.56",
+    "64.88",
+    "40.91"
+   ],
+   "stamps": {
+    "docker": {
+     "ActiveEnterTimestampMonotonic": 41023936261,
+     "InactiveExitTimestampMonotonic": 41021988456
+    },
+    "nca": {
+     "ActiveEnterTimestampMonotonic": 41024223090,
+     "InactiveExitTimestampMonotonic": 41024223090
+    },
+    "rec015-cut": {
+     "ActiveEnterTimestampMonotonic": 41021701537,
+     "InactiveExitTimestampMonotonic": 41021626772
+    }
+   },
+   "tag": "p20",
+   "view_age_ms": 53026,
+   "view_cursor": 1055
+  },
+  "pend": {
+   "at": 1797763265.9955053,
+   "curl_rc": {
+    "m1": 28,
+    "m2": 28,
+    "m3": 28
+   },
+   "drop": {
+    "INPUT 172.31.240.11": 47,
+    "INPUT 172.31.240.12": 45,
+    "INPUT 172.31.240.13": 46,
+    "OUTPUT 172.31.240.11": 102,
+    "OUTPUT 172.31.240.12": 98,
+    "OUTPUT 172.31.240.13": 100
+   },
+   "load": [
+    "103.38",
+    "67.36",
+    "42.24"
+   ],
+   "stamps": {
+    "docker": {
+     "ActiveEnterTimestampMonotonic": 41023936261,
+     "InactiveExitTimestampMonotonic": 41021988456
+    },
+    "nca": {
+     "ActiveEnterTimestampMonotonic": 41024223090,
+     "InactiveExitTimestampMonotonic": 41024223090
+    },
+    "rec015-cut": {
+     "ActiveEnterTimestampMonotonic": 41021701537,
+     "InactiveExitTimestampMonotonic": 41021626772
+    }
+   },
+   "tag": "pend",
+   "view_age_ms": 75601,
+   "view_cursor": 1055
+  }
+ },
+ "split": true,
+ "t_alive": 1797763222.2453601,
+ "t_boot_cmd_returned": 1797763218.8411324,
+ "t_cmd": 1797763206.3940995,
+ "t_end": 1797763319.297717,
+ "t_end_state": 1797763311.2998576,
+ "t_start": 1797763169.440659,
+ "t_stopped": 1797763218.402557,
+ "view_before_lift": {
+  "body_sha": "7f2de0962fb951ea",
+  "confirmed_at": 1797763189942,
+  "cursor": 1055,
+  "endpoints_sha": "262ab35af3f8e102"
+ },
+ "view_post": {
+  "body_sha": "041ace8297f74f9e",
+  "confirmed_at": 1797763305563,
+  "cursor": 1071,
+  "endpoints_sha": "e835e883fb4393e0"
+ }
+}

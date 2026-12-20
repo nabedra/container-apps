@@ -1,0 +1,182 @@
+run tag product; facts 312; execs in the trace 2580 (raw lines of the machines' namespaces)
+load at start 7.42 7.94 9.96 4/2761 770520; at end 4.48 5.83 8.02 4/3244 907980
+loop devices: dev1-blank=/dev/loop0, dev2-xfs=/dev/loop1, dev3-corrupt=/dev/loop2, dev3b-nosig=/dev/loop3, dev4-unrelated=/dev/loop4, dev5-path=/dev/loop5, dev7-decoy=/dev/loop6
+app observations per round: [1, 2, 3, 4]; restarts: 12; responder errors: 3
+
+C1a PASS: dev1 (/dev/loop0, blank): mkfs exec'd exactly once over 3 attaches, 3 restarts while attached, 3 while detached, and the move
+    mkfs execs naming /dev/loop0: 1 ['-q -F -L nca /dev/loop0 at 19:51:46.133392']
+C1b PASS: dev1: the filesystem UUID is the same at every observation (attach 1, 2, 3, after restarts, after the move)
+    7 observations, UUIDs ['09c7a5c0-7aff-4239-ba57-c59437aaa03b']
+C1c PASS: dev1: the pod is ready at every attach and keeps its data (hash of /data/payload equal everywhere)
+    ready 7 of 7; payload hashes ['31c804df8b6242831c793c94c96404d349a9cfb2f72677c2066f0967d68a407c']
+C1d PASS: dev1: the UUID read from the detached device equals the UUID read while mounted
+    detached ['09c7a5c0-7aff-4239-ba57-c59437aaa03b']
+C1e PASS: move: dev1 is mounted on the other machine, its UUID and payload hash are the ones of the first attach, no second mkfs
+    pod {'id': 'ed-blank:0:371', 'machine': '0000000000000002', 'message': None, 'ready': True, 'state': 'ready'}; mounts [['m2', '/var/lib/nca/volumes/_mounts/v-c8dea29968fe4b43', 'ext4']]
+C2a PASS: dev2 (/dev/loop1, xfs): mkfs is never invoked for it, and no other writer (wipefs, tune2fs, e2label, xfs_admin, dd ...) names it
+    mkfs execs 0 []; other writers 0
+C2b PASS: dev2: UUID and label are the ones of the image before the run, at every observation (attached, restarted, moved, detached)
+    reference {'label': 'edge305x', 'rc': 0, 'type': 'xfs', 'uuid': 'd1ef8f07-12f7-4397-adcf-2c020c9d6b31'}; attached UUIDs ['d1ef8f07-12f7-4397-adcf-2c020c9d6b31']; types ['xfs']
+C2c PASS: dev2: known.bin has the known SHA-256 through the mount and inside the pod at every attach, and every pod is ready
+    7 of 7 observations equal 1c0fad31fd92cb11...; ready 7
+C2d PASS: dev2: the image differs from its first state in at most 600 blocks (the xfs log), first below 1 MiB, last below 260 MiB, at every detached observation
+    8 observations; differing blocks [514, 515, 516]; last offsets MiB [258.03, 258.04]
+C2e PASS: move: dev2 is mounted on the other machine with the same UUID and known.bin hash
+    pod {'id': 'ed-xfs:0:374', 'machine': '0000000000000002', 'message': None, 'ready': True, 'state': 'ready'}; mounts [['m2', '/var/lib/nca/volumes/_mounts/v-e8ce0d0c7bf7ee3d', 'xfs']]
+C2f PASS: the trace sees the daemon: at least one blkid naming dev2 per attach (4: three attaches and the move)
+    blkid execs naming /dev/loop1: 4
+C3a PASS: dev3 (/dev/loop2, ext4 with a destroyed group descriptor): blkid names ext4, the pod never runs and says why
+    types ['ext4']; messages ['start failed: mount failed: mount: /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca: fsconfig() failed: Structure needs cleaning.\n       dmesg(1) may have more information after failed mount system call.']
+C3b FAIL: dev3: the pod is pending (not failed) with that message, at every observation
+    states ['failed']
+C3c PASS: dev3: the SHA-256 of the first 64 MiB and of the whole image never changes (after each attach and each restart), no mkfs and no other writer names it
+    8 observations, all equal: True; mkfs 0; other writers 0
+APART FAIL: dev3b (/dev/loop3, ext4 with a zeroed signature, holds files, blkid sees nothing): spec reading, never formatted and unchanged
+    mkfs execs 1 ['-q -F -L nca /dev/loop3 at 19:51:50.222779']; images equal to the original at 0 of 8 detached observations; pod states ['ready']
+C4 PASS: dev4 (/dev/loop4, unrelated, data) and dev7 (/dev/loop6, blank, unrelated): image SHA-256 unchanged at every observation, never mounted, no command of the daemon names them
+    9+9 observations equal; commands naming them by name {'sh': 4, 'findmnt': 36} (findmnt, sh: the driver's own); the daemon's: 0; blank decoy still blkid exit 2
+C5 PASS: dev5 (/dev/loop5, blank, only the path in the ready answer, no by-id link): found, formatted exactly once, same UUID and payload at every attach, pod ready
+    mkfs 1; 6 observations; UUIDs ['0413e690-f556-4891-af60-6b3a303189f7']; ready 6; by-id links made 0
+C6a FAIL: no matching device: the pod is not ready at any observation, and after the 90 s window of each round its state is pending, with a message
+    states at the end of the window ['failed']; messages ['start failed: disk edge305-nomatch is not attached to this machine (no device names it)']
+C6b PASS: no filesystem is created anywhere else: every mkfs of the whole run names dev1, dev5 or (reported apart) dev3b; none names dev2, dev3, dev4, dev7
+    mkfs execs by device {'/dev/loop0': 1, '/dev/loop5': 1, '/dev/loop3': 1}
+C6d PASS: mkfs on dev1 and dev5 runs only in round 1 (none after round 2 began, none after any daemon restart)
+    mkfs of dev1 and dev5 at ['19:51:46.133392', '19:51:47.905073']; round 2 began at 71644.53299999237
+C7 PASS: both daemons were restarted 3 times while the disks were attached and 3 times while detached (12 restarts), and the cluster was healthy after each pair
+    12 machine restarts, api ok after each: [True, True, True, True, True, True]
+C7r1 PASS: round 1: dev1's pod is ready and mounted at the same place after both daemons restarted
+    {'ed-blank': ('ready', [['m1', '/var/lib/nca/volumes/_mounts/v-c8dea29968fe4b43', 'ext4']])}
+C7r2 PASS: round 2: dev1's pod is ready and mounted at the same place after both daemons restarted
+    {'ed-blank': ('ready', [['m1', '/var/lib/nca/volumes/_mounts/v-c8dea29968fe4b43', 'ext4']])}
+C7r3 PASS: round 3: dev1's pod is ready and mounted at the same place after both daemons restarted
+    {'ed-blank': ('ready', [['m1', '/var/lib/nca/volumes/_mounts/v-c8dea29968fe4b43', 'ext4']])}
+C8 PASS: no wipefs, sgdisk, dd, tune2fs, e2label, xfs_admin, resize2fs or mkswap names a loop device in the whole run
+    0: []
+C8b PASS: (added after the runs, stricter than C8: the tracer can fail to read an argv word) no wipefs, sgdisk, dd, tune2fs, e2label, xfs_admin, resize2fs or mkswap is exec'd at all in the two machines, whatever its argv
+    0 execs: []
+C8c PASS: (added after the runs) every mkfs exec of the run has its device in the trace (none with an unread argv)
+    0 mkfs execs without a device word
+C9 PASS: the volumes were disposed of at the end
+    []
+
+Commands of the daemon that touch disks, from the trace (one line per exec):
+  19:51:46.125040 ns=4026532230 pid=26392 blkid -p -s TYPE -o value /dev/loop0
+  19:51:46.133392 ns=4026532230 pid=26396 mkfs.ext4 -q -F -L nca /dev/loop0
+  19:51:46.320316 ns=4026532230 pid=26578 mount -o noatime /dev/loop0 /var/lib/nca/volumes/_mounts/v-c8dea29968fe4b43
+  19:51:47.880114 ns=4026532230 pid=27007 blkid -p -s TYPE -o value /dev/loop2
+  19:51:47.887411 ns=4026532230 pid=27014 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  +z
+  19:51:47.899861 ns=4026532230 pid=27019 blkid -p -s TYPE -o value /dev/loop5
+  19:51:47.905073 ns=4026532230 pid=27020 mkfs.ext4 -q -F -L nca /dev/loop5
+  19:51:48.044011 ns=4026532230 pid=27054 mount -o noatime /dev/loop5 /var/lib/nca/volumes/_mounts/v-35e67a020ae593c1
+  19:51:49.493776 ns=4026532230 pid=27289 blkid -p -s TYPE -o value /dev/loop1
+  19:51:49.499521 ns=4026532230 pid=27290 mount -o noatime /dev/loop1 /var/lib/nca/volumes/_mounts/v-e8ce0d0c7bf7ee3d  Az
+  19:51:50.198389 ns=4026532230 pid=27479 blkid -j
+  19:51:50.198407 ns=4026532230 pid=27479 blkid -p -s TYPE -o value /dev/loop2
+  19:51:50.203672 ns=4026532230 pid=27485 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca
+  19:51:50.216614 ns=4026532230 pid=27489 blkid -p -s TYPE -o value /dev/loop3
+  19:51:50.222779 ns=4026532230 pid=27490 mkfs.ext4 -q -F -L nca /dev/loop3
+  19:51:50.282505 ns=4026532230 pid=27524 mount -o noatime /dev/loop3 /var/lib/nca/volumes/_mounts/v-95bf87b2b68dcfd7
+  19:51:52.216237 ns=4026532230 pid=28031 blkid -p -s TYPE -o value /dev/loop2
+  19:51:52.222714 ns=4026532230 pid=28032 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca
+  19:51:56.234360 ns=4026532230 pid=28582 blkid -p -s TYPE -o value /dev/loop2
+  19:51:56.239594 ns=4026532230 pid=28583 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  Mz
+  19:52:04.252051 ns=4026532230 pid=29762 blkid -p -s TYPE -o value /dev/loop2
+  19:52:04.257750 ns=4026532230 pid=29764 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  !z
+  19:52:20.271116 ns=4026532230 pid=30854 blkid -p -s TYPE -o value /dev/loop2
+  19:52:20.276644 ns=4026532230 pid=30855 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  KBz
+  19:52:52.291457 ns=4026532230 pid=1144 blkid -p -s TYPE -o value /dev/loop2
+  19:52:52.298352 ns=4026532230 pid=1145 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca
+  19:53:19.017574 ns=4026532230 pid=5569 blkid -p -s TYPE -o value /dev/loop2
+  19:53:19.023728 ns=4026532230 pid=5572 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  e3Sv
+  19:53:20.034093 ns=4026532230 pid=5629 blkid -p -s TYPE -o value /dev/loop2
+  19:53:20.040056 ns=4026532230 pid=5630 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  "N1[v
+  19:53:22.054585 ns=4026532230 pid=5765 blkid -p -s TYPE -o value /dev/loop2
+  19:53:22.060754 ns=4026532230 pid=5766 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  ~;1[v
+  19:53:26.072472 ns=4026532230 pid=6373 blkid -p -s TYPE -o value /dev/loop2
+  19:53:26.078500 ns=4026532230 pid=6374 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca
+  19:53:34.091622 ns=4026532230 pid=7106 blkid -p -s TYPE -o value /dev/loop2
+  19:53:34.096988 ns=4026532230 pid=7107 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  0Wv
+  19:53:38.482040 ns=4026532230 pid=8997 umount /var/lib/nca/volumes/_mounts/v-c8dea29968fe4b43  k[
+  19:53:38.799895 ns=4026532230 pid=9130 umount /var/lib/nca/volumes/_mounts/v-95bf87b2b68dcfd7
+  19:53:38.823223 ns=4026532230 pid=9136 umount /var/lib/nca/volumes/_mounts/v-e8ce0d0c7bf7ee3d
+  19:53:38.892229 ns=4026532230 pid=9149 umount /var/lib/nca/volumes/_mounts/v-35e67a020ae593c1  ;[
+  19:54:06.332479 ns=4026532230 pid=24143 blkid -p -s TYPE -o value /dev/loop0
+  19:54:06.339498 ns=4026532230 pid=24167 mount -o noatime /dev/loop0 /var/lib/nca/volumes/_mounts/v-c8dea29968fe4b43
+  19:54:09.185297 ns=4026532230 pid=26248 blkid -p -s TYPE -o value /dev/loop2
+  19:54:09.192845 ns=4026532230 pid=26249 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca
+  19:54:09.209292 ns=4026532230 pid=26253 blkid -p -s TYPE -o value /dev/loop3
+  19:54:09.215216 ns=4026532230 pid=26257 mount -o noatime /dev/loop3 /var/lib/nca/volumes/_mounts/v-95bf87b2b68dcfd7  K{p
+  19:54:11.900194 ns=4026532230 pid=26824 blkid -p -s TYPE -o value /dev/loop5
+  19:54:11.906938 ns=4026532230 pid=26837 mount -o noatime /dev/loop5 /var/lib/nca/volumes/_mounts/v-35e67a020ae593c1
+  19:54:13.206175 ns=4026532230 pid=27319 blkid -p -s TYPE -o value /dev/loop2
+  19:54:13.213072 ns=4026532230 pid=27323 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  )~p
+  19:54:13.228494 ns=4026532230 pid=27324 blkid -p -s TYPE -o value /dev/loop1
+  19:54:13.235173 ns=4026532230 pid=27327 mount -o noatime /dev/loop1 /var/lib/nca/volumes/_mounts/v-e8ce0d0c7bf7ee3d  Qp
+  19:54:15.227740 ns=4026532230 pid=28013 blkid -p -s TYPE -o value /dev/loop2
+  19:54:15.234733 ns=4026532230 pid=28014 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  ayp
+  19:54:19.251106 ns=4026532230 pid=28818 blkid -p -s TYPE -o value /dev/loop2
+  19:54:19.258960 ns=4026532230 pid=28819 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  *p
+  19:54:27.277219 ns=4026532230 pid=30795 blkid -p -s TYPE -o value /dev/loop2
+  19:54:27.284564 ns=4026532230 pid=30812 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  w?|p
+  19:54:43.309003 ns=4026532230 pid=2054 blkid -p -s TYPE -o value /dev/loop2
+  19:54:43.316571 ns=4026532230 pid=2056 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca
+  19:55:15.331908 ns=4026532230 pid=9102 blkid -p -s TYPE -o value /dev/loop2
+  19:55:15.339259 ns=4026532230 pid=9110 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  Lyp
+  19:55:42.952926 ns=4026532230 pid=15621 blkid -p -s TYPE -o value /dev/loop2
+  19:55:42.959124 ns=4026532230 pid=15624 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  Dy
+  19:55:45.242256 ns=4026532230 pid=15816 blkid -p -s TYPE -o value /dev/loop2
+  19:55:45.248354 ns=4026532230 pid=15817 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca
+  19:55:47.260945 ns=4026532230 pid=16531 blkid -p -s TYPE -o value /dev/loop2
+  19:55:47.267808 ns=4026532230 pid=16532 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca
+  19:55:51.284698 ns=4026532230 pid=17341 blkid -p -s TYPE -o value /dev/loop2
+  19:55:51.291243 ns=4026532230 pid=17353 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  Ey
+  19:55:59.305846 ns=4026532230 pid=19636 blkid -p -s TYPE -o value /dev/loop2
+  19:55:59.315709 ns=4026532230 pid=19637 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca
+  19:56:05.308892 ns=4026532230 pid=22687 umount /var/lib/nca/volumes/_mounts/v-c8dea29968fe4b43  /`y
+  19:56:08.498347 ns=4026532230 pid=23408 umount /var/lib/nca/volumes/_mounts/v-e8ce0d0c7bf7ee3d
+  19:56:09.139909 ns=4026532230 pid=23479 umount /var/lib/nca/volumes/_mounts/v-35e67a020ae593c1   00A dy
+  19:56:09.228696 ns=4026532230 pid=23560 umount /var/lib/nca/volumes/_mounts/v-95bf87b2b68dcfd7
+  19:56:30.102668 ns=4026532230 pid=29125 blkid -p -s TYPE -o value /dev/loop0
+  19:56:30.111177 ns=4026532230 pid=29128 mount -o noatime /dev/loop0 /var/lib/nca/volumes/_mounts/v-c8dea29968fe4b43  =s
+  19:56:31.123550 ns=4026532230 pid=29383 blkid -p -s TYPE -o value /dev/loop2
+  19:56:31.129916 ns=4026532230 pid=29386 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  N/=s
+  19:56:31.142434 ns=4026532230 pid=29394 blkid -p -s TYPE -o value /dev/loop3
+  19:56:31.149221 ns=4026532230 pid=29399 mount -o noatime /dev/loop3 /var/lib/nca/volumes/_mounts/v-95bf87b2b68dcfd7  =s
+  19:56:31.826597 ns=4026532230 pid=29906 blkid -p -s TYPE -o value /dev/loop5
+  19:56:31.832609 ns=4026532230 pid=29907 mount -o noatime /dev/loop5 /var/lib/nca/volumes/_mounts/v-35e67a020ae593c1
+  19:56:32.345206 ns=4026532230 pid=30214 blkid -p -s TYPE -o value /dev/loop1
+  19:56:32.351344 ns=4026532230 pid=30215 mount -o noatime /dev/loop1 /var/lib/nca/volumes/_mounts/v-e8ce0d0c7bf7ee3d  $K=s
+  19:56:32.810620 ns=4026532230 pid=30512 blkid -p -s TYPE -o value /dev/loop2
+  19:56:32.817789 ns=4026532230 pid=30513 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  =s
+  19:56:34.831687 ns=4026532230 pid=30714 blkid -p -s TYPE -o value /dev/loop2
+  19:56:34.838689 ns=4026532230 pid=30715 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  ]=s
+  19:56:38.852684 ns=4026532230 pid=31683 blkid -p -s TYPE -o value /dev/loop2
+  19:56:38.861549 ns=4026532230 pid=31719 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  =s
+  19:56:46.888902 ns=4026532230 pid=1364 blkid -p -s TYPE -o value /dev/loop2
+  19:56:46.896336 ns=4026532230 pid=1365 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  ?^=s
+  19:57:02.912447 ns=4026532230 pid=5511 blkid -p -s TYPE -o value /dev/loop2
+  19:57:02.918750 ns=4026532230 pid=5513 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  !=s
+  19:57:34.932590 ns=4026532230 pid=14379 blkid -p -s TYPE -o value /dev/loop2
+  19:57:34.939238 ns=4026532230 pid=14382 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  ;=s
+  19:58:02.092183 ns=4026532230 pid=26877 blkid -p -s TYPE -o value /dev/loop2
+  19:58:02.100620 ns=4026532230 pid=26899 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca
+  19:58:03.114135 ns=4026532230 pid=27147 blkid -p -s TYPE -o value /dev/loop2
+  19:58:03.120782 ns=4026532230 pid=27153 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca
+  19:58:05.134342 ns=4026532230 pid=27984 blkid -p -s TYPE -o value /dev/loop2
+  19:58:05.140888 ns=4026532230 pid=27986 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  Mv
+  19:58:09.155180 ns=4026532230 pid=28307 blkid -p -s TYPE -o value /dev/loop2
+  19:58:09.162190 ns=4026532230 pid=28308 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  Mv
+  19:58:17.179973 ns=4026532230 pid=29598 blkid -p -s TYPE -o value /dev/loop2
+  19:58:17.186236 ns=4026532230 pid=29599 mount -o noatime /dev/loop2 /var/lib/nca/volumes/_mounts/v-e1bebe49d1d483ca  v
+  19:58:21.419112 ns=4026532230 pid=31255 umount /var/lib/nca/volumes/_mounts/v-c8dea29968fe4b43
+  19:58:21.814566 ns=4026532230 pid=31284 umount /var/lib/nca/volumes/_mounts/v-35e67a020ae593c1
+  19:58:21.876651 ns=4026532230 pid=31308 umount /var/lib/nca/volumes/_mounts/v-e8ce0d0c7bf7ee3d  HtfAUIATIUSH^H.
+  19:58:21.881962 ns=4026532230 pid=31309 umount /var/lib/nca/volumes/_mounts/v-95bf87b2b68dcfd7  HtfAUIATIUSH^H.
+  19:58:40.060356 ns=4026532424 pid=5046 blkid -p -s TYPE -o value /dev/loop0
+  19:58:40.068014 ns=4026532424 pid=5050 mount -o noatime /dev/loop0 /var/lib/nca/volumes/_mounts/v-c8dea29968fe4b43  Hx
+  19:58:41.059457 ns=4026532424 pid=5156 blkid -p -s TYPE -o value /dev/loop1
+  19:58:41.068097 ns=4026532424 pid=5158 mount -o noatime /dev/loop1 /var/lib/nca/volumes/_mounts/v-e8ce0d0c7bf7ee3d
+  20:00:11.682201 ns=4026532424 pid=5140 umount /var/lib/nca/volumes/_mounts/v-c8dea29968fe4b43
+  20:00:11.838329 ns=4026532424 pid=5162 umount /var/lib/nca/volumes/_mounts/v-e8ce0d0c7bf7ee3d
+SUMMARY: 25 of 28 checks pass; failing: ['C3b', 'APART', 'C6a']

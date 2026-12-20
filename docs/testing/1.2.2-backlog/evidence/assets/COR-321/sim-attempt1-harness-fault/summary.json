@@ -1,0 +1,53 @@
+{
+ "checks": {
+  "E1[pend/data]": {
+   "ok": false,
+   "text": "no placement or deletion entry found for every slot: [{'instance': 'pend/main/0', 'machine': '0000000000000001', 't_c': None, 't_d': None, 't_rm': None, 'volume_id': 'v-9c6100118c7b5601'}]"
+  },
+  "E4": {
+   "ok": false,
+   "text": "last deletion at 0; watch 0 ms = 0.0 settle periods, 0 record_usage entries after it; rows written after a deletion: [('pend/data', 'pend/main/0', 'never deleted')]"
+  },
+  "E5": {
+   "ok": true,
+   "text": "volume rows seen: ['pend/data']; rows for ephemeral volumes []; max disk in rows of other kinds 0"
+  },
+  "E6": {
+   "ok": false,
+   "text": "label sets seen on c321/data rows []; the app's {\"team\": \"cor321\", \"tier\": \"c321\"}"
+  },
+  "E9": {
+   "ok": true,
+   "text": "never-placed slot unplaced/data: rows []; homes []"
+  }
+ },
+ "hour_ms": 24000,
+ "settle_ms": 2000,
+ "usage_api_labels": null,
+ "volumes": {
+  "pend/data": {
+   "alt_declaration_commit": null,
+   "alt_removal_commit": null,
+   "diff": {},
+   "expected": null,
+   "from_first_pass": {},
+   "lag_ms_per_slot": null,
+   "observed": {
+    "0000000000000001": 120828928
+   },
+   "slots": [
+    {
+     "instance": "pend/main/0",
+     "machine": "0000000000000001",
+     "t_c": null,
+     "t_d": null,
+     "t_rm": null,
+     "volume_id": "v-9c6100118c7b5601"
+    }
+   ],
+   "tolerance": {
+    "0000000000000001": 25600
+   }
+  }
+ }
+}

@@ -1,0 +1,27 @@
+// Every execve and execveat made in the PID namespace of machine 1 ($1) or machine 2 ($2): time, namespace, host pid
+// (the process's tgid in the initial namespace), the path tried and argv[1..6], in ONE printf so that two events of a
+// burst never interleave (the first version printed argv with join() and the lines of a burst got mixed up). The kernel
+// is asked once per directory of PATH, so one start of a command has up to four lines. A process outside the two
+// namespaces never passes the filter. Usage: bpftrace exec.bt NS1 NS2
+tracepoint:syscalls:sys_enter_execve,
+tracepoint:syscalls:sys_enter_execveat
+/((struct task_struct *)curtask)->nsproxy->pid_ns_for_children->ns.inum == $1 ||
+ ((struct task_struct *)curtask)->nsproxy->pid_ns_for_children->ns.inum == $2/
+{
+    @a1[tid] = str(args->argv[1]);
+    @a2[tid] = str(args->argv[2]);
+    @a3[tid] = str(args->argv[3]);
+    @a4[tid] = str(args->argv[4]);
+    @a5[tid] = str(args->argv[5]);
+    @a6[tid] = str(args->argv[6]);
+    printf("%s ns=%u pid=%d %s | %s %s %s %s %s %s\n", strftime("%H:%M:%S.%f", nsecs),
+           ((struct task_struct *)curtask)->nsproxy->pid_ns_for_children->ns.inum,
+           ((struct task_struct *)curtask)->tgid, str(args->filename),
+           @a1[tid], @a2[tid], @a3[tid], @a4[tid], @a5[tid], @a6[tid]);
+    delete(@a1[tid]);
+    delete(@a2[tid]);
+    delete(@a3[tid]);
+    delete(@a4[tid]);
+    delete(@a5[tid]);
+    delete(@a6[tid]);
+}
