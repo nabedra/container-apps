@@ -78,3 +78,11 @@ One rerun of the control for a fault of the harness, not of the product: `run.sh
     NCA_BIN=~/nca123/rel/mut-EDGE-004 bash docs/testing/1.2.2-backlog/helpers/EDGE-004/run.sh OUT/control   # about 50 minutes; a time limit of the caller must be above that
 
 `run.sh` exits non-zero when a check fails (the control does).
+
+## Verdict
+
+PASS. 1,699 checks, none failing, on a live fleet of five machines, in place of the simulated cluster. In each of 20 seeds, started from reset machines at `--pod-cidr 100.64.0.0/27 --machine-prefix 29`, the four machines held the four distinct blocks and the fifth join, with an invite of `max_uses=2`, was refused in 60 of 60 attempts through three different controllers with `conflict` and "the pod CIDR has no free machine block". After every attempt the machine list, the stored machine rows of the three controllers and the event log were unchanged and `uses_left` was still 2. After one member left, the same machine joined with the same invite and received exactly the freed block (20 of 20). On two machines at `/28` the third join was refused with the same checks while the pods of a running app were untouched. The control fails the `uses_left` check in every seed.
+
+Named: the message says which resource is exhausted, the pod CIDR, and does not print its value; "naming the exhausted pod CIDR" is read as that. The product charges the invite before it looks for a block and undoes the charge by rolling the command back, so the control removes the rollback and does not reorder the two steps. The machine that ran `nca init` counts as one of the four.
+
+Not observed: two joiners racing for the last block.
