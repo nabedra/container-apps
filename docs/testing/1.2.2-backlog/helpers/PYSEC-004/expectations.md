@@ -84,13 +84,15 @@ scripted part, after every check of the suite in the live part).
 Q8 (informational, not a sentence of the record, reported as it is) occurrences in the local variables of the SDK's and the
 standard library's frames that kept exceptions hold (`sdk-frame`, `stdlib-frame`), and in the text of `traceback.TracebackException(
 capture_locals=True)`. PYSEC-006 settled that the calls that carry a secret in their arguments are `scrubbed`; the other calls are not.
-Q9 Control: a copy of the SDK, in which the transport keeps the request head it built and the `TransportError` raised when no answer
-arrived (a cut or a stalled answer on every attempt) puts that head, `Authorization` header included, in its message. Expected:
-exit not 0; proof, Q1, Q3, Q4 and the success paths still pass; Q2 and Q7 fail in the cases whose class is `TransportError` and
-that sent a request (cut on every attempt, stalled answer): the key is found in the message, in `str`, `repr`, `args`, attributes, the
-pickle and the formatted traceback of those exceptions, in the plain, JSON-escaped and URL-encoded form of the whole key and of its
-parts; all other exceptions stay clean. The control runs on the scripted endpoint only (the live TransportError that the daemon's
-side can produce, a refused connection, builds no request head). It is not run live; stated in the note.
+Q9 Control: a copy of the SDK in which the `TransportError` raised when no answer arrived after all attempts puts the request head
+(request line, `Authorization: Bearer <key>` and the other headers, built again by `Transport._head` with the call's own arguments)
+in its message; nothing is stored anywhere. Expected: exit not 0; proof, Q1, Q3, Q4, the success paths and every exception that is not
+that `TransportError` still pass; Q2 and Q7 fail for exactly the exceptions of that kind: a cut on every attempt (fin and reset), a
+stalled answer, a refused connection, plain text where TLS was expected, and the cut confirm of `tokens.create` and
+`machines.invite` (7 cases), not for the TLS failure of another CA (no attempt: it raises at once), the closed client, the
+redirect or the malformed answers. The key is found in the message, in `str`, `repr`, `args`, attributes, the pickle and the formatted
+traceback of those exceptions, in the plain form of the whole key (and of its parts, which the whole contains). The control runs on the
+scripted endpoint only (the live part has no TransportError that sent a request through the daemon); it is not run live; stated in the note.
 
 ## Passing the record
 
@@ -133,3 +135,9 @@ What the development runs showed about the product, kept as expectations and rep
 form of a whole request head (hex of the ASCII bytes of the header block, hence of the key text) in an error answer is not
 masked (the hex of the secret part's decoded bytes is); and a `ValidationError` for a label key that is the API key names it in
 `message` and `path`. Neither expectation was changed.
+
+8. The first control kept the head in an attribute of the `Transport`, which put the key in every Cluster and every exception of
+   the run and not only in `TransportError` messages: stronger than the record's control, a fault of the mutant. That control
+   run is discarded (`cp` of its output was not kept) and the control above (Q9, nothing stored) replaces it. The first run of the
+   real SDK wrote the hex echo of an unknown `code` into `cases.tsv` (the file scan found it): the columns of the table now hold
+   `<code>` for any code that is not one of the contract's, and the run was repeated.

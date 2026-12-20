@@ -325,6 +325,8 @@ def final_scan(label: str, *, threads: bool = True) -> dict:
         result["capture.records"] = len(CAP.records)
         result["capture.records.of.package"] = sum(1 for r in CAP.records if r.name == PACKAGE or r.name.startswith(PACKAGE + "."))
         result["capture.warnings"] = len(CAP.warnings)
+        for w in CAP.warnings:
+            say(f"  warning recorded: {w.category.__name__} at {Path(str(w.filename)).name}:{w.lineno}: {str(w.message)[:90]}")
         result["capture.thread_errors"] = len(CAP.thread_errors)
     if threads:
         rows = scan.thread_frames(NEEDLES, CLASSIFIER, threading.get_ident())
@@ -570,7 +572,8 @@ def run_case(case: str, want, call, *, code: str | None = None, cluster=None, ep
     hits = checkpoint(case, exc, cluster)
     if result is not None:
         hits += scan_texts(case, "returned", [(case, sanitized(result))])
-    CASE_ROWS.append((case, wanted, got, getattr(exc, "code", ""), getattr(exc, "status", ""), ECHOED.get(case, ""), masked, hits))
+    code_text = getattr(exc, "code", "")
+    CASE_ROWS.append((case, wanted, got, code_text if code_text in WIRE_CODES else "<code>", getattr(exc, "status", ""), ECHOED.get(case, ""), masked, hits))
     expect(good, case, f"class {got}, wanted {wanted}")
     if code is not None and exc is not None:
         expect(getattr(exc, "code", None) == code, case, f"code {getattr(exc, 'code', None)!r}, wanted {code!r}")
@@ -1110,7 +1113,7 @@ def main() -> int:
         say(" note: " + line)
     write_tables()
     files, size, bad = scan.scan_files(NEEDLES, sorted(p for p in OUT.rglob("*") if p.is_file()))
-    say(f"files scanned {files}, bytes {size}, files with a needle {len(bad)}; lines withheld by the guard {GUARD.blocked}")
+    say(f"files scanned {files}, bytes {size}, files with a needle {len(bad)} {[Path(b).name for b in bad]}; lines withheld by the guard {GUARD.blocked}")
     expect(not bad and GUARD.blocked == 0, "assets", f"{len(bad)} file(s) hold a needle, {GUARD.blocked} line(s) withheld")
     say("")
     if FAILURES:

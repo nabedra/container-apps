@@ -3,8 +3,9 @@
 
     python3 mutate.py SITE_PACKAGES_DIR      (the directory that holds the copy of nabedra_container_apps; never the product tree)
 
-``Transport._head`` keeps the head it builds (request line, ``Authorization: Bearer <key>``, the other headers) and the
-``TransportError`` raised when no answer arrived after all attempts puts it in its message.
+The ``TransportError`` raised when no answer arrived after all attempts puts the request head (request line,
+``Authorization: Bearer <key>``, the other headers: ``Transport._head`` called again with the call's own arguments) in its
+message. Nothing is stored: the head exists only in that message.
 """
 import sys
 from pathlib import Path
@@ -19,9 +20,7 @@ def swap(old: str, new: str) -> None:
     text = text.replace(old, new)
 
 
-swap('        return ("\\r\\n".join(lines) + "\\r\\n\\r\\n").encode("latin-1")\n',
-     '        self._mutant_head = "\\r\\n".join(lines)  # mutant: keeps the request head\n'
-     '        return ("\\r\\n".join(lines) + "\\r\\n\\r\\n").encode("latin-1")\n')
 swap('f"{method} {path}: no answer from {self.endpoint} after {count} attempt(s): {last_detail}",',
-     'f"{method} {path}: no answer from {self.endpoint} after {count} attempt(s): {last_detail} | request head: {getattr(self, \'_mutant_head\', \'\')}",  # mutant')
+     'f"{method} {path}: no answer from {self.endpoint} after {count} attempt(s): {last_detail} | request head: '
+     '{self._head(method, target, payload, key, if_match, stream).decode(\'latin-1\')}",  # mutant')
 path.write_text(text, encoding="utf-8")
