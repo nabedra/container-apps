@@ -4,8 +4,10 @@
 //!
 //! What is metered, per allocation listed in this machine's view (app pods and handler runs
 //! as kind `app`, cron runs as kind `cron`, attribution from the view's [`VIEW_KEY`]
-//! section), from the moment the machine first sees it until its container is removed (the
-//! reconciler's [`pod_removed`] hook) or it leaves the view:
+//! section), from the commit that places it (the view's `placed`, leader clock) until the
+//! commit that marks it stopped (its release, or the terminal state of a job attempt): the
+//! meter closes when the allocation leaves the view and is then reconciled to that commit,
+//! which the leader answers the report with (committed stops, below):
 //!
 //! - reserved CPU and memory: the allocation's reservation x elapsed time (exact ms; kept in
 //!   milli-core-ms and KiB-ms locally, so no time is rounded away between settles);
@@ -25,13 +27,13 @@
 //! closed where it was last settled. Rows stay until the cluster has committed them. A meter is
 //! written to `usage.db` when it opens.
 //!
-//! Committed stops (FT-307): when the cluster released an allocation without this machine
-//! confirming it (unreachable, or the placement never acknowledged), the leader answers a
-//! report with the stop and takes no report until the meter is closed at it: reserved time
-//! counted past the stop is taken back (a restart settles across the outage from the cached
-//! view; a cut-off machine kept counting), used usage stays as measured. A stop for a meter
-//! this machine never had (it died before it saw the placement) is charged from the placement
-//! the stop carries up to the stop.
+//! Committed stops (FT-307): every release of an allocation is a stop (leader clock) the
+//! leader answers a report with; it takes no report until the meter is closed at it. Reserved
+//! time counted past the stop is taken back (the view reaches this machine after the commit, a
+//! restart settles across the outage, a cut-off machine kept counting) and time up to it not
+//! counted yet is added; used usage stays as measured. A stop for a meter this machine never
+//! had (it died before it saw the placement) is charged from the placement the stop carries up
+//! to the stop.
 
 use super::MachineContext;
 use super::reconciler::AllocKey;
@@ -41,10 +43,7 @@ use crate::{Error, Result};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
-use std::path::PathBuf;
-use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
-use tokio::sync::mpsc;
 
 /// The view section with each pod's attribution (`state::usage::attribution`).
 pub const VIEW_KEY: &str = "usage";
@@ -116,32 +115,6 @@ struct Attribution {
 /// How far back a new meter may start, to its placement (the view reaches this machine a
 /// moment after the placement commits). Bounded so a skewed clock cannot charge much.
 const MAX_BACKDATE_MS: i64 = 60_000;
-
-// ───────────────────────────── the stop hook ─────────────────────────────
-
-type StopSender = mpsc::UnboundedSender<(String, Instant)>;
-
-fn stops() -> &'static Mutex<HashMap<PathBuf, StopSender>> {
-    static STOPS: OnceLock<Mutex<HashMap<PathBuf, StopSender>>> = OnceLock::new();
-    STOPS.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
-/// The reconciler's hook: the container of `key` was just removed; its meter ends now, unless
-/// the allocation is still listed active (a duplicate container of a running pod went).
-pub fn pod_removed(ctx: &MachineContext, key: &AllocKey) {
-    let active = ctx.view.current().is_some_and(|v| {
-        super::reconciler::row(&v, key).is_some_and(|a| a.record.state == AllocationState::Active)
-    });
-    if active {
-        return;
-    }
-    let id = usage_meter_id(&key.instance, key.generation, key.allocated_at);
-    if let Ok(all) = stops().lock() {
-        if let Some(tx) = all.get(&ctx.cfg.data_dir) {
-            let _ = tx.send((id, Instant::now()));
-        }
-    }
-}
 
 // ───────────────────────────── meters ─────────────────────────────
 
@@ -597,8 +570,9 @@ impl Recorder {
         }
     }
 
-    /// Opens, relabels and closes meters from the current view.
-    fn on_view(&mut self, view: &View) {
+    /// Opens, relabels and closes meters from the current view. Returns whether a meter
+    /// closed (its allocation was released: report it, to learn its committed stop).
+    fn on_view(&mut self, view: &View) -> bool {
         let now = Instant::now();
         let first = !self.view_seen;
         self.view_seen = true;
@@ -743,12 +717,14 @@ impl Recorder {
             .filter(|(id, m)| !m.row.closed && !listed.contains(*id))
             .map(|(id, _)| id.clone())
             .collect();
+        let closed = !gone.is_empty();
         for id in gone {
             // Gone from the view before this run saw it (it ended during an outage): closed
             // where it was last settled.
             let at = (!first || self.meters.get(&id).is_some_and(|m| m.seen)).then_some(now);
             self.close(&id, at);
         }
+        closed
     }
 
     /// One sample of every open pod meter's container.
@@ -1160,7 +1136,7 @@ async fn send(ctx: &MachineContext, report: &UsageReport) -> Option<ReportAck> {
 }
 
 /// The machine's usage recorder: samples, settles every `usage_settle` (every `every` while a
-/// `UsageWebhook` is deployed) and on every pod stop, and reports.
+/// `UsageWebhook` is deployed) and whenever a meter closes, and reports.
 pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
     let mut rec = loop {
         match Recorder::open(&ctx) {
@@ -1172,10 +1148,6 @@ pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver
             _ = tokio::time::sleep(ctx.cfg.machine_reconcile_interval) => {}
         }
     };
-    let (tx, mut rx) = mpsc::unbounded_channel();
-    if let Ok(mut all) = stops().lock() {
-        all.insert(ctx.cfg.data_dir.clone(), tx);
-    }
     let base = ctx.cfg.usage_settle.max(Duration::from_millis(100));
     let mut sample = tokio::time::interval(SAMPLE.min(base));
     sample.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
@@ -1207,15 +1179,8 @@ pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver
                 }
                 let v = views.borrow_and_update().clone();
                 if let Some(v) = v {
-                    rec.on_view(&v);
+                    report_now = rec.on_view(&v);
                 }
-            }
-            Some((id, at)) = rx.recv() => {
-                rec.close(&id, Some(at));
-                while let Ok((id, at)) = rx.try_recv() {
-                    rec.close(&id, Some(at));
-                }
-                report_now = true;
             }
             _ = sample.tick() => rec.sample(&ctx).await,
             _ = tokio::time::sleep_until(next_settle) => {
