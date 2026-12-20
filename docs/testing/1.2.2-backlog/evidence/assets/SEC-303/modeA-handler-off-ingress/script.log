@@ -1,0 +1,12 @@
+uptime start:  16:33:07 up 17:16,  1 user,  load average: 11.97, 9.89, 6.00
+df C: C:\             927G  870G   57G  94% /mnt/c
+networks on 172.31.248: 0
+Prepared nca-bl-sec303 at 172.31.248.29:5000; log /home/dev/nca123/live-nca-bl-sec303/fixture.log
+nca 1.2.2
+Enrolled nca-bl-sec303: controllers m1 (ingress), m4, m2 (ingress), worker m3, in that join order
+binary on m1: 98e439d5fe407ab1 expected 98e439d5
+nca 1.2.2
+run rc=0
+analyze rc=0
+explain rc=0
+uptime end:  16:42:03 up 17:25,  1 user,  load average: 42.89, 36.97, 21.00

@@ -1,0 +1,48 @@
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -815,7 +815,20 @@
+ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -> Response {
+     validate_state(ctx, &candidates)?;
+     let any_changed = candidates.iter().any(Candidate::changed);
+-    let revision = if any_changed {
++    // Mutant: a change of `scale` alone is no change of the revision counter.
++    let scale_only = |c: &Candidate| {
++        c.stored.as_ref().is_some_and(|s| {
++            let (mut a, mut b) = (s.declared.clone(), c.declared.clone());
++            for v in [&mut a, &mut b] {
++                if let Some(o) = v.as_object_mut() {
++                    o.remove("scale");
++                }
++            }
++            a == b
++        })
++    };
++    let counted = candidates.iter().any(|c| c.changed() && !scale_only(c));
++    let revision = if counted {
+         bump_cluster_revision(ctx)?
+     } else {
+         current
+@@ -850,6 +863,7 @@
+             Some(s) => Some(parse_declared("", &s.declared)?),
+             None => None,
+         };
++        let kept = scale_only(cand) && !counted;
+         write_decl(
+             ctx.c,
+             &AppDeclRow {
+@@ -858,11 +872,13 @@
+                 declared: cand.declared.clone(),
+                 normalized_hash: cand.hash.clone(),
+                 resolved_images: cand.pins.clone(),
+-                revision,
++                revision: if kept { cand.stored.as_ref().map_or(revision, |s| s.revision) } else { revision },
+             },
+         )?;
+         let m = materialize_app(ctx, &cand.id, &cand.spec, &cand.pins, before.as_ref())?;
+-        append_revision(ctx, "app", &cand.id, revision, &cand.declared, &cand.pins)?;
++        if !kept {
++            append_revision(ctx, "app", &cand.id, revision, &cand.declared, &cand.pins)?;
++        }
+         let after_images = plain_images(&cand.pins);
+         let before_images = cand
+             .stored

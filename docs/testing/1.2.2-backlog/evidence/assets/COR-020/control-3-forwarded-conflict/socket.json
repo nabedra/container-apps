@@ -1,0 +1,539 @@
+[
+ {
+  "machine": "m1",
+  "case": "not_found",
+  "socket": {
+   "status": 404,
+   "content_type": "application/json",
+   "x_request_id": "req_3eeb21ff43d8476d8be26aa43e17e32a",
+   "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c20-sock-missing\\\" not found\",\"request_id\":\"req_3eeb21ff43d8476d8be26aa43e17e32a\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": true,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": true,
+    "status_as_table": true,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "request_id"
+   ],
+   "t_wall": 1797787501.166,
+   "seconds": 0.135
+  },
+  "tls": {
+   "status": 404,
+   "content_type": "application/json",
+   "x_request_id": "req_e6cd559ec2de436fb2cbb5e83f1b473c",
+   "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c20-sock-missing\\\" not found\",\"request_id\":\"req_e6cd559ec2de436fb2cbb5e83f1b473c\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": true,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": true,
+    "status_as_table": true,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "request_id"
+   ],
+   "t_wall": 1797787501.301,
+   "seconds": 0.0079
+  },
+  "same_except_request_id": true
+ },
+ {
+  "machine": "m1",
+  "case": "conflict",
+  "socket": {
+   "status": 409,
+   "content_type": "application/json",
+   "x_request_id": "req_759b87690d4f4257b586f52ff46a6a45",
+   "body": "{\"error\":{\"code\":\"conflict\",\"message\":\"stale app version for c20-sock\",\"request_id\":\"req_759b87690d4f4257b586f52ff46a6a45\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": true,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": true,
+    "status_as_table": true,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "request_id"
+   ],
+   "t_wall": 1797787501.309,
+   "seconds": 0.1409
+  },
+  "tls": {
+   "status": 409,
+   "content_type": "application/json",
+   "x_request_id": "req_b4b4b97731824ca6899ed0b86b32bce5",
+   "body": "{\"error\":{\"code\":\"conflict\",\"message\":\"stale app version for c20-sock\",\"request_id\":\"req_b4b4b97731824ca6899ed0b86b32bce5\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": true,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": true,
+    "status_as_table": true,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "request_id"
+   ],
+   "t_wall": 1797787501.45,
+   "seconds": 0.0284
+  },
+  "same_except_request_id": true
+ },
+ {
+  "machine": "m1",
+  "case": "invalid",
+  "socket": {
+   "status": 400,
+   "content_type": "application/json",
+   "x_request_id": "req_decf0aa2b559433db781677155d1f314",
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].id: expected a DNS label\",\"path\":\"resources[0].id\",\"request_id\":\"req_decf0aa2b559433db781677155d1f314\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": false,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": true,
+    "status_as_table": true,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "path",
+    "request_id"
+   ],
+   "t_wall": 1797787501.479,
+   "seconds": 0.0748
+  },
+  "tls": {
+   "status": 400,
+   "content_type": "application/json",
+   "x_request_id": "req_ece24b76292b4ff78fa258bf889bbb78",
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].id: expected a DNS label\",\"path\":\"resources[0].id\",\"request_id\":\"req_ece24b76292b4ff78fa258bf889bbb78\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": false,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": true,
+    "status_as_table": true,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "path",
+    "request_id"
+   ],
+   "t_wall": 1797787501.554,
+   "seconds": 0.0064
+  },
+  "same_except_request_id": true
+ },
+ {
+  "machine": "m2",
+  "case": "not_found",
+  "socket": {
+   "status": 404,
+   "content_type": "application/json",
+   "x_request_id": "req_2d4f48f589304ebabd8d20ea90e3fbfc",
+   "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c20-sock-missing\\\" not found\",\"request_id\":\"req_2d4f48f589304ebabd8d20ea90e3fbfc\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": true,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": true,
+    "status_as_table": true,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "request_id"
+   ],
+   "t_wall": 1797787501.561,
+   "seconds": 0.0541
+  },
+  "tls": {
+   "status": 404,
+   "content_type": "application/json",
+   "x_request_id": "req_ae4f10398cbc4226b60587ba56f0cdb7",
+   "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c20-sock-missing\\\" not found\",\"request_id\":\"req_ae4f10398cbc4226b60587ba56f0cdb7\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": true,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": true,
+    "status_as_table": true,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "request_id"
+   ],
+   "t_wall": 1797787501.615,
+   "seconds": 0.0096
+  },
+  "same_except_request_id": true
+ },
+ {
+  "machine": "m2",
+  "case": "conflict",
+  "socket": {
+   "status": 400,
+   "content_type": "application/json",
+   "x_request_id": "req_08b10190b5bb46a2b05512e950a1761c",
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"stale app version for c20-sock\",\"request_id\":\"req_08b10190b5bb46a2b05512e950a1761c\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": true,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": false,
+    "status_as_table": false,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "request_id"
+   ],
+   "t_wall": 1797787501.625,
+   "seconds": 0.1057
+  },
+  "tls": {
+   "status": 400,
+   "content_type": "application/json",
+   "x_request_id": "req_7690be1db7e94e16ad78b236d9fa8607",
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"stale app version for c20-sock\",\"request_id\":\"req_7690be1db7e94e16ad78b236d9fa8607\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": true,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": false,
+    "status_as_table": false,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "request_id"
+   ],
+   "t_wall": 1797787501.73,
+   "seconds": 0.0438
+  },
+  "same_except_request_id": true
+ },
+ {
+  "machine": "m2",
+  "case": "invalid",
+  "socket": {
+   "status": 400,
+   "content_type": "application/json",
+   "x_request_id": "req_544dacf77fd74c4f9170147d72ee85d9",
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].id: expected a DNS label\",\"path\":\"resources[0].id\",\"request_id\":\"req_544dacf77fd74c4f9170147d72ee85d9\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": false,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": true,
+    "status_as_table": true,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "path",
+    "request_id"
+   ],
+   "t_wall": 1797787501.774,
+   "seconds": 0.0645
+  },
+  "tls": {
+   "status": 400,
+   "content_type": "application/json",
+   "x_request_id": "req_d4420228d3964dd6b527f3ac572f61d4",
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].id: expected a DNS label\",\"path\":\"resources[0].id\",\"request_id\":\"req_d4420228d3964dd6b527f3ac572f61d4\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": false,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": true,
+    "status_as_table": true,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "path",
+    "request_id"
+   ],
+   "t_wall": 1797787501.839,
+   "seconds": 0.0045
+  },
+  "same_except_request_id": true
+ },
+ {
+  "machine": "m4",
+  "case": "not_found",
+  "socket": {
+   "status": 404,
+   "content_type": "application/json",
+   "x_request_id": "req_23fe538175ba4c7bb49604fdbaa36ba9",
+   "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c20-sock-missing\\\" not found\",\"request_id\":\"req_23fe538175ba4c7bb49604fdbaa36ba9\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": true,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": true,
+    "status_as_table": true,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "request_id"
+   ],
+   "t_wall": 1797787501.844,
+   "seconds": 0.0512
+  },
+  "tls": {
+   "status": 404,
+   "content_type": "application/json",
+   "x_request_id": "req_8439d89d9a414b08978a55751126bb12",
+   "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c20-sock-missing\\\" not found\",\"request_id\":\"req_8439d89d9a414b08978a55751126bb12\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": true,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": true,
+    "status_as_table": true,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "request_id"
+   ],
+   "t_wall": 1797787501.895,
+   "seconds": 0.0119
+  },
+  "same_except_request_id": true
+ },
+ {
+  "machine": "m4",
+  "case": "conflict",
+  "socket": {
+   "status": 400,
+   "content_type": "application/json",
+   "x_request_id": "req_0f3b988148c24e6a98093acd4ef823b6",
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"stale app version for c20-sock\",\"request_id\":\"req_0f3b988148c24e6a98093acd4ef823b6\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": true,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": false,
+    "status_as_table": false,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "request_id"
+   ],
+   "t_wall": 1797787501.907,
+   "seconds": 0.1321
+  },
+  "tls": {
+   "status": 400,
+   "content_type": "application/json",
+   "x_request_id": "req_04dd40a2b8ae434ba6e17b4f04eefc63",
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"stale app version for c20-sock\",\"request_id\":\"req_04dd40a2b8ae434ba6e17b4f04eefc63\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": true,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": false,
+    "status_as_table": false,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "request_id"
+   ],
+   "t_wall": 1797787502.039,
+   "seconds": 0.0616
+  },
+  "same_except_request_id": true
+ },
+ {
+  "machine": "m4",
+  "case": "invalid",
+  "socket": {
+   "status": 400,
+   "content_type": "application/json",
+   "x_request_id": "req_4bdc987afbd54d41b4fe3edebbc8d44d",
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].id: expected a DNS label\",\"path\":\"resources[0].id\",\"request_id\":\"req_4bdc987afbd54d41b4fe3edebbc8d44d\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": false,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": true,
+    "status_as_table": true,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "path",
+    "request_id"
+   ],
+   "t_wall": 1797787502.101,
+   "seconds": 0.0755
+  },
+  "tls": {
+   "status": 400,
+   "content_type": "application/json",
+   "x_request_id": "req_1e41d065daa8481ca7e5673cc16828db",
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].id: expected a DNS label\",\"path\":\"resources[0].id\",\"request_id\":\"req_1e41d065daa8481ca7e5673cc16828db\"}}",
+   "facts": {
+    "content_type_json": true,
+    "body_is_json_object": true,
+    "only_top_key_error": true,
+    "error_is_object": true,
+    "keys_strict": false,
+    "keys_with_path_or_details": true,
+    "code_documented": true,
+    "code_as_table": true,
+    "status_as_table": true,
+    "message_nonempty": true,
+    "request_id_form": true,
+    "request_id_equals_header": true
+   },
+   "keys": [
+    "code",
+    "message",
+    "path",
+    "request_id"
+   ],
+   "t_wall": 1797787502.177,
+   "seconds": 0.0038
+  },
+  "same_except_request_id": true
+ }
+]

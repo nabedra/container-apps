@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from ._common import spec_from_wire
+from ._common import masked, spec_from_wire
 from ._transport import Transport
 from .specs import PriceSheet
 
 __all__ = ["PriceCollection"]
 
 
+@masked
 class PriceCollection:
     """``cluster.prices``: the cluster's one :class:`PriceSheet`. Obtained from ``Cluster``.
     Costs are computed on read, so changing the sheet re-prices history."""

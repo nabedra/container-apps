@@ -1,0 +1,38 @@
+{
+ "8b1d4d246341": {
+  "machine": "m3",
+  "name": "nca-_crons-s303evt.r-6def96b7d65a055f-1-g1",
+  "id": "8b1d4d246341",
+  "state": "running",
+  "role": "evt",
+  "ip": "100.64.3.2",
+  "started": "2026-12-20T16:36:24.788167803Z"
+ },
+ "6cb9a090c0da": {
+  "machine": "m1",
+  "name": "nca-_crons-s303hand.hr-995919355ba2433a-1-g1",
+  "id": "6cb9a090c0da",
+  "state": "running",
+  "role": "handler",
+  "ip": "100.64.0.2",
+  "started": "2026-12-20T16:36:56.265586662Z"
+ },
+ "f1917bcce8f9": {
+  "machine": "m4",
+  "name": "nca-s303app-main-0-g1",
+  "id": "f1917bcce8f9",
+  "state": "running",
+  "role": "app",
+  "ip": "100.64.1.2",
+  "started": "2026-12-20T16:36:25.138990929Z"
+ },
+ "87760b7f210b": {
+  "machine": "m4",
+  "name": "nca-_crons-s303hand.hr-995919355ba2433a-2-g2",
+  "id": "87760b7f210b",
+  "state": "running",
+  "role": "handler",
+  "ip": "100.64.1.3",
+  "started": "2026-12-20T16:40:23.74297684Z"
+ }
+}

@@ -1,0 +1,11 @@
+--- a/daemon/src/net/mod.rs	2026-12-16 20:54:09.158939151 +0100
++++ b/daemon/src/net/mod.rs	2026-12-16 20:54:09.166939147 +0100
+@@ -719,7 +719,7 @@
+         .filter(|a| {
+             a.record.machine == view.machine
+                 && block.contains(&a.record.ip)
+-                && crate::state::handlers::is_handler_run(&a.record.instance)
++                && true
+         })
+         .map(|a| a.record.ip)
+         .collect();

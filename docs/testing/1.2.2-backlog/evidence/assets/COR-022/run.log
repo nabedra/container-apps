@@ -1,0 +1,1699 @@
+commit 7055ea16e27bd23df3e34ab019bdb70c2bdd005c  python Python 3.14.4
+mode product binary /home/dev/nca123/rel/nca-2b0f1eaa sha256 98e439d5fe407ab1ff86601393a2950e15592c3be87720990f9f1871f9dfa983
+sdk tree sha256 3cf3d8cbd0af675e1aa13f5293b23e62e79e107eb046dab2182d8daceb93752b
+daemon source diff against 2b0f1eaa: 0 lines
+uptime  16:38:45 up 17:22,  1 user,  load average: 46.50, 28.81, 15.01
+COR-022 check: seeds 1..20 (20), control=False, uptime 46.50 28.81 15.01
+cluster nca-bl-cor022 revision 34 leader_id 0000000000000002 voters ['0000000000000001', '0000000000000002', '0000000000000004'] quorum True
+machines [{"id": "0000000000000001", "role": "controller", "state": "active"}, {"id": "0000000000000002", "role": "controller", "state": "active"}, {"id": "0000000000000003", "role": "worker", "state": "active"}, {"id": "0000000000000004", "role": "controller", "state": "active"}]
+=== seed 1: leader m2 (0000000000000002), order ['B', 'W', 'D', 'U'], controllers/scales {'B': ('m1', 2), 'W': ('m2', 2), 'D': ('m4', 2), 'U': ('m1', 1)}, load 46.50 28.81 15.01
+info [1/B] plan {"controller": "m1", "scale": 2, "v0": "v511554"}
+ok   [s1/B] B1: the deploy creates 1 app(s), action created, revision 34 -> 35  [action created Deployment.revision 35 status 35]
+ok   [s1/B] B1: scale-only deploy raises the revision by 1 (35 -> 36)  [Deployment.revision 36, status().revision 36, action updated]
+ok   [s1/B] B1: the generation of y does not move on the scale-only deploy
+info [1/B] B1 values {"r1": 35, "r2": 36, "v1": 35, "v2": 36}
+info [1/B] settle B1 {"seconds": 7.2}
+ok   [s1/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-01-b (request req_f388ca666fde42d3a44506ceb60d6ad0)]
+ok   [s1/B] B2 stale rollback: status().revision unchanged  [before 36 after 36 expected 36]
+ok   [s1/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s1/B] B2 stale rollback: generation unchanged  [{'c22-01-b': 1} -> {'c22-01-b': 1}]
+ok   [s1/B] B2 stale rollback: history ids unchanged  [{'c22-01-b': [36, 35]} -> {'c22-01-b': [36, 35]}]
+ok   [s1/B] B2 stale rollback: pod ids unchanged  [{'c22-01-b': ['c22-01-b:0:202', 'c22-01-b:1:202']} -> {'c22-01-b': ['c22-01-b:0:202', 'c22-01-b:1:202']}]
+ok   [s1/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.9/0.8 s, 1979 bytes each]
+ok   [s1/B] B3: the current version commits the rollback and returns revision 37  [Deployment.revision 37 status 37]
+ok   [s1/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [1/B] B3 values {"r2": 36, "r3": 37, "version": 37}
+info [1/B] settle B3 {"seconds": 6.8}
+ok   [s1/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-01-b (request req_63332a7d597d47efbeaa46ed8a5cd138)]
+ok   [s1/B] B4 stale rollback: status().revision unchanged  [before 37 after 37 expected 37]
+ok   [s1/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s1/B] B4 stale rollback: generation unchanged  [{'c22-01-b': 1} -> {'c22-01-b': 1}]
+ok   [s1/B] B4 stale rollback: history ids unchanged  [{'c22-01-b': [37, 36, 35]} -> {'c22-01-b': [37, 36, 35]}]
+ok   [s1/B] B4 stale rollback: pod ids unchanged  [{'c22-01-b': []} -> {'c22-01-b': []}]
+ok   [s1/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.8/0.9 s, 2593 bytes each]
+ok   [s1/B] B5: the current version commits the rollback and returns revision 38  [Deployment.revision 38 status 38]
+ok   [s1/B] B5: y declares the scale of revision r2  [scale 2 (want 2)]
+ok   [s1/B] B6: status().revision 38 on m1, m2 and m4 within 5 s  [{'m1': 38, 'm2': 38, 'm4': 38} after 0.16 s]
+info [1/W] plan {"controller": "m2", "scale": 2, "scale_only_app": "c22-01-wb", "va": "v936710", "vb": "v876363"}
+ok   [s1/W] W1: the deploy creates 2 app(s), action created, revision 39 -> 40  [action created Deployment.revision 40 status 40]
+ok   [s1/W] W2: a preview of the batch taken at r1 writes nothing  [status 40]
+ok   [s1/W] W2: scale-only deploy raises the revision by 1 (40 -> 41)  [Deployment.revision 41, status().revision 41, action updated]
+info [1/W] settle W2 {"seconds": 6.3}
+ok   [s1/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[1]: app/c22-01-wb changed after the preview; make the preview again (request req_1a576c0a7]
+ok   [s1/W] W3 stale batch preview: status().revision unchanged  [before 41 after 41 expected 41]
+ok   [s1/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s1/W] W3 stale batch preview: generation unchanged  [{'c22-01-wa': 1, 'c22-01-wb': 1} -> {'c22-01-wa': 1, 'c22-01-wb': 1}]
+ok   [s1/W] W3 stale batch preview: history ids unchanged  [{'c22-01-wa': [40], 'c22-01-wb': [41, 40]} -> {'c22-01-wa': [40], 'c22-01-wb': [41, 40]}]
+ok   [s1/W] W3 stale batch preview: pod ids unchanged  [{'c22-01-wa': [], 'c22-01-wb': ['c22-01-wb:0:224', 'c22-01-wb:1:224']} -> {'c22-01-wa': [], 'c22-01-wb': ['c22-01-wb:0:224', 'c22-01-wb:1:224']}]
+ok   [s1/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 1.0/0.7 s, 3277 bytes each]
+ok   [s1/W] W4: a preview of the batch taken at r2 writes nothing  [status 41]
+ok   [s1/W] W4: the current preview commits both apps with one revision 42  [Deployment.revision 42 status 42 action updated]
+ok   [s1/W] W4: both apps declare the new V  [v936710/v876363 want v936710/v876363]
+ok   [s1/W] W5: status().revision 42 on m1, m2 and m4 within 5 s  [{'m1': 42, 'm2': 42, 'm4': 42} after 0.14 s]
+info [1/D] plan {"controller": "m4", "scale": 2, "v0": "v453789", "v1": "v636944", "reads": ["jobs.list", "apps.status", "status"]}
+ok   [s1/D] D1: the deploy creates 1 app(s), action created, revision 44 -> 45  [action created Deployment.revision 45 status 45]
+ok   [s1/D] D2: 3 read-only calls leave the revision at 45  [['jobs.list', 'apps.status', 'status']; status().revision 45]
+ok   [s1/D] D3: the identical deploy is unchanged and leaves the revision at 45  [action unchanged Deployment.revision 45 status 45 version 45 (was 45)]
+ok   [s1/D] D4: a preview taken at the revision r1 writes nothing  [status 45]
+ok   [s1/D] D5: scale-only deploy raises the revision by 1 (45 -> 46)  [Deployment.revision 46, status().revision 46, action updated]
+ok   [s1/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [1/D] D5 values {"r1": 45, "r2": 46, "version_after_scale": 46, "generation": 1}
+info [1/D] settle D5 {"seconds": 12.0}
+ok   [s1/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-01-d changed after the preview; make the preview again (request req_d991978333]
+ok   [s1/D] D6 stale preview deploy: status().revision unchanged  [before 46 after 46 expected 46]
+ok   [s1/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s1/D] D6 stale preview deploy: generation unchanged  [{'c22-01-d': 1} -> {'c22-01-d': 1}]
+ok   [s1/D] D6 stale preview deploy: history ids unchanged  [{'c22-01-d': [46, 45]} -> {'c22-01-d': [46, 45]}]
+ok   [s1/D] D6 stale preview deploy: pod ids unchanged  [{'c22-01-d': ['c22-01-d:0:245', 'c22-01-d:1:245']} -> {'c22-01-d': ['c22-01-d:0:245', 'c22-01-d:1:245']}]
+ok   [s1/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.3/0.4 s, 1979 bytes each]
+ok   [s1/D] D7: a preview taken at the revision r2 writes nothing  [status 46]
+ok   [s1/D] D7: the current preview commits and returns revision 47  [Deployment.revision 47 status 47]
+ok   [s1/D] D7: the app declares V and scale of the committed preview  [V v636944 (want v636944) scale 2 (want 2)]
+ok   [s1/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [1/D] D7 values {"r2": 46, "r3": 47, "version": 47, "generation": 2}
+info [1/D] settle D7 {"seconds": 38.0}
+ok   [s1/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-01-d (request req_bbd1c47645dd4216aade2acc739899d4)]
+ok   [s1/D] D8 stale remove: status().revision unchanged  [before 47 after 47 expected 47]
+ok   [s1/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s1/D] D8 stale remove: generation unchanged  [{'c22-01-d': 2} -> {'c22-01-d': 2}]
+ok   [s1/D] D8 stale remove: history ids unchanged  [{'c22-01-d': [47, 46, 45]} -> {'c22-01-d': [47, 46, 45]}]
+ok   [s1/D] D8 stale remove: pod ids unchanged  [{'c22-01-d': ['c22-01-d:0:258', 'c22-01-d:1:273']} -> {'c22-01-d': ['c22-01-d:0:258', 'c22-01-d:1:273']}]
+ok   [s1/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.7/0.9 s, 2593 bytes each]
+ok   [s1/D] D9: remove with the current version succeeds, revision 47 -> 48  [status 48, raw answer {'removed': True, 'revision': 48}]
+ok   [s1/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-01-d" not found (request req_d0416e22eabf46d7925a9a9a6b4615cd)]
+ok   [s1/D] D10: status().revision 48 on m1, m2 and m4 within 5 s  [{'m1': 48, 'm2': 48, 'm4': 48} after 0.13 s]
+info [1/U] plan {"controller": "m1", "scale": 1, "v0": "v840775"}
+ok   [s1/U] U1: the deploy creates 1 app(s), action created, revision 48 -> 49  [action created Deployment.revision 49 status 49]
+ok   [s1/U] U1: scale-only deploy raises the revision by 1 (49 -> 50)  [Deployment.revision 50, status().revision 50, action updated]
+info [1/U] U1 values {"r1": 49, "r2": 50, "version_before": 49, "version_after": 50}
+ok   [s1/U] U2: rollback without if_version commits although the version read earlier is stale, revision 50 -> 51  [Deployment.revision 51 status 51; version read earlier 49, current before the call 50]
+ok   [s1/U] U3: remove without if_version commits, revision 51 -> 52  [status 52, raw answer {'removed': True, 'revision': 52}]
+ok   [s1/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-01-u" not found (request req_f29ef8a65f084cdc843975231e8f6508)]
+=== seed 1 done in 89.0 s, 0 failed lines, load 42.12 32.42 17.61
+=== seed 2: leader m2 (0000000000000002), order ['D', 'U', 'W', 'B'], controllers/scales {'D': ('m1', 2), 'U': ('m2', 1), 'W': ('m4', 1), 'B': ('m4', 1)}, load 42.12 32.42 17.61
+info [2/D] plan {"controller": "m1", "scale": 2, "v0": "v451589", "v1": "v669485", "reads": ["status", "apps.pods", "apps.history", "resources", "apps.status", "apps.list"]}
+ok   [s2/D] D1: the deploy creates 1 app(s), action created, revision 52 -> 53  [action created Deployment.revision 53 status 53]
+ok   [s2/D] D2: 6 read-only calls leave the revision at 53  [['status', 'apps.pods', 'apps.history', 'resources', 'apps.status', 'apps.list']; status().revision 53]
+ok   [s2/D] D3: the identical deploy is unchanged and leaves the revision at 53  [action unchanged Deployment.revision 53 status 53 version 53 (was 53)]
+ok   [s2/D] D4: a preview taken at the revision r1 writes nothing  [status 53]
+ok   [s2/D] D5: scale-only deploy raises the revision by 1 (53 -> 54)  [Deployment.revision 54, status().revision 54, action updated]
+ok   [s2/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [2/D] D5 values {"r1": 53, "r2": 54, "version_after_scale": 54, "generation": 1}
+info [2/D] settle D5 {"seconds": 6.8}
+ok   [s2/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-02-d changed after the preview; make the preview again (request req_a09c9dca14]
+ok   [s2/D] D6 stale preview deploy: status().revision unchanged  [before 54 after 54 expected 54]
+ok   [s2/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s2/D] D6 stale preview deploy: generation unchanged  [{'c22-02-d': 1} -> {'c22-02-d': 1}]
+ok   [s2/D] D6 stale preview deploy: history ids unchanged  [{'c22-02-d': [54, 53]} -> {'c22-02-d': [54, 53]}]
+ok   [s2/D] D6 stale preview deploy: pod ids unchanged  [{'c22-02-d': ['c22-02-d:0:301', 'c22-02-d:1:301']} -> {'c22-02-d': ['c22-02-d:0:301', 'c22-02-d:1:301']}]
+ok   [s2/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 1.1/1.0 s, 1979 bytes each]
+ok   [s2/D] D7: a preview taken at the revision r2 writes nothing  [status 54]
+ok   [s2/D] D7: the current preview commits and returns revision 55  [Deployment.revision 55 status 55]
+ok   [s2/D] D7: the app declares V and scale of the committed preview  [V v669485 (want v669485) scale 2 (want 2)]
+ok   [s2/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [2/D] D7 values {"r2": 54, "r3": 55, "version": 55, "generation": 2}
+info [2/D] settle D7 {"seconds": 39.7}
+ok   [s2/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-02-d (request req_67e66831eb85489daab7cf69d54b4ed7)]
+ok   [s2/D] D8 stale remove: status().revision unchanged  [before 55 after 55 expected 55]
+ok   [s2/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s2/D] D8 stale remove: generation unchanged  [{'c22-02-d': 2} -> {'c22-02-d': 2}]
+ok   [s2/D] D8 stale remove: history ids unchanged  [{'c22-02-d': [55, 54, 53]} -> {'c22-02-d': [55, 54, 53]}]
+ok   [s2/D] D8 stale remove: pod ids unchanged  [{'c22-02-d': ['c22-02-d:0:311', 'c22-02-d:1:322']} -> {'c22-02-d': ['c22-02-d:0:311', 'c22-02-d:1:322']}]
+ok   [s2/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 1.3/0.3 s, 2593 bytes each]
+ok   [s2/D] D9: remove with the current version succeeds, revision 55 -> 56  [status 56, raw answer {'removed': True, 'revision': 56}]
+ok   [s2/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-02-d" not found (request req_b55fded56eef48c1b1ad5190d448ef54)]
+ok   [s2/D] D10: status().revision 56 on m1, m2 and m4 within 5 s  [{'m1': 56, 'm2': 56, 'm4': 56} after 0.06 s]
+info [2/U] plan {"controller": "m2", "scale": 1, "v0": "v913344"}
+ok   [s2/U] U1: the deploy creates 1 app(s), action created, revision 56 -> 57  [action created Deployment.revision 57 status 57]
+ok   [s2/U] U1: scale-only deploy raises the revision by 1 (57 -> 58)  [Deployment.revision 58, status().revision 58, action updated]
+info [2/U] U1 values {"r1": 57, "r2": 58, "version_before": 57, "version_after": 58}
+ok   [s2/U] U2: rollback without if_version commits although the version read earlier is stale, revision 58 -> 59  [Deployment.revision 59 status 59; version read earlier 57, current before the call 58]
+ok   [s2/U] U3: remove without if_version commits, revision 59 -> 60  [status 60, raw answer {'removed': True, 'revision': 60}]
+ok   [s2/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-02-u" not found (request req_1ba6661e05c54440896ea29e0c9f38da)]
+info [2/W] plan {"controller": "m4", "scale": 1, "scale_only_app": "c22-02-wb", "va": "v381696", "vb": "v487476"}
+ok   [s2/W] W1: the deploy creates 2 app(s), action created, revision 60 -> 61  [action created Deployment.revision 61 status 61]
+ok   [s2/W] W2: a preview of the batch taken at r1 writes nothing  [status 61]
+ok   [s2/W] W2: scale-only deploy raises the revision by 1 (61 -> 62)  [Deployment.revision 62, status().revision 62, action updated]
+info [2/W] settle W2 {"seconds": 13.7}
+ok   [s2/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[1]: app/c22-02-wb changed after the preview; make the preview again (request req_6a9237eca]
+ok   [s2/W] W3 stale batch preview: status().revision unchanged  [before 62 after 62 expected 62]
+ok   [s2/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s2/W] W3 stale batch preview: generation unchanged  [{'c22-02-wa': 1, 'c22-02-wb': 1} -> {'c22-02-wa': 1, 'c22-02-wb': 1}]
+ok   [s2/W] W3 stale batch preview: history ids unchanged  [{'c22-02-wa': [61], 'c22-02-wb': [62, 61]} -> {'c22-02-wa': [61], 'c22-02-wb': [62, 61]}]
+ok   [s2/W] W3 stale batch preview: pod ids unchanged  [{'c22-02-wa': [], 'c22-02-wb': ['c22-02-wb:0:353']} -> {'c22-02-wa': [], 'c22-02-wb': ['c22-02-wb:0:353']}]
+ok   [s2/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 1.2/0.6 s, 3277 bytes each]
+ok   [s2/W] W4: a preview of the batch taken at r2 writes nothing  [status 62]
+ok   [s2/W] W4: the current preview commits both apps with one revision 63  [Deployment.revision 63 status 63 action updated]
+ok   [s2/W] W4: both apps declare the new V  [v381696/v487476 want v381696/v487476]
+ok   [s2/W] W5: status().revision 63 on m1, m2 and m4 within 5 s  [{'m1': 63, 'm2': 63, 'm4': 63} after 0.15 s]
+info [2/B] plan {"controller": "m4", "scale": 1, "v0": "v951844"}
+ok   [s2/B] B1: the deploy creates 1 app(s), action created, revision 65 -> 66  [action created Deployment.revision 66 status 66]
+ok   [s2/B] B1: scale-only deploy raises the revision by 1 (66 -> 67)  [Deployment.revision 67, status().revision 67, action updated]
+ok   [s2/B] B1: the generation of y does not move on the scale-only deploy
+info [2/B] B1 values {"r1": 66, "r2": 67, "v1": 66, "v2": 67}
+info [2/B] settle B1 {"seconds": 5.8}
+ok   [s2/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-02-b (request req_d79c08b293664301ada2a69af665ae92)]
+ok   [s2/B] B2 stale rollback: status().revision unchanged  [before 67 after 67 expected 67]
+ok   [s2/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s2/B] B2 stale rollback: generation unchanged  [{'c22-02-b': 1} -> {'c22-02-b': 1}]
+ok   [s2/B] B2 stale rollback: history ids unchanged  [{'c22-02-b': [67, 66]} -> {'c22-02-b': [67, 66]}]
+ok   [s2/B] B2 stale rollback: pod ids unchanged  [{'c22-02-b': ['c22-02-b:0:369']} -> {'c22-02-b': ['c22-02-b:0:369']}]
+ok   [s2/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.4/0.4 s, 1979 bytes each]
+ok   [s2/B] B3: the current version commits the rollback and returns revision 68  [Deployment.revision 68 status 68]
+ok   [s2/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [2/B] B3 values {"r2": 67, "r3": 68, "version": 68}
+info [2/B] settle B3 {"seconds": 3.6}
+ok   [s2/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-02-b (request req_e04ef8a06402442ba4a87bc3fbefef15)]
+ok   [s2/B] B4 stale rollback: status().revision unchanged  [before 68 after 68 expected 68]
+ok   [s2/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s2/B] B4 stale rollback: generation unchanged  [{'c22-02-b': 1} -> {'c22-02-b': 1}]
+ok   [s2/B] B4 stale rollback: history ids unchanged  [{'c22-02-b': [68, 67, 66]} -> {'c22-02-b': [68, 67, 66]}]
+ok   [s2/B] B4 stale rollback: pod ids unchanged  [{'c22-02-b': []} -> {'c22-02-b': []}]
+ok   [s2/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.3/0.3 s, 2593 bytes each]
+ok   [s2/B] B5: the current version commits the rollback and returns revision 69  [Deployment.revision 69 status 69]
+ok   [s2/B] B5: y declares the scale of revision r2  [scale 1 (want 1)]
+ok   [s2/B] B6: status().revision 69 on m1, m2 and m4 within 5 s  [{'m1': 69, 'm2': 69, 'm4': 69} after 0.06 s]
+=== seed 2 done in 84.3 s, 0 failed lines, load 45.64 36.98 20.57
+=== seed 3: leader m2 (0000000000000002), order ['B', 'W', 'D', 'U'], controllers/scales {'B': ('m4', 2), 'W': ('m4', 1), 'D': ('m4', 1), 'U': ('m2', 2)}, load 45.64 36.98 20.57
+info [3/B] plan {"controller": "m4", "scale": 2, "v0": "v577539"}
+ok   [s3/B] B1: the deploy creates 1 app(s), action created, revision 70 -> 71  [action created Deployment.revision 71 status 71]
+ok   [s3/B] B1: scale-only deploy raises the revision by 1 (71 -> 72)  [Deployment.revision 72, status().revision 72, action updated]
+ok   [s3/B] B1: the generation of y does not move on the scale-only deploy
+info [3/B] B1 values {"r1": 71, "r2": 72, "v1": 71, "v2": 72}
+info [3/B] settle B1 {"seconds": 4.3}
+ok   [s3/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-03-b (request req_d490071baa30493db539602044569633)]
+ok   [s3/B] B2 stale rollback: status().revision unchanged  [before 72 after 72 expected 72]
+ok   [s3/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s3/B] B2 stale rollback: generation unchanged  [{'c22-03-b': 1} -> {'c22-03-b': 1}]
+ok   [s3/B] B2 stale rollback: history ids unchanged  [{'c22-03-b': [72, 71]} -> {'c22-03-b': [72, 71]}]
+ok   [s3/B] B2 stale rollback: pod ids unchanged  [{'c22-03-b': ['c22-03-b:0:388', 'c22-03-b:1:388']} -> {'c22-03-b': ['c22-03-b:0:388', 'c22-03-b:1:388']}]
+ok   [s3/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.4/0.4 s, 1979 bytes each]
+ok   [s3/B] B3: the current version commits the rollback and returns revision 73  [Deployment.revision 73 status 73]
+ok   [s3/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [3/B] B3 values {"r2": 72, "r3": 73, "version": 73}
+info [3/B] settle B3 {"seconds": 3.0}
+ok   [s3/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-03-b (request req_82680e7bd7e8466caf66662253cc2f63)]
+ok   [s3/B] B4 stale rollback: status().revision unchanged  [before 73 after 73 expected 73]
+ok   [s3/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s3/B] B4 stale rollback: generation unchanged  [{'c22-03-b': 1} -> {'c22-03-b': 1}]
+ok   [s3/B] B4 stale rollback: history ids unchanged  [{'c22-03-b': [73, 72, 71]} -> {'c22-03-b': [73, 72, 71]}]
+ok   [s3/B] B4 stale rollback: pod ids unchanged  [{'c22-03-b': []} -> {'c22-03-b': []}]
+ok   [s3/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.4/0.6 s, 2593 bytes each]
+ok   [s3/B] B5: the current version commits the rollback and returns revision 74  [Deployment.revision 74 status 74]
+ok   [s3/B] B5: y declares the scale of revision r2  [scale 2 (want 2)]
+ok   [s3/B] B6: status().revision 74 on m1, m2 and m4 within 5 s  [{'m1': 74, 'm2': 74, 'm4': 74} after 0.10 s]
+info [3/W] plan {"controller": "m4", "scale": 1, "scale_only_app": "c22-03-wb", "va": "v201058", "vb": "v751984"}
+ok   [s3/W] W1: the deploy creates 2 app(s), action created, revision 75 -> 76  [action created Deployment.revision 76 status 76]
+ok   [s3/W] W2: a preview of the batch taken at r1 writes nothing  [status 76]
+ok   [s3/W] W2: scale-only deploy raises the revision by 1 (76 -> 77)  [Deployment.revision 77, status().revision 77, action updated]
+info [3/W] settle W2 {"seconds": 5.6}
+ok   [s3/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[1]: app/c22-03-wb changed after the preview; make the preview again (request req_0f3cfd4f1]
+ok   [s3/W] W3 stale batch preview: status().revision unchanged  [before 77 after 77 expected 77]
+ok   [s3/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s3/W] W3 stale batch preview: generation unchanged  [{'c22-03-wa': 1, 'c22-03-wb': 1} -> {'c22-03-wa': 1, 'c22-03-wb': 1}]
+ok   [s3/W] W3 stale batch preview: history ids unchanged  [{'c22-03-wa': [76], 'c22-03-wb': [77, 76]} -> {'c22-03-wa': [76], 'c22-03-wb': [77, 76]}]
+ok   [s3/W] W3 stale batch preview: pod ids unchanged  [{'c22-03-wa': [], 'c22-03-wb': ['c22-03-wb:0:414']} -> {'c22-03-wa': [], 'c22-03-wb': ['c22-03-wb:0:414']}]
+ok   [s3/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.6/0.7 s, 3282 bytes each]
+ok   [s3/W] W4: a preview of the batch taken at r2 writes nothing  [status 77]
+ok   [s3/W] W4: the current preview commits both apps with one revision 78  [Deployment.revision 78 status 78 action updated]
+ok   [s3/W] W4: both apps declare the new V  [v201058/v751984 want v201058/v751984]
+ok   [s3/W] W5: status().revision 78 on m1, m2 and m4 within 5 s  [{'m1': 78, 'm2': 78, 'm4': 78} after 0.16 s]
+info [3/D] plan {"controller": "m4", "scale": 1, "v0": "v567252", "v1": "v877093", "reads": ["resources", "status", "apps.get", "jobs.list", "apps.pods", "apps.status"]}
+ok   [s3/D] D1: the deploy creates 1 app(s), action created, revision 80 -> 81  [action created Deployment.revision 81 status 81]
+ok   [s3/D] D2: 6 read-only calls leave the revision at 81  [['resources', 'status', 'apps.get', 'jobs.list', 'apps.pods', 'apps.status']; status().revision 81]
+ok   [s3/D] D3: the identical deploy is unchanged and leaves the revision at 81  [action unchanged Deployment.revision 81 status 81 version 81 (was 81)]
+ok   [s3/D] D4: a preview taken at the revision r1 writes nothing  [status 81]
+ok   [s3/D] D5: scale-only deploy raises the revision by 1 (81 -> 82)  [Deployment.revision 82, status().revision 82, action updated]
+ok   [s3/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [3/D] D5 values {"r1": 81, "r2": 82, "version_after_scale": 82, "generation": 1}
+info [3/D] settle D5 {"seconds": 6.0}
+ok   [s3/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-03-d changed after the preview; make the preview again (request req_88d9633395]
+ok   [s3/D] D6 stale preview deploy: status().revision unchanged  [before 82 after 82 expected 82]
+ok   [s3/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s3/D] D6 stale preview deploy: generation unchanged  [{'c22-03-d': 1} -> {'c22-03-d': 1}]
+ok   [s3/D] D6 stale preview deploy: history ids unchanged  [{'c22-03-d': [82, 81]} -> {'c22-03-d': [82, 81]}]
+ok   [s3/D] D6 stale preview deploy: pod ids unchanged  [{'c22-03-d': ['c22-03-d:0:438']} -> {'c22-03-d': ['c22-03-d:0:438']}]
+ok   [s3/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.6/0.6 s, 1979 bytes each]
+ok   [s3/D] D7: a preview taken at the revision r2 writes nothing  [status 82]
+ok   [s3/D] D7: the current preview commits and returns revision 83  [Deployment.revision 83 status 83]
+ok   [s3/D] D7: the app declares V and scale of the committed preview  [V v877093 (want v877093) scale 1 (want 1)]
+ok   [s3/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [3/D] D7 values {"r2": 82, "r3": 83, "version": 83, "generation": 2}
+info [3/D] settle D7 {"seconds": 16.1}
+ok   [s3/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-03-d (request req_6197ece1b4324ce58f8c4f57f8030281)]
+ok   [s3/D] D8 stale remove: status().revision unchanged  [before 83 after 83 expected 83]
+ok   [s3/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s3/D] D8 stale remove: generation unchanged  [{'c22-03-d': 2} -> {'c22-03-d': 2}]
+ok   [s3/D] D8 stale remove: history ids unchanged  [{'c22-03-d': [83, 82, 81]} -> {'c22-03-d': [83, 82, 81]}]
+ok   [s3/D] D8 stale remove: pod ids unchanged  [{'c22-03-d': ['c22-03-d:0:446']} -> {'c22-03-d': ['c22-03-d:0:446']}]
+ok   [s3/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.8/1.0 s, 2593 bytes each]
+ok   [s3/D] D9: remove with the current version succeeds, revision 83 -> 84  [status 84, raw answer {'removed': True, 'revision': 84}]
+ok   [s3/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-03-d" not found (request req_a3f25088c5dc4cf48835106a1b236f97)]
+ok   [s3/D] D10: status().revision 84 on m1, m2 and m4 within 5 s  [{'m1': 84, 'm2': 84, 'm4': 84} after 0.12 s]
+info [3/U] plan {"controller": "m2", "scale": 2, "v0": "v408878"}
+ok   [s3/U] U1: the deploy creates 1 app(s), action created, revision 84 -> 85  [action created Deployment.revision 85 status 85]
+ok   [s3/U] U1: scale-only deploy raises the revision by 1 (85 -> 86)  [Deployment.revision 86, status().revision 86, action updated]
+info [3/U] U1 values {"r1": 85, "r2": 86, "version_before": 85, "version_after": 86}
+ok   [s3/U] U2: rollback without if_version commits although the version read earlier is stale, revision 86 -> 87  [Deployment.revision 87 status 87; version read earlier 85, current before the call 86]
+ok   [s3/U] U3: remove without if_version commits, revision 87 -> 88  [status 88, raw answer {'removed': True, 'revision': 88}]
+ok   [s3/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-03-u" not found (request req_340026797ef047888e9b2482336126d7)]
+=== seed 3 done in 49.7 s, 0 failed lines, load 43.35 37.48 21.59
+=== seed 4: leader m2 (0000000000000002), order ['B', 'U', 'D', 'W'], controllers/scales {'B': ('m2', 1), 'U': ('m1', 1), 'D': ('m1', 2), 'W': ('m4', 2)}, load 43.35 37.48 21.59
+info [4/B] plan {"controller": "m2", "scale": 1, "v0": "v839335"}
+ok   [s4/B] B1: the deploy creates 1 app(s), action created, revision 88 -> 89  [action created Deployment.revision 89 status 89]
+ok   [s4/B] B1: scale-only deploy raises the revision by 1 (89 -> 90)  [Deployment.revision 90, status().revision 90, action updated]
+ok   [s4/B] B1: the generation of y does not move on the scale-only deploy
+info [4/B] B1 values {"r1": 89, "r2": 90, "v1": 89, "v2": 90}
+info [4/B] settle B1 {"seconds": 4.4}
+ok   [s4/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-04-b (request req_9183d62807764d81affd6efdcb776657)]
+ok   [s4/B] B2 stale rollback: status().revision unchanged  [before 90 after 90 expected 90]
+ok   [s4/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s4/B] B2 stale rollback: generation unchanged  [{'c22-04-b': 1} -> {'c22-04-b': 1}]
+ok   [s4/B] B2 stale rollback: history ids unchanged  [{'c22-04-b': [90, 89]} -> {'c22-04-b': [90, 89]}]
+ok   [s4/B] B2 stale rollback: pod ids unchanged  [{'c22-04-b': ['c22-04-b:0:473']} -> {'c22-04-b': ['c22-04-b:0:473']}]
+ok   [s4/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.7/0.8 s, 1979 bytes each]
+ok   [s4/B] B3: the current version commits the rollback and returns revision 91  [Deployment.revision 91 status 91]
+ok   [s4/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [4/B] B3 values {"r2": 90, "r3": 91, "version": 91}
+info [4/B] settle B3 {"seconds": 3.7}
+ok   [s4/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-04-b (request req_f2568632fa42476e99ada0299bac6c38)]
+ok   [s4/B] B4 stale rollback: status().revision unchanged  [before 91 after 91 expected 91]
+ok   [s4/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s4/B] B4 stale rollback: generation unchanged  [{'c22-04-b': 1} -> {'c22-04-b': 1}]
+ok   [s4/B] B4 stale rollback: history ids unchanged  [{'c22-04-b': [91, 90, 89]} -> {'c22-04-b': [91, 90, 89]}]
+ok   [s4/B] B4 stale rollback: pod ids unchanged  [{'c22-04-b': []} -> {'c22-04-b': []}]
+ok   [s4/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.5/0.5 s, 2593 bytes each]
+ok   [s4/B] B5: the current version commits the rollback and returns revision 92  [Deployment.revision 92 status 92]
+ok   [s4/B] B5: y declares the scale of revision r2  [scale 1 (want 1)]
+ok   [s4/B] B6: status().revision 92 on m1, m2 and m4 within 5 s  [{'m1': 92, 'm2': 92, 'm4': 92} after 0.05 s]
+info [4/U] plan {"controller": "m1", "scale": 1, "v0": "v802331"}
+ok   [s4/U] U1: the deploy creates 1 app(s), action created, revision 93 -> 94  [action created Deployment.revision 94 status 94]
+ok   [s4/U] U1: scale-only deploy raises the revision by 1 (94 -> 95)  [Deployment.revision 95, status().revision 95, action updated]
+info [4/U] U1 values {"r1": 94, "r2": 95, "version_before": 94, "version_after": 95}
+ok   [s4/U] U2: rollback without if_version commits although the version read earlier is stale, revision 95 -> 96  [Deployment.revision 96 status 96; version read earlier 94, current before the call 95]
+ok   [s4/U] U3: remove without if_version commits, revision 96 -> 97  [status 97, raw answer {'removed': True, 'revision': 97}]
+ok   [s4/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-04-u" not found (request req_579186274a564bc9be8a8e0a9f8bfe0d)]
+info [4/D] plan {"controller": "m1", "scale": 2, "v0": "v61705", "v1": "v232708", "reads": ["apps.pods", "resources", "apps.get", "apps.list", "apps.status"]}
+ok   [s4/D] D1: the deploy creates 1 app(s), action created, revision 97 -> 98  [action created Deployment.revision 98 status 98]
+ok   [s4/D] D2: 5 read-only calls leave the revision at 98  [['apps.pods', 'resources', 'apps.get', 'apps.list', 'apps.status']; status().revision 98]
+ok   [s4/D] D3: the identical deploy is unchanged and leaves the revision at 98  [action unchanged Deployment.revision 98 status 98 version 98 (was 98)]
+ok   [s4/D] D4: a preview taken at the revision r1 writes nothing  [status 98]
+ok   [s4/D] D5: scale-only deploy raises the revision by 1 (98 -> 99)  [Deployment.revision 99, status().revision 99, action updated]
+ok   [s4/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [4/D] D5 values {"r1": 98, "r2": 99, "version_after_scale": 99, "generation": 1}
+info [4/D] settle D5 {"seconds": 5.8}
+ok   [s4/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-04-d changed after the preview; make the preview again (request req_890b4ddb84]
+ok   [s4/D] D6 stale preview deploy: status().revision unchanged  [before 99 after 99 expected 99]
+ok   [s4/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s4/D] D6 stale preview deploy: generation unchanged  [{'c22-04-d': 1} -> {'c22-04-d': 1}]
+ok   [s4/D] D6 stale preview deploy: history ids unchanged  [{'c22-04-d': [99, 98]} -> {'c22-04-d': [99, 98]}]
+ok   [s4/D] D6 stale preview deploy: pod ids unchanged  [{'c22-04-d': ['c22-04-d:0:498', 'c22-04-d:1:498']} -> {'c22-04-d': ['c22-04-d:0:498', 'c22-04-d:1:498']}]
+ok   [s4/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.3/0.3 s, 1976 bytes each]
+ok   [s4/D] D7: a preview taken at the revision r2 writes nothing  [status 99]
+ok   [s4/D] D7: the current preview commits and returns revision 100  [Deployment.revision 100 status 100]
+ok   [s4/D] D7: the app declares V and scale of the committed preview  [V v232708 (want v232708) scale 2 (want 2)]
+ok   [s4/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [4/D] D7 values {"r2": 99, "r3": 100, "version": 100, "generation": 2}
+info [4/D] settle D7 {"seconds": 31.5}
+ok   [s4/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-04-d (request req_932442b4177443f0a41c57a1708b4329)]
+ok   [s4/D] D8 stale remove: status().revision unchanged  [before 100 after 100 expected 100]
+ok   [s4/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s4/D] D8 stale remove: generation unchanged  [{'c22-04-d': 2} -> {'c22-04-d': 2}]
+ok   [s4/D] D8 stale remove: history ids unchanged  [{'c22-04-d': [100, 99, 98]} -> {'c22-04-d': [100, 99, 98]}]
+ok   [s4/D] D8 stale remove: pod ids unchanged  [{'c22-04-d': ['c22-04-d:0:509', 'c22-04-d:1:521']} -> {'c22-04-d': ['c22-04-d:0:509', 'c22-04-d:1:521']}]
+ok   [s4/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.6/0.9 s, 2594 bytes each]
+ok   [s4/D] D9: remove with the current version succeeds, revision 100 -> 101  [status 101, raw answer {'removed': True, 'revision': 101}]
+ok   [s4/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-04-d" not found (request req_7e2b691c94c94df0abaca9f0dbbfd3bc)]
+ok   [s4/D] D10: status().revision 101 on m1, m2 and m4 within 5 s  [{'m1': 101, 'm2': 101, 'm4': 101} after 0.28 s]
+info [4/W] plan {"controller": "m4", "scale": 2, "scale_only_app": "c22-04-wa", "va": "v988764", "vb": "v972528"}
+ok   [s4/W] W1: the deploy creates 2 app(s), action created, revision 101 -> 102  [action created Deployment.revision 102 status 102]
+ok   [s4/W] W2: a preview of the batch taken at r1 writes nothing  [status 102]
+ok   [s4/W] W2: scale-only deploy raises the revision by 1 (102 -> 103)  [Deployment.revision 103, status().revision 103, action updated]
+info [4/W] settle W2 {"seconds": 5.3}
+ok   [s4/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-04-wa changed after the preview; make the preview again (request req_04e4dc793]
+ok   [s4/W] W3 stale batch preview: status().revision unchanged  [before 103 after 103 expected 103]
+ok   [s4/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s4/W] W3 stale batch preview: generation unchanged  [{'c22-04-wa': 1, 'c22-04-wb': 1} -> {'c22-04-wa': 1, 'c22-04-wb': 1}]
+ok   [s4/W] W3 stale batch preview: history ids unchanged  [{'c22-04-wa': [103, 102], 'c22-04-wb': [102]} -> {'c22-04-wa': [103, 102], 'c22-04-wb': [102]}]
+ok   [s4/W] W3 stale batch preview: pod ids unchanged  [{'c22-04-wa': ['c22-04-wa:0:541', 'c22-04-wa:1:541'], 'c22-04-wb': []} -> {'c22-04-wa': ['c22-04-wa:0:541', 'c22-04-wa:1:541'], 'c22-04-wb': []}]
+ok   [s4/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.7/0.8 s, 3288 bytes each]
+ok   [s4/W] W4: a preview of the batch taken at r2 writes nothing  [status 103]
+ok   [s4/W] W4: the current preview commits both apps with one revision 104  [Deployment.revision 104 status 104 action updated]
+ok   [s4/W] W4: both apps declare the new V  [v988764/v972528 want v988764/v972528]
+ok   [s4/W] W5: status().revision 104 on m1, m2 and m4 within 5 s  [{'m1': 104, 'm2': 104, 'm4': 104} after 0.20 s]
+=== seed 4 done in 63.5 s, 0 failed lines, load 39.66 37.16 22.46
+=== seed 5: leader m2 (0000000000000002), order ['W', 'U', 'B', 'D'], controllers/scales {'W': ('m2', 1), 'U': ('m4', 1), 'B': ('m1', 1), 'D': ('m2', 2)}, load 39.66 37.16 22.46
+info [5/W] plan {"controller": "m2", "scale": 1, "scale_only_app": "c22-05-wa", "va": "v258550", "vb": "v399253"}
+ok   [s5/W] W1: the deploy creates 2 app(s), action created, revision 106 -> 107  [action created Deployment.revision 107 status 107]
+ok   [s5/W] W2: a preview of the batch taken at r1 writes nothing  [status 107]
+ok   [s5/W] W2: scale-only deploy raises the revision by 1 (107 -> 108)  [Deployment.revision 108, status().revision 108, action updated]
+info [5/W] settle W2 {"seconds": 5.4}
+ok   [s5/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-05-wa changed after the preview; make the preview again (request req_99915ff5c]
+ok   [s5/W] W3 stale batch preview: status().revision unchanged  [before 108 after 108 expected 108]
+ok   [s5/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s5/W] W3 stale batch preview: generation unchanged  [{'c22-05-wa': 1, 'c22-05-wb': 1} -> {'c22-05-wa': 1, 'c22-05-wb': 1}]
+ok   [s5/W] W3 stale batch preview: history ids unchanged  [{'c22-05-wa': [108, 107], 'c22-05-wb': [107]} -> {'c22-05-wa': [108, 107], 'c22-05-wb': [107]}]
+ok   [s5/W] W3 stale batch preview: pod ids unchanged  [{'c22-05-wa': ['c22-05-wa:0:564'], 'c22-05-wb': []} -> {'c22-05-wa': ['c22-05-wa:0:564'], 'c22-05-wb': []}]
+ok   [s5/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.5/0.6 s, 3288 bytes each]
+ok   [s5/W] W4: a preview of the batch taken at r2 writes nothing  [status 108]
+ok   [s5/W] W4: the current preview commits both apps with one revision 109  [Deployment.revision 109 status 109 action updated]
+ok   [s5/W] W4: both apps declare the new V  [v258550/v399253 want v258550/v399253]
+ok   [s5/W] W5: status().revision 109 on m1, m2 and m4 within 5 s  [{'m1': 109, 'm2': 109, 'm4': 109} after 0.08 s]
+info [5/U] plan {"controller": "m4", "scale": 1, "v0": "v601820"}
+ok   [s5/U] U1: the deploy creates 1 app(s), action created, revision 111 -> 112  [action created Deployment.revision 112 status 112]
+ok   [s5/U] U1: scale-only deploy raises the revision by 1 (112 -> 113)  [Deployment.revision 113, status().revision 113, action updated]
+info [5/U] U1 values {"r1": 112, "r2": 113, "version_before": 112, "version_after": 113}
+ok   [s5/U] U2: rollback without if_version commits although the version read earlier is stale, revision 113 -> 114  [Deployment.revision 114 status 114; version read earlier 112, current before the call 113]
+ok   [s5/U] U3: remove without if_version commits, revision 114 -> 115  [status 115, raw answer {'removed': True, 'revision': 115}]
+ok   [s5/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-05-u" not found (request req_a8071e569a124911a0dca05a694011df)]
+info [5/B] plan {"controller": "m1", "scale": 1, "v0": "v261442"}
+ok   [s5/B] B1: the deploy creates 1 app(s), action created, revision 115 -> 116  [action created Deployment.revision 116 status 116]
+ok   [s5/B] B1: scale-only deploy raises the revision by 1 (116 -> 117)  [Deployment.revision 117, status().revision 117, action updated]
+ok   [s5/B] B1: the generation of y does not move on the scale-only deploy
+info [5/B] B1 values {"r1": 116, "r2": 117, "v1": 116, "v2": 117}
+info [5/B] settle B1 {"seconds": 5.1}
+ok   [s5/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-05-b (request req_fab6bcf1d6584f28bece1b731295fce0)]
+ok   [s5/B] B2 stale rollback: status().revision unchanged  [before 117 after 117 expected 117]
+ok   [s5/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s5/B] B2 stale rollback: generation unchanged  [{'c22-05-b': 1} -> {'c22-05-b': 1}]
+ok   [s5/B] B2 stale rollback: history ids unchanged  [{'c22-05-b': [117, 116]} -> {'c22-05-b': [117, 116]}]
+ok   [s5/B] B2 stale rollback: pod ids unchanged  [{'c22-05-b': ['c22-05-b:0:590']} -> {'c22-05-b': ['c22-05-b:0:590']}]
+ok   [s5/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.3/0.3 s, 1983 bytes each]
+ok   [s5/B] B3: the current version commits the rollback and returns revision 118  [Deployment.revision 118 status 118]
+ok   [s5/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [5/B] B3 values {"r2": 117, "r3": 118, "version": 118}
+info [5/B] settle B3 {"seconds": 5.0}
+ok   [s5/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-05-b (request req_9242065b1a45448590eba132628dc231)]
+ok   [s5/B] B4 stale rollback: status().revision unchanged  [before 118 after 118 expected 118]
+ok   [s5/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s5/B] B4 stale rollback: generation unchanged  [{'c22-05-b': 1} -> {'c22-05-b': 1}]
+ok   [s5/B] B4 stale rollback: history ids unchanged  [{'c22-05-b': [118, 117, 116]} -> {'c22-05-b': [118, 117, 116]}]
+ok   [s5/B] B4 stale rollback: pod ids unchanged  [{'c22-05-b': []} -> {'c22-05-b': []}]
+ok   [s5/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.3/0.3 s, 2598 bytes each]
+ok   [s5/B] B5: the current version commits the rollback and returns revision 119  [Deployment.revision 119 status 119]
+ok   [s5/B] B5: y declares the scale of revision r2  [scale 1 (want 1)]
+ok   [s5/B] B6: status().revision 119 on m1, m2 and m4 within 5 s  [{'m1': 119, 'm2': 119, 'm4': 119} after 0.06 s]
+info [5/D] plan {"controller": "m2", "scale": 2, "v0": "v13751", "v1": "v766701", "reads": ["resources", "apps.status", "apps.get", "apps.history"]}
+ok   [s5/D] D1: the deploy creates 1 app(s), action created, revision 120 -> 121  [action created Deployment.revision 121 status 121]
+ok   [s5/D] D2: 4 read-only calls leave the revision at 121  [['resources', 'apps.status', 'apps.get', 'apps.history']; status().revision 121]
+ok   [s5/D] D3: the identical deploy is unchanged and leaves the revision at 121  [action unchanged Deployment.revision 121 status 121 version 121 (was 121)]
+ok   [s5/D] D4: a preview taken at the revision r1 writes nothing  [status 121]
+ok   [s5/D] D5: scale-only deploy raises the revision by 1 (121 -> 122)  [Deployment.revision 122, status().revision 122, action updated]
+ok   [s5/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [5/D] D5 values {"r1": 121, "r2": 122, "version_after_scale": 122, "generation": 1}
+info [5/D] settle D5 {"seconds": 6.1}
+ok   [s5/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-05-d changed after the preview; make the preview again (request req_b24bc63837]
+ok   [s5/D] D6 stale preview deploy: status().revision unchanged  [before 122 after 122 expected 122]
+ok   [s5/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s5/D] D6 stale preview deploy: generation unchanged  [{'c22-05-d': 1} -> {'c22-05-d': 1}]
+ok   [s5/D] D6 stale preview deploy: history ids unchanged  [{'c22-05-d': [122, 121]} -> {'c22-05-d': [122, 121]}]
+ok   [s5/D] D6 stale preview deploy: pod ids unchanged  [{'c22-05-d': ['c22-05-d:0:611', 'c22-05-d:1:611']} -> {'c22-05-d': ['c22-05-d:0:611', 'c22-05-d:1:611']}]
+ok   [s5/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.3/0.3 s, 1980 bytes each]
+ok   [s5/D] D7: a preview taken at the revision r2 writes nothing  [status 122]
+ok   [s5/D] D7: the current preview commits and returns revision 123  [Deployment.revision 123 status 123]
+ok   [s5/D] D7: the app declares V and scale of the committed preview  [V v766701 (want v766701) scale 2 (want 2)]
+ok   [s5/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [5/D] D7 values {"r2": 122, "r3": 123, "version": 123, "generation": 2}
+info [5/D] settle D7 {"seconds": 31.7}
+ok   [s5/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-05-d (request req_d4dde6c36b5d4528babc8338f6b40f7b)]
+ok   [s5/D] D8 stale remove: status().revision unchanged  [before 123 after 123 expected 123]
+ok   [s5/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s5/D] D8 stale remove: generation unchanged  [{'c22-05-d': 2} -> {'c22-05-d': 2}]
+ok   [s5/D] D8 stale remove: history ids unchanged  [{'c22-05-d': [123, 122, 121]} -> {'c22-05-d': [123, 122, 121]}]
+ok   [s5/D] D8 stale remove: pod ids unchanged  [{'c22-05-d': ['c22-05-d:0:621', 'c22-05-d:1:633']} -> {'c22-05-d': ['c22-05-d:0:621', 'c22-05-d:1:633']}]
+ok   [s5/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.5/0.5 s, 2596 bytes each]
+ok   [s5/D] D9: remove with the current version succeeds, revision 123 -> 124  [status 124, raw answer {'removed': True, 'revision': 124}]
+ok   [s5/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-05-d" not found (request req_955b3b0307b84875bc621c109ad23da5)]
+ok   [s5/D] D10: status().revision 124 on m1, m2 and m4 within 5 s  [{'m1': 124, 'm2': 124, 'm4': 124} after 0.08 s]
+=== seed 5 done in 62.2 s, 0 failed lines, load 35.74 36.37 23.18
+=== seed 6: leader m2 (0000000000000002), order ['D', 'B', 'W', 'U'], controllers/scales {'D': ('m1', 1), 'B': ('m4', 2), 'W': ('m4', 2), 'U': ('m2', 1)}, load 35.74 36.37 23.18
+info [6/D] plan {"controller": "m1", "scale": 1, "v0": "v285944", "v1": "v512587", "reads": ["resources", "apps.pods", "jobs.list", "apps.list"]}
+ok   [s6/D] D1: the deploy creates 1 app(s), action created, revision 124 -> 125  [action created Deployment.revision 125 status 125]
+ok   [s6/D] D2: 4 read-only calls leave the revision at 125  [['resources', 'apps.pods', 'jobs.list', 'apps.list']; status().revision 125]
+ok   [s6/D] D3: the identical deploy is unchanged and leaves the revision at 125  [action unchanged Deployment.revision 125 status 125 version 125 (was 125)]
+ok   [s6/D] D4: a preview taken at the revision r1 writes nothing  [status 125]
+ok   [s6/D] D5: scale-only deploy raises the revision by 1 (125 -> 126)  [Deployment.revision 126, status().revision 126, action updated]
+ok   [s6/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [6/D] D5 values {"r1": 125, "r2": 126, "version_after_scale": 126, "generation": 1}
+info [6/D] settle D5 {"seconds": 7.0}
+ok   [s6/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-06-d changed after the preview; make the preview again (request req_61142a0203]
+ok   [s6/D] D6 stale preview deploy: status().revision unchanged  [before 126 after 126 expected 126]
+ok   [s6/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s6/D] D6 stale preview deploy: generation unchanged  [{'c22-06-d': 1} -> {'c22-06-d': 1}]
+ok   [s6/D] D6 stale preview deploy: history ids unchanged  [{'c22-06-d': [126, 125]} -> {'c22-06-d': [126, 125]}]
+ok   [s6/D] D6 stale preview deploy: pod ids unchanged  [{'c22-06-d': ['c22-06-d:0:655']} -> {'c22-06-d': ['c22-06-d:0:655']}]
+ok   [s6/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.6/0.8 s, 1984 bytes each]
+ok   [s6/D] D7: a preview taken at the revision r2 writes nothing  [status 126]
+ok   [s6/D] D7: the current preview commits and returns revision 127  [Deployment.revision 127 status 127]
+ok   [s6/D] D7: the app declares V and scale of the committed preview  [V v512587 (want v512587) scale 1 (want 1)]
+ok   [s6/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [6/D] D7 values {"r2": 126, "r3": 127, "version": 127, "generation": 2}
+info [6/D] settle D7 {"seconds": 21.8}
+ok   [s6/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-06-d (request req_156974aa260d463b901668ec7b706f3d)]
+ok   [s6/D] D8 stale remove: status().revision unchanged  [before 127 after 127 expected 127]
+ok   [s6/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s6/D] D8 stale remove: generation unchanged  [{'c22-06-d': 2} -> {'c22-06-d': 2}]
+ok   [s6/D] D8 stale remove: history ids unchanged  [{'c22-06-d': [127, 126, 125]} -> {'c22-06-d': [127, 126, 125]}]
+ok   [s6/D] D8 stale remove: pod ids unchanged  [{'c22-06-d': ['c22-06-d:0:663']} -> {'c22-06-d': ['c22-06-d:0:663']}]
+ok   [s6/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.9/0.9 s, 2599 bytes each]
+ok   [s6/D] D9: remove with the current version succeeds, revision 127 -> 128  [status 128, raw answer {'removed': True, 'revision': 128}]
+ok   [s6/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-06-d" not found (request req_538a37e55e4f4f309fedb9d236e61a0b)]
+ok   [s6/D] D10: status().revision 128 on m1, m2 and m4 within 5 s  [{'m1': 128, 'm2': 128, 'm4': 128} after 0.13 s]
+info [6/B] plan {"controller": "m4", "scale": 2, "v0": "v202359"}
+ok   [s6/B] B1: the deploy creates 1 app(s), action created, revision 128 -> 129  [action created Deployment.revision 129 status 129]
+ok   [s6/B] B1: scale-only deploy raises the revision by 1 (129 -> 130)  [Deployment.revision 130, status().revision 130, action updated]
+ok   [s6/B] B1: the generation of y does not move on the scale-only deploy
+info [6/B] B1 values {"r1": 129, "r2": 130, "v1": 129, "v2": 130}
+info [6/B] settle B1 {"seconds": 6.8}
+ok   [s6/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-06-b (request req_9be25502a3a244a0bafa7e19e2c0ce2c)]
+ok   [s6/B] B2 stale rollback: status().revision unchanged  [before 130 after 130 expected 130]
+ok   [s6/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s6/B] B2 stale rollback: generation unchanged  [{'c22-06-b': 1} -> {'c22-06-b': 1}]
+ok   [s6/B] B2 stale rollback: history ids unchanged  [{'c22-06-b': [130, 129]} -> {'c22-06-b': [130, 129]}]
+ok   [s6/B] B2 stale rollback: pod ids unchanged  [{'c22-06-b': ['c22-06-b:0:689', 'c22-06-b:1:689']} -> {'c22-06-b': ['c22-06-b:0:689', 'c22-06-b:1:689']}]
+ok   [s6/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.7/0.5 s, 1984 bytes each]
+ok   [s6/B] B3: the current version commits the rollback and returns revision 131  [Deployment.revision 131 status 131]
+ok   [s6/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [6/B] B3 values {"r2": 130, "r3": 131, "version": 131}
+info [6/B] settle B3 {"seconds": 5.0}
+ok   [s6/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-06-b (request req_c5ab6a8a7f8e4b9fb5bb81ddefb7a5e5)]
+ok   [s6/B] B4 stale rollback: status().revision unchanged  [before 131 after 131 expected 131]
+ok   [s6/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s6/B] B4 stale rollback: generation unchanged  [{'c22-06-b': 1} -> {'c22-06-b': 1}]
+ok   [s6/B] B4 stale rollback: history ids unchanged  [{'c22-06-b': [131, 130, 129]} -> {'c22-06-b': [131, 130, 129]}]
+ok   [s6/B] B4 stale rollback: pod ids unchanged  [{'c22-06-b': []} -> {'c22-06-b': []}]
+ok   [s6/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.3 s, 2599 bytes each]
+ok   [s6/B] B5: the current version commits the rollback and returns revision 132  [Deployment.revision 132 status 132]
+ok   [s6/B] B5: y declares the scale of revision r2  [scale 2 (want 2)]
+ok   [s6/B] B6: status().revision 132 on m1, m2 and m4 within 5 s  [{'m1': 132, 'm2': 132, 'm4': 132} after 0.08 s]
+info [6/W] plan {"controller": "m4", "scale": 2, "scale_only_app": "c22-06-wb", "va": "v580507", "vb": "v733503"}
+ok   [s6/W] W1: the deploy creates 2 app(s), action created, revision 133 -> 134  [action created Deployment.revision 134 status 134]
+ok   [s6/W] W2: a preview of the batch taken at r1 writes nothing  [status 134]
+ok   [s6/W] W2: scale-only deploy raises the revision by 1 (134 -> 135)  [Deployment.revision 135, status().revision 135, action updated]
+info [6/W] settle W2 {"seconds": 5.8}
+ok   [s6/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[1]: app/c22-06-wb changed after the preview; make the preview again (request req_1146e31f1]
+ok   [s6/W] W3 stale batch preview: status().revision unchanged  [before 135 after 135 expected 135]
+ok   [s6/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s6/W] W3 stale batch preview: generation unchanged  [{'c22-06-wa': 1, 'c22-06-wb': 1} -> {'c22-06-wa': 1, 'c22-06-wb': 1}]
+ok   [s6/W] W3 stale batch preview: history ids unchanged  [{'c22-06-wa': [134], 'c22-06-wb': [135, 134]} -> {'c22-06-wa': [134], 'c22-06-wb': [135, 134]}]
+ok   [s6/W] W3 stale batch preview: pod ids unchanged  [{'c22-06-wa': [], 'c22-06-wb': ['c22-06-wb:0:713', 'c22-06-wb:1:713']} -> {'c22-06-wa': [], 'c22-06-wb': ['c22-06-wb:0:713', 'c22-06-wb:1:713']}]
+ok   [s6/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.4/0.4 s, 3289 bytes each]
+ok   [s6/W] W4: a preview of the batch taken at r2 writes nothing  [status 135]
+ok   [s6/W] W4: the current preview commits both apps with one revision 136  [Deployment.revision 136 status 136 action updated]
+ok   [s6/W] W4: both apps declare the new V  [v580507/v733503 want v580507/v733503]
+ok   [s6/W] W5: status().revision 136 on m1, m2 and m4 within 5 s  [{'m1': 136, 'm2': 136, 'm4': 136} after 0.08 s]
+info [6/U] plan {"controller": "m2", "scale": 1, "v0": "v695101"}
+ok   [s6/U] U1: the deploy creates 1 app(s), action created, revision 138 -> 139  [action created Deployment.revision 139 status 139]
+ok   [s6/U] U1: scale-only deploy raises the revision by 1 (139 -> 140)  [Deployment.revision 140, status().revision 140, action updated]
+info [6/U] U1 values {"r1": 139, "r2": 140, "version_before": 139, "version_after": 140}
+ok   [s6/U] U2: rollback without if_version commits although the version read earlier is stale, revision 140 -> 141  [Deployment.revision 141 status 141; version read earlier 139, current before the call 140]
+ok   [s6/U] U3: remove without if_version commits, revision 141 -> 142  [status 142, raw answer {'removed': True, 'revision': 142}]
+ok   [s6/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-06-u" not found (request req_343332ee72cf4857a9c5efe860fe68c1)]
+=== seed 6 done in 65.8 s, 0 failed lines, load 37.35 36.87 24.26
+=== seed 7: leader m4 (0000000000000004), order ['W', 'D', 'B', 'U'], controllers/scales {'W': ('m1', 1), 'D': ('m2', 1), 'B': ('m4', 1), 'U': ('m1', 1)}, load 37.35 36.87 24.26
+info [7/W] plan {"controller": "m1", "scale": 1, "scale_only_app": "c22-07-wa", "va": "v438485", "vb": "v73248"}
+ok   [s7/W] W1: the deploy creates 2 app(s), action created, revision 142 -> 143  [action created Deployment.revision 143 status 143]
+ok   [s7/W] W2: a preview of the batch taken at r1 writes nothing  [status 143]
+ok   [s7/W] W2: scale-only deploy raises the revision by 1 (143 -> 144)  [Deployment.revision 144, status().revision 144, action updated]
+info [7/W] settle W2 {"seconds": 6.2}
+ok   [s7/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-07-wa changed after the preview; make the preview again (request req_5a528bbdf]
+ok   [s7/W] W3 stale batch preview: status().revision unchanged  [before 144 after 144 expected 144]
+ok   [s7/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s7/W] W3 stale batch preview: generation unchanged  [{'c22-07-wa': 1, 'c22-07-wb': 1} -> {'c22-07-wa': 1, 'c22-07-wb': 1}]
+ok   [s7/W] W3 stale batch preview: history ids unchanged  [{'c22-07-wa': [144, 143], 'c22-07-wb': [143]} -> {'c22-07-wa': [144, 143], 'c22-07-wb': [143]}]
+ok   [s7/W] W3 stale batch preview: pod ids unchanged  [{'c22-07-wa': ['c22-07-wa:0:745'], 'c22-07-wb': []} -> {'c22-07-wa': ['c22-07-wa:0:745'], 'c22-07-wb': []}]
+ok   [s7/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.3/0.3 s, 3289 bytes each]
+ok   [s7/W] W4: a preview of the batch taken at r2 writes nothing  [status 144]
+ok   [s7/W] W4: the current preview commits both apps with one revision 145  [Deployment.revision 145 status 145 action updated]
+ok   [s7/W] W4: both apps declare the new V  [v438485/v73248 want v438485/v73248]
+ok   [s7/W] W5: status().revision 145 on m1, m2 and m4 within 5 s  [{'m1': 145, 'm2': 145, 'm4': 145} after 0.04 s]
+info [7/D] plan {"controller": "m2", "scale": 1, "v0": "v95119", "v1": "v577814", "reads": ["apps.list", "resources", "apps.pods", "jobs.list", "apps.get", "apps.status"]}
+ok   [s7/D] D1: the deploy creates 1 app(s), action created, revision 147 -> 148  [action created Deployment.revision 148 status 148]
+ok   [s7/D] D2: 6 read-only calls leave the revision at 148  [['apps.list', 'resources', 'apps.pods', 'jobs.list', 'apps.get', 'apps.status']; status().revision 148]
+ok   [s7/D] D3: the identical deploy is unchanged and leaves the revision at 148  [action unchanged Deployment.revision 148 status 148 version 148 (was 148)]
+ok   [s7/D] D4: a preview taken at the revision r1 writes nothing  [status 148]
+ok   [s7/D] D5: scale-only deploy raises the revision by 1 (148 -> 149)  [Deployment.revision 149, status().revision 149, action updated]
+ok   [s7/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [7/D] D5 values {"r1": 148, "r2": 149, "version_after_scale": 149, "generation": 1}
+info [7/D] settle D5 {"seconds": 6.1}
+ok   [s7/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-07-d changed after the preview; make the preview again (request req_556460a85e]
+ok   [s7/D] D6 stale preview deploy: status().revision unchanged  [before 149 after 149 expected 149]
+ok   [s7/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s7/D] D6 stale preview deploy: generation unchanged  [{'c22-07-d': 1} -> {'c22-07-d': 1}]
+ok   [s7/D] D6 stale preview deploy: history ids unchanged  [{'c22-07-d': [149, 148]} -> {'c22-07-d': [149, 148]}]
+ok   [s7/D] D6 stale preview deploy: pod ids unchanged  [{'c22-07-d': ['c22-07-d:0:765']} -> {'c22-07-d': ['c22-07-d:0:765']}]
+ok   [s7/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.3/0.6 s, 1981 bytes each]
+ok   [s7/D] D7: a preview taken at the revision r2 writes nothing  [status 149]
+ok   [s7/D] D7: the current preview commits and returns revision 150  [Deployment.revision 150 status 150]
+ok   [s7/D] D7: the app declares V and scale of the committed preview  [V v577814 (want v577814) scale 1 (want 1)]
+ok   [s7/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [7/D] D7 values {"r2": 149, "r3": 150, "version": 150, "generation": 2}
+info [7/D] settle D7 {"seconds": 16.3}
+ok   [s7/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-07-d (request req_9d213db208f44c9ca1cc49b1d25b1b8d)]
+ok   [s7/D] D8 stale remove: status().revision unchanged  [before 150 after 150 expected 150]
+ok   [s7/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s7/D] D8 stale remove: generation unchanged  [{'c22-07-d': 2} -> {'c22-07-d': 2}]
+ok   [s7/D] D8 stale remove: history ids unchanged  [{'c22-07-d': [150, 149, 148]} -> {'c22-07-d': [150, 149, 148]}]
+ok   [s7/D] D8 stale remove: pod ids unchanged  [{'c22-07-d': ['c22-07-d:0:772']} -> {'c22-07-d': ['c22-07-d:0:772']}]
+ok   [s7/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.4/0.3 s, 2597 bytes each]
+ok   [s7/D] D9: remove with the current version succeeds, revision 150 -> 151  [status 151, raw answer {'removed': True, 'revision': 151}]
+ok   [s7/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-07-d" not found (request req_31e27c6de852439095e128aaef990208)]
+ok   [s7/D] D10: status().revision 151 on m1, m2 and m4 within 5 s  [{'m1': 151, 'm2': 151, 'm4': 151} after 0.04 s]
+info [7/B] plan {"controller": "m4", "scale": 1, "v0": "v657911"}
+ok   [s7/B] B1: the deploy creates 1 app(s), action created, revision 151 -> 152  [action created Deployment.revision 152 status 152]
+ok   [s7/B] B1: scale-only deploy raises the revision by 1 (152 -> 153)  [Deployment.revision 153, status().revision 153, action updated]
+ok   [s7/B] B1: the generation of y does not move on the scale-only deploy
+info [7/B] B1 values {"r1": 152, "r2": 153, "v1": 152, "v2": 153}
+info [7/B] settle B1 {"seconds": 5.9}
+ok   [s7/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-07-b (request req_9bc4d7c6e5634568a0f33903a5c0d386)]
+ok   [s7/B] B2 stale rollback: status().revision unchanged  [before 153 after 153 expected 153]
+ok   [s7/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s7/B] B2 stale rollback: generation unchanged  [{'c22-07-b': 1} -> {'c22-07-b': 1}]
+ok   [s7/B] B2 stale rollback: history ids unchanged  [{'c22-07-b': [153, 152]} -> {'c22-07-b': [153, 152]}]
+ok   [s7/B] B2 stale rollback: pod ids unchanged  [{'c22-07-b': ['c22-07-b:0:796']} -> {'c22-07-b': ['c22-07-b:0:796']}]
+ok   [s7/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.4/0.5 s, 1984 bytes each]
+ok   [s7/B] B3: the current version commits the rollback and returns revision 154  [Deployment.revision 154 status 154]
+ok   [s7/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [7/B] B3 values {"r2": 153, "r3": 154, "version": 154}
+info [7/B] settle B3 {"seconds": 3.6}
+ok   [s7/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-07-b (request req_5311b6f9c95d461cb8e7ccd95f55252f)]
+ok   [s7/B] B4 stale rollback: status().revision unchanged  [before 154 after 154 expected 154]
+ok   [s7/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s7/B] B4 stale rollback: generation unchanged  [{'c22-07-b': 1} -> {'c22-07-b': 1}]
+ok   [s7/B] B4 stale rollback: history ids unchanged  [{'c22-07-b': [154, 153, 152]} -> {'c22-07-b': [154, 153, 152]}]
+ok   [s7/B] B4 stale rollback: pod ids unchanged  [{'c22-07-b': []} -> {'c22-07-b': []}]
+ok   [s7/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.4/0.4 s, 2599 bytes each]
+ok   [s7/B] B5: the current version commits the rollback and returns revision 155  [Deployment.revision 155 status 155]
+ok   [s7/B] B5: y declares the scale of revision r2  [scale 1 (want 1)]
+ok   [s7/B] B6: status().revision 155 on m1, m2 and m4 within 5 s  [{'m1': 155, 'm2': 155, 'm4': 155} after 0.06 s]
+info [7/U] plan {"controller": "m1", "scale": 1, "v0": "v611316"}
+ok   [s7/U] U1: the deploy creates 1 app(s), action created, revision 156 -> 157  [action created Deployment.revision 157 status 157]
+ok   [s7/U] U1: scale-only deploy raises the revision by 1 (157 -> 158)  [Deployment.revision 158, status().revision 158, action updated]
+info [7/U] U1 values {"r1": 157, "r2": 158, "version_before": 157, "version_after": 158}
+ok   [s7/U] U2: rollback without if_version commits although the version read earlier is stale, revision 158 -> 159  [Deployment.revision 159 status 159; version read earlier 157, current before the call 158]
+ok   [s7/U] U3: remove without if_version commits, revision 159 -> 160  [status 160, raw answer {'removed': True, 'revision': 160}]
+ok   [s7/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-07-u" not found (request req_cc1e467f4dd24922977375b5210824ff)]
+=== seed 7 done in 46.4 s, 0 failed lines, load 31.27 35.41 24.37
+=== seed 8: leader m4 (0000000000000004), order ['B', 'U', 'W', 'D'], controllers/scales {'B': ('m1', 1), 'U': ('m1', 1), 'W': ('m1', 1), 'D': ('m2', 1)}, load 31.27 35.41 24.37
+info [8/B] plan {"controller": "m1", "scale": 1, "v0": "v481436"}
+ok   [s8/B] B1: the deploy creates 1 app(s), action created, revision 160 -> 161  [action created Deployment.revision 161 status 161]
+ok   [s8/B] B1: scale-only deploy raises the revision by 1 (161 -> 162)  [Deployment.revision 162, status().revision 162, action updated]
+ok   [s8/B] B1: the generation of y does not move on the scale-only deploy
+info [8/B] B1 values {"r1": 161, "r2": 162, "v1": 161, "v2": 162}
+info [8/B] settle B1 {"seconds": 6.1}
+ok   [s8/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-08-b (request req_5788ad288f1542a3ba6a2099940479a3)]
+ok   [s8/B] B2 stale rollback: status().revision unchanged  [before 162 after 162 expected 162]
+ok   [s8/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s8/B] B2 stale rollback: generation unchanged  [{'c22-08-b': 1} -> {'c22-08-b': 1}]
+ok   [s8/B] B2 stale rollback: history ids unchanged  [{'c22-08-b': [162, 161]} -> {'c22-08-b': [162, 161]}]
+ok   [s8/B] B2 stale rollback: pod ids unchanged  [{'c22-08-b': ['c22-08-b:0:822']} -> {'c22-08-b': ['c22-08-b:0:822']}]
+ok   [s8/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.5/0.4 s, 1984 bytes each]
+ok   [s8/B] B3: the current version commits the rollback and returns revision 163  [Deployment.revision 163 status 163]
+ok   [s8/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [8/B] B3 values {"r2": 162, "r3": 163, "version": 163}
+info [8/B] settle B3 {"seconds": 3.7}
+ok   [s8/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-08-b (request req_e55d377b31ab4b549b5a0ab5403fbe69)]
+ok   [s8/B] B4 stale rollback: status().revision unchanged  [before 163 after 163 expected 163]
+ok   [s8/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s8/B] B4 stale rollback: generation unchanged  [{'c22-08-b': 1} -> {'c22-08-b': 1}]
+ok   [s8/B] B4 stale rollback: history ids unchanged  [{'c22-08-b': [163, 162, 161]} -> {'c22-08-b': [163, 162, 161]}]
+ok   [s8/B] B4 stale rollback: pod ids unchanged  [{'c22-08-b': []} -> {'c22-08-b': []}]
+ok   [s8/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 1.0/0.8 s, 2599 bytes each]
+ok   [s8/B] B5: the current version commits the rollback and returns revision 164  [Deployment.revision 164 status 164]
+ok   [s8/B] B5: y declares the scale of revision r2  [scale 1 (want 1)]
+ok   [s8/B] B6: status().revision 164 on m1, m2 and m4 within 5 s  [{'m1': 164, 'm2': 164, 'm4': 164} after 0.13 s]
+info [8/U] plan {"controller": "m1", "scale": 1, "v0": "v511078"}
+ok   [s8/U] U1: the deploy creates 1 app(s), action created, revision 165 -> 166  [action created Deployment.revision 166 status 166]
+ok   [s8/U] U1: scale-only deploy raises the revision by 1 (166 -> 167)  [Deployment.revision 167, status().revision 167, action updated]
+info [8/U] U1 values {"r1": 166, "r2": 167, "version_before": 166, "version_after": 167}
+ok   [s8/U] U2: rollback without if_version commits although the version read earlier is stale, revision 167 -> 168  [Deployment.revision 168 status 168; version read earlier 166, current before the call 167]
+ok   [s8/U] U3: remove without if_version commits, revision 168 -> 169  [status 169, raw answer {'removed': True, 'revision': 169}]
+ok   [s8/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-08-u" not found (request req_c0f245774ffd42ed892b70a5fa05fbe0)]
+info [8/W] plan {"controller": "m1", "scale": 1, "scale_only_app": "c22-08-wa", "va": "v409445", "vb": "v519026"}
+ok   [s8/W] W1: the deploy creates 2 app(s), action created, revision 169 -> 170  [action created Deployment.revision 170 status 170]
+ok   [s8/W] W2: a preview of the batch taken at r1 writes nothing  [status 170]
+ok   [s8/W] W2: scale-only deploy raises the revision by 1 (170 -> 171)  [Deployment.revision 171, status().revision 171, action updated]
+info [8/W] settle W2 {"seconds": 7.3}
+ok   [s8/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-08-wa changed after the preview; make the preview again (request req_87846a72e]
+ok   [s8/W] W3 stale batch preview: status().revision unchanged  [before 171 after 171 expected 171]
+ok   [s8/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s8/W] W3 stale batch preview: generation unchanged  [{'c22-08-wa': 1, 'c22-08-wb': 1} -> {'c22-08-wa': 1, 'c22-08-wb': 1}]
+ok   [s8/W] W3 stale batch preview: history ids unchanged  [{'c22-08-wa': [171, 170], 'c22-08-wb': [170]} -> {'c22-08-wa': [171, 170], 'c22-08-wb': [170]}]
+ok   [s8/W] W3 stale batch preview: pod ids unchanged  [{'c22-08-wa': ['c22-08-wa:0:846'], 'c22-08-wb': []} -> {'c22-08-wa': ['c22-08-wa:0:846'], 'c22-08-wb': []}]
+ok   [s8/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 1.1/0.9 s, 3289 bytes each]
+ok   [s8/W] W4: a preview of the batch taken at r2 writes nothing  [status 171]
+ok   [s8/W] W4: the current preview commits both apps with one revision 172  [Deployment.revision 172 status 172 action updated]
+ok   [s8/W] W4: both apps declare the new V  [v409445/v519026 want v409445/v519026]
+ok   [s8/W] W5: status().revision 172 on m1, m2 and m4 within 5 s  [{'m1': 172, 'm2': 172, 'm4': 172} after 0.16 s]
+info [8/D] plan {"controller": "m2", "scale": 1, "v0": "v940928", "v1": "v870864", "reads": ["apps.get", "apps.history", "jobs.list", "apps.list", "apps.status", "resources"]}
+ok   [s8/D] D1: the deploy creates 1 app(s), action created, revision 174 -> 175  [action created Deployment.revision 175 status 175]
+ok   [s8/D] D2: 6 read-only calls leave the revision at 175  [['apps.get', 'apps.history', 'jobs.list', 'apps.list', 'apps.status', 'resources']; status().revision 175]
+ok   [s8/D] D3: the identical deploy is unchanged and leaves the revision at 175  [action unchanged Deployment.revision 175 status 175 version 175 (was 175)]
+ok   [s8/D] D4: a preview taken at the revision r1 writes nothing  [status 175]
+ok   [s8/D] D5: scale-only deploy raises the revision by 1 (175 -> 176)  [Deployment.revision 176, status().revision 176, action updated]
+ok   [s8/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [8/D] D5 values {"r1": 175, "r2": 176, "version_after_scale": 176, "generation": 1}
+info [8/D] settle D5 {"seconds": 6.0}
+ok   [s8/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-08-d changed after the preview; make the preview again (request req_1897549336]
+ok   [s8/D] D6 stale preview deploy: status().revision unchanged  [before 176 after 176 expected 176]
+ok   [s8/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s8/D] D6 stale preview deploy: generation unchanged  [{'c22-08-d': 1} -> {'c22-08-d': 1}]
+ok   [s8/D] D6 stale preview deploy: history ids unchanged  [{'c22-08-d': [176, 175]} -> {'c22-08-d': [176, 175]}]
+ok   [s8/D] D6 stale preview deploy: pod ids unchanged  [{'c22-08-d': ['c22-08-d:0:865']} -> {'c22-08-d': ['c22-08-d:0:865']}]
+ok   [s8/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.8/0.6 s, 1984 bytes each]
+ok   [s8/D] D7: a preview taken at the revision r2 writes nothing  [status 176]
+ok   [s8/D] D7: the current preview commits and returns revision 177  [Deployment.revision 177 status 177]
+ok   [s8/D] D7: the app declares V and scale of the committed preview  [V v870864 (want v870864) scale 1 (want 1)]
+ok   [s8/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [8/D] D7 values {"r2": 176, "r3": 177, "version": 177, "generation": 2}
+info [8/D] settle D7 {"seconds": 17.1}
+ok   [s8/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-08-d (request req_7722a23867614654bda03381b7f1c8ff)]
+ok   [s8/D] D8 stale remove: status().revision unchanged  [before 177 after 177 expected 177]
+ok   [s8/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s8/D] D8 stale remove: generation unchanged  [{'c22-08-d': 2} -> {'c22-08-d': 2}]
+ok   [s8/D] D8 stale remove: history ids unchanged  [{'c22-08-d': [177, 176, 175]} -> {'c22-08-d': [177, 176, 175]}]
+ok   [s8/D] D8 stale remove: pod ids unchanged  [{'c22-08-d': ['c22-08-d:0:874']} -> {'c22-08-d': ['c22-08-d:0:874']}]
+ok   [s8/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.6/0.6 s, 2599 bytes each]
+ok   [s8/D] D9: remove with the current version succeeds, revision 177 -> 178  [status 178, raw answer {'removed': True, 'revision': 178}]
+ok   [s8/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-08-d" not found (request req_f98080e52c954ce6be934610b28f81c5)]
+ok   [s8/D] D10: status().revision 178 on m1, m2 and m4 within 5 s  [{'m1': 178, 'm2': 178, 'm4': 178} after 0.11 s]
+=== seed 8 done in 58.3 s, 0 failed lines, load 38.91 36.90 25.57
+=== seed 9: leader m4 (0000000000000004), order ['U', 'W', 'B', 'D'], controllers/scales {'U': ('m1', 1), 'W': ('m4', 1), 'B': ('m2', 2), 'D': ('m4', 1)}, load 38.91 36.90 25.57
+info [9/U] plan {"controller": "m1", "scale": 1, "v0": "v350249"}
+ok   [s9/U] U1: the deploy creates 1 app(s), action created, revision 178 -> 179  [action created Deployment.revision 179 status 179]
+ok   [s9/U] U1: scale-only deploy raises the revision by 1 (179 -> 180)  [Deployment.revision 180, status().revision 180, action updated]
+info [9/U] U1 values {"r1": 179, "r2": 180, "version_before": 179, "version_after": 180}
+ok   [s9/U] U2: rollback without if_version commits although the version read earlier is stale, revision 180 -> 181  [Deployment.revision 181 status 181; version read earlier 179, current before the call 180]
+ok   [s9/U] U3: remove without if_version commits, revision 181 -> 182  [status 182, raw answer {'removed': True, 'revision': 182}]
+ok   [s9/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-09-u" not found (request req_d8507320fca64b92a20c7dfb88a24b0a)]
+info [9/W] plan {"controller": "m4", "scale": 1, "scale_only_app": "c22-09-wa", "va": "v981871", "vb": "v646604"}
+ok   [s9/W] W1: the deploy creates 2 app(s), action created, revision 182 -> 183  [action created Deployment.revision 183 status 183]
+ok   [s9/W] W2: a preview of the batch taken at r1 writes nothing  [status 183]
+ok   [s9/W] W2: scale-only deploy raises the revision by 1 (183 -> 184)  [Deployment.revision 184, status().revision 184, action updated]
+info [9/W] settle W2 {"seconds": 5.2}
+ok   [s9/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-09-wa changed after the preview; make the preview again (request req_728aa3db6]
+ok   [s9/W] W3 stale batch preview: status().revision unchanged  [before 184 after 184 expected 184]
+ok   [s9/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s9/W] W3 stale batch preview: generation unchanged  [{'c22-09-wa': 1, 'c22-09-wb': 1} -> {'c22-09-wa': 1, 'c22-09-wb': 1}]
+ok   [s9/W] W3 stale batch preview: history ids unchanged  [{'c22-09-wa': [184, 183], 'c22-09-wb': [183]} -> {'c22-09-wa': [184, 183], 'c22-09-wb': [183]}]
+ok   [s9/W] W3 stale batch preview: pod ids unchanged  [{'c22-09-wa': ['c22-09-wa:0:902'], 'c22-09-wb': []} -> {'c22-09-wa': ['c22-09-wa:0:902'], 'c22-09-wb': []}]
+ok   [s9/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.6/0.8 s, 3289 bytes each]
+ok   [s9/W] W4: a preview of the batch taken at r2 writes nothing  [status 184]
+ok   [s9/W] W4: the current preview commits both apps with one revision 185  [Deployment.revision 185 status 185 action updated]
+ok   [s9/W] W4: both apps declare the new V  [v981871/v646604 want v981871/v646604]
+ok   [s9/W] W5: status().revision 185 on m1, m2 and m4 within 5 s  [{'m1': 185, 'm2': 185, 'm4': 185} after 0.19 s]
+info [9/B] plan {"controller": "m2", "scale": 2, "v0": "v763564"}
+ok   [s9/B] B1: the deploy creates 1 app(s), action created, revision 187 -> 188  [action created Deployment.revision 188 status 188]
+ok   [s9/B] B1: scale-only deploy raises the revision by 1 (188 -> 189)  [Deployment.revision 189, status().revision 189, action updated]
+ok   [s9/B] B1: the generation of y does not move on the scale-only deploy
+info [9/B] B1 values {"r1": 188, "r2": 189, "v1": 188, "v2": 189}
+info [9/B] settle B1 {"seconds": 7.1}
+ok   [s9/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-09-b (request req_f8d9d53ca2964804a8033ba283052187)]
+ok   [s9/B] B2 stale rollback: status().revision unchanged  [before 189 after 189 expected 189]
+ok   [s9/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s9/B] B2 stale rollback: generation unchanged  [{'c22-09-b': 1} -> {'c22-09-b': 1}]
+ok   [s9/B] B2 stale rollback: history ids unchanged  [{'c22-09-b': [189, 188]} -> {'c22-09-b': [189, 188]}]
+ok   [s9/B] B2 stale rollback: pod ids unchanged  [{'c22-09-b': ['c22-09-b:0:919', 'c22-09-b:1:919']} -> {'c22-09-b': ['c22-09-b:0:919', 'c22-09-b:1:919']}]
+ok   [s9/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 1.6/1.2 s, 1984 bytes each]
+ok   [s9/B] B3: the current version commits the rollback and returns revision 190  [Deployment.revision 190 status 190]
+ok   [s9/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [9/B] B3 values {"r2": 189, "r3": 190, "version": 190}
+info [9/B] settle B3 {"seconds": 5.4}
+ok   [s9/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-09-b (request req_8014fe863787470995ba1dc3203997d5)]
+ok   [s9/B] B4 stale rollback: status().revision unchanged  [before 190 after 190 expected 190]
+ok   [s9/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s9/B] B4 stale rollback: generation unchanged  [{'c22-09-b': 1} -> {'c22-09-b': 1}]
+ok   [s9/B] B4 stale rollback: history ids unchanged  [{'c22-09-b': [190, 189, 188]} -> {'c22-09-b': [190, 189, 188]}]
+ok   [s9/B] B4 stale rollback: pod ids unchanged  [{'c22-09-b': []} -> {'c22-09-b': []}]
+ok   [s9/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.9/1.1 s, 2599 bytes each]
+ok   [s9/B] B5: the current version commits the rollback and returns revision 191  [Deployment.revision 191 status 191]
+ok   [s9/B] B5: y declares the scale of revision r2  [scale 2 (want 2)]
+ok   [s9/B] B6: status().revision 191 on m1, m2 and m4 within 5 s  [{'m1': 191, 'm2': 191, 'm4': 191} after 0.12 s]
+info [9/D] plan {"controller": "m4", "scale": 1, "v0": "v397430", "v1": "v177643", "reads": ["resources", "apps.get", "jobs.list", "status", "apps.list", "apps.history"]}
+ok   [s9/D] D1: the deploy creates 1 app(s), action created, revision 192 -> 193  [action created Deployment.revision 193 status 193]
+ok   [s9/D] D2: 6 read-only calls leave the revision at 193  [['resources', 'apps.get', 'jobs.list', 'status', 'apps.list', 'apps.history']; status().revision 193]
+ok   [s9/D] D3: the identical deploy is unchanged and leaves the revision at 193  [action unchanged Deployment.revision 193 status 193 version 193 (was 193)]
+ok   [s9/D] D4: a preview taken at the revision r1 writes nothing  [status 193]
+ok   [s9/D] D5: scale-only deploy raises the revision by 1 (193 -> 194)  [Deployment.revision 194, status().revision 194, action updated]
+ok   [s9/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [9/D] D5 values {"r1": 193, "r2": 194, "version_after_scale": 194, "generation": 1}
+info [9/D] settle D5 {"seconds": 6.1}
+ok   [s9/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-09-d changed after the preview; make the preview again (request req_cba1634d5b]
+ok   [s9/D] D6 stale preview deploy: status().revision unchanged  [before 194 after 194 expected 194]
+ok   [s9/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s9/D] D6 stale preview deploy: generation unchanged  [{'c22-09-d': 1} -> {'c22-09-d': 1}]
+ok   [s9/D] D6 stale preview deploy: history ids unchanged  [{'c22-09-d': [194, 193]} -> {'c22-09-d': [194, 193]}]
+ok   [s9/D] D6 stale preview deploy: pod ids unchanged  [{'c22-09-d': ['c22-09-d:0:942']} -> {'c22-09-d': ['c22-09-d:0:942']}]
+ok   [s9/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 1.6/1.5 s, 1984 bytes each]
+ok   [s9/D] D7: a preview taken at the revision r2 writes nothing  [status 194]
+ok   [s9/D] D7: the current preview commits and returns revision 195  [Deployment.revision 195 status 195]
+ok   [s9/D] D7: the app declares V and scale of the committed preview  [V v177643 (want v177643) scale 1 (want 1)]
+ok   [s9/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [9/D] D7 values {"r2": 194, "r3": 195, "version": 195, "generation": 2}
+info [9/D] settle D7 {"seconds": 17.5}
+ok   [s9/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-09-d (request req_b9a0902dca1c4cc1bff5ba28eb7bd177)]
+ok   [s9/D] D8 stale remove: status().revision unchanged  [before 195 after 195 expected 195]
+ok   [s9/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s9/D] D8 stale remove: generation unchanged  [{'c22-09-d': 2} -> {'c22-09-d': 2}]
+ok   [s9/D] D8 stale remove: history ids unchanged  [{'c22-09-d': [195, 194, 193]} -> {'c22-09-d': [195, 194, 193]}]
+ok   [s9/D] D8 stale remove: pod ids unchanged  [{'c22-09-d': ['c22-09-d:0:952']} -> {'c22-09-d': ['c22-09-d:0:952']}]
+ok   [s9/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 1.3/1.1 s, 2599 bytes each]
+ok   [s9/D] D9: remove with the current version succeeds, revision 195 -> 196  [status 196, raw answer {'removed': True, 'revision': 196}]
+ok   [s9/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-09-d" not found (request req_c906a37d35934e13977e9a18c0ca341f)]
+ok   [s9/D] D10: status().revision 196 on m1, m2 and m4 within 5 s  [{'m1': 196, 'm2': 196, 'm4': 196} after 0.23 s]
+=== seed 9 done in 62.4 s, 0 failed lines, load 52.45 41.18 27.75
+=== seed 10: leader m4 (0000000000000004), order ['D', 'B', 'W', 'U'], controllers/scales {'D': ('m1', 2), 'B': ('m2', 2), 'W': ('m4', 1), 'U': ('m1', 2)}, load 52.45 41.18 27.75
+info [10/D] plan {"controller": "m1", "scale": 2, "v0": "v343694", "v1": "v79785", "reads": ["status", "apps.list", "apps.history", "apps.get"]}
+ok   [s10/D] D1: the deploy creates 1 app(s), action created, revision 196 -> 197  [action created Deployment.revision 197 status 197]
+ok   [s10/D] D2: 4 read-only calls leave the revision at 197  [['status', 'apps.list', 'apps.history', 'apps.get']; status().revision 197]
+ok   [s10/D] D3: the identical deploy is unchanged and leaves the revision at 197  [action unchanged Deployment.revision 197 status 197 version 197 (was 197)]
+ok   [s10/D] D4: a preview taken at the revision r1 writes nothing  [status 197]
+ok   [s10/D] D5: scale-only deploy raises the revision by 1 (197 -> 198)  [Deployment.revision 198, status().revision 198, action updated]
+ok   [s10/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [10/D] D5 values {"r1": 197, "r2": 198, "version_after_scale": 198, "generation": 1}
+info [10/D] settle D5 {"seconds": 5.4}
+ok   [s10/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-10-d changed after the preview; make the preview again (request req_9941e25f2c]
+ok   [s10/D] D6 stale preview deploy: status().revision unchanged  [before 198 after 198 expected 198]
+ok   [s10/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s10/D] D6 stale preview deploy: generation unchanged  [{'c22-10-d': 1} -> {'c22-10-d': 1}]
+ok   [s10/D] D6 stale preview deploy: history ids unchanged  [{'c22-10-d': [198, 197]} -> {'c22-10-d': [198, 197]}]
+ok   [s10/D] D6 stale preview deploy: pod ids unchanged  [{'c22-10-d': ['c22-10-d:0:974', 'c22-10-d:1:974']} -> {'c22-10-d': ['c22-10-d:0:974', 'c22-10-d:1:974']}]
+ok   [s10/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 1.0/1.0 s, 1984 bytes each]
+ok   [s10/D] D7: a preview taken at the revision r2 writes nothing  [status 198]
+ok   [s10/D] D7: the current preview commits and returns revision 199  [Deployment.revision 199 status 199]
+ok   [s10/D] D7: the app declares V and scale of the committed preview  [V v79785 (want v79785) scale 2 (want 2)]
+ok   [s10/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [10/D] D7 values {"r2": 198, "r3": 199, "version": 199, "generation": 2}
+info [10/D] settle D7 {"seconds": 35.7}
+ok   [s10/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-10-d (request req_2f2fa8e82ccd4588818795fefcf60341)]
+ok   [s10/D] D8 stale remove: status().revision unchanged  [before 199 after 199 expected 199]
+ok   [s10/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s10/D] D8 stale remove: generation unchanged  [{'c22-10-d': 2} -> {'c22-10-d': 2}]
+ok   [s10/D] D8 stale remove: history ids unchanged  [{'c22-10-d': [199, 198, 197]} -> {'c22-10-d': [199, 198, 197]}]
+ok   [s10/D] D8 stale remove: pod ids unchanged  [{'c22-10-d': ['c22-10-d:0:983', 'c22-10-d:1:996']} -> {'c22-10-d': ['c22-10-d:0:983', 'c22-10-d:1:996']}]
+ok   [s10/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.3/0.3 s, 2597 bytes each]
+ok   [s10/D] D9: remove with the current version succeeds, revision 199 -> 200  [status 200, raw answer {'removed': True, 'revision': 200}]
+ok   [s10/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-10-d" not found (request req_4c900a9e57a84ac19fb7bb0282feb1c7)]
+ok   [s10/D] D10: status().revision 200 on m1, m2 and m4 within 5 s  [{'m1': 200, 'm2': 200, 'm4': 200} after 0.03 s]
+info [10/B] plan {"controller": "m2", "scale": 2, "v0": "v632491"}
+ok   [s10/B] B1: the deploy creates 1 app(s), action created, revision 200 -> 201  [action created Deployment.revision 201 status 201]
+ok   [s10/B] B1: scale-only deploy raises the revision by 1 (201 -> 202)  [Deployment.revision 202, status().revision 202, action updated]
+ok   [s10/B] B1: the generation of y does not move on the scale-only deploy
+info [10/B] B1 values {"r1": 201, "r2": 202, "v1": 201, "v2": 202}
+info [10/B] settle B1 {"seconds": 5.0}
+ok   [s10/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-10-b (request req_aebc64f5d25842e484c27b5fbeb877a8)]
+ok   [s10/B] B2 stale rollback: status().revision unchanged  [before 202 after 202 expected 202]
+ok   [s10/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s10/B] B2 stale rollback: generation unchanged  [{'c22-10-b': 1} -> {'c22-10-b': 1}]
+ok   [s10/B] B2 stale rollback: history ids unchanged  [{'c22-10-b': [202, 201]} -> {'c22-10-b': [202, 201]}]
+ok   [s10/B] B2 stale rollback: pod ids unchanged  [{'c22-10-b': ['c22-10-b:0:1018', 'c22-10-b:1:1018']} -> {'c22-10-b': ['c22-10-b:0:1018', 'c22-10-b:1:1018']}]
+ok   [s10/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.5/0.7 s, 1984 bytes each]
+ok   [s10/B] B3: the current version commits the rollback and returns revision 203  [Deployment.revision 203 status 203]
+ok   [s10/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [10/B] B3 values {"r2": 202, "r3": 203, "version": 203}
+info [10/B] settle B3 {"seconds": 3.6}
+ok   [s10/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-10-b (request req_1b20c59a7e2541c399576f5a651829e7)]
+ok   [s10/B] B4 stale rollback: status().revision unchanged  [before 203 after 203 expected 203]
+ok   [s10/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s10/B] B4 stale rollback: generation unchanged  [{'c22-10-b': 1} -> {'c22-10-b': 1}]
+ok   [s10/B] B4 stale rollback: history ids unchanged  [{'c22-10-b': [203, 202, 201]} -> {'c22-10-b': [203, 202, 201]}]
+ok   [s10/B] B4 stale rollback: pod ids unchanged  [{'c22-10-b': []} -> {'c22-10-b': []}]
+ok   [s10/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.5/0.4 s, 2599 bytes each]
+ok   [s10/B] B5: the current version commits the rollback and returns revision 204  [Deployment.revision 204 status 204]
+ok   [s10/B] B5: y declares the scale of revision r2  [scale 2 (want 2)]
+ok   [s10/B] B6: status().revision 204 on m1, m2 and m4 within 5 s  [{'m1': 204, 'm2': 204, 'm4': 204} after 0.06 s]
+info [10/W] plan {"controller": "m4", "scale": 1, "scale_only_app": "c22-10-wb", "va": "v400142", "vb": "v441727"}
+ok   [s10/W] W1: the deploy creates 2 app(s), action created, revision 205 -> 206  [action created Deployment.revision 206 status 206]
+ok   [s10/W] W2: a preview of the batch taken at r1 writes nothing  [status 206]
+ok   [s10/W] W2: scale-only deploy raises the revision by 1 (206 -> 207)  [Deployment.revision 207, status().revision 207, action updated]
+info [10/W] settle W2 {"seconds": 3.0}
+ok   [s10/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[1]: app/c22-10-wb changed after the preview; make the preview again (request req_fb9303d7f]
+ok   [s10/W] W3 stale batch preview: status().revision unchanged  [before 207 after 207 expected 207]
+ok   [s10/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s10/W] W3 stale batch preview: generation unchanged  [{'c22-10-wa': 1, 'c22-10-wb': 1} -> {'c22-10-wa': 1, 'c22-10-wb': 1}]
+ok   [s10/W] W3 stale batch preview: history ids unchanged  [{'c22-10-wa': [206], 'c22-10-wb': [207, 206]} -> {'c22-10-wa': [206], 'c22-10-wb': [207, 206]}]
+ok   [s10/W] W3 stale batch preview: pod ids unchanged  [{'c22-10-wa': [], 'c22-10-wb': ['c22-10-wb:0:1042']} -> {'c22-10-wa': [], 'c22-10-wb': ['c22-10-wb:0:1042']}]
+ok   [s10/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.3/0.2 s, 3289 bytes each]
+ok   [s10/W] W4: a preview of the batch taken at r2 writes nothing  [status 207]
+ok   [s10/W] W4: the current preview commits both apps with one revision 208  [Deployment.revision 208 status 208 action updated]
+ok   [s10/W] W4: both apps declare the new V  [v400142/v441727 want v400142/v441727]
+ok   [s10/W] W5: status().revision 208 on m1, m2 and m4 within 5 s  [{'m1': 208, 'm2': 208, 'm4': 208} after 0.07 s]
+info [10/U] plan {"controller": "m1", "scale": 2, "v0": "v867013"}
+ok   [s10/U] U1: the deploy creates 1 app(s), action created, revision 210 -> 211  [action created Deployment.revision 211 status 211]
+ok   [s10/U] U1: scale-only deploy raises the revision by 1 (211 -> 212)  [Deployment.revision 212, status().revision 212, action updated]
+info [10/U] U1 values {"r1": 211, "r2": 212, "version_before": 211, "version_after": 212}
+ok   [s10/U] U2: rollback without if_version commits although the version read earlier is stale, revision 212 -> 213  [Deployment.revision 213 status 213; version read earlier 211, current before the call 212]
+ok   [s10/U] U3: remove without if_version commits, revision 213 -> 214  [status 214, raw answer {'removed': True, 'revision': 214}]
+ok   [s10/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-10-u" not found (request req_284983e6476b453ab9cff5b0a159c01b)]
+=== seed 10 done in 62.6 s, 0 failed lines, load 35.75 38.98 27.94
+=== seed 11: leader m4 (0000000000000004), order ['U', 'W', 'B', 'D'], controllers/scales {'U': ('m4', 1), 'W': ('m1', 2), 'B': ('m4', 1), 'D': ('m1', 2)}, load 35.75 38.98 27.94
+info [11/U] plan {"controller": "m4", "scale": 1, "v0": "v318139"}
+ok   [s11/U] U1: the deploy creates 1 app(s), action created, revision 214 -> 215  [action created Deployment.revision 215 status 215]
+ok   [s11/U] U1: scale-only deploy raises the revision by 1 (215 -> 216)  [Deployment.revision 216, status().revision 216, action updated]
+info [11/U] U1 values {"r1": 215, "r2": 216, "version_before": 215, "version_after": 216}
+ok   [s11/U] U2: rollback without if_version commits although the version read earlier is stale, revision 216 -> 217  [Deployment.revision 217 status 217; version read earlier 215, current before the call 216]
+ok   [s11/U] U3: remove without if_version commits, revision 217 -> 218  [status 218, raw answer {'removed': True, 'revision': 218}]
+ok   [s11/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-11-u" not found (request req_62332ff756814d1f80510dcee05a5bc3)]
+info [11/W] plan {"controller": "m1", "scale": 2, "scale_only_app": "c22-11-wa", "va": "v95074", "vb": "v564861"}
+ok   [s11/W] W1: the deploy creates 2 app(s), action created, revision 218 -> 219  [action created Deployment.revision 219 status 219]
+ok   [s11/W] W2: a preview of the batch taken at r1 writes nothing  [status 219]
+ok   [s11/W] W2: scale-only deploy raises the revision by 1 (219 -> 220)  [Deployment.revision 220, status().revision 220, action updated]
+info [11/W] settle W2 {"seconds": 4.5}
+ok   [s11/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-11-wa changed after the preview; make the preview again (request req_e3f609a89]
+ok   [s11/W] W3 stale batch preview: status().revision unchanged  [before 220 after 220 expected 220]
+ok   [s11/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s11/W] W3 stale batch preview: generation unchanged  [{'c22-11-wa': 1, 'c22-11-wb': 1} -> {'c22-11-wa': 1, 'c22-11-wb': 1}]
+ok   [s11/W] W3 stale batch preview: history ids unchanged  [{'c22-11-wa': [220, 219], 'c22-11-wb': [219]} -> {'c22-11-wa': [220, 219], 'c22-11-wb': [219]}]
+ok   [s11/W] W3 stale batch preview: pod ids unchanged  [{'c22-11-wa': ['c22-11-wa:0:1076', 'c22-11-wa:1:1076'], 'c22-11-wb': []} -> {'c22-11-wa': ['c22-11-wa:0:1076', 'c22-11-wa:1:1076'], 'c22-11-wb': []}]
+ok   [s11/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.7/0.8 s, 3289 bytes each]
+ok   [s11/W] W4: a preview of the batch taken at r2 writes nothing  [status 220]
+ok   [s11/W] W4: the current preview commits both apps with one revision 221  [Deployment.revision 221 status 221 action updated]
+ok   [s11/W] W4: both apps declare the new V  [v95074/v564861 want v95074/v564861]
+ok   [s11/W] W5: status().revision 221 on m1, m2 and m4 within 5 s  [{'m1': 221, 'm2': 221, 'm4': 221} after 0.36 s]
+info [11/B] plan {"controller": "m4", "scale": 1, "v0": "v624360"}
+ok   [s11/B] B1: the deploy creates 1 app(s), action created, revision 223 -> 224  [action created Deployment.revision 224 status 224]
+ok   [s11/B] B1: scale-only deploy raises the revision by 1 (224 -> 225)  [Deployment.revision 225, status().revision 225, action updated]
+ok   [s11/B] B1: the generation of y does not move on the scale-only deploy
+info [11/B] B1 values {"r1": 224, "r2": 225, "v1": 224, "v2": 225}
+info [11/B] settle B1 {"seconds": 6.1}
+ok   [s11/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-11-b (request req_eb157cf4040d48c1b0ce53f3aff31139)]
+ok   [s11/B] B2 stale rollback: status().revision unchanged  [before 225 after 225 expected 225]
+ok   [s11/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s11/B] B2 stale rollback: generation unchanged  [{'c22-11-b': 1} -> {'c22-11-b': 1}]
+ok   [s11/B] B2 stale rollback: history ids unchanged  [{'c22-11-b': [225, 224]} -> {'c22-11-b': [225, 224]}]
+ok   [s11/B] B2 stale rollback: pod ids unchanged  [{'c22-11-b': ['c22-11-b:0:1097']} -> {'c22-11-b': ['c22-11-b:0:1097']}]
+ok   [s11/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.6/0.6 s, 1984 bytes each]
+ok   [s11/B] B3: the current version commits the rollback and returns revision 226  [Deployment.revision 226 status 226]
+ok   [s11/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [11/B] B3 values {"r2": 225, "r3": 226, "version": 226}
+info [11/B] settle B3 {"seconds": 3.7}
+ok   [s11/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-11-b (request req_a534ef74a52d4afeb331a3711b9aba24)]
+ok   [s11/B] B4 stale rollback: status().revision unchanged  [before 226 after 226 expected 226]
+ok   [s11/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s11/B] B4 stale rollback: generation unchanged  [{'c22-11-b': 1} -> {'c22-11-b': 1}]
+ok   [s11/B] B4 stale rollback: history ids unchanged  [{'c22-11-b': [226, 225, 224]} -> {'c22-11-b': [226, 225, 224]}]
+ok   [s11/B] B4 stale rollback: pod ids unchanged  [{'c22-11-b': []} -> {'c22-11-b': []}]
+ok   [s11/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.5/0.6 s, 2599 bytes each]
+ok   [s11/B] B5: the current version commits the rollback and returns revision 227  [Deployment.revision 227 status 227]
+ok   [s11/B] B5: y declares the scale of revision r2  [scale 1 (want 1)]
+ok   [s11/B] B6: status().revision 227 on m1, m2 and m4 within 5 s  [{'m1': 227, 'm2': 227, 'm4': 227} after 0.33 s]
+info [11/D] plan {"controller": "m1", "scale": 2, "v0": "v415403", "v1": "v474999", "reads": ["apps.list", "resources", "apps.pods", "jobs.list"]}
+ok   [s11/D] D1: the deploy creates 1 app(s), action created, revision 228 -> 229  [action created Deployment.revision 229 status 229]
+ok   [s11/D] D2: 4 read-only calls leave the revision at 229  [['apps.list', 'resources', 'apps.pods', 'jobs.list']; status().revision 229]
+ok   [s11/D] D3: the identical deploy is unchanged and leaves the revision at 229  [action unchanged Deployment.revision 229 status 229 version 229 (was 229)]
+ok   [s11/D] D4: a preview taken at the revision r1 writes nothing  [status 229]
+ok   [s11/D] D5: scale-only deploy raises the revision by 1 (229 -> 230)  [Deployment.revision 230, status().revision 230, action updated]
+ok   [s11/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [11/D] D5 values {"r1": 229, "r2": 230, "version_after_scale": 230, "generation": 1}
+info [11/D] settle D5 {"seconds": 5.1}
+ok   [s11/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-11-d changed after the preview; make the preview again (request req_5ab7b8029b]
+ok   [s11/D] D6 stale preview deploy: status().revision unchanged  [before 230 after 230 expected 230]
+ok   [s11/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s11/D] D6 stale preview deploy: generation unchanged  [{'c22-11-d': 1} -> {'c22-11-d': 1}]
+ok   [s11/D] D6 stale preview deploy: history ids unchanged  [{'c22-11-d': [230, 229]} -> {'c22-11-d': [230, 229]}]
+ok   [s11/D] D6 stale preview deploy: pod ids unchanged  [{'c22-11-d': ['c22-11-d:0:1120', 'c22-11-d:1:1120']} -> {'c22-11-d': ['c22-11-d:0:1120', 'c22-11-d:1:1120']}]
+ok   [s11/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.3/0.3 s, 1984 bytes each]
+ok   [s11/D] D7: a preview taken at the revision r2 writes nothing  [status 230]
+ok   [s11/D] D7: the current preview commits and returns revision 231  [Deployment.revision 231 status 231]
+ok   [s11/D] D7: the app declares V and scale of the committed preview  [V v474999 (want v474999) scale 2 (want 2)]
+ok   [s11/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [11/D] D7 values {"r2": 230, "r3": 231, "version": 231, "generation": 2}
+info [11/D] settle D7 {"seconds": 27.0}
+ok   [s11/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-11-d (request req_50bb5d71680a4bb1bc2c4e75b7969923)]
+ok   [s11/D] D8 stale remove: status().revision unchanged  [before 231 after 231 expected 231]
+ok   [s11/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s11/D] D8 stale remove: generation unchanged  [{'c22-11-d': 2} -> {'c22-11-d': 2}]
+ok   [s11/D] D8 stale remove: history ids unchanged  [{'c22-11-d': [231, 230, 229]} -> {'c22-11-d': [231, 230, 229]}]
+ok   [s11/D] D8 stale remove: pod ids unchanged  [{'c22-11-d': ['c22-11-d:0:1133', 'c22-11-d:1:1148']} -> {'c22-11-d': ['c22-11-d:0:1133', 'c22-11-d:1:1148']}]
+ok   [s11/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 2599 bytes each]
+ok   [s11/D] D9: remove with the current version succeeds, revision 231 -> 232  [status 232, raw answer {'removed': True, 'revision': 232}]
+ok   [s11/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-11-d" not found (request req_9234beddafd14092af9e02d232ca0c84)]
+ok   [s11/D] D10: status().revision 232 on m1, m2 and m4 within 5 s  [{'m1': 232, 'm2': 232, 'm4': 232} after 0.02 s]
+=== seed 11 done in 56.4 s, 0 failed lines, load 26.22 36.16 27.63
+=== seed 12: leader m4 (0000000000000004), order ['U', 'B', 'W', 'D'], controllers/scales {'U': ('m2', 1), 'B': ('m2', 2), 'W': ('m2', 2), 'D': ('m4', 1)}, load 26.22 36.16 27.63
+info [12/U] plan {"controller": "m2", "scale": 1, "v0": "v585304"}
+ok   [s12/U] U1: the deploy creates 1 app(s), action created, revision 232 -> 233  [action created Deployment.revision 233 status 233]
+ok   [s12/U] U1: scale-only deploy raises the revision by 1 (233 -> 234)  [Deployment.revision 234, status().revision 234, action updated]
+info [12/U] U1 values {"r1": 233, "r2": 234, "version_before": 233, "version_after": 234}
+ok   [s12/U] U2: rollback without if_version commits although the version read earlier is stale, revision 234 -> 235  [Deployment.revision 235 status 235; version read earlier 233, current before the call 234]
+ok   [s12/U] U3: remove without if_version commits, revision 235 -> 236  [status 236, raw answer {'removed': True, 'revision': 236}]
+ok   [s12/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-12-u" not found (request req_8b7e5ae1738d4555a33426770a4ac756)]
+info [12/B] plan {"controller": "m2", "scale": 2, "v0": "v1746"}
+ok   [s12/B] B1: the deploy creates 1 app(s), action created, revision 236 -> 237  [action created Deployment.revision 237 status 237]
+ok   [s12/B] B1: scale-only deploy raises the revision by 1 (237 -> 238)  [Deployment.revision 238, status().revision 238, action updated]
+ok   [s12/B] B1: the generation of y does not move on the scale-only deploy
+info [12/B] B1 values {"r1": 237, "r2": 238, "v1": 237, "v2": 238}
+info [12/B] settle B1 {"seconds": 4.3}
+ok   [s12/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-12-b (request req_a446446301ce42a9828e525da78c889a)]
+ok   [s12/B] B2 stale rollback: status().revision unchanged  [before 238 after 238 expected 238]
+ok   [s12/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s12/B] B2 stale rollback: generation unchanged  [{'c22-12-b': 1} -> {'c22-12-b': 1}]
+ok   [s12/B] B2 stale rollback: history ids unchanged  [{'c22-12-b': [238, 237]} -> {'c22-12-b': [238, 237]}]
+ok   [s12/B] B2 stale rollback: pod ids unchanged  [{'c22-12-b': ['c22-12-b:0:1176', 'c22-12-b:1:1176']} -> {'c22-12-b': ['c22-12-b:0:1176', 'c22-12-b:1:1176']}]
+ok   [s12/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 1978 bytes each]
+ok   [s12/B] B3: the current version commits the rollback and returns revision 239  [Deployment.revision 239 status 239]
+ok   [s12/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [12/B] B3 values {"r2": 238, "r3": 239, "version": 239}
+info [12/B] settle B3 {"seconds": 2.9}
+ok   [s12/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-12-b (request req_843c25b48bd8436b848e9f7ab7474050)]
+ok   [s12/B] B4 stale rollback: status().revision unchanged  [before 239 after 239 expected 239]
+ok   [s12/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s12/B] B4 stale rollback: generation unchanged  [{'c22-12-b': 1} -> {'c22-12-b': 1}]
+ok   [s12/B] B4 stale rollback: history ids unchanged  [{'c22-12-b': [239, 238, 237]} -> {'c22-12-b': [239, 238, 237]}]
+ok   [s12/B] B4 stale rollback: pod ids unchanged  [{'c22-12-b': []} -> {'c22-12-b': []}]
+ok   [s12/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 2591 bytes each]
+ok   [s12/B] B5: the current version commits the rollback and returns revision 240  [Deployment.revision 240 status 240]
+ok   [s12/B] B5: y declares the scale of revision r2  [scale 2 (want 2)]
+ok   [s12/B] B6: status().revision 240 on m1, m2 and m4 within 5 s  [{'m1': 240, 'm2': 240, 'm4': 240} after 0.03 s]
+info [12/W] plan {"controller": "m2", "scale": 2, "scale_only_app": "c22-12-wb", "va": "v654555", "vb": "v152361"}
+ok   [s12/W] W1: the deploy creates 2 app(s), action created, revision 241 -> 242  [action created Deployment.revision 242 status 242]
+ok   [s12/W] W2: a preview of the batch taken at r1 writes nothing  [status 242]
+ok   [s12/W] W2: scale-only deploy raises the revision by 1 (242 -> 243)  [Deployment.revision 243, status().revision 243, action updated]
+info [12/W] settle W2 {"seconds": 4.3}
+ok   [s12/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[1]: app/c22-12-wb changed after the preview; make the preview again (request req_962918551]
+ok   [s12/W] W3 stale batch preview: status().revision unchanged  [before 243 after 243 expected 243]
+ok   [s12/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s12/W] W3 stale batch preview: generation unchanged  [{'c22-12-wa': 1, 'c22-12-wb': 1} -> {'c22-12-wa': 1, 'c22-12-wb': 1}]
+ok   [s12/W] W3 stale batch preview: history ids unchanged  [{'c22-12-wa': [242], 'c22-12-wb': [243, 242]} -> {'c22-12-wa': [242], 'c22-12-wb': [243, 242]}]
+ok   [s12/W] W3 stale batch preview: pod ids unchanged  [{'c22-12-wa': [], 'c22-12-wb': ['c22-12-wb:0:1203', 'c22-12-wb:1:1203']} -> {'c22-12-wa': [], 'c22-12-wb': ['c22-12-wb:0:1203', 'c22-12-wb:1:1203']}]
+ok   [s12/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 3289 bytes each]
+ok   [s12/W] W4: a preview of the batch taken at r2 writes nothing  [status 243]
+ok   [s12/W] W4: the current preview commits both apps with one revision 244  [Deployment.revision 244 status 244 action updated]
+ok   [s12/W] W4: both apps declare the new V  [v654555/v152361 want v654555/v152361]
+ok   [s12/W] W5: status().revision 244 on m1, m2 and m4 within 5 s  [{'m1': 244, 'm2': 244, 'm4': 244} after 0.02 s]
+info [12/D] plan {"controller": "m4", "scale": 1, "v0": "v385514", "v1": "v170149", "reads": ["apps.history", "apps.list", "apps.pods", "apps.get", "resources"]}
+ok   [s12/D] D1: the deploy creates 1 app(s), action created, revision 246 -> 247  [action created Deployment.revision 247 status 247]
+ok   [s12/D] D2: 5 read-only calls leave the revision at 247  [['apps.history', 'apps.list', 'apps.pods', 'apps.get', 'resources']; status().revision 247]
+ok   [s12/D] D3: the identical deploy is unchanged and leaves the revision at 247  [action unchanged Deployment.revision 247 status 247 version 247 (was 247)]
+ok   [s12/D] D4: a preview taken at the revision r1 writes nothing  [status 247]
+ok   [s12/D] D5: scale-only deploy raises the revision by 1 (247 -> 248)  [Deployment.revision 248, status().revision 248, action updated]
+ok   [s12/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [12/D] D5 values {"r1": 247, "r2": 248, "version_after_scale": 248, "generation": 1}
+info [12/D] settle D5 {"seconds": 3.5}
+ok   [s12/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-12-d changed after the preview; make the preview again (request req_b133d99f4d]
+ok   [s12/D] D6 stale preview deploy: status().revision unchanged  [before 248 after 248 expected 248]
+ok   [s12/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s12/D] D6 stale preview deploy: generation unchanged  [{'c22-12-d': 1} -> {'c22-12-d': 1}]
+ok   [s12/D] D6 stale preview deploy: history ids unchanged  [{'c22-12-d': [248, 247]} -> {'c22-12-d': [248, 247]}]
+ok   [s12/D] D6 stale preview deploy: pod ids unchanged  [{'c22-12-d': ['c22-12-d:0:1226']} -> {'c22-12-d': ['c22-12-d:0:1226']}]
+ok   [s12/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 1984 bytes each]
+ok   [s12/D] D7: a preview taken at the revision r2 writes nothing  [status 248]
+ok   [s12/D] D7: the current preview commits and returns revision 249  [Deployment.revision 249 status 249]
+ok   [s12/D] D7: the app declares V and scale of the committed preview  [V v170149 (want v170149) scale 1 (want 1)]
+ok   [s12/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [12/D] D7 values {"r2": 248, "r3": 249, "version": 249, "generation": 2}
+info [12/D] settle D7 {"seconds": 14.9}
+ok   [s12/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-12-d (request req_4e9e3f2817014576b493001a41458a7c)]
+ok   [s12/D] D8 stale remove: status().revision unchanged  [before 249 after 249 expected 249]
+ok   [s12/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s12/D] D8 stale remove: generation unchanged  [{'c22-12-d': 2} -> {'c22-12-d': 2}]
+ok   [s12/D] D8 stale remove: history ids unchanged  [{'c22-12-d': [249, 248, 247]} -> {'c22-12-d': [249, 248, 247]}]
+ok   [s12/D] D8 stale remove: pod ids unchanged  [{'c22-12-d': ['c22-12-d:0:1235']} -> {'c22-12-d': ['c22-12-d:0:1235']}]
+ok   [s12/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 2599 bytes each]
+ok   [s12/D] D9: remove with the current version succeeds, revision 249 -> 250  [status 250, raw answer {'removed': True, 'revision': 250}]
+ok   [s12/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-12-d" not found (request req_75be6e0f84b24f828755b811da82027e)]
+ok   [s12/D] D10: status().revision 250 on m1, m2 and m4 within 5 s  [{'m1': 250, 'm2': 250, 'm4': 250} after 0.02 s]
+=== seed 12 done in 34.0 s, 0 failed lines, load 17.13 32.79 26.82
+=== seed 13: leader m4 (0000000000000004), order ['W', 'B', 'D', 'U'], controllers/scales {'W': ('m4', 1), 'B': ('m1', 1), 'D': ('m1', 1), 'U': ('m4', 1)}, load 17.13 32.79 26.82
+info [13/W] plan {"controller": "m4", "scale": 1, "scale_only_app": "c22-13-wb", "va": "v308970", "vb": "v31429"}
+ok   [s13/W] W1: the deploy creates 2 app(s), action created, revision 250 -> 251  [action created Deployment.revision 251 status 251]
+ok   [s13/W] W2: a preview of the batch taken at r1 writes nothing  [status 251]
+ok   [s13/W] W2: scale-only deploy raises the revision by 1 (251 -> 252)  [Deployment.revision 252, status().revision 252, action updated]
+info [13/W] settle W2 {"seconds": 3.6}
+ok   [s13/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[1]: app/c22-13-wb changed after the preview; make the preview again (request req_42998c130]
+ok   [s13/W] W3 stale batch preview: status().revision unchanged  [before 252 after 252 expected 252]
+ok   [s13/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s13/W] W3 stale batch preview: generation unchanged  [{'c22-13-wa': 1, 'c22-13-wb': 1} -> {'c22-13-wa': 1, 'c22-13-wb': 1}]
+ok   [s13/W] W3 stale batch preview: history ids unchanged  [{'c22-13-wa': [251], 'c22-13-wb': [252, 251]} -> {'c22-13-wa': [251], 'c22-13-wb': [252, 251]}]
+ok   [s13/W] W3 stale batch preview: pod ids unchanged  [{'c22-13-wa': [], 'c22-13-wb': ['c22-13-wb:0:1257']} -> {'c22-13-wa': [], 'c22-13-wb': ['c22-13-wb:0:1257']}]
+ok   [s13/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 3289 bytes each]
+ok   [s13/W] W4: a preview of the batch taken at r2 writes nothing  [status 252]
+ok   [s13/W] W4: the current preview commits both apps with one revision 253  [Deployment.revision 253 status 253 action updated]
+ok   [s13/W] W4: both apps declare the new V  [v308970/v31429 want v308970/v31429]
+ok   [s13/W] W5: status().revision 253 on m1, m2 and m4 within 5 s  [{'m1': 253, 'm2': 253, 'm4': 253} after 0.03 s]
+info [13/B] plan {"controller": "m1", "scale": 1, "v0": "v132431"}
+ok   [s13/B] B1: the deploy creates 1 app(s), action created, revision 255 -> 256  [action created Deployment.revision 256 status 256]
+ok   [s13/B] B1: scale-only deploy raises the revision by 1 (256 -> 257)  [Deployment.revision 257, status().revision 257, action updated]
+ok   [s13/B] B1: the generation of y does not move on the scale-only deploy
+info [13/B] B1 values {"r1": 256, "r2": 257, "v1": 256, "v2": 257}
+info [13/B] settle B1 {"seconds": 3.5}
+ok   [s13/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-13-b (request req_45fb1269548643139442a72130390b0c)]
+ok   [s13/B] B2 stale rollback: status().revision unchanged  [before 257 after 257 expected 257]
+ok   [s13/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s13/B] B2 stale rollback: generation unchanged  [{'c22-13-b': 1} -> {'c22-13-b': 1}]
+ok   [s13/B] B2 stale rollback: history ids unchanged  [{'c22-13-b': [257, 256]} -> {'c22-13-b': [257, 256]}]
+ok   [s13/B] B2 stale rollback: pod ids unchanged  [{'c22-13-b': ['c22-13-b:0:1274']} -> {'c22-13-b': ['c22-13-b:0:1274']}]
+ok   [s13/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 1984 bytes each]
+ok   [s13/B] B3: the current version commits the rollback and returns revision 258  [Deployment.revision 258 status 258]
+ok   [s13/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [13/B] B3 values {"r2": 257, "r3": 258, "version": 258}
+info [13/B] settle B3 {"seconds": 2.8}
+ok   [s13/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-13-b (request req_b058faa9960448d08981eb7d220f799f)]
+ok   [s13/B] B4 stale rollback: status().revision unchanged  [before 258 after 258 expected 258]
+ok   [s13/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s13/B] B4 stale rollback: generation unchanged  [{'c22-13-b': 1} -> {'c22-13-b': 1}]
+ok   [s13/B] B4 stale rollback: history ids unchanged  [{'c22-13-b': [258, 257, 256]} -> {'c22-13-b': [258, 257, 256]}]
+ok   [s13/B] B4 stale rollback: pod ids unchanged  [{'c22-13-b': []} -> {'c22-13-b': []}]
+ok   [s13/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 2599 bytes each]
+ok   [s13/B] B5: the current version commits the rollback and returns revision 259  [Deployment.revision 259 status 259]
+ok   [s13/B] B5: y declares the scale of revision r2  [scale 1 (want 1)]
+ok   [s13/B] B6: status().revision 259 on m1, m2 and m4 within 5 s  [{'m1': 259, 'm2': 259, 'm4': 259} after 0.02 s]
+info [13/D] plan {"controller": "m1", "scale": 1, "v0": "v878346", "v1": "v717394", "reads": ["apps.pods", "resources", "apps.get"]}
+ok   [s13/D] D1: the deploy creates 1 app(s), action created, revision 260 -> 261  [action created Deployment.revision 261 status 261]
+ok   [s13/D] D2: 3 read-only calls leave the revision at 261  [['apps.pods', 'resources', 'apps.get']; status().revision 261]
+ok   [s13/D] D3: the identical deploy is unchanged and leaves the revision at 261  [action unchanged Deployment.revision 261 status 261 version 261 (was 261)]
+ok   [s13/D] D4: a preview taken at the revision r1 writes nothing  [status 261]
+ok   [s13/D] D5: scale-only deploy raises the revision by 1 (261 -> 262)  [Deployment.revision 262, status().revision 262, action updated]
+ok   [s13/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [13/D] D5 values {"r1": 261, "r2": 262, "version_after_scale": 262, "generation": 1}
+info [13/D] settle D5 {"seconds": 3.5}
+ok   [s13/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-13-d changed after the preview; make the preview again (request req_edade5ebda]
+ok   [s13/D] D6 stale preview deploy: status().revision unchanged  [before 262 after 262 expected 262]
+ok   [s13/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s13/D] D6 stale preview deploy: generation unchanged  [{'c22-13-d': 1} -> {'c22-13-d': 1}]
+ok   [s13/D] D6 stale preview deploy: history ids unchanged  [{'c22-13-d': [262, 261]} -> {'c22-13-d': [262, 261]}]
+ok   [s13/D] D6 stale preview deploy: pod ids unchanged  [{'c22-13-d': ['c22-13-d:0:1300']} -> {'c22-13-d': ['c22-13-d:0:1300']}]
+ok   [s13/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 1984 bytes each]
+ok   [s13/D] D7: a preview taken at the revision r2 writes nothing  [status 262]
+ok   [s13/D] D7: the current preview commits and returns revision 263  [Deployment.revision 263 status 263]
+ok   [s13/D] D7: the app declares V and scale of the committed preview  [V v717394 (want v717394) scale 1 (want 1)]
+ok   [s13/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [13/D] D7 values {"r2": 262, "r3": 263, "version": 263, "generation": 2}
+info [13/D] settle D7 {"seconds": 14.8}
+ok   [s13/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-13-d (request req_d1f343dbece94f22af2f39301f23a685)]
+ok   [s13/D] D8 stale remove: status().revision unchanged  [before 263 after 263 expected 263]
+ok   [s13/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s13/D] D8 stale remove: generation unchanged  [{'c22-13-d': 2} -> {'c22-13-d': 2}]
+ok   [s13/D] D8 stale remove: history ids unchanged  [{'c22-13-d': [263, 262, 261]} -> {'c22-13-d': [263, 262, 261]}]
+ok   [s13/D] D8 stale remove: pod ids unchanged  [{'c22-13-d': ['c22-13-d:0:1306']} -> {'c22-13-d': ['c22-13-d:0:1306']}]
+ok   [s13/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 2599 bytes each]
+ok   [s13/D] D9: remove with the current version succeeds, revision 263 -> 264  [status 264, raw answer {'removed': True, 'revision': 264}]
+ok   [s13/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-13-d" not found (request req_0468f1096a694e338d98a91afd6d4d7b)]
+ok   [s13/D] D10: status().revision 264 on m1, m2 and m4 within 5 s  [{'m1': 264, 'm2': 264, 'm4': 264} after 0.02 s]
+info [13/U] plan {"controller": "m4", "scale": 1, "v0": "v89077"}
+ok   [s13/U] U1: the deploy creates 1 app(s), action created, revision 264 -> 265  [action created Deployment.revision 265 status 265]
+ok   [s13/U] U1: scale-only deploy raises the revision by 1 (265 -> 266)  [Deployment.revision 266, status().revision 266, action updated]
+info [13/U] U1 values {"r1": 265, "r2": 266, "version_before": 265, "version_after": 266}
+ok   [s13/U] U2: rollback without if_version commits although the version read earlier is stale, revision 266 -> 267  [Deployment.revision 267 status 267; version read earlier 265, current before the call 266]
+ok   [s13/U] U3: remove without if_version commits, revision 267 -> 268  [status 268, raw answer {'removed': True, 'revision': 268}]
+ok   [s13/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-13-u" not found (request req_12cef517ce5040cfa6d7701cc62fbe39)]
+=== seed 13 done in 31.7 s, 0 failed lines, load 12.27 30.13 26.12
+=== seed 14: leader m4 (0000000000000004), order ['D', 'W', 'U', 'B'], controllers/scales {'D': ('m4', 2), 'W': ('m2', 1), 'U': ('m4', 2), 'B': ('m2', 2)}, load 12.27 30.13 26.12
+info [14/D] plan {"controller": "m4", "scale": 2, "v0": "v717470", "v1": "v915220", "reads": ["resources", "jobs.list", "apps.list", "apps.status", "apps.get", "apps.history"]}
+ok   [s14/D] D1: the deploy creates 1 app(s), action created, revision 268 -> 269  [action created Deployment.revision 269 status 269]
+ok   [s14/D] D2: 6 read-only calls leave the revision at 269  [['resources', 'jobs.list', 'apps.list', 'apps.status', 'apps.get', 'apps.history']; status().revision 269]
+ok   [s14/D] D3: the identical deploy is unchanged and leaves the revision at 269  [action unchanged Deployment.revision 269 status 269 version 269 (was 269)]
+ok   [s14/D] D4: a preview taken at the revision r1 writes nothing  [status 269]
+ok   [s14/D] D5: scale-only deploy raises the revision by 1 (269 -> 270)  [Deployment.revision 270, status().revision 270, action updated]
+ok   [s14/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [14/D] D5 values {"r1": 269, "r2": 270, "version_after_scale": 270, "generation": 1}
+info [14/D] settle D5 {"seconds": 4.3}
+ok   [s14/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-14-d changed after the preview; make the preview again (request req_cd13d5c5ef]
+ok   [s14/D] D6 stale preview deploy: status().revision unchanged  [before 270 after 270 expected 270]
+ok   [s14/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s14/D] D6 stale preview deploy: generation unchanged  [{'c22-14-d': 1} -> {'c22-14-d': 1}]
+ok   [s14/D] D6 stale preview deploy: history ids unchanged  [{'c22-14-d': [270, 269]} -> {'c22-14-d': [270, 269]}]
+ok   [s14/D] D6 stale preview deploy: pod ids unchanged  [{'c22-14-d': ['c22-14-d:0:1333', 'c22-14-d:1:1333']} -> {'c22-14-d': ['c22-14-d:0:1333', 'c22-14-d:1:1333']}]
+ok   [s14/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 1984 bytes each]
+ok   [s14/D] D7: a preview taken at the revision r2 writes nothing  [status 270]
+ok   [s14/D] D7: the current preview commits and returns revision 271  [Deployment.revision 271 status 271]
+ok   [s14/D] D7: the app declares V and scale of the committed preview  [V v915220 (want v915220) scale 2 (want 2)]
+ok   [s14/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [14/D] D7 values {"r2": 270, "r3": 271, "version": 271, "generation": 2}
+info [14/D] settle D7 {"seconds": 29.5}
+ok   [s14/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-14-d (request req_7ee0ce18784142c8a0c6892070103352)]
+ok   [s14/D] D8 stale remove: status().revision unchanged  [before 271 after 271 expected 271]
+ok   [s14/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s14/D] D8 stale remove: generation unchanged  [{'c22-14-d': 2} -> {'c22-14-d': 2}]
+ok   [s14/D] D8 stale remove: history ids unchanged  [{'c22-14-d': [271, 270, 269]} -> {'c22-14-d': [271, 270, 269]}]
+ok   [s14/D] D8 stale remove: pod ids unchanged  [{'c22-14-d': ['c22-14-d:0:1344', 'c22-14-d:1:1356']} -> {'c22-14-d': ['c22-14-d:0:1344', 'c22-14-d:1:1356']}]
+ok   [s14/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 2599 bytes each]
+ok   [s14/D] D9: remove with the current version succeeds, revision 271 -> 272  [status 272, raw answer {'removed': True, 'revision': 272}]
+ok   [s14/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-14-d" not found (request req_1bbd292064844357b791e079b8630d9c)]
+ok   [s14/D] D10: status().revision 272 on m1, m2 and m4 within 5 s  [{'m1': 272, 'm2': 272, 'm4': 272} after 0.02 s]
+info [14/W] plan {"controller": "m2", "scale": 1, "scale_only_app": "c22-14-wb", "va": "v847092", "vb": "v273051"}
+ok   [s14/W] W1: the deploy creates 2 app(s), action created, revision 272 -> 273  [action created Deployment.revision 273 status 273]
+ok   [s14/W] W2: a preview of the batch taken at r1 writes nothing  [status 273]
+ok   [s14/W] W2: scale-only deploy raises the revision by 1 (273 -> 274)  [Deployment.revision 274, status().revision 274, action updated]
+info [14/W] settle W2 {"seconds": 4.5}
+ok   [s14/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[1]: app/c22-14-wb changed after the preview; make the preview again (request req_8033e9eff]
+ok   [s14/W] W3 stale batch preview: status().revision unchanged  [before 274 after 274 expected 274]
+ok   [s14/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s14/W] W3 stale batch preview: generation unchanged  [{'c22-14-wa': 1, 'c22-14-wb': 1} -> {'c22-14-wa': 1, 'c22-14-wb': 1}]
+ok   [s14/W] W3 stale batch preview: history ids unchanged  [{'c22-14-wa': [273], 'c22-14-wb': [274, 273]} -> {'c22-14-wa': [273], 'c22-14-wb': [274, 273]}]
+ok   [s14/W] W3 stale batch preview: pod ids unchanged  [{'c22-14-wa': [], 'c22-14-wb': ['c22-14-wb:0:1378']} -> {'c22-14-wa': [], 'c22-14-wb': ['c22-14-wb:0:1378']}]
+ok   [s14/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 3289 bytes each]
+ok   [s14/W] W4: a preview of the batch taken at r2 writes nothing  [status 274]
+ok   [s14/W] W4: the current preview commits both apps with one revision 275  [Deployment.revision 275 status 275 action updated]
+ok   [s14/W] W4: both apps declare the new V  [v847092/v273051 want v847092/v273051]
+ok   [s14/W] W5: status().revision 275 on m1, m2 and m4 within 5 s  [{'m1': 275, 'm2': 275, 'm4': 275} after 0.02 s]
+info [14/U] plan {"controller": "m4", "scale": 2, "v0": "v843350"}
+ok   [s14/U] U1: the deploy creates 1 app(s), action created, revision 277 -> 278  [action created Deployment.revision 278 status 278]
+ok   [s14/U] U1: scale-only deploy raises the revision by 1 (278 -> 279)  [Deployment.revision 279, status().revision 279, action updated]
+info [14/U] U1 values {"r1": 278, "r2": 279, "version_before": 278, "version_after": 279}
+ok   [s14/U] U2: rollback without if_version commits although the version read earlier is stale, revision 279 -> 280  [Deployment.revision 280 status 280; version read earlier 278, current before the call 279]
+ok   [s14/U] U3: remove without if_version commits, revision 280 -> 281  [status 281, raw answer {'removed': True, 'revision': 281}]
+ok   [s14/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-14-u" not found (request req_f1b88b172c7d40a0bfd6223b97691c07)]
+info [14/B] plan {"controller": "m2", "scale": 2, "v0": "v663463"}
+ok   [s14/B] B1: the deploy creates 1 app(s), action created, revision 281 -> 282  [action created Deployment.revision 282 status 282]
+ok   [s14/B] B1: scale-only deploy raises the revision by 1 (282 -> 283)  [Deployment.revision 283, status().revision 283, action updated]
+ok   [s14/B] B1: the generation of y does not move on the scale-only deploy
+info [14/B] B1 values {"r1": 282, "r2": 283, "v1": 282, "v2": 283}
+info [14/B] settle B1 {"seconds": 4.3}
+ok   [s14/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-14-b (request req_f9c8cccba53440a08ecd88a37fc04742)]
+ok   [s14/B] B2 stale rollback: status().revision unchanged  [before 283 after 283 expected 283]
+ok   [s14/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s14/B] B2 stale rollback: generation unchanged  [{'c22-14-b': 1} -> {'c22-14-b': 1}]
+ok   [s14/B] B2 stale rollback: history ids unchanged  [{'c22-14-b': [283, 282]} -> {'c22-14-b': [283, 282]}]
+ok   [s14/B] B2 stale rollback: pod ids unchanged  [{'c22-14-b': ['c22-14-b:0:1405', 'c22-14-b:1:1405']} -> {'c22-14-b': ['c22-14-b:0:1405', 'c22-14-b:1:1405']}]
+ok   [s14/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.1/0.3 s, 1984 bytes each]
+ok   [s14/B] B3: the current version commits the rollback and returns revision 284  [Deployment.revision 284 status 284]
+ok   [s14/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [14/B] B3 values {"r2": 283, "r3": 284, "version": 284}
+info [14/B] settle B3 {"seconds": 2.8}
+ok   [s14/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-14-b (request req_1be771851eb0425081732c1511616069)]
+ok   [s14/B] B4 stale rollback: status().revision unchanged  [before 284 after 284 expected 284]
+ok   [s14/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s14/B] B4 stale rollback: generation unchanged  [{'c22-14-b': 1} -> {'c22-14-b': 1}]
+ok   [s14/B] B4 stale rollback: history ids unchanged  [{'c22-14-b': [284, 283, 282]} -> {'c22-14-b': [284, 283, 282]}]
+ok   [s14/B] B4 stale rollback: pod ids unchanged  [{'c22-14-b': []} -> {'c22-14-b': []}]
+ok   [s14/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 2599 bytes each]
+ok   [s14/B] B5: the current version commits the rollback and returns revision 285  [Deployment.revision 285 status 285]
+ok   [s14/B] B5: y declares the scale of revision r2  [scale 2 (want 2)]
+ok   [s14/B] B6: status().revision 285 on m1, m2 and m4 within 5 s  [{'m1': 285, 'm2': 285, 'm4': 285} after 0.04 s]
+=== seed 14 done in 52.5 s, 0 failed lines, load 9.69 26.43 25.09
+=== seed 15: leader m4 (0000000000000004), order ['B', 'D', 'W', 'U'], controllers/scales {'B': ('m1', 1), 'D': ('m1', 1), 'W': ('m4', 2), 'U': ('m1', 1)}, load 9.69 26.43 25.09
+info [15/B] plan {"controller": "m1", "scale": 1, "v0": "v354500"}
+ok   [s15/B] B1: the deploy creates 1 app(s), action created, revision 286 -> 287  [action created Deployment.revision 287 status 287]
+ok   [s15/B] B1: scale-only deploy raises the revision by 1 (287 -> 288)  [Deployment.revision 288, status().revision 288, action updated]
+ok   [s15/B] B1: the generation of y does not move on the scale-only deploy
+info [15/B] B1 values {"r1": 287, "r2": 288, "v1": 287, "v2": 288}
+info [15/B] settle B1 {"seconds": 2.8}
+ok   [s15/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-15-b (request req_466a14b01f91488f9c74e426424a469c)]
+ok   [s15/B] B2 stale rollback: status().revision unchanged  [before 288 after 288 expected 288]
+ok   [s15/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s15/B] B2 stale rollback: generation unchanged  [{'c22-15-b': 1} -> {'c22-15-b': 1}]
+ok   [s15/B] B2 stale rollback: history ids unchanged  [{'c22-15-b': [288, 287]} -> {'c22-15-b': [288, 287]}]
+ok   [s15/B] B2 stale rollback: pod ids unchanged  [{'c22-15-b': ['c22-15-b:0:1427']} -> {'c22-15-b': ['c22-15-b:0:1427']}]
+ok   [s15/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 1984 bytes each]
+ok   [s15/B] B3: the current version commits the rollback and returns revision 289  [Deployment.revision 289 status 289]
+ok   [s15/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [15/B] B3 values {"r2": 288, "r3": 289, "version": 289}
+info [15/B] settle B3 {"seconds": 2.8}
+ok   [s15/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-15-b (request req_1286aeccffdc4fbfbeccb571935c636e)]
+ok   [s15/B] B4 stale rollback: status().revision unchanged  [before 289 after 289 expected 289]
+ok   [s15/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s15/B] B4 stale rollback: generation unchanged  [{'c22-15-b': 1} -> {'c22-15-b': 1}]
+ok   [s15/B] B4 stale rollback: history ids unchanged  [{'c22-15-b': [289, 288, 287]} -> {'c22-15-b': [289, 288, 287]}]
+ok   [s15/B] B4 stale rollback: pod ids unchanged  [{'c22-15-b': []} -> {'c22-15-b': []}]
+ok   [s15/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 2599 bytes each]
+ok   [s15/B] B5: the current version commits the rollback and returns revision 290  [Deployment.revision 290 status 290]
+ok   [s15/B] B5: y declares the scale of revision r2  [scale 1 (want 1)]
+ok   [s15/B] B6: status().revision 290 on m1, m2 and m4 within 5 s  [{'m1': 290, 'm2': 290, 'm4': 290} after 0.02 s]
+info [15/D] plan {"controller": "m1", "scale": 1, "v0": "v488982", "v1": "v742595", "reads": ["apps.pods", "apps.history", "apps.status", "status", "apps.get"]}
+ok   [s15/D] D1: the deploy creates 1 app(s), action created, revision 291 -> 292  [action created Deployment.revision 292 status 292]
+ok   [s15/D] D2: 5 read-only calls leave the revision at 292  [['apps.pods', 'apps.history', 'apps.status', 'status', 'apps.get']; status().revision 292]
+ok   [s15/D] D3: the identical deploy is unchanged and leaves the revision at 292  [action unchanged Deployment.revision 292 status 292 version 292 (was 292)]
+ok   [s15/D] D4: a preview taken at the revision r1 writes nothing  [status 292]
+ok   [s15/D] D5: scale-only deploy raises the revision by 1 (292 -> 293)  [Deployment.revision 293, status().revision 293, action updated]
+ok   [s15/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [15/D] D5 values {"r1": 292, "r2": 293, "version_after_scale": 293, "generation": 1}
+info [15/D] settle D5 {"seconds": 4.2}
+ok   [s15/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-15-d changed after the preview; make the preview again (request req_d8a1ab78e9]
+ok   [s15/D] D6 stale preview deploy: status().revision unchanged  [before 293 after 293 expected 293]
+ok   [s15/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s15/D] D6 stale preview deploy: generation unchanged  [{'c22-15-d': 1} -> {'c22-15-d': 1}]
+ok   [s15/D] D6 stale preview deploy: history ids unchanged  [{'c22-15-d': [293, 292]} -> {'c22-15-d': [293, 292]}]
+ok   [s15/D] D6 stale preview deploy: pod ids unchanged  [{'c22-15-d': ['c22-15-d:0:1446']} -> {'c22-15-d': ['c22-15-d:0:1446']}]
+ok   [s15/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.1 s, 1984 bytes each]
+ok   [s15/D] D7: a preview taken at the revision r2 writes nothing  [status 293]
+ok   [s15/D] D7: the current preview commits and returns revision 294  [Deployment.revision 294 status 294]
+ok   [s15/D] D7: the app declares V and scale of the committed preview  [V v742595 (want v742595) scale 1 (want 1)]
+ok   [s15/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [15/D] D7 values {"r2": 293, "r3": 294, "version": 294, "generation": 2}
+info [15/D] settle D7 {"seconds": 14.1}
+ok   [s15/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-15-d (request req_3ae87ad698ae412895e021350b7ede4c)]
+ok   [s15/D] D8 stale remove: status().revision unchanged  [before 294 after 294 expected 294]
+ok   [s15/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s15/D] D8 stale remove: generation unchanged  [{'c22-15-d': 2} -> {'c22-15-d': 2}]
+ok   [s15/D] D8 stale remove: history ids unchanged  [{'c22-15-d': [294, 293, 292]} -> {'c22-15-d': [294, 293, 292]}]
+ok   [s15/D] D8 stale remove: pod ids unchanged  [{'c22-15-d': ['c22-15-d:0:1453']} -> {'c22-15-d': ['c22-15-d:0:1453']}]
+ok   [s15/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 2599 bytes each]
+ok   [s15/D] D9: remove with the current version succeeds, revision 294 -> 295  [status 295, raw answer {'removed': True, 'revision': 295}]
+ok   [s15/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-15-d" not found (request req_a907cedcccc24901a4dae1a1f5aff906)]
+ok   [s15/D] D10: status().revision 295 on m1, m2 and m4 within 5 s  [{'m1': 295, 'm2': 295, 'm4': 295} after 0.02 s]
+info [15/W] plan {"controller": "m4", "scale": 2, "scale_only_app": "c22-15-wb", "va": "v899507", "vb": "v216391"}
+ok   [s15/W] W1: the deploy creates 2 app(s), action created, revision 295 -> 296  [action created Deployment.revision 296 status 296]
+ok   [s15/W] W2: a preview of the batch taken at r1 writes nothing  [status 296]
+ok   [s15/W] W2: scale-only deploy raises the revision by 1 (296 -> 297)  [Deployment.revision 297, status().revision 297, action updated]
+info [15/W] settle W2 {"seconds": 4.3}
+ok   [s15/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[1]: app/c22-15-wb changed after the preview; make the preview again (request req_2021cc5eb]
+ok   [s15/W] W3 stale batch preview: status().revision unchanged  [before 297 after 297 expected 297]
+ok   [s15/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s15/W] W3 stale batch preview: generation unchanged  [{'c22-15-wa': 1, 'c22-15-wb': 1} -> {'c22-15-wa': 1, 'c22-15-wb': 1}]
+ok   [s15/W] W3 stale batch preview: history ids unchanged  [{'c22-15-wa': [296], 'c22-15-wb': [297, 296]} -> {'c22-15-wa': [296], 'c22-15-wb': [297, 296]}]
+ok   [s15/W] W3 stale batch preview: pod ids unchanged  [{'c22-15-wa': [], 'c22-15-wb': ['c22-15-wb:0:1474', 'c22-15-wb:1:1474']} -> {'c22-15-wa': [], 'c22-15-wb': ['c22-15-wb:0:1474', 'c22-15-wb:1:1474']}]
+ok   [s15/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 3289 bytes each]
+ok   [s15/W] W4: a preview of the batch taken at r2 writes nothing  [status 297]
+ok   [s15/W] W4: the current preview commits both apps with one revision 298  [Deployment.revision 298 status 298 action updated]
+ok   [s15/W] W4: both apps declare the new V  [v899507/v216391 want v899507/v216391]
+ok   [s15/W] W5: status().revision 298 on m1, m2 and m4 within 5 s  [{'m1': 298, 'm2': 298, 'm4': 298} after 0.02 s]
+info [15/U] plan {"controller": "m1", "scale": 1, "v0": "v836360"}
+ok   [s15/U] U1: the deploy creates 1 app(s), action created, revision 300 -> 301  [action created Deployment.revision 301 status 301]
+ok   [s15/U] U1: scale-only deploy raises the revision by 1 (301 -> 302)  [Deployment.revision 302, status().revision 302, action updated]
+info [15/U] U1 values {"r1": 301, "r2": 302, "version_before": 301, "version_after": 302}
+ok   [s15/U] U2: rollback without if_version commits although the version read earlier is stale, revision 302 -> 303  [Deployment.revision 303 status 303; version read earlier 301, current before the call 302]
+ok   [s15/U] U3: remove without if_version commits, revision 303 -> 304  [status 304, raw answer {'removed': True, 'revision': 304}]
+ok   [s15/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-15-u" not found (request req_5be728985a5a4c998c2b78812442ea29)]
+=== seed 15 done in 31.5 s, 0 failed lines, load 7.19 24.23 24.40
+=== seed 16: leader m4 (0000000000000004), order ['W', 'B', 'U', 'D'], controllers/scales {'W': ('m2', 1), 'B': ('m2', 1), 'U': ('m2', 2), 'D': ('m1', 1)}, load 7.19 24.23 24.40
+info [16/W] plan {"controller": "m2", "scale": 1, "scale_only_app": "c22-16-wb", "va": "v311004", "vb": "v316715"}
+ok   [s16/W] W1: the deploy creates 2 app(s), action created, revision 304 -> 305  [action created Deployment.revision 305 status 305]
+ok   [s16/W] W2: a preview of the batch taken at r1 writes nothing  [status 305]
+ok   [s16/W] W2: scale-only deploy raises the revision by 1 (305 -> 306)  [Deployment.revision 306, status().revision 306, action updated]
+info [16/W] settle W2 {"seconds": 3.6}
+ok   [s16/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[1]: app/c22-16-wb changed after the preview; make the preview again (request req_1912a5671]
+ok   [s16/W] W3 stale batch preview: status().revision unchanged  [before 306 after 306 expected 306]
+ok   [s16/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s16/W] W3 stale batch preview: generation unchanged  [{'c22-16-wa': 1, 'c22-16-wb': 1} -> {'c22-16-wa': 1, 'c22-16-wb': 1}]
+ok   [s16/W] W3 stale batch preview: history ids unchanged  [{'c22-16-wa': [305], 'c22-16-wb': [306, 305]} -> {'c22-16-wa': [305], 'c22-16-wb': [306, 305]}]
+ok   [s16/W] W3 stale batch preview: pod ids unchanged  [{'c22-16-wa': [], 'c22-16-wb': ['c22-16-wb:0:1500']} -> {'c22-16-wa': [], 'c22-16-wb': ['c22-16-wb:0:1500']}]
+ok   [s16/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 3284 bytes each]
+ok   [s16/W] W4: a preview of the batch taken at r2 writes nothing  [status 306]
+ok   [s16/W] W4: the current preview commits both apps with one revision 307  [Deployment.revision 307 status 307 action updated]
+ok   [s16/W] W4: both apps declare the new V  [v311004/v316715 want v311004/v316715]
+ok   [s16/W] W5: status().revision 307 on m1, m2 and m4 within 5 s  [{'m1': 307, 'm2': 307, 'm4': 307} after 0.02 s]
+info [16/B] plan {"controller": "m2", "scale": 1, "v0": "v699101"}
+ok   [s16/B] B1: the deploy creates 1 app(s), action created, revision 309 -> 310  [action created Deployment.revision 310 status 310]
+ok   [s16/B] B1: scale-only deploy raises the revision by 1 (310 -> 311)  [Deployment.revision 311, status().revision 311, action updated]
+ok   [s16/B] B1: the generation of y does not move on the scale-only deploy
+info [16/B] B1 values {"r1": 310, "r2": 311, "v1": 310, "v2": 311}
+info [16/B] settle B1 {"seconds": 5.0}
+ok   [s16/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-16-b (request req_34ad37cea4ef4816918717f67231df3c)]
+ok   [s16/B] B2 stale rollback: status().revision unchanged  [before 311 after 311 expected 311]
+ok   [s16/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s16/B] B2 stale rollback: generation unchanged  [{'c22-16-b': 1} -> {'c22-16-b': 1}]
+ok   [s16/B] B2 stale rollback: history ids unchanged  [{'c22-16-b': [311, 310]} -> {'c22-16-b': [311, 310]}]
+ok   [s16/B] B2 stale rollback: pod ids unchanged  [{'c22-16-b': ['c22-16-b:0:1519']} -> {'c22-16-b': ['c22-16-b:0:1519']}]
+ok   [s16/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 1984 bytes each]
+ok   [s16/B] B3: the current version commits the rollback and returns revision 312  [Deployment.revision 312 status 312]
+ok   [s16/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [16/B] B3 values {"r2": 311, "r3": 312, "version": 312}
+info [16/B] settle B3 {"seconds": 2.8}
+ok   [s16/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-16-b (request req_34b2f287949f41e29177e050c1483bb6)]
+ok   [s16/B] B4 stale rollback: status().revision unchanged  [before 312 after 312 expected 312]
+ok   [s16/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s16/B] B4 stale rollback: generation unchanged  [{'c22-16-b': 1} -> {'c22-16-b': 1}]
+ok   [s16/B] B4 stale rollback: history ids unchanged  [{'c22-16-b': [312, 311, 310]} -> {'c22-16-b': [312, 311, 310]}]
+ok   [s16/B] B4 stale rollback: pod ids unchanged  [{'c22-16-b': []} -> {'c22-16-b': []}]
+ok   [s16/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 2599 bytes each]
+ok   [s16/B] B5: the current version commits the rollback and returns revision 313  [Deployment.revision 313 status 313]
+ok   [s16/B] B5: y declares the scale of revision r2  [scale 1 (want 1)]
+ok   [s16/B] B6: status().revision 313 on m1, m2 and m4 within 5 s  [{'m1': 313, 'm2': 313, 'm4': 313} after 0.04 s]
+info [16/U] plan {"controller": "m2", "scale": 2, "v0": "v148845"}
+ok   [s16/U] U1: the deploy creates 1 app(s), action created, revision 314 -> 315  [action created Deployment.revision 315 status 315]
+ok   [s16/U] U1: scale-only deploy raises the revision by 1 (315 -> 316)  [Deployment.revision 316, status().revision 316, action updated]
+info [16/U] U1 values {"r1": 315, "r2": 316, "version_before": 315, "version_after": 316}
+ok   [s16/U] U2: rollback without if_version commits although the version read earlier is stale, revision 316 -> 317  [Deployment.revision 317 status 317; version read earlier 315, current before the call 316]
+ok   [s16/U] U3: remove without if_version commits, revision 317 -> 318  [status 318, raw answer {'removed': True, 'revision': 318}]
+ok   [s16/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-16-u" not found (request req_509ae6eaf6d3497e88083f97250d659a)]
+info [16/D] plan {"controller": "m1", "scale": 1, "v0": "v997910", "v1": "v779526", "reads": ["apps.list", "resources", "apps.get", "apps.pods", "apps.status"]}
+ok   [s16/D] D1: the deploy creates 1 app(s), action created, revision 318 -> 319  [action created Deployment.revision 319 status 319]
+ok   [s16/D] D2: 5 read-only calls leave the revision at 319  [['apps.list', 'resources', 'apps.get', 'apps.pods', 'apps.status']; status().revision 319]
+ok   [s16/D] D3: the identical deploy is unchanged and leaves the revision at 319  [action unchanged Deployment.revision 319 status 319 version 319 (was 319)]
+ok   [s16/D] D4: a preview taken at the revision r1 writes nothing  [status 319]
+ok   [s16/D] D5: scale-only deploy raises the revision by 1 (319 -> 320)  [Deployment.revision 320, status().revision 320, action updated]
+ok   [s16/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [16/D] D5 values {"r1": 319, "r2": 320, "version_after_scale": 320, "generation": 1}
+info [16/D] settle D5 {"seconds": 4.3}
+ok   [s16/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-16-d changed after the preview; make the preview again (request req_0548f82f1a]
+ok   [s16/D] D6 stale preview deploy: status().revision unchanged  [before 320 after 320 expected 320]
+ok   [s16/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s16/D] D6 stale preview deploy: generation unchanged  [{'c22-16-d': 1} -> {'c22-16-d': 1}]
+ok   [s16/D] D6 stale preview deploy: history ids unchanged  [{'c22-16-d': [320, 319]} -> {'c22-16-d': [320, 319]}]
+ok   [s16/D] D6 stale preview deploy: pod ids unchanged  [{'c22-16-d': ['c22-16-d:0:1551']} -> {'c22-16-d': ['c22-16-d:0:1551']}]
+ok   [s16/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 1984 bytes each]
+ok   [s16/D] D7: a preview taken at the revision r2 writes nothing  [status 320]
+ok   [s16/D] D7: the current preview commits and returns revision 321  [Deployment.revision 321 status 321]
+ok   [s16/D] D7: the app declares V and scale of the committed preview  [V v779526 (want v779526) scale 1 (want 1)]
+ok   [s16/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [16/D] D7 values {"r2": 320, "r3": 321, "version": 321, "generation": 2}
+info [16/D] settle D7 {"seconds": 14.9}
+ok   [s16/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-16-d (request req_07e06bd7161e4e6b8a1e1926c1e422f9)]
+ok   [s16/D] D8 stale remove: status().revision unchanged  [before 321 after 321 expected 321]
+ok   [s16/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s16/D] D8 stale remove: generation unchanged  [{'c22-16-d': 2} -> {'c22-16-d': 2}]
+ok   [s16/D] D8 stale remove: history ids unchanged  [{'c22-16-d': [321, 320, 319]} -> {'c22-16-d': [321, 320, 319]}]
+ok   [s16/D] D8 stale remove: pod ids unchanged  [{'c22-16-d': ['c22-16-d:0:1559']} -> {'c22-16-d': ['c22-16-d:0:1559']}]
+ok   [s16/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.1 s, 2599 bytes each]
+ok   [s16/D] D9: remove with the current version succeeds, revision 321 -> 322  [status 322, raw answer {'removed': True, 'revision': 322}]
+ok   [s16/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-16-d" not found (request req_93a2fd14fbfd4d32ae1b699f0c4fcc3e)]
+ok   [s16/D] D10: status().revision 322 on m1, m2 and m4 within 5 s  [{'m1': 322, 'm2': 322, 'm4': 322} after 0.02 s]
+=== seed 16 done in 33.8 s, 0 failed lines, load 5.96 22.02 23.65
+=== seed 17: leader m4 (0000000000000004), order ['U', 'B', 'W', 'D'], controllers/scales {'U': ('m1', 2), 'B': ('m1', 1), 'W': ('m1', 2), 'D': ('m4', 2)}, load 5.96 22.02 23.65
+info [17/U] plan {"controller": "m1", "scale": 2, "v0": "v264643"}
+ok   [s17/U] U1: the deploy creates 1 app(s), action created, revision 322 -> 323  [action created Deployment.revision 323 status 323]
+ok   [s17/U] U1: scale-only deploy raises the revision by 1 (323 -> 324)  [Deployment.revision 324, status().revision 324, action updated]
+info [17/U] U1 values {"r1": 323, "r2": 324, "version_before": 323, "version_after": 324}
+ok   [s17/U] U2: rollback without if_version commits although the version read earlier is stale, revision 324 -> 325  [Deployment.revision 325 status 325; version read earlier 323, current before the call 324]
+ok   [s17/U] U3: remove without if_version commits, revision 325 -> 326  [status 326, raw answer {'removed': True, 'revision': 326}]
+ok   [s17/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-17-u" not found (request req_a7cac27368124a7198780dc8d0270200)]
+info [17/B] plan {"controller": "m1", "scale": 1, "v0": "v901465"}
+ok   [s17/B] B1: the deploy creates 1 app(s), action created, revision 326 -> 327  [action created Deployment.revision 327 status 327]
+ok   [s17/B] B1: scale-only deploy raises the revision by 1 (327 -> 328)  [Deployment.revision 328, status().revision 328, action updated]
+ok   [s17/B] B1: the generation of y does not move on the scale-only deploy
+info [17/B] B1 values {"r1": 327, "r2": 328, "v1": 327, "v2": 328}
+info [17/B] settle B1 {"seconds": 4.3}
+ok   [s17/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-17-b (request req_1fdc3465adb546e7af7b1d0e0c1b86d9)]
+ok   [s17/B] B2 stale rollback: status().revision unchanged  [before 328 after 328 expected 328]
+ok   [s17/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s17/B] B2 stale rollback: generation unchanged  [{'c22-17-b': 1} -> {'c22-17-b': 1}]
+ok   [s17/B] B2 stale rollback: history ids unchanged  [{'c22-17-b': [328, 327]} -> {'c22-17-b': [328, 327]}]
+ok   [s17/B] B2 stale rollback: pod ids unchanged  [{'c22-17-b': ['c22-17-b:0:1585']} -> {'c22-17-b': ['c22-17-b:0:1585']}]
+ok   [s17/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 1984 bytes each]
+ok   [s17/B] B3: the current version commits the rollback and returns revision 329  [Deployment.revision 329 status 329]
+ok   [s17/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [17/B] B3 values {"r2": 328, "r3": 329, "version": 329}
+info [17/B] settle B3 {"seconds": 2.8}
+ok   [s17/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-17-b (request req_c21715c789654bef98252eeb387464e9)]
+ok   [s17/B] B4 stale rollback: status().revision unchanged  [before 329 after 329 expected 329]
+ok   [s17/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s17/B] B4 stale rollback: generation unchanged  [{'c22-17-b': 1} -> {'c22-17-b': 1}]
+ok   [s17/B] B4 stale rollback: history ids unchanged  [{'c22-17-b': [329, 328, 327]} -> {'c22-17-b': [329, 328, 327]}]
+ok   [s17/B] B4 stale rollback: pod ids unchanged  [{'c22-17-b': []} -> {'c22-17-b': []}]
+ok   [s17/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 2599 bytes each]
+ok   [s17/B] B5: the current version commits the rollback and returns revision 330  [Deployment.revision 330 status 330]
+ok   [s17/B] B5: y declares the scale of revision r2  [scale 1 (want 1)]
+ok   [s17/B] B6: status().revision 330 on m1, m2 and m4 within 5 s  [{'m1': 330, 'm2': 330, 'm4': 330} after 0.02 s]
+info [17/W] plan {"controller": "m1", "scale": 2, "scale_only_app": "c22-17-wb", "va": "v841350", "vb": "v332854"}
+ok   [s17/W] W1: the deploy creates 2 app(s), action created, revision 331 -> 332  [action created Deployment.revision 332 status 332]
+ok   [s17/W] W2: a preview of the batch taken at r1 writes nothing  [status 332]
+ok   [s17/W] W2: scale-only deploy raises the revision by 1 (332 -> 333)  [Deployment.revision 333, status().revision 333, action updated]
+info [17/W] settle W2 {"seconds": 4.3}
+ok   [s17/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[1]: app/c22-17-wb changed after the preview; make the preview again (request req_a5525f522]
+ok   [s17/W] W3 stale batch preview: status().revision unchanged  [before 333 after 333 expected 333]
+ok   [s17/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s17/W] W3 stale batch preview: generation unchanged  [{'c22-17-wa': 1, 'c22-17-wb': 1} -> {'c22-17-wa': 1, 'c22-17-wb': 1}]
+ok   [s17/W] W3 stale batch preview: history ids unchanged  [{'c22-17-wa': [332], 'c22-17-wb': [333, 332]} -> {'c22-17-wa': [332], 'c22-17-wb': [333, 332]}]
+ok   [s17/W] W3 stale batch preview: pod ids unchanged  [{'c22-17-wa': [], 'c22-17-wb': ['c22-17-wb:0:1605', 'c22-17-wb:1:1605']} -> {'c22-17-wa': [], 'c22-17-wb': ['c22-17-wb:0:1605', 'c22-17-wb:1:1605']}]
+ok   [s17/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 3289 bytes each]
+ok   [s17/W] W4: a preview of the batch taken at r2 writes nothing  [status 333]
+ok   [s17/W] W4: the current preview commits both apps with one revision 334  [Deployment.revision 334 status 334 action updated]
+ok   [s17/W] W4: both apps declare the new V  [v841350/v332854 want v841350/v332854]
+ok   [s17/W] W5: status().revision 334 on m1, m2 and m4 within 5 s  [{'m1': 334, 'm2': 334, 'm4': 334} after 0.02 s]
+info [17/D] plan {"controller": "m4", "scale": 2, "v0": "v144222", "v1": "v577958", "reads": ["apps.status", "resources", "apps.get"]}
+ok   [s17/D] D1: the deploy creates 1 app(s), action created, revision 336 -> 337  [action created Deployment.revision 337 status 337]
+ok   [s17/D] D2: 3 read-only calls leave the revision at 337  [['apps.status', 'resources', 'apps.get']; status().revision 337]
+ok   [s17/D] D3: the identical deploy is unchanged and leaves the revision at 337  [action unchanged Deployment.revision 337 status 337 version 337 (was 337)]
+ok   [s17/D] D4: a preview taken at the revision r1 writes nothing  [status 337]
+ok   [s17/D] D5: scale-only deploy raises the revision by 1 (337 -> 338)  [Deployment.revision 338, status().revision 338, action updated]
+ok   [s17/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [17/D] D5 values {"r1": 337, "r2": 338, "version_after_scale": 338, "generation": 1}
+info [17/D] settle D5 {"seconds": 3.6}
+ok   [s17/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-17-d changed after the preview; make the preview again (request req_f8d1a98508]
+ok   [s17/D] D6 stale preview deploy: status().revision unchanged  [before 338 after 338 expected 338]
+ok   [s17/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s17/D] D6 stale preview deploy: generation unchanged  [{'c22-17-d': 1} -> {'c22-17-d': 1}]
+ok   [s17/D] D6 stale preview deploy: history ids unchanged  [{'c22-17-d': [338, 337]} -> {'c22-17-d': [338, 337]}]
+ok   [s17/D] D6 stale preview deploy: pod ids unchanged  [{'c22-17-d': ['c22-17-d:0:1626', 'c22-17-d:1:1626']} -> {'c22-17-d': ['c22-17-d:0:1626', 'c22-17-d:1:1626']}]
+ok   [s17/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 1984 bytes each]
+ok   [s17/D] D7: a preview taken at the revision r2 writes nothing  [status 338]
+ok   [s17/D] D7: the current preview commits and returns revision 339  [Deployment.revision 339 status 339]
+ok   [s17/D] D7: the app declares V and scale of the committed preview  [V v577958 (want v577958) scale 2 (want 2)]
+ok   [s17/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [17/D] D7 values {"r2": 338, "r3": 339, "version": 339, "generation": 2}
+info [17/D] settle D7 {"seconds": 30.5}
+ok   [s17/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-17-d (request req_2a0bfcfed3aa48578684299aa0cf2346)]
+ok   [s17/D] D8 stale remove: status().revision unchanged  [before 339 after 339 expected 339]
+ok   [s17/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s17/D] D8 stale remove: generation unchanged  [{'c22-17-d': 2} -> {'c22-17-d': 2}]
+ok   [s17/D] D8 stale remove: history ids unchanged  [{'c22-17-d': [339, 338, 337]} -> {'c22-17-d': [339, 338, 337]}]
+ok   [s17/D] D8 stale remove: pod ids unchanged  [{'c22-17-d': ['c22-17-d:0:1640', 'c22-17-d:1:1652']} -> {'c22-17-d': ['c22-17-d:0:1640', 'c22-17-d:1:1652']}]
+ok   [s17/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.5/0.5 s, 2599 bytes each]
+ok   [s17/D] D9: remove with the current version succeeds, revision 339 -> 340  [status 340, raw answer {'removed': True, 'revision': 340}]
+ok   [s17/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-17-d" not found (request req_9c80e8fccb60423fa491b3fb4b75f187)]
+ok   [s17/D] D10: status().revision 340 on m1, m2 and m4 within 5 s  [{'m1': 340, 'm2': 340, 'm4': 340} after 0.07 s]
+=== seed 17 done in 49.8 s, 0 failed lines, load 10.73 20.69 23.10
+=== seed 18: leader m4 (0000000000000004), order ['B', 'D', 'U', 'W'], controllers/scales {'B': ('m1', 1), 'D': ('m2', 2), 'U': ('m1', 2), 'W': ('m2', 2)}, load 10.73 20.69 23.10
+info [18/B] plan {"controller": "m1", "scale": 1, "v0": "v929929"}
+ok   [s18/B] B1: the deploy creates 1 app(s), action created, revision 340 -> 341  [action created Deployment.revision 341 status 341]
+ok   [s18/B] B1: scale-only deploy raises the revision by 1 (341 -> 342)  [Deployment.revision 342, status().revision 342, action updated]
+ok   [s18/B] B1: the generation of y does not move on the scale-only deploy
+info [18/B] B1 values {"r1": 341, "r2": 342, "v1": 341, "v2": 342}
+info [18/B] settle B1 {"seconds": 4.4}
+ok   [s18/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-18-b (request req_4f790a3aa2a04704875c9c8b14f5b815)]
+ok   [s18/B] B2 stale rollback: status().revision unchanged  [before 342 after 342 expected 342]
+ok   [s18/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s18/B] B2 stale rollback: generation unchanged  [{'c22-18-b': 1} -> {'c22-18-b': 1}]
+ok   [s18/B] B2 stale rollback: history ids unchanged  [{'c22-18-b': [342, 341]} -> {'c22-18-b': [342, 341]}]
+ok   [s18/B] B2 stale rollback: pod ids unchanged  [{'c22-18-b': ['c22-18-b:0:1674']} -> {'c22-18-b': ['c22-18-b:0:1674']}]
+ok   [s18/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.3/0.2 s, 1984 bytes each]
+ok   [s18/B] B3: the current version commits the rollback and returns revision 343  [Deployment.revision 343 status 343]
+ok   [s18/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [18/B] B3 values {"r2": 342, "r3": 343, "version": 343}
+info [18/B] settle B3 {"seconds": 2.8}
+ok   [s18/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-18-b (request req_838d3ef888954d8d885f3f9b0c351784)]
+ok   [s18/B] B4 stale rollback: status().revision unchanged  [before 343 after 343 expected 343]
+ok   [s18/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s18/B] B4 stale rollback: generation unchanged  [{'c22-18-b': 1} -> {'c22-18-b': 1}]
+ok   [s18/B] B4 stale rollback: history ids unchanged  [{'c22-18-b': [343, 342, 341]} -> {'c22-18-b': [343, 342, 341]}]
+ok   [s18/B] B4 stale rollback: pod ids unchanged  [{'c22-18-b': []} -> {'c22-18-b': []}]
+ok   [s18/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 2599 bytes each]
+ok   [s18/B] B5: the current version commits the rollback and returns revision 344  [Deployment.revision 344 status 344]
+ok   [s18/B] B5: y declares the scale of revision r2  [scale 1 (want 1)]
+ok   [s18/B] B6: status().revision 344 on m1, m2 and m4 within 5 s  [{'m1': 344, 'm2': 344, 'm4': 344} after 0.03 s]
+info [18/D] plan {"controller": "m2", "scale": 2, "v0": "v277380", "v1": "v205644", "reads": ["apps.get", "apps.status", "apps.pods", "jobs.list", "status"]}
+ok   [s18/D] D1: the deploy creates 1 app(s), action created, revision 345 -> 346  [action created Deployment.revision 346 status 346]
+ok   [s18/D] D2: 5 read-only calls leave the revision at 346  [['apps.get', 'apps.status', 'apps.pods', 'jobs.list', 'status']; status().revision 346]
+ok   [s18/D] D3: the identical deploy is unchanged and leaves the revision at 346  [action unchanged Deployment.revision 346 status 346 version 346 (was 346)]
+ok   [s18/D] D4: a preview taken at the revision r1 writes nothing  [status 346]
+ok   [s18/D] D5: scale-only deploy raises the revision by 1 (346 -> 347)  [Deployment.revision 347, status().revision 347, action updated]
+ok   [s18/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [18/D] D5 values {"r1": 346, "r2": 347, "version_after_scale": 347, "generation": 1}
+info [18/D] settle D5 {"seconds": 4.3}
+ok   [s18/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-18-d changed after the preview; make the preview again (request req_9bffe5e6e0]
+ok   [s18/D] D6 stale preview deploy: status().revision unchanged  [before 347 after 347 expected 347]
+ok   [s18/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s18/D] D6 stale preview deploy: generation unchanged  [{'c22-18-d': 1} -> {'c22-18-d': 1}]
+ok   [s18/D] D6 stale preview deploy: history ids unchanged  [{'c22-18-d': [347, 346]} -> {'c22-18-d': [347, 346]}]
+ok   [s18/D] D6 stale preview deploy: pod ids unchanged  [{'c22-18-d': ['c22-18-d:0:1694', 'c22-18-d:1:1694']} -> {'c22-18-d': ['c22-18-d:0:1694', 'c22-18-d:1:1694']}]
+ok   [s18/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.4 s, 1984 bytes each]
+ok   [s18/D] D7: a preview taken at the revision r2 writes nothing  [status 347]
+ok   [s18/D] D7: the current preview commits and returns revision 348  [Deployment.revision 348 status 348]
+ok   [s18/D] D7: the app declares V and scale of the committed preview  [V v205644 (want v205644) scale 2 (want 2)]
+ok   [s18/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [18/D] D7 values {"r2": 347, "r3": 348, "version": 348, "generation": 2}
+info [18/D] settle D7 {"seconds": 27.1}
+ok   [s18/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-18-d (request req_9105da1a96b14035a0dcbda28f80aaf5)]
+ok   [s18/D] D8 stale remove: status().revision unchanged  [before 348 after 348 expected 348]
+ok   [s18/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s18/D] D8 stale remove: generation unchanged  [{'c22-18-d': 2} -> {'c22-18-d': 2}]
+ok   [s18/D] D8 stale remove: history ids unchanged  [{'c22-18-d': [348, 347, 346]} -> {'c22-18-d': [348, 347, 346]}]
+ok   [s18/D] D8 stale remove: pod ids unchanged  [{'c22-18-d': ['c22-18-d:0:1704', 'c22-18-d:1:1717']} -> {'c22-18-d': ['c22-18-d:0:1704', 'c22-18-d:1:1717']}]
+ok   [s18/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 2599 bytes each]
+ok   [s18/D] D9: remove with the current version succeeds, revision 348 -> 349  [status 349, raw answer {'removed': True, 'revision': 349}]
+ok   [s18/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-18-d" not found (request req_f7973a401a434a8b81df013c1feef538)]
+ok   [s18/D] D10: status().revision 349 on m1, m2 and m4 within 5 s  [{'m1': 349, 'm2': 349, 'm4': 349} after 0.03 s]
+info [18/U] plan {"controller": "m1", "scale": 2, "v0": "v177238"}
+ok   [s18/U] U1: the deploy creates 1 app(s), action created, revision 349 -> 350  [action created Deployment.revision 350 status 350]
+ok   [s18/U] U1: scale-only deploy raises the revision by 1 (350 -> 351)  [Deployment.revision 351, status().revision 351, action updated]
+info [18/U] U1 values {"r1": 350, "r2": 351, "version_before": 350, "version_after": 351}
+ok   [s18/U] U2: rollback without if_version commits although the version read earlier is stale, revision 351 -> 352  [Deployment.revision 352 status 352; version read earlier 350, current before the call 351]
+ok   [s18/U] U3: remove without if_version commits, revision 352 -> 353  [status 353, raw answer {'removed': True, 'revision': 353}]
+ok   [s18/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-18-u" not found (request req_2c3a0f36d318488396e7c3a5bf58d0fd)]
+info [18/W] plan {"controller": "m2", "scale": 2, "scale_only_app": "c22-18-wb", "va": "v209951", "vb": "v770520"}
+ok   [s18/W] W1: the deploy creates 2 app(s), action created, revision 353 -> 354  [action created Deployment.revision 354 status 354]
+ok   [s18/W] W2: a preview of the batch taken at r1 writes nothing  [status 354]
+ok   [s18/W] W2: scale-only deploy raises the revision by 1 (354 -> 355)  [Deployment.revision 355, status().revision 355, action updated]
+info [18/W] settle W2 {"seconds": 4.3}
+ok   [s18/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[1]: app/c22-18-wb changed after the preview; make the preview again (request req_9312636c3]
+ok   [s18/W] W3 stale batch preview: status().revision unchanged  [before 355 after 355 expected 355]
+ok   [s18/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s18/W] W3 stale batch preview: generation unchanged  [{'c22-18-wa': 1, 'c22-18-wb': 1} -> {'c22-18-wa': 1, 'c22-18-wb': 1}]
+ok   [s18/W] W3 stale batch preview: history ids unchanged  [{'c22-18-wa': [354], 'c22-18-wb': [355, 354]} -> {'c22-18-wa': [354], 'c22-18-wb': [355, 354]}]
+ok   [s18/W] W3 stale batch preview: pod ids unchanged  [{'c22-18-wa': [], 'c22-18-wb': ['c22-18-wb:0:1741', 'c22-18-wb:1:1741']} -> {'c22-18-wa': [], 'c22-18-wb': ['c22-18-wb:0:1741', 'c22-18-wb:1:1741']}]
+ok   [s18/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 3291 bytes each]
+ok   [s18/W] W4: a preview of the batch taken at r2 writes nothing  [status 355]
+ok   [s18/W] W4: the current preview commits both apps with one revision 356  [Deployment.revision 356 status 356 action updated]
+ok   [s18/W] W4: both apps declare the new V  [v209951/v770520 want v209951/v770520]
+ok   [s18/W] W5: status().revision 356 on m1, m2 and m4 within 5 s  [{'m1': 356, 'm2': 356, 'm4': 356} after 0.02 s]
+=== seed 18 done in 47.8 s, 0 failed lines, load 13.38 20.18 22.82
+=== seed 19: leader m4 (0000000000000004), order ['D', 'W', 'U', 'B'], controllers/scales {'D': ('m2', 2), 'W': ('m4', 2), 'U': ('m4', 1), 'B': ('m4', 2)}, load 13.38 20.18 22.82
+info [19/D] plan {"controller": "m2", "scale": 2, "v0": "v112897", "v1": "v273088", "reads": ["status", "apps.status", "apps.list", "resources", "apps.pods", "jobs.list"]}
+ok   [s19/D] D1: the deploy creates 1 app(s), action created, revision 358 -> 359  [action created Deployment.revision 359 status 359]
+ok   [s19/D] D2: 6 read-only calls leave the revision at 359  [['status', 'apps.status', 'apps.list', 'resources', 'apps.pods', 'jobs.list']; status().revision 359]
+ok   [s19/D] D3: the identical deploy is unchanged and leaves the revision at 359  [action unchanged Deployment.revision 359 status 359 version 359 (was 359)]
+ok   [s19/D] D4: a preview taken at the revision r1 writes nothing  [status 359]
+ok   [s19/D] D5: scale-only deploy raises the revision by 1 (359 -> 360)  [Deployment.revision 360, status().revision 360, action updated]
+ok   [s19/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [19/D] D5 values {"r1": 359, "r2": 360, "version_after_scale": 360, "generation": 1}
+info [19/D] settle D5 {"seconds": 4.3}
+ok   [s19/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-19-d changed after the preview; make the preview again (request req_f54a325cc6]
+ok   [s19/D] D6 stale preview deploy: status().revision unchanged  [before 360 after 360 expected 360]
+ok   [s19/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s19/D] D6 stale preview deploy: generation unchanged  [{'c22-19-d': 1} -> {'c22-19-d': 1}]
+ok   [s19/D] D6 stale preview deploy: history ids unchanged  [{'c22-19-d': [360, 359]} -> {'c22-19-d': [360, 359]}]
+ok   [s19/D] D6 stale preview deploy: pod ids unchanged  [{'c22-19-d': ['c22-19-d:0:1767', 'c22-19-d:1:1767']} -> {'c22-19-d': ['c22-19-d:0:1767', 'c22-19-d:1:1767']}]
+ok   [s19/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 1986 bytes each]
+ok   [s19/D] D7: a preview taken at the revision r2 writes nothing  [status 360]
+ok   [s19/D] D7: the current preview commits and returns revision 361  [Deployment.revision 361 status 361]
+ok   [s19/D] D7: the app declares V and scale of the committed preview  [V v273088 (want v273088) scale 2 (want 2)]
+ok   [s19/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [19/D] D7 values {"r2": 360, "r3": 361, "version": 361, "generation": 2}
+info [19/D] settle D7 {"seconds": 28.3}
+ok   [s19/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-19-d (request req_046786e782094a8ca3311cba1ca065dd)]
+ok   [s19/D] D8 stale remove: status().revision unchanged  [before 361 after 361 expected 361]
+ok   [s19/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s19/D] D8 stale remove: generation unchanged  [{'c22-19-d': 2} -> {'c22-19-d': 2}]
+ok   [s19/D] D8 stale remove: history ids unchanged  [{'c22-19-d': [361, 360, 359]} -> {'c22-19-d': [361, 360, 359]}]
+ok   [s19/D] D8 stale remove: pod ids unchanged  [{'c22-19-d': ['c22-19-d:0:1780', 'c22-19-d:1:1792']} -> {'c22-19-d': ['c22-19-d:0:1780', 'c22-19-d:1:1792']}]
+ok   [s19/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.3/0.3 s, 2601 bytes each]
+ok   [s19/D] D9: remove with the current version succeeds, revision 361 -> 362  [status 362, raw answer {'removed': True, 'revision': 362}]
+ok   [s19/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-19-d" not found (request req_252e3e24f7c848aa96e56e58b185ed0f)]
+ok   [s19/D] D10: status().revision 362 on m1, m2 and m4 within 5 s  [{'m1': 362, 'm2': 362, 'm4': 362} after 0.03 s]
+info [19/W] plan {"controller": "m4", "scale": 2, "scale_only_app": "c22-19-wa", "va": "v647604", "vb": "v211425"}
+ok   [s19/W] W1: the deploy creates 2 app(s), action created, revision 362 -> 363  [action created Deployment.revision 363 status 363]
+ok   [s19/W] W2: a preview of the batch taken at r1 writes nothing  [status 363]
+ok   [s19/W] W2: scale-only deploy raises the revision by 1 (363 -> 364)  [Deployment.revision 364, status().revision 364, action updated]
+info [19/W] settle W2 {"seconds": 5.9}
+ok   [s19/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-19-wa changed after the preview; make the preview again (request req_159e92865]
+ok   [s19/W] W3 stale batch preview: status().revision unchanged  [before 364 after 364 expected 364]
+ok   [s19/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s19/W] W3 stale batch preview: generation unchanged  [{'c22-19-wa': 1, 'c22-19-wb': 1} -> {'c22-19-wa': 1, 'c22-19-wb': 1}]
+ok   [s19/W] W3 stale batch preview: history ids unchanged  [{'c22-19-wa': [364, 363], 'c22-19-wb': [363]} -> {'c22-19-wa': [364, 363], 'c22-19-wb': [363]}]
+ok   [s19/W] W3 stale batch preview: pod ids unchanged  [{'c22-19-wa': ['c22-19-wa:0:1813', 'c22-19-wa:1:1813'], 'c22-19-wb': []} -> {'c22-19-wa': ['c22-19-wa:0:1813', 'c22-19-wa:1:1813'], 'c22-19-wb': []}]
+ok   [s19/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 3292 bytes each]
+ok   [s19/W] W4: a preview of the batch taken at r2 writes nothing  [status 364]
+ok   [s19/W] W4: the current preview commits both apps with one revision 365  [Deployment.revision 365 status 365 action updated]
+ok   [s19/W] W4: both apps declare the new V  [v647604/v211425 want v647604/v211425]
+ok   [s19/W] W5: status().revision 365 on m1, m2 and m4 within 5 s  [{'m1': 365, 'm2': 365, 'm4': 365} after 0.07 s]
+info [19/U] plan {"controller": "m4", "scale": 1, "v0": "v965109"}
+ok   [s19/U] U1: the deploy creates 1 app(s), action created, revision 367 -> 368  [action created Deployment.revision 368 status 368]
+ok   [s19/U] U1: scale-only deploy raises the revision by 1 (368 -> 369)  [Deployment.revision 369, status().revision 369, action updated]
+info [19/U] U1 values {"r1": 368, "r2": 369, "version_before": 368, "version_after": 369}
+ok   [s19/U] U2: rollback without if_version commits although the version read earlier is stale, revision 369 -> 370  [Deployment.revision 370 status 370; version read earlier 368, current before the call 369]
+ok   [s19/U] U3: remove without if_version commits, revision 370 -> 371  [status 371, raw answer {'removed': True, 'revision': 371}]
+ok   [s19/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-19-u" not found (request req_c1ed3daadbcf45d3ae37f60c056ca814)]
+info [19/B] plan {"controller": "m4", "scale": 2, "v0": "v212391"}
+ok   [s19/B] B1: the deploy creates 1 app(s), action created, revision 371 -> 372  [action created Deployment.revision 372 status 372]
+ok   [s19/B] B1: scale-only deploy raises the revision by 1 (372 -> 373)  [Deployment.revision 373, status().revision 373, action updated]
+ok   [s19/B] B1: the generation of y does not move on the scale-only deploy
+info [19/B] B1 values {"r1": 372, "r2": 373, "v1": 372, "v2": 373}
+info [19/B] settle B1 {"seconds": 4.5}
+ok   [s19/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-19-b (request req_1f37e6e94b40497ab15ce04a67b79ad1)]
+ok   [s19/B] B2 stale rollback: status().revision unchanged  [before 373 after 373 expected 373]
+ok   [s19/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s19/B] B2 stale rollback: generation unchanged  [{'c22-19-b': 1} -> {'c22-19-b': 1}]
+ok   [s19/B] B2 stale rollback: history ids unchanged  [{'c22-19-b': [373, 372]} -> {'c22-19-b': [373, 372]}]
+ok   [s19/B] B2 stale rollback: pod ids unchanged  [{'c22-19-b': ['c22-19-b:0:1842', 'c22-19-b:1:1842']} -> {'c22-19-b': ['c22-19-b:0:1842', 'c22-19-b:1:1842']}]
+ok   [s19/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.6/0.6 s, 1986 bytes each]
+ok   [s19/B] B3: the current version commits the rollback and returns revision 374  [Deployment.revision 374 status 374]
+ok   [s19/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [19/B] B3 values {"r2": 373, "r3": 374, "version": 374}
+info [19/B] settle B3 {"seconds": 3.7}
+ok   [s19/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-19-b (request req_8ac769b888654436bf8bf3ae3981919a)]
+ok   [s19/B] B4 stale rollback: status().revision unchanged  [before 374 after 374 expected 374]
+ok   [s19/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s19/B] B4 stale rollback: generation unchanged  [{'c22-19-b': 1} -> {'c22-19-b': 1}]
+ok   [s19/B] B4 stale rollback: history ids unchanged  [{'c22-19-b': [374, 373, 372]} -> {'c22-19-b': [374, 373, 372]}]
+ok   [s19/B] B4 stale rollback: pod ids unchanged  [{'c22-19-b': []} -> {'c22-19-b': []}]
+ok   [s19/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.5/0.3 s, 2601 bytes each]
+ok   [s19/B] B5: the current version commits the rollback and returns revision 375  [Deployment.revision 375 status 375]
+ok   [s19/B] B5: y declares the scale of revision r2  [scale 2 (want 2)]
+ok   [s19/B] B6: status().revision 375 on m1, m2 and m4 within 5 s  [{'m1': 375, 'm2': 375, 'm4': 375} after 0.07 s]
+=== seed 19 done in 54.7 s, 0 failed lines, load 17.67 19.92 22.56
+=== seed 20: leader m4 (0000000000000004), order ['B', 'U', 'D', 'W'], controllers/scales {'B': ('m4', 1), 'U': ('m1', 2), 'D': ('m2', 1), 'W': ('m1', 1)}, load 17.67 19.92 22.56
+info [20/B] plan {"controller": "m4", "scale": 1, "v0": "v334641"}
+ok   [s20/B] B1: the deploy creates 1 app(s), action created, revision 376 -> 377  [action created Deployment.revision 377 status 377]
+ok   [s20/B] B1: scale-only deploy raises the revision by 1 (377 -> 378)  [Deployment.revision 378, status().revision 378, action updated]
+ok   [s20/B] B1: the generation of y does not move on the scale-only deploy
+info [20/B] B1 values {"r1": 377, "r2": 378, "v1": 377, "v2": 378}
+info [20/B] settle B1 {"seconds": 4.3}
+ok   [s20/B] B2 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-20-b (request req_5ea50311d7ea4909b16b9323bbe8ae90)]
+ok   [s20/B] B2 stale rollback: status().revision unchanged  [before 378 after 378 expected 378]
+ok   [s20/B] B2 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s20/B] B2 stale rollback: generation unchanged  [{'c22-20-b': 1} -> {'c22-20-b': 1}]
+ok   [s20/B] B2 stale rollback: history ids unchanged  [{'c22-20-b': [378, 377]} -> {'c22-20-b': [378, 377]}]
+ok   [s20/B] B2 stale rollback: pod ids unchanged  [{'c22-20-b': ['c22-20-b:0:1866']} -> {'c22-20-b': ['c22-20-b:0:1866']}]
+ok   [s20/B] B2 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.3/0.3 s, 1986 bytes each]
+ok   [s20/B] B3: the current version commits the rollback and returns revision 379  [Deployment.revision 379 status 379]
+ok   [s20/B] B3: y declares the scale of revision r1 (0) and has one more revision in its history  [scale 0, history 2 -> 3]
+info [20/B] B3 values {"r2": 378, "r3": 379, "version": 379}
+info [20/B] settle B3 {"seconds": 3.5}
+ok   [s20/B] B4 stale rollback: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-20-b (request req_32a300f5ad1f4947bcf739771a8b2d83)]
+ok   [s20/B] B4 stale rollback: status().revision unchanged  [before 379 after 379 expected 379]
+ok   [s20/B] B4 stale rollback: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s20/B] B4 stale rollback: generation unchanged  [{'c22-20-b': 1} -> {'c22-20-b': 1}]
+ok   [s20/B] B4 stale rollback: history ids unchanged  [{'c22-20-b': [379, 378, 377]} -> {'c22-20-b': [379, 378, 377]}]
+ok   [s20/B] B4 stale rollback: pod ids unchanged  [{'c22-20-b': []} -> {'c22-20-b': []}]
+ok   [s20/B] B4 stale rollback: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.2 s, 2601 bytes each]
+ok   [s20/B] B5: the current version commits the rollback and returns revision 380  [Deployment.revision 380 status 380]
+ok   [s20/B] B5: y declares the scale of revision r2  [scale 1 (want 1)]
+ok   [s20/B] B6: status().revision 380 on m1, m2 and m4 within 5 s  [{'m1': 380, 'm2': 380, 'm4': 380} after 0.04 s]
+info [20/U] plan {"controller": "m1", "scale": 2, "v0": "v497450"}
+ok   [s20/U] U1: the deploy creates 1 app(s), action created, revision 381 -> 382  [action created Deployment.revision 382 status 382]
+ok   [s20/U] U1: scale-only deploy raises the revision by 1 (382 -> 383)  [Deployment.revision 383, status().revision 383, action updated]
+info [20/U] U1 values {"r1": 382, "r2": 383, "version_before": 382, "version_after": 383}
+ok   [s20/U] U2: rollback without if_version commits although the version read earlier is stale, revision 383 -> 384  [Deployment.revision 384 status 384; version read earlier 382, current before the call 383]
+ok   [s20/U] U3: remove without if_version commits, revision 384 -> 385  [status 385, raw answer {'removed': True, 'revision': 385}]
+ok   [s20/U] U3: apps.get(z) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-20-u" not found (request req_f0314691f46949f8b4842d02b716012a)]
+info [20/D] plan {"controller": "m2", "scale": 1, "v0": "v996188", "v1": "v608871", "reads": ["resources", "apps.get", "jobs.list", "apps.status", "apps.pods", "status"]}
+ok   [s20/D] D1: the deploy creates 1 app(s), action created, revision 385 -> 386  [action created Deployment.revision 386 status 386]
+ok   [s20/D] D2: 6 read-only calls leave the revision at 386  [['resources', 'apps.get', 'jobs.list', 'apps.status', 'apps.pods', 'status']; status().revision 386]
+ok   [s20/D] D3: the identical deploy is unchanged and leaves the revision at 386  [action unchanged Deployment.revision 386 status 386 version 386 (was 386)]
+ok   [s20/D] D4: a preview taken at the revision r1 writes nothing  [status 386]
+ok   [s20/D] D5: scale-only deploy raises the revision by 1 (386 -> 387)  [Deployment.revision 387, status().revision 387, action updated]
+ok   [s20/D] D5: the generation of x does not move on the scale-only deploy  [1 -> 1]
+info [20/D] D5 values {"r1": 386, "r2": 387, "version_after_scale": 387, "generation": 1}
+info [20/D] settle D5 {"seconds": 4.3}
+ok   [s20/D] D6 stale preview deploy: raises exactly ConflictError  [ConflictError: conflict: resources[0]: app/c22-20-d changed after the preview; make the preview again (request req_7c53bce3ff]
+ok   [s20/D] D6 stale preview deploy: status().revision unchanged  [before 387 after 387 expected 387]
+ok   [s20/D] D6 stale preview deploy: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s20/D] D6 stale preview deploy: generation unchanged  [{'c22-20-d': 1} -> {'c22-20-d': 1}]
+ok   [s20/D] D6 stale preview deploy: history ids unchanged  [{'c22-20-d': [387, 386]} -> {'c22-20-d': [387, 386]}]
+ok   [s20/D] D6 stale preview deploy: pod ids unchanged  [{'c22-20-d': ['c22-20-d:0:1893']} -> {'c22-20-d': ['c22-20-d:0:1893']}]
+ok   [s20/D] D6 stale preview deploy: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.2/0.1 s, 1986 bytes each]
+ok   [s20/D] D7: a preview taken at the revision r2 writes nothing  [status 387]
+ok   [s20/D] D7: the current preview commits and returns revision 388  [Deployment.revision 388 status 388]
+ok   [s20/D] D7: the app declares V and scale of the committed preview  [V v608871 (want v608871) scale 1 (want 1)]
+ok   [s20/D] D7: the environment change moves the rollout counter by 1  [1 -> 2]
+info [20/D] D7 values {"r2": 387, "r3": 388, "version": 388, "generation": 2}
+info [20/D] settle D7 {"seconds": 14.9}
+ok   [s20/D] D8 stale remove: raises exactly ConflictError  [ConflictError: conflict: stale app version for c22-20-d (request req_d077266ff130459c9da3accccb6d6fee)]
+ok   [s20/D] D8 stale remove: status().revision unchanged  [before 388 after 388 expected 388]
+ok   [s20/D] D8 stale remove: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s20/D] D8 stale remove: generation unchanged  [{'c22-20-d': 2} -> {'c22-20-d': 2}]
+ok   [s20/D] D8 stale remove: history ids unchanged  [{'c22-20-d': [388, 387, 386]} -> {'c22-20-d': [388, 387, 386]}]
+ok   [s20/D] D8 stale remove: pod ids unchanged  [{'c22-20-d': ['c22-20-d:0:1899']} -> {'c22-20-d': ['c22-20-d:0:1899']}]
+ok   [s20/D] D8 stale remove: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.3/0.2 s, 2601 bytes each]
+ok   [s20/D] D9: remove with the current version succeeds, revision 388 -> 389  [status 389, raw answer {'removed': True, 'revision': 389}]
+ok   [s20/D] D9: apps.get(x) afterwards raises exactly NotFoundError  [NotFoundError: not_found: app "c22-20-d" not found (request req_48d0ec9691b24702b9b591425ea92a34)]
+ok   [s20/D] D10: status().revision 389 on m1, m2 and m4 within 5 s  [{'m1': 389, 'm2': 389, 'm4': 389} after 0.04 s]
+info [20/W] plan {"controller": "m1", "scale": 1, "scale_only_app": "c22-20-wb", "va": "v97228", "vb": "v658174"}
+ok   [s20/W] W1: the deploy creates 2 app(s), action created, revision 389 -> 390  [action created Deployment.revision 390 status 390]
+ok   [s20/W] W2: a preview of the batch taken at r1 writes nothing  [status 390]
+ok   [s20/W] W2: scale-only deploy raises the revision by 1 (390 -> 391)  [Deployment.revision 391, status().revision 391, action updated]
+info [20/W] settle W2 {"seconds": 7.6}
+ok   [s20/W] W3 stale batch preview: raises exactly ConflictError  [ConflictError: conflict: resources[1]: app/c22-20-wb changed after the preview; make the preview again (request req_6804497c3]
+ok   [s20/W] W3 stale batch preview: status().revision unchanged  [before 391 after 391 expected 391]
+ok   [s20/W] W3 stale batch preview: GET /v3/apps body bytes unchanged  [sha256 equal]
+ok   [s20/W] W3 stale batch preview: generation unchanged  [{'c22-20-wa': 1, 'c22-20-wb': 1} -> {'c22-20-wa': 1, 'c22-20-wb': 1}]
+ok   [s20/W] W3 stale batch preview: history ids unchanged  [{'c22-20-wa': [390], 'c22-20-wb': [391, 390]} -> {'c22-20-wa': [390], 'c22-20-wb': [391, 390]}]
+ok   [s20/W] W3 stale batch preview: pod ids unchanged  [{'c22-20-wa': [], 'c22-20-wb': ['c22-20-wb:0:1920']} -> {'c22-20-wa': [], 'c22-20-wb': ['c22-20-wb:0:1920']}]
+ok   [s20/W] W3 stale batch preview: stored state of m1, m2 and m4 unchanged  [3 dumps equal, waits 0.3/0.2 s, 3292 bytes each]
+ok   [s20/W] W4: a preview of the batch taken at r2 writes nothing  [status 391]
+ok   [s20/W] W4: the current preview commits both apps with one revision 392  [Deployment.revision 392 status 392 action updated]
+ok   [s20/W] W4: both apps declare the new V  [v97228/v658174 want v97228/v658174]
+ok   [s20/W] W5: status().revision 392 on m1, m2 and m4 within 5 s  [{'m1': 392, 'm2': 392, 'm4': 392} after 0.04 s]
+=== seed 20 done in 40.0 s, 0 failed lines, load 14.47 18.79 22.07
+obs  X1 deploy(expected_revision=1): TypeError: Cluster.deploy() got an unexpected keyword argument 'expected_revision'; TypeError expected: True; status().revision 394 (was 394)
+obs  X1 apps.remove(expected_revision=1): TypeError: AppCollection.remove() got an unexpected keyword argument 'expected_revision'; TypeError expected: True; status().revision 394 (was 394)
+obs  X1 apps.rollback(expected_revision=1): TypeError: AppCollection.rollback() got an unexpected keyword argument 'expected_revision'; TypeError expected: True; status().revision 394 (was 394)
+obs  X2 POST /v3/deploy with If-Match 1395 (stale): no exception; revision 395 -> 396; ignored-and-committed expected: True
+obs  X3 version of u 397, cluster revision 399: remove(if_version=cluster revision) -> ConflictError: conflict: stale app version for c22-xu (request req_acf0e21bb2c54080973f5486b56afdff); remove(if_version=version of u) -> no exception
+cluster at the end: revision 402 (started 34) leader_id 0000000000000004
+machines [{"id": "0000000000000001", "role": "controller", "state": "active"}, {"id": "0000000000000002", "role": "controller", "state": "active"}, {"id": "0000000000000003", "role": "worker", "state": "active"}, {"id": "0000000000000004", "role": "controller", "state": "active"}]
+judged lines 1360, failed 0, settle timeouts 0 []
+exit code 0
+uptime  16:56:43 up 17:40,  1 user,  load average: 14.47, 18.79, 22.07
+(an empty list above: the product tree is unchanged)

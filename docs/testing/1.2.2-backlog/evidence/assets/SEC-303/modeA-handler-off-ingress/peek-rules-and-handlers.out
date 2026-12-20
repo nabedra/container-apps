@@ -1,0 +1,27 @@
+== m1
+16:35:39.604 ['table inet nca', 'table inet nca_overlay_auth', 'table ip filter', 'table ip nat'] ['nca | input | ip saddr 100.64.0.0/24 iifname "nca0" ip daddr 169.254.0.0/16 reject with icmpx admin-prohibited', 'inet nca | forward | ip daddr 169.254.0.0/16 reject with icmpx admin-prohibited']
+16:35:39.644 handlers []
+16:36:54.817 ['table inet nca', 'table inet nca_overlay_auth', 'table ip filter', 'table ip nat'] ['addr 169.254.0.0/16 ip saddr . ip daddr != { 100.64.0.2 . 169.254.169.254 } reject with icmpx admin-prohibited', 'addr 169.254.0.0/16 ip saddr . ip daddr != { 100.64.0.2 . 169.254.169.254 } reject with icmpx admin-prohibited']
+16:36:56.400 ['table inet nca', 'table inet nca_overlay_auth', 'table ip filter', 'table ip nat', 'table netdev nca_ports'] ['addr 169.254.0.0/16 ip saddr . ip daddr != { 100.64.0.2 . 169.254.169.254 } reject with icmpx admin-prohibited', 'addr 169.254.0.0/16 ip saddr . ip daddr != { 100.64.0.2 . 169.254.169.254 } reject with icmpx admin-prohibited']
+16:36:56.845 handlers ['/nca-_crons-s303hand.hr-995919355ba2433a-1-g1 100.64.0.2 2026-12-20T16:36:56.265586662Z']
+16:40:20.759 handlers ['/nca-_crons-s303hand.hr-995919355ba2433a-1-g1  2026-12-20T16:36:56.265586662Z']
+16:40:21.141 handlers []
+16:40:21.669 ['table inet nca', 'table inet nca_overlay_auth', 'table ip filter', 'table ip nat', 'table netdev nca_ports'] ['nca | input | ip saddr 100.64.0.0/24 iifname "nca0" ip daddr 169.254.0.0/16 reject with icmpx admin-prohibited', 'inet nca | forward | ip daddr 169.254.0.0/16 reject with icmpx admin-prohibited']
+== m4
+16:35:34.235 ['table inet nca', 'table inet nca_overlay_auth', 'table ip filter', 'table ip nat'] ['nca | input | ip saddr 100.64.1.0/24 iifname "nca0" ip daddr 169.254.0.0/16 reject with icmpx admin-prohibited', 'inet nca | forward | ip daddr 169.254.0.0/16 reject with icmpx admin-prohibited']
+16:35:34.256 handlers []
+16:36:25.709 ['table inet nca', 'table inet nca_overlay_auth', 'table ip filter', 'table ip nat', 'table netdev nca_ports'] ['nca | input | ip saddr 100.64.1.0/24 iifname "nca0" ip daddr 169.254.0.0/16 reject with icmpx admin-prohibited', 'inet nca | forward | ip daddr 169.254.0.0/16 reject with icmpx admin-prohibited']
+16:40:21.642 ['table inet nca', 'table inet nca_overlay_auth', 'table ip filter', 'table ip nat', 'table netdev nca_ports'] ['addr 169.254.0.0/16 ip saddr . ip daddr != { 100.64.1.3 . 169.254.169.254 } reject with icmpx admin-prohibited', 'addr 169.254.0.0/16 ip saddr . ip daddr != { 100.64.1.3 . 169.254.169.254 } reject with icmpx admin-prohibited']
+16:40:24.286 handlers ['/nca-_crons-s303hand.hr-995919355ba2433a-2-g2 100.64.1.3 2026-12-20T16:40:23.74297684Z']
+m1 nca-_crons-s303hand.hr-995919355ba2433a-1-g1.6cb9a090c0da_1.log {('GET', 'http', 404, ''): 204, ('PUT', 'http', 404, ''): 204} 89.81
+m4 nca-_crons-s303hand.hr-995919355ba2433a-2-g2.87760b7f210b_2.log {('GET', 'ok', 200, 'sentinel'): 99, ('PUT', 'ok', 200, 'token'): 99} 277.81
+dict_keys(['name', 't', 'up', 'load'])
+run.start 16:34:50 18.44
+mode.A 16:36:21 None
+P.drain.m3.start 16:37:08 None
+P.drain.m3.end 16:37:38 None
+P.drain.m1.start 16:37:40 None
+P.drain.m1.end 16:40:24 None
+A.start 16:40:39 None
+A.end 16:41:39 None
+run.end 16:41:58 41.83
