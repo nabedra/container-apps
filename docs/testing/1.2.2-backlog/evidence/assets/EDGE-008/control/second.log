@@ -1,0 +1,1 @@
+cluster B up: x1 172.31.251.51 (controller), x2 172.31.251.52 (worker)

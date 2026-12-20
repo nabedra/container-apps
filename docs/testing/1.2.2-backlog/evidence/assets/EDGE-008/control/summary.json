@@ -1,0 +1,565 @@
+{
+ "after": {
+  "leader_id": "0000000000000001",
+  "machine_count": 4,
+  "machine_states": [
+   "active"
+  ],
+  "voter_ids": [
+   "0000000000000001",
+   "0000000000000002",
+   "0000000000000004"
+  ]
+ },
+ "before": {
+  "leader_id": "0000000000000001",
+  "machine_count": 4,
+  "voter_ids": [
+   "0000000000000001",
+   "0000000000000002",
+   "0000000000000004"
+  ]
+ },
+ "binary": "mut-EDGE-008",
+ "by_group": {
+  "E1/R5": {
+   "failed": 0,
+   "rows": 90
+  },
+  "E1/extra": {
+   "failed": 0,
+   "rows": 135
+  },
+  "E2/R5": {
+   "failed": 0,
+   "rows": 15
+  },
+  "E2/extra": {
+   "failed": 0,
+   "rows": 6
+  },
+  "E3/R5": {
+   "failed": 15,
+   "rows": 60
+  },
+  "E3/extra": {
+   "failed": 36,
+   "rows": 108
+  },
+  "E3x/R5": {
+   "failed": 15,
+   "rows": 240
+  },
+  "E3x/extra": {
+   "failed": 72,
+   "rows": 432
+  },
+  "E4a/R5": {
+   "failed": 0,
+   "rows": 90
+  },
+  "E4a/extra": {
+   "failed": 0,
+   "rows": 36
+  },
+  "E4b/R5": {
+   "failed": 0,
+   "rows": 1380
+  },
+  "E4b/extra": {
+   "failed": 0,
+   "rows": 585
+  },
+  "E4c/R5": {
+   "failed": 0,
+   "rows": 816
+  },
+  "E4c/extra": {
+   "failed": 0,
+   "rows": 345
+  },
+  "E4d/R5": {
+   "failed": 0,
+   "rows": 855
+  },
+  "E4d/extra": {
+   "failed": 0,
+   "rows": 342
+  },
+  "E4e/R5": {
+   "failed": 0,
+   "rows": 15
+  },
+  "E4f/R5": {
+   "failed": 0,
+   "rows": 42
+  },
+  "E4v/R5": {
+   "failed": 0,
+   "rows": 39
+  },
+  "E4v/extra": {
+   "failed": 0,
+   "rows": 6
+  },
+  "E5/R5": {
+   "failed": 0,
+   "rows": 15
+  },
+  "E5/extra": {
+   "failed": 0,
+   "rows": 6
+  }
+ },
+ "e6_restarts_zero": true,
+ "e6_same_leader_and_voters": true,
+ "failed": 138,
+ "failed_by_group_case": {
+  "E3 app-pods limit='0'": 3,
+  "E3 app-sources limit='-1'": 3,
+  "E3 app-sources limit='0'": 3,
+  "E3 app-sources limit='1.5'": 3,
+  "E3 app-sources limit='abc'": 3,
+  "E3 apps limit='0'": 3,
+  "E3 certificates limit='0'": 3,
+  "E3 events limit='0'": 3,
+  "E3 history limit='0'": 3,
+  "E3 jobs limit='0'": 3,
+  "E3 machine-pods limit='0'": 3,
+  "E3 machines limit='0'": 3,
+  "E3 runs limit='0'": 3,
+  "E3 secrets limit='0'": 3,
+  "E3 tokens limit='0'": 3,
+  "E3 volumes limit='0'": 3,
+  "E3 webhooks limit='0'": 3,
+  "E3x app-pods": 3,
+  "E3x app-sources": 48,
+  "E3x apps": 3,
+  "E3x certificates": 3,
+  "E3x events": 3,
+  "E3x history": 3,
+  "E3x jobs": 3,
+  "E3x machine-pods": 3,
+  "E3x machines": 3,
+  "E3x runs": 3,
+  "E3x secrets": 3,
+  "E3x tokens": 3,
+  "E3x volumes": 3,
+  "E3x webhooks": 3
+ },
+ "first_failures": [
+  {
+   "case": "limit='0'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3",
+   "n": 100,
+   "req": "/v3/apps?limit=0",
+   "route": "apps",
+   "status": 200
+  },
+  {
+   "case": "limit='00'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3x",
+   "n": 100,
+   "req": "/v3/apps?limit=00",
+   "route": "apps",
+   "status": 200
+  },
+  {
+   "case": "limit='0'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3",
+   "n": 4,
+   "req": "/v3/machines?limit=0",
+   "route": "machines",
+   "status": 200
+  },
+  {
+   "case": "limit='00'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3x",
+   "n": 4,
+   "req": "/v3/machines?limit=00",
+   "route": "machines",
+   "status": 200
+  },
+  {
+   "case": "limit='0'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3",
+   "n": 100,
+   "req": "/v3/events?limit=0",
+   "route": "events",
+   "status": 200
+  },
+  {
+   "case": "limit='00'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3x",
+   "n": 100,
+   "req": "/v3/events?limit=00",
+   "route": "events",
+   "status": 200
+  },
+  {
+   "case": "limit='0'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3",
+   "n": 14,
+   "req": "/v3/apps/e8-000/history?limit=0",
+   "route": "history",
+   "status": 200
+  },
+  {
+   "case": "limit='00'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3x",
+   "n": 14,
+   "req": "/v3/apps/e8-000/history?limit=00",
+   "route": "history",
+   "status": 200
+  },
+  {
+   "case": "limit='0'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3",
+   "n": 8,
+   "req": "/v3/tokens?limit=0",
+   "route": "tokens",
+   "status": 200
+  },
+  {
+   "case": "limit='00'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3x",
+   "n": 8,
+   "req": "/v3/tokens?limit=00",
+   "route": "tokens",
+   "status": 200
+  },
+  {
+   "case": "limit='0'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3",
+   "n": 3,
+   "req": "/v3/secrets?limit=0",
+   "route": "secrets",
+   "status": 200
+  },
+  {
+   "case": "limit='00'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3x",
+   "n": 3,
+   "req": "/v3/secrets?limit=00",
+   "route": "secrets",
+   "status": 200
+  },
+  {
+   "case": "limit='0'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3",
+   "n": 2,
+   "req": "/v3/jobs?limit=0",
+   "route": "jobs",
+   "status": 200
+  },
+  {
+   "case": "limit='00'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3x",
+   "n": 2,
+   "req": "/v3/jobs?limit=00",
+   "route": "jobs",
+   "status": 200
+  },
+  {
+   "case": "limit='0'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3",
+   "n": 0,
+   "req": "/v3/runs?limit=0",
+   "route": "runs",
+   "status": 200
+  },
+  {
+   "case": "limit='00'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3x",
+   "n": 0,
+   "req": "/v3/runs?limit=00",
+   "route": "runs",
+   "status": 200
+  },
+  {
+   "case": "limit='0'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3",
+   "n": 0,
+   "req": "/v3/webhooks?limit=0",
+   "route": "webhooks",
+   "status": 200
+  },
+  {
+   "case": "limit='00'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3x",
+   "n": 0,
+   "req": "/v3/webhooks?limit=00",
+   "route": "webhooks",
+   "status": 200
+  },
+  {
+   "case": "limit='0'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3",
+   "n": 0,
+   "req": "/v3/certificates?limit=0",
+   "route": "certificates",
+   "status": 200
+  },
+  {
+   "case": "limit='00'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3x",
+   "n": 0,
+   "req": "/v3/certificates?limit=00",
+   "route": "certificates",
+   "status": 200
+  },
+  {
+   "case": "limit='0'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3",
+   "n": 0,
+   "req": "/v3/volumes?limit=0",
+   "route": "volumes",
+   "status": 200
+  },
+  {
+   "case": "limit='00'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3x",
+   "n": 0,
+   "req": "/v3/volumes?limit=00",
+   "route": "volumes",
+   "status": 200
+  },
+  {
+   "case": "limit='0'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3",
+   "n": 0,
+   "req": "/v3/apps/e8-000/pods?limit=0",
+   "route": "app-pods",
+   "status": 200
+  },
+  {
+   "case": "limit='00'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3x",
+   "n": 0,
+   "req": "/v3/apps/e8-000/pods?limit=00",
+   "route": "app-pods",
+   "status": 200
+  },
+  {
+   "case": "limit='0'",
+   "code": null,
+   "ctrl": "m1",
+   "detail": "",
+   "err": null,
+   "expect": "400 invalid",
+   "grp": "E3",
+   "n": 0,
+   "req": "/v3/apps/e8-000/sources?limit=0",
+   "route": "app-sources",
+   "status": 200
+  }
+ ],
+ "health": {
+  "m1": {
+   "ActiveState": "active",
+   "NRestarts": "0",
+   "panic_lines_since_start": "0"
+  },
+  "m2": {
+   "ActiveState": "active",
+   "NRestarts": "0",
+   "panic_lines_since_start": "0"
+  },
+  "m3": {
+   "ActiveState": "active",
+   "NRestarts": "0",
+   "panic_lines_since_start": "0"
+  },
+  "m4": {
+   "ActiveState": "active",
+   "NRestarts": "0",
+   "panic_lines_since_start": "0"
+  }
+ },
+ "judged": 5658,
+ "leader_at_start": "0000000000000001",
+ "max_ms": 63.1,
+ "no_answer": 0,
+ "notes": [
+  "m1: extra route /v3/usage answers 400 invalid; not judged",
+  "m2: extra route /v3/usage answers 400 invalid; not judged",
+  "m4: extra route /v3/usage answers 400 invalid; not judged"
+ ],
+ "p50_ms": 2.2,
+ "requests": 6911,
+ "rows": 5808,
+ "sdk": {
+  "apps.history": {
+   "equal_to_raw": true,
+   "items": 14,
+   "requests": [
+    "/v3/apps/e8-000/history"
+   ]
+  },
+  "apps.history(limit=-1)": {
+   "raised": "ValidationError",
+   "requests": []
+  },
+  "apps.history(limit=0)": {
+   "raised": "ValidationError",
+   "requests": []
+  },
+  "apps.history(limit=1)": {
+   "items": 1,
+   "requests": [
+    "/v3/apps/e8-000/history?limit=1"
+   ]
+  },
+  "apps.list": {
+   "equal_to_raw": true,
+   "items": 150,
+   "requests": [
+    "/v3/info",
+    "/v3/apps",
+    "/v3/apps?page_token=<t>"
+   ]
+  },
+  "machines.list": {
+   "equal_to_raw": true,
+   "items": 4,
+   "requests": [
+    "/v3/machines"
+   ]
+  },
+  "ok": true,
+  "tokens.list": {
+   "equal_to_raw": true,
+   "items": 8,
+   "requests": [
+    "/v3/tokens"
+   ]
+  }
+ },
+ "seconds": 38.3,
+ "seed": 8008,
+ "status_5xx": 0,
+ "status_counts": {
+  "200": 598,
+  "400": 5210
+ }
+}
