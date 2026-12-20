@@ -19,14 +19,17 @@
 //! still keep the meters and the run totals (`CronRun.usage`) but add no row. `SealUsage` turns
 //! what was not sealed yet into records (`usage::seal`), one per key `(kind, resource_id,
 //! labels, machine_labels)` with unsealed usage, for each resource `(kind, resource_id)` none
-//! of whose records is in an undelivered batch, from the end of the resource's last record to
-//! the entry's time. A resource in an undelivered batch gets no record: its usage keeps adding
+//! of whose records is in an undelivered batch, from the end of the last record of the key's
+//! series (kind, resource id and machine labels; [`series_of`]) to the entry's time. A
+//! resource in an undelivered batch gets no record: its usage keeps adding
 //! up and goes in one wider record after the acknowledgement. A relabel (`usage_labels`, from
 //! [`relabeled`]) cuts the resource's records at the relabel's entry: the record before the cut
 //! carries the old labels and ends there, the one after carries the new ones and starts there,
 //! and is sealed only once the one before is acknowledged (one seal cuts at most one record per
 //! series, so records of one resource arrive in order).
-//! A row is deleted once it is sealed, its key acknowledged and its day over on its machine.
+//! A row is deleted once it is sealed, its key acknowledged and its day over on its machine:
+//! checked at every seal and at every acknowledgement, so the rows of a day that is over go at
+//! the acknowledgement of their last record even while the resource has newer usage.
 
 use super::apply::Ctx;
 use super::db;
@@ -1255,6 +1258,28 @@ fn with_tag(key: &Key, tag: &str) -> Key {
     }
 }
 
+/// The record series of `key` (canonical JSON): the key without the labels its resource's
+/// history tracks ([`tag_of`]), so a relabel continues a series and does not start one. For
+/// a workload or volume: kind, resource id and machine labels; for a machine: the machine.
+/// Every record of a series starts where the one before it ended.
+fn series_of(key: &Key) -> Result<Key> {
+    Ok(if key.0 == "machine" {
+        (
+            key.0.clone(),
+            key.1.clone(),
+            labels_json(&labels_of(&key.2))?,
+            String::new(),
+        )
+    } else {
+        (
+            key.0.clone(),
+            key.1.clone(),
+            String::new(),
+            labels_json(&labels_of(&key.3))?,
+        )
+    })
+}
+
 /// A part `[from, to)` of a resource's window and the labels in force in it.
 type Interval = (Millis, Millis, Option<String>);
 
@@ -1350,15 +1375,16 @@ pub(crate) fn relabeled(
 /// `SealUsage`: what accumulated since the last seal, as records cut into batches
 /// (`usage::seal`), into the outbox. Deterministic: reads only the replicated state and the
 /// entry's time. For each resource with unsealed usage and no record in an undelivered batch,
-/// its window runs from where its last record ended (a resource that held something at the
-/// deploy: the deploy, [`start_metering`]; one that appeared later: the last seal, else the
-/// deploy) to this entry, cut into parts at every relabel in between (each key in the part
-/// with its labels; usage under labels of no part, metered before an earlier cut but reported
-/// after it was sealed, goes in the first part). A part with no usage is joined to the next
-/// one. Only the first part with usage becomes records, one per key, ending at that part's
-/// end: the later parts wait, unsealed, for the seal after the acknowledgement, so one seal
-/// cuts at most one record per series and records of one resource arrive in order. Then the
-/// trim.
+/// the window of each of its series ([`series_of`]) runs from where that series' last record
+/// ended (a resource that held something at the deploy: the deploy, [`start_metering`]; a
+/// series with no record yet: where the resource's last record ended; a resource that appeared
+/// later: the last seal, else the deploy) to this entry, cut into parts at every relabel in
+/// between (each key in the part with its labels; usage under labels of no part, metered
+/// before an earlier cut but reported after it was sealed, goes in the first part after the
+/// series' last record). A part with no usage of a series is joined to the next one. Only the
+/// resource's first part with usage becomes records, one per key, ending at that part's end:
+/// the later parts wait, unsealed, for the seal after the acknowledgement, so one seal cuts at
+/// most one record per series and records of one resource arrive in order. Then the trim.
 pub(crate) fn seal(ctx: &Ctx<'_>, batch_records: u32) -> Response {
     let Some(w) = webhook(ctx.c)? else {
         return Ok(Outcome::Done);
@@ -1370,22 +1396,30 @@ pub(crate) fn seal(ctx: &Ctx<'_>, batch_records: u32) -> Response {
         .map(|s| s.id.to_string())
         .unwrap_or_default();
     // Per resource: where its last record ended, and whether one of its keys is undelivered.
+    // Per series ([`series_of`]): where its own last record ended.
     let mut resources: HashMap<Resource, (Millis, bool)> = HashMap::new();
+    let mut series_through: HashMap<Key, Millis> = HashMap::new();
     {
         let mut st = ctx.c.prepare_cached(
-            "SELECT kind, resource_id, MAX(through), MAX(busy_seq IS NOT NULL)
-             FROM usage_key GROUP BY kind, resource_id",
+            "SELECT kind, resource_id, labels, machine_labels, through, busy_seq IS NOT NULL
+             FROM usage_key",
         )?;
         let it = st.query_map([], |r| {
             Ok((
-                (r.get(0)?, r.get(1)?),
-                r.get::<_, i64>(2)?,
-                r.get::<_, bool>(3)?,
+                (r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?),
+                r.get::<_, i64>(4)?,
+                r.get::<_, bool>(5)?,
             ))
         })?;
         for row in it {
-            let (resource, at, busy): (Resource, Millis, bool) = row?;
-            resources.insert(resource, (at, busy));
+            let (key, at, busy): (Key, Millis, bool) = row?;
+            let e = resources
+                .entry((key.0.clone(), key.1.clone()))
+                .or_insert((at, false));
+            e.0 = e.0.max(at);
+            e.1 |= busy;
+            let s = series_through.entry(series_of(&key)?).or_insert(at);
+            *s = (*s).max(at);
         }
     }
     // Unsealed usage per key: the dirty rows of resources not in an undelivered batch.
@@ -1455,53 +1489,84 @@ pub(crate) fn seal(ctx: &Ctx<'_>, batch_records: u32) -> Response {
     // Where each resource's last record of this seal ends.
     let mut ends: HashMap<Resource, Millis> = HashMap::new();
     for (resource, keys) in by_resource {
-        let start = resources
+        // A series starts where its own last record ended: a series whose usage was late (its
+        // machine's report came after a seal that cut the resource's other series) does not
+        // skip the window it missed. A series with no record yet (the resource's first, or one
+        // on machine labels it did not run under before) starts where the resource's last
+        // record ended, or at the last seal for a resource with no record yet.
+        let default_start = resources
             .get(&resource)
             .map_or(first_start, |(at, _)| *at)
             .min(ctx.at);
-        let Some(intervals) = label_intervals(ctx.c, &resource, start, ctx.at)? else {
+        let mut keys_from: Vec<(Key, Millis, UsageQuantities, Rows)> = Vec::new();
+        for (key, usage, rows) in keys {
+            let from = series_through
+                .get(&series_of(&key)?)
+                .copied()
+                .unwrap_or(default_start)
+                .min(ctx.at);
+            // An empty window (no entry time has passed since the series' last record): the
+            // usage waits for the next seal.
+            if from < ctx.at {
+                keys_from.push((key, from, usage, rows));
+            }
+        }
+        let Some(lo) = keys_from.iter().map(|(_, from, ..)| *from).min() else {
+            continue;
+        };
+        let Some(intervals) = label_intervals(ctx.c, &resource, lo, ctx.at)? else {
             // A relabel is too recent: wait for what was metered under the old labels.
             continue;
         };
-        // Per part: record key -> (usage, stored keys, rows).
-        let mut per: Vec<BTreeMap<Key, (UsageQuantities, Vec<Key>, Rows)>> =
-            vec![BTreeMap::new(); intervals.len()];
-        for (key, usage, rows) in keys {
+        // Per part: record key -> (start, usage, stored keys, rows).
+        type Part = BTreeMap<Key, (Millis, UsageQuantities, Vec<Key>, Rows)>;
+        let mut per: Vec<Part> = vec![BTreeMap::new(); intervals.len()];
+        for (key, from, usage, rows) in keys_from {
             let tag = tag_of(&key)?;
-            let found = intervals
+            // Only the parts after the series' last record: its usage is in none before.
+            let open = intervals
                 .iter()
-                .rposition(|(_, _, t)| t.as_ref().is_none_or(|t| *t == tag));
-            let (i, record_key) = match (found, &intervals[0].2) {
+                .position(|(_, to, _)| *to > from)
+                .unwrap_or(intervals.len() - 1);
+            let found = intervals[open..]
+                .iter()
+                .rposition(|(_, _, t)| t.as_ref().is_none_or(|t| *t == tag))
+                .map(|i| open + i);
+            let (i, record_key) = match (found, &intervals[open].2) {
                 (Some(i), _) => (i, key.clone()),
-                // Labels of no part (only when the resource was relabeled): the first part's.
+                // Labels of no open part (only when the resource was relabeled): those of the
+                // first open part.
                 (None, Some(first)) => (
-                    intervals
+                    intervals[open..]
                         .iter()
                         .rposition(|(_, _, t)| t.as_ref() == Some(first))
-                        .unwrap_or(0),
+                        .map_or(open, |i| open + i),
                     with_tag(&key, first),
                 ),
-                (None, None) => (0, key.clone()),
+                (None, None) => (open, key.clone()),
             };
+            // The record key is of the same series as the stored key: the same start.
             let e = per[i]
                 .entry(record_key)
-                .or_insert_with(|| ([0; USAGE_COLUMN_COUNT], Vec::new(), Vec::new()));
-            add_q(&mut e.0, &usage);
-            e.1.push(key);
-            e.2.extend(rows);
+                .or_insert_with(|| (from, [0; USAGE_COLUMN_COUNT], Vec::new(), Vec::new()));
+            e.0 = e.0.min(from);
+            add_q(&mut e.1, &usage);
+            e.2.push(key);
+            e.3.extend(rows);
         }
-        // One record per key of the first part that has usage, from `start` (a part without
-        // usage is joined to the next one that has some) to the part's end. The parts after it
-        // stay unsealed: the resource is busy until this batch is acknowledged, and the seal
-        // after that starts its next records at this part's end. So one seal cuts at most one
-        // record per series, and a record of a resource is never sealed while an earlier one
-        // is undelivered: records of one resource arrive in order, whatever batches they fall
-        // in and in whatever order parallel deliveries land.
+        // One record per key of the first part that has usage, from where its series' last
+        // record ended (a part without usage of the series is joined to the next one that has
+        // some) to the part's end. The parts after it stay unsealed: the resource is busy until
+        // this batch is acknowledged, and the seal after that starts the next records of these
+        // series at this part's end. So one seal cuts at most one record per series, and a
+        // record of a resource is never sealed while an earlier one is undelivered: records of
+        // one resource arrive in order, whatever batches they fall in and in whatever order
+        // parallel deliveries land.
         let Some(first) = per.iter().position(|part| !part.is_empty()) else {
             continue;
         };
         let to = intervals[first].1;
-        for (key, (usage, stored, rows)) in std::mem::take(&mut per[first]) {
+        for (key, (start, usage, stored, rows)) in std::mem::take(&mut per[first]) {
             records.push(Record {
                 kind: key.0.clone(),
                 resource_id: key.1.clone(),
@@ -1620,8 +1685,9 @@ fn trim(ctx: &Ctx<'_>) -> Result<()> {
              ELSE 1 END",
         )?
         .execute([])?;
-    // (1.2.3) A key of labels a resource no longer uses: its resource's later records hold
-    // where they end.
+    // (1.2.3) A key of labels a series no longer uses (a relabel): a later key of the same
+    // series ([`series_of`]) holds where the series' last record ends. The last key of a
+    // series stays while its resource does, so a series that pauses resumes where it ended.
     ctx.c
         .prepare_cached(
             "DELETE FROM usage_key WHERE busy_seq IS NULL
@@ -1629,15 +1695,20 @@ fn trim(ctx: &Ctx<'_>) -> Result<()> {
                  AND d.resource_id = usage_key.resource_id AND d.labels = usage_key.labels
                  AND d.machine_labels = usage_key.machine_labels)
            AND through < (SELECT MAX(k.through) FROM usage_key k
-                 WHERE k.kind = usage_key.kind AND k.resource_id = usage_key.resource_id)",
+                 WHERE k.kind = usage_key.kind AND k.resource_id = usage_key.resource_id
+                   AND CASE WHEN k.kind = 'machine' THEN k.labels = usage_key.labels
+                            ELSE k.machine_labels = usage_key.machine_labels END)",
         )?
         .execute([])?;
     trim_labels(ctx.c)
 }
 
 /// (1.2.3) Keeps of each label history what the next records need: the labels in force where
-/// the earliest of its resources' last records ends, and every change after; none once its
-/// resource is gone and has no key left.
+/// the earliest of its resources' last records ends, or where the earliest last record of a
+/// series that still has rows ends (a series whose usage came late starts before its
+/// resource's last record, [`seal`]), and every change after; none once its resource is gone
+/// and has no key left. A series with no row left has nothing that could be metered under
+/// earlier labels: it does not hold the history.
 fn trim_labels(c: &Connection) -> Result<()> {
     let histories: Vec<Resource> = {
         let mut st = c.prepare_cached("SELECT DISTINCT kind, resource_id FROM usage_labels")?;
@@ -1675,6 +1746,21 @@ fn trim_labels(c: &Connection) -> Result<()> {
         let Some(through) = through else {
             continue;
         };
+        let series: Option<Millis> = c
+            .prepare_cached(
+                "SELECT MIN(t) FROM (SELECT MAX(k.through) AS t FROM usage_key k
+                   WHERE ((k.kind = ?1 AND k.resource_id = ?2)
+                      OR (?1 = 'app' AND k.kind = 'volume'
+                          AND substr(k.resource_id, 1, length(?2) + 1) = ?2 || '/'))
+                     AND EXISTS (SELECT 1 FROM usage_days d WHERE d.kind = k.kind
+                           AND d.resource_id = k.resource_id
+                           AND CASE WHEN k.kind = 'machine' THEN d.labels = k.labels
+                                    ELSE d.machine_labels = k.machine_labels END)
+                   GROUP BY k.kind, k.resource_id,
+                     CASE WHEN k.kind = 'machine' THEN k.labels ELSE k.machine_labels END)",
+            )?
+            .query_row(params![kind, resource], |r| r.get(0))?;
+        let through = series.map_or(through, |s| s.min(through));
         c.prepare_cached(
             "DELETE FROM usage_labels WHERE kind = ?1 AND resource_id = ?2
                AND at < (SELECT MAX(at) FROM usage_labels
@@ -1715,6 +1801,11 @@ pub(crate) fn ack(
     }
     let mut failing_since = w.failing_since;
     if acked > 0 {
+        // The acknowledged keys are free until the next seal: the rows of theirs that are
+        // sealed and whose day is over on their machine go now. At the end of a seal they
+        // would not: a resource with newer usage is busy again by then, and its rows of an
+        // earlier day would stay for as long as it runs.
+        trim(ctx)?;
         ctx.c.execute(
             "UPDATE usage_webhook SET last_ack_at = ?1 WHERE id = 1",
             [ctx.at],

@@ -24,6 +24,7 @@ on:
           - install-smoke
           - review-format
           - review-v3
+          - review-1.2.3
           - review-daemon-core
           - review-daemon-replay
           - review-daemon-ops
@@ -170,6 +171,83 @@ jobs:
         with:
           name: v3-integration
           path: ${{ runner.temp }}/v3-*.log
+          if-no-files-found: warn
+
+  # The checks of release 1.2.3 alone: its rubric freeze, the library tests and the five test files of its
+  # records, each test file in its own step so that one failure does not hide the others.
+  review-1-2-3:
+    if: inputs.suite == 'review-1.2.3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+      # v3_usage_records and v3_usage_removed run `python3 -I` on sdk/python/src of the checkout (standard
+      # library only, Python 3.11 or later); the interpreter the records' evidence was taken with.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Verify the 1.2.3 rubric freeze and evidence ledger
+        run: python3 docs/testing/1.2.3/check.py
+      - name: Install the pinned toolchain
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Check formatting and prepare offline fixtures
+        working-directory: daemon
+        run: |
+          cargo fmt --all -- --check
+          cargo fetch --locked
+      - name: cargo test --lib
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --lib 2>&1 | tee "$RUNNER_TEMP/review-1.2.3-lib.log"
+      - name: v3_usage_records
+        if: success() || failure()
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults,legacy-v1 --test v3_usage_records -- --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/review-1.2.3-v3_usage_records.log"
+      - name: v3_usage_delivery
+        if: success() || failure()
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults,legacy-v1 --test v3_usage_delivery -- --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/review-1.2.3-v3_usage_delivery.log"
+      - name: v3_usage_backlog
+        if: success() || failure()
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults,legacy-v1 --test v3_usage_backlog -- --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/review-1.2.3-v3_usage_backlog.log"
+      - name: v3_quota
+        if: success() || failure()
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults,legacy-v1 --test v3_quota -- --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/review-1.2.3-v3_quota.log"
+      - name: v3_usage_removed
+        if: success() || failure()
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults,legacy-v1 --test v3_usage_removed -- --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/review-1.2.3-v3_usage_removed.log"
+      - name: Upload the test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-1.2.3
+          path: ${{ runner.temp }}/review-1.2.3-*.log
           if-no-files-found: warn
 
   test:
