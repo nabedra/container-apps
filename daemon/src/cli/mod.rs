@@ -2952,6 +2952,31 @@ pub async fn machine_scale(g: &Global, c: MachineScaleCmd) -> Result<()> {
     Ok(())
 }
 
+/// `nca usage status` and `nca usage test` (1.2.3).
+pub async fn usage(g: &Global, c: UsageCmd) -> Result<()> {
+    let cl = admin_client(g).await?;
+    match c {
+        UsageCmd::Status => show(g, &get(&cl, "/v3/usage-webhook").await?, kv),
+        UsageCmd::Test => {
+            let v = write(&cl, "POST", "/v3/usage-webhook:test", Some(&json!({})), &[]).await?;
+            let outcome = if v.get("ok") == Some(&json!(true)) {
+                "delivered"
+            } else {
+                "failed"
+            };
+            done(
+                g,
+                format!(
+                    "usage webhook test {outcome} ({})",
+                    str_of(&v, "/message").unwrap_or("-")
+                ),
+                &v,
+            );
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

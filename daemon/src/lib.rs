@@ -399,6 +399,12 @@ pub struct NodeConfig {
     /// Added to this machine's wall clock when usage is attributed to UTC days (ms). Zero in
     /// production; tests move a machine's clock near 00:00 UTC with it.
     pub usage_clock_offset_ms: i64,
+    /// (1.2.3) At most this many records in one usage delivery batch (100).
+    pub usage_batch_records: u32,
+    /// (1.2.3) A usage batch unacknowledged this long raises `usage.delivery_failing` (5 min).
+    pub usage_failing_after: Duration,
+    /// (1.2.3) At most this many usage deliveries in flight (16).
+    pub usage_parallel: u32,
     // extend here: P5 (webhooks)
     /// PEM files with extra trust roots for webhook delivery, on top of the system roots.
     pub extra_webhook_roots: Vec<PathBuf>,
@@ -488,6 +494,9 @@ impl Default for NodeConfig {
             ecr_endpoint: None,
             usage_settle: Duration::from_secs(5 * 60),
             usage_clock_offset_ms: 0,
+            usage_batch_records: 100,
+            usage_failing_after: Duration::from_secs(5 * 60),
+            usage_parallel: 16,
             extra_webhook_roots: Vec::new(),
             allow_loopback_webhooks: false,
             admin_sans: Vec::new(),

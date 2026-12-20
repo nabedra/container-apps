@@ -20,6 +20,16 @@
 //! 4. The same entry meters volumes (from the replicated volume rows) and fills the reserved
 //!    usage of machines that were removed for good, from their last committed meters up to the
 //!    release of each allocation, then fences the machine's reports.
+//!
+//! (1.2.3) While a `UsageWebhook` is deployed, machines settle every `every` (the view's usage
+//! section carries it and `since`, where metering for delivery starts) and keep day rows only
+//! for time from `since`; without one they settle every `usage_settle` and keep no rows (the
+//! meters and the run totals of `CronRun.usage` still work). The leader proposes `RecordUsage`
+//! then `SealUsage` every `every` ([`seal`]: records and batches into the outbox) and delivers
+//! the outbox ([`deliver`]).
+
+pub mod deliver;
+pub mod seal;
 
 use crate::Result;
 use crate::leader::{LeaderContext, LeaderTask};
@@ -219,10 +229,13 @@ fn put_back(state: &crate::state::StateReader, reports: Vec<UsageReport>) {
 
 // ───────────────────────────── the leader's task ─────────────────────────────
 
-/// Each `usage_settle`: one `RecordUsage` with every report taken since the last tick (it
-/// also meters volumes and fills removed machines).
+/// One `RecordUsage` with every report taken since the last pass (it also meters volumes and
+/// fills removed machines) every `usage_settle`, or (1.2.3) every `every` of the deployed
+/// `UsageWebhook`, followed then by one `SealUsage` (`state::usage::seal`).
 #[derive(Default)]
-pub struct UsageTask;
+pub struct UsageTask {
+    next: Option<std::time::Instant>,
+}
 
 #[async_trait::async_trait]
 impl LeaderTask for UsageTask {
@@ -230,44 +243,69 @@ impl LeaderTask for UsageTask {
         "usage"
     }
     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
+        // The period follows the deployed `UsageWebhook`: tick often and keep the deadline here.
         cfg.usage_settle
+            .min(Duration::from_millis(500))
+            .max(Duration::from_millis(10))
     }
     async fn start_term(&mut self, ctx: &LeaderContext) -> Result<()> {
         // Reports taken in an earlier term of this node are stale: every machine resends
         // whatever has not been committed.
         take_inbox(&ctx.state);
+        self.next = None;
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
-        let mut reports = take_inbox(&ctx.state);
-        let state = ctx.state.clone();
-        let (committed, pending) = tokio::task::spawn_blocking(move || {
-            let mut committed = BTreeMap::new();
-            for m in state.usage_report_seqs()? {
-                committed.insert(m.0, m.1);
-            }
-            let pending = state.usage_leader_work()?;
-            Ok::<_, crate::Error>((committed, pending))
-        })
-        .await
-        .map_err(crate::Error::internal)??;
-        reports.retain(|r| committed.get(&r.machine).is_none_or(|c| r.seq > *c));
-        reports.sort_by_key(|r| r.machine);
-        if !reports.is_empty() || pending {
-            for chunk in chunks(reports) {
-                let held = chunk.clone();
-                match ctx.propose(Command::RecordUsage { reports: chunk }).await {
-                    Ok(Ok(_)) => {}
-                    Ok(Err(e)) => tracing::warn!(error = %e, "usage reports rejected"),
-                    Err(e) => {
-                        put_back(&ctx.state, held);
-                        return Err(e);
-                    }
-                }
-            }
+        let webhook = ctx.state.usage_webhook()?;
+        let period = match &webhook {
+            Some(w) => Duration::from_millis(u64::try_from(w.every_ms).unwrap_or(60_000)),
+            None => ctx.cfg.usage_settle,
+        };
+        let now = std::time::Instant::now();
+        match self.next {
+            Some(at) if at > now && at <= now + period => return Ok(()),
+            _ => {}
+        }
+        self.next = Some(now + period);
+        record(ctx).await?;
+        if webhook.is_some() {
+            let batch_records = ctx.cfg.usage_batch_records.max(1);
+            ctx.propose(Command::SealUsage { batch_records }).await??;
         }
         Ok(())
     }
+}
+
+/// One `RecordUsage` with every report taken since the last pass, when there is anything.
+async fn record(ctx: &LeaderContext) -> Result<()> {
+    let mut reports = take_inbox(&ctx.state);
+    let state = ctx.state.clone();
+    let (committed, pending) = tokio::task::spawn_blocking(move || {
+        let mut committed = BTreeMap::new();
+        for m in state.usage_report_seqs()? {
+            committed.insert(m.0, m.1);
+        }
+        let pending = state.usage_leader_work()?;
+        Ok::<_, crate::Error>((committed, pending))
+    })
+    .await
+    .map_err(crate::Error::internal)??;
+    reports.retain(|r| committed.get(&r.machine).is_none_or(|c| r.seq > *c));
+    reports.sort_by_key(|r| r.machine);
+    if !reports.is_empty() || pending {
+        for chunk in chunks(reports) {
+            let held = chunk.clone();
+            match ctx.propose(Command::RecordUsage { reports: chunk }).await {
+                Ok(Ok(_)) => {}
+                Ok(Err(e)) => tracing::warn!(error = %e, "usage reports rejected"),
+                Err(e) => {
+                    put_back(&ctx.state, held);
+                    return Err(e);
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Reports in entries of at most [`ROWS_PER_ENTRY`] rows (a report is never split).

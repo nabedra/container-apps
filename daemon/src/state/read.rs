@@ -2272,6 +2272,26 @@ impl StateReader {
     pub fn usage_run(&self, run: &str) -> Result<Option<(UsageRow, bool)>> {
         self.read(|c| super::usage::run_totals(c, run))
     }
+
+    /// (1.2.3) The deployed `UsageWebhook`, if any.
+    pub fn usage_webhook(&self) -> Result<Option<super::usage::UsageWebhookRow>> {
+        self.read(super::usage::webhook)
+    }
+
+    /// (1.2.3) The undelivered usage batches in sealing order (without their bytes).
+    pub fn usage_outbox(&self) -> Result<Vec<super::usage::OutboxEntry>> {
+        self.read(super::usage::outbox)
+    }
+
+    /// (1.2.3) The exact bytes of undelivered usage batch `seq`.
+    pub fn usage_outbox_body(&self, seq: u64) -> Result<Option<Vec<u8>>> {
+        self.read(|c| super::usage::outbox_body(c, seq))
+    }
+
+    /// (1.2.3) `GET /v3/usage-webhook`: the declaration and the delivery state.
+    pub fn usage_webhook_status(&self) -> Result<Option<serde_json::Value>> {
+        self.read(super::decl_usage_webhook::status)
+    }
 }
 
 /// `"pod <pending pod id>: <reason>"`, the message `apps.status` gives a pending app (the same

@@ -1,28 +1,79 @@
 //! Owner: P10 (usage). `RecordUsage` (upsert `usage_days`, max `seq` per machine in
-//! `usage_report`), change-map 2.7, and the reads behind `CronRun.usage`.
+//! `usage_report`), change-map 2.7; (1.2.3) `SealUsage`, `AckUsage` and the trim of the
+//! accumulator (plan 1.2.3 "Inside the daemon"); the reads behind `CronRun.usage` and
+//! `GET /v3/usage-webhook`.
 //!
 //! Rows (plan `cluster/usage.md`): `(day, kind, resource_id, machine_id, labels,
-//! machine_labels)` with integer core-ms and MiB-ms. `kind` is `app` (an app's pods and its
-//! handler runs), `cron` (cron runs), `volume` (`resource_id` `"<app_id>/<name>"`, the
-//! sub-resource id of v2.md §10.1; one charge per slot of a persistent volume, provisioned or
-//! local; a shared volume declared without a size is charged the bytes one machine running
-//! its app measures at every settle, the last measurement while no pod mounts it) or
-//! `machine` (allocatable capacity in the reserved columns). Workers report `app`, `cron` and
-//! `machine` rows; apply itself writes `volume` rows and the fill of removed machines.
-//! Everything here uses the entry's leader-stamped time only.
+//! machine_labels)` with integer core-ms, MiB-ms and bytes ([`USAGE_COLUMNS`]). `kind` is
+//! `app` (an app's pods and its handler runs), `cron` (cron runs), `volume` (`resource_id`
+//! `"<app_id>/<name>"`, the sub-resource id of v2.md §10.1; one charge per slot of a
+//! persistent volume, provisioned or local; a shared volume declared without a size is charged
+//! the bytes one machine running its app measures at every settle, the last measurement while
+//! no pod mounts it) or `machine` (allocatable capacity in the reserved columns). Workers
+//! report `app`, `cron` and `machine` rows; apply itself writes `volume` rows and the fill of
+//! removed machines. Everything here uses the entry's leader-stamped time only.
+//!
+//! (1.2.3) `usage_days` is the accumulator of a `UsageWebhook` and holds rows only while one is
+//! deployed, and only for time from its deploy (`usage_webhook.since`): without one, reports
+//! still keep the meters and the run totals (`CronRun.usage`) but add no row. `SealUsage` turns
+//! what was not sealed yet into records (`usage::seal`), one per key `(kind, resource_id,
+//! labels, machine_labels)` whose last batch was acknowledged, from the end of its last record
+//! (`usage_key.through`) to the entry's time. A key in an undelivered batch gets no record: its
+//! usage keeps adding up and goes in one wider record after the acknowledgement. A row is
+//! deleted once it is sealed, its key acknowledged and its day over on its machine.
 
 use super::apply::Ctx;
 use super::db;
 use crate::error::Result;
 use crate::types::*;
+use crate::usage::seal::{self, Held, Record};
 use crate::usage::split_days;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::OnceLock;
 
 const MIB: u128 = 1 << 20;
 /// Volume states that hold storage (charged while the volume exists).
 const UNCHARGED_VOLUME_STATES: &[&str] = &["pending", "creating"];
+
+/// Every quantity column is a column of `usage_days` (`state/schema.rs`).
+const _: () = {
+    let mut i = 0;
+    while i < USAGE_COLUMNS.len() {
+        assert!(
+            schema_has(USAGE_COLUMNS[i].as_bytes()),
+            "a quantity column of types::USAGE_COLUMNS is missing from usage_days"
+        );
+        i += 1;
+    }
+};
+
+/// Whether `STATE_DB` declares `<name> INTEGER NOT NULL DEFAULT 0` (compile time).
+const fn schema_has(name: &[u8]) -> bool {
+    let s = super::schema::STATE_DB.as_bytes();
+    let tail = b" INTEGER NOT NULL DEFAULT 0";
+    let n = name.len() + tail.len();
+    let mut i = 0;
+    while i + n <= s.len() {
+        let mut j = 0;
+        let mut ok = i == 0 || s[i - 1] == b' ' || s[i - 1] == b',';
+        while ok && j < n {
+            let want = if j < name.len() {
+                name[j]
+            } else {
+                tail[j - name.len()]
+            };
+            ok = s[i + j] == want;
+            j += 1;
+        }
+        if ok {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
 
 fn labels_json(l: &Labels) -> Result<String> {
     Ok(serde_json::to_string(l)?)
@@ -40,102 +91,91 @@ struct DayRow<'a> {
     machine_id: &'a str,
     labels: &'a str,
     machine_labels: &'a str,
-    q: [u64; 8],
+    q: UsageQuantities,
+}
+
+/// The upsert of `usage_days`; `max`: keep the larger value of each column, else add.
+fn upsert_sql(max: bool) -> &'static str {
+    static SQL: [OnceLock<String>; 2] = [OnceLock::new(), OnceLock::new()];
+    SQL[usize::from(max)].get_or_init(|| {
+        let set: Vec<String> = USAGE_COLUMNS
+            .iter()
+            .map(|c| {
+                if max {
+                    format!("{c} = MAX({c}, excluded.{c})")
+                } else {
+                    format!("{c} = MIN({c} + excluded.{c}, 9223372036854775807)")
+                }
+            })
+            .collect();
+        let values: Vec<String> = (0..USAGE_COLUMN_COUNT + 7)
+            .map(|i| format!("?{}", i + 1))
+            .collect();
+        format!(
+            "INSERT INTO usage_days (day, kind, resource_id, machine_id, labels, machine_labels, {}, updated_at_ms)
+             VALUES ({})
+             ON CONFLICT(day, kind, resource_id, machine_id, labels, machine_labels) DO UPDATE SET {},
+               dirty = 1, updated_at_ms = excluded.updated_at_ms",
+            USAGE_COLUMNS.join(", "),
+            values.join(", "),
+            set.join(", ")
+        )
+    })
 }
 
 /// `max`: worker rows are cumulative (keep the larger value of each column); otherwise the
 /// quantities are added (volumes and fills).
 fn upsert(ctx: &Ctx<'_>, r: &DayRow<'_>, max: bool) -> Result<()> {
-    let cols = [
-        "pod_ms",
-        "cpu_reserved_core_ms",
-        "cpu_used_core_ms",
-        "cpu_burst_core_ms",
-        "memory_reserved_mib_ms",
-        "memory_used_mib_ms",
-        "memory_burst_mib_ms",
-        "disk_mib_ms",
+    let mut values: Vec<rusqlite::types::Value> = vec![
+        r.day.to_string().into(),
+        r.kind.to_string().into(),
+        r.resource_id.to_string().into(),
+        r.machine_id.to_string().into(),
+        r.labels.to_string().into(),
+        r.machine_labels.to_string().into(),
     ];
-    let set: Vec<String> = cols
-        .iter()
-        .map(|c| {
-            if max {
-                format!("{c} = MAX({c}, excluded.{c})")
-            } else {
-                format!("{c} = MIN({c} + excluded.{c}, 9223372036854775807)")
-            }
-        })
-        .collect();
-    let sql = format!(
-        "INSERT INTO usage_days (day, kind, resource_id, machine_id, labels, machine_labels, {}, updated_at_ms)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
-         ON CONFLICT(day, kind, resource_id, machine_id, labels, machine_labels) DO UPDATE SET {},
-           updated_at_ms = excluded.updated_at_ms",
-        cols.join(", "),
-        set.join(", ")
-    );
-    let q: Vec<i64> = r.q.iter().map(|v| db::i(*v)).collect();
-    ctx.c.prepare_cached(&sql)?.execute(params![
-        r.day,
-        r.kind,
-        r.resource_id,
-        r.machine_id,
-        r.labels,
-        r.machine_labels,
-        q[0],
-        q[1],
-        q[2],
-        q[3],
-        q[4],
-        q[5],
-        q[6],
-        q[7],
-        ctx.at
-    ])?;
+    values.extend(r.q.iter().map(|v| rusqlite::types::Value::from(db::i(*v))));
+    values.push(ctx.at.into());
+    ctx.c
+        .prepare_cached(upsert_sql(max))?
+        .execute(rusqlite::params_from_iter(values))?;
     Ok(())
 }
 
-fn row_q(r: &UsageRow) -> [u64; 8] {
-    [
-        r.pod_ms,
-        r.cpu_reserved_core_ms,
-        r.cpu_used_core_ms,
-        r.cpu_burst_core_ms,
-        r.memory_reserved_mib_ms,
-        r.memory_used_mib_ms,
-        r.memory_burst_mib_ms,
-        r.disk_mib_ms,
-    ]
+/// Reserved quantities of `ms` milliseconds of one meter (`machine`: capacity, no pod time).
+fn reserved_q(kind: &str, cpu_milli: u64, memory_bytes: u64, ms: u64) -> UsageQuantities {
+    let cap = |v: u128| u64::try_from(v).unwrap_or(u64::MAX);
+    let row = UsageRow {
+        pod_ms: if kind == "machine" { 0 } else { ms },
+        cpu_reserved_core_ms: cap(u128::from(cpu_milli) * u128::from(ms) / 1000),
+        memory_reserved_mib_ms: cap(u128::from(memory_bytes) * u128::from(ms) / MIB),
+        ..UsageRow::default()
+    };
+    row.quantities()
 }
 
-/// Reserved quantities of `ms` milliseconds of one meter (`machine`: capacity, no pod time).
-fn reserved_q(kind: &str, cpu_milli: u64, memory_bytes: u64, ms: u64) -> [u64; 8] {
-    let cap = |v: u128| u64::try_from(v).unwrap_or(u64::MAX);
-    let pod_ms = if kind == "machine" { 0 } else { ms };
-    [
-        pod_ms,
-        cap(u128::from(cpu_milli) * u128::from(ms) / 1000),
-        0,
-        0,
-        cap(u128::from(memory_bytes) * u128::from(ms) / MIB),
-        0,
-        0,
-        0,
-    ]
+/// (1.2.3) Where metering for delivery starts: the `since` of the deployed `UsageWebhook`,
+/// `None` without one (then no row is kept).
+fn metered_since(c: &Connection) -> Result<Option<Millis>> {
+    Ok(
+        c.prepare_cached("SELECT since FROM usage_webhook WHERE id = 1")?
+            .query_row([], |r| r.get(0))
+            .optional()?,
+    )
 }
 
 // ───────────────────────────── RecordUsage ─────────────────────────────
 
 /// `RecordUsage`: the reports, then the volumes, then the fill of removed machines.
 pub(crate) fn record(ctx: &Ctx<'_>, reports: &[UsageReport]) -> Response {
+    let since = metered_since(ctx.c)?;
     for r in reports {
-        record_one(ctx, r)?;
+        record_one(ctx, r, since)?;
     }
     meter_volumes(ctx, None)?;
     fill_removed(ctx)?;
     Ok(Outcome::Done)
 }
-
 /// Charges volume `name` of `app` up to this entry at the size it has now: called by apply
 /// just before the volume's size changes or the volume is removed, so the old size is charged
 /// up to the change and the new one from it (plan `cluster/usage.md`, Disk).
@@ -195,9 +235,10 @@ fn committed_seq(c: &Connection, machine: &str) -> Result<Option<i64>> {
     .optional()?)
 }
 
-fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
+fn record_one(ctx: &Ctx<'_>, r: &UsageReport, since: Option<Millis>) -> Result<()> {
     let machine = r.machine.to_string();
-    if committed_seq(ctx.c, &machine)?.is_some_and(|s| s >= db::i(r.seq)) {
+    let committed = committed_seq(ctx.c, &machine)?;
+    if committed.is_some_and(|s| s >= db::i(r.seq)) {
         return Ok(());
     }
     // FT-307: an allocation released without the machine confirming it ends its reserved
@@ -214,9 +255,16 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
     {
         record_volume_bytes(ctx, r.machine, m)?;
     }
-    for row in &r.rows {
+    // (1.2.3) Rows are kept only while a `UsageWebhook` is deployed, and only from a machine
+    // that meters from its `since` (a report taken before the machine saw the deploy, or a
+    // redeploy, counts other time). A row already in a committed report is not merged again.
+    let rows_wanted = since.is_some() && r.since == since;
+    let committed = committed.map_or(0, db::u);
+    for row in r.rows.iter().filter(|_| rows_wanted) {
         if !matches!(row.kind.as_str(), "app" | "cron" | "machine")
             || crate::usage::parse_day(&row.day).is_none()
+            || (row.seq != 0 && row.seq <= committed)
+            || trimmed(ctx, &machine, row)?
         {
             continue;
         }
@@ -229,7 +277,7 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
                 machine_id: &machine,
                 labels: &labels_json(&row.labels)?,
                 machine_labels: &labels_json(&row.machine_labels)?,
-                q: row_q(row),
+                q: row.quantities(),
             },
             true,
         )?;
@@ -317,11 +365,48 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
         }
     }
     ctx.c.execute(
-        "INSERT INTO usage_report (machine, seq) VALUES (?1, ?2)
-         ON CONFLICT(machine) DO UPDATE SET seq = excluded.seq",
-        params![machine, db::i(r.seq)],
+        "INSERT INTO usage_report (machine, seq, settled_ms) VALUES (?1, ?2, ?3)
+         ON CONFLICT(machine) DO UPDATE SET seq = excluded.seq,
+           settled_ms = MAX(settled_ms, excluded.settled_ms)",
+        params![machine, db::i(r.seq), r.settled_ms],
     )?;
     Ok(())
+}
+
+/// (1.2.3) Whether a reported row would bring back a row the trim deleted: its day ended
+/// before a settle of its machine the cluster already committed, so the machine sent it
+/// before and it was sealed, acknowledged and deleted (`seal_usage`).
+fn trimmed(ctx: &Ctx<'_>, machine: &str, row: &UsageRow) -> Result<bool> {
+    let Some(start) = crate::usage::day_start(&row.day) else {
+        return Ok(true);
+    };
+    let settled: i64 = ctx
+        .c
+        .prepare_cached("SELECT settled_ms FROM usage_report WHERE machine = ?1")?
+        .query_row([machine], |r| r.get(0))
+        .optional()?
+        .unwrap_or(0);
+    if settled < start + crate::usage::DAY_MS {
+        return Ok(false);
+    }
+    let exists: bool = ctx
+        .c
+        .prepare_cached(
+            "SELECT EXISTS (SELECT 1 FROM usage_days WHERE day = ?1 AND kind = ?2 AND resource_id = ?3
+               AND machine_id = ?4 AND labels = ?5 AND machine_labels = ?6)",
+        )?
+        .query_row(
+            params![
+                row.day,
+                row.kind,
+                row.resource_id,
+                machine,
+                labels_json(&row.labels)?,
+                labels_json(&row.machine_labels)?
+            ],
+            |r| r.get(0),
+        )?;
+    Ok(!exists)
 }
 
 /// A machine's measurement of a shared volume declared without a size (plan
@@ -635,98 +720,128 @@ fn held_volumes(c: &Connection, only: Option<(&str, &str)>) -> Result<Vec<HeldVo
     Ok(out)
 }
 
-/// Disk usage of every volume that holds storage ([`held_volumes`]; of `only` alone when
-/// given), from the last entry to this one: declared size, or the measured size when none is
-/// declared. Charged to the app that mounts it, with its labels; a volume of a removed app
-/// keeps being charged (unlabeled) while it is retained.
-fn meter_volumes(ctx: &Ctx<'_>, only: Option<(&str, &str)>) -> Result<()> {
-    let held = held_volumes(ctx.c, only)?;
-    let mut apps: HashMap<String, Option<Value>> = HashMap::new();
-    let mut machines: HashMap<String, String> = HashMap::new();
-    let mut metered: std::collections::HashSet<String> = std::collections::HashSet::new();
-    for v in held {
-        let HeldVolume {
-            id: volume_id,
-            app,
-            name,
-            fallback_size,
-            local_size,
-            machine,
-        } = v;
-        metered.insert(volume_id.clone());
-        let prev: Option<i64> = ctx
-            .c
-            .query_row(
-                "SELECT at FROM usage_volume WHERE volume_id = ?1",
-                [&volume_id],
-                |r| r.get(0),
-            )
-            .optional()?;
-        ctx.c.execute(
-            "INSERT INTO usage_volume (volume_id, at) VALUES (?1, ?2)
-             ON CONFLICT(volume_id) DO UPDATE SET at = MAX(at, excluded.at)",
-            params![volume_id, ctx.at],
-        )?;
-        let Some(prev) = prev.filter(|p| *p < ctx.at) else {
-            continue;
-        };
-        if !apps.contains_key(&app) {
-            let decl = super::deploy::load_decl(ctx.c, &app)?.map(|d| d.declared);
-            apps.insert(app.clone(), decl);
+/// How one held volume is charged now: its size and the labels and machine labels of its rows.
+struct VolumeCharge {
+    resource: String,
+    machine_id: String,
+    labels: String,
+    machine_labels: String,
+    size: u64,
+}
+
+/// Resolves sizes and labels of held volumes, caching app declarations and machine labels.
+#[derive(Default)]
+struct VolumeCharger {
+    apps: HashMap<String, Option<Value>>,
+    machines: HashMap<String, String>,
+}
+
+impl VolumeCharger {
+    /// Declared size, or the measured size when none is declared. Charged to the app that
+    /// mounts it, with its labels; a volume of a removed app keeps being charged (unlabeled)
+    /// while it is retained. `None`: nothing to charge (no size known, or zero).
+    fn charge(&mut self, c: &Connection, v: &HeldVolume) -> Result<Option<VolumeCharge>> {
+        if !self.apps.contains_key(&v.app) {
+            let decl = super::deploy::load_decl(c, &v.app)?.map(|d| d.declared);
+            self.apps.insert(v.app.clone(), decl);
         }
-        let decl = apps.get(&app).cloned().flatten();
+        let decl = self.apps.get(&v.app).cloned().flatten();
         let declared_size = decl.as_ref().and_then(|d| {
             d.get("volumes")?
                 .as_object()?
                 .values()
-                .find(|v| v.get("name").and_then(Value::as_str) == Some(name.as_str()))?
+                .find(|x| x.get("name").and_then(Value::as_str) == Some(v.name.as_str()))?
                 .get("size")?
                 .as_u64()
         });
-        let size = match local_size {
+        let size = match v.local_size {
             Some(s) => Some(s),
-            None => declared_size.or(fallback_size),
+            None => declared_size.or(v.fallback_size),
         };
         let Some(size) = size.filter(|s| *s > 0) else {
-            continue;
+            return Ok(None);
         };
         let labels: Labels = decl
             .as_ref()
             .and_then(|d| d.get("labels"))
             .and_then(|l| serde_json::from_value(l.clone()).ok())
             .unwrap_or_default();
-        let machine_id = machine.unwrap_or_default();
+        let machine_id = v.machine.clone().unwrap_or_default();
         let machine_labels = if machine_id.is_empty() {
             "{}".to_string()
-        } else if let Some(l) = machines.get(&machine_id) {
+        } else if let Some(l) = self.machines.get(&machine_id) {
             l.clone()
         } else {
             let l = machine_id
                 .parse::<MachineId>()
                 .ok()
-                .map(|m| db::get_machine(ctx.c, m))
+                .map(|m| db::get_machine(c, m))
                 .transpose()?
                 .flatten()
                 .map(|m| labels_json(&m.info.labels))
                 .transpose()?
                 .unwrap_or_else(|| "{}".into());
-            machines.insert(machine_id.clone(), l.clone());
+            self.machines.insert(machine_id.clone(), l.clone());
             l
         };
-        let resource = format!("{app}/{name}");
-        let labels = labels_json(&labels)?;
-        for (day, ms) in split_days(prev, ctx.at) {
-            let disk = u128::from(size) * u128::from(ms) / MIB;
+        Ok(Some(VolumeCharge {
+            resource: format!("{}/{}", v.app, v.name),
+            machine_id,
+            labels: labels_json(&labels)?,
+            machine_labels,
+            size,
+        }))
+    }
+}
+
+/// Disk usage of every volume that holds storage ([`held_volumes`]; of `only` alone when
+/// given), from the last entry to this one ([`VolumeCharger::charge`]). (1.2.3) The volumes'
+/// meters always advance; rows are written only for time a `UsageWebhook` meters.
+fn meter_volumes(ctx: &Ctx<'_>, only: Option<(&str, &str)>) -> Result<()> {
+    let held = held_volumes(ctx.c, only)?;
+    let since = metered_since(ctx.c)?;
+    let mut charger = VolumeCharger::default();
+    let mut metered: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for v in held {
+        metered.insert(v.id.clone());
+        let prev: Option<i64> = ctx
+            .c
+            .query_row(
+                "SELECT at FROM usage_volume WHERE volume_id = ?1",
+                [&v.id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        ctx.c.execute(
+            "INSERT INTO usage_volume (volume_id, at) VALUES (?1, ?2)
+             ON CONFLICT(volume_id) DO UPDATE SET at = MAX(at, excluded.at)",
+            params![v.id, ctx.at],
+        )?;
+        let Some(prev) = prev.filter(|p| *p < ctx.at) else {
+            continue;
+        };
+        let Some(since) = since else {
+            continue;
+        };
+        let Some(charge) = charger.charge(ctx.c, &v)? else {
+            continue;
+        };
+        for (day, ms) in split_days(prev.max(since), ctx.at) {
+            let disk = u128::from(charge.size) * u128::from(ms) / MIB;
+            let row = UsageRow {
+                disk_mib_ms: u64::try_from(disk).unwrap_or(u64::MAX),
+                ..UsageRow::default()
+            };
             upsert(
                 ctx,
                 &DayRow {
                     day: &day,
                     kind: "volume",
-                    resource_id: &resource,
-                    machine_id: &machine_id,
-                    labels: &labels,
-                    machine_labels: &machine_labels,
-                    q: [0, 0, 0, 0, 0, 0, 0, u64::try_from(disk).unwrap_or(u64::MAX)],
+                    resource_id: &charge.resource,
+                    machine_id: &charge.machine_id,
+                    labels: &charge.labels,
+                    machine_labels: &charge.machine_labels,
+                    q: row.quantities(),
                 },
                 false,
             )?;
@@ -759,6 +874,7 @@ fn meter_volumes(ctx: &Ctx<'_>, only: Option<(&str, &str)>) -> Result<()> {
 /// and later reports of it are refused. A meter it reported closed is already complete; one
 /// it never reported starts at its placement ([`insert_unreported`]).
 fn fill_removed(ctx: &Ctx<'_>) -> Result<()> {
+    let since = metered_since(ctx.c)?;
     let gone: Vec<String> = {
         let mut st = ctx.c.prepare_cached(
             "SELECT DISTINCT machine FROM usage_meter WHERE machine NOT IN (SELECT id FROM machine)
@@ -805,12 +921,15 @@ fn fill_removed(ctx: &Ctx<'_>) -> Result<()> {
         for (id, kind, resource, labels, machine_labels, cpu, mem, run, settled, released) in meters
         {
             let end = released.unwrap_or(ctx.at).min(ctx.at);
-            let mut total = UsageRow::default();
-            for (day, ms) in split_days(settled, end) {
+            let mut total: UsageQuantities = [0; USAGE_COLUMN_COUNT];
+            for (_, ms) in split_days(settled, end) {
                 let q = reserved_q(&kind, db::u(cpu), db::u(mem), ms);
-                total.pod_ms += q[0];
-                total.cpu_reserved_core_ms += q[1];
-                total.memory_reserved_mib_ms += q[4];
+                add_q(&mut total, &q);
+            }
+            // (1.2.3) Rows only for time a `UsageWebhook` meters.
+            let since = since.unwrap_or(Millis::MAX);
+            for (day, ms) in split_days(settled.max(since), end) {
+                let q = reserved_q(&kind, db::u(cpu), db::u(mem), ms);
                 upsert(
                     ctx,
                     &DayRow {
@@ -837,9 +956,9 @@ fn fill_removed(ctx: &Ctx<'_>) -> Result<()> {
                 let mut t: UsageRow = prior
                     .and_then(|p| serde_json::from_str(&p).ok())
                     .unwrap_or_default();
-                t.pod_ms += total.pod_ms;
-                t.cpu_reserved_core_ms += total.cpu_reserved_core_ms;
-                t.memory_reserved_mib_ms += total.memory_reserved_mib_ms;
+                let mut q = t.quantities();
+                add_q(&mut q, &total);
+                t.set_quantities(q);
                 ctx.c.execute(
                     "INSERT INTO usage_run (run, machine, meter, cron, totals, closed, updated_at_ms)
                      VALUES (?1, ?2, ?3, ?4, ?5, 1, ?6)
@@ -857,6 +976,552 @@ fn fill_removed(ctx: &Ctx<'_>) -> Result<()> {
             params![machine, i64::MAX],
         )?;
     }
+    Ok(())
+}
+
+// ───────────────────────────── SealUsage, AckUsage ─────────────────────────────
+
+/// (1.2.3) The deployed `UsageWebhook` (`usage_webhook`), as sealing, delivery and the status
+/// read it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UsageWebhookRow {
+    pub url: String,
+    /// The name of the secret that signs deliveries.
+    pub secret: String,
+    pub every_ms: i64,
+    pub split_by: Option<String>,
+    /// Metering for delivery starts here (the deploy, or the last restore).
+    pub since: Millis,
+    pub sealed_at: Option<Millis>,
+    pub last_error: Option<String>,
+    pub last_ack_at: Option<Millis>,
+    pub failing_since: Option<Millis>,
+}
+
+pub(crate) fn webhook(c: &Connection) -> Result<Option<UsageWebhookRow>> {
+    Ok(c.prepare_cached(
+        "SELECT url, secret, every_ms, split_by, since, sealed_at, last_error, last_ack_at,
+                failing_since
+         FROM usage_webhook WHERE id = 1",
+    )?
+    .query_row([], |r| {
+        Ok(UsageWebhookRow {
+            url: r.get(0)?,
+            secret: r.get(1)?,
+            every_ms: r.get(2)?,
+            split_by: r.get(3)?,
+            since: r.get(4)?,
+            sealed_at: r.get(5)?,
+            last_error: r.get(6)?,
+            last_ack_at: r.get(7)?,
+            failing_since: r.get(8)?,
+        })
+    })
+    .optional()?)
+}
+
+/// The batch id series and the next batch sequence, created at `(1, 1)` on first use.
+pub(crate) fn ensure_series(c: &Connection) -> Result<(u64, u64)> {
+    c.execute(
+        "INSERT OR IGNORE INTO usage_series (id, series, next_seq) VALUES (1, 1, 1)",
+        [],
+    )?;
+    let (series, next): (i64, i64) = c.query_row(
+        "SELECT series, next_seq FROM usage_series WHERE id = 1",
+        [],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    Ok((db::u(series), db::u(next)))
+}
+
+/// A record key: `(kind, resource_id, labels, machine_labels)`, labels as stored (JSON).
+type Key = (String, String, String, String);
+
+/// What every resource holds now ([`Held`]), by record key: active allocations by their
+/// attribution and their machine's labels (and, summed, on their machine's own key), and
+/// held volumes by their charged size.
+fn held_now(c: &Connection) -> Result<HashMap<Key, Held>> {
+    type Alloc = (String, i64, i64, String, i64, i64, Option<f64>, Option<i64>);
+    let allocs: Vec<Alloc> = {
+        let mut st = c.prepare_cached(
+            "SELECT a.instance, a.generation, a.allocated_at, a.machine, a.cpu_milli, a.memory_bytes,
+                    l.max_cpu, l.max_memory
+             FROM allocation a LEFT JOIN allocation_limits l USING (instance, generation, allocated_at)
+             WHERE a.state = 'active' ORDER BY a.instance, a.generation, a.allocated_at",
+        )?;
+        let it = st.query_map([], |r| {
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get(3)?,
+                r.get(4)?,
+                r.get(5)?,
+                r.get(6)?,
+                r.get(7)?,
+            ))
+        })?;
+        it.collect::<rusqlite::Result<_>>()?
+    };
+    let pods: Vec<(InstanceId, u64, LogIndex)> = allocs
+        .iter()
+        .filter_map(|(i, g, at, ..)| Some((i.parse().ok()?, db::u(*g), db::u(*at))))
+        .collect();
+    let attributed = attribution(c, &pods)?;
+    let mut machines: HashMap<String, String> = HashMap::new();
+    let mut out: HashMap<Key, Held> = HashMap::new();
+    for (instance, _, _, machine, cpu, mem, max_cpu, max_mem) in &allocs {
+        if !machines.contains_key(machine) {
+            let labels = machine
+                .parse::<MachineId>()
+                .ok()
+                .map(|m| db::get_machine(c, m))
+                .transpose()?
+                .flatten()
+                .map(|m| labels_json(&m.info.labels))
+                .transpose()?
+                .unwrap_or_else(|| "{}".into());
+            machines.insert(machine.clone(), labels);
+        }
+        let machine_labels = machines[machine].clone();
+        let (cpu, mem) = (db::u(*cpu), db::u(*mem));
+        let h = Held {
+            pods: 1,
+            reserved_cpu_milli: cpu,
+            max_cpu_milli: max_cpu.map_or(cpu, |m| (m * 1000.0).round().max(0.0) as u64),
+            reserved_memory: mem,
+            max_memory: max_mem.map_or(mem, db::u),
+            disk: 0,
+        };
+        out.entry((
+            "machine".into(),
+            machine.clone(),
+            "{}".into(),
+            machine_labels.clone(),
+        ))
+        .or_default()
+        .add(&h);
+        let Some(entry) = attributed.get(instance) else {
+            continue;
+        };
+        let kind = entry.get("kind").and_then(Value::as_str).unwrap_or("app");
+        let resource = entry
+            .get("resource_id")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let labels: Labels = entry
+            .get("labels")
+            .and_then(|l| serde_json::from_value(l.clone()).ok())
+            .unwrap_or_default();
+        out.entry((
+            kind.into(),
+            resource.into(),
+            labels_json(&labels)?,
+            machine_labels,
+        ))
+        .or_default()
+        .add(&h);
+    }
+    let mut charger = VolumeCharger::default();
+    for v in held_volumes(c, None)? {
+        if let Some(charge) = charger.charge(c, &v)? {
+            out.entry((
+                "volume".into(),
+                charge.resource,
+                charge.labels,
+                charge.machine_labels,
+            ))
+            .or_default()
+            .add(&Held {
+                disk: charge.size,
+                ..Held::default()
+            });
+        }
+    }
+    Ok(out)
+}
+
+fn sealed_of(s: &str) -> UsageQuantities {
+    let map: BTreeMap<String, u64> = serde_json::from_str(s).unwrap_or_default();
+    let mut q = [0; USAGE_COLUMN_COUNT];
+    for (v, c) in q.iter_mut().zip(USAGE_COLUMNS) {
+        *v = map.get(*c).copied().unwrap_or(0);
+    }
+    q
+}
+
+fn sealed_json(q: &UsageQuantities) -> Result<String> {
+    let map: BTreeMap<&str, u64> = USAGE_COLUMNS
+        .iter()
+        .copied()
+        .zip(q.iter().copied())
+        .collect();
+    Ok(serde_json::to_string(&map)?)
+}
+
+/// `SealUsage`: what accumulated since the last seal, as records cut into batches
+/// (`usage::seal`), into the outbox. Deterministic: reads only the replicated state and the
+/// entry's time. One record per key with unsealed usage whose last batch was acknowledged,
+/// from where its last record ended (a new key: where the last record of its resource ended,
+/// else the last seal, else the deploy) to this entry. Then the trim.
+pub(crate) fn seal(ctx: &Ctx<'_>, batch_records: u32) -> Response {
+    let Some(w) = webhook(ctx.c)? else {
+        return Ok(Outcome::Done);
+    };
+    let (series, mut next_seq) = ensure_series(ctx.c)?;
+    let cluster_id = db::settings(ctx.c)?
+        .map(|s| s.id.to_string())
+        .unwrap_or_default();
+    let mut through: HashMap<Key, (Millis, bool)> = HashMap::new();
+    let mut resource_through: HashMap<(String, String), Millis> = HashMap::new();
+    {
+        let mut st = ctx.c.prepare_cached(
+            "SELECT kind, resource_id, labels, machine_labels, through, busy_seq IS NOT NULL
+             FROM usage_key",
+        )?;
+        let it = st.query_map([], |r| {
+            Ok((
+                (r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?),
+                r.get::<_, i64>(4)?,
+                r.get::<_, bool>(5)?,
+            ))
+        })?;
+        for row in it {
+            let (key, at, busy): (Key, Millis, bool) = row?;
+            let e = resource_through
+                .entry((key.0.clone(), key.1.clone()))
+                .or_insert(at);
+            *e = (*e).max(at);
+            through.insert(key, (at, busy));
+        }
+    }
+    // Unsealed usage per key: the dirty rows of keys not in an undelivered batch.
+    let mut pending: BTreeMap<Key, (UsageQuantities, Vec<(i64, UsageQuantities)>)> =
+        BTreeMap::new();
+    {
+        static SQL: OnceLock<String> = OnceLock::new();
+        let sql = SQL.get_or_init(|| {
+            format!(
+                "SELECT rowid, kind, resource_id, labels, machine_labels, sealed, {}
+                 FROM usage_days WHERE dirty = 1 ORDER BY rowid",
+                USAGE_COLUMNS.join(", ")
+            )
+        });
+        let mut st = ctx.c.prepare_cached(sql)?;
+        let mut rows = st.query([])?;
+        while let Some(r) = rows.next()? {
+            let key: Key = (r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?);
+            if through.get(&key).is_some_and(|(_, busy)| *busy) {
+                continue;
+            }
+            let sealed = sealed_of(&r.get::<_, String>(5)?);
+            let mut cols = [0; USAGE_COLUMN_COUNT];
+            for (i, v) in cols.iter_mut().enumerate() {
+                *v = db::u(r.get::<_, i64>(6 + i)?);
+            }
+            let e = pending
+                .entry(key)
+                .or_insert_with(|| ([0; USAGE_COLUMN_COUNT], Vec::new()));
+            for i in 0..USAGE_COLUMN_COUNT {
+                e.0[i] = e.0[i].saturating_add(cols[i].saturating_sub(sealed[i]));
+            }
+            e.1.push((r.get(0)?, cols));
+        }
+    }
+    let first_start = w.sealed_at.unwrap_or(w.since).min(ctx.at);
+    let held = if pending.is_empty() {
+        HashMap::new()
+    } else {
+        held_now(ctx.c)?
+    };
+    let mut records = Vec::new();
+    // By the key as the record spells it (labels re-encoded): the stored key and its rows.
+    type Rows = (Key, Vec<(i64, UsageQuantities)>);
+    let mut rows_of: HashMap<Key, Rows> = HashMap::new();
+    for (key, (usage, rows)) in pending {
+        if usage.iter().all(|v| *v == 0) {
+            for (rowid, _) in rows {
+                ctx.c
+                    .prepare_cached("UPDATE usage_days SET dirty = 0 WHERE rowid = ?1")?
+                    .execute([rowid])?;
+            }
+            continue;
+        }
+        let start = match through.get(&key) {
+            Some((at, _)) => *at,
+            None => resource_through
+                .get(&(key.0.clone(), key.1.clone()))
+                .copied()
+                .unwrap_or(first_start),
+        }
+        .min(ctx.at);
+        records.push(Record {
+            kind: key.0.clone(),
+            resource_id: key.1.clone(),
+            labels: labels_of(&key.2),
+            machine_labels: labels_of(&key.3),
+            start,
+            end: ctx.at,
+            usage,
+            held: held.get(&key).copied().unwrap_or_default(),
+        });
+        let spelled: Key = (
+            key.0.clone(),
+            key.1.clone(),
+            labels_json(&labels_of(&key.2))?,
+            labels_json(&labels_of(&key.3))?,
+        );
+        rows_of
+            .entry(spelled)
+            .or_insert_with(|| (key, Vec::new()))
+            .1
+            .extend(rows);
+    }
+    let batch_records = usize::try_from(batch_records).unwrap_or(usize::MAX);
+    for (split, recs) in seal::batches(records, w.split_by.as_deref(), batch_records) {
+        let seq = next_seq;
+        next_seq += 1;
+        let id = seal::batch_id(&cluster_id, series, seq);
+        let body = seal::body(&id, &cluster_id, split.as_deref(), &recs);
+        ctx.c.execute(
+            "INSERT INTO usage_outbox (seq, split, body, sealed_at) VALUES (?1, ?2, ?3, ?4)",
+            params![db::i(seq), split, body, ctx.at],
+        )?;
+        for r in &recs {
+            let key: Key = (
+                r.kind.clone(),
+                r.resource_id.clone(),
+                labels_json(&r.labels)?,
+                labels_json(&r.machine_labels)?,
+            );
+            let Some((key, rows)) = rows_of.remove(&key) else {
+                continue;
+            };
+            for (rowid, cols) in rows {
+                ctx.c
+                    .prepare_cached(
+                        "UPDATE usage_days SET sealed = ?2, dirty = 0 WHERE rowid = ?1",
+                    )?
+                    .execute(params![rowid, sealed_json(&cols)?])?;
+            }
+            ctx.c
+                .prepare_cached(
+                    "INSERT INTO usage_key (kind, resource_id, labels, machine_labels, through, busy_seq)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+                     ON CONFLICT(kind, resource_id, labels, machine_labels) DO UPDATE SET
+                       through = excluded.through, busy_seq = excluded.busy_seq",
+                )?
+                .execute(params![key.0, key.1, key.2, key.3, ctx.at, db::i(seq)])?;
+        }
+    }
+    ctx.c.execute(
+        "UPDATE usage_series SET next_seq = ?1 WHERE id = 1",
+        [db::i(next_seq)],
+    )?;
+    ctx.c.execute(
+        "UPDATE usage_webhook SET sealed_at = ?1 WHERE id = 1",
+        [ctx.at],
+    )?;
+    trim(ctx)?;
+    Ok(Outcome::Done)
+}
+
+/// Deletes what no batch needs again: a `usage_days` row that is sealed, whose key is not in
+/// an undelivered batch, and whose day is over on its machine (its machine committed a settle
+/// after the day ended, or was removed and filled; apply's own volume rows once this entry is
+/// past the day); and a key with no row, not in a batch, whose resource is gone.
+fn trim(ctx: &Ctx<'_>) -> Result<()> {
+    ctx.c.prepare_cached(
+        "DELETE FROM usage_days WHERE dirty = 0
+           AND NOT EXISTS (SELECT 1 FROM usage_key k WHERE k.kind = usage_days.kind
+                 AND k.resource_id = usage_days.resource_id AND k.labels = usage_days.labels
+                 AND k.machine_labels = usage_days.machine_labels AND k.busy_seq IS NOT NULL)
+           AND (
+             ((kind = 'volume' OR machine_id = '')
+                AND CAST(strftime('%s', day) AS INTEGER) * 1000 + 86400000 <= ?1)
+             OR (kind != 'volume' AND machine_id != ''
+                AND machine_id NOT IN (SELECT id FROM machine)
+                AND NOT EXISTS (SELECT 1 FROM usage_meter m WHERE m.machine = usage_days.machine_id))
+             OR (kind != 'volume' AND COALESCE((SELECT r.settled_ms FROM usage_report r
+                   WHERE r.machine = usage_days.machine_id), 0)
+                 >= CAST(strftime('%s', day) AS INTEGER) * 1000 + 86400000)
+           )",
+    )?
+    .execute([ctx.at])?;
+    ctx.c
+        .prepare_cached(
+            "DELETE FROM usage_key WHERE busy_seq IS NULL
+           AND NOT EXISTS (SELECT 1 FROM usage_days d WHERE d.kind = usage_key.kind
+                 AND d.resource_id = usage_key.resource_id AND d.labels = usage_key.labels
+                 AND d.machine_labels = usage_key.machine_labels)
+           AND CASE kind
+             WHEN 'app' THEN resource_id NOT IN (SELECT app FROM app_decl)
+             WHEN 'cron' THEN resource_id NOT IN (SELECT id FROM decl WHERE kind = 'cron')
+             WHEN 'machine' THEN resource_id NOT IN (SELECT id FROM machine)
+             WHEN 'volume' THEN resource_id NOT IN (SELECT app || '/' || name FROM volume_v2)
+               AND resource_id NOT IN (SELECT scope || '/' || volume FROM volume_home)
+             ELSE 1 END",
+        )?
+        .execute([])?;
+    Ok(())
+}
+
+/// `AckUsage`: the receiver acknowledged batches `seqs` (any 2xx). They leave the outbox and
+/// their keys are free for a new record. The first acknowledgement after
+/// `usage.delivery_failing` announces `usage.delivery_recovered`. `set_error` replaces
+/// `last_error`; `failing` announces `usage.delivery_failing` once (until the next
+/// acknowledgement).
+pub(crate) fn ack(
+    ctx: &Ctx<'_>,
+    seqs: &[u64],
+    set_error: bool,
+    last_error: Option<&str>,
+    failing: Option<&UsageFailing>,
+) -> Response {
+    let Some(w) = webhook(ctx.c)? else {
+        return Ok(Outcome::Done);
+    };
+    let mut acked = 0usize;
+    for seq in seqs {
+        let n = ctx
+            .c
+            .prepare_cached("DELETE FROM usage_outbox WHERE seq = ?1")?
+            .execute([db::i(*seq)])?;
+        if n > 0 {
+            acked += n;
+            ctx.c
+                .prepare_cached("UPDATE usage_key SET busy_seq = NULL WHERE busy_seq = ?1")?
+                .execute([db::i(*seq)])?;
+        }
+    }
+    let mut failing_since = w.failing_since;
+    if acked > 0 {
+        ctx.c.execute(
+            "UPDATE usage_webhook SET last_ack_at = ?1 WHERE id = 1",
+            [ctx.at],
+        )?;
+        if failing_since.take().is_some() {
+            ctx.c.execute(
+                "UPDATE usage_webhook SET failing_since = NULL WHERE id = 1",
+                [],
+            )?;
+            ctx.event(event_type::USAGE_DELIVERY_RECOVERED, serde_json::json!({}))?;
+        }
+    }
+    if set_error {
+        ctx.c.execute(
+            "UPDATE usage_webhook SET last_error = ?1 WHERE id = 1",
+            [last_error],
+        )?;
+    }
+    if let Some(f) = failing
+        && failing_since.is_none()
+    {
+        let waiting: bool =
+            ctx.c
+                .query_row("SELECT EXISTS (SELECT 1 FROM usage_outbox)", [], |r| {
+                    r.get(0)
+                })?;
+        if waiting {
+            ctx.c.execute(
+                "UPDATE usage_webhook SET failing_since = ?1 WHERE id = 1",
+                [f.since],
+            )?;
+            ctx.event(
+                event_type::USAGE_DELIVERY_FAILING,
+                serde_json::json!({"batch": f.batch, "since": f.since, "error": f.error}),
+            )?;
+        }
+    }
+    Ok(Outcome::Done)
+}
+
+/// One undelivered batch, without its bytes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OutboxEntry {
+    pub seq: u64,
+    /// The batch id (`<cluster_id>.<series>.<seq>`).
+    pub id: String,
+    pub sealed_at: Millis,
+}
+
+/// The outbox in sealing order.
+pub(crate) fn outbox(c: &Connection) -> Result<Vec<OutboxEntry>> {
+    let cluster_id = db::settings(c)?
+        .map(|s| s.id.to_string())
+        .unwrap_or_default();
+    let series: i64 = c
+        .query_row("SELECT series FROM usage_series WHERE id = 1", [], |r| {
+            r.get(0)
+        })
+        .optional()?
+        .unwrap_or(1);
+    let mut st = c.prepare_cached("SELECT seq, sealed_at FROM usage_outbox ORDER BY seq")?;
+    let rows = st.query_map([], |r| Ok((db::u(r.get(0)?), r.get(1)?)))?;
+    let mut out = Vec::new();
+    for row in rows {
+        let (seq, sealed_at) = row?;
+        out.push(OutboxEntry {
+            seq,
+            id: seal::batch_id(&cluster_id, db::u(series), seq),
+            sealed_at,
+        });
+    }
+    Ok(out)
+}
+
+/// The exact bytes of undelivered batch `seq` (`None` once acknowledged or discarded).
+pub(crate) fn outbox_body(c: &Connection, seq: u64) -> Result<Option<Vec<u8>>> {
+    Ok(
+        c.prepare_cached("SELECT body FROM usage_outbox WHERE seq = ?1")?
+            .query_row([db::i(seq)], |r| r.get(0))
+            .optional()?,
+    )
+}
+
+/// `(undelivered, oldest_undelivered)` for `GET /v3/usage-webhook`.
+pub(crate) fn outbox_summary(c: &Connection) -> Result<(u64, Option<Millis>)> {
+    Ok(c.query_row(
+        "SELECT COUNT(*), MIN(sealed_at) FROM usage_outbox",
+        [],
+        |r| Ok((db::u(r.get(0)?), r.get(1)?)),
+    )?)
+}
+
+/// (1.2.3) Restore: the backup's usage rows and outbox are discarded and the batch id series
+/// grows by one, so no batch id of the backup's timeline is sent again with other content;
+/// metering for delivery starts again at `now`.
+pub(crate) fn reset_for_restore(c: &Connection, now: Millis) -> Result<()> {
+    c.execute_batch("DELETE FROM usage_days; DELETE FROM usage_key; DELETE FROM usage_outbox;")?;
+    c.execute(
+        "INSERT INTO usage_series (id, series, next_seq) VALUES (1, 2, 1)
+         ON CONFLICT(id) DO UPDATE SET series = series + 1",
+        [],
+    )?;
+    c.execute(
+        "UPDATE usage_webhook SET since = ?1, sealed_at = NULL, last_error = NULL,
+           last_ack_at = NULL, failing_since = NULL WHERE id = 1",
+        [now],
+    )?;
+    c.execute("UPDATE usage_volume SET at = MAX(at, ?1)", [now])?;
+    Ok(())
+}
+
+/// (1.2.3) A deploy of the `UsageWebhook` where there was none: metering for delivery starts
+/// at this entry, from empty.
+pub(crate) fn start_metering(c: &Connection) -> Result<()> {
+    c.execute_batch("DELETE FROM usage_days; DELETE FROM usage_key; DELETE FROM usage_outbox;")?;
+    ensure_series(c)?;
+    Ok(())
+}
+
+/// (1.2.3) `DELETE /v3/usage-webhook`: undelivered batches and everything not yet sealed are
+/// discarded; nothing is metered for delivery until the next deploy.
+pub(crate) fn stop_metering(c: &Connection) -> Result<()> {
+    c.execute_batch(
+        "DELETE FROM usage_days; DELETE FROM usage_key; DELETE FROM usage_outbox;
+         DELETE FROM usage_webhook;",
+    )?;
     Ok(())
 }
 
@@ -969,7 +1634,7 @@ pub(crate) fn run_totals(c: &Connection, run: &str) -> Result<Option<(UsageRow, 
     let rows = st.query_map([run], |r| {
         Ok((r.get::<_, String>(0)?, r.get::<_, bool>(1)?))
     })?;
-    let mut sum = UsageRow::default();
+    let mut sum: UsageQuantities = [0; USAGE_COLUMN_COUNT];
     let mut all_closed = true;
     let mut any = false;
     for row in rows {
@@ -977,16 +1642,17 @@ pub(crate) fn run_totals(c: &Connection, run: &str) -> Result<Option<(UsageRow, 
         let t: UsageRow = serde_json::from_str(&totals).unwrap_or_default();
         any = true;
         all_closed &= closed;
-        sum.pod_ms += t.pod_ms;
-        sum.cpu_reserved_core_ms += t.cpu_reserved_core_ms;
-        sum.cpu_used_core_ms += t.cpu_used_core_ms;
-        sum.cpu_burst_core_ms += t.cpu_burst_core_ms;
-        sum.memory_reserved_mib_ms += t.memory_reserved_mib_ms;
-        sum.memory_used_mib_ms += t.memory_used_mib_ms;
-        sum.memory_burst_mib_ms += t.memory_burst_mib_ms;
-        sum.disk_mib_ms += t.disk_mib_ms;
+        add_q(&mut sum, &t.quantities());
     }
-    Ok(any.then_some((sum, all_closed)))
+    let mut out = UsageRow::default();
+    out.set_quantities(sum);
+    Ok(any.then_some((out, all_closed)))
+}
+
+fn add_q(to: &mut UsageQuantities, q: &UsageQuantities) {
+    for (a, b) in to.iter_mut().zip(q) {
+        *a = a.saturating_add(*b);
+    }
 }
 
 #[cfg(test)]
@@ -999,6 +1665,13 @@ mod tests {
     fn a_local_volume_is_charged_from_its_creation() {
         let c = Connection::open_in_memory().unwrap();
         c.execute_batch(super::super::schema::STATE_DB).unwrap();
+        // (1.2.3) Rows are kept only while a `UsageWebhook` meters.
+        c.execute(
+            "INSERT INTO usage_webhook (id, url, secret, every_ms, since)
+             VALUES (1, 'https://usage.invalid/', 'key', 60000, 0)",
+            [],
+        )
+        .unwrap();
         let volume = Volume {
             name: "data".into(),
             kind: VolumeType::Persistent,

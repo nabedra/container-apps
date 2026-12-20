@@ -97,7 +97,7 @@ pub(crate) fn dns_label(path: &str, s: &str, what: &str) -> Result<()> {
     ))
 }
 
-fn is_label_key(s: &str) -> bool {
+pub(crate) fn is_label_key(s: &str) -> bool {
     let b = s.as_bytes();
     let alnum = |c: &u8| c.is_ascii_lowercase() || c.is_ascii_digit();
     !b.is_empty()

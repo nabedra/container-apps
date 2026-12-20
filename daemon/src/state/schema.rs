@@ -205,7 +205,7 @@ CREATE TABLE IF NOT EXISTS app_activation (
 );
 CREATE INDEX IF NOT EXISTS app_expiries ON app_activation(expires_at)
     WHERE stopped = 0 AND expires_at IS NOT NULL;
--- kind: connection | cron | webhook | machine_scale
+-- kind: connection | cron | webhook | machine_scale | usage_webhook
 CREATE TABLE IF NOT EXISTS decl (kind TEXT, id TEXT, declared TEXT NOT NULL, normalized_hash BLOB NOT NULL,
                          resolved_images TEXT NOT NULL DEFAULT '{}', revision INTEGER NOT NULL, PRIMARY KEY (kind, id));
 CREATE TABLE IF NOT EXISTS job_identity (id TEXT PRIMARY KEY, incarnation INTEGER NOT NULL);
@@ -338,15 +338,41 @@ CREATE INDEX IF NOT EXISTS local_disk_by_machine ON local_disk(machine,deleting)
 -- Deleted volumes, so a late answer is `applied: false` rather than `404` (kept 7 days).
 CREATE TABLE IF NOT EXISTS volume_gone (volume_id TEXT PRIMARY KEY, at INTEGER NOT NULL);
 -- extend here: P10 (usage, plan cluster/usage.md)
+-- (1.2.3) The accumulator of what a UsageWebhook delivers, kept only while one is deployed: one
+-- running total per resource, machine and day. The quantity columns are `types::USAGE_COLUMNS`
+-- (checked at compile time). `sealed`: the part of each column already in a batch (JSON, column ->
+-- value); `dirty`: changed since the last seal.
 CREATE TABLE IF NOT EXISTS usage_days (day TEXT NOT NULL, kind TEXT NOT NULL, resource_id TEXT NOT NULL,
                          machine_id TEXT NOT NULL, labels TEXT NOT NULL, machine_labels TEXT NOT NULL,
                          pod_ms INTEGER NOT NULL DEFAULT 0, cpu_reserved_core_ms INTEGER NOT NULL DEFAULT 0,
                          cpu_used_core_ms INTEGER NOT NULL DEFAULT 0, cpu_burst_core_ms INTEGER NOT NULL DEFAULT 0,
                          memory_reserved_mib_ms INTEGER NOT NULL DEFAULT 0, memory_used_mib_ms INTEGER NOT NULL DEFAULT 0,
                          memory_burst_mib_ms INTEGER NOT NULL DEFAULT 0, disk_mib_ms INTEGER NOT NULL DEFAULT 0,
+                         ingress_bytes INTEGER NOT NULL DEFAULT 0, egress_bytes INTEGER NOT NULL DEFAULT 0,
+                         private_bytes INTEGER NOT NULL DEFAULT 0,
+                         sealed TEXT NOT NULL DEFAULT '{}', dirty INTEGER NOT NULL DEFAULT 1,
                          updated_at_ms INTEGER NOT NULL,
                          PRIMARY KEY (day, kind, resource_id, machine_id, labels, machine_labels));
-CREATE TABLE IF NOT EXISTS usage_report (machine TEXT PRIMARY KEY, seq INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS usage_days_dirty ON usage_days (dirty) WHERE dirty = 1;
+-- `settled_ms`: the machine's usage clock at its last committed settle (1.2.3 trim).
+CREATE TABLE IF NOT EXISTS usage_report (machine TEXT PRIMARY KEY, seq INTEGER NOT NULL,
+                         settled_ms INTEGER NOT NULL DEFAULT 0);
+-- (1.2.3) The deployed UsageWebhook (`state/decl_usage_webhook.rs`). `since`: metering for delivery
+-- starts here; `sealed_at`: the last seal; `last_error`, `last_ack_at`, `failing_since`: delivery.
+CREATE TABLE IF NOT EXISTS usage_webhook (id INTEGER PRIMARY KEY CHECK (id = 1), url TEXT NOT NULL,
+                         secret TEXT NOT NULL, every_ms INTEGER NOT NULL, split_by TEXT, since INTEGER NOT NULL,
+                         sealed_at INTEGER, last_error TEXT, last_ack_at INTEGER, failing_since INTEGER);
+-- (1.2.3) One row per record key (`usage::seal`): `through` is the end of its last record (the start
+-- of its next), `busy_seq` the undelivered batch that holds it.
+CREATE TABLE IF NOT EXISTS usage_key (kind TEXT NOT NULL, resource_id TEXT NOT NULL, labels TEXT NOT NULL,
+                         machine_labels TEXT NOT NULL, through INTEGER NOT NULL, busy_seq INTEGER,
+                         PRIMARY KEY (kind, resource_id, labels, machine_labels));
+-- (1.2.3) Sealed, undelivered batches: the exact bytes every attempt sends.
+CREATE TABLE IF NOT EXISTS usage_outbox (seq INTEGER PRIMARY KEY, split TEXT, body BLOB NOT NULL,
+                         sealed_at INTEGER NOT NULL);
+-- (1.2.3) The batch id series (grows at every restore) and the next batch sequence; never reset.
+CREATE TABLE IF NOT EXISTS usage_series (id INTEGER PRIMARY KEY CHECK (id = 1), series INTEGER NOT NULL,
+                         next_seq INTEGER NOT NULL);
 -- What each machine meters, as of its last committed report (`state::usage`): the leader's fill
 -- of a removed machine starts at `settled_ms`; `released_ms` is when apply released the allocation.
 -- A meter the machine never reported starts at its placement. `closed`: the machine reported the

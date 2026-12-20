@@ -34,6 +34,7 @@ pub mod runs; // P4 (P10: run usage)
 pub mod scope; // P1
 pub mod secrets; // P5
 pub mod tokens; // P1
+pub mod usage_webhook; // 1.2.3
 pub mod volumes; // P7
 pub mod webhooks; // P5
 
@@ -160,6 +161,11 @@ pub fn router(ctx: ApiContext) -> Router {
             "/v3/machine-scale",
             get(machine_scale::get).delete(machine_scale::remove),
         )
+        .route(
+            "/v3/usage-webhook",
+            get(usage_webhook::get).delete(usage_webhook::remove),
+        )
+        .route("/v3/usage-webhook:test", post(usage_webhook::test))
         // §11.13 local socket only
         .route("/v3/local/status", get(local::status))
         .route("/v3/local/init", post(local::init))
