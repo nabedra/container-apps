@@ -1,0 +1,80 @@
+19:50:29 uptime 19:50:29 up 20:33,  1 user,  load average: 38.66, 29.65, 19.76
+19:50:29 cluster status (m1): {"app_count":0,"id":"ed7095ad-8d43-4c64-a75c-567bac45a238","leader_id":"0000000000000001","machine_count":4,"name":"nca-bl-edge306","pod_count":0,"quorum_available":true,"revision":0,"voter_ids":["0000000000000001","0000000000000002","0000000000000004"]}
+19:50:42 row 1 raw alone HARNESS ERROR TransportError: invalid_response: the cluster sent a malformed Job (items[0]): on[1]: overlapping event patterns
+19:50:55 row 1 raw batch HARNESS ERROR TransportError: invalid_response: the cluster sent a malformed Job (items[0]): on[1]: overlapping event patterns
+19:51:06 row  1 sdk alone expect reject -> refused  stage sdk-construct None invalid on[1] rev 5->5 OK
+19:51:15 row  1 sdk batch expect reject -> refused  stage sdk-construct None invalid on[1] rev 5->5 OK
+19:51:15 uptime 19:51:15 up 20:34,  1 user,  load average: 38.43, 30.99, 20.69
+19:51:24 row 2 raw alone HARNESS ERROR TransportError: invalid_response: the cluster sent a malformed Job (items[1]): on[1]: overlapping event patterns
+19:51:33 row 2 raw batch HARNESS ERROR TransportError: invalid_response: the cluster sent a malformed Job (items[1]): on[1]: overlapping event patterns
+19:51:42 row  2 sdk alone expect reject -> refused  stage sdk-construct None invalid on[1] rev 10->10 OK
+19:51:52 row  2 sdk batch expect reject -> refused  stage sdk-construct None invalid on[1] rev 10->10 OK
+19:51:52 uptime 19:51:52 up 20:35,  1 user,  load average: 33.55, 30.57, 20.98
+19:52:01 row  3 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].timeout rev 11->11 OK
+19:52:09 row  3 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].timeout rev 11->11 OK
+19:52:19 row  3 sdk alone expect reject -> refused  stage sdk-construct None invalid timeout rev 11->11 OK
+19:52:26 row  3 sdk batch expect reject -> refused  stage sdk-construct None invalid timeout rev 11->11 OK
+19:52:26 uptime 19:52:26 up 20:35,  1 user,  load average: 32.42, 30.56, 21.28
+19:52:34 row  4 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].image rev 12->12 OK
+19:52:42 row  4 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].image rev 12->12 OK
+19:52:53 row  4 sdk alone expect reject -> refused  stage sdk-construct None invalid image rev 12->12 OK
+19:53:06 row  4 sdk batch expect reject -> refused  stage sdk-construct None invalid image rev 12->12 OK
+19:53:06 uptime 19:53:06 up 20:36,  1 user,  load average: 32.08, 30.52, 21.65
+19:53:21 row  5 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].image rev 13->13 OK
+19:53:35 row  5 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].image rev 13->13 OK
+19:53:48 row  5 sdk alone expect reject -> refused  stage sdk-construct None invalid image rev 13->13 OK
+19:54:03 row  5 sdk batch expect reject -> refused  stage sdk-construct None invalid image rev 13->13 OK
+19:54:03 uptime 19:54:03 up 20:37,  1 user,  load average: 36.40, 31.84, 22.65
+19:54:24 row  6 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].scale rev 14->14 OK
+19:54:45 row  6 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].scale rev 14->14 OK
+19:54:57 row  6 sdk alone expect reject -> refused  stage sdk-construct None invalid scale rev 14->14 OK
+19:55:06 row  6 sdk batch expect reject -> refused  stage sdk-construct None invalid scale rev 14->14 OK
+19:55:06 uptime 19:55:06 up 20:38,  1 user,  load average: 50.00, 37.15, 25.09
+19:55:15 row  7 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].routes rev 15->15 OK
+19:55:23 row  7 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].routes rev 15->15 OK
+19:55:31 row  7 sdk alone expect reject -> refused  stage sdk-construct None invalid routes rev 15->15 OK
+19:55:41 row  7 sdk batch expect reject -> refused  stage sdk-construct None invalid routes rev 15->15 OK
+19:55:41 uptime 19:55:41 up 20:39,  1 user,  load average: 37.07, 35.44, 24.96
+19:55:57 row  8 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].volumes rev 16->16 OK
+19:56:11 row  8 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].volumes rev 16->16 OK
+19:56:23 row  8 sdk alone expect reject -> refused  stage sdk-construct None invalid volumes rev 16->16 OK
+19:56:33 row  8 sdk batch expect reject -> refused  stage sdk-construct None invalid volumes rev 16->16 OK
+19:56:33 uptime 19:56:33 up 20:39,  1 user,  load average: 30.05, 33.87, 25.04
+19:56:40 row 9 raw alone HARNESS ERROR TransportError: invalid_response: the cluster sent a malformed Job (items[7]): on[1]: overlapping event patterns
+19:56:50 row 9 raw batch HARNESS ERROR TransportError: invalid_response: the cluster sent a malformed Job (items[7]): on[1]: overlapping event patterns
+19:57:07 row  9 sdk alone expect reject -> refused  stage sdk-construct None invalid on[1] rev 21->21 OK
+19:57:24 row  9 sdk batch expect reject -> refused  stage sdk-construct None invalid on[1] rev 21->21 OK
+19:57:24 uptime 19:57:24 up 20:40,  1 user,  load average: 38.07, 35.10, 25.90
+19:57:42 row 10 raw alone expect accept -> accepted  rev 22->23 OK
+19:57:56 row 10 raw batch expect accept -> accepted  rev 24->25 OK
+19:58:16 row 10 sdk alone expect accept -> accepted  rev 26->27 OK
+19:58:45 row 10 sdk batch expect accept -> accepted  rev 28->29 OK
+19:58:45 uptime 19:58:45 up 20:42,  1 user,  load average: 45.37, 37.16, 27.32
+19:59:04 row 11 raw alone expect accept -> accepted  rev 30->31 OK
+19:59:20 row 11 raw batch expect accept -> accepted  rev 32->33 OK
+19:59:32 row 11 sdk alone expect accept -> accepted  rev 34->35 OK
+19:59:44 row 11 sdk batch expect accept -> accepted  rev 36->37 OK
+19:59:44 uptime 19:59:44 up 20:43,  1 user,  load average: 29.54, 34.64, 27.11
+19:59:55 row 12 raw alone expect accept -> accepted  rev 38->39 OK
+20:00:06 row 12 raw batch expect accept -> accepted  rev 40->41 OK
+20:00:18 row 12 sdk alone expect accept -> accepted  rev 42->43 OK
+20:00:32 row 12 sdk batch expect accept -> accepted  rev 44->45 OK
+20:00:32 uptime 20:00:32 up 20:43,  1 user,  load average: 18.41, 30.93, 26.20
+20:00:53 row 13 raw alone expect accept -> accepted  rev 46->47 OK
+20:01:17 row 13 raw batch expect accept -> accepted  rev 48->49 OK
+20:01:36 row 13 sdk alone expect accept -> accepted  rev 50->51 OK
+20:02:01 row 13 sdk batch expect accept -> accepted  rev 52->53 OK
+20:02:01 uptime 20:02:01 up 20:45,  1 user,  load average: 35.73, 33.11, 27.39
+20:02:19 row 14 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].handlers rev 54->54 OK
+20:02:35 row 14 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].handlers rev 54->54 OK
+20:02:47 row 14 sdk alone expect reject -> refused  stage sdk-construct None invalid handlers rev 54->54 OK
+20:03:00 row 14 sdk batch expect reject -> refused  stage sdk-construct None invalid handlers rev 54->54 OK
+20:03:00 uptime 20:03:00 up 20:46,  1 user,  load average: 32.97, 32.93, 27.69
+20:03:00 invocations 56, meeting the expectation 50, not 6; 751 s
+20:03:00   not met: row 1 raw alone: harness: TransportError: invalid_response: the cluster sent a malformed Job (items[0]): on[1]: overlapping event patterns
+20:03:00   not met: row 1 raw batch: harness: TransportError: invalid_response: the cluster sent a malformed Job (items[0]): on[1]: overlapping event patterns
+20:03:00   not met: row 2 raw alone: harness: TransportError: invalid_response: the cluster sent a malformed Job (items[1]): on[1]: overlapping event patterns
+20:03:00   not met: row 2 raw batch: harness: TransportError: invalid_response: the cluster sent a malformed Job (items[1]): on[1]: overlapping event patterns
+20:03:00   not met: row 9 raw alone: harness: TransportError: invalid_response: the cluster sent a malformed Job (items[7]): on[1]: overlapping event patterns
+20:03:00   not met: row 9 raw batch: harness: TransportError: invalid_response: the cluster sent a malformed Job (items[7]): on[1]: overlapping event patterns
+20:03:00 uptime 20:03:00 up 20:46,  1 user,  load average: 32.97, 32.93, 27.69
