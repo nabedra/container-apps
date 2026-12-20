@@ -1,0 +1,18 @@
+--- a/daemon/src/machine/usage.rs	2026-12-20 13:00:34.204297715 +0000
++++ b/daemon/src/machine/usage.rs	2026-12-20 13:00:34.232431100 +0000
+@@ -510,6 +510,7 @@
+             .allocations
+             .iter()
+             .filter(|a| a.record.machine == self.me)
++            .filter(|a| a.job.is_some() || a.record.status == CommittedStatus::Ready)
+         {
+             let instance = a.record.instance.to_string();
+             let (kind, resource_id, labels) = match attribution.get(&instance) {
+@@ -527,6 +528,7 @@
+             if let Some(placed) = attribution
+                 .get(&instance)
+                 .and_then(|at| at.placed.get(&a.record.generation.to_string()))
++                .filter(|_| a.job.is_some())
+             {
+                 backdate.insert(
+                     id.clone(),
