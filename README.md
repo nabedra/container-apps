@@ -266,4 +266,4 @@ plans/1.2.0/   Interface specification
 
 ## License
 
-[MIT](LICENSE)
+Nabedra Container Apps is licensed under the Functional Source License, Version 1.1, with Apache 2.0 as the future license (FSL-1.1-ALv2). You may use, copy, modify and redistribute it for any purpose, including internal and commercial use, except offering it as a product or service that competes with it. Each version becomes available under the Apache License, Version 2.0 two years after its release. See [LICENSE](LICENSE) for the full terms.
