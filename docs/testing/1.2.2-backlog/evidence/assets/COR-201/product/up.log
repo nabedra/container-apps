@@ -1,0 +1,4 @@
+commit 6192e6a78d909fdc189e9fd01574a0a89e53000a; binary /home/dev/nca123/rel/nca-9aa443fe sha256 b39d8312df34541d0f8eff3a296ff11ca790ba06afc472c05b7145409f9c25b6; machines m1 m2 m3
+load 13.60 14.94 8.85
+Prepared nca-bl-cor201 at 172.31.251.29:5000; log /home/dev/nca123/live-nca-bl-cor201/fixture.log
+fleet up: m1 m2 m3 idle; load 11.11 13.97 8.83

@@ -1,0 +1,49 @@
+commit 0b19daab1c7e1f3c5322acc5a079dcd45c59859d  python Python 3.14.4
+mode product binary /home/dev/nca123/rel/nca-9aa443fe sha256 b39d8312df34541d0f8eff3a296ff11ca790ba06afc472c05b7145409f9c25b6
+sdk tree sha256 3cf3d8cbd0af675e1aa13f5293b23e62e79e107eb046dab2182d8daceb93752b
+uptime  13:18:50 up 14:02,  1 user,  load average: 5.12, 7.51, 9.31
+IDM-201 tag i3 parts ['1'] control False sdk sdk/python/src of this clone
+load average at the start: 5.12 7.51 9.31
+ok   cluster: 3 voters ['0000000000000001', '0000000000000002', '0000000000000004'], quorum True, 4 machines, leader 0000000000000004
+== part 1: 20 apps, 4 jobs, a mover app; load 5.12 7.51 9.31
+ok   1 setup: the 20 apps ready within 4 minutes
+setup done: cluster revision 248, leader m4, load 4.52 7.19 9.15
+1a: base revision 248, 360 calls (seed 1), load 4.52 7.19 9.15
+ok   1a 360 of 360 calls unchanged with revision 248 (300 of 300 app calls, 60 of 60 job calls)
+ok   1a cluster revision after the calls 248 (before 248)
+ok   1a histories, generations, pods, versions, job versions and runs equal to the base: equal
+ok   1a event list (all pages) equal: 1345 events before, 1345 after 
+ok   1a containers (id, start time, restart count, status) of 24 on 4 machines equal: equal
+ok   1a container lifecycle events in Docker in the window: 0 
+ok   1a registry manifest/blob requests: 772 before, 772 after
+ok   1b round 1: mover app updated, revision 249 (expected 249) via m4
+ok   1b round 1: 60 of 60 calls unchanged with the current revision 249 (above the creation revisions: True)
+ok   1b round 1: snapshot after equals the one after the mover's deploy (revision 249, 1346 events, 24 containers), 0 Docker lifecycle events, registry 772 vs 772: equal
+ok   1b round 1: histories, generations, pods and containers still equal to the base of 1a: equal
+ok   1b round 2: mover app updated, revision 250 (expected 250) via m1
+ok   1b round 2: 60 of 60 calls unchanged with the current revision 250 (above the creation revisions: True)
+ok   1b round 2: snapshot after equals the one after the mover's deploy (revision 250, 1347 events, 24 containers), 0 Docker lifecycle events, registry 772 vs 772: equal
+ok   1b round 2: histories, generations, pods and containers still equal to the base of 1a: equal
+ok   1b round 3: mover app updated, revision 251 (expected 251) via m4
+ok   1b round 3: 60 of 60 calls unchanged with the current revision 251 (above the creation revisions: True)
+ok   1b round 3: snapshot after equals the one after the mover's deploy (revision 251, 1348 events, 24 containers), 0 Docker lifecycle events, registry 772 vs 772: equal
+ok   1b round 3: histories, generations, pods and containers still equal to the base of 1a: equal
+ok   1b round 4: mover app updated, revision 252 (expected 252) via m1
+ok   1b round 4: 60 of 60 calls unchanged with the current revision 252 (above the creation revisions: True)
+ok   1b round 4: snapshot after equals the one after the mover's deploy (revision 252, 1349 events, 24 containers), 0 Docker lifecycle events, registry 772 vs 772: equal
+ok   1b round 4: histories, generations, pods and containers still equal to the base of 1a: equal
+ok   1b round 5: mover app updated, revision 253 (expected 253) via m4
+ok   1b round 5: 60 of 60 calls unchanged with the current revision 253 (above the creation revisions: True)
+ok   1b round 5: snapshot after equals the one after the mover's deploy (revision 253, 1350 events, 24 containers), 0 Docker lifecycle events, registry 772 vs 772: equal
+ok   1b round 5: histories, generations, pods and containers still equal to the base of 1a: equal
+1b: 300 of 300 calls unchanged in 5 rounds
+1c: restart the daemon of the leader m4; load 4.27 7.05 9.08
+ok   1c after the restart of m4 all 3 controllers name one leader 0000000000000004 with a quorum
+ok   1c 360 of 360 calls unchanged with revision 253 after the restart of the leader m4 (leader now m4)
+ok   1c snapshot after the calls equals the one before them; 0 Docker lifecycle events: equal
+ok   1c histories, generations, pods and containers equal to the base of 1a: equal
+load average at the end: 4.07 6.61 8.83
+PASS: 0 failures of 33 expectations
+exit code 0
+uptime  13:20:14 up 14:03,  1 user,  load average: 4.07, 6.61, 8.83
+(an empty list above: the product tree is unchanged)

@@ -1,0 +1,88 @@
+{
+ "cache_instances": [
+  "nca-r31a-main-0-g1",
+  "nca-r31b-main-0-g1",
+  "nca-r31b-main-1-g1"
+ ],
+ "daemon_start": 1797764822.600457,
+ "deploy_s": 4.5,
+ "end_detail": {
+  "api": {
+   "r31a": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ]
+   ],
+   "r31b": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ],
+    [
+     1,
+     true,
+     "0000000000000004"
+    ]
+   ]
+  },
+  "slots": {
+   "r31a/0": [
+    "running"
+   ],
+   "r31b/0": [
+    "running"
+   ],
+   "r31b/1": [
+    "running"
+   ]
+  }
+ },
+ "load_end": [
+  "30.22",
+  "31.28",
+  "34.86"
+ ],
+ "load_start": [
+  "33.46",
+  "31.78",
+  "35.18"
+ ],
+ "ops": [],
+ "plan": {
+  "add": null,
+  "apps": [
+   {
+    "id": "r31a",
+    "kind": "P",
+    "scale": 1
+   },
+   {
+    "id": "r31b",
+    "kind": "P",
+    "scale": 2
+   }
+  ],
+  "member": "m4",
+  "mode": "a",
+  "ops": [],
+  "release": null,
+  "seed": 31
+ },
+ "split": false,
+ "t_alive": 1797764822.8874056,
+ "t_boot_cmd_returned": 1797764819.8338916,
+ "t_cmd": 1797764807.3534057,
+ "t_end": 1797764833.1531472,
+ "t_end_state": 1797764829.5841906,
+ "t_start": 1797764791.0206537,
+ "t_stopped": null,
+ "view_post": {
+  "body_sha": "b55104c0c75fab69",
+  "confirmed_at": 1797764826797,
+  "cursor": 1879,
+  "endpoints_sha": "d125d8bccf837de4"
+ }
+}

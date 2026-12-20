@@ -1,0 +1,130 @@
+{
+ "cache_instances": [
+  "nca-r25a-main-0-g1",
+  "nca-r25a-main-1-g1",
+  "nca-r25b-main-0-g1",
+  "nca-r25b-main-1-g1",
+  "nca-r25b-main-2-g1"
+ ],
+ "daemon_start": 1797764375.370906,
+ "deploy_s": 8.6,
+ "end_detail": {
+  "api": {
+   "r25a": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ],
+    [
+     1,
+     true,
+     "0000000000000004"
+    ],
+    [
+     2,
+     true,
+     "0000000000000004"
+    ]
+   ],
+   "r25b": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ],
+    [
+     1,
+     true,
+     "0000000000000004"
+    ],
+    [
+     2,
+     true,
+     "0000000000000004"
+    ]
+   ]
+  },
+  "slots": {
+   "r25a/0": [
+    "running"
+   ],
+   "r25a/1": [
+    "running"
+   ],
+   "r25a/2": [
+    "running"
+   ],
+   "r25b/0": [
+    "running"
+   ],
+   "r25b/1": [
+    "running"
+   ],
+   "r25b/2": [
+    "running"
+   ]
+  }
+ },
+ "load_end": [
+  "18.70",
+  "30.41",
+  "37.44"
+ ],
+ "load_start": [
+  "22.39",
+  "32.94",
+  "38.59"
+ ],
+ "ops": [
+  {
+   "ok": true,
+   "op": {
+    "app": "r25a",
+    "op": "scale",
+    "scale": 3
+   },
+   "seconds": 0.09
+  }
+ ],
+ "plan": {
+  "add": "scale_up",
+  "apps": [
+   {
+    "id": "r25a",
+    "kind": "P",
+    "scale": 2
+   },
+   {
+    "id": "r25b",
+    "kind": "P",
+    "scale": 3
+   }
+  ],
+  "member": "m4",
+  "mode": "a",
+  "ops": [
+   {
+    "app": "r25a",
+    "op": "scale",
+    "scale": 3
+   }
+  ],
+  "release": null,
+  "seed": 25
+ },
+ "split": true,
+ "t_alive": 1797764375.7628572,
+ "t_boot_cmd_returned": 1797764372.6208675,
+ "t_cmd": 1797764358.0330436,
+ "t_end": 1797764389.6326902,
+ "t_end_state": 1797764386.1227996,
+ "t_start": 1797764337.690231,
+ "t_stopped": 1797764371.9105787,
+ "view_post": {
+  "body_sha": "0c4db16e4f4525f1",
+  "confirmed_at": 1797764384052,
+  "cursor": 1654,
+  "endpoints_sha": "561a53b55b76d2f2"
+ }
+}

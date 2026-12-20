@@ -1,0 +1,161 @@
+commit 2ba4c6edfee4dc5a717bbbb10d2abed5c976fac1  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)  tcpdump tcpdump version 4.99.6
+binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+sdk tree sha256 f887afff888f784787e60c346bb08d68b17ee75e397edff2397d3e7f07e893cc
+uptime  20:14:52 up  8:22,  1 user,  load average: 13.33, 10.16, 8.66
+== check on the SDK of this clone ==
+PYCOR-001 tag a sdk sdk/python/src load 13.33 10.16 8.66
+== A: every controller in turn == load 13.33 10.16 8.66
+leader m2 (0000000000000002), followers ['m1', 'm4']; entry order ['m2', 'm1', 'm4']
+ok   P0 the base app is deployed (created)
+ok   P0 4 machines active
+ok   P0 3 voters, a leader, quorum
+-- entry m2 (leader) load 13.54 10.26 8.70
+ok   A1 m2: status() returns (none)
+ok   A2 m2: status() fields equal the preflight values ({'id': 'fd00d2d8-ee87-4994-b5fe-8199ed01a681', 'name': 'nca-bl-pycor001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'leader_id': '0000000000000002', 'quorum_available': True, 'machine_count': 4, 'pod_count': 0})
+ok   A2 m2: status().app_count equals the raw list (1 vs 1)
+ok   A1 m2: cluster.deploy(new app) returns (none)
+ok   A2 m2: deploy is action created with the one change (app, create) ({'action': 'created', 'changes': [('app', 'create')]})
+ok   A2 m2: deploy revision is the revision before + 1 (6 vs 5+1)
+ok   A3 m2: status().revision through m1 right after the deploy equals the deploy's revision (6 vs 6)
+ok   A3 m2: status().revision through m4 right after the deploy equals the deploy's revision (6 vs 6)
+ok   A3 m2: status().revision through itself right after the deploy equals the deploy's revision (6 vs 6)
+ok   A1 m2: apps.get returns (none)
+ok   A2 m2: apps.get equals the declared app
+ok   A1 m2: secrets.set returns (none)
+ok   A2 m2: secrets.set returns the new secret at version 1 ((True, 1))
+ok   A1 m2: apps.list returns (none)
+ok   A2 m2: apps.list holds the new app exactly once (['p001a-base', 'p001a-m2-app'])
+ok   A1 m2: apps.remove returns (none)
+ok   A2 m2: apps.remove returns a list and the app answers 404 on all 3 controllers (list, [404, 404, 404])
+ok   A4 m2: the proxy of m1 saw 0 connections (0)
+ok   A4 m2: the proxy of the entry saw connections (1)
+ok   A4 m2: the proxy of m4 saw 0 connections (0)
+ok   A4 m2: the proxy of m3 saw 0 connections (0)
+ok   A4 m2: the SDK looked up only 172.31.237.12:7400 (1 lookups) ([('172.31.237.12', 7400)])
+ok   A4 m2: every connect of the SDK went to the proxy of the entry (1 connects) ([('127.0.0.1', 35959)])
+     m2: 7 requests sent by the SDK: ['GET /v3/info', 'GET /v3/cluster/status', 'POST /v3/deploy', 'GET /v3/apps/p001a-m2-app', 'PUT /v3/secrets/p001a-m2-sec', 'GET /v3/apps', 'DELETE /v3/apps/p001a-m2-app']
+ok   A5 m2: one audit line secret.set, on the journal of the entry controller only (1 lines, on ['m2']; other info lines in the window: {'m1': 0, 'm2': 0, 'm4': 0})
+-- entry m1 (follower) load 13.54 10.26 8.70
+ok   A1 m1: status() returns (none)
+ok   A2 m1: status() fields equal the preflight values ({'id': 'fd00d2d8-ee87-4994-b5fe-8199ed01a681', 'name': 'nca-bl-pycor001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'leader_id': '0000000000000002', 'quorum_available': True, 'machine_count': 4, 'pod_count': 0})
+ok   A2 m1: status().app_count equals the raw list (1 vs 1)
+ok   A1 m1: cluster.deploy(new app) returns (none)
+ok   A2 m1: deploy is action created with the one change (app, create) ({'action': 'created', 'changes': [('app', 'create')]})
+ok   A2 m1: deploy revision is the revision before + 1 (8 vs 7+1)
+ok   A3 m1: status().revision through m2 right after the deploy equals the deploy's revision (8 vs 8)
+ok   A3 m1: status().revision through m4 right after the deploy equals the deploy's revision (8 vs 8)
+ok   A3 m1: status().revision through itself right after the deploy equals the deploy's revision (8 vs 8)
+ok   A1 m1: apps.get returns (none)
+ok   A2 m1: apps.get equals the declared app
+ok   A1 m1: secrets.set returns (none)
+ok   A2 m1: secrets.set returns the new secret at version 1 ((True, 1))
+ok   A1 m1: apps.list returns (none)
+ok   A2 m1: apps.list holds the new app exactly once (['p001a-base', 'p001a-m1-app'])
+ok   A1 m1: apps.remove returns (none)
+ok   A2 m1: apps.remove returns a list and the app answers 404 on all 3 controllers (list, [404, 404, 404])
+ok   A4 m1: the proxy of the entry saw connections (1)
+ok   A4 m1: the proxy of m2 saw 0 connections (0)
+ok   A4 m1: the proxy of m4 saw 0 connections (0)
+ok   A4 m1: the proxy of m3 saw 0 connections (0)
+ok   A4 m1: the SDK looked up only 172.31.237.11:7400 (1 lookups) ([('172.31.237.11', 7400)])
+ok   A4 m1: every connect of the SDK went to the proxy of the entry (1 connects) ([('127.0.0.1', 41775)])
+     m1: 7 requests sent by the SDK: ['GET /v3/info', 'GET /v3/cluster/status', 'POST /v3/deploy', 'GET /v3/apps/p001a-m1-app', 'PUT /v3/secrets/p001a-m1-sec', 'GET /v3/apps', 'DELETE /v3/apps/p001a-m1-app']
+ok   A5 m1: one audit line secret.set, on the journal of the entry controller only (1 lines, on ['m1']; other info lines in the window: {'m1': 0, 'm2': 0, 'm4': 0})
+-- entry m4 (follower) load 13.54 10.26 8.70
+ok   A1 m4: status() returns (none)
+ok   A2 m4: status() fields equal the preflight values ({'id': 'fd00d2d8-ee87-4994-b5fe-8199ed01a681', 'name': 'nca-bl-pycor001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'leader_id': '0000000000000002', 'quorum_available': True, 'machine_count': 4, 'pod_count': 0})
+ok   A2 m4: status().app_count equals the raw list (1 vs 1)
+ok   A1 m4: cluster.deploy(new app) returns (none)
+ok   A2 m4: deploy is action created with the one change (app, create) ({'action': 'created', 'changes': [('app', 'create')]})
+ok   A2 m4: deploy revision is the revision before + 1 (10 vs 9+1)
+ok   A3 m4: status().revision through m2 right after the deploy equals the deploy's revision (10 vs 10)
+ok   A3 m4: status().revision through m1 right after the deploy equals the deploy's revision (10 vs 10)
+ok   A3 m4: status().revision through itself right after the deploy equals the deploy's revision (10 vs 10)
+ok   A1 m4: apps.get returns (none)
+ok   A2 m4: apps.get equals the declared app
+ok   A1 m4: secrets.set returns (none)
+ok   A2 m4: secrets.set returns the new secret at version 1 ((True, 1))
+ok   A1 m4: apps.list returns (none)
+ok   A2 m4: apps.list holds the new app exactly once (['p001a-base', 'p001a-m4-app'])
+ok   A1 m4: apps.remove returns (none)
+ok   A2 m4: apps.remove returns a list and the app answers 404 on all 3 controllers (list, [404, 404, 404])
+ok   A4 m4: the proxy of m1 saw 0 connections (0)
+ok   A4 m4: the proxy of m2 saw 0 connections (0)
+ok   A4 m4: the proxy of the entry saw connections (1)
+ok   A4 m4: the proxy of m3 saw 0 connections (0)
+ok   A4 m4: the SDK looked up only 172.31.237.14:7400 (1 lookups) ([('172.31.237.14', 7400)])
+ok   A4 m4: every connect of the SDK went to the proxy of the entry (1 connects) ([('127.0.0.1', 34079)])
+     m4: 7 requests sent by the SDK: ['GET /v3/info', 'GET /v3/cluster/status', 'POST /v3/deploy', 'GET /v3/apps/p001a-m4-app', 'PUT /v3/secrets/p001a-m4-sec', 'GET /v3/apps', 'DELETE /v3/apps/p001a-m4-app']
+ok   A5 m4: one audit line secret.set, on the journal of the entry controller only (1 lines, on ['m4']; other info lines in the window: {'m1': 0, 'm2': 0, 'm4': 0})
+== A5: the capture of the peer connections (capture.txt) ==
+ok   A5 the capture holds packets (1507)
+FAIL A5 m2 (leader) status: nothing from the follower to the leader (a read is served where it lands) (405)
+ok   A5 m2 (leader) deploy: the leader sent at least 20000 bytes to the followers (replication) (273258)
+FAIL A5 m2 (leader) deploy: no follower sent a byte to the leader (21633)
+FAIL A5 m2 (leader) apps.get: nothing from the follower to the leader (a read is served where it lands) (21633)
+ok   A5 m2 (leader) secrets.set: the leader sent at least 20000 bytes to the followers (replication) (227654)
+FAIL A5 m2 (leader) secrets.set: no follower sent a byte to the leader (21633)
+FAIL A5 m2 (leader) apps.list: nothing from the follower to the leader (a read is served where it lands) (21633)
+FAIL A5 m2 (leader) apps.remove: no follower sent a byte to the leader (21633)
+FAIL A5 m1 (follower) status: nothing from the follower to the leader (a read is served where it lands) (94171)
+ok   A5 m1 (follower) deploy: the leader sent at least 20000 bytes to the followers (replication) (224402)
+ok   A5 m1 (follower) deploy: the follower sent at least 20000 bytes to the leader (the forwarded write) (94171)
+FAIL A5 m1 (follower) apps.get: nothing from the follower to the leader (a read is served where it lands) (72943)
+ok   A5 m1 (follower) secrets.set: the leader sent at least 20000 bytes to the followers (replication) (222732)
+ok   A5 m1 (follower) secrets.set: the follower sent at least 20000 bytes to the leader (the forwarded write) (72943)
+FAIL A5 m1 (follower) apps.list: nothing from the follower to the leader (a read is served where it lands) (844)
+ok   A5 m1 (follower) apps.remove: the follower sent bytes to the leader (the forwarded write) (844)
+FAIL A5 m4 (follower) status: nothing from the follower to the leader (a read is served where it lands) (94146)
+ok   A5 m4 (follower) deploy: the leader sent at least 20000 bytes to the followers (replication) (222650)
+ok   A5 m4 (follower) deploy: the follower sent at least 20000 bytes to the leader (the forwarded write) (94146)
+FAIL A5 m4 (follower) apps.get: nothing from the follower to the leader (a read is served where it lands) (72918)
+ok   A5 m4 (follower) secrets.set: the leader sent at least 20000 bytes to the followers (replication) (170344)
+ok   A5 m4 (follower) secrets.set: the follower sent at least 20000 bytes to the leader (the forwarded write) (72918)
+FAIL A5 m4 (follower) apps.list: nothing from the follower to the leader (a read is served where it lands) (860)
+ok   A5 m4 (follower) apps.remove: the follower sent bytes to the leader (the forwarded write) (860)
+proxy totals after A (connections, up, down): {'m1': (1, 52506, 46103), 'm2': (1, 52506, 46101), 'm4': (1, 52506, 46106), 'm3': (0, 0, 0)}
+ok   A2 three entries ran (3)
+ok   A2 the normalised results of entry m2 equal those of the leader entry ({'status': {'id': 'fd00d2d8-ee87-4994-b5fe-8199ed01a681', 'name': 'nca-bl-pycor001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'leader_id': '0000000000000002', 'quorum_available': True, 'machine_count': 4, 'pod_count': 0}, 'deploy': {'action': 'created', 'changes': [('app', 'create')]}, 'get': True, 'secret': (True, 1), 'list': True, 'remove': True})
+ok   A2 the normalised results of entry m1 equal those of the leader entry ({'status': {'id': 'fd00d2d8-ee87-4994-b5fe-8199ed01a681', 'name': 'nca-bl-pycor001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'leader_id': '0000000000000002', 'quorum_available': True, 'machine_count': 4, 'pod_count': 0}, 'deploy': {'action': 'created', 'changes': [('app', 'create')]}, 'get': True, 'secret': (True, 1), 'list': True, 'remove': True})
+ok   A2 the normalised results of entry m4 equal those of the leader entry ({'status': {'id': 'fd00d2d8-ee87-4994-b5fe-8199ed01a681', 'name': 'nca-bl-pycor001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'leader_id': '0000000000000002', 'quorum_available': True, 'machine_count': 4, 'pod_count': 0}, 'deploy': {'action': 'created', 'changes': [('app', 'create')]}, 'get': True, 'secret': (True, 1), 'list': True, 'remove': True})
+== B: the worker as the endpoint == load 13.54 10.26 8.70
+     status: TransportError code=transport 0.003 s, requests [], proxy 1 conn, up 1540 down 1482; TLS verification of https://172.31.237.13:7400 failed: self-signed certificate in certificate chain
+     apps.list: TransportError code=transport 0.003 s, requests [], proxy 1 conn, up 1540 down 1482; TLS verification of https://172.31.237.13:7400 failed: self-signed certificate in certificate chain
+     cluster.deploy: TransportError code=transport 0.003 s, requests [], proxy 1 conn, up 1540 down 1482; TLS verification of https://172.31.237.13:7400 failed: self-signed certificate in certificate chain
+     secrets.set: TransportError code=transport 0.003 s, requests [], proxy 1 conn, up 1533 down 1482; TLS verification of https://172.31.237.13:7400 failed: self-signed certificate in certificate chain
+ok   B none of the 4 calls to the worker returns a result (['TransportError', 'TransportError', 'TransportError', 'TransportError'])
+ok   B the SDK sent no request line to the worker (the key never left) ([[], [], [], []])
+     raw probe of the worker (no key, no verification): {"/v3/info": {"status": 403, "error_code": "forbidden", "message": "this machine is a worker: it serves no admin API; call a controller's endpoint"}, "issuer_subject": "issuer=CN=nca cluster CA nca-bl-pycor001 workers | subject=CN=0000000000000003", "/v3/cluster/status": {"status": 403, "error_code": "forbidden", "message": "this machine is a worker: it serves no admin API; call a controller's endpoint"}, "verify against the cluster CA": "SSLCertVerificationError: self-signed certificate in certificate chain"}
+== C: two of three controllers stopped == load 13.66 10.34 8.73 uptime 20:14:59 up  8:23,  1 user,  load average: 13.66, 10.34, 8.73
+survivor m4; stopped ['m2', 'm1']
+ok   C0 apps.list() before the outage holds only the base app (['p001a-base'])
+     stopped m2 in 1.2 s
+     stopped m1 in 1.0 s
+     the survivor reports no quorum or no leader after 2.21724796295166 s from the first stop: {'quorum_available': False, 'leader_id': '0000000000000002'}
+     deploy on the survivor: UnavailableError code=unavailable after 58.15 s; 5 POST /v3/deploy, requests ['GET /v3/info', 'POST /v3/deploy', 'POST /v3/deploy', 'POST /v3/deploy', 'POST /v3/deploy', 'POST /v3/deploy']; proxy 5 conn up 19694 down 10419
+ok   C1 apps.deploy on the survivor raises exactly UnavailableError (UnavailableError)
+ok   C2 the SDK sent POST /v3/deploy exactly 5 times (5)
+ok   C3 the call took between 7.5 s and 300 s (58.15 s)
+     secrets.set on the survivor during the outage: {'class': 'UnavailableError', 'code': 'unavailable', 'seconds': 57.81, 'returned': False, 'message': 'no leader'}
+     status on the survivor during the outage: {'class': 'none', 'code': None, 'seconds': 0.048, 'returned': True, 'message': None}
+     apps.list on the survivor during the outage: {'class': 'UnavailableError', 'code': 'unavailable', 'seconds': 57.651, 'returned': False, 'message': 'no leader'}
+     apps.get on the survivor during the outage: {'class': 'UnavailableError', 'code': 'unavailable', 'seconds': 58.244, 'returned': False, 'message': 'no leader'}
+ok   C4 secrets.set on the survivor raises (UnavailableError)
+ok   C5 the proxy of m1 saw 0 connections during the outage (0)
+ok   C5 the proxy of m2 saw 0 connections during the outage (0)
+ok   C5 the proxy of m3 saw 0 connections during the outage (0)
+ok   C5 the SDK looked up only the survivor ([('172.31.237.14', 7400)])
+     the cluster is whole again 5.494131326675415 s after the start
+ok   C6 the cluster is whole again within 240 s (5.494131326675415)
+ok   C6 apps.list() through m2 after the restart equals the list before the outage (['p001a-base'])
+ok   C6 the app of the failed deploy is absent through m2 (NotFoundError)
+ok   C6 apps.list() through m1 after the restart equals the list before the outage (['p001a-base'])
+ok   C6 the app of the failed deploy is absent through m1 (NotFoundError)
+ok   C6 apps.list() through m4 after the restart equals the list before the outage (['p001a-base'])
+ok   C6 the app of the failed deploy is absent through m4 (NotFoundError)
+     revision before the outage 11, after: {'m2': 11, 'm1': 11, 'm4': 11} (reported)
+load 21.32 14.55 10.72
+FAIL: 12 failures of 122 expectations
+exit code 1
+uptime  20:19:03 up  8:27,  1 user,  load average: 21.32, 14.55, 10.72
+left with this prefix: containers 0 networks 0 volumes 0

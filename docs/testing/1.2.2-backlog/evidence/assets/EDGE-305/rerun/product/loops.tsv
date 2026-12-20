@@ -1,0 +1,7 @@
+dev1-blank	/dev/loop2
+dev2-xfs	/dev/loop3
+dev3-corrupt	/dev/loop4
+dev3b-nosig	/dev/loop5
+dev4-unrelated	/dev/loop6
+dev5-path	/dev/loop7
+dev7-decoy	/dev/loop8
