@@ -1,0 +1,11 @@
+binary /home/dev/nca123/rel/nca-2b0f1eaa
+98e439d5fe407ab1
+ 15:14:40 up 15:58,  1 user,  load average: 7.33, 3.67, 1.97
+Prepared nca-bl-sec303 at 172.31.248.29:5000; log /home/dev/nca123/live-nca-bl-sec303/fixture.log
+nca 1.2.2
+Enrolled nca-bl-sec303, controllers m1/m2/m4 and worker m3
+run rc=0
+analyze rc=0
+explain rc=0
+ 15:28:30 up 16:11,  1 user,  load average: 21.78, 21.96, 14.20
+then: ~/nca123/bin/live clean; rm -f ~/nca123/rel/mut-SEC-303
