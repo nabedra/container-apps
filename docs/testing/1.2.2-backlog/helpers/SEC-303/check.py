@@ -4,6 +4,7 @@
     check.py setup     machines (python3, fake metadata service, nft counters, log follower), image, labels
     check.py run       setup if needed, then every phase, then collection, then analyze.py
     check.py collect   copy logs and counters of the machines into $SEC303_OUT
+    check.py explain   after analyze.py: the packets around each failed attempt of a handler pod (failures.json)
     check.py clean     stop the services and remove the namespaces and tables made here (the cluster is removed with `live clean`)
 
 Environment: LIVE_PREFIX, LIVE_SUBNET_PREFIX, LIVE_CLONE as for `live`; SEC303_OUT (default ./out).
