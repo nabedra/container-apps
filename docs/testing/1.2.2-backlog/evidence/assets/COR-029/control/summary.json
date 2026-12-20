@@ -1,0 +1,83 @@
+{
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20
+ ],
+ "expectations": 321,
+ "failed": 20,
+ "by_category": {
+  "E10 before ready": {
+   "ok": 40,
+   "fail": 0
+  },
+  "E11 apps list": {
+   "ok": 40,
+   "fail": 0
+  },
+  "E12 others untouched": {
+   "ok": 20,
+   "fail": 0
+  },
+  "E2 answers": {
+   "ok": 20,
+   "fail": 0
+  },
+  "E3 consecutive revisions": {
+   "ok": 0,
+   "fail": 20
+  },
+  "E4 history entries": {
+   "ok": 20,
+   "fail": 0
+  },
+  "E5 history spec": {
+   "ok": 20,
+   "fail": 0
+  },
+  "E6 created_at": {
+   "ok": 20,
+   "fail": 0
+  },
+  "E7 resolved digests": {
+   "ok": 20,
+   "fail": 0
+  },
+  "E8 secret references": {
+   "ok": 20,
+   "fail": 0
+  },
+  "E9 under 5 s": {
+   "ok": 20,
+   "fail": 0
+  },
+  "cluster": {
+   "ok": 21,
+   "fail": 0
+  },
+  "fixture": {
+   "ok": 40,
+   "fail": 0
+  }
+ },
+ "calls": 100,
+ "max_call_seconds": 2.1716,
+ "min_ready_after_return_s": 7.801
+}

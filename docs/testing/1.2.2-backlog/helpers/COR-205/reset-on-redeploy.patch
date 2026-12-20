@@ -1,0 +1,37 @@
+diff --git a/daemon/src/state/decl_cron.rs b/daemon/src/state/decl_cron.rs
+index bd23651..ad7419f 100644
+--- a/daemon/src/state/decl_cron.rs
++++ b/daemon/src/state/decl_cron.rs
+@@ -421,8 +421,8 @@ fn materialize(
+             // A new or rescheduled cron fires nothing at or before this commit.
+             ctx.c.execute(
+                 "INSERT INTO cron_state (cron, paused, cursor) VALUES (?1, 0, ?2)
+-                 ON CONFLICT(cron) DO UPDATE SET cursor = MAX(cursor, excluded.cursor)
+-                 WHERE ?3",
++                 ON CONFLICT(cron) DO UPDATE SET paused = 0, cursor = MAX(cursor, excluded.cursor)
++                 WHERE ?3 IN (0, 1)",
+                 params![key, ctx.at, changed],
+             )?;
+         }
+diff --git a/daemon/src/state/deploy.rs b/daemon/src/state/deploy.rs
+index 84f367b..267adcc 100644
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -1641,7 +1641,7 @@ pub(crate) fn materialize_app(
+         secrets: app.pod_spec.as_ref().map(secret_env).unwrap_or_default(),
+         ..Default::default()
+     };
+-    a.stopped = old_app.as_ref().is_some_and(|o| o.stopped);
++    a.stopped = false;
+     let secrets_changed = old_app.as_ref().is_some_and(|o| o.secrets != a.secrets);
+     let app_value = serde_json::to_value(&a)?;
+     let app_generation = match &existing_app {
+@@ -1766,7 +1766,7 @@ pub(crate) fn materialize_app(
+                     Some(wire::Scale::Autoscale(policy)) => Some(materialize_autoscale(policy)),
+                     _ => None,
+                 },
+-                stopped: old_pod.as_ref().is_some_and(|p| p.stopped),
++                stopped: false,
+             };
+             check_replica_names(MAIN_POD, pod.replicas)?;
+             let (g, bumped) = match (&pod_row, &old_pod) {

@@ -1,0 +1,12 @@
+--- a/daemon/src/api/v2/webhooks.rs
++++ b/daemon/src/api/v2/webhooks.rs
+@@ -141,6 +141,9 @@
+             message: Some(e.message),
+         },
+     };
++    if let Some(raft) = cluster.raft.as_ref() {
++        let _ = raft.propose(crate::events::event(event_type::WEBHOOK_TEST, json!({"webhook": name})), None).await;
++    }
+     http::ok(&check)
+ }
+ 

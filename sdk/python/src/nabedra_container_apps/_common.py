@@ -15,7 +15,7 @@ import traceback
 from collections.abc import Iterator, Mapping, Sequence
 from datetime import datetime
 from functools import wraps
-from types import TracebackType
+from types import FunctionType, TracebackType
 from typing import Any, Callable, TypeVar, cast
 
 from ._transport import Stream, Transport, retries_exhausted
@@ -36,6 +36,7 @@ __all__ = [
     "items_of",
     "label_query",
     "malformed",
+    "masked",
     "object_of",
     "pause",
     "scrubbed",
@@ -52,6 +53,7 @@ _R = TypeVar("_R")
 # Server-issued IDs (machine, pod, run, token, deployment, volume, delivery): admin API v3.
 OPAQUE_ID = re.compile(r"[A-Za-z0-9._:-]{1,255}")
 _Call = TypeVar("_Call", bound=Callable[..., Any])
+_Class = TypeVar("_Class", bound=type)
 
 
 def scrubbed(call: _Call) -> _Call:
@@ -82,6 +84,33 @@ def scrubbed(call: _Call) -> _Call:
             raise
 
     return cast(_Call, scrub)
+
+
+def masked(cls: _Class) -> _Class:
+    """``cls`` (``Cluster`` or one of its collections) with every public method wrapped so that
+    a :class:`ContainerAppsError` leaving it passes through ``Transport.mask_error`` of the
+    instance's ``_transport``: an error raised by a call on a ``Cluster`` or a collection never
+    carries the API key, whatever argument the caller gave it (a label key, an ID, a name) and
+    whether the SDK or the daemon wrote the text. Errors the transport masked already are
+    unchanged (masking twice changes nothing), and so is a text that holds no secret. The
+    wrapper keeps none of the arguments once the error leaves, as :func:`scrubbed`."""
+
+    def wrap(call: Callable[..., Any]) -> Callable[..., Any]:
+        @wraps(call)
+        def mask(self: Any, *args: Any, **kwargs: Any) -> Any:
+            try:
+                return call(self, *args, **kwargs)
+            except ContainerAppsError as error:
+                del args, kwargs
+                self._transport.mask_error(error)
+                raise
+
+        return mask
+
+    for name, member in list(vars(cls).items()):
+        if not name.startswith("_") and isinstance(member, FunctionType):
+            setattr(cls, name, wrap(member))
+    return cls
 
 
 # ── arguments ───────────────────────────────────────────────────────────────────────────────
