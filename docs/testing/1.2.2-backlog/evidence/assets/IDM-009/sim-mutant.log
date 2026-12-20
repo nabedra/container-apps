@@ -1,0 +1,44 @@
+mode mutant; commit 468cc0456ec4061683f3e10532aecd0e0ab4283e; load 42.94 26.17 13.80
+ M daemon/src/machine/reconciler.rs
+?? daemon/src/machine/reconciler/
+    Finished `test` profile [optimized] target(s) in 4m 47s
+     Running unittests src/lib.rs (target/debug/deps/nabedra_container_apps-c520636368bf4895)
+
+running 1 test
+IDM009 seeds 1..=1000 run: 1000
+IDM009 first pass: 58 empty, 936 with removals, 6 with starts or reports only
+IDM009 first-pass actions over all seeds: 5640 removals, 4 starts, 2 reports
+IDM009 most passes before a pass planned nothing: 4
+IDM009 settled passes checked empty (20 per settled seed): 2561
+IDM009 pass planned twice in a row after settling: 129 seeds
+IDM009 exited-container restart: 2 seeds checked, 127 seeds had no eligible container
+IDM009 FAILED seed 1: E1: the view did not settle within 4 passes
+IDM009 FAILED seed 2: E1: the view did not settle within 4 passes
+IDM009 FAILED seed 3: E1: the view did not settle within 4 passes
+IDM009 FAILED seed 4: E1: the view did not settle within 4 passes
+IDM009 FAILED seed 5: E1: the view did not settle within 4 passes
+IDM009 FAILED seed 6: E1: the view did not settle within 4 passes
+IDM009 FAILED seed 7: E1: the view did not settle within 4 passes
+IDM009 FAILED seed 8: E1: the view did not settle within 4 passes
+IDM009 FAILED seed 9: E1: the view did not settle within 4 passes
+IDM009 FAILED seed 10: E1: the view did not settle within 4 passes
+IDM009 FAILED seed 11: E1: the view did not settle within 4 passes
+IDM009 FAILED seed 12: E1: the view did not settle within 4 passes
+IDM009 FAILED ... (further failures not listed)
+IDM009 seeds failing: 873 of 1000
+
+thread 'machine::reconciler::idm009_plan_twice::idm009_plan_twice_over_random_views' (662489) panicked at src/machine/reconciler/idm009_plan_twice.rs:612:5:
+873 seeds failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test machine::reconciler::idm009_plan_twice::idm009_plan_twice_over_random_views ... FAILED
+
+failures:
+
+failures:
+    machine::reconciler::idm009_plan_twice::idm009_plan_twice_over_random_views
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.17s
+
+error: test failed, to rerun pass `--lib`
+cargo test exit 101
+load 47.21 34.26 20.07

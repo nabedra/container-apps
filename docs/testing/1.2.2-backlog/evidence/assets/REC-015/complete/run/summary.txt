@@ -1,0 +1,28 @@
+kind (a): 9 rounds, seeds [33, 35, 37, 39, 41, 43, 45, 47, 49]
+  members: {'m4': 4, 'm5': 5}  reboot by docker restart: 2  stop/change/start: 7
+  pods before the reboot: min 3 max 6
+  app kinds in the base apps: {'P': 4, 'N': 8, 'H': 6}  releases: {None: 3, 'scale_down': 2, 'remove_app': 4}  adds: {None: 4, 'scale_up': 2, 'new_app': 3}
+  worst Ready offset from the daemon's start per round: max (7.11, 39)  sorted [2.94, 3.77, 3.85, 5.29, 5.3, 5.41, 5.45, 6.87, 7.11]
+  PRE: 9 true of 9
+  STOPPED: 7 true of 9
+  CACHE: 9 true of 9
+  FOLLOW: 15 true of 15
+  load average (1 min) at the start of a round: min 7.86 max 22.75
+  end state (API ready, one container each) reached after the daemon's start (s): max 11.8  sorted [5.3, 7.2, 7.3, 8.3, 8.5, 8.6, 8.8, 9.7, 11.8]
+  released instances started from the cache after the boot (a): []
+kind (b): 7 rounds, seeds [34, 36, 38, 42, 44, 48, 50]
+  members: {'m4': 3, 'm5': 4}  reboot by docker restart: 0  stop/change/start: 7
+  pods before the reboot: min 3 max 7
+  app kinds in the base apps: {'P': 6, 'H': 3, 'N': 5}  releases: {None: 0, 'scale_down': 2, 'remove_app': 5}  adds: {None: 3, 'scale_up': 2, 'new_app': 2}
+  worst Ready offset from the daemon's start per round: max (9.49, 44)  sorted [4.07, 4.22, 4.92, 5.17, 5.65, 7.56, 9.49]
+  PRE: 7 true of 7
+  STOPPED: 7 true of 7
+  CUT: 7 true of 7
+  CACHE: 7 true of 7
+  VIEW: 7 true of 7
+  FOLLOW: 14 true of 14
+  load average (1 min) at the start of a round: min 9.77 max 29.73
+  cut held from the daemon's start to the lift (s): min 51.3 max 52.0
+  the daemon's own Ready report of the last instance (s after its start): sorted [15.3, 15.45, 15.81, 15.97, 28.48, 31.08, 32.18]
+  CUT as written in the expectation, recomputed from the saved values: 7 true of 7; curl exit 28 in 42 of 42 probes; smallest DROP counter 32; cut applied before the daemon's start by 0.9 to 2.31 s
+  stored view read before the reboot: {'machine_is_member': 7, 'cursor_column_equals_body': 7, 'leader_is_voter': 7, 'voters_listed': 7} of 7

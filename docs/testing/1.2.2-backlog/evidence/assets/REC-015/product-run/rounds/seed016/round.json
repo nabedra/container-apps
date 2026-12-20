@@ -1,0 +1,189 @@
+{
+ "cache_instances": [
+  "nca-r16a-main-0-g1",
+  "nca-r16a-main-1-g1",
+  "nca-r16b-main-0-g1"
+ ],
+ "cut_applied_at": 1797763619.0948224,
+ "daemon_start": 1797763620.629867,
+ "deploy_s": 3.2,
+ "end_detail": {
+  "api": {
+   "r16a": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ]
+   ],
+   "r16b": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ]
+   ]
+  },
+  "slots": {
+   "r16a/0": [
+    "running"
+   ],
+   "r16b/0": [
+    "running"
+   ]
+  }
+ },
+ "lift": {
+  "begin": 1797763672.0712543,
+  "end": 1797763672.2278135,
+  "host_after": 1797763672.2328484,
+  "host_before": 1797763672.0061276,
+  "left_rules": "-P INPUT ACCEPT\n-P FORWARD ACCEPT\n-P OUTPUT ACCEPT\n-N DOCKER\n-N DOCKER-ISOLATION-STAGE-1\n-N DOCKER-ISOLATION-STAGE-2\n-N DOCKER-USER\n-A FORWARD -j DOCKER-USER\n-A FORWARD -j DOCKER-ISOLATION-STAGE-1\n-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o docker0 -j DOCKER\n-A FORWARD -i docker0 ! -o docker0 -j ACCEPT\n-A FORWARD -i docker0 -o docker0 -j ACCEPT\n-A FORWARD -o nca0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o nca0 -j DOCKER\n-A FORWARD -i nca0 ! -o nca0 -j ACCEPT\n-A FORWARD -i nca0 -o nca0 -j ACCEPT\n-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -i nca0 ! -o nca0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -j RETURN\n-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -o nca0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -j RETURN\n-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT\n-A DOCKER-USER -j RETURN",
+  "rc": 0
+ },
+ "load_end": [
+  "18.61",
+  "48.48",
+  "44.68"
+ ],
+ "load_start": [
+  "30.45",
+  "59.91",
+  "47.59"
+ ],
+ "ops": [
+  {
+   "ok": true,
+   "op": {
+    "app": "r16a",
+    "op": "scale",
+    "scale": 1
+   },
+   "seconds": 0.13
+  }
+ ],
+ "plan": {
+  "add": null,
+  "apps": [
+   {
+    "id": "r16a",
+    "kind": "P",
+    "scale": 2
+   },
+   {
+    "id": "r16b",
+    "kind": "P",
+    "scale": 1
+   }
+  ],
+  "member": "m4",
+  "mode": "b",
+  "ops": [
+   {
+    "app": "r16a",
+    "op": "scale",
+    "scale": 1
+   }
+  ],
+  "release": "scale_down",
+  "seed": 16
+ },
+ "probes": {
+  "p20": {
+   "at": 1797763640.7081773,
+   "curl_rc": {
+    "m1": 28,
+    "m2": 28,
+    "m3": 28
+   },
+   "drop": {
+    "INPUT 172.31.240.11": 26,
+    "INPUT 172.31.240.12": 26,
+    "INPUT 172.31.240.13": 28,
+    "OUTPUT 172.31.240.11": 62,
+    "OUTPUT 172.31.240.12": 58,
+    "OUTPUT 172.31.240.13": 50
+   },
+   "load": [
+    "21.83",
+    "51.68",
+    "45.58"
+   ],
+   "stamps": {
+    "docker": {
+     "ActiveEnterTimestampMonotonic": 41422843454,
+     "InactiveExitTimestampMonotonic": 41421800482
+    },
+    "nca": {
+     "ActiveEnterTimestampMonotonic": 41422948915,
+     "InactiveExitTimestampMonotonic": 41422948915
+    },
+    "rec015-cut": {
+     "ActiveEnterTimestampMonotonic": 41421416445,
+     "InactiveExitTimestampMonotonic": 41421377205
+    }
+   },
+   "tag": "p20",
+   "view_age_ms": 42735,
+   "view_cursor": 1237
+  },
+  "pend": {
+   "at": 1797763654.030771,
+   "curl_rc": {
+    "m1": 28,
+    "m2": 28,
+    "m3": 28
+   },
+   "drop": {
+    "INPUT 172.31.240.11": 35,
+    "INPUT 172.31.240.12": 36,
+    "INPUT 172.31.240.13": 38,
+    "OUTPUT 172.31.240.11": 85,
+    "OUTPUT 172.31.240.12": 82,
+    "OUTPUT 172.31.240.13": 79
+   },
+   "load": [
+    "18.38",
+    "49.46",
+    "44.95"
+   ],
+   "stamps": {
+    "docker": {
+     "ActiveEnterTimestampMonotonic": 41422843454,
+     "InactiveExitTimestampMonotonic": 41421800482
+    },
+    "nca": {
+     "ActiveEnterTimestampMonotonic": 41422948915,
+     "InactiveExitTimestampMonotonic": 41422948915
+    },
+    "rec015-cut": {
+     "ActiveEnterTimestampMonotonic": 41421416445,
+     "InactiveExitTimestampMonotonic": 41421377205
+    }
+   },
+   "tag": "pend",
+   "view_age_ms": 56059,
+   "view_cursor": 1237
+  }
+ },
+ "split": true,
+ "t_alive": 1797763620.6412117,
+ "t_boot_cmd_returned": 1797763618.7763064,
+ "t_cmd": 1797763604.946874,
+ "t_end": 1797763680.5840397,
+ "t_end_state": 1797763677.160363,
+ "t_start": 1797763589.2977579,
+ "t_stopped": 1797763618.073642,
+ "view_before_lift": {
+  "body_sha": "534a0ee51c938c65",
+  "confirmed_at": 1797763597967,
+  "cursor": 1237,
+  "endpoints_sha": "ea0b3fd12f1b3248"
+ },
+ "view_post": {
+  "body_sha": "b595a175f8c36b5c",
+  "confirmed_at": 1797763675055,
+  "cursor": 1254,
+  "endpoints_sha": "e1c37215dff50e97"
+ }
+}

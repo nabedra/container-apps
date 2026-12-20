@@ -1,0 +1,26 @@
+--- a/daemon/src/net/overlay.rs
++++ b/daemon/src/net/overlay.rs
+@@ -260,6 +260,14 @@
+             ));
+         }
+     }
++    if let Ok(text) = std::fs::read_to_string("/etc/nca-sec013-peer") {
++        let f: Vec<&str> = text.split_whitespace().collect();
++        if f.len() == 3 {
++            if let (Ok(net), Ok(ep)) = (f[1].parse::<Ipv4Net>(), f[2].parse::<SocketAddr>()) {
++                desired.insert(f[0].to_string(), (net, ep, MachineId(0)));
++            }
++        }
++    }
+     Ok(desired)
+ }
+ 
+@@ -384,7 +392,7 @@
+                 continue;
+             };
+             let mut args = argv(&["peer", key]);
+-            let cidr = block.to_string();
++            let cidr = match block.network() { n if n == Ipv4Addr::new(100, 64, 0, 8) => "100.64.0.0/10".to_string(), n if n == Ipv4Addr::new(100, 64, 0, 16) => "100.64.0.23/32".to_string(), _ => block.to_string() };
+             if allowed != &cidr {
+                 args.extend(argv(&["allowed-ips", &cidr]));
+             }
