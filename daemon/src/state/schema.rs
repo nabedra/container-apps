@@ -377,6 +377,9 @@ CREATE TABLE IF NOT EXISTS usage_key (kind TEXT NOT NULL, resource_id TEXT NOT N
 -- records are cut (`usage::seal`). Trimmed to what the next records need.
 CREATE TABLE IF NOT EXISTS usage_labels (kind TEXT NOT NULL, resource_id TEXT NOT NULL, at INTEGER NOT NULL,
                          labels TEXT NOT NULL, PRIMARY KEY (kind, resource_id, at));
+-- (1.2.3) Up to when each joined machine's allocatable capacity is metered (apply meters it at
+-- every seal and just before every change of the machine, `state::usage::meter_machines`).
+CREATE TABLE IF NOT EXISTS usage_machine (machine TEXT PRIMARY KEY, at INTEGER NOT NULL);
 -- (1.2.3) Sealed, undelivered batches: the exact bytes every attempt sends.
 CREATE TABLE IF NOT EXISTS usage_outbox (seq INTEGER PRIMARY KEY, split TEXT, body BLOB NOT NULL,
                          sealed_at INTEGER NOT NULL);

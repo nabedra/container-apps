@@ -862,6 +862,69 @@ fn meter_volumes(ctx: &Ctx<'_>, only: Option<(&str, &str)>) -> Result<()> {
     Ok(())
 }
 
+/// (1.2.3) The allocatable capacity of every joined machine (as the API and the scheduler count
+/// it, `machines::allocatable`), from where it was last metered to this entry, as `machine`
+/// rows of apply's own (`machine_id` empty), with the machine's labels now. Called at every
+/// seal, so a machine's record holds exactly its capacity times its window, and just before a
+/// machine's capacity or labels change, it joins or it is removed. A machine metered for the
+/// first time starts here; while a `UsageWebhook` meters, its first record starts here too. The
+/// meters always advance; rows are written only for time a `UsageWebhook` meters.
+pub(crate) fn meter_machines(ctx: &Ctx<'_>) -> Result<()> {
+    let since = metered_since(ctx.c)?;
+    let reserve = super::machines::handler_reserve(ctx.c)?;
+    for m in db::machines_where(ctx.c, "WHERE joined = 1 ORDER BY id", &[])? {
+        let id = m.id.to_string();
+        let prev: Option<Millis> = ctx
+            .c
+            .prepare_cached("SELECT at FROM usage_machine WHERE machine = ?1")?
+            .query_row([&id], |r| r.get(0))
+            .optional()?;
+        ctx.c
+            .prepare_cached(
+                "INSERT INTO usage_machine (machine, at) VALUES (?1, ?2)
+                 ON CONFLICT(machine) DO UPDATE SET at = MAX(at, excluded.at)",
+            )?
+            .execute(params![id, ctx.at])?;
+        let machine_labels = labels_json(&m.info.labels)?;
+        let Some(prev) = prev else {
+            if since.is_some() {
+                ctx.c
+                    .prepare_cached(
+                        "INSERT OR IGNORE INTO usage_key (kind, resource_id, labels, machine_labels, through)
+                         VALUES ('machine', ?1, '{}', ?2, ?3)",
+                    )?
+                    .execute(params![id, machine_labels, ctx.at])?;
+            }
+            continue;
+        };
+        let Some(since) = since else {
+            continue;
+        };
+        let controller = super::machines::is_controller(ctx.c, m.id)?;
+        let a = super::machines::allocatable(&m.info, controller, &reserve);
+        for (day, ms) in split_days(prev.max(since), ctx.at) {
+            upsert(
+                ctx,
+                &DayRow {
+                    day: &day,
+                    kind: "machine",
+                    resource_id: &id,
+                    machine_id: "",
+                    labels: "{}",
+                    machine_labels: &machine_labels,
+                    q: reserved_q("machine", a.cpu_milli, a.memory_bytes, ms),
+                },
+                false,
+            )?;
+        }
+    }
+    ctx.c.execute(
+        "DELETE FROM usage_machine WHERE machine NOT IN (SELECT id FROM machine WHERE joined = 1)",
+        [],
+    )?;
+    Ok(())
+}
+
 /// A machine removed for good reports nothing more: its reserved usage after its last
 /// committed report is filled in from its meters up to each allocation's release (or now),
 /// and later reports of it are refused. A meter it reported closed is already complete; one
@@ -1295,6 +1358,8 @@ pub(crate) fn seal(ctx: &Ctx<'_>, batch_records: u32) -> Response {
     let Some(w) = webhook(ctx.c)? else {
         return Ok(Outcome::Done);
     };
+    // Machines' capacity up to this entry, so their records end exactly here.
+    meter_machines(ctx)?;
     let (series, mut next_seq) = ensure_series(ctx.c)?;
     let cluster_id = db::settings(ctx.c)?
         .map(|s| s.id.to_string())
@@ -1754,6 +1819,7 @@ pub(crate) fn reset_for_restore(c: &Connection, now: Millis) -> Result<()> {
         [now],
     )?;
     c.execute("UPDATE usage_volume SET at = MAX(at, ?1)", [now])?;
+    c.execute("UPDATE usage_machine SET at = MAX(at, ?1)", [now])?;
     Ok(())
 }
 

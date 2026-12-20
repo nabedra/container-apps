@@ -21,7 +21,9 @@
 //!   its day row of the settle's day (bytes are not spread over the interval). See "Network
 //!   bytes" below.
 //!
-//! The machine's own allocatable capacity is metered the same way as a `machine` meter.
+//! (1.2.3) The machine's own allocatable capacity is not metered here: apply meters it up to
+//! every seal (`state::usage::meter_machines`), so a machine's record is exactly its capacity
+//! times its window.
 //! Elapsed time is the monotonic clock within one run of the daemon; days are wall-clock UTC
 //! (plus `usage_clock_offset_ms`). A settle that crosses 00:00 UTC is split at the boundary.
 //! Labels are read from the view: a label change settles the meter and starts a new row.
@@ -67,7 +69,6 @@ use std::time::{Duration, Instant};
 pub const VIEW_KEY: &str = "usage";
 /// Memory (and, without counters, CPU rate) sampling period.
 const SAMPLE: Duration = Duration::from_secs(15);
-const MACHINE_METER: &str = "machine";
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS meter (id TEXT PRIMARY KEY, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS day_row (day TEXT NOT NULL, kind TEXT NOT NULL, resource_id TEXT NOT NULL,
@@ -748,29 +749,12 @@ impl Recorder {
         self.on_metering(section.since, section.every);
         let attribution = section.pods;
         let machine_labels = view.record.info.labels.clone();
-        // Meter id -> how long ago its pod was placed (0 for the machine meter).
+        // Meter id -> how long ago its pod was placed.
         let mut backdate: HashMap<String, i64> = HashMap::new();
         let real_now = now_ms();
         // Meter ids the view attributes (an app removed while its pod stops is not).
-        let mut attributed: std::collections::HashSet<String> =
-            std::collections::HashSet::from([MACHINE_METER.to_string()]);
-        let mut wanted: Vec<MeterRow> = vec![MeterRow {
-            id: MACHINE_METER.into(),
-            kind: "machine".into(),
-            resource_id: self.me.to_string(),
-            labels: Labels::new(),
-            machine_labels: machine_labels.clone(),
-            cpu_milli: view.record.info.allocatable.cpu_milli,
-            memory_bytes: view.record.info.allocatable.memory_bytes,
-            run: None,
-            settled_ms: 0,
-            closed: false,
-            closed_seq: None,
-            totals: Fine::default(),
-            stop: None,
-            ip: None,
-            net: NetSeen::default(),
-        }];
+        let mut attributed: std::collections::HashSet<String> = std::collections::HashSet::new();
+        let mut wanted: Vec<MeterRow> = Vec::new();
         for a in view
             .allocations
             .iter()
