@@ -1,0 +1,90 @@
+binary mut-COR-038 | prefix nca-bl-cor038 | load at start 17.09 13.01 22.33 10/3566 3670246 | at end 11.04 13.82 17.01 5/4359 108138
+constants {'batch_size': 21, 'bound_down_s': 60.0, 'bound_up_s': 120.0, 'hard_limit_s': 300.0, 'max_seeds': 100, 'rounds': 20}
+
+SEQUENCES
+  seeds_run 21
+  scale_changes_sent 520
+  rounds_judged 420
+  sequence_minutes 11.7
+  batch_minutes [10.9]
+  unsettled_apps []
+  impatient_seeds [4, 8, 12, 16, 20]
+  seeds 1..21 count 21
+
+ROUNDS judged 420 | single-step 320 | two scale changes in a row (impatient) 100
+  transitions {'up': 138, 'down': 148, 'same': 34, 'to_zero': 31, 'from_zero': 28}
+SETTLE TIMES (end of the last deploy call to the first of two agreeing polls)
+  up: n 138, median 13.4 s, p95 23.2 s, max 28.6 s, over 120 s: 0
+  down: n 148, median 19.2 s, p95 29.5 s, max 34.9 s, over 60 s: 0
+  same: n 34, median 0.5 s, p95 2.1 s, max 2.8 s, over 60 s: 0
+  two changes: n 100, median 17.2 s, p95 31.2 s, max 34.8 s, over 120 s: 0
+  unsettled in 300 s: 0 | deploy refused: 0
+  rounds with a retried deploy call: 0
+
+SLOTS: largest N seen 8 | rounds with N=0 45
+LOAD (1 min) seen in timeline: min 6.48 max 17.73 median 14.29
+
+AGGREGATES (evaluated / failed)
+     425    0  a scale-only deploy is not a rollout (receipt action updated or unchanged)
+     705    0  added pods are at the current generation and image digest
+     425    0  bound of the record (120 s up, 60 s down)
+     425    0  declaration keeps scale N (apps.get)
+     425    0  desired_pods equals N
+    1696    0  every container runs the app's image (same image id as the first)
+     425    0  idle_stable: containers unchanged between a settled state and the next round
+      21    0  initial deploy at scale 2: slots exactly 0..1 ready
+     196    0  released slots N..M-1 are listed on no machine (docker ps -a)
+     991  283  remaining pods' containers untouched: no docker die, kill, stop, start, restart or oom event in the change window
+            e.g. web slot 0 cf7e3da31258 [('kill', 1.1), ('stop', 1.6), ('die', 1.6), ('destroy', 1.7)]
+            e.g. b0-s05 slot 0 304035360bd3 [('kill', 3.7), ('stop', 4.4), ('die', 4.4), ('destroy', 4.4)]
+            e.g. b0-s13 slot 0 c1a7f09e2df8 [('kill', 3.7), ('stop', 4.4), ('die', 4.4), ('destroy', 4.4)]
+            e.g. b0-s00 slot 0 7f601bec797e [('kill', 1.8), ('stop', 2.2), ('die', 2.2), ('destroy', 2.3)]
+            e.g. b0-s03 slot 0 e9d952a3ef97 [('kill', 11.4), ('stop', 15.1), ('die', 15.2), ('destroy', 15.2)]
+            e.g. b0-s06 slot 0 14668b439c5d [('kill', 11.4), ('stop', 18.0), ('die', 18.1), ('destroy', 18.1)]
+     991  283  remaining pods' containers untouched: same id, StartedAt, RestartCount
+            e.g. web seed None round 1 5->[1] slot 0
+            e.g. b0-s05 seed 6 round 0 2->[1] slot 0
+            e.g. b0-s13 seed 14 round 0 2->[1] slot 0
+            e.g. b0-s00 seed 1 round 1 2->[1] slot 0
+            e.g. b0-s03 seed 4 round 1 4->[1, 6] slot 0
+            e.g. b0-s06 seed 7 round 1 5->[2] slot 0
+      46    0  scale 0: nothing runs and the declaration is kept
+     425    0  settled within 300 s
+     425    0  slots are exactly 0..N-1 (API pods and nca.alloc labels, one container per slot, none of slots N..M-1 on any machine)
+      20    0  the generation after the whole sequence equals the one before it
+     425    0  the generation does not change (status, pods, nca.generation labels, deployment receipts)
+      87    0  volume app: a slot's data (token) and slot file are intact after every change
+      87    0  volume app: a slot's pod runs on its volume's machine
+      87    0  volume app: a slot's volume id never changes
+      21    0  volume app: volumes list has exactly one row per slot 0..N-1
+
+SIGTERM to die {'containers': 987, 'max_s': 31.034, 'over_2s': [[3.978, 'b0-s02/main/0'], [3.731, 'b0-s03/main/0'], [2.89, 'b0-s04/main/0'], [6.629, 'b0-s06/main/0'], [3.811, 'b0-s07/main/0'], [2.916, 'b0-s10/main/0'], [2.276, 'b0-s08/main/0'], [4.01, 'b0-s11/main/0'], [3.824, 'b0-s14/main/0'], [3.455, 'b0-s12/main/0'], [6.568, 'b0-s15/main/0'], [7.225, 'b0-s19/main/0'], [3.772, 'b0-s17/main/0'], [6.166, 'b0-s16/main/0'], [2.942, 'b0-v/main/0'], [3.157, 'b0-s16/main/4'], [6.247, 'b0-s06/main/4'], [6.666, 'b0-s07/main/4'], [3.588, 'b0-s08/main/4'], [4.254, 'b0-s15/main/4']]}
+
+CHECKS not from the aggregates
+  ok   web scale=2 ready at generation g, one pod in each of slots 0 and 1 {'g': 1}
+  ok   web scale 2->5: slots exactly 0..4 ready at generation g within 120 s {'g': 1, 'generation': 1, 'settle_s': 6.0}
+  ok   web scale 2->5: slots 0..1 keep their container ids and start times {}
+  ok   web scale 5->1: slots exactly 0..0 ready at generation g within 60 s {'g': 1, 'generation': 1, 'settle_s': 6.0}
+  FAIL web scale 5->1: slots 0..0 keep their container ids and start times {}
+  ok   web scale 5->1: no machine lists slots 1..4 {}
+  ok   web scale 1->0: slots exactly 0..-1 ready at generation g within 60 s {'g': 1, 'generation': 1, 'settle_s': 2.0}
+  ok   web scale 1->0: no machine lists slots 0..0 {}
+  ok   web scale 0: nothing runs (no pod, no container on any machine), desired_pods 0, declaration kept {}
+  ok   web scale 0->3: slots exactly 0..2 ready at generation g within 120 s {'g': 1, 'generation': 1, 'settle_s': 4.0}
+  ok   web after apps.restart: the replaced pods keep slots 0..2, one running container per slot, new generation {'generation_after': 2, 'generation_before': 1, 'settle_s': 42.1}
+  ok   web after a rollout (env change): the replaced pods keep slots 0..2, one running container per slot, new generation {'generation_after': 3, 'generation_before': 2, 'settle_s': 40.1}
+  ok   lv: a failing live check restarts the pod's container (observed) {'seconds_after_deleting_health_file': 48.7}
+  ok   lv after a liveness restart: slots exactly 0..2, the restarted pod keeps slot 1, its machine, address and the generation {'g': 1, 'generation': 1}
+  ok   lv after a liveness restart: the containers of slots 0 and 2 are untouched {}
+  ok   b0-v after apps.restart: the replaced pods keep slots 0..2, one running container per slot, new generation {'generation_after': 2, 'generation_before': 1, 'settle_s': 18.1}
+  ok   b0-v after apps.restart: each slot keeps its volume id and its data {}
+  ok   b0-v after a rollout (env change): the replaced pods keep slots 0..2, one running container per slot, new generation {'generation_after': 3, 'generation_before': 2, 'settle_s': 14.4}
+  ok   b0-v after a rollout (env change): each slot keeps its volume id and its data {}
+  FAIL fixture: every stopped container exits within 2 s of SIGTERM (kill event with signal 15 to die event) {}
+
+REQUIRED FAILED 4 of 40
+  FAILED web scale 5->1: slots 0..0 keep their container ids and start times
+  FAILED fixture: every stopped container exits within 2 s of SIGTERM (kill event with signal 15 to die event)
+  FAILED remaining pods' containers untouched: no docker die, kill, stop, start, restart or oom event in the change window
+  FAILED remaining pods' containers untouched: same id, StartedAt, RestartCount
+release order of web (kill events): [[1797765591.414, 'm4', 'web/main/3'], [1797765591.419, 'm2', 'web/main/1'], [1797765591.426, 'm3', 'web/main/2'], [1797765591.43, 'm1', 'web/main/0'], [1797765591.633, 'm1', 'web/main/4'], [1797765599.758, 'm2', 'web/main/0'], [1797765623.432, 'm1', 'web/main/0'], [1797765637.264, 'm2', 'web/main/1'], [1797765650.134, 'm3', 'web/main/2'], [1797765667.057, 'm4', 'web/main/0'], [1797765680.313, 'm1', 'web/main/1'], [1797765693.172, 'm2', 'web/main/2'], [1797765756.409, 'm3', 'web/main/0'], [1797765756.436, 'm4', 'web/main/1'], [1797765756.455, 'm1', 'web/main/2']]
