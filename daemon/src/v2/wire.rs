@@ -205,9 +205,6 @@ fn default_handler_timeout() -> u64 {
 fn default_timezone() -> String {
     "UTC".into()
 }
-fn default_group_by() -> Vec<String> {
-    vec!["app_id".into()]
-}
 
 /// §7.1 `App`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

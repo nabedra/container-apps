@@ -122,10 +122,10 @@ pub(crate) struct DeclaredRef {
 }
 
 /// Every secret reference in one v2 declaration as stored in `app_decl.declared` (kind
-/// `App`) or `decl.declared` (`Cron`, `Webhook`; connections and price sheets hold none), in
-/// document order. Packages that check "the secret must exist at commit" (deploy of apps,
-/// crons, webhooks) and the removal check use this one function, so a new place that can hold
-/// a reference is added here once.
+/// `App`) or `decl.declared` (`Cron`, `Webhook`, `UsageWebhook`; connections and machine scale
+/// hold none), in document order. Packages that check "the secret must exist at commit" (deploy
+/// of apps, crons, webhooks, the usage webhook) and the removal check use this one function, so
+/// a new place that can hold a reference is added here once.
 pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<DeclaredRef> {
     fn bindings(out: &mut Vec<DeclaredRef>, prefix: &str, spec: Option<&Value>, site: RefSite) {
         for field in ["env", "files"] {

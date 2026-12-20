@@ -631,8 +631,8 @@ struct HeldVolume {
 /// provisioned rows (`volume_v2`) not waiting for or failing their disk, and every slot of a
 /// local persistent volume whose data is on a machine of the cluster (`volume_home`: from its
 /// first placement until the volume is deleted, while the app is stopped or scaled down and
-/// while it is retained; the data of a slot whose machine was removed is gone and costs
-/// nothing).
+/// while it is retained; the data of a slot whose machine was removed is gone and is not
+/// metered).
 fn held_volumes(c: &Connection, only: Option<(&str, &str)>) -> Result<Vec<HeldVolume>> {
     let (app_filter, name_filter) = only.unwrap_or(("", ""));
     let all = only.is_none();

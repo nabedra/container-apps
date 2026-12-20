@@ -134,7 +134,7 @@ class MachineCollection:
 
     def label(self, machine_id: str, labels: Mapping[str, str | None]) -> None:
         """Sets the machine's labels; a ``None`` value deletes that label. Labels are for
-        filtering and price matching and never affect scheduling."""
+        filtering, travel on usage records as ``machine_labels``, and never affect scheduling."""
         if not isinstance(labels, Mapping):
             raise invalid("labels", "must be a mapping of label keys to values or None")
         changes: dict[str, str | None] = {}
