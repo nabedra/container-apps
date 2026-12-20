@@ -1,0 +1,15 @@
+[18:38:56 +   0.04s load 8.27 8.70 5.92] voters ['0000000000000001', '0000000000000002', '0000000000000004'], leader 0000000000000001, head 8
+[18:38:56 +   0.05s load 8.27 8.70 5.92] produce to head 100: head now 8, apps [], counter 0
+[18:38:56 +   0.14s load 8.27 8.70 5.92] step 1 new: 1 events in 56 ms, head 9
+[18:38:56 +   0.22s load 8.27 8.70 5.92] step 2 new: 1 events in 58 ms, head 10
+[18:38:56 +   0.31s load 8.27 8.70 5.92] step 3 new: 1 events in 64 ms, head 11
+[18:38:56 +   0.40s load 8.27 8.70 5.92] step 4 new: 1 events in 56 ms, head 12
+[18:38:56 +   0.49s load 8.27 8.70 5.92] step 5 new: 1 events in 61 ms, head 13
+[18:38:56 +   0.57s load 8.27 8.70 5.92] step 6 upd: 1 events in 46 ms, head 14
+[18:38:56 +   0.65s load 8.27 8.70 5.92] step 7 upd: 1 events in 52 ms, head 15
+[18:38:56 +   0.72s load 8.27 8.70 5.92] step 8 upd: 1 events in 40 ms, head 16
+[18:38:56 +   0.79s load 8.27 8.70 5.92] step 9 upd: 1 events in 46 ms, head 17
+[18:38:57 +   0.86s load 8.27 8.70 5.92] step 10 upd: 1 events in 39 ms, head 18
+[18:38:57 +   0.93s load 8.27 8.70 5.92] step 11 upd: 1 events in 45 ms, head 19
+[18:38:57 +   0.99s load 8.27 8.70 5.92] step 12 upd: 1 events in 35 ms, head 20
+[18:39:05 +   9.31s load 8.23 8.67 5.94] reached head 100 (target 100) after 92 steps
