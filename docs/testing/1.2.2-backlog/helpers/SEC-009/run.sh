@@ -20,6 +20,7 @@ OUT=$(realpath -m "${2:?usage: run.sh product|mutant OUT_DIR}")
 mkdir -p "$OUT"
 REPO=$(cd "$SELF/../../../../.." && pwd)
 cd "$REPO"
+bash "$FLEET" clean >/dev/null 2>&1   # only what carries this prefix: a leftover of an earlier run
 if docker network inspect -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}' $(docker network ls -q) 2>/dev/null | tr ' ' '\n' | grep -q "^$LIVE_SUBNET_PREFIX\."; then
     echo "subnet $LIVE_SUBNET_PREFIX is in use"; exit 2
 fi
