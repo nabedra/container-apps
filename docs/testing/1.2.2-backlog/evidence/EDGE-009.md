@@ -68,3 +68,13 @@ Order of controllers drawn by seed 20261220: m2, m1 (leader), m4; the order of t
 ## Product defects
 
 None found. The documentation gap is that `docs/api/v3.md` has no section for `GET /v3/events`, page mode and the cursor rule.
+
+## Verdict
+
+PASS, with a reading. 51 of 51 rows on a live cluster of three voters with 500 events and the log trimmed below event 100, in place of the simulated one. The request with the page token alone and the requests with the token plus cursor 0, 400 and 50 gave the same status, body bytes and headers apart from `Date` and `X-Request-Id`, 9 of 9 through the three controllers, under both readings of "page 2"; none was an expired-cursor answer. Cursor 50 alone answered `410 cursor_expired` and `cluster.watch(cursor=50)` raised `CursorExpiredError`. Following `next_page_token` from cursor 200 gave every later event once, in order, also with a wrong cursor added to every page. The control where `cursor` wins fails the byte comparison 9 of 9.
+
+Named: the release daemon keeps events for 7 days by a constant, so its log cannot be trimmed in a test. The counted run used a debug build of the same commit with two constants changed, the retention to 400 s and its pass to 5 s; the patch is beside the check and the code that answers the request is unchanged. Two earlier tries missed the setup (the first kept event was 101) and are kept apart; no row of them is counted.
+
+Reading: a cursor is the id of the last event seen, so `cluster.watch(cursor=200)` yields events 201 to 500, the 300 events after it, where the record numbers them 200 to 499.
+
+Seen and not judged: a cursor that is not a number is refused with `invalid` also beside a valid page token.
