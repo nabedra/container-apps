@@ -19,6 +19,12 @@ Definitions fixed in advance:
   label, known.bin has the known SHA-256 when read through the mount and in the pod, and the image differs from its first
   state in at most 600 blocks, the first below 1 MiB and the last below 260 MiB. For every other image it is byte for byte:
   the SHA-256 of the whole image and of its first 64 MiB.
+- Second attempt (product nca-9aa443fe, which answers a disk that cannot be mounted with a pending pod and refuses a disk that
+  holds data but no recognized filesystem). Changes to this file, fixed before the run, each from the fixed product's
+  documented answer (docs/api/v3.md, "While a disk cannot be mounted ..."): C3d and C6c are new (the pending message of dev3 and of
+  the missing device starts with "cannot mount volume "); APART now also requires the pod of dev3b to be pending with a
+  message that says the device holds data and is not formatted, and C6b no longer allows a mkfs on dev3b (only dev1 and
+  dev5). C3b and C6a already demanded "pending" and are unchanged. Nothing was loosened.
 - An app whose disk exists and holds a filesystem must have a ready pod at the end of its settle window, a mount whose
   source is its loop device, and the same file hash; a pod that is not ready says why in its message.
 """
@@ -181,6 +187,10 @@ det = [f for f in imgs["dev3-corrupt"] if f["round"] >= 1 and not f["mounted"]]
 check("C3c", "dev3: the SHA-256 of the first 64 MiB and of the whole image never changes (after each attach and each restart), no mkfs and no other writer names it",
       bool(det) and all(f["first64"] == f["ref_first64"] and f["sha"] == f["ref_sha"] for f in det) and not mk and not oth,
       f"{len(det)} observations, all equal: {all(f['sha'] == f['ref_sha'] for f in det)}; mkfs {len(mk)}; other writers {len(oth)}")
+MSG = "cannot mount volume "
+check("C3d", f"dev3: the pending message starts with {MSG!r} at every observation",
+      bool(att) and all(f["pod"] and (f["pod"]["message"] or "").startswith(MSG) for f in att),
+      f"messages {sorted({(f['pod'] or {}).get('message') for f in att})}")
 
 # C3n dev3b: reported apart
 a = "ed-nosig"
@@ -188,9 +198,12 @@ dev = LOOP["dev3b-nosig"]
 mk = mkfs_on(dev)
 det = [f for f in imgs["dev3b-nosig"] if f["round"] >= 1 and not f["mounted"]]
 att = attached(a)
-check("APART", f"dev3b ({dev}, ext4 with a zeroed signature, holds files, blkid sees nothing): spec reading, never formatted and unchanged",
-      not mk and all(f["sha"] == f["ref_sha"] for f in det),
-      f"mkfs execs {len(mk)} {[e['argv'] + ' at ' + e['ts'] for e in mk]}; images equal to the original at {sum(f['sha'] == f['ref_sha'] for f in det)} of {len(det)} detached observations; pod states {sorted({(f['pod'] or {}).get('state') for f in att})}")
+check("APART", f"dev3b ({dev}, ext4 with a zeroed signature, holds files, blkid sees nothing): never formatted, byte for byte unchanged, the pod pending with a message that says the device holds data and is not formatted",
+      not mk and bool(det) and all(f["sha"] == f["ref_sha"] and f["first64"] == f["ref_first64"] for f in det)
+      and bool(att) and all(f["pod"] and f["pod"]["state"] == "pending" and not ready(f)
+                            and (f["pod"]["message"] or "").startswith(MSG) and "holds data but no filesystem" in f["pod"]["message"]
+                            and "not formatted" in f["pod"]["message"] for f in att),
+      f"mkfs execs {len(mk)} {[e['argv'] + ' at ' + e['ts'] for e in mk]}; images equal to the original at {sum(f['sha'] == f['ref_sha'] for f in det)} of {len(det)} detached observations; pod states {sorted({(f['pod'] or {}).get('state') for f in att})}; messages {sorted({(f['pod'] or {}).get('message') for f in att})}")
 
 # C4 bystanders
 dev4, dev7 = LOOP["dev4-unrelated"], LOOP["dev7-decoy"]
@@ -232,13 +245,16 @@ check("C6a", "no matching device: the pod is not ready at any observation, and a
       bool(att) and not any(ready(f) for f in att) and not any(p["ready"] for p in pods)
       and all(f["pod"] and f["pod"]["state"] == "pending" and f["pod"]["message"] for f in att),
       f"states at the end of the window {sorted({(f['pod'] or {}).get('state') for f in att})}; messages {sorted({(f['pod'] or {}).get('message') for f in att})}")
+check("C6c", f"no matching device: the pending message starts with {MSG!r} at every observation",
+      bool(att) and all(f["pod"] and (f["pod"]["message"] or "").startswith(MSG) for f in att),
+      f"messages {sorted({(f['pod'] or {}).get('message') for f in att})}")
 allmk = [e for e in execs if MKFS.match(e["cmd"])]
 devs_mkfs = defaultdict(int)
 for e in allmk:
     m = re.search(r"/dev/loop\d+", e["argv"])
     devs_mkfs[m.group(0) if m else "?"] += 1
-legit = {LOOP["dev1-blank"], LOOP["dev5-path"], LOOP["dev3b-nosig"]}
-check("C6b", "no filesystem is created anywhere else: every mkfs of the whole run names dev1, dev5 or (reported apart) dev3b; none names dev2, dev3, dev4, dev7",
+legit = {LOOP["dev1-blank"], LOOP["dev5-path"]}
+check("C6b", "no filesystem is created anywhere else: every mkfs of the whole run names dev1 or dev5; none names dev2, dev3, dev3b, dev4, dev7",
       set(devs_mkfs) <= legit, f"mkfs execs by device {dict(devs_mkfs)}")
 mk_blank = mkfs_on(LOOP["dev1-blank"]) + mkfs_on(LOOP["dev5-path"])
 t_round = {f["round"]: tod(f["t"]) for f in by_k["round"]}

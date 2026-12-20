@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # EDGE-305: one run (cluster, driver, assets, analysis). The cluster is left up for a look; `up.sh clean LOG` removes it.
 # Usage: LIVE_PREFIX=nca-bl-edge305 LIVE_SUBNET_PREFIX=172.31.252 LIVE_CLONE=t18 NCA_BIN=binary bash run.sh OUT_DIR
-#   product: NCA_BIN=~/nca123/rel/nca-99c364ed
-#   control: ~/nca123/bin/mutant helpers/EDGE-305/force-mkfs.patch ~/nca123/rel/mut-EDGE-305 99c364ed; NCA_BIN=~/nca123/rel/mut-EDGE-305
+#   product: NCA_BIN=~/nca123/rel/nca-9aa443fe
+#   control: ~/nca123/bin/mutant helpers/EDGE-305/force-mkfs.patch ~/nca123/rel/mut-EDGE-305 9aa443fe; NCA_BIN=~/nca123/rel/mut-EDGE-305
 set -u
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT="$(realpath -m "${1:?usage: run.sh OUT_DIR}")"

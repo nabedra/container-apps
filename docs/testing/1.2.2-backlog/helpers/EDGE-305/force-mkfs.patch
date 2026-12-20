@@ -1,6 +1,6 @@
 --- a/daemon/src/machine/volumes.rs
 +++ b/daemon/src/machine/volumes.rs
-@@ -712,7 +712,10 @@
+@@ -800,7 +800,10 @@
              tracing::info!(device = %dev, "formatted a new volume disk (ext4)");
              Ok(())
          }
