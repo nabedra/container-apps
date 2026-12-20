@@ -1,0 +1,183 @@
+{
+ "trial": 6,
+ "gate_ok": true,
+ "t_signal": 1797446582.626,
+ "signal_spread_s": 0.099,
+ "load_before": [
+  "11.19",
+  "10.87",
+  "11.83"
+ ],
+ "load_after": [
+  "9.78",
+  "10.57",
+  "11.71"
+ ],
+ "uptime_before": "19:43:00 up  7:51,  1 user,  load average: 11.19, 10.87, 11.83",
+ "mem_available_MiB": [
+  18444,
+  17257
+ ],
+ "host_during_burst": {
+  "host_idle_cores": 12.79,
+  "host_busy_cores": 2.89,
+  "host_cpus": 16,
+  "loadavg1_max": 11.19,
+  "psi_cpu_some_avg10_max": 21.21,
+  "psi_mem_some_avg10_max": 3.45
+ },
+ "kernel_kills": [
+  {
+   "t_kill": 1797446591.479,
+   "pid": 19899,
+   "comm": "burner",
+   "app": "res203-p1",
+   "victim_adj": 998,
+   "victim_anon_rss_MiB": 118.9,
+   "constraint": "CONSTRAINT_MEMCG",
+   "oom_memcg_is_machine": true,
+   "usage_MiB": 503.0,
+   "limit_MiB": 503.0,
+   "swap_usage_kb": 0,
+   "argmax_pid": 19899,
+   "argmax_matches_victim": true,
+   "top_scores": [
+    {
+     "pid": 19899,
+     "name": "burner",
+     "rss_pages": 30530,
+     "adj": 998,
+     "points": 158343
+    },
+    {
+     "pid": 7810,
+     "name": "burner",
+     "rss_pages": 25986,
+     "adj": 998,
+     "points": 153791
+    },
+    {
+     "pid": 6272,
+     "name": "burner",
+     "rss_pages": 25626,
+     "adj": 0,
+     "points": 25685
+    },
+    {
+     "pid": 5854,
+     "name": "nca",
+     "rss_pages": 17731,
+     "adj": 0,
+     "points": 17797
+    }
+   ],
+   "footprint_at_kill_MiB": 501.1,
+   "stats_anon_MiB": 489.1
+  }
+ ],
+ "kill_lines_in_window": 1,
+ "first_victim": "res203-p1",
+ "n_kills": 1,
+ "p1_restart_s_after_kernel_kill": 5.86,
+ "p1_die_to_start_s": 5.35,
+ "docker_die": [
+  [
+   "res203-p1",
+   "137",
+   1797446591.992
+  ]
+ ],
+ "docker_oom": [],
+ "docker_start": [
+  [
+   "res203-p1",
+   1797446597.343
+  ]
+ ],
+ "inspect_at_die": [
+  {
+   "app": "res203-p1",
+   "event_exit_code": "137",
+   "status": "exited",
+   "exit_code": 137,
+   "oom_killed": false,
+   "finished_at": "2026-12-16T18:43:11.698610383Z",
+   "inspected_at": 1797446592.303
+  }
+ ],
+ "container_after": {
+  "res203-p1": {
+   "status": "running",
+   "running": true,
+   "started_at": "2026-12-16T18:43:17.336814174Z",
+   "finished_at": "2026-12-16T18:43:11.698610383Z",
+   "exit_code": 0,
+   "oom_killed": false,
+   "restart_count": 0,
+   "same_container": true,
+   "new_start": true
+  },
+  "res203-p2": {
+   "status": "running",
+   "running": true,
+   "started_at": "2026-12-16T18:37:20.823459645Z",
+   "finished_at": "2026-12-16T18:37:13.732654936Z",
+   "exit_code": 0,
+   "oom_killed": false,
+   "restart_count": 0,
+   "same_container": true,
+   "new_start": false
+  },
+  "res203-p3": {
+   "status": "running",
+   "running": true,
+   "started_at": "2026-12-16T18:33:02.607370287Z",
+   "finished_at": "0001-01-01T00:00:00Z",
+   "exit_code": 0,
+   "oom_killed": false,
+   "restart_count": 0,
+   "same_container": true,
+   "new_start": false
+  }
+ },
+ "pod_trace": [
+  {
+   "t": 1797446596.833,
+   "app": "res203-p1",
+   "state": "failed",
+   "ready": false,
+   "message": "container exited with code 137 (6 exits)"
+  },
+  {
+   "t": 1797446598.495,
+   "app": "res203-p1",
+   "state": "ready",
+   "ready": true,
+   "message": null
+  }
+ ],
+ "burner_logs": {
+  "res203-p1": [
+   "1797446497.081 ramp-start held=0MiB rss=1.0MiB",
+   "1797446509.542 idle pid=1 target=200MiB ramp=10.0s",
+   "1797446511.786 released held=0MiB rss=0.9MiB",
+   "1797446582.668 ramp-start held=0MiB rss=0.9MiB",
+   "1797446597.421 idle pid=1 target=200MiB ramp=10.0s"
+  ],
+  "res203-p2": [
+   "1797446497.081 ramp-start held=0MiB rss=0.7MiB",
+   "1797446509.086 ramp-done held=160MiB rss=160.5MiB",
+   "1797446512.156 released held=0MiB rss=0.7MiB",
+   "1797446582.668 ramp-start held=0MiB rss=0.7MiB",
+   "1797446593.578 ramp-done held=160MiB rss=160.5MiB"
+  ],
+  "res203-p3": [
+   "1797445982.693 hold pid=1 target=100MiB",
+   "1797445984.297 holding held=100MiB rss=101.0MiB"
+  ]
+ },
+ "oom_kill_counter_series": [
+  6,
+  7
+ ]
+}
