@@ -1,0 +1,140 @@
+start 2026-12-20 20:28:25 UTC
+warning: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.3 (/home/dev/nca124/a4/daemon)
+    Finished `test` profile [optimized] target(s) in 57.88s
+     Running tests/v3_usage_backlog.rs (target/debug/deps/v3_usage_backlog-31424b685fca7eb2)
+
+running 1 test
+2026-12-20T20:29:35.568266Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+OBS  usage clock offset of the workers 790100619 ms; 00:00 UTC of the usage clock (2026-12-30) falls at real time 1797798699381; the earlier day is 2026-12-29
+OBS  deploy at 1797798579453 (t_m +119928 ms away): the apps are created at 1797798579454
+2026-12-20T20:29:40.569222Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:29:45.570346Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:29:50.571512Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:29:55.572576Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:30:00.573688Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:30:05.574714Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:30:10.575954Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:30:15.576774Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:30:20.577354Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:30:25.578213Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:30:30.580071Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+test a_settle_that_crosses_midnight_is_split_and_the_earlier_day_is_deleted has been running for over 60 seconds
+2026-12-20T20:30:35.581170Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:30:40.583130Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:30:45.585233Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:30:50.586271Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:30:55.587431Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:31:00.588656Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+OBS  the receiver answers 503 from t_m -14998 ms
+OBS  snapshot at t_m +28006 ms; pods [("mid-a", "0000000000000006", 14), ("mid-b", "0000000000000006", 14)]
+OBS  controller 0: usage_days rows of kind app (day, app, machine, pod_ms, dirty): [("2026-12-29", "mid-a", "0000000000000006", 119913, 1), ("2026-12-29", "mid-b", "0000000000000006", 119913, 1), ("2026-12-30", "mid-a", "0000000000000006", 21084, 1), ("2026-12-30", "mid-b", "0000000000000006", 21084, 1)]; settled (usage clock minus 00:00): [("0000000000000004", 21038), ("0000000000000005", 21064), ("0000000000000006", 21084)]
+OK   controller 0, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): pod_ms: got 119913, oracle 119913.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 0, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): cpu_reserved_core_ms: got 59956, oracle 59956.5, diff -0.5, allowed +-12.5 -> ok
+OK   controller 0, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): memory_reserved_mib_ms: got 30697728, oracle 30697728.0, diff +0.0, allowed +-6400.0 -> ok
+OK   controller 0, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): pod_ms: got 140997, oracle 140997.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 0, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): cpu_reserved_core_ms: got 70498, oracle 70498.5, diff -0.5, allowed +-12.5 -> ok
+OK   controller 0, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): memory_reserved_mib_ms: got 36095232, oracle 36095232.0, diff +0.0, allowed +-6400.0 -> ok
+OK   controller 0, mid-a: the row of 2026-12-30 holds the time after 00:00 UTC: 21084 ms (2026-12-29: 119913 ms)
+OK   controller 0, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): pod_ms: got 119913, oracle 119913.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 0, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): cpu_reserved_core_ms: got 29978, oracle 29978.2, diff -0.2, allowed +-6.2 -> ok
+OK   controller 0, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): memory_reserved_mib_ms: got 15348864, oracle 15348864.0, diff +0.0, allowed +-3200.0 -> ok
+OK   controller 0, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): pod_ms: got 140997, oracle 140997.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 0, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): cpu_reserved_core_ms: got 35249, oracle 35249.2, diff -0.2, allowed +-6.2 -> ok
+OK   controller 0, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): memory_reserved_mib_ms: got 18047616, oracle 18047616.0, diff +0.0, allowed +-3200.0 -> ok
+OK   controller 0, mid-b: the row of 2026-12-30 holds the time after 00:00 UTC: 21084 ms (2026-12-29: 119913 ms)
+OBS  controller 1: usage_days rows of kind app (day, app, machine, pod_ms, dirty): [("2026-12-29", "mid-a", "0000000000000006", 119913, 1), ("2026-12-29", "mid-b", "0000000000000006", 119913, 1), ("2026-12-30", "mid-a", "0000000000000006", 21084, 1), ("2026-12-30", "mid-b", "0000000000000006", 21084, 1)]; settled (usage clock minus 00:00): [("0000000000000004", 21038), ("0000000000000005", 21064), ("0000000000000006", 21084)]
+OK   controller 1, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): pod_ms: got 119913, oracle 119913.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 1, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): cpu_reserved_core_ms: got 59956, oracle 59956.5, diff -0.5, allowed +-12.5 -> ok
+OK   controller 1, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): memory_reserved_mib_ms: got 30697728, oracle 30697728.0, diff +0.0, allowed +-6400.0 -> ok
+OK   controller 1, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): pod_ms: got 140997, oracle 140997.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 1, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): cpu_reserved_core_ms: got 70498, oracle 70498.5, diff -0.5, allowed +-12.5 -> ok
+OK   controller 1, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): memory_reserved_mib_ms: got 36095232, oracle 36095232.0, diff +0.0, allowed +-6400.0 -> ok
+OK   controller 1, mid-a: the row of 2026-12-30 holds the time after 00:00 UTC: 21084 ms (2026-12-29: 119913 ms)
+OK   controller 1, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): pod_ms: got 119913, oracle 119913.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 1, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): cpu_reserved_core_ms: got 29978, oracle 29978.2, diff -0.2, allowed +-6.2 -> ok
+OK   controller 1, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): memory_reserved_mib_ms: got 15348864, oracle 15348864.0, diff +0.0, allowed +-3200.0 -> ok
+OK   controller 1, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): pod_ms: got 140997, oracle 140997.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 1, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): cpu_reserved_core_ms: got 35249, oracle 35249.2, diff -0.2, allowed +-6.2 -> ok
+OK   controller 1, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): memory_reserved_mib_ms: got 18047616, oracle 18047616.0, diff +0.0, allowed +-3200.0 -> ok
+OK   controller 1, mid-b: the row of 2026-12-30 holds the time after 00:00 UTC: 21084 ms (2026-12-29: 119913 ms)
+OBS  controller 2: usage_days rows of kind app (day, app, machine, pod_ms, dirty): [("2026-12-29", "mid-a", "0000000000000006", 119913, 1), ("2026-12-29", "mid-b", "0000000000000006", 119913, 1), ("2026-12-30", "mid-a", "0000000000000006", 21084, 1), ("2026-12-30", "mid-b", "0000000000000006", 21084, 1)]; settled (usage clock minus 00:00): [("0000000000000004", 21038), ("0000000000000005", 21064), ("0000000000000006", 21084)]
+OK   controller 2, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): pod_ms: got 119913, oracle 119913.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 2, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): cpu_reserved_core_ms: got 59956, oracle 59956.5, diff -0.5, allowed +-12.5 -> ok
+OK   controller 2, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): memory_reserved_mib_ms: got 30697728, oracle 30697728.0, diff +0.0, allowed +-6400.0 -> ok
+OK   controller 2, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): pod_ms: got 140997, oracle 140997.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 2, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): cpu_reserved_core_ms: got 70498, oracle 70498.5, diff -0.5, allowed +-12.5 -> ok
+OK   controller 2, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): memory_reserved_mib_ms: got 36095232, oracle 36095232.0, diff +0.0, allowed +-6400.0 -> ok
+OK   controller 2, mid-a: the row of 2026-12-30 holds the time after 00:00 UTC: 21084 ms (2026-12-29: 119913 ms)
+OK   controller 2, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): pod_ms: got 119913, oracle 119913.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 2, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): cpu_reserved_core_ms: got 29978, oracle 29978.2, diff -0.2, allowed +-6.2 -> ok
+OK   controller 2, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (119913 ms): memory_reserved_mib_ms: got 15348864, oracle 15348864.0, diff +0.0, allowed +-3200.0 -> ok
+OK   controller 2, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): pod_ms: got 140997, oracle 140997.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 2, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): cpu_reserved_core_ms: got 35249, oracle 35249.2, diff -0.2, allowed +-6.2 -> ok
+OK   controller 2, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (140997 ms): memory_reserved_mib_ms: got 18047616, oracle 18047616.0, diff +0.0, allowed +-3200.0 -> ok
+OK   controller 2, mid-b: the row of 2026-12-30 holds the time after 00:00 UTC: 21084 ms (2026-12-29: 119913 ms)
+OBS  the receiver answers 200 again from t_m +28008 ms
+OBS  t_m +28011 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 1), ("mid-b", "0000000000000006", 1)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", Some(12), -790107431), ("mid-b", Some(12), -790107431)]
+OBS  t_m +28015 ms: rows of 2026-12-29 on controllers 0, 1, 2: [2, 2, 2]; undelivered 1
+OBS  t_m +38127 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 1), ("mid-b", "0000000000000006", 1)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", Some(12), -790107431), ("mid-b", Some(12), -790107431)]
+OBS  t_m +48231 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 1), ("mid-b", "0000000000000006", 1)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", Some(12), -790107431), ("mid-b", Some(12), -790107431)]
+OBS  t_m +58324 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 1), ("mid-b", "0000000000000006", 1)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", None, -790107431), ("mid-b", None, -790107431)]
+OBS  nothing is undelivered from t_m +58324 ms
+OBS  t_m +68430 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 0), ("mid-b", "0000000000000006", 0)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", None, -790034432), ("mid-b", None, -790034432)]
+OBS  t_m +78540 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 0), ("mid-b", "0000000000000006", 0)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", None, -790023932), ("mid-b", None, -790023932)]
+OBS  t_m +88649 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 0), ("mid-b", "0000000000000006", 0)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", None, -790013427), ("mid-b", None, -790013427)]
+OBS  t_m +98765 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 0), ("mid-b", "0000000000000006", 0)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", None, -790003431), ("mid-b", None, -790003431)]
+OBS  t_m +108885 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 0), ("mid-b", "0000000000000006", 0)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", None, -789992932), ("mid-b", None, -789992932)]
+OBS  t_m +119027 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 0), ("mid-b", "0000000000000006", 0)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", None, -789982407), ("mid-b", None, -789982407)]
+2026-12-20T20:33:43.722592Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-20T20:33:43.774564Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-20T20:33:43.829926Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-20T20:33:45.124875Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-20T20:33:46.146859Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+FAIL once the records that end after midnight are acknowledged (6 batches hold one, 0 unacknowledged []; nothing undelivered from t_m Some(+58324) ms) and every machine has settled past midnight, no controller holds a usage_days row of 2026-12-29: rows of 2026-12-29 gone from t_m None ms (controllers: [2, 2, 2])
+OK   every worker's last committed settle is past midnight on every controller (settled minus 00:00: [[Some(111046), Some(111072), Some(111095)], [Some(111046), Some(111072), Some(111095)], [Some(111046), Some(111072), Some(111095)]])
+OK   the rows of 2026-12-30 (the pods still run) are still there on every controller
+2026-12-20T20:33:57.044532Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-20T20:33:57.045354Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-20T20:33:57.257237Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-20T20:33:57.591736Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-20T20:33:59.217696Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-20T20:33:59.735847Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+OBS  waiting for two seals after the last stop (20222 ms ago): newest record end Some(+9689) ms from the last stop; 26 requests; usage.sealed_at on the controllers [Some(19612), Some(19612), Some(19612)]
+OBS  waiting for two seals after the last stop (40306 ms ago): newest record end Some(+9689) ms from the last stop; 26 requests; usage.sealed_at on the controllers [Some(39618), Some(39618), Some(39618)]
+OBS  waiting for two seals after the last stop (60379 ms ago): newest record end Some(+9689) ms from the last stop; 26 requests; usage.sealed_at on the controllers [Some(60119), Some(60119), Some(60119)]
+OBS  waiting for two seals after the last stop (80450 ms ago): newest record end Some(+9689) ms from the last stop; 26 requests; usage.sealed_at on the controllers [Some(70618), Some(70618), Some(70618)]
+OBS  waiting for two seals after the last stop (100524 ms ago): newest record end Some(+9689) ms from the last stop; 26 requests; usage.sealed_at on the controllers [Some(91123), Some(91123), Some(91123)]
+FAIL two seals were heard after the last stop within 120 s: newest record end Some(+9689) ms from the last stop; 26 requests, the last Some(110322) ms ago, answered Some(Some(Status(200))); usage tables on the controllers [Some(Counts { outbox: 0, outbox_seqs: [], days: 8, keys: 5, webhook: 1, series: Some((1, 21)), sealed_at: Some(1797798940129) }), Some(Counts { outbox: 0, outbox_seqs: [], days: 8, keys: 5, webhook: 1, series: Some((1, 21)), sealed_at: Some(1797798940129) }), Some(Counts { outbox: 0, outbox_seqs: [], days: 8, keys: 5, webhook: 1, series: Some((1, 21)), sealed_at: Some(1797798940129) })]; GET /v3/usage-webhook Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": Null, "undelivered": Number(0), "url": String("https://127.0.0.1:41599/nca/usage"), "version": Number(1)})
+OK   nothing is undelivered after the last stop (undelivered 0)
+OBS  after the pods stopped and everything was delivered: rows of 2026-12-29 gone at t_m Some(+248735) ms (Some(2) ms after the check began); rows of (2026-12-29, 2026-12-30) per controller now [(0, 2), (0, 2), (0, 2)]
+OK   mid-a: the records on both sides of midnight sum to the pod's interval (248293 ms) within 25 ms: pod_ms: got 248293, oracle 248293.0, diff +0.0, allowed +-25.0 -> ok
+OK   mid-a: the records on both sides of midnight sum to the pod's interval (248293 ms) within 25 ms: cpu_reserved_core_ms: got 124146, oracle 124146.5, diff -0.5, allowed +-12.5 -> ok
+OK   mid-a: the records on both sides of midnight sum to the pod's interval (248293 ms) within 25 ms: memory_reserved_mib_ms: got 63563008, oracle 63563008.0, diff +0.0, allowed +-6400.0 -> ok
+OBS  mid-a: records ending at or before real 00:00 110994 ms of pod_ms, records starting at or after it 67292 ms, records straddling it [(-6812, 66187, 70007)]; 19 records
+OK   mid-b: the records on both sides of midnight sum to the pod's interval (248542 ms) within 25 ms: pod_ms: got 248542, oracle 248542.0, diff +0.0, allowed +-25.0 -> ok
+OK   mid-b: the records on both sides of midnight sum to the pod's interval (248542 ms) within 25 ms: cpu_reserved_core_ms: got 62135, oracle 62135.5, diff -0.5, allowed +-6.2 -> ok
+OK   mid-b: the records on both sides of midnight sum to the pod's interval (248542 ms) within 25 ms: memory_reserved_mib_ms: got 31813376, oracle 31813376.0, diff +0.0, allowed +-3200.0 -> ok
+OBS  mid-b: records ending at or before real 00:00 110994 ms of pod_ms, records starting at or after it 67541 ms, records straddling it [(-6812, 66187, 70007)]; 19 records
+OK   for each resource the start of a record equals the end of the one before in time []
+
+thread 'a_settle_that_crosses_midnight_is_split_and_the_earlier_day_is_deleted' (3229814) panicked at tests/v3_usage_backlog.rs:265:9:
+VUSE-003: 2 observation(s) were false:
+once the records that end after midnight are acknowledged (6 batches hold one, 0 unacknowledged []; nothing undelivered from t_m Some(+58324) ms) and every machine has settled past midnight, no controller holds a usage_days row of 2026-12-29: rows of 2026-12-29 gone from t_m None ms (controllers: [2, 2, 2])
+two seals were heard after the last stop within 120 s: newest record end Some(+9689) ms from the last stop; 26 requests, the last Some(110322) ms ago, answered Some(Some(Status(200))); usage tables on the controllers [Some(Counts { outbox: 0, outbox_seqs: [], days: 8, keys: 5, webhook: 1, series: Some((1, 21)), sealed_at: Some(1797798940129) }), Some(Counts { outbox: 0, outbox_seqs: [], days: 8, keys: 5, webhook: 1, series: Some((1, 21)), sealed_at: Some(1797798940129) }), Some(Counts { outbox: 0, outbox_seqs: [], days: 8, keys: 5, webhook: 1, series: Some((1, 21)), sealed_at: Some(1797798940129) })]; GET /v3/usage-webhook Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": Null, "undelivered": Number(0), "url": String("https://127.0.0.1:41599/nca/usage"), "version": Number(1)})
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test a_settle_that_crosses_midnight_is_split_and_the_earlier_day_is_deleted ... FAILED
+
+failures:
+
+failures:
+    a_settle_that_crosses_midnight_is_split_and_the_earlier_day_is_deleted
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 373.61s
+
+error: test failed, to rerun pass `--test v3_usage_backlog`
+cg exit 101
+end 2026-12-20 20:35:48 UTC

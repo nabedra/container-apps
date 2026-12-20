@@ -1,0 +1,17 @@
+warning: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.3 (/home/dev/nca124/a4/daemon)
+warning: value assigned to `flip_ms` is never read
+   --> tests/v3_usage_backlog.rs:690:23
+    |
+690 |     let mut flip_ms = 0i64;
+    |                       ^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nabedra-container-apps` (test "v3_usage_backlog") generated 1 warning
+    Finished `test` profile [optimized] target(s) in 9m 28s
+  Executable tests/v3_usage_backlog.rs (target/debug/deps/v3_usage_backlog-31424b685fca7eb2)
