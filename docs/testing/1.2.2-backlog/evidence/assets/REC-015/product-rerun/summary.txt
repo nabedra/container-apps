@@ -1,0 +1,16 @@
+kind (b): 4 rounds, seeds [2, 4, 40, 46]
+  members: {'m4': 1, 'm5': 3}  reboot by docker restart: 2  stop/change/start: 2
+  pods before the reboot: min 3 max 7
+  app kinds in the base apps: {'P': 2, 'N': 5, 'H': 1}  releases: {None: 2, 'scale_down': 1, 'remove_app': 1}  adds: {None: 3, 'scale_up': 1, 'new_app': 0}
+  worst Ready offset from the daemon's start per round: max (5.58, 46)  sorted [2.58, 4.82, 5.04, 5.58]
+  PRE: 4 true of 4
+  STOPPED: 4 true of 4
+  CUT: 4 true of 4
+  CACHE: 4 true of 4
+  VIEW: 4 true of 4
+  FOLLOW: 6 true of 6
+  load average (1 min) at the start of a round: min 6.18 max 23.61
+  cut held from the daemon's start to the lift (s): min 51.4 max 51.5
+  the daemon's own Ready report of the last instance (s after its start): sorted [15.48, 15.6, 15.83, 28.13]
+  CUT as written in the expectation, recomputed from the saved values: 4 true of 4; curl exit 28 in 24 of 24 probes; smallest DROP counter 34; cut applied before the daemon's start by 0.91 to 1.8 s
+  stored view read before the reboot: {'machine_is_member': 4, 'cursor_column_equals_body': 4, 'leader_is_voter': 4, 'voters_listed': 4} of 4

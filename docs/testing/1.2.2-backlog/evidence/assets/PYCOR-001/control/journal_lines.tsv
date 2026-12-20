@@ -1,0 +1,13 @@
+entry	machine	audit	line
+m1	m1	True	2026-12-16T19:26:10+00:00 m1 nca[504]: 2026-12-16T19:26:10.050138Z  INFO nca::audit: audit action="secret.set" subject="secret/p001c-m1-sec" actor="token/ee768ce76544" outcome="ok" request_id="req_fe18496030ee41b1ad3ef3c6bf23e247"
+m1	m1	True	2026-12-16T19:26:13+00:00 m1 nca[504]: 2026-12-16T19:26:13.579145Z  INFO nca::audit: audit action="secret.removed" subject="secret/p001c-m1-sec" actor="token/ee768ce76544" outcome="ok" request_id="req_798ecdf842424454861add05f31cd7d3"
+m2	m1	True	2026-12-16T19:26:13+00:00 m1 nca[504]: 2026-12-16T19:26:13.579145Z  INFO nca::audit: audit action="secret.removed" subject="secret/p001c-m1-sec" actor="token/ee768ce76544" outcome="ok" request_id="req_798ecdf842424454861add05f31cd7d3"
+m2	m1	True	2026-12-16T19:26:19+00:00 m1 nca[504]: 2026-12-16T19:26:19.759403Z  INFO nca::audit: audit action="secret.set" subject="secret/p001c-m2-sec" actor="token/ee768ce76544" outcome="ok" request_id="req_231b1cf05eaf41a8bd242c021b971262"
+m2	m1	True	2026-12-16T19:26:24+00:00 m1 nca[504]: 2026-12-16T19:26:24.752134Z  INFO nca::audit: audit action="secret.removed" subject="secret/p001c-m2-sec" actor="token/ee768ce76544" outcome="ok" request_id="req_af02da48c5924800bc118eb2bfe2d790"
+m4	m1	True	2026-12-16T19:26:24+00:00 m1 nca[504]: 2026-12-16T19:26:24.752134Z  INFO nca::audit: audit action="secret.removed" subject="secret/p001c-m2-sec" actor="token/ee768ce76544" outcome="ok" request_id="req_af02da48c5924800bc118eb2bfe2d790"
+m4	m1	False	2026-12-16T19:26:26+00:00 m1 nca[504]: 2026-12-16T19:26:26.616696Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m4	m1	True	2026-12-16T19:26:29+00:00 m1 nca[504]: 2026-12-16T19:26:29.915485Z  INFO nca::audit: audit action="secret.set" subject="secret/p001c-m4-sec" actor="token/ee768ce76544" outcome="ok" request_id="req_5704cde4132d4a5c993c600cb1fc25d4"
+m4	m1	False	2026-12-16T19:26:31+00:00 m1 nca[504]: 2026-12-16T19:26:31.316727Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=4) failed to send a heartbeat: Err(Elapsed(()))
+m4	m1	False	2026-12-16T19:26:31+00:00 m1 nca[504]: 2026-12-16T19:26:31.615878Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=4) failed to send a heartbeat: Err(Elapsed(()))
+m4	m1	False	2026-12-16T19:26:31+00:00 m1 nca[504]: 2026-12-16T19:26:31.867392Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=4) failed to send a heartbeat: Err(Elapsed(()))
+m4	m1	True	2026-12-16T19:26:34+00:00 m1 nca[504]: 2026-12-16T19:26:34.329592Z  INFO nca::audit: audit action="secret.removed" subject="secret/p001c-m4-sec" actor="token/ee768ce76544" outcome="ok" request_id="req_e4b19f230e4c47018398a8b41ad5a336"

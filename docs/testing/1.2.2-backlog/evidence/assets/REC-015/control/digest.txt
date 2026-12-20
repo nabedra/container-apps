@@ -1,0 +1,5 @@
+seed mode member pods(before>after) split ops | checks true/total | worst ready s (cache) | released gone s | added worst s | view cursor before>after | load start>end | false checks
+  2 b m5 5 S scale:a | 5/7 | 0 | 3.07 | 0 | 70>96 | ['12.72', '12.50', '21.72']>['7.31', '10.74', '20.14'] | ['CUT: from M each of the 3 voters times o', 'CACHE (b): every instance of the cached ']
+  4 b m4 4 S remove:a,scale:b | 5/7 | 0 | 0.74 | 13.41 | 124>152 | ['7.31', '10.74', '20.14']>['12.19', '10.71', '19.08'] | ['CUT: from M each of the 3 voters times o', 'CACHE (b): every instance of the cached ']
+ 40 b m5 3 R - | 4/6 | 0 | 0.0 | 0 | 168>186 | ['12.19', '10.71', '19.08']>['15.45', '12.62', '18.89'] | ['CUT: from M each of the 3 voters times o', 'CACHE (b): every instance of the cached ']
+rounds with every check true: a 0 of 0, b 0 of 3

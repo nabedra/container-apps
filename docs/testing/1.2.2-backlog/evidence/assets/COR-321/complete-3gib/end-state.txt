@@ -1,0 +1,18 @@
+== data gone: NFS server /export
+total 8
+drwxr-xr-x 2 root root 4096 Dec 20 13:23 .
+drwxr-xr-x 1 root root 4096 Dec 20 12:48 ..
+0	/export
+/dev/sdd       1007G  535G  421G  56% /export
+== docker volume
+nca-bl-cor321-nfsdata /var/lib/docker/volumes/nca-bl-cor321-nfsdata/_data
+0	/var/lib/docker/volumes/nca-bl-cor321-nfsdata/_data
+== mounts on m1 (NFS)
+no nfs mount left
+== daemon log of m1 around the first measurement (volume/measure/mount lines)
+2026-12-20T12:53:02+00:00 m1 nca[1738]: 2026-12-20T12:53:02.566072Z  INFO nabedra_container_apps::machine::volumes: mounted a provisioned volume volume=v-ec500e48743b3e49 path=/var/lib/nca/volumes/_mounts/v-ec500e48743b3e49
+2026-12-20T13:05:13+00:00 m1 nca[1738]: 2026-12-20T13:05:13.024745Z  INFO nabedra_container_apps::machine::volumes: unmounted a provisioned volume volume=v-ec500e48743b3e49
+2026-12-20T13:11:10+00:00 m1 nca[1738]: 2026-12-20T13:11:10.612710Z  INFO nabedra_container_apps::machine::volumes: mounted a provisioned volume volume=v-ec500e48743b3e49 path=/var/lib/nca/volumes/_mounts/v-ec500e48743b3e49
+2026-12-20T13:23:23+00:00 m1 nca[1738]: 2026-12-20T13:23:23.835653Z  INFO nabedra_container_apps::machine::volumes: unmounted a provisioned volume volume=v-ec500e48743b3e49
+== m1 sizes of journal
+403
