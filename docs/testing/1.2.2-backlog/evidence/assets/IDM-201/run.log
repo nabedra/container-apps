@@ -1,0 +1,150 @@
+commit f3cba29136f8a9605de1c10082306dfaa5ad18c7  python Python 3.14.4
+mode product binary /home/dev/nca123/rel/nca-9aa443fe sha256 b39d8312df34541d0f8eff3a296ff11ca790ba06afc472c05b7145409f9c25b6
+sdk tree sha256 3cf3d8cbd0af675e1aa13f5293b23e62e79e107eb046dab2182d8daceb93752b
+uptime  13:02:22 up 13:45,  1 user,  load average: 9.97, 11.71, 9.13
+IDM-201 tag i2 parts ['1', '2', '3', '4', '5', '6'] control False sdk sdk/python/src of this clone
+load average at the start: 9.33 11.55 9.09
+ok   cluster: 3 voters ['0000000000000001', '0000000000000002', '0000000000000004'], quorum True, 4 machines, leader 0000000000000004
+== part 1: 20 apps, 4 jobs, a mover app; load 9.33 11.55 9.09
+ok   1 setup: the 20 apps ready within 4 minutes
+setup done: cluster revision 27, leader m4, load 10.84 11.68 9.23
+1a: base revision 27, 360 calls (seed 1), load 10.84 11.68 9.23
+ok   1a 360 of 360 calls unchanged with revision 27 (300 of 300 app calls, 60 of 60 job calls)
+ok   1a cluster revision after the calls 27 (before 27)
+ok   1a histories, generations, pods, versions, job versions and runs equal to the base: equal
+ok   1a event list (all pages) equal: 119 events before, 119 after 
+ok   1a containers (id, start time, restart count, status) of 24 on 4 machines equal: equal
+ok   1a container lifecycle events in Docker in the window: 0 
+ok   1a registry manifest/blob requests: 76 before, 76 after
+Traceback (most recent call last):
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/IDM-201/check.py", line 848, in main
+    fn()
+    ~~^^
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/IDM-201/check.py", line 844, in <lambda>
+    for part, fn in (("1", lambda: part1(admin_cl)), ("2", lambda: part_race("2", admin_cl)), ("3", lambda: part_race("3", admin_cl)),
+                                   ~~~~~^^^^^^^^^^
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/IDM-201/check.py", line 368, in part1
+    save_gz("snap-1a-base.json.gz", B0)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/IDM-201/check.py", line 437, in save_gz
+    json.dump(obj, f, default=lambda o: list(o) if isinstance(o, tuple) else str(o), sort_keys=True)
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/json/__init__.py", line 181, in dump
+    for chunk in iterable:
+                 ^^^^^^^^
+  File "/usr/lib/python3.14/json/encoder.py", line 444, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "/usr/lib/python3.14/json/encoder.py", line 413, in _iterencode_dict
+    yield from chunks
+  File "/usr/lib/python3.14/json/encoder.py", line 381, in _iterencode_dict
+    raise TypeError(f'keys must be str, int, float, bool or None, '
+                    f'not {key.__class__.__name__}')
+TypeError: keys must be str, int, float, bool or None, not tuple
+when serializing dict item 'containers'
+FAIL part 1 stopped with TypeError: keys must be str, int, float, bool or None, not tuple
+== part 2: 20 seeds, 8 clients; load 11.50 11.77 9.31
+ok   2 seed 1: actions {'created': 1, 'unchanged': 7}, errors 0, revisions [28] (before 27, after 28), overlap True (start offsets [1.09, 0.69, 0.0, 1.27, 2.82, 0.93, 1.51, 3.0] ms, ends [55.11, 81.36, 101.49, 100.09, 79.88, 103.62, 79.65, 100.35] ms), history [(28,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m1': 3, 'm2': 3, 'm4': 2}
+ok   2 seed 2: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [30] (before 29, after 30), overlap True (start offsets [0.68, 0.89, 0.0, 2.93, 4.18, 2.54, 3.51, 4.73] ms, ends [265.34, 296.96, 157.11, 269.79, 264.96, 297.47, 269.42, 297.25] ms), history [(30,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m4': 2, 'm1': 3, 'm2': 3}
+ok   2 seed 3: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [32] (before 31, after 32), overlap True (start offsets [2.78, 0.0, 0.34, 3.26, 1.13, 0.88, 4.02, 1.64] ms, ends [105.25, 61.84, 114.72, 74.25, 114.46, 105.05, 80.87, 105.5] ms), history [(32,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m1': 3, 'm4': 2, 'm2': 3}
+ok   2 seed 4: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [34] (before 33, after 34), overlap True (start offsets [0.0, 1.37, 3.56, 3.22, 3.0, 0.97, 2.1, 0.73] ms, ends [211.66, 236.37, 86.14, 211.96, 178.22, 184.38, 134.43, 236.61] ms), history [(34,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m2': 3, 'm1': 3, 'm4': 2}
+ok   2 seed 5: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [36] (before 35, after 36), overlap True (start offsets [3.61, 4.45, 0.66, 2.5, 1.19, 3.93, 2.81, 0.0] ms, ends [267.12, 268.01, 128.3, 133.31, 267.72, 266.39, 266.73, 267.39] ms), history [(36,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m1': 3, 'm2': 3, 'm4': 2}
+ok   2 seed 6: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [38] (before 37, after 38), overlap True (start offsets [4.61, 3.1, 1.23, 0.0, 1.95, 0.84, 3.99, 3.5] ms, ends [137.34, 138.05, 62.11, 62.48, 139.14, 94.73, 139.73, 95.29] ms), history [(38,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m4': 2, 'm2': 3, 'm1': 3}
+ok   2 seed 7: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [40] (before 39, after 40), overlap True (start offsets [2.98, 0.0, 2.38, 0.2, 2.06, 0.73, 0.54, 1.35] ms, ends [98.56, 56.63, 87.94, 107.41, 112.07, 112.42, 107.15, 87.58] ms), history [(40,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m1': 3, 'm2': 3, 'm4': 2}
+ok   2 seed 8: actions {'created': 1, 'unchanged': 7}, errors 0, revisions [42] (before 41, after 42), overlap True (start offsets [0.0, 1.02, 4.58, 0.4, 6.13, 1.75, 1.51, 5.41] ms, ends [86.08, 327.59, 270.37, 159.42, 338.37, 274.75, 247.88, 328.17] ms), history [(42,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m4': 2, 'm1': 3, 'm2': 3}
+ok   2 seed 9: actions {'created': 1, 'unchanged': 7}, errors 0, revisions [44] (before 43, after 44), overlap True (start offsets [0.74, 1.42, 2.74, 0.97, 4.2, 3.02, 3.79, 0.0] ms, ends [50.12, 130.41, 86.5, 128.3, 118.8, 119.16, 129.34, 59.25] ms), history [(44,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m1': 3, 'm2': 3, 'm4': 2}
+ok   2 seed 10: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [46] (before 45, after 46), overlap True (start offsets [6.27, 5.65, 4.62, 0.0, 4.08, 3.48, 2.79, 3.21] ms, ends [265.67, 206.39, 266.0, 303.13, 303.41, 300.12, 225.08, 274.63] ms), history [(46,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m4': 2, 'm2': 3, 'm1': 3}
+ok   2 seed 11: actions {'created': 1, 'unchanged': 7}, errors 0, revisions [48] (before 47, after 48), overlap True (start offsets [0.32, 1.57, 2.13, 2.84, 0.0, 0.89, 0.18, 2.64] ms, ends [393.97, 394.58, 375.29, 375.56, 394.36, 394.91, 394.74, 393.72] ms), history [(48,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m2': 3, 'm1': 3, 'm4': 2}
+ok   2 seed 12: actions {'created': 1, 'unchanged': 7}, errors 0, revisions [50] (before 49, after 50), overlap True (start offsets [0.0, 1.52, 1.19, 4.7, 3.87, 4.99, 2.12, 4.23] ms, ends [58.33, 66.53, 86.12, 107.23, 107.82, 99.93, 99.64, 107.57] ms), history [(50,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m1': 3, 'm2': 3, 'm4': 2}
+ok   2 seed 13: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [52] (before 51, after 52), overlap True (start offsets [3.21, 2.32, 0.71, 0.26, 3.49, 2.84, 0.0, 0.58] ms, ends [96.68, 84.32, 84.72, 96.2, 95.55, 61.64, 84.11, 84.54] ms), history [(52,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m1': 3, 'm2': 3, 'm4': 2}
+ok   2 seed 14: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [54] (before 53, after 54), overlap True (start offsets [0.96, 0.0, 1.75, 1.93, 3.38, 1.59, 3.71, 0.69] ms, ends [203.07, 150.02, 123.33, 241.66, 203.48, 198.51, 241.93, 242.14] ms), history [(54,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m1': 3, 'm4': 2, 'm2': 3}
+ok   2 seed 15: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [56] (before 55, after 56), overlap True (start offsets [0.0, 5.54, 0.53, 3.68, 1.42, 0.79, 4.14, 5.05] ms, ends [103.47, 98.41, 54.8, 78.96, 100.65, 79.17, 100.88, 77.78] ms), history [(56,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m2': 3, 'm4': 2, 'm1': 3}
+ok   2 seed 16: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [58] (before 57, after 58), overlap True (start offsets [0.0, 8.35, 6.6, 1.26, 0.84, 1.46, 4.72, 2.41] ms, ends [84.89, 112.2, 116.83, 59.64, 69.55, 116.65, 116.35, 82.13] ms), history [(58,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m2': 3, 'm1': 3, 'm4': 2}
+ok   2 seed 17: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [60] (before 59, after 60), overlap True (start offsets [0.39, 0.0, 1.49, 3.34, 1.13, 1.96, 1.02, 3.11] ms, ends [60.43, 61.22, 91.33, 91.78, 44.54, 82.69, 91.59, 92.03] ms), history [(60,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m1': 3, 'm2': 3, 'm4': 2}
+ok   2 seed 18: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [62] (before 61, after 62), overlap True (start offsets [6.24, 5.82, 1.03, 1.23, 6.86, 0.81, 6.45, 0.0] ms, ends [169.09, 168.36, 138.74, 168.72, 95.86, 120.83, 121.16, 93.66] ms), history [(62,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m2': 3, 'm1': 3, 'm4': 2}
+ok   2 seed 19: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [64] (before 63, after 64), overlap True (start offsets [3.67, 1.03, 0.36, 0.88, 1.54, 1.28, 2.18, 0.0] ms, ends [267.26, 267.54, 348.27, 292.58, 228.84, 350.0, 348.08, 347.68] ms), history [(64,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m4': 2, 'm1': 3, 'm2': 3}
+ok   2 seed 20: actions {'created': 1, 'unchanged': 7}, errors 0, revisions [66] (before 65, after 66), overlap True (start offsets [0.0, 1.97, 0.66, 2.93, 4.05, 3.42, 2.53, 1.19] ms, ends [97.49, 157.51, 231.55, 232.07, 232.71, 157.1, 112.23, 108.0] ms), history [(66,)], generations [1], deployment generations [1], pods [1], events created 1 updated 0 scheduled 1, docker {'create': 1, 'start': 1}, ready True, controllers {'m2': 3, 'm1': 3, 'm4': 2}
+FAIL 2 all containers of the parts' apps removed at the end: 1 left
+2: 20 of 20 seeds as expected; load 12.38 10.85 9.29
+== part 3: 20 seeds, 8 clients; load 12.38 10.85 9.29
+ok   3 seed 1: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [68] (before 67, after 68), overlap True (start offsets [1.76, 0.59, 0.0, 1.18, 2.7, 3.26, 4.6, 7.52] ms, ends [218.28, 145.96, 224.37, 204.55, 224.75, 204.98, 225.15, 144.96] ms), history [(68,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m1': 3, 'm2': 3, 'm4': 2}
+ok   3 seed 2: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [74] (before 73, after 74), overlap True (start offsets [0.76, 1.24, 0.0, 3.87, 4.25, 3.06, 4.94, 5.34] ms, ends [201.86, 147.39, 117.96, 202.62, 213.4, 204.02, 202.97, 203.27] ms), history [(74,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m4': 2, 'm1': 3, 'm2': 3}
+ok   3 seed 3: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [80] (before 79, after 80), overlap True (start offsets [2.32, 0.27, 0.0, 3.35, 1.14, 0.98, 4.08, 1.67] ms, ends [213.13, 117.55, 141.29, 201.18, 245.18, 213.49, 245.71, 212.79] ms), history [(80,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m1': 3, 'm4': 2, 'm2': 3}
+ok   3 seed 4: actions {'created': 1, 'unchanged': 7}, errors 0, revisions [86] (before 85, after 86), overlap True (start offsets [0.0, 1.51, 4.5, 3.12, 3.46, 1.16, 1.99, 0.67] ms, ends [61.41, 294.17, 236.76, 383.48, 169.59, 294.51, 235.72, 381.27] ms), history [(86,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m2': 3, 'm1': 3, 'm4': 2}
+ok   3 seed 5: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [92] (before 91, after 92), overlap True (start offsets [2.63, 3.84, 0.89, 1.89, 1.24, 2.88, 2.22, 0.0] ms, ends [171.16, 246.44, 248.31, 171.52, 247.66, 163.65, 164.36, 248.05] ms), history [(92,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m1': 3, 'm2': 3, 'm4': 2}
+ok   3 seed 6: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [98] (before 97, after 98), overlap True (start offsets [6.15, 5.23, 1.32, 0.0, 2.95, 0.56, 5.6, 4.35] ms, ends [429.63, 586.26, 585.11, 587.45, 588.13, 430.11, 585.94, 587.85] ms), history [(98,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m4': 2, 'm2': 3, 'm1': 3}
+ok   3 seed 7: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [104] (before 103, after 104), overlap True (start offsets [1.48, 0.3, 2.65, 0.0, 1.92, 0.77, 0.53, 2.17] ms, ends [97.39, 56.08, 96.92, 69.97, 96.67, 97.15, 56.53, 96.36] ms), history [(104,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m1': 3, 'm2': 3, 'm4': 2}
+ok   3 seed 8: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [110] (before 109, after 110), overlap True (start offsets [0.0, 0.84, 3.78, 0.59, 2.42, 1.89, 2.19, 1.58] ms, ends [55.14, 99.91, 99.61, 57.07, 86.77, 86.41, 85.52, 100.12] ms), history [(110,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m4': 2, 'm1': 3, 'm2': 3}
+ok   3 seed 9: actions {'created': 1, 'unchanged': 7}, errors 0, revisions [116] (before 115, after 116), overlap True (start offsets [1.21, 1.85, 2.93, 0.68, 4.65, 4.15, 3.19, 0.0] ms, ends [173.47, 294.47, 294.66, 294.12, 292.76, 293.32, 293.9, 293.71] ms), history [(116,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m1': 3, 'm2': 3, 'm4': 2}
+ok   3 seed 10: actions {'created': 1, 'unchanged': 7}, errors 0, revisions [122] (before 121, after 122), overlap True (start offsets [2.53, 2.82, 2.11, 0.0, 1.64, 0.89, 0.24, 3.67] ms, ends [119.24, 181.08, 179.47, 182.1, 138.4, 180.48, 140.08, 139.85] ms), history [(122,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m4': 2, 'm2': 3, 'm1': 3}
+ok   3 seed 11: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [128] (before 127, after 128), overlap True (start offsets [0.38, 2.47, 2.07, 3.8, 0.0, 1.06, 0.81, 2.87] ms, ends [146.35, 145.33, 143.4, 143.76, 84.42, 146.0, 83.81, 146.59] ms), history [(128,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m2': 3, 'm1': 3, 'm4': 2}
+ok   3 seed 12: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [134] (before 133, after 134), overlap True (start offsets [0.0, 2.46, 1.1, 3.59, 4.06, 3.41, 3.07, 2.86] ms, ends [158.13, 159.59, 158.99, 159.8, 159.36, 157.15, 157.74, 158.79] ms), history [(134,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m1': 3, 'm2': 3, 'm4': 2}
+ok   3 seed 13: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [140] (before 139, after 140), overlap True (start offsets [3.18, 2.53, 0.56, 0.29, 4.08, 3.64, 0.0, 1.45] ms, ends [211.74, 213.36, 212.69, 213.64, 212.96, 128.92, 73.92, 212.29] ms), history [(140,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m1': 3, 'm2': 3, 'm4': 2}
+ok   3 seed 14: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [146] (before 145, after 146), overlap True (start offsets [1.15, 0.0, 2.08, 2.98, 3.5, 1.54, 5.04, 0.69] ms, ends [145.89, 77.42, 237.45, 171.53, 237.16, 147.99, 171.11, 171.87] ms), history [(146,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m1': 3, 'm4': 2, 'm2': 3}
+ok   3 seed 15: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [152] (before 151, after 152), overlap True (start offsets [0.0, 3.27, 0.79, 2.69, 1.78, 0.44, 4.63, 1.17] ms, ends [101.77, 99.13, 76.19, 80.9, 101.61, 67.14, 109.2, 101.39] ms), history [(152,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m2': 3, 'm4': 2, 'm1': 3}
+ok   3 seed 16: actions {'created': 1, 'unchanged': 7}, errors 0, revisions [158] (before 157, after 158), overlap True (start offsets [0.0, 3.78, 2.99, 1.33, 0.88, 1.68, 3.39, 2.48] ms, ends [75.77, 257.26, 202.45, 202.06, 160.2, 202.27, 257.54, 159.86] ms), history [(158,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m2': 3, 'm1': 3, 'm4': 2}
+ok   3 seed 17: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [164] (before 163, after 164), overlap True (start offsets [0.99, 0.0, 2.53, 3.99, 1.65, 2.08, 1.37, 3.4] ms, ends [141.59, 132.31, 161.45, 132.7, 86.3, 130.83, 154.99, 161.74] ms), history [(164,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m1': 3, 'm2': 3, 'm4': 2}
+ok   3 seed 18: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [170] (before 169, after 170), overlap True (start offsets [3.64, 6.38, 4.17, 2.21, 3.24, 1.77, 5.58, 0.0] ms, ends [302.14, 387.58, 208.08, 136.61, 482.08, 291.98, 481.74, 387.87] ms), history [(170,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m2': 3, 'm1': 3, 'm4': 2}
+ok   3 seed 19: actions {'created': 1, 'unchanged': 7}, errors 0, revisions [176] (before 175, after 176), overlap True (start offsets [4.73, 4.12, 0.66, 1.17, 2.28, 3.18, 1.78, 0.0] ms, ends [164.41, 333.04, 365.69, 275.88, 276.63, 334.58, 259.89, 304.44] ms), history [(176,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m4': 2, 'm1': 3, 'm2': 3}
+ok   3 seed 20: actions {'unchanged': 7, 'created': 1}, errors 0, revisions [182] (before 181, after 182), overlap True (start offsets [0.0, 1.41, 2.82, 0.36, 3.81, 2.48, 1.86, 0.68] ms, ends [1238.6, 1241.0, 1270.32, 1267.33, 1215.98, 816.95, 1241.22, 1237.97] ms), history [(182,)], generations [1], deployment generations [1], pods [1, 1, 1, 1, 1], events created 5 updated 0 scheduled 5, docker {'create': 5, 'start': 5}, ready True, controllers {'m2': 3, 'm1': 3, 'm4': 2}
+FAIL 3 all containers of the parts' apps removed at the end: 5 left
+3: 20 of 20 seeds as expected; load 14.02 12.34 10.24
+== part 4: killed pod; load 14.02 12.34 10.24
+ok   4 setup: app i2-k created and ready
+ok   4 round 1 (kill): containers of both slots found [0, 1]
+ok   4 round 1 (kill of slot 0 on m1, deploy via m1 0.14 s after the removal): identical deploy unchanged, revision 188 (want 188) []
+ok   4 round 1: slot 0 running again with a new start time and the app ready with 2 pods after 6.4 s (bound 30 s), load 22.75 14.64 11.08
+ok   4 round 1: the container of slot 1 keeps id and start time
+ok   4 round 1: generation 1 -> 1, history [188], revision 188, app.updated events 0; new events Counter({'pod.failed': 1, 'app.degraded': 1, 'pod.started': 1, 'pod.ready': 1, 'app.ready': 1})
+ok   4 round 2 (kill): containers of both slots found [0, 1]
+ok   4 round 2 (kill of slot 0 on m1, deploy via m2 0.12 s after the removal): identical deploy unchanged, revision 188 (want 188) []
+ok   4 round 2: slot 0 running again with a new start time and the app ready with 2 pods after 4.7 s (bound 30 s), load 21.29 14.60 11.10
+ok   4 round 2: the container of slot 1 keeps id and start time
+ok   4 round 2: generation 1 -> 1, history [188], revision 188, app.updated events 0; new events Counter({'pod.failed': 1, 'app.degraded': 1, 'pod.started': 1, 'pod.ready': 1, 'app.ready': 1})
+ok   4 round 3 (rm -f): containers of both slots found [0, 1]
+ok   4 round 3 (rm -f of slot 0 on m1, deploy via m4 0.23 s after the removal): identical deploy unchanged, revision 188 (want 188) []
+ok   4 round 3: slot 0 running again with a new start time and the app ready with 2 pods after 3.3 s (bound 30 s), load 21.55 15.03 11.30
+ok   4 round 3: the container of slot 1 keeps id and start time
+ok   4 round 3: generation 1 -> 1, history [188], revision 188, app.updated events 0; new events Counter({'app.degraded': 1, 'pod.ready': 1, 'app.ready': 1})
+== part 5: rollout in progress; load 21.55 15.03 11.30
+FAIL 5 setup: v1 created and ready
+ok   5 the update that never becomes ready: updated, revision 191
+ok   5 premise: after 25 s the app is rolling_out at generation 2 and the update's deployment is rolling_out
+ok   5 11 of 11 identical deploys unchanged, revision 191, each deployment naming generation 2
+ok   5 generation 2 -> 2, history [191, 190], revision 191
+ok   5 containers of the app before 2 after 2, equal True; Docker lifecycle events Counter()
+ok   5 new events after the 11 calls: Counter()
+== part 6: 2 apps of 5 pods; load 6.22 10.32 10.47
+ok   6 first deploy through nca deploy -f (defaults omitted): action created, revision 193
+ok   6 both apps ready with 5 pods each
+     sdk1: action unchanged, changes 0, revision 193 
+     sdk2: action unchanged, changes 0, revision 193 
+     sdk3: action unchanged, changes 0, revision 193 
+     cli-minimal1: action unchanged, changes 0, revision 193 
+     cli-minimal2: action unchanged, changes 0, revision 193 
+     cli-minimal3: action unchanged, changes 0, revision 193 
+     cli-keys-reordered: action unchanged, changes 0, revision 193 
+     cli-defaults-written-out: action unchanged, changes 0, revision 193 
+ok   6 8 of 8 deploys unchanged with revision 193, changes empty (SDK object and raw answer, CLI JSON)
+ok   6 pods before: 5 and 5
+ok   6 apps.history length [1, 1], generations [1, 1], revision 193: equal
+ok   6 container ids, start times and restart counts of 34 containers on 4 machines equal: equal
+ok   6 Docker lifecycle events in the window: 0
+ok   6 registry manifest/blob requests: 722 before, 722 after
+ok   6 events: 1158 before and 1158 after the 8 deploys (all pages)
+ok   6 E4 deploy with expected_revision= raises TypeError before any request
+ok   6 E4 deploy with if_version= raises TypeError before any request
+note: a preview made 0 manifest/blob requests to the registry (version read 193, revision read 193)
+ok   6 E3 the other client's identical deploy after the preview: unchanged, revision 193
+ok   6 E1 the reviewed preview committed after the other client's identical deploy: unchanged, 0 changes, revision 193 (read before 193), cluster revision 193
+ok   6 E3 apps.rollback(if_version=193, the version read before the identical deploy; now 193) of an entry equal to the current declaration: unchanged, revision 193
+ok   6 E2 the preview made stale by another client's change: ConflictError (ConflictError), revision 194 and history [194, 193] as the other client left them
+ok   6 E2b apps.rollback(if_version=193) after the app changed raises ConflictError
+ok   6 s2 label changed and changed back: updated then updated, history [196, 195, 193]
+ok   6 rollback to history entry 193 whose content equals the current declaration: unchanged, 0 changes, revision 196 (before 196), history [196, 195, 193], 0 Docker lifecycle events: equal
+ok   6 the identical deploy after that rollback: unchanged, revision 196, equal
+note cleanup: ConflictError: conflict: app "i2-a01" is still referenced by job "i2-j2", job "i2-j4", app "i2-a17" (request req_0c91bd4786064cf18f955b6af30a2a42)
+load average at the end: 7.02 10.20 10.43
+FAIL: 4 of 94 expectations failed
+exit code 1
+uptime  13:15:43 up 13:59,  1 user,  load average: 7.02, 10.20, 10.43
+(an empty list above: the product tree is unchanged)

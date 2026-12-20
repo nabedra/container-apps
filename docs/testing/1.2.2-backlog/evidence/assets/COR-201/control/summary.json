@@ -1,0 +1,191 @@
+{
+ "seed": 201,
+ "failover": {
+  "old": "m1",
+  "new": "m2",
+  "seconds": 3.9
+ },
+ "replay": {
+  "first": 201,
+  "second": 201,
+  "value_again": true,
+  "equal": true
+ },
+ "results": [
+  {
+   "id": "E1a",
+   "ok": true,
+   "text": "nca init exit 0; stdout 1329 bytes, stderr 0 bytes; keys printed: 1"
+  },
+  {
+   "id": "E1b",
+   "ok": true,
+   "text": "three parts, prefix nca_v1: True, unpadded base64url: True"
+  },
+  {
+   "id": "E1c",
+   "ok": true,
+   "text": "metadata fields ['version', 'cluster_id', 'token_id', 'ca_certificate'] (exactly four: True; in the documented order: True); version 1: True; cluster_id equals GET /v3/info: True; token_id 12 hex: True; ca_certificate one PEM certificate without PRIVATE: True, parses: True"
+  },
+  {
+   "id": "E1d",
+   "ok": true,
+   "text": "secret is 32 bytes (256 bits); canonical base64url: True"
+  },
+  {
+   "id": "E1e",
+   "ok": true,
+   "text": "the key of nca init answers GET /v3/tokens on m1, m2, m3 with [200, 200, 200]"
+  },
+  {
+   "id": "E2a",
+   "ok": true,
+   "text": "40 keys returned by tokens.create with value set and the requested scope (10 admin, 10 read, 10 infrastructure, 10 deploy)"
+  },
+  {
+   "id": "E2b",
+   "ok": true,
+   "text": "40 of 40 keys: three parts, four metadata fields, version 1, cluster id, token_id equals Token.id, one PEM CA: failing 0; order as documented 40 of 40; the same CA text in all 41 keys: True; secret lengths [32] bytes"
+  },
+  {
+   "id": "E2c",
+   "ok": true,
+   "text": "distinct secrets: 30 of 30 (record), 40 of 40, 41 of 41 with the key of nca init; distinct token ids 41 of 41; shortest secret 32 bytes; longest shared prefix of any two secrets 1 bytes"
+  },
+  {
+   "id": "E2d",
+   "ok": true,
+   "text": "own-scope call succeeds for 40 of 40 keys (admin 10 of 10, read 10 of 10, infrastructure 10 of 10, deploy 10 of 10); calls beyond the scope raise exactly ForbiddenError 60 of 60 (read 10 of 10 keys with both, infrastructure 10 of 10 keys with both, deploy 10 of 10 keys with both); admin: no call is refused by scope, refusal half not applicable"
+  },
+  {
+   "id": "E3a-before",
+   "ok": true,
+   "text": "12 listings on 3 controllers (SDK, raw API, nca token list --json, nca token list text): item counts [43] (at least the 41), 41 ids present in each (missing 0), scope as issued (wrong 0), value or bootstrap set: 0 in raw and CLI items, 0 of 129 SDK objects; expires_at and uses_left in the items: True, expiry state wrong for 0 of 246 item checks; CLI exits not 0: 0"
+  },
+  {
+   "id": "E3b-before",
+   "ok": true,
+   "text": "no field named hash or secret (seen: []); occurrences of the key, the secret part, the secret as hex or base64 and its SHA-256 as hex or base64 in the 4 forms of listing on 3 controllers: 0 {}"
+  },
+  {
+   "id": "E3c-before",
+   "ok": true,
+   "text": "cluster status, info (3 controllers), events (7 events in 1 pages), nca cluster status, nca events: statuses [200], occurrences of any key form 0"
+  },
+  {
+   "id": "E4a-before-m1",
+   "ok": false,
+   "text": "m1: token table has 41 of 41 rows, stored hash equals SHA-256 of the secret for 0 (column type bytes), equals the secret for 41, scope as issued 41, state active 41; sqlite error: None"
+  },
+  {
+   "id": "E4b-before-m1",
+   "ok": false,
+   "text": "m1: SHA-256 found in the state files for 0 of 41 keys (raw bytes 0, hex 0); the secret found 146 times raw, 0 base64url, 0 base64, 0 hex, the whole key 0"
+  },
+  {
+   "id": "E4a-before-m2",
+   "ok": false,
+   "text": "m2: token table has 41 of 41 rows, stored hash equals SHA-256 of the secret for 0 (column type bytes), equals the secret for 41, scope as issued 41, state active 41; sqlite error: None"
+  },
+  {
+   "id": "E4b-before-m2",
+   "ok": false,
+   "text": "m2: SHA-256 found in the state files for 0 of 41 keys (raw bytes 0, hex 0); the secret found 186 times raw, 0 base64url, 0 base64, 0 hex, the whole key 0"
+  },
+  {
+   "id": "E4a-before-m3",
+   "ok": false,
+   "text": "m3: token table has 41 of 41 rows, stored hash equals SHA-256 of the secret for 0 (column type bytes), equals the secret for 41, scope as issued 41, state active 41; sqlite error: None"
+  },
+  {
+   "id": "E4b-before-m3",
+   "ok": false,
+   "text": "m3: SHA-256 found in the state files for 0 of 41 keys (raw bytes 0, hex 0); the secret found 186 times raw, 0 base64url, 0 base64, 0 hex, the whole key 0"
+  },
+  {
+   "id": "E5-genuine",
+   "ok": true,
+   "text": "the same request with the genuine key answers 200 for 40 of 40 keys"
+  },
+  {
+   "id": "E5-A",
+   "ok": false,
+   "text": "variant A (last character with a changed data bit; bytes differ for 40 of 40): refused 401 unauthenticated 0 of 40 (30 judged keys: 0 of 30, deploy 0 of 10), accepted 40"
+  },
+  {
+   "id": "E5-A-sdk",
+   "ok": false,
+   "text": "variant A through the SDK: AuthenticationError 0 of 40, call succeeded 40, another outcome 0"
+  },
+  {
+   "id": "E5-B",
+   "ok": true,
+   "text": "variant B (last character, padding bits only; a lenient decoder gives the same bytes for 40 of 40): refused 401 unauthenticated 40 of 40, accepted 0, other 0"
+  },
+  {
+   "id": "E5-C",
+   "ok": false,
+   "text": "variant C (one random character other than the last; bytes differ for 40 of 40): refused 401 unauthenticated 0 of 40, accepted 40"
+  },
+  {
+   "id": "E3a-killed",
+   "ok": true,
+   "text": "8 listings on 2 controllers (SDK, raw API, nca token list --json, nca token list text): item counts [43] (at least the 41), 41 ids present in each (missing 0), scope as issued (wrong 0), value or bootstrap set: 0 in raw and CLI items, 0 of 86 SDK objects; expires_at and uses_left in the items: True, expiry state wrong for 0 of 164 item checks; CLI exits not 0: 0"
+  },
+  {
+   "id": "E3b-killed",
+   "ok": true,
+   "text": "no field named hash or secret (seen: []); occurrences of the key, the secret part, the secret as hex or base64 and its SHA-256 as hex or base64 in the 4 forms of listing on 2 controllers: 0 {}"
+  },
+  {
+   "id": "E3a-restarted",
+   "ok": true,
+   "text": "12 listings on 3 controllers (SDK, raw API, nca token list --json, nca token list text): item counts [43] (at least the 41), 41 ids present in each (missing 0), scope as issued (wrong 0), value or bootstrap set: 0 in raw and CLI items, 0 of 129 SDK objects; expires_at and uses_left in the items: True, expiry state wrong for 0 of 246 item checks; CLI exits not 0: 0"
+  },
+  {
+   "id": "E3b-restarted",
+   "ok": true,
+   "text": "no field named hash or secret (seen: []); occurrences of the key, the secret part, the secret as hex or base64 and its SHA-256 as hex or base64 in the 4 forms of listing on 3 controllers: 0 {}"
+  },
+  {
+   "id": "E3c-after",
+   "ok": true,
+   "text": "cluster status, info (3 controllers), events (7 events in 1 pages), nca cluster status, nca events: statuses [200], occurrences of any key form 0"
+  },
+  {
+   "id": "E4a-after-m1",
+   "ok": false,
+   "text": "m1: token table has 41 of 41 rows, stored hash equals SHA-256 of the secret for 0 (column type bytes), equals the secret for 41, scope as issued 41, state active 41; sqlite error: None"
+  },
+  {
+   "id": "E4b-after-m1",
+   "ok": false,
+   "text": "m1: SHA-256 found in the state files for 0 of 41 keys (raw bytes 0, hex 0); the secret found 146 times raw, 0 base64url, 0 base64, 0 hex, the whole key 0"
+  },
+  {
+   "id": "E4a-after-m2",
+   "ok": false,
+   "text": "m2: token table has 41 of 41 rows, stored hash equals SHA-256 of the secret for 0 (column type bytes), equals the secret for 41, scope as issued 41, state active 41; sqlite error: None"
+  },
+  {
+   "id": "E4b-after-m2",
+   "ok": false,
+   "text": "m2: SHA-256 found in the state files for 0 of 41 keys (raw bytes 0, hex 0); the secret found 186 times raw, 0 base64url, 0 base64, 0 hex, the whole key 0"
+  },
+  {
+   "id": "E4a-after-m3",
+   "ok": false,
+   "text": "m3: token table has 41 of 41 rows, stored hash equals SHA-256 of the secret for 0 (column type bytes), equals the secret for 41, scope as issued 41, state active 41; sqlite error: None"
+  },
+  {
+   "id": "E4b-after-m3",
+   "ok": false,
+   "text": "m3: SHA-256 found in the state files for 0 of 41 keys (raw bytes 0, hex 0); the secret found 186 times raw, 0 base64url, 0 base64, 0 hex, the whole key 0"
+  },
+  {
+   "id": "E5-genuine-after",
+   "ok": true,
+   "text": "after the leader was killed and restarted, the genuine keys answer 200 for 40 of 40 (on another controller than in the scope test)"
+  }
+ ]
+}

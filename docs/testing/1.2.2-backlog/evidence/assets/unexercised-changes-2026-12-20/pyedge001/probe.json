@@ -1,0 +1,266 @@
+{
+ "main": {
+  "events": [
+   [
+    0.196,
+    139688998438720,
+    "MainThread",
+    "socket.getaddrinfo",
+    [
+     "nca-bl-chk-m2.test",
+     "7400",
+     "0",
+     "1",
+     "0"
+    ]
+   ],
+   [
+    0.1967,
+    139688985003712,
+    "nca-resolve",
+    "socket.getaddrinfo",
+    [
+     "nca-bl-chk-m2.test",
+     "7400",
+     "0",
+     "1",
+     "0"
+    ]
+   ],
+   [
+    0.1971,
+    139688998438720,
+    "MainThread",
+    "socket.__new__",
+    [
+     "2",
+     "1",
+     "6"
+    ]
+   ],
+   [
+    0.1972,
+    139688998438720,
+    "MainThread",
+    "socket.connect",
+    [
+     "('172.31.247.12', 7400)"
+    ]
+   ],
+   [
+    0.1975,
+    139688998438720,
+    "MainThread",
+    "socket.__new__",
+    [
+     "2",
+     "1",
+     "6"
+    ]
+   ]
+  ],
+  "ident": 139688998438720,
+  "summary": {
+   "connect": [
+    [
+     "MainThread",
+     "('172.31.247.12', 7400)"
+    ]
+   ],
+   "getaddrinfo": [
+    [
+     "MainThread",
+     "nca-bl-chk-m2.test"
+    ],
+    [
+     "nca-resolve",
+     "nca-bl-chk-m2.test"
+    ]
+   ]
+  }
+ },
+ "raw": {
+  "events": [
+   [
+    0.2151,
+    139688976611008,
+    "probe-raw",
+    "socket.getaddrinfo",
+    [
+     "nca-bl-chk-m2.test",
+     "7400",
+     "0",
+     "1",
+     "0"
+    ]
+   ],
+   [
+    0.2153,
+    139688985003712,
+    "probe-second",
+    "socket.__new__",
+    [
+     "2",
+     "1",
+     "6"
+    ]
+   ],
+   [
+    0.2154,
+    139688976611008,
+    "probe-raw",
+    "socket.__new__",
+    [
+     "2",
+     "1",
+     "6"
+    ]
+   ],
+   [
+    0.2155,
+    139688976611008,
+    "probe-raw",
+    "socket.connect",
+    [
+     "('172.31.247.12', 7400)"
+    ]
+   ]
+  ],
+  "ident": 139688976611008,
+  "summary": {
+   "connect": [
+    [
+     "probe-raw",
+     "('172.31.247.12', 7400)"
+    ]
+   ],
+   "getaddrinfo": [
+    [
+     "probe-raw",
+     "nca-bl-chk-m2.test"
+    ]
+   ]
+  }
+ },
+ "second": {
+  "events": [
+   [
+    0.2137,
+    139688985003712,
+    "probe-second",
+    "socket.getaddrinfo",
+    [
+     "nca-bl-chk-m2.test",
+     "7400",
+     "0",
+     "1",
+     "0"
+    ]
+   ],
+   [
+    0.2141,
+    139688976611008,
+    "nca-resolve",
+    "socket.getaddrinfo",
+    [
+     "nca-bl-chk-m2.test",
+     "7400",
+     "0",
+     "1",
+     "0"
+    ]
+   ],
+   [
+    0.2146,
+    139688985003712,
+    "probe-second",
+    "socket.__new__",
+    [
+     "2",
+     "1",
+     "6"
+    ]
+   ],
+   [
+    0.2148,
+    139688985003712,
+    "probe-second",
+    "socket.connect",
+    [
+     "('172.31.247.12', 7400)"
+    ]
+   ],
+   [
+    0.2151,
+    139688976611008,
+    "probe-raw",
+    "socket.getaddrinfo",
+    [
+     "nca-bl-chk-m2.test",
+     "7400",
+     "0",
+     "1",
+     "0"
+    ]
+   ],
+   [
+    0.2153,
+    139688985003712,
+    "probe-second",
+    "socket.__new__",
+    [
+     "2",
+     "1",
+     "6"
+    ]
+   ],
+   [
+    0.2154,
+    139688976611008,
+    "probe-raw",
+    "socket.__new__",
+    [
+     "2",
+     "1",
+     "6"
+    ]
+   ],
+   [
+    0.2155,
+    139688976611008,
+    "probe-raw",
+    "socket.connect",
+    [
+     "('172.31.247.12', 7400)"
+    ]
+   ]
+  ],
+  "ident": 139688985003712,
+  "summary": {
+   "connect": [
+    [
+     "probe-second",
+     "('172.31.247.12', 7400)"
+    ],
+    [
+     "probe-raw",
+     "('172.31.247.12', 7400)"
+    ]
+   ],
+   "getaddrinfo": [
+    [
+     "probe-second",
+     "nca-bl-chk-m2.test"
+    ],
+    [
+     "nca-resolve",
+     "nca-bl-chk-m2.test"
+    ],
+    [
+     "probe-raw",
+     "nca-bl-chk-m2.test"
+    ]
+   ]
+  }
+ }
+}

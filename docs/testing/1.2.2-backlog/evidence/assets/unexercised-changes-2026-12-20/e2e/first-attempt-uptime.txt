@@ -1,0 +1,4 @@
+package tree hash (sorted per-file sha256 list): 8fdd3e3766ba8b87
+uptime start:  12:52:58 up 13:36,  1 user,  load average: 30.49, 14.39, 6.46
+e2e exit 1
+uptime end:  12:53:02 up 13:36,  1 user,  load average: 31.57, 14.89, 6.66

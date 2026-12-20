@@ -1,0 +1,30 @@
+PYFT-002: recorded 54 rows, today 54 rows; columns compared ['class', 'attempts', 'requests_seen']; only recorded 0, only today 0, changed 0
+PYFT-003: recorded 69 rows, today 69 rows; columns compared ['v2 rows', 'requests per call', 'exception per call']; only recorded 0, only today 0, changed 0
+PYFT-006: recorded 960 rows, today 960 rows; columns compared ['way', 'framing', 'at', 'wire_len', 'attempts', 'outcome', 'status', 'yielded', 'problems']; only recorded 0, only today 0, changed 0
+PYFT-011: recorded 314 rows, today 314 rows; columns compared ['call', 'kind', 'script', 'attempts_seen', 'requests_logged', 'refused_connect_codes', 'expected', 'raised', 'status', 'ok']; only recorded 0, only today 0, changed 0
+PYEDGE-007 corpus: recorded 45 rows, today 45 rows; columns compared ['classes', 'bytes', 'characters', 'sha256_16', 'where tested']; only recorded 0, only today 0, changed 0
+PYEDGE-007 sizes: recorded 4 rows, today 4 rows; columns compared ['value_bytes', 'value_characters', 'outcome', 'path']; only recorded 0, only today 0, changed 0
+PYEDGE-008: recorded 722 rows, today 722 rows; columns compared ['requests', 'expected_requests', 'got', 'ok', 'why']; only recorded 0, only today 0, changed 0
+PYCOR-016: recorded 797 rows, today 797 rows; columns compared ['expected', 'observed', 'verdict', 'raised']; only recorded 0, only today 0, changed 0
+PYSEC-009: recorded 87 rows, today 87 rows; columns compared ['outcome', 'requests', 'note']; only recorded 0, only today 0, changed 0
+
+PYFT-002 recorded: PASS: 0 of 54 cases failed; hangs 0 | exit code 0
+PYFT-002 today: PASS: 0 of 54 cases failed; hangs 0 | exit code 0
+PYFT-003 recorded: PASS: 0 failures | exit code 0
+PYFT-003 today: PASS: 0 failures | exit code 0
+PYFT-006 recorded: PASS: 0 of 960 cases failed | exit code 0
+PYFT-006 today: PASS: 0 of 960 cases failed | exit code 0
+PYFT-011 recorded: PASS: 0 failures of 314 cases
+PYFT-011 today: PASS: 0 failures of 314 cases | exit code 0
+PYEDGE-007 recorded: summary: A 130 ok 0 failed, B 2 ok 0 failed, C 8 ok 0 failed, D 8 ok 0 failed, E 7 ok 0 failed; 3.2 s | PASS | exit code 0
+PYEDGE-007 today: summary: A 130 ok 0 failed, B 2 ok 0 failed, C 8 ok 0 failed, D 8 ok 0 failed, E 7 ok 0 failed; 4.7 s | PASS | exit code 0
+PYEDGE-008 recorded: PASS: 0 of 722 cases failed in 16.1 s | exit code 0
+PYEDGE-008 today: PASS: 0 of 722 cases failed in 18.8 s | exit code 0
+PYCOR-016 recorded: RESULT PASS
+PYCOR-016 today: RESULT PASS
+PYSEC-009 recorded: FAIL S3: the part crashed: | FAILED: 1 expectation(s) not met | exit code 1
+PYSEC-009 today: PASS: 87 cases, 0 expectations not met | exit code 0
+PYSEC-009 rerun of S3 recorded: PASS: 68 cases, 0 expectations not met | exit code 0
+PYSEC-009 rerun of S3 today: PASS: 87 cases, 0 expectations not met | exit code 0
+
+differences in tables: 0

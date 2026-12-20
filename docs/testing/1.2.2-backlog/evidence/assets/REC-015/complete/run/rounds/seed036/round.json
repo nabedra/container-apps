@@ -1,0 +1,177 @@
+{
+ "cache_instances": [
+  "nca-r36a-main-0-g1",
+  "nca-r36a-main-1-g1",
+  "nca-r36b-main-0-g1"
+ ],
+ "cut_applied_at": 1797771452.351089,
+ "daemon_start": 1797771454.031028,
+ "deploy_s": 9.0,
+ "end_detail": {
+  "api": {
+   "r36b": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ]
+   ]
+  },
+  "slots": {
+   "r36b/0": [
+    "running"
+   ]
+  }
+ },
+ "lift": {
+  "begin": 1797771506.0217786,
+  "end": 1797771506.259596,
+  "host_after": 1797771506.26442,
+  "host_before": 1797771505.4520295,
+  "left_rules": "-P INPUT ACCEPT\n-P FORWARD ACCEPT\n-P OUTPUT ACCEPT\n-N DOCKER\n-N DOCKER-ISOLATION-STAGE-1\n-N DOCKER-ISOLATION-STAGE-2\n-N DOCKER-USER\n-A FORWARD -j DOCKER-USER\n-A FORWARD -j DOCKER-ISOLATION-STAGE-1\n-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o docker0 -j DOCKER\n-A FORWARD -i docker0 ! -o docker0 -j ACCEPT\n-A FORWARD -i docker0 -o docker0 -j ACCEPT\n-A FORWARD -o nca0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o nca0 -j DOCKER\n-A FORWARD -i nca0 ! -o nca0 -j ACCEPT\n-A FORWARD -i nca0 -o nca0 -j ACCEPT\n-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -i nca0 ! -o nca0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -j RETURN\n-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -o nca0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -j RETURN\n-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT\n-A DOCKER-USER -j RETURN",
+  "rc": 0
+ },
+ "load_end": [
+  "12.21",
+  "13.96",
+  "8.99"
+ ],
+ "load_start": [
+  "12.69",
+  "14.85",
+  "8.72"
+ ],
+ "ops": [
+  {
+   "ok": true,
+   "op": {
+    "app": "r36a",
+    "op": "remove"
+   },
+   "seconds": 0.02
+  }
+ ],
+ "plan": {
+  "add": null,
+  "apps": [
+   {
+    "id": "r36a",
+    "kind": "P",
+    "scale": 2
+   },
+   {
+    "id": "r36b",
+    "kind": "P",
+    "scale": 1
+   }
+  ],
+  "member": "m4",
+  "mode": "b",
+  "ops": [
+   {
+    "app": "r36a",
+    "op": "remove"
+   }
+  ],
+  "release": "remove_app",
+  "seed": 36
+ },
+ "probes": {
+  "p20": {
+   "at": 1797771474.2333493,
+   "curl_rc": {
+    "m1": 28,
+    "m2": 28,
+    "m3": 28
+   },
+   "drop": {
+    "INPUT 172.31.240.11": 30,
+    "INPUT 172.31.240.12": 30,
+    "INPUT 172.31.240.13": 32,
+    "OUTPUT 172.31.240.11": 63,
+    "OUTPUT 172.31.240.12": 58,
+    "OUTPUT 172.31.240.13": 51
+   },
+   "load": [
+    "10.25",
+    "13.85",
+    "8.77"
+   ],
+   "stamps": {
+    "docker": {
+     "ActiveEnterTimestampMonotonic": 49256196275,
+     "InactiveExitTimestampMonotonic": 49254925589
+    },
+    "nca": {
+     "ActiveEnterTimestampMonotonic": 49256349912,
+     "InactiveExitTimestampMonotonic": 49256349912
+    },
+    "rec015-cut": {
+     "ActiveEnterTimestampMonotonic": 49254673481,
+     "InactiveExitTimestampMonotonic": 49254627604
+    }
+   },
+   "tag": "p20",
+   "view_age_ms": 40864,
+   "view_cursor": 338
+  },
+  "pend": {
+   "at": 1797771487.3863173,
+   "curl_rc": {
+    "m1": 28,
+    "m2": 28,
+    "m3": 28
+   },
+   "drop": {
+    "INPUT 172.31.240.11": 38,
+    "INPUT 172.31.240.12": 40,
+    "INPUT 172.31.240.13": 41,
+    "OUTPUT 172.31.240.11": 88,
+    "OUTPUT 172.31.240.12": 82,
+    "OUTPUT 172.31.240.13": 79
+   },
+   "load": [
+    "11.14",
+    "13.89",
+    "8.86"
+   ],
+   "stamps": {
+    "docker": {
+     "ActiveEnterTimestampMonotonic": 49256196275,
+     "InactiveExitTimestampMonotonic": 49254925589
+    },
+    "nca": {
+     "ActiveEnterTimestampMonotonic": 49256349912,
+     "InactiveExitTimestampMonotonic": 49256349912
+    },
+    "rec015-cut": {
+     "ActiveEnterTimestampMonotonic": 49254673481,
+     "InactiveExitTimestampMonotonic": 49254627604
+    }
+   },
+   "tag": "pend",
+   "view_age_ms": 54022,
+   "view_cursor": 338
+  }
+ },
+ "split": true,
+ "t_alive": 1797771454.4679902,
+ "t_boot_cmd_returned": 1797771452.044874,
+ "t_cmd": 1797771440.1744986,
+ "t_end": 1797771517.917473,
+ "t_end_state": 1797771514.3629105,
+ "t_start": 1797771422.9318037,
+ "t_stopped": 1797771451.7645893,
+ "view_before_lift": {
+  "body_sha": "e07200db9b1683d5",
+  "confirmed_at": 1797771433358,
+  "cursor": 338,
+  "endpoints_sha": "7864a2454dbee970"
+ },
+ "view_post": {
+  "body_sha": "eddacc5bf2fd1108",
+  "confirmed_at": 1797771512401,
+  "cursor": 355,
+  "endpoints_sha": "0d0bbfbcabb9fa98"
+ }
+}
