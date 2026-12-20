@@ -41,6 +41,7 @@ OUT = sys.argv[1]
 S = int(os.environ.get("COR321_SETTLE_MS", "5000"))
 HOUR = 12 * S / 1000.0
 SHARED_MIB = int(os.environ.get("COR321_SHARED_MIB", "100"))
+SHARED_SRC = os.environ.get("COR321_SHARED_SRC", "/dev/zero")  # the 3 GiB run: /dev/urandom (incompressible)
 FIX = f"{live.SUBNET}.29:5000/live/busybox:stable"
 NFS_CTR = f"{live.PREFIX}-nfs"
 NFS_IP = f"{live.SUBNET}.40"
@@ -164,8 +165,8 @@ class Handler(threading.Thread):
     def log(self, **kw):
         emit("handler", {"t": now_ms(), **kw})
 
-    def nfsx(self, *cmd):
-        return run(["docker", "exec", NFS_CTR, *cmd])
+    def nfsx(self, *cmd, timeout=120):
+        return run(["docker", "exec", NFS_CTR, *cmd], timeout=timeout)
 
     def block_device(self, vid, machine):
         if vid in self.device:
@@ -186,10 +187,12 @@ class Handler(threading.Thread):
             d = f"/export/{vid}"
             self.nfsx("mkdir", "-p", d)
             self.nfsx("chmod", "0755", d)
-            self.nfsx("dd", "if=/dev/zero", f"of={d}/data.bin", "bs=1M", f"count={SHARED_MIB}", "conv=fsync")
+            dd_t0 = now_ms()
+            self.nfsx("dd", f"if={SHARED_SRC}", f"of={d}/data.bin", "bs=1M", f"count={SHARED_MIB}", "conv=fsync", timeout=900)
+            dd_ms = now_ms() - dd_t0
             rc, out, err = self.nfsx("du", "-sb", d)
             du = int(out.split()[0]) if out.split() else None
-            self.log(op=row.state, request_id=rid, volume=vid, app=row.app_id, type="shared", du_sb=du, before_done=True)
+            self.log(op=row.state, request_id=rid, volume=vid, app=row.app_id, type="shared", du_sb=du, before_done=True, dd_src=SHARED_SRC, dd_ms=dd_ms)
             self.infra.volumes.done(rid, external_id=f"cor321-{vid}", nfs=f"{NFS_IP}:/{vid}")
             self.log(op=row.state, request_id=rid, volume=vid, answered=True)
         elif row.state in ("creating", "attaching"):
