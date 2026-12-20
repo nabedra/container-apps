@@ -66,6 +66,11 @@ def raw_case(m: str, label: str, path: str, body: dict, field: str):
 PREV = {"snap": None}
 
 
+def EXP(t):
+    """Token.expires_at (a datetime) in Unix milliseconds, or None."""
+    return None if t.expires_at is None else t.expires_at.timestamp() * 1000
+
+
 def judge_state(where: str, before: dict, after: dict) -> None:
     d = L.diff_snap(before, after)
     x = L.across(after)
@@ -156,24 +161,24 @@ def main() -> int:
     lst = c.tokens.list()
     t_list = time.time()
     tid = tok.id
-    info("smallest", id=tid, scope=tok.scope, uses_left=tok.uses_left, expires_at=tok.expires_at, t_req=round(t_req, 3),
+    info("smallest", id=tid, scope=tok.scope, uses_left=tok.uses_left, expires_at=EXP(tok), t_req=round(t_req, 3),
          t_ans=round(t_ans, 3), t_list=round(t_list, 3), value_present=tok.value is not None)
     after = L.snap_all()
-    expect("E4", tok.scope == "join-as-worker" and tok.uses_left == 1 and tok.expires_at is not None
-           and t_req * 1000 <= tok.expires_at <= t_ans * 1000 + 1500,
+    expect("E4", tok.scope == "join-as-worker" and tok.uses_left == 1 and EXP(tok) is not None
+           and t_req * 1000 <= EXP(tok) <= t_ans * 1000 + 1500,
            'machines.invite(max_uses=1, expires_in="1s") returns a join-as-worker Token with uses_left 1 and expires_at 1 s ahead',
-           f"scope={tok.scope} uses_left={tok.uses_left} expires_at-t_req={tok.expires_at - t_req * 1000:.0f} ms")
+           f"scope={tok.scope} uses_left={tok.uses_left} expires_at-t_req={EXP(tok) - t_req * 1000:.0f} ms")
     listed = [t for t in lst if t.id == tid]
-    if t_list * 1000 < tok.expires_at:
+    if t_list * 1000 < EXP(tok):
         expect("E4", len(listed) == 1 and listed[0].uses_left == 1 and listed[0].scope == "join-as-worker",
                "tokens.list() read before the token expired lists it with uses_left 1",
-               f"listed {len(listed)}, uses_left={listed[0].uses_left if listed else None}, list read {tok.expires_at - t_list * 1000:.0f} ms "
+               f"listed {len(listed)}, uses_left={listed[0].uses_left if listed else None}, list read {EXP(tok) - t_list * 1000:.0f} ms "
                f"before expiry, list length {len(lst)} against baseline {n0}")
         expect("E4", len(lst) == n0 + 1, "tokens.list() count is the baseline + 1", f"{len(lst)} against {n0} + 1")
     else:
-        info("not observed: list read after expiry", late_ms=round(t_list * 1000 - tok.expires_at))
+        info("not observed: list read after expiry", late_ms=round(t_list * 1000 - EXP(tok)))
         expect("E4", False, "tokens.list() read before the token expired lists it with uses_left 1 (NOT OBSERVED: list read after expiry)",
-               f"late by {t_list * 1000 - tok.expires_at:.0f} ms")
+               f"late by {t_list * 1000 - EXP(tok):.0f} ms")
     for m in L.CTRL:
         rows = [r for r in L.token_rows(after, m) if tid in r]
         want = len(L.token_rows(before, m)) + 1
@@ -192,9 +197,9 @@ def main() -> int:
     t2 = c.tokens.create(scope="read", expires_in="1s")
     t_ans = time.time()
     after = L.snap_all()
-    expect("B1", t2.scope == "read" and t2.expires_at is not None and t_req * 1000 <= t2.expires_at <= t_ans * 1000 + 1500,
+    expect("B1", t2.scope == "read" and EXP(t2) is not None and t_req * 1000 <= EXP(t2) <= t_ans * 1000 + 1500,
            'beside: tokens.create(scope="read", expires_in="1s") is accepted, expires_at 1 s ahead',
-           f"scope={t2.scope} expires_at-t_req={(t2.expires_at or 0) - t_req * 1000:.0f} ms")
+           f"scope={t2.scope} expires_at-t_req={(EXP(t2) or 0) - t_req * 1000:.0f} ms")
     expect("B1", all(len(L.token_rows(after, m)) == len(L.token_rows(before, m)) + 1 for m in L.CTRL),
            "beside: stored token rows +1 on each controller", f"{len(L.token_rows(before, leader))} -> {len(L.token_rows(after, leader))}")
 
@@ -202,10 +207,10 @@ def main() -> int:
     t_req = time.time()
     t3 = c.machines.invite(expires_in=15)
     t_ans = time.time()
-    expect("B2", t3.scope == "join-as-worker" and t3.expires_at is not None
-           and t_req * 1000 + 14000 <= t3.expires_at <= t_ans * 1000 + 16500,
+    expect("B2", t3.scope == "join-as-worker" and EXP(t3) is not None
+           and t_req * 1000 + 14000 <= EXP(t3) <= t_ans * 1000 + 16500,
            "beside: machines.invite(expires_in=15) (integer seconds, README row PYEDGE-004) is accepted, expires_at 15 s ahead",
-           f"expires_at-t_req={(t3.expires_at or 0) - t_req * 1000:.0f} ms")
+           f"expires_at-t_req={(EXP(t3) or 0) - t_req * 1000:.0f} ms")
     cl.close()
     info("end", uptime=L.uptime())
     return 0

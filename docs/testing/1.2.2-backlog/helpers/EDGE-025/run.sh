@@ -46,9 +46,13 @@ sha256sum "$NCA_BIN" | cut -d' ' -f1 >"$OUT/binary.sha256"
     uname -r
 } >"$OUT/env.txt" 2>&1
 cd "$SELF"
-python3 checkl.py "$OUT/L" --mode "$MODE" >"$OUT/L.stdout.log" 2>&1
-rcl=$?
-echo "exit $rcl" >>"$OUT/L.stdout.log"
+if [ -z "${SKIP_L:-}" ]; then
+    python3 checkl.py "$OUT/L" --mode "$MODE" >"$OUT/L.stdout.log" 2>&1
+    rcl=$?
+    echo "exit $rcl" >>"$OUT/L.stdout.log"
+else
+    rcl=0   # SKIP_L=1: only part A is run again (the harness fault of a first run was in part A)
+fi
 bash "$SELF/up.sh" "$OUT/up.log" grow || { tail -5 "$OUT/up.log"; rca=2; }
 if [ -z "${rca:-}" ]; then
     python3 check.py "$OUT/A" --mode "$MODE" >"$OUT/A.stdout.log" 2>&1
