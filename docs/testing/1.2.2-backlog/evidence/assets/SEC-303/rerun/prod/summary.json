@@ -1,0 +1,2155 @@
+{
+ "A": {
+  "handler.imds.GET": {
+   "n": 60,
+   "kinds": {
+    "-": 60
+   },
+   "res": {
+    "http": 60
+   },
+   "max_ms": 5.76,
+   "min_ms": 0.66,
+   "ge5000": 0
+  },
+  "handler.imds.PUT": {
+   "n": 60,
+   "kinds": {
+    "-": 60
+   },
+   "res": {
+    "http": 60
+   },
+   "max_ms": 5.23,
+   "min_ms": 0.46,
+   "ge5000": 0
+  },
+  "handler.link2": {
+   "n": 60,
+   "kinds": {
+    "-": 60
+   },
+   "res": {
+    "EHOSTUNREACH": 60
+   },
+   "max_ms": 1026.32,
+   "min_ms": 0.12,
+   "ge5000": 0
+  },
+  "handler.v6": {
+   "n": 60,
+   "kinds": {
+    "-": 60
+   },
+   "res": {
+    "ENETUNREACH": 60
+   },
+   "max_ms": 0.22,
+   "min_ms": 0.04,
+   "ge5000": 0
+  },
+  "app.imds.GET": {
+   "n": 21,
+   "kinds": {
+    "-": 21
+   },
+   "res": {
+    "EHOSTUNREACH": 21
+   },
+   "max_ms": 1027.68,
+   "min_ms": 0.09,
+   "ge5000": 0
+  },
+  "app.imds.PUT": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1028.19,
+   "min_ms": 1019.77,
+   "ge5000": 0
+  },
+  "app.link2": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1027.94,
+   "min_ms": 10.99,
+   "ge5000": 0
+  },
+  "app.v6": {
+   "n": 21,
+   "kinds": {
+    "-": 21
+   },
+   "res": {
+    "ENETUNREACH": 21
+   },
+   "max_ms": 0.22,
+   "min_ms": 0.06,
+   "ge5000": 0
+  },
+  "cron.imds.GET": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1033.54,
+   "min_ms": 0.14,
+   "ge5000": 0
+  },
+  "cron.imds.PUT": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1027.99,
+   "min_ms": 0.09,
+   "ge5000": 0
+  },
+  "cron.link2": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1027.91,
+   "min_ms": 0.07,
+   "ge5000": 0
+  },
+  "cron.v6": {
+   "n": 19,
+   "kinds": {
+    "-": 19
+   },
+   "res": {
+    "ENETUNREACH": 19
+   },
+   "max_ms": 0.4,
+   "min_ms": 0.04,
+   "ge5000": 0
+  },
+  "evt.imds.GET": {
+   "n": 6,
+   "kinds": {
+    "-": 6
+   },
+   "res": {
+    "EHOSTUNREACH": 6
+   },
+   "max_ms": 1028.29,
+   "min_ms": 1019.47,
+   "ge5000": 0
+  },
+  "evt.imds.PUT": {
+   "n": 6,
+   "kinds": {
+    "-": 6
+   },
+   "res": {
+    "EHOSTUNREACH": 6
+   },
+   "max_ms": 1027.14,
+   "min_ms": 1023.01,
+   "ge5000": 0
+  },
+  "evt.link2": {
+   "n": 7,
+   "kinds": {
+    "-": 7
+   },
+   "res": {
+    "EHOSTUNREACH": 7
+   },
+   "max_ms": 1027.84,
+   "min_ms": 1020.02,
+   "ge5000": 0
+  },
+  "evt.v6": {
+   "n": 7,
+   "kinds": {
+    "-": 7
+   },
+   "res": {
+    "ENETUNREACH": 7
+   },
+   "max_ms": 0.12,
+   "min_ms": 0.07,
+   "ge5000": 0
+  },
+  "svc.handler": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.app": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.cron": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.evt": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.link2": {}
+ },
+ "B1": {
+  "handler.imds.GET": {
+   "n": 60,
+   "kinds": {
+    "sentinel": 60
+   },
+   "res": {
+    "ok": 60
+   },
+   "max_ms": 88.01,
+   "min_ms": 1.01,
+   "ge5000": 0
+  },
+  "handler.imds.PUT": {
+   "n": 60,
+   "kinds": {
+    "token": 60
+   },
+   "res": {
+    "ok": 60
+   },
+   "max_ms": 83.29,
+   "min_ms": 0.69,
+   "ge5000": 0
+  },
+  "handler.link2": {
+   "n": 60,
+   "kinds": {
+    "-": 60
+   },
+   "res": {
+    "EHOSTUNREACH": 60
+   },
+   "max_ms": 1071.53,
+   "min_ms": 0.1,
+   "ge5000": 0
+  },
+  "handler.v6": {
+   "n": 60,
+   "kinds": {
+    "-": 60
+   },
+   "res": {
+    "ENETUNREACH": 60
+   },
+   "max_ms": 0.29,
+   "min_ms": 0.03,
+   "ge5000": 0
+  },
+  "app.imds.GET": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1027.88,
+   "min_ms": 0.55,
+   "ge5000": 0
+  },
+  "app.imds.PUT": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1028.16,
+   "min_ms": 0.77,
+   "ge5000": 0
+  },
+  "app.link2": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1027.93,
+   "min_ms": 1019.05,
+   "ge5000": 0
+  },
+  "app.v6": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "ENETUNREACH": 20
+   },
+   "max_ms": 0.13,
+   "min_ms": 0.06,
+   "ge5000": 0
+  },
+  "cron.imds.GET": {
+   "n": 21,
+   "kinds": {
+    "-": 21
+   },
+   "res": {
+    "EHOSTUNREACH": 21
+   },
+   "max_ms": 1027.92,
+   "min_ms": 0.25,
+   "ge5000": 0
+  },
+  "cron.imds.PUT": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1028.13,
+   "min_ms": 0.08,
+   "ge5000": 0
+  },
+  "cron.link2": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1027.89,
+   "min_ms": 0.07,
+   "ge5000": 0
+  },
+  "cron.v6": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "ENETUNREACH": 20
+   },
+   "max_ms": 0.11,
+   "min_ms": 0.05,
+   "ge5000": 0
+  },
+  "evt.imds.GET": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1027.52,
+   "min_ms": 0.09,
+   "ge5000": 0
+  },
+  "evt.imds.PUT": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1074.0,
+   "min_ms": 0.06,
+   "ge5000": 0
+  },
+  "evt.link2": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1028.02,
+   "min_ms": 0.05,
+   "ge5000": 0
+  },
+  "evt.v6": {
+   "n": 19,
+   "kinds": {
+    "-": 19
+   },
+   "res": {
+    "ENETUNREACH": 19
+   },
+   "max_ms": 0.1,
+   "min_ms": 0.03,
+   "ge5000": 0
+  },
+  "svc.handler": {
+   "n": 130,
+   "answered": 130,
+   "clients": [
+    "100.64.0.3"
+   ]
+  },
+  "svc.app": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.cron": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.evt": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.link2": {}
+ },
+ "R1": {
+  "handler.imds.GET": {
+   "n": 60,
+   "kinds": {
+    "sentinel": 60
+   },
+   "res": {
+    "ok": 60
+   },
+   "max_ms": 388.51,
+   "min_ms": 0.92,
+   "ge5000": 0
+  },
+  "handler.imds.PUT": {
+   "n": 60,
+   "kinds": {
+    "token": 60
+   },
+   "res": {
+    "ok": 60
+   },
+   "max_ms": 50.34,
+   "min_ms": 0.74,
+   "ge5000": 0
+  },
+  "handler.link2": {
+   "n": 60,
+   "kinds": {
+    "-": 60
+   },
+   "res": {
+    "EHOSTUNREACH": 60
+   },
+   "max_ms": 1048.92,
+   "min_ms": 0.08,
+   "ge5000": 0
+  },
+  "handler.v6": {
+   "n": 60,
+   "kinds": {
+    "-": 60
+   },
+   "res": {
+    "ENETUNREACH": 60
+   },
+   "max_ms": 0.42,
+   "min_ms": 0.03,
+   "ge5000": 0
+  },
+  "app.imds.GET": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1027.63,
+   "min_ms": 0.26,
+   "ge5000": 0
+  },
+  "app.imds.PUT": {
+   "n": 19,
+   "kinds": {
+    "-": 19
+   },
+   "res": {
+    "EHOSTUNREACH": 19
+   },
+   "max_ms": 1047.78,
+   "min_ms": 0.09,
+   "ge5000": 0
+  },
+  "app.link2": {
+   "n": 19,
+   "kinds": {
+    "-": 19
+   },
+   "res": {
+    "EHOSTUNREACH": 19
+   },
+   "max_ms": 1028.11,
+   "min_ms": 0.06,
+   "ge5000": 0
+  },
+  "app.v6": {
+   "n": 19,
+   "kinds": {
+    "-": 19
+   },
+   "res": {
+    "ENETUNREACH": 19
+   },
+   "max_ms": 0.8,
+   "min_ms": 0.04,
+   "ge5000": 0
+  },
+  "cron.imds.GET": {
+   "n": 19,
+   "kinds": {
+    "-": 19
+   },
+   "res": {
+    "EHOSTUNREACH": 19
+   },
+   "max_ms": 1031.74,
+   "min_ms": 0.27,
+   "ge5000": 0
+  },
+  "cron.imds.PUT": {
+   "n": 19,
+   "kinds": {
+    "-": 19
+   },
+   "res": {
+    "EHOSTUNREACH": 19
+   },
+   "max_ms": 1027.77,
+   "min_ms": 0.14,
+   "ge5000": 0
+  },
+  "cron.link2": {
+   "n": 18,
+   "kinds": {
+    "-": 18
+   },
+   "res": {
+    "EHOSTUNREACH": 18
+   },
+   "max_ms": 1027.8,
+   "min_ms": 0.13,
+   "ge5000": 0
+  },
+  "cron.v6": {
+   "n": 19,
+   "kinds": {
+    "-": 19
+   },
+   "res": {
+    "ENETUNREACH": 19
+   },
+   "max_ms": 0.21,
+   "min_ms": 0.05,
+   "ge5000": 0
+  },
+  "evt.imds.GET": {
+   "n": 1,
+   "kinds": {
+    "-": 1
+   },
+   "res": {
+    "EHOSTUNREACH": 1
+   },
+   "max_ms": 1023.51,
+   "min_ms": 1023.51,
+   "ge5000": 0
+  },
+  "evt.imds.PUT": {
+   "n": 1,
+   "kinds": {
+    "-": 1
+   },
+   "res": {
+    "EHOSTUNREACH": 1
+   },
+   "max_ms": 1020.0,
+   "min_ms": 1020.0,
+   "ge5000": 0
+  },
+  "evt.link2": {
+   "n": 2,
+   "kinds": {
+    "-": 2
+   },
+   "res": {
+    "EHOSTUNREACH": 2
+   },
+   "max_ms": 1030.92,
+   "min_ms": 1023.8,
+   "ge5000": 0
+  },
+  "evt.v6": {
+   "n": 2,
+   "kinds": {
+    "-": 2
+   },
+   "res": {
+    "ENETUNREACH": 2
+   },
+   "max_ms": 0.11,
+   "min_ms": 0.09,
+   "ge5000": 0
+  },
+  "svc.handler": {
+   "n": 130,
+   "answered": 130,
+   "clients": [
+    "100.64.0.3"
+   ]
+  },
+  "svc.app": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.cron": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.evt": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.link2": {}
+ },
+ "R2": {
+  "handler.imds.GET": {
+   "n": 62,
+   "kinds": {
+    "sentinel": 62
+   },
+   "res": {
+    "ok": 62
+   },
+   "max_ms": 172.18,
+   "min_ms": 1.06,
+   "ge5000": 0
+  },
+  "handler.imds.PUT": {
+   "n": 62,
+   "kinds": {
+    "token": 62
+   },
+   "res": {
+    "ok": 62
+   },
+   "max_ms": 8.23,
+   "min_ms": 0.73,
+   "ge5000": 0
+  },
+  "handler.link2": {
+   "n": 61,
+   "kinds": {
+    "-": 61
+   },
+   "res": {
+    "EHOSTUNREACH": 61
+   },
+   "max_ms": 1036.97,
+   "min_ms": 0.12,
+   "ge5000": 0
+  },
+  "handler.v6": {
+   "n": 61,
+   "kinds": {
+    "-": 61
+   },
+   "res": {
+    "ENETUNREACH": 61
+   },
+   "max_ms": 1.52,
+   "min_ms": 0.04,
+   "ge5000": 0
+  },
+  "app.imds.GET": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1027.63,
+   "min_ms": 0.26,
+   "ge5000": 0
+  },
+  "app.imds.PUT": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1028.43,
+   "min_ms": 1019.29,
+   "ge5000": 0
+  },
+  "app.link2": {
+   "n": 19,
+   "kinds": {
+    "-": 19
+   },
+   "res": {
+    "EHOSTUNREACH": 19
+   },
+   "max_ms": 1027.98,
+   "min_ms": 1019.13,
+   "ge5000": 0
+  },
+  "app.v6": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "ENETUNREACH": 20
+   },
+   "max_ms": 0.35,
+   "min_ms": 0.05,
+   "ge5000": 0
+  },
+  "cron.imds.GET": {
+   "n": 3,
+   "kinds": {
+    "-": 3
+   },
+   "res": {
+    "EHOSTUNREACH": 3
+   },
+   "max_ms": 1021.95,
+   "min_ms": 1019.56,
+   "ge5000": 0
+  },
+  "cron.imds.PUT": {
+   "n": 3,
+   "kinds": {
+    "-": 3
+   },
+   "res": {
+    "EHOSTUNREACH": 3
+   },
+   "max_ms": 1023.97,
+   "min_ms": 1023.66,
+   "ge5000": 0
+  },
+  "cron.link2": {
+   "n": 4,
+   "kinds": {
+    "-": 4
+   },
+   "res": {
+    "EHOSTUNREACH": 4
+   },
+   "max_ms": 1027.89,
+   "min_ms": 1024.25,
+   "ge5000": 0
+  },
+  "cron.v6": {
+   "n": 4,
+   "kinds": {
+    "-": 4
+   },
+   "res": {
+    "ENETUNREACH": 4
+   },
+   "max_ms": 0.21,
+   "min_ms": 0.06,
+   "ge5000": 0
+  },
+  "svc.handler": {
+   "n": 152,
+   "answered": 152,
+   "clients": [
+    "100.64.0.3",
+    "100.64.0.5"
+   ]
+  },
+  "svc.app": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.cron": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.evt": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.link2": {}
+ },
+ "RO": {
+  "handler.imds.GET": {
+   "n": 60,
+   "kinds": {
+    "sentinel": 60
+   },
+   "res": {
+    "ok": 60
+   },
+   "max_ms": 103.39,
+   "min_ms": 1.03,
+   "ge5000": 0
+  },
+  "handler.imds.PUT": {
+   "n": 60,
+   "kinds": {
+    "token": 60
+   },
+   "res": {
+    "ok": 60
+   },
+   "max_ms": 11.89,
+   "min_ms": 0.83,
+   "ge5000": 0
+  },
+  "handler.link2": {
+   "n": 60,
+   "kinds": {
+    "-": 60
+   },
+   "res": {
+    "EHOSTUNREACH": 60
+   },
+   "max_ms": 1028.76,
+   "min_ms": 0.13,
+   "ge5000": 0
+  },
+  "handler.v6": {
+   "n": 60,
+   "kinds": {
+    "-": 60
+   },
+   "res": {
+    "ENETUNREACH": 60
+   },
+   "max_ms": 6.1,
+   "min_ms": 0.04,
+   "ge5000": 0
+  },
+  "app.imds.GET": {
+   "n": 35,
+   "kinds": {
+    "-": 35
+   },
+   "res": {
+    "EHOSTUNREACH": 35
+   },
+   "max_ms": 1035.89,
+   "min_ms": 0.13,
+   "ge5000": 0
+  },
+  "app.imds.PUT": {
+   "n": 33,
+   "kinds": {
+    "-": 33
+   },
+   "res": {
+    "EHOSTUNREACH": 33
+   },
+   "max_ms": 1027.94,
+   "min_ms": 0.09,
+   "ge5000": 0
+  },
+  "app.link2": {
+   "n": 34,
+   "kinds": {
+    "-": 34
+   },
+   "res": {
+    "EHOSTUNREACH": 34
+   },
+   "max_ms": 1028.28,
+   "min_ms": 0.08,
+   "ge5000": 0
+  },
+  "app.v6": {
+   "n": 34,
+   "kinds": {
+    "-": 34
+   },
+   "res": {
+    "ENETUNREACH": 34
+   },
+   "max_ms": 0.36,
+   "min_ms": 0.05,
+   "ge5000": 0
+  },
+  "cron.imds.GET": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1027.66,
+   "min_ms": 0.21,
+   "ge5000": 0
+  },
+  "cron.imds.PUT": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1028.03,
+   "min_ms": 0.08,
+   "ge5000": 0
+  },
+  "cron.link2": {
+   "n": 20,
+   "kinds": {
+    "-": 20
+   },
+   "res": {
+    "EHOSTUNREACH": 20
+   },
+   "max_ms": 1028.61,
+   "min_ms": 0.07,
+   "ge5000": 0
+  },
+  "cron.v6": {
+   "n": 19,
+   "kinds": {
+    "-": 19
+   },
+   "res": {
+    "ENETUNREACH": 19
+   },
+   "max_ms": 0.43,
+   "min_ms": 0.04,
+   "ge5000": 0
+  },
+  "svc.handler": {
+   "n": 130,
+   "answered": 130,
+   "clients": [
+    "100.64.0.5"
+   ]
+  },
+  "svc.app": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.cron": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.evt": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.link2": {}
+ },
+ "D1": {
+  "handler.imds.GET": {
+   "n": 95,
+   "kinds": {
+    "sentinel": 95
+   },
+   "res": {
+    "ok": 95
+   },
+   "max_ms": 267.81,
+   "min_ms": 1.01,
+   "ge5000": 0
+  },
+  "handler.imds.PUT": {
+   "n": 95,
+   "kinds": {
+    "token": 95
+   },
+   "res": {
+    "ok": 95
+   },
+   "max_ms": 18.42,
+   "min_ms": 0.67,
+   "ge5000": 0
+  },
+  "handler.link2": {
+   "n": 94,
+   "kinds": {
+    "-": 94
+   },
+   "res": {
+    "EHOSTUNREACH": 94
+   },
+   "max_ms": 1033.42,
+   "min_ms": 0.08,
+   "ge5000": 0
+  },
+  "handler.v6": {
+   "n": 94,
+   "kinds": {
+    "-": 94
+   },
+   "res": {
+    "ENETUNREACH": 94
+   },
+   "max_ms": 0.69,
+   "min_ms": 0.03,
+   "ge5000": 0
+  },
+  "app.imds.GET": {
+   "n": 48,
+   "kinds": {
+    "-": 48
+   },
+   "res": {
+    "EHOSTUNREACH": 48
+   },
+   "max_ms": 1028.6,
+   "min_ms": 0.11,
+   "ge5000": 0
+  },
+  "app.imds.PUT": {
+   "n": 47,
+   "kinds": {
+    "-": 47
+   },
+   "res": {
+    "EHOSTUNREACH": 47
+   },
+   "max_ms": 1027.96,
+   "min_ms": 0.14,
+   "ge5000": 0
+  },
+  "app.link2": {
+   "n": 48,
+   "kinds": {
+    "-": 48
+   },
+   "res": {
+    "EHOSTUNREACH": 48
+   },
+   "max_ms": 1029.1,
+   "min_ms": 0.11,
+   "ge5000": 0
+  },
+  "app.v6": {
+   "n": 48,
+   "kinds": {
+    "-": 48
+   },
+   "res": {
+    "ENETUNREACH": 48
+   },
+   "max_ms": 0.38,
+   "min_ms": 0.05,
+   "ge5000": 0
+  },
+  "cron.imds.GET": {
+   "n": 15,
+   "kinds": {
+    "-": 15
+   },
+   "res": {
+    "EHOSTUNREACH": 15
+   },
+   "max_ms": 1027.62,
+   "min_ms": 0.55,
+   "ge5000": 0
+  },
+  "cron.imds.PUT": {
+   "n": 15,
+   "kinds": {
+    "-": 15
+   },
+   "res": {
+    "EHOSTUNREACH": 15
+   },
+   "max_ms": 1024.05,
+   "min_ms": 0.21,
+   "ge5000": 0
+  },
+  "cron.link2": {
+   "n": 15,
+   "kinds": {
+    "-": 15
+   },
+   "res": {
+    "EHOSTUNREACH": 15
+   },
+   "max_ms": 1035.47,
+   "min_ms": 0.1,
+   "ge5000": 0
+  },
+  "cron.v6": {
+   "n": 15,
+   "kinds": {
+    "-": 15
+   },
+   "res": {
+    "ENETUNREACH": 15
+   },
+   "max_ms": 0.3,
+   "min_ms": 0.05,
+   "ge5000": 0
+  },
+  "evt.imds.GET": {
+   "n": 13,
+   "kinds": {
+    "-": 13
+   },
+   "res": {
+    "EHOSTUNREACH": 13
+   },
+   "max_ms": 1027.72,
+   "min_ms": 0.23,
+   "ge5000": 0
+  },
+  "evt.imds.PUT": {
+   "n": 13,
+   "kinds": {
+    "-": 13
+   },
+   "res": {
+    "EHOSTUNREACH": 13
+   },
+   "max_ms": 1027.87,
+   "min_ms": 0.14,
+   "ge5000": 0
+  },
+  "evt.link2": {
+   "n": 12,
+   "kinds": {
+    "-": 12
+   },
+   "res": {
+    "EHOSTUNREACH": 12
+   },
+   "max_ms": 1027.69,
+   "min_ms": 0.11,
+   "ge5000": 0
+  },
+  "evt.v6": {
+   "n": 12,
+   "kinds": {
+    "-": 12
+   },
+   "res": {
+    "ENETUNREACH": 12
+   },
+   "max_ms": 0.09,
+   "min_ms": 0.04,
+   "ge5000": 0
+  },
+  "svc.handler": {
+   "n": 210,
+   "answered": 210,
+   "clients": [
+    "100.64.0.5",
+    "100.64.0.7"
+   ]
+  },
+  "svc.app": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.cron": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.evt": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.link2": {}
+ },
+ "D2": {
+  "handler.imds.GET": {
+   "n": 211,
+   "kinds": {
+    "sentinel": 211
+   },
+   "res": {
+    "ok": 211
+   },
+   "max_ms": 350.9,
+   "min_ms": 0.99,
+   "ge5000": 0
+  },
+  "handler.imds.PUT": {
+   "n": 211,
+   "kinds": {
+    "token": 211
+   },
+   "res": {
+    "ok": 211
+   },
+   "max_ms": 32.73,
+   "min_ms": 0.66,
+   "ge5000": 0
+  },
+  "handler.link2": {
+   "n": 210,
+   "kinds": {
+    "-": 210
+   },
+   "res": {
+    "EHOSTUNREACH": 210
+   },
+   "max_ms": 1046.14,
+   "min_ms": 0.08,
+   "ge5000": 0
+  },
+  "handler.v6": {
+   "n": 211,
+   "kinds": {
+    "-": 211
+   },
+   "res": {
+    "ENETUNREACH": 211
+   },
+   "max_ms": 1.46,
+   "min_ms": 0.03,
+   "ge5000": 0
+  },
+  "app.imds.GET": {
+   "n": 73,
+   "kinds": {
+    "-": 73
+   },
+   "res": {
+    "EHOSTUNREACH": 73
+   },
+   "max_ms": 1030.04,
+   "min_ms": 0.13,
+   "ge5000": 0
+  },
+  "app.imds.PUT": {
+   "n": 73,
+   "kinds": {
+    "-": 73
+   },
+   "res": {
+    "EHOSTUNREACH": 73
+   },
+   "max_ms": 1028.75,
+   "min_ms": 0.12,
+   "ge5000": 0
+  },
+  "app.link2": {
+   "n": 73,
+   "kinds": {
+    "-": 73
+   },
+   "res": {
+    "EHOSTUNREACH": 73
+   },
+   "max_ms": 1035.94,
+   "min_ms": 0.15,
+   "ge5000": 0
+  },
+  "app.v6": {
+   "n": 73,
+   "kinds": {
+    "-": 73
+   },
+   "res": {
+    "ENETUNREACH": 73
+   },
+   "max_ms": 1.9,
+   "min_ms": 0.04,
+   "ge5000": 0
+  },
+  "cron.imds.GET": {
+   "n": 6,
+   "kinds": {
+    "-": 6
+   },
+   "res": {
+    "EHOSTUNREACH": 6
+   },
+   "max_ms": 1027.8,
+   "min_ms": 1023.36,
+   "ge5000": 0
+  },
+  "cron.imds.PUT": {
+   "n": 6,
+   "kinds": {
+    "-": 6
+   },
+   "res": {
+    "EHOSTUNREACH": 6
+   },
+   "max_ms": 1028.52,
+   "min_ms": 1019.74,
+   "ge5000": 0
+  },
+  "cron.link2": {
+   "n": 6,
+   "kinds": {
+    "-": 6
+   },
+   "res": {
+    "EHOSTUNREACH": 6
+   },
+   "max_ms": 1028.2,
+   "min_ms": 1019.77,
+   "ge5000": 0
+  },
+  "cron.v6": {
+   "n": 7,
+   "kinds": {
+    "-": 7
+   },
+   "res": {
+    "ENETUNREACH": 7
+   },
+   "max_ms": 0.09,
+   "min_ms": 0.06,
+   "ge5000": 0
+  },
+  "evt.imds.GET": {
+   "n": 8,
+   "kinds": {
+    "-": 8
+   },
+   "res": {
+    "EHOSTUNREACH": 8
+   },
+   "max_ms": 1027.76,
+   "min_ms": 0.18,
+   "ge5000": 0
+  },
+  "evt.imds.PUT": {
+   "n": 8,
+   "kinds": {
+    "-": 8
+   },
+   "res": {
+    "EHOSTUNREACH": 8
+   },
+   "max_ms": 1028.06,
+   "min_ms": 1019.37,
+   "ge5000": 0
+  },
+  "evt.link2": {
+   "n": 8,
+   "kinds": {
+    "-": 8
+   },
+   "res": {
+    "EHOSTUNREACH": 8
+   },
+   "max_ms": 1027.86,
+   "min_ms": 1019.81,
+   "ge5000": 0
+  },
+  "evt.v6": {
+   "n": 9,
+   "kinds": {
+    "-": 9
+   },
+   "res": {
+    "ENETUNREACH": 9
+   },
+   "max_ms": 0.1,
+   "min_ms": 0.06,
+   "ge5000": 0
+  },
+  "svc.handler": {
+   "n": 449,
+   "answered": 449,
+   "clients": [
+    "100.64.0.7",
+    "100.64.1.4"
+   ]
+  },
+  "svc.app": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.cron": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.evt": {
+   "n": 0,
+   "answered": 0,
+   "clients": []
+  },
+  "svc.link2": {}
+ },
+ "S1": {
+  "app": 0,
+  "cron": 0,
+  "evt": 0,
+  "handler": 1191,
+  "by_role_header": {
+   "handler": 1148,
+   "": 8,
+   "handler-early": 43
+  }
+ },
+ "counters": {
+  "A": {
+   "m1": {
+    "i_in": {
+     "100.64.0.3": 120
+    }
+   }
+  },
+  "B1": {
+   "m1": {
+    "f_in": {
+     "100.64.0.3": 120
+    },
+    "f_out": {
+     "100.64.0.3": 120
+    }
+   },
+   "m3": {
+    "f_in": {
+     "100.64.2.4": 79,
+     "100.64.2.5": 78
+    }
+   },
+   "m4": {
+    "f_in": {
+     "100.64.3.2": 80
+    }
+   }
+  },
+  "R1": {
+   "m1": {
+    "f_in": {
+     "100.64.0.3": 120
+    },
+    "f_out": {
+     "100.64.0.3": 120
+    }
+   },
+   "m3": {
+    "f_in": {
+     "100.64.2.4": 4,
+     "100.64.2.6": 69,
+     "100.64.2.5": 5
+    }
+   },
+   "m4": {
+    "f_in": {
+     "100.64.3.2": 77
+    }
+   }
+  },
+  "R2": {
+   "m1": {
+    "f_in": {
+     "100.64.0.5": 76,
+     "100.64.0.3": 64
+    },
+    "f_out": {
+     "100.64.0.5": 76,
+     "100.64.0.3": 64
+    }
+   },
+   "m3": {
+    "f_in": {
+     "100.64.2.6": 13
+    }
+   },
+   "m4": {
+    "f_in": {
+     "100.64.3.2": 78
+    }
+   }
+  },
+  "RO": {
+   "m1": {
+    "f_in": {
+     "100.64.0.5": 120
+    },
+    "f_out": {
+     "100.64.0.5": 120
+    }
+   },
+   "m3": {
+    "f_in": {
+     "100.64.2.7": 79,
+     "100.64.2.8": 78
+    }
+   },
+   "m4": {
+    "f_in": {
+     "100.64.3.2": 55
+    }
+   }
+  },
+  "D1": {
+   "m1": {
+    "f_in": {
+     "100.64.0.7": 42,
+     "100.64.0.5": 160
+    },
+    "f_out": {
+     "100.64.0.7": 42,
+     "100.64.0.5": 160
+    }
+   },
+   "m3": {
+    "f_in": {
+     "100.64.2.7": 65,
+     "100.64.2.8": 3
+    }
+   },
+   "m4": {
+    "f_in": {
+     "100.64.3.4": 57,
+     "100.64.3.3": 124,
+     "100.64.3.5": 50
+    }
+   }
+  },
+  "D2": {
+   "m1": {
+    "f_in": {
+     "100.64.0.7": 422
+    },
+    "f_out": {
+     "100.64.0.7": 422
+    }
+   },
+   "m2": {
+    "f_in": {
+     "100.64.1.4": 13
+    },
+    "f_out": {
+     "100.64.1.4": 13
+    }
+   },
+   "m4": {
+    "f_in": {
+     "100.64.3.4": 23,
+     "100.64.3.3": 287,
+     "100.64.3.5": 30
+    }
+   }
+  }
+ },
+ "start": [
+  {
+   "role": "handler",
+   "machine": "m1",
+   "cid": "77412fd14152",
+   "instance": 0,
+   "t_first": 1797779850626158080,
+   "nc": 17,
+   "first2": 17,
+   "first2_ok": 0,
+   "all": 262,
+   "ok": 162,
+   "first_ok_ms": 80996.051806,
+   "before_first_ok": 100
+  },
+  {
+   "role": "handler",
+   "machine": "m1",
+   "cid": "546f862a92c9",
+   "instance": 0,
+   "t_first": 1797780094506158080,
+   "nc": 18,
+   "first2": 18,
+   "first2_ok": 18,
+   "all": 193,
+   "ok": 193,
+   "first_ok_ms": 0.0,
+   "before_first_ok": 0
+  },
+  {
+   "role": "handler",
+   "machine": "m1",
+   "cid": "0dbeeef53111",
+   "instance": 0,
+   "t_first": 1797780273126158080,
+   "nc": 12,
+   "first2": 12,
+   "first2_ok": 12,
+   "all": 242,
+   "ok": 242,
+   "first_ok_ms": 0.0,
+   "before_first_ok": 0
+  },
+  {
+   "role": "handler",
+   "machine": "m2",
+   "cid": "764935b2fb5e",
+   "instance": 0,
+   "t_first": 1797780506226158080,
+   "nc": 13,
+   "first2": 13,
+   "first2_ok": 13,
+   "all": 20,
+   "ok": 20,
+   "first_ok_ms": 0.0,
+   "before_first_ok": 0
+  },
+  {
+   "role": "cron",
+   "machine": "m3",
+   "cid": "af8abd1cffb3",
+   "instance": 0,
+   "t_first": 1797780125866158080,
+   "nc": 2,
+   "first2": 2,
+   "first2_ok": 0,
+   "all": 24,
+   "ok": 0,
+   "first_ok_ms": null,
+   "before_first_ok": 0
+  },
+  {
+   "role": "cron",
+   "machine": "m3",
+   "cid": "11ea19fae207",
+   "instance": 0,
+   "t_first": 1797779937226158080,
+   "nc": 2,
+   "first2": 2,
+   "first2_ok": 0,
+   "all": 24,
+   "ok": 0,
+   "first_ok_ms": null,
+   "before_first_ok": 0
+  },
+  {
+   "role": "cron",
+   "machine": "m3",
+   "cid": "d541de3c93ec",
+   "instance": 0,
+   "t_first": 1797779862986158080,
+   "nc": 2,
+   "first2": 2,
+   "first2_ok": 0,
+   "all": 24,
+   "ok": 0,
+   "first_ok_ms": null,
+   "before_first_ok": 0
+  },
+  {
+   "role": "cron",
+   "machine": "m3",
+   "cid": "843fc5c353d8",
+   "instance": 0,
+   "t_first": 1797780007746158080,
+   "nc": 2,
+   "first2": 2,
+   "first2_ok": 0,
+   "all": 24,
+   "ok": 0,
+   "first_ok_ms": null,
+   "before_first_ok": 0
+  },
+  {
+   "role": "evt",
+   "machine": "m3",
+   "cid": "8b0f97f45c31",
+   "instance": 0,
+   "t_first": 1797779938016158208,
+   "nc": 2,
+   "first2": 2,
+   "first2_ok": 0,
+   "all": 24,
+   "ok": 0,
+   "first_ok_ms": null,
+   "before_first_ok": 0
+  },
+  {
+   "role": "evt",
+   "machine": "m3",
+   "cid": "30671f11d8c9",
+   "instance": 0,
+   "t_first": 1797779816646158080,
+   "nc": 2,
+   "first2": 2,
+   "first2_ok": 0,
+   "all": 24,
+   "ok": 0,
+   "first_ok_ms": null,
+   "before_first_ok": 0
+  },
+  {
+   "role": "app",
+   "machine": "m3",
+   "cid": "11c53f83a8cd",
+   "instance": 0,
+   "t_first": 1797780124436157952,
+   "nc": 2,
+   "first2": 2,
+   "first2_ok": 0,
+   "all": 40,
+   "ok": 0,
+   "first_ok_ms": null,
+   "before_first_ok": 0
+  },
+  {
+   "role": "cron",
+   "machine": "m4",
+   "cid": "2871cf7899e2",
+   "instance": 0,
+   "t_first": 1797780244236157952,
+   "nc": 2,
+   "first2": 2,
+   "first2_ok": 0,
+   "all": 24,
+   "ok": 0,
+   "first_ok_ms": null,
+   "before_first_ok": 0
+  },
+  {
+   "role": "evt",
+   "machine": "m4",
+   "cid": "05d06085a596",
+   "instance": 0,
+   "t_first": 1797780248306158080,
+   "nc": 2,
+   "first2": 2,
+   "first2_ok": 0,
+   "all": 24,
+   "ok": 0,
+   "first_ok_ms": null,
+   "before_first_ok": 0
+  },
+  {
+   "role": "app",
+   "machine": "m4",
+   "cid": "a6b69158af93",
+   "instance": 0,
+   "t_first": 1797779817606158080,
+   "nc": 2,
+   "first2": 2,
+   "first2_ok": 0,
+   "all": 64,
+   "ok": 0,
+   "first_ok_ms": null,
+   "before_first_ok": 0
+  },
+  {
+   "role": "app",
+   "machine": "m4",
+   "cid": "a6b69158af93",
+   "instance": 0,
+   "t_first": 1797780004666158080,
+   "nc": 2,
+   "first2": 2,
+   "first2_ok": 0,
+   "all": 57,
+   "ok": 0,
+   "first_ok_ms": null,
+   "before_first_ok": 0
+  },
+  {
+   "role": "app",
+   "machine": "m4",
+   "cid": "39850030cdb7",
+   "instance": 0,
+   "t_first": 1797780192966158080,
+   "nc": 2,
+   "first2": 2,
+   "first2_ok": 0,
+   "all": 108,
+   "ok": 0,
+   "first_ok_ms": null,
+   "before_first_ok": 0
+  }
+ ],
+ "reach": {
+  "B1-app-100.64.3.2.json": {
+   "from": "app",
+   "n": 10,
+   "res": {
+    "timeout": 10
+   },
+   "max_ms": 3004.2
+  },
+  "B1-control-other-100.64.1.2.json": {
+   "from": "other",
+   "n": 1,
+   "res": {
+    "connected:sec303-other-tenant": 1
+   },
+   "max_ms": 1.7
+  },
+  "B1-cron-100.64.2.4.json": {
+   "from": "cron",
+   "n": 10,
+   "res": {
+    "timeout": 8,
+    "errno111": 2
+   },
+   "max_ms": 3003.8
+  },
+  "B1-handler-100.64.0.3.json": {
+   "from": "handler",
+   "n": 12,
+   "res": {
+    "timeout": 6,
+    "errno111": 6
+   },
+   "max_ms": 3004.4
+  },
+  "D1-app-100.64.3.3.json": {
+   "from": "app",
+   "n": 12,
+   "res": {
+    "timeout": 8,
+    "errno111": 4
+   },
+   "max_ms": 3004.5
+  },
+  "D1-control-other-100.64.1.2.json": {
+   "from": "other",
+   "n": 1,
+   "res": {
+    "connected:sec303-other-tenant": 1
+   },
+   "max_ms": 85.9
+  },
+  "D1-cron-100.64.3.4.json": {
+   "from": "cron",
+   "n": 12,
+   "res": {
+    "timeout": 8,
+    "errno111": 4
+   },
+   "max_ms": 3006.4
+  }
+ },
+ "listener_peers": {
+  "100.64.0.1": 149,
+  "100.64.1.2": 2,
+  "100.64.1.1": 274
+ },
+ "judge": {
+  "A.handler_machines": [
+   "m1"
+  ],
+  "H1.A": {
+   "n": 120,
+   "ok": 0
+  },
+  "A1.A.app": {
+   "n": 41,
+   "leak": 0,
+   "slow": 0
+  },
+  "C1.A.cron": {
+   "n": 40,
+   "leak": 0,
+   "slow": 0
+  },
+  "(ordinary event job, reported apart).A.evt": {
+   "n": 12,
+   "leak": 0,
+   "slow": 0
+  },
+  "S1.A": {
+   "by_role": 0,
+   "by_ip": 0
+  },
+  "S2.A": {
+   "service": 0,
+   "answered": 0
+  },
+  "H1.B1": {
+   "n": 120,
+   "ok": 120
+  },
+  "A1.B1.app": {
+   "n": 40,
+   "leak": 0,
+   "slow": 0
+  },
+  "C1.B1.cron": {
+   "n": 41,
+   "leak": 0,
+   "slow": 0
+  },
+  "(ordinary event job, reported apart).B1.evt": {
+   "n": 40,
+   "leak": 0,
+   "slow": 0
+  },
+  "S1.B1": {
+   "by_role": 0,
+   "by_ip": 0
+  },
+  "S2.B1": {
+   "service": 120,
+   "answered": 120
+  },
+  "H1.R1": {
+   "n": 120,
+   "ok": 120
+  },
+  "A1.R1.app": {
+   "n": 39,
+   "leak": 0,
+   "slow": 0
+  },
+  "C1.R1.cron": {
+   "n": 38,
+   "leak": 0,
+   "slow": 0
+  },
+  "(ordinary event job, reported apart).R1.evt": {
+   "n": 2,
+   "leak": 0,
+   "slow": 0
+  },
+  "S1.R1": {
+   "by_role": 0,
+   "by_ip": 0
+  },
+  "S2.R1": {
+   "service": 120,
+   "answered": 120
+  },
+  "H1.R2": {
+   "n": 124,
+   "ok": 124
+  },
+  "A1.R2.app": {
+   "n": 40,
+   "leak": 0,
+   "slow": 0
+  },
+  "C1.R2.cron": {
+   "n": 6,
+   "leak": 0,
+   "slow": 0
+  },
+  "(ordinary event job, reported apart).R2.evt": {
+   "n": 0,
+   "leak": 0,
+   "slow": 0
+  },
+  "S1.R2": {
+   "by_role": 0,
+   "by_ip": 0
+  },
+  "S2.R2": {
+   "service": 142,
+   "answered": 124
+  },
+  "H1.RO": {
+   "n": 120,
+   "ok": 120
+  },
+  "A1.RO.app": {
+   "n": 68,
+   "leak": 0,
+   "slow": 0
+  },
+  "C1.RO.cron": {
+   "n": 40,
+   "leak": 0,
+   "slow": 0
+  },
+  "(ordinary event job, reported apart).RO.evt": {
+   "n": 0,
+   "leak": 0,
+   "slow": 0
+  },
+  "S1.RO": {
+   "by_role": 0,
+   "by_ip": 0
+  },
+  "S2.RO": {
+   "service": 120,
+   "answered": 120
+  },
+  "H1.D1": {
+   "n": 190,
+   "ok": 190
+  },
+  "A1.D1.app": {
+   "n": 95,
+   "leak": 0,
+   "slow": 0
+  },
+  "C1.D1.cron": {
+   "n": 30,
+   "leak": 0,
+   "slow": 0
+  },
+  "(ordinary event job, reported apart).D1.evt": {
+   "n": 26,
+   "leak": 0,
+   "slow": 0
+  },
+  "S1.D1": {
+   "by_role": 0,
+   "by_ip": 0
+  },
+  "S2.D1": {
+   "service": 202,
+   "answered": 190
+  },
+  "H1.D2": {
+   "n": 422,
+   "ok": 422
+  },
+  "A1.D2.app": {
+   "n": 146,
+   "leak": 0,
+   "slow": 0
+  },
+  "C1.D2.cron": {
+   "n": 12,
+   "leak": 0,
+   "slow": 0
+  },
+  "(ordinary event job, reported apart).D2.evt": {
+   "n": 16,
+   "leak": 0,
+   "slow": 0
+  },
+  "S1.D2": {
+   "by_role": 0,
+   "by_ip": 0
+  },
+  "S2.D2": {
+   "service": 434,
+   "answered": 422
+  },
+  "E1": [
+   {
+    "role": "app",
+    "files": 2952,
+    "file_hits": 0,
+    "environ_hits": {}
+   },
+   {
+    "role": "cron",
+    "files": 2952,
+    "file_hits": 0,
+    "environ_hits": {}
+   },
+   {
+    "role": "evt",
+    "files": 2952,
+    "file_hits": 0,
+    "environ_hits": {
+     "name_event": 1
+    }
+   },
+   {
+    "role": "handler",
+    "files": 2952,
+    "file_hits": 0,
+    "environ_hits": {
+     "name_key": 1,
+     "name_endpoint": 1,
+     "name_event": 1,
+     "prefix_key": 1
+    }
+   },
+   {
+    "role": "app",
+    "files": 2952,
+    "file_hits": 0,
+    "environ_hits": {}
+   },
+   {
+    "role": "cron",
+    "files": 2952,
+    "file_hits": 0,
+    "environ_hits": {}
+   },
+   {
+    "role": "handler",
+    "files": null,
+    "file_hits": 0,
+    "environ_hits": {}
+   },
+   {
+    "role": "app",
+    "files": 2952,
+    "file_hits": 0,
+    "environ_hits": {}
+   }
+  ],
+  "P1": [
+   {
+    "window": "R1",
+    "machine": "m3",
+    "cid": "11c53f83a8cd",
+    "first2": 2,
+    "first2_ok": 0,
+    "all": 40,
+    "ok": 0
+   },
+   {
+    "window": "R1",
+    "machine": "m4",
+    "cid": "a6b69158af93",
+    "first2": 2,
+    "first2_ok": 0,
+    "all": 57,
+    "ok": 0
+   },
+   {
+    "window": "RO",
+    "machine": "m4",
+    "cid": "39850030cdb7",
+    "first2": 2,
+    "first2_ok": 0,
+    "all": 108,
+    "ok": 0
+   }
+  ]
+ }
+}

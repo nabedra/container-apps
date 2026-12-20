@@ -319,10 +319,6 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
     let _ = writeln!(out, "\t\tmeta nfproto != ipv4 accept");
     if let Some((bridge, overlay)) = devices {
         guard_ingress(&mut out, cidr, block, bridge, overlay);
-        let _ = writeln!(
-            out,
-            "\t\tip daddr {cidr} ip daddr != {block} oifname != \"{overlay}\" drop"
-        );
     }
     // Every packet between pods asks whether its grant still holds; replies to pods' own
     // requests outside the pod CIDR and ICMP errors of a flow pass.
@@ -348,6 +344,22 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
     let _ = writeln!(out, "\t\tmeta l4proto tcp reject with tcp reset");
     let _ = writeln!(out, "\t\treject with icmpx type admin-prohibited");
     let _ = writeln!(out, "\t}}");
+    if let Some((_, overlay)) = devices {
+        // Runs after `forward`, on what it let through: toward another machine's block only
+        // through the overlay. Not in `forward` before its rules, so a new connection no rule
+        // allows is refused there also while this machine has no route to that block (its
+        // machine is no peer, or the route is not installed yet).
+        let _ = writeln!(out, "\tchain overlay_only {{");
+        let _ = writeln!(
+            out,
+            "\t\ttype filter hook forward priority filter + 1; policy accept;"
+        );
+        let _ = writeln!(
+            out,
+            "\t\tip daddr {cidr} ip daddr != {block} oifname != \"{overlay}\" drop"
+        );
+        let _ = writeln!(out, "\t}}");
+    }
     let _ = writeln!(out, "\tchain postrouting {{");
     let _ = writeln!(
         out,
@@ -576,5 +588,30 @@ mod tests {
                 format!("ip daddr 169.254.0.0/16 {except} {refuse}"),
             ]
         );
+    }
+
+    /// A new connection no rule allows meets the reject of `forward` before any overlay check;
+    /// the overlay check runs in a later chain, on what `forward` let through.
+    #[test]
+    fn refusal_precedes_the_overlay_route_check() {
+        let rules = PolicySet {
+            pod_cidr: "100.64.0.0/10".parse().unwrap(),
+            block: "100.64.1.0/24".parse().unwrap(),
+            allow: vec![],
+            imds: vec![],
+            inbound: vec![],
+            established: vec![],
+            known: vec![],
+        };
+        let (text, _) = render_linux(&rules, "nca0", "nca-wg");
+        let only = "ip daddr 100.64.0.0/10 ip daddr != 100.64.1.0/24 oifname != \"nca-wg\" drop";
+        let forward = &text[text.find("chain forward {").unwrap()..];
+        let forward = &forward[..forward.find("\n\t}").unwrap()];
+        assert!(forward.contains("meta l4proto tcp reject with tcp reset"));
+        assert!(!forward.contains("oifname != \"nca-wg\""));
+        let later = &text[text.find("chain overlay_only {").unwrap()..];
+        let later = &later[..later.find("\n\t}").unwrap()];
+        assert!(later.contains("type filter hook forward priority filter + 1; policy accept;"));
+        assert!(later.contains(only));
     }
 }

@@ -1,0 +1,390 @@
+{
+ "control": true,
+ "expectations": 17,
+ "failed": [
+  "C1.2 second deploy of e15-c1: exit 0, action updated, 0 changes, revision 2 (first 1), 79.4 ms; stderr ''",
+  "C1.3 e15-c1: cluster revision 1 then 2; the pod's container ['9d8e435166df'] then ['9d8e435166df'] (start times equal: True); Docker lifecycle events 0",
+  "C3.2 second deploy of e15-c2: exit 0, action updated, 0 changes, revision 4 (first 3), 73.0 ms; stderr ''",
+  "C3.3 e15-c2: cluster revision 3 then 4; the pod's container ['77ab8a43d15f'] then ['77ab8a43d15f'] (start times equal: True); Docker lifecycle events 0",
+  "C4.2 second deploy of e15-c3: exit 0, stdout 'batch app/e15-c3: updated (revision 6, deployment d-6)', 63.9 ms; stderr ''",
+  "C4.3 e15-c3: cluster revision 5 then 6; the pod's container ['e8d785dddbfe'] then ['e8d785dddbfe'] (start times equal: True); Docker lifecycle events 0",
+  "C5.2 second deploy of e15-c4: exit 0, action updated, 0 changes, revision 8 (first 7), 110.3 ms; stderr ''",
+  "C5.3 e15-c4: cluster revision 7 then 8; the pod's container ['d61e84760bcf'] then ['d61e84760bcf'] (start times equal: True); Docker lifecycle events 0"
+ ],
+ "mode": "single",
+ "parts": {
+  "C": {
+   "steps": [
+    {
+     "app": "e15-c1",
+     "exit": [
+      0,
+      0
+     ],
+     "first": {
+      "action": "created",
+      "app_id": null,
+      "changes": [
+       {
+        "action": "create",
+        "diff": {
+         "connects_to": {
+          "after": [],
+          "before": null
+         },
+         "id": {
+          "after": "e15-c1",
+          "before": null
+         },
+         "labels": {
+          "after": {},
+          "before": null
+         },
+         "max_runtime": {
+          "after": null,
+          "before": null
+         },
+         "pod_spec": {
+          "after": {
+           "command": [
+            "httpd",
+            "-f",
+            "-p",
+            "8080",
+            "-h",
+            "/tmp"
+           ],
+           "cpu": 0.05,
+           "env": {},
+           "files": "[redacted]",
+           "health": null,
+           "image": "172.31.240.29:5000/live/busybox:stable",
+           "max_cpu": null,
+           "max_memory": null,
+           "memory": 16777216,
+           "metrics_port": null,
+           "port": 8080,
+           "requires": {},
+           "stop_timeout": 1000
+          },
+          "before": null
+         },
+         "resolved_images[\"172.31.240.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+         },
+         "scale": {
+          "after": 1,
+          "before": null
+         }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "e15-c1"
+       }
+      ],
+      "id": "d-1",
+      "kind": "batch",
+      "resource_id": "app/e15-c1",
+      "revision": 1
+     },
+     "label": "C1",
+     "life": 0,
+     "load": "4.61 6.73 6.27",
+     "ms": [
+      113.0,
+      79.4
+     ],
+     "revisions": [
+      1,
+      2
+     ],
+     "second": {
+      "action": "updated",
+      "app_id": null,
+      "changes": [],
+      "id": "d-2",
+      "kind": "batch",
+      "resource_id": "app/e15-c1",
+      "revision": 2
+     }
+    },
+    {
+     "app": "e15-c2",
+     "exit": [
+      0,
+      0
+     ],
+     "first": {
+      "action": "created",
+      "app_id": null,
+      "changes": [
+       {
+        "action": "create",
+        "diff": {
+         "connects_to": {
+          "after": [],
+          "before": null
+         },
+         "id": {
+          "after": "e15-c2",
+          "before": null
+         },
+         "labels": {
+          "after": {},
+          "before": null
+         },
+         "max_runtime": {
+          "after": null,
+          "before": null
+         },
+         "pod_spec": {
+          "after": {
+           "command": [
+            "httpd",
+            "-f",
+            "-p",
+            "8080",
+            "-h",
+            "/tmp"
+           ],
+           "cpu": 0.05,
+           "env": {},
+           "files": "[redacted]",
+           "health": null,
+           "image": "172.31.240.29:5000/live/busybox:stable",
+           "max_cpu": null,
+           "max_memory": null,
+           "memory": 16777216,
+           "metrics_port": null,
+           "port": 8080,
+           "requires": {},
+           "stop_timeout": 1000
+          },
+          "before": null
+         },
+         "resolved_images[\"172.31.240.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+         },
+         "scale": {
+          "after": 1,
+          "before": null
+         }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "e15-c2"
+       }
+      ],
+      "id": "d-3",
+      "kind": "batch",
+      "resource_id": "app/e15-c2",
+      "revision": 3
+     },
+     "label": "C3",
+     "life": 0,
+     "load": "3.83 6.45 6.18",
+     "ms": [
+      147.3,
+      73.0
+     ],
+     "revisions": [
+      3,
+      4
+     ],
+     "second": {
+      "action": "updated",
+      "app_id": null,
+      "changes": [],
+      "id": "d-4",
+      "kind": "batch",
+      "resource_id": "app/e15-c2",
+      "revision": 4
+     }
+    },
+    {
+     "app": "e15-c3",
+     "exit": [
+      0,
+      0
+     ],
+     "first": {
+      "action": "created",
+      "app_id": null,
+      "changes": [
+       {
+        "action": "create",
+        "diff": {
+         "connects_to": {
+          "after": [],
+          "before": null
+         },
+         "id": {
+          "after": "e15-c3",
+          "before": null
+         },
+         "labels": {
+          "after": {},
+          "before": null
+         },
+         "max_runtime": {
+          "after": null,
+          "before": null
+         },
+         "pod_spec": {
+          "after": {
+           "command": [
+            "httpd",
+            "-f",
+            "-p",
+            "8080",
+            "-h",
+            "/tmp"
+           ],
+           "cpu": 0.05,
+           "env": {},
+           "files": "[redacted]",
+           "health": null,
+           "image": "172.31.240.29:5000/live/busybox:stable",
+           "max_cpu": null,
+           "max_memory": null,
+           "memory": 16777216,
+           "metrics_port": null,
+           "port": 8080,
+           "requires": {},
+           "stop_timeout": 1000
+          },
+          "before": null
+         },
+         "resolved_images[\"172.31.240.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+         },
+         "scale": {
+          "after": 1,
+          "before": null
+         }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "e15-c3"
+       }
+      ],
+      "id": "d-5",
+      "kind": "batch",
+      "resource_id": "app/e15-c3",
+      "revision": 5
+     },
+     "label": "C4",
+     "life": 0,
+     "load": "3.40 6.27 6.13",
+     "ms": [
+      79.4,
+      63.9
+     ],
+     "revisions": [
+      5,
+      6
+     ],
+     "second": "batch app/e15-c3: updated (revision 6, deployment d-6)"
+    },
+    {
+     "app": "e15-c4",
+     "exit": [
+      0,
+      0
+     ],
+     "first": {
+      "action": "created",
+      "app_id": null,
+      "changes": [
+       {
+        "action": "create",
+        "diff": {
+         "connects_to": {
+          "after": [],
+          "before": null
+         },
+         "id": {
+          "after": "e15-c4",
+          "before": null
+         },
+         "labels": {
+          "after": {},
+          "before": null
+         },
+         "max_runtime": {
+          "after": null,
+          "before": null
+         },
+         "pod_spec": {
+          "after": {
+           "command": [
+            "httpd",
+            "-f",
+            "-p",
+            "8080",
+            "-h",
+            "/tmp"
+           ],
+           "cpu": 0.05,
+           "env": {},
+           "files": "[redacted]",
+           "health": null,
+           "image": "172.31.240.29:5000/live/busybox:stable",
+           "max_cpu": null,
+           "max_memory": null,
+           "memory": 16777216,
+           "metrics_port": null,
+           "port": 8080,
+           "requires": {},
+           "stop_timeout": 1000
+          },
+          "before": null
+         },
+         "resolved_images[\"172.31.240.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+         },
+         "scale": {
+          "after": 1,
+          "before": null
+         }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "e15-c4"
+       }
+      ],
+      "id": "d-7",
+      "kind": "batch",
+      "resource_id": "app/e15-c4",
+      "revision": 7
+     },
+     "label": "C5",
+     "life": 0,
+     "load": "2.72 5.97 6.03",
+     "ms": [
+      71.8,
+      110.3
+     ],
+     "revisions": [
+      7,
+      8
+     ],
+     "second": {
+      "action": "updated",
+      "app_id": null,
+      "changes": [],
+      "id": "d-8",
+      "kind": "batch",
+      "resource_id": "app/e15-c4",
+      "revision": 8
+     }
+    }
+   ]
+  }
+ },
+ "seed": 20261215
+}

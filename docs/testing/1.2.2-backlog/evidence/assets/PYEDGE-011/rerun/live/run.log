@@ -1,0 +1,90 @@
+commit 751580cdb53cdb9f2029a8c8d31ee00ee1b7eb78  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+uptime  15:32:31 up 16:15,  1 user,  load average: 6.47, 15.11, 13.33
+/mnt/c: C:\                 927G  869G       58G  94% /mnt/c
+== PYEDGE-011 live, product: prefix nca-bl-pyedge011, app pyedge011
+python 3.14.4; sdk of the follower: sdk/python/src of this clone; uptime: 15:32:31 up 16:15,  1 user,  load average: 6.47, 15.11, 13.33
+/mnt/c free 61.9 GB at the start (must stay above 40)
+daemon binary on m1: sha256 98e439d5fe407ab1; nca 1.2.2
+pod pyedge011:0:86 on m1, container 27d273fdad97; the reader is attached to m2
+HostConfig.LogConfig: {"Type":"json-file","Config":{"max-file":"5","max-size":"10m"}}
+machine docker daemon.json: {"bip": "10.210.0.1/24", "storage-driver": "overlay2", "log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "2"}, "insecure-registries": ["172.31.239.29:5000"]}
+writer before the start: ['0', '0', 'waiting']
+t=   5.2s files=2 log= 16.62 MiB rotations=1 writer=0 (running) follower=103333 lag=-103333 free=61.5 GB load=8.6
+t=  10.2s files=4 log= 33.57 MiB rotations=3 writer=104860 (running) follower=208539 lag=-103679 free=61.5 GB load=8.8
+t=  15.2s files=5 log= 41.01 MiB rotations=5 writer=209727 (running) follower=313440 lag=-103713 free=61.5 GB load=8.8
+t=  20.2s files=5 log= 38.91 MiB rotations=7 writer=314629 (running) follower=417828 lag=-103199 free=61.5 GB load=9.0
+t=  25.2s files=5 log= 46.41 MiB rotations=8 writer=419536 (running) follower=523372 lag=-103836 free=61.5 GB load=9.1
+t=  30.4s files=5 log= 44.50 MiB rotations=10 writer=629324 (running) follower=627292 lag=2032 free=61.7 GB load=9.7
+t=  35.5s files=5 log= 42.56 MiB rotations=12 writer=734171 (running) follower=732284 lag=1887 free=62.1 GB load=10.1
+t=  40.3s files=5 log= 40.25 MiB rotations=14 writer=839049 (running) follower=838175 lag=874 free=62.4 GB load=9.7
+t=  45.2s files=5 log= 47.62 MiB rotations=15 writer=839049 (running) follower=922391 lag=-83342 free=62.5 GB load=9.8
+t=  50.2s files=5 log= 45.53 MiB rotations=17 writer=943913 (running) follower=1027775 lag=-83862 free=62.4 GB load=9.9
+t=  55.2s files=5 log= 43.45 MiB rotations=19 writer=1048771 (running) follower=1132997 lag=-84226 free=62.4 GB load=9.6
+t=  60.2s files=5 log= 41.34 MiB rotations=21 writer=1153667 (running) follower=1236646 lag=-82979 free=62.4 GB load=9.6
+t=  65.3s files=5 log= 39.38 MiB rotations=23 writer=1363459 (running) follower=1362411 lag=1048 free=62.4 GB load=9.3
+t=  70.2s files=5 log= 46.66 MiB rotations=24 writer=1363459 (running) follower=1447918 lag=-84459 free=62.4 GB load=8.8
+t=  75.2s files=5 log= 44.61 MiB rotations=26 writer=1468355 (running) follower=1554404 lag=-86049 free=62.4 GB load=8.7
+t=  80.2s files=5 log= 42.55 MiB rotations=28 writer=1573235 (running) follower=1659867 lag=-86632 free=62.4 GB load=8.9
+t=  85.2s files=5 log= 40.48 MiB rotations=30 writer=1678105 (running) follower=1764857 lag=-86752 free=62.5 GB load=9.1
+t=  90.2s files=5 log= 38.39 MiB rotations=32 writer=1782997 (running) follower=1870129 lag=-87132 free=62.4 GB load=8.9
+t=  95.3s files=5 log= 45.85 MiB rotations=33 writer=1994031 (running) follower=1975905 lag=18126 free=62.5 GB load=9.4
+t= 100.4s files=5 log= 43.85 MiB rotations=35 writer=2097578 (running) follower=2076245 lag=21333 free=62.4 GB load=9.1
+t= 105.3s files=5 log= 41.73 MiB rotations=37 writer=2097578 (running) follower=2184146 lag=-86568 free=62.4 GB load=9.3
+t= 110.3s files=5 log= 39.62 MiB rotations=39 writer=2203856 (running) follower=2289581 lag=-85725 free=62.4 GB load=11.6
+t= 115.3s files=5 log= 47.11 MiB rotations=40 writer=2308754 (running) follower=2395121 lag=-86367 free=62.4 GB load=11.3
+t= 120.4s files=5 log= 45.03 MiB rotations=42 writer=2518511 (running) follower=2501265 lag=17246 free=62.4 GB load=10.9
+t= 125.4s files=5 log= 42.94 MiB rotations=44 writer=2623385 (running) follower=2605381 lag=18004 free=62.5 GB load=12.1
+t= 130.4s files=5 log= 40.80 MiB rotations=46 writer=2728278 (running) follower=2712524 lag=15754 free=63.1 GB load=11.7
+t= 135.3s files=5 log= 38.76 MiB rotations=48 writer=2728278 (running) follower=2819209 lag=-90931 free=63.0 GB load=11.4
+t= 140.2s files=5 log= 46.14 MiB rotations=49 writer=2833160 (running) follower=2924432 lag=-91272 free=63.1 GB load=11.3
+t= 145.2s files=5 log= 44.10 MiB rotations=51 writer=2938021 (running) follower=3029436 lag=-91415 free=63.1 GB load=10.9
+t= 150.2s files=5 log= 41.96 MiB rotations=53 writer=3042916 (running) follower=3134411 lag=-91495 free=63.1 GB load=10.4
+t= 155.2s files=5 log= 39.89 MiB rotations=55 writer=3147784 (running) follower=3239568 lag=-91784 free=63.1 GB load=10.1
+t= 160.2s files=5 log= 47.33 MiB rotations=56 writer=3252680 (running) follower=3344822 lag=-92142 free=63.1 GB load=10.1
+t= 165.2s files=5 log= 45.22 MiB rotations=58 writer=3357539 (running) follower=3449748 lag=-92209 free=63.1 GB load=10.3
+t= 170.2s files=5 log= 43.14 MiB rotations=60 writer=3462443 (running) follower=3553881 lag=-91438 free=63.1 GB load=10.0
+t= 175.2s files=5 log= 41.08 MiB rotations=62 writer=3567338 (running) follower=3659528 lag=-92190 free=63.1 GB load=10.4
+t= 180.2s files=5 log= 39.01 MiB rotations=64 writer=3672241 (running) follower=3764552 lag=-92311 free=63.1 GB load=10.1
+t= 185.2s files=5 log= 46.44 MiB rotations=65 writer=3777108 (running) follower=3869046 lag=-91938 free=63.1 GB load=9.8
+t= 190.3s files=5 log= 44.40 MiB rotations=67 writer=3882010 (running) follower=3973591 lag=-91581 free=63.0 GB load=10.2
+t= 195.2s files=5 log= 42.27 MiB rotations=69 writer=3986872 (running) follower=4078280 lag=-91408 free=63.0 GB load=10.2
+t= 200.5s files=5 log= 40.63 MiB rotations=71 writer=4196605 (running) follower=4182399 lag=14206 free=63.3 GB load=9.7
+t= 205.2s files=5 log= 47.64 MiB rotations=72 writer=4196605 (running) follower=4282767 lag=-86162 free=63.1 GB load=10.0
+t= 210.3s files=5 log= 45.56 MiB rotations=74 writer=4301466 (running) follower=4377044 lag=-75578 free=63.0 GB load=10.5
+t= 215.2s files=5 log= 43.43 MiB rotations=76 writer=4406329 (running) follower=4498596 lag=-92267 free=63.0 GB load=10.3
+t= 220.2s files=5 log= 41.39 MiB rotations=78 writer=4511208 (running) follower=4605372 lag=-94164 free=63.0 GB load=10.2
+t= 225.2s files=5 log= 39.35 MiB rotations=80 writer=4616099 (running) follower=4710590 lag=-94491 free=63.0 GB load=9.8
+t= 230.3s files=5 log= 46.81 MiB rotations=81 writer=4720964 (running) follower=4814441 lag=-93477 free=63.0 GB load=9.4
+t= 235.1s files=5 log= 44.66 MiB rotations=83 writer=4825829 (running) follower=4920700 lag=-94871 free=62.9 GB load=9.0
+t= 240.2s files=5 log= 42.65 MiB rotations=85 writer=4930715 (running) follower=5025575 lag=-94860 free=62.8 GB load=8.9
+t= 245.2s files=5 log= 40.48 MiB rotations=87 writer=5035599 (running) follower=5130550 lag=-94951 free=62.7 GB load=8.8
+t= 250.1s files=5 log= 38.39 MiB rotations=89 writer=5140467 (running) follower=5235465 lag=-94998 free=62.7 GB load=8.5
+t= 255.2s files=5 log= 45.70 MiB rotations=90 writer=5245333 (running) follower=5329425 lag=-84092 free=62.5 GB load=8.1
+writer done at t=257.1s: (5368710, 'done')
+writer's own count: ['5368710', '536871000', 'done'] ; from the trigger to its last progress row: 512.0 MiB in 256.1 s = 1.999 MiB/s
+log: largest apparent size 47.64 MiB on the 5 s grid, 47.64 MiB over all 1 s samples (cap 50 MiB = 52428800); rotations seen (inode of the current file changed): 91; /mnt/c free min 61.5 GB; follower lag max 21333 lines; uptime 15:37:10 up 16:20,  1 user,  load average: 8.37, 11.79, 12.44
+follower: {"t_call_returned_s": 0.025032994999492075, "t_first_s": 0.0685350580024533, "records": 5368710, "first_number": 1, "last_number": 5368710, "missing_numbers": 0, "counts": {"gap": 0, "repeat": 0, "swap": 0, "unequal": 0}, "peak_traced_bytes": 508758, "traced_before_call": 148116, "elapsed_s": 256.42743007800163, "aborted": null, "exc_type": null, "exc_message": null}
+ok   precondition: the writer's own count is 5,368,710 lines, at least 512 MiB (['5368710', '536871000', 'done'])
+ok   the writer's average is about 2 MiB/s (1.8 to 2.2) (1.999 MiB/s)
+ok   L1: the first record arrives within 2 s of the call (t_first 0.0685350580024533, logs() returned after 0.025032994999492075 s)
+ok   L1: the follow raised nothing and was not stopped (None None)
+ok   L1: the count of records yielded equals the count written (5368710 yielded, 5368710 written)
+ok   L1: every line yielded in order: 0 gaps, 0 repeats, 0 swaps, 0 unequal messages ({'gap': 0, 'repeat': 0, 'swap': 0, 'unequal': 0}, missing 0)
+ok   L1: tracemalloc peak under 32 MiB (0.49 MiB)
+ok   the host disk stayed above 40 GB free (min 61.5 GB)
+ok   the container's log files stayed within 50 MiB on every 5 s sample (47.64 MiB)
+ok   the follow passed about 90 rotations (60 to 120 observed by the inode) (91)
+L2 read: {"t_call_returned_s": 0.03471488100331044, "t_first_s": 0.03515117699862458, "records": 247642, "first_number": 5121069, "last_number": 5368710, "missing_numbers": 0, "counts": {"gap": 0, "repeat": 0, "swap": 0, "unequal": 0}, "peak_traced_bytes": 498685, "elapsed_s": 10.643458218997694, "kept": 0, "exc_type": null, "exc_message": null}
+ok   L2: apps.logs(): the first record within 2 s of the call (t_first 0.03515117699862458, whole read 10.64 s, 247642 records)
+ok   L2: the retained log ascends by 1 to the last number written (first 5121069, last 5368710, 247642 records)
+ok   L2: apps.logs(): tracemalloc peak under 32 MiB (0.48 MiB)
+L2 store: {"t_call_returned_s": 0.02088536800147267, "t_first_s": 0.021149690001038834, "records": 247642, "first_number": 5121069, "last_number": 5368710, "missing_numbers": 0, "counts": {"gap": 0, "repeat": 0, "swap": 0, "unequal": 0}, "peak_traced_bytes": 99006774, "elapsed_s": 10.530038628996408, "kept": 247642, "exc_type": null, "exc_message": null}
+ok   L2: the same read keeping every record shows a peak above 32 MiB (the measurement sees an allocation) (kept 247642, peak 94.42 MiB)
+L3: run r-8075b1eb0d4e60a8 is running; 100 lines of the first batch are readable 2.2 s after the run was asked for
+L3: first record after 0.07085746600205312 s, run state then running; 200 lines in 36.9 s, error None; run ended succeeded; the finished run's log has 200 lines
+ok   L3: jobs.runs.logs(follow=True): the first record within 2 s of the call, the run still running (t_first 0.07085746600205312, state running)
+ok   L3: the 200 lines of the run arrive in order, the second 100 after the first record (200 lines, error None)
+ok   L3: jobs.runs.logs(run_id) of the finished run has the same 200 lines (200 lines)
+app pyedge011 removed; its container left: False; /mnt/c free 62.4 GB; uptime 15:38:22 up 16:21,  1 user,  load average: 11.16, 11.96, 12.45
+RESULT: PASS (every expectation held)
+exit code 0

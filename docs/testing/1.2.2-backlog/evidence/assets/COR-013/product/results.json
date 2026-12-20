@@ -1,0 +1,1003 @@
+{
+ "checks": [
+  {
+   "check": "L baseline: m2 label set is {ingress=true, pin=m2, rack=r2}",
+   "got": {
+    "ingress": "true",
+    "pin": "m2",
+    "rack": "r2",
+    "zone": "b"
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L pods: lab-pin has 2 pods, both on m2; m2 holds at least 2 pods",
+   "machine2": 3,
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L baseline: m2 get through m1, m2, m3 (CLI and SDK) shows the join set (6 of 6)",
+   "n": 6,
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L baseline: m2 is active, controller, ingress",
+   "ok": true,
+   "required": true,
+   "view": {
+    "address": "172.31.251.12:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "ingress": true,
+    "instance_id": null,
+    "instance_type": null,
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   }
+  },
+  {
+   "check": "L baseline: the 3 machines are active",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L step 1 set zone=a: m2 label set exact in 6 of 6 gets (3 machines x CLI and SDK)",
+   "counts": {
+    "all": 6,
+    "all_ok": 6,
+    "filter": 36,
+    "filter_ok": 36,
+    "get": 6,
+    "get_ok": 6,
+    "view": 6,
+    "view_ok": 6
+   },
+   "expected": {
+    "ingress": "true",
+    "pin": "m2",
+    "rack": "r2",
+    "zone": "a"
+   },
+   "ok": true,
+   "required": true,
+   "write_ms": 162
+  },
+  {
+   "check": "L step 1 set zone=a: all 3 machines' label sets exact in 6 of 6 list reads",
+   "counts": {
+    "all": 6,
+    "all_ok": 6,
+    "filter": 36,
+    "filter_ok": 36,
+    "get": 6,
+    "get_ok": 6,
+    "view": 6,
+    "view_ok": 6
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L step 1 set zone=a: filters return exactly the model's machines (36 reads)",
+   "counts": {
+    "all": 6,
+    "all_ok": 6,
+    "filter": 36,
+    "filter_ok": 36,
+    "get": 6,
+    "get_ok": 6,
+    "view": 6,
+    "view_ok": 6
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L step 1 set zone=a: state, role, ingress, address, zone, cloud, instance and version of m2 equal baseline in 6 of 6 gets",
+   "counts": {
+    "all": 6,
+    "all_ok": 6,
+    "filter": 36,
+    "filter_ok": 36,
+    "get": 6,
+    "get_ok": 6,
+    "view": 6,
+    "view_ok": 6
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L step 1 set zone=a: container ids, start times, restart counts and pids on the 3 machines unchanged",
+   "ok": true,
+   "required": true,
+   "same": {
+    "m1": true,
+    "m2": true,
+    "m3": true
+   }
+  },
+  {
+   "check": "L step 2 set tier=db: m2 label set exact in 6 of 6 gets (3 machines x CLI and SDK)",
+   "counts": {
+    "all": 6,
+    "all_ok": 6,
+    "filter": 36,
+    "filter_ok": 36,
+    "get": 6,
+    "get_ok": 6,
+    "view": 6,
+    "view_ok": 6
+   },
+   "expected": {
+    "ingress": "true",
+    "pin": "m2",
+    "rack": "r2",
+    "tier": "db",
+    "zone": "a"
+   },
+   "ok": true,
+   "required": true,
+   "write_ms": 41
+  },
+  {
+   "check": "L step 2 set tier=db: all 3 machines' label sets exact in 6 of 6 list reads",
+   "counts": {
+    "all": 6,
+    "all_ok": 6,
+    "filter": 36,
+    "filter_ok": 36,
+    "get": 6,
+    "get_ok": 6,
+    "view": 6,
+    "view_ok": 6
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L step 2 set tier=db: filters return exactly the model's machines (36 reads)",
+   "counts": {
+    "all": 6,
+    "all_ok": 6,
+    "filter": 36,
+    "filter_ok": 36,
+    "get": 6,
+    "get_ok": 6,
+    "view": 6,
+    "view_ok": 6
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L step 2 set tier=db: state, role, ingress, address, zone, cloud, instance and version of m2 equal baseline in 6 of 6 gets",
+   "counts": {
+    "all": 6,
+    "all_ok": 6,
+    "filter": 36,
+    "filter_ok": 36,
+    "get": 6,
+    "get_ok": 6,
+    "view": 6,
+    "view_ok": 6
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L step 2 set tier=db: container ids, start times, restart counts and pids on the 3 machines unchanged",
+   "ok": true,
+   "required": true,
+   "same": {
+    "m1": true,
+    "m2": true,
+    "m3": true
+   }
+  },
+  {
+   "check": "L step 3 set zone=b: m2 label set exact in 6 of 6 gets (3 machines x CLI and SDK)",
+   "counts": {
+    "all": 6,
+    "all_ok": 6,
+    "filter": 36,
+    "filter_ok": 36,
+    "get": 6,
+    "get_ok": 6,
+    "view": 6,
+    "view_ok": 6
+   },
+   "expected": {
+    "ingress": "true",
+    "pin": "m2",
+    "rack": "r2",
+    "tier": "db",
+    "zone": "b"
+   },
+   "ok": true,
+   "required": true,
+   "write_ms": 1461
+  },
+  {
+   "check": "L step 3 set zone=b: all 3 machines' label sets exact in 6 of 6 list reads",
+   "counts": {
+    "all": 6,
+    "all_ok": 6,
+    "filter": 36,
+    "filter_ok": 36,
+    "get": 6,
+    "get_ok": 6,
+    "view": 6,
+    "view_ok": 6
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L step 3 set zone=b: filters return exactly the model's machines (36 reads)",
+   "counts": {
+    "all": 6,
+    "all_ok": 6,
+    "filter": 36,
+    "filter_ok": 36,
+    "get": 6,
+    "get_ok": 6,
+    "view": 6,
+    "view_ok": 6
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L step 3 set zone=b: state, role, ingress, address, zone, cloud, instance and version of m2 equal baseline in 6 of 6 gets",
+   "counts": {
+    "all": 6,
+    "all_ok": 6,
+    "filter": 36,
+    "filter_ok": 36,
+    "get": 6,
+    "get_ok": 6,
+    "view": 6,
+    "view_ok": 6
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L step 3 set zone=b: container ids, start times, restart counts and pids on the 3 machines unchanged",
+   "ok": true,
+   "required": true,
+   "same": {
+    "m1": true,
+    "m2": true,
+    "m3": true
+   }
+  },
+  {
+   "check": "L step 4 delete tier: m2 label set exact in 6 of 6 gets (3 machines x CLI and SDK)",
+   "counts": {
+    "all": 6,
+    "all_ok": 6,
+    "filter": 36,
+    "filter_ok": 36,
+    "get": 6,
+    "get_ok": 6,
+    "view": 6,
+    "view_ok": 6
+   },
+   "expected": {
+    "ingress": "true",
+    "pin": "m2",
+    "rack": "r2",
+    "zone": "b"
+   },
+   "ok": true,
+   "required": true,
+   "write_ms": 175
+  },
+  {
+   "check": "L step 4 delete tier: all 3 machines' label sets exact in 6 of 6 list reads",
+   "counts": {
+    "all": 6,
+    "all_ok": 6,
+    "filter": 36,
+    "filter_ok": 36,
+    "get": 6,
+    "get_ok": 6,
+    "view": 6,
+    "view_ok": 6
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L step 4 delete tier: filters return exactly the model's machines (36 reads)",
+   "counts": {
+    "all": 6,
+    "all_ok": 6,
+    "filter": 36,
+    "filter_ok": 36,
+    "get": 6,
+    "get_ok": 6,
+    "view": 6,
+    "view_ok": 6
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L step 4 delete tier: state, role, ingress, address, zone, cloud, instance and version of m2 equal baseline in 6 of 6 gets",
+   "counts": {
+    "all": 6,
+    "all_ok": 6,
+    "filter": 36,
+    "filter_ok": 36,
+    "get": 6,
+    "get_ok": 6,
+    "view": 6,
+    "view_ok": 6
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L step 4 delete tier: container ids, start times, restart counts and pids on the 3 machines unchanged",
+   "ok": true,
+   "required": true,
+   "same": {
+    "m1": true,
+    "m2": true,
+    "m3": true
+   }
+  },
+  {
+   "check": "L filter zone=a after step 1 returns only m2 through each of the 3 machines",
+   "got": {
+    "m1": [
+     "0000000000000002"
+    ],
+    "m2": [
+     "0000000000000002"
+    ],
+    "m3": [
+     "0000000000000002"
+    ]
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L filter zone=a after step 3 returns no machine through each of the 3 machines",
+   "got": {
+    "m1": [],
+    "m2": [],
+    "m3": []
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "after": {
+    "lab-all": [
+     [
+      "lab-all:0:49",
+      "ready",
+      1,
+      "0000000000000002",
+      true
+     ],
+     [
+      "lab-all:1:49",
+      "ready",
+      1,
+      "0000000000000001",
+      true
+     ],
+     [
+      "lab-all:2:49",
+      "ready",
+      1,
+      "0000000000000003",
+      true
+     ]
+    ],
+    "lab-pin": [
+     [
+      "lab-pin:0:49",
+      "ready",
+      1,
+      "0000000000000002",
+      true
+     ],
+     [
+      "lab-pin:1:49",
+      "ready",
+      1,
+      "0000000000000002",
+      true
+     ]
+    ],
+    "machine2": [
+     [
+      "lab-all:0:49",
+      "ready",
+      1,
+      "0000000000000002"
+     ],
+     [
+      "lab-pin:0:49",
+      "ready",
+      1,
+      "0000000000000002"
+     ],
+     [
+      "lab-pin:1:49",
+      "ready",
+      1,
+      "0000000000000002"
+     ]
+    ]
+   },
+   "before": {
+    "lab-all": [
+     [
+      "lab-all:0:49",
+      "ready",
+      1,
+      "0000000000000002",
+      true
+     ],
+     [
+      "lab-all:1:49",
+      "ready",
+      1,
+      "0000000000000001",
+      true
+     ],
+     [
+      "lab-all:2:49",
+      "ready",
+      1,
+      "0000000000000003",
+      true
+     ]
+    ],
+    "lab-pin": [
+     [
+      "lab-pin:0:49",
+      "ready",
+      1,
+      "0000000000000002",
+      true
+     ],
+     [
+      "lab-pin:1:49",
+      "ready",
+      1,
+      "0000000000000002",
+      true
+     ]
+    ],
+    "machine2": [
+     [
+      "lab-all:0:49",
+      "ready",
+      1,
+      "0000000000000002"
+     ],
+     [
+      "lab-pin:0:49",
+      "ready",
+      1,
+      "0000000000000002"
+     ],
+     [
+      "lab-pin:1:49",
+      "ready",
+      1,
+      "0000000000000002"
+     ]
+    ]
+   },
+   "check": "L pods in the API unchanged (id, state, generation, machine, ready) after 4 steps",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L final m2 label set is the join set plus zone=b",
+   "got": {
+    "ingress": "true",
+    "pin": "m2",
+    "rack": "r2",
+    "zone": "b"
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L extra (observed): CLI set, CLI delete `tier-`, delete of a missing key and a same-value set all leave the model's set in 3 of 3 gets",
+   "extras": [
+    {
+     "ok": true,
+     "step": "cli set tier=db",
+     "write_ms": 219
+    },
+    {
+     "ok": true,
+     "step": "cli delete tier-",
+     "write_ms": 165
+    },
+    {
+     "ok": true,
+     "step": "sdk delete missing key",
+     "write_ms": 265
+    },
+    {
+     "ok": true,
+     "step": "sdk set same value",
+     "write_ms": 99
+    }
+   ],
+   "ok": true,
+   "required": false
+  },
+  {
+   "bad": [],
+   "check": "S seed 1: 4 steps, 168 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 168,
+   "reads_ok": 168,
+   "required": true,
+   "seed": 1
+  },
+  {
+   "bad": [],
+   "check": "S seed 2: 4 steps, 192 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 192,
+   "reads_ok": 192,
+   "required": true,
+   "seed": 2
+  },
+  {
+   "bad": [],
+   "check": "S seed 3: 4 steps, 192 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 192,
+   "reads_ok": 192,
+   "required": true,
+   "seed": 3
+  },
+  {
+   "bad": [],
+   "check": "S seed 4: 4 steps, 192 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 192,
+   "reads_ok": 192,
+   "required": true,
+   "seed": 4
+  },
+  {
+   "bad": [],
+   "check": "S seed 5: 4 steps, 168 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 168,
+   "reads_ok": 168,
+   "required": true,
+   "seed": 5
+  },
+  {
+   "bad": [],
+   "check": "S seed 6: 4 steps, 192 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 192,
+   "reads_ok": 192,
+   "required": true,
+   "seed": 6
+  },
+  {
+   "bad": [],
+   "check": "S seed 7: 4 steps, 168 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 168,
+   "reads_ok": 168,
+   "required": true,
+   "seed": 7
+  },
+  {
+   "bad": [],
+   "check": "S seed 8: 4 steps, 192 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 192,
+   "reads_ok": 192,
+   "required": true,
+   "seed": 8
+  },
+  {
+   "bad": [],
+   "check": "S seed 9: 4 steps, 192 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 192,
+   "reads_ok": 192,
+   "required": true,
+   "seed": 9
+  },
+  {
+   "bad": [],
+   "check": "S seed 10: 4 steps, 192 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 192,
+   "reads_ok": 192,
+   "required": true,
+   "seed": 10
+  },
+  {
+   "bad": [],
+   "check": "S seed 11: 4 steps, 192 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 192,
+   "reads_ok": 192,
+   "required": true,
+   "seed": 11
+  },
+  {
+   "bad": [],
+   "check": "S seed 12: 4 steps, 192 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 192,
+   "reads_ok": 192,
+   "required": true,
+   "seed": 12
+  },
+  {
+   "bad": [],
+   "check": "S seed 13: 4 steps, 192 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 192,
+   "reads_ok": 192,
+   "required": true,
+   "seed": 13
+  },
+  {
+   "bad": [],
+   "check": "S seed 14: 4 steps, 192 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 192,
+   "reads_ok": 192,
+   "required": true,
+   "seed": 14
+  },
+  {
+   "bad": [],
+   "check": "S seed 15: 4 steps, 192 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 192,
+   "reads_ok": 192,
+   "required": true,
+   "seed": 15
+  },
+  {
+   "bad": [],
+   "check": "S seed 16: 4 steps, 192 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 192,
+   "reads_ok": 192,
+   "required": true,
+   "seed": 16
+  },
+  {
+   "bad": [],
+   "check": "S seed 17: 4 steps, 168 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 168,
+   "reads_ok": 168,
+   "required": true,
+   "seed": 17
+  },
+  {
+   "bad": [],
+   "check": "S seed 18: 4 steps, 192 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 192,
+   "reads_ok": 192,
+   "required": true,
+   "seed": 18
+  },
+  {
+   "bad": [],
+   "check": "S seed 19: 4 steps, 192 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 192,
+   "reads_ok": 192,
+   "required": true,
+   "seed": 19
+  },
+  {
+   "bad": [],
+   "check": "S seed 20: 4 steps, 192 reads all equal the model, filters zone=a right, containers unchanged",
+   "ok": true,
+   "reads": 192,
+   "reads_ok": 192,
+   "required": true,
+   "seed": 20
+  },
+  {
+   "after": {
+    "lab-all": [
+     [
+      "lab-all:0:49",
+      "ready",
+      1,
+      "0000000000000002",
+      true
+     ],
+     [
+      "lab-all:1:49",
+      "ready",
+      1,
+      "0000000000000001",
+      true
+     ],
+     [
+      "lab-all:2:49",
+      "ready",
+      1,
+      "0000000000000003",
+      true
+     ]
+    ],
+    "lab-pin": [
+     [
+      "lab-pin:0:49",
+      "ready",
+      1,
+      "0000000000000002",
+      true
+     ],
+     [
+      "lab-pin:1:49",
+      "ready",
+      1,
+      "0000000000000002",
+      true
+     ]
+    ],
+    "machine2": [
+     [
+      "lab-all:0:49",
+      "ready",
+      1,
+      "0000000000000002"
+     ],
+     [
+      "lab-pin:0:49",
+      "ready",
+      1,
+      "0000000000000002"
+     ],
+     [
+      "lab-pin:1:49",
+      "ready",
+      1,
+      "0000000000000002"
+     ]
+    ]
+   },
+   "before": {
+    "lab-all": [
+     [
+      "lab-all:0:49",
+      "ready",
+      1,
+      "0000000000000002",
+      true
+     ],
+     [
+      "lab-all:1:49",
+      "ready",
+      1,
+      "0000000000000001",
+      true
+     ],
+     [
+      "lab-all:2:49",
+      "ready",
+      1,
+      "0000000000000003",
+      true
+     ]
+    ],
+    "lab-pin": [
+     [
+      "lab-pin:0:49",
+      "ready",
+      1,
+      "0000000000000002",
+      true
+     ],
+     [
+      "lab-pin:1:49",
+      "ready",
+      1,
+      "0000000000000002",
+      true
+     ]
+    ],
+    "machine2": [
+     [
+      "lab-all:0:49",
+      "ready",
+      1,
+      "0000000000000002"
+     ],
+     [
+      "lab-pin:0:49",
+      "ready",
+      1,
+      "0000000000000002"
+     ],
+     [
+      "lab-pin:1:49",
+      "ready",
+      1,
+      "0000000000000002"
+     ]
+    ]
+   },
+   "check": "S pods in the API unchanged (id, state, generation, machine, ready) after 20 seeds",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "Docker events: 0 container lifecycle events on each of the 3 machines from before step 1 to the end of seed 20",
+   "events": {
+    "m1": {
+     "actions": {},
+     "lifecycle": 0
+    },
+    "m2": {
+     "actions": {},
+     "lifecycle": 0
+    },
+    "m3": {
+     "actions": {},
+     "lifecycle": 0
+    }
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "Containers (ids, start times, restarts, pids) on the 3 machines equal the baseline at the end",
+   "ok": true,
+   "required": true
+  }
+ ],
+ "notes": [
+  {
+   "leader_id": "0000000000000001",
+   "note": "start",
+   "uptime": "16:43:27 up 17:26,  1 user,  load average: 39.98, 37.18, 22.39",
+   "voters": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ]
+  },
+  {
+   "machines": {
+    "0000000000000001": {
+     "ingress": true,
+     "labels": {
+      "ingress": "true"
+     },
+     "role": "controller",
+     "state": "active"
+    },
+    "0000000000000002": {
+     "ingress": true,
+     "labels": {
+      "ingress": "true"
+     },
+     "role": "controller",
+     "state": "active"
+    },
+    "0000000000000003": {
+     "ingress": false,
+     "labels": {},
+     "role": "controller",
+     "state": "active"
+    }
+   },
+   "note": "machines",
+   "uptime": "16:43:27 up 17:26,  1 user,  load average: 39.98, 37.18, 22.39"
+  },
+  {
+   "model": {
+    "m1": {
+     "ingress": "true",
+     "zone": "c"
+    },
+    "m2": {
+     "ingress": "true",
+     "pin": "m2",
+     "rack": "r2",
+     "zone": "b"
+    },
+    "m3": {
+     "tier": "web",
+     "zone": "c"
+    }
+   },
+   "note": "model at start",
+   "uptime": "16:43:29 up 17:26,  1 user,  load average: 39.66, 37.16, 22.46"
+  },
+  {
+   "note": "pods placed",
+   "pods": {
+    "lab-all": [
+     [
+      "lab-all:0:49",
+      "0000000000000002"
+     ],
+     [
+      "lab-all:1:49",
+      "0000000000000001"
+     ],
+     [
+      "lab-all:2:49",
+      "0000000000000003"
+     ]
+    ],
+    "lab-pin": [
+     [
+      "lab-pin:0:49",
+      "0000000000000002"
+     ],
+     [
+      "lab-pin:1:49",
+      "0000000000000002"
+     ]
+    ],
+    "machine2": [
+     [
+      "lab-all:0:49",
+      "0000000000000002"
+     ],
+     [
+      "lab-pin:0:49",
+      "0000000000000002"
+     ],
+     [
+      "lab-pin:1:49",
+      "0000000000000002"
+     ]
+    ]
+   },
+   "uptime": "16:43:46 up 17:27,  1 user,  load average: 40.09, 37.43, 22.79"
+  },
+  {
+   "events": {
+    "m1": {
+     "actions": {},
+     "lifecycle": 0
+    },
+    "m2": {
+     "actions": {},
+     "lifecycle": 0
+    },
+    "m3": {
+     "actions": {},
+     "lifecycle": 0
+    }
+   },
+   "note": "docker events",
+   "uptime": "16:50:11 up 17:33,  1 user,  load average: 31.82, 37.68, 27.97"
+  }
+ ]
+}

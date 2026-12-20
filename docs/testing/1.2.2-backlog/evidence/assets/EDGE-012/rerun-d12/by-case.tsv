@@ -1,0 +1,3 @@
+case	sends	accepted	r1 not accepted	r2 invalid	r3 names missing name	r4 names field	r5 API state identical	r6 stored state identical	r7 nothing exists	idempotency rows	checks	failed
+D12	4	0	4	0	4	0	4	4	4	12	33	8
+D12b	4	0	4	0	4	0	4	4	4	12	33	8

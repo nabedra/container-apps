@@ -3,12 +3,14 @@
 
 from __future__ import annotations
 
+from ._common import masked
 from ._transport import Transport
 from .status import MachineScaleStatus
 
 __all__ = ["MachineScaleCollection"]
 
 
+@masked
 class MachineScaleCollection:
     """``cluster.machine_scale``: the deployed worker bounds and the current worker count.
     Obtained from ``Cluster``."""

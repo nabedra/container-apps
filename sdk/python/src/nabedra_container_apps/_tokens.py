@@ -7,7 +7,7 @@ import builtins
 from collections.abc import Mapping, Sequence
 from typing import Any, Literal, get_args
 
-from ._common import OPAQUE_ID as _OPAQUE_ID, check_opaque_id, duration_ms, items_of, malformed, scrubbed
+from ._common import OPAQUE_ID as _OPAQUE_ID, check_opaque_id, duration_ms, items_of, malformed, masked, scrubbed
 from ._transport import Transport, seg
 from ._units import Duration, invalid
 from .specs import _check_dns_label, _sequence
@@ -41,6 +41,7 @@ def issue(transport: Transport, path: str, body: Mapping[str, Any]) -> Token:
     return token
 
 
+@masked
 class TokenCollection:
     """``cluster.tokens``: API keys and join tokens. Obtained from ``Cluster``."""
 

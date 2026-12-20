@@ -1,0 +1,2313 @@
+{
+ "meta": {
+  "label": "product",
+  "prefix": "nca-bl-rec009",
+  "loadavg_start": "5.27 5.96 8.28 2/2770 992980",
+  "uptime_start": "13:22:27 up 14:05,  1 user,  load average: 5.27, 5.96, 8.28",
+  "binary": "b39d8312df34541d",
+  "mode": "seeds",
+  "c_free_start": 52073807872,
+  "t_start": 1797772948.0424943,
+  "loadavg_end": "0.53 0.83 2.20 1/839 1609666",
+  "uptime_end": "14:07:10 up 14:50,  1 user,  load average: 0.53, 0.83, 2.20",
+  "c_free_end": 58285182976,
+  "t_end": 1797775630.700213
+ },
+ "results": [
+  {
+   "kind": "drained",
+   "idx": 0,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "44.4 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 42 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "217 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9d003k0:0:1168: stopped +1821 ms, detach confirmed +2933, attach confirmed +3538, started +5119, zone rec009-a on 0000000000000001; r9d003k0:1:1168: stopped +1962 ms, detach confirmed +3020, attach confirmed +3624, started +5687, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 3.68, \"at\": 10.623138666152954, \"pods_left\": 4, \"restart_s\": 0.2, \"done\": true}"
+    ]
+   },
+   "t_drain": 44.39397072792053,
+   "t_total": 75.20141077041626,
+   "load": [
+    "5.27",
+    "6.43"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 3.68,
+    "at": 10.623138666152954,
+    "pods_left": 4,
+    "restart_s": 0.2,
+    "done": true
+   }
+  },
+  {
+   "kind": "drained",
+   "idx": 1,
+   "lane": "m5",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "42.6 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 42 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "209 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9d015k0:0:1178: stopped +1705 ms, detach confirmed +2799, attach confirmed +3766, started +4526, zone rec009-b on 0000000000000002; r9d015k1:0:1178: stopped +1767 ms, detach confirmed +2876, attach confirmed +3848, started +5085, zone rec009-b on 0000000000000002"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 3.87, \"at\": 9.75814151763916, \"pods_left\": 4, \"restart_s\": 0.12, \"done\": true}"
+    ]
+   },
+   "t_drain": 42.59916067123413,
+   "t_total": 75.23190593719482,
+   "load": [
+    "5.27",
+    "6.43"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 3.87,
+    "at": 9.75814151763916,
+    "pods_left": 4,
+    "restart_s": 0.12,
+    "done": true
+   }
+  },
+  {
+   "kind": "drained",
+   "idx": 3,
+   "lane": "m5",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "28.9 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "155 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9d035k0:0:1450: stopped +2156 ms, detach confirmed +3462, attach confirmed +4098, started +4984, zone rec009-b on 0000000000000002; r9d035k1:0:1450: stopped +2310 ms, detach confirmed +3617, attach confirmed +4219, started +5531, zone rec009-b on 0000000000000002"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 3.8, \"at\": 10.73643946647644, \"pods_left\": 4, \"restart_s\": 0.14, \"done\": true}"
+    ]
+   },
+   "t_drain": 28.882454872131348,
+   "t_total": 60.29275941848755,
+   "load": [
+    "6.67",
+    "9.35"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 3.8,
+    "at": 10.73643946647644,
+    "pods_left": 4,
+    "restart_s": 0.14,
+    "done": true
+   }
+  },
+  {
+   "kind": "drained",
+   "idx": 2,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "56.9 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 42 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "266 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9d023k0:0:1450: stopped +1789 ms, detach confirmed +2431, attach confirmed +3006, started +3897, zone rec009-a on 0000000000000001; r9d023k1:0:1450: stopped +1723 ms, detach confirmed +2495, attach confirmed +3534, started +5190, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 2.67, \"at\": 9.611051559448242, \"pods_left\": 4, \"restart_s\": 0.13, \"done\": true}"
+    ]
+   },
+   "t_drain": 56.880555868148804,
+   "t_total": 87.13572239875793,
+   "load": [
+    "6.67",
+    "11.71"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 2.67,
+    "at": 9.611051559448242,
+    "pods_left": 4,
+    "restart_s": 0.13,
+    "done": true
+   }
+  },
+  {
+   "kind": "drained",
+   "idx": 4,
+   "lane": "m5",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "54.3 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "256 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9d045k0:0:1680: stopped +2537 ms, detach confirmed +3571, attach confirmed +4364, started +6366, zone rec009-b on 0000000000000002; r9d045k0:1:1680: stopped +2537 ms, detach confirmed +3796, attach confirmed +4867, started +6330, zone rec009-b on 0000000000000003"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 3.65, \"at\": 11.661540031433105, \"pods_left\": 4, \"restart_s\": 0.14, \"done\": true}"
+    ]
+   },
+   "t_drain": 54.30409789085388,
+   "t_total": 84.58235454559326,
+   "load": [
+    "11.97",
+    "8.89"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 3.65,
+    "at": 11.661540031433105,
+    "pods_left": 4,
+    "restart_s": 0.14,
+    "done": true
+   }
+  },
+  {
+   "kind": "drained",
+   "idx": 5,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "44.4 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "216 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9d053k0:0:1811: stopped +1895 ms, detach confirmed +2602, attach confirmed +3719, started +5313, zone rec009-a on 0000000000000001; r9d053k0:1:1811: stopped +2029 ms, detach confirmed +2717, attach confirmed +3862, started +6119, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 1.75, \"at\": 8.693167924880981, \"pods_left\": 4, \"restart_s\": 0.13, \"done\": true}"
+    ]
+   },
+   "t_drain": 44.39056849479675,
+   "t_total": 75.7725522518158,
+   "load": [
+    "12.60",
+    "8.74"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 1.75,
+    "at": 8.693167924880981,
+    "pods_left": 4,
+    "restart_s": 0.13,
+    "done": true
+   }
+  },
+  {
+   "kind": "drained",
+   "idx": 7,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "28.5 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "154 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9d073k0:0:2123: stopped +1704 ms, detach confirmed +2664, attach confirmed +3632, started +4301, zone rec009-a on 0000000000000001; r9d073k1:0:2123: stopped +1704 ms, detach confirmed +2746, attach confirmed +3700, started +4816, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 4.61, \"at\": 10.512427806854248, \"pods_left\": 4, \"restart_s\": 0.1, \"done\": true}"
+    ]
+   },
+   "t_drain": 28.514607906341553,
+   "t_total": 59.95941400527954,
+   "load": [
+    "8.48",
+    "6.34"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 4.61,
+    "at": 10.512427806854248,
+    "pods_left": 4,
+    "restart_s": 0.1,
+    "done": true
+   }
+  },
+  {
+   "kind": "drained",
+   "idx": 6,
+   "lane": "m5",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "41.0 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "203 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9d065k0:0:1995: stopped +1815 ms, detach confirmed +3160, attach confirmed +4187, started +5622, zone rec009-b on 0000000000000002; r9d065k0:1:1995: stopped +1899 ms, detach confirmed +3071, attach confirmed +4072, started +4766, zone rec009-b on 0000000000000003"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 1.62, \"at\": 8.405092477798462, \"pods_left\": 4, \"restart_s\": 0.1, \"done\": true}"
+    ]
+   },
+   "t_drain": 40.9515266418457,
+   "t_total": 78.0175940990448,
+   "load": [
+    "9.30",
+    "6.54"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 1.62,
+    "at": 8.405092477798462,
+    "pods_left": 4,
+    "restart_s": 0.1,
+    "done": true
+   }
+  },
+  {
+   "kind": "drained",
+   "idx": 8,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "16.5 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "105 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9d083k0:0:2353: stopped +1791 ms, detach confirmed +2704, attach confirmed +3715, started +5159, zone rec009-a on 0000000000000001; r9d083k0:1:2353: stopped +2071 ms, detach confirmed +2810, attach confirmed +3789, started +5937, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 5.47, \"at\": 12.271399736404419, \"pods_left\": 4, \"restart_s\": 0.13, \"done\": true}"
+    ]
+   },
+   "t_drain": 16.456146955490112,
+   "t_total": 46.17135787010193,
+   "load": [
+    "5.76",
+    "4.65"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 5.47,
+    "at": 12.271399736404419,
+    "pods_left": 4,
+    "restart_s": 0.13,
+    "done": true
+   }
+  },
+  {
+   "kind": "drained",
+   "idx": 9,
+   "lane": "m5",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "17.8 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "111 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9d095k0:0:2347: stopped +1723 ms, detach confirmed +2564, attach confirmed +3394, started +4205, zone rec009-b on 0000000000000002; r9d095k1:0:2347: stopped +1799 ms, detach confirmed +2468, attach confirmed +3212, started +4925, zone rec009-b on 0000000000000002"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 0.56, \"at\": 6.588377237319946, \"pods_left\": 4, \"restart_s\": 0.12, \"done\": true}"
+    ]
+   },
+   "t_drain": 17.830568552017212,
+   "t_total": 47.60387563705444,
+   "load": [
+    "5.76",
+    "4.65"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 0.56,
+    "at": 6.588377237319946,
+    "pods_left": 4,
+    "restart_s": 0.12,
+    "done": true
+   }
+  },
+  {
+   "kind": "drained",
+   "idx": 11,
+   "lane": "m5",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "28.8 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "155 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9d115k0:0:2609: stopped +1966 ms, detach confirmed +2997, attach confirmed +4166, started +5019, zone rec009-b on 0000000000000002; r9d115k0:1:2609: stopped +1966 ms, detach confirmed +3520, attach confirmed +4312, started +5838, zone rec009-b on 0000000000000003"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 3.89, \"at\": 10.83700180053711, \"pods_left\": 4, \"restart_s\": 0.14, \"done\": true}"
+    ]
+   },
+   "t_drain": 28.81712317466736,
+   "t_total": 57.78782105445862,
+   "load": [
+    "4.14",
+    "3.04"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 3.89,
+    "at": 10.83700180053711,
+    "pods_left": 4,
+    "restart_s": 0.14,
+    "done": true
+   }
+  },
+  {
+   "kind": "drained",
+   "idx": 10,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "54.6 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "258 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9d103k0:0:2602: stopped +1870 ms, detach confirmed +2900, attach confirmed +3993, started +5617, zone rec009-a on 0000000000000001; r9d103k0:1:2602: stopped +1870 ms, detach confirmed +3068, attach confirmed +4085, started +6435, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 3.96, \"at\": 11.94090986251831, \"pods_left\": 4, \"restart_s\": 0.1, \"done\": true}"
+    ]
+   },
+   "t_drain": 54.58161950111389,
+   "t_total": 83.51269340515137,
+   "load": [
+    "4.16",
+    "2.85"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 3.96,
+    "at": 11.94090986251831,
+    "pods_left": 4,
+    "restart_s": 0.1,
+    "done": true
+   }
+  },
+  {
+   "kind": "drained",
+   "idx": 12,
+   "lane": "m5",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "55.3 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "261 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9d125k0:0:2859: stopped +1523 ms, detach confirmed +2495, attach confirmed +3456, started +5092, zone rec009-b on 0000000000000002; r9d125k1:0:2859: stopped +1584 ms, detach confirmed +2552, attach confirmed +3516, started +5695, zone rec009-b on 0000000000000002"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 2.66, \"at\": 9.599571466445923, \"pods_left\": 4, \"restart_s\": 0.12, \"done\": true}"
+    ]
+   },
+   "t_drain": 55.302510499954224,
+   "t_total": 85.70728182792664,
+   "load": [
+    "3.39",
+    "1.93"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 2.66,
+    "at": 9.599571466445923,
+    "pods_left": 4,
+    "restart_s": 0.12,
+    "done": true
+   }
+  },
+  {
+   "kind": "drained",
+   "idx": 13,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "55.1 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "260 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9d133k0:0:2996: stopped +1586 ms, detach confirmed +2154, attach confirmed +3521, started +4787, zone rec009-a on 0000000000000001; r9d133k1:0:2996: stopped +1640 ms, detach confirmed +2105, attach confirmed +3461, started +5407, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 3.51, \"at\": 10.436040878295898, \"pods_left\": 4, \"restart_s\": 0.14, \"done\": true}"
+    ]
+   },
+   "t_drain": 55.10391068458557,
+   "t_total": 89.14304947853088,
+   "load": [
+    "3.33",
+    "2.53"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 3.51,
+    "at": 10.436040878295898,
+    "pods_left": 4,
+    "restart_s": 0.14,
+    "done": true
+   }
+  },
+  {
+   "kind": "drained",
+   "idx": 14,
+   "lane": "m5",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "57.0 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "263 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9d145k0:0:3194: stopped +2650 ms, detach confirmed +3472, attach confirmed +4379, started +5924, zone rec009-b on 0000000000000003; r9d145k0:1:3194: stopped +2435 ms, detach confirmed +3650, attach confirmed +5428, started +6912, zone rec009-b on 0000000000000002"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 4.81, \"at\": 13.01607370376587, \"pods_left\": 4, \"restart_s\": 0.17, \"done\": true}"
+    ]
+   },
+   "t_drain": 56.99234342575073,
+   "t_total": 87.42664361000061,
+   "load": [
+    "1.93",
+    "3.45"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 4.81,
+    "at": 13.01607370376587,
+    "pods_left": 4,
+    "restart_s": 0.17,
+    "done": true
+   }
+  },
+  {
+   "kind": "leader",
+   "idx": 0,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "28.6 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "153 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9l003k0:0:3417: stopped +2203 ms, detach confirmed +3409, attach confirmed +4397, started +6057, zone rec009-a on 0000000000000001; r9l003k1:0:3417: stopped +2275 ms, detach confirmed +3500, attach confirmed +4496, started +6673, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 5.72, \"at\": 13.718340873718262, \"pods_left\": 4, \"leader_before\": \"m1\", \"restart_s\": 0.12, \"t_interrupt_end\": 14.358329772949219, \"leader_after\": \"m1\", \"done\": true}"
+    ]
+   },
+   "t_drain": 28.62885284423828,
+   "t_total": 61.1188108921051,
+   "load": [
+    "4.82",
+    "5.57"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 5.72,
+    "at": 13.718340873718262,
+    "pods_left": 4,
+    "leader_before": "m1",
+    "restart_s": 0.12,
+    "t_interrupt_end": 14.358329772949219,
+    "leader_after": "m1",
+    "done": true
+   }
+  },
+  {
+   "kind": "leader",
+   "idx": 1,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "45.3 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 44 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "215 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9l013k0:0:3592: stopped +1949 ms, detach confirmed +2995, attach confirmed +4502, started +5489, zone rec009-a on 0000000000000001; r9l013k0:1:3592: stopped +2060 ms, detach confirmed +2894, attach confirmed +4391, started +6390, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 1.47, \"at\": 8.395890712738037, \"pods_left\": 4, \"leader_before\": \"m1\", \"restart_s\": 0.09, \"t_interrupt_end\": 8.993088483810425, \"leader_after\": \"m1\", \"done\": true}"
+    ]
+   },
+   "t_drain": 45.27039694786072,
+   "t_total": 79.20954966545105,
+   "load": [
+    "5.84",
+    "6.76"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 1.47,
+    "at": 8.395890712738037,
+    "pods_left": 4,
+    "leader_before": "m1",
+    "restart_s": 0.09,
+    "t_interrupt_end": 8.993088483810425,
+    "leader_after": "m1",
+    "done": true
+   }
+  },
+  {
+   "kind": "leader",
+   "idx": 2,
+   "lane": "m3",
+   "void": false,
+   "pass": false,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "42.3 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "207 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     false,
+     "slots with more than 2 pod ids in the polls: {('r9l023k1', 0): ['r9l023k1:0:3756', 'r9l023k1:0:3801', 'r9l023k1:0:pending']}"
+    ],
+    "5 disk order": [
+     true,
+     "r9l023k0:0:3756: stopped +1648 ms, detach confirmed +2682, attach confirmed +3738, started +5870, zone rec009-a on 0000000000000001; r9l023k1:0:3756: stopped +1711 ms, detach confirmed +2601, attach confirmed +3619, started +7454, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 2.39, \"at\": 11.277576923370361, \"pods_left\": 4, \"leader_before\": \"m1\", \"restart_s\": 0.19, \"t_interrupt_end\": 11.975061178207397, \"leader_after\": \"m1\", \"done\": true}"
+    ]
+   },
+   "t_drain": 42.268855571746826,
+   "t_total": 73.36673831939697,
+   "load": [
+    "6.42",
+    "7.06"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 2.39,
+    "at": 11.277576923370361,
+    "pods_left": 4,
+    "leader_before": "m1",
+    "restart_s": 0.19,
+    "t_interrupt_end": 11.975061178207397,
+    "leader_after": "m1",
+    "done": true
+   }
+  },
+  {
+   "kind": "leader",
+   "idx": 3,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "16.2 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "104 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9l033k0:0:3919: stopped +1853 ms, detach confirmed +3017, attach confirmed +4015, started +5209, zone rec009-a on 0000000000000001; r9l033k1:0:3919: stopped +1789 ms, detach confirmed +2091, attach confirmed +3504, started +4599, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 3.6, \"at\": 9.330020189285278, \"pods_left\": 4, \"leader_before\": \"m1\", \"restart_s\": 0.09, \"t_interrupt_end\": 9.933446168899536, \"leader_after\": \"m1\", \"done\": true}"
+    ]
+   },
+   "t_drain": 16.174468755722046,
+   "t_total": 47.226357221603394,
+   "load": [
+    "7.87",
+    "6.04"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 3.6,
+    "at": 9.330020189285278,
+    "pods_left": 4,
+    "leader_before": "m1",
+    "restart_s": 0.09,
+    "t_interrupt_end": 9.933446168899536,
+    "leader_after": "m1",
+    "done": true
+   }
+  },
+  {
+   "kind": "leader",
+   "idx": 4,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "15.8 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "103 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9l043k0:0:4067: stopped +1689 ms, detach confirmed +2247, attach confirmed +3193, started +4542, zone rec009-a on 0000000000000001; r9l043k1:0:4067: stopped +1596 ms, detach confirmed +2305, attach confirmed +3272, started +5219, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 3.95, \"at\": 10.897951602935791, \"pods_left\": 4, \"leader_before\": \"m1\", \"restart_s\": 0.1, \"t_interrupt_end\": 11.511590242385864, \"leader_after\": \"m1\", \"done\": true}"
+    ]
+   },
+   "t_drain": 15.778484344482422,
+   "t_total": 46.6599178314209,
+   "load": [
+    "5.19",
+    "4.20"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 3.95,
+    "at": 10.897951602935791,
+    "pods_left": 4,
+    "leader_before": "m1",
+    "restart_s": 0.1,
+    "t_interrupt_end": 11.511590242385864,
+    "leader_after": "m1",
+    "done": true
+   }
+  },
+  {
+   "kind": "leader",
+   "idx": 5,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "15.5 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "101 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9l053k0:0:4218: stopped +1638 ms, detach confirmed +2250, attach confirmed +3237, started +4715, zone rec009-a on 0000000000000001; r9l053k1:0:4218: stopped +1847 ms, detach confirmed +2352, attach confirmed +3331, started +5174, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 4.81, \"at\": 10.693856239318848, \"pods_left\": 4, \"leader_before\": \"m1\", \"restart_s\": 0.1, \"t_interrupt_end\": 11.298690557479858, \"leader_after\": \"m1\", \"done\": true}"
+    ]
+   },
+   "t_drain": 15.496768236160278,
+   "t_total": 45.5649299621582,
+   "load": [
+    "4.32",
+    "3.36"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 4.81,
+    "at": 10.693856239318848,
+    "pods_left": 4,
+    "leader_before": "m1",
+    "restart_s": 0.1,
+    "t_interrupt_end": 11.298690557479858,
+    "leader_after": "m1",
+    "done": true
+   }
+  },
+  {
+   "kind": "leader",
+   "idx": 6,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "28.8 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "154 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9l063k0:0:4365: stopped +1688 ms, detach confirmed +2319, attach confirmed +3254, started +3919, zone rec009-a on 0000000000000001; r9l063k0:1:4365: stopped +1606 ms, detach confirmed +2236, attach confirmed +3199, started +4419, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 0.17, \"at\": 6.041571617126465, \"pods_left\": 4, \"leader_before\": \"m1\", \"restart_s\": 0.09, \"t_interrupt_end\": 6.639451026916504, \"leader_after\": \"m1\", \"done\": true}"
+    ]
+   },
+   "t_drain": 28.75102424621582,
+   "t_total": 63.00650596618652,
+   "load": [
+    "3.15",
+    "2.72"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 0.17,
+    "at": 6.041571617126465,
+    "pods_left": 4,
+    "leader_before": "m1",
+    "restart_s": 0.09,
+    "t_interrupt_end": 6.639451026916504,
+    "leader_after": "m1",
+    "done": true
+   }
+  },
+  {
+   "kind": "leader",
+   "idx": 7,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "18.3 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "112 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9l073k0:0:4520: stopped +2096 ms, detach confirmed +2876, attach confirmed +3844, started +4332, zone rec009-a on 0000000000000001; r9l073k0:1:4520: stopped +2008 ms, detach confirmed +2961, attach confirmed +3898, started +5142, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 3.6, \"at\": 9.495176792144775, \"pods_left\": 4, \"leader_before\": \"m1\", \"restart_s\": 0.1, \"t_interrupt_end\": 10.101631879806519, \"leader_after\": \"m1\", \"done\": true}"
+    ]
+   },
+   "t_drain": 18.25153660774231,
+   "t_total": 47.69206881523132,
+   "load": [
+    "3.06",
+    "3.56"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 3.6,
+    "at": 9.495176792144775,
+    "pods_left": 4,
+    "leader_before": "m1",
+    "restart_s": 0.1,
+    "t_interrupt_end": 10.101631879806519,
+    "leader_after": "m1",
+    "done": true
+   }
+  },
+  {
+   "kind": "leader",
+   "idx": 8,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "17.0 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "106 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9l083k0:0:4663: stopped +1575 ms, detach confirmed +2370, attach confirmed +3297, started +4607, zone rec009-a on 0000000000000001; r9l083k0:1:4663: stopped +1514 ms, detach confirmed +2422, attach confirmed +3356, started +5196, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 3.14, \"at\": 10.060768842697144, \"pods_left\": 4, \"leader_before\": \"m1\", \"restart_s\": 0.17, \"t_interrupt_end\": 10.744279146194458, \"leader_after\": \"m1\", \"done\": true}"
+    ]
+   },
+   "t_drain": 17.00603199005127,
+   "t_total": 47.78425145149231,
+   "load": [
+    "3.77",
+    "2.24"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 3.14,
+    "at": 10.060768842697144,
+    "pods_left": 4,
+    "leader_before": "m1",
+    "restart_s": 0.17,
+    "t_interrupt_end": 10.744279146194458,
+    "leader_after": "m1",
+    "done": true
+   }
+  },
+  {
+   "kind": "leader",
+   "idx": 9,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "43.8 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "214 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9l093k0:0:4799: stopped +1638 ms, detach confirmed +1847, attach confirmed +3138, started +4524, zone rec009-a on 0000000000000001; r9l093k1:0:4799: stopped +1693 ms, detach confirmed +3209, attach confirmed +4103, started +5499, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 0.05, \"at\": 6.969114065170288, \"pods_left\": 4, \"leader_before\": \"m1\", \"restart_s\": 0.07, \"t_interrupt_end\": 7.551186800003052, \"leader_after\": \"m1\", \"done\": true}"
+    ]
+   },
+   "t_drain": 43.77131676673889,
+   "t_total": 73.60849118232727,
+   "load": [
+    "1.90",
+    "1.02"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 0.05,
+    "at": 6.969114065170288,
+    "pods_left": 4,
+    "leader_before": "m1",
+    "restart_s": 0.07,
+    "t_interrupt_end": 7.551186800003052,
+    "leader_after": "m1",
+    "done": true
+   }
+  },
+  {
+   "kind": "leader",
+   "idx": 10,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "16.7 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "105 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9l103k0:0:4964: stopped +1756 ms, detach confirmed +2266, attach confirmed +3259, started +4628, zone rec009-a on 0000000000000001; r9l103k0:1:4964: stopped +1588 ms, detach confirmed +2348, attach confirmed +3314, started +5157, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 1.01, \"at\": 7.784999847412109, \"pods_left\": 4, \"leader_before\": \"m1\", \"restart_s\": 0.14, \"t_interrupt_end\": 8.435468673706055, \"leader_after\": \"m1\", \"done\": true}"
+    ]
+   },
+   "t_drain": 16.6829252243042,
+   "t_total": 46.17312026023865,
+   "load": [
+    "0.95",
+    "1.40"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 1.01,
+    "at": 7.784999847412109,
+    "pods_left": 4,
+    "leader_before": "m1",
+    "restart_s": 0.14,
+    "t_interrupt_end": 8.435468673706055,
+    "leader_after": "m1",
+    "done": true
+   }
+  },
+  {
+   "kind": "leader",
+   "idx": 11,
+   "lane": "m3",
+   "void": false,
+   "pass": false,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "44.8 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "215 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     false,
+     "slots with more than 2 pod ids in the polls: {('r9l113k0', 1): ['r9l113k0:1:5109', 'r9l113k0:1:5150', 'r9l113k0:1:pending']}"
+    ],
+    "5 disk order": [
+     true,
+     "r9l113k0:0:5109: stopped +1724 ms, detach confirmed +2475, attach confirmed +3447, started +4860, zone rec009-a on 0000000000000001; r9l113k0:1:5109: stopped +1667 ms, detach confirmed +2391, attach confirmed +3370, started +5469, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 5.07, \"at\": 11.895447015762329, \"pods_left\": 4, \"leader_before\": \"m1\", \"restart_s\": 0.09, \"t_interrupt_end\": 12.495857954025269, \"leader_after\": \"m1\", \"done\": true}"
+    ]
+   },
+   "t_drain": 44.805391788482666,
+   "t_total": 76.3586368560791,
+   "load": [
+    "1.42",
+    "1.62"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 5.07,
+    "at": 11.895447015762329,
+    "pods_left": 4,
+    "leader_before": "m1",
+    "restart_s": 0.09,
+    "t_interrupt_end": 12.495857954025269,
+    "leader_after": "m1",
+    "done": true
+   }
+  },
+  {
+   "kind": "leader",
+   "idx": 12,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "46.6 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "224 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9l123k0:0:5268: stopped +1683 ms, detach confirmed +2907, attach confirmed +4331, started +5229, zone rec009-a on 0000000000000001; r9l123k0:1:5268: stopped +1683 ms, detach confirmed +2993, attach confirmed +4430, started +6074, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 0.07, \"at\": 7.755547285079956, \"pods_left\": 4, \"leader_before\": \"m1\", \"restart_s\": 0.1, \"t_interrupt_end\": 8.370133638381958, \"leader_after\": \"m1\", \"done\": true}"
+    ]
+   },
+   "t_drain": 46.61451601982117,
+   "t_total": 78.34144759178162,
+   "load": [
+    "1.69",
+    "2.03"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 0.07,
+    "at": 7.755547285079956,
+    "pods_left": 4,
+    "leader_before": "m1",
+    "restart_s": 0.1,
+    "t_interrupt_end": 8.370133638381958,
+    "leader_after": "m1",
+    "done": true
+   }
+  },
+  {
+   "kind": "leader",
+   "idx": 13,
+   "lane": "m3",
+   "void": false,
+   "pass": false,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "53.9 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "255 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     false,
+     "slots with more than 2 pod ids in the polls: {('r9l133k0', 0): ['r9l133k0:0:5425', 'r9l133k0:0:5466', 'r9l133k0:0:pending']}"
+    ],
+    "5 disk order": [
+     true,
+     "r9l133k0:0:5425: stopped +1639 ms, detach confirmed +2228, attach confirmed +3239, started +4684, zone rec009-a on 0000000000000001; r9l133k1:0:5425: stopped +1568 ms, detach confirmed +2148, attach confirmed +3141, started +5240, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 4.34, \"at\": 11.115475177764893, \"pods_left\": 4, \"leader_before\": \"m1\", \"restart_s\": 0.11, \"t_interrupt_end\": 11.737783908843994, \"leader_after\": \"m1\", \"done\": true}"
+    ]
+   },
+   "t_drain": 53.90063524246216,
+   "t_total": 83.07280158996582,
+   "load": [
+    "1.86",
+    "1.58"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 4.34,
+    "at": 11.115475177764893,
+    "pods_left": 4,
+    "leader_before": "m1",
+    "restart_s": 0.11,
+    "t_interrupt_end": 11.737783908843994,
+    "leader_after": "m1",
+    "done": true
+   }
+  },
+  {
+   "kind": "leader",
+   "idx": 14,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "14.9 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "97 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9l143k0:0:5599: stopped +2852 ms, detach confirmed +3306, attach confirmed +4276, started +5542, zone rec009-a on 0000000000000001; r9l143k0:1:5599: stopped +3237 ms, detach confirmed +4399, attach confirmed +5387, started +7091, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 1.9, \"at\": 10.213166236877441, \"pods_left\": 4, \"leader_before\": \"m1\", \"restart_s\": 0.08, \"t_interrupt_end\": 10.799255132675171, \"leader_after\": \"m1\", \"done\": true}"
+    ]
+   },
+   "t_drain": 14.903100490570068,
+   "t_total": 44.43736934661865,
+   "load": [
+    "1.45",
+    "1.11"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 1.9,
+    "at": 10.213166236877441,
+    "pods_left": 4,
+    "leader_before": "m1",
+    "restart_s": 0.08,
+    "t_interrupt_end": 10.799255132675171,
+    "leader_after": "m1",
+    "done": true
+   }
+  },
+  {
+   "kind": "change",
+   "idx": 0,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "63.8 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "262 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9c003k0:0:5751: stopped +1648 ms, detach confirmed +2474, attach confirmed +3443, started +4593, zone rec009-a on 0000000000000001; r9c003k1:0:5751: stopped +1597 ms, detach confirmed +2340, attach confirmed +3366, started +5033, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 3.56, \"at\": 9.43184208869934, \"pods_left\": 4, \"leader_before\": \"m1\", \"frozen_s\": 12.0, \"t_interrupt_end\": 22.117180347442627, \"leader_after\": \"m2\", \"done\": true}"
+    ]
+   },
+   "t_drain": 63.75999307632446,
+   "t_total": 91.02965831756592,
+   "load": [
+    "0.94",
+    "1.12"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 3.56,
+    "at": 9.43184208869934,
+    "pods_left": 4,
+    "leader_before": "m1",
+    "frozen_s": 12.0,
+    "t_interrupt_end": 22.117180347442627,
+    "leader_after": "m2",
+    "done": true
+   }
+  },
+  {
+   "kind": "change",
+   "idx": 1,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "23.5 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "101 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9c013k0:0:5921: stopped +1564 ms, detach confirmed +2089, attach confirmed +2970, started +4213, zone rec009-a on 0000000000000001; r9c013k1:0:5921: stopped +1698 ms, detach confirmed +3024, attach confirmed +3916, started +5273, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 0.49, \"at\": 7.26447319984436, \"pods_left\": 4, \"leader_before\": \"m2\", \"frozen_s\": 12.0, \"t_interrupt_end\": 19.928038835525513, \"leader_after\": \"m1\", \"done\": true}"
+    ]
+   },
+   "t_drain": 23.462042808532715,
+   "t_total": 53.389246702194214,
+   "load": [
+    "1.17",
+    "4.27"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 0.49,
+    "at": 7.26447319984436,
+    "pods_left": 4,
+    "leader_before": "m2",
+    "frozen_s": 12.0,
+    "t_interrupt_end": 19.928038835525513,
+    "leader_after": "m1",
+    "done": true
+   }
+  },
+  {
+   "kind": "change",
+   "idx": 2,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "56.0 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "231 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9c023k0:0:6064: stopped +2551 ms, detach confirmed +3493, attach confirmed +4770, started +6815, zone rec009-a on 0000000000000001; r9c023k1:0:6064: stopped +2238 ms, detach confirmed +4185, attach confirmed +5433, started +7880, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 4.22, \"at\": 13.738355159759521, \"pods_left\": 4, \"leader_before\": \"m1\", \"frozen_s\": 12.0, \"t_interrupt_end\": 26.47707509994507, \"leader_after\": \"m2\", \"done\": true}"
+    ]
+   },
+   "t_drain": 55.96822428703308,
+   "t_total": 88.22909307479858,
+   "load": [
+    "4.43",
+    "8.77"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 4.22,
+    "at": 13.738355159759521,
+    "pods_left": 4,
+    "leader_before": "m1",
+    "frozen_s": 12.0,
+    "t_interrupt_end": 26.47707509994507,
+    "leader_after": "m2",
+    "done": true
+   }
+  },
+  {
+   "kind": "change",
+   "idx": 3,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "57.5 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "237 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9c033k0:0:6232: stopped +1614 ms, detach confirmed +2544, attach confirmed +3471, started +4796, zone rec009-a on 0000000000000001; r9c033k1:0:6232: stopped +1556 ms, detach confirmed +2596, attach confirmed +3534, started +5295, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 0.03, \"at\": 6.800057649612427, \"pods_left\": 4, \"leader_before\": \"m2\", \"frozen_s\": 12.0, \"t_interrupt_end\": 19.46353244781494, \"leader_after\": \"m4\", \"done\": true}"
+    ]
+   },
+   "t_drain": 57.488418102264404,
+   "t_total": 88.19245219230652,
+   "load": [
+    "7.43",
+    "2.59"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 0.03,
+    "at": 6.800057649612427,
+    "pods_left": 4,
+    "leader_before": "m2",
+    "frozen_s": 12.0,
+    "t_interrupt_end": 19.46353244781494,
+    "leader_after": "m4",
+    "done": true
+   }
+  },
+  {
+   "kind": "change",
+   "idx": 4,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "45.7 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "190 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9c043k0:0:6405: stopped +1752 ms, detach confirmed +2789, attach confirmed +3770, started +5180, zone rec009-a on 0000000000000001; r9c043k0:1:6405: stopped +1656 ms, detach confirmed +2879, attach confirmed +3827, started +5576, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 1.5, \"at\": 7.230661392211914, \"pods_left\": 4, \"leader_before\": \"m4\", \"frozen_s\": 12.0, \"t_interrupt_end\": 19.89110231399536, \"leader_after\": \"m2\", \"done\": true}"
+    ]
+   },
+   "t_drain": 45.69797706604004,
+   "t_total": 77.94873571395874,
+   "load": [
+    "3.32",
+    "2.39"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 1.5,
+    "at": 7.230661392211914,
+    "pods_left": 4,
+    "leader_before": "m4",
+    "frozen_s": 12.0,
+    "t_interrupt_end": 19.89110231399536,
+    "leader_after": "m2",
+    "done": true
+   }
+  },
+  {
+   "kind": "change",
+   "idx": 5,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "39.2 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "164 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9c053k0:0:6570: stopped +1480 ms, detach confirmed +2385, attach confirmed +3369, started +4706, zone rec009-a on 0000000000000001; r9c053k1:0:6570: stopped +1480 ms, detach confirmed +2494, attach confirmed +3420, started +5249, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 5.9, \"at\": 12.680688858032227, \"pods_left\": 4, \"leader_before\": \"m2\", \"frozen_s\": 12.0, \"t_interrupt_end\": 25.36104726791382, \"leader_after\": \"m4\", \"done\": true}"
+    ]
+   },
+   "t_drain": 39.21975040435791,
+   "t_total": 69.98630094528198,
+   "load": [
+    "2.10",
+    "1.64"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 5.9,
+    "at": 12.680688858032227,
+    "pods_left": 4,
+    "leader_before": "m2",
+    "frozen_s": 12.0,
+    "t_interrupt_end": 25.36104726791382,
+    "leader_after": "m4",
+    "done": true
+   }
+  },
+  {
+   "kind": "change",
+   "idx": 6,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "21.1 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 51 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "92 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9c063k0:0:6728: stopped +1564 ms, detach confirmed +2282, attach confirmed +3255, started +4401, zone rec009-a on 0000000000000001; r9c063k0:1:6728: stopped +1657 ms, detach confirmed +2228, attach confirmed +3172, started +4879, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 2.85, \"at\": 8.575328826904297, \"pods_left\": 4, \"leader_before\": \"m4\", \"frozen_s\": 12.0, \"t_interrupt_end\": 21.2510027885437, \"leader_after\": \"m2\", \"done\": true}"
+    ]
+   },
+   "t_drain": 21.119560956954956,
+   "t_total": 56.972312450408936,
+   "load": [
+    "1.46",
+    "0.73"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 2.85,
+    "at": 8.575328826904297,
+    "pods_left": 4,
+    "leader_before": "m4",
+    "frozen_s": 12.0,
+    "t_interrupt_end": 21.2510027885437,
+    "leader_after": "m2",
+    "done": true
+   }
+  },
+  {
+   "kind": "change",
+   "idx": 7,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "61.5 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 44 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "253 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9c073k0:0:6877: stopped +1623 ms, detach confirmed +2020, attach confirmed +2947, started +4303, zone rec009-a on 0000000000000001; r9c073k1:0:6877: stopped +1562 ms, detach confirmed +1966, attach confirmed +2894, started +4887, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 4.28, \"at\": 11.063541412353516, \"pods_left\": 4, \"leader_before\": \"m2\", \"frozen_s\": 12.0, \"t_interrupt_end\": 23.73427391052246, \"leader_after\": \"m4\", \"done\": true}"
+    ]
+   },
+   "t_drain": 61.50142431259155,
+   "t_total": 93.94386911392212,
+   "load": [
+    "1.06",
+    "0.44"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 4.28,
+    "at": 11.063541412353516,
+    "pods_left": 4,
+    "leader_before": "m2",
+    "frozen_s": 12.0,
+    "t_interrupt_end": 23.73427391052246,
+    "leader_after": "m4",
+    "done": true
+   }
+  },
+  {
+   "kind": "change",
+   "idx": 8,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "49.3 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "204 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9c083k0:0:7051: stopped +1560 ms, detach confirmed +2747, attach confirmed +3695, started +5069, zone rec009-a on 0000000000000001; r9c083k0:1:7051: stopped +1612 ms, detach confirmed +2813, attach confirmed +3777, started +5545, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 3.33, \"at\": 9.0467848777771, \"pods_left\": 4, \"leader_before\": \"m4\", \"frozen_s\": 12.0, \"t_interrupt_end\": 21.718357801437378, \"leader_after\": \"m2\", \"done\": true}"
+    ]
+   },
+   "t_drain": 49.25539541244507,
+   "t_total": 79.44742178916931,
+   "load": [
+    "0.89",
+    "0.42"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 3.33,
+    "at": 9.0467848777771,
+    "pods_left": 4,
+    "leader_before": "m4",
+    "frozen_s": 12.0,
+    "t_interrupt_end": 21.718357801437378,
+    "leader_after": "m2",
+    "done": true
+   }
+  },
+  {
+   "kind": "change",
+   "idx": 9,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "62.8 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "258 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9c093k0:0:7216: stopped +1542 ms, detach confirmed +1966, attach confirmed +2915, started +4329, zone rec009-a on 0000000000000001; r9c093k1:0:7216: stopped +1590 ms, detach confirmed +1916, attach confirmed +2863, started +4759, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 2.08, \"at\": 8.878743648529053, \"pods_left\": 4, \"leader_before\": \"m2\", \"frozen_s\": 12.0, \"t_interrupt_end\": 21.538039684295654, \"leader_after\": \"m4\", \"done\": true}"
+    ]
+   },
+   "t_drain": 62.75824451446533,
+   "t_total": 90.25786137580872,
+   "load": [
+    "1.54",
+    "0.62"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 2.08,
+    "at": 8.878743648529053,
+    "pods_left": 4,
+    "leader_before": "m2",
+    "frozen_s": 12.0,
+    "t_interrupt_end": 21.538039684295654,
+    "leader_after": "m4",
+    "done": true
+   }
+  },
+  {
+   "kind": "change",
+   "idx": 10,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "51.0 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "211 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9c103k0:0:7397: stopped +1552 ms, detach confirmed +2614, attach confirmed +4012, started +5330, zone rec009-a on 0000000000000001; r9c103k0:1:7397: stopped +1599 ms, detach confirmed +2664, attach confirmed +4158, started +6049, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 4.03, \"at\": 10.800585746765137, \"pods_left\": 4, \"leader_before\": \"m4\", \"frozen_s\": 12.0, \"t_interrupt_end\": 23.484400987625122, \"leader_after\": \"m2\", \"done\": true}"
+    ]
+   },
+   "t_drain": 50.985291957855225,
+   "t_total": 81.23985028266907,
+   "load": [
+    "0.89",
+    "0.34"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 4.03,
+    "at": 10.800585746765137,
+    "pods_left": 4,
+    "leader_before": "m4",
+    "frozen_s": 12.0,
+    "t_interrupt_end": 23.484400987625122,
+    "leader_after": "m2",
+    "done": true
+   }
+  },
+  {
+   "kind": "change",
+   "idx": 11,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "63.0 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "259 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9c113k0:0:7554: stopped +1545 ms, detach confirmed +2202, attach confirmed +3128, started +4182, zone rec009-a on 0000000000000001; r9c113k1:0:7554: stopped +1590 ms, detach confirmed +2156, attach confirmed +3079, started +4581, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 3.05, \"at\": 8.778249979019165, \"pods_left\": 4, \"leader_before\": \"m2\", \"frozen_s\": 12.0, \"t_interrupt_end\": 21.434144496917725, \"leader_after\": \"m4\", \"done\": true}"
+    ]
+   },
+   "t_drain": 62.95685434341431,
+   "t_total": 92.70500254631042,
+   "load": [
+    "0.29",
+    "0.77"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 3.05,
+    "at": 8.778249979019165,
+    "pods_left": 4,
+    "leader_before": "m2",
+    "frozen_s": 12.0,
+    "t_interrupt_end": 21.434144496917725,
+    "leader_after": "m4",
+    "done": true
+   }
+  },
+  {
+   "kind": "change",
+   "idx": 12,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "46.5 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "193 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9c123k0:0:7736: stopped +1578 ms, detach confirmed +2611, attach confirmed +3555, started +4634, zone rec009-a on 0000000000000001; r9c123k0:1:7736: stopped +1525 ms, detach confirmed +2565, attach confirmed +3499, started +5031, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 1.01, \"at\": 6.736012697219849, \"pods_left\": 4, \"leader_before\": \"m4\", \"frozen_s\": 12.0, \"t_interrupt_end\": 19.39720320701599, \"leader_after\": \"m2\", \"done\": true}"
+    ]
+   },
+   "t_drain": 46.45750904083252,
+   "t_total": 76.62992930412292,
+   "load": [
+    "1.50",
+    "0.85"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 1.01,
+    "at": 6.736012697219849,
+    "pods_left": 4,
+    "leader_before": "m4",
+    "frozen_s": 12.0,
+    "t_interrupt_end": 19.39720320701599,
+    "leader_after": "m2",
+    "done": true
+   }
+  },
+  {
+   "kind": "change",
+   "idx": 13,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "26.2 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 45 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "112 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9c133k0:0:7897: stopped +1450 ms, detach confirmed +2757, attach confirmed +3693, started +4920, zone rec009-a on 0000000000000001; r9c133k0:1:7897: stopped +1504 ms, detach confirmed +2672, attach confirmed +3641, started +5426, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 5.38, \"at\": 12.154167652130127, \"pods_left\": 4, \"leader_before\": \"m2\", \"frozen_s\": 12.0, \"t_interrupt_end\": 24.804298400878906, \"leader_after\": \"m4\", \"done\": true}"
+    ]
+   },
+   "t_drain": 26.18640685081482,
+   "t_total": 55.52381229400635,
+   "load": [
+    "0.72",
+    "0.34"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 5.38,
+    "at": 12.154167652130127,
+    "pods_left": 4,
+    "leader_before": "m2",
+    "frozen_s": 12.0,
+    "t_interrupt_end": 24.804298400878906,
+    "leader_after": "m4",
+    "done": true
+   }
+  },
+  {
+   "kind": "change",
+   "idx": 14,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "66.0 s (bound 126.4 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "271 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 1"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9c143k0:0:8050: stopped +1832 ms, detach confirmed +3199, attach confirmed +4137, started +5283, zone rec009-a on 0000000000000001; r9c143k0:1:8050: stopped +1883 ms, detach confirmed +3249, attach confirmed +4197, started +5747, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "drain calls 1, interruption {\"moved\": 2, \"drain_state\": \"running\", \"delta\": 4.38, \"at\": 12.257185220718384, \"pods_left\": 4, \"leader_before\": \"m4\", \"frozen_s\": 12.0, \"t_interrupt_end\": 24.914243698120117, \"leader_after\": \"m2\", \"done\": true}"
+    ]
+   },
+   "t_drain": 66.01525092124939,
+   "t_total": 96.42944097518921,
+   "load": [
+    "0.28",
+    "0.17"
+   ],
+   "interrupt": {
+    "moved": 2,
+    "drain_state": "running",
+    "delta": 4.38,
+    "at": 12.257185220718384,
+    "pods_left": 4,
+    "leader_before": "m4",
+    "frozen_s": 12.0,
+    "t_interrupt_end": 24.914243698120117,
+    "leader_after": "m2",
+    "done": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,99 @@
+EDGE-017 Rollback to a missing revision. Expectations, fixed before the first run.
+
+Binary under test: ~/nca123/rel/nca-2d68f36e (sha256 starts a7b7366b), source commit 2d68f36e.
+Control binary: ~/nca123/rel/mut-EDGE-017 = 2d68f36e + clamp-to-newest.patch (a revision above the newest revision of
+the app is clamped to the newest before the lookup in daemon/src/state/deploy.rs rollback_app).
+
+READING OF THE RECORD (names of 1.1 mapped to 1.2.2; the README table is used, what it does not cover is named)
+ R1 "/v2/apps/{id}:rollback" is "/v3/apps/{id}:rollback" (README row /v2 -> /v3). "NotFoundError", "invalid": names unchanged.
+ R2 "a matching expected_revision" is "a matching if_version" (README row expected_revision -> if_version, sent as
+    If-Match). On a rollback if_version is compared with the app's own `version` (apps.get(id).version), not with the
+    cluster revision (COR-022 evidence, daemon/src/state/deploy.rs check_version). "Matching" = the current
+    apps.get(APP).version, read before each case. The README table does not say which number "matching" is.
+ R3 "a revision" of an app is an entry of apps.history(APP); its id is the cluster revision of the commit, so the three
+    revisions of the app are three increasing ids R1 < R2 < R3 (not 1, 2, 3). "A revision above the newest" is
+    (newest id of the history at the time of the call) + 1. 0 and 999 are used as written. The harness stops before the
+    cases if R3 >= 998, because 999 must be above the newest and different from newest + 1. The table does not cover this.
+ R4 "Simulated cluster, 3 voters", "fake runtime": run on the live cluster of 3 controllers (m1, m2, m4) and one worker
+    (m3), as decided for the run (INPROCESS.md). "Fake runtime records 0 container starts and stops" is read as: Docker's
+    event stream of each of the 4 machines (inner Docker) holds 0 container events of the actions create, start, restart,
+    stop, kill, die, destroy, pause, unpause, oom in the window of the counted cases. The app has 2 pods that run during
+    the window, so a restart would show.
+ R5 "invalid" for -1 and x: the SDK refuses them itself before any request (ValidationError); the API refuses them as
+    400 invalid when sent raw; the command line parser refuses them with exit 2 (COR-026 reading, README table). All
+    three are tested, each as its own sentence; none replaces another.
+ R6 "event count" = number of events of GET /v3/events (all pages, limit 1000) and the highest event seq, and the
+    count and highest seq of the stored `event` table of each controller.
+ R7 Nothing of this record is about usage.query, usage.costs, prices or price sheets: nothing is left out for 1.2.3.
+
+SETUP (before the counted cases)
+ - App id e17-app: busybox from the fixture registry, port None, reserved_cpu 0.05, reserved_memory 16Mi, scale 2, command
+   that exits at once on SIGTERM, env V. Three deploys (V=a, V=b, V=c), each a new revision; after each one the pods are
+   ready and unchanged on 3 polls in a row. Then apps.history(APP) has length 3 (ids newest first R3 > R2 > R1) and the
+   2 pods are ready.
+ - Quiet: two snapshots 3 s apart are equal on every controller; if not, wait up to 60 s for it. Equal across the three
+   controllers too (API snapshot and stored dump).
+ - Leader = leader_id of `nca cluster status`; the three controllers are m1, m2, m4; the leader and both followers are named.
+
+SNAPSHOT of a controller (read before and after every case)
+ - GET /v3/apps/APP raw body sha256 (apps.get incl. version), GET /v3/apps/APP/history?limit=100 raw body sha256 and the ids
+   of its items in order, status().revision, event count and highest seq (R6), GET /v3/apps/APP/pods: per pod the id
+   and every field except those whose name contains cpu, memory, usage, last_seen or uptime.
+ - stored state of the controller (sqlite3 -readonly /var/lib/nca/state.db): state_meta cluster_revision, deployment_seq,
+   incarnation_seq; the app_decl, revision_v2, resource (kinds app, route, volume) and deployment rows of APP; count and
+   max(seq) of table event.
+ "Unchanged" = equal bytes / equal values, snapshot after == snapshot before, on all 3 controllers.
+
+THE CASES (50 counted calls; each is one call plus its snapshot comparison)
+ revision values: V0 = 0, VA = newest + 1, V999 = 999, VNEG = -1, VX = "x".
+ conditions: N = no if_version, M = matching if_version.
+ Order of the 10 (value, condition) pairs: V0/N, V0/M, VA/N, VA/M, V999/N, V999/M, VNEG/N, VNEG/M, VX/N, VX/M.
+ Transports: SDK apps.rollback(APP, rev, if_version=) through the leader; raw HTTPS POST /v3/apps/APP:rollback with body
+ {"revision": value} (value is the JSON number or string) and If-Match through each of the 3 controllers (leader and both
+ followers, 10 cases each); `nca app rollback APP REV [--if-version V]` from the host, remote context at the leader.
+ For -1 the CLI is run as `nca app rollback APP -1` (and with --if-version), for x as `nca app rollback APP x`.
+
+ E1 (0, VA, 999 answered not_found). SDK: NotFoundError, exactly that class. Raw: HTTP 404, error.code "not_found", on each
+    controller, N and M. CLI: exit status non-zero (1 expected), stderr starts "error: not_found: ", stdout empty.
+ E2 (-1 and x answered invalid). SDK: ValidationError exactly, raised with 0 requests sent (counted at the transport),
+    message names "revision". Raw: HTTP 400, error.code "invalid", on each controller, N and M. CLI: exit 2 and a usage text
+    on stderr (the parser refuses it; the snapshot is unchanged).
+ E3 (nothing is committed). After each case, the snapshot of each of the 3 controllers equals the one before (history
+    length 3 and the same ids in the same order, apps.get bytes, event count and highest seq, pods, stored dump).
+    The stored dump and the API agree across the 3 controllers.
+ E4 (same with and without a matching if_version). For each (transport, controller, value) the answer of N and of M is the
+    same: same exception class or status, same error.code, same message once the request ids (req_...) and the
+    if_version part are removed, same exit status and stderr for the CLI.
+ E5 (fake runtime). Docker event lifecycle count = 0 on each of the 4 machines in the window from before the first case
+    to after the last of the 50 counted calls. The two pods of APP have the same id and fields before and after.
+ Beside the record, not a sentence of the criteria: B1 a stale if_version (the value of apps.get(APP).version minus 1 is
+    stale) with 999 through the leader, raw: expected HTTP 409 code conflict (check_version runs first); with x raw:
+    expected HTTP 400 invalid. Snapshots unchanged. B2 harness sensitivity after the window: a rollback of APP to R1 with
+    the matching if_version commits: HTTP 200, history length 4 with a new newest id, event count above the earlier one.
+
+LIVE CLUSTER OF 1 VM (second run, one machine m1 that ran nca init; app e17-solo, scale 1, three revisions)
+ L1 `nca app rollback e17-solo 999` run on the machine (Unix socket) exits non-zero (1 expected), stderr starts
+    "error: not_found: ", stdout empty. Same from the host with a remote context. Same with --if-version <matching>.
+ L2 After L1: history length 3 with the same ids, apps.get bytes, event count, pod id unchanged; no container event on m1.
+ L3 `nca app rollback e17-solo 0` also non-zero (beside the record).
+
+NEGATIVE CONTROL: the same check (part A and part L) on the control binary, nothing in the expectations changed.
+ Expected failing checks: the cases VA/N, VA/M, V999/N, V999/M on every transport answer success (not 404) and change
+ history, events and stored state (E1, E3, E4 hold or fail as stated, the failing ones are E1 and E3 for those cases);
+ V0, VNEG and VX behave as in the product. Failing means: E3 of the first such case shows history length 4 (a revision
+ was committed). After that first commit the value "newest + 1" is recomputed per case (R3), so later cases are judged
+ on the state they find.
+
+PILOT: before the counted run the harness is tried once on the same cluster with `check.py --pilot`: the setup of the app and
+ the reads of the snapshots, no rollback call, nothing judged. It tests the readers (paths, field names, the stored dump)
+ and is not a run of the record. The pilot's app is removed before the counted run.
+
+RULES OF THE RUN: one full run of the product, one run of the control. A part is rerun once, only for a fault of the
+ harness, and the note says so. No expectation is changed after a run. uptime is recorded beside every timing.
+
+ADDED AFTER THE FIRST PRODUCT RUN OF PART A (before its second run and before the control; no expectation above changed):
+ The first product run of part A judged 188 lines, none failing, and read 0 container events on all 4 machines in the
+ window, but nothing in that run showed that the event reader sees any container event. B2 therefore also reads the
+ events of the 4 machines from the start of the B2 rollback until its pods are ready again and expects more than 0 lifecycle
+ events (the rollback changes V from c to a, so pods are replaced). It is a beside-the-record line for the reader, not a
+ sentence of the criteria. Part A of the product is run once more with it; both runs are kept.

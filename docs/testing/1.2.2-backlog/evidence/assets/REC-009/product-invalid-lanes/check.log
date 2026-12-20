@@ -1,0 +1,5 @@
+13:19:54 bound B = 126.4 s from ~/nca123/t17/.run/out/measure/bound.json
+13:21:06 drained 1 m5: FAIL drain 43.9 s, seed 72 s, load 3.79 to 3.06, interrupt {"moved": 2, "drain_state": "running", "delta": 3.87, "at": 10.8014075756073, "pods_left": 4, "restart_s": 0.13, "done": true}
+13:21:06     FAIL 4 moved once: 8 pods scheduled after the call, 6 expected; r9d015s0:0:518: replacements scheduled ['r9d015s0:0:567@0000000000000008', 'r9d015s0:0:580@0000000000000001']; r9d015s1:0:518: replacements scheduled ['r9d015s1:0:567@0000000000000008', 'r9d015s1:0:580@0000000000000001']; a replacement was stopped
+13:21:07 drained 0 m3: PASS drain 39.9 s, seed 74 s, load 3.79 to 3.23, interrupt {"moved": 2, "drain_state": "running", "delta": 3.68, "at": 10.770386457443237, "pods_left": 4, "restart_s": 0.11, "done": true}
+13:22:06 drained 3 m3: PASS drain 28.3 s, seed 58 s, load 3.70 to 3.75, interrupt {"moved": 2, "drain_state": "running", "delta": 3.8, "at": 10.729559183120728, "pods_left": 4, "restart_s": 0.08, "done": true}

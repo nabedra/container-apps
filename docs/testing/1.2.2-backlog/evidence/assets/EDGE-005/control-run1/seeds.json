@@ -1,0 +1,128 @@
+{
+ "0": {
+  "seed": 0,
+  "load_start": "14.83",
+  "t_start": 1797785805.387,
+  "uptime_start": "14.83 18.79 22.05 3/2336 2857370",
+  "order": [
+   "L",
+   "R",
+   "F"
+  ],
+  "scale": 1,
+  "pauses": {
+   "L": 0.0,
+   "R": 0.0,
+   "F": 0.0
+  },
+  "twin_first": {
+   "L": false,
+   "R": false,
+   "F": false
+  },
+  "write_first": "secret",
+  "app": "e5s00",
+  "before_summary": {
+   "event_count": 7,
+   "pods": [
+    "e5s00/main/0"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "L": {
+    "line": {
+     "t0": 1797785812.11,
+     "t1": 1797785872.257,
+     "rc": null,
+     "timed_out": true,
+     "stdout": "",
+     "stderr": "",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 200,
+     "text": "{\"machine_id\":\"0000000000000001\",\"state\":\"leaving\"}",
+     "t0": 1797785872.258,
+     "t1": 1797785872.375,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "R": {
+    "line": {
+     "t0": 1797785872.376,
+     "t1": 1797785872.428,
+     "rc": 0,
+     "timed_out": false,
+     "stdout": "machine 0000000000000001 removed\n",
+     "stderr": "",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 200,
+     "text": "{\"removed\":true}",
+     "t0": 1797785872.428,
+     "t1": 1797785872.455,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "F": {
+    "line": {
+     "t0": 1797785872.456,
+     "t1": 1797785872.505,
+     "rc": 0,
+     "timed_out": false,
+     "stdout": "machine 0000000000000001 removed\n",
+     "stderr": "",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 200,
+     "text": "{\"removed\":false}",
+     "t0": 1797785872.505,
+     "t1": 1797785872.514,
+     "error": null
+    },
+    "twin_first": false
+   }
+  },
+  "writes": {
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   },
+   "label": {
+    "cli": {
+     "rc": 1,
+     "timed_out": false,
+     "stderr": "error: not_found: machine 0000000000000001 not found (request req_43e00ca851e24a388055988bfaead5a1)\n"
+    },
+    "label": null
+   }
+  },
+  "load_end": "11.09",
+  "t_end": 1797785874.419,
+  "seconds": 69.0
+ }
+}

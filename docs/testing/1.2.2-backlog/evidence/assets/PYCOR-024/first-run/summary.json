@@ -1,0 +1,71 @@
+{
+ "results": [
+  [
+   "S1",
+   true
+  ],
+  [
+   "S2",
+   true
+  ],
+  [
+   "S1x",
+   true
+  ],
+  [
+   "S2x",
+   true
+  ],
+  [
+   "S3",
+   true
+  ],
+  [
+   "S3x",
+   true
+  ],
+  [
+   "S4",
+   true
+  ],
+  [
+   "S5",
+   true
+  ],
+  [
+   "S6",
+   true
+  ],
+  [
+   "S7",
+   true
+  ],
+  [
+   "L1 the child ran with an empty environment",
+   false
+  ],
+  [
+   "L2 status() returns the id printed by `nca cluster status --json`",
+   true
+  ],
+  [
+   "L3 no file opened but modules, one address connected",
+   true
+  ],
+  [
+   "L4 the cluster CA is in no system store",
+   true
+  ],
+  [
+   "L5 (beyond the record) an altered key is refused by the server at the first call",
+   true
+  ],
+  [
+   "L6 (beyond the record) api_key=None is a ValidationError with no event",
+   true
+  ]
+ ],
+ "failed": [
+  "L1 the child ran with an empty environment"
+ ]
+}

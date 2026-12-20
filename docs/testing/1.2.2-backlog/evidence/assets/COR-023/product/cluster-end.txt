@@ -1,0 +1,2 @@
+leader at the end: m4 revision 63 apps 0 machines 4
+[('01', 'controller', 'active'), ('02', 'controller', 'active'), ('03', 'worker', 'active'), ('04', 'controller', 'active')]

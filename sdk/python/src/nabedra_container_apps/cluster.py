@@ -14,7 +14,7 @@ from typing import Any, Callable, Literal, Sequence, TypeVar, cast, overload
 
 from ._apps import AppCollection
 from ._certificates import CertificateCollection
-from ._common import check_flag, check_opaque_id, scrubbed
+from ._common import check_flag, check_opaque_id, masked, scrubbed
 from ._deployment import Deployment, Preview
 from ._jobs import JobCollection
 from ._key import ApiKey
@@ -69,6 +69,7 @@ def _identity(resource: _Declaration, index: int, seen: set[tuple[str, str]]) ->
     raise invalid(f"resources[{index}]", _EXPECTED)
 
 
+@masked
 class Cluster:
     """Authenticated client for one logical cluster: one endpoint and one ``nca_v1`` API key.
 

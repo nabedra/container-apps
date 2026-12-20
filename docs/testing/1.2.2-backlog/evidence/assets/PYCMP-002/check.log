@@ -1,0 +1,165 @@
+PYCMP-002 scripted part; commit 77ef7b381935087152f711aa418632a078a869c6
+python 3.14.4; OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026); sdk 1.2.2 tree sha256 4d8bd14c424f222ae17c952cf9cde8288887714f75cf5fda17bb9692755b7632; control=False
+load at the start: 9.30 17.18 13.85; uptime: 15:31:37 up 16:15,  1 user,  load average: 9.30, 17.18, 13.85
+cases: 134 (S1 70, S2 20, S3 21, S4a 10, S4b 7, S4c 4, S4d 2)
+cases ran in 34 s; load at the end: 7.47 15.88 13.54
+ok   S1   t001 jobs.run        invalid          400 -> ValidationError     code=invalid status=400 rid=req_t001_1 (last answer req_t001_1) requests=1 0.1 s
+ok   S1   t002 apps.restart    invalid          400 -> ValidationError     code=invalid status=400 rid=req_t002_1 (last answer req_t002_1) requests=1 0.1 s
+ok   S1   t003 apps.rollback   invalid          400 -> ValidationError     code=invalid status=400 rid=req_t003_1 (last answer req_t003_1) requests=1 0.1 s
+ok   S1   t004 apps.start      invalid          400 -> ValidationError     code=invalid status=400 rid=req_t004_1 (last answer req_t004_1) requests=1 0.1 s
+ok   S1   t005 secrets.set     invalid          400 -> ValidationError     code=invalid status=400 rid=req_t005_1 (last answer req_t005_1) requests=1 0.1 s
+ok   S1   t006 apps.remove     invalid          400 -> ValidationError     code=invalid status=400 rid=req_t006_1 (last answer req_t006_1) requests=1 0.1 s
+ok   S1   t007 cluster.deploy  invalid          400 -> ValidationError     code=invalid status=400 rid=req_t007_1 (last answer req_t007_1) requests=1 0.1 s
+ok   S1   t008 apps.get        invalid          400 -> ValidationError     code=invalid status=400 rid=req_t008_1 (last answer req_t008_1) requests=1 0.1 s
+ok   S1   t009 apps.list       invalid          400 -> ValidationError     code=invalid status=400 rid=req_t009_1 (last answer req_t009_1) requests=1 0.1 s
+ok   S1   t010 usage.costs     invalid          400 -> ValidationError     code=invalid status=400 rid=req_t010_1 (last answer req_t010_1) requests=1 0.1 s
+ok   S1   t011 jobs.run        unauthenticated  401 -> AuthenticationError code=unauthenticated status=401 rid=req_t011_1 (last answer req_t011_1) requests=1 0.1 s
+ok   S1   t012 apps.restart    unauthenticated  401 -> AuthenticationError code=unauthenticated status=401 rid=req_t012_1 (last answer req_t012_1) requests=1 0.1 s
+ok   S1   t013 apps.rollback   unauthenticated  401 -> AuthenticationError code=unauthenticated status=401 rid=req_t013_1 (last answer req_t013_1) requests=1 0.1 s
+ok   S1   t014 apps.start      unauthenticated  401 -> AuthenticationError code=unauthenticated status=401 rid=req_t014_1 (last answer req_t014_1) requests=1 0.1 s
+ok   S1   t015 secrets.set     unauthenticated  401 -> AuthenticationError code=unauthenticated status=401 rid=req_t015_1 (last answer req_t015_1) requests=1 0.1 s
+ok   S1   t016 apps.remove     unauthenticated  401 -> AuthenticationError code=unauthenticated status=401 rid=req_t016_1 (last answer req_t016_1) requests=1 0.1 s
+ok   S1   t017 cluster.deploy  unauthenticated  401 -> AuthenticationError code=unauthenticated status=401 rid=req_t017_1 (last answer req_t017_1) requests=1 0.1 s
+ok   S1   t018 apps.get        unauthenticated  401 -> AuthenticationError code=unauthenticated status=401 rid=req_t018_1 (last answer req_t018_1) requests=1 0.1 s
+ok   S1   t019 apps.list       unauthenticated  401 -> AuthenticationError code=unauthenticated status=401 rid=req_t019_1 (last answer req_t019_1) requests=1 0.1 s
+ok   S1   t020 usage.costs     unauthenticated  401 -> AuthenticationError code=unauthenticated status=401 rid=req_t020_1 (last answer req_t020_1) requests=1 0.1 s
+ok   S1   t021 jobs.run        forbidden        403 -> ForbiddenError      code=forbidden status=403 rid=req_t021_1 (last answer req_t021_1) requests=1 0.1 s
+ok   S1   t022 apps.restart    forbidden        403 -> ForbiddenError      code=forbidden status=403 rid=req_t022_1 (last answer req_t022_1) requests=1 0.1 s
+ok   S1   t023 apps.rollback   forbidden        403 -> ForbiddenError      code=forbidden status=403 rid=req_t023_1 (last answer req_t023_1) requests=1 0.1 s
+ok   S1   t024 apps.start      forbidden        403 -> ForbiddenError      code=forbidden status=403 rid=req_t024_1 (last answer req_t024_1) requests=1 0.1 s
+ok   S1   t025 secrets.set     forbidden        403 -> ForbiddenError      code=forbidden status=403 rid=req_t025_1 (last answer req_t025_1) requests=1 0.1 s
+ok   S1   t026 apps.remove     forbidden        403 -> ForbiddenError      code=forbidden status=403 rid=req_t026_1 (last answer req_t026_1) requests=1 0.1 s
+ok   S1   t027 cluster.deploy  forbidden        403 -> ForbiddenError      code=forbidden status=403 rid=req_t027_1 (last answer req_t027_1) requests=1 0.0 s
+ok   S1   t028 apps.get        forbidden        403 -> ForbiddenError      code=forbidden status=403 rid=req_t028_1 (last answer req_t028_1) requests=1 0.1 s
+ok   S1   t029 apps.list       forbidden        403 -> ForbiddenError      code=forbidden status=403 rid=req_t029_1 (last answer req_t029_1) requests=1 0.1 s
+ok   S1   t030 usage.costs     forbidden        403 -> ForbiddenError      code=forbidden status=403 rid=req_t030_1 (last answer req_t030_1) requests=1 0.1 s
+ok   S1   t031 jobs.run        not_found        404 -> NotFoundError       code=not_found status=404 rid=req_t031_1 (last answer req_t031_1) requests=1 0.1 s
+ok   S1   t032 apps.restart    not_found        404 -> NotFoundError       code=not_found status=404 rid=req_t032_1 (last answer req_t032_1) requests=1 0.1 s
+ok   S1   t033 apps.rollback   not_found        404 -> NotFoundError       code=not_found status=404 rid=req_t033_1 (last answer req_t033_1) requests=1 0.1 s
+ok   S1   t034 apps.start      not_found        404 -> NotFoundError       code=not_found status=404 rid=req_t034_1 (last answer req_t034_1) requests=1 0.1 s
+ok   S1   t035 secrets.set     not_found        404 -> NotFoundError       code=not_found status=404 rid=req_t035_1 (last answer req_t035_1) requests=1 0.1 s
+ok   S1   t036 apps.remove     not_found        404 -> NotFoundError       code=not_found status=404 rid=req_t036_1 (last answer req_t036_1) requests=1 0.1 s
+ok   S1   t037 cluster.deploy  not_found        404 -> NotFoundError       code=not_found status=404 rid=req_t037_1 (last answer req_t037_1) requests=1 0.1 s
+ok   S1   t038 apps.get        not_found        404 -> NotFoundError       code=not_found status=404 rid=req_t038_1 (last answer req_t038_1) requests=1 0.1 s
+ok   S1   t039 apps.list       not_found        404 -> NotFoundError       code=not_found status=404 rid=req_t039_1 (last answer req_t039_1) requests=1 0.1 s
+ok   S1   t040 usage.costs     not_found        404 -> NotFoundError       code=not_found status=404 rid=req_t040_1 (last answer req_t040_1) requests=1 0.1 s
+ok   S1   t041 jobs.run        conflict         409 -> ConflictError       code=conflict status=409 rid=req_t041_1 (last answer req_t041_1) requests=1 0.1 s
+ok   S1   t042 apps.restart    conflict         409 -> ConflictError       code=conflict status=409 rid=req_t042_1 (last answer req_t042_1) requests=1 0.1 s
+ok   S1   t043 apps.rollback   conflict         409 -> ConflictError       code=conflict status=409 rid=req_t043_1 (last answer req_t043_1) requests=1 0.1 s
+ok   S1   t044 apps.start      conflict         409 -> ConflictError       code=conflict status=409 rid=req_t044_1 (last answer req_t044_1) requests=1 0.0 s
+ok   S1   t045 secrets.set     conflict         409 -> ConflictError       code=conflict status=409 rid=req_t045_1 (last answer req_t045_1) requests=1 0.0 s
+ok   S1   t046 apps.remove     conflict         409 -> ConflictError       code=conflict status=409 rid=req_t046_1 (last answer req_t046_1) requests=1 0.0 s
+ok   S1   t047 cluster.deploy  conflict         409 -> ConflictError       code=conflict status=409 rid=req_t047_1 (last answer req_t047_1) requests=1 0.1 s
+ok   S1   t048 apps.get        conflict         409 -> ConflictError       code=conflict status=409 rid=req_t048_1 (last answer req_t048_1) requests=1 0.1 s
+ok   S1   t049 apps.list       conflict         409 -> ConflictError       code=conflict status=409 rid=req_t049_1 (last answer req_t049_1) requests=1 0.1 s
+ok   S1   t050 usage.costs     conflict         409 -> ConflictError       code=conflict status=409 rid=req_t050_1 (last answer req_t050_1) requests=1 0.1 s
+ok   S1   t051 jobs.run        unavailable      503 -> UnavailableError    code=unavailable status=503 rid=req_t051_5 (last answer req_t051_5) requests=5 7.8 s
+ok   S1   t052 apps.restart    unavailable      503 -> UnavailableError    code=unavailable status=503 rid=req_t052_5 (last answer req_t052_5) requests=5 8.2 s
+ok   S1   t053 apps.rollback   unavailable      503 -> UnavailableError    code=unavailable status=503 rid=req_t053_5 (last answer req_t053_5) requests=5 8.6 s
+ok   S1   t054 apps.start      unavailable      503 -> UnavailableError    code=unavailable status=503 rid=req_t054_5 (last answer req_t054_5) requests=5 8.2 s
+ok   S1   t055 secrets.set     unavailable      503 -> UnavailableError    code=unavailable status=503 rid=req_t055_5 (last answer req_t055_5) requests=5 8.7 s
+ok   S1   t056 apps.remove     unavailable      503 -> UnavailableError    code=unavailable status=503 rid=req_t056_5 (last answer req_t056_5) requests=5 8.8 s
+ok   S1   t057 cluster.deploy  unavailable      503 -> UnavailableError    code=unavailable status=503 rid=req_t057_5 (last answer req_t057_5) requests=5 8.0 s
+ok   S1   t058 apps.get        unavailable      503 -> UnavailableError    code=unavailable status=503 rid=req_t058_5 (last answer req_t058_5) requests=5 8.2 s
+ok   S1   t059 apps.list       unavailable      503 -> UnavailableError    code=unavailable status=503 rid=req_t059_5 (last answer req_t059_5) requests=5 8.6 s
+ok   S1   t060 usage.costs     unavailable      503 -> UnavailableError    code=unavailable status=503 rid=req_t060_5 (last answer req_t060_5) requests=5 8.7 s
+ok   S1   t061 jobs.run        unknown_outcome  504 -> UnknownOutcomeError code=unknown_outcome status=504 rid=req_t061_5 (last answer req_t061_5) requests=5 8.3 s
+ok   S1   t062 apps.restart    unknown_outcome  504 -> UnknownOutcomeError code=unknown_outcome status=504 rid=req_t062_5 (last answer req_t062_5) requests=5 8.5 s
+ok   S1   t063 apps.rollback   unknown_outcome  504 -> UnknownOutcomeError code=unknown_outcome status=504 rid=req_t063_5 (last answer req_t063_5) requests=5 8.2 s
+ok   S1   t064 apps.start      unknown_outcome  504 -> TransportError      code=transport status=None rid=req_t064_5 (last answer req_t064_5) requests=5 8.1 s
+ok   S1   t065 secrets.set     unknown_outcome  504 -> TransportError      code=transport status=None rid=req_t065_5 (last answer req_t065_5) requests=5 8.5 s
+ok   S1   t066 apps.remove     unknown_outcome  504 -> TransportError      code=transport status=None rid=req_t066_5 (last answer req_t066_5) requests=5 8.7 s
+ok   S1   t067 cluster.deploy  unknown_outcome  504 -> TransportError      code=transport status=None rid=req_t067_5 (last answer req_t067_5) requests=5 8.0 s
+ok   S1   t068 apps.get        unknown_outcome  504 -> TransportError      code=transport status=None rid=req_t068_5 (last answer req_t068_5) requests=5 8.4 s
+ok   S1   t069 apps.list       unknown_outcome  504 -> TransportError      code=transport status=None rid=req_t069_5 (last answer req_t069_5) requests=5 8.2 s
+ok   S1   t070 usage.costs     unknown_outcome  504 -> TransportError      code=transport status=None rid=req_t070_5 (last answer req_t070_5) requests=5 8.0 s
+ok   S2   t071 jobs.run        teapot           418 -> ContainerAppsError  code=teapot status=418 rid=req_t071_1 (last answer req_t071_1) requests=1 0.0 s
+ok   S2   t072 jobs.run        (non-JSON)       502 -> ContainerAppsError  code=http_502 status=502 rid=req_t072_1 (last answer req_t072_1) requests=1 0.1 s
+ok   S2   t073 apps.restart    teapot           418 -> ContainerAppsError  code=teapot status=418 rid=req_t073_1 (last answer req_t073_1) requests=1 0.1 s
+ok   S2   t074 apps.restart    (non-JSON)       502 -> ContainerAppsError  code=http_502 status=502 rid=req_t074_1 (last answer req_t074_1) requests=1 0.0 s
+ok   S2   t075 apps.rollback   teapot           418 -> ContainerAppsError  code=teapot status=418 rid=req_t075_1 (last answer req_t075_1) requests=1 0.1 s
+ok   S2   t076 apps.rollback   (non-JSON)       502 -> ContainerAppsError  code=http_502 status=502 rid=req_t076_1 (last answer req_t076_1) requests=1 0.0 s
+ok   S2   t077 apps.start      teapot           418 -> ContainerAppsError  code=teapot status=418 rid=req_t077_1 (last answer req_t077_1) requests=1 0.1 s
+ok   S2   t078 apps.start      (non-JSON)       502 -> ContainerAppsError  code=http_502 status=502 rid=req_t078_1 (last answer req_t078_1) requests=1 0.0 s
+ok   S2   t079 secrets.set     teapot           418 -> ContainerAppsError  code=teapot status=418 rid=req_t079_1 (last answer req_t079_1) requests=1 0.1 s
+ok   S2   t080 secrets.set     (non-JSON)       502 -> ContainerAppsError  code=http_502 status=502 rid=req_t080_1 (last answer req_t080_1) requests=1 0.1 s
+ok   S2   t081 apps.remove     teapot           418 -> ContainerAppsError  code=teapot status=418 rid=req_t081_1 (last answer req_t081_1) requests=1 0.1 s
+ok   S2   t082 apps.remove     (non-JSON)       502 -> ContainerAppsError  code=http_502 status=502 rid=req_t082_1 (last answer req_t082_1) requests=1 0.1 s
+ok   S2   t083 cluster.deploy  teapot           418 -> ContainerAppsError  code=teapot status=418 rid=req_t083_1 (last answer req_t083_1) requests=1 0.1 s
+ok   S2   t084 cluster.deploy  (non-JSON)       502 -> ContainerAppsError  code=http_502 status=502 rid=req_t084_1 (last answer req_t084_1) requests=1 0.1 s
+ok   S2   t085 apps.get        teapot           418 -> ContainerAppsError  code=teapot status=418 rid=req_t085_1 (last answer req_t085_1) requests=1 0.0 s
+ok   S2   t086 apps.get        (non-JSON)       502 -> ContainerAppsError  code=http_502 status=502 rid=req_t086_1 (last answer req_t086_1) requests=1 0.1 s
+ok   S2   t087 apps.list       teapot           418 -> ContainerAppsError  code=teapot status=418 rid=req_t087_1 (last answer req_t087_1) requests=1 0.1 s
+ok   S2   t088 apps.list       (non-JSON)       502 -> ContainerAppsError  code=http_502 status=502 rid=req_t088_1 (last answer req_t088_1) requests=1 0.0 s
+ok   S2   t089 usage.costs     teapot           418 -> ContainerAppsError  code=teapot status=418 rid=req_t089_1 (last answer req_t089_1) requests=1 0.1 s
+ok   S2   t090 usage.costs     (non-JSON)       502 -> ContainerAppsError  code=http_502 status=502 rid=req_t090_1 (last answer req_t090_1) requests=1 0.1 s
+ok   S3   t091 apps.logs       invalid          400 -> ValidationError     code=invalid status=400 rid=req_t091_1 (last answer req_t091_1) requests=1 0.0 s
+ok   S3   t092 jobs.runs.logs  invalid          400 -> ValidationError     code=invalid status=400 rid=req_t092_1 (last answer req_t092_1) requests=1 0.1 s
+ok   S3   t093 cluster.watch   invalid          400 -> ValidationError     code=invalid status=400 rid=req_t093_1 (last answer req_t093_1) requests=1 0.1 s
+ok   S3   t094 apps.logs       unauthenticated  401 -> AuthenticationError code=unauthenticated status=401 rid=req_t094_1 (last answer req_t094_1) requests=1 0.1 s
+ok   S3   t095 jobs.runs.logs  unauthenticated  401 -> AuthenticationError code=unauthenticated status=401 rid=req_t095_1 (last answer req_t095_1) requests=1 0.1 s
+ok   S3   t096 cluster.watch   unauthenticated  401 -> AuthenticationError code=unauthenticated status=401 rid=req_t096_1 (last answer req_t096_1) requests=1 0.1 s
+ok   S3   t097 apps.logs       forbidden        403 -> ForbiddenError      code=forbidden status=403 rid=req_t097_1 (last answer req_t097_1) requests=1 0.1 s
+ok   S3   t098 jobs.runs.logs  forbidden        403 -> ForbiddenError      code=forbidden status=403 rid=req_t098_1 (last answer req_t098_1) requests=1 0.1 s
+ok   S3   t099 cluster.watch   forbidden        403 -> ForbiddenError      code=forbidden status=403 rid=req_t099_1 (last answer req_t099_1) requests=1 0.1 s
+ok   S3   t100 apps.logs       not_found        404 -> NotFoundError       code=not_found status=404 rid=req_t100_1 (last answer req_t100_1) requests=1 0.1 s
+ok   S3   t101 jobs.runs.logs  not_found        404 -> NotFoundError       code=not_found status=404 rid=req_t101_1 (last answer req_t101_1) requests=1 0.1 s
+ok   S3   t102 cluster.watch   not_found        404 -> NotFoundError       code=not_found status=404 rid=req_t102_1 (last answer req_t102_1) requests=1 0.1 s
+ok   S3   t103 apps.logs       conflict         409 -> ConflictError       code=conflict status=409 rid=req_t103_1 (last answer req_t103_1) requests=1 0.0 s
+ok   S3   t104 jobs.runs.logs  conflict         409 -> ConflictError       code=conflict status=409 rid=req_t104_1 (last answer req_t104_1) requests=1 0.0 s
+ok   S3   t105 cluster.watch   conflict         409 -> ConflictError       code=conflict status=409 rid=req_t105_1 (last answer req_t105_1) requests=1 0.0 s
+ok   S3   t106 apps.logs       unavailable      503 -> UnavailableError    code=unavailable status=503 rid=req_t106_5 (last answer req_t106_5) requests=5 8.1 s
+ok   S3   t107 jobs.runs.logs  unavailable      503 -> UnavailableError    code=unavailable status=503 rid=req_t107_5 (last answer req_t107_5) requests=5 8.4 s
+ok   S3   t108 cluster.watch   unavailable      503 -> UnavailableError    code=unavailable status=503 rid=req_t108_5 (last answer req_t108_5) requests=5 8.3 s
+ok   S3   t109 apps.logs       unknown_outcome  504 -> TransportError      code=transport status=None rid=req_t109_5 (last answer req_t109_5) requests=5 8.1 s
+ok   S3   t110 jobs.runs.logs  unknown_outcome  504 -> TransportError      code=transport status=None rid=req_t110_5 (last answer req_t110_5) requests=5 8.3 s
+ok   S3   t111 cluster.watch   unknown_outcome  504 -> TransportError      code=transport status=None rid=req_t111_5 (last answer req_t111_5) requests=5 8.7 s
+ok   S4a  t112 jobs.run        internal         500 -> ContainerAppsError  code=internal status=500 rid=req_t112_1 (last answer req_t112_1) requests=1 0.0 s
+ok   S4a  t113 apps.restart    internal         500 -> ContainerAppsError  code=internal status=500 rid=req_t113_1 (last answer req_t113_1) requests=1 0.0 s
+ok   S4a  t114 apps.rollback   internal         500 -> ContainerAppsError  code=internal status=500 rid=req_t114_1 (last answer req_t114_1) requests=1 0.1 s
+ok   S4a  t115 apps.start      internal         500 -> ContainerAppsError  code=internal status=500 rid=req_t115_1 (last answer req_t115_1) requests=1 0.1 s
+ok   S4a  t116 secrets.set     internal         500 -> ContainerAppsError  code=internal status=500 rid=req_t116_1 (last answer req_t116_1) requests=1 0.0 s
+ok   S4a  t117 apps.remove     internal         500 -> ContainerAppsError  code=internal status=500 rid=req_t117_1 (last answer req_t117_1) requests=1 0.0 s
+ok   S4a  t118 cluster.deploy  internal         500 -> ContainerAppsError  code=internal status=500 rid=req_t118_1 (last answer req_t118_1) requests=1 0.1 s
+ok   S4a  t119 apps.get        internal         500 -> ContainerAppsError  code=internal status=500 rid=req_t119_1 (last answer req_t119_1) requests=1 0.0 s
+ok   S4a  t120 apps.list       internal         500 -> ContainerAppsError  code=internal status=500 rid=req_t120_1 (last answer req_t120_1) requests=1 0.0 s
+ok   S4a  t121 usage.costs     internal         500 -> ContainerAppsError  code=internal status=500 rid=req_t121_1 (last answer req_t121_1) requests=1 0.0 s
+ok   S4b  t122 apps.logs       invalid          200 -> ValidationError     code=invalid status=None rid=req_t122_1 (last answer req_t122_1) requests=1 0.1 s
+ok   S4b  t123 apps.logs       unauthenticated  200 -> AuthenticationError code=unauthenticated status=None rid=req_t123_1 (last answer req_t123_1) requests=1 0.0 s
+ok   S4b  t124 apps.logs       forbidden        200 -> ForbiddenError      code=forbidden status=None rid=req_t124_1 (last answer req_t124_1) requests=1 0.1 s
+ok   S4b  t125 apps.logs       not_found        200 -> NotFoundError       code=not_found status=None rid=req_t125_1 (last answer req_t125_1) requests=1 0.1 s
+ok   S4b  t126 apps.logs       conflict         200 -> ConflictError       code=conflict status=None rid=req_t126_1 (last answer req_t126_1) requests=1 0.1 s
+ok   S4b  t127 apps.logs       unavailable      200 -> UnavailableError    code=unavailable status=None rid=req_t127_1 (last answer req_t127_1) requests=1 0.0 s
+ok   S4b  t128 apps.logs       unknown_outcome  200 -> UnknownOutcomeError code=unknown_outcome status=None rid=req_t128_1 (last answer req_t128_1) requests=1 0.1 s [not gated]
+ok   S4c  t129 apps.get        not_found        404 -> NotFoundError       code=not_found status=404 rid=req_t129_1 (last answer req_t129_1) requests=1 0.0 s
+ok   S4c  t130 apps.start      conflict         409 -> ConflictError       code=conflict status=409 rid=req_t130_1 (last answer req_t130_1) requests=1 0.1 s
+ok   S4c  t131 apps.get        not_found        404 -> NotFoundError       code=not_found status=404 rid=req_t131_1_body (last answer req_t131_1) requests=1 0.0 s [not gated]
+ok   S4c  t132 apps.start      conflict         409 -> ConflictError       code=conflict status=409 rid=req_t132_1_body (last answer req_t132_1) requests=1 0.1 s [not gated]
+ok   S4d  t133 apps.get        (non-JSON)       503 -> ContainerAppsError  code=http_503 status=503 rid=req_t133_1 (last answer req_t133_1) requests=1 0.1 s
+ok   S4d  t134 jobs.run        (non-JSON)       503 -> ContainerAppsError  code=http_503 status=503 rid=req_t134_1 (last answer req_t134_1) requests=1 0.0 s
+ok   S1a R1 jobs.run: 7 codes give 7 distinct classes  invalid=ValidationError, unauthenticated=AuthenticationError, forbidden=ForbiddenError, not_found=NotFoundError, conflict=ConflictError, unavailable=UnavailableError, unknown_outcome=UnknownOutcomeError
+ok   S1a R2 apps.restart: 7 codes give 7 distinct classes  invalid=ValidationError, unauthenticated=AuthenticationError, forbidden=ForbiddenError, not_found=NotFoundError, conflict=ConflictError, unavailable=UnavailableError, unknown_outcome=UnknownOutcomeError
+ok   S1a R3 apps.rollback: 7 codes give 7 distinct classes  invalid=ValidationError, unauthenticated=AuthenticationError, forbidden=ForbiddenError, not_found=NotFoundError, conflict=ConflictError, unavailable=UnavailableError, unknown_outcome=UnknownOutcomeError
+ok   S1a R4 apps.start: 7 codes give 7 distinct classes  invalid=ValidationError, unauthenticated=AuthenticationError, forbidden=ForbiddenError, not_found=NotFoundError, conflict=ConflictError, unavailable=UnavailableError, unknown_outcome=TransportError
+ok   S1a R5 secrets.set: 7 codes give 7 distinct classes  invalid=ValidationError, unauthenticated=AuthenticationError, forbidden=ForbiddenError, not_found=NotFoundError, conflict=ConflictError, unavailable=UnavailableError, unknown_outcome=TransportError
+ok   S1a R6 apps.remove: 7 codes give 7 distinct classes  invalid=ValidationError, unauthenticated=AuthenticationError, forbidden=ForbiddenError, not_found=NotFoundError, conflict=ConflictError, unavailable=UnavailableError, unknown_outcome=TransportError
+ok   S1a R7 cluster.deploy: 7 codes give 7 distinct classes  invalid=ValidationError, unauthenticated=AuthenticationError, forbidden=ForbiddenError, not_found=NotFoundError, conflict=ConflictError, unavailable=UnavailableError, unknown_outcome=TransportError
+ok   S1a R8 apps.get: 7 codes give 7 distinct classes  invalid=ValidationError, unauthenticated=AuthenticationError, forbidden=ForbiddenError, not_found=NotFoundError, conflict=ConflictError, unavailable=UnavailableError, unknown_outcome=TransportError
+ok   S1a R9 apps.list: 7 codes give 7 distinct classes  invalid=ValidationError, unauthenticated=AuthenticationError, forbidden=ForbiddenError, not_found=NotFoundError, conflict=ConflictError, unavailable=UnavailableError, unknown_outcome=TransportError
+ok   S1a R10 usage.costs: 7 codes give 7 distinct classes  invalid=ValidationError, unauthenticated=AuthenticationError, forbidden=ForbiddenError, not_found=NotFoundError, conflict=ConflictError, unavailable=UnavailableError, unknown_outcome=TransportError
+ok   S1b every class is seen with one code only  AuthenticationError<-['unauthenticated']; ConflictError<-['conflict']; ForbiddenError<-['forbidden']; NotFoundError<-['not_found']; TransportError<-['unknown_outcome']; UnavailableError<-['unavailable']; UnknownOutcomeError<-['unknown_outcome']; ValidationError<-['invalid']
+ok   S1b every code gives one class (per kind of route)  conflict->['ConflictError']; conflict/NR->['ConflictError']; forbidden->['ForbiddenError']; forbidden/NR->['ForbiddenError']; invalid->['ValidationError']; invalid/NR->['ValidationError']; not_found->['NotFoundError']; not_found/NR->['NotFoundError']; unauthenticated->['AuthenticationError']; unauthenticated/NR->['AuthenticationError']; unavailable->['UnavailableError']; unavailable/NR->['UnavailableError']; unknown_outcome->['TransportError']; unknown_outcome/NR->['UnknownOutcomeError']
+ok   every answer id of the run is distinct (238 answers)  
+
+MAPPING (observed class per code, S1; column = route)
+code                              R1                   R2                   R3                   R4                   R5                   R6                   R7                   R8                   R9                  R10
+invalid              ValidationError      ValidationError      ValidationError      ValidationError      ValidationError      ValidationError      ValidationError      ValidationError      ValidationError      ValidationError
+unauthenticated  AuthenticationError  AuthenticationError  AuthenticationError  AuthenticationError  AuthenticationError  AuthenticationError  AuthenticationError  AuthenticationError  AuthenticationError  AuthenticationError
+forbidden             ForbiddenError       ForbiddenError       ForbiddenError       ForbiddenError       ForbiddenError       ForbiddenError       ForbiddenError       ForbiddenError       ForbiddenError       ForbiddenError
+not_found              NotFoundError        NotFoundError        NotFoundError        NotFoundError        NotFoundError        NotFoundError        NotFoundError        NotFoundError        NotFoundError        NotFoundError
+conflict               ConflictError        ConflictError        ConflictError        ConflictError        ConflictError        ConflictError        ConflictError        ConflictError        ConflictError        ConflictError
+unavailable         UnavailableError     UnavailableError     UnavailableError     UnavailableError     UnavailableError     UnavailableError     UnavailableError     UnavailableError     UnavailableError     UnavailableError
+unknown_outcome  UnknownOutcomeError  UnknownOutcomeError  UnknownOutcomeError       TransportError       TransportError       TransportError       TransportError       TransportError       TransportError       TransportError
+
+gated rows 131, group rows 13, failing 0
+PASS: 0 failing

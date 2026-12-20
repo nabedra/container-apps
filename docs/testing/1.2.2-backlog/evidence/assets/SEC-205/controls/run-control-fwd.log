@@ -1,0 +1,15 @@
+    0.0s SEC-205 control fwd; load 17.41 12.79 19.08; binary of the machines: d64b67a984a6eb571aa197a547d56e08285590e6103e8189491137b1b177b307
+    0.3s installing mut-SEC-205-fwd sha256 ca1cf6141ec3e7782f5d338a5186000af2b08316192a7d30632dff6aad69ed34
+   14.4s control fwd: binary /home/dev/nca123/rel/mut-SEC-205-fwd sha256 ca1cf6141ec3e7782f5d338a5186000af2b08316192a7d30632dff6aad69ed34; load 14.88 12.46 18.87
+   69.1s C-fwd web -> api/tcp: 0 of 16 pairs admitted; before that 16 had failed attempts; max after return None
+  112.3s C-fwd api -> db/tcp: 0 of 16 pairs admitted; before that 16 had failed attempts; max after return None
+  155.7s C-fwd api -> statsd/udp: 0 of 16 pairs admitted; before that 16 had failed attempts; max after return None
+  199.1s C-fwd coordinator <-> worker: 0 of 32 pairs admitted; before that 32 had failed attempts; max after return None
+  203.1s == phase C-fwd-P4: control, fwd: all four connections; load 13.99 13.42 18.10
+  203.1s PASS C-fwd-P4: connections read back from the API equal the declared ones: read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]
+  203.4s PASS C-fwd-P4: every pod has a container and is ready: 24 pods: web=4, api=4, db=4, statsd=4, coordinator=4, worker=4
+  215.7s C-fwd P4: expected admitted 416, not reached 416; expected denied 2304, reached 0; denied TCP outcomes {'reset': 1104, 'timeout': 21, 'unreach': 3}; denied UDP outcomes {'icmp': 173, 'noanswer': 1003}; datagrams of denied cases at targets 0; routes {'requests': 70, 'metrics_or_other_reached': 0, 'sanity_answered': 10, 'sanity_total': 10, 'errors': 0}
+  231.7s PASS C-fwd-RT: apps src, dst1, dst2 at scale=2 ({'src': ['m1', 'm2'], 'dst1': ['m1', 'm2'], 'dst2': ['m1', 'm2']}); pairs across machines {'src>dst1 tcp': 2, 'src>dst2 udp': 2, 'dst1>dst2 tcp': 2, 'dst2>dst1 tcp': 2} of 4 each (at least half of 16: 8)
+  293.1s C-fwd-RT commit 1 (Connection(src, dst1)): before {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0}; ok 5.5 s after the call returned {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0}
+  293.1s PASS C-fwd-RT commit 1 Connection(src, dst1): before the commit {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} succeed (expected {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})
+  293.1s 4 of 4 checks passed; load 16.41 14.71 18.14

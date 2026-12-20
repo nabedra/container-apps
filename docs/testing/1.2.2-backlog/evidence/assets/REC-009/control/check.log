@@ -1,0 +1,23 @@
+14:25:27 bound B = 126.4 s from ~/nca123/t17/.run/out/measure/bound.json
+14:30:02 leader 0 m3: FAIL drain 256.9 s, seed 275 s, load 0.41 to 0.23, interrupt {"moved": 2, "drain_state": "running", "delta": 5.72, "at": 12.062404870986938, "pods_left": 4, "leader_before": "m2", "restart_s": 0.1, "t_interrupt_end": 12.684667348861694, "leader_after": "m2", "done": true}
+14:30:02     FAIL 1 completes: drain not completed 256.9 s after the call (bound 126.4 s)
+14:30:02     FAIL 2 empty: pods left in 0 of 0 readings after the end; machine.drained events 1; disk rows still on the machine 0
+14:34:38 leader 1 m3: FAIL drain 256.9 s, seed 276 s, load 0.42 to 0.04, interrupt {"moved": 2, "drain_state": "running", "delta": 1.47, "at": 7.80635666847229, "pods_left": 4, "leader_before": "m2", "restart_s": 0.1, "t_interrupt_end": 8.42429780960083, "leader_after": "m2", "done": true}
+14:34:38     FAIL 1 completes: drain not completed 256.9 s after the call (bound 126.4 s)
+14:34:38     FAIL 2 empty: pods left in 0 of 0 readings after the end; machine.drained events 1; disk rows still on the machine 0
+14:39:16 leader 2 m3: FAIL drain 257.0 s, seed 278 s, load 0.11 to 0.15, interrupt {"moved": 2, "drain_state": "running", "delta": 2.39, "at": 9.631564378738403, "pods_left": 4, "leader_before": "m2", "restart_s": 0.15, "t_interrupt_end": 10.299262523651123, "leader_after": "m2", "done": true}
+14:39:16     FAIL 1 completes: drain not completed 257.0 s after the call (bound 126.4 s)
+14:39:16     FAIL 2 empty: pods left in 0 of 0 readings after the end; machine.drained events 1; disk rows still on the machine 0
+14:43:54 change 0 m3: FAIL drain 256.9 s, seed 279 s, load 0.42 to 0.51, interrupt {"moved": 2, "drain_state": "running", "delta": 3.56, "at": 12.058499813079834, "pods_left": 4, "leader_before": "m2", "frozen_s": 12.0, "t_interrupt_end": 24.737165212631226, "leader_after": "m4", "done": true}
+14:43:54     FAIL 1 completes: drain not completed 256.9 s after the call (bound 126.4 s)
+14:43:54     FAIL 2 empty: pods left in 0 of 0 readings after the end; machine.drained events 1; disk rows still on the machine 0
+14:48:33 change 1 m3: FAIL drain 257.0 s, seed 278 s, load 0.50 to 0.68, interrupt {"moved": 2, "drain_state": "running", "delta": 0.49, "at": 6.838620185852051, "pods_left": 4, "leader_before": "m4", "frozen_s": 12.0, "t_interrupt_end": 19.52599334716797, "leader_after": "m1", "done": true}
+14:48:33     FAIL 1 completes: drain not completed 257.0 s after the call (bound 126.4 s)
+14:48:33     FAIL 2 empty: pods left in 0 of 0 readings after the end; machine.drained events 1; disk rows still on the machine 0
+14:53:09 change 2 m3: FAIL drain 257.0 s, seed 277 s, load 1.10 to 0.17, interrupt {"moved": 2, "drain_state": "running", "delta": 4.22, "at": 11.673850297927856, "pods_left": 4, "leader_before": "m1", "frozen_s": 12.0, "t_interrupt_end": 24.3659725189209, "leader_after": "m2", "done": true}
+14:53:09     FAIL 1 completes: drain not completed 257.0 s after the call (bound 126.4 s)
+14:53:09     FAIL 2 empty: pods left in 0 of 0 readings after the end; machine.drained events 1; disk rows still on the machine 0
+14:54:26 drained 0 m3: PASS drain 45.3 s, seed 77 s, load 0.59 to 2.88, interrupt {"moved": 2, "drain_state": "running", "delta": 3.68, "at": 10.788328170776367, "pods_left": 4, "restart_s": 0.1, "done": true}
+14:54:26 drained 1 m5: PASS drain 42.8 s, seed 77 s, load 0.59 to 2.87, interrupt {"moved": 2, "drain_state": "running", "delta": 3.87, "at": 11.122848749160767, "pods_left": 4, "restart_s": 0.09, "done": true}
+14:55:55 drained 2 m3: PASS drain 54.6 s, seed 88 s, load 2.66 to 0.85, interrupt {"moved": 2, "drain_state": "running", "delta": 2.67, "at": 8.865272283554077, "pods_left": 4, "restart_s": 0.1, "done": true}
+14:55:56 3 of 9 counted seeds pass; harness errors 0; void 0

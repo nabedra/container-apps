@@ -1,0 +1,145 @@
+{
+ "hits": {},
+ "files": 2952,
+ "bytes": 55163269,
+ "errors": 0,
+ "environ": {
+  "1": {
+   "count": 10,
+   "names": [
+    "NCA_SLOT"
+   ],
+   "hits": {}
+  },
+  "self": {
+   "count": 8,
+   "names": [
+    "NCA_SLOT"
+   ],
+   "hits": {}
+  }
+ },
+ "mounts": [
+  [
+   "/",
+   "overlay",
+   "overlay"
+  ],
+  [
+   "/proc",
+   "proc",
+   "proc"
+  ],
+  [
+   "/dev",
+   "tmpfs",
+   "tmpfs"
+  ],
+  [
+   "/dev/pts",
+   "devpts",
+   "devpts"
+  ],
+  [
+   "/sys",
+   "sysfs",
+   "sysfs"
+  ],
+  [
+   "/sys/fs/cgroup",
+   "cgroup2",
+   "cgroup"
+  ],
+  [
+   "/dev/mqueue",
+   "mqueue",
+   "mqueue"
+  ],
+  [
+   "/dev/shm",
+   "tmpfs",
+   "shm"
+  ],
+  [
+   "/etc/resolv.conf",
+   "ext4",
+   "/dev/sdd"
+  ],
+  [
+   "/etc/hostname",
+   "ext4",
+   "/dev/sdd"
+  ],
+  [
+   "/etc/hosts",
+   "ext4",
+   "/dev/sdd"
+  ],
+  [
+   "/proc/bus",
+   "proc",
+   "proc"
+  ],
+  [
+   "/proc/fs",
+   "proc",
+   "proc"
+  ],
+  [
+   "/proc/irq",
+   "proc",
+   "proc"
+  ],
+  [
+   "/proc/sys",
+   "proc",
+   "proc"
+  ],
+  [
+   "/proc/sysrq-trigger",
+   "proc",
+   "proc"
+  ],
+  [
+   "/proc/acpi",
+   "tmpfs",
+   "tmpfs"
+  ],
+  [
+   "/proc/kcore",
+   "tmpfs",
+   "tmpfs"
+  ],
+  [
+   "/proc/keys",
+   "tmpfs",
+   "tmpfs"
+  ],
+  [
+   "/proc/timer_list",
+   "tmpfs",
+   "tmpfs"
+  ],
+  [
+   "/proc/scsi",
+   "tmpfs",
+   "tmpfs"
+  ],
+  [
+   "/sys/firmware",
+   "tmpfs",
+   "tmpfs"
+  ]
+ ],
+ "env_cmd_names": [
+  "NCA_SLOT"
+ ],
+ "env_cmd_count": 10,
+ "mount_cmd_lines": 22,
+ "pod": {
+  "role": "app",
+  "machine": "m4",
+  "name": "nca-s303app-main-0-g1",
+  "ip": "100.64.3.2"
+ }
+}

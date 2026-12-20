@@ -1,0 +1,2 @@
+98e439d5fe407ab1ff86601393a2950e15592c3be87720990f9f1871f9dfa983  nca-2b0f1eaa (release build of 2b0f1eaa, the product)
+98daf2f185ed834ce3ffcfbaea2f1fed84d27c5767e67632e46d4bea856dcc7a  mut-COR-205 (debug build of 2b0f1eaa plus helpers/COR-205/reset-on-redeploy.patch, the control)

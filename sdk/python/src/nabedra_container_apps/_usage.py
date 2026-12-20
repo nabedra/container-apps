@@ -4,12 +4,14 @@
 
 from __future__ import annotations
 
+from ._common import masked
 from ._transport import Transport
 from .status import CheckResult, UsageStatus
 
 __all__ = ["UsageCollection"]
 
 
+@masked
 class UsageCollection:
     """``cluster.usage``: the deployed usage webhook and its delivery backlog. Obtained from
     ``Cluster``. The cluster keeps no usage history: what the receiver acknowledged is gone."""

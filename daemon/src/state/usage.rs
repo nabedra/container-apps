@@ -23,7 +23,9 @@
 //! the entry's time. A resource in an undelivered batch gets no record: its usage keeps adding
 //! up and goes in one wider record after the acknowledgement. A relabel (`usage_labels`, from
 //! [`relabeled`]) cuts the resource's records at the relabel's entry: the record before the cut
-//! carries the old labels and ends there, the one after carries the new ones and starts there.
+//! carries the old labels and ends there, the one after carries the new ones and starts there,
+//! and is sealed only once the one before is acknowledged (one seal cuts at most one record per
+//! series, so records of one resource arrive in order).
 //! A row is deleted once it is sealed, its key acknowledged and its day over on its machine.
 
 use super::apply::Ctx;
@@ -1348,12 +1350,15 @@ pub(crate) fn relabeled(
 /// `SealUsage`: what accumulated since the last seal, as records cut into batches
 /// (`usage::seal`), into the outbox. Deterministic: reads only the replicated state and the
 /// entry's time. For each resource with unsealed usage and no record in an undelivered batch,
-/// one record per key from where the resource's last record ended (a new resource: the last
-/// seal, else the deploy) to this entry, cut at every relabel in between (each key in the part
+/// its window runs from where its last record ended (a resource that held something at the
+/// deploy: the deploy, [`start_metering`]; one that appeared later: the last seal, else the
+/// deploy) to this entry, cut into parts at every relabel in between (each key in the part
 /// with its labels; usage under labels of no part, metered before an earlier cut but reported
 /// after it was sealed, goes in the first part). A part with no usage is joined to the next
-/// one; when the last parts have none, the resource's last record ends where its usage does.
-/// Then the trim.
+/// one. Only the first part with usage becomes records, one per key, ending at that part's
+/// end: the later parts wait, unsealed, for the seal after the acknowledgement, so one seal
+/// cuts at most one record per series and records of one resource arrive in order. Then the
+/// trim.
 pub(crate) fn seal(ctx: &Ctx<'_>, batch_records: u32) -> Response {
     let Some(w) = webhook(ctx.c)? else {
         return Ok(Outcome::Done);
@@ -1485,39 +1490,41 @@ pub(crate) fn seal(ctx: &Ctx<'_>, batch_records: u32) -> Response {
             e.1.push(key);
             e.2.extend(rows);
         }
-        // A part without usage is joined to the next one that has some.
-        let mut from = start;
-        for (i, (_, to, _)) in intervals.iter().enumerate() {
-            let part = std::mem::take(&mut per[i]);
-            if part.is_empty() {
-                continue;
-            }
-            for (key, (usage, stored, rows)) in part {
-                records.push(Record {
-                    kind: key.0.clone(),
-                    resource_id: key.1.clone(),
-                    labels: labels_of(&key.2),
-                    machine_labels: labels_of(&key.3),
-                    start: from,
-                    end: *to,
-                    usage,
-                    held: held.get(&key).copied().unwrap_or_default(),
-                });
-                let spelled: Key = (
-                    key.0.clone(),
-                    key.1.clone(),
-                    labels_json(&labels_of(&key.2))?,
-                    labels_json(&labels_of(&key.3))?,
-                );
-                let e = parts_of
-                    .entry(spelled)
-                    .or_insert_with(|| (key, Vec::new(), Vec::new()));
-                e.1.extend(stored);
-                e.2.extend(rows);
-            }
-            from = *to;
+        // One record per key of the first part that has usage, from `start` (a part without
+        // usage is joined to the next one that has some) to the part's end. The parts after it
+        // stay unsealed: the resource is busy until this batch is acknowledged, and the seal
+        // after that starts its next records at this part's end. So one seal cuts at most one
+        // record per series, and a record of a resource is never sealed while an earlier one
+        // is undelivered: records of one resource arrive in order, whatever batches they fall
+        // in and in whatever order parallel deliveries land.
+        let Some(first) = per.iter().position(|part| !part.is_empty()) else {
+            continue;
+        };
+        let to = intervals[first].1;
+        for (key, (usage, stored, rows)) in std::mem::take(&mut per[first]) {
+            records.push(Record {
+                kind: key.0.clone(),
+                resource_id: key.1.clone(),
+                labels: labels_of(&key.2),
+                machine_labels: labels_of(&key.3),
+                start,
+                end: to,
+                usage,
+                held: held.get(&key).copied().unwrap_or_default(),
+            });
+            let spelled: Key = (
+                key.0.clone(),
+                key.1.clone(),
+                labels_json(&labels_of(&key.2))?,
+                labels_json(&labels_of(&key.3))?,
+            );
+            let e = parts_of
+                .entry(spelled)
+                .or_insert_with(|| (key, Vec::new(), Vec::new()));
+            e.1.extend(stored);
+            e.2.extend(rows);
         }
-        ends.insert(resource, from);
+        ends.insert(resource, to);
     }
     let batch_records = usize::try_from(batch_records).unwrap_or(usize::MAX);
     for (split, recs) in seal::batches(records, w.split_by.as_deref(), batch_records) {
@@ -1824,13 +1831,27 @@ pub(crate) fn reset_for_restore(c: &Connection, now: Millis) -> Result<()> {
 }
 
 /// (1.2.3) A deploy of the `UsageWebhook` where there was none: metering for delivery starts
-/// at this entry, from empty.
-pub(crate) fn start_metering(c: &Connection) -> Result<()> {
+/// at this entry (`at`), from empty. Every resource that holds something now (the keys of
+/// [`held_now`]: placed pods of apps and crons, their machines, charged volumes) gets a key
+/// whose last record ends at `at`, so its first record starts at the deploy, where its
+/// machines start metering it, even when the first seals come before its machines' first
+/// reports. A resource that appears later has no key: its first record starts at the seal
+/// before it, or at the deploy when there was none ([`seal`]).
+pub(crate) fn start_metering(c: &Connection, at: Millis) -> Result<()> {
     c.execute_batch(
         "DELETE FROM usage_days; DELETE FROM usage_key; DELETE FROM usage_outbox;
          DELETE FROM usage_labels;",
     )?;
     ensure_series(c)?;
+    let mut running: Vec<Key> = held_now(c)?.into_keys().collect();
+    running.sort();
+    for k in running {
+        c.prepare_cached(
+            "INSERT OR IGNORE INTO usage_key (kind, resource_id, labels, machine_labels, through, busy_seq)
+             VALUES (?1, ?2, ?3, ?4, ?5, NULL)",
+        )?
+        .execute(params![k.0, k.1, k.2, k.3, at])?;
+    }
     Ok(())
 }
 

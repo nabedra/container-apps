@@ -1,0 +1,17 @@
+[    0.0s load 14.83] EDGE-005 control; uptime 14.83 18.79 22.05 8/2320 2856898
+[    1.5s load 14.83] seed 0: order ['L', 'R', 'F'] scale 1 pauses {'L': 0.0, 'R': 0.0, 'F': 0.0} twin_first {'L': False, 'R': False, 'F': False} write_first secret
+[    1.6s load 14.83] CHECK {"body": null, "check": "deploy answers 200", "ok": true, "seed": 0, "status": 200}
+[    7.7s load 13.96] CHECK {"check": "E1 before: 1 machine active controller leader voter, pods ready, events steady", "machines": 1, "ok": true, "pods_ready": true, "seed": 0, "state": "active", "steady": true, "voters": ["0000000000000001"]}
+[   68.5s load 10.32] CHECK {"check": "E2 leave (socket): command line exits non-zero with 'error: conflict:' and 'only voter'", "ok": false, "rc": null, "seconds": 60.147, "seed": 0, "stderr": "", "timed_out": true}
+[   68.5s load 10.32] CHECK {"check": "E3 leave (socket): raw twin 409 conflict with 'only voter'", "code": null, "message": "", "ok": false, "seconds": 0.117, "seed": 0, "status": 200}
+[   68.6s load 10.32] CHECK {"check": "E2 remove (remote): command line exits non-zero with 'error: conflict:' and 'only voter'", "ok": false, "rc": 0, "seconds": 0.052, "seed": 0, "stderr": "", "timed_out": false}
+[   68.6s load 10.32] CHECK {"check": "E3 remove (remote): raw twin 409 conflict with 'only voter'", "code": null, "message": "", "ok": false, "seconds": 0.027, "seed": 0, "status": 200}
+[   68.6s load 10.32] CHECK {"check": "E2 remove --force (remote): command line exits non-zero with 'error: conflict:' and 'only voter'", "ok": false, "rc": 0, "seconds": 0.049, "seed": 0, "stderr": "", "timed_out": false}
+[   68.6s load 10.32] CHECK {"check": "E3 remove --force (remote): raw twin 409 conflict with 'only voter'", "code": null, "message": "", "ok": false, "seconds": 0.009, "seed": 0, "status": 200}
+[   69.2s load 10.32] CHECK {"check": "E4 machine, status, pods, collections, events, pod containers, state tables equal before and after", "differing": ["machine", "status", "pods", "collections", "event_count", "event_last_id", "machine_left_events", "event_types", "journal_machine_lines", "tables:allocation,allocation_extra,allocation_limits,allocation_ports,applied,event,idempotency,lifecycle_app,machine,machine_identity,machine_overlay,pod_address_cursor"], "events_after": 11, "events_before": 7, "ok": false, "pods": ["e5s00/main/0"], "seed": 0, "state": null, "tables": 89, "voters": ["0000000000000001"]}
+[   69.2s load 10.32] CHECK {"check": "E5 no machine.left event, no machine.left/removed audit line", "journal_after": 5, "journal_before": 0, "machine_left_events": 1, "ok": false, "seed": 0}
+[   69.2s load 10.32] CHECK {"check": "E6 no container lifecycle event in Docker between the snapshots", "events": [], "ok": true, "seed": 0, "window_s": 60.404}
+[   69.3s load 10.32] CHECK {"check": "E7 two writes right after succeed and read back", "first_write_after_last_refusal_s": 0.584, "ok": false, "order": ["secret", "label"], "seed": 0, "writes": {"label": {"cli": {"rc": 1, "stderr": "error: not_found: machine 0000000000000001 not found (request req_43e00ca851e24a388055988bfaead5a1)\n", "timed_out": false}, "label": null}, "secret": {"cli": {"rc": 0, "stderr": "", "timed_out": false}, "listed": true}}}
+[   70.5s load 11.09] seed 0 done in 69.0 s
+[   70.5s load 11.09] CHECK {"check": "final: machine active, only voter, 0 machine.left events in the whole log", "events": null, "machine_left": null, "ok": false, "seed": "all", "state": null, "voters": null}
+[   71.5s load 11.09] DONE checks=13 failed=10

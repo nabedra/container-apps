@@ -1,0 +1,220 @@
+     0.0s load 44.48 uptime: 16:40:25 up 17:23,  1 user,  load average: 44.48, 33.25, 18.03
+     0.0s load 44.48 cluster {'leader': 'm1', 'voters': ['m1', 'm2', 'm4'], 'quorum': True, 'machines': 4, 'revision_start': 0}
+     0.0s load 44.48 PASS setup: 4 machines, voters m1 m2 m4, quorum | {"leader": "m1", "voters": ["m1", "m2", "m4"], "quorum": true, "machines": 4, "revision_start": 0}
+     1.1s load 44.48 base apps created 1
+     1.1s load 44.48 == seed 1: controllers order ['m1', 'm4', 'm2'], ids rt1a/b/c/h/w, load 44.48
+     1.7s load 44.48    initial deploy via nca on m1: rc=0 action=created revision=2 
+    16.2s load 45.93    app a (every field)                A=B True A=C True 3ctl True/True leaves 53 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 2->2 ver 2->2
+    21.6s load 49.54    app b (integer scale, port null)   A=B True A=C True 3ctl True/True leaves 24 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 2->2 ver 2->2
+    26.2s load 51.02    cron (scheduled job)               A=B True A=C True 3ctl True/True leaves 25 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 2->2 ver 2->2
+    32.3s load 55.23    handler (event job)                A=B True A=C True 3ctl True/True leaves 22 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 2->2 ver 2->2
+    37.4s load 54.97    webhook                            A=B True A=C True 3ctl True/True leaves 6 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 2->2 ver 2->2
+    37.8s load 54.97    seed 1 done, removed 5
+    37.8s load 54.97 == seed 2: controllers order ['m1', 'm4', 'm2'], ids rt2a/b/c/h/w, load 54.97
+    38.3s load 54.97    initial deploy via nca on m1: rc=0 action=created revision=8 
+    44.5s load 52.81    app a (every field)                A=B True A=C True 3ctl True/True leaves 53 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 8->8 ver 8->8
+    56.0s load 50.94    app b (integer scale, port null)   A=B True A=C True 3ctl True/True leaves 24 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 8->8 ver 8->8
+    60.1s load 50.79    cron (scheduled job)               A=B True A=C True 3ctl True/True leaves 25 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 8->8 ver 8->8
+    62.3s load 49.36    handler (event job)                A=B True A=C True 3ctl True/True leaves 22 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 8->8 ver 8->8
+    65.8s load 49.36    webhook                            A=B True A=C True 3ctl True/True leaves 6 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 8->8 ver 8->8
+    66.1s load 49.36    seed 2 done, removed 5
+    66.1s load 49.36 == seed 3: controllers order ['m1', 'm4', 'm2'], ids rt3a/b/c/h/w, load 49.36
+    66.3s load 49.36    initial deploy via nca on m1: rc=0 action=created revision=14 
+    70.5s load 48.05    app a (every field)                A=B True A=C True 3ctl True/True leaves 53 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 14->14 ver 14->14
+    71.7s load 48.05    app b (integer scale, port null)   A=B True A=C True 3ctl True/True leaves 24 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 14->14 ver 14->14
+    73.0s load 45.64    cron (scheduled job)               A=B True A=C True 3ctl True/True leaves 25 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 14->14 ver 14->14
+    74.5s load 45.64    handler (event job)                A=B True A=C True 3ctl True/True leaves 22 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 14->14 ver 14->14
+    75.7s load 45.64    webhook                            A=B True A=C True 3ctl True/True leaves 6 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 14->14 ver 14->14
+    75.9s load 45.64    seed 3 done, removed 5
+    75.9s load 45.64 == seed 4: controllers order ['m1', 'm2', 'm4'], ids rt4a/b/c/h/w, load 45.64
+    76.3s load 45.64    initial deploy via nca on m1: rc=0 action=created revision=20 
+    80.2s load 44.55    app a (every field)                A=B True A=C True 3ctl True/True leaves 53 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 20->20 ver 20->20
+    82.0s load 44.55    app b (integer scale, port null)   A=B True A=C True 3ctl True/True leaves 24 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 20->20 ver 20->20
+    85.2s load 43.23    cron (scheduled job)               A=B True A=C True 3ctl True/True leaves 25 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 20->20 ver 20->20
+    87.4s load 42.17    handler (event job)                A=B True A=C True 3ctl True/True leaves 22 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 20->20 ver 20->20
+    89.4s load 42.17    webhook                            A=B True A=C True 3ctl True/True leaves 6 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 20->20 ver 20->20
+    90.1s load 42.17    seed 4 done, removed 5
+    90.1s load 42.17 == seed 5: controllers order ['m4', 'm2', 'm1'], ids rt5a/b/c/h/w, load 42.17
+    90.8s load 42.17    initial deploy via nca on m4: rc=0 action=created revision=26 
+    97.9s load 42.89    app a (every field)                A=B True A=C True 3ctl True/True leaves 53 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 26->26 ver 26->26
+   100.6s load 42.89    app b (integer scale, port null)   A=B True A=C True 3ctl True/True leaves 24 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 26->26 ver 26->26
+   102.6s load 42.90    cron (scheduled job)               A=B True A=C True 3ctl True/True leaves 25 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 26->26 ver 26->26
+   104.5s load 42.90    handler (event job)                A=B True A=C True 3ctl True/True leaves 22 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 26->26 ver 26->26
+   106.6s load 42.90    webhook                            A=B True A=C True 3ctl True/True leaves 6 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 26->26 ver 26->26
+   107.7s load 42.58    seed 5 done, removed 5
+   107.7s load 42.58 == seed 6: controllers order ['m4', 'm1', 'm2'], ids rt6a/b/c/h/w, load 42.58
+   108.2s load 42.58    initial deploy via nca on m4: rc=0 action=created revision=32 
+   112.7s load 41.02    app a (every field)                A=B True A=C True 3ctl True/True leaves 53 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 32->32 ver 32->32
+   115.1s load 41.02    app b (integer scale, port null)   A=B True A=C True 3ctl True/True leaves 24 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 32->32 ver 32->32
+   118.5s load 40.77    cron (scheduled job)               A=B True A=C True 3ctl True/True leaves 25 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 32->32 ver 32->32
+   123.0s load 43.35    handler (event job)                A=B True A=C True 3ctl True/True leaves 22 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 32->32 ver 32->32
+   124.9s load 43.35    webhook                            A=B True A=C True 3ctl True/True leaves 6 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 32->32 ver 32->32
+   125.4s load 43.35    seed 6 done, removed 5
+   125.4s load 43.35 == seed 7: controllers order ['m2', 'm1', 'm4'], ids rt7a/b/c/h/w, load 43.35
+   126.1s load 43.35    initial deploy via nca on m2: rc=0 action=created revision=38 
+   131.5s load 42.93    app a (every field)                A=B True A=C True 3ctl True/True leaves 53 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 38->38 ver 38->38
+   133.7s load 42.13    app b (integer scale, port null)   A=B True A=C True 3ctl True/True leaves 24 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 38->38 ver 38->38
+   135.7s load 42.13    cron (scheduled job)               A=B True A=C True 3ctl True/True leaves 25 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 38->38 ver 38->38
+   138.8s load 40.84    handler (event job)                A=B True A=C True 3ctl True/True leaves 22 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 38->38 ver 38->38
+   141.1s load 40.84    webhook                            A=B True A=C True 3ctl True/True leaves 6 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 38->38 ver 38->38
+   142.5s load 38.93    seed 7 done, removed 5
+   142.5s load 38.93 == seed 8: controllers order ['m1', 'm2', 'm4'], ids rt8a/b/c/h/w, load 38.93
+   143.1s load 38.93    initial deploy via nca on m1: rc=0 action=created revision=44 
+   146.2s load 38.93    app a (every field)                A=B True A=C True 3ctl True/True leaves 53 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 44->44 ver 44->44
+   147.2s load 38.93    app b (integer scale, port null)   A=B True A=C True 3ctl True/True leaves 24 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 44->44 ver 44->44
+   148.1s load 36.53    cron (scheduled job)               A=B True A=C True 3ctl True/True leaves 25 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 44->44 ver 44->44
+   150.0s load 36.53    handler (event job)                A=B True A=C True 3ctl True/True leaves 22 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 44->44 ver 44->44
+   152.1s load 36.53    webhook                            A=B True A=C True 3ctl True/True leaves 6 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 44->44 ver 44->44
+   152.5s load 36.73    seed 8 done, removed 5
+   152.5s load 36.73 == seed 9: controllers order ['m2', 'm4', 'm1'], ids rt9a/b/c/h/w, load 36.73
+   153.0s load 36.73    initial deploy via nca on m2: rc=0 action=created revision=50 
+   158.2s load 36.51    app a (every field)                A=B True A=C True 3ctl True/True leaves 53 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 50->50 ver 50->50
+   161.1s load 36.51    app b (integer scale, port null)   A=B True A=C True 3ctl True/True leaves 24 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 50->50 ver 50->50
+   164.5s load 36.23    cron (scheduled job)               A=B True A=C True 3ctl True/True leaves 25 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 50->50 ver 50->50
+   166.7s load 36.23    handler (event job)                A=B True A=C True 3ctl True/True leaves 22 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 50->50 ver 50->50
+   168.8s load 36.13    webhook                            A=B True A=C True 3ctl True/True leaves 6 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 50->50 ver 50->50
+   169.2s load 36.13    seed 9 done, removed 5
+   169.2s load 36.13 == seed 10: controllers order ['m4', 'm1', 'm2'], ids rt10a/b/c/h/w, load 36.13
+   169.7s load 36.13    initial deploy via nca on m4: rc=0 action=created revision=56 
+   174.4s load 38.84    app a (every field)                A=B True A=C True 3ctl True/True leaves 53 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 56->56 ver 56->56
+   177.5s load 39.98    app b (integer scale, port null)   A=B True A=C True 3ctl True/True leaves 24 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 56->56 ver 56->56
+   180.0s load 39.98    cron (scheduled job)               A=B True A=C True 3ctl True/True leaves 25 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 56->56 ver 56->56
+   182.5s load 39.66    handler (event job)                A=B True A=C True 3ctl True/True leaves 22 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 56->56 ver 56->56
+   187.5s load 42.33    webhook                            A=B True A=C True 3ctl True/True leaves 6 bad 0 redeploy ok 9/9 literal-ok 0/3 rev 56->56 ver 56->56
+   188.5s load 42.33    seed 10 done, removed 5
+   188.8s load 42.33 PASS all resources: audit: 10 of 10
+   188.8s load 42.33 PASS all resources: batch of the 5 C documents unchanged: 10 of 10
+   188.8s load 42.33 PASS all resources: initial deploy created: 10 of 10
+   188.8s load 42.33 PASS app a (every field): 9 judged re-deploys all unchanged, revision same: 10 of 10
+   188.8s load 42.33 PASS app a (every field): A == B: 10 of 10
+   188.8s load 42.33 PASS app a (every field): A == C: 10 of 10
+   188.8s load 42.33 PASS app a (every field): A same on 3 controllers: 10 of 10
+   188.8s load 42.33 PASS app a (every field): B same on 3 controllers: 10 of 10
+   188.8s load 42.33 PASS app a (every field): every deployed leaf in A (routes, scale.rules and connects_to as sets): 10 of 10
+   188.8s load 42.33 PASS app a (every field): history same: 10 of 10
+   188.8s load 42.33 OBS  app a (every field): literal A == B (with read metadata): 10 of 10
+   188.8s load 42.33 OBS  app a (every field): literal from_dict(A) accepted: 0 of 10 | ["ValidationError: invalid: version: unknown field (path version)", "ValidationError: invalid: version: unknown field (path version)", "ValidationError: invalid: version: unknown field (path version)", "ValidationError: invalid: version: unknown field (path version)", "ValidationError: invalid: vers
+   188.8s load 42.33 OBS  app a (every field): literal re-deploy A_lit by raw unchanged (observed): 0 of 10 | [{"action": null, "revision": null, "error": "ValidationError: invalid: resources[0].version: unknown field (request req_702a4120c9264e6995e43aa88f731dfc)"}, {"action": null, "revision": null, "error": "ValidationError: invalid: resources[0].version: unknown field (request req_e91d965f9f1947c9a93dd4
+   188.8s load 42.33 OBS  app a (every field): literal re-deploy A_lit by sdk unchanged (observed): 0 of 10 | [{"action": null, "revision": null, "error": "ValidationError: invalid: version: unknown field"}, {"action": null, "revision": null, "error": "ValidationError: invalid: version: unknown field"}, {"action": null, "revision": null, "error": "ValidationError: invalid: version: unknown field"}, {"action
+   188.8s load 42.33 OBS  app a (every field): literal re-deploy B_lit by cli unchanged (observed): 0 of 10 | [{"action": null, "revision": null, "error": "rc=1 {\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].version: unknown field (request req_f2b6bfb7963b4c9dbbe10230ff4591da)\",\"path\":\"resources[0].version\"}}"}, {"action": null, "revision": null, "error": "rc=1 {\"error\":{\"code\":\"inval
+   188.8s load 42.33 OBS  app a (every field): order of routes, scale.rules and connects_to kept (observed): 0 of 10 | [[{"path": "connects_to", "deployed_index": 0, "read_index": 1}, {"path": "connects_to", "deployed_index": 1, "read_index": 0}, {"path": "routes", "deployed_index": 0, "read_index": 1}], [{"path": "connects_to", "deployed_index": 0, "read_index": 1}, {"path": "connects_to", "deployed_index": 1, "rea
+   188.8s load 42.33 PASS app a (every field): re-deploy of A by cli unchanged: 10 of 10
+   188.8s load 42.33 PASS app a (every field): re-deploy of A by raw unchanged: 10 of 10
+   188.8s load 42.33 PASS app a (every field): re-deploy of A by sdk unchanged: 10 of 10
+   188.8s load 42.33 PASS app a (every field): re-deploy of B by cli unchanged: 10 of 10
+   188.8s load 42.33 PASS app a (every field): re-deploy of B by raw unchanged: 10 of 10
+   188.8s load 42.33 PASS app a (every field): re-deploy of B by sdk unchanged: 10 of 10
+   188.8s load 42.33 PASS app a (every field): re-deploy of C by cli unchanged: 10 of 10
+   188.8s load 42.33 PASS app a (every field): re-deploy of C by raw unchanged: 10 of 10
+   188.8s load 42.33 PASS app a (every field): re-deploy of C by sdk unchanged: 10 of 10
+   188.8s load 42.33 PASS app a (every field): read after == read before: 10 of 10
+   188.8s load 42.33 PASS app a (every field): revision same on 3 controllers: 10 of 10
+   188.8s load 42.33 PASS app a (every field): secret positions are {secret: name}: 10 of 10
+   188.8s load 42.33 PASS app a (every field): version same: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): 9 judged re-deploys all unchanged, revision same: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): A == B: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): A == C: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): A same on 3 controllers: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): B same on 3 controllers: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): every deployed leaf in A (routes, scale.rules and connects_to as sets): 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): history same: 10 of 10
+   188.8s load 42.33 OBS  app b (integer scale, port null): literal A == B (with read metadata): 10 of 10
+   188.8s load 42.33 OBS  app b (integer scale, port null): literal from_dict(A) accepted: 0 of 10 | ["ValidationError: invalid: version: unknown field (path version)", "ValidationError: invalid: version: unknown field (path version)", "ValidationError: invalid: version: unknown field (path version)", "ValidationError: invalid: version: unknown field (path version)", "ValidationError: invalid: vers
+   188.8s load 42.33 OBS  app b (integer scale, port null): literal re-deploy A_lit by raw unchanged (observed): 0 of 10 | [{"action": null, "revision": null, "error": "ValidationError: invalid: resources[0].version: unknown field (request req_9cc05117c94744d7abc2728b632d6191)"}, {"action": null, "revision": null, "error": "ValidationError: invalid: resources[0].version: unknown field (request req_667f9d03f84e409886de13
+   188.8s load 42.33 OBS  app b (integer scale, port null): literal re-deploy A_lit by sdk unchanged (observed): 0 of 10 | [{"action": null, "revision": null, "error": "ValidationError: invalid: version: unknown field"}, {"action": null, "revision": null, "error": "ValidationError: invalid: version: unknown field"}, {"action": null, "revision": null, "error": "ValidationError: invalid: version: unknown field"}, {"action
+   188.8s load 42.33 OBS  app b (integer scale, port null): literal re-deploy B_lit by cli unchanged (observed): 0 of 10 | [{"action": null, "revision": null, "error": "rc=1 {\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].version: unknown field (request req_804427f36009420c9b9122794da1dc99)\",\"path\":\"resources[0].version\"}}"}, {"action": null, "revision": null, "error": "rc=1 {\"error\":{\"code\":\"inval
+   188.8s load 42.33 OBS  app b (integer scale, port null): order of routes, scale.rules and connects_to kept (observed): 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): re-deploy of A by cli unchanged: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): re-deploy of A by raw unchanged: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): re-deploy of A by sdk unchanged: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): re-deploy of B by cli unchanged: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): re-deploy of B by raw unchanged: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): re-deploy of B by sdk unchanged: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): re-deploy of C by cli unchanged: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): re-deploy of C by raw unchanged: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): re-deploy of C by sdk unchanged: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): read after == read before: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): revision same on 3 controllers: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): secret positions are {secret: name}: 10 of 10
+   188.8s load 42.33 PASS app b (integer scale, port null): version same: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): 9 judged re-deploys all unchanged, revision same: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): A == B: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): A == C: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): A same on 3 controllers: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): B same on 3 controllers: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): every deployed leaf in A (routes, scale.rules and connects_to as sets): 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): history same: 10 of 10
+   188.8s load 42.33 OBS  cron (scheduled job): literal A == B (with read metadata): 10 of 10
+   188.8s load 42.33 OBS  cron (scheduled job): literal from_dict(A) accepted: 0 of 10 | ["ValidationError: invalid: incarnation: unknown field (path incarnation)", "ValidationError: invalid: incarnation: unknown field (path incarnation)", "ValidationError: invalid: incarnation: unknown field (path incarnation)", "ValidationError: invalid: incarnation: unknown field (path incarnation)",
+   188.8s load 42.33 OBS  cron (scheduled job): literal re-deploy A_lit by raw unchanged (observed): 0 of 10 | [{"action": null, "revision": null, "error": "ValidationError: invalid: resources[0].incarnation: unknown field (request req_916cab512d494c3da3d09a3829de2b2b)"}, {"action": null, "revision": null, "error": "ValidationError: invalid: resources[0].incarnation: unknown field (request req_e30750df0b9241
+   188.8s load 42.33 OBS  cron (scheduled job): literal re-deploy A_lit by sdk unchanged (observed): 0 of 10 | [{"action": null, "revision": null, "error": "ValidationError: invalid: incarnation: unknown field"}, {"action": null, "revision": null, "error": "ValidationError: invalid: incarnation: unknown field"}, {"action": null, "revision": null, "error": "ValidationError: invalid: incarnation: unknown field
+   188.8s load 42.33 OBS  cron (scheduled job): literal re-deploy B_lit by cli unchanged (observed): 0 of 10 | [{"action": null, "revision": null, "error": "rc=1 {\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].incarnation: unknown field (request req_1a5be837871b464a887d239fb53a5cbb)\",\"path\":\"resources[0].incarnation\"}}"}, {"action": null, "revision": null, "error": "rc=1 {\"error\":{\"code\"
+   188.8s load 42.33 OBS  cron (scheduled job): order of routes, scale.rules and connects_to kept (observed): 0 of 10 | [[{"path": "connects_to", "deployed_index": 0, "read_index": 1}, {"path": "connects_to", "deployed_index": 1, "read_index": 0}], [{"path": "connects_to", "deployed_index": 0, "read_index": 1}, {"path": "connects_to", "deployed_index": 1, "read_index": 0}], [{"path": "connects_to", "deployed_index": 
+   188.8s load 42.33 PASS cron (scheduled job): re-deploy of A by cli unchanged: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): re-deploy of A by raw unchanged: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): re-deploy of A by sdk unchanged: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): re-deploy of B by cli unchanged: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): re-deploy of B by raw unchanged: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): re-deploy of B by sdk unchanged: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): re-deploy of C by cli unchanged: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): re-deploy of C by raw unchanged: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): re-deploy of C by sdk unchanged: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): read after == read before: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): revision same on 3 controllers: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): secret positions are {secret: name}: 10 of 10
+   188.8s load 42.33 PASS cron (scheduled job): version same: 10 of 10
+   188.8s load 42.33 PASS handler (event job): 9 judged re-deploys all unchanged, revision same: 10 of 10
+   188.8s load 42.33 PASS handler (event job): A == B: 10 of 10
+   188.8s load 42.33 PASS handler (event job): A == C: 10 of 10
+   188.8s load 42.33 PASS handler (event job): A same on 3 controllers: 10 of 10
+   188.8s load 42.33 PASS handler (event job): B same on 3 controllers: 10 of 10
+   188.8s load 42.33 PASS handler (event job): every deployed leaf in A (routes, scale.rules and connects_to as sets): 10 of 10
+   188.8s load 42.33 PASS handler (event job): history same: 10 of 10
+   188.8s load 42.33 OBS  handler (event job): literal A == B (with read metadata): 10 of 10
+   188.8s load 42.33 OBS  handler (event job): literal from_dict(A) accepted: 0 of 10 | ["ValidationError: invalid: incarnation: unknown field (path incarnation)", "ValidationError: invalid: incarnation: unknown field (path incarnation)", "ValidationError: invalid: incarnation: unknown field (path incarnation)", "ValidationError: invalid: incarnation: unknown field (path incarnation)",
+   188.8s load 42.33 OBS  handler (event job): literal re-deploy A_lit by raw unchanged (observed): 0 of 10 | [{"action": null, "revision": null, "error": "ValidationError: invalid: resources[0].incarnation: unknown field (request req_2d6b1425e37241eca96168e352efa861)"}, {"action": null, "revision": null, "error": "ValidationError: invalid: resources[0].incarnation: unknown field (request req_f683da207ac746
+   188.8s load 42.33 OBS  handler (event job): literal re-deploy A_lit by sdk unchanged (observed): 0 of 10 | [{"action": null, "revision": null, "error": "ValidationError: invalid: incarnation: unknown field"}, {"action": null, "revision": null, "error": "ValidationError: invalid: incarnation: unknown field"}, {"action": null, "revision": null, "error": "ValidationError: invalid: incarnation: unknown field
+   188.8s load 42.33 OBS  handler (event job): literal re-deploy B_lit by cli unchanged (observed): 0 of 10 | [{"action": null, "revision": null, "error": "rc=1 {\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].incarnation: unknown field (request req_8a9a2f319d834cc08f817357469f45d5)\",\"path\":\"resources[0].incarnation\"}}"}, {"action": null, "revision": null, "error": "rc=1 {\"error\":{\"code\"
+   188.8s load 42.33 OBS  handler (event job): order of routes, scale.rules and connects_to kept (observed): 10 of 10
+   188.8s load 42.33 PASS handler (event job): re-deploy of A by cli unchanged: 10 of 10
+   188.8s load 42.33 PASS handler (event job): re-deploy of A by raw unchanged: 10 of 10
+   188.8s load 42.33 PASS handler (event job): re-deploy of A by sdk unchanged: 10 of 10
+   188.8s load 42.33 PASS handler (event job): re-deploy of B by cli unchanged: 10 of 10
+   188.8s load 42.33 PASS handler (event job): re-deploy of B by raw unchanged: 10 of 10
+   188.8s load 42.33 PASS handler (event job): re-deploy of B by sdk unchanged: 10 of 10
+   188.8s load 42.33 PASS handler (event job): re-deploy of C by cli unchanged: 10 of 10
+   188.8s load 42.33 PASS handler (event job): re-deploy of C by raw unchanged: 10 of 10
+   188.8s load 42.33 PASS handler (event job): re-deploy of C by sdk unchanged: 10 of 10
+   188.8s load 42.33 PASS handler (event job): read after == read before: 10 of 10
+   188.8s load 42.33 PASS handler (event job): revision same on 3 controllers: 10 of 10
+   188.8s load 42.33 PASS handler (event job): secret positions are {secret: name}: 10 of 10
+   188.8s load 42.33 PASS handler (event job): version same: 10 of 10
+   188.8s load 42.33 PASS webhook: 9 judged re-deploys all unchanged, revision same: 10 of 10
+   188.8s load 42.33 PASS webhook: A == B: 10 of 10
+   188.8s load 42.33 PASS webhook: A == C: 10 of 10
+   188.8s load 42.33 PASS webhook: A same on 3 controllers: 10 of 10
+   188.8s load 42.33 PASS webhook: B same on 3 controllers: 10 of 10
+   188.8s load 42.33 PASS webhook: every deployed leaf in A (routes, scale.rules and connects_to as sets): 10 of 10
+   188.8s load 42.33 PASS webhook: history same: 10 of 10
+   188.8s load 42.33 OBS  webhook: literal A == B (with read metadata): 10 of 10
+   188.8s load 42.33 OBS  webhook: literal from_dict(A) accepted: 0 of 10 | ["ValidationError: invalid: version: unknown field (path version)", "ValidationError: invalid: version: unknown field (path version)", "ValidationError: invalid: version: unknown field (path version)", "ValidationError: invalid: version: unknown field (path version)", "ValidationError: invalid: vers
+   188.8s load 42.33 OBS  webhook: literal re-deploy A_lit by raw unchanged (observed): 0 of 10 | [{"action": null, "revision": null, "error": "ValidationError: invalid: resources[0].version: unknown field (request req_b01a359dd90c4243a470b457da5c1320)"}, {"action": null, "revision": null, "error": "ValidationError: invalid: resources[0].version: unknown field (request req_453551f6ce934eddb0c6aa
+   188.8s load 42.33 OBS  webhook: literal re-deploy A_lit by sdk unchanged (observed): 0 of 10 | [{"action": null, "revision": null, "error": "ValidationError: invalid: version: unknown field"}, {"action": null, "revision": null, "error": "ValidationError: invalid: version: unknown field"}, {"action": null, "revision": null, "error": "ValidationError: invalid: version: unknown field"}, {"action
+   188.8s load 42.33 OBS  webhook: literal re-deploy B_lit by cli unchanged (observed): 0 of 10 | [{"action": null, "revision": null, "error": "rc=1 {\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].version: unknown field (request req_f3d00b4f9104400fb5e4ea2862f94057)\",\"path\":\"resources[0].version\"}}"}, {"action": null, "revision": null, "error": "rc=1 {\"error\":{\"code\":\"inval
+   188.8s load 42.33 OBS  webhook: order of routes, scale.rules and connects_to kept (observed): 10 of 10
+   188.8s load 42.33 PASS webhook: re-deploy of A by cli unchanged: 10 of 10
+   188.8s load 42.33 PASS webhook: re-deploy of A by raw unchanged: 10 of 10
+   188.8s load 42.33 PASS webhook: re-deploy of A by sdk unchanged: 10 of 10
+   188.8s load 42.33 PASS webhook: re-deploy of B by cli unchanged: 10 of 10
+   188.8s load 42.33 PASS webhook: re-deploy of B by raw unchanged: 10 of 10
+   188.8s load 42.33 PASS webhook: re-deploy of B by sdk unchanged: 10 of 10
+   188.8s load 42.33 PASS webhook: re-deploy of C by cli unchanged: 10 of 10
+   188.8s load 42.33 PASS webhook: re-deploy of C by raw unchanged: 10 of 10
+   188.8s load 42.33 PASS webhook: re-deploy of C by sdk unchanged: 10 of 10
+   188.8s load 42.33 PASS webhook: read after == read before: 10 of 10
+   188.8s load 42.33 PASS webhook: revision same on 3 controllers: 10 of 10
+   188.8s load 42.33 PASS webhook: secret positions are {secret: name}: 10 of 10
+   188.8s load 42.33 PASS webhook: version same: 10 of 10
+   188.8s load 42.33 PASS secrets: no canary value in any kept text | 0 occurrences in 1880 texts
+   188.9s load 42.33 PASS secrets: no canary value in the files written | 0 occurrences
+   188.9s load 42.33 checks: 136, failed: 0

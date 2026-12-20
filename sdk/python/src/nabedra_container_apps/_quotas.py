@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from ._common import items_of
+from ._common import items_of, masked
 from ._transport import Transport, seg
 from ._units import Size, invalid, parse_size
 from .errors import ValidationError
@@ -55,6 +55,7 @@ def _memory_bytes(value: object) -> int:
         raise
 
 
+@masked
 class QuotaCollection:
     """``cluster.quotas``: bounds on what the apps and jobs with a label pair hold, counted at
     their ``max_cpu`` and ``max_memory``. Obtained from ``Cluster``.
