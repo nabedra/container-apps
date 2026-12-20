@@ -79,9 +79,9 @@ def app_round(rows, rnd, spec, ev, tls):
             rows.add(rnd, obs, "cached image: no pulling", "pulling" not in all_states,
                      f"states seen {sorted(all_states)}")
         elif obs in RAW:
-            by_machine = collections.defaultdict(list)
-            for pid, p in ready_pods.items():
-                by_machine[p["machine"]].append("pulling" in sq[pid])
+            by_machine = collections.defaultdict(list)  # every pod placed on a machine that ran a ready pod
+            for m in {p["machine"] for p in ready_pods.values()}:
+                by_machine[m] = [("pulling" in sq[pid]) for pid, p in placed.items() if p["machine"] == m]
             miss = [m[-1:] for m, v in by_machine.items() if not any(v)]
             rows.add(rnd, obs, "absent image: pulling on each machine that ran a ready pod", not miss,
                      f"machines {sorted(m[-1:] for m in by_machine)}; without pulling: {miss}")

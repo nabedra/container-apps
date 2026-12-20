@@ -112,3 +112,15 @@ reads `starting` (`ready` stays true). Built from `468cc045` with `~/nca123/bin/
 - A pull failure is a missing layer, not an unreachable registry.
 - The simulated cluster (3 nodes, 50 seeds) is replaced by seeded rounds on the live cluster, as the task allows; the number of
   seeds that ran is reported.
+
+## Changes after the rehearsal (before the counted run; no expectation was loosened)
+
+A rehearsal (phases A to C on the throwaway seeds 1 to 9, output not used) found two faults of the harness.
+- `image/app.sh`: a SIGTERM trap that runs the builtin `sleep` ended early when a background job of the same shell exited (the
+  builtin runs inside the shell and a SIGCHLD cuts it short), so a process meant to exit 5 s after SIGTERM exited within 1 s. The
+  handler now calls `/bin/sleep` and the main loop is a plain `sleep 0.2` loop. The expectations (exit `TERM_DELAY` after SIGTERM)
+  are unchanged. Checked by hand with `docker stop` on a machine before the run: 5 s delay, stop took 6.5 and 7.6 s under a laptop
+  load of 30.
+- `check.py`: the rule "pulling on each machine that ran a ready pod" took only the ready pods of the machine into account; the
+  written text says "at least one pod of it" (the machine), so every pod placed on that machine counts. A pod can be replaced after
+  a long pull and the replacement finds the image present.

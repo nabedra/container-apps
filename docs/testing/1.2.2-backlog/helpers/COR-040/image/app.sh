@@ -11,6 +11,8 @@ httpd -p 8080 -h /www
 if [ "$TERM_DELAY" = ignore ]; then
     trap '' TERM
 else
-    trap 'sleep "$TERM_DELAY"; exit 0' TERM
+    # /bin/sleep forks: busybox's built-in sleep runs inside the shell and ends early when a background job exits (SIGCHLD)
+    trap '/bin/sleep "$TERM_DELAY"; exit 0' TERM
 fi
-while :; do sleep 1 & wait $!; done
+# a plain foreground loop: the trap runs within 0.2 s of the signal
+while :; do sleep 0.2; done
