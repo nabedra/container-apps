@@ -81,3 +81,11 @@ The counted run is one full run of `run.sh` (product scripted, control scripted,
 ## Product defects
 
 None found. One difference is reported above: an `unknown_outcome` error line inside a stream raises UnknownOutcomeError (`_transport.py:841` and `:886`), not TransportError.
+
+## Verdict
+
+PASS. On the scripted endpoint each of the 7 codes on 10 routes (70 answers) raised the class the record states, with the answer's `code`, `message`, `request_id` and status, and the 7 codes gave 7 distinct classes on every route. An unknown code and a non-JSON 502 raised `ContainerAppsError` itself on all 10 routes, and the 7 codes at the opening of three streams mapped as for reads. On the live cluster the 6 codes were provoked as the record says: the class matched, `code` and status equalled those of the same request sent with `curl`, and the exception's `request_id` equalled the header and the body field of the very answer the SDK received. The control that maps `unavailable` to `TransportError` fails 22 rows, the set written down beforehand, and the live `unavailable` case.
+
+Reading: `runs.trigger` is `jobs.run`, `secrets.rotate` no longer exists and is left out, and the stale `expected_revision` is a stale `if_version` of the app.
+
+Not observed: a real `unknown_outcome` from the daemon. One difference that no sentence judges: an `unknown_outcome` line inside a 200 stream raises `UnknownOutcomeError` with no status.
