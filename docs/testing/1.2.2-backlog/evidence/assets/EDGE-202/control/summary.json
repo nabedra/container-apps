@@ -1,0 +1,166 @@
+{
+ "summary": {
+  "E1": [
+   5,
+   0
+  ],
+  "E6": [
+   48,
+   0
+  ],
+  "E2": [
+   298,
+   110
+  ],
+  "E3": [
+   160,
+   118
+  ],
+  "E4": [
+   74,
+   0
+  ],
+  "E5": [
+   116,
+   40
+  ],
+  "E7": [
+   3,
+   0
+  ],
+  "E8": [
+   1,
+   0
+  ]
+ },
+ "calls": 482,
+ "variants": [
+  "I01-image-docker.io/busybox:stable",
+  "I02-image-docker.io/library/busybox:stable",
+  "I03-image-DOCKER.IO/library/busybox:stable",
+  "I04-image-Docker.io/busybox:stable",
+  "I05-image-busybox:latest",
+  "I06-image-docker.io/library/busybox",
+  "I07-image-DOCKER.IO/busybox:latest",
+  "I08-image-docker.io/library/busybox:latest",
+  "J01-on-order",
+  "J02-env-labels-order",
+  "J03-defaults-omitted",
+  "J04-sdk-defaults-explicit",
+  "J05-sdk-none-empty-collections",
+  "J06-job-order-in-call",
+  "K01-manual-defaults-omitted",
+  "K02-manual-sdk-none-collections",
+  "R01-env-order",
+  "R02-labels-order",
+  "R03-routes-order",
+  "R04-volumes-order",
+  "R05-files-order",
+  "R06-route-path-omitted",
+  "R07-everything-shuffled",
+  "R08-raw-memory-0.25Gi",
+  "R09-raw-memory-bytes-and-defaults-omitted",
+  "R10-raw-stop-timeout-1000ms",
+  "U01-raw-cpu-1",
+  "U02-raw-max-cpu-2",
+  "U03-raw-memory-0.5Gi",
+  "U04-raw-memory-bytes",
+  "U05-raw-memory-524288Ki",
+  "U06-raw-max-memory-1024Mi",
+  "U07-raw-max-memory-bytes",
+  "U08-raw-stop-timeout-30000ms",
+  "U09-raw-stop-timeout-30000",
+  "U10-sdk-0.5Gi-1024Mi-cpu-int",
+  "U11-sdk-stop-timeout-30",
+  "Z01-port-omitted",
+  "Z02-cpu-omitted",
+  "Z03-memory-omitted",
+  "Z04-scale-omitted",
+  "Z05-max-nulls-omitted",
+  "Z06-env-omitted",
+  "Z07-labels-omitted",
+  "Z08-routes-omitted",
+  "Z09-volumes-omitted",
+  "Z10-files-requires-connects-omitted",
+  "Z11-minimal-document",
+  "Z12-keys-reversed",
+  "Z13-keys-reversed-defaults-omitted",
+  "Z14-pretty-printed-sorted-text",
+  "Z15-cpu-written-2.5e-1",
+  "Z16-sdk-defaults-explicit",
+  "Z17-sdk-none-collections",
+  "Z18-sdk-memory-0.25Gi",
+  "Z19-sdk-memory-bytes",
+  "Z20-sdk-memory-262144Ki",
+  "Z21-sdk-stop-timeout-1",
+  "Z22-raw-stop-timeout-1000ms",
+  "Z23-raw-stop-timeout-1000"
+ ],
+ "leader": "m1",
+ "parts": [
+  [
+   "E6",
+   "27.40",
+   "20:05:55"
+  ],
+  [
+   "E2a",
+   "35.69",
+   "20:07:29"
+  ],
+  [
+   "E2b",
+   "38.16",
+   "20:10:29"
+  ],
+  [
+   "E3",
+   "41.96",
+   "20:11:39"
+  ],
+  [
+   "E4",
+   "32.83",
+   "20:12:17"
+  ],
+  [
+   "E5",
+   "11.14",
+   "20:14:01"
+  ],
+  [
+   "E7",
+   "10.41",
+   "20:14:16"
+  ]
+ ],
+ "control": true,
+ "failed": [
+  [
+   "E2",
+   "Z01-port-omitted variant-over-base raw app e202z via m2",
+   "action=updated changes=0 rev 9->10->10 version/generation (2, 1)->(10, 1)"
+  ],
+  [
+   "E2",
+   "Z01-port-omitted base-over-variant sdk app e202z via m4",
+   "action=updated changes=0 rev 10->11->11 version/generation (10, 1)->(11, 1)"
+  ],
+  [
+   "E2",
+   "Z02-cpu-omitted variant-over-base raw app e202z via m2",
+   "action=updated changes=0 rev 11->12->12 version/generation (11, 1)->(12, 1)"
+  ],
+  [
+   "E2",
+   "Z02-cpu-omitted base-over-variant sdk app e202z via m2",
+   "action=updated changes=0 rev 12->13->13 version/generation (12, 1)->(13, 1)"
+  ],
+  [
+   "E2",
+   "Z03-memory-omitted variant-over-base raw app e202z via m1",
+   "action=updated changes=0 rev 13->14->14 version/generation (13, 1)->(14, 1)"
+  ]
+ ],
+ "failed_count": 268
+}

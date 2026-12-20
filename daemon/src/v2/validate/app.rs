@@ -101,15 +101,20 @@ pub fn normalized_ordered(spec: &wire::App) -> Result<(Value, RequestOrder)> {
         ));
     }
     let mut routes = Vec::with_capacity(spec.routes.len());
-    let mut seen_routes = BTreeSet::new();
+    let mut seen_routes = BTreeMap::new();
     for (i, r) in spec.routes.iter().enumerate() {
         let at = index("routes", i);
         domain(&field(&at, "domain"), &r.domain)?;
         route_path(&field(&at, "path"), &r.path)?;
-        if !seen_routes.insert((r.domain.as_str(), r.path.as_str())) {
+        if let Some(first) = seen_routes.insert((r.domain.as_str(), r.path.as_str()), i) {
             return Err(bad(
-                at,
-                format!("route {}{} is declared twice in this app", r.domain, r.path),
+                &at,
+                format!(
+                    "route {}{} is declared twice: {} and {at}",
+                    r.domain,
+                    r.path,
+                    index("routes", first)
+                ),
             ));
         }
         routes.push((route_value(r), i));
@@ -806,4 +811,27 @@ pub fn changes(app_id: &str, before: Option<Pinned<'_>>, after: Option<Pinned<'_
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A route declared twice in one app is refused at the second entry, and the message names
+    /// the route and both entries.
+    #[test]
+    fn a_route_declared_twice_names_both_entries() {
+        let spec: wire::App = serde_json::from_value(serde_json::json!({
+            "id": "web",
+            "pod_spec": {"image": "busybox"},
+            "routes": [{"domain": "a.test"}, {"domain": "b.test"}, {"domain": "a.test", "path": "/"}],
+        }))
+        .unwrap();
+        let e = validate(&spec).unwrap_err();
+        assert_eq!(e.path.as_deref(), Some("routes[2]"));
+        assert_eq!(
+            e.message,
+            "routes[2]: route a.test/ is declared twice: routes[0] and routes[2]"
+        );
+    }
 }

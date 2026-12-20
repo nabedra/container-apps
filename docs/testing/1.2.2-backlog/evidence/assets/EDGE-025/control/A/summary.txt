@@ -1,0 +1,29 @@
+expectations judged: 269, failing: 19
+  B1: 2 ok, 0 failing
+  B2: 1 ok, 0 failing
+  B3: 1 ok, 0 failing
+  E1: 16 ok, 3 failing
+  E2: 60 ok, 6 failing
+  E3: 162 ok, 9 failing
+  E4: 6 ok, 1 failing
+  S: 2 ok, 0 failing
+failing:
+  E1 sdk machines.invite(max_uses=0): raises exactly ValidationError naming max_uses, 0 requests sent
+  E3 sdk machines.invite(max_uses=0): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4
+  E1 sdk machines.invite(max_uses=-1): raises exactly ValidationError naming max_uses, 0 requests sent
+  E1 sdk machines.invite(role="controller", max_uses=0): raises exactly ValidationError naming max_uses, 0 requests sent
+  E3 sdk machines.invite(role="controller", max_uses=0): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4
+  E2 raw m1 POST /v3/machines:invite role=worker max_uses=0 (leader): HTTP 400 invalid naming max_uses
+  E3 raw m1 role=worker max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4
+  E2 raw m1 POST /v3/machines:invite role=controller max_uses=0 (leader): HTTP 400 invalid naming max_uses
+  E3 raw m1 role=controller max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4
+  E2 raw m2 POST /v3/machines:invite role=worker max_uses=0 (follower): HTTP 400 invalid naming max_uses
+  E3 raw m2 role=worker max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4
+  E2 raw m2 POST /v3/machines:invite role=controller max_uses=0 (follower): HTTP 400 invalid naming max_uses
+  E3 raw m2 role=controller max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4
+  E2 raw m4 POST /v3/machines:invite role=worker max_uses=0 (follower): HTTP 400 invalid naming max_uses
+  E3 raw m4 role=worker max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4
+  E2 raw m4 POST /v3/machines:invite role=controller max_uses=0 (follower): HTTP 400 invalid naming max_uses
+  E3 raw m4 role=controller max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4
+  E3 whole refusal window: state after the last refused call equals the baseline
+  E4 tokens.list() count is the baseline + 1

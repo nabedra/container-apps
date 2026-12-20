@@ -1,0 +1,639 @@
+[
+ {
+  "variant": "command-reordered",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "command[1]",
+   "command[2]",
+   "command[3]"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   308,
+   309
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "command-appended",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "command"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   310,
+   311
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "command-removed",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "command"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   312,
+   313
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "env-value",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "env[\"A\"]"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   314,
+   315
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "env-value-case-space",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "env[\"A\"]"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   316,
+   317
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "env-key-added",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "env[\"C\"]"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   318,
+   319
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "env-key-removed",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "env[\"B\"]"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   320,
+   321
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "env-secret-vs-plain-text",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "env[\"S\"]"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   322,
+   323
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "reserved-cpu-0.26",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "reserved_cpu"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   324,
+   325
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "reserved-memory-plus-one-byte",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "reserved_memory"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   326,
+   327
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "max-memory-set",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "max_memory"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   328,
+   329
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "max-cpu-set",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "max_cpu"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   330,
+   331
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "image-tag",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "image",
+   "resolved_images[\"172.31.238.29:5000/live/busybox:stable\"]",
+   "resolved_images[\"docker.io/library/busybox:stable\"]"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   332,
+   333
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "stop-timeout-2s",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "stop_timeout"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   334,
+   335
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "port-8081",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "port"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   336,
+   337
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "metrics-port-9100",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "metrics_port"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   338,
+   339
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "health-path",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "health"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   340,
+   341
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "files-value",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "files[\"/etc/e202a\"]"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   342,
+   343
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "files-added",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "files[\"/etc/e202c\"]"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   344,
+   345
+  ],
+  "judged_flag": true
+ },
+ {
+  "variant": "labels-value",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "labels[\"tier\"]"
+  ],
+  "flags": [
+   false
+  ],
+  "rev": [
+   346,
+   347
+  ],
+  "judged_flag": false
+ },
+ {
+  "variant": "labels-added",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "labels[\"q\"]"
+  ],
+  "flags": [
+   false
+  ],
+  "rev": [
+   348,
+   349
+  ],
+  "judged_flag": false
+ },
+ {
+  "variant": "labels-removed",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "labels[\"z\"]"
+  ],
+  "flags": [
+   false
+  ],
+  "rev": [
+   350,
+   351
+  ],
+  "judged_flag": false
+ },
+ {
+  "variant": "route-added",
+  "kind": [
+   "route"
+  ],
+  "keys": [
+   "routes[2]"
+  ],
+  "flags": [
+   false
+  ],
+  "rev": [
+   352,
+   353
+  ],
+  "judged_flag": false
+ },
+ {
+  "variant": "route-removed",
+  "kind": [
+   "route"
+  ],
+  "keys": [
+   "routes[1]"
+  ],
+  "flags": [
+   false
+  ],
+  "rev": [
+   354,
+   355
+  ],
+  "judged_flag": false
+ },
+ {
+  "variant": "route-domain-changed",
+  "kind": [
+   "route"
+  ],
+  "keys": [
+   "routes[0]",
+   "routes[0]"
+  ],
+  "flags": [
+   false
+  ],
+  "rev": [
+   356,
+   357
+  ],
+  "judged_flag": false
+ },
+ {
+  "variant": "route-path-changed",
+  "kind": [
+   "route"
+  ],
+  "keys": [
+   "routes[1]",
+   "routes[1]"
+  ],
+  "flags": [
+   false
+  ],
+  "rev": [
+   358,
+   359
+  ],
+  "judged_flag": false
+ },
+ {
+  "variant": "route-https-false-to-internal",
+  "kind": [
+   "route"
+  ],
+  "keys": [
+   "routes[0].https"
+  ],
+  "flags": [
+   false
+  ],
+  "rev": [
+   360,
+   361
+  ],
+  "judged_flag": false
+ },
+ {
+  "variant": "volume-added",
+  "kind": [
+   "volume"
+  ],
+  "keys": [
+   "volumes[\"/extra\"]"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   362,
+   363
+  ],
+  "judged_flag": null
+ },
+ {
+  "variant": "scale-2",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "scale"
+  ],
+  "flags": [
+   false
+  ],
+  "rev": [
+   364,
+   365
+  ],
+  "judged_flag": null
+ },
+ {
+  "variant": "connects-to-removed",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "connects_to"
+  ],
+  "flags": [
+   false
+  ],
+  "rev": [
+   366,
+   367
+  ],
+  "judged_flag": null
+ },
+ {
+  "variant": "max-runtime-set",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "max_runtime"
+  ],
+  "flags": [
+   false
+  ],
+  "rev": [
+   368,
+   369
+  ],
+  "judged_flag": null
+ },
+ {
+  "variant": "requires-set",
+  "kind": [
+   "app"
+  ],
+  "keys": [
+   "requires.zone"
+  ],
+  "flags": [
+   true
+  ],
+  "rev": [
+   370,
+   371
+  ],
+  "judged_flag": null
+ },
+ {
+  "variant": "job-env-value",
+  "kind": [
+   "job"
+  ],
+  "keys": [
+   "env[\"K\"]"
+  ],
+  "flags": [
+   false
+  ],
+  "rev": [
+   373,
+   374
+  ],
+  "judged_flag": null
+ },
+ {
+  "variant": "job-command-reordered",
+  "kind": [
+   "job"
+  ],
+  "keys": [
+   "command[1]",
+   "command[2]"
+  ],
+  "flags": [
+   false
+  ],
+  "rev": [
+   375,
+   376
+  ],
+  "judged_flag": null
+ },
+ {
+  "variant": "job-label-value",
+  "kind": [
+   "job"
+  ],
+  "keys": [
+   "labels[\"a\"]"
+  ],
+  "flags": [
+   false
+  ],
+  "rev": [
+   377,
+   378
+  ],
+  "judged_flag": null
+ },
+ {
+  "variant": "job-on-one-more",
+  "kind": [
+   "job"
+  ],
+  "keys": [
+   "on"
+  ],
+  "flags": [
+   false
+  ],
+  "rev": [
+   379,
+   380
+  ],
+  "judged_flag": null
+ },
+ {
+  "variant": "job-on-replaced",
+  "kind": [
+   "job"
+  ],
+  "keys": [
+   "on[0]",
+   "on[1]"
+  ],
+  "flags": [
+   false
+  ],
+  "rev": [
+   381,
+   382
+  ],
+  "judged_flag": null
+ }
+]

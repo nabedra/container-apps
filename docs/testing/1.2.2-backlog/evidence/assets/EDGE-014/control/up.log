@@ -1,0 +1,5 @@
+8a99e9b935b7b8c6b436231cc350a1e7a557c173
+ 20:00:15 up 20:43,  1 user,  load average: 20.24, 31.89, 26.43
+Prepared nca-bl-edge014 at 172.31.236.29:5000; log ~/nca123/live-nca-bl-edge014/fixture.log
+nca 1.2.2
+Enrolled nca-bl-edge014, controllers m1/m2/m4 and worker m3
