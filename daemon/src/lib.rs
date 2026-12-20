@@ -240,6 +240,19 @@ pub trait HostNet: Send + Sync + 'static {
     /// a guard the host lost and removes those whose interface is gone. Never fails a start:
     /// problems are logged and retried by the pass.
     async fn guard_pods(&self, _pods: &[(ContainerId, std::net::Ipv4Addr)], _started: bool) {}
+    /// (1.2.3) The network byte counters of this machine's pods, by address, read from the
+    /// kernel at once (`machine::netmeter`). A host without them has none.
+    async fn read_meter(
+        &self,
+    ) -> Result<std::collections::HashMap<std::net::Ipv4Addr, crate::machine::netmeter::NetCounters>>
+    {
+        Ok(Default::default())
+    }
+    /// (1.2.3) Ends the network byte counters of `addr`; an address without any is not an
+    /// error.
+    async fn forget_meter(&self, _addr: std::net::Ipv4Addr) -> Result<()> {
+        Ok(())
+    }
 }
 
 /// (1.2.2) The host check of `nca install`, `nca init` and `nca join`, before they change
