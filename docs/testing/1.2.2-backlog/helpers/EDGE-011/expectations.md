@@ -66,6 +66,10 @@ vehicle where it can reach the validator.
   on a follower (the SDK may refuse before it sends: what it did is recorded). Each is refused: R1, R2, R3, R4 as above, and R5 none of
   the ids of the document exists afterwards. The message and `path` are recorded. A twin of each (the document with one of the two
   copies) is sent afterwards on a rotating controller: 200, the revision rose by exactly 1, the resource exists with the content sent.
+- **Why it is refused** (added after the first run, see the note): a duplicate document must be refused for the repeated name and not for
+  another reason: the message or the `path` of the answer contains `duplicate resource` (D1 to D3), `already used by` (D4) or
+  `connects_to[1]` (D5). D4 as sent in the first run carried `retain: false` on its ephemeral volumes, which the daemon refuses on its
+  own; the document was corrected (the volumes as the SDK writes them) and D4 was run again alone (`rerun-d4`).
 - **Live part** (L1 to L4): `e011app63` (the 63-character app id of the accepted case, now with `scale=1`, port 8080, `httpd`) and
   `e011q` (scale 1, port none, `connects_to` the 63-character app, command `sleep`) are deployed with one `cluster.deploy`; L1 both
   reach `ready` within 300 s; L2 `nslookup <63-char id>.internal` run in the container of the pod of `e011q` (through `docker exec` on its

@@ -29,6 +29,7 @@ from lib import (CONTROLLERS, IMAGE, KW, Raw, Snap, errors, idem_delta, jdump, l
 parser = argparse.ArgumentParser()
 parser.add_argument("--out", default=str(HERE.parent.parent / "evidence" / "assets" / "EDGE-011" / "run"))
 parser.add_argument("--control", action="store_true")
+parser.add_argument("--only", default="", help="comma-separated duplicate documents to run alone (D1..D5): no accepted, refused or live part")
 ARGS = parser.parse_args()
 OUT = Path(ARGS.out)
 OUT.mkdir(parents=True, exist_ok=True)
@@ -270,16 +271,15 @@ DUPS = {
                             res("webhook", webhook_spec("e011d3", "https://hooks.example.test/last"))],
                twin=lambda: [res("webhook", webhook_spec("e011d3", "https://hooks.example.test/last"))]),
     "D4": dict(title="two volumes of one app with one name", ids=["e011d4"],
-               doc=lambda: [res("app", {**app_spec("e011d4", volumes={"/a": nca.Volume("e011x"), "/b": nca.Volume("e011y")}),
-                                        "volumes": {"/a": {"name": "e011same", "type": "ephemeral", "size": None, "retain": False},
-                                                    "/b": {"name": "e011same", "type": "ephemeral", "size": None, "retain": False}}})],
-               twin=lambda: [res("app", {**app_spec("e011d4", volumes={"/b": nca.Volume("e011y")}),
-                                         "volumes": {"/b": {"name": "e011same", "type": "ephemeral", "size": None, "retain": False}}})]),
+               doc=lambda: [res("app", {**app_spec("e011d4"), "volumes": {"/a": {**VOL, "name": "e011same"}, "/b": {**VOL, "name": "e011same"}}})],
+               twin=lambda: [res("app", {**app_spec("e011d4"), "volumes": {"/b": {**VOL, "name": "e011same"}}})]),
     "D5": dict(title="one connects_to target named twice", ids=["e011d5"],
                doc=lambda: [res("app", {**app_spec("e011d5"), "connects_to": [APP63[0], APP63[0]]})],
                twin=lambda: [res("app", app_spec("e011d5", connects_to=[APP63[0]]))]),
 }
 APP63 = [None]
+WHY = {"D1": "duplicate resource", "D2": "duplicate resource", "D3": "duplicate resource", "D4": "already used by", "D5": "connects_to[1]"}
+VOL = nca.Volume("e011x").to_dict()  # an ephemeral volume as the SDK writes it (no retain member: the daemon refuses one on an ephemeral volume)
 
 
 def body_of(resources):
@@ -294,15 +294,21 @@ def kind_exists(kind, i):
         return False
 
 
-def phase_dups(series):
-    for did, d in DUPS.items():
+def phase_dups(series, only=()):
+    dups = {k: v for k, v in DUPS.items() if not only or k in only}
+    for did, d in dups.items():
         say("CASE", id=did, title=d["title"], load1=load1())
         resources = d["doc"]()
-        refuse(series, did, d["title"], next_machine(), "POST", "/v3/deploy", body_of(resources),
-               absent=[i for i in d["ids"] if resources[0]["kind"] == "app"])
+        r = refuse(series, did, d["title"], next_machine(), "POST", "/v3/deploy", body_of(resources),
+                   absent=[i for i in d["ids"] if resources[0]["kind"] == "app"])
+        why = WHY[did]
+        check(did, f"the refusal is for the repeated name ({why!r} in the message or the path)", why in f"{r['message']} {r['path']}",
+              f"path={r['path']} msg={str(r['message'])[:200]}")
         gone = [(r["kind"], d["ids"][0]) for r in resources[:1] if kind_exists(r["kind"], d["ids"][0])]
         check(did, f"the id {d['ids'][0]} exists in no collection afterwards", not gone, gone)
     # D1 also through the SDK (it may refuse before it sends)
+    if only and "D1" not in only:
+        return twins(series, dups)
     say("CASE", id="D1-sdk", title="D1 through Cluster.deploy", load1=load1())
     machine = next_machine()
     before = series.snap
@@ -321,8 +327,12 @@ def phase_dups(series):
     ROWS.append(dict(id="D1-sdk", send="Cluster.deploy(App, App)", controller=machine, leader=LEADER[0], method="SDK", status=out["status"],
                      code=out["code"], path="", secs="", load1=load1(), api_keys_changed=len(api_ch), tables_changed=json.dumps(tab_ch),
                      idempotency_rows_added="", sends=1, message=f"{out['exc']}: {str(out['message'])[:200]}"))
-    # the twins: one copy of the document
-    for did, d in DUPS.items():
+    twins(series, dups)
+
+
+def twins(series, dups):
+    """The twins: one copy of the document."""
+    for did, d in dups.items():
         series.resettle(f"{did} before its twin")
         rev0 = int(series.snap.api["status/revision"])
         machine = next_machine()
@@ -408,10 +418,17 @@ def main():
           all(len(v) == 63 and re.fullmatch(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?", v) for v in names.values()), names)
     check("E2", "the 64-character forms are 64 characters", all(len(n(t, 64)) == 64 for t in ("app", "job", "hook", "vol", "sec", "ref", "con")))
     series = Series()
+    if ARGS.only:
+        phase_dups(series, tuple(ARGS.only.split(",")))
+        return finish(started)
     phase_accept(series, names)
     phase_refuse(series)
     phase_dups(series)
     phase_live()
+    return finish(started)
+
+
+def finish(started):
     for f in OUT.glob("*.tsv"):
         f.unlink()
     with open(OUT / "sends.tsv", "w", newline="") as fh:
