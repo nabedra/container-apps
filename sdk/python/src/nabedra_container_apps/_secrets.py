@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import builtins
 
-from ._common import check_dns_id, items_of, scrubbed
+from ._common import check_dns_id, items_of, masked, scrubbed
 from ._transport import Transport, seg
 from ._units import invalid
 from .status import SecretInfo
@@ -30,6 +30,7 @@ def _value(value: object) -> str:
     return value
 
 
+@masked
 class SecretCollection:
     """``cluster.secrets``: write-only secret values, read back as metadata only. Obtained from
     ``Cluster``. Values never appear in a declaration, a deployment diff, an error or a ``repr``."""

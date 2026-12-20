@@ -1,0 +1,59 @@
+expectations judged: 189, failing: 48
+  B1: 3 ok, 0 failing
+  B2: 2 ok, 0 failing
+  C: 1 ok, 0 failing
+  E1: 10 ok, 20 failing
+  E2: 20 ok, 0 failing
+  E3: 81 ok, 20 failing
+  E4: 17 ok, 8 failing
+  E5: 5 ok, 0 failing
+  S: 2 ok, 0 failing
+failing:
+  E1 sdk/m1/VA/N: raises exactly NotFoundError
+  E3 sdk/m1/VA/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 sdk/m1/VA/M: raises exactly NotFoundError
+  E3 sdk/m1/VA/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 sdk/m1/V999/N: raises exactly NotFoundError
+  E3 sdk/m1/V999/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 sdk/m1/V999/M: raises exactly NotFoundError
+  E3 sdk/m1/V999/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m1/VA/N: HTTP 404 code not_found
+  E3 raw/m1/VA/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m1/VA/M: HTTP 404 code not_found
+  E3 raw/m1/VA/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m1/V999/N: HTTP 404 code not_found
+  E3 raw/m1/V999/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m1/V999/M: HTTP 404 code not_found
+  E3 raw/m1/V999/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m2/VA/N: HTTP 404 code not_found
+  E3 raw/m2/VA/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m2/VA/M: HTTP 404 code not_found
+  E1 raw/m2/V999/N: HTTP 404 code not_found
+  E3 raw/m2/V999/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m2/V999/M: HTTP 404 code not_found
+  E3 raw/m2/V999/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m4/VA/N: HTTP 404 code not_found
+  E3 raw/m4/VA/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m4/VA/M: HTTP 404 code not_found
+  E3 raw/m4/VA/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m4/V999/N: HTTP 404 code not_found
+  E3 raw/m4/V999/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m4/V999/M: HTTP 404 code not_found
+  E3 raw/m4/V999/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 cli/m1/VA/N: exit non-zero, stderr 'error: not_found: ...', stdout empty
+  E3 cli/m1/VA/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 cli/m1/VA/M: exit non-zero, stderr 'error: not_found: ...', stdout empty
+  E3 cli/m1/VA/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 cli/m1/V999/N: exit non-zero, stderr 'error: not_found: ...', stdout empty
+  E3 cli/m1/V999/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 cli/m1/V999/M: exit non-zero, stderr 'error: not_found: ...', stdout empty
+  E3 cli/m1/V999/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E4 cli/m1/V999: answer without and with a matching if_version is the same
+  E4 cli/m1/VA: answer without and with a matching if_version is the same
+  E4 raw/m1/V999: answer without and with a matching if_version is the same
+  E4 raw/m1/VA: answer without and with a matching if_version is the same
+  E4 raw/m2/V999: answer without and with a matching if_version is the same
+  E4 raw/m2/VA: answer without and with a matching if_version is the same
+  E4 raw/m4/V999: answer without and with a matching if_version is the same
+  E4 raw/m4/VA: answer without and with a matching if_version is the same
+  E3 whole window: snapshot of m1, m2 and m4 equal to the one before the first case

@@ -1,0 +1,13 @@
+17:03:00 start {'uptime': '17:03:00 up 17:46,  1 user,  load average: 29.26, 23.79, 22.70', 'prefix': 'nca-bl-cor112'}
+17:03:06 receiver up {'url': 'https://172.31.241.30:9500'}
+17:03:07 setup1 {'head_before': 8, 'at': '2026-12-20T17:03:07.502397+00:00'}
+17:03:09 pre {'step': 'pre', 'made': {'1': 2, '2': 0, '3': 2, '4': 1, '5': 1, '6': 0, '7': 0, '8': 1, '9': 2, '10': 0, '11': 2, '12': 1, '13': 1, '14': 2, '15': 0, '16': 1, '17': 1, '18': 0, '19': 0, '20': 2}, 'at': '2026-12-20T17:03:09.826401+00:00'}
+17:03:27 wait-delivered {'ok': True, 'head': 46}
+17:03:28 setup2 {'step': 'setup2', 'at': '2026-12-20T17:03:28.180506+00:00'}
+17:03:56 baseline {'events': 46, 'head': 46, 'idle_changes_in_10s': {'m1': ['applied'], 'm2': ['applied'], 'm4': ['applied']}, 'uptime': '17:03:56 up 17:47,  1 user,  load average: 16.27, 21.19, 21.89'}
+17:04:01 test done {'calls': 63, 'uptime': '17:04:01 up 17:47,  1 user,  load average: 16.25, 21.11, 21.85'}
+17:04:32 window over {'seconds_since_last_answer': 31.0}
+17:04:34 after {'head': 109}
+17:04:35 probe {'step': 'probe', 'at': '2026-12-20T17:04:35.574582+00:00'}
+17:05:07 probe read {'head': 111, 'uptime': '17:05:07 up 17:48,  1 user,  load average: 17.95, 20.23, 21.47'}
+run exit 0

@@ -1,0 +1,99 @@
+ROLES {"control": false, "followers": ["m2", "m4"], "leader": "m1", "load1": "4.05"}
+CHECK {"detail": "voters ['0000000000000001', '0000000000000002', '0000000000000004'] leader 0000000000000001", "id": "E1", "name": "4 active machines, 3 voters, a leader, a quorum", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "the first dump of the series is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "21", "id": "E2", "name": "the corpus has at least 12 documents", "ok": true}
+CASE {"id": "D12", "kind": "shared-volume", "load1": "4.04", "title": "app with a shared volume, no volume handler in the cluster"}
+CHECK {"detail": "status=409 rc=None", "id": "D12", "name": "D12 sdk@m1: not accepted", "ok": true}
+CHECK {"detail": "exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m1: answer is invalid", "ok": false}
+CHECK {"detail": "external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m1: the message contains the missing name ['d12v', 'volume.create']", "ok": true}
+CHECK {"detail": "path=None msg=external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m1: the referring field is named (volumes)", "ok": false}
+CHECK {"detail": "[]", "id": "D12", "name": "D12 sdk@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D12", "name": "D12 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D12", "name": "D12 sdk@m1: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=409 rc=None", "id": "D12", "name": "D12 sdk@m2: not accepted", "ok": true}
+CHECK {"detail": "exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m2: answer is invalid", "ok": false}
+CHECK {"detail": "external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m2: the message contains the missing name ['d12v', 'volume.create']", "ok": true}
+CHECK {"detail": "path=None msg=external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m2: the referring field is named (volumes)", "ok": false}
+CHECK {"detail": "[]", "id": "D12", "name": "D12 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D12", "name": "D12 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D12", "name": "D12 sdk@m2: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=409 rc=None", "id": "D12", "name": "D12 sdk@m4: not accepted", "ok": true}
+CHECK {"detail": "exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m4: answer is invalid", "ok": false}
+CHECK {"detail": "external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m4: the message contains the missing name ['d12v', 'volume.create']", "ok": true}
+CHECK {"detail": "path=None msg=external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m4: the referring field is named (volumes)", "ok": false}
+CHECK {"detail": "[]", "id": "D12", "name": "D12 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D12", "name": "D12 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D12", "name": "D12 sdk@m4: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=409 rc=None", "id": "D12", "name": "D12 raw@m1: not accepted", "ok": true}
+CHECK {"detail": "exc=None status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create", "id": "D12", "name": "D12 raw@m1: answer is invalid", "ok": false}
+CHECK {"detail": "external storage requires an active responder for volume.create", "id": "D12", "name": "D12 raw@m1: the message contains the missing name ['d12v', 'volume.create']", "ok": true}
+CHECK {"detail": "path=None msg=external storage requires an active responder for volume.create", "id": "D12", "name": "D12 raw@m1: the referring field is named (volumes)", "ok": false}
+CHECK {"detail": "[]", "id": "D12", "name": "D12 raw@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D12", "name": "D12 raw@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D12", "name": "D12 raw@m1: nothing of the document exists afterwards", "ok": true}
+CASE {"id": "D12b", "kind": "extra", "load1": "3.88", "title": "the same with a persistent volume (an external one needs the same handler)"}
+CHECK {"detail": "status=409 rc=None", "id": "D12b", "name": "D12b sdk@m1: not accepted", "ok": true}
+CHECK {"detail": "exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m1: answer is invalid", "ok": false}
+CHECK {"detail": "external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m1: the message contains the missing name ['d12pv', 'volume.create']", "ok": true}
+CHECK {"detail": "path=None msg=external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m1: the referring field is named (volumes)", "ok": false}
+CHECK {"detail": "[]", "id": "D12b", "name": "D12b sdk@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D12b", "name": "D12b sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D12b", "name": "D12b sdk@m1: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=409 rc=None", "id": "D12b", "name": "D12b sdk@m2: not accepted", "ok": true}
+CHECK {"detail": "exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m2: answer is invalid", "ok": false}
+CHECK {"detail": "external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m2: the message contains the missing name ['d12pv', 'volume.create']", "ok": true}
+CHECK {"detail": "path=None msg=external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m2: the referring field is named (volumes)", "ok": false}
+CHECK {"detail": "[]", "id": "D12b", "name": "D12b sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D12b", "name": "D12b sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D12b", "name": "D12b sdk@m2: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=409 rc=None", "id": "D12b", "name": "D12b sdk@m4: not accepted", "ok": true}
+CHECK {"detail": "exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m4: answer is invalid", "ok": false}
+CHECK {"detail": "external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m4: the message contains the missing name ['d12pv', 'volume.create']", "ok": true}
+CHECK {"detail": "path=None msg=external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m4: the referring field is named (volumes)", "ok": false}
+CHECK {"detail": "[]", "id": "D12b", "name": "D12b sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D12b", "name": "D12b sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D12b", "name": "D12b sdk@m4: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=409 rc=None", "id": "D12b", "name": "D12b raw@m2: not accepted", "ok": true}
+CHECK {"detail": "exc=None status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b raw@m2: answer is invalid", "ok": false}
+CHECK {"detail": "external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b raw@m2: the message contains the missing name ['d12pv', 'volume.create']", "ok": true}
+CHECK {"detail": "path=None msg=external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b raw@m2: the referring field is named (volumes)", "ok": false}
+CHECK {"detail": "[]", "id": "D12b", "name": "D12b raw@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D12b", "name": "D12b raw@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D12b", "name": "D12b raw@m2: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D12 twin after ['volume handler d12vh deployed']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D12", "name": "twin sdk@m2: accepted", "ok": true}
+CHECK {"detail": "1 2", "id": "D12", "name": "twin: the cluster revision rose by exactly 1 (1 to 2)", "ok": true}
+CHECK {"detail": "", "id": "D12", "name": "twin: app d12a exists", "ok": true}
+CHECK {"detail": "", "id": "D12", "name": "twin: the declaration of d12a names d12v", "ok": true}
+CHECK {"detail": "[]", "id": "D12", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D12 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D12b twin after ['volume handler d12vh deployed']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D12b", "name": "twin raw@m4: accepted", "ok": true}
+CHECK {"detail": "2 3", "id": "D12b", "name": "twin: the cluster revision rose by exactly 1 (2 to 3)", "ok": true}
+CHECK {"detail": "", "id": "D12b", "name": "twin: app d12b exists", "ok": true}
+CHECK {"detail": "", "id": "D12b", "name": "twin: the declaration of d12b names d12pv", "ok": true}
+CHECK {"detail": "[]", "id": "D12b", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D12b after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "", "id": "E-end", "name": "the stored declarations of m1, m2 and m4 are equal", "ok": true}
+CHECK {"detail": "[]", "id": "E-end", "name": "m1: no stored declaration names a missing secret or app", "ok": true}
+CHECK {"detail": "[]", "id": "E-end", "name": "m2: no stored declaration names a missing secret or app", "ok": true}
+CHECK {"detail": "[]", "id": "E-end", "name": "m4: no stored declaration names a missing secret or app", "ok": true}
+CHECK {"detail": "[]", "id": "E-end", "name": "the API holds no declaration that names a missing secret or app", "ok": true}
+CHECK {"detail": "[]", "id": "E-scan", "name": "no made-up secret value is in any output file", "ok": true}
+FAILED D12 D12 sdk@m1: answer is invalid: exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create
+FAILED D12 D12 sdk@m1: the referring field is named (volumes): path=None msg=external storage requires an active responder for volume.create
+FAILED D12 D12 sdk@m2: answer is invalid: exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create
+FAILED D12 D12 sdk@m2: the referring field is named (volumes): path=None msg=external storage requires an active responder for volume.create
+FAILED D12 D12 sdk@m4: answer is invalid: exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create
+FAILED D12 D12 sdk@m4: the referring field is named (volumes): path=None msg=external storage requires an active responder for volume.create
+FAILED D12 D12 raw@m1: answer is invalid: exc=None status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create
+FAILED D12 D12 raw@m1: the referring field is named (volumes): path=None msg=external storage requires an active responder for volume.create
+FAILED D12b D12b sdk@m1: answer is invalid: exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create
+FAILED D12b D12b sdk@m1: the referring field is named (volumes): path=None msg=external storage requires an active responder for volume.create
+FAILED D12b D12b sdk@m2: answer is invalid: exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create
+FAILED D12b D12b sdk@m2: the referring field is named (volumes): path=None msg=external storage requires an active responder for volume.create
+FAILED D12b D12b sdk@m4: answer is invalid: exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create
+FAILED D12b D12b sdk@m4: the referring field is named (volumes): path=None msg=external storage requires an active responder for volume.create
+FAILED D12b D12b raw@m2: answer is invalid: exc=None status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create
+FAILED D12b D12b raw@m2: the referring field is named (volumes): path=None msg=external storage requires an active responder for volume.create
+FAIL: 16 failures of 79 expectations

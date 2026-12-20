@@ -1,0 +1,1581 @@
+[
+ {
+  "before": null,
+  "cli": true,
+  "code": "invalid",
+  "id": "D01",
+  "kind": "secret-app",
+  "names": [
+   "e012s01"
+  ],
+  "path": "resources[0].env[\"K\"]",
+  "path_has": null,
+  "resolve": [
+   {
+    "secret": "e012s01"
+   }
+  ],
+  "resources": [
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {
+      "K": {
+       "secret": "e012s01"
+      }
+     },
+     "files": {},
+     "health": null,
+     "id": "d01a",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   }
+  ],
+  "title": "app env names a missing secret"
+ },
+ {
+  "before": null,
+  "cli": true,
+  "code": "invalid",
+  "id": "D02",
+  "kind": "secret-app",
+  "names": [
+   "e012s02"
+  ],
+  "path": "resources[0].env[\"K\"]",
+  "path_has": null,
+  "resolve": [
+   {
+    "secret": "e012s02"
+   }
+  ],
+  "resources": [
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sh",
+      "-c",
+      "test -n \"$K\" && sleep 100000"
+     ],
+     "connects_to": [],
+     "env": {
+      "K": {
+       "secret": "e012s02"
+      }
+     },
+     "files": {},
+     "health": null,
+     "id": "d02a",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 1,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   }
+  ],
+  "title": "the same, an app that would run a pod (scale 1)"
+ },
+ {
+  "before": null,
+  "cli": true,
+  "code": "invalid",
+  "id": "D03",
+  "kind": "secret-app",
+  "names": [
+   "e012s03"
+  ],
+  "path": "resources[1].env[\"K\"]",
+  "path_has": null,
+  "resolve": [
+   {
+    "secret": "e012s03"
+   }
+  ],
+  "resources": [
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "d03a",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   },
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {
+      "K": {
+       "secret": "e012s03"
+      }
+     },
+     "files": {},
+     "health": null,
+     "id": "d03b",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   },
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "d03c",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   }
+  ],
+  "title": "3-app batch, the bad app is the second"
+ },
+ {
+  "before": null,
+  "cli": false,
+  "code": "invalid",
+  "id": "D04",
+  "kind": "secret-app",
+  "names": [
+   "e012s04"
+  ],
+  "path": "resources[0].env[\"K\"]",
+  "path_has": null,
+  "resolve": [
+   {
+    "secret": "e012s04"
+   }
+  ],
+  "resources": [
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {
+      "K": {
+       "secret": "e012s04"
+      }
+     },
+     "files": {},
+     "health": null,
+     "id": "d04a",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   },
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "d04b",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   },
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "d04c",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   }
+  ],
+  "title": "3-app batch, the bad app is the first"
+ },
+ {
+  "before": null,
+  "cli": false,
+  "code": "invalid",
+  "id": "D05",
+  "kind": "secret-app",
+  "names": [
+   "e012s05"
+  ],
+  "path": "resources[2].env[\"K\"]",
+  "path_has": null,
+  "resolve": [
+   {
+    "secret": "e012s05"
+   }
+  ],
+  "resources": [
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "d05a",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   },
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "d05b",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   },
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {
+      "K": {
+       "secret": "e012s05"
+      }
+     },
+     "files": {},
+     "health": null,
+     "id": "d05c",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   }
+  ],
+  "title": "3-app batch, the bad app is the third"
+ },
+ {
+  "before": null,
+  "cli": false,
+  "code": "invalid",
+  "id": "D06",
+  "kind": "secret-app",
+  "names": [
+   "e012s06"
+  ],
+  "path": "resources[0].files[\"/etc/e012\"]",
+  "path_has": null,
+  "resolve": [
+   {
+    "secret": "e012s06"
+   }
+  ],
+  "resources": [
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {},
+     "files": {
+      "/etc/e012": {
+       "secret": "e012s06"
+      }
+     },
+     "health": null,
+     "id": "d06a",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   }
+  ],
+  "title": "a secret in a file of an app (files, not env)"
+ },
+ {
+  "before": [
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {
+      "K": {
+       "secret": "e012s07a"
+      }
+     },
+     "files": {},
+     "health": null,
+     "id": "d07a",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   }
+  ],
+  "cli": false,
+  "code": "invalid",
+  "id": "D07",
+  "kind": "secret-app",
+  "names": [
+   "e012s07b"
+  ],
+  "path": "resources[0].env[\"K\"]",
+  "path_has": null,
+  "resolve": [
+   {
+    "secret": "e012s07b"
+   }
+  ],
+  "resources": [
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {
+      "K": {
+       "secret": "e012s07b"
+      }
+     },
+     "files": {},
+     "health": null,
+     "id": "d07a",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   }
+  ],
+  "title": "an app that exists is redeployed with a missing secret (the state it would leave)"
+ },
+ {
+  "before": null,
+  "cli": true,
+  "code": "invalid",
+  "id": "D08",
+  "kind": "secret-cron",
+  "names": [
+   "e012s08"
+  ],
+  "path": "resources[0].env[\"K\"]",
+  "path_has": null,
+  "resolve": [
+   {
+    "secret": "e012s08"
+   }
+  ],
+  "resources": [
+   {
+    "kind": "job",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {
+      "K": {
+       "secret": "e012s08"
+      }
+     },
+     "files": {},
+     "id": "d08j",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "infrastructure": false,
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "overlap": "skip",
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "retries": 0,
+     "schedule": "0 3 29 2 *",
+     "stop_timeout": 1000,
+     "timeout": 3600000,
+     "timezone": "UTC"
+    }
+   }
+  ],
+  "title": "scheduled job env names a missing secret"
+ },
+ {
+  "before": null,
+  "cli": true,
+  "code": "invalid",
+  "id": "D09",
+  "kind": "secret-cron",
+  "names": [
+   "e012s09"
+  ],
+  "path": "resources[1].env[\"K\"]",
+  "path_has": null,
+  "resolve": [
+   {
+    "secret": "e012s09"
+   }
+  ],
+  "resources": [
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "d09a",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   },
+   {
+    "kind": "job",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {
+      "K": {
+       "secret": "e012s09"
+      }
+     },
+     "files": {},
+     "id": "d09j",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "infrastructure": false,
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "overlap": "skip",
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "retries": 0,
+     "schedule": "0 3 29 2 *",
+     "stop_timeout": 1000,
+     "timeout": 3600000,
+     "timezone": "UTC"
+    }
+   },
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "d09c",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   }
+  ],
+  "title": "3-resource batch, the bad scheduled job is the second"
+ },
+ {
+  "before": null,
+  "cli": true,
+  "code": "invalid",
+  "id": "D10",
+  "kind": "secret-handler",
+  "names": [
+   "e012s10"
+  ],
+  "path": "resources[0].env[\"K\"]",
+  "path_has": null,
+  "resolve": [
+   {
+    "secret": "e012s10"
+   }
+  ],
+  "resources": [
+   {
+    "kind": "job",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {
+      "K": {
+       "secret": "e012s10"
+      }
+     },
+     "files": {},
+     "id": "d10h",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "infrastructure": false,
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "on": [
+      "machine.joined"
+     ],
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "schedule": null,
+     "stop_timeout": 1000,
+     "timeout": 3600000
+    }
+   }
+  ],
+  "title": "event job env names a missing secret"
+ },
+ {
+  "before": null,
+  "cli": true,
+  "code": "invalid",
+  "id": "D11",
+  "kind": "secret-handler",
+  "names": [
+   "e012s11"
+  ],
+  "path": "resources[2].env[\"K\"]",
+  "path_has": null,
+  "resolve": [
+   {
+    "secret": "e012s11"
+   }
+  ],
+  "resources": [
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "d11a",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   },
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "d11b",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   },
+   {
+    "kind": "job",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {
+      "K": {
+       "secret": "e012s11"
+      }
+     },
+     "files": {},
+     "id": "d11h",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "infrastructure": false,
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "on": [
+      "machine.joined"
+     ],
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "schedule": null,
+     "stop_timeout": 1000,
+     "timeout": 3600000
+    }
+   }
+  ],
+  "title": "3-resource batch, the bad event job is the third"
+ },
+ {
+  "before": null,
+  "cli": false,
+  "code": "invalid",
+  "id": "D13",
+  "kind": "connection-target",
+  "names": [
+   "e012t13"
+  ],
+  "path": "resources[0].connects_to",
+  "path_has": null,
+  "resolve": [
+   {
+    "deploy": [
+     {
+      "kind": "app",
+      "spec": {
+       "command": [
+        "sleep",
+        "100000"
+       ],
+       "connects_to": [],
+       "env": {},
+       "files": {},
+       "health": null,
+       "id": "e012t13",
+       "image": "172.31.240.29:5000/live/busybox:stable",
+       "labels": {},
+       "max_cpu": null,
+       "max_memory": null,
+       "max_runtime": null,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "reserved_cpu": 0.05,
+       "reserved_memory": 16777216,
+       "routes": [],
+       "scale": 0,
+       "stop_timeout": 1000,
+       "volumes": {}
+      }
+     }
+    ]
+   }
+  ],
+  "resources": [
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [
+      "e012t13"
+     ],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "d13a",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   }
+  ],
+  "title": "app connects_to an app that does not exist"
+ },
+ {
+  "before": null,
+  "cli": false,
+  "code": "invalid",
+  "id": "D14",
+  "kind": "connection-target",
+  "names": [
+   "e012t14"
+  ],
+  "path": "resources[0].connects_to",
+  "path_has": null,
+  "resolve": [
+   {
+    "deploy": [
+     {
+      "kind": "app",
+      "spec": {
+       "command": [
+        "sleep",
+        "100000"
+       ],
+       "connects_to": [],
+       "env": {},
+       "files": {},
+       "health": null,
+       "id": "e012t14",
+       "image": "172.31.240.29:5000/live/busybox:stable",
+       "labels": {},
+       "max_cpu": null,
+       "max_memory": null,
+       "max_runtime": null,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "reserved_cpu": 0.05,
+       "reserved_memory": 16777216,
+       "routes": [],
+       "scale": 0,
+       "stop_timeout": 1000,
+       "volumes": {}
+      }
+     }
+    ]
+   }
+  ],
+  "resources": [
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [
+      "e012t14/udp"
+     ],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "d14a",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   }
+  ],
+  "title": "the same through the UDP form of the entry"
+ },
+ {
+  "before": [
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "d15a",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   }
+  ],
+  "cli": false,
+  "code": "invalid",
+  "id": "D15",
+  "kind": "connection-target",
+  "names": [
+   "e012t15"
+  ],
+  "path": "resources[0].connects_to",
+  "path_has": null,
+  "resolve": [
+   {
+    "deploy": [
+     {
+      "kind": "app",
+      "spec": {
+       "command": [
+        "sleep",
+        "100000"
+       ],
+       "connects_to": [],
+       "env": {},
+       "files": {},
+       "health": null,
+       "id": "e012t15",
+       "image": "172.31.240.29:5000/live/busybox:stable",
+       "labels": {},
+       "max_cpu": null,
+       "max_memory": null,
+       "max_runtime": null,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "reserved_cpu": 0.05,
+       "reserved_memory": 16777216,
+       "routes": [],
+       "scale": 0,
+       "stop_timeout": 1000,
+       "volumes": {}
+      }
+     }
+    ]
+   }
+  ],
+  "resources": [
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [
+      "e012t15"
+     ],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "d15a",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   }
+  ],
+  "title": "an app that exists is redeployed with a grant to a missing app (the state it would leave)"
+ },
+ {
+  "before": null,
+  "cli": false,
+  "code": "invalid",
+  "id": "D16",
+  "kind": "cron-app",
+  "names": [
+   "e012t16"
+  ],
+  "path": "resources[0].connects_to",
+  "path_has": null,
+  "resolve": [
+   {
+    "deploy": [
+     {
+      "kind": "app",
+      "spec": {
+       "command": [
+        "sleep",
+        "100000"
+       ],
+       "connects_to": [],
+       "env": {},
+       "files": {},
+       "health": null,
+       "id": "e012t16",
+       "image": "172.31.240.29:5000/live/busybox:stable",
+       "labels": {},
+       "max_cpu": null,
+       "max_memory": null,
+       "max_runtime": null,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "reserved_cpu": 0.05,
+       "reserved_memory": 16777216,
+       "routes": [],
+       "scale": 0,
+       "stop_timeout": 1000,
+       "volumes": {}
+      }
+     }
+    ]
+   }
+  ],
+  "resources": [
+   {
+    "kind": "job",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [
+      "e012t16"
+     ],
+     "env": {},
+     "files": {},
+     "id": "d16j",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "infrastructure": false,
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "overlap": "skip",
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "retries": 0,
+     "schedule": "0 3 29 2 *",
+     "stop_timeout": 1000,
+     "timeout": 3600000,
+     "timezone": "UTC"
+    }
+   }
+  ],
+  "title": "scheduled job connects_to an app that does not exist"
+ },
+ {
+  "before": null,
+  "cli": false,
+  "code": "invalid",
+  "id": "D17",
+  "kind": "extra",
+  "names": [
+   "e012t17"
+  ],
+  "path": "resources[0].connects_to",
+  "path_has": null,
+  "resolve": [
+   {
+    "deploy": [
+     {
+      "kind": "app",
+      "spec": {
+       "command": [
+        "sleep",
+        "100000"
+       ],
+       "connects_to": [],
+       "env": {},
+       "files": {},
+       "health": null,
+       "id": "e012t17",
+       "image": "172.31.240.29:5000/live/busybox:stable",
+       "labels": {},
+       "max_cpu": null,
+       "max_memory": null,
+       "max_runtime": null,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "reserved_cpu": 0.05,
+       "reserved_memory": 16777216,
+       "routes": [],
+       "scale": 0,
+       "stop_timeout": 1000,
+       "volumes": {}
+      }
+     }
+    ]
+   }
+  ],
+  "resources": [
+   {
+    "kind": "job",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [
+      "e012t17"
+     ],
+     "env": {},
+     "files": {},
+     "id": "d17h",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "infrastructure": false,
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "on": [
+      "machine.joined"
+     ],
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "schedule": null,
+     "stop_timeout": 1000,
+     "timeout": 3600000
+    }
+   }
+  ],
+  "title": "event job connects_to an app that does not exist"
+ },
+ {
+  "before": null,
+  "cli": false,
+  "code": "invalid",
+  "id": "D18",
+  "kind": "extra",
+  "names": [
+   "e012t18"
+  ],
+  "path": "resources[0].connects_to",
+  "path_has": null,
+  "resolve": [
+   {
+    "deploy": [
+     {
+      "kind": "app",
+      "spec": {
+       "command": [
+        "sleep",
+        "100000"
+       ],
+       "connects_to": [],
+       "env": {},
+       "files": {},
+       "health": null,
+       "id": "e012t18",
+       "image": "172.31.240.29:5000/live/busybox:stable",
+       "labels": {},
+       "max_cpu": null,
+       "max_memory": null,
+       "max_runtime": null,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "reserved_cpu": 0.05,
+       "reserved_memory": 16777216,
+       "routes": [],
+       "scale": 0,
+       "stop_timeout": 1000,
+       "volumes": {}
+      }
+     }
+    ]
+   }
+  ],
+  "resources": [
+   {
+    "kind": "job",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [
+      "e012t18"
+     ],
+     "env": {},
+     "files": {},
+     "id": "d18j",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "infrastructure": false,
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "retries": 0,
+     "schedule": null,
+     "stop_timeout": 1000,
+     "timeout": 3600000
+    }
+   }
+  ],
+  "title": "manual job connects_to an app that does not exist"
+ },
+ {
+  "before": null,
+  "cli": false,
+  "code": "invalid",
+  "id": "D20",
+  "kind": "extra",
+  "names": [
+   "e012s20"
+  ],
+  "path": "resources[0].image.credentials.password",
+  "path_has": null,
+  "resolve": [
+   {
+    "secret": "e012s20"
+   }
+  ],
+  "resources": [
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "d20a",
+     "image": {
+      "credentials": {
+       "password": {
+        "secret": "e012s20"
+       },
+       "type": "login",
+       "username": "e012bot"
+      },
+      "ref": "172.31.240.29:5000/live/busybox:stable"
+     },
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {}
+    }
+   }
+  ],
+  "title": "the password of a private image's login names a missing secret"
+ },
+ {
+  "before": null,
+  "cli": false,
+  "code": "invalid",
+  "id": "D21",
+  "kind": "extra",
+  "names": [
+   "e012s21"
+  ],
+  "path": "resources[0].secret.secret",
+  "path_has": null,
+  "resolve": [
+   {
+    "secret": "e012s21"
+   }
+  ],
+  "resources": [
+   {
+    "kind": "webhook",
+    "spec": {
+     "events": [
+      "machine.lost"
+     ],
+     "id": "d21w",
+     "infrastructure": false,
+     "secret": {
+      "secret": "e012s21"
+     },
+     "url": "https://hooks.example.test/e012"
+    }
+   }
+  ],
+  "title": "a webhook's signing secret names a missing secret"
+ },
+ {
+  "before": null,
+  "cli": false,
+  "code": "invalid",
+  "id": "D12",
+  "kind": "shared-volume",
+  "names": [
+   "d12v",
+   "volume.create"
+  ],
+  "path": null,
+  "path_has": "volumes",
+  "resolve": [
+   "handler"
+  ],
+  "resources": [
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "d12a",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {
+      "/data": {
+       "name": "d12v",
+       "retain": true,
+       "size": null,
+       "type": "shared"
+      }
+     }
+    }
+   }
+  ],
+  "title": "app with a shared volume, no volume handler in the cluster"
+ },
+ {
+  "before": null,
+  "cli": false,
+  "code": "invalid",
+  "id": "D12b",
+  "kind": "extra",
+  "names": [
+   "d12pv",
+   "volume.create"
+  ],
+  "path": null,
+  "path_has": "volumes",
+  "resolve": [
+   "handler"
+  ],
+  "resources": [
+   {
+    "kind": "app",
+    "spec": {
+     "command": [
+      "sleep",
+      "100000"
+     ],
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "d12b",
+     "image": "172.31.240.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": null,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 16777216,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 1000,
+     "volumes": {
+      "/data": {
+       "name": "d12pv",
+       "retain": true,
+       "size": 1073741824,
+       "type": "persistent"
+      }
+     }
+    }
+   }
+  ],
+  "title": "the same with a persistent volume (an external one needs the same handler)"
+ }
+]

@@ -1,0 +1,468 @@
+{
+ "partA": {
+  "13": {
+   "checks_failed": [],
+   "applied": {
+    "s13-before": 31,
+    "s13-after": 31
+   },
+   "load_start": "37.35",
+   "load_end": "36.50"
+  },
+  "16": {
+   "checks_failed": [],
+   "applied": {
+    "s16-before": 44,
+    "s16-after": 44
+   },
+   "load_start": "36.50",
+   "load_end": "34.52"
+  }
+ },
+ "partB": [
+  {
+   "i": 0,
+   "load": "33.28",
+   "applied_a": 57,
+   "applied_b": 57,
+   "differing": [],
+   "gap_s": 0.676
+  },
+  {
+   "i": 1,
+   "load": "31.81",
+   "applied_a": 57,
+   "applied_b": 57,
+   "differing": [],
+   "gap_s": 0.108
+  },
+  {
+   "i": 2,
+   "load": "31.81",
+   "applied_a": 57,
+   "applied_b": 57,
+   "differing": [],
+   "gap_s": 0.765
+  },
+  {
+   "i": 3,
+   "load": "31.27",
+   "applied_a": 57,
+   "applied_b": 57,
+   "differing": [],
+   "gap_s": 0.191
+  },
+  {
+   "i": 4,
+   "load": "31.27",
+   "applied_a": 57,
+   "applied_b": 57,
+   "differing": [],
+   "gap_s": 0.189
+  },
+  {
+   "i": 5,
+   "load": "30.85",
+   "applied_a": 57,
+   "applied_b": 57,
+   "differing": [],
+   "gap_s": 0.498
+  },
+  {
+   "i": 6,
+   "load": "30.85",
+   "applied_a": 57,
+   "applied_b": 57,
+   "differing": [],
+   "gap_s": 0.635
+  },
+  {
+   "i": 7,
+   "load": "31.90",
+   "applied_a": 57,
+   "applied_b": 58,
+   "differing": [
+    "tables:applied"
+   ],
+   "gap_s": 0.263
+  },
+  {
+   "i": 8,
+   "load": "32.31",
+   "applied_a": 60,
+   "applied_b": 60,
+   "differing": [],
+   "gap_s": 0.182
+  },
+  {
+   "i": 9,
+   "load": "34.85",
+   "applied_a": 60,
+   "applied_b": 60,
+   "differing": [],
+   "gap_s": 0.374
+  },
+  {
+   "i": 10,
+   "load": "34.85",
+   "applied_a": 60,
+   "applied_b": 60,
+   "differing": [],
+   "gap_s": 0.457
+  },
+  {
+   "i": 11,
+   "load": "34.38",
+   "applied_a": 60,
+   "applied_b": 60,
+   "differing": [],
+   "gap_s": 0.362
+  },
+  {
+   "i": 12,
+   "load": "35.79",
+   "applied_a": 60,
+   "applied_b": 60,
+   "differing": [],
+   "gap_s": 0.38
+  },
+  {
+   "i": 13,
+   "load": "37.73",
+   "applied_a": 60,
+   "applied_b": 60,
+   "differing": [],
+   "gap_s": 0.207
+  },
+  {
+   "i": 14,
+   "load": "39.11",
+   "applied_a": 60,
+   "applied_b": 60,
+   "differing": [],
+   "gap_s": 0.086
+  },
+  {
+   "i": 15,
+   "load": "39.90",
+   "applied_a": 60,
+   "applied_b": 60,
+   "differing": [],
+   "gap_s": 0.777
+  },
+  {
+   "i": 16,
+   "load": "39.91",
+   "applied_a": 60,
+   "applied_b": 60,
+   "differing": [],
+   "gap_s": 0.29
+  },
+  {
+   "i": 17,
+   "load": "39.60",
+   "applied_a": 60,
+   "applied_b": 60,
+   "differing": [],
+   "gap_s": 0.418
+  },
+  {
+   "i": 18,
+   "load": "39.60",
+   "applied_a": 60,
+   "applied_b": 60,
+   "differing": [],
+   "gap_s": 0.146
+  },
+  {
+   "i": 19,
+   "load": "38.91",
+   "applied_a": 60,
+   "applied_b": 60,
+   "differing": [],
+   "gap_s": 0.542
+  },
+  {
+   "i": 20,
+   "load": "40.76",
+   "applied_a": 60,
+   "applied_b": 60,
+   "differing": [],
+   "gap_s": 0.725
+  }
+ ],
+ "partB_summary": {
+  "windows": 21,
+  "applied_moved": 1,
+  "other_tables_differ": 0
+ },
+ "checks": [
+  {
+   "seed": 13,
+   "check": "deploy answers 200",
+   "ok": true,
+   "status": 200,
+   "body": null
+  },
+  {
+   "seed": 13,
+   "check": "E1 before: 1 machine active controller leader voter, pods ready, events steady",
+   "ok": true,
+   "machines": 1,
+   "state": "active",
+   "voters": [
+    "0000000000000001"
+   ],
+   "pods_ready": true,
+   "steady": true
+  },
+  {
+   "seed": 13,
+   "check": "E2 remove (remote): command line exits non-zero with 'error: conflict:' and 'only voter'",
+   "ok": true,
+   "rc": 1,
+   "timed_out": false,
+   "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_60ead76fee144fd1a2b1579be7ac2091)\n",
+   "seconds": 0.036
+  },
+  {
+   "seed": 13,
+   "check": "E3 remove (remote): raw twin 409 conflict with 'only voter'",
+   "ok": true,
+   "status": 409,
+   "code": "conflict",
+   "message": "cannot remove machine 0000000000000001: it is the only voter and no controller can take over",
+   "seconds": 0.008
+  },
+  {
+   "seed": 13,
+   "check": "E2 remove --force (remote): command line exits non-zero with 'error: conflict:' and 'only voter'",
+   "ok": true,
+   "rc": 1,
+   "timed_out": false,
+   "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_b8313fd6e1f84a5885b215d6331beddc)\n",
+   "seconds": 0.017
+  },
+  {
+   "seed": 13,
+   "check": "E3 remove --force (remote): raw twin 409 conflict with 'only voter'",
+   "ok": true,
+   "status": 409,
+   "code": "conflict",
+   "message": "cannot remove machine 0000000000000001: it is the only voter and no controller can take over",
+   "seconds": 0.007
+  },
+  {
+   "seed": 13,
+   "check": "E2 leave (socket): command line exits non-zero with 'error: conflict:' and 'only voter'",
+   "ok": true,
+   "rc": 1,
+   "timed_out": false,
+   "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_8817177440644b59a6413f0662ea1b87)\n",
+   "seconds": 0.122
+  },
+  {
+   "seed": 13,
+   "check": "E3 leave (socket): raw twin 409 conflict with 'only voter'",
+   "ok": true,
+   "status": 409,
+   "code": "conflict",
+   "message": "machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)",
+   "seconds": 0.094
+  },
+  {
+   "seed": 13,
+   "check": "E4 machine, status, pods, collections, events, pod containers, state tables equal before and after",
+   "ok": true,
+   "differing": [],
+   "state": "active",
+   "voters": [
+    "0000000000000001"
+   ],
+   "events_before": 13,
+   "events_after": 13,
+   "pods": [
+    "e5s13/main/0",
+    "e5s13/main/1",
+    "e5s13/main/2"
+   ],
+   "tables": 89
+  },
+  {
+   "seed": 13,
+   "check": "E5 no machine.left event, no machine.left/removed audit line",
+   "ok": true,
+   "machine_left_events": 0,
+   "journal_before": 0,
+   "journal_after": 0
+  },
+  {
+   "seed": 13,
+   "check": "E6 no container lifecycle event in Docker between the snapshots",
+   "ok": true,
+   "events": [],
+   "window_s": 0.768
+  },
+  {
+   "seed": 13,
+   "check": "E7 two writes right after succeed and read back",
+   "ok": true,
+   "first_write_after_last_refusal_s": 1.645,
+   "writes": {
+    "secret": {
+     "cli": {
+      "rc": 0,
+      "timed_out": false,
+      "stderr": ""
+     },
+     "listed": true
+    },
+    "label": {
+     "cli": {
+      "rc": 0,
+      "timed_out": false,
+      "stderr": ""
+     },
+     "label": "13"
+    }
+   },
+   "order": [
+    "secret",
+    "label"
+   ]
+  },
+  {
+   "seed": 16,
+   "check": "deploy answers 200",
+   "ok": true,
+   "status": 200,
+   "body": null
+  },
+  {
+   "seed": 16,
+   "check": "E1 before: 1 machine active controller leader voter, pods ready, events steady",
+   "ok": true,
+   "machines": 1,
+   "state": "active",
+   "voters": [
+    "0000000000000001"
+   ],
+   "pods_ready": true,
+   "steady": true
+  },
+  {
+   "seed": 16,
+   "check": "E2 remove (remote): command line exits non-zero with 'error: conflict:' and 'only voter'",
+   "ok": true,
+   "rc": 1,
+   "timed_out": false,
+   "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_fc06b9c6022d44a68ab6051a0a7258e3)\n",
+   "seconds": 0.019
+  },
+  {
+   "seed": 16,
+   "check": "E3 remove (remote): raw twin 409 conflict with 'only voter'",
+   "ok": true,
+   "status": 409,
+   "code": "conflict",
+   "message": "cannot remove machine 0000000000000001: it is the only voter and no controller can take over",
+   "seconds": 0.007
+  },
+  {
+   "seed": 16,
+   "check": "E2 remove --force (remote): command line exits non-zero with 'error: conflict:' and 'only voter'",
+   "ok": true,
+   "rc": 1,
+   "timed_out": false,
+   "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_82a312a9da064c0084e7df84b2b3c56f)\n",
+   "seconds": 0.02
+  },
+  {
+   "seed": 16,
+   "check": "E3 remove --force (remote): raw twin 409 conflict with 'only voter'",
+   "ok": true,
+   "status": 409,
+   "code": "conflict",
+   "message": "cannot remove machine 0000000000000001: it is the only voter and no controller can take over",
+   "seconds": 0.005
+  },
+  {
+   "seed": 16,
+   "check": "E2 leave (socket): command line exits non-zero with 'error: conflict:' and 'only voter'",
+   "ok": true,
+   "rc": 1,
+   "timed_out": false,
+   "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_515d01cedb4b4bc597769879d0b4008e)\n",
+   "seconds": 0.131
+  },
+  {
+   "seed": 16,
+   "check": "E3 leave (socket): raw twin 409 conflict with 'only voter'",
+   "ok": true,
+   "status": 409,
+   "code": "conflict",
+   "message": "machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)",
+   "seconds": 0.423
+  },
+  {
+   "seed": 16,
+   "check": "E4 machine, status, pods, collections, events, pod containers, state tables equal before and after",
+   "ok": true,
+   "differing": [],
+   "state": "active",
+   "voters": [
+    "0000000000000001"
+   ],
+   "events_before": 28,
+   "events_after": 28,
+   "pods": [
+    "e5s16/main/0",
+    "e5s16/main/1"
+   ],
+   "tables": 89
+  },
+  {
+   "seed": 16,
+   "check": "E5 no machine.left event, no machine.left/removed audit line",
+   "ok": true,
+   "machine_left_events": 0,
+   "journal_before": 0,
+   "journal_after": 0
+  },
+  {
+   "seed": 16,
+   "check": "E6 no container lifecycle event in Docker between the snapshots",
+   "ok": true,
+   "events": [],
+   "window_s": 1.632
+  },
+  {
+   "seed": 16,
+   "check": "E7 two writes right after succeed and read back",
+   "ok": true,
+   "first_write_after_last_refusal_s": 1.285,
+   "writes": {
+    "secret": {
+     "cli": {
+      "rc": 0,
+      "timed_out": false,
+      "stderr": ""
+     },
+     "listed": true
+    },
+    "label": {
+     "cli": {
+      "rc": 0,
+      "timed_out": false,
+      "stderr": ""
+     },
+     "label": "16"
+    }
+   },
+   "order": [
+    "secret",
+    "label"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,119 @@
+mode multi; seed 20261215; python 3.14.4; load 10.57 6.45 4.45
+18:34:58 up 19:18,  1 user,  load average: 10.57, 6.45, 4.45
+== part A: 3 controllers, leader read from cluster status; load 10.57 6.45 4.45; uptime 18:34:58 up 19:18,  1 user,  load average: 10.57, 6.45, 4.45
+note leader m1, followers ['m2', 'm4']
+ok   A1.1.1 e15-a1-1 omitted document via m1: action created, revision 1
+ok   A1.1 e15-a1-1: 2 pods ready and quiet
+ok   A1.1.2 e15-a1-1 all 7 collections empty via m2: action unchanged, 0 changes, revision 1 (first answer 1), 884.2 ms
+ok   A1.1.2 e15-a1-1 all 7 collections empty: cluster revision before 1, after 1 (want 1)
+ok   A1.1.2 e15-a1-1 all 7 collections empty: the SDK Deployment read from the answer: unchanged, revision 1, 0 changes
+ok   A1.1.2 e15-a1-1 all 7 collections empty: apps.get (version 1), history (1), pods (2), 16 events and 2 containers as before: equal
+ok   A1.1.2 e15-a1-1 all 7 collections empty: Docker lifecycle events on the 4 machines in the window: 0 (of the app 0)
+ok   A1.1.2 e15-a1-1 all 7 collections empty: registry manifest/blob requests 26 before, 26 after
+ok   A1.2.1 e15-a1-2 omitted document via m2: action created, revision 2
+ok   A1.2 e15-a1-2: 2 pods ready and quiet
+ok   A1.2.2 e15-a1-2 all 7 collections empty via m4: action unchanged, 0 changes, revision 2 (first answer 2), 47.9 ms
+ok   A1.2.2 e15-a1-2 all 7 collections empty: cluster revision before 2, after 2 (want 2)
+ok   A1.2.2 e15-a1-2 all 7 collections empty: the SDK Deployment read from the answer: unchanged, revision 2, 0 changes
+ok   A1.2.2 e15-a1-2 all 7 collections empty: apps.get (version 2), history (1), pods (2), 24 events and 2 containers as before: equal
+ok   A1.2.2 e15-a1-2 all 7 collections empty: Docker lifecycle events on the 4 machines in the window: 0 (of the app 0)
+ok   A1.2.2 e15-a1-2 all 7 collections empty: registry manifest/blob requests 28 before, 28 after
+ok   A1.3.1 e15-a1-3 omitted document via m4: action created, revision 3
+ok   A1.3 e15-a1-3: 2 pods ready and quiet
+ok   A1.3.2 e15-a1-3 all 7 collections empty via m1: action unchanged, 0 changes, revision 3 (first answer 3), 48.0 ms
+ok   A1.3.2 e15-a1-3 all 7 collections empty: cluster revision before 3, after 3 (want 3)
+ok   A1.3.2 e15-a1-3 all 7 collections empty: the SDK Deployment read from the answer: unchanged, revision 3, 0 changes
+ok   A1.3.2 e15-a1-3 all 7 collections empty: apps.get (version 3), history (1), pods (2), 32 events and 2 containers as before: equal
+ok   A1.3.2 e15-a1-3 all 7 collections empty: Docker lifecycle events on the 4 machines in the window: 0 (of the app 0)
+ok   A1.3.2 e15-a1-3 all 7 collections empty: registry manifest/blob requests 30 before, 30 after
+ok   A2.1.1 e15-a2-1 all 7 empty first via m1: action created, revision 4
+ok   A2.1 e15-a2-1: 2 pods ready and quiet
+ok   A2.1.2 e15-a2-1 omitted after empties via m2: action unchanged, 0 changes, revision 4 (first answer 4), 49.8 ms
+ok   A2.1.2 e15-a2-1 omitted after empties: cluster revision before 4, after 4 (want 4)
+ok   A2.1.2 e15-a2-1 omitted after empties: the SDK Deployment read from the answer: unchanged, revision 4, 0 changes
+ok   A2.1.2 e15-a2-1 omitted after empties: apps.get (version 4), history (1), pods (2), 40 events and 2 containers as before: equal
+ok   A2.1.2 e15-a2-1 omitted after empties: Docker lifecycle events on the 4 machines in the window: 0 (of the app 0)
+ok   A2.1.2 e15-a2-1 omitted after empties: registry manifest/blob requests 32 before, 32 after
+ok   A2.1.3 e15-a2-1 empties again via m1: action unchanged, 0 changes, revision 4 (first answer 4), 15.5 ms
+ok   A2.1.3 e15-a2-1 empties again: cluster revision before 4, after 4 (want 4)
+ok   A2.1.3 e15-a2-1 empties again: the SDK Deployment read from the answer: unchanged, revision 4, 0 changes
+ok   A2.1.3 e15-a2-1 empties again: apps.get (version 4), history (1), pods (2), 40 events and 2 containers as before: equal
+ok   A2.1.3 e15-a2-1 empties again: Docker lifecycle events on the 4 machines in the window: 0 (of the app 0)
+ok   A2.1.3 e15-a2-1 empties again: registry manifest/blob requests 32 before, 32 after
+ok   A2.2.1 e15-a2-2 all 7 empty first via m2: action created, revision 5
+ok   A2.2 e15-a2-2: 2 pods ready and quiet
+ok   A2.2.2 e15-a2-2 omitted after empties via m4: action unchanged, 0 changes, revision 5 (first answer 5), 131.6 ms
+ok   A2.2.2 e15-a2-2 omitted after empties: cluster revision before 5, after 5 (want 5)
+ok   A2.2.2 e15-a2-2 omitted after empties: the SDK Deployment read from the answer: unchanged, revision 5, 0 changes
+ok   A2.2.2 e15-a2-2 omitted after empties: apps.get (version 5), history (1), pods (2), 48 events and 2 containers as before: equal
+ok   A2.2.2 e15-a2-2 omitted after empties: Docker lifecycle events on the 4 machines in the window: 0 (of the app 0)
+ok   A2.2.2 e15-a2-2 omitted after empties: registry manifest/blob requests 34 before, 34 after
+ok   A2.2.3 e15-a2-2 empties again via m2: action unchanged, 0 changes, revision 5 (first answer 5), 45.5 ms
+ok   A2.2.3 e15-a2-2 empties again: cluster revision before 5, after 5 (want 5)
+ok   A2.2.3 e15-a2-2 empties again: the SDK Deployment read from the answer: unchanged, revision 5, 0 changes
+ok   A2.2.3 e15-a2-2 empties again: apps.get (version 5), history (1), pods (2), 48 events and 2 containers as before: equal
+ok   A2.2.3 e15-a2-2 empties again: Docker lifecycle events on the 4 machines in the window: 0 (of the app 0)
+ok   A2.2.3 e15-a2-2 empties again: registry manifest/blob requests 34 before, 34 after
+ok   A2.3.1 e15-a2-3 all 7 empty first via m4: action created, revision 6
+ok   A2.3 e15-a2-3: 2 pods ready and quiet
+ok   A2.3.2 e15-a2-3 omitted after empties via m1: action unchanged, 0 changes, revision 6 (first answer 6), 43.2 ms
+ok   A2.3.2 e15-a2-3 omitted after empties: cluster revision before 6, after 6 (want 6)
+ok   A2.3.2 e15-a2-3 omitted after empties: the SDK Deployment read from the answer: unchanged, revision 6, 0 changes
+ok   A2.3.2 e15-a2-3 omitted after empties: apps.get (version 6), history (1), pods (2), 56 events and 2 containers as before: equal
+ok   A2.3.2 e15-a2-3 omitted after empties: Docker lifecycle events on the 4 machines in the window: 0 (of the app 0)
+ok   A2.3.2 e15-a2-3 omitted after empties: registry manifest/blob requests 36 before, 36 after
+ok   A2.3.3 e15-a2-3 empties again via m4: action unchanged, 0 changes, revision 6 (first answer 6), 74.8 ms
+ok   A2.3.3 e15-a2-3 empties again: cluster revision before 6, after 6 (want 6)
+ok   A2.3.3 e15-a2-3 empties again: the SDK Deployment read from the answer: unchanged, revision 6, 0 changes
+ok   A2.3.3 e15-a2-3 empties again: apps.get (version 6), history (1), pods (2), 56 events and 2 containers as before: equal
+ok   A2.3.3 e15-a2-3 empties again: Docker lifecycle events on the 4 machines in the window: 0 (of the app 0)
+ok   A2.3.3 e15-a2-3 empties again: registry manifest/blob requests 36 before, 36 after
+ok   A3 routes=empty after omitted (via m2, then m1): created then unchanged, revision 7 then 7, cluster 7 then 7, history 1, new events 0
+ok   A3 connects_to=empty after omitted (via m2, then m2): created then unchanged, revision 8 then 8, cluster 8 then 8, history 1, new events 0
+ok   A3 volumes=empty after omitted (via m4, then m4): created then unchanged, revision 9 then 9, cluster 9 then 9, history 1, new events 0
+ok   A3 labels=empty after omitted (via m4, then m2): created then unchanged, revision 10 then 10, cluster 10 then 10, history 1, new events 0
+ok   A3 env=empty after omitted (via m4, then m4): created then unchanged, revision 11 then 11, cluster 11 then 11, history 1, new events 0
+ok   A3 files=empty after omitted (via m1, then m1): created then unchanged, revision 12 then 12, cluster 12 then 12, history 1, new events 0
+ok   A3 requires=empty after omitted (via m1, then m4): created then unchanged, revision 13 then 13, cluster 13 then 13, history 1, new events 0
+ok   A4 App.from_dict(omitted) == App.from_dict(all 7 empty): equal, same to_dict(), same hash
+ok   A4 App(...) equals App(..., routes=[], volumes={}, labels={}, env={}, files={}, requires={}, connects_to=[])
+note A4 the SDK's to_dict of the omitted form carries every collection: {"routes": [], "connects_to": [], "volumes": {}, "labels": {}, "env": {}, "files": {}, "requires": {}}
+ok   A4 cluster.deploy(first) created (revision 14), cluster.deploy(second) unchanged (revision 14), 0 changes
+observe A5 app handlers [] (preview): {'accepted': False, 'error': 'ValidationError', 'message': 'invalid: resources[0].handlers: unknown field (request req_e34ffc56d47e4544866558d8a1a24711)'}
+observe A5 app command [] (preview): {'accepted': False, 'error': 'ValidationError', 'message': "invalid: resources[0].command: must not be empty; use null to keep the image's entrypoint (request req_4e22babad7634de6bc3ee551be3e188b)"}
+observe A5 job env/labels/files/requires/connects_to empty after omitted: created then unchanged, revision 15 then 15
+ok   A5 (by analogy, not a sentence of the record) a manual job with 5 collections given empty after the job that leaves them out: unchanged, same revision
+observe A5 job on [] after job without on: {'accepted': False, 'error': 'ValidationError', 'message': 'invalid: resources[0].on: provide one or more event patterns (request req_1b7512af10494864a32a7a8f2344c8f6)'}
+== part B: two copies, two pairs; load 11.32 8.64 5.56
+ok   B1 e15-b1x created via m1: revision 16
+ok   B1 e15-b1y created via m4: revision 17
+ok   B1 both copies ready with 2 pods and quiet
+ok   B1.1 the copies are equal before (id, version, route domain left out)
+ok   B1 e15-b1x: ready with 2 pods and quiet after its redeploy
+ok   B1 e15-b1y: ready with 2 pods and quiet after its redeploy
+ok   B1.2 redeploy answers (x via m4 updated, revision 18; y via m1 updated, revision 19); change triples x [('remove', 'route', False), ('remove', 'volume', True), ('update', 'app', True)], y [('remove', 'route', False), ('remove', 'volume', True), ('update', 'app', True)]
+ok   B1.3 apps.get equal after: routes [], volumes {}, labels {} on x; y: [], {}, {}; versions x 18, y 19
+ok   B1.3 history lengths x 2, y 2
+ok   B1.3 history entries equal after id and domain are left out
+ok   B1.4 containers (kept, removed, new): x (0, 2, 2), y (0, 2, 2); pods 2 and 2; generations before [1, 1] and [1, 1], after [2, 2] and [2, 2]
+ok   B1.5 Docker lifecycle events by action: x {'create': 2, 'destroy': 2, 'die': 2, 'kill': 4, 'start': 2, 'stop': 2}, y {'create': 2, 'destroy': 2, 'die': 2, 'kill': 4, 'start': 2, 'stop': 2}
+ok   B1.6 volumes (name, slot, state, backing): x [('data', 0, 'retained', 'local'), ('data', 1, 'retained', 'local')], y [('data', 0, 'retained', 'local'), ('data', 1, 'retained', 'local')]
+ok   B1.7 events committed since the redeploys: x {'app.updated': 1, 'pod.draining': 2, 'pod.ready': 2, 'pod.scheduled': 2, 'pod.started': 2, 'pod.stopped': 2}, y {'app.updated': 1, 'pod.draining': 2, 'pod.ready': 2, 'pod.scheduled': 2, 'pod.started': 2, 'pod.stopped': 2}; app.updated (requires_rollout, generation) x [(True, 2)], y [(True, 2)]
+ok   B1.8 stored app_decl of the 3 controllers: rows identical across controllers (declared, hash, revision) True; copies equal after id True
+ok   B2 e15-b2x created via m4: revision 20
+ok   B2 e15-b2y created via m4: revision 21
+ok   B2 both copies ready with 2 pods and quiet
+ok   B2.1 the copies are equal before (id, version, route domain left out)
+ok   B2 e15-b2y: ready with 2 pods and quiet after its redeploy
+ok   B2 e15-b2x: ready with 2 pods and quiet after its redeploy
+ok   B2.2 redeploy answers (x via m4 updated, revision 23; y via m2 updated, revision 22); change triples x [('remove', 'route', False), ('remove', 'volume', True), ('update', 'app', True)], y [('remove', 'route', False), ('remove', 'volume', True), ('update', 'app', True)]
+ok   B2.3 apps.get equal after: routes [], volumes {}, labels {} on x; y: [], {}, {}; versions x 23, y 22
+ok   B2.3 history lengths x 2, y 2
+ok   B2.3 history entries equal after id and domain are left out
+ok   B2.4 containers (kept, removed, new): x (0, 2, 2), y (0, 2, 2); pods 2 and 2; generations before [1, 1] and [1, 1], after [2, 2] and [2, 2]
+ok   B2.5 Docker lifecycle events by action: x {'create': 2, 'destroy': 2, 'die': 2, 'kill': 4, 'start': 2, 'stop': 2}, y {'create': 2, 'destroy': 2, 'die': 2, 'kill': 4, 'start': 2, 'stop': 2}
+ok   B2.6 volumes (name, slot, state, backing): x [], y []
+ok   B2.7 events committed since the redeploys: x {'app.updated': 1, 'pod.draining': 2, 'pod.ready': 2, 'pod.scheduled': 2, 'pod.started': 2, 'pod.stopped': 2}, y {'app.updated': 1, 'pod.draining': 2, 'pod.ready': 2, 'pod.scheduled': 2, 'pod.started': 2, 'pod.stopped': 2}; app.updated (requires_rollout, generation) x [(True, 2)], y [(True, 2)]
+ok   B2.8 stored app_decl of the 3 controllers: rows identical across controllers (declared, hash, revision) True; copies equal after id True
+== summary: 107 expectations, 0 failed; 347 s; load 11.64 9.76 6.61
+18:40:45 up 19:24,  1 user,  load average: 11.64, 9.76, 6.61

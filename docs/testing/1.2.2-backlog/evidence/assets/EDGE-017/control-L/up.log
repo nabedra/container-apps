@@ -1,0 +1,4 @@
+commit 3c6ea8c53711906e97b02716423ac86915437f4a; binary /home/dev/nca123/rel/mut-EDGE-017 sha256 755defc8750bb09c91750a341f0fcedeb2639d8f44c29984deed2c062a9e6659; machines m1
+ 18:53:09 up 19:36,  1 user,  load average: 4.27, 4.50, 5.30
+Prepared nca-bl-edge017 at 172.31.241.29:5000; log /home/dev/nca123/live-nca-bl-edge017/fixture.log
+one machine, one voter;  18:53:22 up 19:36,  1 user,  load average: 3.84, 4.40, 5.26

@@ -1,0 +1,5 @@
+m1 daemon starts in the journal: 17
+m2 daemon starts in the journal: 8
+m3 daemon starts in the journal: 73
+m4 daemon starts in the journal: 2
+m5 daemon starts in the journal: 26

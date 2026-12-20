@@ -1,0 +1,18 @@
+    0.0s SEC-205 control off; load 3.13 5.62 5.91; binary of the machines: a7b7366b6a3b7314a9e78794d03f87f3df5cfaabcf2364b5fa4d8259e09d3d5c
+    0.2s installing mut-SEC-205-off sha256 945269853f0f7f9cdb5197de0a28eefbea1a168730f0f676c9b0200a193e76d7
+    8.2s control off: binary /home/dev/nca123/rel/mut-SEC-205-off sha256 945269853f0f7f9cdb5197de0a28eefbea1a168730f0f676c9b0200a193e76d7; load 3.62 5.65 5.91
+   26.5s part matrix C-off-P0: load at start 3.56 5.49 5.86 after waiting 0 s
+   26.5s == phase C-off-P0: control, enforcement off: baseline, no connection; load 3.56 5.49 5.86
+   26.6s PASS C-off-P0: connections read back from the API equal the declared ones: read back []
+   26.8s PASS C-off-P0: every pod has a container and is ready: 24 pods: web=4, api=4, db=4, statsd=4, coordinator=4, worker=4
+   35.1s C-off baseline: expected denied 2384, reached 2240; denied TCP outcomes {'ok': 1120, 'timeout': 32, 'unreach': 40}; denied UDP outcomes {'ok': 1120, 'noanswer': 72}; datagrams of denied cases seen at targets 1120; routes {'requests': 70, 'metrics_or_other_reached': 0, 'sanity_answered': 10, 'sanity_total': 10, 'errors': 0}
+   36.4s C-off web -> api/tcp: 16 of 16 pairs admitted; before that 0 had failed attempts; max after return -0.7565410137176514
+   37.6s C-off api -> db/tcp: 16 of 16 pairs admitted; before that 0 had failed attempts; max after return -0.8306701183319092
+   39.1s C-off api -> statsd/udp: 16 of 16 pairs admitted; before that 0 had failed attempts; max after return -0.9355792999267578
+   40.8s C-off coordinator <-> worker: 32 of 32 pairs admitted; before that 0 had failed attempts; max after return -0.7760558128356934
+   44.8s part matrix C-off-P4: load at start 3.53 5.39 5.82 after waiting 0 s
+   44.8s == phase C-off-P4: control, off: all four connections; load 3.53 5.39 5.82
+   44.8s PASS C-off-P4: connections read back from the API equal the declared ones: read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]
+   45.0s PASS C-off-P4: every pod has a container and is ready: 24 pods: web=4, api=4, db=4, statsd=4, coordinator=4, worker=4
+   53.3s C-off P4: expected admitted 416, not reached 0; expected denied 2304, reached 2160; denied TCP outcomes {'ok': 1056, 'timeout': 31, 'unreach': 41}; denied UDP outcomes {'ok': 1104, 'noanswer': 72}; datagrams of denied cases at targets 1104; routes {'requests': 70, 'metrics_or_other_reached': 0, 'sanity_answered': 10, 'sanity_total': 10, 'errors': 0}
+   53.4s 4 of 4 checks passed; load 3.15 5.24 5.76

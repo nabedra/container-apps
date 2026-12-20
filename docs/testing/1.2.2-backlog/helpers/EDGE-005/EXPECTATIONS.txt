@@ -1,0 +1,55 @@
+EDGE-005 (Leaving the only voter refused): expectations, fixed before the counted run.
+
+Reading of the record (written before the run)
+  R1  "Simulated cluster of 1 machine, 20 seeds" is run on the live cluster of one machine (INPROCESS.md): seeds 1..20,
+      each on its own app id; seed 0 is the live run of the record with the three commands in the order of the record
+      (leave, remove, remove --force). Every seed is a pseudo-random choice by random.Random(seed): the order of the three
+      commands, the number of pods of the app (1 to 3), the pause before each command (0 to 0.8 s), whether the raw HTTP
+      twin of a command goes before or after its command line, and which of the two writes goes first.
+  R2  `nca machines get ID` is read as `nca machine get ID` (docs/api/v3.md, "Command line"). The reading tables do not
+      list it.
+  R3  "the voter list in `nca cluster status`" is `voter_ids` of `GET /v3/cluster/status`.
+  R4  "no `machine.left` event is committed": the cluster event log (`GET /v3/events`, all pages). `machine.left` is the
+      event that both a leave and a removal commit (daemon/src/state/machines.rs, `remove`). The reading tables do not
+      cover `machine.removed`, which v3.md names only as an audit-log action of `DELETE /v3/machines/{id}`: it is read
+      in the journal (`audit action="machine.removed"` and `"machine.left"`), count before and after.
+  R5  "the running instance" is a pod of the seed's app; its "container id" is the id of the container of that pod in
+      the machine's Docker (label nca.alloc = "<app>/main/<n>"), with its StartedAt and RestartCount.
+  R6  "a write right after succeeds": `nca secret set NAME` and `nca machine label ID K=V`, both through the remote
+      endpoint, started within 5 s of the last refusal; the secret is listed, the label is read back.
+  R7  "the message says the cluster would lose its last voter": the gate is that the message states that the machine is
+      "the only voter" (case-insensitive). The record's own wording ("lose its last voter") is not the product's; both
+      messages are quoted verbatim in the note. The messages were seen once in an uncounted probe before this file.
+  R8  Commands: leave = `docker exec <m1> nca machine leave` (local Unix socket); remove = `nca machine remove ID` and
+      `nca machine remove ID --force` run on the WSL host with a context whose endpoint is https://<m1>:7400 (remote
+      endpoint, TCP and the admin API key). Each command also has a raw HTTP twin: POST /v3/local/leave over the socket,
+      DELETE /v3/machines/ID, DELETE /v3/machines/ID?force=true.
+  R9  Not tested: nothing in the record is about usage.query, usage.costs, prices or price sheets.
+
+Expectations per seed (seeds 0..20), all must hold
+  E1  Before the commands: 1 machine, state active, role controller, voter_ids == [ID], leader_id == ID, the app has the
+      chosen number of pods, all ready; the event count is the same on two reads 2 s apart.
+  E2  Each of the 3 command lines exits non-zero (and did not time out); its stderr starts with "error: conflict:" and
+      contains "only voter".
+  E3  Each of the 3 raw twins answers HTTP 409 with error.code == "conflict" and a message containing "only voter".
+  E4  Equal before and after the 6 requests: the body of `GET /v3/machines/ID` except last_seen (state "active"),
+      the body of `GET /v3/cluster/status` (voter_ids == [ID]), the pods of the app except cpu_usage and memory_usage,
+      the machines, resources, apps, jobs, secrets, tokens, volumes, certificates and webhooks collections except
+      last_seen, the event count and the id of the last event, the container id, StartedAt and RestartCount of every
+      pod container, and the content of all 89 tables of the state database in `nca cluster backup` (row count and a
+      hash over the rows, table by table).
+  E5  No event of type machine.left in the event log, and no new audit line machine.left or machine.removed in the
+      journal of the machine.
+  E6  In the Docker event stream of the machine, between the end of the before snapshot and the start of the after
+      snapshot: 0 container events of the actions create, start, die, stop, kill, destroy, restart, oom, pause, unpause.
+  E7  The two writes of R6 succeed (exit 0) and are read back.
+  Whole run: after seed 20 the machine is active and the only voter, and the event log holds 0 machine.left events.
+
+Negative control (mutant mut-EDGE-005: no-last-voter-check.patch, built on commit 2b0f1eaa)
+  The same check on a fresh cluster of one machine, seed 0 only (the first removal ends the cluster, so 20 seeds
+  cannot follow). Expected: E2 and E3 fail for the commands the mutant lets through, E4 and E5 fail (machine no longer
+  active or gone, machine.left committed), and E7 fails: the cluster has no voter that can commit the write.
+  The leave command is capped at 60 s in the harness (the CLI waits up to 15 minutes for a leave that was accepted).
+
+Equality of "container id": exact string. Equality of table content: row count and the sha256 of repr(rows) in rowid
+order. Times: the load average is recorded at the start and the end of every seed.

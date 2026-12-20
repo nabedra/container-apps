@@ -1,0 +1,258 @@
+[    0.0s load 4.14 4.80 5.54] info start {"mode": "control", "uptime": "18:50:48 up 19:34,  1 user,  load average: 4.14, 4.80, 5.54"}
+[    0.1s load 4.14 4.80 5.54] info leader {"leader": "m1", "followers": ["m2", "m4"]}
+[    4.5s load 4.05 4.77 5.52] info deploy {"v": "a", "action": "created", "revision": 1, "settle_seconds": 4.3}
+[   30.4s load 3.33 4.52 5.41] info deploy {"v": "b", "action": "updated", "revision": 2, "settle_seconds": 25.9}
+[   57.7s load 2.58 4.26 5.30] info deploy {"v": "c", "action": "updated", "revision": 3, "settle_seconds": 27.3}
+[   61.5s load 2.45 4.20 5.28] info quiet {"waited": 3.7, "history": [3, 2, 1], "version": 3, "events": [38, 38], "revision": 3, "pods": ["e17-app:0:80", "e17-app:1:91"]}
+[   61.5s load 2.45 4.20 5.28] ok   [S] setup: apps.history has 3 revisions, newest first, newest < 998  [[3, 2, 1] deploy revisions [1, 2, 3]]
+[   61.5s load 2.45 4.20 5.28] ok   [S] setup: 2 pods, 3 controllers agree  [pods 2 across []]
+[   62.2s load 2.45 4.20 5.28] ok   [E1] sdk/m1/V0/N: raises exactly NotFoundError  [ok=False cls=NotFoundError requests=1 msg=not_found: revision 0 of app "e17-app" not found (request req_cc9d6d7f4c334201b046033c6bb1]
+[   62.2s load 2.45 4.20 5.28] ok   [E3] sdk/m1/V0/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   62.2s load 2.45 4.20 5.28] ok   [E3] sdk/m1/V0/N: the three controllers agree after the call
+[   63.2s load 2.45 4.20 5.28] ok   [E1] sdk/m1/V0/M: raises exactly NotFoundError  [ok=False cls=NotFoundError requests=1 msg=not_found: revision 0 of app "e17-app" not found (request req_3d3239f1dbff48abbc1896c2b17f]
+[   63.2s load 2.45 4.20 5.28] ok   [E3] sdk/m1/V0/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   63.2s load 2.45 4.20 5.28] ok   [E3] sdk/m1/V0/M: the three controllers agree after the call
+[   63.9s load 2.45 4.20 5.28] FAIL [E1] sdk/m1/VA/N: raises exactly NotFoundError  [ok=True cls=None requests=1 msg=]
+[   63.9s load 2.45 4.20 5.28] FAIL [E3] sdk/m1/VA/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[   63.9s load 2.45 4.20 5.28] ok   [E3] sdk/m1/VA/N: the three controllers agree after the call
+[   64.7s load 2.45 4.20 5.28] FAIL [E1] sdk/m1/VA/M: raises exactly NotFoundError  [ok=True cls=None requests=1 msg=]
+[   64.7s load 2.45 4.20 5.28] FAIL [E3] sdk/m1/VA/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[   64.7s load 2.45 4.20 5.28] ok   [E3] sdk/m1/VA/M: the three controllers agree after the call
+[   65.5s load 2.42 4.16 5.26] FAIL [E1] sdk/m1/V999/N: raises exactly NotFoundError  [ok=True cls=None requests=1 msg=]
+[   65.5s load 2.42 4.16 5.26] FAIL [E3] sdk/m1/V999/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[   65.5s load 2.42 4.16 5.26] ok   [E3] sdk/m1/V999/N: the three controllers agree after the call
+[   66.3s load 2.42 4.16 5.26] FAIL [E1] sdk/m1/V999/M: raises exactly NotFoundError  [ok=True cls=None requests=1 msg=]
+[   66.3s load 2.42 4.16 5.26] FAIL [E3] sdk/m1/V999/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[   66.3s load 2.42 4.16 5.26] ok   [E3] sdk/m1/V999/M: the three controllers agree after the call
+[   67.0s load 2.42 4.16 5.26] ok   [E2] sdk/m1/VNEG/N: raises exactly ValidationError naming revision, 0 requests sent  [ok=False cls=ValidationError requests=0 msg=invalid: revision: must be a nonnegative integer revision]
+[   67.0s load 2.42 4.16 5.26] ok   [E3] sdk/m1/VNEG/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   67.0s load 2.42 4.16 5.26] ok   [E3] sdk/m1/VNEG/N: the three controllers agree after the call
+[   67.7s load 2.42 4.16 5.26] ok   [E2] sdk/m1/VNEG/M: raises exactly ValidationError naming revision, 0 requests sent  [ok=False cls=ValidationError requests=0 msg=invalid: revision: must be a nonnegative integer revision]
+[   67.7s load 2.42 4.16 5.26] ok   [E3] sdk/m1/VNEG/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   67.7s load 2.42 4.16 5.26] ok   [E3] sdk/m1/VNEG/M: the three controllers agree after the call
+[   68.4s load 2.42 4.16 5.26] ok   [E2] sdk/m1/VX/N: raises exactly ValidationError naming revision, 0 requests sent  [ok=False cls=ValidationError requests=0 msg=invalid: revision: must be a nonnegative integer revision]
+[   68.4s load 2.42 4.16 5.26] ok   [E3] sdk/m1/VX/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   68.4s load 2.42 4.16 5.26] ok   [E3] sdk/m1/VX/N: the three controllers agree after the call
+[   69.1s load 2.42 4.16 5.26] ok   [E2] sdk/m1/VX/M: raises exactly ValidationError naming revision, 0 requests sent  [ok=False cls=ValidationError requests=0 msg=invalid: revision: must be a nonnegative integer revision]
+[   69.1s load 2.42 4.16 5.26] ok   [E3] sdk/m1/VX/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   69.1s load 2.42 4.16 5.26] ok   [E3] sdk/m1/VX/M: the three controllers agree after the call
+[   69.9s load 2.42 4.16 5.26] ok   [E1] raw/m1/V0/N: HTTP 404 code not_found  [got 404 not_found: revision 0 of app "e17-app" not found]
+[   69.9s load 2.42 4.16 5.26] ok   [E3] raw/m1/V0/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   69.9s load 2.42 4.16 5.26] ok   [E3] raw/m1/V0/N: the three controllers agree after the call
+[   70.7s load 2.54 4.16 5.25] ok   [E1] raw/m1/V0/M: HTTP 404 code not_found  [got 404 not_found: revision 0 of app "e17-app" not found]
+[   70.7s load 2.54 4.16 5.25] ok   [E3] raw/m1/V0/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   70.7s load 2.54 4.16 5.25] ok   [E3] raw/m1/V0/M: the three controllers agree after the call
+[   71.4s load 2.54 4.16 5.25] FAIL [E1] raw/m1/VA/N: HTTP 404 code not_found  [got 200 None: {"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-8","kind":"app","resource_id]
+[   71.4s load 2.54 4.16 5.25] FAIL [E3] raw/m1/VA/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[   71.4s load 2.54 4.16 5.25] ok   [E3] raw/m1/VA/N: the three controllers agree after the call
+[   72.2s load 2.54 4.16 5.25] FAIL [E1] raw/m1/VA/M: HTTP 404 code not_found  [got 200 None: {"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-9","kind":"app","resource_id]
+[   72.2s load 2.54 4.16 5.25] FAIL [E3] raw/m1/VA/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[   72.2s load 2.54 4.16 5.25] ok   [E3] raw/m1/VA/M: the three controllers agree after the call
+[   72.9s load 2.54 4.16 5.25] FAIL [E1] raw/m1/V999/N: HTTP 404 code not_found  [got 200 None: {"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-10","kind":"app","resource_i]
+[   72.9s load 2.54 4.16 5.25] FAIL [E3] raw/m1/V999/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[   72.9s load 2.54 4.16 5.25] ok   [E3] raw/m1/V999/N: the three controllers agree after the call
+[   73.7s load 2.54 4.16 5.25] FAIL [E1] raw/m1/V999/M: HTTP 404 code not_found  [got 200 None: {"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-11","kind":"app","resource_i]
+[   73.7s load 2.54 4.16 5.25] FAIL [E3] raw/m1/V999/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[   73.7s load 2.54 4.16 5.25] ok   [E3] raw/m1/V999/M: the three controllers agree after the call
+[   74.4s load 2.54 4.16 5.25] ok   [E2] raw/m1/VNEG/N: HTTP 400 code invalid  [got 400 invalid: revision: invalid value: integer `-1`, expected u64]
+[   74.4s load 2.54 4.16 5.25] ok   [E3] raw/m1/VNEG/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   74.4s load 2.54 4.16 5.25] ok   [E3] raw/m1/VNEG/N: the three controllers agree after the call
+[   75.2s load 2.54 4.16 5.25] ok   [E2] raw/m1/VNEG/M: HTTP 400 code invalid  [got 400 invalid: revision: invalid value: integer `-1`, expected u64]
+[   75.2s load 2.54 4.16 5.25] ok   [E3] raw/m1/VNEG/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   75.2s load 2.54 4.16 5.25] ok   [E3] raw/m1/VNEG/M: the three controllers agree after the call
+[   75.9s load 2.58 4.14 5.24] ok   [E2] raw/m1/VX/N: HTTP 400 code invalid  [got 400 invalid: revision: invalid type: string, expected u64]
+[   75.9s load 2.58 4.14 5.24] ok   [E3] raw/m1/VX/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   75.9s load 2.58 4.14 5.24] ok   [E3] raw/m1/VX/N: the three controllers agree after the call
+[   76.7s load 2.58 4.14 5.24] ok   [E2] raw/m1/VX/M: HTTP 400 code invalid  [got 400 invalid: revision: invalid type: string, expected u64]
+[   76.7s load 2.58 4.14 5.24] ok   [E3] raw/m1/VX/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   76.7s load 2.58 4.14 5.24] ok   [E3] raw/m1/VX/M: the three controllers agree after the call
+[   77.4s load 2.58 4.14 5.24] ok   [E1] raw/m2/V0/N: HTTP 404 code not_found  [got 404 not_found: revision 0 of app "e17-app" not found]
+[   77.4s load 2.58 4.14 5.24] ok   [E3] raw/m2/V0/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   77.4s load 2.58 4.14 5.24] ok   [E3] raw/m2/V0/N: the three controllers agree after the call
+[   78.3s load 2.58 4.14 5.24] ok   [E1] raw/m2/V0/M: HTTP 404 code not_found  [got 404 not_found: revision 0 of app "e17-app" not found]
+[   78.3s load 2.58 4.14 5.24] ok   [E3] raw/m2/V0/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   78.3s load 2.58 4.14 5.24] ok   [E3] raw/m2/V0/M: the three controllers agree after the call
+[   79.2s load 2.58 4.14 5.24] FAIL [E1] raw/m2/VA/N: HTTP 404 code not_found  [got 200 None: {"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-12","kind":"app","resource_i]
+[   79.2s load 2.58 4.14 5.24] FAIL [E3] raw/m2/VA/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[   79.2s load 2.58 4.14 5.24] ok   [E3] raw/m2/VA/N: the three controllers agree after the call
+[   85.0s load 3.33 4.27 5.28] FAIL [E1] raw/m2/VA/M: HTTP 404 code not_found  [got 504 unknown_outcome: entry discarded on a leader change (request req_d4c750ce4577458c95ca6a605eba64c1)]
+[   85.0s load 3.33 4.27 5.28] ok   [E3] raw/m2/VA/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   85.0s load 3.33 4.27 5.28] ok   [E3] raw/m2/VA/M: the three controllers agree after the call
+[   85.9s load 4.75 4.55 5.36] FAIL [E1] raw/m2/V999/N: HTTP 404 code not_found  [got 200 None: {"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-13","kind":"app","resource_i]
+[   85.9s load 4.75 4.55 5.36] FAIL [E3] raw/m2/V999/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[   85.9s load 4.75 4.55 5.36] ok   [E3] raw/m2/V999/N: the three controllers agree after the call
+[   86.8s load 4.75 4.55 5.36] FAIL [E1] raw/m2/V999/M: HTTP 404 code not_found  [got 200 None: {"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-14","kind":"app","resource_i]
+[   86.8s load 4.75 4.55 5.36] FAIL [E3] raw/m2/V999/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[   86.8s load 4.75 4.55 5.36] ok   [E3] raw/m2/V999/M: the three controllers agree after the call
+[   87.7s load 4.75 4.55 5.36] ok   [E2] raw/m2/VNEG/N: HTTP 400 code invalid  [got 400 invalid: revision: invalid value: integer `-1`, expected u64]
+[   87.7s load 4.75 4.55 5.36] ok   [E3] raw/m2/VNEG/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   87.7s load 4.75 4.55 5.36] ok   [E3] raw/m2/VNEG/N: the three controllers agree after the call
+[   88.6s load 4.75 4.55 5.36] ok   [E2] raw/m2/VNEG/M: HTTP 400 code invalid  [got 400 invalid: revision: invalid value: integer `-1`, expected u64]
+[   88.6s load 4.75 4.55 5.36] ok   [E3] raw/m2/VNEG/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   88.6s load 4.75 4.55 5.36] ok   [E3] raw/m2/VNEG/M: the three controllers agree after the call
+[   89.3s load 4.75 4.55 5.36] ok   [E2] raw/m2/VX/N: HTTP 400 code invalid  [got 400 invalid: revision: invalid type: string, expected u64]
+[   89.3s load 4.75 4.55 5.36] ok   [E3] raw/m2/VX/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   89.3s load 4.75 4.55 5.36] ok   [E3] raw/m2/VX/N: the three controllers agree after the call
+[   90.1s load 4.75 4.55 5.36] ok   [E2] raw/m2/VX/M: HTTP 400 code invalid  [got 400 invalid: revision: invalid type: string, expected u64]
+[   90.1s load 4.75 4.55 5.36] ok   [E3] raw/m2/VX/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   90.1s load 4.75 4.55 5.36] ok   [E3] raw/m2/VX/M: the three controllers agree after the call
+[   90.9s load 4.77 4.56 5.36] ok   [E1] raw/m4/V0/N: HTTP 404 code not_found  [got 404 not_found: revision 0 of app "e17-app" not found]
+[   90.9s load 4.77 4.56 5.36] ok   [E3] raw/m4/V0/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   90.9s load 4.77 4.56 5.36] ok   [E3] raw/m4/V0/N: the three controllers agree after the call
+[   91.6s load 4.77 4.56 5.36] ok   [E1] raw/m4/V0/M: HTTP 404 code not_found  [got 404 not_found: revision 0 of app "e17-app" not found]
+[   91.6s load 4.77 4.56 5.36] ok   [E3] raw/m4/V0/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   91.6s load 4.77 4.56 5.36] ok   [E3] raw/m4/V0/M: the three controllers agree after the call
+[   92.3s load 4.77 4.56 5.36] FAIL [E1] raw/m4/VA/N: HTTP 404 code not_found  [got 200 None: {"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-15","kind":"app","resource_i]
+[   92.3s load 4.77 4.56 5.36] FAIL [E3] raw/m4/VA/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[   92.3s load 4.77 4.56 5.36] ok   [E3] raw/m4/VA/N: the three controllers agree after the call
+[   93.1s load 4.77 4.56 5.36] FAIL [E1] raw/m4/VA/M: HTTP 404 code not_found  [got 200 None: {"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-16","kind":"app","resource_i]
+[   93.1s load 4.77 4.56 5.36] FAIL [E3] raw/m4/VA/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[   93.1s load 4.77 4.56 5.36] ok   [E3] raw/m4/VA/M: the three controllers agree after the call
+[   93.9s load 4.77 4.56 5.36] FAIL [E1] raw/m4/V999/N: HTTP 404 code not_found  [got 200 None: {"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-17","kind":"app","resource_i]
+[   93.9s load 4.77 4.56 5.36] FAIL [E3] raw/m4/V999/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[   93.9s load 4.77 4.56 5.36] ok   [E3] raw/m4/V999/N: the three controllers agree after the call
+[   94.5s load 4.77 4.56 5.36] FAIL [E1] raw/m4/V999/M: HTTP 404 code not_found  [got 200 None: {"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-18","kind":"app","resource_i]
+[   94.5s load 4.77 4.56 5.36] FAIL [E3] raw/m4/V999/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[   94.5s load 4.77 4.56 5.36] ok   [E3] raw/m4/V999/M: the three controllers agree after the call
+[   95.4s load 4.79 4.57 5.36] ok   [E2] raw/m4/VNEG/N: HTTP 400 code invalid  [got 400 invalid: revision: invalid value: integer `-1`, expected u64]
+[   95.4s load 4.79 4.57 5.36] ok   [E3] raw/m4/VNEG/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   95.4s load 4.79 4.57 5.36] ok   [E3] raw/m4/VNEG/N: the three controllers agree after the call
+[   96.1s load 4.79 4.57 5.36] ok   [E2] raw/m4/VNEG/M: HTTP 400 code invalid  [got 400 invalid: revision: invalid value: integer `-1`, expected u64]
+[   96.1s load 4.79 4.57 5.36] ok   [E3] raw/m4/VNEG/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   96.1s load 4.79 4.57 5.36] ok   [E3] raw/m4/VNEG/M: the three controllers agree after the call
+[   96.9s load 4.79 4.57 5.36] ok   [E2] raw/m4/VX/N: HTTP 400 code invalid  [got 400 invalid: revision: invalid type: string, expected u64]
+[   96.9s load 4.79 4.57 5.36] ok   [E3] raw/m4/VX/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   96.9s load 4.79 4.57 5.36] ok   [E3] raw/m4/VX/N: the three controllers agree after the call
+[   97.6s load 4.79 4.57 5.36] ok   [E2] raw/m4/VX/M: HTTP 400 code invalid  [got 400 invalid: revision: invalid type: string, expected u64]
+[   97.6s load 4.79 4.57 5.36] ok   [E3] raw/m4/VX/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   97.6s load 4.79 4.57 5.36] ok   [E3] raw/m4/VX/M: the three controllers agree after the call
+[   98.5s load 4.79 4.57 5.36] ok   [E1] cli/m1/V0/N: exit non-zero, stderr 'error: not_found: ...', stdout empty  [rc=1 stderr='error: not_found: revision 0 of app "e17-app" not found (request req_0678ce9d39f2429ab6ac0341c47f85e' stdout='']
+[   98.5s load 4.79 4.57 5.36] ok   [E3] cli/m1/V0/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   98.5s load 4.79 4.57 5.36] ok   [E3] cli/m1/V0/N: the three controllers agree after the call
+[   99.4s load 4.79 4.57 5.36] ok   [E1] cli/m1/V0/M: exit non-zero, stderr 'error: not_found: ...', stdout empty  [rc=1 stderr='error: not_found: revision 0 of app "e17-app" not found (request req_14a336a029d6400484270a3a4632b78' stdout='']
+[   99.4s load 4.79 4.57 5.36] ok   [E3] cli/m1/V0/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[   99.4s load 4.79 4.57 5.36] ok   [E3] cli/m1/V0/M: the three controllers agree after the call
+[  100.2s load 4.72 4.56 5.35] FAIL [E1] cli/m1/VA/N: exit non-zero, stderr 'error: not_found: ...', stdout empty  [rc=0 stderr='' stdout='app e17-app: unchanged (revision 3, depl']
+[  100.2s load 4.72 4.56 5.35] FAIL [E3] cli/m1/VA/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[  100.2s load 4.72 4.56 5.35] ok   [E3] cli/m1/VA/N: the three controllers agree after the call
+[  101.1s load 4.72 4.56 5.35] FAIL [E1] cli/m1/VA/M: exit non-zero, stderr 'error: not_found: ...', stdout empty  [rc=0 stderr='' stdout='app e17-app: unchanged (revision 3, depl']
+[  101.1s load 4.72 4.56 5.35] FAIL [E3] cli/m1/VA/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[  101.1s load 4.72 4.56 5.35] ok   [E3] cli/m1/VA/M: the three controllers agree after the call
+[  102.0s load 4.72 4.56 5.35] FAIL [E1] cli/m1/V999/N: exit non-zero, stderr 'error: not_found: ...', stdout empty  [rc=0 stderr='' stdout='app e17-app: unchanged (revision 3, depl']
+[  102.0s load 4.72 4.56 5.35] FAIL [E3] cli/m1/V999/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[  102.0s load 4.72 4.56 5.35] ok   [E3] cli/m1/V999/N: the three controllers agree after the call
+[  102.9s load 4.72 4.56 5.35] FAIL [E1] cli/m1/V999/M: exit non-zero, stderr 'error: not_found: ...', stdout empty  [rc=0 stderr='' stdout='app e17-app: unchanged (revision 3, depl']
+[  102.9s load 4.72 4.56 5.35] FAIL [E3] cli/m1/V999/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[  102.9s load 4.72 4.56 5.35] ok   [E3] cli/m1/V999/M: the three controllers agree after the call
+[  103.7s load 4.72 4.56 5.35] ok   [E2] cli/m1/VNEG/N: exit 2 and a usage text on stderr  [rc=2 stderr="error: unexpected argument '-1' found\n\n  tip: to pass '-1' as a value, use '-- -1'\n\nUsage: nca app r"]
+[  103.7s load 4.72 4.56 5.35] ok   [E3] cli/m1/VNEG/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[  103.7s load 4.72 4.56 5.35] ok   [E3] cli/m1/VNEG/N: the three controllers agree after the call
+[  104.5s load 4.72 4.56 5.35] ok   [E2] cli/m1/VNEG/M: exit 2 and a usage text on stderr  [rc=2 stderr="error: unexpected argument '-1' found\n\n  tip: to pass '-1' as a value, use '-- -1'\n\nUsage: nca app r"]
+[  104.5s load 4.72 4.56 5.35] ok   [E3] cli/m1/VNEG/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[  104.5s load 4.72 4.56 5.35] ok   [E3] cli/m1/VNEG/M: the three controllers agree after the call
+[  105.3s load 4.83 4.58 5.35] ok   [E2] cli/m1/VX/N: exit 2 and a usage text on stderr  [rc=2 stderr="error: invalid value 'x' for '<REVISION>': invalid digit found in string\n\nUsage: nca app rollback [O"]
+[  105.3s load 4.83 4.58 5.35] ok   [E3] cli/m1/VX/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[  105.3s load 4.83 4.58 5.35] ok   [E3] cli/m1/VX/N: the three controllers agree after the call
+[  106.1s load 4.83 4.58 5.35] ok   [E2] cli/m1/VX/M: exit 2 and a usage text on stderr  [rc=2 stderr="error: invalid value 'x' for '<REVISION>': invalid digit found in string\n\nUsage: nca app rollback [O"]
+[  106.1s load 4.83 4.58 5.35] ok   [E3] cli/m1/VX/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)  [history ids [3, 2, 1] events [38, 38] version 3 revision 3]
+[  106.1s load 4.83 4.58 5.35] ok   [E3] cli/m1/VX/M: the three controllers agree after the call
+[  106.5s load 4.83 4.58 5.35] info window {"t0": 1797792710.4675908, "t1": 1797792755.521563, "uptime_start": "18:51:50 up 19:35,  1 user,  load average: 2.45, 4.20, 5.28", "uptime_end": "18:52:35 up 19:35,  1 user,  load average: 4.83, 4.58, 5.35", "calls": 50}
+[  106.5s load 4.83 4.58 5.35] ok   [C] 50 counted calls were made  [50]
+[  106.5s load 4.83 4.58 5.35] ok   [E4] cli/m1/V0: answer without and with a matching if_version is the same  [(1, 'error: not_found: revision 0 of app "e17-app" not found', '')]
+[  106.5s load 4.83 4.58 5.35] FAIL [E4] cli/m1/V999: answer without and with a matching if_version is the same  [N=(0, '', 'app e17-app: unchanged (revision 3, deployment d-21)\n') M=(0, '', 'app e17-app: unchanged (revision 3, deployment d-22)\n')]
+[  106.5s load 4.83 4.58 5.35] FAIL [E4] cli/m1/VA: answer without and with a matching if_version is the same  [N=(0, '', 'app e17-app: unchanged (revision 3, deployment d-19)\n') M=(0, '', 'app e17-app: unchanged (revision 3, deployment d-20)\n')]
+[  106.5s load 4.83 4.58 5.35] ok   [E4] cli/m1/VNEG: answer without and with a matching if_version is the same  [(2, "error: unexpected argument '-1' found\n\n  tip: to pass '-1' as a value, use '-- -1'\n\nUsage: nca app rollback [OPTIONS] <ID> <REVISION>\n\nFor more information, try '--help'.", '')]
+[  106.5s load 4.83 4.58 5.35] ok   [E4] cli/m1/VX: answer without and with a matching if_version is the same  [(2, "error: invalid value 'x' for '<REVISION>': invalid digit found in string\n\nUsage: nca app rollback [OPTIONS] <ID> <REVISION>\n\nFor more information, try '--help'.", '')]
+[  106.5s load 4.83 4.58 5.35] ok   [E4] raw/m1/V0: answer without and with a matching if_version is the same  [(404, 'not_found', 'revision 0 of app "e17-app" not found')]
+[  106.5s load 4.83 4.58 5.35] FAIL [E4] raw/m1/V999: answer without and with a matching if_version is the same  [N=(200, None, '{"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-10","kind":"app","resource_id":"e17-app","revision":3}') M=(200, None, '{"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-11","kind":"app","resource_id":"e17-app","revision":3}')]
+[  106.5s load 4.83 4.58 5.35] FAIL [E4] raw/m1/VA: answer without and with a matching if_version is the same  [N=(200, None, '{"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-8","kind":"app","resource_id":"e17-app","revision":3}') M=(200, None, '{"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-9","kind":"app","resource_id":"e17-app","revision":3}')]
+[  106.5s load 4.83 4.58 5.35] ok   [E4] raw/m1/VNEG: answer without and with a matching if_version is the same  [(400, 'invalid', 'revision: invalid value: integer `-1`, expected u64')]
+[  106.5s load 4.83 4.58 5.35] ok   [E4] raw/m1/VX: answer without and with a matching if_version is the same  [(400, 'invalid', 'revision: invalid type: string, expected u64')]
+[  106.5s load 4.83 4.58 5.35] ok   [E4] raw/m2/V0: answer without and with a matching if_version is the same  [(404, 'not_found', 'revision 0 of app "e17-app" not found')]
+[  106.5s load 4.83 4.58 5.35] FAIL [E4] raw/m2/V999: answer without and with a matching if_version is the same  [N=(200, None, '{"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-13","kind":"app","resource_id":"e17-app","revision":3}') M=(200, None, '{"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-14","kind":"app","resource_id":"e17-app","revision":3}')]
+[  106.5s load 4.83 4.58 5.35] FAIL [E4] raw/m2/VA: answer without and with a matching if_version is the same  [N=(200, None, '{"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-12","kind":"app","resource_id":"e17-app","revision":3}') M=(504, 'unknown_outcome', 'entry discarded on a leader change')]
+[  106.5s load 4.83 4.58 5.35] ok   [E4] raw/m2/VNEG: answer without and with a matching if_version is the same  [(400, 'invalid', 'revision: invalid value: integer `-1`, expected u64')]
+[  106.5s load 4.83 4.58 5.35] ok   [E4] raw/m2/VX: answer without and with a matching if_version is the same  [(400, 'invalid', 'revision: invalid type: string, expected u64')]
+[  106.5s load 4.83 4.58 5.35] ok   [E4] raw/m4/V0: answer without and with a matching if_version is the same  [(404, 'not_found', 'revision 0 of app "e17-app" not found')]
+[  106.5s load 4.83 4.58 5.35] FAIL [E4] raw/m4/V999: answer without and with a matching if_version is the same  [N=(200, None, '{"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-17","kind":"app","resource_id":"e17-app","revision":3}') M=(200, None, '{"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-18","kind":"app","resource_id":"e17-app","revision":3}')]
+[  106.5s load 4.83 4.58 5.35] FAIL [E4] raw/m4/VA: answer without and with a matching if_version is the same  [N=(200, None, '{"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-15","kind":"app","resource_id":"e17-app","revision":3}') M=(200, None, '{"action":"unchanged","app_id":"e17-app","changes":[],"id":"d-16","kind":"app","resource_id":"e17-app","revision":3}')]
+[  106.5s load 4.83 4.58 5.35] ok   [E4] raw/m4/VNEG: answer without and with a matching if_version is the same  [(400, 'invalid', 'revision: invalid value: integer `-1`, expected u64')]
+[  106.5s load 4.83 4.58 5.35] ok   [E4] raw/m4/VX: answer without and with a matching if_version is the same  [(400, 'invalid', 'revision: invalid type: string, expected u64')]
+[  106.5s load 4.83 4.58 5.35] ok   [E4] sdk/m1/V0: answer without and with a matching if_version is the same  [('NotFoundError', 'not_found: revision 0 of app "e17-app" not found', 1, False)]
+[  106.5s load 4.83 4.58 5.35] ok   [E4] sdk/m1/V999: answer without and with a matching if_version is the same  [(None, '', 1, True)]
+[  106.5s load 4.83 4.58 5.35] ok   [E4] sdk/m1/VA: answer without and with a matching if_version is the same  [(None, '', 1, True)]
+[  106.5s load 4.83 4.58 5.35] ok   [E4] sdk/m1/VNEG: answer without and with a matching if_version is the same  [('ValidationError', 'invalid: revision: must be a nonnegative integer revision', 0, False)]
+[  106.5s load 4.83 4.58 5.35] ok   [E4] sdk/m1/VX: answer without and with a matching if_version is the same  [('ValidationError', 'invalid: revision: must be a nonnegative integer revision', 0, False)]
+[  107.2s load 4.83 4.58 5.35] ok   [E5] m1: 0 container lifecycle events in the window (45 s)  [rc 0, 0 container events of which 0 lifecycle: []]
+[  107.2s load 4.83 4.58 5.35] ok   [E5] m2: 0 container lifecycle events in the window (45 s)  [rc 0, 0 container events of which 0 lifecycle: []]
+[  107.2s load 4.83 4.58 5.35] ok   [E5] m3: 0 container lifecycle events in the window (45 s)  [rc 0, 0 container events of which 0 lifecycle: []]
+[  107.2s load 4.83 4.58 5.35] ok   [E5] m4: 0 container lifecycle events in the window (45 s)  [rc 0, 0 container events of which 0 lifecycle: []]
+[  107.2s load 4.83 4.58 5.35] ok   [E5] the 2 pods have the same ids and fields after the window
+[  107.2s load 4.83 4.58 5.35] FAIL [E3] whole window: snapshot of m1, m2 and m4 equal to the one before the first case  [differs: ['m1:db', 'm2:db', 'm4:db']]
+[  108.0s load 4.83 4.58 5.35] ok   [B1] beside: stale if_version with 999 answers 409 conflict  [409 conflict: stale app version for e17-app]
+[  108.0s load 4.83 4.58 5.35] ok   [B1] beside: stale if_version with x answers 400 invalid  [400 invalid: revision: invalid type: string, expected u64]
+[  108.0s load 4.83 4.58 5.35] ok   [B1] beside: both leave the snapshot unchanged  [differs []]
+[  108.4s load 4.83 4.58 5.35] info B2 rollback to the oldest revision {"action": "updated", "revision": 4}
+[  135.5s load 4.56 4.55 5.32] ok   [B2] beside: a rollback to an existing revision adds one revision to the history (the snapshot sees a commit)  [history 3 -> 4, differs ['m1:get', 'm1:version', 'm1:hist_sha', 'm1:hist_ids', 'm1:revision', 'm1:events', 'm1:pods', 'm1:db', 'm2:get', 'm2:version', 'm2:hist_sha', 'm2:hist_ids', 'm2:revision', 'm2:events', 'm2:pods', 'm2:db', 'm4:get', 'm4:version', 'm4:hist_sha', 'm4:hist_ids', 'm4:revision', 'm4:events', 'm4:pods', 'm4:db']]
+[  136.2s load 4.56 4.55 5.32] ok   [B2] beside: the event reader sees the container lifecycle events of that rollback (pods replaced)  [{"m1": ["create", "start"], "m2": ["kill", "stop", "die", "destroy", "create", "start"], "m3": ["kill", "stop", "die", "destroy"], "m4": []}]
+[  136.2s load 4.56 4.55 5.32] info end {"uptime": "18:53:05 up 19:36,  1 user,  load average: 4.56, 4.55, 5.32", "mode": "control"}
+[  136.3s load 4.56 4.55 5.32] 
+expectations judged: 189, failing: 48
+  B1: 3 ok, 0 failing
+  B2: 2 ok, 0 failing
+  C: 1 ok, 0 failing
+  E1: 10 ok, 20 failing
+  E2: 20 ok, 0 failing
+  E3: 81 ok, 20 failing
+  E4: 17 ok, 8 failing
+  E5: 5 ok, 0 failing
+  S: 2 ok, 0 failing
+failing:
+  E1 sdk/m1/VA/N: raises exactly NotFoundError
+  E3 sdk/m1/VA/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 sdk/m1/VA/M: raises exactly NotFoundError
+  E3 sdk/m1/VA/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 sdk/m1/V999/N: raises exactly NotFoundError
+  E3 sdk/m1/V999/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 sdk/m1/V999/M: raises exactly NotFoundError
+  E3 sdk/m1/V999/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m1/VA/N: HTTP 404 code not_found
+  E3 raw/m1/VA/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m1/VA/M: HTTP 404 code not_found
+  E3 raw/m1/VA/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m1/V999/N: HTTP 404 code not_found
+  E3 raw/m1/V999/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m1/V999/M: HTTP 404 code not_found
+  E3 raw/m1/V999/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m2/VA/N: HTTP 404 code not_found
+  E3 raw/m2/VA/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m2/VA/M: HTTP 404 code not_found
+  E1 raw/m2/V999/N: HTTP 404 code not_found
+  E3 raw/m2/V999/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m2/V999/M: HTTP 404 code not_found
+  E3 raw/m2/V999/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m4/VA/N: HTTP 404 code not_found
+  E3 raw/m4/VA/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m4/VA/M: HTTP 404 code not_found
+  E3 raw/m4/VA/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m4/V999/N: HTTP 404 code not_found
+  E3 raw/m4/V999/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 raw/m4/V999/M: HTTP 404 code not_found
+  E3 raw/m4/V999/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 cli/m1/VA/N: exit non-zero, stderr 'error: not_found: ...', stdout empty
+  E3 cli/m1/VA/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 cli/m1/VA/M: exit non-zero, stderr 'error: not_found: ...', stdout empty
+  E3 cli/m1/VA/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 cli/m1/V999/N: exit non-zero, stderr 'error: not_found: ...', stdout empty
+  E3 cli/m1/V999/N: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E1 cli/m1/V999/M: exit non-zero, stderr 'error: not_found: ...', stdout empty
+  E3 cli/m1/V999/M: snapshot of m1, m2 and m4 unchanged (history length 3 -> 3)
+  E4 cli/m1/V999: answer without and with a matching if_version is the same
+  E4 cli/m1/VA: answer without and with a matching if_version is the same
+  E4 raw/m1/V999: answer without and with a matching if_version is the same
+  E4 raw/m1/VA: answer without and with a matching if_version is the same
+  E4 raw/m2/V999: answer without and with a matching if_version is the same
+  E4 raw/m2/VA: answer without and with a matching if_version is the same
+  E4 raw/m4/V999: answer without and with a matching if_version is the same
+  E4 raw/m4/VA: answer without and with a matching if_version is the same
+  E3 whole window: snapshot of m1, m2 and m4 equal to the one before the first case

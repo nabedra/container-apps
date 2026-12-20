@@ -1,0 +1,85 @@
+{
+ "m1": {
+  "rc": 0,
+  "stderr": "",
+  "rows": [
+   {
+    "action": "create",
+    "name": "nca-e17-app-main-0-g4",
+    "time": 1797792757
+   },
+   {
+    "action": "start",
+    "name": "nca-e17-app-main-0-g4",
+    "time": 1797792758
+   }
+  ]
+ },
+ "m2": {
+  "rc": 0,
+  "stderr": "",
+  "rows": [
+   {
+    "action": "kill",
+    "name": "nca-e17-app-main-0-g3",
+    "time": 1797792769
+   },
+   {
+    "action": "stop",
+    "name": "nca-e17-app-main-0-g3",
+    "time": 1797792769
+   },
+   {
+    "action": "die",
+    "name": "nca-e17-app-main-0-g3",
+    "time": 1797792769
+   },
+   {
+    "action": "destroy",
+    "name": "nca-e17-app-main-0-g3",
+    "time": 1797792769
+   },
+   {
+    "action": "create",
+    "name": "nca-e17-app-main-1-g4",
+    "time": 1797792770
+   },
+   {
+    "action": "start",
+    "name": "nca-e17-app-main-1-g4",
+    "time": 1797792771
+   }
+  ]
+ },
+ "m3": {
+  "rc": 0,
+  "stderr": "",
+  "rows": [
+   {
+    "action": "kill",
+    "name": "nca-e17-app-main-1-g3",
+    "time": 1797792781
+   },
+   {
+    "action": "stop",
+    "name": "nca-e17-app-main-1-g3",
+    "time": 1797792781
+   },
+   {
+    "action": "die",
+    "name": "nca-e17-app-main-1-g3",
+    "time": 1797792781
+   },
+   {
+    "action": "destroy",
+    "name": "nca-e17-app-main-1-g3",
+    "time": 1797792781
+   }
+  ]
+ },
+ "m4": {
+  "rc": 0,
+  "stderr": "",
+  "rows": []
+ }
+}

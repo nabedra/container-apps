@@ -1,0 +1,64 @@
+EDGE-004 Exhausted pod CIDR refuses new joins: expectations, fixed before the first run of the check.
+
+Binary: ~/nca123/rel/nca-2b0f1eaa (sha256 starts 98e439d5), by path. Product source quoted at 2b0f1eaa.
+Control: mut-EDGE-004 = 2b0f1eaa + helpers/EDGE-004/charge-survives-refusal.patch (3 lines in daemon/src/state/apply.rs).
+
+Reading of the record (written before the run)
+- The record names a "simulated cluster, 20 seeds". Decided for this run: the simulated parts run on the live fleet of
+  five Docker machines (m1 to m5), with the seed drawing order, roles, peers and the leaver (INPROCESS rule). Each seed
+  starts from machines reset with `nca uninstall --purge` and `nca install`. All 20 seeds are run: 1 to 20.
+- "init with --pod-cidr 100.64.0.0/27 --machine-prefix 29 (4 blocks), join 3 machines, then a fifth": the init machine
+  (m1) is the first of the 4 machines and holds the first block; m2, m3, m4 join (3 machines); m5 is the fifth machine.
+  After the joins `nca machines` shows 4. This is the only reading under which "nca machines shows 4" and "4 blocks" agree.
+- "with an invite of max_uses=2 (machines.invite(max_uses=2))": the SDK call `cluster.machines.invite(max_uses=2)`
+  (the README row SEC-004: invites come only from machines.invite). `uses_left` is read from `GET /v3/tokens` and from
+  the token table of `state.db` of every controller.
+- "an error naming the exhausted pod CIDR": the answer is an error that mentions the pod CIDR (the words "pod CIDR",
+  case-insensitive) with code `conflict`. Whether the message also holds the CIDR value (100.64.0.0/27) is recorded as an
+  observation and is NOT part of the pass checks; the note says which of the two readings the observed text meets.
+- "retried twice through two members, same result": three attempts a1, a2, a3 of the same machine m5 (same install_id,
+  same token), through three different controllers (all three controllers of the seed, in an order drawn from the seed).
+  Same result = same exit status, same error code, same message after the request ids are removed.
+- "Leave one member": `nca machine leave` run on the machine itself (README row RES-004: no ID); the member is drawn
+  from m2, m3, m4 by the seed. The command waits for the end of the leave (EDGE-006 reading).
+- Live part: m1 init at /28 with prefix 29 (2 blocks), m2 joins as controller (2 machines, both blocks), m3 is the third
+  join; a1 through m1, a2 through m2, a3 through m1 (two members). Then m2 leaves and m3 joins again.
+- "the token's uses are not charged" = uses_left of the invite is still 2 after each refusal.
+- Not tested (release 1.2.3 replaces them): nothing in this record is about usage.query, usage.costs or prices.
+
+Checks per attempt a1, a2, a3 (every seed, and the live part), all must hold on the product
+  - exit status not 0; error code conflict; message contains "pod CIDR" (any case)
+  - a2 and a3 have the same code and message as a1; the install_id of m5 (read from its local.db) is the same each time
+  - `GET /v3/machines`: the same machines (id, state, role, address) as before the attempt, count 4 (live: 2)
+  - `GET /v3/events`: the same count and the same last event as before (nothing written)
+  - invite uses_left is 2 in `GET /v3/tokens`, and the whole token table of the API is unchanged
+  - on every controller: stored machine rows (id, install_id, state, joined, block) identical to before, stored uses_left of
+    the invite is 2, the stored token table (ids and uses_left) identical to before
+  - `nca --json machines` on the controller used for the attempt shows 4 (live: 2) machines, all active
+  - `nca --json status` of m5 says not initialised and no cluster
+  - live part only: the pods of the app (ids, machine, state, ready, created_at) and the containers on m1 and m2 (id,
+    started-at, restart count) are identical before and after each attempt
+
+Checks after the leave, per seed (and live)
+  - the leaving machine's `nca machine leave` exits 0; it is no longer listed within 120 s; its row is gone from the stored
+    machine rows of the remaining controllers
+  - the join of m5 (live: m3) through a controller drawn by the seed (live: m1) exits 0, the machine is active, the stored
+    machine row holds m5's install_id and block equal to the block of the machine that left, and the machine's own `nca`
+    Docker network subnet is that block
+  - uses_left of the invite is 1 afterwards (charged once); `nca machines` shows 4 active (live: 2), the leaver absent, m5 present
+  - live part only: while m2 is listed with state `left` (record not yet removed), a join of m3 is refused with conflict
+    and uses_left stays 2. If the record is gone before the attempt ends, that case is reported as not observed, not as a pass.
+
+Fleet checks: after the joins the 4 machines hold the 4 distinct /29 blocks of 100.64.0.0/27 (live: the 2 blocks of /28), and
+each machine's `nca` Docker network subnet equals its block.
+
+Negative control: the mutant keeps the effects of a refused RegisterMachine (the product charges the token, then looks for a
+free block, and ROLLBACK TO the savepoint undoes the charge; the patch makes a refused registration RELEASE instead).
+The same check, seeds 1 to 20 and the live part, runs once against it. Expected: the checks "uses_left of the invite is 2"
+(API and stored) fail after a1 in every seed, and the checks about the token table unchanged fail with it. The later
+attempts differ because the invite is spent (a2 leaves 0 uses; a3 is refused for no uses left, a different error): those
+failures are a consequence and are listed, not counted as the control's finding.
+
+Bound on the cluster time: a smoke seed (not counted, the harness had two faults of its own, listed in the note) took 62 s
+at a load average of 42; 20 seeds plus the live part are estimated at 25 minutes per run, product plus control about 50
+minutes, under the 60 minutes of the rule. Nothing of the record is cut: all 20 seeds and the live part run in both.

@@ -1,0 +1,15 @@
+{
+ "results": [
+  [
+   "H1 the children had HOME and nothing else",
+   false
+  ],
+  [
+   "H2 with a CA file under HOME the mutant connects",
+   true
+  ]
+ ],
+ "failed": [
+  "H1 the children had HOME and nothing else"
+ ]
+}

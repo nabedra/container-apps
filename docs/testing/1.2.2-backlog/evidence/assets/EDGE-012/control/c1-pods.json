@@ -1,0 +1,11 @@
+{
+ "app": "d02a",
+ "status": "rolling_out",
+ "message": "pod d02a:0:57: start failed: the allocation has an application secret without a committed version",
+ "pods": [
+  {
+   "state": "failed",
+   "message": "start failed: the allocation has an application secret without a committed version"
+  }
+ ]
+}

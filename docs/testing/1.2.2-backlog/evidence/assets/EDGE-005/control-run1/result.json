@@ -1,0 +1,422 @@
+{
+ "mode": "control",
+ "seeds": {
+  "0": {
+   "seed": 0,
+   "load_start": "14.83",
+   "t_start": 1797785805.387,
+   "uptime_start": "14.83 18.79 22.05 3/2336 2857370",
+   "order": [
+    "L",
+    "R",
+    "F"
+   ],
+   "scale": 1,
+   "pauses": {
+    "L": 0.0,
+    "R": 0.0,
+    "F": 0.0
+   },
+   "twin_first": {
+    "L": false,
+    "R": false,
+    "F": false
+   },
+   "write_first": "secret",
+   "app": "e5s00",
+   "before_summary": {
+    "event_count": 7,
+    "pods": [
+     "e5s00/main/0"
+    ],
+    "tables": 89
+   },
+   "commands": {
+    "L": {
+     "line": {
+      "t0": 1797785812.11,
+      "t1": 1797785872.257,
+      "rc": null,
+      "timed_out": true,
+      "stdout": "",
+      "stderr": "",
+      "args": [
+       "machine",
+       "leave"
+      ],
+      "where": "socket"
+     },
+     "twin": {
+      "status": 200,
+      "text": "{\"machine_id\":\"0000000000000001\",\"state\":\"leaving\"}",
+      "t0": 1797785872.258,
+      "t1": 1797785872.375,
+      "error": null
+     },
+     "twin_first": false
+    },
+    "R": {
+     "line": {
+      "t0": 1797785872.376,
+      "t1": 1797785872.428,
+      "rc": 0,
+      "timed_out": false,
+      "stdout": "machine 0000000000000001 removed\n",
+      "stderr": "",
+      "args": [
+       "machine",
+       "remove",
+       "0000000000000001"
+      ],
+      "where": "remote"
+     },
+     "twin": {
+      "status": 200,
+      "text": "{\"removed\":true}",
+      "t0": 1797785872.428,
+      "t1": 1797785872.455,
+      "error": null
+     },
+     "twin_first": false
+    },
+    "F": {
+     "line": {
+      "t0": 1797785872.456,
+      "t1": 1797785872.505,
+      "rc": 0,
+      "timed_out": false,
+      "stdout": "machine 0000000000000001 removed\n",
+      "stderr": "",
+      "args": [
+       "machine",
+       "remove",
+       "0000000000000001",
+       "--force"
+      ],
+      "where": "remote"
+     },
+     "twin": {
+      "status": 200,
+      "text": "{\"removed\":false}",
+      "t0": 1797785872.505,
+      "t1": 1797785872.514,
+      "error": null
+     },
+     "twin_first": false
+    }
+   },
+   "writes": {
+    "secret": {
+     "cli": {
+      "rc": 0,
+      "timed_out": false,
+      "stderr": ""
+     },
+     "listed": true
+    },
+    "label": {
+     "cli": {
+      "rc": 1,
+      "timed_out": false,
+      "stderr": "error: not_found: machine 0000000000000001 not found (request req_43e00ca851e24a388055988bfaead5a1)\n"
+     },
+     "label": null
+    }
+   },
+   "load_end": "11.09",
+   "t_end": 1797785874.419,
+   "seconds": 69.0
+  }
+ },
+ "checks": [
+  {
+   "seed": 0,
+   "check": "deploy answers 200",
+   "ok": true,
+   "status": 200,
+   "body": null
+  },
+  {
+   "seed": 0,
+   "check": "E1 before: 1 machine active controller leader voter, pods ready, events steady",
+   "ok": true,
+   "machines": 1,
+   "state": "active",
+   "voters": [
+    "0000000000000001"
+   ],
+   "pods_ready": true,
+   "steady": true
+  },
+  {
+   "seed": 0,
+   "check": "E2 leave (socket): command line exits non-zero with 'error: conflict:' and 'only voter'",
+   "ok": false,
+   "rc": null,
+   "timed_out": true,
+   "stderr": "",
+   "seconds": 60.147
+  },
+  {
+   "seed": 0,
+   "check": "E3 leave (socket): raw twin 409 conflict with 'only voter'",
+   "ok": false,
+   "status": 200,
+   "code": null,
+   "message": "",
+   "seconds": 0.117
+  },
+  {
+   "seed": 0,
+   "check": "E2 remove (remote): command line exits non-zero with 'error: conflict:' and 'only voter'",
+   "ok": false,
+   "rc": 0,
+   "timed_out": false,
+   "stderr": "",
+   "seconds": 0.052
+  },
+  {
+   "seed": 0,
+   "check": "E3 remove (remote): raw twin 409 conflict with 'only voter'",
+   "ok": false,
+   "status": 200,
+   "code": null,
+   "message": "",
+   "seconds": 0.027
+  },
+  {
+   "seed": 0,
+   "check": "E2 remove --force (remote): command line exits non-zero with 'error: conflict:' and 'only voter'",
+   "ok": false,
+   "rc": 0,
+   "timed_out": false,
+   "stderr": "",
+   "seconds": 0.049
+  },
+  {
+   "seed": 0,
+   "check": "E3 remove --force (remote): raw twin 409 conflict with 'only voter'",
+   "ok": false,
+   "status": 200,
+   "code": null,
+   "message": "",
+   "seconds": 0.009
+  },
+  {
+   "seed": 0,
+   "check": "E4 machine, status, pods, collections, events, pod containers, state tables equal before and after",
+   "ok": false,
+   "differing": [
+    "machine",
+    "status",
+    "pods",
+    "collections",
+    "event_count",
+    "event_last_id",
+    "machine_left_events",
+    "event_types",
+    "journal_machine_lines",
+    "tables:allocation,allocation_extra,allocation_limits,allocation_ports,applied,event,idempotency,lifecycle_app,machine,machine_identity,machine_overlay,pod_address_cursor"
+   ],
+   "state": null,
+   "voters": [
+    "0000000000000001"
+   ],
+   "events_before": 7,
+   "events_after": 11,
+   "pods": [
+    "e5s00/main/0"
+   ],
+   "tables": 89
+  },
+  {
+   "seed": 0,
+   "check": "E5 no machine.left event, no machine.left/removed audit line",
+   "ok": false,
+   "machine_left_events": 1,
+   "journal_before": 0,
+   "journal_after": 5
+  },
+  {
+   "seed": 0,
+   "check": "E6 no container lifecycle event in Docker between the snapshots",
+   "ok": true,
+   "events": [],
+   "window_s": 60.404
+  },
+  {
+   "seed": 0,
+   "check": "E7 two writes right after succeed and read back",
+   "ok": false,
+   "first_write_after_last_refusal_s": 0.584,
+   "writes": {
+    "secret": {
+     "cli": {
+      "rc": 0,
+      "timed_out": false,
+      "stderr": ""
+     },
+     "listed": true
+    },
+    "label": {
+     "cli": {
+      "rc": 1,
+      "timed_out": false,
+      "stderr": "error: not_found: machine 0000000000000001 not found (request req_43e00ca851e24a388055988bfaead5a1)\n"
+     },
+     "label": null
+    }
+   },
+   "order": [
+    "secret",
+    "label"
+   ]
+  },
+  {
+   "seed": "all",
+   "check": "final: machine active, only voter, 0 machine.left events in the whole log",
+   "ok": false,
+   "state": null,
+   "voters": null,
+   "events": null,
+   "machine_left": null
+  }
+ ],
+ "notes": {
+  "uptime_start": "16:56:43 up 17:40,  1 user,  load average: 14.83, 18.79, 22.05",
+  "uptime_end": "16:57:54 up 17:41,  1 user,  load average: 11.09, 16.70, 21.08",
+  "container_events_total": 12
+ },
+ "summary": {
+  "checks": 13,
+  "failed": [
+   {
+    "seed": 0,
+    "check": "E2 leave (socket): command line exits non-zero with 'error: conflict:' and 'only voter'",
+    "ok": false,
+    "rc": null,
+    "timed_out": true,
+    "stderr": "",
+    "seconds": 60.147
+   },
+   {
+    "seed": 0,
+    "check": "E3 leave (socket): raw twin 409 conflict with 'only voter'",
+    "ok": false,
+    "status": 200,
+    "code": null,
+    "message": "",
+    "seconds": 0.117
+   },
+   {
+    "seed": 0,
+    "check": "E2 remove (remote): command line exits non-zero with 'error: conflict:' and 'only voter'",
+    "ok": false,
+    "rc": 0,
+    "timed_out": false,
+    "stderr": "",
+    "seconds": 0.052
+   },
+   {
+    "seed": 0,
+    "check": "E3 remove (remote): raw twin 409 conflict with 'only voter'",
+    "ok": false,
+    "status": 200,
+    "code": null,
+    "message": "",
+    "seconds": 0.027
+   },
+   {
+    "seed": 0,
+    "check": "E2 remove --force (remote): command line exits non-zero with 'error: conflict:' and 'only voter'",
+    "ok": false,
+    "rc": 0,
+    "timed_out": false,
+    "stderr": "",
+    "seconds": 0.049
+   },
+   {
+    "seed": 0,
+    "check": "E3 remove --force (remote): raw twin 409 conflict with 'only voter'",
+    "ok": false,
+    "status": 200,
+    "code": null,
+    "message": "",
+    "seconds": 0.009
+   },
+   {
+    "seed": 0,
+    "check": "E4 machine, status, pods, collections, events, pod containers, state tables equal before and after",
+    "ok": false,
+    "differing": [
+     "machine",
+     "status",
+     "pods",
+     "collections",
+     "event_count",
+     "event_last_id",
+     "machine_left_events",
+     "event_types",
+     "journal_machine_lines",
+     "tables:allocation,allocation_extra,allocation_limits,allocation_ports,applied,event,idempotency,lifecycle_app,machine,machine_identity,machine_overlay,pod_address_cursor"
+    ],
+    "state": null,
+    "voters": [
+     "0000000000000001"
+    ],
+    "events_before": 7,
+    "events_after": 11,
+    "pods": [
+     "e5s00/main/0"
+    ],
+    "tables": 89
+   },
+   {
+    "seed": 0,
+    "check": "E5 no machine.left event, no machine.left/removed audit line",
+    "ok": false,
+    "machine_left_events": 1,
+    "journal_before": 0,
+    "journal_after": 5
+   },
+   {
+    "seed": 0,
+    "check": "E7 two writes right after succeed and read back",
+    "ok": false,
+    "first_write_after_last_refusal_s": 0.584,
+    "writes": {
+     "secret": {
+      "cli": {
+       "rc": 0,
+       "timed_out": false,
+       "stderr": ""
+      },
+      "listed": true
+     },
+     "label": {
+      "cli": {
+       "rc": 1,
+       "timed_out": false,
+       "stderr": "error: not_found: machine 0000000000000001 not found (request req_43e00ca851e24a388055988bfaead5a1)\n"
+      },
+      "label": null
+     }
+    },
+    "order": [
+     "secret",
+     "label"
+    ]
+   },
+   {
+    "seed": "all",
+    "check": "final: machine active, only voter, 0 machine.left events in the whole log",
+    "ok": false,
+    "state": null,
+    "voters": null,
+    "events": null,
+    "machine_left": null
+   }
+  ],
+  "failed_count": 10
+ }
+}
