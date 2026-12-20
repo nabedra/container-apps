@@ -1,0 +1,11 @@
+--- a/daemon/src/api/v2/apps_read.rs
++++ b/daemon/src/api/v2/apps_read.rs
+@@ -398,7 +398,7 @@
+     items.sort_by_key(&key);
+     let mut items: Vec<T> = items.into_iter().filter(|t| key(t) > after).collect();
+     let next = if items.len() > limit {
+-        items.truncate(limit);
++        items.truncate(limit + 1);
+         items.last().map(|t| hex::encode(key(t).as_bytes()))
+     } else {
+         None
