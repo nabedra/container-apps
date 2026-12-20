@@ -1,0 +1,24 @@
+{
+ "apps": [
+  {
+   "app_id": "web",
+   "desired_pods": 6,
+   "expires_at": null,
+   "generation": 1,
+   "max_runtime": null,
+   "message": null,
+   "pending_pods": 0,
+   "ready_pods": 6,
+   "reason": null,
+   "revision": 1,
+   "running_pods": 6,
+   "started_at": 1797444983627,
+   "state": "ready",
+   "stopped": false
+  }
+ ],
+ "deployment_id": "d-1",
+ "message": null,
+ "revision": 1,
+ "state": "ready"
+}

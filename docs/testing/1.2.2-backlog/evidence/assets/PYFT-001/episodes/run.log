@@ -1,0 +1,182 @@
+START {"faults": "stop,pause,firewall", "prefix": "nca-bl-pyft001", "python": "3.14.4", "rounds": 5, "sdk": "1.2.2", "stop_rounds": 0, "subnet": "172.31.242", "tree_sha256": "6930265aaafb58920127ba5d0bf3de9ad998e5c2761d986111e5624117031980", "uptime": "20:21:28 up  8:29,  1 user,  load average: 12.01, 14.13, 11.20"}
+BINARY {"sha256": "92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9", "version": "nca 1.2.2"}
+EPISODE-START {"ep": "stop-1", "fault": "stop", "load_start": 11.69, "round": 1, "uptime_start": "20:21:31 up  8:29,  1 user,  load average: 11.69, 14.02, 11.18"}
+CHECK {"detail": "{\"sdk\": \"m4\", \"views\": {\"m1\": {\"leader\": \"m4\", \"voters\": 3, \"quorum\": true, \"revision\": 1}, \"m2\": {\"leader\": \"m4\", \"voters\": 3, \"quorum\": true, \"revision\": 1}, \"m4\": {\"leader\": \"m4\", \"voters\": 3, \"quorum\": true, \"revision\": 1}}, \"ok\": true}", "name": "stop-1: precondition (SDK leader_id equals the daemons' own views, a follower is attached)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "stop-1: cluster.deploy succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "stop-1: cluster.deploy#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "stop-1: secrets.set succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "stop-1: secrets.set#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "old m4, sdk now m1, first seen at 3.522328729999572, survivors' own views ['m1']", "name": "stop-1: leader_id differs and names the new leader", "ok": true}
+CHECK {"detail": "[]", "name": "stop-1: apps.list worked throughout (29 calls)", "ok": true}
+CHECK {"detail": "[]", "name": "stop-1: the 10 calls after the leader change all succeed", "ok": true}
+CHECK {"detail": "max 0.05 s, durations [0.05, 0.01, 0.03, 0.0, 0.02, 0.0, 0.02, 0.0, 0.01, 0.0]", "name": "stop-1: the 10 calls each take under 2.0 s", "ok": true}
+EPISODE-END {"change_s": 3.52, "ep": "stop-1", "leader": "m4", "load": [11.95, 11.03], "new": "m1", "reads": {"apps_list": 29, "apps_list_errors": 0, "apps_list_max_s": 3.18, "apps_list_slow_gt2": 1, "status": 29, "status_errors": 0, "status_max_s": 0.0}, "ten": {"errors": 0, "max_s": 0.05}, "writes": {"cluster.deploy": true, "secrets.set": true}}
+EPISODE-START {"ep": "pause-1", "fault": "pause", "load_start": 11.03, "round": 1, "uptime_start": "20:21:47 up  8:29,  1 user,  load average: 11.03, 13.78, 11.15"}
+CHECK {"detail": "{\"sdk\": \"m1\", \"views\": {\"m1\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 2}, \"m2\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 2}, \"m4\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 2}}, \"ok\": true}", "name": "pause-1: precondition (SDK leader_id equals the daemons' own views, a follower is attached)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "pause-1: cluster.deploy succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "pause-1: cluster.deploy#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "pause-1: secrets.set succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 2, keys 1", "name": "pause-1: secrets.set#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "['d420292a']", "name": "pause-1: secrets.set#1 one Idempotency-Key on all 2 attempts", "ok": true}
+CHECK {"detail": "old m1, sdk now m2, first seen at 4.021641151000949, survivors' own views ['m2']", "name": "pause-1: leader_id differs and names the new leader", "ok": true}
+CHECK {"detail": "[]", "name": "pause-1: apps.list worked throughout (37 calls)", "ok": true}
+CHECK {"detail": "[]", "name": "pause-1: the 10 calls after the leader change all succeed", "ok": true}
+CHECK {"detail": "max 0.04 s, durations [0.04, 0.0, 0.03, 0.01, 0.03, 0.0, 0.02, 0.02, 0.02, 0.0]", "name": "pause-1: the 10 calls each take under 2.0 s", "ok": true}
+EPISODE-END {"change_s": 4.02, "ep": "pause-1", "leader": "m1", "load": [10.39, 9.94], "new": "m2", "reads": {"apps_list": 37, "apps_list_errors": 0, "apps_list_max_s": 10.56, "apps_list_slow_gt2": 1, "status": 37, "status_errors": 0, "status_max_s": 0.0}, "ten": {"errors": 0, "max_s": 0.04}, "writes": {"cluster.deploy": true, "secrets.set": true}}
+EPISODE-START {"ep": "firewall-1", "fault": "firewall", "load_start": 9.94, "round": 1, "uptime_start": "20:22:12 up  8:30,  1 user,  load average: 9.94, 13.30, 11.06"}
+CHECK {"detail": "{\"sdk\": \"m2\", \"views\": {\"m1\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 3}, \"m2\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 3}, \"m4\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 3}}, \"ok\": true}", "name": "firewall-1: precondition (SDK leader_id equals the daemons' own views, a follower is attached)", "ok": true}
+CHECK {"detail": "0", "name": "firewall-1: the firewall rules are gone after the restore", "ok": true}
+CHECK {"detail": "success at call 1", "name": "firewall-1: secrets.set succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 2, keys 1", "name": "firewall-1: secrets.set#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "['5524aeda']", "name": "firewall-1: secrets.set#1 one Idempotency-Key on all 2 attempts", "ok": true}
+CHECK {"detail": "success at call 1", "name": "firewall-1: cluster.deploy succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 2, keys 1", "name": "firewall-1: cluster.deploy#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "['1c09eff1']", "name": "firewall-1: cluster.deploy#1 one Idempotency-Key on all 2 attempts", "ok": true}
+CHECK {"detail": "old m2, sdk now m1, first seen at 4.024698081997485, survivors' own views ['m1']", "name": "firewall-1: leader_id differs and names the new leader", "ok": true}
+CHECK {"detail": "[]", "name": "firewall-1: apps.list worked throughout (61 calls)", "ok": true}
+CHECK {"detail": "[]", "name": "firewall-1: the 10 calls after the leader change all succeed", "ok": true}
+CHECK {"detail": "max 0.03 s, durations [0.03, 0.0, 0.03, 0.0, 0.03, 0.0, 0.03, 0.0, 0.03, 0.0]", "name": "firewall-1: the 10 calls each take under 2.0 s", "ok": true}
+EPISODE-END {"change_s": 4.02, "ep": "firewall-1", "leader": "m2", "load": [9.62, 9.58], "new": "m1", "reads": {"apps_list": 61, "apps_list_errors": 0, "apps_list_max_s": 10.59, "apps_list_slow_gt2": 1, "status": 61, "status_errors": 0, "status_max_s": 0.0}, "ten": {"errors": 0, "max_s": 0.03}, "writes": {"cluster.deploy": true, "secrets.set": true}}
+EPISODE-START {"ep": "stop-2", "fault": "stop", "load_start": 9.58, "round": 2, "uptime_start": "20:22:43 up  8:30,  1 user,  load average: 9.58, 12.92, 11.01"}
+CHECK {"detail": "{\"sdk\": \"m1\", \"views\": {\"m1\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 4}, \"m2\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 4}, \"m4\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 4}}, \"ok\": true}", "name": "stop-2: precondition (SDK leader_id equals the daemons' own views, a follower is attached)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "stop-2: secrets.set succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "stop-2: secrets.set#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "stop-2: cluster.deploy succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "stop-2: cluster.deploy#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "old m1, sdk now m2, first seen at 4.021385479998571, survivors' own views ['m2']", "name": "stop-2: leader_id differs and names the new leader", "ok": true}
+CHECK {"detail": "[]", "name": "stop-2: apps.list worked throughout (28 calls)", "ok": true}
+CHECK {"detail": "[]", "name": "stop-2: the 10 calls after the leader change all succeed", "ok": true}
+CHECK {"detail": "max 0.04 s, durations [0.03, 0.0, 0.03, 0.0, 0.04, 0.0, 0.01, 0.0, 0.02, 0.01]", "name": "stop-2: the 10 calls each take under 2.0 s", "ok": true}
+EPISODE-END {"change_s": 4.02, "ep": "stop-2", "leader": "m1", "load": [9.05, 8.28], "new": "m2", "reads": {"apps_list": 28, "apps_list_errors": 0, "apps_list_max_s": 3.4, "apps_list_slow_gt2": 1, "status": 28, "status_errors": 0, "status_max_s": 0.0}, "ten": {"errors": 0, "max_s": 0.04}, "writes": {"cluster.deploy": true, "secrets.set": true}}
+EPISODE-START {"ep": "pause-2", "fault": "pause", "load_start": 8.28, "round": 2, "uptime_start": "20:22:57 up  8:31,  1 user,  load average: 8.28, 12.47, 10.89"}
+CHECK {"detail": "{\"sdk\": \"m2\", \"views\": {\"m1\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 5}, \"m2\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 5}, \"m4\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 5}}, \"ok\": true}", "name": "pause-2: precondition (SDK leader_id equals the daemons' own views, a follower is attached)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "pause-2: secrets.set succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "pause-2: secrets.set#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "pause-2: cluster.deploy succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "pause-2: cluster.deploy#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "old m2, sdk now m1, first seen at 3.0193981529992016, survivors' own views ['m1']", "name": "pause-2: leader_id differs and names the new leader", "ok": true}
+CHECK {"detail": "[]", "name": "pause-2: apps.list worked throughout (22 calls)", "ok": true}
+CHECK {"detail": "[]", "name": "pause-2: the 10 calls after the leader change all succeed", "ok": true}
+CHECK {"detail": "max 0.09 s, durations [0.09, 0.0, 0.01, 0.0, 0.04, 0.01, 0.01, 0.0, 0.04, 0.0]", "name": "pause-2: the 10 calls each take under 2.0 s", "ok": true}
+EPISODE-END {"change_s": 3.02, "ep": "pause-2", "leader": "m2", "load": [8.26, 7.76], "new": "m1", "reads": {"apps_list": 22, "apps_list_errors": 0, "apps_list_max_s": 3.3, "apps_list_slow_gt2": 1, "status": 22, "status_errors": 0, "status_max_s": 0.0}, "ten": {"errors": 0, "max_s": 0.09}, "writes": {"cluster.deploy": true, "secrets.set": true}}
+EPISODE-START {"ep": "firewall-2", "fault": "firewall", "load_start": 7.38, "round": 2, "uptime_start": "20:23:10 up  8:31,  1 user,  load average: 7.38, 12.07, 10.78"}
+CHECK {"detail": "{\"sdk\": \"m1\", \"views\": {\"m1\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 6}, \"m2\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 6}, \"m4\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 6}}, \"ok\": true}", "name": "firewall-2: precondition (SDK leader_id equals the daemons' own views, a follower is attached)", "ok": true}
+CHECK {"detail": "0", "name": "firewall-2: the firewall rules are gone after the restore", "ok": true}
+CHECK {"detail": "success at call 1", "name": "firewall-2: cluster.deploy succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "firewall-2: cluster.deploy#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "firewall-2: secrets.set succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "firewall-2: secrets.set#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "old m1, sdk now m2, first seen at 3.5224542649993964, survivors' own views ['m2']", "name": "firewall-2: leader_id differs and names the new leader", "ok": true}
+CHECK {"detail": "[]", "name": "firewall-2: apps.list worked throughout (66 calls)", "ok": true}
+CHECK {"detail": "[]", "name": "firewall-2: the 10 calls after the leader change all succeed", "ok": true}
+CHECK {"detail": "max 0.03 s, durations [0.03, 0.0, 0.02, 0.02, 0.02, 0.0, 0.03, 0.02, 0.01, 0.0]", "name": "firewall-2: the 10 calls each take under 2.0 s", "ok": true}
+EPISODE-END {"change_s": 3.52, "ep": "firewall-2", "leader": "m1", "load": [7.67, 7.16], "new": "m2", "reads": {"apps_list": 66, "apps_list_errors": 0, "apps_list_max_s": 10.58, "apps_list_slow_gt2": 1, "status": 66, "status_errors": 0, "status_max_s": 0.01}, "ten": {"errors": 0, "max_s": 0.03}, "writes": {"cluster.deploy": true, "secrets.set": true}}
+EPISODE-START {"ep": "stop-3", "fault": "stop", "load_start": 7.16, "round": 3, "uptime_start": "20:23:43 up  8:31,  1 user,  load average: 7.16, 11.54, 10.65"}
+CHECK {"detail": "{\"sdk\": \"m2\", \"views\": {\"m1\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 7}, \"m2\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 7}, \"m4\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 7}}, \"ok\": true}", "name": "stop-3: precondition (SDK leader_id equals the daemons' own views, a follower is attached)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "stop-3: cluster.deploy succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "stop-3: cluster.deploy#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "stop-3: secrets.set succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 2, keys 1", "name": "stop-3: secrets.set#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "['50895fe8']", "name": "stop-3: secrets.set#1 one Idempotency-Key on all 2 attempts", "ok": true}
+CHECK {"detail": "old m2, sdk now m1, first seen at 3.5691366139981255, survivors' own views ['m1']", "name": "stop-3: leader_id differs and names the new leader", "ok": true}
+CHECK {"detail": "[]", "name": "stop-3: apps.list worked throughout (29 calls)", "ok": true}
+CHECK {"detail": "[]", "name": "stop-3: the 10 calls after the leader change all succeed", "ok": true}
+CHECK {"detail": "max 0.05 s, durations [0.05, 0.03, 0.03, 0.01, 0.04, 0.01, 0.03, 0.01, 0.03, 0.0]", "name": "stop-3: the 10 calls each take under 2.0 s", "ok": true}
+EPISODE-END {"change_s": 3.57, "ep": "stop-3", "leader": "m2", "load": [8.91, 11.7], "new": "m1", "reads": {"apps_list": 29, "apps_list_errors": 0, "apps_list_max_s": 3.18, "apps_list_slow_gt2": 1, "status": 29, "status_errors": 0, "status_max_s": 0.02}, "ten": {"errors": 0, "max_s": 0.05}, "writes": {"cluster.deploy": true, "secrets.set": true}}
+EPISODE-START {"ep": "pause-3", "fault": "pause", "load_start": 11.32, "round": 3, "uptime_start": "20:24:00 up  8:32,  1 user,  load average: 11.32, 12.26, 10.90"}
+CHECK {"detail": "{\"sdk\": \"m1\", \"views\": {\"m1\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 8}, \"m2\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 8}, \"m4\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 8}}, \"ok\": true}", "name": "pause-3: precondition (SDK leader_id equals the daemons' own views, a follower is attached)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "pause-3: cluster.deploy succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "pause-3: cluster.deploy#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "pause-3: secrets.set succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 2, keys 1", "name": "pause-3: secrets.set#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "['cce39a6d']", "name": "pause-3: secrets.set#1 one Idempotency-Key on all 2 attempts", "ok": true}
+CHECK {"detail": "old m1, sdk now m2, first seen at 4.066901538997627, survivors' own views ['m2']", "name": "pause-3: leader_id differs and names the new leader", "ok": true}
+CHECK {"detail": "[]", "name": "pause-3: apps.list worked throughout (38 calls)", "ok": true}
+CHECK {"detail": "[]", "name": "pause-3: the 10 calls after the leader change all succeed", "ok": true}
+CHECK {"detail": "max 0.03 s, durations [0.03, 0.0, 0.02, 0.0, 0.03, 0.01, 0.02, 0.01, 0.02, 0.01]", "name": "pause-3: the 10 calls each take under 2.0 s", "ok": true}
+EPISODE-END {"change_s": 4.07, "ep": "pause-3", "leader": "m1", "load": [10.66, 15.84], "new": "m2", "reads": {"apps_list": 38, "apps_list_errors": 0, "apps_list_max_s": 10.59, "apps_list_slow_gt2": 1, "status": 38, "status_errors": 0, "status_max_s": 0.01}, "ten": {"errors": 0, "max_s": 0.03}, "writes": {"cluster.deploy": true, "secrets.set": true}}
+EPISODE-START {"ep": "firewall-3", "fault": "firewall", "load_start": 15.45, "round": 3, "uptime_start": "20:24:24 up  8:32,  1 user,  load average: 15.45, 13.15, 11.24"}
+CHECK {"detail": "{\"sdk\": \"m2\", \"views\": {\"m1\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 9}, \"m2\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 9}, \"m4\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 9}}, \"ok\": true}", "name": "firewall-3: precondition (SDK leader_id equals the daemons' own views, a follower is attached)", "ok": true}
+CHECK {"detail": "0", "name": "firewall-3: the firewall rules are gone after the restore", "ok": true}
+CHECK {"detail": "success at call 1", "name": "firewall-3: cluster.deploy succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 2, keys 1", "name": "firewall-3: cluster.deploy#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "['b49f9f74']", "name": "firewall-3: cluster.deploy#1 one Idempotency-Key on all 2 attempts", "ok": true}
+CHECK {"detail": "success at call 1", "name": "firewall-3: secrets.set succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 2, keys 1", "name": "firewall-3: secrets.set#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "['adb6a1cc']", "name": "firewall-3: secrets.set#1 one Idempotency-Key on all 2 attempts", "ok": true}
+CHECK {"detail": "old m2, sdk now m1, first seen at 3.5209636409999803, survivors' own views ['m1']", "name": "firewall-3: leader_id differs and names the new leader", "ok": true}
+CHECK {"detail": "[]", "name": "firewall-3: apps.list worked throughout (61 calls)", "ok": true}
+CHECK {"detail": "[]", "name": "firewall-3: the 10 calls after the leader change all succeed", "ok": true}
+CHECK {"detail": "max 0.15 s, durations [0.15, 0.03, 0.08, 0.01, 0.04, 0.01, 0.04, 0.03, 0.03, 0.01]", "name": "firewall-3: the 10 calls each take under 2.0 s", "ok": true}
+EPISODE-END {"change_s": 3.52, "ep": "firewall-3", "leader": "m2", "load": [14.61, 11.69], "new": "m1", "reads": {"apps_list": 61, "apps_list_errors": 0, "apps_list_max_s": 10.59, "apps_list_slow_gt2": 1, "status": 61, "status_errors": 0, "status_max_s": 0.0}, "ten": {"errors": 0, "max_s": 0.15}, "writes": {"cluster.deploy": true, "secrets.set": true}}
+EPISODE-START {"ep": "stop-4", "fault": "stop", "load_start": 11.69, "round": 4, "uptime_start": "20:24:59 up  8:33,  1 user,  load average: 11.69, 12.44, 11.06"}
+CHECK {"detail": "{\"sdk\": \"m1\", \"views\": {\"m1\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 10}, \"m2\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 10}, \"m4\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 10}}, \"ok\": true}", "name": "stop-4: precondition (SDK leader_id equals the daemons' own views, a follower is attached)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "stop-4: cluster.deploy succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "stop-4: cluster.deploy#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "stop-4: secrets.set succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "stop-4: secrets.set#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "old m1, sdk now m2, first seen at 3.5194973399993614, survivors' own views ['m2']", "name": "stop-4: leader_id differs and names the new leader", "ok": true}
+CHECK {"detail": "[]", "name": "stop-4: apps.list worked throughout (29 calls)", "ok": true}
+CHECK {"detail": "[]", "name": "stop-4: the 10 calls after the leader change all succeed", "ok": true}
+CHECK {"detail": "max 0.04 s, durations [0.03, 0.01, 0.03, 0.01, 0.03, 0.01, 0.03, 0.01, 0.04, 0.01]", "name": "stop-4: the 10 calls each take under 2.0 s", "ok": true}
+EPISODE-END {"change_s": 3.52, "ep": "stop-4", "leader": "m1", "load": [12.1, 11.29], "new": "m2", "reads": {"apps_list": 29, "apps_list_errors": 0, "apps_list_max_s": 2.9, "apps_list_slow_gt2": 1, "status": 29, "status_errors": 0, "status_max_s": 0.0}, "ten": {"errors": 0, "max_s": 0.04}, "writes": {"cluster.deploy": true, "secrets.set": true}}
+EPISODE-START {"ep": "pause-4", "fault": "pause", "load_start": 11.29, "round": 4, "uptime_start": "20:25:13 up  8:33,  1 user,  load average: 11.29, 12.33, 11.04"}
+CHECK {"detail": "{\"sdk\": \"m2\", \"views\": {\"m1\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 11}, \"m2\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 11}, \"m4\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 11}}, \"ok\": true}", "name": "pause-4: precondition (SDK leader_id equals the daemons' own views, a follower is attached)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "pause-4: secrets.set succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "pause-4: secrets.set#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "pause-4: cluster.deploy succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "pause-4: cluster.deploy#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "old m2, sdk now m1, first seen at 4.023364504002529, survivors' own views ['m1']", "name": "pause-4: leader_id differs and names the new leader", "ok": true}
+CHECK {"detail": "[]", "name": "pause-4: apps.list worked throughout (22 calls)", "ok": true}
+CHECK {"detail": "[]", "name": "pause-4: the 10 calls after the leader change all succeed", "ok": true}
+CHECK {"detail": "max 0.14 s, durations [0.14, 0.01, 0.11, 0.03, 0.05, 0.01, 0.04, 0.01, 0.05, 0.01]", "name": "pause-4: the 10 calls each take under 2.0 s", "ok": true}
+EPISODE-END {"change_s": 4.02, "ep": "pause-4", "leader": "m2", "load": [10.87, 10.34], "new": "m1", "reads": {"apps_list": 22, "apps_list_errors": 0, "apps_list_max_s": 4.64, "apps_list_slow_gt2": 1, "status": 22, "status_errors": 0, "status_max_s": 0.0}, "ten": {"errors": 0, "max_s": 0.14}, "writes": {"cluster.deploy": true, "secrets.set": true}}
+EPISODE-START {"ep": "firewall-4", "fault": "firewall", "load_start": 10.34, "round": 4, "uptime_start": "20:25:26 up  8:33,  1 user,  load average: 10.34, 12.07, 10.98"}
+CHECK {"detail": "{\"sdk\": \"m1\", \"views\": {\"m1\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 12}, \"m2\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 12}, \"m4\": {\"leader\": \"m1\", \"voters\": 3, \"quorum\": true, \"revision\": 12}}, \"ok\": true}", "name": "firewall-4: precondition (SDK leader_id equals the daemons' own views, a follower is attached)", "ok": true}
+CHECK {"detail": "0", "name": "firewall-4: the firewall rules are gone after the restore", "ok": true}
+CHECK {"detail": "success at call 1", "name": "firewall-4: secrets.set succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "firewall-4: secrets.set#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "firewall-4: cluster.deploy succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "firewall-4: cluster.deploy#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "old m1, sdk now m2, first seen at 3.5209163590006938, survivors' own views ['m2']", "name": "firewall-4: leader_id differs and names the new leader", "ok": true}
+CHECK {"detail": "[]", "name": "firewall-4: apps.list worked throughout (65 calls)", "ok": true}
+CHECK {"detail": "[]", "name": "firewall-4: the 10 calls after the leader change all succeed", "ok": true}
+CHECK {"detail": "max 0.02 s, durations [0.02, 0.01, 0.02, 0.01, 0.02, 0.01, 0.02, 0.01, 0.02, 0.01]", "name": "firewall-4: the 10 calls each take under 2.0 s", "ok": true}
+EPISODE-END {"change_s": 3.52, "ep": "firewall-4", "leader": "m1", "load": [10.31, 10.07], "new": "m2", "reads": {"apps_list": 65, "apps_list_errors": 0, "apps_list_max_s": 10.51, "apps_list_slow_gt2": 1, "status": 65, "status_errors": 0, "status_max_s": 0.0}, "ten": {"errors": 0, "max_s": 0.02}, "writes": {"cluster.deploy": true, "secrets.set": true}}
+EPISODE-START {"ep": "stop-5", "fault": "stop", "load_start": 10.07, "round": 5, "uptime_start": "20:25:59 up  8:34,  1 user,  load average: 10.07, 11.80, 10.93"}
+CHECK {"detail": "{\"sdk\": \"m2\", \"views\": {\"m1\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 13}, \"m2\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 13}, \"m4\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 13}}, \"ok\": true}", "name": "stop-5: precondition (SDK leader_id equals the daemons' own views, a follower is attached)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "stop-5: cluster.deploy succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "stop-5: cluster.deploy#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "stop-5: secrets.set succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "stop-5: secrets.set#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "old m2, sdk now m4, first seen at 5.528644813999563, survivors' own views ['m4']", "name": "stop-5: leader_id differs and names the new leader", "ok": true}
+CHECK {"detail": "[]", "name": "stop-5: apps.list worked throughout (29 calls)", "ok": true}
+CHECK {"detail": "[]", "name": "stop-5: the 10 calls after the leader change all succeed", "ok": true}
+CHECK {"detail": "max 0.02 s, durations [0.02, 0.0, 0.01, 0.0, 0.01, 0.0, 0.02, 0.0, 0.02, 0.0]", "name": "stop-5: the 10 calls each take under 2.0 s", "ok": true}
+EPISODE-END {"change_s": 5.53, "ep": "stop-5", "leader": "m2", "load": [9.98, 10.62], "new": "m4", "reads": {"apps_list": 29, "apps_list_errors": 0, "apps_list_max_s": 4.79, "apps_list_slow_gt2": 1, "status": 29, "status_errors": 0, "status_max_s": 0.0}, "ten": {"errors": 0, "max_s": 0.02}, "writes": {"cluster.deploy": true, "secrets.set": true}}
+EPISODE-START {"ep": "pause-5", "fault": "pause", "load_start": 11.05, "round": 5, "uptime_start": "20:26:15 up  8:34,  1 user,  load average: 11.05, 11.92, 10.98"}
+CHECK {"detail": "{\"sdk\": \"m4\", \"views\": {\"m1\": {\"leader\": \"m4\", \"voters\": 3, \"quorum\": true, \"revision\": 14}, \"m2\": {\"leader\": \"m4\", \"voters\": 3, \"quorum\": true, \"revision\": 14}, \"m4\": {\"leader\": \"m4\", \"voters\": 3, \"quorum\": true, \"revision\": 14}}, \"ok\": true}", "name": "pause-5: precondition (SDK leader_id equals the daemons' own views, a follower is attached)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "pause-5: secrets.set succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "pause-5: secrets.set#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "pause-5: cluster.deploy succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "pause-5: cluster.deploy#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "old m4, sdk now m2, first seen at 4.022397714001272, survivors' own views ['m2']", "name": "pause-5: leader_id differs and names the new leader", "ok": true}
+CHECK {"detail": "[]", "name": "pause-5: apps.list worked throughout (22 calls)", "ok": true}
+CHECK {"detail": "[]", "name": "pause-5: the 10 calls after the leader change all succeed", "ok": true}
+CHECK {"detail": "max 0.25 s, durations [0.06, 0.01, 0.06, 0.03, 0.25, 0.01, 0.1, 0.01, 0.05, 0.02]", "name": "pause-5: the 10 calls each take under 2.0 s", "ok": true}
+EPISODE-END {"change_s": 4.02, "ep": "pause-5", "leader": "m4", "load": [10.81, 11.06], "new": "m2", "reads": {"apps_list": 22, "apps_list_errors": 0, "apps_list_max_s": 4.82, "apps_list_slow_gt2": 1, "status": 22, "status_errors": 0, "status_max_s": 0.0}, "ten": {"errors": 0, "max_s": 0.25}, "writes": {"cluster.deploy": true, "secrets.set": true}}
+EPISODE-START {"ep": "firewall-5", "fault": "firewall", "load_start": 11.06, "round": 5, "uptime_start": "20:26:29 up  8:34,  1 user,  load average: 11.06, 11.89, 10.98"}
+CHECK {"detail": "{\"sdk\": \"m2\", \"views\": {\"m1\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 15}, \"m2\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 15}, \"m4\": {\"leader\": \"m2\", \"voters\": 3, \"quorum\": true, \"revision\": 15}}, \"ok\": true}", "name": "firewall-5: precondition (SDK leader_id equals the daemons' own views, a follower is attached)", "ok": true}
+CHECK {"detail": "0", "name": "firewall-5: the firewall rules are gone after the restore", "ok": true}
+CHECK {"detail": "success at call 1", "name": "firewall-5: cluster.deploy succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 1, keys 1", "name": "firewall-5: cluster.deploy#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "success at call 1", "name": "firewall-5: secrets.set succeeded, or UnavailableError then success (35 s / 30 s)", "ok": true}
+CHECK {"detail": "attempts 2, keys 1", "name": "firewall-5: secrets.set#1 sent at least one request (harness guard)", "ok": true}
+CHECK {"detail": "['31981cd1']", "name": "firewall-5: secrets.set#1 one Idempotency-Key on all 2 attempts", "ok": true}
+CHECK {"detail": "old m2, sdk now m1, first seen at 4.024629930998344, survivors' own views ['m1']", "name": "firewall-5: leader_id differs and names the new leader", "ok": true}
+CHECK {"detail": "[]", "name": "firewall-5: apps.list worked throughout (57 calls)", "ok": true}
+CHECK {"detail": "[]", "name": "firewall-5: the 10 calls after the leader change all succeed", "ok": true}
+CHECK {"detail": "max 0.22 s, durations [0.11, 0.01, 0.06, 0.18, 0.22, 0.11, 0.05, 0.01, 0.02, 0.0]", "name": "firewall-5: the 10 calls each take under 2.0 s", "ok": true}
+EPISODE-END {"change_s": 4.02, "ep": "firewall-5", "leader": "m2", "load": [10.82, 11.38], "new": "m1", "reads": {"apps_list": 57, "apps_list_errors": 0, "apps_list_max_s": 10.51, "apps_list_slow_gt2": 2, "status": 57, "status_errors": 0, "status_max_s": 0.0}, "ten": {"errors": 0, "max_s": 0.22}, "writes": {"cluster.deploy": true, "secrets.set": true}}
+END {"failures": 0, "uptime": "20:27:02 up  8:35,  1 user,  load average: 11.38, 11.84, 10.99"}
+PASS: 0 failures

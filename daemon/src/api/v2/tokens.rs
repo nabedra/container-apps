@@ -51,20 +51,25 @@ pub async fn list(r: Req) -> ApiResult {
     )?;
     super::deploy::read_barrier(&r).await?;
     let page = state.api_tokens(&pagination.request, now_ms())?;
-    let items: Vec<Token> = page
-        .items
-        .iter()
-        .filter_map(|t| {
-            Some(Token {
-                id: t.id.0.clone(),
-                scope: t.scope()?,
-                value: None,
-                bootstrap: None,
-                expires_at: t.expires_at,
-                uses_left: t.uses_left,
-            })
-        })
-        .collect();
+    let mut items: Vec<Token> = Vec::new();
+    for t in &page.items {
+        let Some(scope) = t.scope() else { continue };
+        // A deploy key lists the workloads it can still deploy.
+        let workloads = if scope == Scope::Deploy {
+            Some(state.read(|c| crate::v3::live_grants(c, &t.labels))?)
+        } else {
+            None
+        };
+        items.push(Token {
+            id: t.id.0.clone(),
+            scope,
+            value: None,
+            bootstrap: None,
+            expires_at: t.expires_at,
+            uses_left: t.uses_left,
+            workloads,
+        });
+    }
     ok(&json!({
         "items": items,
         "next_page_token": pagination.next_token(page.next_page_token)?,
@@ -221,6 +226,7 @@ async fn issue(
         bootstrap,
         expires_at,
         uses_left,
+        workloads: (scope == Scope::Deploy).then(|| labels.keys().cloned().collect()),
     };
     let body = serde_json::to_vec(&answer).map_err(Error::internal)?;
     let subject = format!("token/{}", answer.id);

@@ -16,6 +16,7 @@ from ._common import (
     label_query,
     malformed,
     object_of,
+    scrubbed,
     wait_until,
 )
 from ._tokens import issue
@@ -98,6 +99,7 @@ class MachineCollection:
         items = self._transport.paginate(_path(machine_id, "/pods"))
         return items_of(items, lambda item, path: Pod._from_wire(item, path=path))
 
+    @scrubbed
     def invite(
         self,
         *,

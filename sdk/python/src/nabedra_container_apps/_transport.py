@@ -72,7 +72,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Iterator, Literal, Mapping, Sequence, Union
 from urllib.parse import quote
 
-from ._json import NotJSON, decode
+from ._json import NotJSON, decode, decode_at
 from ._key import ApiKey
 from ._version import __version__
 from .errors import (
@@ -116,6 +116,7 @@ MAX_HEAD = 64 * 1024
 MAX_IDLE_CONNECTIONS = 8
 _POLL = 0.1
 _READ = 65536
+_BLANK = " \t\n\r\x0b\x0c"  # what ``bytes.strip()`` strips: a stream line of only these is a keepalive
 _SDK_MAJOR = int(__version__.split(".", 1)[0])
 _SDK_LINE = ".".join(__version__.split(".")[:2])
 
@@ -455,7 +456,11 @@ class _Conn:
         self.cancelled = cancelled
         self.buf = bytearray()
         self.checked = False
-        self.received = 0
+        self.received = 0  # bytes of the answer to the current request
+        # The end, or the error, that a read met after others in the same ``_fill``: the next
+        # ``_fill`` returns or raises it, once the bytes read before it have been used.
+        self.eof = False
+        self.failed: OSError | ValueError | None = None
 
     def send_all(self, head: bytes, body: bytes | None, deadline: float | None) -> None:
         for data in (head, body):
@@ -474,7 +479,13 @@ class _Conn:
                     _wait_io(self.sock, write=True, deadline=deadline, cancelled=self.cancelled)
 
     def _fill(self, deadline: float | None) -> bool:
-        """Reads more bytes into the buffer; ``False`` on EOF."""
+        """Reads more bytes into the buffer: waits for the first, then takes without waiting
+        what else has arrived, up to ``_READ`` bytes in all (one TLS read returns one record, and
+        a stream may come as a record per line). ``False`` on EOF."""
+        if self.failed is not None:
+            raise self.failed
+        if self.eof:
+            return False
         while True:
             if self.cancelled():
                 raise _Cancelled()
@@ -490,8 +501,23 @@ class _Conn:
                 return False
             if not data:
                 return False
-            self.received += len(data)
+            size = len(data)
             self.buf += data
+            try:
+                while size < _READ:
+                    data = self.sock.recv(_READ - size)
+                    if not data:
+                        self.eof = True
+                        break
+                    size += len(data)
+                    self.buf += data
+            except (ssl.SSLWantReadError, ssl.SSLWantWriteError, BlockingIOError):
+                pass  # nothing more has arrived yet
+            except ssl.SSLZeroReturnError:
+                self.eof = True
+            except (OSError, ValueError) as error:
+                self.failed = error
+            self.received += size
             return True
 
     def readline(self, limit: int, deadline: float | None) -> bytes:
@@ -511,17 +537,9 @@ class _Conn:
                 self.buf.clear()
                 return line
 
-    def read_some(self, limit: int, deadline: float | None) -> bytes:
-        """Up to ``limit`` bytes; empty at EOF."""
-        if not self.buf and not self._fill(deadline):
-            return b""
-        data = bytes(self.buf[:limit])
-        del self.buf[:limit]
-        return data
-
     def stale(self) -> bool:
         """An idle kept-alive connection the peer closed or wrote to."""
-        if self.buf:
+        if self.buf or self.eof or self.failed is not None:
             return True
         try:
             if self.sock.pending():
@@ -582,6 +600,7 @@ class _Body:
         self.remaining = 0
         self.chunk_left = 0
         self.after_chunk = False
+        self.trailers = False
         encoding = headers.get("transfer-encoding", "").strip().lower()
         if method == "HEAD" or status in (204, 304) or 100 <= status < 200:
             self.mode = "none"
@@ -602,56 +621,82 @@ class _Body:
         connection = headers.get("connection", "").lower()
         self.reusable = self.mode != "eof" and http11 and "close" not in connection
 
-    def read(self, deadline: float | None) -> bytes:
-        """The next piece of the body; empty at the clean end. Raises ``_Protocol`` when the
-        connection ends before the framing says the body is complete."""
+    def read_into(self, out: bytearray, deadline: float | None) -> bool:
+        """Appends to ``out`` every byte of the body the connection has received, waiting only
+        while that is none; ``False`` at the clean end. Raises ``_Protocol`` when the connection
+        ends before the framing says the body is complete."""
         if self.done:
-            return b""
+            return False
         conn = self.conn
-        if self.mode == "length":
-            data = conn.read_some(min(self.remaining, _READ), deadline)
-            if not data:
-                raise _Protocol("the answer ended before its declared length")
-            self.remaining -= len(data)
-            self.done = self.remaining == 0
-            return data
-        if self.mode == "eof":
-            data = conn.read_some(_READ, deadline)
-            if not data:
-                self.done = True
-            return data
-        while self.chunk_left == 0:
-            if self.after_chunk:
-                if conn.readline(16, deadline).rstrip(b"\r\n") != b"":
-                    raise _Protocol("the answer has a malformed chunk")
-                self.after_chunk = False
-            line = conn.readline(4096, deadline)
-            if not line.endswith(b"\n"):
-                raise _Protocol("the answer ended inside its chunked body")
-            size_text = line.split(b";", 1)[0].strip()
-            try:
-                size = int(size_text, 16)
-            except ValueError:
-                raise _Protocol("the answer has a malformed chunk size") from None
-            if size < 0:
-                raise _Protocol("the answer has a malformed chunk size")
-            if size == 0:
-                while True:
-                    trailer = conn.readline(MAX_HEAD, deadline)
-                    if not trailer.endswith(b"\n"):
+        buf = conn.buf
+        if self.mode == "chunked":
+            size = len(out)
+            while True:
+                self._unchunk(out)
+                if len(out) > size or self.done:
+                    return len(out) > size
+                if not conn._fill(deadline):
+                    if self.chunk_left:
+                        raise _Protocol("the answer ended inside a chunk")
+                    if self.trailers:
                         raise _Protocol("the answer ended inside its trailers")
-                    if trailer.rstrip(b"\r\n") == b"":
-                        break
-                self.done = True
-                return b""
-            self.chunk_left = size
-        data = conn.read_some(min(self.chunk_left, _READ), deadline)
-        if not data:
-            raise _Protocol("the answer ended inside a chunk")
-        self.chunk_left -= len(data)
-        if self.chunk_left == 0:
-            self.after_chunk = True
-        return data
+                    raise _Protocol("the answer ended inside its chunked body")
+        if not buf and not conn._fill(deadline):
+            if self.mode == "length":
+                raise _Protocol("the answer ended before its declared length")
+            self.done = True
+            return False
+        take = len(buf) if self.mode == "eof" else min(self.remaining, len(buf))
+        out += buf[:take]
+        del buf[:take]
+        if self.mode == "length":
+            self.remaining -= take
+            self.done = self.remaining == 0
+        return True
+
+    def _unchunk(self, out: bytearray) -> None:
+        """Moves the chunk data in the connection's buffer to ``out``, reading the chunk framing
+        in place (a log stream may send a chunk per line). A fault in the framing after some
+        data raises at the next call, so the data before it is used first."""
+        buf = self.conn.buf
+        pos, size, start = 0, len(buf), len(out)
+        try:
+            while pos < size and not self.done:
+                if self.chunk_left:
+                    take = min(self.chunk_left, size - pos)
+                    out += buf[pos:pos + take]
+                    pos += take
+                    self.chunk_left -= take
+                    self.after_chunk = self.chunk_left == 0
+                    continue
+                end = buf.find(b"\n", pos)
+                if end < 0:
+                    if size - pos > (16 if self.after_chunk else MAX_HEAD if self.trailers else 4096):
+                        raise _Protocol("a line of the answer is too long")
+                    break
+                blank = buf.count(b"\r", pos, end) == end - pos  # nothing but "\r" before the "\n"
+                if self.after_chunk:
+                    if not blank:
+                        raise _Protocol("the answer has a malformed chunk")
+                    self.after_chunk = False
+                elif self.trailers:
+                    self.done = blank
+                else:
+                    semi = buf.find(b";", pos, end)
+                    try:
+                        chunk = int(buf[pos:end if semi < 0 else semi], 16)
+                    except ValueError:
+                        raise _Protocol("the answer has a malformed chunk size") from None
+                    if chunk < 0:
+                        raise _Protocol("the answer has a malformed chunk size")
+                    self.chunk_left = chunk
+                    self.trailers = chunk == 0
+                pos = end + 1
+        except _Protocol:
+            if len(out) == start:
+                raise
+            # ``pos`` is still at the faulty line, which the next call reads again.
+        del buf[:pos]
 
 
 # ── answers ─────────────────────────────────────────────────────────────────────────────────
@@ -744,7 +789,12 @@ class Stream:
         self._reader = reader
         self._idle = idle
         self._replace_invalid = replace_invalid
+        # Body bytes after the lines of ``_text``; at most one line and one read.
         self._pending = bytearray()
+        # The whole lines the last read completed, decoded at once, and where the next begins:
+        # a line is read from it in place, which costs much less per line than a copy each.
+        self._text = ""
+        self._start = 0
         # The body ended cleanly; what is left in ``_pending`` is its last, unterminated line.
         self._eof = False
         self._lock = threading.Lock()
@@ -776,15 +826,49 @@ class Stream:
                 if self._closed or self._done:
                     self._release()
                     raise StopIteration
-                index = self._pending.find(b"\n")
-                if index >= 0 or (self._eof and self._pending):
+                text, start = self._text, self._start
+                if start < len(text):
+                    end = text.find("\n", start)
+                    self._start = end + 1
+                    if text[start] in _BLANK and not text[start:end].strip(_BLANK):
+                        continue
+                    try:
+                        value = decode_at(text, start, end)
+                    except NotJSON as error:
+                        failure = self._not_json(error)
+                        break
+                    if isinstance(value, dict) and len(value) == 1 and isinstance(value.get("error"), dict):
+                        failure = self._transport._wire_error(None, value, self.request_id, ())
+                        break
+                    return value
+                pending = self._pending
+                self._text = ""
+                index = -1
+                cut = pending.rfind(b"\n") + 1
+                if cut:
+                    # Every whole line that has arrived, decoded at once.
+                    try:
+                        self._text = pending[:cut].decode("utf-8", "replace" if self._replace_invalid else "strict")
+                    except UnicodeDecodeError as error:
+                        # Without ``replace_invalid``: only the lines before the first one that
+                        # is not UTF-8. That one, once it comes first, is read alone below.
+                        cut = pending.rfind(b"\n", 0, error.start) + 1
+                        self._text = pending[:cut].decode("utf-8")
+                        if not cut:
+                            index = pending.find(b"\n")
+                    self._start = 0
+                    del pending[:cut]
+                    if cut:
+                        continue
+                if index >= 0 or (self._eof and pending):
+                    # A line read alone: one that is not UTF-8, or the last, unterminated one.
                     last = index < 0
                     if last:
-                        raw = bytes(self._pending)
-                        self._pending.clear()
+                        raw = bytes(pending)
+                        pending.clear()
                     else:
-                        raw = bytes(self._pending[:index])
-                        del self._pending[: index + 1]
+                        raw = bytes(pending[:index])
+                        del pending[: index + 1]
                     raw = raw.rstrip(b"\r")
                     if not raw.strip():
                         continue
@@ -796,28 +880,23 @@ class Stream:
                             self.broken = True
                             failure = TransportError(f"the stream from {self._transport.endpoint} ended inside a line")
                             break
-                        failure = self._transport.mask_error(
-                            _malformed_answer(
-                                f"the stream from {self._transport.endpoint} sent a line that is not JSON: {error.reason}",
-                                request_id=self.request_id,
-                            )
-                        )
+                        failure = self._not_json(error)
                         break
-                    if isinstance(value, dict) and set(value) == {"error"} and isinstance(value["error"], dict):
+                    if isinstance(value, dict) and len(value) == 1 and isinstance(value.get("error"), dict):
                         failure = self._transport._wire_error(None, value, self.request_id, ())
                         break
                     return value
                 if self._eof:
                     self._release()
                     raise StopIteration
-                if len(self._pending) > MAX_LINE:
+                if len(pending) > MAX_LINE:
                     failure = TransportError(f"the stream from {self._transport.endpoint} sent a line that is too long")
                     break
                 problem: str | None = None
                 cancelled = False
                 try:
                     deadline = None if self._idle is None else time.monotonic() + self._idle
-                    data = self._reader.read(deadline)
+                    more = self._reader.read_into(pending, deadline)
                 except _Cancelled:
                     cancelled = True
                 except _Deadline:
@@ -836,16 +915,22 @@ class Stream:
                     self.broken = True
                     failure = TransportError(f"the stream from {self._transport.endpoint} broke: {problem}")
                     break
-                if not data:
+                if not more:
                     # The body is complete: release the connection now, then read what is left.
                     self._eof = True
                     conn, self._conn = self._conn, None
                     if conn is not None:
                         conn.close()
-                    continue
-                self._pending += data
             self._release()
         raise failure
+
+    def _not_json(self, error: NotJSON) -> ContainerAppsError:
+        return self._transport.mask_error(
+            _malformed_answer(
+                f"the stream from {self._transport.endpoint} sent a line that is not JSON: {error.reason}",
+                request_id=self.request_id,
+            )
+        )
 
     def close(self) -> None:
         """Ends the stream and releases its connection; safe from any thread, idempotent."""
@@ -1193,6 +1278,7 @@ class Transport:
             except (OSError, ValueError, _Deadline, _Protocol) as error:
                 failure = _AttemptFailed(f"cannot connect to {self.endpoint}: {_describe(error)}", sent=False)
             if conn is not None:
+                conn.received = 0
                 conn.send_all(self._head(method, target, payload, key, if_match, stream), payload, deadline)
                 sent = True
                 status, headers, http11 = _read_head(conn, deadline)
@@ -1202,20 +1288,14 @@ class Transport:
                     answer = _Answer(status, headers, conn=conn, reader=reader)
                     conn = None
                     return answer
-                chunks: list[bytes] = []
-                size = 0
-                while True:
-                    data = reader.read(deadline)
-                    if not data:
-                        break
-                    size += len(data)
-                    if size > MAX_BODY:
+                body = bytearray()
+                while reader.read_into(body, deadline):
+                    if len(body) > MAX_BODY:
                         raise _Protocol("the answer is too large")
-                    chunks.append(data)
                 if reader.reusable and not stream and not (payload is not None and status >= 300):
                     self._give_back(conn)
                     conn = None
-                return _Answer(status, headers, b"".join(chunks))
+                return _Answer(status, headers, bytes(body))
         except (OSError, ValueError, _Deadline, _Protocol) as error:
             fresh = reused and conn is not None and conn.received == 0
             failure = _AttemptFailed(f"{_describe(error)} talking to {self.endpoint}", sent=sent, fresh=fresh)
@@ -1247,6 +1327,10 @@ class Transport:
         last_error: ContainerAppsError | None = None  # the error of the last answer (503 or 504)
         unknown_answer: ContainerAppsError | None = None  # the error of the last 504 answer
         verify_failure: str | None = None
+        # One free resend per call. Its failed request is not an attempt, but whether it may
+        # have reached the daemon still decides the class of the error.
+        fresh_used = False
+        free: list[str] = []
         while len(outcomes) < attempts:
             if outcomes:
                 delay = BACKOFF_SECONDS[min(len(outcomes), len(BACKOFF_SECONDS)) - 1] * (1 + random.uniform(0, JITTER))
@@ -1260,7 +1344,6 @@ class Transport:
                 break
             deadline = min(now + self.timeout, call_deadline)
             answer: _Answer | None = None
-            fresh_used = False
             cancelled = False
             while True:
                 try:
@@ -1268,6 +1351,7 @@ class Transport:
                 except _AttemptFailed as failure:
                     if failure.fresh and not fresh_used and time.monotonic() < deadline:
                         fresh_used = True
+                        free.append("reached" if failure.sent else "unreached")
                         continue
                     outcomes.append("reached" if failure.sent else "unreached")
                     last_detail = failure.detail
@@ -1320,7 +1404,8 @@ class Transport:
             raise _exhausted(
                 TransportError(f"{method} {path}: the call's time budget ran out before an attempt to {self.endpoint}")
             )
-        if all(outcome == "unavailable" for outcome in outcomes) and last_error is not None:
+        known = outcomes + free
+        if all(outcome == "unavailable" for outcome in known) and last_error is not None:
             if isinstance(last_error, UnavailableError):
                 raise _exhausted(last_error)
             raise _exhausted(
@@ -1329,7 +1414,7 @@ class Transport:
                 )
             )
         request_id = last_error.request_id if last_error is not None else None
-        if write == "non_repeatable" and "reached" in outcomes:
+        if write == "non_repeatable" and "reached" in known:
             if unknown_answer is not None:
                 # The daemon itself said the outcome is unknown (504): its answer is the error,
                 # with its code, message, request ID and status.
@@ -1360,7 +1445,8 @@ class Transport:
     def mask(self, text: str, redact: Sequence[str] = ()) -> str:
         """``text`` with the API key, every non-empty string of ``redact`` and the components of
         each (an issued key's or join token's parts, ``_key.components``) replaced by ``***``, raw,
-        JSON-escaped up to three times or percent-encoded (``_key.mask``)."""
+        JSON-escaped up to three times, in base64 (standard or URL-safe, from 6 bytes of UTF-8 on)
+        or percent-encoded (``_key.mask``)."""
         return self._key.redact(text, redact)
 
     def mask_error(self, error: ContainerAppsError, redact: Sequence[str] = ()) -> ContainerAppsError:

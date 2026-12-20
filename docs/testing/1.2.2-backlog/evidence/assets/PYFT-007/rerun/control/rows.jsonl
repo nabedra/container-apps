@@ -1,0 +1,3 @@
+{"case": "P1", "wait": "wait_ready", "form": "20s", "n": 1, "status": "watchdog", "cls": null, "dep_state": null, "seconds": 120.001, "message": null, "state_raw": null, "state_after": null, "targets": null}
+{"case": "P1", "wait": "runs.wait", "form": "20s", "n": 1, "status": "watchdog", "cls": null, "seconds": 120.001, "message": null, "state_after": null}
+{"case": "P1", "wait": "drain", "form": "20s", "n": 1, "status": "watchdog", "cls": null, "seconds": 120.001, "message": null, "machine": "m3", "machine_state": "draining", "drain_state": "running", "drain_reason": null, "pin": [["m3", "ready", true]]}

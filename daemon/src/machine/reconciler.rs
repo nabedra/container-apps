@@ -1010,13 +1010,21 @@ fn attempt_status(
     status: InstanceStatus,
 ) {
     // PullingImage and Starting commit as Scheduled. Keep a failed allocation Failed while
-    // retrying so a continued failure does not create another pod.failed event. Health or
-    // the job runner reports a successful start independently.
+    // retrying so a continued failure does not create another pod.failed event, and a pod
+    // waiting for a volume to mount pending with its reason. Health or the job runner reports
+    // a successful start independently.
     if alloc.record.status != CommittedStatus::Failed
         && ctx
             .status
             .last(&key.instance, key.generation, key.allocated_at)
-            .is_none_or(|last| last.status != InstanceStatus::Failed)
+            .is_none_or(|last| {
+                last.status != InstanceStatus::Failed
+                    && !(last.status == InstanceStatus::Scheduled
+                        && last
+                            .message
+                            .as_deref()
+                            .is_some_and(super::volumes::mount_failed))
+            })
     {
         send(ctx, memory, report(key, status));
     }
@@ -1129,6 +1137,10 @@ async fn create_and_start(
     } else {
         ctx.runtime.start(&id).await?;
     }
+    // Before anything else: the pod runs unguarded until its interface is bound.
+    ctx.net
+        .guard_pods(&[(id.clone(), alloc.record.ip)], true)
+        .await;
     if super::joblogs::is_job(&key.instance) {
         ctx.job_started.send_modify(|n| *n = n.wrapping_add(1));
     }
@@ -1209,6 +1221,24 @@ fn record_start_error(
 ) {
     tracing::warn!(instance = %key.instance, generation = key.generation,
         "start failed: {}", e.message);
+    // A volume of an app's pod that cannot be mounted here (yet) leaves the pod pending with
+    // the reason, tried again under backoff, so it starts once the disk appears or mounts.
+    // A rollout that never mounts still fails at its 10-minute deadline with this message
+    // (`crate::reconciler::rollout::plan`). A run's attempt fails as before.
+    if super::volumes::mount_failed(&e.message) && !super::joblogs::is_job(&key.instance) {
+        set_backoff(ctx, memory, key);
+        let said = memory.reported.get(key) == Some(&InstanceStatus::Scheduled)
+            && memory
+                .waits
+                .get(key)
+                .is_some_and(|m| m.as_deref() == Some(e.message.as_str()));
+        if !said {
+            let mut r = report(key, InstanceStatus::Scheduled);
+            r.message = Some(e.message);
+            send(ctx, memory, r);
+        }
+        return;
+    }
     start_failed(ctx, memory, key, format!("start failed: {}", e.message));
 }
 
@@ -1828,6 +1858,16 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             }
             match ctx.runtime.list().await {
                 Ok(observed) => {
+                    // (1.2.2) Guards for running pods that lack one (a daemon restart, an
+                    // upgrade, a flushed table), and none for interfaces that are gone.
+                    let block = view.record.block.trunc();
+                    let running: Vec<_> = observed
+                        .iter()
+                        .filter(|c| c.state == ContainerState::Running)
+                        .filter_map(|c| Some((c.id.clone(), c.ip?)))
+                        .filter(|(_, ip)| block.contains(ip))
+                        .collect();
+                    ctx.net.guard_pods(&running, false).await;
                     let now = now_ms();
                     if let Err(error) = super::start_occurrences::recover(&ctx, &observed).await {
                         tracing::warn!(%error, "could not recover observed pod restarts");

@@ -1,0 +1,130 @@
+{"ts": 1797440410517683000, "msg": "2026-12-16T17:00:10.517676Z  INFO openraft::engine::engine_impl: a quorum granted my vote"}
+{"ts": 1797440411046465000, "msg": "2026-12-16T17:00:11.046375Z  INFO nca::audit: audit action=\"cluster.initialised\" subject=\"cluster/a4d6dd91-e930-44a0-9f0f-1f8be7520eb4\" actor=\"local\" outcome=\"ok\" request_id=\"req_bfe805120e7b4ea592325cca33e32ba0\""}
+{"ts": 1797440411294623000, "msg": "2026-12-16T17:00:11.294613Z  INFO openraft::engine::engine_impl: a quorum granted my vote"}
+{"ts": 1797440411425670000, "msg": "2026-12-16T17:00:11.425623Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=2"}
+{"ts": 1797440415399783000, "msg": "2026-12-16T17:00:15.399576Z  INFO nca::audit: audit action=\"token.created\" subject=\"token/377753a73424\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_04b4f0c339294a579ab36354fbaacb0c\""}
+{"ts": 1797440415457945000, "msg": "2026-12-16T17:00:15.457870Z  INFO nca::audit: audit action=\"token.confirmed\" subject=\"token/377753a73424\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_ef174a1b695d4efd89723b3042b61a7e\""}
+{"ts": 1797440416126311000, "msg": "2026-12-16T17:00:16.126242Z  INFO nca::audit: audit action=\"machine.joined\" subject=\"machine/0000000000000002\" actor=\"token/377753a73424\" outcome=\"ok\" request_id=\"req_e44d2f095ae04721a4f913aadaea6d78\""}
+{"ts": 1797440417543146000, "msg": "2026-12-16T17:00:17.543081Z  INFO nca::audit: audit action=\"token.created\" subject=\"token/5e6009e57e60\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_29904e6867df4814b0018aad4d6d1ade\""}
+{"ts": 1797440417573675000, "msg": "2026-12-16T17:00:17.573185Z  INFO nca::audit: audit action=\"token.confirmed\" subject=\"token/5e6009e57e60\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_8268a51f3dda411d9170721a6da2cc88\""}
+{"ts": 1797440417919855000, "msg": "2026-12-16T17:00:17.919796Z  INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=2 without_ms=6618"}
+{"ts": 1797440418260512000, "msg": "2026-12-16T17:00:18.260446Z  INFO nca::audit: audit action=\"machine.joined\" subject=\"machine/0000000000000003\" actor=\"token/5e6009e57e60\" outcome=\"ok\" request_id=\"req_5fa2b2051d7f4724a492714dd2ed5d91\""}
+{"ts": 1797440419656467000, "msg": "2026-12-16T17:00:19.656397Z  INFO nca::audit: audit action=\"token.created\" subject=\"token/019edb6a3874\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_1ae0c3d7f9b54500bf2fca5813fe5f6f\""}
+{"ts": 1797440419688977000, "msg": "2026-12-16T17:00:19.688898Z  INFO nca::audit: audit action=\"token.confirmed\" subject=\"token/019edb6a3874\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_2f74c7e2c9674a18a41c24064aef23b7\""}
+{"ts": 1797440420786722000, "msg": "2026-12-16T17:00:20.786595Z  INFO nca::audit: audit action=\"machine.joined\" subject=\"machine/0000000000000004\" actor=\"token/019edb6a3874\" outcome=\"ok\" request_id=\"req_9eaaa5a6b84143d4a1478774f62b14f6\""}
+{"ts": 1797440424982055000, "msg": "2026-12-16T17:00:24.981968Z  INFO nca::audit: audit action=\"token.created\" subject=\"token/31c773f4e9fc\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_fa4b529441e74564ac263f1b3ddf8f0d\""}
+{"ts": 1797440425143868000, "msg": "2026-12-16T17:00:25.143776Z  INFO nca::audit: audit action=\"token.confirmed\" subject=\"token/31c773f4e9fc\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_661aa2644ca341ffbe8108eecb2012d2\""}
+{"ts": 1797440426311420000, "msg": "2026-12-16T17:00:26.311352Z  INFO nca::audit: audit action=\"machine.joined\" subject=\"machine/0000000000000005\" actor=\"token/31c773f4e9fc\" outcome=\"ok\" request_id=\"req_3fbc1ebe89654408b68bcafb2d52d20f\""}
+{"ts": 1797440428948295000, "msg": "2026-12-16T17:00:28.948214Z  INFO nca::audit: audit action=\"token.created\" subject=\"token/102172a35981\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_60ae85b99fa24d41ac2c0d5ff0739436\""}
+{"ts": 1797440429461870000, "msg": "2026-12-16T17:00:29.461789Z  INFO nca::audit: audit action=\"token.confirmed\" subject=\"token/102172a35981\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_e32eeb17c0f14a3f9c883178b1b90494\""}
+{"ts": 1797440430431461000, "msg": "2026-12-16T17:00:30.431373Z  INFO nca::audit: audit action=\"machine.joined\" subject=\"machine/0000000000000006\" actor=\"token/102172a35981\" outcome=\"ok\" request_id=\"req_a3fe110f86f44ff8b41390506fd8b4ab\""}
+{"ts": 1797440433328727000, "msg": "2026-12-16T17:00:33.328655Z  INFO nca::audit: audit action=\"token.created\" subject=\"token/639d509f22b9\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_a3e74f0ce8d941eba7015869b3626d02\""}
+{"ts": 1797440433380799000, "msg": "2026-12-16T17:00:33.380726Z  INFO nca::audit: audit action=\"token.confirmed\" subject=\"token/639d509f22b9\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_11f1e8e91f02467ab08d1201f972c0cc\""}
+{"ts": 1797440434137698000, "msg": "2026-12-16T17:00:34.137480Z  INFO nca::audit: audit action=\"machine.joined\" subject=\"machine/0000000000000007\" actor=\"token/639d509f22b9\" outcome=\"ok\" request_id=\"req_58dacc269c9d4f7189e502cc59a95df8\""}
+{"ts": 1797440435266777000, "msg": "2026-12-16T17:00:35.266694Z  INFO nca::audit: audit action=\"token.created\" subject=\"token/66ad27dbf7a9\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_92cdfff305ff496e87704bafeecb285d\""}
+{"ts": 1797440435279895000, "msg": "2026-12-16T17:00:35.279819Z  INFO nca::audit: audit action=\"token.confirmed\" subject=\"token/66ad27dbf7a9\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_e2d30f04820349c7b6eacc8c8536eedc\""}
+{"ts": 1797440435914999000, "msg": "2026-12-16T17:00:35.914934Z  INFO nca::audit: audit action=\"machine.joined\" subject=\"machine/0000000000000008\" actor=\"token/66ad27dbf7a9\" outcome=\"ok\" request_id=\"req_1ad2a4130e9542bd8585a4ab9ea0e2fb\""}
+{"ts": 1797440436793576000, "msg": "2026-12-16T17:00:36.793493Z  INFO nca::audit: audit action=\"token.created\" subject=\"token/dbfa3e90059a\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_9e96cdfd7bd346198328c11e79bea81c\""}
+{"ts": 1797440436809225000, "msg": "2026-12-16T17:00:36.809155Z  INFO nca::audit: audit action=\"token.confirmed\" subject=\"token/dbfa3e90059a\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_e1ef19f5b29a43eab4e634846b2737e6\""}
+{"ts": 1797440437479929000, "msg": "2026-12-16T17:00:37.479861Z  INFO nca::audit: audit action=\"machine.joined\" subject=\"machine/0000000000000009\" actor=\"token/dbfa3e90059a\" outcome=\"ok\" request_id=\"req_b9fc77da3f2f41afb9d7cfae36ad437b\""}
+{"ts": 1797440459453128000, "msg": "2026-12-16T17:00:59.452974Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440459453128000, "msg": "2026-12-16T17:00:59.452969Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440459858569000, "msg": "2026-12-16T17:00:59.705010Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440459957141000, "msg": "2026-12-16T17:00:59.957015Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440475402660000, "msg": "2026-12-16T17:01:15.402550Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440475703871000, "msg": "2026-12-16T17:01:15.702095Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440475953081000, "msg": "2026-12-16T17:01:15.953010Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440476205172000, "msg": "2026-12-16T17:01:16.205054Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440522202456000, "msg": "2026-12-16T17:02:02.202372Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440522202456000, "msg": "2026-12-16T17:02:02.202385Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440522502680000, "msg": "2026-12-16T17:02:02.502570Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440522502680000, "msg": "2026-12-16T17:02:02.502559Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440532769231000, "msg": "2026-12-16T17:02:12.766928Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader within its lease task=\"housekeeping\" term=2"}
+{"ts": 1797440532796780000, "msg": "2026-12-16T17:02:12.795218Z  INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=2 without_ms=2625"}
+{"ts": 1797440885138689000, "msg": "2026-12-16T17:08:05.138566Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440885352359000, "msg": "2026-12-16T17:08:05.352266Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440885389872000, "msg": "2026-12-16T17:08:05.389724Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440885652159000, "msg": "2026-12-16T17:08:05.652027Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440885652159000, "msg": "2026-12-16T17:08:05.652035Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440915208094000, "msg": "2026-12-16T17:08:35.208009Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440915253066000, "msg": "2026-12-16T17:08:35.252982Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440915459320000, "msg": "2026-12-16T17:08:35.459171Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440915504853000, "msg": "2026-12-16T17:08:35.504772Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440915710333000, "msg": "2026-12-16T17:08:35.710214Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440915802578000, "msg": "2026-12-16T17:08:35.802462Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440915962155000, "msg": "2026-12-16T17:08:35.962006Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440916102218000, "msg": "2026-12-16T17:08:36.102142Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440916214731000, "msg": "2026-12-16T17:08:36.214152Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440916353196000, "msg": "2026-12-16T17:08:36.353132Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797440916465553000, "msg": "2026-12-16T17:08:36.465351Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441072958991000, "msg": "2026-12-16T17:11:12.958896Z  INFO nca::audit: audit action=\"machine.removed\" subject=\"machine/0000000000000004\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_02b4ae8e285a4d349bd4e7e171078e52\""}
+{"ts": 1797441096502954000, "msg": "2026-12-16T17:11:36.502754Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441113252890000, "msg": "2026-12-16T17:11:53.252808Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441113504124000, "msg": "2026-12-16T17:11:53.503961Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441119522442000, "msg": "2026-12-16T17:11:59.522351Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441120166743000, "msg": "2026-12-16T17:12:00.166122Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441182220037000, "msg": "2026-12-16T17:13:02.219078Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441261353210000, "msg": "2026-12-16T17:14:21.353099Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441261743910000, "msg": "2026-12-16T17:14:21.604871Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441261855755000, "msg": "2026-12-16T17:14:21.855629Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441262106899000, "msg": "2026-12-16T17:14:22.106717Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441262357759000, "msg": "2026-12-16T17:14:22.357554Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441262609585000, "msg": "2026-12-16T17:14:22.608723Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441263126391000, "msg": "2026-12-16T17:14:23.123707Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441306743087000, "msg": "2026-12-16T17:15:06.742837Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441307007160000, "msg": "2026-12-16T17:15:07.005503Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441307256414000, "msg": "2026-12-16T17:15:07.256297Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441307507866000, "msg": "2026-12-16T17:15:07.507782Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441348102672000, "msg": "2026-12-16T17:15:48.102581Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441348353942000, "msg": "2026-12-16T17:15:48.353797Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441348652647000, "msg": "2026-12-16T17:15:48.652482Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441348904120000, "msg": "2026-12-16T17:15:48.903908Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441349154939000, "msg": "2026-12-16T17:15:49.154765Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441349405372000, "msg": "2026-12-16T17:15:49.405196Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441352453862000, "msg": "2026-12-16T17:15:52.453770Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441379552578000, "msg": "2026-12-16T17:16:19.552451Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441379804200000, "msg": "2026-12-16T17:16:19.803944Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441380055530000, "msg": "2026-12-16T17:16:20.055374Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441391052426000, "msg": "2026-12-16T17:16:31.052342Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441391353769000, "msg": "2026-12-16T17:16:31.353598Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441391604345000, "msg": "2026-12-16T17:16:31.604162Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441391857689000, "msg": "2026-12-16T17:16:31.857121Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441398655084000, "msg": "2026-12-16T17:16:38.653217Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441398905455000, "msg": "2026-12-16T17:16:38.904696Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441399155965000, "msg": "2026-12-16T17:16:39.155753Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441399497519000, "msg": "2026-12-16T17:16:39.494803Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441399745590000, "msg": "2026-12-16T17:16:39.745428Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441399996612000, "msg": "2026-12-16T17:16:39.996465Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441416852849000, "msg": "2026-12-16T17:16:56.852778Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441416852849000, "msg": "2026-12-16T17:16:56.852785Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441417103334000, "msg": "2026-12-16T17:16:57.103198Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441417103334000, "msg": "2026-12-16T17:16:57.103209Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441426002331000, "msg": "2026-12-16T17:17:06.002250Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441426253881000, "msg": "2026-12-16T17:17:06.253747Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441426504698000, "msg": "2026-12-16T17:17:06.504560Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441426755482000, "msg": "2026-12-16T17:17:06.755333Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441427006417000, "msg": "2026-12-16T17:17:07.006269Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441427258012000, "msg": "2026-12-16T17:17:07.257865Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441427508376000, "msg": "2026-12-16T17:17:07.508215Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))"}
+{"ts": 1797441429983430000, "msg": "2026-12-16T17:17:09.975353Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: raft rpc timed out } })))"}
+{"ts": 1797441429986816000, "msg": "2026-12-16T17:17:09.985139Z  INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=2 without_ms=2356"}
+{"ts": 1797441430289709000, "msg": "2026-12-16T17:17:10.289388Z  INFO openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) is shutdown."}
+{"ts": 1797441430289709000, "msg": "2026-12-16T17:17:10.289583Z  INFO openraft::core::heartbeat::worker: HeartbeatWorker finished with result: Err(ReceivedShutdown)"}
+{"ts": 1797441430290908000, "msg": "2026-12-16T17:17:10.289817Z  INFO openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) is shutdown."}
+{"ts": 1797441430290908000, "msg": "2026-12-16T17:17:10.289825Z  INFO openraft::core::heartbeat::worker: HeartbeatWorker finished with result: Err(ReceivedShutdown)"}
+{"ts": 1797441599248867000, "msg": "2026-12-16T17:19:59.248649Z  INFO openraft::engine::engine_impl: a quorum granted my vote"}
+{"ts": 1797441599380489000, "msg": "2026-12-16T17:19:59.362012Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=4"}
+{"ts": 1797441599380489000, "msg": "2026-12-16T17:19:59.374595Z  WARN nabedra_container_apps::leader: start_term failed: unavailable: not the leader: no quorum confirmed this leader: has to forward request to: None, None task=\"jobs\" term=4"}
+{"ts": 1797441599380489000, "msg": "2026-12-16T17:19:59.374718Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader: has to forward request to: None, None task=\"webhook-delivery\" term=4"}
+{"ts": 1797441599380489000, "msg": "2026-12-16T17:19:59.374741Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader: has to forward request to: None, None task=\"housekeeping\" term=4"}
+{"ts": 1797441599943175000, "msg": "2026-12-16T17:19:59.943101Z  INFO openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) is shutdown."}
+{"ts": 1797441599943175000, "msg": "2026-12-16T17:19:59.943122Z  INFO openraft::core::heartbeat::worker: HeartbeatWorker finished with result: Err(ReceivedShutdown)"}
+{"ts": 1797441599943175000, "msg": "2026-12-16T17:19:59.943131Z  INFO openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) is shutdown."}
+{"ts": 1797441599943175000, "msg": "2026-12-16T17:19:59.943135Z  INFO openraft::core::heartbeat::worker: HeartbeatWorker finished with result: Err(ReceivedShutdown)"}
+{"ts": 1797441603471771000, "msg": "2026-12-16T17:20:03.471694Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader in time task=\"webhook-delivery\" term=4"}
+{"ts": 1797441603472170000, "msg": "2026-12-16T17:20:03.471849Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader within its lease task=\"webhook-delivery\" term=4"}
+{"ts": 1797441603572615000, "msg": "2026-12-16T17:20:03.572536Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader within its lease task=\"webhook-delivery\" term=4"}
+{"ts": 1797441603713200000, "msg": "2026-12-16T17:20:03.672348Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader within its lease task=\"webhook-delivery\" term=4"}
+{"ts": 1797441603772480000, "msg": "2026-12-16T17:20:03.772396Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader within its lease task=\"webhook-delivery\" term=4"}
+{"ts": 1797441603872806000, "msg": "2026-12-16T17:20:03.872720Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader within its lease task=\"webhook-delivery\" term=4"}
+{"ts": 1797441861139098000, "msg": "2026-12-16T17:24:21.139034Z  INFO nca::audit: audit action=\"machine.removed\" subject=\"machine/0000000000000007\" actor=\"token/864b6e69f13a\" outcome=\"ok\" request_id=\"req_94de98a74eec44d085931975f84c2001\""}

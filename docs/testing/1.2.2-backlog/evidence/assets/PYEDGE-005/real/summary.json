@@ -1,0 +1,87 @@
+{
+ "cluster_after": {
+  "apps": 0,
+  "revision": 430
+ },
+ "groups": {
+  "C": {
+   "cases": 10,
+   "ok": 10
+  },
+  "D-app": {
+   "cases": 20,
+   "ok": 20
+  },
+  "D-job": {
+   "cases": 10,
+   "ok": 10
+  },
+  "D-machine_scale": {
+   "cases": 3,
+   "ok": 3
+  },
+  "D-prices": {
+   "cases": 3,
+   "ok": 3
+  },
+  "D-webhook": {
+   "cases": 3,
+   "ok": 3
+  },
+  "J": {
+   "cases": 3,
+   "ok": 3
+  },
+  "M": {
+   "cases": 10,
+   "ok": 10
+  },
+  "MD": {
+   "cases": 3,
+   "ok": 3
+  },
+  "P": {
+   "cases": 3,
+   "ok": 3
+  },
+  "Q-body": {
+   "cases": 3,
+   "ok": 3
+  },
+  "Q-header": {
+   "cases": 3,
+   "ok": 3
+  },
+  "R": {
+   "cases": 10,
+   "ok": 10
+  },
+  "S": {
+   "cases": 1,
+   "ok": 1
+  },
+  "V1": {
+   "cases": 5,
+   "ok": 5
+  },
+  "V2": {
+   "cases": 3,
+   "ok": 3
+  },
+  "W": {
+   "cases": 3,
+   "ok": 3
+  },
+  "X": {
+   "cases": 3,
+   "ok": 3
+  }
+ },
+ "load_end": [
+  9.02685546875,
+  13.42626953125,
+  15.408203125
+ ],
+ "sdk": "/home/dev/nca123/t3/sdk/python/src/nabedra_container_apps",
+ "tag": "r"
+}

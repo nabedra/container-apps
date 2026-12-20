@@ -1,0 +1,34 @@
+PASS T.victim_read_not_ready {"T_nr": 1797442133.0592115, "T_nr_after": 1797442133.067984, "after_toggle_s": 10.703}
+PASS T.victim_read_ready_again {"T_r": 1797442158.1002297, "T_r_after": 1797442158.1050248, "after_toggle_s": 5.016}
+PASS (info) T.polling_every_200ms_or_faster {"polls": 2197, "median_interval_s": 0.1001, "p99_interval_s": 0.1019, "max_interval_s": 0.925, "polls_over_200ms": 1}
+PASS (info) T.sampling_ns {"samples": 2189, "median_gap_s": 0.1, "max_gap_s": 0.202}
+PASS (info) T.sampling_gw {"samples": 2191, "median_gap_s": 0.1, "max_gap_s": 0.2}
+PASS (info) T.sampling_gh {"samples": 1096, "median_gap_s": 0.2, "max_gap_s": 0.295}
+PASS (info) T.sampling_ga {"samples": 1096, "median_gap_s": 0.2, "max_gap_s": 0.296}
+PASS F1.baseline_ns {"samples": 952, "not_exactly_3": 0, "example": null, "ttl_min": 5, "full": true}
+PASS F1.baseline_ns_at_least_100_samples {"samples": 952}
+PASS F1.baseline_gw {"samples": 952, "not_exactly_3": 0, "example": null, "ttl_min": 5, "full": true}
+PASS F1.baseline_gw_at_least_100_samples {"samples": 952}
+PASS (info) F1.baseline_gh {"samples": 476, "not_exactly_3": 0, "example": null, "ttl_min": null, "full": true}
+PASS (info) F1.baseline_ga {"samples": 476, "not_exactly_3": 0, "example": null, "ttl_min": null, "full": true}
+PASS F1.getent_gives_the_3 {"hosts_full": true, "ahosts_full": true}
+PASS F2.drop_ns {"t_drop_minus_T_nr_s": 0.04, "t_drop_minus_T_nr_after_s": 0.031, "bound_s": 5.0, "t_drop_after_toggle_s": 10.743, "samples_kept_the_2": 200, "violations_after_drop": 0, "odd_before_drop": 0, "first_flap": null}
+PASS F3.recovery_ns {"t_back_minus_T_r_s": 0.096, "t_back_minus_T_r_after_s": 0.092, "bound_s": 5.0, "t_back_after_toggle_s": 5.112, "later_samples": 862, "not_exactly_3": 0}
+PASS F2.drop_gw {"t_drop_minus_T_nr_s": 0.036, "t_drop_minus_T_nr_after_s": 0.027, "bound_s": 5.0, "t_drop_after_toggle_s": 10.739, "samples_kept_the_2": 200, "violations_after_drop": 0, "odd_before_drop": 0, "first_flap": null}
+PASS F3.recovery_gw {"t_back_minus_T_r_s": 0.093, "t_back_minus_T_r_after_s": 0.089, "bound_s": 5.0, "t_back_after_toggle_s": 5.109, "later_samples": 865, "not_exactly_3": 0}
+PASS F2.drop_gh {"t_drop_minus_T_nr_s": 0.072, "t_drop_minus_T_nr_after_s": 0.063, "bound_s": 5.0, "t_drop_after_toggle_s": 10.775, "samples_kept_the_2": 100, "violations_after_drop": 0, "odd_before_drop": 0, "first_flap": null}
+PASS F3.recovery_gh {"t_back_minus_T_r_s": 0.033, "t_back_minus_T_r_after_s": 0.028, "bound_s": 5.0, "t_back_after_toggle_s": 5.049, "later_samples": 432, "not_exactly_3": 0}
+PASS F2.drop_ga {"t_drop_minus_T_nr_s": 0.047, "t_drop_minus_T_nr_after_s": 0.038, "bound_s": 5.0, "t_drop_after_toggle_s": 10.75, "samples_kept_the_2": 100, "violations_after_drop": 0, "odd_before_drop": 0, "first_flap": null}
+PASS F3.recovery_ga {"t_back_minus_T_r_s": 0.199, "t_back_minus_T_r_after_s": 0.195, "bound_s": 5.0, "t_back_after_toggle_s": 5.215, "later_samples": 432, "not_exactly_3": 0}
+PASS F4.names_baseline.control_api_internal_answers_3 {"ns": ["100.64.0.2", "100.64.1.2", "100.64.2.2"], "gw": ["100.64.0.2", "100.64.1.2", "100.64.2.2"], "hosts": ["100.64.0.2", "100.64.1.2", "100.64.2.2"], "ahosts": ["100.64.0.2", "100.64.1.2", "100.64.2.2"], "expected": ["100.64.0.2", "100.64.1.2", "100.64.2.2"]}
+PASS F4.names_baseline.no_address_for_pod_names {"names_asked": 23, "names_with_an_address": [], "rcodes_of_first_name": {"ns_A": {"rc": 3, "err": null}, "ns_AAAA": {"rc": 3, "err": null}, "gw_A": {"rc": 3, "err": null}, "gw_AAAA": {"rc": 3, "err": null}, "getent_hosts": {"rc": 2}, "getent_ahosts": {"rc": 2}}}
+PASS (info) F5.names_baseline.slot_name_0.api.internal {"ns": ["100.64.0.2"], "gw": ["100.64.0.2"], "expected": ["100.64.0.2"], "hosts": ["100.64.0.2"]}
+PASS (info) F5.names_baseline.slot_name_1.api.internal {"ns": ["100.64.1.2"], "gw": ["100.64.1.2"], "expected": ["100.64.1.2"], "hosts": ["100.64.1.2"]}
+PASS (info) F5.names_baseline.slot_name_2.api.internal {"ns": ["100.64.2.2"], "gw": ["100.64.2.2"], "expected": ["100.64.2.2"], "hosts": ["100.64.2.2"]}
+PASS F4.names_after.control_api_internal_answers_3 {"ns": ["100.64.0.2", "100.64.1.2", "100.64.2.2"], "gw": ["100.64.0.2", "100.64.1.2", "100.64.2.2"], "hosts": ["100.64.0.2", "100.64.1.2", "100.64.2.2"], "ahosts": ["100.64.0.2", "100.64.1.2", "100.64.2.2"], "expected": ["100.64.0.2", "100.64.1.2", "100.64.2.2"]}
+PASS F4.names_after.no_address_for_pod_names {"names_asked": 23, "names_with_an_address": [], "rcodes_of_first_name": {"ns_A": {"rc": 3, "err": null}, "ns_AAAA": {"rc": 3, "err": null}, "gw_A": {"rc": 3, "err": null}, "gw_AAAA": {"rc": 3, "err": null}, "getent_hosts": {"rc": 2}, "getent_ahosts": {"rc": 2}}}
+PASS (info) F5.names_after.slot_name_0.api.internal {"ns": ["100.64.0.2"], "gw": ["100.64.0.2"], "expected": ["100.64.0.2"], "hosts": ["100.64.0.2"]}
+PASS (info) F5.names_after.slot_name_1.api.internal {"ns": ["100.64.1.2"], "gw": ["100.64.1.2"], "expected": ["100.64.1.2"], "hosts": ["100.64.1.2"]}
+PASS (info) F5.names_after.slot_name_2.api.internal {"ns": ["100.64.2.2"], "gw": ["100.64.2.2"], "expected": ["100.64.2.2"], "hosts": ["100.64.2.2"]}
+32 of 32 true; required failed: []
+exit 0

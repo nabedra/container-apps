@@ -1,0 +1,22 @@
+windows: {'baseline_end': 1797441923.9, 'baseline_start': 1797441893.9, 'phase3_end': 1797443023.9, 'phase3_expiry_min': 1797442824.1, 'phase3_start': 1797441925.0, 'run_end': 1797443133.2}
+===== phase3 1098.9 s
+ proof early +30 s view {'m3': (34648, 248), 'm5': (34737, 248)} drops {'m3': 14, 'm5': 14} voters_reachable {'m3': {'m1': False, 'm2': False, 'm4': False}, 'm5': {'m1': False, 'm2': False, 'm4': False}} other {'m3': True, 'm5': True} stopped None cluster_status None
+ proof late +1050 s view {'m3': (1054175, 248), 'm5': (1054287, 248)} drops {'m3': 14, 'm5': 14} voters_reachable {'m3': {'m1': False, 'm2': False, 'm4': False}, 'm5': {'m1': False, 'm2': False, 'm4': False}} other {'m3': True, 'm5': True} stopped None cluster_status None
+ view_end {'m3': (1084060, 248), 'm5': (1084091, 248)}
+ view_before {'m3': (4265, 248), 'm5': (4288, 248)}
+  auth_before {'m3': (-0.86, 23609408, 24509408, 1797441924136), 'm5': (-0.13, 23610143, 24510143, 1797441924870)}
+  auth_after_fault {'m3': (-0.86, 23609408, 24509408, 1797441924136), 'm5': (-0.13, 23610143, 24510143, 1797441924870)}
+  auth_end {'m3': (-0.86, 23609408, 24509408, 1797441924136), 'm5': (-0.13, 23610143, 24510143, 1797441924870)}
+ fingerprint_before {'m3': 'table inet nca {chain fingerprint {accept comment "nca bac5e1aab0fd9c47"}}', 'm5': 'table inet nca {chain fingerprint {accept comment "nca a20110c36f7035ea"}}'}
+ fingerprint_end    {'m3': 'table inet nca {chain fingerprint {accept comment "nca bac5e1aab0fd9c47"}}', 'm5': 'table inet nca {chain fingerprint {accept comment "nca a20110c36f7035ea"}}'}
+ permitted_end {'m3': [], 'm5': []}
+ permitted_before {'m3': ['100.64.4.0/24 timeout 14m43s732ms expires 14m42s540ms '], 'm5': ['100.64.3.0/24 timeout 14m43s804ms expires 14m40s192ms ']}
+ writes []
+ recovery accepted_after {'m3': 0.86, 'm5': 0.52} permitted_back {'m3': 1.02, 'm5': 1.16}
+ 18:24:27 up  6:32,  1 user,  load average: 21.86, 24.97, 19.31
+run exit 0
+ 18:45:43 up  6:53,  1 user,  load average: 13.04, 18.31, 17.83
+
+3d267e51ad97eb6f6de16dae8429630bea377fc5
+ 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9  /home/dev/nca123/live-nca-bl-ft025/nca
+

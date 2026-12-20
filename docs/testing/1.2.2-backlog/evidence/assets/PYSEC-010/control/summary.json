@@ -1,0 +1,11 @@
+{
+ "mode": "control",
+ "calls": 79,
+ "refused": 42,
+ "refused_ok": 0,
+ "permitted": 37,
+ "permitted_ok": 30,
+ "checks": 8,
+ "failed": 56,
+ "fatal": null
+}

@@ -121,24 +121,40 @@ def components(text: str) -> list[str]:
     return [piece for piece in pieces if len(piece) >= _REDACT_MIN]
 
 
+def _base64(form: str) -> set[str]:
+    """The base64 of ``form``'s UTF-8, standard and URL-safe, with and without padding, and the
+    part of it that depends on ``form`` alone when ``form`` starts 0, 1 or 2 bytes into a longer
+    encoded text (a peer that quotes the whole request body in base64). An encoding shorter
+    than ``_REDACT_MIN`` characters without its padding is left out: a value of 5 bytes or less
+    encodes to a few letters that ordinary words contain, and raw masking covers such a value."""
+    raw = form.encode("utf-8", "surrogatepass")
+    texts = {base64.b64encode(raw).decode("ascii")}
+    for part in (raw, raw[2:], raw[1:]):  # where the value starts 0, 1 or 2 bytes into a group
+        texts.add(base64.b64encode(part[: len(part) // 3 * 3]).decode("ascii"))
+    texts |= {text.rstrip("=") for text in texts}
+    texts |= {text.replace("+", "-").replace("/", "_") for text in texts}
+    return {text for text in texts if len(text.rstrip("=")) >= _REDACT_MIN}
+
+
 def _forms(piece: str) -> set[str]:
     """``piece`` raw and JSON-escaped up to ``_ESCAPE_DEPTH`` times, with and without
-    ``ensure_ascii`` at each level, and the percent-encoding of each of these."""
-    level = {piece}
-    forms = set(level)
+    ``ensure_ascii`` at each level; the base64 forms (:func:`_base64`) of ``piece`` raw and
+    escaped once (as a request body carries it); and the percent-encoding of each of these."""
+    levels = [{piece}]
     for _ in range(_ESCAPE_DEPTH):
-        level = {json.dumps(form, ensure_ascii=ascii_only)[1:-1] for form in level for ascii_only in (True, False)}
-        forms |= level
+        levels.append({json.dumps(form, ensure_ascii=ascii_only)[1:-1] for form in levels[-1] for ascii_only in (True, False)})
+    forms = {form for level in levels for form in level}
+    forms |= {text for form in levels[0] | levels[1] for text in _base64(form)}
     return forms | {quote(form, safe="") for form in forms}
 
 
 def mask(text: str, secrets: Iterable[object]) -> str:
     """``text`` with every non-empty string of ``secrets`` and each of its :func:`components`
     replaced by ``***``, raw, JSON-escaped up to ``_ESCAPE_DEPTH`` times (a body a peer quotes
-    in its error) or percent-encoded: plain text replacement, so any character in a secret is
-    fine. Longer forms go first, so a whole value is masked before the pieces inside it. A form
-    that the mask text contains is never matched, and the replacement repeats until nothing
-    changes, so masking twice changes nothing."""
+    in its error), in base64 (:func:`_base64`) or percent-encoded: plain text replacement, so any
+    character in a secret is fine. Longer forms go first, so a whole value is masked before the
+    pieces inside it. A form that the mask text contains is never matched, and the replacement
+    repeats until nothing changes, so masking twice changes nothing."""
     if not text:
         return text
     forms: set[str] = set()

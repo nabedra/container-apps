@@ -1,0 +1,14 @@
+commit fa953708fe294aba9a5bcb97964e32686d1c4561; binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+ 17:57:03 up  6:05,  1 user,  load average: 17.97, 11.98, 10.12
+Prepared nca-bl-sec047 at 172.31.242.29:5000; log /home/dev/nca123/live-nca-bl-sec047/fixture.log
+The push refers to repository [127.0.0.1:33033/live/py]
+18915d37c41d: Pushed
+8d82ec0e4d81: Pushed
+9636b28553ca: Pushed
+b1dd3d113aab: Pushed
+3.11: digest: sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898 size: 1752
+
+ Info -> Not all multiplatform-content is present and only the available single-platform image was pushed
+         [31msha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1[0m -> [32msha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898[0m
+nine machines active;  18:00:38 up  6:08,  1 user,  load average: 11.59, 12.95, 10.97
+up;  18:01:43 up  6:09,  1 user,  load average: 22.60, 15.82, 12.09

@@ -1,0 +1,2 @@
+3.12.16 OpenSSL 3.5.10 1 Dec 2026 /home/dev/nca123/p4work/cvenv-3.12/bin/python
+pip 26.3 from /home/dev/nca123/p4work/cvenv-3.12/lib/python3.12/site-packages/pip (python 3.12)

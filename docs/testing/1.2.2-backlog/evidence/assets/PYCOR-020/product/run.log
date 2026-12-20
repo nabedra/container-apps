@@ -1,0 +1,70 @@
+[    0.00s] python 3.11.18; sdk 1.2.2 from /sdk/src/nabedra_container_apps; tree sha256 5dad34491020ae9eea99ca8794a0e339910f3da56fdbe7ba72f919e0caa04104; phase all; load 5.18 8.35 10.52
+[    0.19s] setup done: app pc20-sc at scale 0; machines ['0000000000000001', '0000000000000002', '0000000000000003', '0000000000000004']
+[   19.56s] step scale 01 -> 4: head before 9, 15.34 s, load 5.12 8.15 10.40
+[   50.33s] step scale 02 -> 0: head before 23, 30.77 s, load 4.00 7.60 10.15
+[   63.40s] step scale 03 -> 4: head before 32, 13.06 s, load 3.98 7.42 10.05
+[   94.93s] step scale 04 -> 0: head before 46, 31.53 s, load 6.84 7.80 10.09
+[  107.06s] step other deploy o1 scale 2: head before 55, 12.12 s, load 6.58 7.70 10.04
+[  108.13s] step label 1 on machine 0000000000000001: head before 63, 1.06 s, load 7.50 7.88 10.08
+[  122.51s] step scale 05 -> 4: head before 63, 14.37 s, load 8.06 7.99 10.09
+[  155.40s] step scale 06 -> 0: head before 77, 32.88 s, load 8.05 8.09 10.05
+[  170.77s] step scale 07 -> 4: head before 86, 15.37 s, load 7.46 7.96 9.98
+[  203.74s] step scale 08 -> 0: head before 100, 32.96 s, load 5.58 7.45 9.73
+[  216.09s] step other deploy o2 scale 2: head before 109, 12.34 s, load 4.88 7.24 9.64
+[  217.17s] step label 2 on machine 0000000000000002: head before 117, 1.08 s, load 4.88 7.24 9.64
+[  231.77s] step scale 09 -> 4: head before 117, 14.6 s, load 4.34 7.00 9.52
+[  262.54s] step scale 10 -> 0: head before 131, 30.76 s, load 3.03 6.41 9.24
+[  275.60s] step scale 11 -> 4: head before 140, 13.06 s, load 2.44 6.11 9.10
+[  306.89s] step scale 12 -> 0: head before 154, 31.29 s, load 1.84 5.61 8.84
+[  320.00s] step other deploy o3 scale 2: head before 163, 13.1 s, load 3.49 5.78 8.84
+[  321.12s] step label 3 on machine 0000000000000003: head before 171, 1.11 s, load 3.49 5.78 8.84
+[  342.49s] step scale 13 -> 4: head before 171, 21.37 s, load 6.85 6.42 8.99
+[  375.51s] step scale 14 -> 0: head before 185, 33.01 s, load 8.48 6.84 9.03
+[  394.08s] step scale 15 -> 4: head before 194, 18.56 s, load 9.12 7.12 9.08
+[  427.52s] step scale 16 -> 0: head before 208, 33.44 s, load 10.13 7.58 9.17
+[  443.30s] step other deploy o4 scale 2: head before 217, 15.77 s, load 8.72 7.43 9.09
+[  444.35s] step label 4 on machine 0000000000000004: head before 225, 1.04 s, load 8.72 7.43 9.09
+[  459.09s] step scale 17 -> 4: head before 225, 14.73 s, load 9.37 7.64 9.13
+[  491.19s] step scale 18 -> 0: head before 239, 32.1 s, load 7.15 7.27 8.96
+[  505.35s] step scale 19 -> 4: head before 248, 14.15 s, load 6.89 7.22 8.91
+[  537.26s] step scale 20 -> 0: head before 262, 31.9 s, load 6.30 7.03 8.79
+[  550.36s] step other deploy o5 scale 2: head before 271, 13.09 s, load 5.49 6.81 8.70
+[  551.38s] step label 5 on machine 0000000000000001: head before 279, 1.02 s, load 5.49 6.81 8.70
+[  555.46s] OK   P1 raw log after C holds at least 200 events, ids above C and strictly increasing: 270 events in 3 pages (limit 100), ids 10..279, C 9; 270 distinct; by type {'app.created': 5, 'app.ready': 15, 'app.updated': 20, 'pod.draining': 40, 'pod.ready': 50, 'pod.scheduled': 50, 'pod.started': 50, 'pod.stopped': 40}
+[  555.46s] OK   P2 the reference read from m4 has the same ids: m1 270 ids in 3 pages, m4 270 ids in 3 pages
+[  555.46s] events by step: scale 01 -> 4=14; scale 02 -> 0=9; scale 03 -> 4=14; scale 04 -> 0=9; other deploy o1 scale 2=8; label 1 on machine 0000000000000001=0; scale 05 -> 4=14; scale 06 -> 0=9; scale 07 -> 4=14; scale 08 -> 0=9; other deploy o2 scale 2=8; label 2 on machine 0000000000000002=0; scale 09 -> 4=14; scale 10 -> 0=9; scale 11 -> 4=14; scale 12 -> 0=9; other deploy o3 scale 2=8; label 3 on machine 0000000000000003=0; scale 13 -> 4=14; scale 14 -> 0=9; scale 15 -> 4=14; scale 16 -> 0=9; other deploy o4 scale 2=8; label 4 on machine 0000000000000004=0; scale 17 -> 4=14; scale 18 -> 0=9; scale 19 -> 4=14; scale 20 -> 0=9; other deploy o5 scale 2=8; label 5 on machine 0000000000000001=0
+[  555.46s] calls: {'deploy': 26, 'label': 5}; label calls caused 0 events; raw reads so far 46
+[  555.49s] OK   P3 sync from C on m1: ids: 270 ids equal
+[  555.49s] OK   P3 sync from C on m1: cursor == id and strictly increasing: 270 of 270 cursor==id; first [10] last [279]; C 9
+[  555.49s] OK   P3 sync from C on m1: 8 fields equal the raw envelope: 270 of 270 events equal; mismatches []; job_id/run_id set on 0
+[  555.49s] OK   P3 sync from C on m4: ids: 270 ids equal
+[  555.49s] OK   P3 sync from C on m4: cursor == id and strictly increasing: 270 of 270 cursor==id; first [10] last [279]; C 9
+[  555.49s] OK   P3 sync from C on m4: 8 fields equal the raw envelope: 270 of 270 events equal; mismatches []; job_id/run_id set on 0
+[  555.49s] OK   P3 the two watches yield the same ids: 270 ids
+[  558.58s] OK   P4 m1 keeps waiting 3 s and closes: {'kept_waiting': True, 'ended_after_close': True, 'close_seconds': 0.091, 'error': None}; new events during the wait []
+[  561.60s] OK   P4 m4 keeps waiting 3 s and closes: {'kept_waiting': True, 'ended_after_close': True, 'close_seconds': 0.02, 'error': None}; new events during the wait []
+[  563.61s] OK   P5 exact app.updated from C on m1: 20 ids equal; reference subset 20 of 270; later events []
+[  565.62s] OK   P5 exact app.updated from C on m4: 20 ids equal; reference subset 20 of 270; later events []
+[  567.64s] OK   P5 pattern pod.* from C on m1: 230 ids equal; reference subset 230 of 270; later events []
+[  569.64s] OK   P5 pattern pod.* from C on m4: 230 ids equal; reference subset 230 of 270; later events []
+[  584.68s] window 'ticker alone, before': 488 ticks, max gap 0.0113 s, median 0.0102 s, gaps over 100 ms [], load 5.00 6.60 8.58 -> 4.76 6.52 8.55
+[  584.68s] window 'ticker with async watch': 487 ticks, max gap 0.0114 s, median 0.0103 s, gaps over 100 ms [], load 4.76 6.52 8.55 -> 4.78 6.50 8.53
+[  584.68s] window 'ticker alone, after': 487 ticks, max gap 0.0111 s, median 0.0103 s, gaps over 100 ms [], load 4.78 6.50 8.53 -> 4.95 6.51 8.52
+[  584.68s] OK   P6 async watch from C on m2: ids: 270 ids equal; iteration took 0.079 s; construction 5.6 ms
+[  584.68s] OK   P6 async watch: no tick gap above 0.100 s: max gap 0.0114 s over 487 ticks; gaps over 100 ms []; ticker alone before: max 0.0113 s (0 over), after: max 0.0111 s (0 over); load 4.76 6.52 8.55 -> 4.78 6.50 8.53
+[  584.68s] OK   P7 cursor of the 100th event the first watch yielded equals the raw 100th id: 109 vs 109
+[  585.69s] OK   P7 watch from the cursor of event 100 yields event 101 onwards: cursor 109: 170 ids equal; first [110]; later events []
+[  586.91s] OK   P7 watch from the cursor of event 1 yields event 2 onwards: cursor 10: 269 ids equal; first [11]; later events []
+[  587.92s] OK   P7 watch from the cursor of event 269 yields event 270 onwards: cursor 278: 1 ids equal; first [279]; later events []
+[  589.93s] OK   P7 watch from the cursor of event 270 yields event 271 onwards: cursor 279: 0 ids equal; first []; later events []
+[  589.96s] cursor=None: head before {'m1': 279, 'm4': 279}, watch cursors m1 279 m4 279, head after {'m1': 279, 'm4': 279}
+[  589.96s] OK   P8 cursor=None watches were established before any new event: watch.cursor lies between raw heads read before and after: m1 279 <= 279 <= 279; m4 279 <= 279 <= 279
+[  589.96s] OK   P8 that cursor is not below the last of the earlier events: cursors 279, 279; last earlier id 279; 270 earlier events
+[  605.10s] OK   P8 new events exist after the watches were established: 8 events after cursor 279: [280, 281, 282]..[287]; app pc20-n scale 2
+[  606.16s] OK   P8 cursor=None on m1 yields exactly the events after it: 8 ids equal
+[  606.16s] OK   P8 cursor=None on m1 yields none of the 270 earlier events: events at or before the cursor 279: []; ids that are in the earlier set: []
+[  606.16s] OK   P8 cursor=None on m1: first event not older than the moment cluster.watch() returned: first event timestamp 1797447504984 ms, watch returned at 1797447504953 ms (+31 ms), deploy started 17 ms after
+[  607.23s] OK   P8 cursor=None on m4 yields exactly the events after it: 8 ids equal
+[  607.23s] OK   P8 cursor=None on m4 yields none of the 270 earlier events: events at or before the cursor 279: []; ids that are in the earlier set: []
+[  607.23s] OK   P8 cursor=None on m4: first event not older than the moment cluster.watch() returned: first event timestamp 1797447504984 ms, watch returned at 1797447504958 ms (+26 ms), deploy started 12 ms after
+[  607.23s] PASS: 31 of 31 rows OK; raw reads 55; load 4.15 6.22 8.38

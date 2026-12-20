@@ -1,0 +1,288 @@
+{
+ "mode": "mutant",
+ "w": 130,
+ "interval_s": 2,
+ "started": "2026-12-20T10:26:53Z",
+ "load_start": [
+  "22.03",
+  "28.96",
+  "22.46"
+ ],
+ "binary_sha256": "c163e991acee90406a69ae8fee7b74130f782d9a813c1b932594e17f93459341",
+ "machines": [
+  {
+   "id": "01",
+   "ingress": true,
+   "role": "controller",
+   "state": "active"
+  },
+  {
+   "id": "02",
+   "ingress": true,
+   "role": "controller",
+   "state": "active"
+  },
+  {
+   "id": "03",
+   "ingress": false,
+   "role": "worker",
+   "state": "active"
+  },
+  {
+   "id": "04",
+   "ingress": false,
+   "role": "controller",
+   "state": "active"
+  }
+ ],
+ "interval": {
+  "m1": {
+   "key": "machine_reconcile_interval",
+   "before": {
+    "secs": 5,
+    "nanos": 0
+   },
+   "read_back": {
+    "secs": 2,
+    "nanos": 0
+   },
+   "other_keys_unchanged": true,
+   "resync_interval": {
+    "secs": 60,
+    "nanos": 0
+   },
+   "status_retry": {
+    "secs": 1,
+    "nanos": 0
+   },
+   "main_pid_before": "500",
+   "main_pid_after": "819"
+  },
+  "m2": {
+   "key": "machine_reconcile_interval",
+   "before": {
+    "secs": 5,
+    "nanos": 0
+   },
+   "read_back": {
+    "secs": 2,
+    "nanos": 0
+   },
+   "other_keys_unchanged": true,
+   "resync_interval": {
+    "secs": 60,
+    "nanos": 0
+   },
+   "status_retry": {
+    "secs": 1,
+    "nanos": 0
+   },
+   "main_pid_before": "503",
+   "main_pid_after": "792"
+  },
+  "m3": {
+   "key": "machine_reconcile_interval",
+   "before": {
+    "secs": 5,
+    "nanos": 0
+   },
+   "read_back": {
+    "secs": 2,
+    "nanos": 0
+   },
+   "other_keys_unchanged": true,
+   "resync_interval": {
+    "secs": 60,
+    "nanos": 0
+   },
+   "status_retry": {
+    "secs": 1,
+    "nanos": 0
+   },
+   "main_pid_before": "502",
+   "main_pid_after": "637"
+  },
+  "m4": {
+   "key": "machine_reconcile_interval",
+   "before": {
+    "secs": 5,
+    "nanos": 0
+   },
+   "read_back": {
+    "secs": 2,
+    "nanos": 0
+   },
+   "other_keys_unchanged": true,
+   "resync_interval": {
+    "secs": 60,
+    "nanos": 0
+   },
+   "status_retry": {
+    "secs": 1,
+    "nanos": 0
+   },
+   "main_pid_before": "506",
+   "main_pid_after": "648"
+  }
+ },
+ "push_rc": 0,
+ "pods_ready_wait": "TimeoutError: 6 ready pods: not true after 30 s",
+ "pods_setup": {
+  "web": [
+   {
+    "id": "web:0:57",
+    "machine": "01",
+    "state": "running",
+    "ready": false,
+    "gen": 1
+   },
+   {
+    "id": "web:1:57",
+    "machine": "02",
+    "state": "running",
+    "ready": false,
+    "gen": 1
+   },
+   {
+    "id": "web:2:57",
+    "machine": "03",
+    "state": "running",
+    "ready": false,
+    "gen": 1
+   }
+  ],
+  "api": [
+   {
+    "id": "api:0:59",
+    "machine": "01",
+    "state": "failed",
+    "ready": false,
+    "gen": 1
+   },
+   {
+    "id": "api:1:59",
+    "machine": "02",
+    "state": "failed",
+    "ready": false,
+    "gen": 1
+   },
+   {
+    "id": "api:2:59",
+    "machine": "03",
+    "state": "running",
+    "ready": false,
+    "gen": 1
+   }
+  ]
+ },
+ "route_probe_setup": [
+  {
+   "app": "web",
+   "via": "m1",
+   "status": 503
+  },
+  {
+   "app": "web",
+   "via": "m2",
+   "status": 503
+  },
+  {
+   "app": "api",
+   "via": "m1",
+   "status": 503
+  },
+  {
+   "app": "api",
+   "via": "m2",
+   "status": 503
+  }
+ ],
+ "symbols": {
+  "status_post": "_ZN22nabedra_container_apps7machine15volume_observer7persist17h7e77c894a48bc856E",
+  "hold_for_gates": "_ZN22nabedra_container_apps7machine10reconciler14hold_for_gates17h76ac784aa4d373e8E",
+  "reconcile_deadlines": "_ZN22nabedra_container_apps7machine10reconciler19reconcile_deadlines17hee24a945fc042d1aE",
+  "plan": "_ZN22nabedra_container_apps7machine10reconciler4plan17he8704b766d20fd83E",
+  "peer_client": "_ZN22nabedra_container_apps7machine11peer_client17h3a9f921ff197edabE",
+  "report": "_ZN22nabedra_container_apps7machine6status12StatusSender6report17h7cfb4256c1002ee8E",
+  "load": "_ZN86_$LT$nabedra_container_apps..proxy..Caddy$u20$as$u20$nabedra_container_apps..Proxy$GT$4load17hd6b6dddf5f96d8d2E"
+ },
+ "host_pids": {
+  "m1": 907928,
+  "m2": 910072,
+  "m3": 911555,
+  "m4": 914303
+ },
+ "image_base": {
+  "m1": "0x5ce676076000",
+  "m2": "0x570ec188f000",
+  "m3": "0x60a54434d000",
+  "m4": "0x5c406b7d9000"
+ },
+ "reference_config_sha256": {
+  "m1": "88f81967df59ecc5cd7307f2b87d00b2b0056bf3599a7abb9521b146ebbd9c69",
+  "m2": "88f81967df59ecc5cd7307f2b87d00b2b0056bf3599a7abb9521b146ebbd9c69",
+  "m3": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "m4": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "t_obs": 1797762634.2797341,
+ "T0": 1797762648.8125095,
+ "T1": 1797762778.8125095,
+ "mono0": 40451131758129,
+ "wall0": 1797762648.8126924,
+ "load_T0": [
+  "22.59",
+  "28.15",
+  "23.74"
+ ],
+ "load_T1": [
+  "27.79",
+  "26.68",
+  "23.68"
+ ],
+ "after_config_sha256": {
+  "m1": "88f81967df59ecc5cd7307f2b87d00b2b0056bf3599a7abb9521b146ebbd9c69",
+  "m2": "88f81967df59ecc5cd7307f2b87d00b2b0056bf3599a7abb9521b146ebbd9c69",
+  "m3": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "m4": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "journal_range": [
+  1797762631.2797341,
+  1797762830.82807
+ ],
+ "route_probe_after": [
+  {
+   "app": "web",
+   "via": "m1",
+   "status": 503
+  },
+  {
+   "app": "web",
+   "via": "m2",
+   "status": 503
+  },
+  {
+   "app": "api",
+   "via": "m1",
+   "status": 503
+  },
+  {
+   "app": "api",
+   "via": "m2",
+   "status": 503
+  }
+ ],
+ "load_collected": [
+  "32.14",
+  "28.04",
+  "24.31"
+ ],
+ "journal_range_2": [
+  1797762830.82807,
+  1797762832.8513207
+ ],
+ "load_end": [
+  "32.14",
+  "28.04",
+  "24.31"
+ ]
+}

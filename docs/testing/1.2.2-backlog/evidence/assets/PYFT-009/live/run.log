@@ -1,0 +1,102 @@
+commit 4e7109bfdd1feb28901c37f558f1f31783ed076d  python Python 3.14.4
+sdk tree sha256 cfc7a2aabd96e3e91c88a6d52c5417fdbd62ca3b3df8812d98a997296b03a252
+binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+uptime  20:25:28 up  8:33,  1 user,  load average: 10.34, 12.07, 10.98
+== prepare and enroll ==
+Prepared nca-bl-pyft009 at 172.31.246.29:5000; log /home/dev/nca123/live-nca-bl-pyft009/fixture.log
+nca 1.2.2
+Enrolled nca-bl-pyft009, controllers m1/m2/m4 and worker m3
+voters 3 machines 4 quorum True leader 0000000000000001
+0000000000000001 controller active 1.2.2
+0000000000000002 controller active 1.2.2
+0000000000000003 worker active 1.2.2
+0000000000000004 controller active 1.2.2
+journal of m1 around a request (does the daemon log requests?):
+Dec 16 19:26:56 m1 nca[508]: 2026-12-16T19:26:56.201241Z  INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=2 without_ms=2245
+Dec 16 19:26:56 m1 nca[508]: 2026-12-16T19:26:56.232010Z  INFO nabedra_container_apps::cluster: voter management action=AddLearner(MachineId(4), 172.31.246.14:7
+Dec 16 19:26:56 m1 nca[508]: 2026-12-16T19:26:56.316154Z  INFO change_membership:change_membership: openraft::raft::api::management: change_membership: start to
+Dec 16 19:26:56 m1 nca[508]: 2026-12-16T19:26:56.316225Z  INFO openraft::core::raft_core: received RaftMsg::ChangeMembership: openraft::core::raft_core::RaftCor
+Dec 16 19:26:57 m1 nca[508]: 2026-12-16T19:26:57.516040Z  INFO nabedra_container_apps::cluster: voter management action=Promote(MachineId(4)) ok=true
+== run A ==
+[    0.0s] run A: uptime (11.3818359375, 11.83544921875, 10.994140625); sdk /home/dev/nca123/t15/sdk/python/src/nabedra_container_apps/__init__.py
+[    0.6s] machines {"0000000000000001": ["m1", "controller", "leader"], "0000000000000002": ["m2", "controller", "follower"], "0000000000000004": ["m4", "controller", "follower"]}
+[    0.6s] leader at the start: m1
+[    0.6s] C = 8
+[    0.6s] watches opened: m1 ok, m2 ok, m4 ok
+[    7.0s] t=6s events since C 1; driver writes ok 1 failed 0; watch ids m1:1 m2:1 m4:1; chaos done False
+[   12.1s] t=11s events since C 11; driver writes ok 11 failed 0; watch ids m1:11 m2:11 m4:11; chaos done False
+[   17.1s] t=16s events since C 16; driver writes ok 16 failed 0; watch ids m1:16 m2:16 m4:16; chaos done False
+[   22.1s] t=21s events since C 21; driver writes ok 21 failed 0; watch ids m1:21 m2:21 m4:21; chaos done False
+[   37.3s] t=37s events since C 24; driver writes ok 24 failed 0; watch ids m1:24 m2:24 m4:24; chaos done False
+[   40.6s] chaos: {'planned': 40, 'action': 'reset m1', 't_start': 1797449260.8860548, 'cut': 1, 'target': 'm1', 't_end': 1797449260.8862631}
+[   45.7s] t=45s events since C 39; driver writes ok 39 failed 0; watch ids m1:39 m2:39 m4:39; chaos done False
+[   50.9s] t=50s events since C 46; driver writes ok 46 failed 0; watch ids m1:46 m2:46 m4:46; chaos done False
+[   55.9s] t=55s events since C 55; driver writes ok 55 failed 0; watch ids m1:55 m2:55 m4:55; chaos done False
+[   60.9s] t=60s events since C 60; driver writes ok 60 failed 0; watch ids m1:60 m2:60 m4:60; chaos done False
+[   65.9s] t=65s events since C 65; driver writes ok 65 failed 0; watch ids m1:65 m2:65 m4:65; chaos done False
+[   71.6s] t=71s events since C 69; driver writes ok 69 failed 0; watch ids m1:69 m2:69 m4:69; chaos done False
+[   74.8s] chaos: {'planned': 70, 'action': 'restart m1', 't_start': 1797449290.8860397, 'back_after_s': 1.7, 'target': 'm1', 't_end': 1797449295.073861}
+[   76.6s] t=76s events since C 75; driver writes ok 75 failed 0; watch ids m1:75 m2:75 m4:75; chaos done False
+[   82.1s] t=82s events since C 76; driver writes ok 76 failed 0; watch ids m1:76 m2:76 m4:76; chaos done False
+[   87.2s] t=87s events since C 83; driver writes ok 83 failed 0; watch ids m1:83 m2:83 m4:83; chaos done False
+[   92.5s] t=92s events since C 88; driver writes ok 88 failed 0; watch ids m1:88 m2:88 m4:88; chaos done False
+[   97.7s] t=97s events since C 96; driver writes ok 96 failed 0; watch ids m1:96 m2:96 m4:96; chaos done False
+[  104.5s] t=104s events since C 99; driver writes ok 99 failed 0; watch ids m1:99 m2:99 m4:99; chaos done False
+[  110.1s] t=109s events since C 108; driver writes ok 108 failed 0; watch ids m1:108 m2:108 m4:108; chaos done False
+[  115.7s] t=115s events since C 114; driver writes ok 114 failed 0; watch ids m1:114 m2:114 m4:114; chaos done False
+[  120.6s] chaos: {'planned': 120, 'action': 'reset m1', 't_start': 1797449340.8860643, 'cut': 1, 'target': 'm1', 't_end': 1797449340.8864026}
+[  139.2s] t=139s events since C 118; driver writes ok 118 failed 0; watch ids m1:118 m2:118 m4:118; chaos done False
+[  144.3s] t=144s events since C 143; driver writes ok 143 failed 0; watch ids m1:143 m2:143 m4:143; chaos done False
+[  149.3s] t=149s events since C 148; driver writes ok 148 failed 0; watch ids m1:148 m2:148 m4:148; chaos done False
+[  154.3s] t=154s events since C 153; driver writes ok 153 failed 0; watch ids m1:153 m2:153 m4:153; chaos done False
+[  159.3s] t=159s events since C 158; driver writes ok 158 failed 0; watch ids m1:158 m2:158 m4:158; chaos done False
+[  164.3s] t=164s events since C 159; driver writes ok 159 failed 0; watch ids m1:159 m2:159 m4:159; chaos done False
+[  169.3s] t=169s events since C 159; driver writes ok 159 failed 0; watch ids m1:159 m2:159 m4:159; chaos done False
+[  174.3s] t=174s events since C 159; driver writes ok 159 failed 0; watch ids m1:159 m2:159 m4:159; chaos done False
+[  179.4s] t=179s events since C 159; driver writes ok 159 failed 0; watch ids m1:159 m2:159 m4:159; chaos done False
+[  184.4s] t=184s events since C 159; driver writes ok 159 failed 0; watch ids m1:159 m2:159 m4:159; chaos done False
+[  185.6s] chaos: {'planned': 160, 'action': 'quiet m1', 't_start': 1797449380.8860633, 'target': 'm1', 't_end': 1797449405.8894777}
+[  189.4s] t=189s events since C 163; driver writes ok 163 failed 0; watch ids m1:163 m2:163 m4:163; chaos done False
+[  194.4s] t=194s events since C 168; driver writes ok 168 failed 0; watch ids m1:168 m2:168 m4:168; chaos done False
+[  200.7s] t=200s events since C 172; driver writes ok 172 failed 0; watch ids m1:172 m2:172 m4:172; chaos done False
+[  202.9s] chaos: {'planned': 200, 'action': 'restart m1', 't_start': 1797449420.8870158, 'back_after_s': 0.6, 'target': 'm1', 't_end': 1797449423.187515}
+[  206.3s] t=206s events since C 178; driver writes ok 178 failed 0; watch ids m1:178 m2:178 m4:178; chaos done False
+[  212.2s] t=212s events since C 181; driver writes ok 181 failed 0; watch ids m1:181 m2:181 m4:181; chaos done False
+[  218.3s] t=218s events since C 191; driver writes ok 191 failed 0; watch ids m1:191 m2:191 m4:191; chaos done False
+[  225.3s] t=225s events since C 196; driver writes ok 196 failed 0; watch ids m1:196 m2:196 m4:196; chaos done False
+[  230.3s] t=230s events since C 204; driver writes ok 204 failed 0; watch ids m1:204 m2:204 m4:204; chaos done False
+[  235.3s] t=235s events since C 209; driver writes ok 209 failed 0; watch ids m1:209 m2:209 m4:209; chaos done False
+[  240.3s] t=240s events since C 214; driver writes ok 214 failed 0; watch ids m1:214 m2:214 m4:214; chaos done False
+[  245.3s] t=245s events since C 219; driver writes ok 219 failed 0; watch ids m1:219 m2:219 m4:219; chaos done False
+[  250.4s] t=250s events since C 224; driver writes ok 224 failed 0; watch ids m1:224 m2:224 m4:224; chaos done False
+[  253.4s] chaos: {'planned': 250, 'action': 'kill m1', 't_start': 1797449470.8860776, 'back_after_s': 1.7, 'target': 'm1', 't_end': 1797449473.712303}
+[  255.4s] t=255s events since C 229; driver writes ok 229 failed 0; watch ids m1:229 m2:229 m4:229; chaos done True
+[  260.5s] t=260s events since C 234; driver writes ok 234 failed 0; watch ids m1:234 m2:234 m4:234; chaos done True
+[  265.5s] t=265s events since C 239; driver writes ok 239 failed 0; watch ids m1:239 m2:239 m4:239; chaos done True
+[  270.5s] t=270s events since C 244; driver writes ok 244 failed 0; watch ids m1:244 m2:244 m4:244; chaos done True
+[  275.5s] t=275s events since C 249; driver writes ok 249 failed 0; watch ids m1:249 m2:249 m4:249; chaos done True
+[  281.9s] t=281s events since C 255; driver writes ok 255 failed 0; watch ids m1:255 m2:255 m4:255; chaos done True
+[  286.9s] t=286s events since C 262; driver writes ok 261 failed 0; watch ids m1:262 m2:262 m4:262; chaos done True
+[  291.9s] t=291s events since C 267; driver writes ok 266 failed 0; watch ids m1:267 m2:267 m4:267; chaos done True
+[  296.9s] t=296s events since C 272; driver writes ok 271 failed 0; watch ids m1:272 m2:272 m4:272; chaos done True
+[  302.0s] t=301s events since C 277; driver writes ok 276 failed 0; watch ids m1:277 m2:277 m4:277; chaos done True
+[  307.0s] t=306s events since C 282; driver writes ok 281 failed 0; watch ids m1:282 m2:282 m4:282; chaos done True
+[  312.0s] t=311s events since C 287; driver writes ok 286 failed 0; watch ids m1:287 m2:287 m4:287; chaos done True
+[  317.0s] t=316s events since C 292; driver writes ok 291 failed 0; watch ids m1:292 m2:292 m4:292; chaos done True
+[  322.0s] t=321s events since C 297; driver writes ok 296 failed 0; watch ids m1:297 m2:297 m4:297; chaos done True
+[  327.0s] t=326s events since C 302; driver writes ok 301 failed 0; watch ids m1:302 m2:302 m4:302; chaos done True
+[  335.1s] raw log: 302 events after C in 4 pages, last id 310; second read equal: True
+[  335.6s] summary {"run": "A", "cursor": 8, "raw_events": 302, "raw_pages": 4, "raw_last_id": 310, "seconds_driver": 326.4, "events_per_second": 0.925, "driver_writes_ok": 301, "driver_writes_failed": 0, "leader_at_start": "m1", "caught_up_after_driver_end_s": 8.0, "second_watch": "m2", "second_watch_note": "m2: restarted 0 times, 1 forwarder connection (4503 bytes up, 78798 down), raft role at start follower", "w1_equals_second_watch": true, "reconnections_total_all_watches": 8, "reconnections_w1": 8}
+[  335.6s] watch m1: {"restarted_in_run": 3, "yielded": 302, "equal_ids": true, "equal_attributes": true, "repeats": 0, "gaps": 0, "in_order": true, "reconnections_by_forwarder": 8, "reconnections_by_sdk_calls": 8, "failed_attempts_by_sdk_calls": 9, "forwarder_unreachable": 9, "reconnect_cursor_mismatches": [], "ended_by": {"client_close": 1, "proxy_idle": 3, "proxy_reset": 2, "upstream_close": 3, "upstream_unreachable": 9}, "error": null}
+[  335.6s] watch m2: {"restarted_in_run": 0, "yielded": 302, "equal_ids": true, "equal_attributes": true, "repeats": 0, "gaps": 0, "in_order": true, "reconnections_by_forwarder": 0, "reconnections_by_sdk_calls": 0, "failed_attempts_by_sdk_calls": 0, "forwarder_unreachable": 0, "reconnect_cursor_mismatches": [], "ended_by": {"client_close": 1}, "error": null}
+[  335.6s] watch m4: {"restarted_in_run": 0, "yielded": 302, "equal_ids": true, "equal_attributes": true, "repeats": 0, "gaps": 0, "in_order": true, "reconnections_by_forwarder": 0, "reconnections_by_sdk_calls": 0, "failed_attempts_by_sdk_calls": 0, "forwarder_unreachable": 0, "reconnect_cursor_mismatches": [], "ended_by": {"client_close": 1}, "error": null}
+[  335.6s] uptime (15.27685546875, 16.40283203125, 13.3212890625)
+[  335.6s] second watch: m2: restarted 0 times, 1 forwarder connection (4503 bytes up, 78798 down), raft role at start follower
+uptime  20:32:35 up  8:40,  1 user,  load average: 15.28, 16.40, 13.32
+cluster after run A:
+voters 3 quorum True leader 0000000000000002
+== result: 0 part(s) of the real SDK with failed expectations ==
+(an empty list above: the product tree is unchanged)
+== cleaning up ==
+left with prefix nca-bl-pyft009: containers 0, networks 0, volumes 0
+uptime  20:32:41 up  8:40,  1 user,  load average: 15.90, 16.51, 13.37

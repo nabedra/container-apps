@@ -1,0 +1,1214 @@
+{
+ "sdk_src": "/tmp/nca-bl-pycor018.zVmYBr/src",
+ "rounds": 10,
+ "checks": 171,
+ "failed": 11,
+ "forbidden_keys": [
+  "MARK",
+  "command",
+  "connects_to",
+  "declaration",
+  "env",
+  "files",
+  "health",
+  "id",
+  "image",
+  "labels",
+  "max_cpu",
+  "max_memory",
+  "max_runtime",
+  "metrics_port",
+  "pod_spec",
+  "port",
+  "requires",
+  "reserved_cpu",
+  "reserved_memory",
+  "resources",
+  "routes",
+  "scale",
+  "spec",
+  "stop_timeout",
+  "volumes"
+ ],
+ "time": "2026-12-16 18:17:57",
+ "load": "30.98 23.06 15.52 3/5238 2829822",
+ "checks_detail": [
+  {
+   "check": "E1 one request: round 1 stop",
+   "ok": false,
+   "n": 2,
+   "requests": [
+    "POST /v3/deploy",
+    "POST /v3/apps/scripted-app:stop"
+   ]
+  },
+  {
+   "check": "E1 one request: round 1 start",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:start"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 1 start",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:start",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 1 start",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 1 start",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 1 start",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 1 restart",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:restart"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 1 restart",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:restart",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 1 restart",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 1 restart",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 1 restart",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E7 restart answer: round 1 restart",
+   "ok": true,
+   "action": "restarted",
+   "app_id": "scripted-app"
+  },
+  {
+   "check": "E1 one request: round 1 metrics_push",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app/metrics"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 1 metrics_push",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app/metrics",
+   "query": ""
+  },
+  {
+   "check": "E3 body is the operation: round 1 metrics_push",
+   "ok": true,
+   "body": {
+    "name": "queue_depth",
+    "value": 3.5,
+    "pod_id": null,
+    "timestamp": null
+   },
+   "expected": {
+    "name": "queue_depth",
+    "value": 3.5,
+    "pod_id": null,
+    "timestamp": null
+   }
+  },
+  {
+   "check": "E4 no declaration key: round 1 metrics_push",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 1 metrics_push",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 2 stop",
+   "ok": false,
+   "n": 2,
+   "requests": [
+    "POST /v3/deploy",
+    "POST /v3/apps/scripted-app:stop"
+   ]
+  },
+  {
+   "check": "E1 one request: round 2 start",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:start"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 2 start",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:start",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 2 start",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 2 start",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 2 start",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 2 restart",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:restart"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 2 restart",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:restart",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 2 restart",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 2 restart",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 2 restart",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E7 restart answer: round 2 restart",
+   "ok": true,
+   "action": "restarted",
+   "app_id": "scripted-app"
+  },
+  {
+   "check": "E1 one request: round 2 metrics_push",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app/metrics"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 2 metrics_push",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app/metrics",
+   "query": ""
+  },
+  {
+   "check": "E3 body is the operation: round 2 metrics_push",
+   "ok": true,
+   "body": {
+    "name": "queue_depth",
+    "value": 4.5,
+    "pod_id": "pod-main-1",
+    "timestamp": null
+   },
+   "expected": {
+    "name": "queue_depth",
+    "value": 4.5,
+    "pod_id": "pod-main-1",
+    "timestamp": null
+   }
+  },
+  {
+   "check": "E4 no declaration key: round 2 metrics_push",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 2 metrics_push",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 3 stop",
+   "ok": false,
+   "n": 2,
+   "requests": [
+    "POST /v3/deploy",
+    "POST /v3/apps/scripted-app:stop"
+   ]
+  },
+  {
+   "check": "E1 one request: round 3 start",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:start"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 3 start",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:start",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 3 start",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 3 start",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 3 start",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 3 restart",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:restart"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 3 restart",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:restart",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 3 restart",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 3 restart",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 3 restart",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E7 restart answer: round 3 restart",
+   "ok": true,
+   "action": "restarted",
+   "app_id": "scripted-app"
+  },
+  {
+   "check": "E1 one request: round 3 metrics_push",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app/metrics"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 3 metrics_push",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app/metrics",
+   "query": ""
+  },
+  {
+   "check": "E3 body is the operation: round 3 metrics_push",
+   "ok": true,
+   "body": {
+    "name": "queue_depth",
+    "value": 5.5,
+    "pod_id": null,
+    "timestamp": 1797422400000
+   },
+   "expected": {
+    "name": "queue_depth",
+    "value": 5.5,
+    "pod_id": null,
+    "timestamp": 1797422400000
+   }
+  },
+  {
+   "check": "E4 no declaration key: round 3 metrics_push",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 3 metrics_push",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 4 stop",
+   "ok": false,
+   "n": 2,
+   "requests": [
+    "POST /v3/deploy",
+    "POST /v3/apps/scripted-app:stop"
+   ]
+  },
+  {
+   "check": "E1 one request: round 4 start",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:start"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 4 start",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:start",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 4 start",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 4 start",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 4 start",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 4 restart",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:restart"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 4 restart",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:restart",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 4 restart",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 4 restart",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 4 restart",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E7 restart answer: round 4 restart",
+   "ok": true,
+   "action": "restarted",
+   "app_id": "scripted-app"
+  },
+  {
+   "check": "E1 one request: round 4 metrics_push",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app/metrics"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 4 metrics_push",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app/metrics",
+   "query": ""
+  },
+  {
+   "check": "E3 body is the operation: round 4 metrics_push",
+   "ok": true,
+   "body": {
+    "name": "queue_depth",
+    "value": 6.5,
+    "pod_id": "pod-main-2",
+    "timestamp": 1797422405000
+   },
+   "expected": {
+    "name": "queue_depth",
+    "value": 6.5,
+    "pod_id": "pod-main-2",
+    "timestamp": 1797422405000
+   }
+  },
+  {
+   "check": "E4 no declaration key: round 4 metrics_push",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 4 metrics_push",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 5 stop",
+   "ok": false,
+   "n": 2,
+   "requests": [
+    "POST /v3/deploy",
+    "POST /v3/apps/scripted-app:stop"
+   ]
+  },
+  {
+   "check": "E1 one request: round 5 start",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:start"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 5 start",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:start",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 5 start",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 5 start",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 5 start",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 5 restart",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:restart"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 5 restart",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:restart",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 5 restart",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 5 restart",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 5 restart",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E7 restart answer: round 5 restart",
+   "ok": true,
+   "action": "restarted",
+   "app_id": "scripted-app"
+  },
+  {
+   "check": "E1 one request: round 5 metrics_push",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app/metrics"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 5 metrics_push",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app/metrics",
+   "query": ""
+  },
+  {
+   "check": "E3 body is the operation: round 5 metrics_push",
+   "ok": true,
+   "body": {
+    "name": "queue_depth",
+    "value": 7.5,
+    "pod_id": null,
+    "timestamp": null
+   },
+   "expected": {
+    "name": "queue_depth",
+    "value": 7.5,
+    "pod_id": null,
+    "timestamp": null
+   }
+  },
+  {
+   "check": "E4 no declaration key: round 5 metrics_push",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 5 metrics_push",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 6 stop",
+   "ok": false,
+   "n": 2,
+   "requests": [
+    "POST /v3/deploy",
+    "POST /v3/apps/scripted-app:stop"
+   ]
+  },
+  {
+   "check": "E1 one request: round 6 start",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:start"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 6 start",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:start",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 6 start",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 6 start",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 6 start",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 6 restart",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:restart"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 6 restart",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:restart",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 6 restart",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 6 restart",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 6 restart",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E7 restart answer: round 6 restart",
+   "ok": true,
+   "action": "restarted",
+   "app_id": "scripted-app"
+  },
+  {
+   "check": "E1 one request: round 6 metrics_push",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app/metrics"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 6 metrics_push",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app/metrics",
+   "query": ""
+  },
+  {
+   "check": "E3 body is the operation: round 6 metrics_push",
+   "ok": true,
+   "body": {
+    "name": "queue_depth",
+    "value": 8.5,
+    "pod_id": "pod-main-1",
+    "timestamp": null
+   },
+   "expected": {
+    "name": "queue_depth",
+    "value": 8.5,
+    "pod_id": "pod-main-1",
+    "timestamp": null
+   }
+  },
+  {
+   "check": "E4 no declaration key: round 6 metrics_push",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 6 metrics_push",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 7 stop",
+   "ok": false,
+   "n": 2,
+   "requests": [
+    "POST /v3/deploy",
+    "POST /v3/apps/scripted-app:stop"
+   ]
+  },
+  {
+   "check": "E1 one request: round 7 start",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:start"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 7 start",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:start",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 7 start",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 7 start",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 7 start",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 7 restart",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:restart"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 7 restart",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:restart",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 7 restart",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 7 restart",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 7 restart",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E7 restart answer: round 7 restart",
+   "ok": true,
+   "action": "restarted",
+   "app_id": "scripted-app"
+  },
+  {
+   "check": "E1 one request: round 7 metrics_push",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app/metrics"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 7 metrics_push",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app/metrics",
+   "query": ""
+  },
+  {
+   "check": "E3 body is the operation: round 7 metrics_push",
+   "ok": true,
+   "body": {
+    "name": "queue_depth",
+    "value": 9.5,
+    "pod_id": null,
+    "timestamp": 1797422400000
+   },
+   "expected": {
+    "name": "queue_depth",
+    "value": 9.5,
+    "pod_id": null,
+    "timestamp": 1797422400000
+   }
+  },
+  {
+   "check": "E4 no declaration key: round 7 metrics_push",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 7 metrics_push",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 8 stop",
+   "ok": false,
+   "n": 2,
+   "requests": [
+    "POST /v3/deploy",
+    "POST /v3/apps/scripted-app:stop"
+   ]
+  },
+  {
+   "check": "E1 one request: round 8 start",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:start"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 8 start",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:start",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 8 start",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 8 start",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 8 start",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 8 restart",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:restart"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 8 restart",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:restart",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 8 restart",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 8 restart",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 8 restart",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E7 restart answer: round 8 restart",
+   "ok": true,
+   "action": "restarted",
+   "app_id": "scripted-app"
+  },
+  {
+   "check": "E1 one request: round 8 metrics_push",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app/metrics"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 8 metrics_push",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app/metrics",
+   "query": ""
+  },
+  {
+   "check": "E3 body is the operation: round 8 metrics_push",
+   "ok": true,
+   "body": {
+    "name": "queue_depth",
+    "value": 10.5,
+    "pod_id": "pod-main-2",
+    "timestamp": 1797422405000
+   },
+   "expected": {
+    "name": "queue_depth",
+    "value": 10.5,
+    "pod_id": "pod-main-2",
+    "timestamp": 1797422405000
+   }
+  },
+  {
+   "check": "E4 no declaration key: round 8 metrics_push",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 8 metrics_push",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 9 stop",
+   "ok": false,
+   "n": 2,
+   "requests": [
+    "POST /v3/deploy",
+    "POST /v3/apps/scripted-app:stop"
+   ]
+  },
+  {
+   "check": "E1 one request: round 9 start",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:start"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 9 start",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:start",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 9 start",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 9 start",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 9 start",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 9 restart",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:restart"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 9 restart",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:restart",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 9 restart",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 9 restart",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 9 restart",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E7 restart answer: round 9 restart",
+   "ok": true,
+   "action": "restarted",
+   "app_id": "scripted-app"
+  },
+  {
+   "check": "E1 one request: round 9 metrics_push",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app/metrics"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 9 metrics_push",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app/metrics",
+   "query": ""
+  },
+  {
+   "check": "E3 body is the operation: round 9 metrics_push",
+   "ok": true,
+   "body": {
+    "name": "queue_depth",
+    "value": 11.5,
+    "pod_id": null,
+    "timestamp": null
+   },
+   "expected": {
+    "name": "queue_depth",
+    "value": 11.5,
+    "pod_id": null,
+    "timestamp": null
+   }
+  },
+  {
+   "check": "E4 no declaration key: round 9 metrics_push",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 9 metrics_push",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 10 stop",
+   "ok": false,
+   "n": 2,
+   "requests": [
+    "POST /v3/deploy",
+    "POST /v3/apps/scripted-app:stop"
+   ]
+  },
+  {
+   "check": "E1 one request: round 10 start",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:start"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 10 start",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:start",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 10 start",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 10 start",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 10 start",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E1 one request: round 10 restart",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app:restart"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 10 restart",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app:restart",
+   "query": ""
+  },
+  {
+   "check": "E3 body is {}: round 10 restart",
+   "ok": true,
+   "body": {}
+  },
+  {
+   "check": "E4 no declaration key: round 10 restart",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 10 restart",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E7 restart answer: round 10 restart",
+   "ok": true,
+   "action": "restarted",
+   "app_id": "scripted-app"
+  },
+  {
+   "check": "E1 one request: round 10 metrics_push",
+   "ok": true,
+   "n": 1,
+   "requests": [
+    "POST /v3/apps/scripted-app/metrics"
+   ]
+  },
+  {
+   "check": "E2 method, path, no query: round 10 metrics_push",
+   "ok": true,
+   "method": "POST",
+   "path": "/v3/apps/scripted-app/metrics",
+   "query": ""
+  },
+  {
+   "check": "E3 body is the operation: round 10 metrics_push",
+   "ok": true,
+   "body": {
+    "name": "queue_depth",
+    "value": 12.5,
+    "pod_id": "pod-main-1",
+    "timestamp": null
+   },
+   "expected": {
+    "name": "queue_depth",
+    "value": 12.5,
+    "pod_id": "pod-main-1",
+    "timestamp": null
+   }
+  },
+  {
+   "check": "E4 no declaration key: round 10 metrics_push",
+   "ok": true,
+   "found": []
+  },
+  {
+   "check": "E5 no declaration value in the bytes: round 10 metrics_push",
+   "ok": true,
+   "leaked": []
+  },
+  {
+   "check": "E6 no declaration write in the whole log",
+   "ok": false,
+   "found": [
+    "POST /v3/deploy",
+    "POST /v3/deploy",
+    "POST /v3/deploy",
+    "POST /v3/deploy",
+    "POST /v3/deploy",
+    "POST /v3/deploy",
+    "POST /v3/deploy",
+    "POST /v3/deploy",
+    "POST /v3/deploy",
+    "POST /v3/deploy"
+   ],
+   "total_requests": 91
+  }
+ ]
+}

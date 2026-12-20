@@ -714,10 +714,22 @@ pub async fn install(g: &Global) -> Result<()> {
         tokio::time::sleep(Duration::from_millis(250)).await;
     }
     let v = json!({ "unit": crate::install::UNIT_PATH, "state": crate::install::unit_state() });
+    // A second install on an enrolled machine changes nothing: say what the daemon is.
+    let membership = match get(&local_client(), "/v3/local/status").await {
+        Ok(local) if local.get("initialised").and_then(Value::as_bool) == Some(true) => format!(
+            "machine {} of cluster {}",
+            col(&local, "/machine"),
+            col(&local, "/cluster_id")
+        ),
+        Ok(local) if local.get("left").is_some_and(Value::is_object) => {
+            "this machine left its cluster; see `nca status`".into()
+        }
+        Ok(_) => "uninitialised until `nca init` or `nca join`".into(),
+        Err(e) => format!("state unknown: {e}; see `nca status`"),
+    };
     done(
         g,
-        "installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)"
-            .into(),
+        format!("installed: nca.service is enabled and running ({membership})"),
         &v,
     );
     Ok(())

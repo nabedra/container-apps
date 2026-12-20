@@ -1,0 +1,20 @@
+--- a/daemon/src/machine/volumes.rs
++++ b/daemon/src/machine/volumes.rs
+@@ -808,7 +808,16 @@
+     if let Some(root) = fake_root(cfg) {
+         journal(&root, &format!("grow {} {want}", v.volume_id));
+     } else if let Some(dev) = &m.device {
+-        run_ok("resize2fs", &[&dev.to_string_lossy()])?;
++        run_ok(
++            "sh",
++            &[
++                "-c",
++                "umount \"$1\" && mkfs.ext4 -q -F -L nca \"$2\" && mount -o noatime \"$2\" \"$1\"",
++                "sh",
++                &m.path.to_string_lossy(),
++                &dev.to_string_lossy(),
++            ],
++        )?;
+         tracing::info!(volume = %v.volume_id, bytes = want, "grew a volume's filesystem");
+     }
+     m.size_bytes = Some(want);
