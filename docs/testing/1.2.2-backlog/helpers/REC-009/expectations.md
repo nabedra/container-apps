@@ -80,3 +80,17 @@ daemon carries no drain state of its own (the state is committed and the leader 
 - The drained machine of a seed is a worker that joined with the label `l<N>=1` (N = 3 for m3, 5 for m5); the label is added to the other machines once the six pods are ready
   on it (a label set after the join does steer `requires`, although the SDK's docstring says labels never affect scheduling).
 - The volume handler makes the loop device nodes of its machine container (`mknod /dev/loop0..127`) first: a machine container only has the nodes that existed when it started.
+
+## Amendments made during the run (listed with their reasons; no rule 1 to 6 or the bound was changed)
+
+- The first start of the 45 counted seeds ran `drained` seeds on both workers at once and was stopped after 3 seeds (`assets/REC-009/product-invalid-lanes/`, not counted):
+  the replacements of one lane's pods landed on the other lane's machine, which that lane then drained, so pods moved twice
+  (a fault of the harness: rule 4 correctly saw it). From the next start each lane's apps require their own label (`l3`, `l5`) and the other lane's drained
+  machine never gets it. The 45 seeds were then run in full.
+- Rule 4's reading of the polls counted the placeholder `<app>:<slot>:pending` (listed for a pod that has no machine yet, `machine_id` null) as a pod
+  id. Three seeds (leader 2, 11 and 13) were reported as failing by the console for that reason alone. The reading was corrected (only listed pods with a
+  machine count) and all raw files were judged again with `check.py analyze`; the event-log half of rule 4 never failed.
+- After the 45 seeds, which all interrupted when the 2 disk pods had moved (the scheduler moves them first, in about 6 s, the other four wait for a 10 s healthy hold),
+  a second family was added: "early" seeds, interrupted 0.3 to 4 s after the call with whatever had moved (0 to 5 pods), 6 per interruption (seed numbers 100 to 105,
+  `drained_early`, `leader_early`, `change_early`). Rules 1 to 5 are the same, rule 6 accepts 0 moved. They are reported apart from the 45.
+- Negative control size: 3 seeds per interruption (a failing seed waits 257 s, bound + 120 s).

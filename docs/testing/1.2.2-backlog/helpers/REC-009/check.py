@@ -119,6 +119,8 @@ def analyze_seed(rec, bound):
     for r in rd:
         for app, plist in r.get("apps", {}).items():
             for p in plist:
+                if p[1] is None:  # a pod with no machine yet is listed as <app>:<slot>:pending: a placeholder, not a pod
+                    continue
                 ids_by_slot.setdefault(slot_of(p[0]), set()).add(p[0])
     over = {k: sorted(v) for k, v in ids_by_slot.items() if len(v) > 2}
     if over:
@@ -154,8 +156,9 @@ def analyze_seed(rec, bound):
         res["6 interruption"] = (rec["drain_calls"] == 1, f"uninterrupted, drain calls {rec['drain_calls']}")
     else:
         i = rec.get("interrupt") or {}
-        ok6 = rec["drain_calls"] == 1 and i and MIN_MOVED <= i.get("moved", -1) <= MAX_MOVED and i.get("drain_state") == "running"
-        if kind == "change":
+        low = 0 if kind.endswith("_early") else MIN_MOVED
+        ok6 = rec["drain_calls"] == 1 and i and low <= i.get("moved", -1) <= MAX_MOVED and i.get("drain_state") == "running"
+        if kind.startswith("change"):
             ok6 = ok6 and i.get("leader_after") not in (None, i.get("leader_before"))
         res["6 interruption"] = (bool(ok6), f"drain calls {rec['drain_calls']}, interruption {json.dumps(i)}")
     return res
@@ -343,6 +346,7 @@ if MODE in ("measure", "seeds"):
             return None
 
     HANDLER = None
+    LANES = os.environ.get("REC009_LANES", "m3").split(",")
     SEEDS_LOCK = threading.Lock()  # one leader-side interruption at a time
 
     def drain_state(poller):
@@ -400,7 +404,9 @@ if MODE in ("measure", "seeds"):
         return time.time() - t0
 
     def run_seed(kind, idx, lane, bound):
-        tagc = {"u": "u", "drained": "d", "leader": "l", "change": "c"}[kind]
+        early = kind.endswith("_early")  # interrupted 0.3 to 4 s after the call, whatever has moved
+        base = kind.replace("_early", "")
+        tagc = {"u": "u", "drained": "d", "leader": "l", "change": "c"}[base] if not early else {"drained": "x", "leader": "y", "change": "z"}[base]
         tag = f"{tagc}{idx:02d}{lane[1:]}"
         label = "l" + lane[1:]
         prefix = f"r9{tag}"
@@ -434,8 +440,9 @@ if MODE in ("measure", "seeds"):
         if not pods:
             raise RuntimeError("the 6 pods were not ready on the drained machine in 180 s")
         rec["t_ready"] = time.time()
+        skip = {machine_named(o)["id"] for o in LANES if o != lane and machine_named(o)}  # another lane's drained machine takes none of this lane's pods
         for m in machines():  # now the others may take pods
-            if m["id"] != drained:
+            if m["id"] != drained and m["id"] not in skip:
                 SDK["m2"].machines.label(m["id"], {label: "1"})
         orig = {p["id"]: [p["app_id"], p["slot"]] for p in pods}
         rec["orig"] = orig
@@ -444,7 +451,7 @@ if MODE in ("measure", "seeds"):
         rec["volumes_start"] = [{"id": v["volume_id"], "app_id": v["app_id"], "slot": v["slot"], "zone": v["zone"], "machine_id": v["machine_id"], "state": v["state"]}
                                 for v in api.items("/v3/volumes") if v["app_id"] in rec["apps"]]
         assert len(rec["volumes_start"]) == 2, rec["volumes_start"]
-        ctl0 = "m2" if kind in ("u", "drained") else None
+        ctl0 = "m2" if base in ("u", "drained") else None
         leader0 = leader_now()
         ctl = ctl0 or next(c for c in CONTROLLERS if c != leader0)
         poller = Poller(ctl, drained, rec["apps"])
@@ -462,15 +469,20 @@ if MODE in ("measure", "seeds"):
         end = t_call + min(bound + 120, 900)
         # wait for 2 moves
         if kind != "u":
-            ok = wait_for(lambda: moved_count(poller, orig) >= MIN_MOVED or drain_state(poller) == "completed", 240, 0.15)
+            if early:
+                delta = rng.uniform(0.3, 4.0)
+                rec["delta"] = delta
+                ok = True
+            else:
+                ok = wait_for(lambda: moved_count(poller, orig) >= MIN_MOVED or drain_state(poller) == "completed", 240, 0.15)
             time.sleep(delta)
             moved = moved_count(poller, orig)
             dstate = drain_state(poller)
             i = {"moved": moved, "drain_state": dstate, "delta": round(delta, 2), "at": time.time() - t_call,
                  "pods_left": len((poller.last("pods") or {}).get("pods", []))}
             rec["interrupt"] = i
-            if ok and MIN_MOVED <= moved <= MAX_MOVED and dstate == "running":
-                if kind == "drained":
+            if ok and (0 if early else MIN_MOVED) <= moved <= MAX_MOVED and dstate == "running":
+                if base == "drained":
                     t_i = time.time()
                     R.mx(lane, "systemctl", "restart", "nca", timeout=120)
                     i["restart_s"] = round(time.time() - t_i, 2)
@@ -479,7 +491,7 @@ if MODE in ("measure", "seeds"):
                     i["leader_before"] = L
                     poller.ctl = next(c for c in CONTROLLERS if c != L)
                     time.sleep(0.5)
-                    if kind == "leader":
+                    if base == "leader":
                         t_i = time.time()
                         R.mx(L, "systemctl", "restart", "nca", timeout=120)
                         i["restart_s"] = round(time.time() - t_i, 2)
@@ -583,6 +595,9 @@ if MODE in ("measure", "seeds"):
         for a in [a for a in APIS["m2"].items("/v3/apps") if a["id"].startswith("r9")]:
             C.apps.remove(a["id"])
         wait_for(lambda: not [v for v in APIS["m2"].items("/v3/volumes") if v["app_id"].startswith("r9")], 60, 2)
+        for lane in lanes:  # a machine left draining by an earlier run is removed and joined again
+            if (machine_named(lane) or {}).get("state") != "active":
+                rejoin(lane, "l" + lane[1:])
         for lane in lanes:  # the lane's own machine carries the label
             m = machine_named(lane)
             if m and "l" + lane[1:] not in m["labels"]:
@@ -608,7 +623,7 @@ if MODE in ("measure", "seeds"):
                 n, first = int(os.environ.get("REC009_N", "10")), int(os.environ.get("REC009_FIRST", "0"))
                 for kind in os.environ.get("REC009_TYPES", "drained,leader,change").split(","):
                     idxs = list(range(first, first + n))
-                    if kind == "drained" and len(lanes) > 1:  # separate drained machines: seeds in parallel
+                    if kind.startswith("drained") and len(lanes) > 1:  # separate drained machines: seeds in parallel
                         todo = list(idxs)
 
                         def lane_worker(ln):
