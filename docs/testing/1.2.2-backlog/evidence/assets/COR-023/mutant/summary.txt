@@ -1,0 +1,87 @@
+cluster {'leader': 'm1', 'voters': ['m1', 'm2', 'm4'], 'quorum': True, 'machines': 4, 'revision_start': 0}
+end {'load': '29.24', 'uptime': '17:01:49 up 17:45,  1 user,  load average: 29.24, 21.90, 22.04'}
+
+seed | controller order (first deploys, rest) | picked A/B reader | load start..end
+   1 | ['m1', 'm4', 'm2'] | initial deploy created rev 2 | batch of C docs unchanged rev 3 (before 3) | load 12.62..13.27
+       audit: 51 fields, at default 0, rules ['cpu', 'custom', 'memory'], exceptions ['a.volumes[/data/scratch].type=ephemeral']
+       app a    rt1a    picked A@m4 B@m1 meta ['version'] A==B True A==C False leaves 53 bad 2 order-changed 5 only-in-read ['scale.rules[0].aggregation', 'scale.rules[0].max_age', 'scale.rules[0].name', 'scale.rules[0].source'] redeploy {'updated': 1, 'unchanged': 8} rev [2, 2, 2]->[3, 3, 3] ver [2, 3] hist [1, 2]
+       app b    rt1b    picked A@m2 B@m1 meta ['version'] A==B True A==C True leaves 24 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [3, 3, 3]->[3, 3, 3] ver [2, 2] hist [1, 1]
+       cron     rt1c    picked A@m4 B@m4 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 25 bad 0 order-changed 2 only-in-read [] redeploy {'unchanged': 9} rev [3, 3, 3]->[3, 3, 3] ver [2, 2] hist [None, None]
+       handler  rt1h    picked A@m1 B@m4 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 22 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [3, 3, 3]->[3, 3, 3] ver [2, 2] hist [None, None]
+       webhook  rt1w    picked A@m4 B@m1 meta ['version'] A==B True A==C True leaves 6 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [3, 3, 3]->[3, 3, 3] ver [2, 2] hist [None, None]
+   2 | ['m1', 'm4', 'm2'] | initial deploy created rev 9 | batch of C docs unchanged rev 10 (before 10) | load 13.27..15.60
+       audit: 51 fields, at default 0, rules ['cpu', 'custom', 'memory'], exceptions ['a.volumes[/data/scratch].type=ephemeral']
+       app a    rt2a    picked A@m1 B@m1 meta ['version'] A==B True A==C False leaves 53 bad 2 order-changed 4 only-in-read ['scale.rules[0].aggregation', 'scale.rules[0].max_age', 'scale.rules[0].name', 'scale.rules[0].source'] redeploy {'updated': 1, 'unchanged': 8} rev [9, 9, 9]->[10, 10, 10] ver [9, 10] hist [1, 2]
+       app b    rt2b    picked A@m4 B@m4 meta ['version'] A==B True A==C True leaves 24 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [10, 10, 10]->[10, 10, 10] ver [9, 9] hist [1, 1]
+       cron     rt2c    picked A@m2 B@m2 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 25 bad 0 order-changed 2 only-in-read [] redeploy {'unchanged': 9} rev [10, 10, 10]->[10, 10, 10] ver [9, 9] hist [None, None]
+       handler  rt2h    picked A@m1 B@m2 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 22 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [10, 10, 10]->[10, 10, 10] ver [9, 9] hist [None, None]
+       webhook  rt2w    picked A@m1 B@m1 meta ['version'] A==B True A==C True leaves 6 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [10, 10, 10]->[10, 10, 10] ver [9, 9] hist [None, None]
+   3 | ['m1', 'm4', 'm2'] | initial deploy created rev 16 | batch of C docs unchanged rev 17 (before 17) | load 15.60..15.99
+       audit: 51 fields, at default 0, rules ['cpu', 'custom', 'memory'], exceptions ['a.volumes[/data/scratch].type=ephemeral']
+       app a    rt3a    picked A@m1 B@m2 meta ['version'] A==B True A==C False leaves 53 bad 2 order-changed 5 only-in-read ['scale.rules[0].aggregation', 'scale.rules[0].max_age', 'scale.rules[0].name', 'scale.rules[0].source'] redeploy {'updated': 1, 'unchanged': 8} rev [16, 16, 16]->[17, 17, 17] ver [16, 17] hist [1, 2]
+       app b    rt3b    picked A@m2 B@m4 meta ['version'] A==B True A==C True leaves 24 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [17, 17, 17]->[17, 17, 17] ver [16, 16] hist [1, 1]
+       cron     rt3c    picked A@m1 B@m2 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 25 bad 0 order-changed 2 only-in-read [] redeploy {'unchanged': 9} rev [17, 17, 17]->[17, 17, 17] ver [16, 16] hist [None, None]
+       handler  rt3h    picked A@m1 B@m1 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 22 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [17, 17, 17]->[17, 17, 17] ver [16, 16] hist [None, None]
+       webhook  rt3w    picked A@m4 B@m4 meta ['version'] A==B True A==C True leaves 6 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [17, 17, 17]->[17, 17, 17] ver [16, 16] hist [None, None]
+   4 | ['m1', 'm2', 'm4'] | initial deploy created rev 23 | batch of C docs unchanged rev 24 (before 24) | load 15.99..17.05
+       audit: 51 fields, at default 0, rules ['cpu', 'custom', 'memory'], exceptions ['a.volumes[/data/scratch].type=ephemeral']
+       app a    rt4a    picked A@m4 B@m2 meta ['version'] A==B True A==C False leaves 53 bad 2 order-changed 4 only-in-read ['scale.rules[0].aggregation', 'scale.rules[0].max_age', 'scale.rules[0].name', 'scale.rules[0].source'] redeploy {'updated': 1, 'unchanged': 8} rev [23, 23, 23]->[24, 24, 24] ver [23, 24] hist [1, 2]
+       app b    rt4b    picked A@m4 B@m2 meta ['version'] A==B True A==C True leaves 24 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [24, 24, 24]->[24, 24, 24] ver [23, 23] hist [1, 1]
+       cron     rt4c    picked A@m2 B@m1 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 25 bad 0 order-changed 2 only-in-read [] redeploy {'unchanged': 9} rev [24, 24, 24]->[24, 24, 24] ver [23, 23] hist [None, None]
+       handler  rt4h    picked A@m1 B@m1 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 22 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [24, 24, 24]->[24, 24, 24] ver [23, 23] hist [None, None]
+       webhook  rt4w    picked A@m2 B@m4 meta ['version'] A==B True A==C True leaves 6 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [24, 24, 24]->[24, 24, 24] ver [23, 23] hist [None, None]
+   5 | ['m4', 'm2', 'm1'] | initial deploy created rev 30 | batch of C docs unchanged rev 31 (before 31) | load 17.05..20.59
+       audit: 51 fields, at default 0, rules ['cpu', 'custom', 'memory'], exceptions ['a.volumes[/data/scratch].type=ephemeral']
+       app a    rt5a    picked A@m4 B@m2 meta ['version'] A==B True A==C False leaves 53 bad 2 order-changed 4 only-in-read ['scale.rules[0].aggregation', 'scale.rules[0].max_age', 'scale.rules[0].name', 'scale.rules[0].source'] redeploy {'updated': 1, 'unchanged': 8} rev [30, 30, 30]->[31, 31, 31] ver [30, 31] hist [1, 2]
+       app b    rt5b    picked A@m2 B@m1 meta ['version'] A==B True A==C True leaves 24 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [31, 31, 31]->[31, 31, 31] ver [30, 30] hist [1, 1]
+       cron     rt5c    picked A@m1 B@m4 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 25 bad 0 order-changed 2 only-in-read [] redeploy {'unchanged': 9} rev [31, 31, 31]->[31, 31, 31] ver [30, 30] hist [None, None]
+       handler  rt5h    picked A@m2 B@m1 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 22 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [31, 31, 31]->[31, 31, 31] ver [30, 30] hist [None, None]
+       webhook  rt5w    picked A@m4 B@m4 meta ['version'] A==B True A==C True leaves 6 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [31, 31, 31]->[31, 31, 31] ver [30, 30] hist [None, None]
+   6 | ['m4', 'm1', 'm2'] | initial deploy created rev 37 | batch of C docs unchanged rev 38 (before 38) | load 20.59..26.49
+       audit: 51 fields, at default 0, rules ['cpu', 'custom', 'memory'], exceptions ['a.volumes[/data/scratch].type=ephemeral']
+       app a    rt6a    picked A@m2 B@m2 meta ['version'] A==B True A==C False leaves 53 bad 2 order-changed 5 only-in-read ['scale.rules[0].aggregation', 'scale.rules[0].max_age', 'scale.rules[0].name', 'scale.rules[0].source'] redeploy {'updated': 1, 'unchanged': 8} rev [37, 37, 37]->[38, 38, 38] ver [37, 38] hist [1, 2]
+       app b    rt6b    picked A@m2 B@m2 meta ['version'] A==B True A==C True leaves 24 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [38, 38, 38]->[38, 38, 38] ver [37, 37] hist [1, 1]
+       cron     rt6c    picked A@m4 B@m2 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 25 bad 0 order-changed 2 only-in-read [] redeploy {'unchanged': 9} rev [38, 38, 38]->[38, 38, 38] ver [37, 37] hist [None, None]
+       handler  rt6h    picked A@m2 B@m2 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 22 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [38, 38, 38]->[38, 38, 38] ver [37, 37] hist [None, None]
+       webhook  rt6w    picked A@m4 B@m2 meta ['version'] A==B True A==C True leaves 6 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [38, 38, 38]->[38, 38, 38] ver [37, 37] hist [None, None]
+   7 | ['m2', 'm1', 'm4'] | initial deploy created rev 44 | batch of C docs unchanged rev 45 (before 45) | load 26.49..26.90
+       audit: 51 fields, at default 0, rules ['cpu', 'custom', 'memory'], exceptions ['a.volumes[/data/scratch].type=ephemeral']
+       app a    rt7a    picked A@m1 B@m4 meta ['version'] A==B True A==C False leaves 53 bad 2 order-changed 5 only-in-read ['scale.rules[0].aggregation', 'scale.rules[0].max_age', 'scale.rules[0].name', 'scale.rules[0].source'] redeploy {'updated': 1, 'unchanged': 8} rev [44, 44, 44]->[45, 45, 45] ver [44, 45] hist [1, 2]
+       app b    rt7b    picked A@m4 B@m1 meta ['version'] A==B True A==C True leaves 24 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [45, 45, 45]->[45, 45, 45] ver [44, 44] hist [1, 1]
+       cron     rt7c    picked A@m1 B@m1 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 25 bad 0 order-changed 2 only-in-read [] redeploy {'unchanged': 9} rev [45, 45, 45]->[45, 45, 45] ver [44, 44] hist [None, None]
+       handler  rt7h    picked A@m2 B@m2 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 22 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [45, 45, 45]->[45, 45, 45] ver [44, 44] hist [None, None]
+       webhook  rt7w    picked A@m1 B@m2 meta ['version'] A==B True A==C True leaves 6 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [45, 45, 45]->[45, 45, 45] ver [44, 44] hist [None, None]
+   8 | ['m1', 'm2', 'm4'] | initial deploy created rev 51 | batch of C docs unchanged rev 52 (before 52) | load 26.90..29.30
+       audit: 51 fields, at default 0, rules ['cpu', 'custom', 'memory'], exceptions ['a.volumes[/data/scratch].type=ephemeral']
+       app a    rt8a    picked A@m2 B@m4 meta ['version'] A==B True A==C False leaves 53 bad 2 order-changed 5 only-in-read ['scale.rules[0].aggregation', 'scale.rules[0].max_age', 'scale.rules[0].name', 'scale.rules[0].source'] redeploy {'updated': 1, 'unchanged': 8} rev [51, 51, 51]->[52, 52, 52] ver [51, 52] hist [1, 2]
+       app b    rt8b    picked A@m2 B@m4 meta ['version'] A==B True A==C True leaves 24 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [52, 52, 52]->[52, 52, 52] ver [51, 51] hist [1, 1]
+       cron     rt8c    picked A@m1 B@m2 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 25 bad 0 order-changed 2 only-in-read [] redeploy {'unchanged': 9} rev [52, 52, 52]->[52, 52, 52] ver [51, 51] hist [None, None]
+       handler  rt8h    picked A@m1 B@m4 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 22 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [52, 52, 52]->[52, 52, 52] ver [51, 51] hist [None, None]
+       webhook  rt8w    picked A@m1 B@m4 meta ['version'] A==B True A==C True leaves 6 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [52, 52, 52]->[52, 52, 52] ver [51, 51] hist [None, None]
+   9 | ['m2', 'm4', 'm1'] | initial deploy created rev 58 | batch of C docs unchanged rev 59 (before 59) | load 29.30..26.72
+       audit: 51 fields, at default 0, rules ['cpu', 'custom', 'memory'], exceptions ['a.volumes[/data/scratch].type=ephemeral']
+       app a    rt9a    picked A@m4 B@m1 meta ['version'] A==B True A==C False leaves 53 bad 2 order-changed 4 only-in-read ['scale.rules[0].aggregation', 'scale.rules[0].max_age', 'scale.rules[0].name', 'scale.rules[0].source'] redeploy {'updated': 1, 'unchanged': 8} rev [58, 58, 58]->[59, 59, 59] ver [58, 59] hist [1, 2]
+       app b    rt9b    picked A@m2 B@m4 meta ['version'] A==B True A==C True leaves 24 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [59, 59, 59]->[59, 59, 59] ver [58, 58] hist [1, 1]
+       cron     rt9c    picked A@m4 B@m1 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 25 bad 0 order-changed 2 only-in-read [] redeploy {'unchanged': 9} rev [59, 59, 59]->[59, 59, 59] ver [58, 58] hist [None, None]
+       handler  rt9h    picked A@m2 B@m4 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 22 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [59, 59, 59]->[59, 59, 59] ver [58, 58] hist [None, None]
+       webhook  rt9w    picked A@m2 B@m2 meta ['version'] A==B True A==C True leaves 6 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [59, 59, 59]->[59, 59, 59] ver [58, 58] hist [None, None]
+  10 | ['m4', 'm1', 'm2'] | initial deploy created rev 65 | batch of C docs unchanged rev 66 (before 66) | load 26.72..29.24
+       audit: 51 fields, at default 0, rules ['cpu', 'custom', 'memory'], exceptions ['a.volumes[/data/scratch].type=ephemeral']
+       app a    rt10a   picked A@m4 B@m2 meta ['version'] A==B True A==C False leaves 53 bad 2 order-changed 5 only-in-read ['scale.rules[0].aggregation', 'scale.rules[0].max_age', 'scale.rules[0].name', 'scale.rules[0].source'] redeploy {'updated': 1, 'unchanged': 8} rev [65, 65, 65]->[66, 66, 66] ver [65, 66] hist [1, 2]
+       app b    rt10b   picked A@m4 B@m4 meta ['version'] A==B True A==C True leaves 24 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [66, 66, 66]->[66, 66, 66] ver [65, 65] hist [1, 1]
+       cron     rt10c   picked A@m1 B@m2 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 25 bad 0 order-changed 2 only-in-read [] redeploy {'unchanged': 9} rev [66, 66, 66]->[66, 66, 66] ver [65, 65] hist [None, None]
+       handler  rt10h   picked A@m2 B@m1 meta ['incarnation', 'paused', 'version'] A==B True A==C True leaves 22 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [66, 66, 66]->[66, 66, 66] ver [65, 65] hist [None, None]
+       webhook  rt10w   picked A@m1 B@m2 meta ['version'] A==B True A==C True leaves 6 bad 0 order-changed 0 only-in-read [] redeploy {'unchanged': 9} rev [66, 66, 66]->[66, 66, 66] ver [65, 65] hist [None, None]
+
+app a    leaves compared 530, differing 20; judged deploys 90, unchanged 80, answer revision equal 0; literal deploys refused 30 of 30
+app b    leaves compared 240, differing 0; judged deploys 90, unchanged 90, answer revision equal 90; literal deploys refused 30 of 30
+cron     leaves compared 250, differing 0; judged deploys 90, unchanged 90, answer revision equal 90; literal deploys refused 30 of 30
+handler  leaves compared 220, differing 0; judged deploys 90, unchanged 90, answer revision equal 90; literal deploys refused 30 of 30
+webhook  leaves compared 60, differing 0; judged deploys 90, unchanged 90, answer revision equal 90; literal deploys refused 30 of 30
+kept texts scanned for canaries: {'kept_texts': 1880, 'occurrences': 0}
+controller of the initial batch deploy (nca deploy on): {'m1': 5, 'm4': 3, 'm2': 2}
+controller of the 450 judged re-deploys: {'m4': 168, 'm1': 135, 'm2': 147}  by route: {'cli': 150, 'sdk': 150, 'raw': 150}
+answer time of a judged re-deploy by cli: n 150, median 244 ms, max 2148 ms (host load 12.62 to 29.3 during the run)
+answer time of a judged re-deploy by raw: n 150, median 113 ms, max 2030 ms (host load 12.62 to 29.3 during the run)
+answer time of a judged re-deploy by sdk: n 150, median 120 ms, max 1122 ms (host load 12.62 to 29.3 during the run)
+order changes between the deployed file and the read (list, count over 10 seeds): {('app a', 'connects_to'): 20, ('app a', 'scale.rules'): 26, ('cron', 'connects_to'): 20}

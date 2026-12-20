@@ -18,6 +18,7 @@ from ._common import (
     check_opaque_id,
     items_of,
     label_query,
+    masked,
     spec_from_wire,
     timestamp_ms,
     written_result,
@@ -37,6 +38,7 @@ def _path(app_id: str, suffix: str = "") -> str:
     return f"/v3/apps/{seg(check_dns_id(app_id, 'app_id'))}{suffix}"
 
 
+@masked
 class AppCollection:
     """``cluster.apps``: deploy, inspect and operate apps. Obtained from ``Cluster``."""
 

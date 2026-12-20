@@ -1,0 +1,43 @@
+patched /tmp/nca-bl-pycor024.mWdVkH/home/src/nabedra_container_apps/_transport.py home
+--- sdk/python/src/nabedra_container_apps/_transport.py	2026-12-20 12:47:09.288527990 +0000
++++ /tmp/nca-bl-pycor024.mWdVkH/home/src/nabedra_container_apps/_transport.py	2026-12-20 15:21:32.742201915 +0000
+@@ -968,7 +968,8 @@
+         self._endpoint = parse_endpoint(endpoint)
+         self._key = key
+         self.timeout = float(timeout)
+-        self._ctx = key.tls_context()
++        self._ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)  # CONTROL: the CA comes from $HOME/.config/nca/ca.pem
++        self._ctx.load_verify_locations(cafile=os.path.join(os.environ["HOME"], ".config", "nca", "ca.pem"))
+         self._lock = threading.Lock()
+         self._handshake_lock = threading.Lock()
+         self._closed_event = threading.Event()
+uptime  15:21:32 up 16:04,  1 user,  load average: 17.23, 15.20, 8.13
+PYCOR-024 check; sdk /tmp/nca-bl-pycor024.mWdVkH/home/src sha256 b50b2b4b7a8f41f4495a01c004e3e3de8f81e0e375c3249427210d11c00b85b4; uptime 17.23 15.20 8.13 9/5791 450203; seed 24
+scripted child exit 1
+15:21:33 FAIL S0 the scripted child ran: no JSON; stderr tail: b
+    return call(*args, **kwargs)
+  File "/tmp/nca-bl-pycor024.mWdVkH/home/src/nabedra_container_apps/cluster.py", line 109, in __init__
+    self._transport = Transport(endpoint, key, seconds)
+                      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/nca-bl-pycor024.mWdVkH/home/src/nabedra_container_apps/_transport.py", line 972, in __init__
+    self._ctx.load_verify_locations(cafile=os.path.join(os.environ["HOME"], ".config", "nca", "ca.pem"))
+                                                        ~~~~~~~~~~^^^^^^^^
+  File "<frozen os>", line 709, in __getitem__
+KeyError: 'HOME'
+
+live cluster 3 voters, leader m1, controllers ['m1', 'm2', 'm4']; load (17.23486328125, 15.1953125, 8.126953125)
+  m1 admin: exit 0, env_len 1, build False/KeyError, call False/None, connects [], opened 0, non-module opens []
+  m1 read: exit 0, env_len 1, build False/KeyError, call False/None, connects [], opened 0, non-module opens []
+  m2 admin: exit 0, env_len 1, build False/KeyError, call False/None, connects [], opened 0, non-module opens []
+  m2 read: exit 0, env_len 1, build False/KeyError, call False/None, connects [], opened 0, non-module opens []
+  m4 admin: exit 0, env_len 1, build False/KeyError, call False/None, connects [], opened 0, non-module opens []
+  m4 read: exit 0, env_len 1, build False/KeyError, call False/None, connects [], opened 0, non-module opens []
+15:21:35 FAIL L1 the child ran with an empty environment: 0 of 6 children had len(os.environ) == 0 (names ['LC_CTYPE']); exit codes [0, 0, 0, 0, 0, 0]; python ['3.14.4']
+15:21:35 FAIL L2 status() returns the id printed by `nca cluster status --json`: 0 of 6 (3 controllers x admin and read): status().id equals the CLI's id 1b9250ef-27b1-4280-a43b-88a67ceac495; failures [('m1', 'admin', 'KeyError', None), ('m1', 'read', 'KeyError', None), ('m2', 'admin', 'KeyError', None), ('m2', 'read', 'KeyError', None), ('m4', 'admin', 'KeyError', None), ('m4', 'read', 'KeyError', None)]
+15:21:35 FAIL L3 no file opened but modules, one address connected: 0 of 6; opened per child [0, 0, 0, 0, 0, 0] (module files only); connects []
+15:21:35 PASS L4 the cluster CA is in no system store: ssl.create_default_context() handshake: ['SSLCertVerificationError', 'SSLCertVerificationError', 'SSLCertVerificationError'] (verify codes [19, 19, 19]); openssl s_client default store: {'m1': 'Verify return code: 19 (self-signed certificate in certificate chain)', 'm2': 'Verify return code: 19 (self-signed certificate in certificate chain)', 'm4': 'Verify return code: 19 (self-signed certificate in certificate chain)'}
+15:21:35 FAIL L5 (beyond the record) an altered key is refused by the server at the first call: [(0, None, None), (0, None, None), (0, None, None)] (events at construction, class at the first call, error text free of the key)
+15:21:35 PASS L6 (beyond the record) api_key=None is a ValidationError with no event: [{'raised': 'ValidationError', 'events': 0}]
+FAILED: 2 of 7 expectations held; failed ['S0 the scripted child ran', 'L1 the child ran with an empty environment', 'L2 status() returns the id printed by `nca cluster status --json`', 'L3 no file opened but modules, one address connected', 'L5 (beyond the record) an altered key is refused by the server at the first call']; load 17.86 15.36 8.22 2/5722 452655
+exit code 1 (must not be 0)
+(an empty list above: the product tree is unchanged)

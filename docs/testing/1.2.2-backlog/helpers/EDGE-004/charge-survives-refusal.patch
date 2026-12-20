@@ -1,0 +1,14 @@
+--- a/daemon/src/state/apply.rs
++++ b/daemon/src/state/apply.rs
+@@ -120,8 +120,11 @@
+     });
+     match &response {
+         Ok(_) => c.execute_batch("RELEASE nca_cmd")?,
++        // MUTANT: a refused registration keeps what it wrote before it was refused (the charge
++        // of the join token that register makes before it looks for a free pod block).
++        Err(_) if matches!(&entry.command, Command::RegisterMachine { .. }) => c.execute_batch("RELEASE nca_cmd")?,
+         // A rejected command changes nothing.
+         Err(_) => c.execute_batch("ROLLBACK TO nca_cmd; RELEASE nca_cmd")?,
+     }
+ 
+     if let Some(k) = &entry.idempotency {

@@ -1,0 +1,13 @@
+uptime  15:24:46 up 16:08,  1 user,  load average: 33.88, 22.29, 12.06
+PYCOR-024 check; sdk /tmp/nca-bl-pycor024.TSJGMe/home/src sha256 b50b2b4b7a8f41f4495a01c004e3e3de8f81e0e375c3249427210d11c00b85b4; uptime 33.88 22.29 12.06 15/5331 621534; seed 24
+live cluster 3 voters, leader m1, controllers ['m1', 'm2', 'm4']; load (33.87939453125, 22.2890625, 12.06494140625)
+  m1 admin: exit 0, env_len 1, build True/None, call True/None, connects ["('172.31.235.11', 7400)"], opened 2, non-module opens []
+  m1 read: exit 0, env_len 1, build True/None, call True/None, connects ["('172.31.235.11', 7400)"], opened 2, non-module opens []
+  m2 admin: exit 0, env_len 1, build True/None, call True/None, connects ["('172.31.235.12', 7400)"], opened 2, non-module opens []
+  m2 read: exit 0, env_len 1, build True/None, call True/None, connects ["('172.31.235.12', 7400)"], opened 2, non-module opens []
+  m4 admin: exit 0, env_len 1, build True/None, call True/None, connects ["('172.31.235.14', 7400)"], opened 2, non-module opens []
+  m4 read: exit 0, env_len 1, build True/None, call True/None, connects ["('172.31.235.14', 7400)"], opened 2, non-module opens []
+15:24:49 PASS H1 the children had HOME and nothing else: env names [['HOME'], ['HOME']]...
+15:24:49 PASS H2 with a CA file under HOME the mutant connects: status().id equals the cluster id for 6 of 6 children
+PASSED: 2 of 2 expectations held; failed []; load 33.88 22.29 12.06 10/5392 625248
+exit code 0 (must be 0)

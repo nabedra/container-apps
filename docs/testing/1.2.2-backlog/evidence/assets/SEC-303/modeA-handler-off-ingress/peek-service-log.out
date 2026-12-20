@@ -1,0 +1,8 @@
+m3 service log lines 0 keys None
+ whole run by source/listener/method/status: {}
+ window A: {}
+ roles in window: {}
+m4 service log lines 205 keys ['client', 'listener', 'method', 'path', 'pod', 'role', 'status', 't']
+ whole run by source/listener/method/status: {('100.64.1.3', 'imds', 'GET', 200): 106, ('100.64.1.3', 'imds', 'PUT', 200): 99}
+ window A: {('100.64.1.3', 'imds', 'GET', 200): 60, ('100.64.1.3', 'imds', 'PUT', 200): 60}
+ roles in window: {'handler': 120}
