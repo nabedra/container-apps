@@ -1,0 +1,171 @@
+PYSEC-004 real SDK, live; SDK ~/nca123/pysec004-work/venv-live/lib/python3.14/site-packages/nabedra_container_apps; python 3.14.4; uptime load average: 23.29, 15.39, 13.96
+proof: 468 trials (4 pieces x 9 forms x 13 places), 0 missed, 0 false hits, 0 hits on the clean state
+live part
+ 87 public calls hooked
+python 3.14.4  package ~/nca123/pysec004-work/venv-live/lib/python3.14/site-packages/nabedra_container_apps/__init__.py  version 1.2.2  tag 6e75bb
+PLAN 29 checks, 87 public calls to use
+  checkpoint after E00: 0 Cluster(s) alive, 0 exceptions kept, 5 needle pieces, hits 0
+CHECK E00 PASS installed  (0.0 s)
+  checkpoint after E01: 0 Cluster(s) alive, 0 exceptions kept, 5 needle pieces, hits 0
+CHECK E01 PASS roundtrip  (0.0 s)
+  checkpoint after E02: 0 Cluster(s) alive, 0 exceptions kept, 5 needle pieces, hits 0
+CHECK E02 PASS parsed3  (0.0 s)
+  checkpoint after E03: 0 Cluster(s) alive, 1 exceptions kept, 5 needle pieces, hits 0
+CHECK E03 PASS verified  (0.0 s)
+  checkpoint after E10: 2 Cluster(s) alive, 1 exceptions kept, 5 needle pieces, hits 0
+CHECK E10 PASS voters3-machines4  (0.0 s)
+  checkpoint after E11: 2 Cluster(s) alive, 1 exceptions kept, 5 needle pieces, hits 0
+CHECK E11 PASS read  (0.0 s)
+  checkpoint after E12: 2 Cluster(s) alive, 2 exceptions kept, 5 needle pieces, hits 0
+CHECK E12 PASS versions  (0.3 s)
+  checkpoint after E13: 4 Cluster(s) alive, 4 exceptions kept, 17 needle pieces, hits 0
+CHECK E13 PASS read-revoked  (0.6 s)
+  checkpoint after E14: 4 Cluster(s) alive, 5 exceptions kept, 33 needle pieces, hits 0
+CHECK E14 PASS drain-NotFoundError-remove-ok-force-ok  (1.0 s)
+  checkpoint after E19: 4 Cluster(s) alive, 5 exceptions kept, 33 needle pieces, hits 0
+CHECK E19 PASS opened  (0.1 s)
+  checkpoint after E20: 4 Cluster(s) alive, 6 exceptions kept, 33 needle pieces, hits 0
+CHECK E20 PASS six-creates  (0.1 s)
+  checkpoint after E21: 4 Cluster(s) alive, 6 exceptions kept, 33 needle pieces, hits 0
+CHECK E21 PASS ready  (15.8 s)
+  checkpoint after E22: 4 Cluster(s) alive, 6 exceptions kept, 33 needle pieces, hits 0
+CHECK E22 PASS read  (0.1 s)
+  checkpoint after E23: 4 Cluster(s) alive, 6 exceptions kept, 33 needle pieces, hits 0
+CHECK E23 PASS tail-follow  (0.1 s)
+  checkpoint after E24: 4 Cluster(s) alive, 7 exceptions kept, 33 needle pieces, hits 0
+CHECK E24 PASS pushed  (0.0 s)
+  checkpoint after E25: 4 Cluster(s) alive, 7 exceptions kept, 33 needle pieces, hits 0
+CHECK E25 PASS set-cleared  (0.1 s)
+  checkpoint after E26: 4 Cluster(s) alive, 7 exceptions kept, 33 needle pieces, hits 0
+CHECK E26 PASS stop-start-restart  (76.4 s)
+  checkpoint after E27: 4 Cluster(s) alive, 8 exceptions kept, 33 needle pieces, hits 0
+CHECK E27 PASS rollback-stale-conflict  (86.6 s)
+  checkpoint after E28: 4 Cluster(s) alive, 8 exceptions kept, 33 needle pieces, hits 0
+CHECK E28 PASS events-cursor-resume-async  (0.0 s)
+  checkpoint after E29: 4 Cluster(s) alive, 10 exceptions kept, 33 needle pieces, hits 0
+CHECK E29 PASS run-cancel-pause-remove  (40.4 s)
+  checkpoint after E30: 4 Cluster(s) alive, 12 exceptions kept, 33 needle pieces, hits 0
+CHECK E30 PASS webhook  (0.2 s)
+  checkpoint after E31: 4 Cluster(s) alive, 14 exceptions kept, 33 needle pieces, hits 0
+CHECK E31 PASS prices-usage  (0.1 s)
+  checkpoint after E32: 4 Cluster(s) alive, 15 exceptions kept, 33 needle pieces, hits 0
+CHECK E32 PASS scale  (0.2 s)
+  checkpoint after E33: 4 Cluster(s) alive, 17 exceptions kept, 33 needle pieces, hits 0
+CHECK E33 PASS certificate  (0.3 s)
+  checkpoint after E34: 6 Cluster(s) alive, 19 exceptions kept, 39 needle pieces, hits 0
+CHECK E34 PASS deploy-token-workloads-created-1-listed-1  (0.4 s)
+  checkpoint after E35: 8 Cluster(s) alive, 22 exceptions kept, 39 needle pieces, hits 0
+CHECK E35 PASS errors  (0.1 s)
+  checkpoint after E40: 8 Cluster(s) alive, 36 exceptions kept, 39 needle pieces, hits 0
+CHECK E40 PASS removed  (33.5 s)
+  checkpoint after E41: 9 Cluster(s) alive, 39 exceptions kept, 39 needle pieces, hits 0
+CHECK E41 PASS done-NotFoundError-failed-NotFoundError  (0.1 s)
+  checkpoint after E42: 9 Cluster(s) alive, 40 exceptions kept, 39 needle pieces, hits 0
+CHECK E42 PASS clean  (0.2 s)
+CALL Cluster.__init__ calls=9 raised=1
+CALL Cluster.status calls=5 raised=3
+CALL Cluster.resources calls=1 raised=0
+CALL Cluster.metrics calls=1 raised=0
+CALL Cluster.deploy calls=6 raised=0
+CALL Cluster.watch calls=4 raised=0
+CALL Cluster.resources_from_dict calls=1 raised=0
+CALL Cluster.close calls=9 raised=0
+CALL Cluster.from_env calls=1 raised=0
+CALL Cluster.__enter__ calls=6 raised=0
+CALL Cluster.__exit__ calls=6 raised=0
+CALL AppCollection.list calls=5 raised=0
+CALL AppCollection.get calls=9 raised=3
+CALL AppCollection.remove calls=5 raised=2
+CALL AppCollection.start calls=1 raised=0
+CALL AppCollection.stop calls=1 raised=0
+CALL AppCollection.restart calls=1 raised=0
+CALL AppCollection.status calls=41 raised=0
+CALL AppCollection.metrics calls=2 raised=0
+CALL AppCollection.pods calls=2 raised=0
+CALL AppCollection.logs calls=3 raised=0
+CALL AppCollection.history calls=3 raised=0
+CALL AppCollection.rollback calls=2 raised=1
+CALL AppCollection.metrics_push calls=3 raised=1
+CALL AppCollection.sources calls=1 raised=0
+CALL AppCollection.set_max_runtime calls=2 raised=0
+CALL MachineCollection.list calls=5 raised=0
+CALL MachineCollection.drain_status calls=1 raised=0
+CALL MachineCollection.get calls=3 raised=0
+CALL MachineCollection.metrics calls=1 raised=0
+CALL MachineCollection.pods calls=1 raised=0
+CALL MachineCollection.invite calls=2 raised=0
+CALL MachineCollection.label calls=2 raised=0
+CALL MachineCollection.drain calls=1 raised=1
+CALL MachineCollection.remove calls=2 raised=0
+CALL SecretCollection.list calls=2 raised=0
+CALL SecretCollection.get calls=2 raised=1
+CALL SecretCollection.set calls=6 raised=2
+CALL SecretCollection.remove calls=2 raised=0
+CALL VolumeCollection.list calls=4 raised=0
+CALL VolumeCollection.get calls=2 raised=0
+CALL VolumeCollection.remove calls=12 raised=11
+CALL VolumeCollection.done calls=1 raised=1
+CALL VolumeCollection.failed calls=2 raised=2
+CALL JobCollection.list calls=2 raised=0
+CALL JobCollection.get calls=5 raised=1
+CALL JobCollection.run calls=2 raised=0
+CALL JobCollection.remove calls=3 raised=1
+CALL JobCollection.pause calls=1 raised=0
+CALL JobCollection.resume calls=1 raised=0
+CALL JobRunCollection.list calls=3 raised=0
+CALL JobRunCollection.get calls=3 raised=0
+CALL JobRunCollection.cancel calls=1 raised=0
+CALL JobRunCollection.wait calls=2 raised=0
+CALL JobRunCollection.logs calls=2 raised=0
+CALL TokenCollection.create calls=3 raised=0
+CALL TokenCollection.list calls=3 raised=0
+CALL TokenCollection.revoke calls=5 raised=0
+CALL UsageCollection.query calls=2 raised=0
+CALL UsageCollection.costs calls=3 raised=1
+CALL PriceCollection.get calls=2 raised=1
+CALL PriceCollection.remove calls=1 raised=0
+CALL WebhookCollection.list calls=2 raised=0
+CALL WebhookCollection.get calls=2 raised=1
+CALL WebhookCollection.remove calls=2 raised=1
+CALL WebhookCollection.test calls=1 raised=0
+CALL WebhookCollection.deliveries calls=1 raised=0
+CALL CertificateCollection.add calls=3 raised=1
+CALL CertificateCollection.list calls=1 raised=0
+CALL CertificateCollection.get calls=2 raised=1
+CALL CertificateCollection.remove calls=2 raised=0
+CALL MachineScaleCollection.get calls=3 raised=2
+CALL MachineScaleCollection.remove calls=1 raised=0
+CALL Watch.close calls=5 raised=0
+CALL Watch.__iter__ calls=4 raised=0
+CALL Watch.__next__ calls=4 raised=0
+CALL Watch.__aiter__ calls=1 raised=0
+CALL Watch.__anext__ calls=2 raised=0
+CALL Watch.__enter__ calls=1 raised=0
+CALL Watch.__exit__ calls=1 raised=0
+CALL Deployment.status calls=1 raised=0
+CALL Deployment.wait_ready calls=6 raised=0
+CALL Event.from_env calls=2 raised=1
+CALL MachineScale.__init__ calls=5 raised=0
+CALL PrivateImage.__init__ calls=3 raised=0
+CALL Login.__init__ calls=1 raised=0
+CALL IAM.__init__ calls=2 raised=0
+COVERAGE 87/87 public calls invoked; never invoked: []; only ever raised: ['MachineCollection.drain', 'VolumeCollection.done', 'VolumeCollection.failed']
+SUMMARY {"calls_invoked": 87, "calls_total": 87, "failed": {}, "not_run": [], "passed": 29, "plan": 29, "python": "3.14.4"}
+ the suite exited 0
+ the suite: 29 of 29 checks passed, 87 of 87 public calls invoked, failed [], not run []
+ extra errors against the daemon
+  live refused connection: TransportError transport (8.2 s) hits 0
+  live deploy that names a secret that does not exist: ValidationError invalid (0.0 s) hits 0
+  live not found: NotFoundError not_found (0.0 s) hits 0
+  live wrong key: AuthenticationError unauthenticated (0.0 s) hits 0
+  live a run that does not end: WaitTimeoutError timeout (3.0 s) hits 0
+  live a rollout that does not get ready: DeploymentError deployment (14.1 s) hits 0
+  live a watch from cursor 1: ok (0.0 s) hits 0
+ classes raised (exact) by the suite and these calls: AuthenticationError 4, ConflictError 16, DeploymentError 2, ForbiddenError 2, NotFoundError 16, TransportError 3, ValidationError 7, WaitTimeoutError 2
+  warning recorded: ResourceWarning at subprocess.py:832: unclosed file <_io.TextIOWrapper name=4 encoding='UTF-8'>
+live final: clusters=12, cluster=0, returned=186, returned.hits=0, exceptions=52, exception.object=0, exception.texts=416, exception.text.hits=0, Q8.locals-text.hits=0, state.roots=693, state.live=628, state=0, clusters.unfinished=1, repr.objects=521, repr=0, capture=0, capture.records=1, capture.records.of.package=0, capture.warnings=1, capture.thread_errors=0, threads=0, threads.sdk.hits=0
+ journals of the 4 daemons since the start: bytes 5537, lines 28
+tables written: {'cases': 7, 'exceptions kept': 52, 'needle pieces': 40}
+files scanned 6, bytes 14399, files with a needle 0 []; lines withheld by the guard 0
+
+all expectations met
