@@ -171,9 +171,18 @@ class Cl:
         tr = self.c._transport
         original = tr.request
 
+        self.times: list = []
+
         def request(method, path, *a, **k):
             self.n += 1
-            return original(method, path, *a, **k)
+            t0, cls = time.time(), None
+            try:
+                return original(method, path, *a, **k)
+            except Exception as e:  # noqa: BLE001
+                cls = type(e).__name__
+                raise
+            finally:
+                self.times.append((method, path, t0, time.time(), cls))
 
         tr.request = request
         self.c.status()  # handshake before anything is counted

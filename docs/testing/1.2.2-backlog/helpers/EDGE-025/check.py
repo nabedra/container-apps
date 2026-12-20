@@ -153,64 +153,97 @@ def main() -> int:
            f"differs {L.diff_snap(base, last_refused)}" if L.diff_snap(base, last_refused)
            else f"list {n0} tokens, events {base[leader]['api']['events']}")
 
-    # ── smallest legal values, then the beside-the-record accepted calls
+    # ── smallest legal values, then the beside-the-record accepted calls.
+    # A call that raises is a judged failure with its timeline (the issue request and the confirm request of the SDK), not a
+    # harness stop: the 1 s lifetime of the token runs from the issue request.
+    def timed(fn):
+        cl.times.clear()
+        t_req = time.time()
+        try:
+            return fn(), None, t_req, time.time()
+        except Exception as e:  # noqa: BLE001
+            return None, e, t_req, time.time()
+
+    def timeline(t_req):
+        return [f"{meth} {p} +{(a - t_req) * 1000:.0f}..{(b - t_req) * 1000:.0f} ms {cls or 'ok'}" for meth, p, a, b, cls in cl.times]
+
     before = L.snap_all()
-    t_req = time.time()
-    tok = c.machines.invite(max_uses=1, expires_in="1s")
-    t_ans = time.time()
-    lst = c.tokens.list()
-    t_list = time.time()
-    tid = tok.id
-    info("smallest", id=tid, scope=tok.scope, uses_left=tok.uses_left, expires_at=EXP(tok), t_req=round(t_req, 3),
-         t_ans=round(t_ans, 3), t_list=round(t_list, 3), value_present=tok.value is not None)
-    after = L.snap_all()
-    expect("E4", tok.scope == "join-as-worker" and tok.uses_left == 1 and EXP(tok) is not None
-           and t_req * 1000 <= EXP(tok) <= t_ans * 1000 + 1500,
-           'machines.invite(max_uses=1, expires_in="1s") returns a join-as-worker Token with uses_left 1 and expires_at 1 s ahead',
-           f"scope={tok.scope} uses_left={tok.uses_left} expires_at-t_req={EXP(tok) - t_req * 1000:.0f} ms")
-    listed = [t for t in lst if t.id == tid]
-    if t_list * 1000 < EXP(tok):
-        expect("E4", len(listed) == 1 and listed[0].uses_left == 1 and listed[0].scope == "join-as-worker",
-               "tokens.list() read before the token expired lists it with uses_left 1",
-               f"listed {len(listed)}, uses_left={listed[0].uses_left if listed else None}, list read {EXP(tok) - t_list * 1000:.0f} ms "
-               f"before expiry, list length {len(lst)} against baseline {n0}")
-        expect("E4", len(lst) == n0 + 1, "tokens.list() count is the baseline + 1", f"{len(lst)} against {n0} + 1")
+    tok, err, t_req, t_ans = timed(lambda: c.machines.invite(max_uses=1, expires_in="1s"))
+    if tok is None:
+        info("smallest raised", cls=type(err).__name__, msg=str(err)[:160], timeline=timeline(t_req), total_ms=round((t_ans - t_req) * 1000))
+        after = L.snap_all()
+        new = [r for r in L.token_rows(after, leader) if r not in L.token_rows(before, leader)]
+        expect("E4", False, 'machines.invite(max_uses=1, expires_in="1s") returns a join-as-worker Token with uses_left 1 and expires_at 1 s ahead',
+               f"RAISED {type(err).__name__}: {str(err)[:100]}; call took {(t_ans - t_req) * 1000:.0f} ms; {'; '.join(timeline(t_req))}; "
+               f"new stored rows on {leader}: {new}")
+        expect("E4", False, "tokens.list() read before the token expired lists it with uses_left 1 (NOT OBSERVED: no token was returned)", "")
     else:
-        info("not observed: list read after expiry", late_ms=round(t_list * 1000 - EXP(tok)))
-        expect("E4", False, "tokens.list() read before the token expired lists it with uses_left 1 (NOT OBSERVED: list read after expiry)",
-               f"late by {t_list * 1000 - EXP(tok):.0f} ms")
-    for m in L.CTRL:
-        rows = [r for r in L.token_rows(after, m) if tid in r]
-        want = len(L.token_rows(before, m)) + 1
-        ok = len(rows) == 1 and "'join-as-worker'" in rows[0] and "'active'" in rows[0] and rows[0].rstrip().split(",")[-1] == "1"
-        expect("E4", ok and len(L.token_rows(after, m)) == want, f"{m}: stored token rows +1 and the row is active, join-as-worker, uses_left 1",
-               f"row={rows[0] if rows else None} rows {len(L.token_rows(before, m))} -> {len(L.token_rows(after, m))}")
-    expect("E4", L.total_audit(after, "created") == L.total_audit(before, "created") + 1
-           and L.total_audit(after, "confirmed") == L.total_audit(before, "confirmed") + 1,
-           "readers see the accepted call: audit token.created +1 and token.confirmed +1 over the 3 controllers",
-           f"created {L.total_audit(before, 'created')} -> {L.total_audit(after, 'created')}, confirmed "
-           f"{L.total_audit(before, 'confirmed')} -> {L.total_audit(after, 'confirmed')}; events {before[leader]['api']['events']} -> "
-           f"{after[leader]['api']['events']}; stored events {before[leader]['db'].splitlines()[-1]} -> {after[leader]['db'].splitlines()[-1]}")
+        lst = c.tokens.list()
+        t_list = time.time()
+        tid = tok.id
+        info("smallest", id=tid, scope=tok.scope, uses_left=tok.uses_left, expires_at=EXP(tok), t_req=round(t_req, 3),
+             t_ans=round(t_ans, 3), t_list=round(t_list, 3), value_present=tok.value is not None, timeline=timeline(t_req))
+        after = L.snap_all()
+        expect("E4", tok.scope == "join-as-worker" and tok.uses_left == 1 and EXP(tok) is not None
+               and t_req * 1000 <= EXP(tok) <= t_ans * 1000 + 1500,
+               'machines.invite(max_uses=1, expires_in="1s") returns a join-as-worker Token with uses_left 1 and expires_at 1 s ahead',
+               f"scope={tok.scope} uses_left={tok.uses_left} expires_at-t_req={EXP(tok) - t_req * 1000:.0f} ms; call took {(t_ans - t_req) * 1000:.0f} ms")
+        listed = [t for t in lst if t.id == tid]
+        if t_list * 1000 < EXP(tok):
+            expect("E4", len(listed) == 1 and listed[0].uses_left == 1 and listed[0].scope == "join-as-worker",
+                   "tokens.list() read before the token expired lists it with uses_left 1",
+                   f"listed {len(listed)}, uses_left={listed[0].uses_left if listed else None}, list read {EXP(tok) - t_list * 1000:.0f} ms "
+                   f"before expiry, list length {len(lst)} against baseline {n0}")
+            expect("E4", len(lst) == n0 + 1, "tokens.list() count is the baseline + 1", f"{len(lst)} against {n0} + 1")
+        else:
+            info("not observed: list read after expiry", late_ms=round(t_list * 1000 - EXP(tok)))
+            expect("E4", False, "tokens.list() read before the token expired lists it with uses_left 1 (NOT OBSERVED: list read after expiry)",
+                   f"late by {t_list * 1000 - EXP(tok):.0f} ms")
+        for m in L.CTRL:
+            rows = [r for r in L.token_rows(after, m) if tid in r]
+            want = len(L.token_rows(before, m)) + 1
+            ok = len(rows) == 1 and "'join-as-worker'" in rows[0] and "'active'" in rows[0] and rows[0].rstrip().split(",")[-1] == "1"
+            expect("E4", ok and len(L.token_rows(after, m)) == want, f"{m}: stored token rows +1 and the row is active, join-as-worker, uses_left 1",
+                   f"row={rows[0] if rows else None} rows {len(L.token_rows(before, m))} -> {len(L.token_rows(after, m))}")
+        expect("E4", L.total_audit(after, "created") == L.total_audit(before, "created") + 1
+               and L.total_audit(after, "confirmed") == L.total_audit(before, "confirmed") + 1,
+               "readers see the accepted call: audit token.created +1 and token.confirmed +1 over the 3 controllers",
+               f"created {L.total_audit(before, 'created')} -> {L.total_audit(after, 'created')}, confirmed "
+               f"{L.total_audit(before, 'confirmed')} -> {L.total_audit(after, 'confirmed')}; events {before[leader]['api']['events']} -> "
+               f"{after[leader]['api']['events']}; stored events {before[leader]['db'].splitlines()[-1]} -> {after[leader]['db'].splitlines()[-1]}")
 
     before = after
-    t_req = time.time()
-    t2 = c.tokens.create(scope="read", expires_in="1s")
-    t_ans = time.time()
+    t2, err, t_req, t_ans = timed(lambda: c.tokens.create(scope="read", expires_in="1s"))
     after = L.snap_all()
-    expect("B1", t2.scope == "read" and EXP(t2) is not None and t_req * 1000 <= EXP(t2) <= t_ans * 1000 + 1500,
-           'beside: tokens.create(scope="read", expires_in="1s") is accepted, expires_at 1 s ahead',
-           f"scope={t2.scope} expires_at-t_req={(EXP(t2) or 0) - t_req * 1000:.0f} ms")
-    expect("B1", all(len(L.token_rows(after, m)) == len(L.token_rows(before, m)) + 1 for m in L.CTRL),
-           "beside: stored token rows +1 on each controller", f"{len(L.token_rows(before, leader))} -> {len(L.token_rows(after, leader))}")
+    if t2 is None:
+        expect("B1", False, 'beside: tokens.create(scope="read", expires_in="1s") is accepted, expires_at 1 s ahead',
+               f"RAISED {type(err).__name__}: {str(err)[:100]}; call took {(t_ans - t_req) * 1000:.0f} ms; {'; '.join(timeline(t_req))}")
+    else:
+        expect("B1", t2.scope == "read" and EXP(t2) is not None and t_req * 1000 <= EXP(t2) <= t_ans * 1000 + 1500,
+               'beside: tokens.create(scope="read", expires_in="1s") is accepted, expires_at 1 s ahead',
+               f"scope={t2.scope} expires_at-t_req={(EXP(t2) or 0) - t_req * 1000:.0f} ms; call took {(t_ans - t_req) * 1000:.0f} ms")
+        expect("B1", all(len(L.token_rows(after, m)) == len(L.token_rows(before, m)) + 1 for m in L.CTRL),
+               "beside: stored token rows +1 on each controller", f"{len(L.token_rows(before, leader))} -> {len(L.token_rows(after, leader))}")
 
     before = after
-    t_req = time.time()
-    t3 = c.machines.invite(expires_in=15)
-    t_ans = time.time()
-    expect("B2", t3.scope == "join-as-worker" and EXP(t3) is not None
-           and t_req * 1000 + 14000 <= EXP(t3) <= t_ans * 1000 + 16500,
-           "beside: machines.invite(expires_in=15) (integer seconds, README row PYEDGE-004) is accepted, expires_at 15 s ahead",
-           f"expires_at-t_req={(EXP(t3) or 0) - t_req * 1000:.0f} ms")
+    t3, err, t_req, t_ans = timed(lambda: c.machines.invite(expires_in=15))
+    after = L.snap_all()
+    if t3 is None:
+        expect("B2", False, "beside: machines.invite(expires_in=15) (integer seconds, README row PYEDGE-004) is accepted, expires_at 15 s ahead",
+               f"RAISED {type(err).__name__}: {str(err)[:100]}; {'; '.join(timeline(t_req))}")
+    else:
+        expect("B2", t3.scope == "join-as-worker" and EXP(t3) is not None
+               and t_req * 1000 + 14000 <= EXP(t3) <= t_ans * 1000 + 16500,
+               "beside: machines.invite(expires_in=15) (integer seconds, README row PYEDGE-004) is accepted, expires_at 15 s ahead",
+               f"expires_at-t_req={(EXP(t3) or 0) - t_req * 1000:.0f} ms")
+        # B3 sensitivity of the readers, on a call that cannot expire before the snapshot is read
+        expect("B3", all(len(L.token_rows(after, m)) == len(L.token_rows(before, m)) + 1 for m in L.CTRL)
+               and L.total_audit(after, "created") == L.total_audit(before, "created") + 1
+               and L.total_audit(after, "confirmed") == L.total_audit(before, "confirmed") + 1,
+               "readers see an accepted call (15 s token): stored token rows +1 on each controller, audit token.created +1 and token.confirmed +1",
+               f"rows {len(L.token_rows(before, leader))} -> {len(L.token_rows(after, leader))}; created {L.total_audit(before, 'created')} -> "
+               f"{L.total_audit(after, 'created')}; confirmed {L.total_audit(before, 'confirmed')} -> {L.total_audit(after, 'confirmed')}; "
+               f"events {before[leader]['api']['events']} -> {after[leader]['api']['events']}")
     cl.close()
     info("end", uptime=L.uptime())
     return 0
