@@ -39,3 +39,30 @@ for k in LET:
     print(f"{NAME[k]:8s} leaves compared {tot[k,'leaves']}, differing {tot[k,'bad']}; judged deploys {tot[k,'judged']}, unchanged {tot[k,'unchanged']}, "
           f"answer revision equal {tot[k,'revision_equal']}; literal deploys refused {tot[k,'literal_refused']} of {tot[k,'literal']}")
 print("kept texts scanned for canaries:", R["leaks"])
+
+# distribution of the controllers and the times of the answers
+ctl = collections.Counter()
+route = collections.Counter()
+times = collections.defaultdict(list)
+first = collections.Counter()
+for S in R["seeds"].values():
+    first[S["plan"]["controller_order"][0]] += 1
+    for k in LET:
+        for x in S["res"][k]["redeploy"]:
+            if not x["literal"]:
+                ctl[x["controller"]] += 1
+                route[x["route"]] += 1
+                times[x["route"]].append(x["t"][1] - x["t"][0])
+print("controller of the initial batch deploy (nca deploy on):", dict(first))
+print("controller of the 450 judged re-deploys:", dict(ctl), " by route:", dict(route))
+loads = [float(S["plan"][k]) for S in R["seeds"].values() for k in ("load_start", "load_end")]
+LO, HI = min(loads), max(loads)
+for r, v in sorted(times.items()):
+    v = sorted(v)
+    print(f"answer time of a judged re-deploy by {r}: n {len(v)}, median {v[len(v)//2]*1000:.0f} ms, max {v[-1]*1000:.0f} ms (host load {LO} to {HI} during the run)")
+orders = collections.Counter()
+for S in R["seeds"].values():
+    for k in LET:
+        for o in S["res"][k]["fieldwise"]["order_changed"]:
+            orders[NAME[k], o["path"]] += 1
+print("order changes between the deployed file and the read (list, count over 10 seeds):", dict(orders))
