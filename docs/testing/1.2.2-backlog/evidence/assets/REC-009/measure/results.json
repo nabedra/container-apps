@@ -1,0 +1,141 @@
+{
+ "meta": {
+  "label": "product",
+  "prefix": "nca-bl-rec009",
+  "loadavg_start": "6.70 10.25 10.45 3/4001 847335",
+  "uptime_start": "13:15:32 up 13:58,  1 user,  load average: 6.70, 10.25, 10.45",
+  "binary": "b39d8312df34541d",
+  "mode": "measure",
+  "c_free_start": 49383784448,
+  "t_start": 1797772532.374948,
+  "loadavg_end": "5.12 7.51 9.31 4/2746 911101",
+  "uptime_end": "13:18:50 up 14:02,  1 user,  load average: 5.12, 7.51, 9.31",
+  "c_free_end": 52081504256,
+  "t_end": 1797772730.1297498
+ },
+ "results": [
+  {
+   "kind": "u",
+   "idx": 0,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "56.4 s (bound 1000000000.0 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "265 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002', '0000000000000003', '0000000000000005'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9u003k0:0:59: stopped +1841 ms, detach confirmed +2784, attach confirmed +3805, started +5344, zone rec009-a on 0000000000000001; r9u003k0:1:59: stopped +1902 ms, detach confirmed +2684, attach confirmed +3694, started +6212, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "uninterrupted, drain calls 1"
+    ]
+   },
+   "t_drain": 56.350982666015625,
+   "t_total": 87.38190579414368,
+   "load": [
+    "6.70",
+    "3.61"
+   ],
+   "interrupt": null
+  },
+  {
+   "kind": "u",
+   "idx": 1,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "31.1 s (bound 1000000000.0 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "161 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001', '0000000000000002'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9u013k0:0:223: stopped +1618 ms, detach confirmed +2434, attach confirmed +3462, started +4987, zone rec009-a on 0000000000000001; r9u013k1:0:223: stopped +1618 ms, detach confirmed +2342, attach confirmed +3332, started +5925, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "uninterrupted, drain calls 1"
+    ]
+   },
+   "t_drain": 31.095019340515137,
+   "t_total": 62.355040073394775,
+   "load": [
+    "3.53",
+    "4.07"
+   ],
+   "interrupt": null
+  },
+  {
+   "kind": "u",
+   "idx": 2,
+   "lane": "m3",
+   "void": false,
+   "pass": true,
+   "attempt": 1,
+   "rules": {
+    "1 completes": [
+     true,
+     "16.3 s (bound 1000000000.0 s, drain timeout 600 s)"
+    ],
+    "2 empty": [
+     true,
+     "pods left in 0 of 43 readings after the end; machine.drained events 1; disk rows still on the machine 0"
+    ],
+    "3 never reverts": [
+     true,
+     "104 state readings, 0 not draining, 1 distinct deadlines, machine.ready events 0, failed reads 0"
+    ],
+    "4 moved once": [
+     true,
+     "6 originals, 6 replacements scheduled once on ['0000000000000001'], 6 pod.stopped, max pod ids per slot 2"
+    ],
+    "5 disk order": [
+     true,
+     "r9u023k0:0:376: stopped +2121 ms, detach confirmed +3322, attach confirmed +5205, started +6882, zone rec009-a on 0000000000000001; r9u023k0:1:376: stopped +2221 ms, detach confirmed +3216, attach confirmed +4850, started +6077, zone rec009-a on 0000000000000001"
+    ],
+    "6 interruption": [
+     true,
+     "uninterrupted, drain calls 1"
+    ]
+   },
+   "t_drain": 16.250879287719727,
+   "t_total": 47.96945762634277,
+   "load": [
+    "4.19",
+    "5.69"
+   ],
+   "interrupt": null
+  }
+ ]
+}
