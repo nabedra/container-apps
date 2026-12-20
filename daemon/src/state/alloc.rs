@@ -1065,8 +1065,7 @@ pub(crate) fn release_unacknowledged(
     if started {
         return Ok(Outcome::Ignored);
     }
-    // The machine did not confirm the stop: its reserved time ends at this entry.
-    super::usage::stop_mark(ctx, &a)?;
+    // The machine did not confirm the stop: its reserved time ends at this entry all the same.
     delete_released(ctx, &a)?;
     Ok(Outcome::Done)
 }
@@ -1335,8 +1334,8 @@ impl crate::leader::LeaderTask for StopGateTask {
 
 fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
     db::delete_alloc_copy(ctx.c, a)?;
-    // (1.1.0, P10) The end of the allocation's reserved time, for the fill of a removed machine.
-    super::usage::allocation_released(ctx, a)?;
+    // The end of the allocation's reserved time: the stop its machine's meter is reconciled to.
+    super::usage::stop_mark(ctx, a)?;
     super::idle_episodes::after_release(ctx, a.machine)?;
     super::volume_receipts::retire(ctx, a)?;
     super::rollout::pod_event(ctx, event_type::POD_STOPPED, a)?;

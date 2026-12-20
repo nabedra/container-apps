@@ -207,10 +207,10 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
     if committed_seq(ctx.c, &machine)?.is_some_and(|s| s >= db::i(r.seq)) {
         return Ok(());
     }
-    // FT-307: an allocation released without the machine confirming it ends its reserved
-    // time at the committed stop. A report that has not reconciled its meter to that stop
-    // (taken before the stop committed, or counting time after it) is not recorded; the
-    // machine reconciles and reports again (`usage::UsageStop`).
+    // FT-307: a released allocation ends its reserved time at the committed stop. A report
+    // that has not reconciled its meter to that stop (taken before the stop committed, or
+    // counting time after it) is not recorded; the machine reconciles and reports again
+    // (`usage::UsageStop`).
     if !crate::usage::stops_reconciled(r, &stops(ctx.c, r.machine)?) {
         return Ok(());
     }
@@ -245,7 +245,7 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
     // (a release time apply recorded is kept; the stops were reconciled above, so their rows
     // go with the closed meters). A meter reported closed while its allocation is still held
     // is kept as closed until the release: the machine's count of it is final, so a later
-    // release without the machine's confirmation is no stop to charge up to ([`stop_mark`]).
+    // release is no stop to charge up to ([`stop_mark`]).
     let released: HashMap<String, i64> = {
         let mut st = ctx.c.prepare_cached(
             "SELECT id, released_ms FROM usage_meter WHERE machine = ?1 AND released_ms IS NOT NULL
@@ -360,30 +360,6 @@ fn record_volume_bytes(ctx: &Ctx<'_>, machine: MachineId, m: &UsageMeter) -> Res
     Ok(())
 }
 
-/// Apply's hook when an allocation row goes (`alloc::delete_released`): the end of its
-/// reserved time if its machine never reports again. Released while its machine is committed
-/// unreachable (the machine did not confirm the stop), the release is a committed stop the
-/// machine must reconcile its meter to ([`stop_mark`]).
-pub(crate) fn allocation_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
-    let unreachable = db::get_machine(ctx.c, a.machine)?.is_some_and(|m| !m.reachable);
-    if unreachable {
-        return stop_mark(ctx, a);
-    }
-    let (machine, id) = (
-        a.machine.to_string(),
-        usage_meter_id(&a.instance, a.generation, a.allocated_at),
-    );
-    // A meter the machine already reported closed is done with its allocation.
-    ctx.c
-        .prepare_cached("DELETE FROM usage_meter WHERE machine = ?1 AND id = ?2 AND closed = 1")?
-        .execute(params![machine, id])?;
-    ctx.c.prepare_cached(
-        "UPDATE usage_meter SET released_ms = ?3 WHERE machine = ?1 AND id = ?2 AND released_ms IS NULL",
-    )?
-    .execute(params![machine, id, ctx.at])?;
-    Ok(())
-}
-
 /// Whether the allocation a meter of `machine` is named after ([`usage_meter_id`]) is still
 /// held.
 fn allocation_held(c: &Connection, machine: &str, meter: &str) -> Result<bool> {
@@ -452,14 +428,15 @@ fn insert_unreported(ctx: &Ctx<'_>, a: &AllocationRecord, stop: bool) -> Result<
     Ok(())
 }
 
-/// The allocation `a` was released at this entry without its machine confirming the stop
-/// (FT-307): its reserved time ends here, whatever the machine reports later. The meter row
-/// keeps the stop until the machine reports the meter closed at it (`usage::UsageStop`). A
-/// meter the machine never reported (it died before it saw or reported the placement) gets a
-/// row from the placement: the machine charges from where its own meter stood or, if it has
-/// none, from the placement, up to the stop; if it never comes back, the fill of the removed
-/// machine does. A meter the machine reported closed while the allocation was held is final:
-/// no stop.
+/// Apply's hook when an allocation row goes (`alloc::delete_released`, the terminal state of
+/// a job attempt, a fence): this entry marks it stopped, so its reserved time ends here, as it
+/// starts at the entry that placed it, whatever the machine reports later (FT-307: also when
+/// the machine is unreachable or restarting). The meter row keeps the stop until the machine
+/// reports the meter closed at it (`usage::UsageStop`). A meter the machine never reported (a
+/// short run between two settles, or it died before it saw the placement) gets a row from the
+/// placement: the machine charges from where its own meter stood or, if it has none, from the
+/// placement, up to the stop; if it never comes back, the fill of the removed machine does. A
+/// meter the machine reported closed while the allocation was held is final: no stop.
 pub(crate) fn stop_mark(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
     let machine = a.machine.to_string();
     let id = usage_meter_id(&a.instance, a.generation, a.allocated_at);
