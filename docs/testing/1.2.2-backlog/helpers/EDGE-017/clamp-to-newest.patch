@@ -1,0 +1,16 @@
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -1971,6 +1971,13 @@
+     let Some(stored) = load_decl(ctx.c, app)? else {
+         return Err(Error::not_found(format!("app {app:?} not found")));
+     };
++    // MUTANT: a revision above the newest one of the app is clamped to the newest.
++    let newest: Option<i64> = ctx.c.query_row(
++        "SELECT MAX(revision) FROM revision_v2 WHERE kind = 'app' AND resource_id = ?1",
++        [app],
++        |r| r.get(0),
++    )?;
++    let revision = newest.map_or(revision, |n| revision.min(db::u(n)));
+     let Some(old) = revision_row(ctx.c, "app", app, revision)? else {
+         return Err(Error::not_found(format!(
+             "revision {revision} of app {app:?} not found"
