@@ -764,8 +764,9 @@ impl Recorder {
     }
 
     /// Opens, relabels and closes meters from the current view. Returns whether a meter
-    /// closed (its allocation was released: report it, to learn its committed stop) or was
-    /// relabeled (report what it metered under the old labels).
+    /// closed (its allocation was released: report it, to learn its committed stop), was
+    /// relabeled (report what it metered under the old labels) or opened for a new pod address
+    /// (forget that address's counters now).
     fn on_view(&mut self, view: &View) -> bool {
         let now = Instant::now();
         let first = !self.view_seen;
@@ -913,7 +914,9 @@ impl Recorder {
             let at = (!first || self.meters.get(&id).is_some_and(|m| m.seen)).then_some(now);
             self.close(&id, at);
         }
-        closed || relabeled
+        // A new pod's address is forgotten by the pass that runs with this report, before its
+        // container (started from the same view) sends anything.
+        closed || relabeled || !self.net_opened.is_empty()
     }
 
     /// One sample of every open pod meter's container.
