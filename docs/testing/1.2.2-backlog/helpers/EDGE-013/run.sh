@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # EDGE-013 live run. Usage: run.sh product|mutant OUT_DIR
-#   product: NCA_BIN (default ~/nca123/rel/nca-2d68f36e)
+#   product: NCA_BIN (default ~/nca123/rel/nca-dc345086)
 #   mutant:  ~/nca123/rel/mut-EDGE-013, built with
-#            ~/nca123/bin/mutant helpers/EDGE-013/later-route-wins.patch ~/nca123/rel/mut-EDGE-013 2d68f36e
+#            ~/nca123/bin/mutant helpers/EDGE-013/later-route-wins.patch ~/nca123/rel/mut-EDGE-013 dc345086
 # Set LIVE_PREFIX, LIVE_SUBNET_PREFIX and LIVE_CLONE (defaults below). A fresh cluster (the fixture's 4 Docker
 # machines) is made for every run and removed afterwards unless KEEP=1. Exit 0 when every check holds.
 set -uo pipefail
@@ -11,7 +11,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 MODE=${1:?usage: run.sh product|mutant OUT_DIR}
 OUT=$(realpath -m "${2:?usage: run.sh product|mutant OUT_DIR}")
 PY=${PY:-python3}
-if [ "$MODE" = mutant ]; then export NCA_BIN=$HOME/nca123/rel/mut-EDGE-013; else export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-2d68f36e}; fi
+if [ "$MODE" = mutant ]; then export NCA_BIN=$HOME/nca123/rel/mut-EDGE-013; else export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-dc345086}; fi
 export EDGE013_LABEL=$MODE
 mkdir -p "$OUT"
 LIVE=$HOME/nca123/bin/live

@@ -259,13 +259,11 @@ def build_corpus():
     c2a = app_dict("c2a", [Route("c2.test", https=False)])
     c2b = app_dict("c2b", [Route("c2.test", https=False)])
     c3 = app_dict("c3", [Route("a.test", https=False)])
-    lc = r"\bcpu\b|reserved_cpu"
-    lm = r"\bmemory\b|reserved_memory"
     return [
         {"id": "C1", "scope": "same pair twice in one app", "body": body(c1), "apps": ["c1"], "status": 400, "code": "invalid",
-         "suffix": "routes[1]", "names": lambda t, m: "routes[0]" in t and "routes[1]" in t},
+         "suffix": "routes[1]", "names": lambda t, m: "routes[0]" in m and "routes[1]" in m},
         {"id": "C1b", "scope": "same pair twice in one app, string form", "body": body(c1b), "apps": ["c1b"], "status": 400,
-         "code": "invalid", "suffix": "routes[1]", "names": lambda t, m: "routes[0]" in t and "routes[1]" in t},
+         "code": "invalid", "suffix": "routes[1]", "names": lambda t, m: "routes[0]" in m and "routes[1]" in m},
         {"id": "C2", "scope": "same pair in two apps of one call", "body": body(c2a, c2b), "apps": ["c2a", "c2b"], "status": 409,
          "code": "conflict", "suffix": "routes[0]", "names": lambda t, m: "c2a" in t and "c2.test/" in t,
          "extra": lambda p: "resources[1]" in p},
@@ -276,10 +274,10 @@ def build_corpus():
         {"id": "C4b", "scope": "upper case domain, no twin", "body": body(c4b), "apps": ["c4b"], "status": 400, "code": "invalid",
          "suffix": "routes[0].domain", "names": lambda t, m: "must be lowercase" in m},
         {"id": "C5", "scope": "max_cpu below reserved_cpu", "body": body(c5), "apps": ["c5"], "status": 400, "code": "invalid",
-         "suffix": "max_cpu", "names": lambda t, m: "max_cpu" in t and re.search(lc, t) is not None,
+         "suffix": "max_cpu", "names": lambda t, m: "max_cpu" in t and "reserved_cpu" in t,
          "spelling": lambda t: "reserved_cpu" if "reserved_cpu" in t else ("cpu" if re.search(r"\bcpu\b", t) else None)},
         {"id": "C6", "scope": "max_memory below reserved_memory", "body": body(c6), "apps": ["c6"], "status": 400,
-         "code": "invalid", "suffix": "max_memory", "names": lambda t, m: "max_memory" in t and re.search(lm, t) is not None,
+         "code": "invalid", "suffix": "max_memory", "names": lambda t, m: "max_memory" in t and "reserved_memory" in t,
          "spelling": lambda t: "reserved_memory" if "reserved_memory" in t else ("memory" if re.search(r"\bmemory\b", t) else None)},
     ]
 
@@ -466,7 +464,11 @@ def main():
             ok_route = all(any(r["domain"] == n["route"][0] and r["path"] == n["route"][1] for r in a.get("routes", []))
                            for a in seen.values())
         else:
-            ok_route = all(a.get("max_cpu") == 0.25 and a.get("reserved_cpu") == 0.25 for a in seen.values())
+            # docs/api/v3.md: a missing or null maximum uses the reservation, so max_cpu equal to it reads back null (or 0.25).
+            mx = {m: a.get("max_cpu") for m, a in seen.items()}
+            RAW["notes"].append({"case": n["id"], "max_cpu read back": mx})
+            ok_route = (all(a.get("reserved_cpu") == 0.25 for a in seen.values()) and len(set(map(str, mx.values()))) == 1
+                        and all(v in (None, 0.25) for v in mx.values()))
         check(f"{n['id']}: the app is listed on every controller with the declared {'route' if n['route'] else 'limits'}", ok_route,
               seen={m: {k: a.get(k) for k in ("id", "routes", "reserved_cpu", "max_cpu", "env", "version")} for m, a in seen.items()})
         if n["proxy_changes"]:

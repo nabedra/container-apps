@@ -86,3 +86,38 @@ Changes made after a shakedown on a throwaway cluster (before any counted run; n
   inside the machine because the event table holds bytes that are not UTF-8. Nothing else moved.
 - The shakedown also showed what R3 will say for C1 and C1b: the product's message is `route a1.test/ is declared twice in this
   app` at `routes[1]`, which holds no position 0. R3 stays as written above (both positions); the note reports the text.
+
+================================================================================================================
+SECOND ATTEMPT (written before the run; the first attempt's text above is kept as it was)
+================================================================================================================
+Binary: ~/nca123/rel/nca-dc345086 (sha256 starts 473f6b1c), by path. Product source quoted at dc345086.
+Control: mut-EDGE-013 = dc345086 + helpers/EDGE-013/later-route-wins.patch (same three places; the hunk in
+daemon/src/v2/validate/app.rs is rewritten because the product's duplicate-route code changed: the refusal is replaced by
+dropping the earlier declaration, so the later one wins). Cluster prefix nca-bl-edge013, subnet 172.31.237, clone t5.
+Same corpus, same 8 conflict cases, same 4 neighbours, same comparisons of state, same control. Raw data in
+evidence/assets/EDGE-013/rerun/{product,mutant}/.
+
+What the first attempt showed on nca-2d68f36e: 152 of 159 expectations held; the 7 that failed were (1) six, C1 and C1b: the
+text of a route declared twice named only the second position; (2) one, N3: max_cpu read back as null, not 0.25.
+What changed in the product (#445): the duplicate route message is now `route a1.test/ is declared twice: routes[0] and routes[1]`
+(status, code and path unchanged); the messages of max_cpu / max_memory below the reservation now name the other field as the
+API spells it (`must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap`, same with reserved_memory).
+
+The only changes of the check, each with its reason:
+ 1. N3 read-back. docs/api/v3.md: "Each missing or null maximum uses that resource's reservation", so a maximum equal to the
+    reservation reads back as null. The record's sentence is that max_cpu equal to cpu is ACCEPTED. Expectation now: the deploy
+    is accepted (200), the revision rises by 1 on every controller, the app is listed on all three controllers with
+    reserved_cpu 0.25 and max_cpu either null or 0.25 (the same value on all three); the value seen is reported in the note.
+    A max_cpu of any other value, or a different value on one controller, fails the check.
+ 2. C5 and C6, the other field's name. The check now requires `reserved_cpu` (C5) and `reserved_memory` (C6) in the text, together
+    with `max_cpu` / `max_memory`: these are the 1.2 names (reading table: cpu is reserved_cpu, memory is reserved_memory).
+    The first attempt's check accepted either the 1.2 name or the bare 1.1 name (`cpu`, `memory`) and the product said the 1.1
+    name there; this is now stricter, not looser.
+ 3. C1 and C1b, both entries. The expectation (the message names both entries) is kept and made exact: the MESSAGE must hold the
+    position of the first entry (`routes[0]`) and of the second (`routes[1]`); the first attempt's check looked for the two
+    strings in path + message, and the path already held `routes[1]`, so the new check reads the message alone. Expected message:
+    `route a1.test/ is declared twice: routes[0] and routes[1]` (C1) and `route x1.test/ is declared twice: routes[0] and routes[1]` (C1b).
+ 4. run.sh: the default binary and the build command name dc345086 instead of 2d68f36e; the output goes to a `rerun` folder
+    chosen by the caller. check.py also stores the max_cpu read-back of N3 in raw.json notes (item 1). Nothing else.
+Everything else (R1-R8, N-a to N-d, the idle reads, the 3-controller order, the unchanged-state comparisons, the control's
+expected failures: R1 and its dependants for C1, C1b, C2, C3; C4, C4b, C5, C6 stay refused) is as written above.

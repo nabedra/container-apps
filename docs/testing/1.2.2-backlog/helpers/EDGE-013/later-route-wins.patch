@@ -25,17 +25,24 @@ index 84f367bf..7489c5a8 100644
                  first.offer(route_taken(cand, j, r, owner));
              }
 diff --git a/daemon/src/v2/validate/app.rs b/daemon/src/v2/validate/app.rs
-index 48754880..cdba0e36 100644
+index 6c04cd99..dd8bcc59 100644
 --- a/daemon/src/v2/validate/app.rs
 +++ b/daemon/src/v2/validate/app.rs
-@@ -107,10 +107,7 @@ pub fn normalized_ordered(spec: &wire::App) -> Result<(Value, RequestOrder)> {
+@@ -106,16 +106,8 @@ pub fn normalized_ordered(spec: &wire::App) -> Result<(Value, RequestOrder)> {
+         let at = index("routes", i);
          domain(&field(&at, "domain"), &r.domain)?;
          route_path(&field(&at, "path"), &r.path)?;
-         if !seen_routes.insert((r.domain.as_str(), r.path.as_str())) {
+-        if let Some(first) = seen_routes.insert((r.domain.as_str(), r.path.as_str()), i) {
 -            return Err(bad(
--                at,
--                format!("route {}{} is declared twice in this app", r.domain, r.path),
+-                &at,
+-                format!(
+-                    "route {}{} is declared twice: {} and {at}",
+-                    r.domain,
+-                    r.path,
+-                    index("routes", first)
+-                ),
 -            ));
++        if seen_routes.insert((r.domain.as_str(), r.path.as_str()), i).is_some() {
 +            routes.retain(|(v, _)| route_sort_key(v) != (r.domain.clone(), r.path.clone()));
          }
          routes.push((route_value(r), i));
