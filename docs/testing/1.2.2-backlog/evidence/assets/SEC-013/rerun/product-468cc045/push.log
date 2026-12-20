@@ -1,0 +1,73 @@
+The push refers to repository [127.0.0.1:32785/live/py]
+9636b28553ca: Unavailable
+18915d37c41d: Unavailable
+b1dd3d113aab: Unavailable
+8d82ec0e4d81: Unavailable
+18915d37c41d: Pushed
+8d82ec0e4d81: Pushed
+9636b28553ca: Pushed
+b1dd3d113aab: Pushed
+3.11: digest: sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898 size: 1752
+
+ Info -> Not all multiplatform-content is present and only the available single-platform image was pushed
+         [31msha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1[0m -> [32msha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898[0m
+3.11: Pulling from live/py
+b1dd3d113aab: Pulling fs layer
+8d82ec0e4d81: Pulling fs layer
+9636b28553ca: Pulling fs layer
+18915d37c41d: Pulling fs layer
+18915d37c41d: Waiting
+8d82ec0e4d81: Verifying Checksum
+8d82ec0e4d81: Download complete
+18915d37c41d: Download complete
+9636b28553ca: Verifying Checksum
+9636b28553ca: Download complete
+b1dd3d113aab: Verifying Checksum
+b1dd3d113aab: Download complete
+b1dd3d113aab: Pull complete
+8d82ec0e4d81: Pull complete
+9636b28553ca: Pull complete
+18915d37c41d: Pull complete
+Digest: sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898
+Status: Downloaded newer image for 172.31.244.29:5000/live/py:3.11
+172.31.244.29:5000/live/py:3.11
+3.11: Pulling from live/py
+b1dd3d113aab: Pulling fs layer
+8d82ec0e4d81: Pulling fs layer
+9636b28553ca: Pulling fs layer
+18915d37c41d: Pulling fs layer
+18915d37c41d: Waiting
+8d82ec0e4d81: Download complete
+18915d37c41d: Verifying Checksum
+18915d37c41d: Download complete
+b1dd3d113aab: Verifying Checksum
+b1dd3d113aab: Download complete
+9636b28553ca: Verifying Checksum
+9636b28553ca: Download complete
+b1dd3d113aab: Pull complete
+8d82ec0e4d81: Pull complete
+9636b28553ca: Pull complete
+18915d37c41d: Pull complete
+Digest: sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898
+Status: Downloaded newer image for 172.31.244.29:5000/live/py:3.11
+172.31.244.29:5000/live/py:3.11
+3.11: Pulling from live/py
+b1dd3d113aab: Pulling fs layer
+8d82ec0e4d81: Pulling fs layer
+9636b28553ca: Pulling fs layer
+18915d37c41d: Pulling fs layer
+18915d37c41d: Waiting
+8d82ec0e4d81: Verifying Checksum
+8d82ec0e4d81: Download complete
+18915d37c41d: Download complete
+9636b28553ca: Verifying Checksum
+9636b28553ca: Download complete
+b1dd3d113aab: Verifying Checksum
+b1dd3d113aab: Download complete
+b1dd3d113aab: Pull complete
+8d82ec0e4d81: Pull complete
+9636b28553ca: Pull complete
+18915d37c41d: Pull complete
+Digest: sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898
+Status: Downloaded newer image for 172.31.244.29:5000/live/py:3.11
+172.31.244.29:5000/live/py:3.11
