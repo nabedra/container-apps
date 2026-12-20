@@ -1,0 +1,14 @@
+--- a/daemon/src/api/http.rs	2026-12-20 18:24:57.425582210 +0000
++++ b/daemon/src/api/http.rs	2026-12-20 18:24:57.438868959 +0000
+@@ -323,10 +323,7 @@
+     let limit = match q.get("limit") {
+         Some(s) if !s.is_empty() && s.bytes().all(|byte| byte.is_ascii_digit()) => {
+             let limit = s.parse::<u32>().unwrap_or(u32::MAX);
+-            if limit == 0 {
+-                return Err(Error::invalid("limit must be a positive integer"));
+-            }
+-            limit
++            if limit == 0 { cfg.page_limit_default } else { limit }
+         }
+         Some(_) => return Err(Error::invalid("limit must be a positive integer")),
+         None => cfg.page_limit_default,

@@ -1,0 +1,15 @@
+[19:00:29 +   0.02s load 1.83 2.66 4.07] produce to head 450: head now 99, apps ['e9-a0', 'e9-a1', 'e9-a2', 'e9-a3', 'e9-a4'], counter 91
+[19:00:29 +   0.07s load 1.83 2.66 4.07] step 1 upd: 1 events in 31 ms, head 100
+[19:00:29 +   0.11s load 1.83 2.66 4.07] step 2 upd: 1 events in 23 ms, head 101
+[19:00:29 +   0.15s load 1.83 2.66 4.07] step 3 upd: 1 events in 26 ms, head 102
+[19:00:29 +   0.19s load 1.83 2.66 4.07] step 4 upd: 1 events in 25 ms, head 103
+[19:00:30 +   0.24s load 1.83 2.66 4.07] step 5 upd: 1 events in 29 ms, head 104
+[19:00:30 +   0.28s load 1.83 2.66 4.07] step 6 upd: 1 events in 28 ms, head 105
+[19:00:30 +   0.33s load 1.83 2.66 4.07] step 7 upd: 1 events in 30 ms, head 106
+[19:00:30 +   0.38s load 1.83 2.66 4.07] step 8 upd: 1 events in 27 ms, head 107
+[19:00:30 +   0.42s load 1.83 2.66 4.07] step 9 upd: 1 events in 28 ms, head 108
+[19:00:30 +   0.47s load 1.83 2.66 4.07] step 10 upd: 1 events in 28 ms, head 109
+[19:00:30 +   0.51s load 1.83 2.66 4.07] step 11 upd: 1 events in 27 ms, head 110
+[19:00:30 +   0.56s load 1.83 2.66 4.07] step 12 upd: 1 events in 27 ms, head 111
+[19:00:46 +  16.90s load 1.77 2.61 4.03] reached head 450 (target 450) after 351 steps
+[19:00:46 +  16.91s load 1.77 2.61 4.03] dump tail at 450 on m1 (events after 446): 447 app.updated ts 1797793244511 (2.2 s ago); 448 app.updated ts 1797793244550 (2.1 s ago); 449 app.updated ts 1797793244591 (2.1 s ago); 450 app.updated ts 1797793244642 (2.1 s ago)

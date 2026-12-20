@@ -1,0 +1,25 @@
+group	bucket	value	form	occurrences
+exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	24
+exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	24
+exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	24
+exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	78
+exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	38
+exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	238
+exception.frames (Q8, not counted)	sdk-frame	token.read.whole	base64	4
+exception.frames (Q8, not counted)	sdk-frame	token.read.whole	plain	4
+exception.locals-text (Q8, not counted)	object	admin.secret	plain	12
+exception.locals-text (Q8, not counted)	object	admin.secret.b64	plain	12
+exception.locals-text (Q8, not counted)	object	admin.secret.hex	plain	12
+exception.locals-text (Q8, not counted)	object	admin.whole	base64	47
+exception.locals-text (Q8, not counted)	object	admin.whole	hex	35
+exception.locals-text (Q8, not counted)	object	admin.whole	plain	162
+exception.locals-text (Q8, not counted)	object	token.read.whole	base64	2
+exception.locals-text (Q8, not counted)	object	token.read.whole	plain	2
+exception.object	object	admin.whole	hex	20
+exception.object	object	admin.whole	plain	4
+exception.object	object	token.join.whole	hex	2
+exception.object	object	token.read.whole	hex	2
+exception.text	object	admin.whole	hex	140
+exception.text	object	admin.whole	plain	18
+exception.text	object	token.join.whole	hex	14
+exception.text	object	token.read.whole	hex	14

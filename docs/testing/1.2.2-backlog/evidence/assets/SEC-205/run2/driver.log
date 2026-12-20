@@ -1,0 +1,262 @@
+    0.0s SEC-205 product ; load 3.88 1.73 1.21; binary of the machines: d64b67a984a6eb571aa197a547d56e08285590e6103e8189491137b1b177b307
+    0.0s load 3.88 1.73 1.21; machines [('172.31.246.11:7400', True, 'active'), ('172.31.246.12:7400', True, 'active'), ('172.31.246.13:7400', False, 'active')]
+    0.0s deploying the six apps at scale 3, no connections
+   14.7s PASS six apps, three pods each, pods of each app on different machines: {'web': ['m1', 'm2', 'm3'], 'api': ['m1', 'm2', 'm3'], 'db': ['m1', 'm2', 'm3'], 'statsd': ['m1', 'm2', 'm3'], 'coordinator': ['m1', 'm2', 'm3'], 'worker': ['m1', 'm2', 'm3']}
+   14.7s PASS api and db declare a metrics_port and are listed with it
+   22.7s part matrix P0: load at start 5.47 2.32 1.42 after waiting 0 s
+   22.7s == phase P0: baseline: no connection; load 5.47 2.32 1.42
+   22.7s PASS P0: connections read back from the API equal the declared ones: read back []
+   22.9s PASS P0: every pod has a container and is ready: 18 pods: web=3, api=3, db=3, statsd=3, coordinator=3, worker=3
+   32.0s PASS P0: 1536 probe cases (>= 40); 168 expected admitted, 1368 expected denied; 1080 across machines, 456 on one machine
+   32.0s PASS P0: every case ends as the connections say (expected admitted: 168 of 168 reached; expected denied: 0 of 1368 reached): 0 mismatches, 0 wrong answers
+   32.0s FAIL P0: every denied TCP connect is answered with a reset within 1 s (666 of 684; max 890.6 ms, median 1.1 ms; load 6.41 2.63 1.53): outcomes {'reset': 666, 'timeout': 18}
+   32.0s PASS P0: every denied TCP connect to a pod is answered with a reset within 1 s (630 of 630); to an address no pod holds: 36 of 36 on another machine's block with a reset, 18 on the own machine's block with {'timeout': 18}
+   32.0s PASS P0: 0 refused UDP datagrams at the target (0 of 684 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 0 of 0 cross-app UDP datagrams: no capture for 0 cases; start failures ['0', '0', '0']
+   32.0s PASS P0: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0
+   32.0s PASS P0: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener
+   32.1s part event P1: load at start 6.41 2.63 1.53 after waiting 0 s
+   35.3s PASS P1 event 1: web -> api/tcp: before the commit the probes fail, then 9 of 9 pairs are admitted; 9 had failed attempts first: 16 attempts at most
+   35.3s PASS P1 event 1: web -> api/tcp: every added connection admits within 5 s of the commit (after the call returned: max 0.08 s; after the call began: max 0.11 s; the call took 30 ms)
+   35.3s PASS P1 event 1: web -> api/tcp: no pod restart: 18 pods and containers of all apps unchanged (ids, start times, restart counts); deploy action updated, changes [('web', 'update', 'no rollout')]: []
+   38.3s part matrix P1: load at start 7.10 2.83 1.60 after waiting 0 s
+   38.3s == phase P1: event 1: web -> api/tcp; load 7.10 2.83 1.60
+   38.3s PASS P1: connections read back from the API equal the declared ones: read back [('web', 'api', 'tcp')]
+   38.4s PASS P1: every pod has a container and is ready: 18 pods: web=3, api=3, db=3, statsd=3, coordinator=3, worker=3
+   47.3s PASS P1: 1536 probe cases (>= 40); 177 expected admitted, 1359 expected denied; 1080 across machines, 456 on one machine
+   47.3s PASS P1: every case ends as the connections say (expected admitted: 177 of 177 reached; expected denied: 0 of 1359 reached): 0 mismatches, 0 wrong answers
+   47.3s FAIL P1: every denied TCP connect is answered with a reset within 1 s (657 of 675; max 495.7 ms, median 0.9 ms; load 9.18 3.44 1.82): outcomes {'reset': 657, 'unreach': 1, 'timeout': 17}
+   47.3s PASS P1: every denied TCP connect to a pod is answered with a reset within 1 s (621 of 621); to an address no pod holds: 36 of 36 on another machine's block with a reset, 18 on the own machine's block with {'unreach': 1, 'timeout': 17}
+   47.3s PASS P1: 0 refused UDP datagrams at the target (0 of 684 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 0 of 0 cross-app UDP datagrams: no capture for 0 cases; start failures ['0', '0', '0']
+   47.3s PASS P1: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0
+   47.3s PASS P1: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener
+   77.3s part event P2: load at start 6.49 3.32 1.83 after waiting 30 s
+   80.7s PASS P2 event 2: api -> db/tcp: before the commit the probes fail, then 9 of 9 pairs are admitted; 9 had failed attempts first: 12 attempts at most
+   80.7s PASS P2 event 2: api -> db/tcp: every added connection admits within 5 s of the commit (after the call returned: max 0.15 s; after the call began: max 0.17 s; the call took 18 ms)
+   80.7s PASS P2 event 2: api -> db/tcp: no pod restart: 18 pods and containers of all apps unchanged (ids, start times, restart counts); deploy action updated, changes [('api', 'update', 'no rollout')]: []
+   83.7s part matrix P2: load at start 6.85 3.45 1.88 after waiting 0 s
+   83.7s == phase P2: event 2: api -> db/tcp; load 6.85 3.45 1.88
+   83.8s PASS P2: connections read back from the API equal the declared ones: read back [('api', 'db', 'tcp'), ('web', 'api', 'tcp')]
+   83.9s PASS P2: every pod has a container and is ready: 18 pods: web=3, api=3, db=3, statsd=3, coordinator=3, worker=3
+   92.9s PASS P2: 1536 probe cases (>= 40); 186 expected admitted, 1350 expected denied; 1080 across machines, 456 on one machine
+   92.9s PASS P2: every case ends as the connections say (expected admitted: 186 of 186 reached; expected denied: 0 of 1350 reached): 0 mismatches, 0 wrong answers
+   92.9s FAIL P2: every denied TCP connect is answered with a reset within 1 s (648 of 666; max 598.1 ms, median 0.9 ms; load 7.33 3.67 1.97): outcomes {'reset': 648, 'unreach': 1, 'timeout': 17}
+   92.9s PASS P2: every denied TCP connect to a pod is answered with a reset within 1 s (612 of 612); to an address no pod holds: 36 of 36 on another machine's block with a reset, 18 on the own machine's block with {'unreach': 1, 'timeout': 17}
+   92.9s PASS P2: 0 refused UDP datagrams at the target (0 of 684 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 0 of 0 cross-app UDP datagrams: no capture for 0 cases; start failures ['0', '0', '0']
+   92.9s PASS P2: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0
+   92.9s PASS P2: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener
+   92.9s part event P3: load at start 7.33 3.67 1.97 after waiting 0 s
+   96.5s PASS P3 event 3: api -> statsd/udp: before the commit the probes fail, then 9 of 9 pairs are admitted; 9 had failed attempts first: 7 attempts at most
+   96.5s PASS P3 event 3: api -> statsd/udp: every added connection admits within 5 s of the commit (after the call returned: max 0.51 s; after the call began: max 0.54 s; the call took 33 ms)
+   96.5s PASS P3 event 3: api -> statsd/udp: no pod restart: 18 pods and containers of all apps unchanged (ids, start times, restart counts); deploy action updated, changes [('api', 'update', 'no rollout')]: []
+   99.5s part matrix P3: load at start 6.82 3.62 1.96 after waiting 0 s
+   99.5s == phase P3: event 3: api -> statsd/udp; load 6.82 3.62 1.96
+   99.5s PASS P3: connections read back from the API equal the declared ones: read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('web', 'api', 'tcp')]
+   99.7s PASS P3: every pod has a container and is ready: 18 pods: web=3, api=3, db=3, statsd=3, coordinator=3, worker=3
+  109.7s PASS P3: 1536 probe cases (>= 40); 195 expected admitted, 1341 expected denied; 1080 across machines, 456 on one machine
+  109.7s PASS P3: every case ends as the connections say (expected admitted: 195 of 195 reached; expected denied: 0 of 1341 reached): 0 mismatches, 0 wrong answers
+  109.7s FAIL P3: every denied TCP connect is answered with a reset within 1 s (648 of 666; max 614.7 ms, median 0.9 ms; load 11.85 4.82 2.37): outcomes {'reset': 648, 'timeout': 18}
+  109.7s PASS P3: every denied TCP connect to a pod is answered with a reset within 1 s (612 of 612); to an address no pod holds: 36 of 36 on another machine's block with a reset, 18 on the own machine's block with {'timeout': 18}
+  109.7s PASS P3: 0 refused UDP datagrams at the target (0 of 675 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 9 of 9 cross-app UDP datagrams: no capture for 0 cases; start failures ['0', '0', '0']
+  109.7s PASS P3: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0
+  109.7s PASS P3: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener
+ 1159.7s part event P4: load at start 6.95 15.34 13.40 after waiting 1050 s
+ 1164.5s PASS P4 event 4: coordinator <-> worker (bidirectional: both declare): before the commit the probes fail, then 18 of 18 pairs are admitted; 18 had failed attempts first: 16 attempts at most
+ 1164.5s PASS P4 event 4: coordinator <-> worker (bidirectional: both declare): every added connection admits within 5 s of the commit (after the call returned: max 0.57 s; after the call began: max 0.60 s; the call took 31 ms)
+ 1164.5s PASS P4 event 4: coordinator <-> worker (bidirectional: both declare): no pod restart: 18 pods and containers of all apps unchanged (ids, start times, restart counts); deploy action updated, changes [('coordinator', 'update', 'no rollout'), ('worker', 'update', 'no rollout')]: []
+ 1167.5s part matrix P4: load at start 7.07 15.09 13.34 after waiting 0 s
+ 1167.5s == phase P4: event 4: coordinator <-> worker (bidirectional: both declare); load 7.07 15.09 13.34
+ 1167.5s PASS P4: connections read back from the API equal the declared ones: read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]
+ 1167.6s PASS P4: every pod has a container and is ready: 18 pods: web=3, api=3, db=3, statsd=3, coordinator=3, worker=3
+ 1177.2s PASS P4: 1536 probe cases (>= 40); 213 expected admitted, 1323 expected denied; 1080 across machines, 456 on one machine
+ 1177.2s PASS P4: every case ends as the connections say (expected admitted: 213 of 213 reached; expected denied: 0 of 1323 reached): 0 mismatches, 0 wrong answers
+ 1177.2s FAIL P4: every denied TCP connect is answered with a reset within 1 s (630 of 648; max 599.9 ms, median 1.1 ms; load 7.48 14.92 13.30): outcomes {'reset': 630, 'timeout': 17, 'unreach': 1}
+ 1177.2s PASS P4: every denied TCP connect to a pod is answered with a reset within 1 s (594 of 594); to an address no pod holds: 36 of 36 on another machine's block with a reset, 18 on the own machine's block with {'timeout': 17, 'unreach': 1}
+ 1177.2s PASS P4: 0 refused UDP datagrams at the target (0 of 675 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 9 of 9 cross-app UDP datagrams: no capture for 0 cases; start failures ['0', '0', '0']
+ 1177.2s PASS P4: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0
+ 1177.2s PASS P4: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener
+ 1177.2s part event P5: load at start 7.48 14.92 13.30 after waiting 0 s
+ 1177.5s PASS P5 event 5: removal of web -> api/tcp: no pod restart: 18 pods and containers of all apps unchanged (ids, start times, restart counts); deploy action updated, changes [('web', 'update', 'no rollout')]: []
+ 1180.5s part matrix P5: load at start 7.48 14.92 13.30 after waiting 0 s
+ 1180.5s == phase P5: event 5: removal of web -> api/tcp; load 7.48 14.92 13.30
+ 1180.6s PASS P5: connections read back from the API equal the declared ones: read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('worker', 'coordinator', 'tcp')]
+ 1180.7s PASS P5: every pod has a container and is ready: 18 pods: web=3, api=3, db=3, statsd=3, coordinator=3, worker=3
+ 1190.3s PASS P5: 1536 probe cases (>= 40); 204 expected admitted, 1332 expected denied; 1080 across machines, 456 on one machine
+ 1190.3s PASS P5: every case ends as the connections say (expected admitted: 204 of 204 reached; expected denied: 0 of 1332 reached): 0 mismatches, 0 wrong answers
+ 1190.3s FAIL P5: every denied TCP connect is answered with a reset within 1 s (639 of 657; max 496.5 ms, median 0.9 ms; load 8.63 14.92 13.32): outcomes {'reset': 639, 'timeout': 15, 'unreach': 3}
+ 1190.3s PASS P5: every denied TCP connect to a pod is answered with a reset within 1 s (603 of 603); to an address no pod holds: 36 of 36 on another machine's block with a reset, 18 on the own machine's block with {'timeout': 15, 'unreach': 3}
+ 1190.3s PASS P5: 0 refused UDP datagrams at the target (0 of 675 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 9 of 9 cross-app UDP datagrams: no capture for 0 cases; start failures ['0', '0', '0']
+ 1190.3s PASS P5: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0
+ 1190.3s PASS P5: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener
+ 1190.3s PASS after the removal the containers of web and api are unchanged since before event 1 (6 pods): []
+ 1190.3s PASS after the five events no pod of any app was restarted (18 pods): []
+ 1610.3s part event P6: load at start 7.89 10.73 11.97 after waiting 420 s
+ 1615.4s PASS P6 web -> api/tcp declared again: before the commit the probes fail, then 9 of 9 pairs are admitted; 9 had failed attempts first: 15 attempts at most
+ 1615.4s PASS P6 web -> api/tcp declared again: every added connection admits within 5 s of the commit (after the call returned: max 0.17 s; after the call began: max 0.21 s; the call took 40 ms)
+ 1615.4s PASS P6 web -> api/tcp declared again: no pod restart: 18 pods and containers of all apps unchanged (ids, start times, restart counts); deploy action updated, changes [('web', 'update', 'no rollout')]: []
+ 1834.8s PASS R-web: redeploy with scale=4 gave 4 ready pods (['m1', 'm1', 'm2', 'm2']); 0 old pod ids remain (deploy updated, ready after 218.7 s)
+ 1846.7s PASS R-web: new pods of web (4 of 4 with a boot log, first command [0.134, 0.475] s after the container started): of 1360 denied attempts from the first command on (6 in the first 200 ms), 0 succeeded: {"tcp:pod:none": 760, "tcp:unassigned:none": 120, "udp:pod:none": 480}
+ 1846.7s FAIL R-web: new pods of web: 0 of 760 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block
+ 1846.7s FAIL R-web: new pods of web: 0 of 760 denied TCP connects to pods got a reset within 1 s (pods only)
+ 1907.7s part matrix R-web: load at start 7.20 13.44 13.47 after waiting 60 s
+ 1907.7s == phase R-web: after the redeploy of web with scale=4; load 7.20 13.44 13.47
+ 1907.8s PASS R-web: connections read back from the API equal the declared ones: read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]
+ 1908.0s PASS R-web: every pod has a container and is ready: 19 pods: web=4, api=3, db=3, statsd=3, coordinator=3, worker=3
+ 1918.4s PASS R-web: 1698 probe cases (>= 40); 240 expected admitted, 1458 expected denied; 1180 across machines, 518 on one machine
+ 1918.4s PASS R-web: every case ends as the connections say (expected admitted: 240 of 240 reached; expected denied: 0 of 1458 reached): 0 mismatches, 0 wrong answers
+ 1918.4s FAIL R-web: every denied TCP connect is answered with a reset within 1 s (695 of 714; max 801.2 ms, median 1.0 ms; load 8.08 13.42 13.47): outcomes {'reset': 695, 'timeout': 16, 'unreach': 3}
+ 1918.4s PASS R-web: every denied TCP connect to a pod is answered with a reset within 1 s (657 of 657); to an address no pod holds: 38 of 38 on another machine's block with a reset, 19 on the own machine's block with {'timeout': 16, 'unreach': 3}
+ 1918.4s PASS R-web: 0 refused UDP datagrams at the target (0 of 744 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 9 of 9 cross-app UDP datagrams: no capture for 0 cases; start failures ['0', '0', '0']
+ 1918.4s PASS R-web: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0
+ 1918.4s PASS R-web: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener
+ 2155.0s PASS R-api: redeploy with scale=4 gave 4 ready pods (['m1', 'm1', 'm2', 'm2']); 0 old pod ids remain (deploy updated, ready after 235.7 s)
+ 2170.4s PASS R-api: new pods of api (4 of 4 with a boot log, first command [0.001, 0.269] s after the container started): of 1280 denied attempts from the first command on (2 in the first 200 ms), 0 succeeded: {"tcp:pod:none": 760, "tcp:unassigned:none": 120, "udp:pod:none": 400}
+ 2170.4s FAIL R-api: new pods of api: 0 of 760 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block
+ 2170.4s FAIL R-api: new pods of api: 0 of 760 denied TCP connects to pods got a reset within 1 s (pods only)
+ 2321.4s part matrix R-api: load at start 6.83 11.91 12.91 after waiting 150 s
+ 2321.4s == phase R-api: after the redeploy of api with scale=4; load 6.83 11.91 12.91
+ 2321.4s PASS R-api: connections read back from the API equal the declared ones: read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]
+ 2321.5s PASS R-api: every pod has a container and is ready: 20 pods: web=4, api=4, db=3, statsd=3, coordinator=3, worker=3
+ 2331.0s PASS R-api: 1906 probe cases (>= 40); 286 expected admitted, 1620 expected denied; 1280 across machines, 626 on one machine
+ 2331.0s PASS R-api: every case ends as the connections say (expected admitted: 286 of 286 reached; expected denied: 0 of 1620 reached): 0 mismatches, 0 wrong answers
+ 2331.0s FAIL R-api: every denied TCP connect is answered with a reset within 1 s (773 of 793; max 799.9 ms, median 1.0 ms; load 5.93 11.56 12.78): outcomes {'reset': 773, 'timeout': 18, 'unreach': 2}
+ 2331.0s PASS R-api: every denied TCP connect to a pod is answered with a reset within 1 s (733 of 733); to an address no pod holds: 40 of 40 on another machine's block with a reset, 20 on the own machine's block with {'timeout': 18, 'unreach': 2}
+ 2331.0s PASS R-api: 0 refused UDP datagrams at the target (0 of 827 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 12 of 12 cross-app UDP datagrams: no capture for 0 cases; start failures ['0', '0', '0']
+ 2331.0s PASS R-api: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0
+ 2331.0s PASS R-api: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener
+ 2493.0s PASS R-db: redeploy with scale=4 gave 4 ready pods (['m1', 'm1', 'm2', 'm2']); 0 old pod ids remain (deploy updated, ready after 161.4 s)
+ 2502.9s PASS R-db: new pods of db (4 of 4 with a boot log, first command [-0.001, 0.103] s after the container started): of 1480 denied attempts from the first command on (15 in the first 200 ms), 0 succeeded: {"tcp:pod:none": 920, "tcp:unassigned:none": 120, "udp:pod:none": 440}
+ 2502.9s FAIL R-db: new pods of db: 0 of 920 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block
+ 2502.9s FAIL R-db: new pods of db: 0 of 920 denied TCP connects to pods got a reset within 1 s (pods only)
+ 2503.9s part matrix R-db: load at start 1.06 6.86 10.76 after waiting 0 s
+ 2503.9s == phase R-db: after the redeploy of db with scale=4; load 1.06 6.86 10.76
+ 2503.9s PASS R-db: connections read back from the API equal the declared ones: read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]
+ 2504.0s PASS R-db: every pod has a container and is ready: 21 pods: web=4, api=4, db=4, statsd=3, coordinator=3, worker=3
+ 2513.4s PASS R-db: 2126 probe cases (>= 40); 326 expected admitted, 1800 expected denied; 1356 across machines, 770 on one machine
+ 2513.4s PASS R-db: every case ends as the connections say (expected admitted: 326 of 326 reached; expected denied: 0 of 1800 reached): 0 mismatches, 0 wrong answers
+ 2513.4s FAIL R-db: every denied TCP connect is answered with a reset within 1 s (860 of 881; max 403.9 ms, median 0.9 ms; load 0.89 6.64 10.64): outcomes {'reset': 860, 'timeout': 20, 'unreach': 1}
+ 2513.4s PASS R-db: every denied TCP connect to a pod is answered with a reset within 1 s (818 of 818); to an address no pod holds: 42 of 42 on another machine's block with a reset, 21 on the own machine's block with {'timeout': 20, 'unreach': 1}
+ 2513.4s PASS R-db: 0 refused UDP datagrams at the target (0 of 919 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 12 of 12 cross-app UDP datagrams: no capture for 0 cases; start failures ['0', '0', '0']
+ 2513.4s PASS R-db: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0
+ 2513.4s PASS R-db: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener
+ 2747.7s PASS R-statsd: redeploy with scale=4 gave 4 ready pods (['m1', 'm1', 'm2', 'm2']); 0 old pod ids remain (deploy updated, ready after 233.7 s)
+ 2758.4s PASS R-statsd: new pods of statsd (4 of 4 with a boot log, first command [0.085, 0.196] s after the container started): of 1600 denied attempts from the first command on (8 in the first 200 ms), 0 succeeded: {"tcp:pod:none": 1000, "tcp:unassigned:none": 120, "udp:pod:none": 480}
+ 2758.4s FAIL R-statsd: new pods of statsd: 0 of 1000 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block
+ 2758.4s FAIL R-statsd: new pods of statsd: 0 of 1000 denied TCP connects to pods got a reset within 1 s (pods only)
+ 2759.4s part matrix R-statsd: load at start 0.11 2.96 8.18 after waiting 0 s
+ 2759.4s == phase R-statsd: after the redeploy of statsd with scale=4; load 0.11 2.96 8.18
+ 2759.4s PASS R-statsd: connections read back from the API equal the declared ones: read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]
+ 2759.6s PASS R-statsd: every pod has a container and is ready: 22 pods: web=4, api=4, db=4, statsd=4, coordinator=3, worker=3
+ 2770.0s PASS R-statsd: 2316 probe cases (>= 40); 354 expected admitted, 1962 expected denied; 1400 across machines, 916 on one machine
+ 2770.0s PASS R-statsd: every case ends as the connections say (expected admitted: 354 of 354 reached; expected denied: 0 of 1962 reached): 0 mismatches, 0 wrong answers
+ 2770.0s FAIL R-statsd: every denied TCP connect is answered with a reset within 1 s (942 of 964; max 801.4 ms, median 0.9 ms; load 0.25 2.90 8.10): outcomes {'reset': 942, 'timeout': 20, 'unreach': 2}
+ 2770.0s PASS R-statsd: every denied TCP connect to a pod is answered with a reset within 1 s (898 of 898); to an address no pod holds: 44 of 44 on another machine's block with a reset, 22 on the own machine's block with {'timeout': 20, 'unreach': 2}
+ 2770.0s PASS R-statsd: 0 refused UDP datagrams at the target (0 of 998 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 16 of 16 cross-app UDP datagrams: no capture for 0 cases; start failures ['0', '0', '0']
+ 2770.0s PASS R-statsd: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0
+ 2770.0s PASS R-statsd: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener
+ 2934.1s PASS R-coordinator: redeploy with scale=4 gave 4 ready pods (['m1', 'm1', 'm2', 'm2']); 0 old pod ids remain (deploy updated, ready after 163.5 s)
+ 2944.6s PASS R-coordinator: new pods of coordinator (4 of 4 with a boot log, first command [0.085, 0.1] s after the container started): of 1520 denied attempts from the first command on (8 in the first 200 ms), 0 succeeded: {"tcp:pod:none": 920, "tcp:unassigned:none": 120, "udp:pod:none": 480}
+ 2944.6s FAIL R-coordinator: new pods of coordinator: 0 of 920 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block
+ 2944.6s FAIL R-coordinator: new pods of coordinator: 0 of 920 denied TCP connects to pods got a reset within 1 s (pods only)
+ 2945.6s part matrix R-coordinator: load at start 0.40 1.83 6.79 after waiting 0 s
+ 2945.6s == phase R-coordinator: after the redeploy of coordinator with scale=4; load 0.40 1.83 6.79
+ 2945.6s PASS R-coordinator: connections read back from the API equal the declared ones: read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]
+ 2945.8s PASS R-coordinator: every pod has a container and is ready: 23 pods: web=4, api=4, db=4, statsd=4, coordinator=4, worker=3
+ 2956.1s PASS R-coordinator: 2514 probe cases (>= 40); 384 expected admitted, 2130 expected denied; 1428 across machines, 1086 on one machine
+ 2956.1s PASS R-coordinator: every case ends as the connections say (expected admitted: 384 of 384 reached; expected denied: 0 of 2130 reached): 0 mismatches, 0 wrong answers
+ 2956.1s FAIL R-coordinator: every denied TCP connect is answered with a reset within 1 s (1022 of 1045; max 698.0 ms, median 1.0 ms; load 0.41 1.78 6.72): outcomes {'reset': 1022, 'timeout': 18, 'unreach': 5}
+ 2956.1s PASS R-coordinator: every denied TCP connect to a pod is answered with a reset within 1 s (976 of 976); to an address no pod holds: 46 of 46 on another machine's block with a reset, 23 on the own machine's block with {'timeout': 18, 'unreach': 5}
+ 2956.1s PASS R-coordinator: 0 refused UDP datagrams at the target (0 of 1085 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 16 of 16 cross-app UDP datagrams: no capture for 0 cases; start failures ['0', '0', '0']
+ 2956.1s PASS R-coordinator: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0
+ 2956.1s PASS R-coordinator: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener
+ 3128.2s PASS R-worker: redeploy with scale=4 gave 4 ready pods (['m1', 'm1', 'm2', 'm2']); 0 old pod ids remain (deploy updated, ready after 171.5 s)
+ 3149.8s PASS R-worker: new pods of worker (4 of 4 with a boot log, first command [0.086, 0.1] s after the container started): of 1518 denied attempts from the first command on (11 in the first 200 ms), 0 succeeded: {"tcp:pod:none": 920, "tcp:unassigned:none": 120, "udp:pod:none": 478}
+ 3149.8s FAIL R-worker: new pods of worker: 0 of 920 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block
+ 3149.8s FAIL R-worker: new pods of worker: 0 of 920 denied TCP connects to pods got a reset within 1 s (pods only)
+ 3150.8s part matrix R-worker: load at start 1.37 1.51 5.67 after waiting 0 s
+ 3150.8s == phase R-worker: after the redeploy of worker with scale=4; load 1.37 1.51 5.67
+ 3150.8s PASS R-worker: connections read back from the API equal the declared ones: read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]
+ 3151.0s PASS R-worker: every pod has a container and is ready: 24 pods: web=4, api=4, db=4, statsd=4, coordinator=4, worker=4
+ 3161.0s PASS R-worker: 2720 probe cases (>= 40); 416 expected admitted, 2304 expected denied; 1440 across machines, 1280 on one machine
+ 3161.0s PASS R-worker: every case ends as the connections say (expected admitted: 416 of 416 reached; expected denied: 0 of 2304 reached): 0 mismatches, 0 wrong answers
+ 3161.0s FAIL R-worker: every denied TCP connect is answered with a reset within 1 s (1080 of 1128; max 710.5 ms, median 0.9 ms; load 1.47 1.53 5.63): outcomes {'reset': 1080, 'timeout': 47, 'unreach': 1}
+ 3161.0s PASS R-worker: every denied TCP connect to a pod is answered with a reset within 1 s (1056 of 1056); to an address no pod holds: 24 of 48 on another machine's block with a reset, 24 on the own machine's block with {'timeout': 23, 'unreach': 1}
+ 3161.0s PASS R-worker: 0 refused UDP datagrams at the target (0 of 1176 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 16 of 16 cross-app UDP datagrams: no capture for 0 cases; start failures ['0', '0', '0']
+ 3161.0s PASS R-worker: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0
+ 3161.0s PASS R-worker: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener
+ 3419.6s PASS rolling update of db to a new image: 4 ready pods, all replaced: True (deploy updated, changes [('app', 'db', True)], ready after 257.8 s)
+ 3419.6s PASS rolling update: each new db pod was probed from a web and a statsd pod as soon as the API listed it (8 new pods, 16 probe sets, first probe 1129 to 2580 ms after listing): 0 sets reached it
+ 3434.3s PASS U-db: new pods of db (4 of 4 with a boot log, first command [0.001, 0.199] s after the container started): of 1600 denied attempts from the first command on (11 in the first 200 ms), 0 succeeded: {"tcp:pod:none": 1040, "tcp:unassigned:none": 120, "udp:pod:none": 440}
+ 3434.3s FAIL U-db: new pods of db: 0 of 1040 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block
+ 3434.3s FAIL U-db: new pods of db: 0 of 1040 denied TCP connects to pods got a reset within 1 s (pods only)
+ 3435.3s part matrix U-db: load at start 1.14 1.67 4.67 after waiting 0 s
+ 3435.3s == phase U-db: after a rolling update of db (target of api -> db) to a new image; load 1.14 1.67 4.67
+ 3435.3s PASS U-db: connections read back from the API equal the declared ones: read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]
+ 3435.4s PASS U-db: every pod has a container and is ready: 24 pods: web=4, api=4, db=4, statsd=4, coordinator=4, worker=4
+ 3446.0s PASS U-db: 2720 probe cases (>= 40); 416 expected admitted, 2304 expected denied; 1556 across machines, 1164 on one machine
+ 3446.0s PASS U-db: every case ends as the connections say (expected admitted: 416 of 416 reached; expected denied: 0 of 2304 reached): 0 mismatches, 0 wrong answers
+ 3446.0s FAIL U-db: every denied TCP connect is answered with a reset within 1 s (1102 of 1128; max 1194.5 ms, median 1.0 ms; load 1.58 1.75 4.66): outcomes {'reset': 1104, 'timeout': 23, 'unreach': 1}
+ 3446.0s FAIL U-db: every denied TCP connect to a pod is answered with a reset within 1 s (1054 of 1056); to an address no pod holds: 48 of 48 on another machine's block with a reset, 24 on the own machine's block with {'timeout': 23, 'unreach': 1}
+ 3446.0s PASS U-db: 0 refused UDP datagrams at the target (0 of 1176 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 16 of 16 cross-app UDP datagrams: no capture for 0 cases; start failures ['0', '0', '0']
+ 3446.0s PASS U-db: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0
+ 3446.0s PASS U-db: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener
+ 3459.2s PASS RT: apps src, dst1, dst2 at scale=2 ({'src': ['m1', 'm2'], 'dst1': ['m1', 'm2'], 'dst2': ['m1', 'm2']}); pairs across machines {'src>dst1 tcp': 2, 'src>dst2 udp': 2, 'dst1>dst2 tcp': 2, 'dst2>dst1 tcp': 2} of 4 each (at least half of 16: 8)
+ 3459.2s part runtime commit 1: load at start 2.28 1.91 4.67 after waiting 0 s
+ 3478.0s RT commit 1 (Connection(src, dst1)): before {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0}; ok 5.5 s after the call returned {'src>dst1 tcp': 4, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0}
+ 3478.0s PASS RT commit 1 Connection(src, dst1): before the commit {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} succeed (expected {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})
+ 3478.0s PASS RT commit 1 Connection(src, dst1): src>dst1 tcp: 4 of 4 admitted, first success 0.12 s after the deploy call returned (max; 0.14 s after it began), replies received
+ 3478.0s PASS RT commit 1 Connection(src, dst1): 5.5 s after the call: succeeded per group {'src>dst1 tcp': 4, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})
+ 3478.0s PASS RT commit 1 Connection(src, dst1): pod ids and start times unchanged for all 6 pods (API created_at and container StartedAt, ids, restart counts); deploy updated, changes [('src', False)]: []
+ 3478.0s part runtime commit 2: load at start 2.28 1.93 4.62 after waiting 0 s
+ 3496.4s RT commit 2 (Connection(src, dst2, protocol=udp)): before {'src>dst1 tcp': 4, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0}; ok 5.5 s after the call returned {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0}
+ 3496.4s PASS RT commit 2 Connection(src, dst2, protocol=udp): before the commit {'src>dst1 tcp': 4, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} succeed (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})
+ 3496.4s PASS RT commit 2 Connection(src, dst2, protocol=udp): src>dst2 udp: 4 of 4 admitted, first success 0.38 s after the deploy call returned (max; 0.39 s after it began), replies received
+ 3496.4s PASS RT commit 2 Connection(src, dst2, protocol=udp): 5.5 s after the call: succeeded per group {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})
+ 3496.4s PASS RT commit 2 Connection(src, dst2, protocol=udp): pod ids and start times unchanged for all 6 pods (API created_at and container StartedAt, ids, restart counts); deploy updated, changes [('src', False)]: []
+ 3496.4s part runtime commit 3: load at start 2.46 1.98 4.59 after waiting 0 s
+ 3516.6s RT commit 3 (Connection(dst1, dst2, bidirectional=True)): before {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0}; ok 5.5 s after the call returned {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 4, 'dst2>dst1 tcp': 4}
+ 3516.6s PASS RT commit 3 Connection(dst1, dst2, bidirectional=True): before the commit {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} succeed (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})
+ 3516.6s PASS RT commit 3 Connection(dst1, dst2, bidirectional=True): dst1>dst2 tcp: 4 of 4 admitted, first success 0.16 s after the deploy call returned (max; 0.18 s after it began), replies received
+ 3516.6s PASS RT commit 3 Connection(dst1, dst2, bidirectional=True): dst2>dst1 tcp: 4 of 4 admitted, first success 0.11 s after the deploy call returned (max; 0.14 s after it began), replies received
+ 3516.6s PASS RT commit 3 Connection(dst1, dst2, bidirectional=True): 5.5 s after the call: succeeded per group {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 4, 'dst2>dst1 tcp': 4} (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 4, 'dst2>dst1 tcp': 4})
+ 3516.6s PASS RT commit 3 Connection(dst1, dst2, bidirectional=True): pod ids and start times unchanged for all 6 pods (API created_at and container StartedAt, ids, restart counts); deploy updated, changes [('dst1', False), ('dst2', False)]: []
+ 3517.6s part matrix RT-matrix: load at start 3.11 2.16 4.59 after waiting 0 s
+ 3517.6s == phase RT-matrix: src, dst1, dst2 with the three connections (also the other ports and protocols); load 3.11 2.16 4.59
+ 3517.6s PASS RT-matrix: connections read back from the API equal the declared ones: read back [('dst1', 'dst2', 'tcp'), ('dst2', 'dst1', 'tcp'), ('src', 'dst1', 'tcp'), ('src', 'dst2', 'udp')]
+ 3517.8s PASS RT-matrix: every pod has a container and is ready: 6 pods: src=2, dst1=2, dst2=2
+ 3526.0s PASS RT-matrix: 156 probe cases (>= 40); 40 expected admitted, 116 expected denied; 96 across machines, 60 on one machine
+ 3526.0s PASS RT-matrix: every case ends as the connections say (expected admitted: 40 of 40 reached; expected denied: 0 of 116 reached): 0 mismatches, 0 wrong answers
+ 3526.0s FAIL RT-matrix: every denied TCP connect is answered with a reset within 1 s (48 of 54; max 399.5 ms, median 1.6 ms; load 3.47 2.27 4.60): outcomes {'reset': 48, 'timeout': 5, 'unreach': 1}
+ 3526.0s PASS RT-matrix: every denied TCP connect to a pod is answered with a reset within 1 s (36 of 36); to an address no pod holds: 12 of 12 on another machine's block with a reset, 6 on the own machine's block with {'timeout': 5, 'unreach': 1}
+ 3526.0s PASS RT-matrix: 0 refused UDP datagrams at the target (0 of 62 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 4 of 4 cross-app UDP datagrams: no capture for 0 cases; start failures ['0', '0', '0']
+ 3526.0s PASS RT-matrix: name lookups: 9 of 9 as the 1.2 rule says; addresses given to denied pairs: 0
+ 3526.0s PASS RT-matrix: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener
+ 3526.1s 160 of 189 checks passed; load 3.47 2.27 4.60
+ 3526.1s FAILED: P0: every denied TCP connect is answered with a reset within 1 s (666 of 684; max 890.6 ms, median 1.1 ms; load 6.41 2.63 1.53) outcomes {'reset': 666, 'timeout': 18}
+ 3526.1s FAILED: P1: every denied TCP connect is answered with a reset within 1 s (657 of 675; max 495.7 ms, median 0.9 ms; load 9.18 3.44 1.82) outcomes {'reset': 657, 'unreach': 1, 'timeout': 17}
+ 3526.1s FAILED: P2: every denied TCP connect is answered with a reset within 1 s (648 of 666; max 598.1 ms, median 0.9 ms; load 7.33 3.67 1.97) outcomes {'reset': 648, 'unreach': 1, 'timeout': 17}
+ 3526.1s FAILED: P3: every denied TCP connect is answered with a reset within 1 s (648 of 666; max 614.7 ms, median 0.9 ms; load 11.85 4.82 2.37) outcomes {'reset': 648, 'timeout': 18}
+ 3526.1s FAILED: P4: every denied TCP connect is answered with a reset within 1 s (630 of 648; max 599.9 ms, median 1.1 ms; load 7.48 14.92 13.30) outcomes {'reset': 630, 'timeout': 17, 'unreach': 1}
+ 3526.1s FAILED: P5: every denied TCP connect is answered with a reset within 1 s (639 of 657; max 496.5 ms, median 0.9 ms; load 8.63 14.92 13.32) outcomes {'reset': 639, 'timeout': 15, 'unreach': 3}
+ 3526.1s FAILED: R-web: new pods of web: 0 of 760 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block 
+ 3526.1s FAILED: R-web: new pods of web: 0 of 760 denied TCP connects to pods got a reset within 1 s (pods only) 
+ 3526.1s FAILED: R-web: every denied TCP connect is answered with a reset within 1 s (695 of 714; max 801.2 ms, median 1.0 ms; load 8.08 13.42 13.47) outcomes {'reset': 695, 'timeout': 16, 'unreach': 3}
+ 3526.1s FAILED: R-api: new pods of api: 0 of 760 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block 
+ 3526.1s FAILED: R-api: new pods of api: 0 of 760 denied TCP connects to pods got a reset within 1 s (pods only) 
+ 3526.1s FAILED: R-api: every denied TCP connect is answered with a reset within 1 s (773 of 793; max 799.9 ms, median 1.0 ms; load 5.93 11.56 12.78) outcomes {'reset': 773, 'timeout': 18, 'unreach': 2}
+ 3526.1s FAILED: R-db: new pods of db: 0 of 920 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block 
+ 3526.1s FAILED: R-db: new pods of db: 0 of 920 denied TCP connects to pods got a reset within 1 s (pods only) 
+ 3526.1s FAILED: R-db: every denied TCP connect is answered with a reset within 1 s (860 of 881; max 403.9 ms, median 0.9 ms; load 0.89 6.64 10.64) outcomes {'reset': 860, 'timeout': 20, 'unreach': 1}
+ 3526.1s FAILED: R-statsd: new pods of statsd: 0 of 1000 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block 
+ 3526.1s FAILED: R-statsd: new pods of statsd: 0 of 1000 denied TCP connects to pods got a reset within 1 s (pods only) 
+ 3526.1s FAILED: R-statsd: every denied TCP connect is answered with a reset within 1 s (942 of 964; max 801.4 ms, median 0.9 ms; load 0.25 2.90 8.10) outcomes {'reset': 942, 'timeout': 20, 'unreach': 2}
+ 3526.1s FAILED: R-coordinator: new pods of coordinator: 0 of 920 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block 
+ 3526.1s FAILED: R-coordinator: new pods of coordinator: 0 of 920 denied TCP connects to pods got a reset within 1 s (pods only) 
+ 3526.1s FAILED: R-coordinator: every denied TCP connect is answered with a reset within 1 s (1022 of 1045; max 698.0 ms, median 1.0 ms; load 0.41 1.78 6.72) outcomes {'reset': 1022, 'timeout': 18, 'unreach': 5}
+ 3526.1s FAILED: R-worker: new pods of worker: 0 of 920 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block 
+ 3526.1s FAILED: R-worker: new pods of worker: 0 of 920 denied TCP connects to pods got a reset within 1 s (pods only) 
+ 3526.1s FAILED: R-worker: every denied TCP connect is answered with a reset within 1 s (1080 of 1128; max 710.5 ms, median 0.9 ms; load 1.47 1.53 5.63) outcomes {'reset': 1080, 'timeout': 47, 'unreach': 1}
+ 3526.1s FAILED: U-db: new pods of db: 0 of 1040 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block 
+ 3526.1s FAILED: U-db: new pods of db: 0 of 1040 denied TCP connects to pods got a reset within 1 s (pods only) 
+ 3526.1s FAILED: U-db: every denied TCP connect is answered with a reset within 1 s (1102 of 1128; max 1194.5 ms, median 1.0 ms; load 1.58 1.75 4.66) outcomes {'reset': 1104, 'timeout': 23, 'unreach': 1}
+ 3526.1s FAILED: U-db: every denied TCP connect to a pod is answered with a reset within 1 s (1054 of 1056); to an address no pod holds: 48 of 48 on another machine's block with a reset, 24 on the own machine's block with {'timeout': 23, 'unreach': 1} 
+ 3526.1s FAILED: RT-matrix: every denied TCP connect is answered with a reset within 1 s (48 of 54; max 399.5 ms, median 1.6 ms; load 3.47 2.27 4.60) outcomes {'reset': 48, 'timeout': 5, 'unreach': 1}

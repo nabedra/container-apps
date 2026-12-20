@@ -1,0 +1,16 @@
+[18:58:53 +   0.03s load 3.17 3.16 4.38] voters ['0000000000000001', '0000000000000002', '0000000000000004'], leader 0000000000000001, head 8
+[18:58:53 +   0.04s load 3.17 3.16 4.38] produce to head 99: head now 8, apps [], counter 0
+[18:58:53 +   0.10s load 3.17 3.16 4.38] step 1 new: 1 events in 45 ms, head 9
+[18:58:53 +   0.15s load 3.17 3.16 4.38] step 2 new: 1 events in 37 ms, head 10
+[18:58:53 +   0.21s load 3.17 3.16 4.38] step 3 new: 1 events in 37 ms, head 11
+[18:58:53 +   0.26s load 3.17 3.16 4.38] step 4 new: 1 events in 37 ms, head 12
+[18:58:53 +   0.32s load 3.17 3.16 4.38] step 5 new: 1 events in 38 ms, head 13
+[18:58:53 +   0.36s load 3.17 3.16 4.38] step 6 upd: 1 events in 26 ms, head 14
+[18:58:53 +   0.40s load 3.17 3.16 4.38] step 7 upd: 1 events in 29 ms, head 15
+[18:58:53 +   0.45s load 3.17 3.16 4.38] step 8 upd: 1 events in 28 ms, head 16
+[18:58:53 +   0.49s load 3.17 3.16 4.38] step 9 upd: 1 events in 27 ms, head 17
+[18:58:53 +   0.54s load 3.17 3.16 4.38] step 10 upd: 1 events in 26 ms, head 18
+[18:58:53 +   0.58s load 3.17 3.16 4.38] step 11 upd: 1 events in 23 ms, head 19
+[18:58:53 +   0.62s load 3.17 3.16 4.38] step 12 upd: 1 events in 27 ms, head 20
+[18:58:59 +   6.34s load 3.00 3.12 4.36] reached head 99 (target 99) after 91 steps
+[18:58:59 +   6.35s load 3.00 3.12 4.36] dump tail at 99 on m1 (events after 95): 96 app.updated ts 1797793137139 (2.2 s ago); 97 app.updated ts 1797793137189 (2.2 s ago); 98 app.updated ts 1797793137240 (2.1 s ago); 99 app.updated ts 1797793137291 (2.1 s ago)

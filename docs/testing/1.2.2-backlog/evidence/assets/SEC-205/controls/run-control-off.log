@@ -1,0 +1,16 @@
+    0.0s SEC-205 control off; load 6.80 9.65 18.88; binary of the machines: d64b67a984a6eb571aa197a547d56e08285590e6103e8189491137b1b177b307
+    0.2s installing mut-SEC-205-off sha256 dcc88d1cd9f51b873ec3ce50ea0a918b801369f9b68f6c6fc9fde8b548967787
+   19.8s control off: binary /home/dev/nca123/rel/mut-SEC-205-off sha256 dcc88d1cd9f51b873ec3ce50ea0a918b801369f9b68f6c6fc9fde8b548967787; load 12.97 10.89 19.10
+   38.3s == phase C-off-P0: control, enforcement off: baseline, no connection; load 10.95 10.57 18.82
+   38.3s PASS C-off-P0: connections read back from the API equal the declared ones: read back []
+   38.6s PASS C-off-P0: every pod has a container and is ready: 24 pods: web=4, api=4, db=4, statsd=4, coordinator=4, worker=4
+   53.1s C-off baseline: expected denied 2384, reached 2240; denied TCP outcomes {'ok': 1120, 'timeout': 25, 'unreach': 47}; denied UDP outcomes {'ok': 1120, 'noanswer': 72}; datagrams of denied cases seen at targets 1120; routes {'requests': 70, 'metrics_or_other_reached': 0, 'sanity_answered': 10, 'sanity_total': 10, 'errors': 0}
+   57.9s C-off web -> api/tcp: 16 of 16 pairs admitted; before that 0 had failed attempts; max after return -1.640153169631958
+   62.2s C-off api -> db/tcp: 16 of 16 pairs admitted; before that 0 had failed attempts; max after return -1.1383438110351562
+   66.4s C-off api -> statsd/udp: 16 of 16 pairs admitted; before that 0 had failed attempts; max after return -1.1633327007293701
+   71.0s C-off coordinator <-> worker: 32 of 32 pairs admitted; before that 0 had failed attempts; max after return -1.6437861919403076
+   75.0s == phase C-off-P4: control, off: all four connections; load 17.73 12.40 19.13
+   75.1s PASS C-off-P4: connections read back from the API equal the declared ones: read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]
+   75.4s PASS C-off-P4: every pod has a container and is ready: 24 pods: web=4, api=4, db=4, statsd=4, coordinator=4, worker=4
+   88.6s C-off P4: expected admitted 416, not reached 0; expected denied 2304, reached 2160; denied TCP outcomes {'ok': 1056, 'timeout': 25, 'unreach': 47}; denied UDP outcomes {'ok': 1104, 'noanswer': 72}; datagrams of denied cases at targets 1104; routes {'requests': 70, 'metrics_or_other_reached': 0, 'sanity_answered': 10, 'sanity_total': 10, 'errors': 0}
+   88.9s 4 of 4 checks passed; load 18.90 12.92 19.19

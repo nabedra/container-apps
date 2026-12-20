@@ -1,0 +1,131 @@
+{
+ "checks": [
+  {
+   "name": "E2 event 2 again: api -> db/tcp: before the commit the probes fail, then 16 of 16 pairs are admitted; 16 had failed attempts first",
+   "ok": true,
+   "detail": "18 attempts at most"
+  },
+  {
+   "name": "E2 event 2 again: api -> db/tcp: every added connection admits within 5 s of the commit (after the call returned: max 0.13 s; after the call began: max 0.15 s; the call took 19 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "E2 event 2 again: api -> db/tcp: no pod restart: 24 pods and containers of all apps unchanged (ids, start times, restart counts); deploy action updated, changes [('api', 'update', 'no rollout')]",
+   "ok": true,
+   "detail": "[]"
+  }
+ ],
+ "phases": {
+  "events": {
+   "E2": {
+    "label": "event 2 again: api -> db/tcp",
+    "pairs": 16,
+    "admitted": 16,
+    "failed_before_first_ok": 16,
+    "after_deploy_returned_s": [
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.08,
+     0.08,
+     0.13,
+     0.13,
+     0.13,
+     0.13
+    ],
+    "after_deploy_called_s": [
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.1,
+     0.15,
+     0.15,
+     0.15,
+     0.15
+    ],
+    "max_after_returned": 0.12698626518249512,
+    "max_after_called": 0.14554357528686523,
+    "attempts_max": 18
+   }
+  },
+  "deploys": {
+   "E2": {
+    "t_call": 1797767314.2967565,
+    "t_ret": 1797767314.3153138,
+    "action": "updated",
+    "changes": [
+     {
+      "kind": "app",
+      "id": "api",
+      "action": "update",
+      "requires_rollout": false
+     }
+    ],
+    "call_ms": 19,
+    "ready_s": 0.0
+   }
+  }
+ },
+ "state": {
+  "scale": {
+   "web": 4,
+   "api": 4,
+   "db": 4,
+   "statsd": 4,
+   "coordinator": 4,
+   "worker": 4,
+   "src": 2,
+   "dst1": 2,
+   "dst2": 2
+  },
+  "grants": {
+   "web": [
+    "api"
+   ],
+   "api": [
+    "statsd/udp",
+    "db"
+   ],
+   "db": [],
+   "statsd": [],
+   "coordinator": [
+    "worker"
+   ],
+   "worker": [
+    "coordinator"
+   ],
+   "src": [],
+   "dst1": [],
+   "dst2": []
+  },
+  "boot": {},
+  "image": {
+   "web": 1,
+   "api": 1,
+   "db": 2,
+   "statsd": 1,
+   "coordinator": 1,
+   "worker": 1,
+   "src": 1,
+   "dst1": 1,
+   "dst2": 1
+  }
+ },
+ "load_end": "0.93 2.52 8.21"
+}
