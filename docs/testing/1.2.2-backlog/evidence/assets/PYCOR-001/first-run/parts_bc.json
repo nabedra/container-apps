@@ -1,0 +1,138 @@
+{
+ "B": {
+  "calls": [
+   {
+    "call": "status",
+    "returned": false,
+    "class": "TransportError",
+    "code": "transport",
+    "message": "TLS verification of https://172.31.237.13:7400 failed: self-signed certificate in certificate chain",
+    "seconds": 0.003,
+    "requests_sent": [],
+    "proxy_connections": 1,
+    "proxy_up_bytes": 1540,
+    "proxy_down_bytes": 1482
+   },
+   {
+    "call": "apps.list",
+    "returned": false,
+    "class": "TransportError",
+    "code": "transport",
+    "message": "TLS verification of https://172.31.237.13:7400 failed: self-signed certificate in certificate chain",
+    "seconds": 0.003,
+    "requests_sent": [],
+    "proxy_connections": 1,
+    "proxy_up_bytes": 1540,
+    "proxy_down_bytes": 1482
+   },
+   {
+    "call": "cluster.deploy",
+    "returned": false,
+    "class": "TransportError",
+    "code": "transport",
+    "message": "TLS verification of https://172.31.237.13:7400 failed: self-signed certificate in certificate chain",
+    "seconds": 0.003,
+    "requests_sent": [],
+    "proxy_connections": 1,
+    "proxy_up_bytes": 1540,
+    "proxy_down_bytes": 1482
+   },
+   {
+    "call": "secrets.set",
+    "returned": false,
+    "class": "TransportError",
+    "code": "transport",
+    "message": "TLS verification of https://172.31.237.13:7400 failed: self-signed certificate in certificate chain",
+    "seconds": 0.003,
+    "requests_sent": [],
+    "proxy_connections": 1,
+    "proxy_up_bytes": 1533,
+    "proxy_down_bytes": 1482
+   }
+  ],
+  "probe": {
+   "/v3/info": {
+    "status": 403,
+    "error_code": "forbidden",
+    "message": "this machine is a worker: it serves no admin API; call a controller's endpoint"
+   },
+   "issuer_subject": "issuer=CN=nca cluster CA nca-bl-pycor001 workers | subject=CN=0000000000000003",
+   "/v3/cluster/status": {
+    "status": 403,
+    "error_code": "forbidden",
+    "message": "this machine is a worker: it serves no admin API; call a controller's endpoint"
+   },
+   "verify against the cluster CA": "SSLCertVerificationError: self-signed certificate in certificate chain"
+  }
+ },
+ "C": {
+  "revision_before": 11,
+  "survivor_status_at_detection": {
+   "quorum_available": false,
+   "leader_id": "0000000000000002"
+  },
+  "seconds_from_stop_to_survivor_without_quorum": 2.2,
+  "deploy": {
+   "class": "UnavailableError",
+   "code": "unavailable",
+   "message": "no leader",
+   "seconds": 58.152,
+   "post_deploy_requests": 5,
+   "all_requests": [
+    "GET /v3/info",
+    "POST /v3/deploy",
+    "POST /v3/deploy",
+    "POST /v3/deploy",
+    "POST /v3/deploy",
+    "POST /v3/deploy"
+   ],
+   "proxy_connections": 5,
+   "proxy_up_bytes": 19694,
+   "proxy_down_bytes": 10419,
+   "load_at_call": "13.66 10.34 8.73",
+   "uptime_at_call": "20:15:01 up  8:23,  1 user,  load average: 13.66, 10.34, 8.73"
+  },
+  "during_outage": {
+   "secrets.set": {
+    "class": "UnavailableError",
+    "code": "unavailable",
+    "seconds": 57.81,
+    "returned": false,
+    "message": "no leader"
+   },
+   "status": {
+    "class": "none",
+    "code": null,
+    "seconds": 0.048,
+    "returned": true,
+    "message": null
+   },
+   "apps.list": {
+    "class": "UnavailableError",
+    "code": "unavailable",
+    "seconds": 57.651,
+    "returned": false,
+    "message": "no leader"
+   },
+   "apps.get": {
+    "class": "UnavailableError",
+    "code": "unavailable",
+    "seconds": 58.244,
+    "returned": false,
+    "message": "no leader"
+   }
+  },
+  "outage_proxy_connections": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 13,
+   "m3": 0
+  },
+  "seconds_to_healthy_after_start": 5.5,
+  "revisions_after": {
+   "m2": 11,
+   "m1": 11,
+   "m4": 11
+  }
+ }
+}
