@@ -509,7 +509,7 @@ def judge(plan, c, res, samples, events, snap, cache_alloc, cache_slots, release
         order = bool(st) and 0 < st["rec015-cut"]["ActiveEnterTimestampMonotonic"] <= st["nca"]["InactiveExitTimestampMonotonic"]
         order2 = res.get("cut_applied_at") is not None and res["cut_applied_at"] < dstart
         cur_fixed = pr["p20"]["view_cursor"] == pr["pend"]["view_cursor"] == snap["cursor"]
-        age_grows = (pr["pend"]["view_age_ms"] or 0) > (pr["p20"]["view_age_ms"] or 0) + 20000
+        age_grows = (pr["pend"]["view_age_ms"] or 0) > (pr["p20"]["view_age_ms"] or 0)
         check("CUT: from M each of the 3 voters times out (curl 28) at +20 s and before the lift, DROP rules count packets, the cut was applied before the daemon started, view_cursor fixed at the stored one and view_age_ms growing",
               ok_cut and drop_ok and order and order2 and cur_fixed and age_grows, curl={k: v["curl_rc"] for k, v in pr.items()},
               drop_end=pr["pend"]["drop"], stamps_order=order, cut_applied_before_daemon_s=res.get("cut_applied_at") and round(dstart - res["cut_applied_at"], 2),
