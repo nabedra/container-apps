@@ -1,0 +1,56 @@
+throttle (True, '')
+A canon
+A ignore, f1, fpull, fstart, fcrash
+seed 4 done at 52 s error=False
+seed 3 done at 57 s error=False
+seed 5 done at 58 s error=False
+seed 1 done at 64 s error=False
+seed 2 done at 69 s error=False
+seed 6 done at 85 s error=False
+seed 10 done at 91 s error=False
+seed 7 done at 103 s error=False
+seed 8 done at 107 s error=False
+seed 9 done at 112 s error=False
+seed 11 done at 125 s error=False
+seed 13 done at 158 s error=False
+seed 15 done at 165 s error=False
+seed 16 done at 168 s error=False
+seed 14 done at 171 s error=False
+seed 17 done at 172 s error=False
+seed 12 done at 173 s error=False
+seed 19 done at 199 s error=False
+seed 18 done at 201 s error=False
+seed 20 done at 213 s error=False
+seed 21 done at 215 s error=False
+seed 22 done at 232 s error=False
+seed 25 done at 234 s error=False
+seed 24 done at 240 s error=False
+seed 23 done at 241 s error=False
+seed 26 done at 261 s error=False
+seed 30 done at 295 s error=False
+seed 28 done at 296 s error=False
+seed 29 done at 303 s error=False
+seed 27 done at 304 s error=False
+seed 35 done at 323 s error=False
+seed 31 done at 326 s error=False
+seed 32 done at 332 s error=False
+seed 33 done at 339 s error=False
+seed 34 done at 359 s error=False
+seed 37 done at 378 s error=False
+seed 39 done at 384 s error=False
+seed 36 done at 388 s error=False
+seed 38 done at 397 s error=False
+seed 43 done at 406 s error=False
+seed 40 done at 410 s error=False
+seed 44 done at 412 s error=False
+seed 41 done at 434 s error=False
+seed 45 done at 437 s error=False
+seed 42 done at 441 s error=False
+seed 46 done at 445 s error=False
+seed 49 done at 491 s error=False
+seed 47 done at 494 s error=False
+seed 48 done at 500 s error=False
+seed 50 done at 506 s error=False
+C unknown
+throttle off (True, '')
+done

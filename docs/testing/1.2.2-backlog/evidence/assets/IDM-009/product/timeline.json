@@ -1,0 +1,299 @@
+{
+ "mode": "product",
+ "w": 130,
+ "interval_s": 2,
+ "started": "2026-12-20T10:07:38Z",
+ "load_start": [
+  "13.86",
+  "5.42",
+  "3.25"
+ ],
+ "binary_sha256": "d64b67a984a6eb571aa197a547d56e08285590e6103e8189491137b1b177b307",
+ "machines": [
+  {
+   "id": "01",
+   "ingress": true,
+   "role": "controller",
+   "state": "active"
+  },
+  {
+   "id": "02",
+   "ingress": true,
+   "role": "controller",
+   "state": "active"
+  },
+  {
+   "id": "03",
+   "ingress": false,
+   "role": "worker",
+   "state": "active"
+  },
+  {
+   "id": "04",
+   "ingress": false,
+   "role": "controller",
+   "state": "active"
+  }
+ ],
+ "interval": {
+  "m1": {
+   "key": "machine_reconcile_interval",
+   "before": {
+    "secs": 5,
+    "nanos": 0
+   },
+   "read_back": {
+    "secs": 2,
+    "nanos": 0
+   },
+   "other_keys_unchanged": true,
+   "resync_interval": {
+    "secs": 60,
+    "nanos": 0
+   },
+   "status_retry": {
+    "secs": 1,
+    "nanos": 0
+   },
+   "main_pid_before": "499",
+   "main_pid_after": "807"
+  },
+  "m2": {
+   "key": "machine_reconcile_interval",
+   "before": {
+    "secs": 5,
+    "nanos": 0
+   },
+   "read_back": {
+    "secs": 2,
+    "nanos": 0
+   },
+   "other_keys_unchanged": true,
+   "resync_interval": {
+    "secs": 60,
+    "nanos": 0
+   },
+   "status_retry": {
+    "secs": 1,
+    "nanos": 0
+   },
+   "main_pid_before": "510",
+   "main_pid_after": "796"
+  },
+  "m3": {
+   "key": "machine_reconcile_interval",
+   "before": {
+    "secs": 5,
+    "nanos": 0
+   },
+   "read_back": {
+    "secs": 2,
+    "nanos": 0
+   },
+   "other_keys_unchanged": true,
+   "resync_interval": {
+    "secs": 60,
+    "nanos": 0
+   },
+   "status_retry": {
+    "secs": 1,
+    "nanos": 0
+   },
+   "main_pid_before": "507",
+   "main_pid_after": "654"
+  },
+  "m4": {
+   "key": "machine_reconcile_interval",
+   "before": {
+    "secs": 5,
+    "nanos": 0
+   },
+   "read_back": {
+    "secs": 2,
+    "nanos": 0
+   },
+   "other_keys_unchanged": true,
+   "resync_interval": {
+    "secs": 60,
+    "nanos": 0
+   },
+   "status_retry": {
+    "secs": 1,
+    "nanos": 0
+   },
+   "main_pid_before": "511",
+   "main_pid_after": "692"
+  }
+ },
+ "push_rc": 0,
+ "pods_ready_wait": "ok",
+ "pods_setup": {
+  "web": [
+   {
+    "id": "web:0:57",
+    "machine": "01",
+    "state": "ready",
+    "ready": true,
+    "gen": 1
+   },
+   {
+    "id": "web:1:57",
+    "machine": "02",
+    "state": "ready",
+    "ready": true,
+    "gen": 1
+   },
+   {
+    "id": "web:2:57",
+    "machine": "03",
+    "state": "ready",
+    "ready": true,
+    "gen": 1
+   }
+  ],
+  "api": [
+   {
+    "id": "api:0:80",
+    "machine": "01",
+    "state": "ready",
+    "ready": true,
+    "gen": 1
+   },
+   {
+    "id": "api:1:80",
+    "machine": "02",
+    "state": "ready",
+    "ready": true,
+    "gen": 1
+   },
+   {
+    "id": "api:2:80",
+    "machine": "03",
+    "state": "ready",
+    "ready": true,
+    "gen": 1
+   }
+  ]
+ },
+ "route_probe_setup": [
+  {
+   "app": "web",
+   "via": "m1",
+   "status": 200
+  },
+  {
+   "app": "web",
+   "via": "m2",
+   "status": 200
+  },
+  {
+   "app": "api",
+   "via": "m1",
+   "status": 200
+  },
+  {
+   "app": "api",
+   "via": "m2",
+   "status": 503
+  }
+ ],
+ "symbols": {
+  "hold_for_gates": "_ZN22nabedra_container_apps7machine10reconciler14hold_for_gates17he9b50160c77d301cE",
+  "reconcile_deadlines": "_ZN22nabedra_container_apps7machine10reconciler19reconcile_deadlines17h0dfca32aac9128a2E",
+  "plan": "_ZN22nabedra_container_apps7machine10reconciler4plan17h12d7c8383b44b2faE",
+  "peer_client": "_ZN22nabedra_container_apps7machine11peer_client17h4363771688d53717E",
+  "status_post": "_ZN22nabedra_container_apps7machine15volume_observer7persist17hd19488720716ef06E",
+  "report": "_ZN22nabedra_container_apps7machine6status12StatusSender6report17h738763e6b134ab8eE",
+  "load": "_ZN86_$LT$nabedra_container_apps..proxy..Caddy$u20$as$u20$nabedra_container_apps..Proxy$GT$4load17he46bb59f1821153dE"
+ },
+ "host_pids": {
+  "m1": 123654,
+  "m2": 125497,
+  "m3": 127813,
+  "m4": 130065
+ },
+ "image_base": {
+  "m1": "0x5debde9cd000",
+  "m2": "0x5bbd7de19000",
+  "m3": "0x563ee489d000",
+  "m4": "0x5786f2c44000"
+ },
+ "reference_config_sha256": {
+  "m1": "88f81967df59ecc5cd7307f2b87d00b2b0056bf3599a7abb9521b146ebbd9c69",
+  "m2": "88f81967df59ecc5cd7307f2b87d00b2b0056bf3599a7abb9521b146ebbd9c69",
+  "m3": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "m4": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "t_obs": 1797761347.0088723,
+ "T0": 1797761362.3722174,
+ "T1": 1797761492.3722174,
+ "mono0": 39164696201658,
+ "wall0": 1797761362.3771367,
+ "load_T0": [
+  "23.25",
+  "10.49",
+  "5.27"
+ ],
+ "load_T1": [
+  "29.58",
+  "17.81",
+  "8.69"
+ ],
+ "after_config_sha256": {
+  "m1": "88f81967df59ecc5cd7307f2b87d00b2b0056bf3599a7abb9521b146ebbd9c69",
+  "m2": "88f81967df59ecc5cd7307f2b87d00b2b0056bf3599a7abb9521b146ebbd9c69",
+  "m3": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "m4": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "journal_range": [
+  1797761344.0088723,
+  1797761541.0088
+ ],
+ "route_probe_after": [
+  {
+   "app": "web",
+   "via": "m1",
+   "status": 200
+  },
+  {
+   "app": "web",
+   "via": "m2",
+   "status": 200
+  },
+  {
+   "app": "api",
+   "via": "m1",
+   "status": 200
+  },
+  {
+   "app": "api",
+   "via": "m2",
+   "status": 200
+  }
+ ],
+ "load_collected": [
+  "25.98",
+  "18.97",
+  "9.59"
+ ],
+ "kill": {
+  "pod": "web:0:57",
+  "machine": "m1",
+  "container_ids": [
+   "75ce1b952c419723251f09c48137a6fbb47a798982d54ac0601bbfb514d9f09b"
+  ],
+  "t_kill": 1797761540.114806,
+  "ready_at": 1797761543.010223,
+  "t_end_watch": 1797761558.010928
+ },
+ "kill_machine_containers_after": "dcefb4e51109ce63389f2f05e4c53a0c6df8749ccdc2212bf3662c7f49dff192 nca-api-main-0-g1 Up 4 minutes\n75ce1b952c419723251f09c48137a6fbb47a798982d54ac0601bbfb514d9f09b nca-web-main-0-g1 Up 16 seconds\n63ee661161bd43bfd503e2bdc2b7d0f2ff9cc2c0b499130cae7cac756d6389b9 nca-caddy Up 5 minutes\nb8535a91180f0bea5dea06d52f6fab59302adf87e3f1094d7c6d215a32a4d8d5 nca-caddy-dns Up 5 minutes\n",
+ "journal_range_2": [
+  1797761541.0088,
+  1797761559.140743
+ ],
+ "load_end": [
+  "24.26",
+  "18.93",
+  "9.72"
+ ]
+}

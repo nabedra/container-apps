@@ -1,0 +1,9 @@
+commit 5062402f1e4acaa2c8a316a4f6191bcc93c69ac9
+binary /home/dev/nca123/rel/nca-468cc045 sha256 d64b67a984a6eb571aa197a547d56e08285590e6103e8189491137b1b177b307
+sdk tree sha256 3e11efcdc01c215dfe3dce42e274c2ac72f5a52f640b27f068baa52f4e32d72a
+uptime  10:06:48 up 10:50,  1 user,  load average: 9.66, 3.35, 2.50
+voters 3 machines 4 quorum True revision 0
+0000000000000001 controller active 1.2.2
+0000000000000002 controller active 1.2.2
+0000000000000003 worker active 1.2.2
+0000000000000004 controller active 1.2.2

@@ -18,11 +18,11 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any, Literal, Self, cast
 
-from ._units import JSON, datetime_from_ms, format_duration
+from ._units import _EPOCH, JSON, datetime_from_ms, format_duration
 from .errors import ContainerAppsError, ValidationError, _malformed_answer
 
 __all__ = [
@@ -91,6 +91,9 @@ def _as_float(value: object) -> float | None:
     except OverflowError:
         return None
     return number if math.isfinite(number) else None
+
+
+_OPT_TEXT = (str, type(None))  # the types JSON decodes a nullable string field to
 
 
 class _Wire:
@@ -332,6 +335,22 @@ class Metrics:
         )
 
 
+# The time of the last log record read, which the next records often share (a datetime is
+# immutable): one tuple, so a thread reads a pair that belongs together.
+_last_log_time: tuple[int, datetime] = (0, _EPOCH)
+
+
+def _log_time(ms: int) -> datetime:
+    """``datetime_from_ms(ms)`` of an int; raises ``OverflowError`` when it is out of range."""
+    global _last_log_time
+    last = _last_log_time
+    if last[0] == ms:
+        return last[1]
+    at = _EPOCH + timedelta(0, 0, 0, ms)
+    _last_log_time = (ms, at)
+    return at
+
+
 @dataclass(frozen=True)
 class Log:
     """One best-effort log record. A stream name this SDK does not know reads as ``"unknown"``.
@@ -350,6 +369,36 @@ class Log:
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        # A log stream yields tens of thousands of records a second: a record whose fields all
+        # pass the checks of the field-by-field read below, inlined here, is built directly,
+        # with as few new objects as it takes (no keyword call, the time shared with the record
+        # before when it is the same millisecond); any other record takes that read, which raises
+        # the error naming the field.
+        if type(data) is dict:
+            ms, sent, message = data.get("timestamp"), data.get("stream"), data.get("message")
+            app_id, pod_id, attempt = data.get("app_id"), data.get("pod_id"), data.get("attempt")
+            job_id, run_id = data.get("job_id"), data.get("run_id")
+            if (
+                type(message) is str
+                and (ms is None or type(ms) is int)
+                and (attempt is None or type(attempt) is int)
+                and type(sent) in _OPT_TEXT
+                and type(app_id) in _OPT_TEXT
+                and type(pod_id) in _OPT_TEXT
+                and type(job_id) in _OPT_TEXT
+                and type(run_id) in _OPT_TEXT
+            ):
+                try:
+                    timestamp = None if ms is None else _log_time(ms)
+                except OverflowError:
+                    pass
+                else:
+                    if message.endswith("\n"):
+                        message = message[:-2] if message.endswith("\r\n") else message[:-1]
+                    source: Literal["stdout", "stderr", "unknown"] = (
+                        "stdout" if sent == "stdout" else "stderr" if sent == "stderr" else "unknown"
+                    )
+                    return cls(timestamp, app_id, pod_id, source, message, job_id, run_id, attempt)
         wire = _Wire(data, path, "Log")
         sent = wire.opt_text("stream")
         stream: Literal["stdout", "stderr", "unknown"] = (
