@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tables for the PYFT-012 note from the case files of one or more runs: python tabulate.py DIR [DIR ...] > tables.md
-Each DIR holds cases/*.json written by check.py. Prints one row per case and one summary row per group."""
+Each DIR holds rows.json.gz written by check.py. Prints one row per case and one summary row per group."""
 
+import gzip
 import json
 import statistics
 import sys
@@ -10,7 +11,8 @@ from pathlib import Path
 
 
 def load(directory: Path) -> list[dict]:
-    return [json.loads(p.read_text()) for p in sorted((directory / "cases").glob("*.json"))]
+    with gzip.open(directory / "rows.json.gz", "rt") as f:
+        return sorted(json.load(f), key=lambda r: r["case"])
 
 
 def rng(values: list[float], digits: int = 2) -> str:
