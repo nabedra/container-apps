@@ -3,9 +3,8 @@ warning: only one of `license` or `license-file` is necessary
 `license-file` should be used if the package uses a non-standard license.
 See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
    Compiling nabedra-container-apps v1.2.3 (/home/dev/nca124/a2/daemon)
-    Finished `test` profile [optimized] target(s) in 43.01s
+    Finished `test` profile [optimized] target(s) in 34.00s
   Executable tests/v3_usage_delivery.rs (target/debug/deps/v3_usage_delivery-958be8cdf19916ba)
 build exit 0
-?? tests/v3_usage_delivery.rs
-?? ../docs/testing/1.2.3/daemon/evidence/usage_webhook/assets/VUSE-002/
-?? ../docs/testing/1.2.3/daemon/helpers/VUSE-002/
+ M tests/v3_usage_delivery.rs
+ M ../docs/testing/1.2.3/daemon/evidence/usage_webhook/assets/VUSE-002/cg-build-no-run.txt

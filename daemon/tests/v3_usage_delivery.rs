@@ -854,7 +854,7 @@ async fn run_seed(seed: u64) -> Vec<String> {
         o.check(
             bad.is_empty(),
             format!(
-                "(2) over the {label}, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps ({intervals} pod intervals each) are within 25 ms per pod interval of the event log ({n_ok} of 117 sums) {bad:?}"
+                "(2) over the {label}, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps ({intervals} pod intervals each) are within 25 ms per pod interval of the event log ({n_ok} of 39 sums) {bad:?}"
             ),
         );
     }
