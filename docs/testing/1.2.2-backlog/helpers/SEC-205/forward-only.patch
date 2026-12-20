@@ -1,0 +1,11 @@
+--- a/daemon/src/net/policy.rs
++++ b/daemon/src/net/policy.rs
+@@ -400,7 +400,7 @@
+     }
+     let _ = writeln!(
+         out,
+-        "\tchain established {{\n\t\tct mark != @valid drop\n\
++        "\tchain established {{\n\t\tct direction reply drop\n\t\tct mark != @valid drop\n\
+          \t\tct direction original ip saddr @known ip saddr . ct mark != @from drop\n\
+          \t\tct direction original ip daddr @known ip daddr . ct mark != @to drop\n\
+          \t\tct direction reply ip saddr @known ip saddr . ct mark != @to drop\n\
