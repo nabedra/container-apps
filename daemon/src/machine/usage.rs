@@ -367,6 +367,9 @@ struct Recorder {
     /// (1.2.3) Addresses of meters opened for new pods since the last [`Self::net_pass`]:
     /// forgotten before anything is charged to them, so a new pod starts at zero.
     net_opened: BTreeSet<Ipv4Addr>,
+    /// (1.2.3) The usage clock at the last [`Self::settle_all`]: every open meter is counted up
+    /// to it in the totals and rows a report carries (`UsageReport::settled_ms`).
+    settled_at: Millis,
 }
 
 fn key_labels(l: &Labels) -> String {
@@ -443,6 +446,7 @@ impl Recorder {
             every: None,
             net_closed: BTreeMap::new(),
             net_opened: BTreeSet::new(),
+            settled_at: now_ms() + ctx.cfg.usage_clock_offset_ms,
         })
     }
 
@@ -504,6 +508,25 @@ impl Recorder {
         self.every
             .unwrap_or(cfg.usage_settle)
             .max(Duration::from_millis(100))
+    }
+
+    /// How long until the next periodic settle. (1.2.3) With a `UsageWebhook` deployed, the
+    /// settles fall on the instants of the usage clock that are whole multiples of `every`
+    /// (ms since the Unix epoch), so every machine cuts its usage at the same instants and the
+    /// leader's seal just after such an instant finds all of them in (`usage::UsageTask`).
+    /// `fired`: called right after a settle at a boundary, which a timer may wake a moment
+    /// early or late: the next boundary is then the one at least half a period away. Without
+    /// a webhook: every `usage_settle`.
+    fn until_settle(&self, cfg: &crate::NodeConfig, fired: bool) -> Duration {
+        let period = self.settle_every(cfg);
+        if self.every.is_none() {
+            return period;
+        }
+        let every = i64::try_from(period.as_millis()).unwrap_or(i64::MAX).max(1);
+        let wall = self.wall();
+        let from = if fired { wall + every / 2 } else { wall };
+        let next = (from.div_euclid(every) + 1) * every;
+        Duration::from_millis(u64::try_from(next - wall).unwrap_or(0))
     }
 
     /// `since` on this machine's usage clock (`None`: no rows are kept).
@@ -1012,6 +1035,7 @@ impl Recorder {
             return;
         }
         let now = Instant::now();
+        self.settled_at = self.wall();
         let ids: Vec<String> = self.meters.keys().cloned().collect();
         for id in &ids {
             self.settle(id, now);
@@ -1266,7 +1290,7 @@ impl Recorder {
             rows,
             meters,
             since: self.since,
-            settled_ms: self.wall(),
+            settled_ms: self.settled_at,
         }
     }
 
@@ -1335,8 +1359,9 @@ async fn send(ctx: &MachineContext, report: &UsageReport) -> Option<ReportAck> {
     None
 }
 
-/// The machine's usage recorder: samples, settles every `usage_settle` (every `every` while a
-/// `UsageWebhook` is deployed) and whenever a meter closes, and reports.
+/// The machine's usage recorder: samples, settles every `usage_settle` (at every whole multiple
+/// of `every` on the usage clock while a `UsageWebhook` is deployed) and whenever a meter opens,
+/// closes or is relabeled, and reports.
 pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
     let mut rec = loop {
         match Recorder::open(&ctx) {
@@ -1355,16 +1380,23 @@ pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver
     if let Some(v) = ctx.view.current() {
         rec.on_view(&v);
     }
-    // (1.2.3) The settle period follows the view (`every` of a deployed `UsageWebhook`): a
-    // shorter one takes effect at once.
-    let mut period = rec.settle_every(&ctx.cfg);
-    let mut next_settle = tokio::time::Instant::now() + period;
+    // (1.2.3) The settle period follows the view (`every` of a deployed `UsageWebhook`, on its
+    // boundaries, [`Recorder::until_settle`]): a change takes effect at once.
+    let mut period = (rec.settle_every(&ctx.cfg), rec.every.is_some());
+    let mut next_settle = tokio::time::Instant::now() + rec.until_settle(&ctx.cfg, false);
     loop {
         let mut report_now = false;
-        let now_period = rec.settle_every(&ctx.cfg);
+        let now_period = (rec.settle_every(&ctx.cfg), rec.every.is_some());
         if now_period != period {
             period = now_period;
-            next_settle = next_settle.min(tokio::time::Instant::now() + period);
+            let next = tokio::time::Instant::now() + rec.until_settle(&ctx.cfg, false);
+            // A shorter periodic settle (no webhook) comes no later than it would have; a
+            // webhook's settles move to its boundaries.
+            next_settle = if period.1 {
+                next
+            } else {
+                next_settle.min(next)
+            };
         }
         tokio::select! {
             _ = shutdown.changed() => {
@@ -1384,7 +1416,7 @@ pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver
             }
             _ = sample.tick() => rec.sample(&ctx).await,
             _ = tokio::time::sleep_until(next_settle) => {
-                next_settle = tokio::time::Instant::now() + period;
+                next_settle = tokio::time::Instant::now() + rec.until_settle(&ctx.cfg, true);
                 rec.sample(&ctx).await;
                 rec.measure_volumes(&ctx).await;
                 report_now = true;
