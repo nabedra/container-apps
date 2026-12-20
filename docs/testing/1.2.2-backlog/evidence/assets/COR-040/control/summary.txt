@@ -1,0 +1,57 @@
+rounds judged: 11 (Counter({'seed': 5, 'canon': 1, 'f1': 1, 'fstart': 1, 'fcrash': 1, 'ignore': 1, 'fpull': 1}))
+seeds run: 5
+absent image: pulling on each machine that ran a ready pod: ok 8, FAIL 0, info 0
+absent image: pulling seen: ok 0, FAIL 0, info 4
+cached image: no pulling: ok 9, FAIL 0, info 0
+cli polls: ok 0, FAIL 0, info 10
+converged to its scale: ok 6, FAIL 1, info 0
+deploy of a missing tag is refused: ok 1, FAIL 0, info 0
+drain listing within bounds: ok 32, FAIL 0, info 0
+draining: ok 12, FAIL 0, info 6
+draining observed at least once: ok 3, FAIL 0, info 0
+failed observed: ok 9, FAIL 0, info 0
+list empty after scale 0/stop: ok 7, FAIL 0, info 0
+median gap <= 0.30 s: ok 22, FAIL 0, info 0
+no app and no pods left: ok 1, FAIL 0, info 0
+order: ok 24, FAIL 8, info 0
+pulling observed at least once: ok 3, FAIL 0, info 0
+pulling seen before failed: ok 2, FAIL 0, info 1
+ready flag: ok 24, FAIL 8, info 0
+reason names 'code 3': ok 2, FAIL 0, info 1
+reason names 'pull': ok 2, FAIL 0, info 1
+reason names 'start': ok 2, FAIL 0, info 1
+refusal names the image: ok 1, FAIL 0, info 0
+run finished: ok 1, FAIL 0, info 0
+run pod listed: ok 2, FAIL 0, info 0
+run pod never ready: ok 2, FAIL 0, info 0
+run pod shows running: ok 2, FAIL 0, info 0
+run pod states: ok 2, FAIL 0, info 0
+running before ready: ok 8, FAIL 0, info 13
+running lasts 9..25 s: ok 6, FAIL 0, info 0
+running observed at least once: ok 3, FAIL 0, info 0
+running seen before failed: ok 2, FAIL 0, info 1
+starting seen before failed: ok 2, FAIL 0, info 1
+state names: ok 32, FAIL 0, info 0
+states after the first failed: ok 0, FAIL 0, info 9
+stop: pods read stopped: ok 0, FAIL 0, info 3
+three pods placed: ok 3, FAIL 0, info 0
+timeout: ok 0, FAIL 1, info 0
+required checks failed: 18 of 253
+FAIL seed05 | leader | order | 4 pod ids; c40s05:1:202: ['ready -> starting']
+FAIL seed05 | leader | ready flag | c40s05:1:202: [('starting', 1)]
+FAIL seed05 | follower | order | 4 pod ids; c40s05:1:202: ['ready -> starting']
+FAIL seed05 | follower | ready flag | c40s05:1:202: [('starting', 1)]
+FAIL seed05 | cli | order | 4 pod ids; c40s05:1:202: ['ready -> starting']
+FAIL seed05 | cli | ready flag | c40s05:1:202: [('starting', 1)]
+FAIL seed02 | leader | order | 4 pod ids; c40s02:0:224: ['ready -> starting']; c40s02:1:224: ['ready -> starting']
+FAIL seed02 | leader | ready flag | c40s02:0:224: [('starting', 1)]; c40s02:1:224: [('starting', 1)]
+FAIL seed02 | follower | order | 4 pod ids; c40s02:0:224: ['ready -> starting']; c40s02:1:224: ['ready -> starting']
+FAIL seed02 | follower | ready flag | c40s02:0:224: [('starting', 1)]; c40s02:1:224: [('starting', 1)]
+FAIL seed03 | harness | timeout | {'t': 270.549, 'what': 'ready', 'after': 150}
+FAIL seed03 | leader | order | 3 pod ids; c40s03:0:159: ['ready -> starting']; c40s03:1:159: ['ready -> starting']; c40s03:2:159: ['ready -> starting']
+FAIL seed03 | leader | ready flag | c40s03:0:159: [('starting', 1)]; c40s03:1:159: [('starting', 1)]; c40s03:2:159: [('starting', 1)]
+FAIL seed03 | follower | order | 3 pod ids; c40s03:0:159: ['ready -> starting']; c40s03:1:159: ['ready -> starting']; c40s03:2:159: ['ready -> starting']
+FAIL seed03 | follower | ready flag | c40s03:0:159: [('starting', 1)]; c40s03:1:159: [('starting', 1)]; c40s03:2:159: [('starting', 1)]
+FAIL seed03 | cli | order | 3 pod ids; c40s03:0:159: ['ready -> starting']; c40s03:1:159: ['ready -> starting']; c40s03:2:159: ['ready -> starting']
+FAIL seed03 | cli | ready flag | c40s03:0:159: [('starting', 1)]; c40s03:1:159: [('starting', 1)]; c40s03:2:159: [('starting', 1)]
+FAIL seed03 | leader | converged to its scale | target 3, rows [['starting', '0000000000000001'], ['starting', '0000000000000004'], ['starting', '0000000000000002']]
