@@ -1,0 +1,22 @@
+mode single; seed 20261215; python 3.14.4; load 8.86 9.28 6.63
+18:41:42 up 19:25,  1 user,  load average: 8.86, 9.28, 6.63
+== part C: 1 VM, fresh cluster; load 8.86 9.28 6.63; uptime 18:41:42 up 19:25,  1 user,  load average: 8.86, 9.28, 6.63
+ok   C0 fresh cluster of one machine: 1 machine, 1 voter, revision 0, 0 apps
+ok   C1.1 first deploy of e15-c1 (with the member): exit 0, action created, revision 1, 130.7 ms; stderr ''
+ok   C1 e15-c1: pod ready and quiet
+ok   C1.2 second deploy of e15-c1: exit 0, action unchanged, 0 changes, revision 1 (first 1), 101.7 ms; stderr ''
+ok   C1.3 e15-c1: cluster revision 1 then 1; the pod's container ['a5aa00fb6840'] then ['a5aa00fb6840'] (start times equal: True); Docker lifecycle events 0
+ok   C3.1 first deploy of e15-c2 (without the member): exit 0, action created, revision 2, 96.4 ms; stderr ''
+ok   C3 e15-c2: pod ready and quiet
+ok   C3.2 second deploy of e15-c2: exit 0, action unchanged, 0 changes, revision 2 (first 2), 58.0 ms; stderr ''
+ok   C3.3 e15-c2: cluster revision 2 then 2; the pod's container ['f90dfba3871a'] then ['f90dfba3871a'] (start times equal: True); Docker lifecycle events 0
+ok   C4.1 first deploy of e15-c3 (without the member): exit 0, action created, revision 3, 95.3 ms; stderr ''
+ok   C4 e15-c3: pod ready and quiet
+ok   C4.2 second deploy of e15-c3: exit 0, stdout 'batch app/e15-c3: unchanged (revision 3, deployment d-6)', 47.9 ms; stderr ''
+ok   C4.3 e15-c3: cluster revision 3 then 3; the pod's container ['7fd4540fd489'] then ['7fd4540fd489'] (start times equal: True); Docker lifecycle events 0
+ok   C5.1 first deploy of e15-c4 (without the member): exit 0, action created, revision 4, 70.7 ms; stderr ''
+ok   C5 e15-c4: pod ready and quiet
+ok   C5.2 second deploy of e15-c4: exit 0, action unchanged, 0 changes, revision 4 (first 4), 62.8 ms; stderr ''
+ok   C5.3 e15-c4: cluster revision 4 then 4; the pod's container ['63c162dad067'] then ['63c162dad067'] (start times equal: True); Docker lifecycle events 0
+== summary: 17 expectations, 0 failed; 59 s; load 6.17 8.37 6.48
+18:42:40 up 19:26,  1 user,  load average: 6.17, 8.37, 6.48

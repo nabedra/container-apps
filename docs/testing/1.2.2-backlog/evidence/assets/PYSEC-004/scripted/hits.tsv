@@ -1,0 +1,841 @@
+case	group	bucket	value	form	place	kind	count
+validation, issued key as api_key plain	exception.frames (Q8, not counted)	sdk-frame	token.read.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+validation, issued key as api_key plain	exception.frames (Q8, not counted)	sdk-frame	token.read.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+validation, issued key as api_key b64	exception.frames (Q8, not counted)	sdk-frame	token.read.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+validation, issued key as api_key b64	exception.frames (Q8, not counted)	sdk-frame	token.read.whole	base64	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+validation plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[path]	str	1
+validation plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[request_id]	str	1
+validation plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+validation plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	tb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/request_id	str	1
+validation plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	3
+validation json	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+validation json	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+validation repr	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+validation repr	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+validation b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+validation b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+validation b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+validation b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+validation hex	exception.text	object	admin.whole	hex	TracebackException	str	1
+validation hex	exception.text	object	admin.whole	hex	format_exception_only	str	1
+validation hex	exception.text	object	admin.whole	hex	format_exception	str	1
+validation hex	exception.text	object	admin.whole	hex	exc/pickle	bytes	1
+validation hex	exception.text	object	admin.whole	hex	exc/attrs > dict[message]	str	1
+validation hex	exception.text	object	admin.whole	hex	exc/repr	str	1
+validation hex	exception.text	object	admin.whole	hex	exc/str	str	1
+validation hex	exception.object	object	admin.whole	hex	validation hex > ValidationError.? > tuple[0]	str	1
+validation hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+validation hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+validation json2	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+validation json2	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+validation bare	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+validation bare	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+validation secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+validation secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+validation secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+validation secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+validation secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+validation secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+authentication plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[path]	str	1
+authentication plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[request_id]	str	1
+authentication plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+authentication plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	tb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/request_id	str	1
+authentication plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	3
+authentication json	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+authentication json	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+authentication repr	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+authentication repr	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+authentication b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+authentication b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+authentication b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+authentication b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+authentication hex	exception.text	object	admin.whole	hex	TracebackException	str	1
+authentication hex	exception.text	object	admin.whole	hex	format_exception_only	str	1
+authentication hex	exception.text	object	admin.whole	hex	format_exception	str	1
+authentication hex	exception.text	object	admin.whole	hex	exc/pickle	bytes	1
+authentication hex	exception.text	object	admin.whole	hex	exc/attrs > dict[message]	str	1
+authentication hex	exception.text	object	admin.whole	hex	exc/repr	str	1
+authentication hex	exception.text	object	admin.whole	hex	exc/str	str	1
+authentication hex	exception.object	object	admin.whole	hex	authentication hex > AuthenticationError.? > tuple[0]	str	1
+authentication hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+authentication hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+authentication json2	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+authentication json2	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+authentication bare	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+authentication bare	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+authentication secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+authentication secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+authentication secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+authentication secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+authentication secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+authentication secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+forbidden plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[path]	str	1
+forbidden plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[request_id]	str	1
+forbidden plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+forbidden plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	tb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/request_id	str	1
+forbidden plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	3
+forbidden json	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+forbidden json	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+forbidden repr	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+forbidden repr	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+forbidden b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+forbidden b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+forbidden b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+forbidden b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+forbidden hex	exception.text	object	admin.whole	hex	TracebackException	str	1
+forbidden hex	exception.text	object	admin.whole	hex	format_exception_only	str	1
+forbidden hex	exception.text	object	admin.whole	hex	format_exception	str	1
+forbidden hex	exception.text	object	admin.whole	hex	exc/pickle	bytes	1
+forbidden hex	exception.text	object	admin.whole	hex	exc/attrs > dict[message]	str	1
+forbidden hex	exception.text	object	admin.whole	hex	exc/repr	str	1
+forbidden hex	exception.text	object	admin.whole	hex	exc/str	str	1
+forbidden hex	exception.object	object	admin.whole	hex	forbidden hex > ForbiddenError.? > tuple[0]	str	1
+forbidden hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+forbidden hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+forbidden json2	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+forbidden json2	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+forbidden bare	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+forbidden bare	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+forbidden secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+forbidden secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+forbidden secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+forbidden secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+forbidden secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+forbidden secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+not_found plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[path]	str	1
+not_found plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[request_id]	str	1
+not_found plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+not_found plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	tb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/request_id	str	1
+not_found plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	3
+not_found json	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+not_found json	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+not_found repr	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+not_found repr	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+not_found b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+not_found b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+not_found b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+not_found b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+not_found hex	exception.text	object	admin.whole	hex	TracebackException	str	1
+not_found hex	exception.text	object	admin.whole	hex	format_exception_only	str	1
+not_found hex	exception.text	object	admin.whole	hex	format_exception	str	1
+not_found hex	exception.text	object	admin.whole	hex	exc/pickle	bytes	1
+not_found hex	exception.text	object	admin.whole	hex	exc/attrs > dict[message]	str	1
+not_found hex	exception.text	object	admin.whole	hex	exc/repr	str	1
+not_found hex	exception.text	object	admin.whole	hex	exc/str	str	1
+not_found hex	exception.object	object	admin.whole	hex	not_found hex > NotFoundError.? > tuple[0]	str	1
+not_found hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+not_found hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+not_found json2	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+not_found json2	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+not_found bare	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+not_found bare	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+not_found secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+not_found secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+not_found secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+not_found secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+not_found secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+not_found secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+conflict plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[path]	str	1
+conflict plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[request_id]	str	1
+conflict plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+conflict plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	tb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/request_id	str	1
+conflict plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	3
+conflict json	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+conflict json	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+conflict repr	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+conflict repr	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+conflict b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+conflict b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+conflict b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+conflict b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+conflict hex	exception.text	object	admin.whole	hex	TracebackException	str	1
+conflict hex	exception.text	object	admin.whole	hex	format_exception_only	str	1
+conflict hex	exception.text	object	admin.whole	hex	format_exception	str	1
+conflict hex	exception.text	object	admin.whole	hex	exc/pickle	bytes	1
+conflict hex	exception.text	object	admin.whole	hex	exc/attrs > dict[message]	str	1
+conflict hex	exception.text	object	admin.whole	hex	exc/repr	str	1
+conflict hex	exception.text	object	admin.whole	hex	exc/str	str	1
+conflict hex	exception.object	object	admin.whole	hex	conflict hex > ConflictError.? > tuple[0]	str	1
+conflict hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+conflict hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+conflict json2	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+conflict json2	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+conflict bare	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+conflict bare	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+conflict secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+conflict secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+conflict secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+conflict secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+conflict secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+conflict secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+internal plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[path]	str	1
+internal plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[request_id]	str	1
+internal plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+internal plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	tb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/request_id	str	1
+internal plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	3
+internal json	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+internal json	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+internal repr	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+internal repr	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+internal b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+internal b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+internal b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+internal b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+internal hex	exception.text	object	admin.whole	hex	TracebackException	str	1
+internal hex	exception.text	object	admin.whole	hex	format_exception_only	str	1
+internal hex	exception.text	object	admin.whole	hex	format_exception	str	1
+internal hex	exception.text	object	admin.whole	hex	exc/pickle	bytes	1
+internal hex	exception.text	object	admin.whole	hex	exc/attrs > dict[message]	str	1
+internal hex	exception.text	object	admin.whole	hex	exc/repr	str	1
+internal hex	exception.text	object	admin.whole	hex	exc/str	str	1
+internal hex	exception.object	object	admin.whole	hex	internal hex > ContainerAppsError.? > tuple[0]	str	1
+internal hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+internal hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+internal json2	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+internal json2	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+internal bare	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+internal bare	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+internal secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+internal secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+internal secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+internal secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+internal secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+internal secret	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+unknown code plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+unknown code plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[code]	str	1
+unknown code plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	2
+unknown code b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+unknown code b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[code]	str	1
+unknown code b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	2
+unknown code hex	exception.text	object	admin.whole	hex	TracebackException	str	2
+unknown code hex	exception.text	object	admin.whole	hex	format_exception_only	str	2
+unknown code hex	exception.text	object	admin.whole	hex	format_exception	str	2
+unknown code hex	exception.text	object	admin.whole	hex	exc/pickle	bytes	2
+unknown code hex	exception.text	object	admin.whole	hex	exc/attrs > dict[code]	str	1
+unknown code hex	exception.text	object	admin.whole	hex	exc/attrs > dict[message]	str	1
+unknown code hex	exception.text	object	admin.whole	hex	exc/repr	str	2
+unknown code hex	exception.text	object	admin.whole	hex	exc/str	str	2
+unknown code hex	exception.object	object	admin.whole	hex	unknown code hex > ContainerAppsError.? > tuple[0]	str	1
+unknown code hex	exception.object	object	admin.whole	hex	unknown code hex > ContainerAppsError__dict__ > dict[code]	str	1
+unknown code hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+unknown code hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[code]	str	1
+unknown code hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	2
+unavailable plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+unavailable plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+unavailable b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+unavailable b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+unknown_outcome plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+unknown_outcome plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+unknown_outcome hex	exception.text	object	admin.whole	hex	TracebackException	str	1
+unknown_outcome hex	exception.text	object	admin.whole	hex	format_exception_only	str	1
+unknown_outcome hex	exception.text	object	admin.whole	hex	format_exception	str	1
+unknown_outcome hex	exception.text	object	admin.whole	hex	exc/pickle	bytes	1
+unknown_outcome hex	exception.text	object	admin.whole	hex	exc/attrs > dict[message]	str	1
+unknown_outcome hex	exception.text	object	admin.whole	hex	exc/repr	str	1
+unknown_outcome hex	exception.text	object	admin.whole	hex	exc/str	str	1
+unknown_outcome hex	exception.object	object	admin.whole	hex	unknown_outcome hex > UnknownOutcomeError.? > tuple[0]	str	1
+unknown_outcome hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	acktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/wire_error > UnknownOutcomeError.? > tuple[0]	str	1
+unknown_outcome hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+incompatible_api plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+incompatible_api plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+cursor_expired plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+cursor_expired plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+cursor_expired b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+cursor_expired b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+wait timeout (drain) plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	r__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<drain>/answer > dict[message]	str	1
+wait timeout (drain) b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	r__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<drain>/answer > dict[message]	str	1
+wait timeout (drain) hex	exception.text	object	admin.whole	hex	TracebackException	str	1
+wait timeout (drain) hex	exception.text	object	admin.whole	hex	format_exception_only	str	1
+wait timeout (drain) hex	exception.text	object	admin.whole	hex	format_exception	str	1
+wait timeout (drain) hex	exception.text	object	admin.whole	hex	exc/pickle	bytes	1
+wait timeout (drain) hex	exception.text	object	admin.whole	hex	exc/attrs > dict[message]	str	1
+wait timeout (drain) hex	exception.text	object	admin.whole	hex	exc/repr	str	1
+wait timeout (drain) hex	exception.text	object	admin.whole	hex	exc/str	str	1
+wait timeout (drain) hex	exception.object	object	admin.whole	hex	wait timeout (drain) hex > WaitTimeoutError.? > tuple[0]	str	1
+wait timeout (drain) hex	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	r__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<drain>/answer > dict[message]	str	1
+deployment failed plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	cktb_next > tracebacktb_next > tracebacktb_frame > frame<wait_ready>/seen > list[0] > DeploymentStatus.message	str	1
+deployment failed plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	ebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<poll>/detail	str	1
+deployment superseded plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	cktb_next > tracebacktb_next > tracebacktb_frame > frame<wait_ready>/seen > list[0] > DeploymentStatus.message	str	1
+deployment superseded plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	ebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<poll>/detail	str	1
+deployment failed b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	cktb_next > tracebacktb_next > tracebacktb_frame > frame<wait_ready>/seen > list[0] > DeploymentStatus.message	str	1
+deployment failed b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	ebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<poll>/detail	str	1
+deployment superseded b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	cktb_next > tracebacktb_next > tracebacktb_frame > frame<wait_ready>/seen > list[0] > DeploymentStatus.message	str	1
+deployment superseded b64url	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	ebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<poll>/detail	str	1
+confirm refused (tokens.create) hex	exception.text	object	token.read.whole	hex	TracebackException	str	1
+confirm refused (tokens.create) hex	exception.text	object	token.read.whole	hex	format_exception_only	str	1
+confirm refused (tokens.create) hex	exception.text	object	token.read.whole	hex	format_exception	str	1
+confirm refused (tokens.create) hex	exception.text	object	token.read.whole	hex	exc/pickle	bytes	1
+confirm refused (tokens.create) hex	exception.text	object	token.read.whole	hex	exc/attrs > dict[message]	str	1
+confirm refused (tokens.create) hex	exception.text	object	token.read.whole	hex	exc/repr	str	1
+confirm refused (tokens.create) hex	exception.text	object	token.read.whole	hex	exc/str	str	1
+confirm refused (tokens.create) hex	exception.object	object	token.read.whole	hex	confirm refused (tokens.create) hex > ConflictError.? > tuple[0]	str	1
+confirm refused (machines.invite) hex	exception.text	object	token.join.whole	hex	TracebackException	str	1
+confirm refused (machines.invite) hex	exception.text	object	token.join.whole	hex	format_exception_only	str	1
+confirm refused (machines.invite) hex	exception.text	object	token.join.whole	hex	format_exception	str	1
+confirm refused (machines.invite) hex	exception.text	object	token.join.whole	hex	exc/pickle	bytes	1
+confirm refused (machines.invite) hex	exception.text	object	token.join.whole	hex	exc/attrs > dict[message]	str	1
+confirm refused (machines.invite) hex	exception.text	object	token.join.whole	hex	exc/repr	str	1
+confirm refused (machines.invite) hex	exception.text	object	token.join.whole	hex	exc/str	str	1
+confirm refused (machines.invite) hex	exception.object	object	token.join.whole	hex	confirm refused (machines.invite) hex > ConflictError.? > tuple[0]	str	1
+redirect plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+redirect bare	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer.body	bytes	1
+malformed answer plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_from_wire>/wire > _Wire._data > dict[state]	str	1
+malformed answer plain	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	 > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_from_wire>/wire > _Wire._data > dict[echo]	str	1
+malformed answer b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_from_wire>/wire > _Wire._data > dict[state]	str	1
+malformed answer b64	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	 > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_from_wire>/wire > _Wire._data > dict[echo]	str	1
+not JSON answer	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	ebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<exchange>/answer > _Answer.body	bytes	1
+malformed key: wrong prefix	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	<lambda>/text	str	1
+malformed key: wrong prefix	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	<lambda>/text	str	1
+malformed key: wrong prefix	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	make_cluster/kwargs	str	1
+malformed key: wrong prefix	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	make_cluster/kwargs	str	1
+malformed key: no prefix	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	<lambda>/text	str	1
+malformed key: no prefix	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	<lambda>/text	str	1
+malformed key: no prefix	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	make_cluster/kwargs	str	1
+malformed key: no prefix	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	make_cluster/kwargs	str	1
+malformed key: a fourth part	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/text	str	1
+malformed key: a fourth part	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/kwargs	str	1
+malformed key: truncated	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	<lambda>/text	str	1
+malformed key: truncated	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	make_cluster/kwargs	str	1
+malformed key: secret part not base64url	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	<lambda>/text	str	1
+malformed key: secret part not base64url	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	make_cluster/kwargs	str	1
+malformed key: non-ASCII	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/text	str	1
+malformed key: non-ASCII	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/kwargs	str	1
+malformed key: metadata version 2	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	<lambda>/text	str	1
+malformed key: metadata version 2	exception.frames (Q8, not counted)	caller-frame	variant.v2-metadata	plain	<lambda>/text	str	1
+malformed key: metadata version 2	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	make_cluster/kwargs	str	1
+malformed key: metadata version 2	exception.frames (Q8, not counted)	caller-frame	variant.v2-metadata	plain	make_cluster/kwargs	str	1
+malformed key: metadata twice	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	<lambda>/text	str	2
+malformed key: metadata twice	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	<lambda>/text	str	1
+malformed key: metadata twice	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	make_cluster/kwargs	str	2
+malformed key: metadata twice	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	make_cluster/kwargs	str	1
+malformed key: leading text	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/text	str	1
+malformed key: leading text	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/kwargs	str	1
+malformed key: join token	exception.frames (Q8, not counted)	caller-frame	token.join.whole	plain	<lambda>/text	str	1
+malformed key: join token	exception.frames (Q8, not counted)	caller-frame	token.join.whole	plain	make_cluster/kwargs	str	1
+malformed key: bare bearer	exception.frames (Q8, not counted)	caller-frame	token.join.bearer	plain	<lambda>/text	str	1
+malformed key: bare bearer	exception.frames (Q8, not counted)	caller-frame	token.join.bearer	plain	make_cluster/kwargs	str	1
+malformed key: swapped parts	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	<lambda>/text	str	1
+malformed key: swapped parts	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	<lambda>/text	str	1
+malformed key: swapped parts	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	make_cluster/kwargs	str	1
+malformed key: swapped parts	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	make_cluster/kwargs	str	1
+malformed key: spaces inside	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	<lambda>/text	str	1
+malformed key: spaces inside	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	<lambda>/text	str	1
+malformed key: spaces inside	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	make_cluster/kwargs	str	1
+malformed key: spaces inside	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	make_cluster/kwargs	str	1
+malformed key: empty secret	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	<lambda>/text	str	1
+malformed key: empty secret	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	make_cluster/kwargs	str	1
+malformed key: type bytes	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/value	bytes	1
+malformed key: type bytes	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/kwargs	bytes	1
+malformed key: type list	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/value	str	1
+key given as the endpoint	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+key given as the endpoint	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/args	str	1
+key given as the endpoint	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/kwargs	str	1
+key given as the timeout	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+key given as the timeout	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/kwargs	str	1
+key given as the timeout	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/kwargs	str	1
+endpoint given as the key, key as the endpoint	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+endpoint given as the key, key as the endpoint	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/args	str	1
+the key as an argument: apps.get	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+the key as an argument: apps.get	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	t > ValidationError__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<get>/app_id	str	1
+the key as an argument: apps.remove	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+the key as an argument: apps.remove	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	 ValidationError__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<remove>/app_id	str	1
+the key as an argument: secrets.set name	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+the key as an argument: secrets.get	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+the key as an argument: secrets.get	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	get > ValidationError__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<get>/name	str	1
+the key as an argument: jobs.get	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+the key as an argument: jobs.get	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	t > ValidationError__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<get>/job_id	str	1
+the key as an argument: machines.get	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+the key as an argument: machines.get	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	ValidationError__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<get>/machine_id	str	1
+the key as an argument: volumes.get	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+the key as an argument: volumes.get	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	 ValidationError__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<get>/volume_id	str	1
+the key as an argument: webhooks.get	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+the key as an argument: webhooks.get	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	s.get > ValidationError__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<get>/id	str	1
+the key as an argument: tokens.revoke	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+the key as an argument: tokens.revoke	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	alidationError__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<revoke>/token_id	str	1
+the key as an argument: apps.logs	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+the key as an argument: apps.logs	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	 > ValidationError__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<logs>/app_id	str	1
+the key as an argument: deploy(App name)	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+the key as an argument: deploy(App name)	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	 > ValidationError__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<__init__>/id	str	1
+the key as an argument: secrets.set with the key as value	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+the key as an argument: tokens.create scope	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+the key as an argument: machines.invite role	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+the key as an argument: machines.invite labels	exception.text	object	admin.whole	plain	TracebackException	str	1
+the key as an argument: machines.invite labels	exception.text	object	admin.whole	plain	format_exception_only	str	1
+the key as an argument: machines.invite labels	exception.text	object	admin.whole	plain	format_exception	str	1
+the key as an argument: machines.invite labels	exception.text	object	admin.whole	plain	exc/pickle	bytes	2
+the key as an argument: machines.invite labels	exception.text	object	admin.whole	plain	exc/attrs > dict[path]	str	1
+the key as an argument: machines.invite labels	exception.text	object	admin.whole	plain	exc/attrs > dict[message]	str	1
+the key as an argument: machines.invite labels	exception.text	object	admin.whole	plain	exc/repr	str	1
+the key as an argument: machines.invite labels	exception.text	object	admin.whole	plain	exc/str	str	1
+the key as an argument: machines.invite labels	exception.object	object	admin.whole	plain	the key as an argument: machines.invite labels > ValidationError.? > tuple[0]	str	1
+the key as an argument: machines.invite labels	exception.object	object	admin.whole	plain	the key as an argument: machines.invite labels > ValidationError__dict__ > dict[path]	str	1
+the key as an argument: machines.invite labels	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.object	object	admin.whole	plain	the key as an argument: machines.invite labels > ValidationError.? > tuple[0]	str	1
+scripted	exception.object	object	admin.whole	plain	the key as an argument: machines.invite labels > ValidationError__dict__ > dict[path]	str	1
+scripted	exception.object	object	token.join.whole	hex	confirm refused (machines.invite) hex > ConflictError.? > tuple[0]	str	1
+scripted	exception.object	object	token.read.whole	hex	confirm refused (tokens.create) hex > ConflictError.? > tuple[0]	str	1
+scripted	exception.object	object	admin.whole	hex	wait timeout (drain) hex > WaitTimeoutError.? > tuple[0]	str	1
+scripted	exception.object	object	admin.whole	hex	unknown_outcome hex > UnknownOutcomeError.? > tuple[0]	str	1
+scripted	exception.object	object	admin.whole	hex	unknown code hex > ContainerAppsError.? > tuple[0]	str	1
+scripted	exception.object	object	admin.whole	hex	unknown code hex > ContainerAppsError__dict__ > dict[code]	str	1
+scripted	exception.object	object	admin.whole	hex	internal hex > ContainerAppsError.? > tuple[0]	str	1
+scripted	exception.object	object	admin.whole	hex	conflict hex > ConflictError.? > tuple[0]	str	1
+scripted	exception.object	object	admin.whole	hex	not_found hex > NotFoundError.? > tuple[0]	str	1
+scripted	exception.object	object	admin.whole	hex	forbidden hex > ForbiddenError.? > tuple[0]	str	1
+scripted	exception.object	object	admin.whole	hex	authentication hex > AuthenticationError.? > tuple[0]	str	1
+scripted	exception.object	object	admin.whole	hex	validation hex > ValidationError.? > tuple[0]	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	 > ValidationError__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<__init__>/id	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	alidationError__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<revoke>/token_id	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	 ValidationError__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<get>/volume_id	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	ValidationError__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<get>/machine_id	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/args	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/K	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/args	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/value	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/value	bytes	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/kwargs	bytes	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	token.join.bearer	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	token.join.bearer	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	token.join.whole	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	token.join.whole	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	<lambda>/text	str	2
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	make_cluster/kwargs	str	2
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	variant.v2-metadata	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	variant.v2-metadata	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	<lambda>/text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.meta	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.secret	plain	make_cluster/kwargs	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_frame > frame<exchange>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	xt > tracebacktb_next > tracebacktb_frame > frame<_from_wire>/wire > _Wire__dict__ > dict[_data] > dict[state]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	ext > tracebacktb_next > tracebacktb_frame > frame<_from_wire>/wire > _Wire__dict__ > dict[_data] > dict[echo]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	xt > tracebacktb_next > tracebacktb_frame > frame<_from_wire>/wire > _Wire__dict__ > dict[_data] > dict[state]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	ext > tracebacktb_next > tracebacktb_frame > frame<_from_wire>/wire > _Wire__dict__ > dict[_data] > dict[echo]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	ebacktb_next > tracebacktb_frame > frame<wait_ready>/seen > list[0] > DeploymentStatus__dict__ > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	ebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<poll>/detail	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	ebacktb_next > tracebacktb_frame > frame<wait_ready>/seen > list[0] > DeploymentStatus__dict__ > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	ebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<poll>/detail	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	ebacktb_next > tracebacktb_frame > frame<wait_ready>/seen > list[0] > DeploymentStatus__dict__ > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	ebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<poll>/detail	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	ebacktb_next > tracebacktb_frame > frame<wait_ready>/seen > list[0] > DeploymentStatus__dict__ > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	ebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<poll>/detail	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	r__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<drain>/answer > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	r__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<drain>/answer > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	r__traceback__ > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<drain>/answer > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	acktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/wire_error > UnknownOutcomeError.? > tuple[0]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	hex	run_case/code_text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	hex	run_case/shown	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	hex	run_case/code_text	str	1
+scripted	exception.frames (Q8, not counted)	caller-frame	admin.whole	hex	run_case/shown	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[code]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	2
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[code]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	2
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[code]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	2
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[path]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[request_id]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	tb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/request_id	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	3
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[path]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[request_id]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	tb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/request_id	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	3
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[path]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[request_id]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	tb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/request_id	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	3
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[path]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[request_id]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	tb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/request_id	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	3
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[path]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[request_id]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	tb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/request_id	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	3
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.hex	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.secret.b64	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	hex	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	xt > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[path]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	racebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[request_id]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	tb_next > tracebacktb_next > tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/request_id	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	admin.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	3
+scripted	exception.frames (Q8, not counted)	sdk-frame	token.read.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	token.read.whole	base64	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	token.read.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/decoded > dict[error] > dict[message]	str	1
+scripted	exception.frames (Q8, not counted)	sdk-frame	token.read.whole	plain	> tracebacktb_next > tracebacktb_next > tracebacktb_frame > frame<_call>/answer > _Answer__dict__ > dict[body]	bytes	1
+scripted	exception.text	object	admin.whole	plain	the key as an argument: machines.invite labels/TracebackException	str	1
+scripted	exception.text	object	admin.whole	plain	the key as an argument: machines.invite labels/format_exception_only	str	1
+scripted	exception.text	object	admin.whole	plain	the key as an argument: machines.invite labels/format_exception	str	1
+scripted	exception.text	object	admin.whole	plain	the key as an argument: machines.invite labels/exc/pickle	bytes	2
+scripted	exception.text	object	admin.whole	plain	the key as an argument: machines.invite labels/exc/attrs > dict[path]	str	1
+scripted	exception.text	object	admin.whole	plain	the key as an argument: machines.invite labels/exc/attrs > dict[message]	str	1
+scripted	exception.text	object	admin.whole	plain	the key as an argument: machines.invite labels/exc/repr	str	1
+scripted	exception.text	object	admin.whole	plain	the key as an argument: machines.invite labels/exc/str	str	1
+scripted	exception.text	object	token.join.whole	hex	confirm refused (machines.invite) hex/TracebackException	str	1
+scripted	exception.text	object	token.join.whole	hex	confirm refused (machines.invite) hex/format_exception_only	str	1
+scripted	exception.text	object	token.join.whole	hex	confirm refused (machines.invite) hex/format_exception	str	1
+scripted	exception.text	object	token.join.whole	hex	confirm refused (machines.invite) hex/exc/pickle	bytes	1
+scripted	exception.text	object	token.join.whole	hex	confirm refused (machines.invite) hex/exc/attrs > dict[message]	str	1
+scripted	exception.text	object	token.join.whole	hex	confirm refused (machines.invite) hex/exc/repr	str	1
+scripted	exception.text	object	token.join.whole	hex	confirm refused (machines.invite) hex/exc/str	str	1
+scripted	exception.text	object	token.read.whole	hex	confirm refused (tokens.create) hex/TracebackException	str	1
+scripted	exception.text	object	token.read.whole	hex	confirm refused (tokens.create) hex/format_exception_only	str	1
+scripted	exception.text	object	token.read.whole	hex	confirm refused (tokens.create) hex/format_exception	str	1
+scripted	exception.text	object	token.read.whole	hex	confirm refused (tokens.create) hex/exc/pickle	bytes	1
+scripted	exception.text	object	token.read.whole	hex	confirm refused (tokens.create) hex/exc/attrs > dict[message]	str	1
+scripted	exception.text	object	token.read.whole	hex	confirm refused (tokens.create) hex/exc/repr	str	1
+scripted	exception.text	object	token.read.whole	hex	confirm refused (tokens.create) hex/exc/str	str	1
+scripted	exception.text	object	admin.whole	hex	wait timeout (drain) hex/TracebackException	str	1
+scripted	exception.text	object	admin.whole	hex	wait timeout (drain) hex/format_exception_only	str	1
+scripted	exception.text	object	admin.whole	hex	wait timeout (drain) hex/format_exception	str	1
+scripted	exception.text	object	admin.whole	hex	wait timeout (drain) hex/exc/pickle	bytes	1
+scripted	exception.text	object	admin.whole	hex	wait timeout (drain) hex/exc/attrs > dict[message]	str	1
+scripted	exception.text	object	admin.whole	hex	wait timeout (drain) hex/exc/repr	str	1
+scripted	exception.text	object	admin.whole	hex	wait timeout (drain) hex/exc/str	str	1
+scripted	exception.text	object	admin.whole	hex	unknown_outcome hex/TracebackException	str	1
+scripted	exception.text	object	admin.whole	hex	unknown_outcome hex/format_exception_only	str	1
+scripted	exception.text	object	admin.whole	hex	unknown_outcome hex/format_exception	str	1
+scripted	exception.text	object	admin.whole	hex	unknown_outcome hex/exc/pickle	bytes	1
+scripted	exception.text	object	admin.whole	hex	unknown_outcome hex/exc/attrs > dict[message]	str	1
+scripted	exception.text	object	admin.whole	hex	unknown_outcome hex/exc/repr	str	1
+scripted	exception.text	object	admin.whole	hex	unknown_outcome hex/exc/str	str	1
+scripted	exception.text	object	admin.whole	hex	unknown code hex/TracebackException	str	2
+scripted	exception.text	object	admin.whole	hex	unknown code hex/format_exception_only	str	2
+scripted	exception.text	object	admin.whole	hex	unknown code hex/format_exception	str	2
+scripted	exception.text	object	admin.whole	hex	unknown code hex/exc/pickle	bytes	2
+scripted	exception.text	object	admin.whole	hex	unknown code hex/exc/attrs > dict[code]	str	1
+scripted	exception.text	object	admin.whole	hex	unknown code hex/exc/attrs > dict[message]	str	1
+scripted	exception.text	object	admin.whole	hex	unknown code hex/exc/repr	str	2
+scripted	exception.text	object	admin.whole	hex	unknown code hex/exc/str	str	2
+scripted	exception.text	object	admin.whole	hex	internal hex/TracebackException	str	1
+scripted	exception.text	object	admin.whole	hex	internal hex/format_exception_only	str	1
+scripted	exception.text	object	admin.whole	hex	internal hex/format_exception	str	1
+scripted	exception.text	object	admin.whole	hex	internal hex/exc/pickle	bytes	1
+scripted	exception.text	object	admin.whole	hex	internal hex/exc/attrs > dict[message]	str	1
+scripted	exception.text	object	admin.whole	hex	internal hex/exc/repr	str	1
+scripted	exception.text	object	admin.whole	hex	internal hex/exc/str	str	1
+scripted	exception.text	object	admin.whole	hex	conflict hex/TracebackException	str	1
+scripted	exception.text	object	admin.whole	hex	conflict hex/format_exception_only	str	1
+scripted	exception.text	object	admin.whole	hex	conflict hex/format_exception	str	1
+scripted	exception.text	object	admin.whole	hex	conflict hex/exc/pickle	bytes	1
+scripted	exception.text	object	admin.whole	hex	conflict hex/exc/attrs > dict[message]	str	1
+scripted	exception.text	object	admin.whole	hex	conflict hex/exc/repr	str	1
+scripted	exception.text	object	admin.whole	hex	conflict hex/exc/str	str	1
+scripted	exception.text	object	admin.whole	hex	not_found hex/TracebackException	str	1
+scripted	exception.text	object	admin.whole	hex	not_found hex/format_exception_only	str	1
+scripted	exception.text	object	admin.whole	hex	not_found hex/format_exception	str	1
+scripted	exception.text	object	admin.whole	hex	not_found hex/exc/pickle	bytes	1
+scripted	exception.text	object	admin.whole	hex	not_found hex/exc/attrs > dict[message]	str	1
+scripted	exception.text	object	admin.whole	hex	not_found hex/exc/repr	str	1
+scripted	exception.text	object	admin.whole	hex	not_found hex/exc/str	str	1
+scripted	exception.text	object	admin.whole	hex	forbidden hex/TracebackException	str	1
+scripted	exception.text	object	admin.whole	hex	forbidden hex/format_exception_only	str	1
+scripted	exception.text	object	admin.whole	hex	forbidden hex/format_exception	str	1
+scripted	exception.text	object	admin.whole	hex	forbidden hex/exc/pickle	bytes	1
+scripted	exception.text	object	admin.whole	hex	forbidden hex/exc/attrs > dict[message]	str	1
+scripted	exception.text	object	admin.whole	hex	forbidden hex/exc/repr	str	1
+scripted	exception.text	object	admin.whole	hex	forbidden hex/exc/str	str	1
+scripted	exception.text	object	admin.whole	hex	authentication hex/TracebackException	str	1
+scripted	exception.text	object	admin.whole	hex	authentication hex/format_exception_only	str	1
+scripted	exception.text	object	admin.whole	hex	authentication hex/format_exception	str	1
+scripted	exception.text	object	admin.whole	hex	authentication hex/exc/pickle	bytes	1
+scripted	exception.text	object	admin.whole	hex	authentication hex/exc/attrs > dict[message]	str	1
+scripted	exception.text	object	admin.whole	hex	authentication hex/exc/repr	str	1
+scripted	exception.text	object	admin.whole	hex	authentication hex/exc/str	str	1
+scripted	exception.text	object	admin.whole	hex	validation hex/TracebackException	str	1
+scripted	exception.text	object	admin.whole	hex	validation hex/format_exception_only	str	1
+scripted	exception.text	object	admin.whole	hex	validation hex/format_exception	str	1
+scripted	exception.text	object	admin.whole	hex	validation hex/exc/pickle	bytes	1
+scripted	exception.text	object	admin.whole	hex	validation hex/exc/attrs > dict[message]	str	1
+scripted	exception.text	object	admin.whole	hex	validation hex/exc/repr	str	1
+scripted	exception.text	object	admin.whole	hex	validation hex/exc/str	str	1
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	the key as an argument: deploy(App name)/capture_locals	str	3
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	the key as an argument: apps.logs/capture_locals	str	4
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	the key as an argument: tokens.revoke/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	the key as an argument: webhooks.get/capture_locals	str	4
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	the key as an argument: volumes.get/capture_locals	str	3
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	the key as an argument: machines.get/capture_locals	str	3
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	the key as an argument: jobs.get/capture_locals	str	4
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	the key as an argument: secrets.get/capture_locals	str	4
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	the key as an argument: apps.remove/capture_locals	str	4
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	the key as an argument: apps.get/capture_locals	str	4
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	not JSON answer/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	malformed answer b64/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	malformed answer plain/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	redirect bare/capture_locals	str	1
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	redirect plain/capture_locals	str	1
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	deployment superseded b64url/capture_locals	str	4
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	deployment failed b64url/capture_locals	str	4
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	deployment superseded plain/capture_locals	str	4
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	deployment failed plain/capture_locals	str	4
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	hex	wait timeout (drain) hex/capture_locals	str	5
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	wait timeout (drain) b64/capture_locals	str	5
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	wait timeout (drain) plain/capture_locals	str	5
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	cursor_expired b64url/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	cursor_expired plain/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	incompatible_api plain/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	hex	unknown_outcome hex/capture_locals	str	6
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	unknown_outcome plain/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	unavailable b64/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	unavailable plain/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	hex	unknown code hex/capture_locals	str	6
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	unknown code b64/capture_locals	str	4
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	unknown code plain/capture_locals	str	4
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret	plain	internal secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret.hex	plain	internal secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret.b64	plain	internal secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	internal bare/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	internal json2/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	hex	internal hex/capture_locals	str	3
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	internal b64url/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	internal b64/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	internal repr/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	internal json/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	internal plain/capture_locals	str	8
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret	plain	conflict secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret.hex	plain	conflict secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret.b64	plain	conflict secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	conflict bare/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	conflict json2/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	hex	conflict hex/capture_locals	str	3
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	conflict b64url/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	conflict b64/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	conflict repr/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	conflict json/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	conflict plain/capture_locals	str	8
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret	plain	not_found secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret.hex	plain	not_found secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret.b64	plain	not_found secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	not_found bare/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	not_found json2/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	hex	not_found hex/capture_locals	str	3
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	not_found b64url/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	not_found b64/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	not_found repr/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	not_found json/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	not_found plain/capture_locals	str	8
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret	plain	forbidden secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret.hex	plain	forbidden secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret.b64	plain	forbidden secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	forbidden bare/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	forbidden json2/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	hex	forbidden hex/capture_locals	str	3
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	forbidden b64url/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	forbidden b64/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	forbidden repr/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	forbidden json/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	forbidden plain/capture_locals	str	8
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret	plain	authentication secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret.hex	plain	authentication secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret.b64	plain	authentication secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	authentication bare/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	authentication json2/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	hex	authentication hex/capture_locals	str	3
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	authentication b64url/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	authentication b64/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	authentication repr/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	authentication json/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	authentication plain/capture_locals	str	8
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret	plain	validation secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret.hex	plain	validation secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.secret.b64	plain	validation secret/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	validation bare/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	validation json2/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	hex	validation hex/capture_locals	str	3
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	validation b64url/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	base64	validation b64/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	validation repr/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	validation json/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	admin.whole	plain	validation plain/capture_locals	str	8
+scripted	exception.locals-text (Q8, not counted)	object	token.read.whole	base64	validation, issued key as api_key b64/capture_locals	str	2
+scripted	exception.locals-text (Q8, not counted)	object	token.read.whole	plain	validation, issued key as api_key plain/capture_locals	str	2

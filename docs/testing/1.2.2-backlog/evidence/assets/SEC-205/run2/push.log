@@ -1,0 +1,17 @@
+The push refers to repository [127.0.0.1:32770/live/py205]
+eb077a2a7308: Pushed
+881fc932939e: Pushed
+3331eff5fe3d: Pushed
+ffce9e6de4b9: Pushed
+1: digest: sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5 size: 1735
+
+ Info -> Not all multiplatform-content is present and only the available single-platform image was pushed
+         [31msha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1[0m -> [32msha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5[0m
+The push refers to repository [127.0.0.1:32770/live/py205]
+6a6f76431b14: Pushed
+3331eff5fe3d: Layer already exists
+881fc932939e: Layer already exists
+ffce9e6de4b9: Layer already exists
+eb077a2a7308: Layer already exists
+240a12abf8b4: Pushed
+2: digest: sha256:1857c1f17956b1a259a33d186726c62c4c001b7b9207f7120beb23bb15ff8d08 size: 856

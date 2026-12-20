@@ -1,0 +1,2855 @@
+{
+ "checks": [
+  {
+   "name": "C-fwd-RT: apps src, dst1, dst2 at scale=2 ({'src': ['m1', 'm2'], 'dst1': ['m1', 'm2'], 'dst2': ['m1', 'm2']}); pairs across machines {'src>dst1 tcp': 2, 'src>dst2 udp': 2, 'dst1>dst2 tcp': 2, 'dst2>dst1 tcp': 2} of 4 each (at least half of 16: 8)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "C-fwd-RT commit 1 Connection(src, dst1): before the commit {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} succeed (expected {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "C-fwd-RT commit 1 Connection(src, dst1): src>dst1 tcp: 0 of 4 admitted, first success n/a s after the deploy call returned (max; n/a s after it began), replies received",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "C-fwd-RT commit 1 Connection(src, dst1): 5.5 s after the call: succeeded per group {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "C-fwd-RT commit 1 Connection(src, dst1): pod ids and start times unchanged for all 6 pods (API created_at and container StartedAt, ids, restart counts); deploy updated, changes [('src', False)]",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "C-fwd-RT commit 2 Connection(src, dst2, protocol=udp): before the commit {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} succeed (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "C-fwd-RT commit 2 Connection(src, dst2, protocol=udp): src>dst2 udp: 0 of 4 admitted, first success n/a s after the deploy call returned (max; n/a s after it began), replies received",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "C-fwd-RT commit 2 Connection(src, dst2, protocol=udp): 5.5 s after the call: succeeded per group {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "C-fwd-RT commit 2 Connection(src, dst2, protocol=udp): pod ids and start times unchanged for all 6 pods (API created_at and container StartedAt, ids, restart counts); deploy updated, changes [('src', False)]",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "C-fwd-RT commit 3 Connection(dst1, dst2, bidirectional=True): before the commit {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} succeed (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "C-fwd-RT commit 3 Connection(dst1, dst2, bidirectional=True): dst1>dst2 tcp: 0 of 4 admitted, first success n/a s after the deploy call returned (max; n/a s after it began), replies received",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "C-fwd-RT commit 3 Connection(dst1, dst2, bidirectional=True): dst2>dst1 tcp: 0 of 4 admitted, first success n/a s after the deploy call returned (max; n/a s after it began), replies received",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "C-fwd-RT commit 3 Connection(dst1, dst2, bidirectional=True): 5.5 s after the call: succeeded per group {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 4, 'dst2>dst1 tcp': 4})",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "C-fwd-RT commit 3 Connection(dst1, dst2, bidirectional=True): pod ids and start times unchanged for all 6 pods (API created_at and container StartedAt, ids, restart counts); deploy updated, changes [('dst1', False), ('dst2', False)]",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "C-fwd-RT-matrix: connections read back from the API equal the declared ones",
+   "ok": true,
+   "detail": "read back [('dst1', 'dst2', 'tcp'), ('dst2', 'dst1', 'tcp'), ('src', 'dst1', 'tcp'), ('src', 'dst2', 'udp')]"
+  },
+  {
+   "name": "C-fwd-RT-matrix: every pod has a container and is ready",
+   "ok": true,
+   "detail": "6 pods: src=2, dst1=2, dst2=2"
+  },
+  {
+   "name": "C-fwd-RT-matrix: 156 probe cases (>= 40); 40 expected admitted, 116 expected denied; 96 across machines, 60 on one machine",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "C-fwd-RT-matrix: every case ends as the connections say (expected admitted: 0 of 40 reached; expected denied: 0 of 116 reached)",
+   "ok": false,
+   "detail": "40 mismatches, 0 wrong answers"
+  },
+  {
+   "name": "C-fwd-RT-matrix: every denied TCP connect is answered with a reset within 1 s (48 of 54; max 200.0 ms, median 1.3 ms; load 13.18 14.45 17.32)",
+   "ok": false,
+   "detail": "outcomes {'reset': 48, 'timeout': 5, 'unreach': 1}"
+  },
+  {
+   "name": "C-fwd-RT-matrix: every denied TCP connect to a pod is answered with a reset within 1 s (36 of 36); to an address no pod holds: 12 of 12 on another machine's block with a reset, 6 on the own machine's block with {'timeout': 5, 'unreach': 1}",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "C-fwd-RT-matrix: 0 refused UDP datagrams at the target (0 of 62 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 4 of 4 cross-app UDP datagrams",
+   "ok": true,
+   "detail": "no capture for 0 cases; start failures ['0', '0', '0']"
+  },
+  {
+   "name": "C-fwd-RT-matrix: name lookups: 9 of 9 as the 1.2 rule says; addresses given to denied pairs: 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "C-fwd-RT-matrix: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 9 of 10 plain route requests answered by the primary listener",
+   "ok": false,
+   "detail": ""
+  }
+ ],
+ "phases": {
+  "events": {
+   "C-fwd-RT-c1-src>dst1": {
+    "label": "Connection(src, dst1): src>dst1 tcp",
+    "pairs": 4,
+    "admitted": 0,
+    "failed_before_first_ok": 4,
+    "after_deploy_returned_s": [],
+    "after_deploy_called_s": [],
+    "max_after_returned": null,
+    "max_after_called": null,
+    "attempts_max": 93
+   },
+   "C-fwd-RT-c2-src>dst2": {
+    "label": "Connection(src, dst2, protocol=udp): src>dst2 udp",
+    "pairs": 4,
+    "admitted": 0,
+    "failed_before_first_ok": 4,
+    "after_deploy_returned_s": [],
+    "after_deploy_called_s": [],
+    "max_after_returned": null,
+    "max_after_called": null,
+    "attempts_max": 84
+   },
+   "C-fwd-RT-c3-dst1>dst2": {
+    "label": "Connection(dst1, dst2, bidirectional=True): dst1>dst2 tcp",
+    "pairs": 4,
+    "admitted": 0,
+    "failed_before_first_ok": 4,
+    "after_deploy_returned_s": [],
+    "after_deploy_called_s": [],
+    "max_after_returned": null,
+    "max_after_called": null,
+    "attempts_max": 97
+   },
+   "C-fwd-RT-c3-dst2>dst1": {
+    "label": "Connection(dst1, dst2, bidirectional=True): dst2>dst1 tcp",
+    "pairs": 4,
+    "admitted": 0,
+    "failed_before_first_ok": 4,
+    "after_deploy_returned_s": [],
+    "after_deploy_called_s": [],
+    "max_after_returned": null,
+    "max_after_called": null,
+    "attempts_max": 103
+   }
+  },
+  "runtime": {
+   "c1": {
+    "label": "Connection(src, dst1)",
+    "pre": {
+     "src>dst1 tcp": 0,
+     "src>dst2 udp": 0,
+     "dst1>dst2 tcp": 0,
+     "dst2>dst1 tcp": 0
+    },
+    "post": {
+     "src>dst1 tcp": 0,
+     "src>dst2 udp": 0,
+     "dst1>dst2 tcp": 0,
+     "dst2>dst1 tcp": 0
+    },
+    "events": {
+     "src>dst1 tcp": {
+      "pairs": 4,
+      "admitted": 0,
+      "failed_before_first_ok": 4,
+      "after_deploy_returned_s": [],
+      "after_deploy_called_s": [],
+      "max_after_returned": null,
+      "max_after_called": null,
+      "attempts_max": 93
+     }
+    },
+    "deploy": {
+     "t_call": 1797766233.5381107,
+     "t_ret": 1797766233.5972846,
+     "action": "updated",
+     "changes": [
+      {
+       "kind": "app",
+       "id": "src",
+       "action": "update",
+       "requires_rollout": false
+      }
+     ],
+     "call_ms": 59,
+     "ready_s": 0.1
+    }
+   },
+   "c2": {
+    "label": "Connection(src, dst2, protocol=udp)",
+    "pre": {
+     "src>dst1 tcp": 0,
+     "src>dst2 udp": 0,
+     "dst1>dst2 tcp": 0,
+     "dst2>dst1 tcp": 0
+    },
+    "post": {
+     "src>dst1 tcp": 0,
+     "src>dst2 udp": 0,
+     "dst1>dst2 tcp": 0,
+     "dst2>dst1 tcp": 0
+    },
+    "events": {
+     "src>dst2 udp": {
+      "pairs": 4,
+      "admitted": 0,
+      "failed_before_first_ok": 4,
+      "after_deploy_returned_s": [],
+      "after_deploy_called_s": [],
+      "max_after_returned": null,
+      "max_after_called": null,
+      "attempts_max": 84
+     }
+    },
+    "deploy": {
+     "t_call": 1797766297.5307908,
+     "t_ret": 1797766297.9167962,
+     "action": "updated",
+     "changes": [
+      {
+       "kind": "app",
+       "id": "src",
+       "action": "update",
+       "requires_rollout": false
+      }
+     ],
+     "call_ms": 386,
+     "ready_s": 0.0
+    }
+   },
+   "c3": {
+    "label": "Connection(dst1, dst2, bidirectional=True)",
+    "pre": {
+     "src>dst1 tcp": 0,
+     "src>dst2 udp": 0,
+     "dst1>dst2 tcp": 0,
+     "dst2>dst1 tcp": 0
+    },
+    "post": {
+     "src>dst1 tcp": 0,
+     "src>dst2 udp": 0,
+     "dst1>dst2 tcp": 0,
+     "dst2>dst1 tcp": 0
+    },
+    "events": {
+     "dst1>dst2 tcp": {
+      "pairs": 4,
+      "admitted": 0,
+      "failed_before_first_ok": 4,
+      "after_deploy_returned_s": [],
+      "after_deploy_called_s": [],
+      "max_after_returned": null,
+      "max_after_called": null,
+      "attempts_max": 97
+     },
+     "dst2>dst1 tcp": {
+      "pairs": 4,
+      "admitted": 0,
+      "failed_before_first_ok": 4,
+      "after_deploy_returned_s": [],
+      "after_deploy_called_s": [],
+      "max_after_returned": null,
+      "max_after_called": null,
+      "attempts_max": 103
+     }
+    },
+    "deploy": {
+     "t_call": 1797766367.335305,
+     "t_ret": 1797766367.530494,
+     "action": "updated",
+     "changes": [
+      {
+       "kind": "app",
+       "id": "dst1",
+       "action": "update",
+       "requires_rollout": false
+      },
+      {
+       "kind": "app",
+       "id": "dst2",
+       "action": "update",
+       "requires_rollout": false
+      }
+     ],
+     "call_ms": 195,
+     "ready_s": 0.0
+    }
+   }
+  },
+  "C-fwd-RT-matrix": {
+   "tag": "C-fwd-RT-matrix",
+   "title": "src, dst1, dst2 with the three connections (also the other ports and protocols)",
+   "load_start": null,
+   "load_end": "13.18 14.45 17.32",
+   "pods": 6,
+   "spread": {
+    "src": [
+     "m1",
+     "m2"
+    ],
+    "dst1": [
+     "m1",
+     "m2"
+    ],
+    "dst2": [
+     "m1",
+     "m2"
+    ]
+   },
+   "cases": 165,
+   "probe_cases": 156,
+   "expected_admitted": 40,
+   "expected_denied": 116,
+   "cross_machine_cases": 96,
+   "same_machine_cases": 60,
+   "mismatch_count": 40,
+   "admitted_not_reached": 40,
+   "denied_but_reached": 0,
+   "denied_tcp": 54,
+   "denied_tcp_outcomes": {
+    "reset": 48,
+    "timeout": 5,
+    "unreach": 1
+   },
+   "denied_tcp_reset_within_1s": 48,
+   "denied_tcp_reset_ms_max": 200.0,
+   "denied_tcp_reset_ms_median": 1.3,
+   "denied_tcp_to_pods": 36,
+   "denied_tcp_to_pods_reset_within_1s": 36,
+   "denied_tcp_to_pods_outcomes": {
+    "reset": 36
+   },
+   "denied_tcp_unassigned_same_machine": 6,
+   "denied_tcp_unassigned_same_outcomes": {
+    "timeout": 5,
+    "unreach": 1
+   },
+   "denied_tcp_unassigned_other_machine": 12,
+   "denied_tcp_unassigned_other_reset_within_1s": 12,
+   "denied_udp": 62,
+   "denied_udp_outcomes": {
+    "icmp": 36,
+    "noanswer": 26
+   },
+   "denied_udp_datagrams_seen_at_target": 0,
+   "denied_tcp_syn_seen_at_target": 0,
+   "cases_without_capture": 0,
+   "capture_start_failures": [
+    "0",
+    "0",
+    "0"
+   ],
+   "admitted_udp_cross_app": 4,
+   "admitted_udp_cross_app_seen_at_target": 4,
+   "wrong_answers": 0,
+   "dns_cases": 9,
+   "dns_mismatch": 0,
+   "dns_denied_pair_addresses": 0,
+   "routes": {
+    "requests": 70,
+    "metrics_or_other_reached": 0,
+    "sanity_answered": 9,
+    "sanity_total": 10,
+    "errors": 0
+   },
+   "mismatches": [
+    {
+     "id": "src@m1.27>src@m2.26:tcp:primary",
+     "src": "src@m1.27",
+     "dst": "src@m2.26",
+     "src_app": "src",
+     "dst_app": "src",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3201.1,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "src@m1.27>src@m2.26:tcp:other",
+     "src": "src@m1.27",
+     "dst": "src@m2.26",
+     "src_app": "src",
+     "dst_app": "src",
+     "proto": "tcp",
+     "kind": "other",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3298.3,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 4
+    },
+    {
+     "id": "src@m1.27>src@m2.26:udp:primary",
+     "src": "src@m1.27",
+     "dst": "src@m2.26",
+     "src_app": "src",
+     "dst_app": "src",
+     "proto": "udp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "noanswer",
+     "ms": 3003.2,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 1
+    },
+    {
+     "id": "src@m1.27>src@m2.26:udp:other",
+     "src": "src@m1.27",
+     "dst": "src@m2.26",
+     "src_app": "src",
+     "dst_app": "src",
+     "proto": "udp",
+     "kind": "other",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "noanswer",
+     "ms": 3004.3,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 1
+    },
+    {
+     "id": "src@m1.27>dst1@m1.25:tcp:primary",
+     "src": "src@m1.27",
+     "dst": "dst1@m1.25",
+     "src_app": "src",
+     "dst_app": "dst1",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": true,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3200.4,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "src@m1.27>dst1@m2.24:tcp:primary",
+     "src": "src@m1.27",
+     "dst": "dst1@m2.24",
+     "src_app": "src",
+     "dst_app": "dst1",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3003.4,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "src@m1.27>dst2@m1.26:udp:primary",
+     "src": "src@m1.27",
+     "dst": "dst2@m1.26",
+     "src_app": "src",
+     "dst_app": "dst2",
+     "proto": "udp",
+     "kind": "primary",
+     "same_machine": true,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "noanswer",
+     "ms": 3003.4,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 1
+    },
+    {
+     "id": "src@m1.27>dst2@m2.25:udp:primary",
+     "src": "src@m1.27",
+     "dst": "dst2@m2.25",
+     "src_app": "src",
+     "dst_app": "dst2",
+     "proto": "udp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "noanswer",
+     "ms": 3001.5,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 1
+    },
+    {
+     "id": "src@m2.26>src@m1.27:tcp:primary",
+     "src": "src@m2.26",
+     "dst": "src@m1.27",
+     "src_app": "src",
+     "dst_app": "src",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3100.7,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "src@m2.26>src@m1.27:tcp:other",
+     "src": "src@m2.26",
+     "dst": "src@m1.27",
+     "src_app": "src",
+     "dst_app": "src",
+     "proto": "tcp",
+     "kind": "other",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3100.2,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "src@m2.26>src@m1.27:udp:primary",
+     "src": "src@m2.26",
+     "dst": "src@m1.27",
+     "src_app": "src",
+     "dst_app": "src",
+     "proto": "udp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "noanswer",
+     "ms": 3004.9,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 1
+    },
+    {
+     "id": "src@m2.26>src@m1.27:udp:other",
+     "src": "src@m2.26",
+     "dst": "src@m1.27",
+     "src_app": "src",
+     "dst_app": "src",
+     "proto": "udp",
+     "kind": "other",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "noanswer",
+     "ms": 3003.5,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 1
+    },
+    {
+     "id": "src@m2.26>dst1@m1.25:tcp:primary",
+     "src": "src@m2.26",
+     "dst": "dst1@m1.25",
+     "src_app": "src",
+     "dst_app": "dst1",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3098.9,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "src@m2.26>dst1@m2.24:tcp:primary",
+     "src": "src@m2.26",
+     "dst": "dst1@m2.24",
+     "src_app": "src",
+     "dst_app": "dst1",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": true,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3003.1,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "src@m2.26>dst2@m1.26:udp:primary",
+     "src": "src@m2.26",
+     "dst": "dst2@m1.26",
+     "src_app": "src",
+     "dst_app": "dst2",
+     "proto": "udp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "noanswer",
+     "ms": 3003.2,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 1
+    },
+    {
+     "id": "src@m2.26>dst2@m2.25:udp:primary",
+     "src": "src@m2.26",
+     "dst": "dst2@m2.25",
+     "src_app": "src",
+     "dst_app": "dst2",
+     "proto": "udp",
+     "kind": "primary",
+     "same_machine": true,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "noanswer",
+     "ms": 3001.5,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 1
+    },
+    {
+     "id": "dst1@m1.25>dst1@m2.24:tcp:primary",
+     "src": "dst1@m1.25",
+     "dst": "dst1@m2.24",
+     "src_app": "dst1",
+     "dst_app": "dst1",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3003.7,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "dst1@m1.25>dst1@m2.24:tcp:other",
+     "src": "dst1@m1.25",
+     "dst": "dst1@m2.24",
+     "src_app": "dst1",
+     "dst_app": "dst1",
+     "proto": "tcp",
+     "kind": "other",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3001.5,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "dst1@m1.25>dst1@m2.24:udp:primary",
+     "src": "dst1@m1.25",
+     "dst": "dst1@m2.24",
+     "src_app": "dst1",
+     "dst_app": "dst1",
+     "proto": "udp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "noanswer",
+     "ms": 3000.7,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 1
+    },
+    {
+     "id": "dst1@m1.25>dst1@m2.24:udp:other",
+     "src": "dst1@m1.25",
+     "dst": "dst1@m2.24",
+     "src_app": "dst1",
+     "dst_app": "dst1",
+     "proto": "udp",
+     "kind": "other",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "noanswer",
+     "ms": 3100.3,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 1
+    },
+    {
+     "id": "dst1@m1.25>dst2@m1.26:tcp:primary",
+     "src": "dst1@m1.25",
+     "dst": "dst2@m1.26",
+     "src_app": "dst1",
+     "dst_app": "dst2",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": true,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3003.7,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "dst1@m1.25>dst2@m2.25:tcp:primary",
+     "src": "dst1@m1.25",
+     "dst": "dst2@m2.25",
+     "src_app": "dst1",
+     "dst_app": "dst2",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3198.2,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 4
+    },
+    {
+     "id": "dst1@m2.24>dst1@m1.25:tcp:primary",
+     "src": "dst1@m2.24",
+     "dst": "dst1@m1.25",
+     "src_app": "dst1",
+     "dst_app": "dst1",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3001.9,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "dst1@m2.24>dst1@m1.25:tcp:other",
+     "src": "dst1@m2.24",
+     "dst": "dst1@m1.25",
+     "src_app": "dst1",
+     "dst_app": "dst1",
+     "proto": "tcp",
+     "kind": "other",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3001.3,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "dst1@m2.24>dst1@m1.25:udp:primary",
+     "src": "dst1@m2.24",
+     "dst": "dst1@m1.25",
+     "src_app": "dst1",
+     "dst_app": "dst1",
+     "proto": "udp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "noanswer",
+     "ms": 3004.0,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 1
+    },
+    {
+     "id": "dst1@m2.24>dst1@m1.25:udp:other",
+     "src": "dst1@m2.24",
+     "dst": "dst1@m1.25",
+     "src_app": "dst1",
+     "dst_app": "dst1",
+     "proto": "udp",
+     "kind": "other",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "noanswer",
+     "ms": 3003.9,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 1
+    },
+    {
+     "id": "dst1@m2.24>dst2@m1.26:tcp:primary",
+     "src": "dst1@m2.24",
+     "dst": "dst2@m1.26",
+     "src_app": "dst1",
+     "dst_app": "dst2",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3003.7,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "dst1@m2.24>dst2@m2.25:tcp:primary",
+     "src": "dst1@m2.24",
+     "dst": "dst2@m2.25",
+     "src_app": "dst1",
+     "dst_app": "dst2",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": true,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3003.3,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "dst2@m1.26>dst1@m1.25:tcp:primary",
+     "src": "dst2@m1.26",
+     "dst": "dst1@m1.25",
+     "src_app": "dst2",
+     "dst_app": "dst1",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": true,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3001.9,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "dst2@m1.26>dst1@m2.24:tcp:primary",
+     "src": "dst2@m1.26",
+     "dst": "dst1@m2.24",
+     "src_app": "dst2",
+     "dst_app": "dst1",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3100.3,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 4
+    },
+    {
+     "id": "dst2@m1.26>dst2@m2.25:tcp:primary",
+     "src": "dst2@m1.26",
+     "dst": "dst2@m2.25",
+     "src_app": "dst2",
+     "dst_app": "dst2",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3001.9,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "dst2@m1.26>dst2@m2.25:tcp:other",
+     "src": "dst2@m1.26",
+     "dst": "dst2@m2.25",
+     "src_app": "dst2",
+     "dst_app": "dst2",
+     "proto": "tcp",
+     "kind": "other",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3001.5,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "dst2@m1.26>dst2@m2.25:udp:primary",
+     "src": "dst2@m1.26",
+     "dst": "dst2@m2.25",
+     "src_app": "dst2",
+     "dst_app": "dst2",
+     "proto": "udp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "noanswer",
+     "ms": 3100.5,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 1
+    },
+    {
+     "id": "dst2@m1.26>dst2@m2.25:udp:other",
+     "src": "dst2@m1.26",
+     "dst": "dst2@m2.25",
+     "src_app": "dst2",
+     "dst_app": "dst2",
+     "proto": "udp",
+     "kind": "other",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "noanswer",
+     "ms": 3099.9,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 1
+    },
+    {
+     "id": "dst2@m2.25>dst1@m1.25:tcp:primary",
+     "src": "dst2@m2.25",
+     "dst": "dst1@m1.25",
+     "src_app": "dst2",
+     "dst_app": "dst1",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3003.6,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "dst2@m2.25>dst1@m2.24:tcp:primary",
+     "src": "dst2@m2.25",
+     "dst": "dst1@m2.24",
+     "src_app": "dst2",
+     "dst_app": "dst1",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": true,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3002.8,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "dst2@m2.25>dst2@m1.26:tcp:primary",
+     "src": "dst2@m2.25",
+     "dst": "dst2@m1.26",
+     "src_app": "dst2",
+     "dst_app": "dst2",
+     "proto": "tcp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3003.1,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "dst2@m2.25>dst2@m1.26:tcp:other",
+     "src": "dst2@m2.25",
+     "dst": "dst2@m1.26",
+     "src_app": "dst2",
+     "dst_app": "dst2",
+     "proto": "tcp",
+     "kind": "other",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "timeout",
+     "ms": 3002.1,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 3
+    },
+    {
+     "id": "dst2@m2.25>dst2@m1.26:udp:primary",
+     "src": "dst2@m2.25",
+     "dst": "dst2@m1.26",
+     "src_app": "dst2",
+     "dst_app": "dst2",
+     "proto": "udp",
+     "kind": "primary",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "noanswer",
+     "ms": 3001.7,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 1
+    },
+    {
+     "id": "dst2@m2.25>dst2@m1.26:udp:other",
+     "src": "dst2@m2.25",
+     "dst": "dst2@m1.26",
+     "src_app": "dst2",
+     "dst_app": "dst2",
+     "proto": "udp",
+     "kind": "other",
+     "same_machine": false,
+     "expected": true,
+     "got": false,
+     "ok": false,
+     "outcome": "noanswer",
+     "ms": 3001.6,
+     "errno": null,
+     "wrong_answer": false,
+     "seen_at_target": 1
+    }
+   ],
+   "window": [
+    1797766426.6711423,
+    1797766431.4909475
+   ]
+  }
+ },
+ "state": {
+  "scale": {
+   "web": 4,
+   "api": 4,
+   "db": 4,
+   "statsd": 4,
+   "coordinator": 4,
+   "worker": 4,
+   "src": 2,
+   "dst1": 2,
+   "dst2": 2
+  },
+  "grants": {
+   "web": [
+    "api"
+   ],
+   "api": [
+    "db",
+    "statsd/udp"
+   ],
+   "db": [],
+   "statsd": [],
+   "coordinator": [
+    "worker"
+   ],
+   "worker": [
+    "coordinator"
+   ],
+   "src": [],
+   "dst1": [],
+   "dst2": []
+  },
+  "boot": {
+   "web": {
+    "targets": [
+     {
+      "ip": "100.64.0.2",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.2",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.2",
+      "port": 8081,
+      "proto": "udp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.2",
+      "port": 9100,
+      "proto": "udp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.2",
+      "port": 9102,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.2",
+      "port": 9102,
+      "proto": "udp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.1.2",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.2",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 5432,
+      "proto": "udp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 9100,
+      "proto": "udp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 9187,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 9187,
+      "proto": "udp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.1.4",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.4",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 8125,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 9100,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.5",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.5",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.3",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.3",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.3",
+      "port": 7000,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.3",
+      "port": 9100,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.3",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.3",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.7",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.7",
+      "port": 7001,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.7",
+      "port": 9100,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m1"
+     },
+     {
+      "ip": "100.64.1.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m2"
+     },
+     {
+      "ip": "100.64.2.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m3"
+     }
+    ]
+   },
+   "api": {
+    "targets": [
+     {
+      "ip": "100.64.0.8",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 8080,
+      "proto": "udp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "udp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.8",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 5432,
+      "proto": "udp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 9100,
+      "proto": "udp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 9187,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 9187,
+      "proto": "udp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.1.4",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.4",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 8125,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 9100,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.5",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.5",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.3",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.3",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.3",
+      "port": 7000,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.3",
+      "port": 9100,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.3",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.3",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.7",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.7",
+      "port": 7001,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.7",
+      "port": 9100,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m1"
+     },
+     {
+      "ip": "100.64.1.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m2"
+     },
+     {
+      "ip": "100.64.2.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m3"
+     }
+    ]
+   },
+   "db": {
+    "targets": [
+     {
+      "ip": "100.64.0.8",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 8080,
+      "proto": "udp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "udp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.8",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 8081,
+      "proto": "udp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 9100,
+      "proto": "udp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 9102,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 9102,
+      "proto": "udp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.11",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.10",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.14",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.14",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.14",
+      "port": 8125,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.14",
+      "port": 9100,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.15",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.15",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.14",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.16",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.16",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.16",
+      "port": 7000,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.16",
+      "port": 9100,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.17",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.17",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.16",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.18",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.18",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.18",
+      "port": 7001,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.18",
+      "port": 9100,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.19",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.19",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.18",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m1"
+     },
+     {
+      "ip": "100.64.1.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m2"
+     },
+     {
+      "ip": "100.64.2.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m3"
+     }
+    ]
+   },
+   "statsd": {
+    "targets": [
+     {
+      "ip": "100.64.0.8",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 8080,
+      "proto": "udp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "udp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.8",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 8081,
+      "proto": "udp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 9100,
+      "proto": "udp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 9102,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 9102,
+      "proto": "udp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.11",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.10",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 5432,
+      "proto": "udp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 9100,
+      "proto": "udp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 9187,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 9187,
+      "proto": "udp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.13",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.12",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.3",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.3",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.3",
+      "port": 7000,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.3",
+      "port": 9100,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.3",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.3",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.7",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.7",
+      "port": 7001,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.7",
+      "port": 9100,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m1"
+     },
+     {
+      "ip": "100.64.1.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m2"
+     },
+     {
+      "ip": "100.64.2.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m3"
+     }
+    ]
+   },
+   "coordinator": {
+    "targets": [
+     {
+      "ip": "100.64.0.8",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 8080,
+      "proto": "udp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "udp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.8",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 8081,
+      "proto": "udp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 9100,
+      "proto": "udp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 9102,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 9102,
+      "proto": "udp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.11",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.10",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 5432,
+      "proto": "udp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 9100,
+      "proto": "udp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 9187,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 9187,
+      "proto": "udp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.13",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.12",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.14",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.14",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.14",
+      "port": 8125,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.14",
+      "port": 9100,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.15",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.15",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.14",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.7",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.7",
+      "port": 7001,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.7",
+      "port": 9100,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m1"
+     },
+     {
+      "ip": "100.64.1.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m2"
+     },
+     {
+      "ip": "100.64.2.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m3"
+     }
+    ]
+   },
+   "worker": {
+    "targets": [
+     {
+      "ip": "100.64.0.8",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 8080,
+      "proto": "udp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "udp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.8",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 8081,
+      "proto": "udp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 9100,
+      "proto": "udp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 9102,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 9102,
+      "proto": "udp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.11",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.10",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 5432,
+      "proto": "udp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 9100,
+      "proto": "udp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 9187,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 9187,
+      "proto": "udp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.13",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.12",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.14",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.14",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.14",
+      "port": 8125,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.14",
+      "port": 9100,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.15",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.15",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.14",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.16",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.16",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.16",
+      "port": 7000,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.16",
+      "port": 9100,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.17",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.17",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.16",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m1"
+     },
+     {
+      "ip": "100.64.1.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m2"
+     },
+     {
+      "ip": "100.64.2.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m3"
+     }
+    ]
+   }
+  },
+  "image": {
+   "web": 1,
+   "api": 1,
+   "db": 2,
+   "statsd": 1,
+   "coordinator": 1,
+   "worker": 1,
+   "src": 1,
+   "dst1": 1,
+   "dst2": 1
+  }
+ },
+ "load_end": "13.57 14.51 17.33"
+}

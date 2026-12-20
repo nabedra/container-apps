@@ -1,0 +1,30 @@
+mode single (control); seed 20261215; python 3.14.4; load 5.31 6.97 6.34
+18:46:21 up 19:29,  1 user,  load average: 5.31, 6.97, 6.34
+== part C: 1 VM, fresh cluster; load 5.31 6.97 6.34; uptime 18:46:21 up 19:29,  1 user,  load average: 5.31, 6.97, 6.34
+ok   C0 fresh cluster of one machine: 1 machine, 1 voter, revision 0, 0 apps
+ok   C1.1 first deploy of e15-c1 (with the member): exit 0, action created, revision 1, 113.0 ms; stderr ''
+ok   C1 e15-c1: pod ready and quiet
+FAIL C1.2 second deploy of e15-c1: exit 0, action updated, 0 changes, revision 2 (first 1), 79.4 ms; stderr ''
+FAIL C1.3 e15-c1: cluster revision 1 then 2; the pod's container ['9d8e435166df'] then ['9d8e435166df'] (start times equal: True); Docker lifecycle events 0
+ok   C3.1 first deploy of e15-c2 (without the member): exit 0, action created, revision 3, 147.3 ms; stderr ''
+ok   C3 e15-c2: pod ready and quiet
+FAIL C3.2 second deploy of e15-c2: exit 0, action updated, 0 changes, revision 4 (first 3), 73.0 ms; stderr ''
+FAIL C3.3 e15-c2: cluster revision 3 then 4; the pod's container ['77ab8a43d15f'] then ['77ab8a43d15f'] (start times equal: True); Docker lifecycle events 0
+ok   C4.1 first deploy of e15-c3 (without the member): exit 0, action created, revision 5, 79.4 ms; stderr ''
+ok   C4 e15-c3: pod ready and quiet
+FAIL C4.2 second deploy of e15-c3: exit 0, stdout 'batch app/e15-c3: updated (revision 6, deployment d-6)', 63.9 ms; stderr ''
+FAIL C4.3 e15-c3: cluster revision 5 then 6; the pod's container ['e8d785dddbfe'] then ['e8d785dddbfe'] (start times equal: True); Docker lifecycle events 0
+ok   C5.1 first deploy of e15-c4 (without the member): exit 0, action created, revision 7, 71.8 ms; stderr ''
+ok   C5 e15-c4: pod ready and quiet
+FAIL C5.2 second deploy of e15-c4: exit 0, action updated, 0 changes, revision 8 (first 7), 110.3 ms; stderr ''
+FAIL C5.3 e15-c4: cluster revision 7 then 8; the pod's container ['d61e84760bcf'] then ['d61e84760bcf'] (start times equal: True); Docker lifecycle events 0
+== summary: 17 expectations, 8 failed; 56 s; load 2.72 5.97 6.03
+18:47:16 up 19:30,  1 user,  load average: 2.72, 5.97, 6.03
+failed: C1.2 second deploy of e15-c1: exit 0, action updated, 0 changes, revision 2 (first 1), 79.4 ms; stderr ''
+failed: C1.3 e15-c1: cluster revision 1 then 2; the pod's container ['9d8e435166df'] then ['9d8e435166df'] (start times equal: True); Docker lifecycle events 0
+failed: C3.2 second deploy of e15-c2: exit 0, action updated, 0 changes, revision 4 (first 3), 73.0 ms; stderr ''
+failed: C3.3 e15-c2: cluster revision 3 then 4; the pod's container ['77ab8a43d15f'] then ['77ab8a43d15f'] (start times equal: True); Docker lifecycle events 0
+failed: C4.2 second deploy of e15-c3: exit 0, stdout 'batch app/e15-c3: updated (revision 6, deployment d-6)', 63.9 ms; stderr ''
+failed: C4.3 e15-c3: cluster revision 5 then 6; the pod's container ['e8d785dddbfe'] then ['e8d785dddbfe'] (start times equal: True); Docker lifecycle events 0
+failed: C5.2 second deploy of e15-c4: exit 0, action updated, 0 changes, revision 8 (first 7), 110.3 ms; stderr ''
+failed: C5.3 e15-c4: cluster revision 7 then 8; the pod's container ['d61e84760bcf'] then ['d61e84760bcf'] (start times equal: True); Docker lifecycle events 0

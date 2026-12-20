@@ -1,0 +1,9 @@
+case	kind	tag	transport	controller	leader	dry_run	accepted	status	code	rc	path	secs	load1	api_keys_changed	tables_changed	idempotency_rows_added	r	message
+D12	shared-volume		sdk	m1	m1	False	False	409	conflict			0.022	4.04	0	{}	"{""m1"": 1, ""m2"": 1, ""m4"": 1}"	1010111	external storage requires an active responder for volume.create
+D12	shared-volume		sdk	m2	m1	False	False	409	conflict			0.025	3.88	0	{}	"{""m1"": 1, ""m2"": 1, ""m4"": 1}"	1010111	external storage requires an active responder for volume.create
+D12	shared-volume		sdk	m4	m1	False	False	409	conflict			0.028	3.88	0	{}	"{""m1"": 1, ""m2"": 1, ""m4"": 1}"	1010111	external storage requires an active responder for volume.create
+D12	shared-volume		raw	m1	m1	False	False	409	conflict			0.068	3.88	0	{}	"{""m1"": 1, ""m2"": 1, ""m4"": 1}"	1010111	external storage requires an active responder for volume.create
+D12b	extra		sdk	m1	m1	False	False	409	conflict			0.096	3.88	0	{}	"{""m1"": 1, ""m2"": 1, ""m4"": 1}"	1010111	external storage requires an active responder for volume.create
+D12b	extra		sdk	m2	m1	False	False	409	conflict			0.029	3.88	0	{}	"{""m1"": 1, ""m2"": 1, ""m4"": 1}"	1010111	external storage requires an active responder for volume.create
+D12b	extra		sdk	m4	m1	False	False	409	conflict			0.049	3.88	0	{}	"{""m1"": 1, ""m2"": 1, ""m4"": 1}"	1010111	external storage requires an active responder for volume.create
+D12b	extra		raw	m2	m1	False	False	409	conflict			0.026	3.88	0	{}	"{""m1"": 1, ""m2"": 1, ""m4"": 1}"	1010111	external storage requires an active responder for volume.create

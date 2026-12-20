@@ -1,0 +1,7 @@
+[18:55:27 +   0.07s load 1.75 3.34 4.75] wait: (head, first retained) {'m1': (500, 1), 'm2': (500, 1), 'm4': (500, 1)}
+[18:56:09 +  41.75s load 1.51 3.05 4.58] wait: (head, first retained) {'m1': (500, 5), 'm2': (500, 5), 'm4': (500, 5)}
+[18:56:13 +  46.01s load 1.51 3.05 4.58] wait: (head, first retained) {'m1': (500, 9), 'm2': (500, 9), 'm4': (500, 9)}
+[18:56:19 +  51.36s load 1.39 3.00 4.56] wait: (head, first retained) {'m1': (500, 65), 'm2': (500, 65), 'm4': (500, 65)}
+[18:56:24 +  56.71s load 1.74 3.01 4.55] wait: (head, first retained) {'m1': (500, 101), 'm2': (500, 101), 'm4': (500, 101)}
+[18:56:24 +  56.72s load 1.74 3.01 4.55] dump first retained after the trim on m1: status 410
+[18:56:24 +  56.72s load 1.74 3.01 4.55] wait done: (head, first retained) {'m1': (500, 101), 'm2': (500, 101), 'm4': (500, 101)}

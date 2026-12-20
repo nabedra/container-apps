@@ -1,0 +1,112 @@
+{
+ "seed": 20261220,
+ "order": [
+  "m2",
+  "m1",
+  "m4"
+ ],
+ "leader": "m1",
+ "heads_before": {
+  "m1": [
+   500,
+   100
+  ],
+  "m2": [
+   500,
+   100
+  ],
+  "m4": [
+   500,
+   100
+  ]
+ },
+ "heads_after": {
+  "m1": [
+   500,
+   100
+  ],
+  "m2": [
+   500,
+   100
+  ],
+  "m4": [
+   500,
+   100
+  ]
+ },
+ "results": {
+  "m2": {
+   "variant_order": [
+    "cursor 400",
+    "cursor 0",
+    "cursor 50"
+   ],
+   "wrong_cursors": [
+    400,
+    100000000000,
+    400,
+    50,
+    400,
+    0
+   ],
+   "extra_cursor_abc": [
+    400,
+    "invalid"
+   ],
+   "extra_bad_token": [
+    400,
+    "invalid"
+   ],
+   "done": true
+  },
+  "m1": {
+   "variant_order": [
+    "cursor 400",
+    "cursor 0",
+    "cursor 50"
+   ],
+   "wrong_cursors": [
+    0,
+    400,
+    50,
+    50,
+    100000000000,
+    400
+   ],
+   "extra_cursor_abc": [
+    400,
+    "invalid"
+   ],
+   "extra_bad_token": [
+    400,
+    "invalid"
+   ],
+   "done": true
+  },
+  "m4": {
+   "variant_order": [
+    "cursor 400",
+    "cursor 50",
+    "cursor 0"
+   ],
+   "wrong_cursors": [
+    100000000000,
+    0,
+    50,
+    0,
+    50,
+    50
+   ],
+   "extra_cursor_abc": [
+    400,
+    "invalid"
+   ],
+   "extra_bad_token": [
+    400,
+    "invalid"
+   ],
+   "done": true
+  }
+ },
+ "raw_requests": 88
+}
