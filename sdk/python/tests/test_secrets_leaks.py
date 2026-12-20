@@ -232,5 +232,25 @@ class Base64MaskTests(unittest.TestCase):
         self.assertEqual(mask("see the segment", ["z"]), "see the segment", "the base64 of z is eg")
 
 
+class HexAndArgumentMaskTests(FakeCase):
+    def test_pysec_004_a_hex_echo_of_the_request_head_and_a_label_key_leave_no_key(self) -> None:
+        """PYSEC-004: the hex of a request head (lower and upper case) is masked where it holds the key, the
+        rest of it is kept; and the key's text given as a label key leaves the error of the call without it."""
+        from nabedra_container_apps._key import mask
+
+        key = self.fake.api_key.text
+        forms = [key, key.encode().hex(), key.encode().hex().upper()]
+        head = f"GET /v3/apps/web HTTP/1.1\r\nAuthorization: Bearer {key}\r\n".encode()
+        before = head[: head.index(key.encode())].hex()
+        for case in (str.lower, str.upper):
+            with self.subTest(case.__name__):
+                masked = mask(f"the request was {case(head.hex())}", [key])
+                self.assertEqual(masked, f"the request was {case(before)}***{case('0d0a')}")
+        with self.assertRaises(nca.ValidationError) as caught:
+            self.cluster().machines.invite(labels={key: "x"})
+        self.assertEqual(leaks(exception_text(caught.exception), forms), [])
+        self.assertEqual(caught.exception.path, 'labels["***"]')
+
+
 if __name__ == "__main__":
     unittest.main()
