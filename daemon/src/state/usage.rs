@@ -1350,14 +1350,15 @@ pub(crate) fn relabeled(
 /// `SealUsage`: what accumulated since the last seal, as records cut into batches
 /// (`usage::seal`), into the outbox. Deterministic: reads only the replicated state and the
 /// entry's time. For each resource with unsealed usage and no record in an undelivered batch,
-/// its window runs from where its last record ended (a new resource: the last seal, else the
-/// deploy) to
-/// this entry, cut into parts at every relabel in between (each key in the part with its
-/// labels; usage under labels of no part, metered before an earlier cut but reported after it
-/// was sealed, goes in the first part). A part with no usage is joined to the next one. Only
-/// the first part with usage becomes records, one per key, ending at that part's end: the
-/// later parts wait, unsealed, for the seal after the acknowledgement, so one seal cuts at
-/// most one record per series and records of one resource arrive in order. Then the trim.
+/// its window runs from where its last record ended (a resource that held something at the
+/// deploy: the deploy, [`start_metering`]; one that appeared later: the last seal, else the
+/// deploy) to this entry, cut into parts at every relabel in between (each key in the part
+/// with its labels; usage under labels of no part, metered before an earlier cut but reported
+/// after it was sealed, goes in the first part). A part with no usage is joined to the next
+/// one. Only the first part with usage becomes records, one per key, ending at that part's
+/// end: the later parts wait, unsealed, for the seal after the acknowledgement, so one seal
+/// cuts at most one record per series and records of one resource arrive in order. Then the
+/// trim.
 pub(crate) fn seal(ctx: &Ctx<'_>, batch_records: u32) -> Response {
     let Some(w) = webhook(ctx.c)? else {
         return Ok(Outcome::Done);
@@ -1830,13 +1831,27 @@ pub(crate) fn reset_for_restore(c: &Connection, now: Millis) -> Result<()> {
 }
 
 /// (1.2.3) A deploy of the `UsageWebhook` where there was none: metering for delivery starts
-/// at this entry, from empty.
-pub(crate) fn start_metering(c: &Connection) -> Result<()> {
+/// at this entry (`at`), from empty. Every resource that holds something now (the keys of
+/// [`held_now`]: placed pods of apps and crons, their machines, charged volumes) gets a key
+/// whose last record ends at `at`, so its first record starts at the deploy, where its
+/// machines start metering it, even when the first seals come before its machines' first
+/// reports. A resource that appears later has no key: its first record starts at the seal
+/// before it, or at the deploy when there was none ([`seal`]).
+pub(crate) fn start_metering(c: &Connection, at: Millis) -> Result<()> {
     c.execute_batch(
         "DELETE FROM usage_days; DELETE FROM usage_key; DELETE FROM usage_outbox;
          DELETE FROM usage_labels;",
     )?;
     ensure_series(c)?;
+    let mut running: Vec<Key> = held_now(c)?.into_keys().collect();
+    running.sort();
+    for k in running {
+        c.prepare_cached(
+            "INSERT OR IGNORE INTO usage_key (kind, resource_id, labels, machine_labels, through, busy_seq)
+             VALUES (?1, ?2, ?3, ?4, ?5, NULL)",
+        )?
+        .execute(params![k.0, k.1, k.2, k.3, at])?;
+    }
     Ok(())
 }
 

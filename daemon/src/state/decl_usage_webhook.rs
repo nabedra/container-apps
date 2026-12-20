@@ -63,7 +63,7 @@ pub(super) fn deploy(
         |r| r.get(0),
     )?;
     if !existed {
-        super::usage::start_metering(ctx.c)?;
+        super::usage::start_metering(ctx.c, ctx.at)?;
     }
     ctx.c.execute(
         "INSERT INTO usage_webhook (id, url, secret, every_ms, split_by, since)
