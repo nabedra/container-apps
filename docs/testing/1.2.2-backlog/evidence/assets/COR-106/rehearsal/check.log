@@ -1,0 +1,22 @@
+[    0.0s load 20.09] start; 22:08:34 up 22:51,  1 user,  load average: 20.09, 18.22, 12.48; free on C: 40G
+[    8.0s load 19.20] join m2: rc 0 in 2.5s 
+[   13.9s load 18.14] join m3: rc 0 in 5.8s 
+[   20.6s load 18.97] join m4: rc 0 in 5.1s 
+[   23.7s load 18.97] join m5: rc 0 in 2.9s 
+[  270.1s load 11.62] TIMEOUT 3 voters and 2 standbys: TypeError("'<' not supported between instances of 'NoneType' and 'NoneType'")
+[  274.2s load 11.62] cluster: roles {'m1': None, 'm2': None, 'm3': None, 'm4': None, 'm5': None}, voters ['0000000000000001', '0000000000000002', '0000000000000003'], leader 0000000000000003, id 16039e9d-82b3-4892-94e7-4c23d909c495
+[  280.4s load 11.84] seed 0: start B=10; uptime 22:13:14 up 22:56,  1 user,  load average: 11.84, 17.87, 14.16
+[  303.8s load 12.10] seed 0: EXCEPTION NameError("name 'rng' is not defined")
+Traceback (most recent call last):
+  File "/home/dev/nca123/t13/docs/testing/1.2.2-backlog/helpers/COR-106/check.py", line 542, in main
+    prev = run_seed(s, prev, counted=s != 0)
+  File "/home/dev/nca123/t13/docs/testing/1.2.2-backlog/helpers/COR-106/check.py", line 389, in run_seed
+    made, steps, H, t_made = make_events(seed, rng_gen, B, prev)
+                             ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t13/docs/testing/1.2.2-backlog/helpers/COR-106/check.py", line 278, in make_events
+    k = rng.randint(5, 10)
+        ^^^
+NameError: name 'rng' is not defined
+
+[  303.8s load 12.10] rehearsal failed: the harness is not run on the counted seeds until this is understood
+[  303.8s load 12.10] done: 0 of 0 rows pass; end 22:13:37 up 22:57,  1 user,  load average: 12.10, 17.54, 14.13

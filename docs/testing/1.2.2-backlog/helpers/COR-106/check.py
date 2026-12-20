@@ -31,10 +31,16 @@ import restore_lib as R  # noqa: E402
 OUT = os.path.abspath(sys.argv[1])
 ARGS = sys.argv[2:]
 SEEDS = list(range(1, 21))
+BUDGET = 465  # events the groups of apps may bring (the top-up makes the rest up to 500)
 for i, a in enumerate(ARGS):
     if a == "--seeds":
-        lo, _, hi = ARGS[i + 1].partition("-")
-        SEEDS = list(range(int(lo), int(hi or lo) + 1))
+        if "," in ARGS[i + 1]:
+            SEEDS = [int(x) for x in ARGS[i + 1].split(",")]
+        else:
+            lo, _, hi = ARGS[i + 1].partition("-")
+            SEEDS = list(range(int(lo), int(hi or lo) + 1))
+    if a == "--budget":
+        BUDGET = int(ARGS[i + 1])
 REHEARSAL = "--no-rehearsal" not in ARGS
 NO_CLUSTER = "--no-cluster" in ARGS
 os.makedirs(os.path.join(OUT, "seeds"), exist_ok=True)
@@ -150,6 +156,11 @@ def build_cluster():
         say(f"join {m}: rc {rc} in {took:.1f}s {str(body)[:80] if rc else ''}")
         if rc:
             raise RuntimeError(f"join {m} failed")
+    return describe_cluster(t)
+
+
+def describe_cluster(t=None):
+    t = t or time.time()
     api = R.Api(R.ip("m1"), KEY)
 
     def ready():
@@ -162,12 +173,12 @@ def build_cluster():
         out = {}
         for m in NODES:
             rc, body = R.nca(m, "status")
-            out[m] = body.get("role") if isinstance(body, dict) else None
+            out[m] = (body.get("local") or {}).get("role") if isinstance(body, dict) else None
         return out if sorted(out.values()) == ["standby", "standby", "voter", "voter", "voter"] else None
 
     got = R.wait_until("3 voters and 2 standbys", roles, 240, every=4, log=say)
     rc, st = R.nca("m1", "cluster", "status")
-    info = {"roles": got or {m: (R.nca(m, "status")[1] or {}).get("role") for m in NODES},
+    info = {"roles": got or {m: ((R.nca(m, "status")[1] or {}).get("local") or {}).get("role") for m in NODES},
             "cluster_status_keys": sorted(st) if isinstance(st, dict) else str(st)[:200],
             "voter_ids": st.get("voter_ids") if isinstance(st, dict) else None,
             "leader_id": st.get("leader_id") if isinstance(st, dict) else None,
@@ -234,7 +245,7 @@ def quiesce(seed, hold=10, limit=150):
 
 # ---- one seed ----------------------------------------------------------------------------------------------------------
 
-def make_events(seed, rng_gen, B, prev):
+def make_events(seed, rng, B, prev):
     """Make exactly 500 events after B; returns the ids of the apps and jobs made (to remove at the next seed) and a log."""
     n1 = Node("m1")
     steps = []
@@ -272,7 +283,7 @@ print(json.dumps(states))
     apps, gi, killed = [], 0, False
     while True:
         E = n1.head() - B
-        budget = 465 - E
+        budget = BUDGET - E
         group, pred = [], 0
         while len(group) < 5:
             k = rng.randint(5, 10)
@@ -533,6 +544,7 @@ def main():
     global KEY
     if NO_CLUSTER:
         KEY = R.read_key("src")
+        describe_cluster()
     else:
         build_cluster()
     prev = {"apps": [], "jobs": []}
