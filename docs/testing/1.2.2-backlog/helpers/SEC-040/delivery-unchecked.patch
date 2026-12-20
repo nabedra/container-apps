@@ -1,0 +1,11 @@
+--- a/daemon/src/webhooks/target.rs
++++ b/daemon/src/webhooks/target.rs
+@@ -169,7 +169,7 @@
+ ) -> Result<SocketAddr> {
+     let mut first_refusal = None;
+     for addr in addrs {
+-        match policy.refusal(addr.ip(), addr.port()) {
++        match policy.refusal(addr.ip(), addr.port()).filter(|_| false) {
+             None => return Ok(addr),
+             Some(why) => {
+                 first_refusal.get_or_insert((addr, why));
