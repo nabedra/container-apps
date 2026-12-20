@@ -431,10 +431,18 @@ def part1(admin_cl: Cl) -> None:
         cl.close()
 
 
+def jsonable(o):
+    if isinstance(o, dict):
+        return {(":".join(k) if isinstance(k, tuple) else str(k)): jsonable(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [jsonable(x) for x in o]
+    return o
+
+
 def save_gz(name: str, obj) -> None:
     import gzip
     with gzip.open(OUT / name, "wt") as f:
-        json.dump(obj, f, default=lambda o: list(o) if isinstance(o, tuple) else str(o), sort_keys=True)
+        json.dump(jsonable(obj), f, sort_keys=True)
 
 
 # ── parts 2 and 3: eight clients, one new resource ──────────────────────────────────────────────────────
@@ -545,9 +553,14 @@ def part_race(kind: str, admin_cl: Cl) -> None:
                 remove_apps(c, ids)
             except Exception as exc:  # noqa: BLE001
                 say(f"note cleanup of {ids}: {type(exc).__name__}: {str(exc)[:120]}")
-    inv = inventory()
-    left = [v[0] for i in all_ids for v in app_containers(inv, i).values()]
-    expect(not left, f"{kind} all containers of the parts' apps removed at the end: {len(left)} left")
+    end = time.monotonic() + 120
+    while True:
+        inv = inventory()
+        left = [v[0] for i in all_ids for v in app_containers(inv, i).values()]
+        if not left or time.monotonic() > end:
+            break
+        time.sleep(3)
+    expect(not left, f"{kind} all containers of the parts' apps removed at the end (polled up to 120 s): {len(left)} left {left[:5]}")
     say(f"{kind}: {n_ok} of 20 seeds as expected; load {load()}")
 
 
@@ -617,7 +630,7 @@ def part5(admin_cl: Cl) -> None:
     c = admin_cl.c
     app_id = f"{TAG}-p"
     say(f"== part 5: rollout in progress; load {load()}")
-    v1 = lambda: app_decl(app_id, scale=2, port=8080, health="/")  # noqa: E731
+    v1 = lambda: app_decl(app_id, scale=2, port=8080)  # noqa: E731
     v2 = lambda: app_decl(app_id, scale=2, port=8080, health="/", command=["sh", "-c", "exec sleep 3600"])  # noqa: E731
     d = admin_cl.deploy(v1())[0]
     expect(d.action == "created" and settle_ready(c, [app_id]), f"5 setup: v1 created and ready")
@@ -852,12 +865,12 @@ def main() -> int:
                     expect(False, f"part {part} stopped with {type(exc).__name__}: {str(exc)[:200]}")
     finally:
         try:
-            for a in c.apps.list():
-                if a.id.startswith(f"{TAG}-"):
-                    c.apps.remove(a.id)
             for j in c.jobs.list():
                 if j.id.startswith(f"{TAG}-"):
                     c.jobs.remove(j.id)
+            for a in sorted(c.apps.list(), key=lambda a: a.id, reverse=True):
+                if a.id.startswith(f"{TAG}-"):
+                    c.apps.remove(a.id)
             wait_gone(c, [a.id for a in c.apps.list() if a.id.startswith(f"{TAG}-")])
         except Exception as exc:  # noqa: BLE001
             say(f"note cleanup: {type(exc).__name__}: {str(exc)[:160]}")

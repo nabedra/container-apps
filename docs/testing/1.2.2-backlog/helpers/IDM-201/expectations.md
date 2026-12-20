@@ -67,3 +67,7 @@ Build `mut-IDM-201`: `helpers/IDM-201/increment-generation.patch` makes the unch
 ## Load and time
 
 `uptime` at the start and end of every run is written into the run log. No bound of this record is a time except part 4 (30 s) and the settle times; a missed bound is reported with the load.
+
+## Control run as it is run (written before the control run)
+
+`check.py --control --parts 1,5` on the cluster of `mut-IDM-201`: 1a stops after the first 40 calls of the seeded order (the mutant starts a new rollout for each call, 360 calls would start up to 360 rollouts of 20 apps on a shared laptop; only a count is cut, no sentence), 1b is one round, 1c is not run, part 5 runs whole. The mutant still answers `unchanged` with the base revision, because it changes the generation and not the answer. Predicted: in 1a the 40 calls pass the per-call checks (action, changes, revision), and the checks of the snapshot fail: generations above the base, new pod ids, container ids, start times and Docker `create`/`start`/`die` events (and the event list: `pod.scheduled`); 1b fails the same way; part 5 fails the generation (2 grows) and the containers.

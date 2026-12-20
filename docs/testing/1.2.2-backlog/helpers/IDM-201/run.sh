@@ -8,7 +8,8 @@
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../../../../.." && pwd)"
-OUT="$REPO/docs/testing/1.2.2-backlog/evidence/assets/IDM-201"
+OUT="$REPO/docs/testing/1.2.2-backlog/evidence/assets/IDM-201${OUTSUB:+/$OUTSUB}"   # OUTSUB=name: a rerun keeps its own folder
+TAG=${TAG:-i2}
 export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-idm201} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.235} LIVE_CLONE=${LIVE_CLONE:-t2}
 MODE=${1:-product}
 cd "$REPO"
@@ -17,12 +18,12 @@ if [ "$MODE" = product ]; then
     export NCA_BIN=$HOME/nca123/rel/nca-9aa443fe
     mkdir -p "$OUT"
     LOG="$OUT/run.log"
-    ARGS="--out $OUT --tag i2 --parts ${PARTS:-1,2,3,4,5,6}"
+    ARGS="--out $OUT --tag $TAG --parts ${PARTS:-1,2,3,4,5,6}"
 else
     export NCA_BIN=$HOME/nca123/rel/mut-IDM-201
     mkdir -p "$OUT/control"
     LOG="$OUT/control/run.log"
-    ARGS="--out $OUT/control --tag i2 --control --parts ${PARTS:-1,5}"
+    ARGS="--out $OUT/control --tag $TAG --control --parts ${PARTS:-1,5}"
     ~/nca123/bin/live clean >/dev/null 2>&1
     ~/nca123/bin/live prepare >/dev/null 2>&1 && ~/nca123/bin/live enroll >/dev/null 2>&1 || { echo "cluster did not come up" >&2; exit 2; }
 fi
