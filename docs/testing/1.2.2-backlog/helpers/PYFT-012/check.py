@@ -3,7 +3,7 @@
 
     python check.py TAG OUTDIR [--reps N] [--only CASE,...]      (run.sh sets the environment; Python 3.11 on the WSL host)
 
-Cluster: 3 controllers (m1, m2, m4) and a worker (m3) of the live fixture, binary nca-99c364ed. The client under test, ``A``,
+Cluster: 3 controllers (m1, m2, m4) and a worker (m3) of the live fixture, binary nca-468cc045. The client under test, ``A``,
 talks to controller m2 through a proxy on this host (``proxy.py``; it holds a deploy request or its answer on demand and
 relays Watch and log streams). The judge, ``D``, is a second ``Cluster`` made by the same SDK on controller m4 and never goes
 through the proxy. The machines' containers are read with ``docker events`` and ``docker inspect`` in the inner Docker of
@@ -83,6 +83,17 @@ Expectations, written before the first run. A case passes when every sentence th
      version of this prediction said ``app.ready`` 1 for an update too; a pilot of the harness on one update showed that
      only a new app gets ``app.ready``, and the prediction was corrected before the full run). The reference is judged
      against the prediction (sentence KR); a reference that differs is reported and is then the basis of K7 as measured.
+
+Changes of the harness made after an earlier run that was cut off (binary nca-99c364ed, SDK before 468cc045; not counted),
+listed before the counted run on nca-468cc045. No expectation above was loosened:
+  (1) P4 opens the log follow once the judge sees every pod running (above): the first design opened it 2.0 s after the answer,
+      and in 2 of 5 cases the daemon ended it by itself (it reads the container of each pod and skips a pod that has none
+      yet, best effort, daemon/src/api/v2/apps_read.rs ``logs``), so B1 failed before any close. A fault of the harness.
+  (2) The judge's read before the close (S1, "just before") runs in a thread started 0.6 s before the close, for P2 to P5, so
+      a slow read of the judge can no longer delay the close: in the earlier run the read took 5.3 s on one update, and the
+      close of ``update-P2`` came 5.9 s after the answer instead of 1.0 s. The read still starts before the close; the
+      case file records when it started and whether it was done before the close.
+  (3) The binary and the SDK are those of 468cc045.
 
 Negative control (run.sh control): an SDK copy whose ``Cluster.close()`` also sends ``apps.stop`` for every app that this
 ``Cluster`` deployed (``deploy`` records the ids; ``close`` stops them, errors swallowed, then closes the transport). Run

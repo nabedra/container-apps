@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PYFT-012, live part. Stages (WSL):
-#   bash run.sh up        3 controllers (m1, m2, m4) and a worker (m3) on release nca-99c364ed
+#   bash run.sh up        3 controllers (m1, m2, m4) and a worker (m3) on release nca-468cc045
 #   bash run.sh real      check.py with the SDK of this clone, 5 reps                -> assets/PYFT-012/real/
 #   bash run.sh control   check.py with a patched copy of the SDK (mutate.py), 1 rep  -> assets/PYFT-012/control/
 #   bash run.sh down      remove the cluster, the mutant and the work folder; print what is left
@@ -11,7 +11,7 @@ set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../../../../.." && pwd)"
 export LIVE_PREFIX=nca-bl-pyft012 LIVE_SUBNET_PREFIX=172.31.253 LIVE_CLONE=t3
-export NCA_BIN=$HOME/nca123/rel/nca-99c364ed
+export NCA_BIN=$HOME/nca123/rel/nca-468cc045
 WORK=$HOME/nca123/live-$LIVE_PREFIX
 LIVE=$HOME/nca123/bin/live
 SUB=$LIVE_SUBNET_PREFIX
