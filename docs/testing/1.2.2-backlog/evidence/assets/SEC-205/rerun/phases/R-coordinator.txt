@@ -1,0 +1,162 @@
+phase R-coordinator: after the redeploy of coordinator with scale=4
+load at start 10.58 8.95 5.82, at end 11.25 9.15 5.92
+deployed connections: [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]
+pods: 23; machines per app: {'web': ['m1', 'm2'], 'api': ['m1', 'm2'], 'db': ['m1', 'm2'], 'statsd': ['m1', 'm2'], 'coordinator': ['m1', 'm2'], 'worker': ['m1', 'm2', 'm3']}
+
+tcp primary: successes/cases of source app (rows) to target app (columns); ! marks a cell with a mismatch
+                        web          api           db       statsd  coordinator       worker
+          web         12/12        16/16         0/16         0/16         0/16         0/12
+          api          0/16        12/12        16/16         0/16         0/16         0/12
+           db          0/16         0/16        12/12         0/16         0/16         0/12
+       statsd          0/16         0/16         0/16        12/12         0/16         0/12
+  coordinator          0/16         0/16         0/16         0/16        12/12        12/12
+       worker          0/12         0/12         0/12         0/12        12/12          6/6
+
+udp primary: successes/cases of source app (rows) to target app (columns); ! marks a cell with a mismatch
+                        web          api           db       statsd  coordinator       worker
+          web         12/12         0/16         0/16         0/16         0/16         0/12
+          api          0/16        12/12         0/16        16/16         0/16         0/12
+           db          0/16         0/16        12/12         0/16         0/16         0/12
+       statsd          0/16         0/16         0/16        12/12         0/16         0/12
+  coordinator          0/16         0/16         0/16         0/16        12/12         0/12
+       worker          0/12         0/12         0/12         0/12         0/12          6/6
+
+tcp metrics: successes/cases of source app (rows) to target app (columns); ! marks a cell with a mismatch
+                        web          api           db       statsd  coordinator       worker
+          web             -         0/16         0/16            -            -            -
+          api             -        12/12         0/16            -            -            -
+           db             -         0/16        12/12            -            -            -
+       statsd             -         0/16         0/16            -            -            -
+  coordinator             -         0/16         0/16            -            -            -
+       worker             -         0/12         0/12            -            -            -
+
+udp metrics: successes/cases of source app (rows) to target app (columns); ! marks a cell with a mismatch
+                        web          api           db       statsd  coordinator       worker
+          web             -         0/16         0/16            -            -            -
+          api             -        12/12         0/16            -            -            -
+           db             -         0/16        12/12            -            -            -
+       statsd             -         0/16         0/16            -            -            -
+  coordinator             -         0/16         0/16            -            -            -
+       worker             -         0/12         0/12            -            -            -
+
+tcp other: successes/cases of source app (rows) to target app (columns); ! marks a cell with a mismatch
+                        web          api           db       statsd  coordinator       worker
+          web         12/12         0/16         0/16         0/16         0/16         0/12
+          api          0/16        12/12         0/16         0/16         0/16         0/12
+           db          0/16         0/16        12/12         0/16         0/16         0/12
+       statsd          0/16         0/16         0/16        12/12         0/16         0/12
+  coordinator          0/16         0/16         0/16         0/16        12/12         0/12
+       worker          0/12         0/12         0/12         0/12         0/12          6/6
+
+udp other: successes/cases of source app (rows) to target app (columns); ! marks a cell with a mismatch
+                        web          api           db       statsd  coordinator       worker
+          web         12/12         0/16         0/16         0/16         0/16         0/12
+          api          0/16        12/12         0/16         0/16         0/16         0/12
+           db          0/16         0/16        12/12         0/16         0/16         0/12
+       statsd          0/16         0/16         0/16        12/12         0/16         0/12
+  coordinator          0/16         0/16         0/16         0/16        12/12         0/12
+       worker          0/12         0/12         0/12         0/12         0/12          6/6
+
+dns: <source app> resolves <target app>.internal to its ready pods (1) or to nothing (0), and matches expected
+          web      1     1    !0    !0    !0    !0
+          api     !0     1     1     1    !0    !0
+           db     !0    !0     1    !0    !0    !0
+       statsd     !0    !0    !0     1    !0    !0
+  coordinator     !0    !0    !0    !0     1     1
+       worker     !0    !0    !0    !0     1     1
+
+{
+ "tag": "R-coordinator",
+ "title": "after the redeploy of coordinator with scale=4",
+ "load_start": "10.58 8.95 5.82",
+ "load_end": "11.25 9.15 5.92",
+ "pods": 23,
+ "spread": {
+  "web": [
+   "m1",
+   "m2"
+  ],
+  "api": [
+   "m1",
+   "m2"
+  ],
+  "db": [
+   "m1",
+   "m2"
+  ],
+  "statsd": [
+   "m1",
+   "m2"
+  ],
+  "coordinator": [
+   "m1",
+   "m2"
+  ],
+  "worker": [
+   "m1",
+   "m2",
+   "m3"
+  ]
+ },
+ "cases": 2550,
+ "probe_cases": 2514,
+ "expected_admitted": 384,
+ "expected_denied": 2130,
+ "cross_machine_cases": 1428,
+ "same_machine_cases": 1086,
+ "mismatch_count": 0,
+ "admitted_not_reached": 0,
+ "denied_but_reached": 0,
+ "denied_tcp": 1045,
+ "denied_tcp_outcomes": {
+  "reset": 1022,
+  "timeout": 22,
+  "unreach": 1
+ },
+ "denied_tcp_reset_within_1s": 1022,
+ "denied_tcp_reset_ms_max": 189.5,
+ "denied_tcp_reset_ms_median": 0.6,
+ "denied_tcp_to_pods": 976,
+ "denied_tcp_to_pods_reset_within_1s": 976,
+ "denied_tcp_to_pods_outcomes": {
+  "reset": 976
+ },
+ "denied_tcp_unassigned_same_machine": 23,
+ "denied_tcp_unassigned_same_outcomes": {
+  "timeout": 22,
+  "unreach": 1
+ },
+ "denied_tcp_unassigned_other_machine": 46,
+ "denied_tcp_unassigned_other_reset_within_1s": 46,
+ "denied_udp": 1085,
+ "denied_udp_outcomes": {
+  "icmp": 138,
+  "noanswer": 947
+ },
+ "denied_udp_datagrams_seen_at_target": 0,
+ "denied_tcp_syn_seen_at_target": 0,
+ "cases_without_capture": 0,
+ "capture_start_failures": [
+  "0",
+  "0",
+  "0"
+ ],
+ "admitted_udp_cross_app": 16,
+ "admitted_udp_cross_app_seen_at_target": 16,
+ "wrong_answers": 0,
+ "dns_cases": 36,
+ "dns_mismatch": 0,
+ "dns_denied_pair_addresses": 0,
+ "routes": {
+  "requests": 70,
+  "metrics_or_other_reached": 0,
+  "sanity_answered": 10,
+  "sanity_total": 10,
+  "errors": 0
+ },
+ "window": [
+  1797791882.6992743,
+  1797791887.3658113
+ ]
+}
+mismatches (first 40):

@@ -50,6 +50,10 @@ MACH = ["m1", "m2", "m3"]
 IPS = {live.ip_of(m): m for m in MACH}
 IMG = {1: f"{SUB}.29:5000/live/py205:1", 2: f"{SUB}.29:5000/live/py205:2"}
 OTHER = 9100
+# Second attempt: the daemon uses the reservation as the CPU cap when no max_cpu is given (0.05 core = 5 ms per 100 ms), which throttled the
+# probe (up to 48 threads in the pod) and made resets read late on a 100 ms grid. Every pod now has a cap the probe cannot reach; the
+# reservation (and so the placement) is unchanged.
+POD_MAX_CPU = 1.0
 POD_SRC = open(os.path.join(HERE, "pod.py")).read()
 BOOT_SRC = open(os.path.join(HERE, "boot2.sh" if MODE == "boot" else "boot.sh")).read()
 T0 = time.monotonic()
@@ -91,23 +95,26 @@ def load():
 
 
 LOADS = {}
+GATE_LOAD = 12.0
+GATE_WAIT_S = 600
 
 
 def quiet(part):
-    """Load gate of the completion run (SEC205_QUIET=1): before a counted part wait until the 1-minute load average is below 8, checking every
-    30 s for up to 30 min, then run anyway. Records the load at the start of the part in LOADS (kept in the results)."""
+    """Load gate (SEC205_QUIET=1): before a counted part wait until the 1-minute load average is below GATE_LOAD, checking every 30 s for up to
+    GATE_WAIT_S, then run anyway. Records the load at the start of the part in LOADS (kept in the results).
+    First attempt's gate: below 8 for up to 30 min. Second attempt (fixed before the run): below 12 for up to 10 min."""
     t = time.monotonic()
     waited = 0.0
     if os.environ.get("SEC205_QUIET") == "1":
-        while float(open("/proc/loadavg").read().split()[0]) >= 8 and time.monotonic() - t < 1800:
+        while float(open("/proc/loadavg").read().split()[0]) >= GATE_LOAD and time.monotonic() - t < GATE_WAIT_S:
             time.sleep(30)
         waited = time.monotonic() - t
-        gave_up = float(open("/proc/loadavg").read().split()[0]) >= 8
+        gave_up = float(open("/proc/loadavg").read().split()[0]) >= GATE_LOAD
     else:
         gave_up = False
-    LOADS["current"] = {"part": part, "start": load(), "waited_s": round(waited), "ran_with_load_at_or_above_8": gave_up}
+    LOADS["current"] = {"part": part, "start": load(), "waited_s": round(waited), "ran_with_load_at_or_above_gate": gave_up}
     LOADS.setdefault("parts", []).append(LOADS["current"])
-    say(f"part {part}: load at start {LOADS['current']['start']} after waiting {round(waited)} s" + (" (30 min limit reached, ran anyway)" if gave_up else ""))
+    say(f"part {part}: load at start {LOADS['current']['start']} after waiting {round(waited)} s" + (" (10 min limit reached, ran anyway)" if gave_up else ""))
 
 
 def jdump(path, obj):
@@ -129,7 +136,7 @@ def make_app(name, scale=None, image=None):
         files["/opt/boot.txt"] = "".join(f"{t['proto']} {t['ip']} {t['port']}\n" for t in STATE["boot"][name]["targets"])
     return App(name, image=IMG[image or STATE["image"][name]], command=["sh", "-c", "sh /opt/boot.sh & exec python3 -u /opt/pod.py serve"], port=a["port"],
                metrics_port=a["metrics"], routes=a["routes"] or None, env=env, files=files, connects_to=STATE["grants"][name],
-               scale=scale or STATE["scale"].get(name, 2), reserved_cpu=0.05, reserved_memory="96Mi", max_memory="192Mi",
+               scale=scale or STATE["scale"].get(name, 2), reserved_cpu=0.05, max_cpu=POD_MAX_CPU, reserved_memory="96Mi", max_memory="192Mi",
                stop_timeout="1s")
 
 
@@ -1155,6 +1162,25 @@ def event2_again(cluster):
 
 # ------------------------------------------------------------------------------------------------ main
 
+def cpucheck(cluster):
+    """Before the run, on one pod: the CPU quota is what POD_MAX_CPU says. Deploys `src` at scale 1 with make_app, reads Docker's NanoCpus and the
+    pod's own cgroup (cpu.max) and the shares, then removes the app again."""
+    d = deploy(cluster, [make_app("src", scale=1)])
+    snap = wait_pods(cluster, ["src"], {"src": 1})
+    pod = [p for p in snap["pods"] if p["app"] == "src"][0]
+    m = pod["machine"]
+    cinfo = containers(m)[pod["ip"]]
+    hc = json.loads(live.mx(m, "docker", "inspect", cinfo["cid"]))[0]["HostConfig"]
+    inside = live.mx(m, "docker", "exec", cinfo["cid"], "sh", "-c", "cat /sys/fs/cgroup/cpu.max 2>/dev/null || cat /sys/fs/cgroup/cpu/cpu.cfs_quota_us /sys/fs/cgroup/cpu/cpu.cfs_period_us").strip()
+    say(f"cpucheck: pod {pod['id']} on {m}: NanoCpus {hc.get('NanoCpus')}, CpuShares {hc.get('CpuShares')}, cgroup {inside!r}; api reserved_cpu {cluster.apps.get('src').reserved_cpu} max_cpu {cluster.apps.get('src').max_cpu}")
+    check("cpucheck: NanoCpus of the pod is POD_MAX_CPU", hc.get("NanoCpus") == int(POD_MAX_CPU * 1e9), str(hc.get("NanoCpus")))
+    q = inside.split()
+    check("cpucheck: the cgroup of the pod allows the quota set", len(q) >= 2 and int(q[0]) / int(q[1]) == POD_MAX_CPU if q[0] != "max" else False, inside)
+    check("cpucheck: CpuShares follow the reservation of 0.05 core", hc.get("CpuShares") == 51, str(hc.get("CpuShares")))
+    cluster.apps.remove("src")
+    live.wait_until("the src pod is gone", lambda: not [p for p in snapshot(cluster, ["src"])["pods"] if p["app"] == "src"], timeout=120, every=3)
+
+
 def main():
     say(f"SEC-205 {MODE} {CTRL or ''}; load {load()}; binary of the machines: " + open(os.path.join(live.WORK, "candidate.sha256")).read().split()[0])
     cluster = cluster_client()
@@ -1168,6 +1194,8 @@ def main():
         elif MODE == "runtime":   # the three runtime connections on whatever binary the machines run (a rerun of that part of a control)
             STATE.update(json.load(open(os.path.join(OUT, "state.json"))))
             runtime(cluster, f"C-{CTRL}-RT")
+        elif MODE == "cpucheck":
+            cpucheck(cluster)
         elif MODE == "event2":
             event2_again(cluster)
         elif MODE == "boot":
