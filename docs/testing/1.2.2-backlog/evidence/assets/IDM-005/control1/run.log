@@ -1,0 +1,397 @@
+commit a738c30daa449e8551ccc9ae520ad762bfb547cf  python Python 3.14.4
+mode control binary /home/dev/nca123/rel/mut-IDM-005 sha256 e3aa31a2bda4cc9b18f9cd64371065d383339107941ec8fcbe419162e2a0999d
+uptime  20:32:31 up 21:15,  1 user,  load average: 5.89, 9.12, 15.77
+[    0.0s] IDM-005 check, tag c, parts ['1', '2'], seeds 30
+[    0.0s] uptime start: 20:32:31 up 21:15,  1 user,  load average: 5.89, 9.12, 15.77
+[    0.0s] cluster: leader m1, voters ['m1', 'm2', 'm4'], revision 0
+[    0.0s] --- part 1 seed 1 leader m1 A via m1, refusals [('remove_a', 'm2'), ('stop_a', 'm2'), ('deploy_b', 'm4')], retry via m4, load 5.89 9.12 15.77
+[    3.2s] ok   E1.1 seed 1: deploy A with K via m1: 200 action created
+[    9.5s] ok   P1.0 seed 1: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[    9.6s] FAIL E1.2 seed 1: remove_a with K via m2 -> 200 None 'None'
+[    9.7s] ok   E1.3 seed 1: after refused remove_a: state as after A
+[    9.7s] FAIL E1.2 seed 1: stop_a with K via m2 -> 200 None 'None'
+[    9.9s] ok   E1.3 seed 1: after refused stop_a: state as after A
+[    9.9s] ok   E1.2 seed 1: deploy_b with K via m4 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[   10.0s] ok   E1.3 seed 1: after refused deploy_b: state as after A
+[   10.0s] ok   E1.4 seed 1: exact retry of A via m4: 200, body identical to the first answer True (889 bytes)
+[   10.2s] ok   E1.5 seed 1: after the retry of A: state as after A
+[   10.2s] ok   E1.6 seed 1: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[   10.2s] --- part 1 seed 2 leader m1 A via m1, refusals [('remove_a', 'm1'), ('stop_a', 'm4'), ('deploy_b', 'm4')], retry via m2, load 5.23 8.87 15.62
+[   15.6s] ok   E1.1 seed 2: deploy A with K via m1: 200 action created
+[   21.8s] ok   P1.0 seed 2: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[   21.9s] FAIL E1.2 seed 2: remove_a with K via m1 -> 200 None 'None'
+[   22.0s] ok   E1.3 seed 2: after refused remove_a: state as after A
+[   22.0s] FAIL E1.2 seed 2: stop_a with K via m4 -> 200 None 'None'
+[   22.2s] ok   E1.3 seed 2: after refused stop_a: state as after A
+[   22.2s] ok   E1.2 seed 2: deploy_b with K via m4 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[   22.3s] ok   E1.3 seed 2: after refused deploy_b: state as after A
+[   22.3s] ok   E1.4 seed 2: exact retry of A via m2: 200, body identical to the first answer True (889 bytes)
+[   22.5s] ok   E1.5 seed 2: after the retry of A: state as after A
+[   22.5s] ok   E1.6 seed 2: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[   22.5s] --- part 1 seed 3 leader m1 A via m4, refusals [('deploy_b', 'm4'), ('remove_a', 'm4'), ('stop_a', 'm1')], retry via m1, load 6.34 8.92 15.53
+[   27.9s] ok   E1.1 seed 3: deploy A with K via m4: 200 action created
+[   34.2s] ok   P1.0 seed 3: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[   34.2s] ok   E1.2 seed 3: deploy_b with K via m4 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[   34.4s] ok   E1.3 seed 3: after refused deploy_b: state as after A
+[   34.4s] FAIL E1.2 seed 3: remove_a with K via m4 -> 200 None 'None'
+[   34.6s] ok   E1.3 seed 3: after refused remove_a: state as after A
+[   34.6s] FAIL E1.2 seed 3: stop_a with K via m1 -> 200 None 'None'
+[   34.7s] ok   E1.3 seed 3: after refused stop_a: state as after A
+[   34.7s] ok   E1.4 seed 3: exact retry of A via m1: 200, body identical to the first answer True (889 bytes)
+[   34.9s] ok   E1.5 seed 3: after the retry of A: state as after A
+[   34.9s] ok   E1.6 seed 3: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[   34.9s] --- part 1 seed 4 leader m1 A via m1, refusals [('remove_a', 'm1'), ('deploy_b', 'm1'), ('stop_a', 'm1')], retry via m4, load 5.99 8.76 15.40
+[   40.3s] ok   E1.1 seed 4: deploy A with K via m1: 200 action created
+[   46.6s] ok   P1.0 seed 4: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[   46.7s] FAIL E1.2 seed 4: remove_a with K via m1 -> 200 None 'None'
+[   46.8s] ok   E1.3 seed 4: after refused remove_a: state as after A
+[   46.8s] ok   E1.2 seed 4: deploy_b with K via m1 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[   47.0s] ok   E1.3 seed 4: after refused deploy_b: state as after A
+[   47.0s] FAIL E1.2 seed 4: stop_a with K via m1 -> 200 None 'None'
+[   47.2s] ok   E1.3 seed 4: after refused stop_a: state as after A
+[   47.2s] ok   E1.4 seed 4: exact retry of A via m4: 200, body identical to the first answer True (889 bytes)
+[   47.4s] ok   E1.5 seed 4: after the retry of A: state as after A
+[   47.4s] ok   E1.6 seed 4: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[   47.4s] --- part 1 seed 5 leader m1 A via m4, refusals [('stop_a', 'm2'), ('deploy_b', 'm1'), ('remove_a', 'm4')], retry via m2, load 6.14 8.70 15.31
+[   52.8s] ok   E1.1 seed 5: deploy A with K via m4: 200 action created
+[   59.1s] ok   P1.0 seed 5: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[   59.2s] FAIL E1.2 seed 5: stop_a with K via m2 -> 200 None 'None'
+[   59.3s] ok   E1.3 seed 5: after refused stop_a: state as after A
+[   59.3s] ok   E1.2 seed 5: deploy_b with K via m1 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[   59.5s] ok   E1.3 seed 5: after refused deploy_b: state as after A
+[   59.5s] FAIL E1.2 seed 5: remove_a with K via m4 -> 200 None 'None'
+[   59.7s] ok   E1.3 seed 5: after refused remove_a: state as after A
+[   59.7s] ok   E1.4 seed 5: exact retry of A via m2: 200, body identical to the first answer True (889 bytes)
+[   59.8s] ok   E1.5 seed 5: after the retry of A: state as after A
+[   59.9s] ok   E1.6 seed 5: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[   59.9s] --- part 1 seed 6 leader m1 A via m1, refusals [('remove_a', 'm1'), ('deploy_b', 'm1'), ('stop_a', 'm4')], retry via m4, load 5.64 8.47 15.13
+[   65.4s] ok   E1.1 seed 6: deploy A with K via m1: 200 action created
+[   72.2s] ok   P1.0 seed 6: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[   72.3s] FAIL E1.2 seed 6: remove_a with K via m1 -> 200 None 'None'
+[   72.6s] ok   E1.3 seed 6: after refused remove_a: state as after A
+[   72.6s] ok   E1.2 seed 6: deploy_b with K via m1 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[   73.0s] ok   E1.3 seed 6: after refused deploy_b: state as after A
+[   73.1s] FAIL E1.2 seed 6: stop_a with K via m4 -> 200 None 'None'
+[   73.4s] ok   E1.3 seed 6: after refused stop_a: state as after A
+[   73.4s] ok   E1.4 seed 6: exact retry of A via m4: 200, body identical to the first answer True (890 bytes)
+[   73.8s] ok   E1.5 seed 6: after the retry of A: state as after A
+[   73.9s] ok   E1.6 seed 6: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[   73.9s] --- part 1 seed 7 leader m1 A via m1, refusals [('stop_a', 'm1'), ('deploy_b', 'm4'), ('remove_a', 'm1')], retry via m4, load 11.81 9.66 15.41
+[   79.8s] ok   E1.1 seed 7: deploy A with K via m1: 200 action created
+[   85.7s] ok   P1.0 seed 7: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[   85.8s] FAIL E1.2 seed 7: stop_a with K via m1 -> 200 None 'None'
+[   86.3s] ok   E1.3 seed 7: after refused stop_a: state as after A
+[   86.4s] ok   E1.2 seed 7: deploy_b with K via m4 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[   86.9s] ok   E1.3 seed 7: after refused deploy_b: state as after A
+[   87.0s] FAIL E1.2 seed 7: remove_a with K via m1 -> 200 None 'None'
+[   87.5s] ok   E1.3 seed 7: after refused remove_a: state as after A
+[   87.5s] ok   E1.4 seed 7: exact retry of A via m4: 200, body identical to the first answer True (890 bytes)
+[   88.0s] ok   E1.5 seed 7: after the retry of A: state as after A
+[   88.1s] ok   E1.6 seed 7: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[   88.2s] --- part 1 seed 8 leader m1 A via m2, refusals [('stop_a', 'm1'), ('remove_a', 'm1'), ('deploy_b', 'm1')], retry via m1, load 12.30 9.85 15.38
+[   94.4s] ok   E1.1 seed 8: deploy A with K via m2: 200 action created
+[  101.8s] ok   P1.0 seed 8: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  101.8s] FAIL E1.2 seed 8: stop_a with K via m1 -> 200 None 'None'
+[  102.0s] ok   E1.3 seed 8: after refused stop_a: state as after A
+[  102.0s] FAIL E1.2 seed 8: remove_a with K via m1 -> 200 None 'None'
+[  102.2s] ok   E1.3 seed 8: after refused remove_a: state as after A
+[  102.2s] ok   E1.2 seed 8: deploy_b with K via m1 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  102.4s] ok   E1.3 seed 8: after refused deploy_b: state as after A
+[  102.4s] ok   E1.4 seed 8: exact retry of A via m1: 200, body identical to the first answer True (890 bytes)
+[  102.6s] ok   E1.5 seed 8: after the retry of A: state as after A
+[  102.6s] ok   E1.6 seed 8: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  102.6s] --- part 1 seed 9 leader m1 A via m2, refusals [('stop_a', 'm4'), ('remove_a', 'm1'), ('deploy_b', 'm2')], retry via m4, load 13.29 10.19 15.41
+[  110.4s] ok   E1.1 seed 9: deploy A with K via m2: 200 action created
+[  116.7s] ok   P1.0 seed 9: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  116.7s] FAIL E1.2 seed 9: stop_a with K via m4 -> 200 None 'None'
+[  116.9s] ok   E1.3 seed 9: after refused stop_a: state as after A
+[  116.9s] FAIL E1.2 seed 9: remove_a with K via m1 -> 200 None 'None'
+[  117.0s] ok   E1.3 seed 9: after refused remove_a: state as after A
+[  117.0s] ok   E1.2 seed 9: deploy_b with K via m2 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  117.2s] ok   E1.3 seed 9: after refused deploy_b: state as after A
+[  117.2s] ok   E1.4 seed 9: exact retry of A via m4: 200, body identical to the first answer True (890 bytes)
+[  117.3s] ok   E1.5 seed 9: after the retry of A: state as after A
+[  117.4s] ok   E1.6 seed 9: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  117.4s] --- part 1 seed 10 leader m1 A via m2, refusals [('stop_a', 'm1'), ('deploy_b', 'm2'), ('remove_a', 'm2')], retry via m4, load 11.57 9.92 15.26
+[  122.8s] ok   E1.1 seed 10: deploy A with K via m2: 200 action created
+[  128.0s] ok   P1.0 seed 10: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  128.1s] FAIL E1.2 seed 10: stop_a with K via m1 -> 200 None 'None'
+[  128.2s] ok   E1.3 seed 10: after refused stop_a: state as after A
+[  128.2s] ok   E1.2 seed 10: deploy_b with K via m2 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  128.4s] ok   E1.3 seed 10: after refused deploy_b: state as after A
+[  128.4s] FAIL E1.2 seed 10: remove_a with K via m2 -> 200 None 'None'
+[  128.5s] ok   E1.3 seed 10: after refused remove_a: state as after A
+[  128.6s] ok   E1.4 seed 10: exact retry of A via m4: 200, body identical to the first answer True (891 bytes)
+[  128.7s] ok   E1.5 seed 10: after the retry of A: state as after A
+[  128.7s] ok   E1.6 seed 10: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  128.8s] --- part 1 seed 11 leader m1 A via m4, refusals [('remove_a', 'm1'), ('deploy_b', 'm4'), ('stop_a', 'm2')], retry via m2, load 10.78 9.86 15.15
+[  134.1s] ok   E1.1 seed 11: deploy A with K via m4: 200 action created
+[  140.4s] ok   P1.0 seed 11: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  140.4s] FAIL E1.2 seed 11: remove_a with K via m1 -> 200 None 'None'
+[  140.5s] ok   E1.3 seed 11: after refused remove_a: state as after A
+[  140.6s] ok   E1.2 seed 11: deploy_b with K via m4 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  140.7s] ok   E1.3 seed 11: after refused deploy_b: state as after A
+[  140.7s] FAIL E1.2 seed 11: stop_a with K via m2 -> 200 None 'None'
+[  140.9s] ok   E1.3 seed 11: after refused stop_a: state as after A
+[  140.9s] ok   E1.4 seed 11: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  141.1s] ok   E1.5 seed 11: after the retry of A: state as after A
+[  141.1s] ok   E1.6 seed 11: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  141.1s] --- part 1 seed 12 leader m1 A via m4, refusals [('remove_a', 'm1'), ('stop_a', 'm2'), ('deploy_b', 'm2')], retry via m2, load 9.35 9.58 15.01
+[  146.5s] ok   E1.1 seed 12: deploy A with K via m4: 200 action created
+[  152.8s] ok   P1.0 seed 12: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  152.8s] FAIL E1.2 seed 12: remove_a with K via m1 -> 200 None 'None'
+[  152.9s] ok   E1.3 seed 12: after refused remove_a: state as after A
+[  152.9s] FAIL E1.2 seed 12: stop_a with K via m2 -> 200 None 'None'
+[  153.1s] ok   E1.3 seed 12: after refused stop_a: state as after A
+[  153.1s] ok   E1.2 seed 12: deploy_b with K via m2 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  153.2s] ok   E1.3 seed 12: after refused deploy_b: state as after A
+[  153.2s] ok   E1.4 seed 12: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  153.4s] ok   E1.5 seed 12: after the retry of A: state as after A
+[  153.4s] ok   E1.6 seed 12: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  153.4s] --- part 1 seed 13 leader m1 A via m4, refusals [('stop_a', 'm4'), ('deploy_b', 'm1'), ('remove_a', 'm1')], retry via m1, load 7.66 9.19 14.79
+[  158.8s] ok   E1.1 seed 13: deploy A with K via m4: 200 action created
+[  165.1s] ok   P1.0 seed 13: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  165.1s] FAIL E1.2 seed 13: stop_a with K via m4 -> 200 None 'None'
+[  165.3s] ok   E1.3 seed 13: after refused stop_a: state as after A
+[  165.3s] ok   E1.2 seed 13: deploy_b with K via m1 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  165.4s] ok   E1.3 seed 13: after refused deploy_b: state as after A
+[  165.5s] FAIL E1.2 seed 13: remove_a with K via m1 -> 200 None 'None'
+[  165.6s] ok   E1.3 seed 13: after refused remove_a: state as after A
+[  165.6s] ok   E1.4 seed 13: exact retry of A via m1: 200, body identical to the first answer True (891 bytes)
+[  165.7s] ok   E1.5 seed 13: after the retry of A: state as after A
+[  165.8s] ok   E1.6 seed 13: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  165.8s] --- part 1 seed 14 leader m1 A via m4, refusals [('deploy_b', 'm2'), ('remove_a', 'm4'), ('stop_a', 'm1')], retry via m1, load 6.48 8.89 14.63
+[  171.2s] ok   E1.1 seed 14: deploy A with K via m4: 200 action created
+[  177.5s] ok   P1.0 seed 14: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  177.5s] ok   E1.2 seed 14: deploy_b with K via m2 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  177.6s] ok   E1.3 seed 14: after refused deploy_b: state as after A
+[  177.7s] FAIL E1.2 seed 14: remove_a with K via m4 -> 200 None 'None'
+[  177.8s] ok   E1.3 seed 14: after refused remove_a: state as after A
+[  177.8s] FAIL E1.2 seed 14: stop_a with K via m1 -> 200 None 'None'
+[  178.0s] ok   E1.3 seed 14: after refused stop_a: state as after A
+[  178.0s] ok   E1.4 seed 14: exact retry of A via m1: 200, body identical to the first answer True (891 bytes)
+[  178.1s] ok   E1.5 seed 14: after the retry of A: state as after A
+[  178.2s] ok   E1.6 seed 14: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  178.2s] --- part 1 seed 15 leader m1 A via m1, refusals [('stop_a', 'm1'), ('remove_a', 'm1'), ('deploy_b', 'm4')], retry via m2, load 7.07 8.92 14.55
+[  183.5s] ok   E1.1 seed 15: deploy A with K via m1: 200 action created
+[  189.8s] ok   P1.0 seed 15: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  189.8s] FAIL E1.2 seed 15: stop_a with K via m1 -> 200 None 'None'
+[  190.0s] ok   E1.3 seed 15: after refused stop_a: state as after A
+[  190.0s] FAIL E1.2 seed 15: remove_a with K via m1 -> 200 None 'None'
+[  190.2s] ok   E1.3 seed 15: after refused remove_a: state as after A
+[  190.2s] ok   E1.2 seed 15: deploy_b with K via m4 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  190.4s] ok   E1.3 seed 15: after refused deploy_b: state as after A
+[  190.4s] ok   E1.4 seed 15: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  190.5s] ok   E1.5 seed 15: after the retry of A: state as after A
+[  190.6s] ok   E1.6 seed 15: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  190.6s] --- part 1 seed 16 leader m1 A via m2, refusals [('remove_a', 'm2'), ('deploy_b', 'm1'), ('stop_a', 'm2')], retry via m4, load 6.07 8.64 14.40
+[  196.0s] ok   E1.1 seed 16: deploy A with K via m2: 200 action created
+[  202.3s] ok   P1.0 seed 16: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  202.3s] FAIL E1.2 seed 16: remove_a with K via m2 -> 200 None 'None'
+[  202.5s] ok   E1.3 seed 16: after refused remove_a: state as after A
+[  202.5s] ok   E1.2 seed 16: deploy_b with K via m1 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  202.6s] ok   E1.3 seed 16: after refused deploy_b: state as after A
+[  202.7s] FAIL E1.2 seed 16: stop_a with K via m2 -> 200 None 'None'
+[  202.8s] ok   E1.3 seed 16: after refused stop_a: state as after A
+[  202.8s] ok   E1.4 seed 16: exact retry of A via m4: 200, body identical to the first answer True (891 bytes)
+[  203.0s] ok   E1.5 seed 16: after the retry of A: state as after A
+[  203.0s] ok   E1.6 seed 16: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  203.0s] --- part 1 seed 17 leader m1 A via m2, refusals [('remove_a', 'm4'), ('deploy_b', 'm4'), ('stop_a', 'm4')], retry via m4, load 6.07 8.50 14.26
+[  208.5s] ok   E1.1 seed 17: deploy A with K via m2: 200 action created
+[  214.8s] ok   P1.0 seed 17: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  214.9s] FAIL E1.2 seed 17: remove_a with K via m4 -> 200 None 'None'
+[  215.1s] ok   E1.3 seed 17: after refused remove_a: state as after A
+[  215.1s] ok   E1.2 seed 17: deploy_b with K via m4 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  215.3s] ok   E1.3 seed 17: after refused deploy_b: state as after A
+[  215.3s] FAIL E1.2 seed 17: stop_a with K via m4 -> 200 None 'None'
+[  215.5s] ok   E1.3 seed 17: after refused stop_a: state as after A
+[  215.5s] ok   E1.4 seed 17: exact retry of A via m4: 200, body identical to the first answer True (891 bytes)
+[  215.7s] ok   E1.5 seed 17: after the retry of A: state as after A
+[  215.7s] ok   E1.6 seed 17: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  215.7s] --- part 1 seed 18 leader m1 A via m4, refusals [('remove_a', 'm1'), ('deploy_b', 'm2'), ('stop_a', 'm4')], retry via m2, load 5.68 8.34 14.15
+[  221.2s] ok   E1.1 seed 18: deploy A with K via m4: 200 action created
+[  228.5s] ok   P1.0 seed 18: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  228.5s] FAIL E1.2 seed 18: remove_a with K via m1 -> 200 None 'None'
+[  228.6s] ok   E1.3 seed 18: after refused remove_a: state as after A
+[  228.7s] ok   E1.2 seed 18: deploy_b with K via m2 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  228.8s] ok   E1.3 seed 18: after refused deploy_b: state as after A
+[  228.8s] FAIL E1.2 seed 18: stop_a with K via m4 -> 200 None 'None'
+[  229.0s] ok   E1.3 seed 18: after refused stop_a: state as after A
+[  229.0s] ok   E1.4 seed 18: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  229.1s] ok   E1.5 seed 18: after the retry of A: state as after A
+[  229.2s] ok   E1.6 seed 18: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  229.2s] --- part 1 seed 19 leader m1 A via m4, refusals [('stop_a', 'm2'), ('deploy_b', 'm2'), ('remove_a', 'm4')], retry via m1, load 5.03 8.06 13.96
+[  234.6s] ok   E1.1 seed 19: deploy A with K via m4: 200 action created
+[  240.9s] ok   P1.0 seed 19: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  240.9s] FAIL E1.2 seed 19: stop_a with K via m2 -> 200 None 'None'
+[  241.1s] ok   E1.3 seed 19: after refused stop_a: state as after A
+[  241.1s] ok   E1.2 seed 19: deploy_b with K via m2 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  241.2s] ok   E1.3 seed 19: after refused deploy_b: state as after A
+[  241.3s] FAIL E1.2 seed 19: remove_a with K via m4 -> 200 None 'None'
+[  241.4s] ok   E1.3 seed 19: after refused remove_a: state as after A
+[  241.4s] ok   E1.4 seed 19: exact retry of A via m1: 200, body identical to the first answer True (891 bytes)
+[  241.6s] ok   E1.5 seed 19: after the retry of A: state as after A
+[  241.6s] ok   E1.6 seed 19: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  241.6s] --- part 1 seed 20 leader m1 A via m4, refusals [('remove_a', 'm2'), ('deploy_b', 'm4'), ('stop_a', 'm1')], retry via m1, load 4.64 7.87 13.84
+[  247.0s] ok   E1.1 seed 20: deploy A with K via m4: 200 action created
+[  253.3s] ok   P1.0 seed 20: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  253.4s] FAIL E1.2 seed 20: remove_a with K via m2 -> 200 None 'None'
+[  253.5s] ok   E1.3 seed 20: after refused remove_a: state as after A
+[  253.5s] ok   E1.2 seed 20: deploy_b with K via m4 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  253.7s] ok   E1.3 seed 20: after refused deploy_b: state as after A
+[  253.7s] FAIL E1.2 seed 20: stop_a with K via m1 -> 200 None 'None'
+[  253.8s] ok   E1.3 seed 20: after refused stop_a: state as after A
+[  253.8s] ok   E1.4 seed 20: exact retry of A via m1: 200, body identical to the first answer True (891 bytes)
+[  254.0s] ok   E1.5 seed 20: after the retry of A: state as after A
+[  254.0s] ok   E1.6 seed 20: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  254.1s] --- part 1 seed 21 leader m1 A via m4, refusals [('deploy_b', 'm2'), ('stop_a', 'm1'), ('remove_a', 'm2')], retry via m2, load 4.46 7.67 13.68
+[  259.4s] ok   E1.1 seed 21: deploy A with K via m4: 200 action created
+[  265.7s] ok   P1.0 seed 21: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  265.7s] ok   E1.2 seed 21: deploy_b with K via m2 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  265.8s] ok   E1.3 seed 21: after refused deploy_b: state as after A
+[  265.9s] FAIL E1.2 seed 21: stop_a with K via m1 -> 200 None 'None'
+[  266.0s] ok   E1.3 seed 21: after refused stop_a: state as after A
+[  266.1s] FAIL E1.2 seed 21: remove_a with K via m2 -> 200 None 'None'
+[  266.2s] ok   E1.3 seed 21: after refused remove_a: state as after A
+[  266.2s] ok   E1.4 seed 21: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  266.4s] ok   E1.5 seed 21: after the retry of A: state as after A
+[  266.5s] ok   E1.6 seed 21: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  266.5s] --- part 1 seed 22 leader m1 A via m1, refusals [('remove_a', 'm1'), ('stop_a', 'm4'), ('deploy_b', 'm1')], retry via m2, load 3.93 7.45 13.54
+[  271.9s] ok   E1.1 seed 22: deploy A with K via m1: 200 action created
+[  278.1s] ok   P1.0 seed 22: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  278.2s] FAIL E1.2 seed 22: remove_a with K via m1 -> 200 None 'None'
+[  278.3s] ok   E1.3 seed 22: after refused remove_a: state as after A
+[  278.4s] FAIL E1.2 seed 22: stop_a with K via m4 -> 200 None 'None'
+[  278.5s] ok   E1.3 seed 22: after refused stop_a: state as after A
+[  278.5s] ok   E1.2 seed 22: deploy_b with K via m1 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  278.6s] ok   E1.3 seed 22: after refused deploy_b: state as after A
+[  278.7s] ok   E1.4 seed 22: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  278.8s] ok   E1.5 seed 22: after the retry of A: state as after A
+[  278.9s] ok   E1.6 seed 22: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  278.9s] --- part 1 seed 23 leader m1 A via m2, refusals [('remove_a', 'm2'), ('stop_a', 'm2'), ('deploy_b', 'm4')], retry via m1, load 3.58 7.20 13.36
+[  284.3s] ok   E1.1 seed 23: deploy A with K via m2: 200 action created
+[  290.7s] ok   P1.0 seed 23: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  290.7s] FAIL E1.2 seed 23: remove_a with K via m2 -> 200 None 'None'
+[  290.9s] ok   E1.3 seed 23: after refused remove_a: state as after A
+[  290.9s] FAIL E1.2 seed 23: stop_a with K via m2 -> 200 None 'None'
+[  291.1s] ok   E1.3 seed 23: after refused stop_a: state as after A
+[  291.2s] ok   E1.2 seed 23: deploy_b with K via m4 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  291.3s] ok   E1.3 seed 23: after refused deploy_b: state as after A
+[  291.3s] ok   E1.4 seed 23: exact retry of A via m1: 200, body identical to the first answer True (891 bytes)
+[  291.5s] ok   E1.5 seed 23: after the retry of A: state as after A
+[  291.5s] ok   E1.6 seed 23: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  291.6s] --- part 1 seed 24 leader m1 A via m4, refusals [('stop_a', 'm1'), ('remove_a', 'm1'), ('deploy_b', 'm4')], retry via m1, load 3.80 7.13 13.27
+[  297.0s] ok   E1.1 seed 24: deploy A with K via m4: 200 action created
+[  303.2s] ok   P1.0 seed 24: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  303.2s] FAIL E1.2 seed 24: stop_a with K via m1 -> 200 None 'None'
+[  303.4s] ok   E1.3 seed 24: after refused stop_a: state as after A
+[  303.4s] FAIL E1.2 seed 24: remove_a with K via m1 -> 200 None 'None'
+[  303.5s] ok   E1.3 seed 24: after refused remove_a: state as after A
+[  303.5s] ok   E1.2 seed 24: deploy_b with K via m4 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  303.6s] ok   E1.3 seed 24: after refused deploy_b: state as after A
+[  303.7s] ok   E1.4 seed 24: exact retry of A via m1: 200, body identical to the first answer True (891 bytes)
+[  303.8s] ok   E1.5 seed 24: after the retry of A: state as after A
+[  303.8s] ok   E1.6 seed 24: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  303.8s] --- part 1 seed 25 leader m1 A via m1, refusals [('deploy_b', 'm1'), ('remove_a', 'm2'), ('stop_a', 'm1')], retry via m2, load 3.31 6.86 13.08
+[  309.2s] ok   E1.1 seed 25: deploy A with K via m1: 200 action created
+[  315.4s] ok   P1.0 seed 25: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  315.4s] ok   E1.2 seed 25: deploy_b with K via m1 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  315.5s] ok   E1.3 seed 25: after refused deploy_b: state as after A
+[  315.6s] FAIL E1.2 seed 25: remove_a with K via m2 -> 200 None 'None'
+[  315.7s] ok   E1.3 seed 25: after refused remove_a: state as after A
+[  315.7s] FAIL E1.2 seed 25: stop_a with K via m1 -> 200 None 'None'
+[  315.9s] ok   E1.3 seed 25: after refused stop_a: state as after A
+[  315.9s] ok   E1.4 seed 25: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  316.1s] ok   E1.5 seed 25: after the retry of A: state as after A
+[  316.1s] ok   E1.6 seed 25: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  316.1s] --- part 1 seed 26 leader m1 A via m1, refusals [('remove_a', 'm1'), ('deploy_b', 'm2'), ('stop_a', 'm1')], retry via m2, load 2.87 6.65 12.95
+[  321.5s] ok   E1.1 seed 26: deploy A with K via m1: 200 action created
+[  327.7s] ok   P1.0 seed 26: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  327.7s] FAIL E1.2 seed 26: remove_a with K via m1 -> 200 None 'None'
+[  327.9s] ok   E1.3 seed 26: after refused remove_a: state as after A
+[  327.9s] ok   E1.2 seed 26: deploy_b with K via m2 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  328.0s] ok   E1.3 seed 26: after refused deploy_b: state as after A
+[  328.0s] FAIL E1.2 seed 26: stop_a with K via m1 -> 200 None 'None'
+[  328.2s] ok   E1.3 seed 26: after refused stop_a: state as after A
+[  328.2s] ok   E1.4 seed 26: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  328.3s] ok   E1.5 seed 26: after the retry of A: state as after A
+[  328.3s] ok   E1.6 seed 26: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  328.4s] --- part 1 seed 27 leader m1 A via m4, refusals [('remove_a', 'm1'), ('deploy_b', 'm1'), ('stop_a', 'm2')], retry via m2, load 3.90 6.67 12.85
+[  333.7s] ok   E1.1 seed 27: deploy A with K via m4: 200 action created
+[  340.0s] ok   P1.0 seed 27: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  340.0s] FAIL E1.2 seed 27: remove_a with K via m1 -> 200 None 'None'
+[  340.1s] ok   E1.3 seed 27: after refused remove_a: state as after A
+[  340.2s] ok   E1.2 seed 27: deploy_b with K via m1 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  340.3s] ok   E1.3 seed 27: after refused deploy_b: state as after A
+[  340.3s] FAIL E1.2 seed 27: stop_a with K via m2 -> 200 None 'None'
+[  340.5s] ok   E1.3 seed 27: after refused stop_a: state as after A
+[  340.5s] ok   E1.4 seed 27: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  340.6s] ok   E1.5 seed 27: after the retry of A: state as after A
+[  340.6s] ok   E1.6 seed 27: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  340.7s] --- part 1 seed 28 leader m1 A via m1, refusals [('stop_a', 'm4'), ('remove_a', 'm2'), ('deploy_b', 'm2')], retry via m2, load 3.30 6.45 12.72
+[  346.0s] ok   E1.1 seed 28: deploy A with K via m1: 200 action created
+[  352.3s] ok   P1.0 seed 28: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  352.3s] FAIL E1.2 seed 28: stop_a with K via m4 -> 200 None 'None'
+[  352.4s] ok   E1.3 seed 28: after refused stop_a: state as after A
+[  352.5s] FAIL E1.2 seed 28: remove_a with K via m2 -> 200 None 'None'
+[  352.6s] ok   E1.3 seed 28: after refused remove_a: state as after A
+[  352.6s] ok   E1.2 seed 28: deploy_b with K via m2 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  352.7s] ok   E1.3 seed 28: after refused deploy_b: state as after A
+[  352.7s] ok   E1.4 seed 28: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  352.9s] ok   E1.5 seed 28: after the retry of A: state as after A
+[  352.9s] ok   E1.6 seed 28: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  352.9s] --- part 1 seed 29 leader m1 A via m2, refusals [('remove_a', 'm2'), ('stop_a', 'm2'), ('deploy_b', 'm1')], retry via m4, load 3.60 6.35 12.58
+[  358.3s] ok   E1.1 seed 29: deploy A with K via m2: 200 action created
+[  364.6s] ok   P1.0 seed 29: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  364.8s] FAIL E1.2 seed 29: remove_a with K via m2 -> 200 None 'None'
+[  365.0s] ok   E1.3 seed 29: after refused remove_a: state as after A
+[  365.0s] FAIL E1.2 seed 29: stop_a with K via m2 -> 200 None 'None'
+[  365.2s] ok   E1.3 seed 29: after refused stop_a: state as after A
+[  365.2s] ok   E1.2 seed 29: deploy_b with K via m1 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  365.3s] ok   E1.3 seed 29: after refused deploy_b: state as after A
+[  365.3s] ok   E1.4 seed 29: exact retry of A via m4: 200, body identical to the first answer True (891 bytes)
+[  365.5s] ok   E1.5 seed 29: after the retry of A: state as after A
+[  365.5s] ok   E1.6 seed 29: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  365.5s] --- part 1 seed 30 leader m1 A via m2, refusals [('stop_a', 'm2'), ('deploy_b', 'm1'), ('remove_a', 'm2')], retry via m1, load 3.58 6.25 12.48
+[  370.9s] ok   E1.1 seed 30: deploy A with K via m2: 200 action created
+[  377.2s] ok   P1.0 seed 30: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  377.3s] FAIL E1.2 seed 30: stop_a with K via m2 -> 200 None 'None'
+[  377.4s] ok   E1.3 seed 30: after refused stop_a: state as after A
+[  377.4s] ok   E1.2 seed 30: deploy_b with K via m1 -> 409 conflict 'Idempotency-Key was already used for a different request'
+[  377.6s] ok   E1.3 seed 30: after refused deploy_b: state as after A
+[  377.6s] FAIL E1.2 seed 30: remove_a with K via m2 -> 200 None 'None'
+[  377.8s] ok   E1.3 seed 30: after refused remove_a: state as after A
+[  377.8s] ok   E1.4 seed 30: exact retry of A via m1: 200, body identical to the first answer True (891 bytes)
+[  378.0s] ok   E1.5 seed 30: after the retry of A: state as after A
+[  378.0s] ok   E1.6 seed 30: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  378.0s] --- part 2 seed 1 leader m1: i5c01 via m1 (+12.7 ms) and i5d01 via m2 (+11.5 ms), load 4.85 6.39 12.43
+[  383.6s] ok   E2.1 seed 1: both requests in flight together: sent/answered at ms {'i5c01': [1.23, 54.95], 'i5d01': [0.0, 64.0]} (load 4.62 6.32 12.37)
+[  383.6s] FAIL E2.2 seed 1: answers {'i5c01': (200, None), 'i5d01': (200, None)}: one 200 and one conflict
+[  389.9s] ok   E2.3 seed 1: one commit: revision 60 -> 61, winner i5c01, 5 new events, loser absent
+[  390.0s] ok   E2.4 seed 1: retry of the winner via m2: 200, identical True; retry of the loser via m1: 409 conflict
+[  390.2s] ok   E2.5 seed 1: after both retries: state as after the race
+[  390.2s] --- part 2 seed 2 leader m1: i5c02 via m1 (+14.2 ms) and i5d02 via m4 (+0.8 ms), load 4.33 6.23 12.31
+[  396.0s] ok   E2.1 seed 2: both requests in flight together: sent/answered at ms {'i5d02': [0.0, 74.93], 'i5c02': [13.43, 79.91]} (load 4.06 6.14 12.25)
+[  396.0s] FAIL E2.2 seed 2: answers {'i5d02': (200, None), 'i5c02': (200, None)}: one 200 and one conflict
+[  519.9s] FAIL E2.3 seed 2: one commit: revision 62 -> 63, winner i5c02, 5 new events, loser absent: apps gained ['i5d02'] lost []; loser i5d02 exists or has containers; winner i5c02 has no app or no container; new events 5: [(258, 'app.created', 'i5d02'), (259, 'pod.scheduled', 'i5d02'), (260, 'pod.scheduled', 'i5d02')]; receipt of K differs between controllers or does not carry the winner's request hash
+[  519.9s] FAIL E2.4 seed 2: retry of the winner via m1: 409, identical False; retry of the loser via m2: 200 None
+[  520.1s] ok   E2.5 seed 2: after both retries: state as after the race
+[  520.1s] --- part 2 seed 3 leader m1: i5c03 via m2 (+8.2 ms) and i5d03 via m1 (+5.5 ms), load 2.97 5.44 11.25
+[  650.3s] ok   E2.1 seed 3: both requests in flight together: sent/answered at ms {'i5d03': [0.0, 49.56], 'i5c03': [2.66, 66.91]} (load 2.06 4.09 9.98)
+[  650.3s] FAIL E2.2 seed 3: answers {'i5d03': (200, None), 'i5c03': (200, None)}: one 200 and one conflict
+[  773.9s] FAIL E2.3 seed 3: one commit: revision 63 -> 64, winner i5c03, 5 new events, loser absent: apps gained ['i5d03'] lost []; loser i5d03 exists or has containers; winner i5c03 has no app or no container; new events 5: [(263, 'app.created', 'i5d03'), (264, 'pod.scheduled', 'i5d03'), (265, 'pod.scheduled', 'i5d03')]; receipt of K differs between controllers or does not carry the winner's request hash
+[  773.9s] FAIL E2.4 seed 3: retry of the winner via m4: 409, identical False; retry of the loser via m2: 200 None
+[  774.0s] ok   E2.5 seed 3: after both retries: state as after the race
+[  774.1s] --- part 2 seed 4 leader m1: i5c04 via m2 (+1.5 ms) and i5d04 via m4 (+5.9 ms), load 0.75 2.93 8.81
+[  903.8s] ok   E2.1 seed 4: both requests in flight together: sent/answered at ms {'i5c04': [0.0, 57.07], 'i5d04': [4.45, 68.05]} (load 1.72 2.53 7.88)
+[  903.8s] FAIL E2.2 seed 4: answers {'i5c04': (200, None), 'i5d04': (200, None)}: one 200 and one conflict
+[  909.1s] ok   E2.3 seed 4: one commit: revision 64 -> 65, winner i5c04, 5 new events, loser absent
+[  909.1s] ok   E2.4 seed 4: retry of the winner via m1: 200, identical True; retry of the loser via m1: 409 conflict
+[  909.2s] ok   E2.5 seed 4: after both retries: state as after the race
+[  909.3s] --- part 2 seed 5 leader m1: i5c05 via m4 (+11.1 ms) and i5d05 via m1 (+11.9 ms), load 1.74 2.52 7.85
+[ 1041.7s] ok   E2.1 seed 5: both requests in flight together: sent/answered at ms {'i5d05': [0.82, 85.99], 'i5c05': [0.0, 124.32]} (load 9.93 4.48 7.81)
+[ 1041.7s] FAIL E2.2 seed 5: answers {'i5d05': (200, None), 'i5c05': (200, None)}: one 200 and one conflict
+[ 1165.9s] FAIL E2.3 seed 5: one commit: revision 66 -> 67, winner i5c05, 5 new events, loser absent: apps gained ['i5d05'] lost []; loser i5d05 exists or has containers; winner i5c05 has no app or no container; new events 5: [(276, 'app.created', 'i5d05'), (277, 'pod.scheduled', 'i5d05'), (278, 'pod.scheduled', 'i5d05')]; receipt of K differs between controllers or does not carry the winner's request hash
+[ 1165.9s] FAIL E2.4 seed 5: retry of the winner via m4: 409, identical False; retry of the loser via m4: 200 None
+[ 1166.0s] ok   E2.5 seed 5: after both retries: state as after the race
+[ 1166.1s] --- part 2 seed 6 leader m1: i5c06 via m4 (+12.3 ms) and i5d06 via m2 (+7.3 ms), load 5.79 5.53 7.83

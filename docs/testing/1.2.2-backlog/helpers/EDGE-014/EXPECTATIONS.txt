@@ -1,0 +1,68 @@
+EDGE-014 expectations. Written before the counted run; the pilot (one cluster, small cases, nothing judged) fixed only the
+document shape and the snapshot tables, no number below.
+
+Reading of the record (names not covered by the README tables are listed first)
+  R1  "Simulated cluster, 3 voters" and "apps.list() and the event count": run on the live cluster with 3 controllers
+      (m1, m2, m4; the leader is read from `cluster status` at the start), as decided for the run (INPROCESS).
+  R2  `apps.deploy` is `cluster.deploy` (README table). `nca app deploy -f FILE` is `nca deploy -f FILE` on 1.2.2 (there is
+      no `nca app deploy`; the table has no row for it). `expected_revision` is not used: a deploy takes no precondition.
+  R3  "a new generation" is read as every one of: the cluster revision, the app's `version`, the stored `resource.generation`
+      and `app_decl.revision` of the app, the pods' `generation` and ids, and the stored deployment rows.
+  R4  "the event count": count and highest id of `GET /v3/events` (all pages) and the count and highest seq of the stored
+      `event` table of each controller.
+      Amended after the pilot, before the counted run: the pilot (load average 20 to 30 on the host) showed events made by
+      the clock and the load and not by any call: `machine.idle` (the worker with no work) and `machine.suspected` (a
+      controller late on its heartbeat), and with them the stored `event_seq` and `machine_*` rows of `state_meta`. They are
+      left out of the comparison and counted apart (keys ending `_info`, in steps.jsonl). Every other event, every other
+      stored row and the cluster revision are compared as written.
+  R4b A deploy that is expected to commit and is answered 504 `unknown_outcome` (a leader change under load) tells nothing
+      about the limit: it is repeated once with the same Idempotency-Key, both answers are logged, and the judged line is
+      the repeat. Refusals (400) are never repeated.
+  R5  "A deploy body" is the bytes of the HTTP request body of `POST /v3/deploy`, counted before the call (Content-Length).
+      The SDK body is measured in the SDK's own encoder (`_encode_body`). For the CLI the body is not the file: the CLI parses
+      the file and sends `{"adopt":[],"dry_run":false,"refresh_images":false,"resources":[...],"review_token":null}`; its body
+      size is computed from the file and checked against the daemon's answer, and both the file size and the body size are tried.
+  R6  "environment entry of exactly 131,072 bytes" is `len(NAME) + 1 + len(value in UTF-8) + 1` = 131072 (the daemon's rule,
+      v2/validate/mod.rs `MAX_EXEC_STRING`, COR-041, PYEDGE-007). The value holds multi-byte characters.
+  R7  Left out for release 1.2.3: nothing (the record does not touch usage, prices or costs).
+
+Part A: deploy bodies (3 controllers: leader and both followers; raw HTTPS, one SDK and one CLI case at the leader)
+  A1  Raw, through each of the 3 controllers k: a body of exactly 4,194,304 bytes (9 apps, `scale` 0, each with 4 env entries
+      of 131,000-byte values except the last, which is tuned) is answered 200 with a deployment; the cluster revision rises
+      by exactly 1; `apps.list` gains exactly the document's apps; each app read back through all 3 controllers has its env
+      entries equal in sha256 to what was sent; the stored state of the 3 controllers is equal after it.
+  A2  Raw, through each controller: two bodies of exactly 4,194,305 bytes (the same document with one more character in the
+      last env value, and the 4,194,304 document with one trailing space) are answered 400 with code `invalid`, sent BEFORE the
+      4,194,304 twin of that controller. After each: the cluster revision, `apps.list` (ids and bytes), the event count (API and
+      stored) and the stored state hashes of m1, m2, m4 equal the values before the call, and the 3 controllers agree.
+  A3  SDK `cluster.deploy(*apps)` at the leader: body of exactly 4,194,304 bytes (measured) commits a revision; the same apps
+      with one more byte raise exactly `ValidationError` (status 400, code `invalid`) with the state equal to before.
+  A4  CLI `nca deploy -f` from the host at the leader: a file whose sent body is exactly 4,194,304 bytes is applied (exit 0);
+      one whose sent body is 4,194,305 bytes exits 1 with `error: invalid: ...` and the state equal to before. Beside the
+      record: the file of exactly 4,194,304 bytes (sent body larger by the CLI's added fields) and the file of 4,194,305 bytes
+      (refused by the CLI) are tried and reported as seen, not judged against a prediction.
+  A5  4,194,303 and 4,194,304 on raw at the leader are both answered 200 (a lower neighbour), only with the second revision
+      of the leader's apps.
+
+Part B: environment entry (3 pods on the 3 VMs m1, m2, m4 or where they land; worker m3 included if a pod lands there)
+  B1  SDK `cluster.deploy` of app e14-env (scale 3, busybox, entry EDGE14_ENTRY of exactly 131,072 bytes): accepted; 3 pods
+      ready; in each of the 3 containers `docker exec ... printenv EDGE14_ENTRY | sha256sum` equals sha256(value + "\n") and
+      `wc -c` is len(value)+1; the container's own startup log line (sha256 of printenv) equals it too; `apps.get` returns the
+      value byte for byte. Same for a raw deploy at follower m2 (scale 1, app e14-env-raw) and for `nca deploy -f` (scale 1,
+      app e14-env-cli).
+  B2  Entry of 131,073 bytes (one byte more, ASCII) on the existing app e14-env: raw at each of the 3 controllers, SDK at the
+      leader, CLI at the leader, 5 refusals: 400 `invalid`, path `resources[0].env["EDGE14_ENTRY"]`, message "at most 131072";
+      SDK raises exactly `ValidationError`, CLI exit 1 `error: invalid:`. After each: revision, app version, `resource.generation`,
+      `app_decl.revision`, pod ids and generations, deployment rows, event count and the stored hashes of the 3 controllers equal
+      to before; Docker's event stream of the 4 machines has 0 container events in the window; 0 `pod.failed` events since the
+      pods were ready.
+  B3  The same 131,073-byte entry on a new app id (e14-env-new): 5 refusals as in B2; `GET /v3/apps/e14-env-new` answers 404 on
+      the 3 controllers; no container with that name on any machine.
+  B4  Boundary table with `dry_run` (beside the record), name lengths 1, 13, 64: entry 131,072 answers 200, 131,073 answers 400
+      `invalid`.
+
+Negative control: the build `mut-EDGE-014` (helpers/EDGE-014/no-env-length-check.patch), the same check, fresh cluster.
+  C1  The B2 and B3 calls with 131,073 bytes are accepted (200) instead of 400; the changed state shows in B2 (a new revision).
+  C2  The container then fails to start: a pod of the app in state `failed` or a `pod.failed` event, or Docker errors
+      ("argument list too long"), read after the call for 60 s.
+  C3  The check fails on B2 and B3 lines. Part A lines (body size) are not affected by that mutant and pass on it.
