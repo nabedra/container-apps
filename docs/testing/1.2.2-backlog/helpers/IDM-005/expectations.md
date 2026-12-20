@@ -48,3 +48,7 @@ A daemon built from `daemon/src/state/apply.rs` at `2d68f36e` with the request-h
 ## Not tested
 
 Anything about `usage.query`, `usage.costs`, prices or price sheets (none in this record). Different tokens with one key (the record says "of the same token"). A third request kind sharing a key with a request of another token. Duplicated proposals.
+
+## Addendum to the negative control (written while control 1 was running, before control 2 ran)
+
+The first 24 refusals of control 1 showed that `deploy_b` with K is still answered `409 conflict` by the mutant of `apply.rs`, while `:stop` and `DELETE` with K are answered 200. The cause is a second check of the same rule in the deploy front door, `receipt()` in `daemon/src/api/v2/deploy.rs` (line 109 at `2d68f36e`), which compares the stored request hash before the entry is proposed. A daemon "whose key check ignores the request hash" has both checks without the hash, so control 1 does not fully build the daemon the record names. It is kept and reported as it ran. Control 2 is a second mutant, `ignore-request-hash-both.patch`, that removes the hash comparison in `apply.rs` and in `receipt()`. Expected on control 2, set now: E1.2 fails for all 90 refusals (each answered 200 with A's stored response), E1.3 and E1.5 hold, E2.2 fails for the second request of each of the 30 seeds (answered 200), E2.3 holds (one commit). Control 2 runs parts 1 and 2 with 30 seeds each, as control 1.

@@ -1,0 +1,27 @@
+records: part 1 30, part 2 30, part 3 3
+part 1 refusals (kind, status, code): {('remove_a', 409, 'conflict'): 30, ('stop_a', 409, 'conflict'): 30, ('deploy_b', 409, 'conflict'): 30}
+part 1 refusals equal to S_A: 90 of 90
+part 1 retry: Counter({(200, True): 30})
+part 1 leaders: {'m4': 30} first controller: {'m1': 10, 'm4': 12, 'm2': 8}
+part 1 refusal controllers: {'m2': 29, 'm4': 23, 'm1': 38}
+part 1 retry controllers: {'m4': 9, 'm2': 12, 'm1': 9}
+part 1 refusal order of kinds, first: {'remove_a': 15, 'deploy_b': 4, 'stop_a': 11}
+part 1 refusal time ms: min 2.1, median 29.1, max 4198.3
+part 1 cluster revision after A (min, max): 19 77
+part 1 same revision/events/receipts after every refusal as S_A: True
+part 1 loads (start of each seed): min 19.36 max 31.63
+part 2 pairs (A via, B via): {('m1', 'm2'): 5, ('m1', 'm4'): 5, ('m2', 'm1'): 5, ('m2', 'm4'): 5, ('m4', 'm1'): 5, ('m4', 'm2'): 5}
+part 2 leaders: {'m4': 16, 'm1': 14}
+part 2 overlap: 30 of 30
+part 2 winner was the request sent first: 21, the one sent second: 9
+part 2 winner came through the leader: 12 of 30
+part 2 gap between the two sends ms: min 0.22, max 14.77
+part 2 time both were in flight ms: min 26.4, median 92.4, max 1789.9
+part 2 answers: {((200, None), (409, 'conflict')): 30}
+part 2 new events per commit (min, max): 5 5
+part 2 revision +1 each: True
+part 2 retries (winner status, identical; loser status, code): {((200, True), (409, 'conflict')): 30}
+part 2 loads: min 6.74 max 53.45
+part 3 round 1 old leader m4 new leader m1 B status 409 events at S_A [606, 606] at end [606, 606] revision 139 -> 139
+part 3 round 2 old leader m1 new leader m2 B status 409 events at S_A [614, 614] at end [615, 615] revision 141 -> 141
+part 3 round 3 old leader m2 new leader m1 B status 409 events at S_A [623, 623] at end [623, 623] revision 143 -> 143

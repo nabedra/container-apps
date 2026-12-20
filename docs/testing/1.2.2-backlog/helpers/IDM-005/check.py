@@ -480,7 +480,8 @@ def part2(seed: int) -> None:
     expect("E2.5", not d, f"seed {seed}: after both retries: state as after the race{(': ' + d) if d else ''}")
     rec.update({"S0": tally_line(s0), "S1": tally_line(s1), "S2": tally_line(s2), "new_events": len(new_events),
                 "retry_winner": [rw.status, rw.body == res[win].body], "retry_loser": [rl.status, el.get("code")]})
-    remove_app(X, win, f"idm005-{TAG}-2-{seed:02d}-rm")
+    for app in (C, D):  # the loser is 404; on a daemon that answers both 200, either may be the one that exists
+        remove_app(X, app, f"idm005-{TAG}-2-{seed:02d}-rm-{app}")
     rec["load_end"] = load()
     raw(rec)
 
