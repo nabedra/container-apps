@@ -1,0 +1,33 @@
+== negative control: a copy of the SDK whose errors.py maps unavailable to TransportError ==
+--- sdk/python/src/nabedra_container_apps/errors.py	2026-12-16 17:05:05.808980719 +0000
++++ /home/dev/nca123/rel/mut-PYCMP-002/nabedra_container_apps/errors.py	2026-12-20 15:32:11.759177575 +0000
+@@ -173,7 +173,7 @@
+     "forbidden": ForbiddenError,
+     "not_found": NotFoundError,
+     "conflict": ConflictError,
+-    "unavailable": UnavailableError,
++    "unavailable": TransportError,
+     "incompatible_api": UnavailableError,
+     "unknown_outcome": UnknownOutcomeError,
+     "cursor_expired": CursorExpiredError,
+scripted control exit code 1 (must not be 0)
+CONTROL failing set equals the set of expectations.md (unavailable rows of S1, S3 and S4b; S1a on R4..R10; S1b classes-with-one-code): True
+  failing and not expected: []
+  expected and not failing: []
+FAIL: 22 failing
+live: control
+live control exit code 1 (must not be 0)
+     info: curl's own ids: header req_f2325225a9504aafa05e794de2483d55, body req_f2325225a9504aafa05e794de2483d55; header==body True; differs from the SDK's True
+CASE L6c: (reported) apps.get (read) with 2 of 3 controllers stopped: the last answer was to GET /v3/apps/pycmp2-app; raised TransportError code=unavailable status=503 rid=req_0ee17a21a80346b9891db7495f1b83b4; proxy answers 2, last 503 hdr-id req_0ee17a21a80346b9891db7495f1b83b4 body-id req_0ee17a21a80346b9891db7495f1b83b4; curl 503 unavailable hdr-id req_8bbe45e28e204da8908ab17de8879c24 body-id req_8bbe45e28e204da8908ab17de8879c24; 10.5 s; load 8.37 11.79 12.44
+L6c: curl answered 503 unavailable; SDK raised TransportError (class for that code: UnavailableError)
+FAIL L6c: the read's class follows curl's code
+L6: systemctl start nca on m1 and m4
+ok   no case changed the app
+cluster revision before 12 after 12
+ok   the refused deploy of L5 committed nothing
+journals of m1, m2, m4: 1 of 28 request ids named in the daemons' logs
+load at the end: 8.82 11.83 12.44; uptime: 15:37:15 up 16:20,  1 user,  load average: 8.82, 11.83, 12.44
+FAIL: 3 failing
+  FAILED: L6a: the SDK raises exactly UnavailableError: raised TransportError: no leader
+  FAILED: L6b: the SDK raises exactly UnavailableError: raised TransportError: no leader
+  FAILED: L6c: the read's class follows curl's code
