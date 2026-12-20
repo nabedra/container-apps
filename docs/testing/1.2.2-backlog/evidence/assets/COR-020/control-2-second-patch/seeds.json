@@ -1,0 +1,762 @@
+[
+ {
+  "seed": 1,
+  "app": "c20-s01",
+  "load_start": "10.28",
+  "t_start": 1797786729.4885185,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 1,
+  "current_version": 2,
+  "version2_on_all_controllers": true,
+  "revision_before": 2,
+  "app_count_before": 1,
+  "leader_after": "m1",
+  "revision_after": 2,
+  "app_count_after": 1,
+  "app_version_after": [
+   2,
+   2,
+   2
+  ],
+  "load_end": "9.85",
+  "t_end": 1797786735.6582913,
+  "order_head": [
+   "conflict",
+   "forbidden",
+   "conflict",
+   "conflict",
+   "forbidden",
+   "invalid",
+   "conflict",
+   "unauthenticated",
+   "forbidden",
+   "conflict"
+  ]
+ },
+ {
+  "seed": 2,
+  "app": "c20-s02",
+  "load_start": "9.85",
+  "t_start": 1797786735.658506,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 3,
+  "current_version": 4,
+  "version2_on_all_controllers": true,
+  "revision_before": 4,
+  "app_count_before": 2,
+  "leader_after": "m1",
+  "revision_after": 4,
+  "app_count_after": 2,
+  "app_version_after": [
+   4,
+   4,
+   4
+  ],
+  "load_end": "9.46",
+  "t_end": 1797786741.772333,
+  "order_head": [
+   "not_found",
+   "unauthenticated",
+   "conflict",
+   "unauthenticated",
+   "unauthenticated",
+   "forbidden",
+   "forbidden",
+   "unauthenticated",
+   "invalid",
+   "unauthenticated"
+  ]
+ },
+ {
+  "seed": 3,
+  "app": "c20-s03",
+  "load_start": "9.46",
+  "t_start": 1797786741.7726288,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 5,
+  "current_version": 6,
+  "version2_on_all_controllers": true,
+  "revision_before": 6,
+  "app_count_before": 3,
+  "leader_after": "m1",
+  "revision_after": 6,
+  "app_count_after": 3,
+  "app_version_after": [
+   6,
+   6,
+   6
+  ],
+  "load_end": "9.35",
+  "t_end": 1797786747.8941777,
+  "order_head": [
+   "forbidden",
+   "forbidden",
+   "not_found",
+   "unauthenticated",
+   "invalid",
+   "invalid",
+   "not_found",
+   "invalid",
+   "forbidden",
+   "unauthenticated"
+  ]
+ },
+ {
+  "seed": 4,
+  "app": "c20-s04",
+  "load_start": "9.35",
+  "t_start": 1797786747.8947043,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 7,
+  "current_version": 8,
+  "version2_on_all_controllers": true,
+  "revision_before": 8,
+  "app_count_before": 4,
+  "leader_after": "m1",
+  "revision_after": 8,
+  "app_count_after": 4,
+  "app_version_after": [
+   8,
+   8,
+   8
+  ],
+  "load_end": "8.76",
+  "t_end": 1797786753.7946527,
+  "order_head": [
+   "invalid",
+   "not_found",
+   "forbidden",
+   "unauthenticated",
+   "unauthenticated",
+   "unauthenticated",
+   "invalid",
+   "conflict",
+   "not_found",
+   "not_found"
+  ]
+ },
+ {
+  "seed": 5,
+  "app": "c20-s05",
+  "load_start": "8.76",
+  "t_start": 1797786753.795224,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 9,
+  "current_version": 10,
+  "version2_on_all_controllers": true,
+  "revision_before": 10,
+  "app_count_before": 5,
+  "leader_after": "m1",
+  "revision_after": 10,
+  "app_count_after": 5,
+  "app_version_after": [
+   10,
+   10,
+   10
+  ],
+  "load_end": "8.17",
+  "t_end": 1797786759.8553681,
+  "order_head": [
+   "forbidden",
+   "invalid",
+   "forbidden",
+   "unauthenticated",
+   "not_found",
+   "forbidden",
+   "conflict",
+   "forbidden",
+   "forbidden",
+   "forbidden"
+  ]
+ },
+ {
+  "seed": 6,
+  "app": "c20-s06",
+  "load_start": "8.17",
+  "t_start": 1797786759.8558095,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 11,
+  "current_version": 12,
+  "version2_on_all_controllers": true,
+  "revision_before": 12,
+  "app_count_before": 6,
+  "leader_after": "m1",
+  "revision_after": 12,
+  "app_count_after": 6,
+  "app_version_after": [
+   12,
+   12,
+   12
+  ],
+  "load_end": "7.67",
+  "t_end": 1797786766.1309435,
+  "order_head": [
+   "conflict",
+   "unauthenticated",
+   "not_found",
+   "forbidden",
+   "conflict",
+   "conflict",
+   "forbidden",
+   "conflict",
+   "invalid",
+   "unauthenticated"
+  ]
+ },
+ {
+  "seed": 7,
+  "app": "c20-s07",
+  "load_start": "7.67",
+  "t_start": 1797786766.1314125,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 13,
+  "current_version": 14,
+  "version2_on_all_controllers": true,
+  "revision_before": 14,
+  "app_count_before": 7,
+  "leader_after": "m1",
+  "revision_after": 14,
+  "app_count_after": 7,
+  "app_version_after": [
+   14,
+   14,
+   14
+  ],
+  "load_end": "7.38",
+  "t_end": 1797786771.6885793,
+  "order_head": [
+   "unauthenticated",
+   "not_found",
+   "not_found",
+   "not_found",
+   "not_found",
+   "invalid",
+   "invalid",
+   "invalid",
+   "unauthenticated",
+   "forbidden"
+  ]
+ },
+ {
+  "seed": 8,
+  "app": "c20-s08",
+  "load_start": "7.38",
+  "t_start": 1797786771.6892123,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 15,
+  "current_version": 16,
+  "version2_on_all_controllers": true,
+  "revision_before": 16,
+  "app_count_before": 8,
+  "leader_after": "m1",
+  "revision_after": 16,
+  "app_count_after": 8,
+  "app_version_after": [
+   16,
+   16,
+   16
+  ],
+  "load_end": "7.43",
+  "t_end": 1797786778.1029315,
+  "order_head": [
+   "forbidden",
+   "invalid",
+   "conflict",
+   "not_found",
+   "unauthenticated",
+   "unauthenticated",
+   "unauthenticated",
+   "forbidden",
+   "not_found",
+   "invalid"
+  ]
+ },
+ {
+  "seed": 9,
+  "app": "c20-s09",
+  "load_start": "7.43",
+  "t_start": 1797786778.10357,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 17,
+  "current_version": 18,
+  "version2_on_all_controllers": true,
+  "revision_before": 18,
+  "app_count_before": 9,
+  "leader_after": "m1",
+  "revision_after": 18,
+  "app_count_after": 9,
+  "app_version_after": [
+   18,
+   18,
+   18
+  ],
+  "load_end": "6.91",
+  "t_end": 1797786783.8664932,
+  "order_head": [
+   "forbidden",
+   "forbidden",
+   "conflict",
+   "conflict",
+   "invalid",
+   "forbidden",
+   "invalid",
+   "unauthenticated",
+   "not_found",
+   "conflict"
+  ]
+ },
+ {
+  "seed": 10,
+  "app": "c20-s10",
+  "load_start": "6.91",
+  "t_start": 1797786783.867231,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 19,
+  "current_version": 20,
+  "version2_on_all_controllers": true,
+  "revision_before": 20,
+  "app_count_before": 10,
+  "leader_after": "m1",
+  "revision_after": 20,
+  "app_count_after": 10,
+  "app_version_after": [
+   20,
+   20,
+   20
+  ],
+  "load_end": "6.16",
+  "t_end": 1797786789.5194395,
+  "order_head": [
+   "not_found",
+   "forbidden",
+   "invalid",
+   "unauthenticated",
+   "not_found",
+   "forbidden",
+   "not_found",
+   "invalid",
+   "unauthenticated",
+   "unauthenticated"
+  ]
+ },
+ {
+  "seed": 11,
+  "app": "c20-s11",
+  "load_start": "6.16",
+  "t_start": 1797786789.5204306,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 21,
+  "current_version": 22,
+  "version2_on_all_controllers": true,
+  "revision_before": 22,
+  "app_count_before": 11,
+  "leader_after": "m1",
+  "revision_after": 22,
+  "app_count_after": 11,
+  "app_version_after": [
+   22,
+   22,
+   22
+  ],
+  "load_end": "5.74",
+  "t_end": 1797786795.305417,
+  "order_head": [
+   "not_found",
+   "unauthenticated",
+   "forbidden",
+   "forbidden",
+   "not_found",
+   "unauthenticated",
+   "forbidden",
+   "unauthenticated",
+   "invalid",
+   "not_found"
+  ]
+ },
+ {
+  "seed": 12,
+  "app": "c20-s12",
+  "load_start": "5.74",
+  "t_start": 1797786795.3061604,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 23,
+  "current_version": 24,
+  "version2_on_all_controllers": true,
+  "revision_before": 24,
+  "app_count_before": 12,
+  "leader_after": "m1",
+  "revision_after": 24,
+  "app_count_after": 12,
+  "app_version_after": [
+   24,
+   24,
+   24
+  ],
+  "load_end": "6.25",
+  "t_end": 1797786800.8851116,
+  "order_head": [
+   "invalid",
+   "conflict",
+   "conflict",
+   "forbidden",
+   "invalid",
+   "conflict",
+   "not_found",
+   "conflict",
+   "unauthenticated",
+   "conflict"
+  ]
+ },
+ {
+  "seed": 13,
+  "app": "c20-s13",
+  "load_start": "6.25",
+  "t_start": 1797786800.8859358,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 25,
+  "current_version": 26,
+  "version2_on_all_controllers": true,
+  "revision_before": 26,
+  "app_count_before": 13,
+  "leader_after": "m1",
+  "revision_after": 26,
+  "app_count_after": 13,
+  "app_version_after": [
+   26,
+   26,
+   26
+  ],
+  "load_end": "5.99",
+  "t_end": 1797786807.1047187,
+  "order_head": [
+   "not_found",
+   "forbidden",
+   "conflict",
+   "invalid",
+   "not_found",
+   "unauthenticated",
+   "forbidden",
+   "unauthenticated",
+   "unauthenticated",
+   "forbidden"
+  ]
+ },
+ {
+  "seed": 14,
+  "app": "c20-s14",
+  "load_start": "5.99",
+  "t_start": 1797786807.1056194,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 27,
+  "current_version": 28,
+  "version2_on_all_controllers": true,
+  "revision_before": 28,
+  "app_count_before": 14,
+  "leader_after": "m1",
+  "revision_after": 28,
+  "app_count_after": 14,
+  "app_version_after": [
+   28,
+   28,
+   28
+  ],
+  "load_end": "5.75",
+  "t_end": 1797786813.1892772,
+  "order_head": [
+   "forbidden",
+   "forbidden",
+   "conflict",
+   "unauthenticated",
+   "unauthenticated",
+   "invalid",
+   "unauthenticated",
+   "unauthenticated",
+   "forbidden",
+   "invalid"
+  ]
+ },
+ {
+  "seed": 15,
+  "app": "c20-s15",
+  "load_start": "5.75",
+  "t_start": 1797786813.191196,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 29,
+  "current_version": 30,
+  "version2_on_all_controllers": true,
+  "revision_before": 30,
+  "app_count_before": 15,
+  "leader_after": "m1",
+  "revision_after": 30,
+  "app_count_after": 15,
+  "app_version_after": [
+   30,
+   30,
+   30
+  ],
+  "load_end": "6.09",
+  "t_end": 1797786819.922121,
+  "order_head": [
+   "unauthenticated",
+   "conflict",
+   "invalid",
+   "not_found",
+   "not_found",
+   "conflict",
+   "conflict",
+   "unauthenticated",
+   "conflict",
+   "unauthenticated"
+  ]
+ },
+ {
+  "seed": 16,
+  "app": "c20-s16",
+  "load_start": "6.09",
+  "t_start": 1797786819.9231033,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 31,
+  "current_version": 32,
+  "version2_on_all_controllers": true,
+  "revision_before": 32,
+  "app_count_before": 16,
+  "leader_after": "m1",
+  "revision_after": 32,
+  "app_count_after": 16,
+  "app_version_after": [
+   32,
+   32,
+   32
+  ],
+  "load_end": "5.84",
+  "t_end": 1797786826.7866056,
+  "order_head": [
+   "forbidden",
+   "conflict",
+   "not_found",
+   "conflict",
+   "forbidden",
+   "conflict",
+   "forbidden",
+   "unauthenticated",
+   "forbidden",
+   "conflict"
+  ]
+ },
+ {
+  "seed": 17,
+  "app": "c20-s17",
+  "load_start": "5.84",
+  "t_start": 1797786826.7882535,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 33,
+  "current_version": 34,
+  "version2_on_all_controllers": true,
+  "revision_before": 34,
+  "app_count_before": 17,
+  "leader_after": "m1",
+  "revision_after": 34,
+  "app_count_after": 17,
+  "app_version_after": [
+   34,
+   34,
+   34
+  ],
+  "load_end": "5.45",
+  "t_end": 1797786833.293728,
+  "order_head": [
+   "invalid",
+   "conflict",
+   "unauthenticated",
+   "unauthenticated",
+   "invalid",
+   "unauthenticated",
+   "not_found",
+   "not_found",
+   "not_found",
+   "unauthenticated"
+  ]
+ },
+ {
+  "seed": 18,
+  "app": "c20-s18",
+  "load_start": "5.45",
+  "t_start": 1797786833.2948544,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 35,
+  "current_version": 36,
+  "version2_on_all_controllers": true,
+  "revision_before": 36,
+  "app_count_before": 18,
+  "leader_after": "m1",
+  "revision_after": 36,
+  "app_count_after": 18,
+  "app_version_after": [
+   36,
+   36,
+   36
+  ],
+  "load_end": "5.25",
+  "t_end": 1797786839.1677978,
+  "order_head": [
+   "unauthenticated",
+   "unauthenticated",
+   "conflict",
+   "not_found",
+   "unauthenticated",
+   "not_found",
+   "invalid",
+   "forbidden",
+   "conflict",
+   "not_found"
+  ]
+ },
+ {
+  "seed": 19,
+  "app": "c20-s19",
+  "load_start": "5.25",
+  "t_start": 1797786839.169144,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 37,
+  "current_version": 38,
+  "version2_on_all_controllers": true,
+  "revision_before": 38,
+  "app_count_before": 19,
+  "leader_after": "m1",
+  "revision_after": 38,
+  "app_count_after": 19,
+  "app_version_after": [
+   38,
+   38,
+   38
+  ],
+  "load_end": "5.62",
+  "t_end": 1797786845.0375175,
+  "order_head": [
+   "forbidden",
+   "forbidden",
+   "conflict",
+   "forbidden",
+   "invalid",
+   "unauthenticated",
+   "forbidden",
+   "conflict",
+   "unauthenticated",
+   "not_found"
+  ]
+ },
+ {
+  "seed": 20,
+  "app": "c20-s20",
+  "load_start": "5.62",
+  "t_start": 1797786845.03946,
+  "leader": "m1",
+  "followers": [
+   "m2",
+   "m4"
+  ],
+  "stale_version": 39,
+  "current_version": 40,
+  "version2_on_all_controllers": true,
+  "revision_before": 40,
+  "app_count_before": 20,
+  "leader_after": "m1",
+  "revision_after": 40,
+  "app_count_after": 20,
+  "app_version_after": [
+   40,
+   40,
+   40
+  ],
+  "load_end": "5.33",
+  "t_end": 1797786850.649924,
+  "order_head": [
+   "forbidden",
+   "forbidden",
+   "conflict",
+   "not_found",
+   "conflict",
+   "not_found",
+   "invalid",
+   "not_found",
+   "invalid",
+   "conflict"
+  ]
+ }
+]

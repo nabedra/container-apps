@@ -1,0 +1,748 @@
+checks 1620, failing 674
+  S # holds a machine record with its install_id: 0 pass, 19 fail
+  S # leaves (exit 0): 20 pass, 0 fail
+  S # no longer listed: 20 pass, 0 fail
+  S # received the freed block 100.64.0.16/29: 0 pass, 4 fail
+  S # received the freed block 100.64.0.24/29: 0 pass, 8 fail
+  S # received the freed block 100.64.0.8/29: 0 pass, 7 fail
+  S #'s own network subnet is the freed block: 0 pass, 19 fail
+  S `nca machines` shows 4 active, the leaver replaced by #: 0 pass, 19 fail
+  S a1 `nca machines` on # shows 4 active machines: 20 pass, 0 fail
+  S a1 error code is conflict: 20 pass, 0 fail
+  S a1 error names the pod CIDR: 20 pass, 0 fail
+  S a1 install_id is a uuid: 20 pass, 0 fail
+  S a1 machines of the API unchanged #: 20 pass, 0 fail
+  S a1 no event written: 20 pass, 0 fail
+  S a1 refused (exit code not 0): 20 pass, 0 fail
+  S a1 same result as a1 (code, message): 20 pass, 0 fail
+  S a1 stored machine rows of # unchanged #: 60 pass, 0 fail
+  S a1 stored token table of # unchanged: 0 pass, 60 fail
+  S a1 stored uses_left of the invite on # is 2: 0 pass, 60 fail
+  S a1 the refused machine is not enrolled: 20 pass, 0 fail
+  S a1 token table of the API unchanged: 0 pass, 20 fail
+  S a1 uses_left of the invite is 2 (API): 0 pass, 20 fail
+  S a2 `nca machines` on # shows 4 active machines: 20 pass, 0 fail
+  S a2 error code is conflict: 20 pass, 0 fail
+  S a2 error names the pod CIDR: 20 pass, 0 fail
+  S a2 machines of the API unchanged #: 20 pass, 0 fail
+  S a2 no event written: 20 pass, 0 fail
+  S a2 refused (exit code not 0): 20 pass, 0 fail
+  S a2 same install_id as a1: 20 pass, 0 fail
+  S a2 same result as a1 (code, message): 20 pass, 0 fail
+  S a2 stored machine rows of # unchanged #: 60 pass, 0 fail
+  S a2 stored token table of # unchanged: 0 pass, 60 fail
+  S a2 stored uses_left of the invite on # is 2: 0 pass, 60 fail
+  S a2 the refused machine is not enrolled: 20 pass, 0 fail
+  S a2 token table of the API unchanged: 0 pass, 20 fail
+  S a2 uses_left of the invite is 2 (API): 0 pass, 20 fail
+  S a3 `nca machines` on # shows 4 active machines: 20 pass, 0 fail
+  S a3 error code is conflict: 0 pass, 20 fail
+  S a3 error names the pod CIDR: 0 pass, 20 fail
+  S a3 machines of the API unchanged #: 20 pass, 0 fail
+  S a3 no event written: 20 pass, 0 fail
+  S a3 refused (exit code not 0): 20 pass, 0 fail
+  S a3 same install_id as a1: 20 pass, 0 fail
+  S a3 same result as a1 (code, message): 0 pass, 20 fail
+  S a3 stored machine rows of # unchanged #: 60 pass, 0 fail
+  S a3 stored token table of # unchanged: 0 pass, 60 fail
+  S a3 stored uses_left of the invite on # is 2: 0 pass, 60 fail
+  S a3 the refused machine is not enrolled: 20 pass, 0 fail
+  S a3 token table of the API unchanged: 0 pass, 20 fail
+  S a3 uses_left of the invite is 2 (API): 0 pass, 20 fail
+  S a4 join of # succeeds: 0 pass, 20 fail
+  S baseline: 40 pass, 0 fail
+  S every machine's own network subnet equals its block: 20 pass, 0 fail
+  S fleet reset (5 machines idle): 20 pass, 0 fail
+  S four active machines: 20 pass, 0 fail
+  S four active machines after the join: 0 pass, 19 fail
+  S invite(max_uses=2) has uses_left 2: 20 pass, 0 fail
+  S join of # as controller via #: 40 pass, 0 fail
+  S join of # as worker via #: 20 pass, 0 fail
+  S stored machine rows of # no longer hold #: 46 pass, 0 fail
+  S the 4 machines hold the 4 distinct blocks of /27: 20 pass, 0 fail
+  S uses_left of the invite is 1 (charged once): 0 pass, 19 fail
+seeds: 19
+seconds per seed: min 147.1 max 153.7 sum 2867
+leavers (role, leader at the time of the draw): Counter({('controller', False): 14, ('worker', False): 5})
+controllers per seed: Counter({3: 19})
+refusal peers: each seed used Counter({3: 19}) different controllers
+a1 message has the CIDR value: Counter({False: 19})
+a1/a2/a3 seconds: [0.72, 0.73, 0.72, 0.68, 0.7] ...
+leave seconds: [4.09, 4.11, 4.17, 4.18, 6.14, 6.15, 6.18, 6.24, 6.24, 6.24, 6.25, 6.27, 6.34, 6.35, 6.36, 6.38, 6.38, 6.52, 6.67]
+messages: Counter({'the pod CIDR has no free machine block': 19})
+freed block == m5 block: 0 of 19
+load at start/end of the seeds: [('21.05', '8.06'), ('8.06', '16.90'), ('16.90', '5.75')] ...
+FAIL S 1 a1 uses_left of the invite is 2 (API) 1
+FAIL S 1 a1 token table of the API unchanged 
+FAIL S 1 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 1 a1 stored token table of m1 unchanged b654c47e130b55a0
+FAIL S 1 a1 stored uses_left of the invite on m2 is 2 1
+FAIL S 1 a1 stored token table of m2 unchanged b654c47e130b55a0
+FAIL S 1 a1 stored uses_left of the invite on m4 is 2 1
+FAIL S 1 a1 stored token table of m4 unchanged b654c47e130b55a0
+FAIL S 1 a2 uses_left of the invite is 2 (API) 0
+FAIL S 1 a2 token table of the API unchanged 
+FAIL S 1 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 1 a2 stored token table of m1 unchanged 275862e2c092e027
+FAIL S 1 a2 stored uses_left of the invite on m2 is 2 0
+FAIL S 1 a2 stored token table of m2 unchanged 275862e2c092e027
+FAIL S 1 a2 stored uses_left of the invite on m4 is 2 0
+FAIL S 1 a2 stored token table of m4 unchanged 275862e2c092e027
+FAIL S 1 a3 error code is conflict unauthenticated
+FAIL S 1 a3 error names the pod CIDR join token has no uses left
+FAIL S 1 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 1 a3 uses_left of the invite is 2 (API) 0
+FAIL S 1 a3 token table of the API unchanged 
+FAIL S 1 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 1 a3 stored token table of m1 unchanged 275862e2c092e027
+FAIL S 1 a3 stored uses_left of the invite on m2 is 2 0
+FAIL S 1 a3 stored token table of m2 unchanged 275862e2c092e027
+FAIL S 1 a3 stored uses_left of the invite on m4 is 2 0
+FAIL S 1 a3 stored token table of m4 unchanged 275862e2c092e027
+FAIL S 1 a4 join of m5 succeeds rc 1 via m4: join token has no uses left
+FAIL S 1 four active machines after the join 
+FAIL S 1 m5 holds a machine record with its install_id []
+FAIL S 1 m5 received the freed block 100.64.0.24/29 None (freed 100.64.0.24/29)
+FAIL S 1 m5's own network subnet is the freed block None
+FAIL S 1 uses_left of the invite is 1 (charged once) 0
+FAIL S 1 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active')]
+FAIL S 2 a1 uses_left of the invite is 2 (API) 1
+FAIL S 2 a1 token table of the API unchanged 
+FAIL S 2 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 2 a1 stored token table of m1 unchanged 7a1e420d3ce9cdcf
+FAIL S 2 a1 stored uses_left of the invite on m2 is 2 1
+FAIL S 2 a1 stored token table of m2 unchanged 7a1e420d3ce9cdcf
+FAIL S 2 a1 stored uses_left of the invite on m4 is 2 1
+FAIL S 2 a1 stored token table of m4 unchanged 7a1e420d3ce9cdcf
+FAIL S 2 a2 uses_left of the invite is 2 (API) 0
+FAIL S 2 a2 token table of the API unchanged 
+FAIL S 2 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 2 a2 stored token table of m1 unchanged 28cda6aba1b63792
+FAIL S 2 a2 stored uses_left of the invite on m2 is 2 0
+FAIL S 2 a2 stored token table of m2 unchanged 28cda6aba1b63792
+FAIL S 2 a2 stored uses_left of the invite on m4 is 2 0
+FAIL S 2 a2 stored token table of m4 unchanged 28cda6aba1b63792
+FAIL S 2 a3 error code is conflict unauthenticated
+FAIL S 2 a3 error names the pod CIDR join token has no uses left
+FAIL S 2 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 2 a3 uses_left of the invite is 2 (API) 0
+FAIL S 2 a3 token table of the API unchanged 
+FAIL S 2 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 2 a3 stored token table of m1 unchanged 28cda6aba1b63792
+FAIL S 2 a3 stored uses_left of the invite on m2 is 2 0
+FAIL S 2 a3 stored token table of m2 unchanged 28cda6aba1b63792
+FAIL S 2 a3 stored uses_left of the invite on m4 is 2 0
+FAIL S 2 a3 stored token table of m4 unchanged 28cda6aba1b63792
+FAIL S 2 a4 join of m5 succeeds rc 1 via m4: join token has no uses left
+FAIL S 2 four active machines after the join 
+FAIL S 2 m5 holds a machine record with its install_id []
+FAIL S 2 m5 received the freed block 100.64.0.24/29 None (freed 100.64.0.24/29)
+FAIL S 2 m5's own network subnet is the freed block None
+FAIL S 2 uses_left of the invite is 1 (charged once) 0
+FAIL S 2 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active')]
+FAIL S 3 a1 uses_left of the invite is 2 (API) 1
+FAIL S 3 a1 token table of the API unchanged 
+FAIL S 3 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 3 a1 stored token table of m1 unchanged 448646644deecb27
+FAIL S 3 a1 stored uses_left of the invite on m4 is 2 1
+FAIL S 3 a1 stored token table of m4 unchanged 448646644deecb27
+FAIL S 3 a1 stored uses_left of the invite on m3 is 2 1
+FAIL S 3 a1 stored token table of m3 unchanged 448646644deecb27
+FAIL S 3 a2 uses_left of the invite is 2 (API) 0
+FAIL S 3 a2 token table of the API unchanged 
+FAIL S 3 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 3 a2 stored token table of m1 unchanged d9da295c08dbdfd5
+FAIL S 3 a2 stored uses_left of the invite on m4 is 2 0
+FAIL S 3 a2 stored token table of m4 unchanged d9da295c08dbdfd5
+FAIL S 3 a2 stored uses_left of the invite on m3 is 2 0
+FAIL S 3 a2 stored token table of m3 unchanged d9da295c08dbdfd5
+FAIL S 3 a3 error code is conflict unauthenticated
+FAIL S 3 a3 error names the pod CIDR join token has no uses left
+FAIL S 3 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 3 a3 uses_left of the invite is 2 (API) 0
+FAIL S 3 a3 token table of the API unchanged 
+FAIL S 3 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 3 a3 stored token table of m1 unchanged d9da295c08dbdfd5
+FAIL S 3 a3 stored uses_left of the invite on m4 is 2 0
+FAIL S 3 a3 stored token table of m4 unchanged d9da295c08dbdfd5
+FAIL S 3 a3 stored uses_left of the invite on m3 is 2 0
+FAIL S 3 a3 stored token table of m3 unchanged d9da295c08dbdfd5
+FAIL S 3 a4 join of m5 succeeds rc 1 via m3: join token has no uses left
+FAIL S 3 four active machines after the join 
+FAIL S 3 m5 holds a machine record with its install_id []
+FAIL S 3 m5 received the freed block 100.64.0.16/29 None (freed 100.64.0.16/29)
+FAIL S 3 m5's own network subnet is the freed block None
+FAIL S 3 uses_left of the invite is 1 (charged once) 0
+FAIL S 3 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000004', 'active')]
+FAIL S 4 a1 uses_left of the invite is 2 (API) 1
+FAIL S 4 a1 token table of the API unchanged 
+FAIL S 4 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 4 a1 stored token table of m1 unchanged 6d3a7e0886f62edb
+FAIL S 4 a1 stored uses_left of the invite on m3 is 2 1
+FAIL S 4 a1 stored token table of m3 unchanged 6d3a7e0886f62edb
+FAIL S 4 a1 stored uses_left of the invite on m4 is 2 1
+FAIL S 4 a1 stored token table of m4 unchanged 6d3a7e0886f62edb
+FAIL S 4 a2 uses_left of the invite is 2 (API) 0
+FAIL S 4 a2 token table of the API unchanged 
+FAIL S 4 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 4 a2 stored token table of m1 unchanged 82d062d1b36645de
+FAIL S 4 a2 stored uses_left of the invite on m3 is 2 0
+FAIL S 4 a2 stored token table of m3 unchanged 82d062d1b36645de
+FAIL S 4 a2 stored uses_left of the invite on m4 is 2 0
+FAIL S 4 a2 stored token table of m4 unchanged 82d062d1b36645de
+FAIL S 4 a3 error code is conflict unauthenticated
+FAIL S 4 a3 error names the pod CIDR join token has no uses left
+FAIL S 4 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 4 a3 uses_left of the invite is 2 (API) 0
+FAIL S 4 a3 token table of the API unchanged 
+FAIL S 4 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 4 a3 stored token table of m1 unchanged 82d062d1b36645de
+FAIL S 4 a3 stored uses_left of the invite on m3 is 2 0
+FAIL S 4 a3 stored token table of m3 unchanged 82d062d1b36645de
+FAIL S 4 a3 stored uses_left of the invite on m4 is 2 0
+FAIL S 4 a3 stored token table of m4 unchanged 82d062d1b36645de
+FAIL S 4 a4 join of m5 succeeds rc 1 via m1: join token has no uses left
+FAIL S 4 four active machines after the join 
+FAIL S 4 m5 holds a machine record with its install_id []
+FAIL S 4 m5 received the freed block 100.64.0.8/29 None (freed 100.64.0.8/29)
+FAIL S 4 m5's own network subnet is the freed block None
+FAIL S 4 uses_left of the invite is 1 (charged once) 0
+FAIL S 4 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000003', 'active'), ('0000000000000004', 'active')]
+FAIL S 5 a1 uses_left of the invite is 2 (API) 1
+FAIL S 5 a1 token table of the API unchanged 
+FAIL S 5 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 5 a1 stored token table of m1 unchanged 325d21cbd11feee3
+FAIL S 5 a1 stored uses_left of the invite on m3 is 2 1
+FAIL S 5 a1 stored token table of m3 unchanged 325d21cbd11feee3
+FAIL S 5 a1 stored uses_left of the invite on m2 is 2 1
+FAIL S 5 a1 stored token table of m2 unchanged 325d21cbd11feee3
+FAIL S 5 a2 uses_left of the invite is 2 (API) 0
+FAIL S 5 a2 token table of the API unchanged 
+FAIL S 5 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 5 a2 stored token table of m1 unchanged 7d8d194c76e4d679
+FAIL S 5 a2 stored uses_left of the invite on m3 is 2 0
+FAIL S 5 a2 stored token table of m3 unchanged 7d8d194c76e4d679
+FAIL S 5 a2 stored uses_left of the invite on m2 is 2 0
+FAIL S 5 a2 stored token table of m2 unchanged 7d8d194c76e4d679
+FAIL S 5 a3 error code is conflict unauthenticated
+FAIL S 5 a3 error names the pod CIDR join token has no uses left
+FAIL S 5 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 5 a3 uses_left of the invite is 2 (API) 0
+FAIL S 5 a3 token table of the API unchanged 
+FAIL S 5 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 5 a3 stored token table of m1 unchanged 7d8d194c76e4d679
+FAIL S 5 a3 stored uses_left of the invite on m3 is 2 0
+FAIL S 5 a3 stored token table of m3 unchanged 7d8d194c76e4d679
+FAIL S 5 a3 stored uses_left of the invite on m2 is 2 0
+FAIL S 5 a3 stored token table of m2 unchanged 7d8d194c76e4d679
+FAIL S 5 a4 join of m5 succeeds rc 1 via m1: join token has no uses left
+FAIL S 5 four active machines after the join 
+FAIL S 5 m5 holds a machine record with its install_id []
+FAIL S 5 m5 received the freed block 100.64.0.24/29 None (freed 100.64.0.24/29)
+FAIL S 5 m5's own network subnet is the freed block None
+FAIL S 5 uses_left of the invite is 1 (charged once) 0
+FAIL S 5 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active')]
+FAIL S 6 a1 uses_left of the invite is 2 (API) 1
+FAIL S 6 a1 token table of the API unchanged 
+FAIL S 6 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 6 a1 stored token table of m1 unchanged a1d25928cda9ecbf
+FAIL S 6 a1 stored uses_left of the invite on m4 is 2 1
+FAIL S 6 a1 stored token table of m4 unchanged a1d25928cda9ecbf
+FAIL S 6 a1 stored uses_left of the invite on m2 is 2 1
+FAIL S 6 a1 stored token table of m2 unchanged a1d25928cda9ecbf
+FAIL S 6 a2 uses_left of the invite is 2 (API) 0
+FAIL S 6 a2 token table of the API unchanged 
+FAIL S 6 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 6 a2 stored token table of m1 unchanged 4cc86f57bd199c09
+FAIL S 6 a2 stored uses_left of the invite on m4 is 2 0
+FAIL S 6 a2 stored token table of m4 unchanged 4cc86f57bd199c09
+FAIL S 6 a2 stored uses_left of the invite on m2 is 2 0
+FAIL S 6 a2 stored token table of m2 unchanged 4cc86f57bd199c09
+FAIL S 6 a3 error code is conflict unauthenticated
+FAIL S 6 a3 error names the pod CIDR join token has no uses left
+FAIL S 6 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 6 a3 uses_left of the invite is 2 (API) 0
+FAIL S 6 a3 token table of the API unchanged 
+FAIL S 6 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 6 a3 stored token table of m1 unchanged 4cc86f57bd199c09
+FAIL S 6 a3 stored uses_left of the invite on m4 is 2 0
+FAIL S 6 a3 stored token table of m4 unchanged 4cc86f57bd199c09
+FAIL S 6 a3 stored uses_left of the invite on m2 is 2 0
+FAIL S 6 a3 stored token table of m2 unchanged 4cc86f57bd199c09
+FAIL S 6 a4 join of m5 succeeds rc 1 via m4: join token has no uses left
+FAIL S 6 four active machines after the join 
+FAIL S 6 m5 holds a machine record with its install_id []
+FAIL S 6 m5 received the freed block 100.64.0.16/29 None (freed 100.64.0.16/29)
+FAIL S 6 m5's own network subnet is the freed block None
+FAIL S 6 uses_left of the invite is 1 (charged once) 0
+FAIL S 6 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000004', 'active')]
+FAIL S 7 a1 uses_left of the invite is 2 (API) 1
+FAIL S 7 a1 token table of the API unchanged 
+FAIL S 7 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 7 a1 stored token table of m1 unchanged 9c667eabe3f79ba4
+FAIL S 7 a1 stored uses_left of the invite on m2 is 2 1
+FAIL S 7 a1 stored token table of m2 unchanged 9c667eabe3f79ba4
+FAIL S 7 a1 stored uses_left of the invite on m4 is 2 1
+FAIL S 7 a1 stored token table of m4 unchanged 9c667eabe3f79ba4
+FAIL S 7 a2 uses_left of the invite is 2 (API) 0
+FAIL S 7 a2 token table of the API unchanged 
+FAIL S 7 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 7 a2 stored token table of m1 unchanged dd5873ff720af059
+FAIL S 7 a2 stored uses_left of the invite on m2 is 2 0
+FAIL S 7 a2 stored token table of m2 unchanged dd5873ff720af059
+FAIL S 7 a2 stored uses_left of the invite on m4 is 2 0
+FAIL S 7 a2 stored token table of m4 unchanged dd5873ff720af059
+FAIL S 7 a3 error code is conflict unauthenticated
+FAIL S 7 a3 error names the pod CIDR join token has no uses left
+FAIL S 7 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 7 a3 uses_left of the invite is 2 (API) 0
+FAIL S 7 a3 token table of the API unchanged 
+FAIL S 7 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 7 a3 stored token table of m1 unchanged dd5873ff720af059
+FAIL S 7 a3 stored uses_left of the invite on m2 is 2 0
+FAIL S 7 a3 stored token table of m2 unchanged dd5873ff720af059
+FAIL S 7 a3 stored uses_left of the invite on m4 is 2 0
+FAIL S 7 a3 stored token table of m4 unchanged dd5873ff720af059
+FAIL S 7 a4 join of m5 succeeds rc 1 via m1: join token has no uses left
+FAIL S 7 four active machines after the join 
+FAIL S 7 m5 holds a machine record with its install_id []
+FAIL S 7 m5 received the freed block 100.64.0.24/29 None (freed 100.64.0.24/29)
+FAIL S 7 m5's own network subnet is the freed block None
+FAIL S 7 uses_left of the invite is 1 (charged once) 0
+FAIL S 7 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active')]
+FAIL S 8 a1 uses_left of the invite is 2 (API) 1
+FAIL S 8 a1 token table of the API unchanged 
+FAIL S 8 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 8 a1 stored token table of m1 unchanged 365cd263c53eea75
+FAIL S 8 a1 stored uses_left of the invite on m2 is 2 1
+FAIL S 8 a1 stored token table of m2 unchanged 365cd263c53eea75
+FAIL S 8 a1 stored uses_left of the invite on m4 is 2 1
+FAIL S 8 a1 stored token table of m4 unchanged 365cd263c53eea75
+FAIL S 8 a2 uses_left of the invite is 2 (API) 0
+FAIL S 8 a2 token table of the API unchanged 
+FAIL S 8 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 8 a2 stored token table of m1 unchanged e5423da60b86da60
+FAIL S 8 a2 stored uses_left of the invite on m2 is 2 0
+FAIL S 8 a2 stored token table of m2 unchanged e5423da60b86da60
+FAIL S 8 a2 stored uses_left of the invite on m4 is 2 0
+FAIL S 8 a2 stored token table of m4 unchanged e5423da60b86da60
+FAIL S 8 a3 error code is conflict unauthenticated
+FAIL S 8 a3 error names the pod CIDR join token has no uses left
+FAIL S 8 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 8 a3 uses_left of the invite is 2 (API) 0
+FAIL S 8 a3 token table of the API unchanged 
+FAIL S 8 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 8 a3 stored token table of m1 unchanged e5423da60b86da60
+FAIL S 8 a3 stored uses_left of the invite on m2 is 2 0
+FAIL S 8 a3 stored token table of m2 unchanged e5423da60b86da60
+FAIL S 8 a3 stored uses_left of the invite on m4 is 2 0
+FAIL S 8 a3 stored token table of m4 unchanged e5423da60b86da60
+FAIL S 8 a4 join of m5 succeeds rc 1 via m4: join token has no uses left
+FAIL S 8 four active machines after the join 
+FAIL S 8 m5 holds a machine record with its install_id []
+FAIL S 8 m5 received the freed block 100.64.0.8/29 None (freed 100.64.0.8/29)
+FAIL S 8 m5's own network subnet is the freed block None
+FAIL S 8 uses_left of the invite is 1 (charged once) 0
+FAIL S 8 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000003', 'active'), ('0000000000000004', 'active')]
+FAIL S 9 a1 uses_left of the invite is 2 (API) 1
+FAIL S 9 a1 token table of the API unchanged 
+FAIL S 9 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 9 a1 stored token table of m1 unchanged c75f13a0170f2ba4
+FAIL S 9 a1 stored uses_left of the invite on m3 is 2 1
+FAIL S 9 a1 stored token table of m3 unchanged c75f13a0170f2ba4
+FAIL S 9 a1 stored uses_left of the invite on m2 is 2 1
+FAIL S 9 a1 stored token table of m2 unchanged c75f13a0170f2ba4
+FAIL S 9 a2 uses_left of the invite is 2 (API) 0
+FAIL S 9 a2 token table of the API unchanged 
+FAIL S 9 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 9 a2 stored token table of m1 unchanged 31902de633e323f4
+FAIL S 9 a2 stored uses_left of the invite on m3 is 2 0
+FAIL S 9 a2 stored token table of m3 unchanged 31902de633e323f4
+FAIL S 9 a2 stored uses_left of the invite on m2 is 2 0
+FAIL S 9 a2 stored token table of m2 unchanged 31902de633e323f4
+FAIL S 9 a3 error code is conflict unauthenticated
+FAIL S 9 a3 error names the pod CIDR join token has no uses left
+FAIL S 9 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 9 a3 uses_left of the invite is 2 (API) 0
+FAIL S 9 a3 token table of the API unchanged 
+FAIL S 9 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 9 a3 stored token table of m1 unchanged 31902de633e323f4
+FAIL S 9 a3 stored uses_left of the invite on m3 is 2 0
+FAIL S 9 a3 stored token table of m3 unchanged 31902de633e323f4
+FAIL S 9 a3 stored uses_left of the invite on m2 is 2 0
+FAIL S 9 a3 stored token table of m2 unchanged 31902de633e323f4
+FAIL S 9 a4 join of m5 succeeds rc 1 via m2: join token has no uses left
+FAIL S 9 four active machines after the join 
+FAIL S 9 m5 holds a machine record with its install_id []
+FAIL S 9 m5 received the freed block 100.64.0.8/29 None (freed 100.64.0.8/29)
+FAIL S 9 m5's own network subnet is the freed block None
+FAIL S 9 uses_left of the invite is 1 (charged once) 0
+FAIL S 9 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000003', 'active'), ('0000000000000004', 'active')]
+FAIL S 10 a1 uses_left of the invite is 2 (API) 1
+FAIL S 10 a1 token table of the API unchanged 
+FAIL S 10 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 10 a1 stored token table of m1 unchanged bae39d7c9214b3bd
+FAIL S 10 a1 stored uses_left of the invite on m4 is 2 1
+FAIL S 10 a1 stored token table of m4 unchanged bae39d7c9214b3bd
+FAIL S 10 a1 stored uses_left of the invite on m2 is 2 1
+FAIL S 10 a1 stored token table of m2 unchanged bae39d7c9214b3bd
+FAIL S 10 a2 uses_left of the invite is 2 (API) 0
+FAIL S 10 a2 token table of the API unchanged 
+FAIL S 10 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 10 a2 stored token table of m1 unchanged 83b7302ce774cb71
+FAIL S 10 a2 stored uses_left of the invite on m4 is 2 0
+FAIL S 10 a2 stored token table of m4 unchanged 83b7302ce774cb71
+FAIL S 10 a2 stored uses_left of the invite on m2 is 2 0
+FAIL S 10 a2 stored token table of m2 unchanged 83b7302ce774cb71
+FAIL S 10 a3 error code is conflict unauthenticated
+FAIL S 10 a3 error names the pod CIDR join token has no uses left
+FAIL S 10 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 10 a3 uses_left of the invite is 2 (API) 0
+FAIL S 10 a3 token table of the API unchanged 
+FAIL S 10 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 10 a3 stored token table of m1 unchanged 83b7302ce774cb71
+FAIL S 10 a3 stored uses_left of the invite on m4 is 2 0
+FAIL S 10 a3 stored token table of m4 unchanged 83b7302ce774cb71
+FAIL S 10 a3 stored uses_left of the invite on m2 is 2 0
+FAIL S 10 a3 stored token table of m2 unchanged 83b7302ce774cb71
+FAIL S 10 a4 join of m5 succeeds rc 1 via m1: join token has no uses left
+FAIL S 10 four active machines after the join 
+FAIL S 10 m5 holds a machine record with its install_id []
+FAIL S 10 m5 received the freed block 100.64.0.24/29 None (freed 100.64.0.24/29)
+FAIL S 10 m5's own network subnet is the freed block None
+FAIL S 10 uses_left of the invite is 1 (charged once) 0
+FAIL S 10 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active')]
+FAIL S 11 a1 uses_left of the invite is 2 (API) 1
+FAIL S 11 a1 token table of the API unchanged 
+FAIL S 11 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 11 a1 stored token table of m1 unchanged 4a40d46ec6d1b6b0
+FAIL S 11 a1 stored uses_left of the invite on m4 is 2 1
+FAIL S 11 a1 stored token table of m4 unchanged 4a40d46ec6d1b6b0
+FAIL S 11 a1 stored uses_left of the invite on m2 is 2 1
+FAIL S 11 a1 stored token table of m2 unchanged 4a40d46ec6d1b6b0
+FAIL S 11 a2 uses_left of the invite is 2 (API) 0
+FAIL S 11 a2 token table of the API unchanged 
+FAIL S 11 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 11 a2 stored token table of m1 unchanged 42a736d26861c1cc
+FAIL S 11 a2 stored uses_left of the invite on m4 is 2 0
+FAIL S 11 a2 stored token table of m4 unchanged 42a736d26861c1cc
+FAIL S 11 a2 stored uses_left of the invite on m2 is 2 0
+FAIL S 11 a2 stored token table of m2 unchanged 42a736d26861c1cc
+FAIL S 11 a3 error code is conflict unauthenticated
+FAIL S 11 a3 error names the pod CIDR join token has no uses left
+FAIL S 11 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 11 a3 uses_left of the invite is 2 (API) 0
+FAIL S 11 a3 token table of the API unchanged 
+FAIL S 11 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 11 a3 stored token table of m1 unchanged 42a736d26861c1cc
+FAIL S 11 a3 stored uses_left of the invite on m4 is 2 0
+FAIL S 11 a3 stored token table of m4 unchanged 42a736d26861c1cc
+FAIL S 11 a3 stored uses_left of the invite on m2 is 2 0
+FAIL S 11 a3 stored token table of m2 unchanged 42a736d26861c1cc
+FAIL S 11 a4 join of m5 succeeds rc 1 via m2: join token has no uses left
+FAIL S 11 four active machines after the join 
+FAIL S 11 m5 holds a machine record with its install_id []
+FAIL S 11 m5 received the freed block 100.64.0.16/29 None (freed 100.64.0.16/29)
+FAIL S 11 m5's own network subnet is the freed block None
+FAIL S 11 uses_left of the invite is 1 (charged once) 0
+FAIL S 11 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000004', 'active')]
+FAIL S 12 a1 uses_left of the invite is 2 (API) 1
+FAIL S 12 a1 token table of the API unchanged 
+FAIL S 12 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 12 a1 stored token table of m1 unchanged f851b8a56b7b10e9
+FAIL S 12 a1 stored uses_left of the invite on m3 is 2 1
+FAIL S 12 a1 stored token table of m3 unchanged f851b8a56b7b10e9
+FAIL S 12 a1 stored uses_left of the invite on m4 is 2 1
+FAIL S 12 a1 stored token table of m4 unchanged f851b8a56b7b10e9
+FAIL S 12 a2 uses_left of the invite is 2 (API) 0
+FAIL S 12 a2 token table of the API unchanged 
+FAIL S 12 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 12 a2 stored token table of m1 unchanged c2378e49286f3acd
+FAIL S 12 a2 stored uses_left of the invite on m3 is 2 0
+FAIL S 12 a2 stored token table of m3 unchanged c2378e49286f3acd
+FAIL S 12 a2 stored uses_left of the invite on m4 is 2 0
+FAIL S 12 a2 stored token table of m4 unchanged c2378e49286f3acd
+FAIL S 12 a3 error code is conflict unauthenticated
+FAIL S 12 a3 error names the pod CIDR join token has no uses left
+FAIL S 12 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 12 a3 uses_left of the invite is 2 (API) 0
+FAIL S 12 a3 token table of the API unchanged 
+FAIL S 12 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 12 a3 stored token table of m1 unchanged c2378e49286f3acd
+FAIL S 12 a3 stored uses_left of the invite on m3 is 2 0
+FAIL S 12 a3 stored token table of m3 unchanged c2378e49286f3acd
+FAIL S 12 a3 stored uses_left of the invite on m4 is 2 0
+FAIL S 12 a3 stored token table of m4 unchanged c2378e49286f3acd
+FAIL S 12 a4 join of m5 succeeds rc 1 via m4: join token has no uses left
+FAIL S 12 four active machines after the join 
+FAIL S 12 m5 holds a machine record with its install_id []
+FAIL S 12 m5 received the freed block 100.64.0.8/29 None (freed 100.64.0.8/29)
+FAIL S 12 m5's own network subnet is the freed block None
+FAIL S 12 uses_left of the invite is 1 (charged once) 0
+FAIL S 12 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000003', 'active'), ('0000000000000004', 'active')]
+FAIL S 13 a1 uses_left of the invite is 2 (API) 1
+FAIL S 13 a1 token table of the API unchanged 
+FAIL S 13 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 13 a1 stored token table of m1 unchanged 5f743796c70cc048
+FAIL S 13 a1 stored uses_left of the invite on m4 is 2 1
+FAIL S 13 a1 stored token table of m4 unchanged 5f743796c70cc048
+FAIL S 13 a1 stored uses_left of the invite on m2 is 2 1
+FAIL S 13 a1 stored token table of m2 unchanged 5f743796c70cc048
+FAIL S 13 a2 uses_left of the invite is 2 (API) 0
+FAIL S 13 a2 token table of the API unchanged 
+FAIL S 13 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 13 a2 stored token table of m1 unchanged 8e11f443ae9f054f
+FAIL S 13 a2 stored uses_left of the invite on m4 is 2 0
+FAIL S 13 a2 stored token table of m4 unchanged 8e11f443ae9f054f
+FAIL S 13 a2 stored uses_left of the invite on m2 is 2 0
+FAIL S 13 a2 stored token table of m2 unchanged 8e11f443ae9f054f
+FAIL S 13 a3 error code is conflict unauthenticated
+FAIL S 13 a3 error names the pod CIDR join token has no uses left
+FAIL S 13 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 13 a3 uses_left of the invite is 2 (API) 0
+FAIL S 13 a3 token table of the API unchanged 
+FAIL S 13 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 13 a3 stored token table of m1 unchanged 8e11f443ae9f054f
+FAIL S 13 a3 stored uses_left of the invite on m4 is 2 0
+FAIL S 13 a3 stored token table of m4 unchanged 8e11f443ae9f054f
+FAIL S 13 a3 stored uses_left of the invite on m2 is 2 0
+FAIL S 13 a3 stored token table of m2 unchanged 8e11f443ae9f054f
+FAIL S 13 a4 join of m5 succeeds rc 1 via m4: join token has no uses left
+FAIL S 13 four active machines after the join 
+FAIL S 13 m5 holds a machine record with its install_id []
+FAIL S 13 m5 received the freed block 100.64.0.24/29 None (freed 100.64.0.24/29)
+FAIL S 13 m5's own network subnet is the freed block None
+FAIL S 13 uses_left of the invite is 1 (charged once) 0
+FAIL S 13 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active')]
+FAIL S 14 a1 uses_left of the invite is 2 (API) 1
+FAIL S 14 a1 token table of the API unchanged 
+FAIL S 14 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 14 a1 stored token table of m1 unchanged 53c32e99f1a6e659
+FAIL S 14 a1 stored uses_left of the invite on m4 is 2 1
+FAIL S 14 a1 stored token table of m4 unchanged 53c32e99f1a6e659
+FAIL S 14 a1 stored uses_left of the invite on m3 is 2 1
+FAIL S 14 a1 stored token table of m3 unchanged 53c32e99f1a6e659
+FAIL S 14 a2 uses_left of the invite is 2 (API) 0
+FAIL S 14 a2 token table of the API unchanged 
+FAIL S 14 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 14 a2 stored token table of m1 unchanged 0243c730aa277b37
+FAIL S 14 a2 stored uses_left of the invite on m4 is 2 0
+FAIL S 14 a2 stored token table of m4 unchanged 0243c730aa277b37
+FAIL S 14 a2 stored uses_left of the invite on m3 is 2 0
+FAIL S 14 a2 stored token table of m3 unchanged 0243c730aa277b37
+FAIL S 14 a3 error code is conflict unauthenticated
+FAIL S 14 a3 error names the pod CIDR join token has no uses left
+FAIL S 14 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 14 a3 uses_left of the invite is 2 (API) 0
+FAIL S 14 a3 token table of the API unchanged 
+FAIL S 14 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 14 a3 stored token table of m1 unchanged 0243c730aa277b37
+FAIL S 14 a3 stored uses_left of the invite on m4 is 2 0
+FAIL S 14 a3 stored token table of m4 unchanged 0243c730aa277b37
+FAIL S 14 a3 stored uses_left of the invite on m3 is 2 0
+FAIL S 14 a3 stored token table of m3 unchanged 0243c730aa277b37
+FAIL S 14 a4 join of m5 succeeds rc 1 via m3: join token has no uses left
+FAIL S 14 four active machines after the join 
+FAIL S 14 m5 holds a machine record with its install_id []
+FAIL S 14 m5 received the freed block 100.64.0.16/29 None (freed 100.64.0.16/29)
+FAIL S 14 m5's own network subnet is the freed block None
+FAIL S 14 uses_left of the invite is 1 (charged once) 0
+FAIL S 14 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000004', 'active')]
+FAIL S 15 a1 uses_left of the invite is 2 (API) 1
+FAIL S 15 a1 token table of the API unchanged 
+FAIL S 15 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 15 a1 stored token table of m1 unchanged 1626708a81dcab87
+FAIL S 15 a1 stored uses_left of the invite on m2 is 2 1
+FAIL S 15 a1 stored token table of m2 unchanged 1626708a81dcab87
+FAIL S 15 a1 stored uses_left of the invite on m3 is 2 1
+FAIL S 15 a1 stored token table of m3 unchanged 1626708a81dcab87
+FAIL S 15 a2 uses_left of the invite is 2 (API) 0
+FAIL S 15 a2 token table of the API unchanged 
+FAIL S 15 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 15 a2 stored token table of m1 unchanged a2004f52cc0b71f5
+FAIL S 15 a2 stored uses_left of the invite on m2 is 2 0
+FAIL S 15 a2 stored token table of m2 unchanged a2004f52cc0b71f5
+FAIL S 15 a2 stored uses_left of the invite on m3 is 2 0
+FAIL S 15 a2 stored token table of m3 unchanged a2004f52cc0b71f5
+FAIL S 15 a3 error code is conflict unauthenticated
+FAIL S 15 a3 error names the pod CIDR join token has no uses left
+FAIL S 15 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 15 a3 uses_left of the invite is 2 (API) 0
+FAIL S 15 a3 token table of the API unchanged 
+FAIL S 15 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 15 a3 stored token table of m1 unchanged a2004f52cc0b71f5
+FAIL S 15 a3 stored uses_left of the invite on m2 is 2 0
+FAIL S 15 a3 stored token table of m2 unchanged a2004f52cc0b71f5
+FAIL S 15 a3 stored uses_left of the invite on m3 is 2 0
+FAIL S 15 a3 stored token table of m3 unchanged a2004f52cc0b71f5
+FAIL S 15 a4 join of m5 succeeds rc 1 via m3: join token has no uses left
+FAIL S 15 four active machines after the join 
+FAIL S 15 m5 holds a machine record with its install_id []
+FAIL S 15 m5 received the freed block 100.64.0.8/29 None (freed 100.64.0.8/29)
+FAIL S 15 m5's own network subnet is the freed block None
+FAIL S 15 uses_left of the invite is 1 (charged once) 0
+FAIL S 15 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000003', 'active'), ('0000000000000004', 'active')]
+FAIL S 16 a1 uses_left of the invite is 2 (API) 1
+FAIL S 16 a1 token table of the API unchanged 
+FAIL S 16 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 16 a1 stored token table of m1 unchanged 80bb130ddc710a08
+FAIL S 16 a1 stored uses_left of the invite on m3 is 2 1
+FAIL S 16 a1 stored token table of m3 unchanged 80bb130ddc710a08
+FAIL S 16 a1 stored uses_left of the invite on m2 is 2 1
+FAIL S 16 a1 stored token table of m2 unchanged 80bb130ddc710a08
+FAIL S 16 a2 uses_left of the invite is 2 (API) 0
+FAIL S 16 a2 token table of the API unchanged 
+FAIL S 16 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 16 a2 stored token table of m1 unchanged 035637b151cdfcda
+FAIL S 16 a2 stored uses_left of the invite on m3 is 2 0
+FAIL S 16 a2 stored token table of m3 unchanged 035637b151cdfcda
+FAIL S 16 a2 stored uses_left of the invite on m2 is 2 0
+FAIL S 16 a2 stored token table of m2 unchanged 035637b151cdfcda
+FAIL S 16 a3 error code is conflict unauthenticated
+FAIL S 16 a3 error names the pod CIDR join token has no uses left
+FAIL S 16 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 16 a3 uses_left of the invite is 2 (API) 0
+FAIL S 16 a3 token table of the API unchanged 
+FAIL S 16 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 16 a3 stored token table of m1 unchanged 035637b151cdfcda
+FAIL S 16 a3 stored uses_left of the invite on m3 is 2 0
+FAIL S 16 a3 stored token table of m3 unchanged 035637b151cdfcda
+FAIL S 16 a3 stored uses_left of the invite on m2 is 2 0
+FAIL S 16 a3 stored token table of m2 unchanged 035637b151cdfcda
+FAIL S 16 a4 join of m5 succeeds rc 1 via m1: join token has no uses left
+FAIL S 16 four active machines after the join 
+FAIL S 16 m5 holds a machine record with its install_id []
+FAIL S 16 m5 received the freed block 100.64.0.8/29 None (freed 100.64.0.8/29)
+FAIL S 16 m5's own network subnet is the freed block None
+FAIL S 16 uses_left of the invite is 1 (charged once) 0
+FAIL S 16 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000003', 'active'), ('0000000000000004', 'active')]
+FAIL S 17 a1 uses_left of the invite is 2 (API) 1
+FAIL S 17 a1 token table of the API unchanged 
+FAIL S 17 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 17 a1 stored token table of m1 unchanged 46db3b59f9819744
+FAIL S 17 a1 stored uses_left of the invite on m4 is 2 1
+FAIL S 17 a1 stored token table of m4 unchanged 46db3b59f9819744
+FAIL S 17 a1 stored uses_left of the invite on m2 is 2 1
+FAIL S 17 a1 stored token table of m2 unchanged 46db3b59f9819744
+FAIL S 17 a2 uses_left of the invite is 2 (API) 0
+FAIL S 17 a2 token table of the API unchanged 
+FAIL S 17 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 17 a2 stored token table of m1 unchanged 5fadd67eb5311075
+FAIL S 17 a2 stored uses_left of the invite on m4 is 2 0
+FAIL S 17 a2 stored token table of m4 unchanged 5fadd67eb5311075
+FAIL S 17 a2 stored uses_left of the invite on m2 is 2 0
+FAIL S 17 a2 stored token table of m2 unchanged 5fadd67eb5311075
+FAIL S 17 a3 error code is conflict unauthenticated
+FAIL S 17 a3 error names the pod CIDR join token has no uses left
+FAIL S 17 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 17 a3 uses_left of the invite is 2 (API) 0
+FAIL S 17 a3 token table of the API unchanged 
+FAIL S 17 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 17 a3 stored token table of m1 unchanged 5fadd67eb5311075
+FAIL S 17 a3 stored uses_left of the invite on m4 is 2 0
+FAIL S 17 a3 stored token table of m4 unchanged 5fadd67eb5311075
+FAIL S 17 a3 stored uses_left of the invite on m2 is 2 0
+FAIL S 17 a3 stored token table of m2 unchanged 5fadd67eb5311075
+FAIL S 17 a4 join of m5 succeeds rc 1 via m2: join token has no uses left
+FAIL S 17 four active machines after the join 
+FAIL S 17 m5 holds a machine record with its install_id []
+FAIL S 17 m5 received the freed block 100.64.0.8/29 None (freed 100.64.0.8/29)
+FAIL S 17 m5's own network subnet is the freed block None
+FAIL S 17 uses_left of the invite is 1 (charged once) 0
+FAIL S 17 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000003', 'active'), ('0000000000000004', 'active')]
+FAIL S 18 a1 uses_left of the invite is 2 (API) 1
+FAIL S 18 a1 token table of the API unchanged 
+FAIL S 18 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 18 a1 stored token table of m1 unchanged 1e020f1b614b1a3e
+FAIL S 18 a1 stored uses_left of the invite on m2 is 2 1
+FAIL S 18 a1 stored token table of m2 unchanged 1e020f1b614b1a3e
+FAIL S 18 a1 stored uses_left of the invite on m4 is 2 1
+FAIL S 18 a1 stored token table of m4 unchanged 1e020f1b614b1a3e
+FAIL S 18 a2 uses_left of the invite is 2 (API) 0
+FAIL S 18 a2 token table of the API unchanged 
+FAIL S 18 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 18 a2 stored token table of m1 unchanged 774e45a9a6f3b980
+FAIL S 18 a2 stored uses_left of the invite on m2 is 2 0
+FAIL S 18 a2 stored token table of m2 unchanged 774e45a9a6f3b980
+FAIL S 18 a2 stored uses_left of the invite on m4 is 2 0
+FAIL S 18 a2 stored token table of m4 unchanged 774e45a9a6f3b980
+FAIL S 18 a3 error code is conflict unauthenticated
+FAIL S 18 a3 error names the pod CIDR join token has no uses left
+FAIL S 18 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 18 a3 uses_left of the invite is 2 (API) 0
+FAIL S 18 a3 token table of the API unchanged 
+FAIL S 18 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 18 a3 stored token table of m1 unchanged 774e45a9a6f3b980
+FAIL S 18 a3 stored uses_left of the invite on m2 is 2 0
+FAIL S 18 a3 stored token table of m2 unchanged 774e45a9a6f3b980
+FAIL S 18 a3 stored uses_left of the invite on m4 is 2 0
+FAIL S 18 a3 stored token table of m4 unchanged 774e45a9a6f3b980
+FAIL S 18 a4 join of m5 succeeds rc 1 via m4: join token has no uses left
+FAIL S 18 four active machines after the join 
+FAIL S 18 m5 holds a machine record with its install_id []
+FAIL S 18 m5 received the freed block 100.64.0.24/29 None (freed 100.64.0.24/29)
+FAIL S 18 m5's own network subnet is the freed block None
+FAIL S 18 uses_left of the invite is 1 (charged once) 0
+FAIL S 18 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active')]
+FAIL S 19 a1 uses_left of the invite is 2 (API) 1
+FAIL S 19 a1 token table of the API unchanged 
+FAIL S 19 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 19 a1 stored token table of m1 unchanged 3132736e211deed1
+FAIL S 19 a1 stored uses_left of the invite on m2 is 2 1
+FAIL S 19 a1 stored token table of m2 unchanged 3132736e211deed1
+FAIL S 19 a1 stored uses_left of the invite on m3 is 2 1
+FAIL S 19 a1 stored token table of m3 unchanged 3132736e211deed1
+FAIL S 19 a2 uses_left of the invite is 2 (API) 0
+FAIL S 19 a2 token table of the API unchanged 
+FAIL S 19 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 19 a2 stored token table of m1 unchanged 4bfc8fc3cca7f44c
+FAIL S 19 a2 stored uses_left of the invite on m2 is 2 0
+FAIL S 19 a2 stored token table of m2 unchanged 4bfc8fc3cca7f44c
+FAIL S 19 a2 stored uses_left of the invite on m3 is 2 0
+FAIL S 19 a2 stored token table of m3 unchanged 4bfc8fc3cca7f44c
+FAIL S 19 a3 error code is conflict unauthenticated
+FAIL S 19 a3 error names the pod CIDR join token has no uses left
+FAIL S 19 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 19 a3 uses_left of the invite is 2 (API) 0
+FAIL S 19 a3 token table of the API unchanged 
+FAIL S 19 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 19 a3 stored token table of m1 unchanged 4bfc8fc3cca7f44c
+FAIL S 19 a3 stored uses_left of the invite on m2 is 2 0
+FAIL S 19 a3 stored token table of m2 unchanged 4bfc8fc3cca7f44c
+FAIL S 19 a3 stored uses_left of the invite on m3 is 2 0
+FAIL S 19 a3 stored token table of m3 unchanged 4bfc8fc3cca7f44c
+FAIL S 19 a4 join of m5 succeeds rc 1 via m2: join token has no uses left
+FAIL S 19 four active machines after the join 
+FAIL S 19 m5 holds a machine record with its install_id []
+FAIL S 19 m5 received the freed block 100.64.0.24/29 None (freed 100.64.0.24/29)
+FAIL S 19 m5's own network subnet is the freed block None
+FAIL S 19 uses_left of the invite is 1 (charged once) 0
+FAIL S 19 `nca machines` shows 4 active, the leaver replaced by m5 [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active')]
+FAIL S 20 a1 uses_left of the invite is 2 (API) 1
+FAIL S 20 a1 token table of the API unchanged 
+FAIL S 20 a1 stored uses_left of the invite on m1 is 2 1
+FAIL S 20 a1 stored token table of m1 unchanged 869d70ba8aa57be5
+FAIL S 20 a1 stored uses_left of the invite on m2 is 2 1
+FAIL S 20 a1 stored token table of m2 unchanged 869d70ba8aa57be5
+FAIL S 20 a1 stored uses_left of the invite on m3 is 2 1
+FAIL S 20 a1 stored token table of m3 unchanged 869d70ba8aa57be5
+FAIL S 20 a2 uses_left of the invite is 2 (API) 0
+FAIL S 20 a2 token table of the API unchanged 
+FAIL S 20 a2 stored uses_left of the invite on m1 is 2 0
+FAIL S 20 a2 stored token table of m1 unchanged 167c40054d904266
+FAIL S 20 a2 stored uses_left of the invite on m2 is 2 0
+FAIL S 20 a2 stored token table of m2 unchanged 167c40054d904266
+FAIL S 20 a2 stored uses_left of the invite on m3 is 2 0
+FAIL S 20 a2 stored token table of m3 unchanged 167c40054d904266
+FAIL S 20 a3 error code is conflict unauthenticated
+FAIL S 20 a3 error names the pod CIDR join token has no uses left
+FAIL S 20 a3 same result as a1 (code, message) join token has no uses left
+FAIL S 20 a3 uses_left of the invite is 2 (API) 0
+FAIL S 20 a3 token table of the API unchanged 
+FAIL S 20 a3 stored uses_left of the invite on m1 is 2 0
+FAIL S 20 a3 stored token table of m1 unchanged 167c40054d904266
+FAIL S 20 a3 stored uses_left of the invite on m2 is 2 0
+FAIL S 20 a3 stored token table of m2 unchanged 167c40054d904266
+FAIL S 20 a3 stored uses_left of the invite on m3 is 2 0
+FAIL S 20 a3 stored token table of m3 unchanged 167c40054d904266
+FAIL S 20 a4 join of m5 succeeds rc 1 via m2: join token has no uses left

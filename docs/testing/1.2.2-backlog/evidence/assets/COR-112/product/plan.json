@@ -1,0 +1,474 @@
+[
+ {
+  "seed": 1,
+  "events": [
+   "app.*"
+  ],
+  "pre": 2,
+  "order": [
+   "ok",
+   "busy",
+   "dead"
+  ],
+  "controller": {
+   "ok": "m2",
+   "busy": "m2",
+   "dead": "m2"
+  },
+  "jitter": {
+   "ok": 0.261,
+   "busy": 0.315,
+   "dead": 0.038
+  },
+  "start": 0.028
+ },
+ {
+  "seed": 2,
+  "events": [
+   "app.*"
+  ],
+  "pre": 0,
+  "order": [
+   "ok",
+   "busy",
+   "dead"
+  ],
+  "controller": {
+   "ok": "m4",
+   "busy": "m4",
+   "dead": "m2"
+  },
+  "jitter": {
+   "ok": 0.101,
+   "busy": 0.085,
+   "dead": 0.014
+  },
+  "start": 0.681
+ },
+ {
+  "seed": 3,
+  "events": [
+   "app.*"
+  ],
+  "pre": 2,
+  "order": [
+   "dead",
+   "ok",
+   "busy"
+  ],
+  "controller": {
+   "dead": "m4",
+   "ok": "m2",
+   "busy": "m4"
+  },
+  "jitter": {
+   "dead": 0.232,
+   "ok": 0.242,
+   "busy": 0.364
+  },
+  "start": 0.469
+ },
+ {
+  "seed": 4,
+  "events": [
+   "app.*"
+  ],
+  "pre": 1,
+  "order": [
+   "ok",
+   "busy",
+   "dead"
+  ],
+  "controller": {
+   "ok": "m1",
+   "busy": "m1",
+   "dead": "m1"
+  },
+  "jitter": {
+   "ok": 0.008,
+   "busy": 0.22,
+   "dead": 0.116
+  },
+  "start": 0.99
+ },
+ {
+  "seed": 5,
+  "events": [
+   "app.*",
+   "pod.*"
+  ],
+  "pre": 1,
+  "order": [
+   "dead",
+   "busy",
+   "ok"
+  ],
+  "controller": {
+   "dead": "m2",
+   "busy": "m1",
+   "ok": "m4"
+  },
+  "jitter": {
+   "dead": 0.021,
+   "busy": 0.063,
+   "ok": 0.149
+  },
+  "start": 0.868
+ },
+ {
+  "seed": 6,
+  "events": [
+   "app.*",
+   "pod.*"
+  ],
+  "pre": 0,
+  "order": [
+   "busy",
+   "dead",
+   "ok"
+  ],
+  "controller": {
+   "busy": "m1",
+   "dead": "m1",
+   "ok": "m4"
+  },
+  "jitter": {
+   "busy": 0.235,
+   "dead": 0.386,
+   "ok": 0.294
+  },
+  "start": 0.319
+ },
+ {
+  "seed": 7,
+  "events": [
+   "app.created",
+   "app.deleted"
+  ],
+  "pre": 0,
+  "order": [
+   "busy",
+   "ok",
+   "dead"
+  ],
+  "controller": {
+   "busy": "m4",
+   "ok": "m1",
+   "dead": "m2"
+  },
+  "jitter": {
+   "busy": 0.233,
+   "ok": 0.364,
+   "dead": 0.086
+  },
+  "start": 0.086
+ },
+ {
+  "seed": 8,
+  "events": [
+   "app.*"
+  ],
+  "pre": 1,
+  "order": [
+   "busy",
+   "ok",
+   "dead"
+  ],
+  "controller": {
+   "busy": "m4",
+   "ok": "m1",
+   "dead": "m1"
+  },
+  "jitter": {
+   "busy": 0.055,
+   "ok": 0.325,
+   "dead": 0.203
+  },
+  "start": 0.401
+ },
+ {
+  "seed": 9,
+  "events": [
+   "app.created",
+   "app.deleted"
+  ],
+  "pre": 2,
+  "order": [
+   "busy",
+   "dead",
+   "ok"
+  ],
+  "controller": {
+   "busy": "m1",
+   "dead": "m4",
+   "ok": "m1"
+  },
+  "jitter": {
+   "busy": 0.135,
+   "dead": 0.185,
+   "ok": 0.242
+  },
+  "start": 0.334
+ },
+ {
+  "seed": 10,
+  "events": [
+   "app.*",
+   "pod.*"
+  ],
+  "pre": 0,
+  "order": [
+   "busy",
+   "dead",
+   "ok"
+  ],
+  "controller": {
+   "busy": "m1",
+   "dead": "m2",
+   "ok": "m2"
+  },
+  "jitter": {
+   "busy": 0.329,
+   "dead": 0.261,
+   "ok": 0.064
+  },
+  "start": 0.521
+ },
+ {
+  "seed": 11,
+  "events": [
+   "app.created",
+   "app.deleted"
+  ],
+  "pre": 2,
+  "order": [
+   "busy",
+   "dead",
+   "ok"
+  ],
+  "controller": {
+   "busy": "m1",
+   "dead": "m4",
+   "ok": "m2"
+  },
+  "jitter": {
+   "busy": 0.252,
+   "dead": 0.317,
+   "ok": 0.038
+  },
+  "start": 0.303
+ },
+ {
+  "seed": 12,
+  "events": [
+   "app.created",
+   "app.deleted"
+  ],
+  "pre": 1,
+  "order": [
+   "dead",
+   "busy",
+   "ok"
+  ],
+  "controller": {
+   "dead": "m2",
+   "busy": "m1",
+   "ok": "m2"
+  },
+  "jitter": {
+   "dead": 0.193,
+   "busy": 0.257,
+   "ok": 0.184
+  },
+  "start": 0.864
+ },
+ {
+  "seed": 13,
+  "events": [
+   "app.created",
+   "app.deleted"
+  ],
+  "pre": 1,
+  "order": [
+   "dead",
+   "ok",
+   "busy"
+  ],
+  "controller": {
+   "dead": "m4",
+   "ok": "m1",
+   "busy": "m1"
+  },
+  "jitter": {
+   "dead": 0.256,
+   "ok": 0.075,
+   "busy": 0.028
+  },
+  "start": 0.846
+ },
+ {
+  "seed": 14,
+  "events": [
+   "app.*"
+  ],
+  "pre": 2,
+  "order": [
+   "dead",
+   "ok",
+   "busy"
+  ],
+  "controller": {
+   "dead": "m4",
+   "ok": "m2",
+   "busy": "m2"
+  },
+  "jitter": {
+   "dead": 0.294,
+   "ok": 0.263,
+   "busy": 0.121
+  },
+  "start": 0.684
+ },
+ {
+  "seed": 15,
+  "events": [
+   "app.*"
+  ],
+  "pre": 0,
+  "order": [
+   "dead",
+   "ok",
+   "busy"
+  ],
+  "controller": {
+   "dead": "m1",
+   "ok": "m1",
+   "busy": "m1"
+  },
+  "jitter": {
+   "dead": 0.352,
+   "ok": 0.273,
+   "busy": 0.343
+  },
+  "start": 1.0
+ },
+ {
+  "seed": 16,
+  "events": [
+   "app.created",
+   "app.deleted"
+  ],
+  "pre": 1,
+  "order": [
+   "busy",
+   "dead",
+   "ok"
+  ],
+  "controller": {
+   "busy": "m1",
+   "dead": "m2",
+   "ok": "m1"
+  },
+  "jitter": {
+   "busy": 0.164,
+   "dead": 0.263,
+   "ok": 0.104
+  },
+  "start": 0.635
+ },
+ {
+  "seed": 17,
+  "events": [
+   "app.*",
+   "pod.*"
+  ],
+  "pre": 1,
+  "order": [
+   "busy",
+   "dead",
+   "ok"
+  ],
+  "controller": {
+   "busy": "m1",
+   "dead": "m4",
+   "ok": "m4"
+  },
+  "jitter": {
+   "busy": 0.216,
+   "dead": 0.111,
+   "ok": 0.367
+  },
+  "start": 0.249
+ },
+ {
+  "seed": 18,
+  "events": [
+   "app.*"
+  ],
+  "pre": 0,
+  "order": [
+   "dead",
+   "busy",
+   "ok"
+  ],
+  "controller": {
+   "dead": "m1",
+   "busy": "m1",
+   "ok": "m2"
+  },
+  "jitter": {
+   "dead": 0.251,
+   "busy": 0.073,
+   "ok": 0.118
+  },
+  "start": 0.887
+ },
+ {
+  "seed": 19,
+  "events": [
+   "app.*",
+   "pod.*"
+  ],
+  "pre": 0,
+  "order": [
+   "dead",
+   "ok",
+   "busy"
+  ],
+  "controller": {
+   "dead": "m2",
+   "ok": "m2",
+   "busy": "m4"
+  },
+  "jitter": {
+   "dead": 0.116,
+   "ok": 0.059,
+   "busy": 0.104
+  },
+  "start": 0.26
+ },
+ {
+  "seed": 20,
+  "events": [
+   "app.*",
+   "pod.*"
+  ],
+  "pre": 2,
+  "order": [
+   "ok",
+   "busy",
+   "dead"
+  ],
+  "controller": {
+   "ok": "m2",
+   "busy": "m4",
+   "dead": "m1"
+  },
+  "jitter": {
+   "ok": 0.011,
+   "busy": 0.163,
+   "dead": 0.03
+  },
+  "start": 0.125
+ }
+]

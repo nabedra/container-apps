@@ -1,0 +1,142 @@
+checks 1699, failing 0
+  L # joins as controller (second block): 1 pass, 0 fail
+  L # leaves (exit 0): 1 pass, 0 fail
+  L # no longer listed: 1 pass, 0 fail
+  L # received the freed block 100.64.0.8/29: 1 pass, 0 fail
+  L #'s own network subnet is the freed block: 1 pass, 0 fail
+  L a1 `nca machines` on # shows 2 active machines: 1 pass, 0 fail
+  L a1 containers unchanged (ids, started-at, restarts) on # and #: 1 pass, 0 fail
+  L a1 error code is conflict: 1 pass, 0 fail
+  L a1 error names the pod CIDR: 1 pass, 0 fail
+  L a1 install_id is a uuid: 1 pass, 0 fail
+  L a1 machines of the API unchanged #: 1 pass, 0 fail
+  L a1 no event written: 1 pass, 0 fail
+  L a1 pods unchanged (ids, machines, states, creation times): 1 pass, 0 fail
+  L a1 refused (exit code not 0): 1 pass, 0 fail
+  L a1 same result as a1 (code, message): 1 pass, 0 fail
+  L a1 stored machine rows of # unchanged #: 2 pass, 0 fail
+  L a1 stored token table of # unchanged: 2 pass, 0 fail
+  L a1 stored uses_left of the invite on # is 2: 2 pass, 0 fail
+  L a1 the refused machine is not enrolled: 1 pass, 0 fail
+  L a1 token table of the API unchanged: 1 pass, 0 fail
+  L a1 uses_left of the invite is 2 (API): 1 pass, 0 fail
+  L a2 `nca machines` on # shows 2 active machines: 1 pass, 0 fail
+  L a2 containers unchanged (ids, started-at, restarts) on # and #: 1 pass, 0 fail
+  L a2 error code is conflict: 1 pass, 0 fail
+  L a2 error names the pod CIDR: 1 pass, 0 fail
+  L a2 machines of the API unchanged #: 1 pass, 0 fail
+  L a2 no event written: 1 pass, 0 fail
+  L a2 pods unchanged (ids, machines, states, creation times): 1 pass, 0 fail
+  L a2 refused (exit code not 0): 1 pass, 0 fail
+  L a2 same install_id as a1: 1 pass, 0 fail
+  L a2 same result as a1 (code, message): 1 pass, 0 fail
+  L a2 stored machine rows of # unchanged #: 2 pass, 0 fail
+  L a2 stored token table of # unchanged: 2 pass, 0 fail
+  L a2 stored uses_left of the invite on # is 2: 2 pass, 0 fail
+  L a2 the refused machine is not enrolled: 1 pass, 0 fail
+  L a2 token table of the API unchanged: 1 pass, 0 fail
+  L a2 uses_left of the invite is 2 (API): 1 pass, 0 fail
+  L a3 `nca machines` on # shows 2 active machines: 1 pass, 0 fail
+  L a3 containers unchanged (ids, started-at, restarts) on # and #: 1 pass, 0 fail
+  L a3 error code is conflict: 1 pass, 0 fail
+  L a3 error names the pod CIDR: 1 pass, 0 fail
+  L a3 machines of the API unchanged #: 1 pass, 0 fail
+  L a3 no event written: 1 pass, 0 fail
+  L a3 pods unchanged (ids, machines, states, creation times): 1 pass, 0 fail
+  L a3 refused (exit code not 0): 1 pass, 0 fail
+  L a3 same install_id as a1: 1 pass, 0 fail
+  L a3 same result as a1 (code, message): 1 pass, 0 fail
+  L a3 stored machine rows of # unchanged #: 2 pass, 0 fail
+  L a3 stored token table of # unchanged: 2 pass, 0 fail
+  L a3 stored uses_left of the invite on # is 2: 2 pass, 0 fail
+  L a3 the refused machine is not enrolled: 1 pass, 0 fail
+  L a3 token table of the API unchanged: 1 pass, 0 fail
+  L a3 uses_left of the invite is 2 (API): 1 pass, 0 fail
+  L a4 join of # succeeds: 1 pass, 0 fail
+  L app e4 (2 pods) ready: 1 pass, 0 fail
+  L baseline: 2 ready pods: 1 pass, 0 fail
+  L fleet reset: 1 pass, 0 fail
+  L invite(max_uses=2) has uses_left 2: 1 pass, 0 fail
+  L refused while # is listed `left` (block not free until the record is removed): 1 pass, 0 fail
+  L the 2 machines hold the 2 distinct blocks of /28: 1 pass, 0 fail
+  L two active machines: 1 pass, 0 fail
+  L two active machines after the join: 1 pass, 0 fail
+  L uses_left of the invite is 1 (charged once): 1 pass, 0 fail
+  L uses_left still 2 after the refusal while # is `left`: 1 pass, 0 fail
+  S # holds a machine record with its install_id: 20 pass, 0 fail
+  S # leaves (exit 0): 20 pass, 0 fail
+  S # no longer listed: 20 pass, 0 fail
+  S # received the freed block 100.64.0.16/29: 4 pass, 0 fail
+  S # received the freed block 100.64.0.24/29: 8 pass, 0 fail
+  S # received the freed block 100.64.0.8/29: 8 pass, 0 fail
+  S #'s own network subnet is the freed block: 20 pass, 0 fail
+  S `nca machines` shows 4 active, the leaver replaced by #: 20 pass, 0 fail
+  S a1 `nca machines` on # shows 4 active machines: 20 pass, 0 fail
+  S a1 error code is conflict: 20 pass, 0 fail
+  S a1 error names the pod CIDR: 20 pass, 0 fail
+  S a1 install_id is a uuid: 20 pass, 0 fail
+  S a1 machines of the API unchanged #: 20 pass, 0 fail
+  S a1 no event written: 20 pass, 0 fail
+  S a1 refused (exit code not 0): 20 pass, 0 fail
+  S a1 same result as a1 (code, message): 20 pass, 0 fail
+  S a1 stored machine rows of # unchanged #: 60 pass, 0 fail
+  S a1 stored token table of # unchanged: 60 pass, 0 fail
+  S a1 stored uses_left of the invite on # is 2: 60 pass, 0 fail
+  S a1 the refused machine is not enrolled: 20 pass, 0 fail
+  S a1 token table of the API unchanged: 20 pass, 0 fail
+  S a1 uses_left of the invite is 2 (API): 20 pass, 0 fail
+  S a2 `nca machines` on # shows 4 active machines: 20 pass, 0 fail
+  S a2 error code is conflict: 20 pass, 0 fail
+  S a2 error names the pod CIDR: 20 pass, 0 fail
+  S a2 machines of the API unchanged #: 20 pass, 0 fail
+  S a2 no event written: 20 pass, 0 fail
+  S a2 refused (exit code not 0): 20 pass, 0 fail
+  S a2 same install_id as a1: 20 pass, 0 fail
+  S a2 same result as a1 (code, message): 20 pass, 0 fail
+  S a2 stored machine rows of # unchanged #: 60 pass, 0 fail
+  S a2 stored token table of # unchanged: 60 pass, 0 fail
+  S a2 stored uses_left of the invite on # is 2: 60 pass, 0 fail
+  S a2 the refused machine is not enrolled: 20 pass, 0 fail
+  S a2 token table of the API unchanged: 20 pass, 0 fail
+  S a2 uses_left of the invite is 2 (API): 20 pass, 0 fail
+  S a3 `nca machines` on # shows 4 active machines: 20 pass, 0 fail
+  S a3 error code is conflict: 20 pass, 0 fail
+  S a3 error names the pod CIDR: 20 pass, 0 fail
+  S a3 machines of the API unchanged #: 20 pass, 0 fail
+  S a3 no event written: 20 pass, 0 fail
+  S a3 refused (exit code not 0): 20 pass, 0 fail
+  S a3 same install_id as a1: 20 pass, 0 fail
+  S a3 same result as a1 (code, message): 20 pass, 0 fail
+  S a3 stored machine rows of # unchanged #: 60 pass, 0 fail
+  S a3 stored token table of # unchanged: 60 pass, 0 fail
+  S a3 stored uses_left of the invite on # is 2: 60 pass, 0 fail
+  S a3 the refused machine is not enrolled: 20 pass, 0 fail
+  S a3 token table of the API unchanged: 20 pass, 0 fail
+  S a3 uses_left of the invite is 2 (API): 20 pass, 0 fail
+  S a4 join of # succeeds: 20 pass, 0 fail
+  S baseline: 4 machines: 20 pass, 0 fail
+  S baseline: uses_left 2 in the API and on every controller: 20 pass, 0 fail
+  S every machine's own network subnet equals its block: 20 pass, 0 fail
+  S fleet reset (5 machines idle): 20 pass, 0 fail
+  S four active machines: 20 pass, 0 fail
+  S four active machines after the join: 20 pass, 0 fail
+  S invite(max_uses=2) has uses_left 2: 20 pass, 0 fail
+  S join of # as controller via #: 40 pass, 0 fail
+  S join of # as worker via #: 20 pass, 0 fail
+  S stored machine rows of # no longer hold #: 46 pass, 0 fail
+  S the 4 machines hold the 4 distinct blocks of /27: 20 pass, 0 fail
+  S uses_left of the invite is 1 (charged once): 20 pass, 0 fail
+seeds: 20
+seconds per seed: min 32.1 max 69.2 sum 836
+leavers (role, leader at the time of the draw): Counter({('controller', False): 14, ('worker', False): 6})
+controllers per seed: Counter({3: 20})
+refusal peers: each seed used Counter({3: 20}) different controllers
+a1 message has the CIDR value: Counter({False: 20})
+a1/a2/a3 seconds: [0.9, 1.13, 0.89, 0.87, 0.69] ...
+leave seconds: [4.12, 4.33, 6.14, 6.14, 6.15, 6.16, 6.19, 6.23, 6.25, 6.26, 6.29, 6.29, 6.4, 6.4, 6.55, 7.37, 8.29, 8.36, 8.37, 8.8]
+messages: Counter({'the pod CIDR has no free machine block': 20})
+freed block == m5 block: 20 of 20
+load at start/end of the seeds: [('34.92', '34.38'), ('34.38', '49.07'), ('49.07', '44.34')] ...
+live: {'blocks': {'0000000000000001': '100.64.0.0/29', '0000000000000002': '100.64.0.8/29'}, 'leader': '0000000000000001', 'm2_seen_left_after': 0.45, 'leave': {'rc': 0, 'seconds': 20.3, 't0': 1797786057.8493266, 'err': ''}, 'seconds': 88.4, 'uptime_start': '20.59 17.64 20.84 56/2702 2917289', 'uptime_end': '26.72 20.90 21.73 14/2918 2946179'}
+live a_leaving: {'rc': 1, 'code': 'conflict', 'message': 'the pod CIDR has no free machine block', 'seconds': 0.97, 'listed_after_attempt': True}
+live a1..a3: [('a1', 'm1', 1, 0.93, False), ('a2', 'm2', 1, 0.96, False), ('a3', 'm1', 1, 1.03, False)]
