@@ -1,0 +1,11 @@
+--- sdk/python/src/nabedra_container_apps/errors.py	2026-12-16 17:05:05.808980719 +0000
++++ mut-PYCMP-002/nabedra_container_apps/errors.py	2026-12-20 15:32:11.759177575 +0000
+@@ -173,7 +173,7 @@
+     "forbidden": ForbiddenError,
+     "not_found": NotFoundError,
+     "conflict": ConflictError,
+-    "unavailable": UnavailableError,
++    "unavailable": TransportError,
+     "incompatible_api": UnavailableError,
+     "unknown_outcome": UnknownOutcomeError,
+     "cursor_expired": CursorExpiredError,
