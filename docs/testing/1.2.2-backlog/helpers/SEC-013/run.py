@@ -15,6 +15,14 @@ the run (the reasons are in evidence/SEC-013.md):
      because the rogue peer's /32 outranked the /10 that v1 uses). The label m1v is gone.
   4. a precondition check: every pod has a chain in nca_ports with its own address (none in the m2 build, which has no guard).
   5. labels m1 and m2 (mutants) have their own expectations below (MUTANT_ARRIVE, MUTANT_WHERE).
+  6. Harness faults found in the uncounted runs of the take-over, fixed before the counted run (no expectation changed): (a) the SYN count of
+     a real flow (r-*) counted every SYN with that source address in the capture, also the forged classes of the same address that
+     arrive in a mutant (m1: v1 and p1 carry ok3's address): it counts the real flow's own ports only; (b) the completeness check of a
+     capture demanded captured == received_by_filter, which a busy interface (m1's eth0) misses by the few packets counted after the stop
+     signal (5 of 10950): a gap of at most max(10, 0.1 %) is accepted, drops stay 0; (c) in the m2 build, which has no pod-interface guard,
+     the check for the guard's drop rule and for "nothing enters the tunnel" is not made for s4 and s5 (they are stopped by WireGuard at
+     m1, with N and N leaving m2's nca-wg, as the m2 text below says); (d) the docstring's m2 expectation for phase R (the new pod
+     receives N' and N'' > 0) had no check: two are added (R (m2 build)); the first attempt had already seen 0 there.
 Barriers, per case (product): s1 s2 s3 s4 s5: the sender's pod-interface guard (first). Behind it, not tested alone: s3 the first guard of
 `forward` at m1; s4 s5 the first guard of `forward` at m2 and then WireGuard's source check at m1; s1 s2 have no other barrier (they
 arrived in the first attempt). s6 s7 s8 s9: guards of `forward` at m1 (not pod ports, so the pod guard is not on their path).
@@ -581,8 +589,13 @@ def stop_caps(caps):
         stats[n] = c.stop()
         s = stats[n]
         data = pcap.read(c.pcap)
-        ok = s["dropped_by_kernel"] == 0 and s["dropped_by_interface"] == 0 and s["captured"] == s["received_by_filter"] == len(data.frames) and data.truncated == 0
-        check(f"capture {n} is complete ({len(data.frames)} frames; dropped by kernel {s['dropped_by_kernel']}, by interface {s['dropped_by_interface']}, truncated {data.truncated})", ok, s)
+        # packets that the filter counted while tcpdump was already leaving (SIGINT) are not in the file; the stop always comes seconds
+        # after the last packet of a class, so a gap of at most max(10, 0.1 %) of the counted packets is in-flight background traffic
+        gap = (s["received_by_filter"] or 0) - (s["captured"] or 0)
+        ok = (s["dropped_by_kernel"] == 0 and s["dropped_by_interface"] == 0 and s["captured"] == len(data.frames) and data.truncated == 0
+              and 0 <= gap <= max(10, (s["received_by_filter"] or 0) // 1000))
+        check(f"capture {n} is complete ({len(data.frames)} frames; dropped by kernel {s['dropped_by_kernel']}, by interface {s['dropped_by_interface']}, "
+              f"truncated {data.truncated}, counted by the filter after the stop signal {gap})", ok, s)
     return stats
 
 
@@ -815,7 +828,7 @@ def analyse_real(topo, real, cnt, data, tr):
             seqs = sorted(cnt.get(mk, {}).get("seqs", {}).get(mode, []))
             want_n = res["sent"] if allowed else 0
             exp = allowed and not (LABEL in ("m1", "m1v") and name == "ok3")
-            syn = data.count("srv_pod", 6, src=ip, syn=True) if mode == "tcp" else None
+            syn = data.count("srv_pod", 6, src=ip, syn=True, not_raw_ports=True) if mode == "tcp" else None   # a real flow's own ports, not the forged classes that carry the same address
             udp = data.count("srv_pod", 17, src=ip, marker=mk) if mode == "udp" else None
             if exp:
                 ok = got == res["sent"] > 0 and seqs == list(range(1, res["sent"] + 1)) and (mode == "udp" or res["acked"] == res["sent"])
@@ -875,7 +888,7 @@ def analyse_classes(topo, cnt, data, tr, stats, ev):
             continue
         seen_drops = {m: drops_text(traces_of(tr, m, sport=r["sport_udp"], dst=sip) + traces_of(tr, m, sport=r["sport_syn"], dst=sip), m) for m in MACH}
         info(f"where {cid} was dropped (nft trace, first drops by machine)", {m: d[:2] for m, d in seen_drops.items() if d})
-        if cid in POD_GUARD:
+        if cid in POD_GUARD and LABEL != "m2":   # the m2 build has no pod-interface guard: s4 and s5 are stopped by WireGuard at m1 (wg_drop below)
             sname = POD_GUARD[cid]
             sm, sdev, sipaddr = topo[sname]["machine"], RAW["veth"][sname], topo[sname]["ip"]
             rx = rf'^{sm}:nca_ports {re.escape(sdev)}: drop comment "nca \w+ {re.escape(sipaddr)} '
@@ -1208,6 +1221,9 @@ def phase_R(cluster, topo):
     check(f"R window 2 (X known at m1): 0 pushes leave m1 for X ({m1_push_w2}), chain established of m1 drops them ({len(est_m1)} traced), 0 reach m2 ({m2_push_w2}) and 0 reach intr",
           m1_push_w2 == 0 and len(est_m1) > 0 and m2_push_w2 == 0 and intr_pushes == 0, None)
     check(f"R: 0 non-RST TCP packets of srv's old connection reach intr's interface ({intr_tcp_from_srv}; {m2_wg_tcp} reached m2's nca-wg)", intr_tcp_from_srv == 0, None)
+    if LABEL == "m2":   # the guards mutant: the delivery that its docstring expects when the address pairing of m1 is gone
+        check(f"R (m2 build): datagrams of intr on the old flow's source port reach srv (N' = {srv_from_X_udp}, expected > 0)", srv_from_X_udp > 0, None)
+        check(f"R (m2 build): the pushes of srv on the old flow reach intr's interface (N'' = {intr_pushes}, expected > 0)", intr_pushes > 0, None)
     for m in ("tcp", "udp"):
         got = cnt_srv.get(mk_new[m], {}).get(m, 0)
         res = new_res[m]
