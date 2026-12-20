@@ -55,7 +55,8 @@ IMG = f"{REG}/live/busybox:stable"
 LOOP = 'trap "exit 0" TERM; while :; do sleep 1 & wait $!; done'
 VOL_PREP = ('[ -f /data/token ] || head -c 12 /dev/urandom | od -An -tx1 | tr -d " \\n" > /data/token; '
             '[ -f /data/slot ] || echo "$NCA_SLOT" > /data/slot; date +%s >> /data/starts; ')
-HTTP = ('mkdir -p /www && echo ok > /www/health && httpd -f -p 8080 -h /www & trap "exit 0" TERM; wait')
+HTTP = ('mkdir -p /www; echo ok > /www/health; httpd -f -p 8080 -h /www & '
+        'trap "exit 0" TERM; while :; do sleep 1 & wait $!; done')
 RES = dict(reserved_cpu=0.02, reserved_memory="16Mi")
 HARD_LIMIT = 300.0
 BOUND_UP, BOUND_DOWN = 120.0, 60.0
@@ -266,7 +267,7 @@ def _safe_read(a):
 
 
 def slim(r):
-    return {k: r[k] for k in ("machine", "id", "alloc", "gen", "state", "started", "restarts")}
+    return {k: r[k] for k in ("machine", "id", "alloc", "slot", "gen", "state", "started", "restarts")}
 
 
 def st_row(st):
