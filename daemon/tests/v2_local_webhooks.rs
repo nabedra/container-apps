@@ -1260,11 +1260,6 @@ const V2_ROUTES: &[(&str, &str)] = &[
     ("PUT", "/v2/webhooks/w"),
     ("POST", "/v2/webhooks/w:test"),
     ("GET", "/v2/webhooks/w/deliveries"),
-    ("GET", "/v2/usage"),
-    ("POST", "/v2/usage:costs"),
-    ("GET", "/v2/prices"),
-    ("PUT", "/v2/prices"),
-    ("DELETE", "/v2/prices"),
     // The local routes (§11.13): over TLS a worker answers them like every other `/v2` path.
     ("GET", "/v2/local/status"),
     ("POST", "/v2/local/init"),

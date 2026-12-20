@@ -1,7 +1,17 @@
 //! VPOD-004 through the production v3 API, leader tasks and worker recorder.
 //! Run using docs/testing/1.2.0/daemon/helpers/resource_management/VPOD-004/run.sh.
+//!
+//! From 1.2.3 the reserved and used usage of `metering` is read in the records a `UsageWebhook`
+//! delivers to a receiver in this process (`support/usage_receiver.rs`), summed per resource:
+//! the usage query and the costs are gone. The webhook's `every` is 10 s (its minimum), so a
+//! step of the controlled clock shows in the records after the next settle of the worker and the
+//! next seal of the leader.
 
+#[path = "support/v2_connections_webhooks.rs"]
+mod cw;
 mod support;
+#[path = "support/usage_receiver.rs"]
+mod ur;
 
 use nabedra_container_apps::{
     ErrorCode,
@@ -11,6 +21,7 @@ use nabedra_container_apps::{
 };
 use openraft::{EntryPayload, type_config::alias::EntryOf};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 use support::{Admin, Cluster, LONG, NodeOpts, Rng, db, wait_until};
 
@@ -46,11 +57,13 @@ struct Fixture(Cluster);
 impl Fixture {
     async fn start(lane: u8) -> Self {
         let mut cluster = Cluster::new(lane).await;
-        // Metering retains the usual worker/leader settle path at a short fixture interval.
+        // Metering keeps the usual worker/leader settle path; the daemons trust the receiver's
+        // certificate and may deliver to loopback.
         cluster.tweak = Some(|cfg| {
             cfg.autoscale_interval = EVALUATE;
             cfg.usage_settle = Duration::from_secs(1);
             cfg.snapshot_logs_since_last = 20_000;
+            cw::hooks(cfg);
         });
         for _ in 0..3 {
             cluster.add_node(NodeOpts::default()).await;
@@ -573,7 +586,6 @@ async fn autoscaling() {
 
 const METER_APP: &str = "meter-app-vpod";
 const METER_JOB: &str = "meter-job-vpod";
-const USAGE_DAY: &str = "2026-12-12";
 
 #[cfg(target_os = "linux")]
 fn enable_meter_clock() {
@@ -610,48 +622,55 @@ fn meter_allocations(
         .collect()
 }
 
-fn usage_pair(reply: &Value) -> [Option<Value>; 2] {
-    let rows = reply["items"].as_array().unwrap();
-    [("app_id", METER_APP), ("job_id", METER_JOB)]
-        .map(|(key, value)| rows.iter().find(|row| row["group"][key] == value).cloned())
+/// What the receiver has been sent so far for the app and the job: the sum of every usage key
+/// over their records, or `None` while no record of the resource has arrived.
+fn meter_usage(receiver: &ur::UsageReceiver) -> [Option<BTreeMap<String, i64>>; 2] {
+    let batches = ur::unique_batches(&receiver.requests())
+        .unwrap_or_else(|e| panic!("the receiver was sent a batch it cannot read: {e}"));
+    [("app", METER_APP), ("job", METER_JOB)].map(|(kind, id)| {
+        (!ur::records_of(&batches, kind, id).is_empty()).then(|| ur::sums_of(&batches, kind, id))
+    })
 }
 
-async fn meter_usage(admin: &Admin) -> [Option<Value>; 2] {
-    let path = format!("/v3/usage?start={USAGE_DAY}&end={USAGE_DAY}&group_by=app_id,job_id");
-    usage_pair(&admin.get(&path).await.unwrap())
-}
-
-async fn wait_usage(admin: &Admin, interval_ms: u64) -> [Value; 2] {
+/// Waits until the records of the app and of the job add up to `interval_ms` of pod time: the
+/// next settle of the worker and the next seal of the leader (10 s each) have carried the step
+/// of the clock to the receiver.
+async fn wait_usage(receiver: &ur::UsageReceiver, interval_ms: u64) -> [BTreeMap<String, i64>; 2] {
     let begin = Instant::now();
     loop {
-        let actual = meter_usage(admin).await;
-        if actual
-            .iter()
-            .all(|row| row.as_ref().is_some_and(|r| r["pod_ms"] == interval_ms))
-        {
-            let rows = actual.map(Option::unwrap);
+        let actual = meter_usage(receiver);
+        if actual.iter().all(|sums| {
+            sums.as_ref()
+                .is_some_and(|s| s.get("pod_ms") == Some(&(interval_ms as i64)))
+        }) {
+            let sums = actual.map(Option::unwrap);
             trace(
                 "usage settle",
-                json!({"elapsed_ms":interval_ms,"rows":rows}),
+                json!({"elapsed_ms":interval_ms,"sums":sums}),
             );
-            return rows;
+            return sums;
         }
         assert!(
-            begin.elapsed() < Duration::from_secs(8),
-            "expected a {interval_ms} ms app and job usage settle: {actual:?}"
+            begin.elapsed() < Duration::from_secs(60),
+            "expected records adding up to {interval_ms} ms of app and job pod time: {actual:?}"
         );
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
 }
 
-fn meter_amounts(row: &Value) -> [u64; 4] {
+fn meter_amounts(column: impl Fn(&str) -> u64) -> [u64; 4] {
     [
         "cpu_reserved_core_ms",
         "memory_reserved_mib_ms",
         "cpu_used_core_ms",
         "memory_used_mib_ms",
     ]
-    .map(|column| row[column].as_u64().unwrap())
+    .map(column)
+}
+
+/// The four amounts of summed record usage (a key whose total is zero is not sent).
+fn sum_amounts(sums: &BTreeMap<String, i64>) -> [u64; 4] {
+    meter_amounts(|key| sums.get(key).copied().unwrap_or(0) as u64)
 }
 
 fn usage_oracle(placed_ms: u64, used_ms: u64) -> [u64; 4] {
@@ -750,7 +769,22 @@ async fn metering() {
         "id":METER_JOB,"image":"fixture/meter-job:1","command":["fixture"],"requires":{"meter":"eligible"},
         "reserved_cpu":0.5,"reserved_memory":512*MIB,"max_cpu":2,"max_memory":1024*MIB
     }});
-    fixture.deploy(leader, vec![application, job]).await;
+    // The records of both workloads go to this receiver; metering for delivery starts at the
+    // deploy, before either of them is placed.
+    let receiver = ur::UsageReceiver::start(cw::trusted_acceptor()).await;
+    admin
+        .put(
+            "/v3/secrets/usage-key",
+            json!({"value":"vpod-004-usage-signing-key"}),
+        )
+        .await
+        .unwrap();
+    let usage_webhook = json!({"kind":"usage_webhook","spec":{
+        "url":receiver.url,"secret":{"secret":"usage-key"},"every":10_000
+    }});
+    fixture
+        .deploy(leader, vec![usage_webhook, application, job])
+        .await;
     let created = admin
         .post(&format!("/v3/jobs/{METER_JOB}/runs"), json!({}))
         .await
@@ -762,17 +796,17 @@ async fn metering() {
     assert_eq!(app_pending["pending_pods"], 1);
     assert_eq!(created["state"], "pending");
     assert!(meter_allocations(&fixture, leader).is_empty());
-    assert_eq!(meter_usage(&admin).await, [None, None]);
+    assert_eq!(meter_usage(&receiver), [None, None]);
     clock(pending + 29 * SECOND);
     tokio::time::sleep(Duration::from_millis(2100)).await;
     let still_pending = admin.get(&run_path).await.unwrap();
     assert_eq!(still_pending["state"], "pending");
     assert!(meter_allocations(&fixture, leader).is_empty());
-    let unplaced_usage = meter_usage(&admin).await;
+    let unplaced_usage = meter_usage(&receiver);
     assert_eq!(unplaced_usage, [None, None]);
     trace(
         "pending workload usage",
-        json!({"from_ms":pending,"app":app_pending,"run":still_pending,"rows":unplaced_usage}),
+        json!({"from_ms":pending,"app":app_pending,"run":still_pending,"sums":unplaced_usage}),
     );
 
     let placed = pending + 30 * SECOND;
@@ -814,7 +848,7 @@ async fn metering() {
 
     let mut history = Vec::new();
     clock(placed + 15 * SECOND);
-    history.push((15_000, 0, wait_usage(&admin, 15_000).await));
+    history.push((15_000, 0, wait_usage(&receiver, 15_000).await));
     assert_eq!(fixture.status(METER_APP).await["ready_pods"], 0);
     let pending_job = admin.get(&run_path).await.unwrap();
     assert_eq!(pending_job["state"], "pending");
@@ -840,7 +874,7 @@ async fn metering() {
         history.push((
             interval,
             interval - 15_000,
-            wait_usage(&admin, interval).await,
+            wait_usage(&receiver, interval).await,
         ));
     }
 
@@ -879,7 +913,7 @@ async fn metering() {
         }),
     );
     clock(placed + 115 * SECOND);
-    history.push((115_000, 90_000, wait_usage(&admin, 115_000).await));
+    history.push((115_000, 90_000, wait_usage(&receiver, 115_000).await));
     assert_eq!(meter_allocations(&fixture, leader).len(), 2);
     assert_eq!(world.live_containers().len(), 2);
 
@@ -889,7 +923,7 @@ async fn metering() {
             .then_some(())
     })
     .await;
-    let final_rows = wait_usage(&admin, 120_000).await;
+    let final_sums = wait_usage(&receiver, 120_000).await;
     let closed = wait_until(
         LONG,
         "both final recorder checkpoints committed",
@@ -904,7 +938,7 @@ async fn metering() {
         "first sealed usage reports and release",
         json!({
             "from_ms":placed,"through_ms":now_ms(),"closed_reports":closed,
-            "final_usage":final_rows,"run":finished_run,"state":fixture.status(METER_APP).await
+            "final_usage":final_sums,"run":finished_run,"state":fixture.status(METER_APP).await
         }),
     );
     for (_, report) in &closed {
@@ -913,44 +947,20 @@ async fn metering() {
     assert_eq!(finished_run["state"], "cancelled");
     assert_eq!(finished_run["attempts"].as_array().unwrap().len(), 1);
     assert_eq!(
-        meter_amounts(&finished_run["usage"]),
-        meter_amounts(&final_rows[1])
+        meter_amounts(|column| finished_run["usage"][column].as_u64().unwrap()),
+        sum_amounts(&final_sums[1])
     );
-    history.push((120_000, 90_000, final_rows));
+    history.push((120_000, 90_000, final_sums));
 
-    let prices = json!({
-        "start":USAGE_DAY,"end":USAGE_DAY,"group_by":["app_id","job_id"],
-        "prices":{"currency":"USD","basis":"reserved",
-            "rules":[{"cpu_core_hour":"60","memory_gib_hour":"120","disk_gib_month":"0"}]}
-    });
-    let response = admin.post("/v3/usage:costs", prices.clone()).await.unwrap();
-    let actual_cost = usage_pair(&response).map(Option::unwrap);
-    let [reserved_cpu, reserved_memory, ..] = usage_oracle(120_000, 90_000);
-    let cpu_cents = reserved_cpu * 6000 / 3_600_000;
-    let memory_cents = reserved_memory * 12000 / (1024 * 3_600_000);
-    let decimal = |cents| format!("{}.{:02}", cents / 100, cents % 100);
-    trace(
-        "reserved cost",
-        json!({
-            "request":prices,"rows":actual_cost,"cpu_cents":cpu_cents,"memory_cents":memory_cents,
-            "total_cents":cpu_cents+memory_cents
-        }),
-    );
-    // Leave the actual and oracle rows in the log so the cap control identifies its divergence.
-    for (placed_ms, used_ms, rows) in history {
-        for row in rows {
+    // Leave the actual and oracle sums in the log so the cap control identifies its divergence.
+    for (placed_ms, used_ms, sums) in history {
+        for sums in sums {
             assert_eq!(
-                meter_amounts(&row),
+                sum_amounts(&sums),
                 usage_oracle(placed_ms, used_ms),
-                "reservation and actual amounts for row {row}"
+                "reservation and actual amounts for the records' sums {sums:?}"
             );
         }
-    }
-    for row in actual_cost {
-        assert_eq!(row["cpu"], decimal(cpu_cents));
-        assert_eq!(row["memory"], decimal(memory_cents));
-        assert_eq!(row["disk"], "0.00");
-        assert_eq!(row["total"], decimal(cpu_cents + memory_cents));
     }
     fixture.0.shutdown_all().await;
 }

@@ -3,7 +3,7 @@
 //! records and the tests that already exist (DECISIONS 51: gap tests live in new files).
 //!
 //! Included by `gap_faults.rs` with `#[path = "support/gap_faults.rs"] mod gf;` next to the
-//! modules whose fleets the tests reuse (`cap`, `mach`, `vol`, `uh`, `asc`, `hh`).
+//! modules whose fleets the tests reuse (`cap`, `mach`, `vol`, `asc`, `hh`).
 
 #![allow(dead_code)]
 
@@ -265,49 +265,4 @@ pub fn directions(changes: &[(Instant, u64)]) -> (usize, usize) {
         }
     }
     (ups, downs)
-}
-
-// ───────────────────────────── usage history oracle (FT-306, FT-307) ─────────────────────────────
-
-use crate::uh::{Life, TOL_MS, qty};
-use serde_json::Value;
-
-/// The row of one app against its placement history: `pod_ms` within `TOL_MS + slack_ms` per pod
-/// of the sum of the time from placement to stop, reserved CPU and memory the pod's request times
-/// the metered milliseconds. Returns the row's quantities.
-#[track_caller]
-pub fn check_history(
-    row: Option<&Value>,
-    ls: &[&Life],
-    cpu: f64,
-    mib: u64,
-    slack_ms: i64,
-    what: &str,
-) -> [u64; 8] {
-    let row = row.unwrap_or_else(|| panic!("{what}: no usage row (lives: {ls:?})"));
-    let q = qty(row);
-    let span: i64 = ls
-        .iter()
-        .map(|l| l.stopped.expect("stopped") - l.placed)
-        .sum();
-    let n = ls.len() as i64;
-    let tol = n * (TOL_MS + slack_ms);
-    let got = q[0] as i64;
-    assert!(
-        (got - span).abs() <= tol,
-        "{what}: pod_ms {got} against {span} ms of placement history (tolerance {tol}); lives {ls:?}; row {row}"
-    );
-    let cpu_exact = (got as f64 * cpu).round() as i64;
-    assert!(
-        (q[1] as i64 - cpu_exact).abs() <= 2 * n + 2,
-        "{what}: reserved CPU {} is not {cpu} x {got} ms = {cpu_exact} core-ms; row {row}",
-        q[1]
-    );
-    let mem_exact = got * mib as i64;
-    assert!(
-        (q[4] as i64 - mem_exact).abs() <= 3 * n + 3,
-        "{what}: reserved memory {} is not {mib} MiB x {got} ms = {mem_exact} MiB-ms; row {row}",
-        q[4]
-    );
-    q
 }
