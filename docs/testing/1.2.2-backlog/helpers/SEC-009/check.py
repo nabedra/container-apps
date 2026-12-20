@@ -478,6 +478,10 @@ def run_seed(seed: int, acc: dict) -> dict:
                f"status {ans['status']} code {error_code(bj)}")
     # the confirm's envelope is that of the other baselines
     base["tokens.confirm"] = base["tokens.create"]
+    # the detector of rule 6 sees A's own response when that is the answer (4 kinds)
+    seen = {k: leaks(o["resp_json"], o["resp"].decode("utf-8", "replace"), o["resp_json"], base[k]) for k, o in orig.items()}
+    expect(f"X3c seed {seed}: the leak test finds A's response when A's response is the answer", all(v["fields"] and v["values"] for v in seen.values()),
+           ", ".join(f"{k} {len(v['fields'])} fields {len(v['values'])} values" for k, v in sorted(seen.items())))
 
     # 5. B's resends
     b_rows = []
@@ -618,8 +622,15 @@ def main() -> int:
     expect(f"X3 no answer of B holds an id or field of A's response", leak(b) == 0 and len(b) > 0,
            f"{leak(b)} of {len(b)} answers leak ({leak(rec_kinds)} of the record's {len(rec_kinds)})")
     c = acc["c_rows"]
-    expect(f"X5 (control) A's own replays return the stored responses: {n*12}", len(c) == n * 12 and all(r["equal_status"] and r["equal_json"] for r in c),
-           f"{sum(r['equal_status'] and r['equal_json'] for r in c)} of {len(c)} equal (status and JSON); bytes equal {sum(r['equal_bytes'] for r in c)}")
+    c_rec = [r for r in c if r["kind"] in KINDS and r["class"] in ("leader", "follower", "member")]
+    c_extra = [r for r in c if r not in c_rec]
+    ok_c = lambda rows: sum(r["equal_status"] and r["equal_json"] for r in rows)  # noqa: E731
+    expect(f"X5 (control) A's own replays of the 3 writes through the leader, a follower and a member return the stored responses: {n*9}",
+           len(c_rec) == n * 9 and ok_c(c_rec) == len(c_rec),
+           f"{ok_c(c_rec)} of {len(c_rec)} equal (status and JSON); bytes equal {sum(r['equal_bytes'] for r in c_rec)}")
+    expect(f"X5b (extra) A's replays through a standby ({n*3}) and of the confirm through the 4 machines ({n*4})",
+           len(c_extra) == n * 7 and ok_c(c_extra) == len(c_extra),
+           f"{ok_c(c_extra)} of {len(c_extra)} equal (status and JSON); bytes equal {sum(r['equal_bytes'] for r in c_extra)}")
     expect("X4b (extra) A's replays changed nothing either", all(not r["SC_vs_SB_diffs"] for r in recs),
            f"{sum(1 for r in recs if not r['SC_vs_SB_diffs'])} of {len(recs)} seeds")
 

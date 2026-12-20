@@ -62,7 +62,12 @@ responses. Negative control: a key lookup that ignores the token must return A's
   80 of 80. B's resend with the same key and a different body (one machine per kind, chosen by the seed): 60 of 60.
 - X3 no body of those answers contains an id or field of A's response (rule 6): 0 leaks in all the answers of X2 and X2b.
 - X4 B's block changes nothing (rule 7): 20 of 20 seeds, API and stored state.
-- X5 (control) A's replays of rule 8: 20 x 4 x 3 = 240 answers equal to the original (the confirm replays are extra, 80).
+- X5 (control) A's replays of rule 8 of the 3 writes through leader, follower and member: 20 x 3 x 3 = 180 answers equal to
+  the original (status and parsed JSON); extra: through a standby (60) and of the confirm through the 4 machines (80).
+  (The first text of this line said "20 x 4 x 3 = 240"; the trial run showed that the harness sends 4 writes through 4
+  machines, 16 per seed, and counted 12. The record's own 180 are unchanged.)
+- X3c (detector control) the leak test of rule 6 finds fields and values when A's own response is given to it as the answer:
+  4 of 4 writes in every seed.
 - X6 after the 20 seeds every row of `idempotency` whose key was sent by A is bound to A's token id (80 of 80), no row holds
   B's token id, on each of the 5 machines that hold state.
 - X7 (daemon source, read) the code that decides: `daemon/src/state/apply.rs` (stored key with another token or hash is
