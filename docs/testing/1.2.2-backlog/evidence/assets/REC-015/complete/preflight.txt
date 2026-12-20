@@ -1,0 +1,17 @@
+subnet 172.31.240 free (docker network inspect of every network)
+binary d64b67a984a6eb571aa197a547d56e08285590e6103e8189491137b1b177b307  /home/dev/nca123/rel/nca-468cc045
+uptime at start:  12:47:46 up 13:31,  1 user,  load average: 1.44, 1.83, 1.38
+C:\             927G  870G   57G  94% /mnt/c
+m1 d64b67a984a6eb571aa197a547d56e08285590e6103e8189491137b1b177b307  /usr/local/bin/nca
+m2 d64b67a984a6eb571aa197a547d56e08285590e6103e8189491137b1b177b307  /usr/local/bin/nca
+m3 d64b67a984a6eb571aa197a547d56e08285590e6103e8189491137b1b177b307  /usr/local/bin/nca
+m4 d64b67a984a6eb571aa197a547d56e08285590e6103e8189491137b1b177b307  /usr/local/bin/nca
+m5 d64b67a984a6eb571aa197a547d56e08285590e6103e8189491137b1b177b307  /usr/local/bin/nca
+uptime before calibration:  12:49:50 up 13:33,  1 user,  load average: 8.67, 3.74, 2.10
+calibration exit 0; uptime:  12:52:29 up 13:35,  1 user,  load average: 20.88, 11.15, 5.19
+uptime before seeds:  12:52:29 up 13:35,  1 user,  load average: 20.88, 11.15, 5.19
+run exit 0; uptime at end:  13:12:48 up 13:56,  1 user,  load average: 8.99, 13.92, 11.52
+uptime before clean:  13:15:31 up 13:58,  1 user,  load average: 6.70, 10.25, 10.45
+left with the prefix: containers 0 networks 0 volumes 0; dir ls: cannot access '/home/dev/nca123/live-nca-bl-rec015': No such file or directory
+uptime at end:  13:15:38 up 13:59,  1 user,  load average: 7.02, 10.20, 10.43
+C:\             927G  880G   47G  95% /mnt/c

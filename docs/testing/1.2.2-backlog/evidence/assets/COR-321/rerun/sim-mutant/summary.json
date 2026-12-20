@@ -1,0 +1,335 @@
+{
+ "checks": {
+  "E1[c321/data]": {
+   "ok": false,
+   "text": "slots [('c321/main/0', '0000000000000001', 1797762345324, 1797762669979), ('c321/main/1', '0000000000000002', 1797762345324, 1797762657592)]; expected {'0000000000000001': 3324467200, '0000000000000002': 3197624320} MiB-ms, observed {'0000000000000001': 2655170560, '0000000000000002': 1322844160}, difference {'0000000000000001': -669296640, '0000000000000002': -1874780160} (bound {'0000000000000001': 256000, '0000000000000002': 256000}); mean missing time per slot {'0000000000000001': 65361.0, '0000000000000002': 183084.0} ms; other readings: deletion=removal commit {'0000000000000001': 3191040000, '0000000000000002': 3191040000}, creation=declaration commit {'0000000000000001': 3324856320, '0000000000000002': 3198013440}, creation=first pass {'0000000000000001': 3274936320, '0000000000000002': 3148093440} (observed minus first-pass reading: {'0000000000000001': -619765760, '0000000000000002': -1825249280})"
+  },
+  "E1[pend/data]": {
+   "ok": false,
+   "text": "slots [('pend/main/0', '0000000000000001', 1797762345324, 1797762539507)]; expected {'0000000000000001': 198843392} MiB-ms, observed {'0000000000000001': 73347072}, difference {'0000000000000001': -125496320} (bound {'0000000000000001': 25600}); mean missing time per slot {'0000000000000001': 122555.0} ms; other readings: deletion=removal commit {'0000000000000001': 196856832}, creation=declaration commit {'0000000000000001': 198882304}, creation=first pass {'0000000000000001': 193890304} (observed minus first-pass reading: {'0000000000000001': -120543232})"
+  },
+  "E1[short/data]": {
+   "ok": false,
+   "text": "slots [('short/main/0', '0000000000000001', 1797762670931, 1797762672841)]; expected {'0000000000000001': 977920} MiB-ms, observed {'0000000000000001': 89088}, difference {'0000000000000001': -888832} (bound {'0000000000000001': 12800}); mean missing time per slot {'0000000000000001': 1736.0} ms; other readings: deletion=removal commit {'0000000000000001': 89088}, creation=declaration commit {'0000000000000001': 1106944}, creation=first pass {'0000000000000001': 0} (observed minus first-pass reading: {'0000000000000001': 89088})"
+  },
+  "E2": {
+   "ok": false,
+   "text": "stopped window 60204 ms (12.0 settle periods): 0 consecutive committed states grew by rate*time within 25 ms per slot, 0 did not (needs at least 6); skipped 0; bad []"
+  },
+  "E3[c321/main/0 on machine 0000000000000001]": {
+   "ok": true,
+   "text": "scale-1 window 120155 ms, row of machine 0000000000000001 (slots there: ['c321/main/0']): 22 consecutive states ok, 0 not (needs at least 12); skipped 0; bad []"
+  },
+  "E3[c321/main/1 on machine 0000000000000002]": {
+   "ok": false,
+   "text": "scale-1 window 120155 ms, row of machine 0000000000000002 (slots there: ['c321/main/1']): 0 consecutive states ok, 0 not (needs at least 12); skipped 0; bad []"
+  },
+  "E4": {
+   "ok": true,
+   "text": "last deletion at 1797762672841; watch 44107 ms = 8.8 settle periods, 9 record_usage entries after it; rows written after a deletion: []"
+  },
+  "E5": {
+   "ok": true,
+   "text": "volume rows seen: ['c321/data', 'pend/data', 'short/data']; rows for ephemeral volumes []; max disk in rows of other kinds 0"
+  },
+  "E6": {
+   "ok": true,
+   "text": "label sets seen on c321/data rows ['{\"team\": \"cor321\", \"tier\": \"c321\"}']; the app's {\"team\": \"cor321\", \"tier\": \"c321\"}"
+  },
+  "E7": {
+   "ok": false,
+   "text": "pend window 121268 ms: 0 consecutive states ok, 0 not; skipped 0; pods of pend after start: [['pend:0:pending', 'pending', None]]; bad []"
+  },
+  "E8[short/data]": {
+   "ok": false,
+   "text": "short/data lived 1910 ms (settle 5000 ms), record_usage entries inside its life: 0; charged exactly for its time (E1): False; observed rows {'0000000000000001': 89088}, time charged {'0000000000000001': 174} ms"
+  },
+  "E9": {
+   "ok": true,
+   "text": "never-placed slot unplaced/data: rows []; homes []"
+  }
+ },
+ "hour_ms": 60000,
+ "record_usage_gap_ms": {
+  "median": 5000,
+  "n": 70,
+  "p10": 4992,
+  "p90": 5116
+ },
+ "settle_ms": 5000,
+ "usage_api_labels": {
+  "items": [
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 50,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 0,
+    "group": {
+     "kind": "app",
+     "label:team": null,
+     "label:tier": null,
+     "volume": null
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 16224,
+    "memory_used_mib_ms": 0,
+    "pod_ms": 1014
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 22543,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 0,
+    "group": {
+     "kind": "app",
+     "label:team": "cor321",
+     "label:tier": "c321",
+     "volume": null
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 7214000,
+    "memory_used_mib_ms": 7212528,
+    "pod_ms": 450875
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 18386,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 0,
+    "group": {
+     "kind": "app",
+     "label:team": "cor321",
+     "label:tier": "eph",
+     "volume": null
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 5883680,
+    "memory_used_mib_ms": 5882432,
+    "pod_ms": 367730
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 3596,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 0,
+    "group": {
+     "kind": "app",
+     "label:team": "cor321",
+     "label:tier": "pend",
+     "volume": null
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 1150944,
+    "memory_used_mib_ms": 1150768,
+    "pod_ms": 71934
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 17458210,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 0,
+    "group": {
+     "kind": "machine",
+     "label:team": null,
+     "label:tier": null,
+     "volume": null
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 24789876483,
+    "memory_used_mib_ms": 0,
+    "pod_ms": 0
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 0,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 3978014720,
+    "group": {
+     "kind": "volume",
+     "label:team": "cor321",
+     "label:tier": "c321",
+     "volume": "c321/data"
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 0,
+    "memory_used_mib_ms": 0,
+    "pod_ms": 0
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 0,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 73347072,
+    "group": {
+     "kind": "volume",
+     "label:team": "cor321",
+     "label:tier": "pend",
+     "volume": "pend/data"
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 0,
+    "memory_used_mib_ms": 0,
+    "pod_ms": 0
+   },
+   {
+    "complete": false,
+    "cpu_burst_core_ms": 0,
+    "cpu_reserved_core_ms": 0,
+    "cpu_used_core_ms": 0,
+    "day": null,
+    "disk_mib_ms": 89088,
+    "group": {
+     "kind": "volume",
+     "label:team": "cor321",
+     "label:tier": "short",
+     "volume": "short/data"
+    },
+    "memory_burst_mib_ms": 0,
+    "memory_reserved_mib_ms": 0,
+    "memory_used_mib_ms": 0,
+    "pod_ms": 0
+   }
+  ],
+  "next_page_token": null
+ },
+ "volumes": {
+  "c321/data": {
+   "alt_declaration_commit": {
+    "0000000000000001": 3324856320,
+    "0000000000000002": 3198013440
+   },
+   "alt_removal_commit": {
+    "0000000000000001": 3191040000,
+    "0000000000000002": 3191040000
+   },
+   "diff": {
+    "0000000000000001": -669296640,
+    "0000000000000002": -1874780160
+   },
+   "expected": {
+    "0000000000000001": 3324467200,
+    "0000000000000002": 3197624320
+   },
+   "from_first_pass": {
+    "0000000000000001": 3274936320,
+    "0000000000000002": 3148093440
+   },
+   "lag_ms_per_slot": {
+    "0000000000000001": 65361.0,
+    "0000000000000002": 183084.0
+   },
+   "observed": {
+    "0000000000000001": 2655170560,
+    "0000000000000002": 1322844160
+   },
+   "slots": [
+    {
+     "instance": "c321/main/0",
+     "machine": "0000000000000001",
+     "t_c": 1797762345324,
+     "t_d": 1797762669979,
+     "t_rm": 1797762656949,
+     "volume_id": "v-2f262231513e13ce"
+    },
+    {
+     "instance": "c321/main/1",
+     "machine": "0000000000000002",
+     "t_c": 1797762345324,
+     "t_d": 1797762657592,
+     "t_rm": 1797762656949,
+     "volume_id": "v-d149649c8d2a4ead"
+    }
+   ],
+   "tolerance": {
+    "0000000000000001": 256000,
+    "0000000000000002": 256000
+   }
+  },
+  "pend/data": {
+   "alt_declaration_commit": {
+    "0000000000000001": 198882304
+   },
+   "alt_removal_commit": {
+    "0000000000000001": 196856832
+   },
+   "diff": {
+    "0000000000000001": -125496320
+   },
+   "expected": {
+    "0000000000000001": 198843392
+   },
+   "from_first_pass": {
+    "0000000000000001": 193890304
+   },
+   "lag_ms_per_slot": {
+    "0000000000000001": 122555.0
+   },
+   "observed": {
+    "0000000000000001": 73347072
+   },
+   "slots": [
+    {
+     "instance": "pend/main/0",
+     "machine": "0000000000000001",
+     "t_c": 1797762345324,
+     "t_d": 1797762539507,
+     "t_rm": 1797762537567,
+     "volume_id": "v-02874cd4b1e589b8"
+    }
+   ],
+   "tolerance": {
+    "0000000000000001": 25600
+   }
+  },
+  "short/data": {
+   "alt_declaration_commit": {
+    "0000000000000001": 1106944
+   },
+   "alt_removal_commit": {
+    "0000000000000001": 89088
+   },
+   "diff": {
+    "0000000000000001": -888832
+   },
+   "expected": {
+    "0000000000000001": 977920
+   },
+   "from_first_pass": {
+    "0000000000000001": 0
+   },
+   "lag_ms_per_slot": {
+    "0000000000000001": 1736.0
+   },
+   "observed": {
+    "0000000000000001": 89088
+   },
+   "slots": [
+    {
+     "instance": "short/main/0",
+     "machine": "0000000000000001",
+     "t_c": 1797762670931,
+     "t_d": 1797762672841,
+     "t_rm": 1797762671105,
+     "volume_id": "v-15922060ca7f5d37"
+    }
+   ],
+   "tolerance": {
+    "0000000000000001": 12800
+   }
+  }
+ }
+}

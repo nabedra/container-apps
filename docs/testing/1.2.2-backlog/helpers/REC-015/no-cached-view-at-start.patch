@@ -1,0 +1,11 @@
+--- a/daemon/src/machine/view.rs	2026-12-16 20:51:17.711975869 +0100
++++ b/daemon/src/machine/view.rs	2026-12-16 20:51:17.717333858 +0100
+@@ -1616,7 +1616,7 @@
+         {
+             local.put(POD_CIDR_KEY, held.settings.pod_cidr.to_string().as_bytes())?;
+         }
+-        let cache = Self::new(view);
++        let cache = Self::new(None);
+         // The last known leader: as last recorded, else the one the stored view names.
+         let recorded = local
+             .get(LAST_LEADER_KEY)
