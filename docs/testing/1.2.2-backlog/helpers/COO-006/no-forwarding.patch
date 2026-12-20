@@ -1,0 +1,12 @@
+--- a/daemon/src/raft/mod.rs
++++ b/daemon/src/raft/mod.rs
+@@ -1193,6 +1193,9 @@
+         command: Command,
+         idempotency: Option<IdempotencyKey>,
+     ) -> Result<Option<ForwardAnswer>> {
++        if true {
++            return Err(Error::unavailable("forwarding disabled"));
++        }
+         let body = bytes::Bytes::from(serde_json::to_vec(&net::ForwardRequest {
+             command,
+             idempotency,
