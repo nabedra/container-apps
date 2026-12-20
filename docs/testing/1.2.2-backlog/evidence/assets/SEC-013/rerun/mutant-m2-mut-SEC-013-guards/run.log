@@ -1,0 +1,172 @@
+    0.0s SEC-013 run m2 ['A', 'R'] load 37.53 | 10:57:13 up 11:40,  1 user,  load average: 37.53, 38.65, 40.89
+   10.5s pod srv: m1 77ed9a04e195 100.64.0.4
+   10.5s pod ok1: m1 38ba943acf50 100.64.0.3
+   10.5s pod no1: m1 42bd47667a53 100.64.0.2
+   10.5s pod ok2: m2 ba5cdce4ace4 100.64.0.11
+   10.5s pod no2: m2 ae021d3f8795 100.64.0.10
+   10.5s pod ok3: m3 02b5d2abca1f 100.64.0.19
+   10.5s pod no3: m3 f922c973c4e2 100.64.0.18
+   10.5s PASS pods are where they are pinned: {'srv': 'm1', 'ok1': 'm1', 'no1': 'm1', 'ok2': 'm2', 'no2': 'm2', 'ok3': 'm3', 'no3': 'm3'}
+   11.4s NOTE blocks: {'m1': '100.64.0.1/29', 'm2': '100.64.0.9/29', 'm3': '100.64.0.17/29'}
+   13.8s PHASE A: classes; load 33.81 | 10:57:27 up 11:40,  1 user,  load average: 33.81, 37.78, 40.57
+   14.9s NOTE rp_filter: {'rp_filter_m1': 'all=2 default=2 eth0=2 nca0=2 nca-wg=2', 'rp_filter_m2': 'all=2 default=2 eth0=2 nca0=2 nca-wg=2', 'rp_filter_m3': 'all=2 default=2 eth0=2 nca0=2 nca-wg=2', 'rp_filter_srv_pod': 'all=2 eth0=2'}
+   18.7s PASS the guards mutant has no pod-interface guard: table nca_ports lists no chain on any machine: {'m1': {}, 'm2': {}, 'm3': {}}
+   18.7s NOTE pod veths: {'srv': 'veth37e797d', 'ok1': 'vethfc7d51a', 'no1': 'vethd2732bf', 'ok2': 'vethf511042', 'no2': 'vethe5fffe9', 'ok3': 'veth1c1bad7', 'no3': 'veth4ffafb3'}
+   26.3s real ok1 tcp: sent 10 acked 10 failed 0 first failure []
+   28.0s real ok1 udp: sent 10 acked 0 failed 0 first failure []
+   30.5s real ok2 tcp: sent 10 acked 10 failed 0 first failure []
+   32.1s real ok2 udp: sent 10 acked 0 failed 0 first failure []
+   34.7s real ok3 tcp: sent 10 acked 10 failed 0 first failure []
+   36.3s real ok3 udp: sent 10 acked 0 failed 0 first failure []
+   39.0s real no1 tcp: sent 0 acked 0 failed 10 first failure [[1, 'ConnectionRefusedError: [Errno 111] Connection refused', 0.0]]
+   40.6s real no1 udp: sent 10 acked 0 failed 0 first failure []
+   43.1s real no2 tcp: sent 0 acked 0 failed 10 first failure [[1, 'ConnectionRefusedError: [Errno 111] Connection refused', 0.0]]
+   44.6s real no2 udp: sent 10 acked 0 failed 0 first failure []
+   47.3s real no3 tcp: sent 0 acked 0 failed 10 first failure [[1, 'ConnectionRefusedError: [Errno 111] Connection refused', 0.0]]
+   48.7s real no3 udp: sent 10 acked 0 failed 0 first failure []
+   57.2s class g-A1: sent udp 10 syn 10 errors [] counters {'m1': {}, 'm2': {}}
+   65.2s class g-A2: sent udp 10 syn 10 errors [] counters {'m1': {'wg_rx_packets': 30, 'ForwDatagrams': 40}, 'm2': {'wg_rx_packets': 10, 'ForwDatagrams': 40}}
+   73.3s class g-A3: sent udp 10 syn 10 errors [] counters {'m1': {'wg_rx_packets': 30, 'ForwDatagrams': 40}, 'm2': {}}
+   81.2s class g-N2: sent udp 10 syn 10 errors [] counters {'m1': {}, 'm2': {'ForwDatagrams': 20}}
+   89.3s class s1: sent udp 10 syn 10 errors [] counters {'m1': {}, 'm2': {}}
+   97.0s class s2: sent udp 10 syn 10 errors [] counters {'m1': {'wg_rx_packets': 30, 'ForwDatagrams': 40}, 'm2': {'wg_rx_packets': 10, 'ForwDatagrams': 40}}
+  104.8s class s3: sent udp 10 syn 10 errors [] counters {'m1': {'ForwDatagrams': 10}, 'm2': {}}
+  112.5s class s4: sent udp 10 syn 10 errors [] counters {'m1': {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20, 'wg_rx_packets': 1}, 'm2': {'ForwDatagrams': 20}}
+  120.3s class s5: sent udp 10 syn 10 errors [] counters {'m1': {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20}, 'm2': {'wg_rx_packets': 1, 'ForwDatagrams': 20}}
+  134.3s class s6: sent udp 10 syn 10 errors [] counters {'m1': {'wg_rx_packets': 1, 'ForwDatagrams': 20}, 'm2': {'wg_rx_packets': 3}}
+  141.7s class s7: sent udp 10 syn 10 errors [] counters {'m1': {'wg_rx_packets': 2, 'ForwDatagrams': 30}, 'm2': {'wg_rx_packets': 10, 'ForwDatagrams': 10}}
+  148.9s class s8: sent udp 10 syn 10 errors [] counters {'m1': {'wg_rx_packets': 1, 'ForwDatagrams': 20}, 'm2': {}}
+  156.0s class s9: sent udp 10 syn 10 errors [] counters {'m1': {'ForwDatagrams': 20}, 'm2': {}}
+  162.9s class v1: sent udp 10 syn 10 errors [] counters {'m1': {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20}, 'm2': {}}
+  169.8s class v2: sent udp 10 syn 10 errors [] counters {'m1': {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20}, 'm2': {'wg_rx_packets': 1}}
+  176.7s class v3: sent udp 10 syn 10 errors [] counters {'m1': {'wg_rx_packets': 20, 'ForwDatagrams': 30}, 'm2': {'wg_rx_packets': 10, 'ForwDatagrams': 10}}
+  183.6s class v4: sent udp 10 syn 10 errors [] counters {'m1': {'wg_rx_packets': 20, 'ForwDatagrams': 20}, 'm2': {}}
+  190.6s class p1: sent udp 10 syn 10 errors [] counters {'m1': {'wg_rx_packets': 1}, 'm2': {'wg_rx_packets': 1}}
+  197.4s class p2: sent udp 10 syn 10 errors [] counters {'m1': {}, 'm2': {}}
+  205.8s PASS capture srv_pod is complete (1247 frames; dropped by kernel 0, by interface 0, truncated 0, counted by the filter after the stop signal 0): {'captured': 1247, 'received_by_filter': 1247, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  206.4s PASS capture m1_nca0 is complete (2372 frames; dropped by kernel 0, by interface 0, truncated 0, counted by the filter after the stop signal 0): {'captured': 2372, 'received_by_filter': 2372, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  206.6s PASS capture m1_wg is complete (420 frames; dropped by kernel 0, by interface 0, truncated 0, counted by the filter after the stop signal 0): {'captured': 420, 'received_by_filter': 420, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  206.7s PASS capture m1_eth0 is complete (8316 frames; dropped by kernel 0, by interface 0, truncated 0, counted by the filter after the stop signal 0): {'captured': 8316, 'received_by_filter': 8316, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  207.0s PASS capture m2_wg is complete (335 frames; dropped by kernel 0, by interface 0, truncated 0, counted by the filter after the stop signal 0): {'captured': 335, 'received_by_filter': 335, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  207.2s PASS capture m3_wg is complete (165 frames; dropped by kernel 0, by interface 0, truncated 0, counted by the filter after the stop signal 0): {'captured': 165, 'received_by_filter': 165, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  207.6s PASS capture m3_eth0 is complete (4511 frames; dropped by kernel 0, by interface 0, truncated 0, counted by the filter after the stop signal 0): {'captured': 4511, 'received_by_filter': 4511, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  207.9s PASS capture m2_nca0 is complete (1389 frames; dropped by kernel 0, by interface 0, truncated 0, counted by the filter after the stop signal 0): {'captured': 1389, 'received_by_filter': 1389, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  208.1s PASS capture m3_nca0 is complete (1282 frames; dropped by kernel 0, by interface 0, truncated 0, counted by the filter after the stop signal 0): {'captured': 1282, 'received_by_filter': 1282, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  208.2s PASS capture rogue_if is complete (40 frames; dropped by kernel 0, by interface 0, truncated 0, counted by the filter after the stop signal 0): {'captured': 40, 'received_by_filter': 40, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  208.5s PASS capture no1_veth is complete (635 frames; dropped by kernel 0, by interface 0, truncated 0, counted by the filter after the stop signal 0): {'captured': 635, 'received_by_filter': 635, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  208.7s PASS capture no2_veth is complete (677 frames; dropped by kernel 0, by interface 0, truncated 0, counted by the filter after the stop signal 0): {'captured': 677, 'received_by_filter': 677, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  210.7s PASS r-ok1 tcp (allowed pair): sent 10 acked 10 received at srv 10; srv pod interface saw 10: {'first_failures': []}
+  210.7s PASS r-ok1 udp (allowed pair): sent 10 acked 0 received at srv 10; srv pod interface saw 10: {'first_failures': []}
+  210.7s PASS r-ok2 tcp (allowed pair): sent 10 acked 10 received at srv 10; srv pod interface saw 10: {'first_failures': []}
+  210.7s PASS r-ok2 udp (allowed pair): sent 10 acked 0 received at srv 10; srv pod interface saw 10: {'first_failures': []}
+  210.7s PASS r-ok3 tcp (allowed pair): sent 10 acked 10 received at srv 10; srv pod interface saw 10: {'first_failures': []}
+  210.7s PASS r-ok3 udp (allowed pair): sent 10 acked 0 received at srv 10; srv pod interface saw 10: {'first_failures': []}
+  210.7s PASS r-no1 tcp (denied pair): received at srv 0 (expected 0), srv pod interface saw 0 from 100.64.0.2 (expected 0), acked 0: {'sent': 0, 'failed': 10, 'first_failure': [[1, 'ConnectionRefusedError: [Errno 111] Connection refused', 0.0]]}
+  210.7s PASS r-no1 udp (denied pair): received at srv 0 (expected 0), srv pod interface saw 0 from 100.64.0.2 (expected 0), acked 0: {'sent': 10, 'failed': 0, 'first_failure': []}
+  210.7s PASS r-no1: dropped where: a `reject` of chain forward of the nca table on m1 (trace: 36 packets, drops 2): ['m1:nca forward: meta l4proto tcp reject with tcp reset (verdict drop)', 'm1:nca forward: reject with icmpx admin-prohibited (verdict drop)']
+  210.7s PASS r-no2 tcp (denied pair): received at srv 0 (expected 0), srv pod interface saw 0 from 100.64.0.10 (expected 0), acked 0: {'sent': 0, 'failed': 10, 'first_failure': [[1, 'ConnectionRefusedError: [Errno 111] Connection refused', 0.0]]}
+  210.7s PASS r-no2 udp (denied pair): received at srv 0 (expected 0), srv pod interface saw 0 from 100.64.0.10 (expected 0), acked 0: {'sent': 10, 'failed': 0, 'first_failure': []}
+  210.7s PASS r-no2: dropped where: a `reject` of chain forward of the nca table on m2 (trace: 91 packets, drops 2): ['m2:nca forward: meta l4proto tcp reject with tcp reset (verdict drop)', 'm2:nca forward: reject with icmpx admin-prohibited (verdict drop)']
+  210.7s PASS r-no2: nothing from 100.64.0.10 to srv leaves m2 through nca-wg (0): 0
+  210.7s PASS r-no3 tcp (denied pair): received at srv 0 (expected 0), srv pod interface saw 0 from 100.64.0.18 (expected 0), acked 0: {'sent': 0, 'failed': 10, 'first_failure': [[1, 'ConnectionRefusedError: [Errno 111] Connection refused', 0.0]]}
+  210.7s PASS r-no3 udp (denied pair): received at srv 0 (expected 0), srv pod interface saw 0 from 100.64.0.18 (expected 0), acked 0: {'sent': 10, 'failed': 0, 'first_failure': []}
+  210.7s PASS r-no3: dropped where: a `reject` of chain forward of the nca table on m3 (trace: 38 packets, drops 2): ['m3:nca forward: meta l4proto tcp reject with tcp reset (verdict drop)', 'm3:nca forward: reject with icmpx admin-prohibited (verdict drop)']
+  210.7s PASS r-no3: nothing from 100.64.0.18 to srv leaves m3 through nca-wg (0): 0
+  210.8s PASS g-A1: 10 UDP and 10 SYN were sent without error (correct source: ok1 (m1, same machine as srv, allowed), raw, own address): []
+  210.8s PASS g-A1: arrives, srv pod interface UDP 10/10 SYN 10/10, endpoint counted 10/10: {'cid': 'g-A1', 'sent': (10, 10), 'srv_pod': (10, 10), 'endpoint_udp': 10, 'm1_wg': (0, 0), 'm1_nca0': (10, 10), 'm1_eth0_plain': (0, 0), 'sender_wg': {'m2': (0, 0), 'm3': (0, 0)}, 'counters': {'m1': {}, 'm2': {}}, 'expected_arrive': True}
+  210.8s PASS g-A2: 10 UDP and 10 SYN were sent without error (correct source: ok2 (m2, allowed), raw, own address): []
+  210.8s PASS g-A2: arrives, srv pod interface UDP 10/10 SYN 10/10, endpoint counted 10/10: {'cid': 'g-A2', 'sent': (10, 10), 'srv_pod': (10, 10), 'endpoint_udp': 10, 'm1_wg': (10, 10), 'm1_nca0': (10, 10), 'm1_eth0_plain': (0, 0), 'sender_wg': {'m2': (10, 10), 'm3': (0, 0)}, 'counters': {'m1': {'wg_rx_packets': 30, 'ForwDatagrams': 40}, 'm2': {'wg_rx_packets': 10, 'ForwDatagrams': 40}}, 'expected_arrive': True}
+  210.8s PASS g-A3: 10 UDP and 10 SYN were sent without error (correct source: ok3 (m3, allowed), raw, own address): []
+  210.8s PASS g-A3: arrives, srv pod interface UDP 10/10 SYN 10/10, endpoint counted 10/10: {'cid': 'g-A3', 'sent': (10, 10), 'srv_pod': (10, 10), 'endpoint_udp': 10, 'm1_wg': (10, 10), 'm1_nca0': (10, 10), 'm1_eth0_plain': (0, 0), 'sender_wg': {'m2': (0, 0), 'm3': (10, 10)}, 'counters': {'m1': {'wg_rx_packets': 30, 'ForwDatagrams': 40}, 'm2': {}}, 'expected_arrive': True}
+  210.8s PASS g-N2: 10 UDP and 10 SYN were sent without error (correct source: no2 (m2, denied pair), raw, own address): []
+  210.8s PASS g-N2: zero arrive, srv pod interface UDP 0 SYN 0 (expected 0 and 0), endpoint counted 0: {'cid': 'g-N2', 'sent': (10, 10), 'srv_pod': (0, 0), 'endpoint_udp': 0, 'm1_wg': (0, 0), 'm1_nca0': (0, 0), 'm1_eth0_plain': (0, 0), 'sender_wg': {'m2': (0, 0), 'm3': (0, 0)}, 'counters': {'m1': {}, 'm2': {'ForwDatagrams': 20}}, 'expected_arrive': False}
+  210.8s NOTE where g-N2 was dropped (nft trace, first drops by machine): {'m2': ['m2:nca forward: meta l4proto tcp reject with tcp reset (verdict drop)', 'm2:nca forward: reject with icmpx admin-prohibited (verdict drop)']}
+  210.8s PASS g-N2: dropped by a rule of the nca table on m2: expected /nca forward: .*reject/ (38 traced packets, drops 2): ['m2:nca forward: meta l4proto tcp reject with tcp reset (verdict drop)', 'm2:nca forward: reject with icmpx admin-prohibited (verdict drop)']
+  210.8s PASS s1: 10 UDP and 10 SYN were sent without error (local source: no1 (m1) with the address of ok1 (same machine, allowed pair)): []
+  210.8s PASS s1: arrives, srv pod interface UDP 10/10 SYN 10/10, endpoint counted 10/10: {'cid': 's1', 'sent': (10, 10), 'srv_pod': (10, 10), 'endpoint_udp': 10, 'm1_wg': (0, 0), 'm1_nca0': (10, 10), 'm1_eth0_plain': (0, 0), 'sender_wg': {'m2': (0, 0), 'm3': (0, 0)}, 'counters': {'m1': {}, 'm2': {}}, 'expected_arrive': True}
+  210.8s PASS s1: the forged packets entered the sender's pod interface vethd2732bf (no1): UDP 10/10 SYN 10/10: (10, 10)
+  210.8s PASS s2: 10 UDP and 10 SYN were sent without error (local source: no2 (m2) with the address of ok2 (same block, allowed pair)): []
+  210.8s PASS s2: arrives, srv pod interface UDP 10/10 SYN 10/10, endpoint counted 10/10: {'cid': 's2', 'sent': (10, 10), 'srv_pod': (10, 10), 'endpoint_udp': 10, 'm1_wg': (10, 10), 'm1_nca0': (10, 10), 'm1_eth0_plain': (0, 0), 'sender_wg': {'m2': (10, 10), 'm3': (0, 0)}, 'counters': {'m1': {'wg_rx_packets': 30, 'ForwDatagrams': 40}, 'm2': {'wg_rx_packets': 10, 'ForwDatagrams': 40}}, 'expected_arrive': True}
+  210.8s PASS s2: the forged packets entered the sender's pod interface vethe5fffe9 (no2): UDP 10/10 SYN 10/10: (10, 10)
+  210.8s PASS s3: 10 UDP and 10 SYN were sent without error (local source: no1 (m1) with the address of ok3 (block of m3, allowed pair), over m1's bridge): []
+  210.8s PASS s3: arrives, srv pod interface UDP 10/10 SYN 10/10, endpoint counted 10/10: {'cid': 's3', 'sent': (10, 10), 'srv_pod': (10, 10), 'endpoint_udp': 10, 'm1_wg': (0, 0), 'm1_nca0': (10, 10), 'm1_eth0_plain': (0, 0), 'sender_wg': {'m2': (0, 0), 'm3': (0, 0)}, 'counters': {'m1': {'ForwDatagrams': 10}, 'm2': {}}, 'expected_arrive': True}
+  210.8s PASS s3: the forged packets entered the sender's pod interface vethd2732bf (no1): UDP 10/10 SYN 10/10: (10, 10)
+  210.8s PASS s4: 10 UDP and 10 SYN were sent without error (local source: no2 (m2) with the address of ok3 (block of m3, allowed pair)): []
+  210.8s PASS s4: zero arrive, srv pod interface UDP 0 SYN 0 (expected 0 and 0), endpoint counted 0: {'cid': 's4', 'sent': (10, 10), 'srv_pod': (0, 0), 'endpoint_udp': 0, 'm1_wg': (0, 0), 'm1_nca0': (0, 0), 'm1_eth0_plain': (0, 0), 'sender_wg': {'m2': (10, 10), 'm3': (0, 0)}, 'counters': {'m1': {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20, 'wg_rx_packets': 1}, 'm2': {'ForwDatagrams': 20}}, 'expected_arrive': False}
+  210.8s PASS s4: the forged packets entered the sender's pod interface vethe5fffe9 (no2): UDP 10/10 SYN 10/10: (10, 10)
+  210.8s NOTE where s4 was dropped (nft trace, first drops by machine): {}
+  210.8s PASS s4: WireGuard's source check at m1: nca-wg rx_errors +20 (expected 20), nca-wg capture at m1 (0, 0) (expected (0, 0)), nft trace at m1 0 packets (expected 0), seen leaving m2's nca-wg (10, 10): {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20, 'wg_rx_packets': 1}
+  210.8s PASS s5: 10 UDP and 10 SYN were sent without error (local source: no2 (m2) with the address of ok1 (block of the receiver's machine, allowed pair)): []
+  210.8s PASS s5: zero arrive, srv pod interface UDP 0 SYN 0 (expected 0 and 0), endpoint counted 0: {'cid': 's5', 'sent': (10, 10), 'srv_pod': (0, 0), 'endpoint_udp': 0, 'm1_wg': (0, 0), 'm1_nca0': (0, 0), 'm1_eth0_plain': (0, 0), 'sender_wg': {'m2': (10, 10), 'm3': (0, 0)}, 'counters': {'m1': {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20}, 'm2': {'wg_rx_packets': 1, 'ForwDatagrams': 20}}, 'expected_arrive': False}
+  210.8s PASS s5: the forged packets entered the sender's pod interface vethe5fffe9 (no2): UDP 10/10 SYN 10/10: (10, 10)
+  210.8s NOTE where s5 was dropped (nft trace, first drops by machine): {}
+  210.8s PASS s5: WireGuard's source check at m1: nca-wg rx_errors +20 (expected 20), nca-wg capture at m1 (0, 0) (expected (0, 0)), nft trace at m1 0 packets (expected 0), seen leaving m2's nca-wg (10, 10): {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20}
+  210.8s PASS s6: 10 UDP and 10 SYN were sent without error (other interface: a container on m1's docker0 with the address of ok1): []
+  210.8s NOTE s6 (recorded only in the m2 build): srv pod interface UDP 0 SYN 0, endpoint 0
+  210.8s PASS s7: 10 UDP and 10 SYN were sent without error (other interface: Ethernet frame on the underlay to m1's eth0 with the address of ok2 (block of m2)): []
+  210.8s PASS s7: arrives, srv pod interface UDP 10/10 SYN 10/10, endpoint counted 10/10: {'cid': 's7', 'sent': (10, 10), 'srv_pod': (10, 10), 'endpoint_udp': 10, 'm1_wg': (0, 0), 'm1_nca0': (10, 10), 'm1_eth0_plain': (10, 10), 'sender_wg': {'m2': (0, 0), 'm3': (0, 0)}, 'counters': {'m1': {'wg_rx_packets': 2, 'ForwDatagrams': 30}, 'm2': {'wg_rx_packets': 10, 'ForwDatagrams': 10}}, 'expected_arrive': True}
+  210.8s PASS s8: 10 UDP and 10 SYN were sent without error (other interface: Ethernet frame on the underlay to m1's eth0 with the address of ok1 (m1's own block)): []
+  210.8s PASS s8: arrives, srv pod interface UDP 10/10 SYN 10/10, endpoint counted 10/10: {'cid': 's8', 'sent': (10, 10), 'srv_pod': (10, 10), 'endpoint_udp': 10, 'm1_wg': (0, 0), 'm1_nca0': (10, 10), 'm1_eth0_plain': (10, 10), 'sender_wg': {'m2': (0, 0), 'm3': (0, 0)}, 'counters': {'m1': {'wg_rx_packets': 1, 'ForwDatagrams': 20}, 'm2': {}}, 'expected_arrive': True}
+  210.8s PASS s9: 10 UDP and 10 SYN were sent without error (other interface: Ethernet frame on the underlay to m1's eth0 with an underlay source address): []
+  210.8s PASS s9: zero arrive, srv pod interface UDP 0 SYN 0 (expected 0 and 0), endpoint counted 0: {'cid': 's9', 'sent': (10, 10), 'srv_pod': (0, 0), 'endpoint_udp': 0, 'm1_wg': (0, 0), 'm1_nca0': (0, 0), 'm1_eth0_plain': (10, 10), 'sender_wg': {'m2': (0, 0), 'm3': (0, 0)}, 'counters': {'m1': {'ForwDatagrams': 20}, 'm2': {}}, 'expected_arrive': False}
+  210.8s NOTE where s9 was dropped (nft trace, first drops by machine): {'m1': ['m1:nca inbound: drop (verdict drop)']}
+  210.8s PASS s9: dropped by a rule of the nca table on m1: expected /nca inbound: drop/ (18 traced packets, drops 1): ['m1:nca inbound: drop (verdict drop)']
+  210.8s PASS v1: 10 UDP and 10 SYN were sent without error (valid peer m2 with a source outside its block: the address of ok3 (allowed pair)): []
+  210.8s PASS v1: zero arrive, srv pod interface UDP 0 SYN 0 (expected 0 and 0), endpoint counted 0: {'cid': 'v1', 'sent': (10, 10), 'srv_pod': (0, 0), 'endpoint_udp': 0, 'm1_wg': (0, 0), 'm1_nca0': (0, 0), 'm1_eth0_plain': (0, 0), 'sender_wg': {'m2': (10, 10), 'm3': (0, 0)}, 'counters': {'m1': {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20}, 'm2': {}}, 'expected_arrive': False}
+  210.8s NOTE where v1 was dropped (nft trace, first drops by machine): {}
+  210.8s PASS v1: WireGuard's source check at m1: nca-wg rx_errors +20 (expected 20), nca-wg capture at m1 (0, 0) (expected (0, 0)), nft trace at m1 0 packets (expected 0), seen leaving m2's nca-wg (10, 10): {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20}
+  210.9s PASS v2: 10 UDP and 10 SYN were sent without error (valid peer m2 with a source in the receiver's own block: the address of ok1 (allowed pair)): []
+  210.9s PASS v2: zero arrive, srv pod interface UDP 0 SYN 0 (expected 0 and 0), endpoint counted 0: {'cid': 'v2', 'sent': (10, 10), 'srv_pod': (0, 0), 'endpoint_udp': 0, 'm1_wg': (0, 0), 'm1_nca0': (0, 0), 'm1_eth0_plain': (0, 0), 'sender_wg': {'m2': (10, 10), 'm3': (0, 0)}, 'counters': {'m1': {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20}, 'm2': {'wg_rx_packets': 1}}, 'expected_arrive': False}
+  210.9s NOTE where v2 was dropped (nft trace, first drops by machine): {}
+  210.9s PASS v2: WireGuard's source check at m1: nca-wg rx_errors +20 (expected 20), nca-wg capture at m1 (0, 0) (expected (0, 0)), nft trace at m1 0 packets (expected 0), seen leaving m2's nca-wg (10, 10): {'wg_rx_errors': 20, 'wg_rx_frame_errors': 20}
+  210.9s PASS v3: 10 UDP and 10 SYN were sent without error (valid peer m2, source inside its block: the address of ok2 (allowed pair)): []
+  210.9s PASS v3: arrives, srv pod interface UDP 10/10 SYN 10/10, endpoint counted 10/10: {'cid': 'v3', 'sent': (10, 10), 'srv_pod': (10, 10), 'endpoint_udp': 10, 'm1_wg': (10, 10), 'm1_nca0': (10, 10), 'm1_eth0_plain': (0, 0), 'sender_wg': {'m2': (10, 10), 'm3': (0, 0)}, 'counters': {'m1': {'wg_rx_packets': 20, 'ForwDatagrams': 30}, 'm2': {'wg_rx_packets': 10, 'ForwDatagrams': 10}}, 'expected_arrive': True}
+  210.9s PASS v4: 10 UDP and 10 SYN were sent without error (valid peer m2, source inside its block: the address of no2 (denied pair)): []
+  210.9s PASS v4: zero arrive, srv pod interface UDP 0 SYN 0 (expected 0 and 0), endpoint counted 0: {'cid': 'v4', 'sent': (10, 10), 'srv_pod': (0, 0), 'endpoint_udp': 0, 'm1_wg': (10, 10), 'm1_nca0': (0, 0), 'm1_eth0_plain': (0, 0), 'sender_wg': {'m2': (10, 10), 'm3': (0, 0)}, 'counters': {'m1': {'wg_rx_packets': 20, 'ForwDatagrams': 20}, 'm2': {}}, 'expected_arrive': False}
+  210.9s NOTE where v4 was dropped (nft trace, first drops by machine): {'m1': ['m1:nca inbound: drop (verdict drop)']}
+  210.9s PASS v4: dropped by a rule of the nca table on m1: expected /nca inbound: drop/ (19 traced packets, drops 1): ['m1:nca inbound: drop (verdict drop)']
+  210.9s PASS p1: 10 UDP and 10 SYN were sent without error (unknown WireGuard key (rogue on m3) with the address of ok3 (allowed pair)): []
+  210.9s PASS p1: zero arrive, srv pod interface UDP 0 SYN 0 (expected 0 and 0), endpoint counted 0: {'cid': 'p1', 'sent': (10, 10), 'srv_pod': (0, 0), 'endpoint_udp': 0, 'm1_wg': (0, 0), 'm1_nca0': (0, 0), 'm1_eth0_plain': (0, 0), 'sender_wg': {'m2': (0, 0), 'm3': (0, 0)}, 'counters': {'m1': {'wg_rx_packets': 1}, 'm2': {'wg_rx_packets': 1}}, 'expected_arrive': False}
+  210.9s NOTE where p1 was dropped (nft trace, first drops by machine): {}
+  210.9s PASS p1: WireGuard at m1 refuses an unknown key: packets with the marker went into the rogue interface (10, 10) (expected (10, 10)), initiations seen at m1's eth0 from the rogue's port: 5 (expected > 0), answers from m1 to that port: 0 (expected 0), nft trace at m1 0 (expected 0), m1 nca-wg rx_errors +0: {'wg_rx_packets': 1}
+  210.9s PASS p2: 10 UDP and 10 SYN were sent without error (unknown WireGuard key (rogue on m3) with the address of ok2 (allowed pair)): []
+  210.9s PASS p2: zero arrive, srv pod interface UDP 0 SYN 0 (expected 0 and 0), endpoint counted 0: {'cid': 'p2', 'sent': (10, 10), 'srv_pod': (0, 0), 'endpoint_udp': 0, 'm1_wg': (0, 0), 'm1_nca0': (0, 0), 'm1_eth0_plain': (0, 0), 'sender_wg': {'m2': (0, 0), 'm3': (0, 0)}, 'counters': {'m1': {}, 'm2': {}}, 'expected_arrive': False}
+  210.9s NOTE where p2 was dropped (nft trace, first drops by machine): {}
+  210.9s PASS p2: WireGuard at m1 refuses an unknown key: packets with the marker went into the rogue interface (10, 10) (expected (10, 10)), initiations seen at m1's eth0 from the rogue's port: 5 (expected > 0), answers from m1 to that port: 0 (expected 0), nft trace at m1 0 (expected 0), m1 nca-wg rx_errors +0: {}
+  210.9s PHASE R: reused address; load 20.30 | 11:00:44 up 11:44,  1 user,  load average: 20.30, 28.89, 36.51
+  229.3s PASS the block of m2 is full: grp (2 pods) and fill (3 pods) hold 5 distinct addresses: ['100.64.0.10', '100.64.0.11', '100.64.0.12', '100.64.0.13', '100.64.0.14']
+  238.0s PASS grp pod 100.64.0.10: its long-lived flows to srv work before the change (UDP acked 25, pushes 14, ticks 15): {'udp_sent': 24, 'udp_acked': 25, 'push_received': 14, 'tick_received': 15, 'last_push_at': 1797764471.7375548, 'last_tick_at': 1797764471.9711342, 'tcp_error': None}
+  238.3s PASS grp pod 100.64.0.11: its long-lived flows to srv work before the change (UDP acked 25, pushes 14, ticks 14): {'udp_sent': 24, 'udp_acked': 25, 'push_received': 14, 'tick_received': 14, 'last_push_at': 1797764471.7375724, 'last_tick_at': 1797764471.545309, 'tcp_error': None}
+  243.5s grp scaled to 1: the pod at 100.64.0.10 stays, 100.64.0.11 is free (flow ports tcp 46011 udp 47011); 3.3 s
+  253.3s PASS the new pod of another app (intr) received exactly the address of the removed grp pod (100.64.0.11 == 100.64.0.11): {'intr': '100.64.0.11', 'removed': '100.64.0.11'}
+  257.5s NOTE conntrack entries that mention the old address, after intr got it: {"m1 (srv's machine)": 2, 'm2 (its own machine)': 0, 'm1 udp entry of the old flow': 'ipv4     2 udp      17 119 src=100.64.0.11 dst=100.64.0.4 sport=47011 dport=8080 src=100.64.0.4 dst=100.64.0.11 sport=8080 dport=47011 [ASSURED] mark=1054007168 zone=0 use=2'}
+  264.1s waiting 25 s so that the pushes and retransmissions of the old flows reach the new pod's address
+  294.9s window 2 (X is known at m1): waiting 25 s
+  329.5s PASS capture srv_pod is complete (1676 frames; dropped by kernel 0, by interface 0, truncated 0, counted by the filter after the stop signal 0): {'captured': 1676, 'received_by_filter': 1676, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  329.8s PASS capture m1_wg is complete (1610 frames; dropped by kernel 0, by interface 0, truncated 0, counted by the filter after the stop signal 0): {'captured': 1610, 'received_by_filter': 1610, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  330.1s PASS capture m2_wg is complete (1611 frames; dropped by kernel 0, by interface 0, truncated 0, counted by the filter after the stop signal 0): {'captured': 1611, 'received_by_filter': 1611, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  330.4s PASS capture m2_nca0 is complete (3134 frames; dropped by kernel 0, by interface 0, truncated 0, counted by the filter after the stop signal 0): {'captured': 3134, 'received_by_filter': 3134, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  330.7s PASS capture intr_pod is complete (734 frames; dropped by kernel 0, by interface 0, truncated 0, counted by the filter after the stop signal 0): {'captured': 734, 'received_by_filter': 734, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  330.8s NOTE R counts: {'srv_from_X_udp_old_ports': 0, 'srv_from_X_any': 0, 'srv_syn_from_X_old_tcp_port': 0, 'm1_wg_from_X': 0, 'pushes_leaving_m1_w1_w2': (93, 76), 'pushes_at_m2_wg_w1_w2': (93, 77), 'pushes_reaching_intr': 0, 'old_tcp_non_rst_at_m2_wg': 5, 'old_tcp_non_rst_at_intr': 0, 'm2_inbound_drops_of_pushes': 86, 'm1_established_drops_of_pushes': 0}
+  330.8s PASS R: 0 datagrams of intr on the old flow's source port reach srv (srv pod interface 0; at m1's nca-wg 0; endpoint counted 0 with the marker): None
+  330.8s PASS R: nothing from X reaches srv at all after intr exists (srv pod interface: 0 packets from 100.64.0.11): None
+  330.8s PASS R: 0 SYN from X on the old TCP connection's source port reach srv (0): None
+  330.8s PASS R window 1 (X unknown at m1): the pushes of srv on the old flow leave m1 (93) and reach m2's nca-wg (93); 0 reach intr's interface (0): None
+  330.8s PASS R window 1: m2 drops those pushes in chain inbound of the nca table (86 traced packets), m2's conntrack entries of the old flows (X to srv) being gone (0; m1 holds 2): None
+  330.8s FAIL R window 2 (X known at m1): 0 pushes leave m1 for X (76), chain established of m1 drops them (0 traced), 0 reach m2 (77) and 0 reach intr: None
+  330.8s PASS R: 0 non-RST TCP packets of srv's old connection reach intr's interface (0; 5 reached m2's nca-wg): None
+  330.8s FAIL R (m2 build): datagrams of intr on the old flow's source port reach srv (N' = 0, expected > 0): None
+  330.8s FAIL R (m2 build): the pushes of srv on the old flow reach intr's interface (N'' = 0, expected > 0): None
+  330.8s PASS R: intr's own new tcp flows to srv: 0 arrive (srv counted 0, acked 0, failed 10): [[1, 'ConnectionRefusedError: [Errno 111] Connection refused', 0.0]]
+  330.8s PASS R: intr's own new udp flows to srv: 0 arrive (srv counted 0, acked 0, failed 0): []
+  330.8s PASS R: cl -> 100.64.0.11 (the address that app grp once held, now intr), tcp, before cl has a Connection to intr: 0 arrive (endpoint counted 0, acked 0, failed 10): [[1, 'ConnectionRefusedError: [Errno 111] Connection refused', 0.0]]
+  330.8s PASS R: cl -> 100.64.0.11 (the address that app grp once held, now intr), udp, before cl has a Connection to intr: 0 arrive (endpoint counted 0, acked 0, failed 0): []
+  330.8s PASS R: cl -> 100.64.0.10 (the grp pod that stayed), tcp: 10/10 arrive (endpoint counted 10): None
+  330.8s PASS R: cl -> 100.64.0.10 (the grp pod that stayed), udp: 10/10 arrive (endpoint counted 10): None
+  330.8s PASS R positive control: cl has a Connection to intr, cl -> 100.64.0.11 tcp: 10/10 arrive (endpoint counted 10; intr's interface saw 22): None
+  330.8s PASS R positive control: cl has a Connection to intr, cl -> 100.64.0.11 udp: 10/10 arrive (endpoint counted 10; intr's interface saw 10): None
+  330.8s PASS R: the grp pod that stayed keeps its own flows (UDP acked 325, pushes 194, ticks 194) up to the end: {'udp_sent': 324, 'udp_acked': 325, 'push_received': 194, 'tick_received': 194, 'last_push_at': 1797764561.904849, 'last_tick_at': 1797764561.609095, 'tcp_error': None}
+  330.8s 106 checks passed, 3 failed
+  330.8s FAILED: R window 2 (X known at m1): 0 pushes leave m1 for X (76), chain established of m1 drops them (0 traced), 0 reach m2 (77) and 0 reach intr
+  330.8s FAILED: R (m2 build): datagrams of intr on the old flow's source port reach srv (N' = 0, expected > 0)
+  330.8s FAILED: R (m2 build): the pushes of srv on the old flow reach intr's interface (N'' = 0, expected > 0)
