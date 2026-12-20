@@ -1,0 +1,49 @@
+L0 PASS  8 allocations of the record's workloads in the log, 0 without a stop entry
+   interval a319      a319/main/0                        machine 1 idx     61 placed 1797774023775 stopped 1797774208085 (release(confirmed)) = 184310 ms
+   interval a319      a319/main/1                        machine 2 idx     86 placed 1797774071227 stopped 1797774192714 (release(confirmed)) = 121487 ms
+   interval a319      a319/main/2                        machine 3 idx    113 placed 1797774119710 stopped 1797774180955 (release(confirmed)) = 61245 ms
+   interval cron319   cron319.r-330f9bd0a2ffa019/1       machine 3 idx    106 placed 1797774108804 stopped 1797774140833 (record_job_attempt(succeeded)) = 32029 ms
+   interval hdl319    hdl319.r-5b2e95cddcbab71a/1        machine 1 idx    199 placed 1797774257517 stopped 1797774273038 (record_job_attempt(succeeded)) = 15521 ms
+   interval lr319     lr319/main/0                       machine 1 idx    168 placed 1797774209087 stopped 1797774252703 (release(confirmed)) = 43616 ms
+   interval never319  never319/main/0                    machine 1 idx     61 placed 1797774023775 stopped 1797774086036 (release(confirmed)) = 62261 ms
+   interval trg319    trg319/main/0                      machine 1 idx    200 placed 1797774257524 stopped 1797774277686 (release(confirmed)) = 20162 ms
+U1 FAIL  a319 total: 3 interval(s) = 367042 ms; observed pod_ms 253048 (-113994 ms), cpu_reserved 126524 vs 183521 (-113994.0 ms), memory_reserved 64780288 vs 93962752 (-113994.0 ms); bound 75 ms
+U1 FAIL  never319 total: no usage row; expected 62261 ms over 1 interval(s)
+U1 FAIL  lr319 total: 1 interval(s) = 43616 ms; observed pod_ms 23164 (-20452 ms), cpu_reserved 11582 vs 21808 (-20452.0 ms), memory_reserved 5929984 vs 11165696 (-20452.0 ms); bound 25 ms
+U1 FAIL  trg319 total: 1 interval(s) = 20162 ms; observed pod_ms 14706 (-5456 ms), cpu_reserved 1470 vs 2016 (-5462.0 ms), memory_reserved 235296 vs 322592 (-5456.0 ms); bound 25 ms
+U1 FAIL  cron319 total: 1 interval(s) = 32029 ms; observed pod_ms 33057 (+1028 ms), cpu_reserved 33057 vs 32029 (+1028.0 ms), memory_reserved 2115648 vs 2049856 (+1028.0 ms); bound 25 ms
+U1 FAIL  hdl319 total: 1 interval(s) = 15521 ms; observed pod_ms 15617 (+96 ms), cpu_reserved 3904 vs 3880 (+95.0 ms), memory_reserved 999488 vs 993344 (+96.0 ms); bound 25 ms
+U2 FAIL  a319 on machine 1: 1 interval(s) = 184310 ms; observed pod_ms 146202 (-38108 ms), cpu_reserved 73101 vs 92155 (-38108.0 ms), memory_reserved 37427712 vs 47183360 (-38108.0 ms); bound 25 ms
+U2 FAIL  a319 on machine 2: 1 interval(s) = 121487 ms; observed pod_ms 83980 (-37507 ms), cpu_reserved 41990 vs 60744 (-37507.0 ms), memory_reserved 21498880 vs 31100672 (-37507.0 ms); bound 25 ms
+U2 FAIL  a319 on machine 3: 1 interval(s) = 61245 ms; observed pod_ms 22866 (-38379 ms), cpu_reserved 11433 vs 30622 (-38379.0 ms), memory_reserved 5853696 vs 15678720 (-38379.0 ms); bound 25 ms
+U2 FAIL  cron319 on machine 3: 1 interval(s) = 32029 ms; observed pod_ms 33057 (+1028 ms), cpu_reserved 33057 vs 32029 (+1028.0 ms), memory_reserved 2115648 vs 2049856 (+1028.0 ms); bound 25 ms
+U2 FAIL  hdl319 on machine 1: 1 interval(s) = 15521 ms; observed pod_ms 15617 (+96 ms), cpu_reserved 3904 vs 3880 (+95.0 ms), memory_reserved 999488 vs 993344 (+96.0 ms); bound 25 ms
+U2 FAIL  lr319 on machine 1: 1 interval(s) = 43616 ms; observed pod_ms 23164 (-20452 ms), cpu_reserved 11582 vs 21808 (-20452.0 ms), memory_reserved 5929984 vs 11165696 (-20452.0 ms); bound 25 ms
+U2 FAIL  never319 on machine 1: no usage row; expected 62261 ms over 1 interval(s)
+U2 FAIL  trg319 on machine 1: 1 interval(s) = 20162 ms; observed pod_ms 14706 (-5456 ms), cpu_reserved 1470 vs 2016 (-5462.0 ms), memory_reserved 235296 vs 322592 (-5456.0 ms); bound 25 ms
+U2x PASS  rows on machines that held none of the workload's allocations: []
+U3 PASS  pend319: 0 allocation(s) in the log, usage row none; 12 pod samples over 55036 ms, all pending: True; deployed 1797774023769, removed 1797774083821
+U4 PASS  never319: 1 interval(s) [62261] ms (sum 62261), pod.ready events: [None]
+K1 PASS  pod.scheduled / pod.stopped events equal the allocate / release entries' times for 6 pods; differences: []
+   D1 a319/main/0                        commit placed 1797774023775: create +21926 ms, start +22183 ms; commit stopped 1797774208085: die -73 ms, destroy -58 ms
+   D1 never319/main/0                    commit placed 1797774023775: create +21611 ms, start +21845 ms; commit stopped 1797774086036: die -30 ms, destroy -25 ms
+   D1 a319/main/1                        commit placed 1797774071227: create +20754 ms, start +21007 ms; commit stopped 1797774192714: die -31 ms, destroy -27 ms
+   D1 cron319.r-330f9bd0a2ffa019/1       commit placed 1797774108804: create +76 ms, start +319 ms; commit stopped 1797774140833: die -1581 ms, destroy +1043 ms
+   D1 a319/main/2                        commit placed 1797774119710: create +21192 ms, start +21432 ms; commit stopped 1797774180955: die -148 ms, destroy -101 ms
+   D1 lr319/main/0                       commit placed 1797774209087: create +3567 ms, start +3858 ms; commit stopped 1797774252703: die -38 ms, destroy -27 ms
+   D1 hdl319.r-5b2e95cddcbab71a/1        commit placed 1797774257517: create +3469 ms, start +3792 ms; commit stopped 1797774273038: die -1493 ms, destroy +146 ms
+   D1 trg319/main/0                      commit placed 1797774257524: create +3950 ms, start +4334 ms; commit stopped 1797774277686: die -33 ms, destroy -27 ms
+   throttled layer blobs (client, repository, ms, bytes): [('172.31.242.14', 'slowt', 20004, 1049122), ('172.31.242.11', 'slowb', 20003, 1049122), ('172.31.242.12', 'slowa', 20004, 1049122), ('172.31.242.13', 'slowa', 20005, 1049122)]
+   measured pull time per machine and image (first manifest request to last layer byte, ms): {'172.31.242.14/slowt': 20016, '172.31.242.12/slowa': 68182, '172.31.242.11/slowb': 20014, '172.31.242.13/slowa': 20021}
+U5 PASS  4 layer pull(s) took [20004, 20003, 20004, 20005] ms (bound 19000..25000); placement-to-ready of the healthy pods {'a319:0:61': 37230, 'a319:1:86': 37426, 'a319:2:113': 38222, 'lr319:0:168': 20360} (every one at least 15000, the pod that pulled at least 35000 = pull and readiness delay)
+S0 PASS  a319 placements [1797774023775, 1797774071227, 1797774119710] (gaps [47452, 48483]); every healthy pod became ready: True; runs {'run': 'succeeded', 'handler_run': 'succeeded'}
+U6 FAIL  cron319: JobRun.usage {'pod_ms': 33057, 'cpu_reserved_core_ms': 33057, 'cpu_used_core_ms': 27, 'cpu_burst_core_ms': 0, 'memory_reserved_mib_ms': 2115648, 'memory_used_mib_ms': 11389, 'memory_burst_mib_ms': 0, 'disk_mib_ms': 0} group {'job_id': 'cron319'} equals the rows by job_id: True; interval 32029 ms (at least 30000); errors pod +1028 ms, cpu +1028.0 ms, memory +1028.0 ms; bound 25; run state succeeded
+U7 FAIL  hdl319: JobRun.usage {'pod_ms': 15617, 'cpu_reserved_core_ms': 3904, 'cpu_used_core_ms': 30, 'cpu_burst_core_ms': 0, 'memory_reserved_mib_ms': 999488, 'memory_used_mib_ms': 5764, 'memory_burst_mib_ms': 0, 'disk_mib_ms': 0} group {'job_id': 'hdl319'} equals the rows by job_id: True; interval 15521 ms (at least 10000); errors pod +96 ms, cpu +95.0 ms, memory +96.0 ms; bound 25; run state succeeded
+U7b PASS  the handler's time is not in any app_id group of its own (a handler is a job in 1.2: its rows are the job_id group `hdl319`, kind ['job'])
+U8 FAIL  a319: labels ['cor319'], rows 3, pod_ms 253048 vs 253048; never319: labels [], rows 0, pod_ms 0 vs None; lr319: labels ['cor319'], rows 1, pod_ms 23164 vs 23164; trg319: labels ['cor319'], rows 1, pod_ms 14706 vs 14706; cron319: labels ['cor319'], rows 1, pod_ms 33057 vs 33057; hdl319: labels ['cor319'], rows 1, pod_ms 15617 vs 15617
+U9 FAIL  lr319 across a restart of the leader's daemon: leader m1, pod machine(s) ['0000000000000001']; result as U1: {'owner': 'lr319', 'n': 1, 'expected_ms': 43616, 'e_cpu_ms': -20452.0, 'e_mem_ms': -20452.0, 'e_pod_ms': -20452, 'ok': False}
+C1 PASS  a319: shortfall 113994 ms (expected 367042, observed 253048); the pull and startup time (placement to ready) summed over its pods less 25 ms per pod is 112803 ms
+C1 PASS  lr319: shortfall 20452 ms (expected 43616, observed 23164); the pull and startup time (placement to ready) summed over its pods less 25 ms per pod is 20335 ms
+C1 PASS  never319: shortfall 62261 ms (expected 62261, observed 0); the pull and startup time (placement to ready) = its whole interval less 25 ms per pod is 62236 ms
+C2 PASS  U1 failed for ['a319', 'cron319', 'hdl319', 'lr319', 'never319', 'trg319']
+CONTROL FAILED THE WAY THE RECORD NAMES: the meter that starts at readiness is caught

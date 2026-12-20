@@ -1,0 +1,19 @@
+diff -ru /home/dev/nca123/t7/daemon/src/machine/usage.rs /home/dev/nca123/t7/.run/mut319/daemon/src/machine/usage.rs
+--- /home/dev/nca123/t7/daemon/src/machine/usage.rs	2026-12-15 16:55:27.145392847 +0000
++++ /home/dev/nca123/t7/.run/mut319/daemon/src/machine/usage.rs	2026-12-20 13:48:02.452182275 +0000
+@@ -510,6 +510,7 @@
+             .allocations
+             .iter()
+             .filter(|a| a.record.machine == self.me)
++            .filter(|a| a.job.is_some() || a.record.status == CommittedStatus::Ready)
+         {
+             let instance = a.record.instance.to_string();
+             let (kind, resource_id, labels) = match attribution.get(&instance) {
+@@ -527,6 +528,7 @@
+             if let Some(placed) = attribution
+                 .get(&instance)
+                 .and_then(|at| at.placed.get(&a.record.generation.to_string()))
++                .filter(|_| a.job.is_some())
+             {
+                 backdate.insert(
+                     id.clone(),

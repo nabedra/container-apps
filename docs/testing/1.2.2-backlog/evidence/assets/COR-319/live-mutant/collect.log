@@ -1,0 +1,29 @@
+[   28.5s] T: deploy a319 (1 pod), never319, pend319
+[   28.7s] never319 placed
+[   66.0s] a319 pod 0 ready
+[   76.0s] a319 scale 2
+[   88.6s] stop never319 (60 s after its placement)
+[   88.6s] remove pend319 (60 s after its deployment)
+[  113.6s] cron319 run started
+[  114.4s] a319 pod 1 ready
+[  124.5s] a319 scale 3
+[  145.9s] cron319 run finished
+[  162.9s] a319 pod 2 ready
+[  183.0s] a319 scale 2 (pod 2 stops)
+[  195.0s] a319 scale 1 (pod 1 stops)
+[  207.1s] a319 stopped (pod 0 stops)
+[  213.8s] a319 pods gone
+[  213.9s] deploy lr319
+[  234.4s] lr319 ready
+[  239.8s] restart nca on the leader m1
+[  243.1s] cluster whole after the leader restart
+[  253.2s] lr319 stopped
+[  258.5s] lr319 pods gone
+[  258.5s] deploy hdl319 (on app.created)
+[  262.3s] deploy trg319 (app.created)
+[  262.4s] handler run seen
+[  277.9s] handler run finished
+[  279.9s] trg319 stopped
+[  283.0s] trg319 pods gone
+[  308.1s] usage stable
+[  309.0s] end of watch

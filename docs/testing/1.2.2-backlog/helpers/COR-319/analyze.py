@@ -386,7 +386,7 @@ def main(path, control):
             c_ok &= ok
             res("C1", ok, f"{owner}: shortfall {short} ms (expected {exp}, observed {obs}); the pull and startup time (placement to ready) "
                           f"{'= its whole interval' if owner == 'never319' else 'summed over its pods'} less 25 ms per pod is {need} ms")
-        u1_failed = {r[2].split(":")[0] for r in results if r[0] == "U1" and not r[1]}
+        u1_failed = {r[2].split(" ")[0] for r in results if r[0] == "U1" and not r[1]}
         c2 = {"a319", "never319"} <= u1_failed
         res("C2", c2, f"U1 failed for {sorted(u1_failed)}")
         verdict = c_ok and c2

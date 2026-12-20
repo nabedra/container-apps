@@ -1,0 +1,27 @@
+ 13:38:36 up 14:21,  1 user,  load average: 2.51, 4.60, 6.25
+4bfa6833914e62a2ab1190437d528c5cf7176afd439b6f5430ee4724af5dc228  /home/dev/nca123/rel/mut-COR-319
+prepare 0
+slowreg 0
+docker restarted on all machines
+images pushed: slowa slowb slowc slowt
+enroll 0
+nca 1.2.2
+Enrolled nca-bl-cor319, controllers m1/m2/m4 and worker m3
+timing pull slowt on m4: rc 0, 20128 ms (PULL_S 20)
+{
+  "app_count": 0,
+  "id": "ec782462-fa30-4ba2-89ca-c0dac430d945",
+  "leader_id": "0000000000000001",
+  "machine_count": 4,
+  "name": "nca-bl-cor319",
+  "pod_count": 0,
+  "quorum_available": true,
+  "revision": 0,
+  "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+  ]
+}
+
+ 13:39:54 up 14:23,  1 user,  load average: 3.19, 4.39, 6.04

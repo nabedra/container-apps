@@ -1,0 +1,3 @@
+collect exit 0
+analyze exit 1
+analyze exit 0

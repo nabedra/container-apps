@@ -1,0 +1,249 @@
+{
+ "settle_ms": 5000,
+ "allocations": [
+  {
+   "kind": "app",
+   "owner": "a319",
+   "instance": "a319/main/0",
+   "generation": 1,
+   "machine": "0000000000000001",
+   "idx": 53,
+   "start": 1797773098041,
+   "stop": 1797773272265,
+   "how": "release(confirmed)",
+   "ms": 174224,
+   "pod_id": "a319:0:53",
+   "ready": 1797773134955
+  },
+  {
+   "kind": "app",
+   "owner": "never319",
+   "instance": "never319/main/0",
+   "generation": 1,
+   "machine": "0000000000000001",
+   "idx": 53,
+   "start": 1797773098041,
+   "stop": 1797773158228,
+   "how": "release(confirmed)",
+   "ms": 60187,
+   "pod_id": "never319:0:53",
+   "ready": null
+  },
+  {
+   "kind": "app",
+   "owner": "a319",
+   "instance": "a319/main/1",
+   "generation": 1,
+   "machine": "0000000000000002",
+   "idx": 273,
+   "start": 1797773145007,
+   "stop": 1797773260329,
+   "how": "release(confirmed)",
+   "ms": 115322,
+   "pod_id": "a319:1:273",
+   "ready": 1797773181497
+  },
+  {
+   "kind": "job",
+   "owner": "cron319",
+   "instance": "cron319.r-b41da1ba80f95e36/1",
+   "generation": 1,
+   "machine": "0000000000000003",
+   "idx": 463,
+   "start": 1797773181587,
+   "stop": 1797773211769,
+   "how": "record_job_attempt(succeeded)",
+   "run": "r-b41da1ba80f95e36",
+   "ms": 30182
+  },
+  {
+   "kind": "app",
+   "owner": "a319",
+   "instance": "a319/main/2",
+   "generation": 1,
+   "machine": "0000000000000003",
+   "idx": 517,
+   "start": 1797773191543,
+   "stop": 1797773248228,
+   "how": "release(confirmed)",
+   "ms": 56685,
+   "pod_id": "a319:2:517",
+   "ready": 1797773227877
+  },
+  {
+   "kind": "app",
+   "owner": "lr319",
+   "instance": "lr319/main/0",
+   "generation": 1,
+   "machine": "0000000000000001",
+   "idx": 946,
+   "start": 1797773272381,
+   "stop": 1797773324808,
+   "how": "release(confirmed)",
+   "ms": 52427,
+   "pod_id": "lr319:0:946",
+   "ready": 1797773309339
+  },
+  {
+   "kind": "job",
+   "owner": "hdl319",
+   "instance": "hdl319.r-d12957369c020ce5/1",
+   "generation": 1,
+   "machine": "0000000000000001",
+   "idx": 1214,
+   "start": 1797773327891,
+   "stop": 1797773338010,
+   "how": "record_job_attempt(succeeded)",
+   "run": "r-d12957369c020ce5",
+   "placed_by": "dispatch_event_job",
+   "ms": 10119
+  },
+  {
+   "kind": "app",
+   "owner": "trg319",
+   "instance": "trg319/main/0",
+   "generation": 1,
+   "machine": "0000000000000001",
+   "idx": 1215,
+   "start": 1797773327924,
+   "stop": 1797773340359,
+   "how": "release(confirmed)",
+   "ms": 12435,
+   "pod_id": "trg319:0:1215",
+   "ready": 1797773328990
+  }
+ ],
+ "pull_ms": {},
+ "results": [
+  {
+   "id": "L0",
+   "ok": true,
+   "text": "8 allocations of the record's workloads in the log, 0 without a stop entry"
+  },
+  {
+   "id": "U1",
+   "ok": true,
+   "text": "a319 total: 3 interval(s) = 346231 ms; observed pod_ms 346162 (-69 ms), cpu_reserved 173080 vs 173116 (-71.0 ms), memory_reserved 88617472 vs 88635136 (-69.0 ms); bound 75 ms"
+  },
+  {
+   "id": "U1",
+   "ok": true,
+   "text": "never319 total: 1 interval(s) = 60187 ms; observed pod_ms 60171 (-16 ms), cpu_reserved 30085 vs 30094 (-17.0 ms), memory_reserved 15403776 vs 15407872 (-16.0 ms); bound 25 ms"
+  },
+  {
+   "id": "U1",
+   "ok": true,
+   "text": "lr319 total: 1 interval(s) = 52427 ms; observed pod_ms 52405 (-22 ms), cpu_reserved 26202 vs 26214 (-23.0 ms), memory_reserved 13415680 vs 13421312 (-22.0 ms); bound 25 ms"
+  },
+  {
+   "id": "U1",
+   "ok": true,
+   "text": "trg319 total: 1 interval(s) = 12435 ms; observed pod_ms 12413 (-22 ms), cpu_reserved 1241 vs 1244 (-25.0 ms), memory_reserved 198608 vs 198960 (-22.0 ms); bound 25 ms"
+  },
+  {
+   "id": "U1",
+   "ok": false,
+   "text": "cron319 total: 1 interval(s) = 30182 ms; observed pod_ms 30219 (+37 ms), cpu_reserved 30219 vs 30182 (+37.0 ms), memory_reserved 1934016 vs 1931648 (+37.0 ms); bound 25 ms"
+  },
+  {
+   "id": "U1",
+   "ok": false,
+   "text": "hdl319 total: 1 interval(s) = 10119 ms; observed pod_ms 11095 (+976 ms), cpu_reserved 2773 vs 2530 (+973.0 ms), memory_reserved 710080 vs 647616 (+976.0 ms); bound 25 ms"
+  },
+  {
+   "id": "U2",
+   "ok": true,
+   "text": "a319 on machine 1: 1 interval(s) = 174224 ms; observed pod_ms 174201 (-23 ms), cpu_reserved 87100 vs 87112 (-24.0 ms), memory_reserved 44595456 vs 44601344 (-23.0 ms); bound 25 ms"
+  },
+  {
+   "id": "U2",
+   "ok": true,
+   "text": "a319 on machine 2: 1 interval(s) = 115322 ms; observed pod_ms 115298 (-24 ms), cpu_reserved 57649 vs 57661 (-24.0 ms), memory_reserved 29516288 vs 29522432 (-24.0 ms); bound 25 ms"
+  },
+  {
+   "id": "U2",
+   "ok": true,
+   "text": "a319 on machine 3: 1 interval(s) = 56685 ms; observed pod_ms 56663 (-22 ms), cpu_reserved 28331 vs 28342 (-23.0 ms), memory_reserved 14505728 vs 14511360 (-22.0 ms); bound 25 ms"
+  },
+  {
+   "id": "U2",
+   "ok": false,
+   "text": "cron319 on machine 3: 1 interval(s) = 30182 ms; observed pod_ms 30219 (+37 ms), cpu_reserved 30219 vs 30182 (+37.0 ms), memory_reserved 1934016 vs 1931648 (+37.0 ms); bound 25 ms"
+  },
+  {
+   "id": "U2",
+   "ok": false,
+   "text": "hdl319 on machine 1: 1 interval(s) = 10119 ms; observed pod_ms 11095 (+976 ms), cpu_reserved 2773 vs 2530 (+973.0 ms), memory_reserved 710080 vs 647616 (+976.0 ms); bound 25 ms"
+  },
+  {
+   "id": "U2",
+   "ok": true,
+   "text": "lr319 on machine 1: 1 interval(s) = 52427 ms; observed pod_ms 52405 (-22 ms), cpu_reserved 26202 vs 26214 (-23.0 ms), memory_reserved 13415680 vs 13421312 (-22.0 ms); bound 25 ms"
+  },
+  {
+   "id": "U2",
+   "ok": true,
+   "text": "never319 on machine 1: 1 interval(s) = 60187 ms; observed pod_ms 60171 (-16 ms), cpu_reserved 30085 vs 30094 (-17.0 ms), memory_reserved 15403776 vs 15407872 (-16.0 ms); bound 25 ms"
+  },
+  {
+   "id": "U2",
+   "ok": true,
+   "text": "trg319 on machine 1: 1 interval(s) = 12435 ms; observed pod_ms 12413 (-22 ms), cpu_reserved 1241 vs 1244 (-25.0 ms), memory_reserved 198608 vs 198960 (-22.0 ms); bound 25 ms"
+  },
+  {
+   "id": "U2x",
+   "ok": true,
+   "text": "rows on machines that held none of the workload's allocations: []"
+  },
+  {
+   "id": "U3",
+   "ok": false,
+   "text": "pend319: 0 allocation(s) in the log, usage row none; 13 pod samples over 59984 ms, all pending: False; deployed 1797773097989, removed 1797773158033"
+  },
+  {
+   "id": "U4",
+   "ok": true,
+   "text": "never319: 1 interval(s) [60187] ms (sum 60187), pod.ready events: [None]"
+  },
+  {
+   "id": "K1",
+   "ok": true,
+   "text": "pod.scheduled / pod.stopped events equal the allocate / release entries' times for 6 pods; differences: []"
+  },
+  {
+   "id": "U5",
+   "ok": true,
+   "text": "stand-in for the pull: 4 held container creation(s) of [20001, 20002, 20001, 20000] ms (bound 19000..25000); placement-to-ready of the healthy pods {'a319:0:53': 36914, 'a319:1:273': 36490, 'a319:2:517': 36334, 'lr319:0:946': 36958} (at least 35000 = the held pull and the 15 s readiness delay)"
+  },
+  {
+   "id": "S0",
+   "ok": true,
+   "text": "a319 placements [1797773098041, 1797773145007, 1797773191543] (gaps [46966, 46536]); every healthy pod became ready: True; runs {'run': 'succeeded', 'handler_run': 'succeeded'}"
+  },
+  {
+   "id": "U6",
+   "ok": false,
+   "text": "cron319: JobRun.usage {'pod_ms': 30219, 'cpu_reserved_core_ms': 30219, 'cpu_used_core_ms': 0, 'cpu_burst_core_ms': 0, 'memory_reserved_mib_ms': 1934016, 'memory_used_mib_ms': 483392, 'memory_burst_mib_ms': 0, 'disk_mib_ms': 0} group {'job_id': 'cron319'} equals the rows by job_id: True; interval 30182 ms (at least 30000); errors pod +37 ms, cpu +37.0 ms, memory +37.0 ms; bound 25; run state succeeded"
+  },
+  {
+   "id": "U7",
+   "ok": false,
+   "text": "hdl319: JobRun.usage {'pod_ms': 11095, 'cpu_reserved_core_ms': 2773, 'cpu_used_core_ms': 0, 'cpu_burst_core_ms': 0, 'memory_reserved_mib_ms': 710080, 'memory_used_mib_ms': 177488, 'memory_burst_mib_ms': 0, 'disk_mib_ms': 0} group {'job_id': 'hdl319'} equals the rows by job_id: True; interval 10119 ms (at least 10000); errors pod +976 ms, cpu +973.0 ms, memory +976.0 ms; bound 25; run state succeeded"
+  },
+  {
+   "id": "U7b",
+   "ok": true,
+   "text": "the handler's time is not in any app_id group of its own (a handler is a job in 1.2: its rows are the job_id group `hdl319`, kind ['job'])"
+  },
+  {
+   "id": "U8",
+   "ok": true,
+   "text": "a319: labels ['cor319'], rows 3, pod_ms 346162 vs 346162; never319: labels ['cor319'], rows 1, pod_ms 60171 vs 60171; lr319: labels ['cor319'], rows 1, pod_ms 52405 vs 52405; trg319: labels ['cor319'], rows 1, pod_ms 12413 vs 12413; cron319: labels ['cor319'], rows 1, pod_ms 30219 vs 30219; hdl319: labels ['cor319'], rows 1, pod_ms 11095 vs 11095"
+  },
+  {
+   "id": "U9",
+   "ok": true,
+   "text": "lr319 across a restart of the leader's daemon: leader n0, pod machine(s) [['lr319:0:946', 'ready', '0000000000000001']]; result as U1: {'owner': 'lr319', 'n': 1, 'expected_ms': 52427, 'e_cpu_ms': -23.0, 'e_mem_ms': -22.0, 'e_pod_ms': -22, 'ok': True}"
+  }
+ ]
+}

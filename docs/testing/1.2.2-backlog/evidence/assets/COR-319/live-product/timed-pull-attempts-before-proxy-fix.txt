@@ -1,0 +1,1 @@
+timing pull slowt on m4 (second try; the first one in live-up.sh failed in 139 ms with rc 1): rc 1, 164 ms (PULL_S 20)
