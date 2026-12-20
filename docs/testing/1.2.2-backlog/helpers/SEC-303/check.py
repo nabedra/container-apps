@@ -619,9 +619,10 @@ def phase_init():
     setup()
     # ---- mode A: the address local to the machine (the brief's literal setup)
     set_mode("A")
-    deploy([spec("app", "s303other", command=["python3", "-u", "/listen.py", "8080"], port=8080, scale=2,
-                 requires={"s303pool": "o"})], "other")
-    wait_pod("other", n=2)
+    if not os.environ.get("SEC303_NO_OTHER"):  # the other tenant is not part of the mode A completion run (phase P drains its pool)
+        deploy([spec("app", "s303other", command=["python3", "-u", "/listen.py", "8080"], port=8080, scale=2,
+                     requires={"s303pool": "o"})], "other")
+        wait_pod("other", n=2)
     deploy([spec("app", "s303app", command=["sh", "/early.sh", "app", "0"], port=None, requires={"s303pool": "a"}),
             spec("job", "s303cron", command=["sh", "/early.sh", "cron", "60"], requires={"s303pool": "a"}),
             spec("job", "s303evt", command=["sh", "/early.sh", "evt", "60"], on=["app.created"], requires={"s303pool": "a"}),
@@ -634,6 +635,39 @@ def phase_init():
     hand = wait_pod("handler", timeout=300)
     log("handler pod", hand["machine"], hand["ip"], hand["name"])
     note_pods("init")
+    time.sleep(8)
+
+
+def phase_P():
+    """Placement for the mode A completion run. A handler run goes on a controller only (`scheduler::handler_rule::place`,
+    `state::handlers::check_run_fit`) and the ingress proxy of m1 and m2 holds :80, so the fake service of mode A cannot run
+    there. m4 is the one controller without ingress. Drain m3, m2 and m1 (`nca machine drain`, the product's own way) so that
+    m4 is the only machine that takes pods: the handler run, the app pod and the cron pod then run on m4, where the service
+    of mode A (started in phase init) holds 169.254.169.254:80 on a dummy interface of the machine itself."""
+    for X in ("m3", "m2", "m1"):
+        mark(f"P.drain.{X}.start")
+        rc, o, e = nca("m4", "--json", "machine", "drain", mid()[X], "--timeout", "3m", timeout=400)
+        mark(f"P.drain.{X}.end", rc=rc)
+        log("drain", X, "rc", rc, (e or o or "")[:200].replace("\n", " "))
+        if rc:
+            raise RuntimeError(f"drain of {X} failed")
+    t0 = time.time()
+    while True:
+        ps = [p for p in all_pods() if p["ip"]]
+        mine = [p for p in ps if p["role"] in ("handler", "app")]
+        if any(p["role"] == "handler" for p in mine) and any(p["role"] == "app" for p in mine) \
+                and all(p["machine"] == "m4" for p in mine):
+            break
+        if time.time() - t0 > 300:
+            raise TimeoutError(f"handler and app pod not both on m4: {[(p['role'], p['machine']) for p in ps]}")
+        time.sleep(3)
+    for m in ("m1", "m2", "m3", "m4"):
+        rc, o, e = dx(m, "ss -ltn 'sport = :80' | tail -n +2 | wc -l; docker ps --format '{{.Names}}' | grep -c caddy; true")
+        log(f"{m}: listeners on :80 / proxy containers:", o.strip().replace("\n", " / "))
+    rc, o, e = nca("m4", "--json", "machines")
+    log("machines (state, ingress):", [(it["address"].split(":")[0], it.get("state"), it.get("ingress", it.get("labels", {}).get("ingress")))
+                                       for it in json.loads(o)["items"]])
+    note_pods("P")
     time.sleep(8)
 
 
@@ -774,7 +808,7 @@ def phase_D2():
     note_pods("D2.end")
 
 
-PHASES = {"init": phase_init, "A": phase_A, "B1": phase_B1, "R1": phase_R1, "R2": phase_R2, "RO": phase_RO,
+PHASES = {"init": phase_init, "P": phase_P, "A": phase_A, "B1": phase_B1, "R1": phase_R1, "R2": phase_R2, "RO": phase_RO,
           "D1": phase_D1, "D2": phase_D2}
 
 

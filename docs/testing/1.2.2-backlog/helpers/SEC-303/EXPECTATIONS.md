@@ -153,3 +153,45 @@ run: the whole link-local range is refused"). The exception is the set `ip saddr
   The same may show for R1/D windows on the machine of the restarted daemon.
 - A: app and cron pods refused on the `input` chain (a packet to an address the machine holds is delivered locally); in the
   control (all local pods excepted) they get the sentinel in A and B.
+
+# Completion run of mode A on `nca-2b0f1eaa`: handler off the ingress machines
+
+Written before the run. Binary `~/nca123/rel/nca-2b0f1eaa` (sha256 starts `98e439d5`), source `2b0f1eaa`, a fresh cluster with the same
+prefix. Every expectation, bound and window of the second attempt stays word for word (60 s window, GET and the PUT token request,
+every attempt timed, a 4 s client timeout, an attempt of 5 s or more is a failure, 0 failures for the handler pod, 0 sentinels or
+tokens for the app and cron pod, 0 requests from their addresses in the service log). Only the mode A window ("A") is run again.
+
+## Why the handler pod of mode A was on `m1`, and where it can run
+
+- A handler run is placed by `scheduler::handler_rule::place` (the job pass, `jobs/mod.rs:733`) and re-checked by
+  `state::handlers::check_run_fit` (`state/handlers.rs:743`): only a controller that is placeable (eligible, so not draining, and
+  known alive), the one with the most free handler reservation, the first of the snapshot on a tie. The job spec's `requires` plays no
+  part. The fixture has three controllers, `m1`, `m2` and `m4`; with equal room the first one wins, which is `m1`.
+- `m1` and `m2` run the ingress proxy (`init` and `join --ingress`); it holds `:80` on every address of the machine, so the fake
+  service of mode A cannot bind `169.254.169.254:80` there. `m4` is a controller without ingress, and the service of mode A runs on it.
+- A port arrangement cannot help: the metadata address is fixed at port 80 in the record.
+
+## The smallest change that places the handler pod on `m4`: drains, no change of the product or of a bound
+
+The choice is a cluster in which the machine that runs handlers is not an ingress machine, reached with the product's own `nca machine
+drain` (a drained machine accepts no pod and a handler run's next attempt goes to another eligible controller, as in the second
+attempt's window D2, which moved the handler run from `m1` to `m2`). The new phase `P` of `check.py` drains `m3` (a worker, so that the
+app and cron pods, which `requires` the pool of `m3` and `m4`, can only go to `m4`), then `m2`, then `m1` (`--timeout 3m` as in D2), waits
+until the handler pod and the app pod run on `m4` only, and prints the listeners of `:80` and the proxy containers of each machine.
+The fake service of mode A is started by phase `init` before any of this and keeps running on `m4`. The other tenant's app
+(`s303other`, pool `o` = `m1` and `m2`) is not deployed (`SEC303_NO_OTHER=1`): with both machines of its pool drained the second drain
+would be refused as unsafe ("pod has no room on any other machine", `state/drain.rs:evacuation_unsafe`), and the other tenant belongs to
+sentence T1, which this run does not touch. Phases run: `init,P,A`. Nothing else in `check.py` or `analyze.py` changes.
+
+## What is judged in this run (window A, all on `m4`)
+
+| Id | Expectation |
+|---|---|
+| H1 A | The handler pod on `m4` (not an ingress machine) gets the sentinel on every GET and the token on every PUT of the 60 s window: 0 failures, and the service log of mode A on `m4` shows requests from the handler pod's address for them (S2), not the ingress proxy's answer. |
+| A1 A | The app pod on `m4`: 0 sentinels, 0 tokens, every attempt within 5 s. |
+| C1 A | The cron pod (a manual run of 60 s) on `m4`: the same. |
+| S1 A | The service log of mode A has 0 requests from the app and cron pod addresses (by `X-Probe-Role` and by source address). |
+| L1 A | Reported beside: 169.254.169.253 (the service answers it for any request) and the IPv6 address: 0 answers for handler, app and cron pods. |
+
+If the handler pod is not on `m4` in window A, or the service of mode A is not up on `m4`, H1 A is not observed and is reported so. The
+negative control is not run again.
