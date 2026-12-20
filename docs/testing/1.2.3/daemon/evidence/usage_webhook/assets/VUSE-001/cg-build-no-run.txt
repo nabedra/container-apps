@@ -1,0 +1,8 @@
+warning: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.3 (/home/dev/nca124/a2/daemon)
+    Finished `test` profile [optimized] target(s) in 38.83s
+  Executable tests/v3_usage_records.rs (target/debug/deps/v3_usage_records-15f7ba779db3f05c)
+exit 0
