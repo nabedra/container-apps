@@ -3,7 +3,10 @@ EDGE-025 Token with zero uses or past expiry refused. Expectations, fixed before
 Binary under test: ~/nca123/rel/nca-2d68f36e (sha256 starts a7b7366b), source commit 2d68f36e (daemon/src and sdk/python/src of
 this branch are identical to it).
 Control: ~/nca123/rel/mut-EDGE-025 = 2d68f36e + accept-zero.patch (the daemon no longer refuses max_uses 0 in
-daemon/src/api/v2/tokens.rs issue_join, and `nca machine invite` no longer refuses --max-uses 0 in daemon/src/cli/mod.rs),
+daemon/src/api/v2/tokens.rs issue_join, nor in the replicated command check daemon/src/state/tokens.rs put_v2_token, and
+`nca machine invite` no longer refuses --max-uses 0 in daemon/src/cli/mod.rs). [Added after the first control run: the
+first control had only the issue_join and CLI hunks and still refused max_uses 0 in put_v2_token, so it did not accept
+what the record names; the state hunk was added and the control run again. The expectations below were not changed.]
 together with a COPY of sdk/python/src (cp -rL) in which `machines.invite` no longer refuses max_uses below 1
 (NCA_SDK_SRC points at the copy). The tree itself is never patched.
 

@@ -5,7 +5,7 @@
 #   product: ~/nca123/rel/nca-2d68f36e (override with NCA_BIN), the tree's own SDK.
 #   control: ~/nca123/rel/mut-EDGE-025, built first with
 #            ~/nca123/bin/mutant docs/testing/1.2.2-backlog/helpers/EDGE-025/accept-zero.patch ~/nca123/rel/mut-EDGE-025 2d68f36e
-#            and a copy of sdk/python/src (cp -rL) in which machines.invite no longer refuses max_uses < 1.
+#            (3 hunks: issue_join, put_v2_token, the CLI check) and a copy of sdk/python/src (cp -rL) in which machines.invite no longer refuses max_uses < 1.
 # Set LIVE_PREFIX, LIVE_SUBNET_PREFIX and LIVE_CLONE. The cluster is made for the run and removed afterwards unless KEEP=1.
 # Exit 0 when every judged line of both parts holds; the control exits non-zero.
 set -uo pipefail
