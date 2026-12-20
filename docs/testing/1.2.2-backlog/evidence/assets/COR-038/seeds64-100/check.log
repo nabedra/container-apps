@@ -1,0 +1,66 @@
+[    2.3s] batch start {"batch": 3, "seeds": [64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84], "impatient": [64, 68, 72, 76, 80], "load": "6.49"}
+[   47.3s] round done {"batch": 3, "round": 0, "settled": 21, "of": 21, "slowest_s": 19.15, "round_s": 26.3, "load": "13.73"}
+[   68.0s] round done {"batch": 3, "round": 1, "settled": 21, "of": 21, "slowest_s": 16.82, "round_s": 20.6, "load": "14.69"}
+[   97.7s] round done {"batch": 3, "round": 2, "settled": 21, "of": 21, "slowest_s": 19.46, "round_s": 29.7, "load": "12.29"}
+[  118.1s] round done {"batch": 3, "round": 3, "settled": 21, "of": 21, "slowest_s": 17.72, "round_s": 20.4, "load": "12.46"}
+[  158.2s] round done {"batch": 3, "round": 4, "settled": 21, "of": 21, "slowest_s": 27.17, "round_s": 40.1, "load": "16.36"}
+[  177.0s] round done {"batch": 3, "round": 5, "settled": 21, "of": 21, "slowest_s": 10.6, "round_s": 18.8, "load": "15.05"}
+[  194.6s] round done {"batch": 3, "round": 6, "settled": 21, "of": 21, "slowest_s": 11.01, "round_s": 17.6, "load": "20.02"}
+[  223.2s] round done {"batch": 3, "round": 7, "settled": 21, "of": 21, "slowest_s": 17.01, "round_s": 28.6, "load": "17.76"}
+[  249.3s] round done {"batch": 3, "round": 8, "settled": 21, "of": 21, "slowest_s": 15.04, "round_s": 26.1, "load": "14.40"}
+[  281.1s] round done {"batch": 3, "round": 9, "settled": 21, "of": 21, "slowest_s": 18.88, "round_s": 31.8, "load": "22.84"}
+[  312.6s] round done {"batch": 3, "round": 10, "settled": 21, "of": 21, "slowest_s": 23.26, "round_s": 31.5, "load": "21.30"}
+[  333.9s] round done {"batch": 3, "round": 11, "settled": 21, "of": 21, "slowest_s": 15.44, "round_s": 21.3, "load": "18.59"}
+[  373.2s] round done {"batch": 3, "round": 12, "settled": 21, "of": 21, "slowest_s": 26.43, "round_s": 39.3, "load": "19.33"}
+[  408.9s] round done {"batch": 3, "round": 13, "settled": 21, "of": 21, "slowest_s": 28.18, "round_s": 35.8, "load": "17.91"}
+[  442.5s] round done {"batch": 3, "round": 14, "settled": 21, "of": 21, "slowest_s": 19.02, "round_s": 33.5, "load": "15.33"}
+[  468.2s] round done {"batch": 3, "round": 15, "settled": 21, "of": 21, "slowest_s": 15.02, "round_s": 25.8, "load": "15.59"}
+[  489.4s] round done {"batch": 3, "round": 16, "settled": 21, "of": 21, "slowest_s": 11.54, "round_s": 21.2, "load": "17.49"}
+[  516.8s] round done {"batch": 3, "round": 17, "settled": 21, "of": 21, "slowest_s": 18.07, "round_s": 27.4, "load": "17.13"}
+[  538.6s] round done {"batch": 3, "round": 18, "settled": 21, "of": 21, "slowest_s": 14.32, "round_s": 21.8, "load": "20.03"}
+[  588.1s] round done {"batch": 3, "round": 19, "settled": 21, "of": 21, "slowest_s": 41.93, "round_s": 49.5, "load": "28.81"}
+[  609.0s] batch start {"batch": 4, "seeds": [85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100], "impatient": [88, 92, 96, 100], "load": "36.73"}
+[  642.5s] round done {"batch": 4, "round": 0, "settled": 16, "of": 16, "slowest_s": 15.19, "round_s": 17.9, "load": "34.37"}
+[  653.2s] round done {"batch": 4, "round": 1, "settled": 16, "of": 16, "slowest_s": 8.1, "round_s": 10.8, "load": "34.92"}
+[  672.2s] round done {"batch": 4, "round": 2, "settled": 16, "of": 16, "slowest_s": 16.34, "round_s": 19.0, "load": "30.39"}
+[  689.9s] round done {"batch": 4, "round": 3, "settled": 16, "of": 16, "slowest_s": 14.94, "round_s": 17.6, "load": "26.62"}
+[  707.9s] round done {"batch": 4, "round": 4, "settled": 16, "of": 16, "slowest_s": 14.98, "round_s": 18.0, "load": "25.89"}
+[  721.8s] round done {"batch": 4, "round": 5, "settled": 16, "of": 16, "slowest_s": 11.35, "round_s": 13.8, "load": "23.71"}
+[  734.8s] round done {"batch": 4, "round": 6, "settled": 16, "of": 16, "slowest_s": 10.33, "round_s": 13.0, "load": "23.47"}
+[  747.8s] round done {"batch": 4, "round": 7, "settled": 16, "of": 16, "slowest_s": 10.46, "round_s": 13.0, "load": "21.57"}
+[  763.1s] round done {"batch": 4, "round": 8, "settled": 16, "of": 16, "slowest_s": 12.49, "round_s": 15.3, "load": "20.24"}
+[  778.2s] round done {"batch": 4, "round": 9, "settled": 16, "of": 16, "slowest_s": 12.57, "round_s": 15.1, "load": "17.29"}
+[  789.7s] round done {"batch": 4, "round": 10, "settled": 16, "of": 16, "slowest_s": 8.45, "round_s": 11.5, "load": "18.68"}
+[  805.8s] round done {"batch": 4, "round": 11, "settled": 16, "of": 16, "slowest_s": 13.01, "round_s": 16.1, "load": "20.32"}
+[  826.8s] round done {"batch": 4, "round": 12, "settled": 16, "of": 16, "slowest_s": 18.31, "round_s": 21.0, "load": "21.37"}
+[  848.2s] round done {"batch": 4, "round": 13, "settled": 16, "of": 16, "slowest_s": 18.83, "round_s": 21.4, "load": "21.78"}
+[  862.6s] round done {"batch": 4, "round": 14, "settled": 16, "of": 16, "slowest_s": 11.51, "round_s": 14.4, "load": "20.77"}
+[  879.4s] round done {"batch": 4, "round": 15, "settled": 16, "of": 16, "slowest_s": 14.11, "round_s": 16.9, "load": "20.85"}
+[  894.4s] round done {"batch": 4, "round": 16, "settled": 16, "of": 16, "slowest_s": 12.51, "round_s": 15.0, "load": "18.53"}
+[  907.9s] round done {"batch": 4, "round": 17, "settled": 16, "of": 16, "slowest_s": 10.53, "round_s": 13.5, "load": "20.08"}
+[  924.3s] round done {"batch": 4, "round": 18, "settled": 16, "of": 16, "slowest_s": 13.33, "round_s": 16.4, "load": "20.10"}
+[  941.0s] round done {"batch": 4, "round": 19, "settled": 16, "of": 16, "slowest_s": 14.14, "round_s": 16.7, "load": "19.30"}
+CHECK {"check": "fixture: every stopped container exits within 2 s of SIGTERM (kill event with signal 15 to die event)", "containers": 1281, "max_s": 11.04, "ok": false, "required": true}
+CHECK {"check": "a scale-only deploy is not a rollout (receipt action updated or unchanged)", "evaluated": 740, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "added pods are at the current generation and image digest", "evaluated": 1277, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "bound of the record (120 s up, 60 s down)", "evaluated": 740, "examples": [], "failed": 0, "ok": true, "required": false}
+CHECK {"check": "declaration keeps scale N (apps.get)", "evaluated": 740, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "desired_pods equals N", "evaluated": 740, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "every container runs the app's image (same image id as the first)", "evaluated": 3028, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "idle_stable: containers unchanged between a settled state and the next round", "evaluated": 740, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "initial deploy at scale 2: slots exactly 0..1 ready", "evaluated": 37, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "released slots N..M-1 are listed on no machine (docker ps -a)", "evaluated": 314, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "remaining pods' containers untouched: no docker die, kill, stop, start, restart or oom event in the change window", "evaluated": 1751, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "remaining pods' containers untouched: same id, StartedAt, RestartCount", "evaluated": 1751, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "scale 0: nothing runs and the declaration is kept", "evaluated": 72, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "settled within 300 s", "evaluated": 740, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "slots are exactly 0..N-1 (API pods and nca.alloc labels, one container per slot, none of slots N..M-1 on any machine)", "evaluated": 740, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "the generation after the whole sequence equals the one before it", "evaluated": 37, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "the generation does not change (status, pods, nca.generation labels, deployment receipts)", "evaluated": 740, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "volume app: a slot's data (token) and slot file are intact after every change", "evaluated": 99, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "volume app: a slot's pod runs on its volume's machine", "evaluated": 99, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "volume app: a slot's volume id never changes", "evaluated": 99, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "volume app: volumes list has exactly one row per slot 0..N-1", "evaluated": 20, "examples": [], "failed": 0, "ok": true, "required": true}
+
+SUMMARY 21 checks, 1 required failed
+FAILED fixture: every stopped container exits within 2 s of SIGTERM (kill event with signal 15 to die event)

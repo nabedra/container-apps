@@ -1,0 +1,23 @@
+15:11:42 uptime  15:11:42 up 15:55,  1 user,  load average: 0.24, 0.83, 0.91
+15:11:42 binary /home/dev/nca123/rel/nca-9aa443fe b39d8312df34541d
+Prepared nca-bl-rec009 at 172.31.243.29:5000; log /home/dev/nca123/live-nca-bl-rec009/fixture.log
+fleet up: m1 m2 m3 m4 m5 idle; load 3.09 1.48 1.12
+/usr/sbin/mkfs.ext4
+/usr/sbin/mkfs.ext4
+/usr/sbin/mkfs.ext4
+/usr/sbin/mkfs.ext4
+/usr/sbin/mkfs.ext4
+15:12:59 e2fsprogs installed
+15:13:02 metadata url set, daemons restarted
+15:13:04 init m1 ok
+15:13:06 join m2 controller rc=0 1.7s
+15:13:08 join m4 controller rc=0 1.6s
+15:13:09 join m3 worker rc=0 1.0s
+15:13:11 join m5 worker rc=0 2.3s
+15:13:11 five active machines: True
+15:13:11 machine 0000000000000001 172.31.243.11:7400 role=controller zone=rec009-a state=active labels={'ingress': 'true'}
+15:13:11 machine 0000000000000002 172.31.243.12:7400 role=controller zone=rec009-b state=active labels={}
+15:13:11 machine 0000000000000003 172.31.243.14:7400 role=controller zone=rec009-b state=active labels={}
+15:13:11 machine 0000000000000004 172.31.243.13:7400 role=worker zone=rec009-a state=active labels={'rec009': 'holder'}
+15:13:11 machine 0000000000000005 172.31.243.15:7400 role=worker zone=rec009-b state=active labels={}
+15:13:11 up done rc=0 uptime  15:13:11 up 15:56,  1 user,  load average: 4.93, 1.99, 1.30

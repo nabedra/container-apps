@@ -1,0 +1,114 @@
+{
+ "label": "follow",
+ "mode": "follow",
+ "app": "pyedge011",
+ "total": 5368710,
+ "sdk": "/home/dev/nca123/t12/sdk/python/src/nabedra_container_apps",
+ "traced_before_call": 147990,
+ "t_call_returned_s": 0.023674916999880224,
+ "t_first_s": 0.11419914599900949,
+ "elapsed_s": 262.20295030299894,
+ "peak_traced_bytes": 415335,
+ "records": 4426910,
+ "first_number": 1,
+ "last_number": 5368710,
+ "missing_numbers": 941800,
+ "counts": {
+  "gap": 14,
+  "repeat": 0,
+  "swap": 0,
+  "unequal": 0
+ },
+ "examples": {
+  "gap": [
+   {
+    "index": 294313,
+    "expected": 294313,
+    "got": 353176,
+    "missing": 58863
+   },
+   {
+    "index": 353176,
+    "expected": 412039,
+    "got": 470902,
+    "missing": 58863
+   },
+   {
+    "index": 412038,
+    "expected": 529764,
+    "got": 647489,
+    "missing": 117725
+   },
+   {
+    "index": 470901,
+    "expected": 706352,
+    "got": 765216,
+    "missing": 58864
+   },
+   {
+    "index": 588626,
+    "expected": 882941,
+    "got": 941803,
+    "missing": 58862
+   },
+   {
+    "index": 647489,
+    "expected": 1000666,
+    "got": 1059529,
+    "missing": 58863
+   },
+   {
+    "index": 706351,
+    "expected": 1118391,
+    "got": 1236117,
+    "missing": 117726
+   },
+   {
+    "index": 765214,
+    "expected": 1294980,
+    "got": 1353842,
+    "missing": 58862
+   },
+   {
+    "index": 882939,
+    "expected": 1471567,
+    "got": 1530429,
+    "missing": 58862
+   },
+   {
+    "index": 1412694,
+    "expected": 2060184,
+    "got": 2119047,
+    "missing": 58863
+   },
+   {
+    "index": 1765867,
+    "expected": 2472220,
+    "got": 2531082,
+    "missing": 58862
+   },
+   {
+    "index": 2884238,
+    "expected": 3649453,
+    "got": 3708314,
+    "missing": 58861
+   },
+   {
+    "index": 3413997,
+    "expected": 4238073,
+    "got": 4296935,
+    "missing": 58862
+   },
+   {
+    "index": 3767169,
+    "expected": 4650107,
+    "got": 4708969,
+    "missing": 58862
+   }
+  ]
+ },
+ "kept": 0,
+ "aborted": null,
+ "exc_type": null,
+ "exc_message": null
+}
