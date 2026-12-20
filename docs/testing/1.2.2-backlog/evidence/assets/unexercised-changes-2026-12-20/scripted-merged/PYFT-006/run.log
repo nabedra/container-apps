@@ -1,0 +1,21 @@
+id PYFT-006  sdk=merged  src=/home/dev/nca123/t5/sdk/python/src  commit 9aa443fe  python Python 3.14.4  openssl OpenSSL 3.5.5
+uptime  12:52:56 up 13:36,  1 user,  load average: 29.92, 14.01, 6.30
+sdk 1.2.2 from /home/dev/nca123/t5/sdk/python/src/nabedra_container_apps tree sha256 4d8bd14c424f222ae17c952cf9cde8288887714f75cf5fda17bb9692755b7632
+calls ['status', 'apps.list', 'apps.deploy', 'apps.logs'] variants ['every', 'first'] seeds 0..19 workers 16 timeout 5s bound 27s
+baseline status: complete answer read the same with Content-Length and chunked framing
+baseline apps.list: complete answer read the same with Content-Length and chunked framing
+baseline apps.deploy: complete answer read the same with Content-Length and chunked framing
+baseline apps.logs: complete answer read the same with Content-Length and chunked framing
+960 cases in 207 s wall, 16 at a time
+every status       cases 120 failed   0 outcomes {'TransportError': 120} requests 5-5 max elapsed 9.2 s yielded 0-0
+every apps.list    cases 120 failed   0 outcomes {'TransportError': 120} requests 5-5 max elapsed 9.1 s yielded 0-0
+every apps.deploy  cases 120 failed   0 outcomes {'TransportError': 120} requests 5-5 max elapsed 9.2 s yielded 0-0
+every apps.logs    cases 120 failed   0 outcomes {'TransportError': 120} requests 1-1 max elapsed 0.2 s yielded 0-8
+first status       cases 120 failed   0 outcomes {'returned': 120} requests 2-2 max elapsed 0.8 s yielded 0-0
+first apps.list    cases 120 failed   0 outcomes {'returned': 120} requests 2-2 max elapsed 0.7 s yielded 0-0
+first apps.deploy  cases 120 failed   0 outcomes {'returned': 120} requests 2-2 max elapsed 0.7 s yielded 0-0
+first apps.logs    cases 120 failed   0 outcomes {'TransportError': 120} requests 1-1 max elapsed 0.1 s yielded 0-8
+answers returned in every-attempt cases: 0; wrong-checksum answers or records: 0; cut log streams ended without an exception: 0; hangs: 0; slowest 9.2 s
+PASS: 0 of 960 cases failed
+exit code 0
+uptime  12:56:26 up 13:39,  1 user,  load average: 12.83, 15.17, 8.55
