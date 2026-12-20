@@ -90,3 +90,10 @@ PILOT: before the counted run the harness is tried once on the same cluster with
 
 RULES OF THE RUN: one full run of the product, one run of the control. A part is rerun once, only for a fault of the
  harness, and the note says so. No expectation is changed after a run. uptime is recorded beside every timing.
+
+ADDED AFTER THE FIRST PRODUCT RUN OF PART A (before its second run and before the control; no expectation above changed):
+ The first product run of part A judged 188 lines, none failing, and read 0 container events on all 4 machines in the
+ window, but nothing in that run showed that the event reader sees any container event. B2 therefore also reads the
+ events of the 4 machines from the start of the B2 rollback until its pods are ready again and expects more than 0 lifecycle
+ events (the rollback changes V from c to a, so pods are replaced). It is a beside-the-record line for the reader, not a
+ sentence of the criteria. Part A of the product is run once more with it; both runs are kept.

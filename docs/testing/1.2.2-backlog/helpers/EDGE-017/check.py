@@ -216,10 +216,12 @@ def main() -> int:
     s0 = L.snap_all()
     r1 = s0[leader]["api"]["hist_ids"][-1]
     ver = s0[leader]["api"]["version"]
+    t_b2 = time.time()
     try:
         d = cl.c.apps.rollback(APP, r1, if_version=ver)
         info("B2 rollback to the oldest revision", action=d.action, revision=d.revision)
         time.sleep(2)
+        L.settle(cl, APP)
     except Exception as e:  # noqa: BLE001
         info("B2 rollback failed", error=f"{type(e).__name__}: {e}")
     s1 = L.snap_all()
@@ -227,6 +229,12 @@ def main() -> int:
     expect("B2", len(s1[leader]["api"]["hist_ids"]) == len(s0[leader]["api"]["hist_ids"]) + 1 and s1[leader]["api"]["hist_ids"][0] > s0[leader]["api"]["hist_ids"][0],
            "beside: a rollback to an existing revision adds one revision to the history (the snapshot sees a commit)",
            f"history {len(s0[leader]['api']['hist_ids'])} -> {len(s1[leader]['api']['hist_ids'])}, differs {diff}")
+    ev2 = L.docker_events(t_b2 - 0.5, time.time() + 0.5)
+    with open(L.OUT / "docker-events-b2.json", "w") as f:
+        json.dump(ev2, f, indent=1)
+    life2 = {m: [r["action"] for r in ev2[m]["rows"] if r["action"] in L.LIFECYCLE] for m in L.MACHINES}
+    expect("B2", sum(len(v) for v in life2.values()) > 0, "beside: the event reader sees the container lifecycle events of that rollback (pods replaced)",
+           json.dumps(life2))
     cl.close()
     return 0
 
