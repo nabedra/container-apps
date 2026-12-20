@@ -64,7 +64,8 @@ def mid(n):
 
 
 def short(machine_id):
-    return str(int(machine_id))
+    """Machine IDs are 16 hexadecimal digits; the short form is the number in decimal."""
+    return str(int(machine_id, 16))
 
 
 def load():
@@ -402,7 +403,7 @@ def run_seed(seed, plan, prev):
     ctl_ids = {mid(m) for m in CTL}
     # join of machine 4 (the later join of the previous seed's leave, S6)
     ok, secs, item, info = join_host(HOST, plan["invite_via"], plan["role"])
-    rec["join"] = {"ok": ok, "seconds": round(secs, 1), **info}
+    rec["join"] = {"joined": ok, "seconds": round(secs, 1), **info}
     if not ok or not item:
         check(seed, "join of machine 4 (setup)", False, **rec["join"])
         return rec, None
@@ -411,7 +412,7 @@ def run_seed(seed, plan, prev):
     rec["leaver"] = {"id": leaver, "role": item["role"], "raft_role": item.get("raft_role"), "block": block}
     if prev:
         check(seed, "S6 the join after the previous leave gets the freed block (new ID, active, same block)",
-              block == prev["block"] and int(leaver) > int(prev["leaver_id"]) and item["state"] == "active",
+              block == prev["block"] and int(leaver, 16) > int(prev["leaver_id"], 16) and item["state"] == "active",
               block=block, freed=prev["block"], new_id=short(leaver), old_id=short(prev["leaver_id"]))
     else:
         say(f"first join: machine {short(leaver)} block {block}")
