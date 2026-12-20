@@ -1,0 +1,12 @@
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -816,7 +816,8 @@
+     validate_state(ctx, &candidates)?;
+     let any_changed = candidates.iter().any(Candidate::changed);
+     let revision = if any_changed {
+-        bump_cluster_revision(ctx)?
++        bump_cluster_revision(ctx)?;
++        next_meta(ctx.c, "cluster_revision")?
+     } else {
+         current
+     };
