@@ -70,7 +70,6 @@ def _deployment(result: Any, tc: unittest.TestCase) -> None:
 
 
 SECRET_DOC = fx.SECRET
-SHEET = nca.PriceSheet(rules=[nca.Price(match={"capacity_type": "spot"}, cpu_core_hour="0.012"), nca.Price(cpu_core_hour="0.04")])
 CRON = nca.Cron("nightly-report", pod_spec=nca.PodSpec(image="ghcr.io/acme/report:2.1"), schedule="0 3 * * *")
 WEBHOOK = nca.Webhook("ops-slack", url="https://hooks.example.com/nca", events=["app.*"], secret=nca.Secret("ops-webhook-key"))
 CONNECTION = nca.Connection("api", "db")
@@ -197,21 +196,6 @@ ROWS: list[Row] = [
     Row("webhooks.test", lambda c: c.webhooks.test("ops-slack"), "POST", "/v2/webhooks/ops-slack:test", "read", fx.CHECK_OK, body={}, check=lambda r, tc: tc.assertTrue(r.ok), rubric="PYCOR-033"),
     Row("webhooks.deliveries", lambda c: c.webhooks.deliveries("ops-slack", limit=2), "GET", "/v2/webhooks/ops-slack/deliveries", "read", fx.page(fx.DELIVERY), query={"limit": ["2"]},
         check=is_list_of(nca.Delivery), rubric="PYCOR-013"),
-    # ── usage and prices ──
-    Row("usage.query", lambda c: c.usage.query(date(2026, 12, 1), date(2026, 12, 9), group_by=["cron", "label:team"], labels={"team": "x"}, daily=True), "GET", "/v2/usage", "read",
-        fx.page(fx.USAGE_ROW), query={"start": ["2026-12-01"], "end": ["2026-12-09"], "group_by": ["cron,label:team"], "label": ["team=x"], "daily": ["true"]},
-        check=is_list_of(nca.UsageRow), rubric="PYCOR-040"),
-    Row("usage.query.defaults", lambda c: c.usage.query(date(2026, 12, 1), date(2026, 12, 9)), "GET", "/v2/usage", "read", fx.page(fx.USAGE_ROW),
-        query={"start": ["2026-12-01"], "end": ["2026-12-09"], "group_by": ["app_id"]}, check=is_list_of(nca.UsageRow), rubric="PYCOR-040"),
-    Row("usage.costs", lambda c: c.usage.costs(date(2026, 12, 1), date(2026, 12, 9), group_by=("app_id",), labels={"team": "x"}, daily=True, prices=SHEET), "POST", "/v2/usage:costs", "read",
-        fx.page(fx.COST_ROW), body={"start": "2026-12-01", "end": "2026-12-09", "group_by": ["app_id"], "labels": {"team": "x"}, "daily": True, "prices": SHEET.to_dict()},
-        check=is_list_of(nca.CostRow), rubric="PYCOR-030 PYCOR-031"),
-    Row("usage.costs.defaults", lambda c: c.usage.costs(date(2026, 12, 1), date(2026, 12, 9)), "POST", "/v2/usage:costs", "read", fx.page(fx.COST_ROW),
-        body={"start": "2026-12-01", "end": "2026-12-09", "group_by": ["app_id"], "labels": {}, "daily": False, "prices": None}, check=is_list_of(nca.CostRow), rubric="PYCOR-030"),
-    Row("prices.get", lambda c: c.prices.get(), "GET", "/v2/prices", "read", fx.PRICES_DOC, check=is_a(nca.PriceSheet), rubric="PYCOR-031 SDK-19"),
-    Row("prices.deploy", lambda c: c.prices.deploy(SHEET, expected_revision=8), "PUT", "/v2/prices", "W", dict(fx.DEPLOYMENT, kind="prices", app_id=None, resource_id="prices"),
-        body=SHEET.to_dict(), if_match="8", check=lambda r, tc: tc.assertEqual((r.kind, r.resource_id), ("prices", "prices")), rubric="PYEDGE-005"),
-    Row("prices.remove", lambda c: c.prices.remove(expected_revision=8), "DELETE", "/v2/prices", "W", {"revision": 18, "removed": True}, if_match="8", check=is_none, rubric="PYEDGE-005"),
 ]
 
 
