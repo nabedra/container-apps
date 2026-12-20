@@ -372,8 +372,9 @@ def run_child(app_id: str, version: str, plan) -> dict:
             raise Harness("the child's deploy never reached the proxy answer: " + " | ".join(l for _, l in lines[-5:]))
         time.sleep(0.02)
     kill_at = plan.rec["answer_at"] + 1.0
-    sleep_until(kill_at - 0.5)
-    pre = view(app_id, plan)
+    pre_w = Worker("v-pre", lambda w: view(app_id, plan))
+    sleep_until(kill_at - 0.6)
+    pre_w.start()
     sleep_until(kill_at)
     t_close = time.monotonic()
     wall = time.time()
@@ -385,10 +386,15 @@ def run_child(app_id: str, version: str, plan) -> dict:
         status = None
     t_gone = time.monotonic()
     post = view(app_id, plan)
+    pre_w.join(60)
+    if pre_w.exc is not None or pre_w.result is None:
+        raise Harness(f"the judge's read before the kill failed: {pre_w.outcome()}")
+    pre = pre_w.result
     frames = [(t, json.loads(l.split(" ", 1)[1])) for t, l in lines if l.startswith("FRAMES ")]
     before = [(t, f) for t, f in frames if t <= t_close]
     last_t, last_frames = before[-1] if before else (None, {})
     return {"t_close": t_close, "wall": wall, "pre": pre, "post": post, "exit": status, "gone_after": t_gone - t_close,
+            "pre_read_started_before_close_s": t_close - pre["t"], "pre_read_done_before_close": pre_w.end_at <= t_close,
             "frames": last_frames.get("frames", {}), "frames_age": None if last_t is None else t_close - last_t,
             "child_lines": [l for _, l in lines if not l.startswith("FRAMES ")][:20]}
 
@@ -431,7 +437,9 @@ def run_case(kind: str, point: str, rep: int, seq: int, refs: dict) -> dict:
         elif point == "P5":
             r = run_child(app_id, "v2" if update else "v1", plan)
             t_close, close_wall = r["t_close"], r["wall"]
-            close = {"pre": r["pre"], "post": r["post"], "child": {k: r[k] for k in ("exit", "gone_after", "frames", "frames_age", "child_lines")}}
+            close = {"pre": r["pre"], "post": r["post"], "pre_read_started_before_close_s": r["pre_read_started_before_close_s"],
+                     "pre_read_done_before_close": r["pre_read_done_before_close"],
+                     "child": {k: r[k] for k in ("exit", "gone_after", "frames", "frames_age", "child_lines")}}
         else:
             w = Worker("w-watch", lambda w: watch_fn(A, w))
             workers["w-watch"] = w
@@ -467,8 +475,14 @@ def run_case(kind: str, point: str, rep: int, seq: int, refs: dict) -> dict:
                     row["follow_opened_after_answer_s"] = time.monotonic() - t_ref
             target = {"P1a": 0.0, "P1b": 0.0, "P1x": 0.0, "P2": 1.0, "P3": 3.0, "P4": max(
                 5.0, row.get("follow_opened_after_answer_s", 0.0) + 2.5)}[point]
-            sleep_until(t_ref + target - 0.4)
-            pre_view = view(app_id, plan)
+            pre_w = None
+            if point in ("P1a", "P1b", "P1x"):
+                pre_view = view(app_id, plan)
+            else:
+                # The judge can be slow during a rollout (5 s once on an update): it must not move the close.
+                pre_w = Worker("v-pre", lambda w: view(app_id, plan))
+                sleep_until(t_ref + target - 0.6)
+                pre_w.start()
             sleep_until(t_ref + target)
             frames = common.thread_frames()
             row["watch_items_before_close"] = len(workers["w-watch"].items)
@@ -477,8 +491,15 @@ def run_case(kind: str, point: str, rep: int, seq: int, refs: dict) -> dict:
             A.close()
             t_returned = time.monotonic()
             post_view = view(app_id, plan) if point not in ("P1a", "P1x") else view(app_id, plan, with_dep=False)
+            if pre_w is not None:
+                pre_w.join(60)
+                if pre_w.exc is not None or pre_w.result is None:
+                    raise Harness(f"the judge's read before the close failed: {pre_w.outcome()}")
+                pre_view = pre_w.result
             close = {"pre": pre_view, "post": post_view, "frames": frames, "close_returned_after": t_returned - t_close,
-                     "after_answer_s": t_close - t_ref if point not in ("P1a", "P1b", "P1x") else None}
+                     "after_answer_s": t_close - t_ref if point not in ("P1a", "P1b", "P1x") else None,
+                     "pre_read_started_before_close_s": t_close - pre_view["t"],
+                     "pre_read_done_before_close": None if pre_w is None else pre_w.end_at <= t_close}
             for w in workers.values():
                 w.join(max(0.0, t_close + END_BOUND + 1.0 - time.monotonic()))
             close["workers"] = {name: {"alive": w.is_alive(), "ended_after": None if w.end_at is None else w.end_at - t_close,
