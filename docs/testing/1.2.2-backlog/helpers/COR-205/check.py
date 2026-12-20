@@ -137,13 +137,13 @@ def parallel(fn, items):
 
 def inspect_machine(m):
     script = ("ids=$(docker ps -a -q --no-trunc); [ -z \"$ids\" ] || docker inspect --format "
-              "'{{.Id}}|{{index .Config.Labels \"nca.alloc\"}}|{{.State.Status}}|{{.State.StartedAt}}|{{.Name}}|{{join .Config.Env \";\"}}' $ids")
+              "'{{.Id}}|{{index .Config.Labels \"nca.alloc\"}}|{{.State.Status}}|{{.State.StartedAt}}|{{.Name}}|{{json .Config.Env}}' $ids")
     rows = []
     for line in live.mx(m, "sh", "-c", script).splitlines():
         cid, alloc, state, started, name, env = line.split("|", 5)
         alloc = "" if alloc == "<no value>" else alloc
         rows.append({"id": cid, "app": alloc.split("/")[0] if alloc else None, "alloc": alloc, "state": state,
-                     "started_at": started, "name": name, "env": env.split(";")})
+                     "started_at": started, "name": name, "env": json.loads(env) or []})
     return sorted(rows, key=lambda r: r["id"])
 
 
