@@ -15,6 +15,7 @@ from ._common import (
     check_limit,
     check_opaque_id,
     items_of,
+    masked,
     spec_from_wire,
     timeout_seconds,
     wait_until,
@@ -40,6 +41,7 @@ def _run_path(run_id: str, suffix: str = "") -> str:
     return f"/v3/runs/{seg(check_opaque_id(run_id, 'run_id'))}{suffix}"
 
 
+@masked
 class JobRunCollection:
     """Read, follow and cancel logical job runs."""
 
@@ -122,6 +124,7 @@ class JobRunCollection:
         return LogStream(self._transport.stream(path, query=query, replace_invalid=True))
 
 
+@masked
 class JobCollection:
     """``cluster.jobs``: job definitions. Obtained from ``Cluster``. Runs live under
     :attr:`runs`."""
