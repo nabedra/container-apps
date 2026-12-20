@@ -1,0 +1,16 @@
+{
+ "from": {
+  "role": "other",
+  "machine": "m2",
+  "ip": "100.64.1.2",
+  "name": "nca-s303other-main-1-g1"
+ },
+ "results": [
+  {
+   "to": "100.64.0.2",
+   "port": 8080,
+   "res": "connected:sec303-other-tenant",
+   "ms": 4.0
+  }
+ ]
+}

@@ -592,6 +592,10 @@ def phase_A():
 
 def phase_B1():
     # ---- mode B: the address behind a veth, forwarded
+    if os.environ.get("SEC303_PCAP"):  # a diagnostic only: the packets to the metadata address, headers only
+        for m in M:
+            dx(m, "pkill -f '[t]cpdump -i any'; rm -f /srv/s303/pcap.pcap; true")
+            dx(m, "nohup tcpdump -i any -nn -s 96 -U -w /srv/s303/pcap.pcap 'tcp and host 169.254.169.254' >/dev/null 2>&1 &")
     set_mode("B")
     time.sleep(3)
     end = window("B1")
@@ -606,6 +610,9 @@ def phase_B1():
     sleep_until(end)
     end_window("B1")
     note_pods("B1.end")
+    if os.environ.get("SEC303_PCAP"):
+        for m in M:
+            dx(m, "pkill -f '[t]cpdump -i any'; true")
 
 
 def phase_R1():
@@ -741,7 +748,7 @@ def collect():
         d = os.path.join(OUT, "machines", m)
         os.makedirs(d, exist_ok=True)
         r = subprocess.run(["docker", "cp", f"{ctr(m)}:{SRV}/logs", d], capture_output=True)
-        for f in ("imds-A.log", "imds-B.log", "imds-A.out", "imds-B.out"):
+        for f in ("imds-A.log", "imds-B.log", "imds-A.out", "imds-B.out", "pcap.pcap"):
             subprocess.run(["docker", "cp", f"{ctr(m)}:{SRV}/{f}", os.path.join(d, f)], capture_output=True)
         rc, o, _ = dx(m, "journalctl -u nca --no-pager 2>/dev/null | grep -ci 'imds\\|metadata'; true")
     log("collected into", OUT)
