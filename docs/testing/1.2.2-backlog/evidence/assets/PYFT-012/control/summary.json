@@ -1,0 +1,183 @@
+{
+ "tag": "c",
+ "run": "p123d2d",
+ "cases": 16,
+ "by_group": {
+  "ref-new/ref": {
+   "cases": 1,
+   "pass": 1,
+   "harness_errors": 0,
+   "fails": {}
+  },
+  "ref-update/ref": {
+   "cases": 1,
+   "pass": 1,
+   "harness_errors": 0,
+   "fails": {}
+  },
+  "new/P1a": {
+   "cases": 1,
+   "pass": 0,
+   "harness_errors": 0,
+   "fails": {
+    "N1": 1
+   }
+  },
+  "new/P1b": {
+   "cases": 1,
+   "pass": 0,
+   "harness_errors": 0,
+   "fails": {
+    "N1": 1,
+    "K1": 1,
+    "K2": 1,
+    "K5": 1,
+    "K6": 1,
+    "K7": 1
+   }
+  },
+  "new/P1x": {
+   "cases": 1,
+   "pass": 0,
+   "harness_errors": 0,
+   "fails": {
+    "N1": 1
+   }
+  },
+  "new/P2": {
+   "cases": 1,
+   "pass": 0,
+   "harness_errors": 0,
+   "fails": {
+    "S1": 1,
+    "N1": 1,
+    "K1": 1,
+    "K2": 1,
+    "K5": 1,
+    "K6": 1,
+    "K7": 1
+   }
+  },
+  "new/P3": {
+   "cases": 1,
+   "pass": 0,
+   "harness_errors": 0,
+   "fails": {
+    "S1": 1,
+    "N1": 1,
+    "K1": 1,
+    "K2": 1,
+    "K5": 1,
+    "K6": 1,
+    "K7": 1
+   }
+  },
+  "new/P4": {
+   "cases": 1,
+   "pass": 0,
+   "harness_errors": 0,
+   "fails": {
+    "S1": 1,
+    "N1": 1,
+    "K1": 1,
+    "K2": 1,
+    "K5": 1,
+    "K6": 1,
+    "K7": 1
+   }
+  },
+  "new/P5": {
+   "cases": 1,
+   "pass": 1,
+   "harness_errors": 0,
+   "fails": {}
+  },
+  "update/P1a": {
+   "cases": 1,
+   "pass": 0,
+   "harness_errors": 0,
+   "fails": {
+    "N1": 1,
+    "K1": 1,
+    "K2": 1,
+    "K5": 1,
+    "K6": 1,
+    "K7": 1
+   }
+  },
+  "update/P1b": {
+   "cases": 1,
+   "pass": 0,
+   "harness_errors": 0,
+   "fails": {
+    "N1": 1,
+    "K1": 1,
+    "K2": 1,
+    "K5": 1,
+    "K6": 1,
+    "K7": 1
+   }
+  },
+  "update/P1x": {
+   "cases": 1,
+   "pass": 0,
+   "harness_errors": 0,
+   "fails": {
+    "N1": 1,
+    "K1": 1,
+    "K5": 1,
+    "K6": 1,
+    "K7": 1
+   }
+  },
+  "update/P2": {
+   "cases": 1,
+   "pass": 0,
+   "harness_errors": 0,
+   "fails": {
+    "S1": 1,
+    "T1": 1,
+    "N1": 1,
+    "K1": 1,
+    "K2": 1,
+    "K5": 1,
+    "K6": 1,
+    "K7": 1
+   }
+  },
+  "update/P3": {
+   "cases": 1,
+   "pass": 0,
+   "harness_errors": 0,
+   "fails": {
+    "S1": 1,
+    "N1": 1,
+    "K1": 1,
+    "K2": 1,
+    "K5": 1,
+    "K6": 1,
+    "K7": 1
+   }
+  },
+  "update/P4": {
+   "cases": 1,
+   "pass": 0,
+   "harness_errors": 0,
+   "fails": {
+    "S1": 1,
+    "N1": 1,
+    "K1": 1,
+    "K2": 1,
+    "K5": 1,
+    "K6": 1,
+    "K7": 1
+   }
+  },
+  "update/P5": {
+   "cases": 1,
+   "pass": 1,
+   "harness_errors": 0,
+   "fails": {}
+  }
+ }
+}

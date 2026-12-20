@@ -1,0 +1,96 @@
+uptime  10:08:22 up 10:51,  1 user,  load average: 16.84, 7.43, 4.03
+[    0.1s] tag r; python 3.11.18; sdk /home/dev/nca123/t3/sdk/python/src/nabedra_container_apps/__init__.py; run p12c652
+[    0.1s] uptime 10:08:22 up 10:51,  1 user,  load average: 16.84, 7.43, 4.03
+[    0.1s] cluster nca-bl-pyft012: voters 3, machines 4, revision 0; judge on https://172.31.253.14:7400; client under test through the proxy to 172.31.253.12
+[    0.1s] == ref-new (pyft12-p12c652-1) load 16.8
+[   40.5s] RESULT ref-new: PASS converged 0.013002391999179963
+[   40.5s] == ref-update (pyft12-p12c652-2) load 16.3
+[  196.0s] RESULT ref-update: PASS converged 0.03682012100034626
+[  196.0s] == new-P1a-1 (pyft12-p12c652-3) load 31.0
+[  235.7s] RESULT new-P1a-1: PASS converged 26.28934138900513
+[  235.7s] == new-P1b-1 (pyft12-p12c652-4) load 27.6
+[  273.6s] RESULT new-P1b-1: PASS converged 24.546062107998296
+[  273.6s] == new-P1x-1 (pyft12-p12c652-5) load 22.0
+[  286.6s] RESULT new-P1x-1: PASS converged None
+[  286.7s] == new-P2-1 (pyft12-p12c652-6) load 21.0
+[  323.7s] RESULT new-P2-1: PASS converged 22.269937185003073
+[  323.7s] == new-P3-1 (pyft12-p12c652-7) load 17.0
+[  361.8s] RESULT new-P3-1: PASS converged 21.54047812800127
+[  361.8s] == new-P4-1 (pyft12-p12c652-8) load 24.9
+[  401.2s] RESULT new-P4-1: PASS converged 18.41357400400011
+[  401.2s] == new-P5-1 (pyft12-p12c652-9) load 37.8
+[  439.4s] RESULT new-P5-1: PASS converged 23.14673399199819
+[  439.4s] == update-P1a-1 (pyft12-p12c652-10) load 38.7
+[  589.9s] RESULT update-P1a-1: PASS converged 107.50702925900259
+[  589.9s] == update-P1b-1 (pyft12-p12c652-11) load 29.4
+[  740.8s] RESULT update-P1b-1: PASS converged 109.6109988399985
+[  740.8s] == update-P1x-1 (pyft12-p12c652-12) load 38.4
+[  782.8s] RESULT update-P1x-1: PASS converged None
+[  782.8s] == update-P2-1 (pyft12-p12c652-13) load 26.5
+[  927.4s] RESULT update-P2-1: PASS converged 102.28267977200449
+[  927.4s] == update-P3-1 (pyft12-p12c652-14) load 34.7
+[ 1076.6s] RESULT update-P3-1: PASS converged 104.55736973599414
+[ 1076.7s] == update-P4-1 (pyft12-p12c652-15) load 24.5
+[ 1229.3s] RESULT update-P4-1: PASS converged 105.5533116689985
+[ 1229.4s] == update-P5-1 (pyft12-p12c652-16) load 28.8
+[ 1378.8s] RESULT update-P5-1: PASS converged 107.1057912910037
+[ 1378.8s] == new-P1a-2 (pyft12-p12c652-17) load 20.1
+[ 1417.5s] RESULT new-P1a-2: PASS converged 25.216642391998903
+[ 1417.5s] == new-P1b-2 (pyft12-p12c652-18) load 17.7
+[ 1455.6s] RESULT new-P1b-2: PASS converged 24.098952309002925
+[ 1455.6s] == new-P1x-2 (pyft12-p12c652-19) load 19.9
+[ 1468.8s] RESULT new-P1x-2: PASS converged None
+[ 1468.9s] == new-P2-2 (pyft12-p12c652-20) load 28.4
+[ 1510.0s] RESULT new-P2-2: PASS converged 25.913518961999216
+[ 1510.0s] == new-P3-2 (pyft12-p12c652-21) load 32.7
+[ 1550.2s] RESULT new-P3-2: PASS converged 22.500196603003133
+[ 1550.2s] == new-P4-2 (pyft12-p12c652-22) load 35.8
+[ 1595.2s] RESULT new-P4-2: PASS converged 19.583595523996337
+[ 1595.2s] == new-P5-2 (pyft12-p12c652-23) load 38.8
+[ 1639.2s] RESULT new-P5-2: PASS converged 28.256077361998905
+[ 1639.2s] == new-P1a-3 (pyft12-p12c652-24) load 40.8
+[ 1681.0s] RESULT new-P1a-3: PASS converged 27.63730862000375
+[ 1681.0s] == new-P1b-3 (pyft12-p12c652-25) load 35.1
+[ 1722.8s] RESULT new-P1b-3: PASS converged 24.434934372002317
+[ 1722.9s] == new-P1x-3 (pyft12-p12c652-26) load 34.7
+[ 1736.5s] RESULT new-P1x-3: PASS converged None
+[ 1736.6s] == new-P2-3 (pyft12-p12c652-27) load 37.5
+[ 1776.1s] RESULT new-P2-3: PASS converged 25.134066068996617
+[ 1776.1s] == new-P3-3 (pyft12-p12c652-28) load 35.7
+[ 1846.0s] RESULT new-P3-3: PASS converged 50.99232714500249
+[ 1846.1s] == new-P4-3 (pyft12-p12c652-29) load 109.9
+[ 1888.2s] RESULT new-P4-3: PASS converged 18.036563809000654
+[ 1888.3s] == new-P5-3 (pyft12-p12c652-30) load 78.2
+[ 1933.5s] RESULT new-P5-3: PASS converged 23.6453468480031
+[ 1933.8s] == new-P1a-4 (pyft12-p12c652-31) load 64.0
+[ 2008.9s] RESULT new-P1a-4: PASS converged 52.19856001599692
+[ 2009.2s] == new-P1b-4 (pyft12-p12c652-32) load 112.4
+[ 2055.4s] RESULT new-P1b-4: PASS converged 29.16098922400124
+[ 2055.5s] == new-P1x-4 (pyft12-p12c652-33) load 78.8
+[ 2072.7s] RESULT new-P1x-4: PASS converged None
+[ 2072.9s] == new-P2-4 (pyft12-p12c652-34) load 81.6
+[ 2119.1s] RESULT new-P2-4: PASS converged 27.5157388620064
+[ 2119.3s] == new-P3-4 (pyft12-p12c652-35) load 85.3
+[ 2167.4s] RESULT new-P3-4: PASS converged 26.586741605999123
+[ 2167.6s] == new-P4-4 (pyft12-p12c652-36) load 96.9
+[ 2207.3s] RESULT new-P4-4: PASS converged 18.17672248600138
+[ 2207.3s] == new-P5-4 (pyft12-p12c652-37) load 61.6
+[ 2245.9s] RESULT new-P5-4: PASS converged 24.24009638500138
+[ 2246.0s] == new-P1a-5 (pyft12-p12c652-38) load 49.8
+[ 2283.4s] RESULT new-P1a-5: PASS converged 23.754401773003337
+[ 2283.4s] == new-P1b-5 (pyft12-p12c652-39) load 30.5
+[ 2323.8s] RESULT new-P1b-5: PASS converged 25.775751000997843
+[ 2323.8s] == new-P1x-5 (pyft12-p12c652-40) load 24.8
+[ 2337.2s] RESULT new-P1x-5: PASS converged None
+[ 2337.3s] == new-P2-5 (pyft12-p12c652-41) load 22.4
+[ 2375.9s] RESULT new-P2-5: PASS converged 24.684618808001687
+[ 2375.9s] == new-P3-5 (pyft12-p12c652-42) load 18.6
+[ 2420.8s] RESULT new-P3-5: PASS converged 27.550915681000333
+[ 2420.9s] == new-P4-5 (pyft12-p12c652-43) load 24.4
+[ 2463.8s] RESULT new-P4-5: PASS converged 18.290166949002014
+[ 2463.8s] == new-P5-5 (pyft12-p12c652-44) load 31.5
+[ 2503.0s] RESULT new-P5-5: PASS converged 23.65723424099997
+[ 2503.1s] SUMMARY {"new/P1a": {"cases": 5, "fails": {}, "harness_errors": 0, "pass": 5}, "new/P1b": {"cases": 5, "fails": {}, "harness_errors": 0, "pass": 5}, "new/P1x": {"cases": 5, "fails": {}, "harness_errors": 0, "pass": 5}, "new/P2": {"cases": 5, "fails": {}, "harness_errors": 0, "pass": 5}, "new/P3": {"cases": 5, "fails": {}, "harness_errors": 0, "pass": 5}, "new/P4": {"cases": 5, "fails": {}, "harness_errors": 0, "pass": 5}, "new/P5": {"cases": 5, "fails": {}, "harness_errors": 0, "pass": 5}, "ref-new/ref": {"cases": 1, "fails": {}, "harness_errors": 0, "pass": 1}, "ref-update/ref": {"cases": 1, "fails": {}, "harness_errors": 0, "pass": 1}, "update/P1a": {"cases": 1, "fails": {}, "harness_errors": 0, "pass": 1}, "update/P1b": {"cases": 1, "fails": {}, "harness_errors": 0, "pass": 1}, "update/P1x": {"cases": 1, "fails": {}, "harness_errors": 0, "pass": 1}, "update/P2": {"cases": 1, "fails": {}, "harness_errors": 0, "pass": 1}, "update/P3": {"cases": 1, "fails": {}, "harness_errors": 0, "pass": 1}, "update/P4": {"cases": 1, "fails": {}, "harness_errors": 0, "pass": 1}, "update/P5": {"cases": 1, "fails": {}, "harness_errors": 0, "pass": 1}}
+[ 2503.1s] uptime 10:50:05 up 11:33,  1 user,  load average: 31.50, 42.95, 43.08
+exit 0
+uptime  10:50:06 up 11:33,  1 user,  load average: 32.82, 43.03, 43.11

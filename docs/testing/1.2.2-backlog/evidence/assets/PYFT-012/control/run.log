@@ -1,0 +1,108 @@
+uptime  10:52:15 up 11:35,  1 user,  load average: 34.83, 40.56, 42.19
+[    0.1s] tag c; python 3.11.18; sdk /home/dev/nca123/rel/mut-PYFT-012/src/nabedra_container_apps/__init__.py; run p123d2d
+[    0.1s] uptime 10:52:16 up 11:35,  1 user,  load average: 34.83, 40.56, 42.19
+[    0.1s] cluster nca-bl-pyft012: voters 3, machines 4, revision 85; judge on https://172.31.253.14:7400; client under test through the proxy to 172.31.253.12
+[    0.1s] == ref-new (pyft12-p123d2d-1) load 34.8
+[   42.6s] RESULT ref-new: PASS converged 0.008743842998228502
+[   42.6s] == ref-update (pyft12-p123d2d-2) load 33.9
+[  189.6s] RESULT ref-update: PASS converged 0.06662438799685333
+[  189.6s] == new-P1a-1 (pyft12-p123d2d-3) load 38.5
+[  231.8s] RESULT new-P1a-1: FAIL N1 converged 27.905462718998024
+[  231.8s]    N1 FAIL: requests at or after close [{'dt': 0.005, 'm': 'POST', 'p': '/v3/apps/pyft12-p123d2d-3:stop'}], stop/delete [{'m': 'POST', 'p': '/v3/apps/pyft12-p123d2d-3:stop'}]
+[  231.8s] == new-P1b-1 (pyft12-p123d2d-4) load 38.7
+[  247.3s] RESULT new-P1b-1: FAIL N1,K1,K2,K5,K6,K7 converged None
+[  247.3s]    N1 FAIL: requests at or after close [{'dt': 0.005, 'm': 'POST', 'p': '/v3/apps/pyft12-p123d2d-4:stop'}], stop/delete [{'m': 'POST', 'p': '/v3/apps/pyft12-p123d2d-4:stop'}]
+[  247.3s]    K1 FAIL: converged None s after the close (bound 90 s); last poll {'deployment': 'stopped', 'app': {'state': 'stopped', 'generation': 1, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}}
+[  247.3s]    K2 FAIL: deployment {'state': 'stopped', 'revision': 93, 'message': 'app activation stopped'}, app {'state': 'stopped', 'generation': 1, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}, pods of generation 1: []
+[  247.3s]    K5 FAIL: pods of generation 1: ['pyft12-p123d2d-4:0:1565', 'pyft12-p123d2d-4:1:1565', 'pyft12-p123d2d-4:2:1565']; each scheduled once True; others {}; listed []; 1 event pages
+[  247.3s]    K6 FAIL: generation 1: ; older: []
+[  247.3s]    K7 FAIL: {'app.created': 1, 'app.stopped': 1, 'pod.scheduled': 3, 'pod.draining': 3, 'pod.stopped': 3} vs reference {'app.created': 1, 'app.ready': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.ready': 3}
+[  247.3s] == new-P1x-1 (pyft12-p123d2d-5) load 36.9
+[  260.6s] RESULT new-P1x-1: FAIL N1 converged None
+[  260.6s]    N1 FAIL: requests at or after close [{'dt': 0.003, 'm': 'POST', 'p': '/v3/apps/pyft12-p123d2d-5:stop'}], stop/delete [{'m': 'POST', 'p': '/v3/apps/pyft12-p123d2d-5:stop'}]
+[  260.6s] == new-P2-1 (pyft12-p123d2d-6) load 37.0
+[  277.5s] RESULT new-P2-1: FAIL S1,N1,K1,K2,K5,K6,K7 converged None
+[  277.5s]    S1 FAIL: deployment ['rolling_out', 'stopped'], ready pods [0, 0], close at 1.0 s after the answer
+[  277.5s]    N1 FAIL: requests at or after close [{'dt': 0.001, 'm': 'POST', 'p': '/v3/apps/pyft12-p123d2d-6:stop'}], stop/delete [{'m': 'POST', 'p': '/v3/apps/pyft12-p123d2d-6:stop'}]
+[  277.5s]    K1 FAIL: converged None s after the close (bound 90 s); last poll {'deployment': 'stopped', 'app': {'state': 'stopped', 'generation': 1, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}}
+[  277.5s]    K2 FAIL: deployment {'state': 'stopped', 'revision': 95, 'message': 'app activation stopped'}, app {'state': 'stopped', 'generation': 1, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}, pods of generation 1: []
+[  277.5s]    K5 FAIL: pods of generation 1: ['pyft12-p123d2d-6:0:1576', 'pyft12-p123d2d-6:1:1576', 'pyft12-p123d2d-6:2:1576']; each scheduled once True; others {}; listed []; 1 event pages
+[  277.5s]    K6 FAIL: generation 1: nca-pyft12-p123d2d-6-main-1-g1@m2 ['create', 'start', 'kill', 'kill', 'stop', 'die', 'destroy'] {'error': 'Error: No such object: 93d68fd030ab'}; nca-pyft12-p123d2d-6-main-0-g1@m1 ['create', 'start', 'kill', 'kill', 'stop', 'die', 'destroy'] {'error': 'Error: No such object: a6f1cad73828'}; nca-pyft12-p123d2d-6-main-2-g1@m3 ['create', 'start', 'kill', 'kill', 'stop', 'die', 'destroy'] {'error': 'Error: No such object: d34ab2043f96'}; older: []
+[  277.5s]    K7 FAIL: {'app.created': 1, 'app.stopped': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.draining': 3, 'pod.stopped': 3} vs reference {'app.created': 1, 'app.ready': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.ready': 3}
+[  277.5s] == new-P3-1 (pyft12-p123d2d-7) load 34.9
+[  296.8s] RESULT new-P3-1: FAIL S1,N1,K1,K2,K5,K6,K7 converged None
+[  296.8s]    S1 FAIL: deployment ['rolling_out', 'stopped'], ready pods [0, 0], close at 3.02 s after the answer
+[  296.8s]    N1 FAIL: requests at or after close [{'dt': 0.003, 'm': 'POST', 'p': '/v3/apps/pyft12-p123d2d-7:stop'}, {'dt': 1.592, 'm': 'GET', 'p': '/v3/deployments/d-53'}], stop/delete [{'m': 'POST', 'p': '/v3/apps/pyft12-p123d2d-7:stop'}]
+[  296.8s]    K1 FAIL: converged None s after the close (bound 90 s); last poll {'deployment': 'stopped', 'app': {'state': 'stopped', 'generation': 1, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}}
+[  296.8s]    K2 FAIL: deployment {'state': 'stopped', 'revision': 97, 'message': 'app activation stopped'}, app {'state': 'stopped', 'generation': 1, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}, pods of generation 1: []
+[  296.8s]    K5 FAIL: pods of generation 1: ['pyft12-p123d2d-7:0:1590', 'pyft12-p123d2d-7:1:1590', 'pyft12-p123d2d-7:2:1590']; each scheduled once True; others {}; listed []; 1 event pages
+[  296.8s]    K6 FAIL: generation 1: nca-pyft12-p123d2d-7-main-2-g1@m3 ['create', 'start', 'kill', 'kill', 'stop', 'die', 'destroy'] {'error': 'Error: No such object: 93d6165d476b'}; nca-pyft12-p123d2d-7-main-1-g1@m2 ['create', 'start', 'kill', 'kill', 'stop', 'die', 'destroy'] {'error': 'Error: No such object: f8f95599ce4f'}; nca-pyft12-p123d2d-7-main-0-g1@m1 ['create', 'start', 'kill', 'kill', 'stop', 'die', 'destroy'] {'error': 'Error: No such object: 6073b0e4735c'}; older: []
+[  296.8s]    K7 FAIL: {'app.created': 1, 'app.stopped': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.draining': 3, 'pod.stopped': 3} vs reference {'app.created': 1, 'app.ready': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.ready': 3}
+[  296.8s] == new-P4-1 (pyft12-p123d2d-8) load 37.5
+[  316.6s] RESULT new-P4-1: FAIL S1,N1,K1,K2,K5,K6,K7 converged None
+[  316.6s]    S1 FAIL: deployment ['rolling_out', 'stopped'], ready pods [0, 0], close at 6.24 s after the answer
+[  316.6s]    N1 FAIL: requests at or after close [{'dt': 0.003, 'm': 'POST', 'p': '/v3/apps/pyft12-p123d2d-8:stop'}], stop/delete [{'m': 'POST', 'p': '/v3/apps/pyft12-p123d2d-8:stop'}]
+[  316.6s]    K1 FAIL: converged None s after the close (bound 90 s); last poll {'deployment': 'stopped', 'app': {'state': 'stopped', 'generation': 1, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}}
+[  316.6s]    K2 FAIL: deployment {'state': 'stopped', 'revision': 99, 'message': 'app activation stopped'}, app {'state': 'stopped', 'generation': 1, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}, pods of generation 1: []
+[  316.6s]    K5 FAIL: pods of generation 1: ['pyft12-p123d2d-8:0:1606', 'pyft12-p123d2d-8:1:1606', 'pyft12-p123d2d-8:2:1606']; each scheduled once True; others {}; listed []; 1 event pages
+[  316.6s]    K6 FAIL: generation 1: nca-pyft12-p123d2d-8-main-0-g1@m1 ['create', 'start', 'kill', 'kill', 'stop', 'die', 'destroy'] {'error': 'Error: No such object: c4548555901a'}; nca-pyft12-p123d2d-8-main-1-g1@m2 ['create', 'start', 'kill', 'kill', 'stop', 'die', 'destroy'] {'error': 'Error: No such object: 852c94e2f3c9'}; nca-pyft12-p123d2d-8-main-2-g1@m3 ['create', 'start', 'kill', 'kill', 'stop', 'die', 'destroy'] {'error': 'Error: No such object: b95c0bde08f3'}; older: []
+[  316.6s]    K7 FAIL: {'app.created': 1, 'app.stopped': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.draining': 3, 'pod.stopped': 3} vs reference {'app.created': 1, 'app.ready': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.ready': 3}
+[  316.6s] == new-P5-1 (pyft12-p123d2d-9) load 33.5
+[  357.9s] RESULT new-P5-1: PASS converged 25.411706179998873
+[  357.9s] == update-P1a-1 (pyft12-p123d2d-10) load 24.4
+[  400.0s] RESULT update-P1a-1: FAIL N1,K1,K2,K5,K6,K7 converged None
+[  400.0s]    N1 FAIL: requests at or after close [{'dt': 0.002, 'm': 'POST', 'p': '/v3/apps/pyft12-p123d2d-10:stop'}], stop/delete [{'m': 'POST', 'p': '/v3/apps/pyft12-p123d2d-10:stop'}]
+[  400.0s]    K1 FAIL: converged None s after the close (bound 180 s); last poll {'deployment': 'stopped', 'app': {'state': 'stopped', 'generation': 2, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}}
+[  400.0s]    K2 FAIL: deployment {'state': 'stopped', 'revision': 104, 'message': 'app activation stopped'}, app {'state': 'stopped', 'generation': 2, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}, pods of generation 2: []
+[  400.0s]    K5 FAIL: pods of generation 2: []; each scheduled once True; others {'pyft12-p123d2d-10:0:1652': {'pod.draining': 1, 'pod.stopped': 1}, 'pyft12-p123d2d-10:1:1652': {'pod.draining': 1, 'pod.stopped': 1}, 'pyft12-p123d2d-10:2:1652': {'pod.draining': 1, 'pod.stopped': 1}}; listed []; 1 event pages
+[  400.0s]    K6 FAIL: generation 2: ; older: [('nca-pyft12-p123d2d-10-main-2-g1', ['kill', 'kill', 'stop', 'die', 'destroy']), ('nca-pyft12-p123d2d-10-main-1-g1', ['kill', 'kill', 'stop', 'die', 'destroy']), ('nca-pyft12-p123d2d-10-main-0-g1', ['kill', 'kill', 'stop', 'die', 'destroy'])]
+[  400.0s]    K7 FAIL: {'app.updated': 1, 'app.stopped': 1, 'pod.draining': 3, 'pod.stopped': 3} vs reference {'app.updated': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.ready': 3, 'pod.draining': 3, 'pod.stopped': 3}
+[  400.0s] == update-P1b-1 (pyft12-p123d2d-11) load 23.1
+[  448.6s] RESULT update-P1b-1: FAIL N1,K1,K2,K5,K6,K7 converged None
+[  448.6s]    N1 FAIL: requests at or after close [{'dt': 0.002, 'm': 'POST', 'p': '/v3/apps/pyft12-p123d2d-11:stop'}], stop/delete [{'m': 'POST', 'p': '/v3/apps/pyft12-p123d2d-11:stop'}]
+[  448.6s]    K1 FAIL: converged None s after the close (bound 180 s); last poll {'deployment': 'stopped', 'app': {'state': 'stopped', 'generation': 2, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}}
+[  448.6s]    K2 FAIL: deployment {'state': 'stopped', 'revision': 107, 'message': 'app activation stopped'}, app {'state': 'stopped', 'generation': 2, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}, pods of generation 2: []
+[  448.6s]    K5 FAIL: pods of generation 2: ['pyft12-p123d2d-11:0:1705']; each scheduled once True; others {'pyft12-p123d2d-11:0:1684': {'pod.draining': 1, 'pod.stopped': 1}, 'pyft12-p123d2d-11:1:1684': {'pod.draining': 1, 'pod.stopped': 1}, 'pyft12-p123d2d-11:2:1684': {'pod.draining': 1, 'pod.stopped': 1}}; listed []; 1 event pages
+[  448.6s]    K6 FAIL: generation 2: nca-pyft12-p123d2d-11-main-0-g2@m4 ['create', 'start', 'kill', 'kill', 'stop', 'die', 'destroy'] {'error': 'Error: No such object: 02176187b77f'}; older: [('nca-pyft12-p123d2d-11-main-1-g1', ['kill', 'kill', 'stop', 'die', 'destroy']), ('nca-pyft12-p123d2d-11-main-0-g1', ['kill', 'kill', 'stop', 'die', 'destroy']), ('nca-pyft12-p123d2d-11-main-2-g1', ['kill', 'kill', 'stop', 'die', 'destroy'])]
+[  448.6s]    K7 FAIL: {'app.updated': 1, 'app.stopped': 1, 'pod.scheduled': 1, 'pod.started': 1, 'pod.draining': 4, 'pod.stopped': 4} vs reference {'app.updated': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.ready': 3, 'pod.draining': 3, 'pod.stopped': 3}
+[  448.6s] == update-P1x-1 (pyft12-p123d2d-12) load 19.2
+[  490.6s] RESULT update-P1x-1: FAIL N1,K1,K5,K6,K7 converged None
+[  490.6s]    N1 FAIL: requests at or after close [{'dt': 0.002, 'm': 'POST', 'p': '/v3/apps/pyft12-p123d2d-12:stop'}], stop/delete [{'m': 'POST', 'p': '/v3/apps/pyft12-p123d2d-12:stop'}]
+[  490.6s]    K1 FAIL: app before {'state': 'ready', 'generation': 1, 'desired': 3, 'ready': 3, 'running': 3, 'pending': 0} after {'state': 'stopped', 'generation': 1, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}; pods 3 -> 0
+[  490.6s]    K5 FAIL: events of the app 7; pods 3 -> 0 same ids False
+[  490.6s]    K6 FAIL: containers with events [('nca-pyft12-p123d2d-12-main-1-g1', ['kill', 'kill', 'stop', 'die', 'destroy']), ('nca-pyft12-p123d2d-12-main-0-g1', ['kill', 'kill', 'stop', 'die', 'destroy']), ('nca-pyft12-p123d2d-12-main-2-g1', ['kill', 'kill', 'stop', 'die', 'destroy'])]
+[  490.6s]    K7 FAIL: {'app.stopped': 1, 'pod.draining': 3, 'pod.stopped': 3} vs reference {}
+[  490.6s] == update-P2-1 (pyft12-p123d2d-13) load 18.9
+[  543.3s] RESULT update-P2-1: FAIL S1,T1,N1,K1,K2,K5,K6,K7 converged None
+[  543.3s]    S1 FAIL: deployment ['rolling_out', 'stopped'], ready pods [3, 0], close at 1.0 s after the answer
+[  543.3s]    T1 FAIL: close() returned in 2.1129 s; w-watch: raised TransportError: transport: the cl after 2.212 s; BAD ['w-watch']
+[  543.3s]    N1 FAIL: requests at or after close [{'dt': 0.0, 'm': 'POST', 'p': '/v3/apps/pyft12-p123d2d-13:stop'}], stop/delete [{'m': 'POST', 'p': '/v3/apps/pyft12-p123d2d-13:stop'}]
+[  543.3s]    K1 FAIL: converged None s after the close (bound 180 s); last poll {'deployment': 'stopped', 'app': {'state': 'stopped', 'generation': 2, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}}
+[  543.3s]    K2 FAIL: deployment {'state': 'stopped', 'revision': 112, 'message': 'app activation stopped'}, app {'state': 'stopped', 'generation': 2, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}, pods of generation 2: []
+[  543.3s]    K5 FAIL: pods of generation 2: ['pyft12-p123d2d-13:0:1769']; each scheduled once True; others {'pyft12-p123d2d-13:0:1749': {'pod.draining': 1, 'pod.stopped': 1}, 'pyft12-p123d2d-13:1:1749': {'pod.draining': 1, 'pod.stopped': 1}, 'pyft12-p123d2d-13:2:1749': {'pod.draining': 1, 'pod.stopped': 1}}; listed []; 1 event pages
+[  543.3s]    K6 FAIL: generation 2: nca-pyft12-p123d2d-13-main-0-g2@m4 ['create', 'start', 'kill', 'kill', 'stop', 'die', 'destroy'] {'error': 'Error: No such object: 2ef48e85f1cd'}; older: [('nca-pyft12-p123d2d-13-main-2-g1', ['kill', 'kill', 'stop', 'die', 'destroy']), ('nca-pyft12-p123d2d-13-main-1-g1', ['kill', 'kill', 'stop', 'die', 'destroy']), ('nca-pyft12-p123d2d-13-main-0-g1', ['kill', 'kill', 'stop', 'die', 'destroy'])]
+[  543.3s]    K7 FAIL: {'app.updated': 1, 'app.stopped': 1, 'pod.scheduled': 1, 'pod.started': 1, 'pod.draining': 4, 'pod.stopped': 4} vs reference {'app.updated': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.ready': 3, 'pod.draining': 3, 'pod.stopped': 3}
+[  543.3s] == update-P3-1 (pyft12-p123d2d-14) load 20.8
+[  587.7s] RESULT update-P3-1: FAIL S1,N1,K1,K2,K5,K6,K7 converged None
+[  587.7s]    S1 FAIL: deployment ['rolling_out', 'stopped'], ready pods [3, 0], close at 3.0 s after the answer
+[  587.7s]    N1 FAIL: requests at or after close [{'dt': 0.001, 'm': 'POST', 'p': '/v3/apps/pyft12-p123d2d-14:stop'}, {'dt': 0.047, 'm': 'GET', 'p': '/v3/deployments/d-64'}], stop/delete [{'m': 'POST', 'p': '/v3/apps/pyft12-p123d2d-14:stop'}]
+[  587.7s]    K1 FAIL: converged None s after the close (bound 180 s); last poll {'deployment': 'stopped', 'app': {'state': 'stopped', 'generation': 2, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}}
+[  587.7s]    K2 FAIL: deployment {'state': 'stopped', 'revision': 115, 'message': 'app activation stopped'}, app {'state': 'stopped', 'generation': 2, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}, pods of generation 2: []
+[  587.7s]    K5 FAIL: pods of generation 2: ['pyft12-p123d2d-14:0:1805']; each scheduled once True; others {'pyft12-p123d2d-14:0:1785': {'pod.draining': 1, 'pod.stopped': 1}, 'pyft12-p123d2d-14:1:1785': {'pod.draining': 1, 'pod.stopped': 1}, 'pyft12-p123d2d-14:2:1785': {'pod.draining': 1, 'pod.stopped': 1}}; listed []; 1 event pages
+[  587.7s]    K6 FAIL: generation 2: nca-pyft12-p123d2d-14-main-0-g2@m4 ['create', 'start', 'kill', 'kill', 'stop', 'die', 'destroy'] {'error': 'Error: No such object: f6597745732f'}; older: [('nca-pyft12-p123d2d-14-main-1-g1', ['kill', 'kill', 'stop', 'die', 'destroy']), ('nca-pyft12-p123d2d-14-main-2-g1', ['kill', 'kill', 'stop', 'die', 'destroy']), ('nca-pyft12-p123d2d-14-main-0-g1', ['kill', 'kill', 'stop', 'die', 'destroy'])]
+[  587.7s]    K7 FAIL: {'app.updated': 1, 'app.stopped': 1, 'pod.scheduled': 1, 'pod.started': 1, 'pod.draining': 4, 'pod.stopped': 4} vs reference {'app.updated': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.ready': 3, 'pod.draining': 3, 'pod.stopped': 3}
+[  587.7s] == update-P4-1 (pyft12-p123d2d-15) load 21.8
+[  634.5s] RESULT update-P4-1: FAIL S1,N1,K1,K2,K5,K6,K7 converged None
+[  634.5s]    S1 FAIL: deployment ['rolling_out', 'stopped'], ready pods [3, 0], close at 5.08 s after the answer
+[  634.5s]    N1 FAIL: requests at or after close [{'dt': 0.004, 'm': 'POST', 'p': '/v3/apps/pyft12-p123d2d-15:stop'}], stop/delete [{'m': 'POST', 'p': '/v3/apps/pyft12-p123d2d-15:stop'}]
+[  634.5s]    K1 FAIL: converged None s after the close (bound 180 s); last poll {'deployment': 'stopped', 'app': {'state': 'stopped', 'generation': 2, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}}
+[  634.5s]    K2 FAIL: deployment {'state': 'stopped', 'revision': 118, 'message': 'app activation stopped'}, app {'state': 'stopped', 'generation': 2, 'desired': 3, 'ready': 0, 'running': 0, 'pending': 0}, pods of generation 2: []
+[  634.5s]    K5 FAIL: pods of generation 2: ['pyft12-p123d2d-15:0:1841']; each scheduled once True; others {'pyft12-p123d2d-15:0:1820': {'pod.draining': 1, 'pod.stopped': 1}, 'pyft12-p123d2d-15:1:1820': {'pod.draining': 1, 'pod.stopped': 1}, 'pyft12-p123d2d-15:2:1820': {'pod.draining': 1, 'pod.stopped': 1}}; listed []; 1 event pages
+[  634.5s]    K6 FAIL: generation 2: nca-pyft12-p123d2d-15-main-0-g2@m4 ['create', 'start', 'kill', 'kill', 'stop', 'die', 'destroy'] {'error': 'Error: No such object: 07c803436be0'}; older: [('nca-pyft12-p123d2d-15-main-2-g1', ['kill', 'kill', 'stop', 'die', 'destroy']), ('nca-pyft12-p123d2d-15-main-1-g1', ['kill', 'kill', 'stop', 'die', 'destroy']), ('nca-pyft12-p123d2d-15-main-0-g1', ['kill', 'kill', 'stop', 'die', 'destroy'])]
+[  634.5s]    K7 FAIL: {'app.updated': 1, 'app.stopped': 1, 'pod.scheduled': 1, 'pod.started': 1, 'pod.draining': 4, 'pod.stopped': 4} vs reference {'app.updated': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.ready': 3, 'pod.draining': 3, 'pod.stopped': 3}
+[  634.5s] == update-P5-1 (pyft12-p123d2d-16) load 21.6
+[  789.5s] RESULT update-P5-1: PASS converged 109.3846979029986
+[  789.5s] SUMMARY {"new/P1a": {"cases": 1, "fails": {"N1": 1}, "harness_errors": 0, "pass": 0}, "new/P1b": {"cases": 1, "fails": {"K1": 1, "K2": 1, "K5": 1, "K6": 1, "K7": 1, "N1": 1}, "harness_errors": 0, "pass": 0}, "new/P1x": {"cases": 1, "fails": {"N1": 1}, "harness_errors": 0, "pass": 0}, "new/P2": {"cases": 1, "fails": {"K1": 1, "K2": 1, "K5": 1, "K6": 1, "K7": 1, "N1": 1, "S1": 1}, "harness_errors": 0, "pass": 0}, "new/P3": {"cases": 1, "fails": {"K1": 1, "K2": 1, "K5": 1, "K6": 1, "K7": 1, "N1": 1, "S1": 1}, "harness_errors": 0, "pass": 0}, "new/P4": {"cases": 1, "fails": {"K1": 1, "K2": 1, "K5": 1, "K6": 1, "K7": 1, "N1": 1, "S1": 1}, "harness_errors": 0, "pass": 0}, "new/P5": {"cases": 1, "fails": {}, "harness_errors": 0, "pass": 1}, "ref-new/ref": {"cases": 1, "fails": {}, "harness_errors": 0, "pass": 1}, "ref-update/ref": {"cases": 1, "fails": {}, "harness_errors": 0, "pass": 1}, "update/P1a": {"cases": 1, "fails": {"K1": 1, "K2": 1, "K5": 1, "K6": 1, "K7": 1, "N1": 1}, "harness_errors": 0, "pass": 0}, "update/P1b": {"cases": 1, "fails": {"K1": 1, "K2": 1, "K5": 1, "K6": 1, "K7": 1, "N1": 1}, "harness_errors": 0, "pass": 0}, "update/P1x": {"cases": 1, "fails": {"K1": 1, "K5": 1, "K6": 1, "K7": 1, "N1": 1}, "harness_errors": 0, "pass": 0}, "update/P2": {"cases": 1, "fails": {"K1": 1, "K2": 1, "K5": 1, "K6": 1, "K7": 1, "N1": 1, "S1": 1, "T1": 1}, "harness_errors": 0, "pass": 0}, "update/P3": {"cases": 1, "fails": {"K1": 1, "K2": 1, "K5": 1, "K6": 1, "K7": 1, "N1": 1, "S1": 1}, "harness_errors": 0, "pass": 0}, "update/P4": {"cases": 1, "fails": {"K1": 1, "K2": 1, "K5": 1, "K6": 1, "K7": 1, "N1": 1, "S1": 1}, "harness_errors": 0, "pass": 0}, "update/P5": {"cases": 1, "fails": {}, "harness_errors": 0, "pass": 1}}
+[  789.5s] uptime 11:05:25 up 11:48,  1 user,  load average: 38.00, 31.89, 35.47
+exit 1
+uptime  11:05:25 up 11:48,  1 user,  load average: 38.00, 31.89, 35.47
