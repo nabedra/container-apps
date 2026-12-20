@@ -1,0 +1,16 @@
+--- a/daemon/src/v3.rs
++++ b/daemon/src/v3.rs
+@@ -500,6 +500,13 @@
+         m.extend(pod);
+     }
+     m.remove("handlers");
++    if let Some(rs) = m.get_mut("routes").and_then(Value::as_array_mut) {
++        for r in rs {
++            if let Some(o) = r.as_object_mut() {
++                o.remove("https");
++            }
++        }
++    }
+     if let Some(vs) = m.get_mut("volumes").and_then(Value::as_object_mut) {
+         for v in vs.values_mut() {
+             if v["type"] == "ephemeral"
