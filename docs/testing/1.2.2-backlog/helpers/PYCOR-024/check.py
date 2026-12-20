@@ -286,8 +286,8 @@ def live_part(sdk, out, home):
         expect("H2 with a CA file under HOME the mutant connects", len(ok) == 6, f"status().id equals the cluster id for {len(ok)} of 6 children")
         return
 
-    expect("L1 the child ran with an empty environment", all(r.get("env_len") == 0 and r.get("env_names") == [] for r in clean_runs) and len(clean_runs) == 6 and all(r["exit"] == 0 for r in clean_runs),
-           f"{sum(1 for r in clean_runs if r.get('env_len') == 0)} of 6 children had len(os.environ) == 0 (names {sorted({n for r in clean_runs for n in r.get('env_names', [])})}); exit codes {[r['exit'] for r in clean_runs]}; python {sorted({r.get('python') for r in clean_runs})}")
+    expect("L1 the child ran with an empty environment", all(r.get("initial_environ_bytes") == 0 and r.get("env_len") == 0 and r.get("env_names") == [] for r in clean_runs) and len(clean_runs) == 6 and all(r["exit"] == 0 for r in clean_runs),
+           f"{sum(1 for r in clean_runs if r.get('initial_environ_bytes') == 0)} of 6 children were given an environment block of 0 bytes (/proc/self/environ); the interpreter added {sorted({n for r in clean_runs for n in r.get('added_by_interpreter', [])})} itself, removed before the SDK import; len(os.environ) at the SDK's use {sorted({r.get('env_len') for r in clean_runs})}, names {sorted({n for r in clean_runs for n in r.get('env_names', [])})}; exit codes {[r['exit'] for r in clean_runs]}; python {sorted({r.get('python') for r in clean_runs})}")
     good = [r for r in clean_runs if r.get("call", {}).get("ok") and r["call"]["id"] == cluster_id]
     expect("L2 status() returns the id printed by `nca cluster status --json`", len(good) == 6,
            f"{len(good)} of 6 (3 controllers x admin and read): status().id equals the CLI's id {cluster_id}; failures {[(r['controller'], r['scope'], r.get('build', {}).get('raised'), r.get('call', {}).get('raised')) for r in clean_runs if r not in good]}")

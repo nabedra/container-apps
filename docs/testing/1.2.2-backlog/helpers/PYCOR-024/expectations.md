@@ -111,3 +111,12 @@ argument). `git diff` of the clone after the control is empty.
 
 PASS needs S1 to S7 and L1 to L4 to hold as written, the control to fail as expected. L5, L6, the X cases and the unpadded DER key are beyond the record: if one fails it
 is reported as a finding, and the record's sentences are judged on S1 to S7, L1 to L4 and the control.
+
+## Change after the first run (harness definition, not the product)
+
+The first full run (kept in `evidence/assets/PYCOR-024/first-run/`) held 15 of 16 expectations on the product; L1 failed as written because `len(os.environ)` was 1 in
+every child: the interpreter itself adds `LC_CTYPE` to `os.environ` at start (PEP 538, C locale coercion) when it is given an empty block. The harness had started
+the child with `env -i` and an empty block, so the failure was in what L1 measured, not in what the SDK was given. For the rerun (all parts, once) `child_live.py` reads
+the block the kernel gave the process (`/proc/self/environ`, expected 0 bytes), records the name the interpreter added, and removes it from `os.environ` before the SDK is
+imported; L1 then asks for a 0 byte block and an empty `os.environ` at the SDK's use. The answer to "which variables did the interpreter need" is: none to start; it added
+`LC_CTYPE` on its own. H1 (control confirmation) is read the same way (`HOME` only). No other expectation, count or bound changed.

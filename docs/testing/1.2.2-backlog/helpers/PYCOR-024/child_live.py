@@ -19,8 +19,19 @@ SDK = os.path.realpath(sys.argv[1])
 sys.path.insert(0, SDK)
 KEY = DOC["key"]
 URL = DOC["url"]
+# What the process was started with is the environment block the kernel gave it. The interpreter itself adds LC_CTYPE to
+# os.environ at start (PEP 538, C locale coercion) when the block is empty: that name is recorded, then removed before
+# the SDK is imported, so that the SDK runs with exactly the block it was given.
+with open("/proc/self/environ", "rb") as _handle:
+    _initial = _handle.read()
+INITIAL_ENVIRON_BYTES = len(_initial)
+ADDED_BY_INTERPRETER = [n for n in ("LC_CTYPE",) if n in os.environ and (n.encode() + b"=") not in _initial]
+for _name in ADDED_BY_INTERPRETER:
+    os.environ.pop(_name, None)
 OUT = {
     "python": sys.version.split()[0],
+    "initial_environ_bytes": INITIAL_ENVIRON_BYTES,
+    "added_by_interpreter": ADDED_BY_INTERPRETER,
     "env_len": len(os.environ),
     "env_names": sorted(os.environ),
 }
