@@ -2,6 +2,16 @@
 
 Record: "App generation numbers are never reused". Product: `nca-99c364ed` (sha256 starts `92e7d313`), source quoted from commit `99c364ed`. Cluster: prefix `nca-bl-cor043`, subnet `172.31.251`, controllers m1, m2, m4 (3 voters), worker m3.
 
+## Take-over: what changed from the text below (written before any counted run)
+
+The first sections below were written against `99c364ed`. The record is run on `nca-468cc045` (sha256 starts `d64b67a9`), built from `468cc045`. Every statement of the expectations stays as written; only these things change:
+
+1. The product binary is `~/nca123/rel/nca-468cc045` and the source is quoted from `468cc045`; the mutant is built from `468cc045` (`~/nca123/bin/mutant <patch> ~/nca123/rel/mut-COR-043 468cc045`). The `99c364ed` text below is history.
+2. Source lines, re-read at `468cc045`: `MAIN_POD` is `state/deploy.rs:44` (was 43); the arm "pod row absent" with the mark is `state/deploy.rs:1781` (was 1780; the G22 comment is at 1780); `raise_pod_generation_mark` in the deploy path `:1825`, `bump_pod` for a changed secret set `:1832`; `restart` `:2204` (calls `blueprint::restart` at `:2215`, `:2229`); `rollback_app` `:1963`; `remove_app` `:2141`. `state/blueprint.rs` (`container_view` `:352`, `bump_pod` `:414`, `raise_pod_generation_mark` `:424`, `:468`, `:587`, `roll_out_secret` `:1292`, `restart` `:1423`) and `state/db.rs` (`:239`, `:243`) are byte-identical in both commits; the label is still written at `machine/reconciler.rs:532`. The diff of `deploy.rs` between the two commits touches only a module comment, the wording of two error texts (`check_version`, `referrers`) and nothing in the numbering of generations; the diff of `reconciler.rs` adds a pod guard call and nothing else. So the model M below is unchanged.
+3. The patch is the same one-line patch (it applies at `468cc045` with an offset of 1 line).
+4. The clone is merged with `468cc045` (the SDK and the shared helpers match the binary).
+5. An earlier run of the whole check on `99c364ed` exists in the clone's `.run/` and under an untracked asset folder; it is not used as evidence and is not committed. All numbers in the note come from the run on `468cc045`.
+
 ## How the daemon numbers a generation (read from `99c364ed` before writing these)
 
 - The generation of an app is the generation of its pod row `(pod, <app>, main)` (`MAIN_POD`, `state/deploy.rs:43`). `AppStatus.generation` is that row's generation (`state/deploy.rs:411`, `:484`), `Pod.generation` and the container label `nca.generation` are the generation of the allocation of the pod (`machine/reconciler.rs:532`).
@@ -103,6 +113,6 @@ No simulated cluster (replaced by part S). No fault injection beyond X1 and X2 (
 
 ## Rerun
 
-    export LIVE_PREFIX=nca-bl-cor043 LIVE_SUBNET_PREFIX=172.31.251 LIVE_CLONE=t NCA_BIN=$HOME/nca123/rel/nca-99c364ed
+    export LIVE_PREFIX=nca-bl-cor043 LIVE_SUBNET_PREFIX=172.31.251 LIVE_CLONE=t NCA_BIN=$HOME/nca123/rel/nca-468cc045
     ~/nca123/bin/live prepare && ~/nca123/bin/live enroll
     bash docs/testing/1.2.2-backlog/helpers/COR-043/run.sh OUT_DIR
