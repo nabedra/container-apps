@@ -1,0 +1,81 @@
+binary nca-468cc045 | prefix nca-bl-cor038 | load at start 28.60 29.41 23.35 21/5577 977182 | at end 23.61 29.40 33.66 12/4397 3221721
+constants {'batch_size': 21, 'bound_down_s': 60.0, 'bound_up_s': 120.0, 'hard_limit_s': 300.0, 'max_seeds': 100, 'rounds': 20}
+
+SEQUENCES
+  seeds_run 63
+  scale_changes_sent 1560
+  rounds_judged 1260
+  sequence_minutes 37.9
+  batch_minutes [15.4, 11.3, 9.2]
+  unsettled_apps []
+  impatient_seeds [4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60]
+  seeds 1..63 count 63
+
+ROUNDS judged 1260 | single-step 960 | two scale changes in a row (impatient) 300
+  transitions {'up': 442, 'down': 420, 'same': 98, 'to_zero': 107, 'from_zero': 101}
+SETTLE TIMES (end of the last deploy call to the first of two agreeing polls)
+  up: n 442, median 15.7 s, p95 34.5 s, max 72.7 s, over 120 s: 0
+  down: n 420, median 16.1 s, p95 54.8 s, max 72.8 s, over 60 s: 9
+  same: n 98, median 0.4 s, p95 2.4 s, max 3.6 s, over 60 s: 0
+  two changes: n 300, median 17.9 s, p95 45.0 s, max 96.2 s, over 120 s: 0
+  unsettled in 300 s: 0 | deploy refused: 0
+  rounds with a retried deploy call: 0
+
+SLOTS: largest N seen 8 | rounds with N=0 150
+LOAD (1 min) seen in timeline: min 17.26 max 102.69 median 32.545
+
+AGGREGATES (evaluated / failed)
+    1265    0  a scale-only deploy is not a rollout (receipt action updated or unchanged)
+    2209    0  added pods are at the current generation and image digest
+    1265    9  bound of the record (120 s up, 60 s down)
+            e.g. b0-s12 seed 13 round 8 2->[1] took 60.21
+            e.g. b0-s13 seed 14 round 8 7->[4] took 60.21
+            e.g. b0-s16 seed 17 round 8 4->[1] took 60.2
+            e.g. b0-s17 seed 18 round 8 7->[2] took 60.2
+            e.g. b0-s02 seed 3 round 10 8->[3] took 72.81
+            e.g. b0-s06 seed 7 round 10 8->[3] took 72.74
+    1265    0  declaration keeps scale N (apps.get)
+    1265    0  desired_pods equals N
+    5033    0  every container runs the app's image (same image id as the first)
+    1265    0  idle_stable: containers unchanged between a settled state and the next round
+      63    0  initial deploy at scale 2: slots exactly 0..1 ready
+     558    0  released slots N..M-1 are listed on no machine (docker ps -a)
+    2824    0  remaining pods' containers untouched: no docker die, kill, stop, start, restart or oom event in the change window
+    2824    0  remaining pods' containers untouched: same id, StartedAt, RestartCount
+     151    0  scale 0: nothing runs and the declaration is kept
+    1265    0  settled within 300 s
+    1265    0  slots are exactly 0..N-1 (API pods and nca.alloc labels, one container per slot, none of slots N..M-1 on any machine)
+      62    0  the generation after the whole sequence equals the one before it
+    1265    0  the generation does not change (status, pods, nca.generation labels, deployment receipts)
+     217    0  volume app: a slot's data (token) and slot file are intact after every change
+     217    0  volume app: a slot's pod runs on its volume's machine
+     217    0  volume app: a slot's volume id never changes
+      61    0  volume app: volumes list has exactly one row per slot 0..N-1
+
+SIGTERM to die {'containers': 2352, 'max_s': 21.819, 'over_2s': [[2.231, 'web/main/4'], [2.087, 'b0-s02/main/0'], [5.317, 'b0-s03/main/0'], [5.026, 'b0-s07/main/0'], [9.234, 'b0-s04/main/0'], [6.508, 'b0-s05/main/0'], [9.458, 'b0-s06/main/0'], [2.304, 'b0-s08/main/0'], [2.284, 'b0-s09/main/0'], [2.546, 'b0-s10/main/0'], [2.156, 'b0-s11/main/0'], [3.654, 'b0-s15/main/0'], [13.005, 'b0-s12/main/0'], [4.888, 'b0-s19/main/0'], [5.761, 'b0-s16/main/0'], [12.91, 'b0-v/main/0'], [4.773, 'b0-s08/main/4'], [2.456, 'b0-s16/main/4'], [2.401, 'b0-s02/main/4'], [2.365, 'b0-s01/main/0']]}
+
+CHECKS not from the aggregates
+  ok   web scale=2 ready at generation g, one pod in each of slots 0 and 1 {'g': 1}
+  ok   web scale 2->5: slots exactly 0..4 ready at generation g within 120 s {'g': 1, 'generation': 1, 'settle_s': 7.49}
+  ok   web scale 2->5: slots 0..1 keep their container ids and start times {}
+  ok   web scale 5->1: slots exactly 0..0 ready at generation g within 60 s {'g': 1, 'generation': 1, 'settle_s': 8.0}
+  ok   web scale 5->1: slots 0..0 keep their container ids and start times {}
+  ok   web scale 5->1: no machine lists slots 1..4 {}
+  ok   web scale 1->0: slots exactly 0..-1 ready at generation g within 60 s {'g': 1, 'generation': 1, 'settle_s': 2.0}
+  ok   web scale 1->0: no machine lists slots 0..0 {}
+  ok   web scale 0: nothing runs (no pod, no container on any machine), desired_pods 0, declaration kept {}
+  ok   web scale 0->3: slots exactly 0..2 ready at generation g within 120 s {'g': 1, 'generation': 1, 'settle_s': 6.63}
+  ok   web after apps.restart: the replaced pods keep slots 0..2, one running container per slot, new generation {'generation_after': 2, 'generation_before': 1, 'settle_s': 44.0}
+  ok   web after a rollout (env change): the replaced pods keep slots 0..2, one running container per slot, new generation {'generation_after': 3, 'generation_before': 2, 'settle_s': 44.4}
+  ok   lv: a failing live check restarts the pod's container (observed) {'seconds_after_deleting_health_file': 48.5}
+  ok   lv after a liveness restart: slots exactly 0..2, the restarted pod keeps slot 1, its machine, address and the generation {'g': 1, 'generation': 1}
+  ok   lv after a liveness restart: the containers of slots 0 and 2 are untouched {}
+  ok   b0-v after apps.restart: the replaced pods keep slots 0..2, one running container per slot, new generation {'generation_after': 2, 'generation_before': 1, 'settle_s': 22.2}
+  ok   b0-v after apps.restart: each slot keeps its volume id and its data {}
+  ok   b0-v after a rollout (env change): the replaced pods keep slots 0..2, one running container per slot, new generation {'generation_after': 3, 'generation_before': 2, 'settle_s': 18.0}
+  ok   b0-v after a rollout (env change): each slot keeps its volume id and its data {}
+  FAIL fixture: every stopped container exits within 2 s of SIGTERM (kill event with signal 15 to die event) {}
+
+REQUIRED FAILED 1 of 40
+  FAILED fixture: every stopped container exits within 2 s of SIGTERM (kill event with signal 15 to die event)
+release order of web (kill events): [[1797762552.302, 'm4', 'web/main/3'], [1797762552.771, 'm2', 'web/main/1'], [1797762553.118, 'm3', 'web/main/2'], [1797762553.122, 'm1', 'web/main/4'], [1797762558.819, 'm1', 'web/main/0'], [1797762585.475, 'm1', 'web/main/0'], [1797762600.194, 'm2', 'web/main/1'], [1797762614.706, 'm3', 'web/main/2'], [1797762633.026, 'm4', 'web/main/0'], [1797762648.089, 'm1', 'web/main/1'], [1797762661.599, 'm2', 'web/main/2'], [1797762726.367, 'm4', 'web/main/1'], [1797762726.382, 'm1', 'web/main/2'], [1797762726.428, 'm3', 'web/main/0']]

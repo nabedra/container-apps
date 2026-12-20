@@ -1,0 +1,46 @@
+--- a/daemon/src/state/drain.rs
++++ b/daemon/src/state/drain.rs
+@@ -508,7 +508,9 @@
+ /// Leader task driving drain episodes: completes one once its machine is empty, fails it
+ /// (machine back to `active`) once its deadline passes or its evacuation turns unsafe.
+ #[derive(Default)]
+-pub struct DrainTask;
++pub struct DrainTask {
++    born: Millis,
++}
+ 
+ #[async_trait::async_trait]
+ impl crate::leader::LeaderTask for DrainTask {
+@@ -518,11 +520,20 @@
+     fn interval(&self, _cfg: &crate::NodeConfig) -> std::time::Duration {
+         std::time::Duration::from_secs(2)
+     }
++    async fn start_term(&mut self, _ctx: &crate::leader::LeaderContext) -> Result<()> {
++        self.born = now_ms();
++        Ok(())
++    }
+     async fn tick(&mut self, ctx: &crate::leader::LeaderContext) -> Result<()> {
+         let state = ctx.state.clone();
+         let now = now_ms();
++        let born = self.born;
+         let commands = crate::scheduler::placement_work(move || -> Result<Vec<Command>> {
+-            let running = state.running_drains()?;
++            let running: Vec<_> = state
++                .running_drains()?
++                .into_iter()
++                .filter(|e| e.started_at >= born)
++                .collect();
+             if running.is_empty() {
+                 return Ok(Vec::new());
+             }
+--- a/daemon/src/leader.rs
++++ b/daemon/src/leader.rs
+@@ -208,7 +208,7 @@
+     // extend here: P6
+     tasks.push(Box::new(crate::state::shortage::CapacityTask));
+     tasks.push(Box::new(crate::state::shortage::IdleTask));
+-    tasks.push(Box::new(crate::state::drain::DrainTask));
++    tasks.push(Box::new(crate::state::drain::DrainTask::default()));
+     // extend here: P7
+     tasks.push(Box::new(crate::volumes::VolumeTask::default()));
+     // extend here: P8

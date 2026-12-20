@@ -1,0 +1,109 @@
+CHECK {"check": "web scale=2 ready at generation g, one pod in each of slots 0 and 1", "deployment": "d-1", "g": 1, "ok": true, "required": true}
+[   11.4s] web ready {"g": 1}
+CHECK {"bound": 120.0, "check": "web scale 2->5: slots exactly 0..4 ready at generation g within 120 s", "g": 1, "generation": 1, "ok": true, "required": true, "settle_s": 7.49}
+CHECK {"after": [["web/main/0", "660dbfa963cf", "2026-12-20T10:28:51.269115875Z"], ["web/main/1", "a3aae4a0bb4a", "2026-12-20T10:28:51.020769179Z"]], "before": [["web/main/0", "660dbfa963cf", "2026-12-20T10:28:51.269115875Z"], ["web/main/1", "a3aae4a0bb4a", "2026-12-20T10:28:51.020769179Z"]], "check": "web scale 2->5: slots 0..1 keep their container ids and start times", "ok": true, "required": true}
+CHECK {"bound": 60.0, "check": "web scale 5->1: slots exactly 0..0 ready at generation g within 60 s", "g": 1, "generation": 1, "ok": true, "required": true, "settle_s": 8.0}
+CHECK {"after": [["web/main/0", "660dbfa963cf", "2026-12-20T10:28:51.269115875Z"]], "before": [["web/main/0", "660dbfa963cf", "2026-12-20T10:28:51.269115875Z"]], "check": "web scale 5->1: slots 0..0 keep their container ids and start times", "ok": true, "required": true}
+CHECK {"check": "web scale 5->1: no machine lists slots 1..4", "ok": true, "remaining": ["web/main/0"], "required": true}
+CHECK {"bound": 60.0, "check": "web scale 1->0: slots exactly 0..-1 ready at generation g within 60 s", "g": 1, "generation": 1, "ok": true, "required": true, "settle_s": 2.0}
+CHECK {"check": "web scale 1->0: no machine lists slots 0..0", "ok": true, "remaining": [], "required": true}
+CHECK {"check": "web scale 0: nothing runs (no pod, no container on any machine), desired_pods 0, declaration kept", "declared": 0, "ok": true, "required": true, "status": {"desired_pods": 0, "generation": 1, "pending_pods": 0, "ready_pods": 0, "running_pods": 0, "state": "ready", "stopped": false}}
+CHECK {"bound": 120.0, "check": "web scale 0->3: slots exactly 0..2 ready at generation g within 120 s", "g": 1, "generation": 1, "ok": true, "required": true, "settle_s": 6.63}
+CHECK {"alloc_after": [["web/main/0", "1d22bd340719"], ["web/main/1", "3bcd74ba3899"], ["web/main/2", "5f67463e181f"]], "alloc_before": [["web/main/0", "74b9b73e890c"], ["web/main/1", "8fa668a86bbb"], ["web/main/2", "db907db4d209"]], "check": "web after apps.restart: the replaced pods keep slots 0..2, one running container per slot, new generation", "generation_after": 2, "generation_before": 1, "ok": true, "required": true, "settle_s": 44.0}
+CHECK {"alloc_after": [["web/main/0", "7f5270ca3bed"], ["web/main/1", "20920e06f5ee"], ["web/main/2", "c92a6ce9bd04"]], "alloc_before": [["web/main/0", "1d22bd340719"], ["web/main/1", "3bcd74ba3899"], ["web/main/2", "5f67463e181f"]], "check": "web after a rollout (env change): the replaced pods keep slots 0..2, one running container per slot, new generation", "generation_after": 3, "generation_before": 2, "ok": true, "required": true, "settle_s": 44.4}
+[  148.6s] lv ready {"g": 1, "victim": "fb056d57c9b7", "machine": "m3"}
+CHECK {"check": "lv: a failing live check restarts the pod's container (observed)", "ok": true, "required": true, "seconds_after_deleting_health_file": 48.5}
+CHECK {"addr_after": ["100.64.2.5"], "addr_before": ["100.64.2.5"], "check": "lv after a liveness restart: slots exactly 0..2, the restarted pod keeps slot 1, its machine, address and the generation", "container_after": "fb056d57c9b7", "container_before": "fb056d57c9b7", "g": 1, "generation": 1, "machine_after": "0000000000000003", "machine_before": "0000000000000003", "ok": true, "required": true, "restarts_after": 0, "restarts_before": 0, "started_after": "2026-12-20T10:32:00.685099193Z", "started_before": "2026-12-20T10:31:07.704360081Z"}
+CHECK {"check": "lv after a liveness restart: the containers of slots 0 and 2 are untouched", "ok": true, "required": true, "slot0": true, "slot2": true}
+[  204.8s] batch start {"batch": 0, "seeds": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "impatient": [4, 8, 12, 16, 20], "load": "17.26"}
+[  265.1s] round done {"batch": 0, "round": 0, "settled": 21, "of": 21, "slowest_s": 25.57, "round_s": 32.1, "load": "25.62"}
+[  308.3s] round done {"batch": 0, "round": 1, "settled": 21, "of": 21, "slowest_s": 31.7, "round_s": 43.2, "load": "32.14"}
+[  345.4s] round done {"batch": 0, "round": 2, "settled": 21, "of": 21, "slowest_s": 25.41, "round_s": 37.1, "load": "35.53"}
+[  390.9s] round done {"batch": 0, "round": 3, "settled": 21, "of": 21, "slowest_s": 36.53, "round_s": 45.5, "load": "35.01"}
+[  437.9s] round done {"batch": 0, "round": 4, "settled": 21, "of": 21, "slowest_s": 29.03, "round_s": 47.0, "load": "33.35"}
+[  466.8s] round done {"batch": 0, "round": 5, "settled": 21, "of": 21, "slowest_s": 17.46, "round_s": 28.9, "load": "33.73"}
+[  520.0s] round done {"batch": 0, "round": 6, "settled": 21, "of": 21, "slowest_s": 34.85, "round_s": 53.1, "load": "35.87"}
+[  558.6s] round done {"batch": 0, "round": 7, "settled": 21, "of": 21, "slowest_s": 22.71, "round_s": 38.5, "load": "35.61"}
+[  632.2s] round done {"batch": 0, "round": 8, "settled": 21, "of": 21, "slowest_s": 61.68, "round_s": 73.6, "load": "102.69"}
+[  696.0s] round done {"batch": 0, "round": 9, "settled": 21, "of": 21, "slowest_s": 41.14, "round_s": 63.8, "load": "64.15"}
+[  822.3s] round done {"batch": 0, "round": 10, "settled": 21, "of": 21, "slowest_s": 96.18, "round_s": 126.3, "load": "78.76"}
+[  894.2s] round done {"batch": 0, "round": 11, "settled": 21, "of": 21, "slowest_s": 44.99, "round_s": 71.9, "load": "86.55"}
+[  957.0s] round done {"batch": 0, "round": 12, "settled": 21, "of": 21, "slowest_s": 55.68, "round_s": 62.8, "load": "81.09"}
+[  979.2s] round done {"batch": 0, "round": 13, "settled": 21, "of": 21, "slowest_s": 19.23, "round_s": 22.1, "load": "64.22"}
+[ 1008.3s] round done {"batch": 0, "round": 14, "settled": 21, "of": 21, "slowest_s": 20.66, "round_s": 29.1, "load": "47.85"}
+[ 1037.1s] round done {"batch": 0, "round": 15, "settled": 21, "of": 21, "slowest_s": 19.37, "round_s": 28.8, "load": "40.78"}
+[ 1058.2s] round done {"batch": 0, "round": 16, "settled": 21, "of": 21, "slowest_s": 16.71, "round_s": 21.1, "load": "31.54"}
+[ 1082.7s] round done {"batch": 0, "round": 17, "settled": 21, "of": 21, "slowest_s": 18.48, "round_s": 24.4, "load": "26.11"}
+[ 1107.5s] round done {"batch": 0, "round": 18, "settled": 21, "of": 21, "slowest_s": 18.37, "round_s": 24.8, "load": "22.92"}
+[ 1126.5s] round done {"batch": 0, "round": 19, "settled": 21, "of": 21, "slowest_s": 12.74, "round_s": 19.0, "load": "22.08"}
+CHECK {"alloc_after": [["b0-v/main/0", "cfd2653c13b4"], ["b0-v/main/1", "2a21e10ec255"], ["b0-v/main/2", "c1e10a21a03d"]], "alloc_before": [["b0-v/main/0", "402e77c6bdd6"], ["b0-v/main/1", "c3125123176d"], ["b0-v/main/2", "80d0b7a938a6"]], "check": "b0-v after apps.restart: the replaced pods keep slots 0..2, one running container per slot, new generation", "generation_after": 2, "generation_before": 1, "ok": true, "required": true, "settle_s": 22.2}
+CHECK {"check": "b0-v after apps.restart: each slot keeps its volume id and its data", "expected": {"0": "v-569d199d636769dc", "1": "v-c5144898b56a199c", "2": "v-bc9209f573fa16f1", "3": "v-fc313a9376ba3b06", "4": "v-1606c2d8a760eed9", "5": "v-32ab91580f467b85", "6": "v-0b6dce1f12d39a44", "7": "v-6e1e5f239e323b52"}, "ok": true, "required": true, "tokens_equal": true, "volume_ids": {"0": "v-569d199d636769dc", "1": "v-c5144898b56a199c", "2": "v-bc9209f573fa16f1"}}
+CHECK {"alloc_after": [["b0-v/main/0", "cde430d3bc2a"], ["b0-v/main/1", "51ce73890d81"], ["b0-v/main/2", "ad65d493bad7"]], "alloc_before": [["b0-v/main/0", "cfd2653c13b4"], ["b0-v/main/1", "2a21e10ec255"], ["b0-v/main/2", "c1e10a21a03d"]], "check": "b0-v after a rollout (env change): the replaced pods keep slots 0..2, one running container per slot, new generation", "generation_after": 3, "generation_before": 2, "ok": true, "required": true, "settle_s": 18.0}
+CHECK {"check": "b0-v after a rollout (env change): each slot keeps its volume id and its data", "expected": {"0": "v-569d199d636769dc", "1": "v-c5144898b56a199c", "2": "v-bc9209f573fa16f1", "3": "v-fc313a9376ba3b06", "4": "v-1606c2d8a760eed9", "5": "v-32ab91580f467b85", "6": "v-0b6dce1f12d39a44", "7": "v-6e1e5f239e323b52"}, "ok": true, "required": true, "tokens_equal": true, "volume_ids": {"0": "v-569d199d636769dc", "1": "v-c5144898b56a199c", "2": "v-bc9209f573fa16f1"}}
+[ 1210.1s] batch start {"batch": 1, "seeds": [22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42], "impatient": [24, 28, 32, 36, 40], "load": "26.19"}
+[ 1266.9s] round done {"batch": 1, "round": 0, "settled": 21, "of": 21, "slowest_s": 23.62, "round_s": 28.0, "load": "30.13"}
+[ 1296.3s] round done {"batch": 1, "round": 1, "settled": 21, "of": 21, "slowest_s": 25.31, "round_s": 29.5, "load": "32.26"}
+[ 1329.7s] round done {"batch": 1, "round": 2, "settled": 21, "of": 21, "slowest_s": 24.39, "round_s": 33.4, "load": "34.85"}
+[ 1357.4s] round done {"batch": 1, "round": 3, "settled": 21, "of": 21, "slowest_s": 19.22, "round_s": 27.7, "load": "35.09"}
+[ 1384.4s] round done {"batch": 1, "round": 4, "settled": 21, "of": 21, "slowest_s": 20.06, "round_s": 27.0, "load": "34.78"}
+[ 1411.1s] round done {"batch": 1, "round": 5, "settled": 21, "of": 21, "slowest_s": 20.47, "round_s": 26.6, "load": "34.83"}
+[ 1442.5s] round done {"batch": 1, "round": 6, "settled": 21, "of": 21, "slowest_s": 26.06, "round_s": 31.4, "load": "31.16"}
+[ 1483.8s] round done {"batch": 1, "round": 7, "settled": 21, "of": 21, "slowest_s": 26.81, "round_s": 41.3, "load": "32.02"}
+[ 1519.6s] round done {"batch": 1, "round": 8, "settled": 21, "of": 21, "slowest_s": 31.53, "round_s": 35.8, "load": "40.22"}
+[ 1559.1s] round done {"batch": 1, "round": 9, "settled": 21, "of": 21, "slowest_s": 27.41, "round_s": 39.5, "load": "33.00"}
+[ 1586.1s] round done {"batch": 1, "round": 10, "settled": 21, "of": 21, "slowest_s": 24.01, "round_s": 27.0, "load": "38.10"}
+[ 1610.9s] round done {"batch": 1, "round": 11, "settled": 21, "of": 21, "slowest_s": 19.08, "round_s": 24.8, "load": "35.31"}
+[ 1648.8s] round done {"batch": 1, "round": 12, "settled": 21, "of": 21, "slowest_s": 34.1, "round_s": 37.9, "load": "36.80"}
+[ 1685.5s] round done {"batch": 1, "round": 13, "settled": 21, "of": 21, "slowest_s": 28.45, "round_s": 36.4, "load": "34.41"}
+[ 1721.3s] round done {"batch": 1, "round": 14, "settled": 21, "of": 21, "slowest_s": 25.56, "round_s": 35.8, "load": "35.10"}
+[ 1758.5s] round done {"batch": 1, "round": 15, "settled": 21, "of": 21, "slowest_s": 23.32, "round_s": 37.2, "load": "25.41"}
+[ 1784.0s] round done {"batch": 1, "round": 16, "settled": 21, "of": 21, "slowest_s": 22.71, "round_s": 25.5, "load": "23.29"}
+[ 1825.8s] round done {"batch": 1, "round": 17, "settled": 21, "of": 21, "slowest_s": 26.88, "round_s": 41.8, "load": "22.00"}
+[ 1860.1s] round done {"batch": 1, "round": 18, "settled": 21, "of": 21, "slowest_s": 25.87, "round_s": 34.2, "load": "19.19"}
+[ 1888.4s] round done {"batch": 1, "round": 19, "settled": 21, "of": 21, "slowest_s": 16.43, "round_s": 28.3, "load": "17.56"}
+[ 1913.9s] batch start {"batch": 2, "seeds": [43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63], "impatient": [44, 48, 52, 56, 60], "load": "20.06"}
+[ 1981.4s] round done {"batch": 2, "round": 0, "settled": 21, "of": 21, "slowest_s": 20.35, "round_s": 32.7, "load": "18.27"}
+[ 2016.4s] round done {"batch": 2, "round": 1, "settled": 21, "of": 21, "slowest_s": 22.23, "round_s": 34.5, "load": "18.84"}
+[ 2044.8s] round done {"batch": 2, "round": 2, "settled": 21, "of": 21, "slowest_s": 18.82, "round_s": 28.4, "load": "21.64"}
+[ 2074.6s] round done {"batch": 2, "round": 3, "settled": 21, "of": 21, "slowest_s": 20.71, "round_s": 29.6, "load": "30.66"}
+[ 2111.8s] round done {"batch": 2, "round": 4, "settled": 21, "of": 21, "slowest_s": 24.94, "round_s": 37.2, "load": "32.47"}
+[ 2131.6s] round done {"batch": 2, "round": 5, "settled": 21, "of": 21, "slowest_s": 15.46, "round_s": 19.8, "load": "35.65"}
+[ 2160.0s] round done {"batch": 2, "round": 6, "settled": 21, "of": 21, "slowest_s": 16.78, "round_s": 28.3, "load": "35.34"}
+[ 2187.3s] round done {"batch": 2, "round": 7, "settled": 21, "of": 21, "slowest_s": 22.99, "round_s": 27.3, "load": "40.86"}
+[ 2209.2s] round done {"batch": 2, "round": 8, "settled": 21, "of": 21, "slowest_s": 17.59, "round_s": 21.9, "load": "36.62"}
+[ 2236.3s] round done {"batch": 2, "round": 9, "settled": 21, "of": 21, "slowest_s": 20.16, "round_s": 27.0, "load": "33.18"}
+[ 2269.0s] round done {"batch": 2, "round": 10, "settled": 21, "of": 21, "slowest_s": 24.37, "round_s": 32.7, "load": "32.86"}
+[ 2288.2s] round done {"batch": 2, "round": 11, "settled": 21, "of": 21, "slowest_s": 15.22, "round_s": 19.2, "load": "31.74"}
+[ 2313.8s] round done {"batch": 2, "round": 12, "settled": 21, "of": 21, "slowest_s": 17.87, "round_s": 25.6, "load": "29.16"}
+[ 2330.0s] round done {"batch": 2, "round": 13, "settled": 21, "of": 21, "slowest_s": 13.43, "round_s": 16.1, "load": "30.49"}
+[ 2352.6s] round done {"batch": 2, "round": 14, "settled": 21, "of": 21, "slowest_s": 14.99, "round_s": 22.7, "load": "34.52"}
+[ 2373.9s] round done {"batch": 2, "round": 15, "settled": 21, "of": 21, "slowest_s": 16.41, "round_s": 21.3, "load": "32.62"}
+[ 2398.3s] round done {"batch": 2, "round": 16, "settled": 21, "of": 21, "slowest_s": 16.23, "round_s": 24.4, "load": "26.84"}
+[ 2419.6s] round done {"batch": 2, "round": 17, "settled": 21, "of": 21, "slowest_s": 14.84, "round_s": 21.3, "load": "24.12"}
+[ 2446.0s] round done {"batch": 2, "round": 18, "settled": 21, "of": 21, "slowest_s": 19.02, "round_s": 26.4, "load": "27.92"}
+[ 2467.4s] round done {"batch": 2, "round": 19, "settled": 21, "of": 21, "slowest_s": 18.67, "round_s": 21.4, "load": "25.64"}
+[ 2480.2s] budget reached {"elapsed_min": 37.9, "last_batch_min": 9.2}
+CHECK {"check": "fixture: every stopped container exits within 2 s of SIGTERM (kill event with signal 15 to die event)", "containers": 2352, "max_s": 21.819, "ok": false, "required": true}
+CHECK {"check": "a scale-only deploy is not a rollout (receipt action updated or unchanged)", "evaluated": 1265, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "added pods are at the current generation and image digest", "evaluated": 2209, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "bound of the record (120 s up, 60 s down)", "evaluated": 1265, "examples": ["b0-s12 seed 13 round 8 2->[1] took 60.21", "b0-s13 seed 14 round 8 7->[4] took 60.21", "b0-s16 seed 17 round 8 4->[1] took 60.2", "b0-s17 seed 18 round 8 7->[2] took 60.2", "b0-s02 seed 3 round 10 8->[3] took 72.81", "b0-s06 seed 7 round 10 8->[3] took 72.74"], "failed": 9, "ok": false, "required": false}
+CHECK {"check": "declaration keeps scale N (apps.get)", "evaluated": 1265, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "desired_pods equals N", "evaluated": 1265, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "every container runs the app's image (same image id as the first)", "evaluated": 5033, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "idle_stable: containers unchanged between a settled state and the next round", "evaluated": 1265, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "initial deploy at scale 2: slots exactly 0..1 ready", "evaluated": 63, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "released slots N..M-1 are listed on no machine (docker ps -a)", "evaluated": 558, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "remaining pods' containers untouched: no docker die, kill, stop, start, restart or oom event in the change window", "evaluated": 2824, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "remaining pods' containers untouched: same id, StartedAt, RestartCount", "evaluated": 2824, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "scale 0: nothing runs and the declaration is kept", "evaluated": 151, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "settled within 300 s", "evaluated": 1265, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "slots are exactly 0..N-1 (API pods and nca.alloc labels, one container per slot, none of slots N..M-1 on any machine)", "evaluated": 1265, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "the generation after the whole sequence equals the one before it", "evaluated": 62, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "the generation does not change (status, pods, nca.generation labels, deployment receipts)", "evaluated": 1265, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "volume app: a slot's data (token) and slot file are intact after every change", "evaluated": 217, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "volume app: a slot's pod runs on its volume's machine", "evaluated": 217, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "volume app: a slot's volume id never changes", "evaluated": 217, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "volume app: volumes list has exactly one row per slot 0..N-1", "evaluated": 61, "examples": [], "failed": 0, "ok": true, "required": true}
+
+SUMMARY 40 checks, 1 required failed
+FAILED fixture: every stopped container exits within 2 s of SIGTERM (kill event with signal 15 to die event)
