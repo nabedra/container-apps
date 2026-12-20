@@ -1,0 +1,69 @@
+# REC-009 expectations (written before the first counted run)
+
+Record: "A drain interrupted by a restart of the drained machine's daemon, of the leader's daemon, or by a leader change, resumes
+without being issued again: the machine stays `draining`, the pods not yet moved are moved (a pod with an external persistent disk
+is stopped and its disk's detach confirmed before its replacement starts, in the disk's zone), pods already moved are not moved
+again, and the drain completes, with no allocation left on the machine, within the uninterrupted drain time plus the leader wait
+plus 60 s and before the drain's `timeout`." Pass text: 30 seeds per interruption on a simulated cluster, or, as the task allows,
+the same on a live cluster of 3 controllers and 2 workers.
+
+## Reading (no table row applies; these are my definitions, fixed now)
+
+- Machine API: `GET /v3/machines/{id}`, `/pods`, `/drain`; `POST /v3/machines/{id}:drain` with `{"timeout": ms}`. "Member" is a
+  worker. "Drain issued again" would be a second `:drain` call: the harness sends exactly one per seed and counts its calls.
+- "Fake volume handler (answers `volumes.detached` and `volumes.ready`)" is, on 1.2.2, a script with an infrastructure key that
+  answers each open request of `GET /v3/volumes` with `POST /v3/volumes/{request_id}:done` (as in COR-089 and COR-315): a loop device
+  on the machine for `creating` and `attaching` rows, `losetup -d` for `detaching`, removal of the backing file for `deleting`. The data of a disk
+  is not carried to the next machine (a new blank backing file there), so no data is judged. Disks are persistent volumes of 64 Mi,
+  `retain=False`.
+- "Zone": machines get a zone from a fake instance metadata service (`imds.py`, `metadata_url` in the daemon's configuration): m1 and
+  m3 in `rec009-a`, m2, m4 and m5 in `rec009-b`. The drained machine is always a worker that joined with the label `rec009=holder`
+  (m3) in zone `rec009-a`; its disks are created there, so a replacement must start on a machine of `rec009-a` other than the drained one (m1 is the
+  only one).
+- 6 pods on the drained machine: all apps carry `requires={"rec009": "holder"}`, only the drained machine has the label while they are
+  placed; when all six are `ready` there, the label is added to the other machines (a running pod stays), so they may move anywhere that
+  fits. 4 pods without a volume: one to four apps (the seed picks the split of 4 as [4], [2, 2], [3, 1] or [1, 1, 1, 1]); 2 pods with
+  an external persistent disk each: one app of 2 slots or two apps of 1 (the seed picks). Pods are busybox `sleep`, `stop_timeout` 1 s,
+  `reserved_cpu` 0.05, `reserved_memory` 16Mi.
+- "Interrupted after 2 moves": a pod has moved when its original is gone from the drained machine's pod list (poll of
+  `/v3/machines/{id}/pods`) and its replacement is `ready` on another machine. The interruption is sent `delta` seconds after
+  the second move is seen, `delta` from the seed in [0, 6] s. The seed also picks the split above. A seed whose drain had already
+  ended (or had no pod left on the machine) when the interruption was due is void: it is reported, not counted, and run again once
+  with the same seed if the harness caused it.
+- Interruptions: (1) `drained`: `systemctl restart nca` in the drained machine's container; (2) `leader`: the same on the
+  machine of the leader read just before; (3) `change`: `SIGSTOP` of the leader's daemon for 12 s, then `SIGCONT`: the other two voters elect a
+  new leader, no daemon is restarted. For (3) the leader read after the freeze must differ from the one before and its term be higher.
+- Leader wait W = max(propose_timeout 10 s, 2 x election_timeout_max 2 s) = 10 s (`daemon/src/raft/mod.rs` `leader_wait`, defaults in
+  `daemon/src/lib.rs`).
+- Uninterrupted drain time U: from the `:drain` call to the first poll that reads the drain `completed`; measured 3 times, in this
+  setup, one drain each (same layout family, load noted), before any interrupted seed. The bound is fixed from them as
+  `B = max(U1, U2, U3) + W + 60 s`, written to the log before the first interrupted seed. The drain `timeout` is 10 minutes.
+
+## What every seed must show (a seed passes only when all hold)
+
+1. Drain completes at the poll with `GET /v3/machines/{id}/drain` state `completed`, at most `B` after the call, and before its 10 minute timeout.
+2. At that moment `GET /v3/machines/{id}/pods` is empty, the machine's state is `draining`, a `machine.drained` event for it exists, and
+   no external volume of the seed's apps is `attached` to it (the volume rows have another `machine_id` or none).
+3. `draining` never reverts: every reading of the machine's `state` by the poll (every 0.25 s, on a controller that is not
+   interrupted in that seed) from the call to 10 s after completion is `draining`; no `machine.ready` event of it, and the drain's `deadline` read from `/drain` is the same in
+   every reading that has one. Readings that failed (a controller without a leader) are counted and listed.
+4. Each pod moved once: from the event log of the seed (`pod.scheduled`, `pod.started`, `pod.ready`, `pod.stopped`, by `pod_id`,
+   `app_id`, `machine_id`, with the slots read from the polls): for each of the 6 original pods exactly one replacement pod was
+   scheduled after the call, on a machine other than the drained one, and the original has exactly one `pod.stopped`; no pod
+   other than these 6 replacements was scheduled after the call; no replacement was stopped or replaced; no pod was scheduled on the
+   drained machine after the call. In the polls of `/v3/apps/{id}/pods` no slot shows more than 2 distinct pod ids over the run, and
+   none moves twice.
+5. For each of the 2 disk pods: `pod.stopped` of the original (event timestamp) <= the handler's confirmation of the detach request
+   (host clock, taken when `:done` returned) <= `pod.started` of the replacement (event timestamp); the attach was confirmed
+   before the replacement started; the replacement's machine has the zone of the disk (`zone` of the volume row = `zone` of the
+   machine of the replacement).
+6. The drain was issued once (1 call counted; the `/drain` deadline unchanged) and the interruption fell inside the drain: at least
+   2 and at most 5 of the 6 pods had moved, and the drain still `running`, when it was sent (otherwise the seed is void).
+
+## Negative control
+
+`lose-drain-at-new-leader.patch` (built on `9aa443fe` as `mut-REC-009`): the leader's `DrainTask` keeps `born`, the time its term started
+(`start_term`), and ignores every running drain episode that started before it, so a new leader never completes (or fails) a drain that the
+previous leader's term began: the drain's intent is lost at a leader change. The same check, unchanged, runs on the mutant for the three
+interruptions. Expected: seeds of (2) and (3) fail rule 1 (never completes within `B`); (1) cannot fail, because the drained machine's
+daemon carries no drain state of its own (the state is committed and the leader is not restarted): it is run and reported as it is.
