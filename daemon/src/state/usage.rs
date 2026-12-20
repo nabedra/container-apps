@@ -10,17 +10,21 @@
 //! persistent volume, provisioned or local; a shared volume declared without a size is charged
 //! the bytes one machine running its app measures at every settle, the last measurement while
 //! no pod mounts it) or `machine` (allocatable capacity in the reserved columns). Workers
-//! report `app`, `cron` and `machine` rows; apply itself writes `volume` rows and the fill of
-//! removed machines. Everything here uses the entry's leader-stamped time only.
+//! report `app` and `cron` rows; apply itself writes `volume` rows, (1.2.3) `machine` rows
+//! (up to every seal exactly, [`meter_machines`]) and the fill of removed machines. Everything
+//! here uses the entry's leader-stamped time only.
 //!
 //! (1.2.3) `usage_days` is the accumulator of a `UsageWebhook` and holds rows only while one is
 //! deployed, and only for time from its deploy (`usage_webhook.since`): without one, reports
 //! still keep the meters and the run totals (`CronRun.usage`) but add no row. `SealUsage` turns
 //! what was not sealed yet into records (`usage::seal`), one per key `(kind, resource_id,
-//! labels, machine_labels)` whose last batch was acknowledged, from the end of its last record
-//! (`usage_key.through`) to the entry's time. A key in an undelivered batch gets no record: its
-//! usage keeps adding up and goes in one wider record after the acknowledgement. A row is
-//! deleted once it is sealed, its key acknowledged and its day over on its machine.
+//! labels, machine_labels)` with unsealed usage, for each resource `(kind, resource_id)` none
+//! of whose records is in an undelivered batch, from the end of the resource's last record to
+//! the entry's time. A resource in an undelivered batch gets no record: its usage keeps adding
+//! up and goes in one wider record after the acknowledgement. A relabel (`usage_labels`, from
+//! [`relabeled`]) cuts the resource's records at the relabel's entry: the record before the cut
+//! carries the old labels and ends there, the one after carries the new ones and starts there.
+//! A row is deleted once it is sealed, its key acknowledged and its day over on its machine.
 
 use super::apply::Ctx;
 use super::db;
@@ -261,7 +265,8 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport, since: Option<Millis>) -> Result<(
     let rows_wanted = since.is_some() && r.since == since;
     let committed = committed.map_or(0, db::u);
     for row in r.rows.iter().filter(|_| rows_wanted) {
-        if !matches!(row.kind.as_str(), "app" | "cron" | "machine")
+        // (1.2.3) A machine's capacity is metered by apply ([`meter_machines`]), not reported.
+        if !matches!(row.kind.as_str(), "app" | "cron")
             || crate::usage::parse_day(&row.day).is_none()
             || (row.seq != 0 && row.seq <= committed)
             || trimmed(ctx, &machine, row)?
@@ -1147,11 +1152,145 @@ fn sealed_json(q: &UsageQuantities) -> Result<String> {
     Ok(serde_json::to_string(&map)?)
 }
 
+/// (1.2.3) How long the records of a resource wait after a relabel of it: what its machines
+/// metered under the old labels up to the change (they report it as soon as the change reaches
+/// them) is then in, so the record before the cut is complete.
+const RELABEL_GRACE_MS: i64 = 2_000;
+
+/// A resource: `(kind, resource_id)`.
+type Resource = (String, String);
+
+/// The resource whose label history (`usage_labels`) the records of `kind`/`resource_id`
+/// follow: a volume's records carry the labels of its app.
+fn history_of(kind: &str, resource_id: &str) -> Resource {
+    match kind {
+        "volume" => (
+            "app".into(),
+            resource_id
+                .split_once('/')
+                .map_or(resource_id, |(app, _)| app)
+                .into(),
+        ),
+        _ => (kind.into(), resource_id.into()),
+    }
+}
+
+/// The labels of a key that its resource's history tracks (canonical JSON): the machine labels
+/// of a machine, else the workload labels.
+fn tag_of(key: &Key) -> Result<String> {
+    labels_json(&labels_of(if key.0 == "machine" { &key.3 } else { &key.2 }))
+}
+
+/// `key` with the tracked labels replaced by `tag`.
+fn with_tag(key: &Key, tag: &str) -> Key {
+    if key.0 == "machine" {
+        (key.0.clone(), key.1.clone(), key.2.clone(), tag.into())
+    } else {
+        (key.0.clone(), key.1.clone(), tag.into(), key.3.clone())
+    }
+}
+
+/// A part `[from, to)` of a resource's window and the labels in force in it.
+type Interval = (Millis, Millis, Option<String>);
+
+/// The parts of the window `[start, end)` of a resource and the labels in force in each
+/// (canonical JSON; `None`: the resource was never relabeled while metered, so every key
+/// keeps its own). `None` while a relabel inside the window is younger than
+/// [`RELABEL_GRACE_MS`].
+fn label_intervals(
+    c: &Connection,
+    resource: &Resource,
+    start: Millis,
+    end: Millis,
+) -> Result<Option<Vec<Interval>>> {
+    let (hk, hr) = history_of(&resource.0, &resource.1);
+    let history: Vec<(Millis, String)> = {
+        let mut st = c.prepare_cached(
+            "SELECT at, labels FROM usage_labels WHERE kind = ?1 AND resource_id = ?2 ORDER BY at",
+        )?;
+        let it = st.query_map(params![hk, hr], |r| Ok((r.get(0)?, r.get::<_, String>(1)?)))?;
+        it.collect::<rusqlite::Result<_>>()?
+    };
+    if history.is_empty() {
+        return Ok(Some(vec![(start, end, None)]));
+    }
+    let cuts: Vec<&(Millis, String)> = history
+        .iter()
+        .filter(|(at, _)| *at > start && *at <= end)
+        .collect();
+    if cuts
+        .last()
+        .is_some_and(|(at, _)| *at > end - RELABEL_GRACE_MS)
+    {
+        return Ok(None);
+    }
+    let canonical = |l: &str| labels_json(&labels_of(l));
+    let mut tag = canonical(
+        &history
+            .iter()
+            .rev()
+            .find(|(at, _)| *at <= start)
+            .unwrap_or(&history[0])
+            .1,
+    )?;
+    let mut out = Vec::new();
+    let mut lo = start;
+    for (at, labels) in cuts {
+        out.push((lo, *at, Some(tag)));
+        lo = *at;
+        tag = canonical(labels)?;
+    }
+    out.push((lo, end, Some(tag)));
+    Ok(Some(out))
+}
+
+/// The `labels` of a stored declaration (app or cron).
+pub(crate) fn declared_labels(declared: &Value) -> Labels {
+    declared
+        .get("labels")
+        .and_then(|l| serde_json::from_value(l.clone()).ok())
+        .unwrap_or_default()
+}
+
+/// (1.2.3) Apply's hook just before the labels of an app or cron (`kind` `app` or `cron`), or
+/// the machine labels of a machine (`machine`), change from `before` to `after` at this entry:
+/// while a `UsageWebhook` meters, its records are cut here ([`seal`]). An app's volumes are
+/// charged under the old labels up to here first (their usage after it has the new ones).
+pub(crate) fn relabeled(
+    ctx: &Ctx<'_>,
+    kind: &str,
+    resource_id: &str,
+    before: &Labels,
+    after: &Labels,
+) -> Result<()> {
+    if before == after || metered_since(ctx.c)?.is_none() {
+        return Ok(());
+    }
+    if kind == "app" {
+        meter_volumes(ctx, None)?;
+    }
+    ctx.c.execute(
+        "INSERT INTO usage_labels (kind, resource_id, at, labels)
+         SELECT ?1, ?2, 0, ?3
+         WHERE NOT EXISTS (SELECT 1 FROM usage_labels WHERE kind = ?1 AND resource_id = ?2)",
+        params![kind, resource_id, labels_json(before)?],
+    )?;
+    ctx.c.execute(
+        "INSERT OR REPLACE INTO usage_labels (kind, resource_id, at, labels) VALUES (?1, ?2, ?3, ?4)",
+        params![kind, resource_id, ctx.at, labels_json(after)?],
+    )?;
+    Ok(())
+}
+
 /// `SealUsage`: what accumulated since the last seal, as records cut into batches
 /// (`usage::seal`), into the outbox. Deterministic: reads only the replicated state and the
-/// entry's time. One record per key with unsealed usage whose last batch was acknowledged,
-/// from where its last record ended (a new key: where the last record of its resource ended,
-/// else the last seal, else the deploy) to this entry. Then the trim.
+/// entry's time. For each resource with unsealed usage and no record in an undelivered batch,
+/// one record per key from where the resource's last record ended (a new resource: the last
+/// seal, else the deploy) to this entry, cut at every relabel in between (each key in the part
+/// with its labels; usage under labels of no part, metered before an earlier cut but reported
+/// after it was sealed, goes in the first part). A part with no usage is joined to the next
+/// one; when the last parts have none, the resource's last record ends where its usage does.
+/// Then the trim.
 pub(crate) fn seal(ctx: &Ctx<'_>, batch_records: u32) -> Response {
     let Some(w) = webhook(ctx.c)? else {
         return Ok(Outcome::Done);
@@ -1160,30 +1299,26 @@ pub(crate) fn seal(ctx: &Ctx<'_>, batch_records: u32) -> Response {
     let cluster_id = db::settings(ctx.c)?
         .map(|s| s.id.to_string())
         .unwrap_or_default();
-    let mut through: HashMap<Key, (Millis, bool)> = HashMap::new();
-    let mut resource_through: HashMap<(String, String), Millis> = HashMap::new();
+    // Per resource: where its last record ended, and whether one of its keys is undelivered.
+    let mut resources: HashMap<Resource, (Millis, bool)> = HashMap::new();
     {
         let mut st = ctx.c.prepare_cached(
-            "SELECT kind, resource_id, labels, machine_labels, through, busy_seq IS NOT NULL
-             FROM usage_key",
+            "SELECT kind, resource_id, MAX(through), MAX(busy_seq IS NOT NULL)
+             FROM usage_key GROUP BY kind, resource_id",
         )?;
         let it = st.query_map([], |r| {
             Ok((
-                (r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?),
-                r.get::<_, i64>(4)?,
-                r.get::<_, bool>(5)?,
+                (r.get(0)?, r.get(1)?),
+                r.get::<_, i64>(2)?,
+                r.get::<_, bool>(3)?,
             ))
         })?;
         for row in it {
-            let (key, at, busy): (Key, Millis, bool) = row?;
-            let e = resource_through
-                .entry((key.0.clone(), key.1.clone()))
-                .or_insert(at);
-            *e = (*e).max(at);
-            through.insert(key, (at, busy));
+            let (resource, at, busy): (Resource, Millis, bool) = row?;
+            resources.insert(resource, (at, busy));
         }
     }
-    // Unsealed usage per key: the dirty rows of keys not in an undelivered batch.
+    // Unsealed usage per key: the dirty rows of resources not in an undelivered batch.
     let mut pending: BTreeMap<Key, (UsageQuantities, Vec<(i64, UsageQuantities)>)> =
         BTreeMap::new();
     {
@@ -1199,7 +1334,10 @@ pub(crate) fn seal(ctx: &Ctx<'_>, batch_records: u32) -> Response {
         let mut rows = st.query([])?;
         while let Some(r) = rows.next()? {
             let key: Key = (r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?);
-            if through.get(&key).is_some_and(|(_, busy)| *busy) {
+            if resources
+                .get(&(key.0.clone(), key.1.clone()))
+                .is_some_and(|(_, busy)| *busy)
+            {
                 continue;
             }
             let sealed = sealed_of(&r.get::<_, String>(5)?);
@@ -1217,15 +1355,9 @@ pub(crate) fn seal(ctx: &Ctx<'_>, batch_records: u32) -> Response {
         }
     }
     let first_start = w.sealed_at.unwrap_or(w.since).min(ctx.at);
-    let held = if pending.is_empty() {
-        HashMap::new()
-    } else {
-        held_now(ctx.c)?
-    };
-    let mut records = Vec::new();
-    // By the key as the record spells it (labels re-encoded): the stored key and its rows.
-    type Rows = (Key, Vec<(i64, UsageQuantities)>);
-    let mut rows_of: HashMap<Key, Rows> = HashMap::new();
+    // The keys with unsealed usage, by resource; rows of keys whose usage is all zero are clean.
+    type Rows = Vec<(i64, UsageQuantities)>;
+    let mut by_resource: BTreeMap<Resource, Vec<(Key, UsageQuantities, Rows)>> = BTreeMap::new();
     for (key, (usage, rows)) in pending {
         if usage.iter().all(|v| *v == 0) {
             for (rowid, _) in rows {
@@ -1235,35 +1367,92 @@ pub(crate) fn seal(ctx: &Ctx<'_>, batch_records: u32) -> Response {
             }
             continue;
         }
-        let start = match through.get(&key) {
-            Some((at, _)) => *at,
-            None => resource_through
-                .get(&(key.0.clone(), key.1.clone()))
-                .copied()
-                .unwrap_or(first_start),
+        by_resource
+            .entry((key.0.clone(), key.1.clone()))
+            .or_default()
+            .push((key, usage, rows));
+    }
+    let held = if by_resource.is_empty() {
+        HashMap::new()
+    } else {
+        held_now(ctx.c)?
+    };
+    let mut records = Vec::new();
+    // By the key as the record spells it (labels re-encoded): the key the record is stored
+    // under, every stored key whose usage it carries, and their rows.
+    type Parts = (Key, Vec<Key>, Rows);
+    let mut parts_of: HashMap<Key, Parts> = HashMap::new();
+    // Where each resource's last record of this seal ends.
+    let mut ends: HashMap<Resource, Millis> = HashMap::new();
+    for (resource, keys) in by_resource {
+        let start = resources
+            .get(&resource)
+            .map_or(first_start, |(at, _)| *at)
+            .min(ctx.at);
+        let Some(intervals) = label_intervals(ctx.c, &resource, start, ctx.at)? else {
+            // A relabel is too recent: wait for what was metered under the old labels.
+            continue;
+        };
+        // Per part: record key -> (usage, stored keys, rows).
+        let mut per: Vec<BTreeMap<Key, (UsageQuantities, Vec<Key>, Rows)>> =
+            vec![BTreeMap::new(); intervals.len()];
+        for (key, usage, rows) in keys {
+            let tag = tag_of(&key)?;
+            let found = intervals
+                .iter()
+                .rposition(|(_, _, t)| t.as_ref().is_none_or(|t| *t == tag));
+            let (i, record_key) = match (found, &intervals[0].2) {
+                (Some(i), _) => (i, key.clone()),
+                // Labels of no part (only when the resource was relabeled): the first part's.
+                (None, Some(first)) => (
+                    intervals
+                        .iter()
+                        .rposition(|(_, _, t)| t.as_ref() == Some(first))
+                        .unwrap_or(0),
+                    with_tag(&key, first),
+                ),
+                (None, None) => (0, key.clone()),
+            };
+            let e = per[i]
+                .entry(record_key)
+                .or_insert_with(|| ([0; USAGE_COLUMN_COUNT], Vec::new(), Vec::new()));
+            add_q(&mut e.0, &usage);
+            e.1.push(key);
+            e.2.extend(rows);
         }
-        .min(ctx.at);
-        records.push(Record {
-            kind: key.0.clone(),
-            resource_id: key.1.clone(),
-            labels: labels_of(&key.2),
-            machine_labels: labels_of(&key.3),
-            start,
-            end: ctx.at,
-            usage,
-            held: held.get(&key).copied().unwrap_or_default(),
-        });
-        let spelled: Key = (
-            key.0.clone(),
-            key.1.clone(),
-            labels_json(&labels_of(&key.2))?,
-            labels_json(&labels_of(&key.3))?,
-        );
-        rows_of
-            .entry(spelled)
-            .or_insert_with(|| (key, Vec::new()))
-            .1
-            .extend(rows);
+        // A part without usage is joined to the next one that has some.
+        let mut from = start;
+        for (i, (_, to, _)) in intervals.iter().enumerate() {
+            let part = std::mem::take(&mut per[i]);
+            if part.is_empty() {
+                continue;
+            }
+            for (key, (usage, stored, rows)) in part {
+                records.push(Record {
+                    kind: key.0.clone(),
+                    resource_id: key.1.clone(),
+                    labels: labels_of(&key.2),
+                    machine_labels: labels_of(&key.3),
+                    start: from,
+                    end: *to,
+                    usage,
+                    held: held.get(&key).copied().unwrap_or_default(),
+                });
+                let spelled: Key = (
+                    key.0.clone(),
+                    key.1.clone(),
+                    labels_json(&labels_of(&key.2))?,
+                    labels_json(&labels_of(&key.3))?,
+                );
+                let e = parts_of
+                    .entry(spelled)
+                    .or_insert_with(|| (key, Vec::new(), Vec::new()));
+                e.1.extend(stored);
+                e.2.extend(rows);
+            }
+            from = *to;
+        }
+        ends.insert(resource, from);
     }
     let batch_records = usize::try_from(batch_records).unwrap_or(usize::MAX);
     for (split, recs) in seal::batches(records, w.split_by.as_deref(), batch_records) {
@@ -1276,13 +1465,13 @@ pub(crate) fn seal(ctx: &Ctx<'_>, batch_records: u32) -> Response {
             params![db::i(seq), split, body, ctx.at],
         )?;
         for r in &recs {
-            let key: Key = (
+            let spelled: Key = (
                 r.kind.clone(),
                 r.resource_id.clone(),
                 labels_json(&r.labels)?,
                 labels_json(&r.machine_labels)?,
             );
-            let Some((key, rows)) = rows_of.remove(&key) else {
+            let Some((key, stored, rows)) = parts_of.remove(&spelled) else {
                 continue;
             };
             for (rowid, cols) in rows {
@@ -1292,14 +1481,22 @@ pub(crate) fn seal(ctx: &Ctx<'_>, batch_records: u32) -> Response {
                     )?
                     .execute(params![rowid, sealed_json(&cols)?])?;
             }
-            ctx.c
-                .prepare_cached(
-                    "INSERT INTO usage_key (kind, resource_id, labels, machine_labels, through, busy_seq)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-                     ON CONFLICT(kind, resource_id, labels, machine_labels) DO UPDATE SET
-                       through = excluded.through, busy_seq = excluded.busy_seq",
-                )?
-                .execute(params![key.0, key.1, key.2, key.3, ctx.at, db::i(seq)])?;
+            // Every key of the record ends where its resource's last record does, and is
+            // busy until this batch is acknowledged.
+            let through = ends
+                .get(&(r.kind.clone(), r.resource_id.clone()))
+                .copied()
+                .unwrap_or(r.end);
+            for k in std::iter::once(&key).chain(stored.iter()) {
+                ctx.c
+                    .prepare_cached(
+                        "INSERT INTO usage_key (kind, resource_id, labels, machine_labels, through, busy_seq)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+                         ON CONFLICT(kind, resource_id, labels, machine_labels) DO UPDATE SET
+                           through = excluded.through, busy_seq = excluded.busy_seq",
+                    )?
+                    .execute(params![k.0, k.1, k.2, k.3, through, db::i(seq)])?;
+            }
         }
     }
     ctx.c.execute(
@@ -1351,6 +1548,68 @@ fn trim(ctx: &Ctx<'_>) -> Result<()> {
              ELSE 1 END",
         )?
         .execute([])?;
+    // (1.2.3) A key of labels a resource no longer uses: its resource's later records hold
+    // where they end.
+    ctx.c
+        .prepare_cached(
+            "DELETE FROM usage_key WHERE busy_seq IS NULL
+           AND NOT EXISTS (SELECT 1 FROM usage_days d WHERE d.kind = usage_key.kind
+                 AND d.resource_id = usage_key.resource_id AND d.labels = usage_key.labels
+                 AND d.machine_labels = usage_key.machine_labels)
+           AND through < (SELECT MAX(k.through) FROM usage_key k
+                 WHERE k.kind = usage_key.kind AND k.resource_id = usage_key.resource_id)",
+        )?
+        .execute([])?;
+    trim_labels(ctx.c)
+}
+
+/// (1.2.3) Keeps of each label history what the next records need: the labels in force where
+/// the earliest of its resources' last records ends, and every change after; none once its
+/// resource is gone and has no key left.
+fn trim_labels(c: &Connection) -> Result<()> {
+    let histories: Vec<Resource> = {
+        let mut st = c.prepare_cached("SELECT DISTINCT kind, resource_id FROM usage_labels")?;
+        let it = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        it.collect::<rusqlite::Result<_>>()?
+    };
+    for (kind, resource) in histories {
+        // The resources whose records follow this history: the app or cron or machine itself
+        // and, for an app, its volumes (`<app>/<name>`).
+        let (keys, through): (i64, Option<Millis>) = c
+            .prepare_cached(
+                "SELECT COUNT(*), MIN(t) FROM (SELECT MAX(through) AS t FROM usage_key
+                   WHERE (kind = ?1 AND resource_id = ?2)
+                      OR (?1 = 'app' AND kind = 'volume'
+                          AND substr(resource_id, 1, length(?2) + 1) = ?2 || '/')
+                   GROUP BY kind, resource_id)",
+            )?
+            .query_row(params![kind, resource], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        if keys == 0 {
+            let gone: bool = c
+                .prepare_cached(
+                    "SELECT CASE ?1
+                       WHEN 'app' THEN ?2 NOT IN (SELECT app FROM app_decl)
+                       WHEN 'cron' THEN ?2 NOT IN (SELECT id FROM decl WHERE kind = 'cron')
+                       WHEN 'machine' THEN ?2 NOT IN (SELECT id FROM machine)
+                       ELSE 1 END",
+                )?
+                .query_row(params![kind, resource], |r| r.get(0))?;
+            if gone {
+                c.prepare_cached("DELETE FROM usage_labels WHERE kind = ?1 AND resource_id = ?2")?
+                    .execute(params![kind, resource])?;
+            }
+            continue;
+        }
+        let Some(through) = through else {
+            continue;
+        };
+        c.prepare_cached(
+            "DELETE FROM usage_labels WHERE kind = ?1 AND resource_id = ?2
+               AND at < (SELECT MAX(at) FROM usage_labels
+                         WHERE kind = ?1 AND resource_id = ?2 AND at <= ?3)",
+        )?
+        .execute(params![kind, resource, through])?;
+    }
     Ok(())
 }
 
@@ -1480,7 +1739,10 @@ pub(crate) fn outbox_summary(c: &Connection) -> Result<(u64, Option<Millis>)> {
 /// grows by one, so no batch id of the backup's timeline is sent again with other content;
 /// metering for delivery starts again at `now`.
 pub(crate) fn reset_for_restore(c: &Connection, now: Millis) -> Result<()> {
-    c.execute_batch("DELETE FROM usage_days; DELETE FROM usage_key; DELETE FROM usage_outbox;")?;
+    c.execute_batch(
+        "DELETE FROM usage_days; DELETE FROM usage_key; DELETE FROM usage_outbox;
+         DELETE FROM usage_labels;",
+    )?;
     c.execute(
         "INSERT INTO usage_series (id, series, next_seq) VALUES (1, 2, 1)
          ON CONFLICT(id) DO UPDATE SET series = series + 1",
@@ -1498,7 +1760,10 @@ pub(crate) fn reset_for_restore(c: &Connection, now: Millis) -> Result<()> {
 /// (1.2.3) A deploy of the `UsageWebhook` where there was none: metering for delivery starts
 /// at this entry, from empty.
 pub(crate) fn start_metering(c: &Connection) -> Result<()> {
-    c.execute_batch("DELETE FROM usage_days; DELETE FROM usage_key; DELETE FROM usage_outbox;")?;
+    c.execute_batch(
+        "DELETE FROM usage_days; DELETE FROM usage_key; DELETE FROM usage_outbox;
+         DELETE FROM usage_labels;",
+    )?;
     ensure_series(c)?;
     Ok(())
 }
@@ -1508,7 +1773,7 @@ pub(crate) fn start_metering(c: &Connection) -> Result<()> {
 pub(crate) fn stop_metering(c: &Connection) -> Result<()> {
     c.execute_batch(
         "DELETE FROM usage_days; DELETE FROM usage_key; DELETE FROM usage_outbox;
-         DELETE FROM usage_webhook;",
+         DELETE FROM usage_labels; DELETE FROM usage_webhook;",
     )?;
     Ok(())
 }

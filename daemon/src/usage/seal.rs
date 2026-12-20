@@ -5,7 +5,7 @@
 //!
 //! Wire form (CONTRACT.md "A delivery"): a batch is `{"id", "cluster_id", "split",
 //! "records"}`, its `id` `<cluster_id>.<series>.<seq>`, each record's `id` `<batch id>.<index>`.
-//! Records are sorted by (`split_by` value, kind, resource id, labels, machine labels) and cut
+//! Records are sorted by (`split_by` value, kind, resource id, start, labels, machine labels) and cut
 //! every `batch_records` records and at every new `split_by` value.
 
 use crate::types::*;
@@ -101,11 +101,13 @@ pub fn batches(
         .into_iter()
         .map(|r| (r.split(split_by), r))
         .collect();
+    // A resource's records in the order of their time (a relabel cuts them).
     keyed.sort_by(|(sa, a), (sb, b)| {
         (
             sa,
             wire_kind(&a.kind),
             &a.resource_id,
+            a.start,
             &a.labels,
             &a.machine_labels,
         )
@@ -113,6 +115,7 @@ pub fn batches(
                 sb,
                 wire_kind(&b.kind),
                 &b.resource_id,
+                b.start,
                 &b.labels,
                 &b.machine_labels,
             ))

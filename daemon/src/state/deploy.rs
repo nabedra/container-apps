@@ -850,6 +850,16 @@ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -
             Some(s) => Some(parse_declared("", &s.declared)?),
             None => None,
         };
+        // (1.2.3) A relabel cuts the app's usage records here.
+        if let Some(s) = &cand.stored {
+            super::usage::relabeled(
+                ctx,
+                "app",
+                &cand.id,
+                &super::usage::declared_labels(&s.declared),
+                &super::usage::declared_labels(&cand.declared),
+            )?;
+        }
         write_decl(
             ctx.c,
             &AppDeclRow {

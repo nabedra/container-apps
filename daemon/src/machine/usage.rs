@@ -734,7 +734,8 @@ impl Recorder {
     }
 
     /// Opens, relabels and closes meters from the current view. Returns whether a meter
-    /// closed (its allocation was released: report it, to learn its committed stop).
+    /// closed (its allocation was released: report it, to learn its committed stop) or was
+    /// relabeled (report what it metered under the old labels).
     fn on_view(&mut self, view: &View) -> bool {
         let now = Instant::now();
         let first = !self.view_seen;
@@ -819,6 +820,7 @@ impl Recorder {
             wanted.iter().map(|w| w.id.clone()).collect();
         let wall = self.wall();
         let mut opened: Vec<String> = Vec::new();
+        let mut relabeled = false;
         for mut w in wanted {
             match self.meters.get(&w.id) {
                 Some(m) if m.row.closed => {}
@@ -838,8 +840,11 @@ impl Recorder {
                         && m.row.cpu_milli == w.cpu_milli
                         && m.row.memory_bytes == w.memory_bytes;
                     if !same {
-                        // Usage so far belongs to the old labels: settle, then switch.
+                        // Usage so far belongs to the old labels: settle, then switch, and
+                        // report at once (the cluster cuts the resource's records at the
+                        // relabel and waits briefly for this usage).
                         self.settle(&w.id, now);
+                        relabeled = true;
                     }
                     if let Some(m) = self.meters.get_mut(&w.id) {
                         m.seen = true;
@@ -895,7 +900,7 @@ impl Recorder {
             let at = (!first || self.meters.get(&id).is_some_and(|m| m.seen)).then_some(now);
             self.close(&id, at);
         }
-        closed
+        closed || relabeled
     }
 
     /// One sample of every open pod meter's container.
