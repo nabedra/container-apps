@@ -24,6 +24,9 @@ for m in m1 m2 m3 m4 m5; do
 done
 wait
 say "e2fsprogs installed"
+for m in m1 m2 m3 m4 m5; do  # a machine container has only the loop device nodes that existed when it started
+    docker exec "$LIVE_PREFIX-$m" sh -c 'for i in $(seq 0 127); do [ -e /dev/loop$i ] || mknod /dev/loop$i b 7 $i; done'
+done
 cp "$HERE/imds.py" "$WORK/signals/imds.py"
 docker exec -d "$LIVE_PREFIX-client" python3 /signals/imds.py 8081
 sleep 1

@@ -67,3 +67,16 @@ the same on a live cluster of 3 controllers and 2 workers.
 previous leader's term began: the drain's intent is lost at a leader change. The same check, unchanged, runs on the mutant for the three
 interruptions. Expected: seeds of (2) and (3) fail rule 1 (never completes within `B`); (1) cannot fail, because the drained machine's
 daemon carries no drain state of its own (the state is committed and the leader is not restarted): it is run and reported as it is.
+
+## Amendments made before the first counted run (after the three uninterrupted drains, none after any interrupted seed)
+
+- The three uninterrupted drains took U = 56.4 s, 31.1 s and 16.3 s (layouts [4]+[2], [2, 2]+[1, 1], [1, 1, 1, 1]+[2]; seeds `u00`, `u01`, `u02`,
+  `.run/out/measure`, load 3.5 to 6.7); B = 56.4 + 10 + 60 = 126.35 s, fixed in `bound.json` before any interrupted seed.
+- Leader change: the admin API does not give the Raft term (`GET /v3/cluster/status` has `leader_id` only), so "its term higher" is not read; a leader
+  change is accepted when `leader_id` after the freeze differs from the one before. A seed of `change` where it does not is void.
+- Seeds per interruption: one seed takes 48 to 87 s uninterrupted, so 30 per interruption (90 seeds, about 2 hours) do not fit in the 60 minutes
+  allowed; 15 per interruption (seed numbers 0 to 14) are run. `drained` seeds run on both workers at once (m3 in zone a, m5 in zone b, own label and own apps),
+  `leader` and `change` seeds one at a time on m3 (one interruption of the leader at a time).
+- The drained machine of a seed is a worker that joined with the label `l<N>=1` (N = 3 for m3, 5 for m5); the label is added to the other machines once the six pods are ready
+  on it (a label set after the join does steer `requires`, although the SDK's docstring says labels never affect scheduling).
+- The volume handler makes the loop device nodes of its machine container (`mknod /dev/loop0..127`) first: a machine container only has the nodes that existed when it started.

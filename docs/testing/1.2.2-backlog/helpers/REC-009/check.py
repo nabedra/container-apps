@@ -279,7 +279,11 @@ if MODE in ("measure", "seeds"):
                         if row.state in ("creating", "attaching", "detaching", "deleting") and row.request_id and row.request_id not in self.answered:
                             self.answered.add(row.request_id)
                             t = time.time() * 1000
-                            self.answer(row, int(t) / 1000)
+                            try:
+                                self.answer(row, int(t) / 1000)
+                            except Exception:  # noqa: BLE001 - not answered: ask again in the next round
+                                self.answered.discard(row.request_id)
+                                raise
                 except Exception as exc:  # noqa: BLE001 - a controller may be down; the next round asks another
                     self.errors.append({"t": time.time(), "error": repr(exc)[:200]})
                 time.sleep(0.4)
@@ -373,7 +377,7 @@ if MODE in ("measure", "seeds"):
     def healthy():
         ms = machines()
         st = APIS["m2"].get("/v3/cluster/status")
-        return len(ms) == 5 and all(m["state"] == "active" for m in ms) and st["quorum_available"] and len(st["voter_ids"]) == 3 and st["leader_id"]
+        return len(ms) == 5 and all(m["state"] in ("active", "draining") for m in ms) and st["quorum_available"] and len(st["voter_ids"]) == 3 and st["leader_id"]
 
     def pod_app(app_id, scale, disk, label):
         kw = dict(image=IMG, port=None, scale=scale, command=["sh", "-c", "sleep 3600"], reserved_cpu=0.05, reserved_memory="16Mi",
@@ -537,7 +541,7 @@ if MODE in ("measure", "seeds"):
                 try:
                     for a in [a for a in APIS["m2"].items("/v3/apps") if a["id"].startswith("r9")]:
                         SDK["m2"].apps.remove(a["id"])
-                    time.sleep(10)
+                    wait_for(lambda: not [v for v in APIS["m2"].items("/v3/volumes") if v["app_id"].startswith("r9")], 90, 2)
                     healthy()
                     if machine_named(lane) is None or (machine_named(lane) or {}).get("state") == "draining":
                         rejoin(lane, "l" + lane[1:])
@@ -570,6 +574,8 @@ if MODE in ("measure", "seeds"):
         C = SDK["m2"]
         token = C.tokens.create(scope="infrastructure", expires_in="4h")
         infra = {m: Cluster(f"https://{R.ip(m)}:7400", api_key=token.value) for m in CONTROLLERS}
+        for mname in ("m1", "m2", "m3", "m4", "m5"):  # loop device nodes: a machine container has only those that existed when it started
+            R.mx(mname, "sh", "-c", "for i in $(seq 0 127); do [ -e /dev/loop$i ] || mknod /dev/loop$i b 7 $i; done")
         HANDLER = Handler(infra)
         HANDLER.start()
         C.deploy(Job("r9-vh", image=IMG, on=[f"volume.{o}" for o in ("create", "resize", "detach", "attach", "delete")], infrastructure=True,
