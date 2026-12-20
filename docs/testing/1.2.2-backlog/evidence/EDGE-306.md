@@ -62,3 +62,11 @@ The counted product run used `check.py` and `lib.py` before three additions: `--
     bash docs/testing/1.2.2-backlog/helpers/EDGE-306/run.sh rerun-meta
 
 The control binary is built by `run.sh` with `~/nca123/bin/mutant helpers/EDGE-306/accept-duplicates.patch ~/nca123/rel/mut-EDGE-306 2d68f36e` when it is missing.
+
+## Verdict
+
+PASS, with a reading. On a live cluster of three controllers, in place of the in-process one, a table of 14 rows, each sent raw through a follower and through the SDK, alone and in one call with a valid second app that the call changes: 56 invocations. The eight rejected rows of the record (the same event type twice, `volume.*` twice, a timeout of `0s`, no image, nothing to run, and `scale`, `routes` or `volumes` on what only handles events) were refused in 32 of 32: the raw calls with `400 invalid` at the field, the SDK with `ValidationError` before anything is sent. The accepted rows (an app beside a job that handles events, three different types, a timeout of `10m`) committed in 12 of 12 with the revision up by exactly 1. After each of 40 refused invocations the revision, every version, the lists and the second app were as before. The control that reports no overlap accepts the duplicate rows raw (6 of 6 answer 200 and store both entries) and fails.
+
+Reading: on 1.2 a handler is a job with `on`. One job refuses patterns that overlap, so an exact type beside a pattern that covers it in one job is refused (4 of 4, at `on[1]`); in two jobs the pair is accepted (4 of 4).
+
+Named: the stored tables of the three controllers were equal before and after in 39 of 40 refused invocations. In the other one, an SDK call that sent no request, `state_meta` changed on all three at a load of 25; the row run again on a new cluster with a dump by key was unchanged 4 of 4. The key was not identified. The record says "table of 14" and lists 12; rows 13 and 14 are the 1.2 forms. The sentence on a handler that cannot fit on the controllers belongs to another record and was not run.
