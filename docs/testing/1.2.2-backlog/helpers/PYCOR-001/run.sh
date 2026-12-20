@@ -8,7 +8,7 @@
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../../../../.." && pwd)"
-OUT="$REPO/docs/testing/1.2.2-backlog/evidence/assets/PYCOR-001/rerun"
+OUT="${OUT_DIR:-$REPO/docs/testing/1.2.2-backlog/evidence/assets/PYCOR-001/rerun}"   # OUT_DIR, SKIP_CONTROL=1: a second run of part A alone
 export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-pycor001} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.237} LIVE_CLONE=${LIVE_CLONE:-t11}
 export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-9aa443fe}
 MUT="$HOME/nca123/rel/mut-PYCOR-001"
@@ -36,6 +36,7 @@ echo "exit code ${PIPESTATUS[0]}" | tee -a "$OUT/run.log"
 stop_cap "$OUT/capture.txt"
 echo "uptime $(uptime)" | tee -a "$OUT/run.log"
 
+if [ "${SKIP_CONTROL:-0}" != 1 ]; then
 rm -rf "$MUT"; mkdir -p "$MUT"
 cp -rL sdk/python/src "$MUT/src"
 find "$MUT/src" -name __pycache__ -prune -exec rm -rf {} +
@@ -50,6 +51,7 @@ stop_cap "$OUT/control/capture.txt"
 echo "uptime $(uptime)" | tee -a "$OUT/control/run.log"
 git status --short sdk daemon | tee -a "$OUT/control/run.log"
 echo "(an empty list above: the product tree is unchanged)" | tee -a "$OUT/control/run.log"
+fi
 if [ "${KEEP:-0}" != 1 ]; then
     rm -rf "$MUT"
     ~/nca123/bin/live clean >"$REPO/.run/PYCOR-001-clean.log" 2>&1
