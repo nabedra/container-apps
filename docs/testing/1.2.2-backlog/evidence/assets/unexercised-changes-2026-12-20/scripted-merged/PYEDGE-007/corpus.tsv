@@ -1,0 +1,46 @@
+key	classes	bytes	characters	sha256_16	where tested
+ascii	ascii	24	24	c106336ce25399ee	env, command, label
+latin1	non-ASCII letters	33	24	3c3cbb79c6c7cc44	env, command, label
+cyrillic	non-ASCII letters	26	15	f4ce14d21d2d5505	env, command, label
+greek	non-ASCII letters	32	17	b38bcdeffa6265e6	env, command, label
+cjk	non-ASCII letters	44	16	3f782b14dd5d7b73	env, command, label
+indic_thai	non-ASCII letters	44	16	32908fa1bdb8719a	env, command, label
+arabic_rtl	right-to-left	32	17	549aaffa46ce69bc	env, command, label
+hebrew_rtl	right-to-left	17	9	5fdd1afb5cef74cd	env, command, label
+bidi_marks	right-to-left, format characters	31	20	00931e7c9fa33f0b	env, command, label
+emoji	emoji	12	3	d1b655d8993d8416	env, command, label
+emoji_zwj	emoji of several code points (ZWJ)	40	12	8747abe090924662	env, command, label
+emoji_skin	emoji of several code points (modifier)	17	5	902aee5b712203c1	env, command, label
+emoji_flag	emoji of several code points (regional indicators)	17	5	f726f2635a906916	env, command, label
+emoji_keycap	emoji of several code points (keycap)	15	7	a7bb4f5e8954cb05	env, command, label
+nfc_e	combining, NFC	5	4	850f7dc43910ff89	env, command, label
+nfd_e	combining, NFD	6	5	81ef060bcd98adc7	env, command, label
+nfc_hangul	combining, NFC	6	2	bd87f9bb68b67d2f	env, command, label
+nfd_hangul	combining, NFD	18	6	cf0273800fe12c2b	env, command, label
+angstrom_forms	combining, three forms of one letter	10	6	6bd402a59e6dc152	env, command, label
+combining_stack	combining, stacked marks	19	11	4471fa600e9df3c7	env, command, label
+dquote	quotes	18	18	dc6b3a092902f8aa	env, command, label
+squote	quotes	16	16	d501d598a37c3e89	env, command, label
+mixed_quotes	quotes	12	12	f3e4cc4dc60f1501	env, command, label
+curly_quotes	quotes	57	39	92363247c2bfc269	env, command, label
+equals_inner	equals sign	5	5	7986b7a514f6eafc	env, command, label
+equals_only	equals sign	1	1	380918b946a52664	env, command, label
+equals_edges	equals sign	5	5	fc7a35f94f1c9028	env, command, label
+dollar	dollar	34	34	df399c45c2ee4367	env, command, label
+backslash_one	backslash	1	1	a9253dc8529dd214	env, command, label
+backslash_text	backslash	29	29	9de7b83caed776cf	env, command, label
+tab	tab	7	7	1e9f1a54b275f58e	env, command (label refused by the API: control character)
+newline	newline	14	14	c0c9475d11ed0f8b	env, command (label refused by the API: control character)
+line_para_sep	U+2028 and U+2029	9	5	f697df1f62230dd3	env, command, label
+nel_c1	control character U+0085	4	3	1d8c4f61b825f326	env, command (label refused by the API: control character)
+del	control character U+007F	3	3	3fbef93fbddc4637	env, command (label refused by the API: control character)
+c0_controls	control characters (C0)	18	18	5fe5befb46701fe6	env, command (label refused by the API: control character)
+edge_spaces	spaces	24	24	2ef763ca2f4f2881	env, command, label
+one_space	spaces	1	1	36a9e7f1c95b82ff	env, command, label
+empty	empty	0	0	e3b0c44298fc1c14	env, command, label
+invisible	zero-width and no-break spaces	29	14	b479893241a32ff8	env, command, label
+supplementary	supplementary planes, highest code point	16	4	647e4d2f36591d25	env, command, label
+noncharacters	replacement character and noncharacters	9	3	4cdcffc5a163e4cb	env, command, label
+json_text	JSON-looking text	47	47	e9fc473ac314decf	env, command, label
+shell_html	shell and HTML metacharacters	47	47	29c0aa09a99f2112	env, command, label
+everything	mixed	44	33	50df5387084923ea	env, command, label

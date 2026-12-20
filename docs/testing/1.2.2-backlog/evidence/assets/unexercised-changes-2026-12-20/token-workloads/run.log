@@ -1,0 +1,9 @@
+merge of #387: c333efb4; first parent efbfe8f41a6ed6fa37d63454e5e6174d63c29a16; SDK tree c95f11b2da8a, merged SDK tree 00023e3f4827
+== SDK of this clone
+package <clone>/sdk/python/src/nabedra_container_apps version 1.2.2
+created.workloads ('app/chk397245-tok',)
+listed.workloads  ('app/chk397245-tok',)
+== SDK before #387
+package <tmp>/sdk/python/src/nabedra_container_apps version 1.2.2
+created.workloads ('app/chk137d7f-tok',)
+listed.workloads  ('app/chk137d7f-tok',)
