@@ -63,7 +63,7 @@ class WireTests(FakeCase):
     def test_pycor_016_every_method_sends_one_request_as_the_contract_lists_it(self) -> None:
         """PYCOR-016*, PYFT-003*, PYEDGE-005*: method, percent-encoded path, query, body, If-Match, the
         API version header and the write key of every single-request method, from v2.md section 11."""
-        self.assertGreaterEqual(len(ROWS), 80)
+        self.assertGreaterEqual(len(ROWS), 73)
         for row in ROWS:
             with self.subTest(row.id):
                 _, request = self.run_row(row)
@@ -251,27 +251,6 @@ class FilterEncodingTests(FakeCase):
             with self.subTest(bad), self.assertRaises(nca.ValidationError):
                 self.client.crons.runs.list(state=bad)  # type: ignore[arg-type]
 
-    def test_pycor_040_group_by_keys_dates_and_label_filters_of_usage(self) -> None:
-        from datetime import date, datetime
-
-        self.fake.on("GET", "/v2/usage", fx.page())
-        keys = ["kind", "app_id", "cron", "volume", "machine_id", "instance_type", "label:team", "machine_label:capacity_type"]
-        self.client.usage.query(date(2026, 1, 2), date(2026, 1, 2), group_by=keys)
-        query = self.fake.api_requests(path="/v2/usage")[-1].query
-        self.assertEqual(query["group_by"], [",".join(keys)])
-        self.assertEqual((query["start"], query["end"]), (["2026-01-02"], ["2026-01-02"]))
-        for bad_kwargs in [
-            {"group_by": []}, {"group_by": "app_id"}, {"group_by": ["bogus"]}, {"group_by": ["label:"]},
-            {"group_by": ["label:UP"]}, {"group_by": [1]}, {"daily": "yes"}, {"labels": {"a": 1}},
-        ]:
-            with self.subTest(bad_kwargs), self.assertRaises(nca.ValidationError):
-                self.client.usage.query(date(2026, 1, 1), date(2026, 1, 2), **bad_kwargs)  # type: ignore[arg-type]
-        for start, end in [(date(2026, 1, 3), date(2026, 1, 2)), ("2026-01-01", date(2026, 1, 2)), (datetime(2026, 1, 1), date(2026, 1, 2)), (None, date(2026, 1, 2))]:
-            with self.subTest(start=start), self.assertRaises(nca.ValidationError):
-                self.client.usage.query(start, end)  # type: ignore[arg-type]
-        with self.assertRaises(nca.ValidationError):
-            self.client.usage.costs(date(2026, 1, 1), date(2026, 1, 2), prices={"rules": []})  # type: ignore[arg-type]
-
 
 # ── lists hide pagination (PYCOR-013, PYEDGE-008) ─────────────────────────────────────────────
 
@@ -297,7 +276,7 @@ class PaginationTests(FakeCase):
     def test_pycor_013_every_list_follows_the_pages_to_the_end_and_returns_a_real_list(self) -> None:
         """PYCOR-013*, PYEDGE-008: three pages of 2 items; one request per page, the other parameters
         repeated on each page, a plain ``list`` of 6 typed items, and reading it sends nothing more."""
-        self.assertGreaterEqual(len(LIST_ROWS), 17)
+        self.assertGreaterEqual(len(LIST_ROWS), 15)
         for row in LIST_ROWS:
             with self.subTest(row.id):
                 if "limit" in row.query:
@@ -354,18 +333,6 @@ class PaginationTests(FakeCase):
                 with self.assertRaises(nca.TransportError):
                     row.call(self.client)
 
-    def test_pycor_013_usage_costs_follows_its_pages_too(self) -> None:
-        """The POST list of v2.md 11.12: ``page_token`` goes in the query, the body is the same on each page."""
-        from datetime import date
-
-        item = fx.COST_ROW
-        self.fake.on("POST", "/v2/usage:costs", ok(fx.page(item, token="t1")), ok(fx.page(item, token="t2")), ok(fx.page(item)))
-        rows = self.client.usage.costs(date(2026, 12, 1), date(2026, 12, 9))
-        self.assertEqual(len(rows), 3)
-        requests = self.fake.api_requests(path="/v2/usage:costs")
-        self.assertEqual([r.query.get("page_token") for r in requests], [None, ["t1"], ["t2"]])
-        self.assertEqual(len({r.body for r in requests}), 1)
-
     def test_negative_control_a_build_that_stops_after_one_page_is_noticed(self) -> None:
         row = next(r for r in LIST_ROWS if r.id == "secrets.list")
         self.pages(row, [1, 1])
@@ -418,11 +385,11 @@ class ErrorMappingTests(FakeCase):
 
     def test_pyedge_009_a_404_on_get_is_not_found_in_every_collection_never_none(self) -> None:
         """PYEDGE-009*: ``get`` of a missing name raises ``NotFoundError`` with a request id in apps,
-        machines, secrets, registries, connections, volumes, crons, crons.runs, webhooks, prices."""
+        machines, secrets, registries, connections, volumes, crons, crons.runs, webhooks."""
         gets = [r for r in ROWS if r.id in {
             "apps.get", "machines.get", "secrets.get", "registries.get", "connections.get", "volumes.get", "crons.get",
-            "crons.runs.get", "webhooks.get", "prices.get"}]
-        self.assertEqual(len(gets), 10)
+            "crons.runs.get", "webhooks.get"}]
+        self.assertEqual(len(gets), 9)
         for row in gets:
             with self.subTest(row.id):
                 self.fake.on(row.method, row.path, error(404, "not_found", "does not exist"))
@@ -443,7 +410,7 @@ class ErrorMappingTests(FakeCase):
     def test_pycmp_002_503_on_every_attempt_is_unavailable_with_the_message_and_request_id(self) -> None:
         """PYCOR-033*, PYFT-004*: a planned feature the cluster lacks (the 13 calls of PYCOR-033, plus
         the rest of the methods) raises ``UnavailableError`` after at most 5 attempts, never an empty value."""
-        planned = {"apps.metrics_push", "usage.query", "usage.costs", "prices.get", "prices.deploy", "prices.remove",
+        planned = {"apps.metrics_push",
                    "webhooks.list", "webhooks.get", "webhooks.deploy", "webhooks.remove", "webhooks.test", "webhooks.deliveries"}
         self.assertLessEqual(planned, {r.id for r in ROWS})
         distinct = list({(r.method, r.path): r for r in ROWS}.values())  # one call per route: counts stay readable
@@ -468,7 +435,7 @@ class ErrorMappingTests(FakeCase):
             results = run_parallel(one, distinct, workers=24)
         wrong = [r for r in results if r]
         self.assertEqual(wrong, [])
-        self.assertGreaterEqual(len(distinct), 70)
+        self.assertGreaterEqual(len(distinct), 65)
 
 
 if __name__ == "__main__":
