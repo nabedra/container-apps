@@ -375,11 +375,13 @@ async fn collect() {
         let (a, out, stop) = (c.admin_of(0), out.clone(), stop.clone());
         tokio::spawn(async move {
             while !stop.load(Ordering::Relaxed) {
+                // the time of a sample is the time before its reads (a read may not see a deploy that returned later)
+                let t = now_ms();
                 let mut apps = serde_json::Map::new();
                 for id in ["a319", "never319", "pend319", "lr319"] {
                     apps.insert(id.into(), pods_of(&a, id).await);
                 }
-                out.line("pods", json!({"t": now_ms(), "apps": apps}));
+                out.line("pods", json!({"t": t, "apps": apps}));
                 tokio::time::sleep(Duration::from_secs(5)).await;
             }
         })
