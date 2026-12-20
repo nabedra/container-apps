@@ -1,0 +1,14 @@
+judged lines 1360, ok 1360, failed 0; seeds 20; first 1, last 20
+judged lines per seed: [68]
+lines by step label (judged, ok): {'B1': (60, 60), 'B2': (140, 140), 'B3': (40, 40), 'B4': (140, 140), 'B5': (40, 40), 'B6': (20, 20), 'W1': (20, 20), 'W2': (40, 40), 'W3': (140, 140), 'W4': (60, 60), 'W5': (20, 20), 'D1': (20, 20), 'D2': (20, 20), 'D3': (20, 20), 'D4': (20, 20), 'D5': (40, 40), 'D6': (140, 140), 'D7': (80, 80), 'D8': (140, 140), 'D9': (40, 40), 'D10': (20, 20), 'U1': (40, 40), 'U2': (20, 20), 'U3': (40, 40)}
+read-only calls in D2: 98
+refused calls: 100 ok 100 Counter({'B2 stale rollback': 20, 'B4 stale rollback': 20, 'W3 stale batch preview': 20, 'D6 stale preview deploy': 20, 'D8 stale remove': 20})
+trials by controller: Counter({'m1': 30, 'm4': 27, 'm2': 23}) by trial and controller: {('B', 'm1'): 7, ('W', 'm2'): 6, ('D', 'm4'): 6, ('U', 'm1'): 10, ('D', 'm1'): 8, ('U', 'm2'): 5, ('W', 'm4'): 9, ('B', 'm4'): 7, ('B', 'm2'): 6, ('U', 'm4'): 5, ('D', 'm2'): 6, ('W', 'm1'): 5}
+scale-only target scale: Counter({1: 46, 2: 34})
+leader at the start of each seed: {'m2': 6, 'm4': 14}
+orders: [(('B', 'W', 'D', 'U'), 2), (('B', 'U', 'D', 'W'), 2), (('D', 'B', 'W', 'U'), 2)] distinct 14
+settle waits: n 100, median 5.2 s, max 39.7 s
+stored-state waits for convergence of the three controllers: n 200, max 1.6 s
+status().revision equal on m1, m2 and m4 after a trial: n 60, max 0.36 s
+app version equal to the cluster revision of its last commit: 100 of 100 readings
+load average (1 min) during the run: min 5.9, max 55.0; run time 1077 s

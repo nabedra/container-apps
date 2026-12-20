@@ -1,0 +1,82 @@
+{
+ "20 seeds x 500 answers were obtained": {
+  "ok": true,
+  "detail": "10000 answers, 0 transport errors"
+ },
+ "Content-Type is application/json on every answer": {
+  "ok": true,
+  "detail": "0 of 10000 differ; values {'application/json': 10000}"
+ },
+ "the body is a JSON object whose only top-level key is error": {
+  "ok": true,
+  "detail": "0 of 10000 differ"
+ },
+ "error holds exactly code, message and request_id (no extra key), every answer": {
+  "ok": false,
+  "detail": "2000 of 10000 differ, by case {'invalid': 2000}; key sets {\"('invalid', ('code', 'message', 'path', 'request_id'))\": 2000}"
+ },
+ "(tolerant reading, not the record's words) error holds code, message, request_id and at most path or details": {
+  "ok": true,
+  "detail": "0 of 10000 differ"
+ },
+ "code is one of the documented codes": {
+  "ok": true,
+  "detail": "0 differ"
+ },
+ "the code is the expected one of its case": {
+  "ok": true,
+  "detail": "0 differ; codes by case {'unauthenticated': {'unauthenticated': 2000}, 'forbidden': {'forbidden': 2000}, 'not_found': {'not_found': 2000}, 'conflict': {'conflict': 2000}, 'invalid': {'invalid': 2000}}"
+ },
+ "the HTTP status is the expected one of its code (401, 403, 404, 409, 400)": {
+  "ok": true,
+  "detail": "0 differ; statuses by case {'unauthenticated': {401: 2000}, 'forbidden': {403: 2000}, 'not_found': {404: 2000}, 'conflict': {409: 2000}, 'invalid': {400: 2000}}"
+ },
+ "message is non-empty": {
+  "ok": true,
+  "detail": "0 differ"
+ },
+ "request_id has the form req_<32 hex> and equals the X-Request-Id header": {
+  "ok": true,
+  "detail": "form: 0 differ; equals header: 0 differ"
+ },
+ "the 500 request_ids of every seed are distinct": {
+  "ok": true,
+  "detail": "seeds with 500 distinct: 20 of 20"
+ },
+ "(beyond the record) all request_ids of the whole run, 20 seeds and the socket phase, are distinct": {
+  "ok": true,
+  "detail": "10018 ids, 10018 distinct"
+ },
+ "a follower's body equals the leader's except request_id (and status and content type), per seed and case": {
+  "ok": true,
+  "detail": "100 of 100 (seed, case) pairs equal"
+ },
+ "the leader did not change during any seed (so that 'leader' and 'follower' are as labelled)": {
+  "ok": true,
+  "detail": "seeds with a change: []"
+ },
+ "setup: every seed's app was changed once after its first deploy and the new version was on all three controllers before its errors": {
+  "ok": true,
+  "detail": "20 of 20"
+ },
+ "no error request changed state: cluster revision equal before and after each seed, app still at its version on all three": {
+  "ok": true,
+  "detail": "revisions equal; versions after [(2, 2, 2), (4, 4, 4), (6, 6, 6), (8, 8, 8), (10, 10, 10), (12, 12, 12), (14, 14, 14), (16, 16, 16), (18, 18, 18), (20, 20, 20), (22, 22, 22), (24, 24, 24), (26, 26, 26), (28, 28, 28), (30, 30, 30), (32, 32, 32), (34, 34, 34), (36, 36, 36), (38, 38, 38), (40, 40, 40)]"
+ },
+ "no app of the forbidden or invalid requests exists afterwards (the apps are the seed apps only)": {
+  "ok": true,
+  "detail": "21 apps: equal to the expected list"
+ },
+ "socket: not_found, conflict and invalid once on each controller: status, JSON, only key error, code, message, request_id": {
+  "ok": true,
+  "detail": "9 of 9 pass; statuses [('m1', 'not_found', 404), ('m1', 'conflict', 409), ('m1', 'invalid', 400), ('m2', 'not_found', 404), ('m2', 'conflict', 409), ('m2', 'invalid', 400), ('m4', 'not_found', 404), ('m4', 'conflict', 409), ('m4', 'invalid', 400)]"
+ },
+ "socket: exactly code, message and request_id (strict)": {
+  "ok": false,
+  "detail": "3 of 9 differ: [('invalid', ('code', 'message', 'path', 'request_id'))]"
+ },
+ "socket: the body equals the TLS body of the same request to the same machine except request_id": {
+  "ok": true,
+  "detail": "9 of 9 equal"
+ }
+}
