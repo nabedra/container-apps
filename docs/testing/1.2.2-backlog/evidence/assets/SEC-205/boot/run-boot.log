@@ -1,0 +1,28 @@
+    0.0s SEC-205 boot web,api,db,worker; load 13.57 14.51 17.33; binary of the machines: d64b67a984a6eb571aa197a547d56e08285590e6103e8189491137b1b177b307
+    0.1s installing nca-468cc045 sha256 d64b67a984a6eb571aa197a547d56e08285590e6103e8189491137b1b177b307
+    9.3s boot sweeps: product binary /home/dev/nca123/rel/nca-468cc045 sha256 d64b67a984a6eb571aa197a547d56e08285590e6103e8189491137b1b177b307; load 12.88 14.35 17.26
+  195.1s PASS B-web: redeploy gave 4 ready pods; 0 old pod ids remain (deploy updated, ready after 168.7 s); load 5.47 10.04 15.03
+  209.2s PASS B-web: new pods of web (4 of 4 with a boot log, first command [0.003, 0.1] s after the container started): of 1368 denied attempts from the first command on (25 in the first 200 ms), 0 succeeded: {"tcp:pod:none": 708, "tcp:pod:refused": 120, "tcp:unassigned:none": 85, "tcp:unassigned:refused": 23, "udp:pod:none": 432}
+  209.2s FAIL B-web: new pods of web: 120 of 828 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 22 of 72 on another machine's block, 1 of 36 on the pod's own machine's block
+  209.2s FAIL B-web: new pods of web: 120 of 828 denied TCP connects to pods got a reset within 1 s (pods only)
+  369.8s PASS B-api: redeploy gave 4 ready pods; 0 old pod ids remain (deploy updated, ready after 159.6 s); load 3.74 7.14 13.06
+  381.5s PASS B-api: new pods of api (4 of 4 with a boot log, first command [0.087, 0.099] s after the container started): of 1260 denied attempts from the first command on (24 in the first 200 ms), 0 succeeded: {"tcp:pod:none": 545, "tcp:pod:refused": 247, "tcp:unassigned:none": 81, "tcp:unassigned:refused": 27, "udp:pod:none": 360}
+  381.5s FAIL B-api: new pods of api: 247 of 792 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 24 of 72 on another machine's block, 3 of 36 on the pod's own machine's block
+  381.5s FAIL B-api: new pods of api: 247 of 792 denied TCP connects to pods got a reset within 1 s (pods only)
+  529.8s PASS B-db: redeploy gave 4 ready pods; 0 old pod ids remain (deploy updated, ready after 147.5 s); load 1.97 5.03 11.32
+  542.8s PASS B-db: new pods of db (4 of 4 with a boot log, first command [0.082, 0.1] s after the container started): of 1440 denied attempts from the first command on (40 in the first 200 ms), 0 succeeded: {"tcp:pod:none": 653, "tcp:pod:refused": 283, "tcp:unassigned:none": 85, "tcp:unassigned:refused": 23, "udp:pod:none": 396}
+  542.8s FAIL B-db: new pods of db: 283 of 936 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 23 of 72 on another machine's block, 0 of 36 on the pod's own machine's block
+  542.8s FAIL B-db: new pods of db: 283 of 936 denied TCP connects to pods got a reset within 1 s (pods only)
+  689.8s PASS B-worker: redeploy gave 4 ready pods; 0 old pod ids remain (deploy updated, ready after 146.5 s); load 2.20 3.95 9.92
+  701.7s PASS B-worker: new pods of worker (4 of 4 with a boot log, first command [0.091, 0.101] s after the container started): of 1368 denied attempts from the first command on (29 in the first 200 ms), 0 succeeded: {"tcp:pod:none": 681, "tcp:pod:refused": 147, "tcp:unassigned:none": 98, "tcp:unassigned:refused": 10, "udp:pod:none": 432}
+  701.7s FAIL B-worker: new pods of worker: 147 of 828 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 9 of 72 on another machine's block, 1 of 36 on the pod's own machine's block
+  701.7s FAIL B-worker: new pods of worker: 147 of 828 denied TCP connects to pods got a reset within 1 s (pods only)
+  701.7s 8 of 16 checks passed; load 1.71 3.76 9.76
+  701.7s FAILED: B-web: new pods of web: 120 of 828 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 22 of 72 on another machine's block, 1 of 36 on the pod's own machine's block 
+  701.7s FAILED: B-web: new pods of web: 120 of 828 denied TCP connects to pods got a reset within 1 s (pods only) 
+  701.7s FAILED: B-api: new pods of api: 247 of 792 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 24 of 72 on another machine's block, 3 of 36 on the pod's own machine's block 
+  701.7s FAILED: B-api: new pods of api: 247 of 792 denied TCP connects to pods got a reset within 1 s (pods only) 
+  701.7s FAILED: B-db: new pods of db: 283 of 936 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 23 of 72 on another machine's block, 0 of 36 on the pod's own machine's block 
+  701.7s FAILED: B-db: new pods of db: 283 of 936 denied TCP connects to pods got a reset within 1 s (pods only) 
+  701.7s FAILED: B-worker: new pods of worker: 147 of 828 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 9 of 72 on another machine's block, 1 of 36 on the pod's own machine's block 
+  701.7s FAILED: B-worker: new pods of worker: 147 of 828 denied TCP connects to pods got a reset within 1 s (pods only) 

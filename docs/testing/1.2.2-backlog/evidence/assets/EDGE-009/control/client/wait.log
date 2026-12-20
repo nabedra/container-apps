@@ -1,0 +1,7 @@
+[19:13:48 +   0.07s load 0.42 0.59 1.96] wait: (head, first retained) {'m1': (500, 1), 'm2': (500, 1), 'm4': (500, 1)}
+[19:14:28 +  39.40s load 0.22 0.52 1.88] wait: (head, first retained) {'m1': (500, 3), 'm2': (500, 3), 'm4': (500, 3)}
+[19:14:33 +  44.72s load 0.20 0.51 1.87] wait: (head, first retained) {'m1': (500, 7), 'm2': (500, 7), 'm4': (500, 7)}
+[19:14:38 +  50.05s load 0.18 0.50 1.86] wait: (head, first retained) {'m1': (500, 18), 'm2': (500, 18), 'm4': (500, 18)}
+[19:14:43 +  54.31s load 0.17 0.49 1.85] wait: (head, first retained) {'m1': (500, 100), 'm2': (500, 100), 'm4': (500, 100)}
+[19:14:43 +  54.32s load 0.17 0.49 1.85] dump first retained after the trim on m1 (events after 99): 100 app.updated ts 1797793773934 (309.3 s ago); 101 app.updated ts 1797793773974 (309.2 s ago); 102 app.updated ts 1797793774018 (309.2 s ago); 103 app.updated ts 1797793774060 (309.1 s ago); 104 app.updated ts 1797793774101 (309.1 s ago); 105 app.updated ts 1797793774141 (309.1 s ago)
+[19:14:43 +  54.32s load 0.17 0.49 1.85] wait done: (head, first retained) {'m1': (500, 100), 'm2': (500, 100), 'm4': (500, 100)}

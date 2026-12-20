@@ -1,0 +1,254 @@
+[
+ {
+  "case": "D01",
+  "steps": [
+   "secret e012s01 set"
+  ],
+  "transport": "sdk",
+  "controller": "m2",
+  "accepted": true,
+  "revision_before": 0,
+  "revision_after": 1,
+  "load1": "6.62"
+ },
+ {
+  "case": "D02",
+  "steps": [
+   "secret e012s02 set"
+  ],
+  "transport": "raw",
+  "controller": "m4",
+  "accepted": true,
+  "revision_before": 1,
+  "revision_after": 2,
+  "load1": "6.89"
+ },
+ {
+  "case": "D03",
+  "steps": [
+   "secret e012s03 set"
+  ],
+  "transport": "cli",
+  "controller": "m1",
+  "accepted": true,
+  "revision_before": 2,
+  "revision_after": 3,
+  "load1": "6.03"
+ },
+ {
+  "case": "D04",
+  "steps": [
+   "secret e012s04 set"
+  ],
+  "transport": "sdk",
+  "controller": "m2",
+  "accepted": true,
+  "revision_before": 3,
+  "revision_after": 4,
+  "load1": "6.29"
+ },
+ {
+  "case": "D05",
+  "steps": [
+   "secret e012s05 set"
+  ],
+  "transport": "raw",
+  "controller": "m4",
+  "accepted": true,
+  "revision_before": 4,
+  "revision_after": 5,
+  "load1": "6.25"
+ },
+ {
+  "case": "D06",
+  "steps": [
+   "secret e012s06 set"
+  ],
+  "transport": "sdk",
+  "controller": "m1",
+  "accepted": true,
+  "revision_before": 5,
+  "revision_after": 6,
+  "load1": "6.04"
+ },
+ {
+  "case": "D07",
+  "steps": [
+   "secret e012s07b set"
+  ],
+  "transport": "sdk",
+  "controller": "m2",
+  "accepted": true,
+  "revision_before": 7,
+  "revision_after": 8,
+  "load1": "7.41"
+ },
+ {
+  "case": "D08",
+  "steps": [
+   "secret e012s08 set"
+  ],
+  "transport": "raw",
+  "controller": "m4",
+  "accepted": true,
+  "revision_before": 8,
+  "revision_after": 9,
+  "load1": "7.45"
+ },
+ {
+  "case": "D09",
+  "steps": [
+   "secret e012s09 set"
+  ],
+  "transport": "cli",
+  "controller": "m1",
+  "accepted": true,
+  "revision_before": 9,
+  "revision_after": 10,
+  "load1": "7.17"
+ },
+ {
+  "case": "D10",
+  "steps": [
+   "secret e012s10 set"
+  ],
+  "transport": "sdk",
+  "controller": "m2",
+  "accepted": true,
+  "revision_before": 10,
+  "revision_after": 11,
+  "load1": "5.65"
+ },
+ {
+  "case": "D11",
+  "steps": [
+   "secret e012s11 set"
+  ],
+  "transport": "raw",
+  "controller": "m4",
+  "accepted": true,
+  "revision_before": 11,
+  "revision_after": 12,
+  "load1": "5.11"
+ },
+ {
+  "case": "D13",
+  "steps": [
+   "deployed e012t13"
+  ],
+  "transport": "sdk",
+  "controller": "m1",
+  "accepted": true,
+  "revision_before": 13,
+  "revision_after": 14,
+  "load1": "4.63"
+ },
+ {
+  "case": "D14",
+  "steps": [
+   "deployed e012t14"
+  ],
+  "transport": "sdk",
+  "controller": "m2",
+  "accepted": true,
+  "revision_before": 15,
+  "revision_after": 16,
+  "load1": "4.58"
+ },
+ {
+  "case": "D15",
+  "steps": [
+   "deployed e012t15"
+  ],
+  "transport": "raw",
+  "controller": "m4",
+  "accepted": true,
+  "revision_before": 18,
+  "revision_after": 19,
+  "load1": "5.21"
+ },
+ {
+  "case": "D16",
+  "steps": [
+   "deployed e012t16"
+  ],
+  "transport": "sdk",
+  "controller": "m1",
+  "accepted": true,
+  "revision_before": 20,
+  "revision_after": 21,
+  "load1": "5.42"
+ },
+ {
+  "case": "D17",
+  "steps": [
+   "deployed e012t17"
+  ],
+  "transport": "sdk",
+  "controller": "m2",
+  "accepted": true,
+  "revision_before": 22,
+  "revision_after": 23,
+  "load1": "4.89"
+ },
+ {
+  "case": "D18",
+  "steps": [
+   "deployed e012t18"
+  ],
+  "transport": "raw",
+  "controller": "m4",
+  "accepted": true,
+  "revision_before": 24,
+  "revision_after": 25,
+  "load1": "4.61"
+ },
+ {
+  "case": "D20",
+  "steps": [
+   "secret e012s20 set"
+  ],
+  "transport": "sdk",
+  "controller": "m1",
+  "accepted": true,
+  "revision_before": 25,
+  "revision_after": 26,
+  "load1": "2.72"
+ },
+ {
+  "case": "D21",
+  "steps": [
+   "secret e012s21 set"
+  ],
+  "transport": "sdk",
+  "controller": "m2",
+  "accepted": true,
+  "revision_before": 27,
+  "revision_after": 28,
+  "load1": "2.82"
+ },
+ {
+  "case": "D12",
+  "steps": [
+   "volume handler d12vh deployed"
+  ],
+  "transport": "raw",
+  "controller": "m4",
+  "accepted": true,
+  "revision_before": 30,
+  "revision_after": 31,
+  "load1": "3.62"
+ },
+ {
+  "case": "D12b",
+  "steps": [
+   "volume handler d12vh deployed"
+  ],
+  "transport": "sdk",
+  "controller": "m1",
+  "accepted": true,
+  "revision_before": 32,
+  "revision_after": 32,
+  "load1": "3.35"
+ }
+]

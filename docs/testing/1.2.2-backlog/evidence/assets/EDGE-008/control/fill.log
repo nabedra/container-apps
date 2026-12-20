@@ -1,0 +1,18 @@
+18:40:44 events before apps: 8
+18:40:44 apps created: one batch of 150
+18:40:44 events 158, need 1942
+18:40:46 events 308, need 1792
+18:40:47 events 458, need 1642
+18:40:48 events 608, need 1492
+18:40:50 events 758, need 1342
+18:40:52 events 908, need 1192
+18:40:53 events 1058, need 1042
+18:40:54 events 1208, need 892
+18:40:56 events 1358, need 742
+18:40:57 events 1508, need 592
+18:40:58 events 1658, need 442
+18:40:59 events 1808, need 292
+18:41:01 events 1958, need 142
+18:41:02 events 2100, need 0
+18:41:08 cluster A: {"cluster": "a", "first_deploy": "one batch of 150", "redeploy_batches": 13, "events": 2100, "webhooks_note": "not created: ValidationError: invalid: resources[0].url: host 127.0.0.1 is a loopback address (this machine); a webhook cannot target it (request req_a21694a9917945a3a5e3ee908be14a7d)", "apps": 150, "apps_id_example": "id=e8-000", "machines": 4, "machines_id_example": "id=0000000000000001", "tokens": 8, "tokens_id_example": "id=575f46c2b0b0", "secrets": 3, "secrets_id_example": "name=e8-s-0", "jobs": 2, "jobs_id_example": "id=e8-job-0", "runs": 0, "runs_id_example": null, "webhooks": 0, "webhooks_id_example": null, "history_e8_000": 14, "history_e8_000_id_example": "id=14", "certificates": 0, "certificates_id_example": null, "volumes": 0, "volumes_id_example": null, "events_final": 2100}
+18:41:08 cluster B: {"cluster": "b", "apps": 3, "history_e8_000": 2, "events": 8, "tokens": 4, "machines": 2}
