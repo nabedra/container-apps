@@ -150,3 +150,41 @@ masked (the hex of the secret part's decoded bytes is); and a `ValidationError` 
    `DeploymentError`; `watch(cursor=1)` is run and its outcome is reported, not judged (`ANY`). The classes the daemon cannot be made to
    give without breaking the cluster (`UnavailableError`, `UnknownOutcomeError`, `CursorExpiredError`, the base class) are
    observed on the scripted endpoint only; the note says which class came from which.
+
+## Second attempt (written before its runs; nothing above is changed, nothing is loosened)
+
+Product under test: backlog/1.2.2 at `2d68f36e` (SDK `sdk/python/src` identical to that commit; daemon binary
+`~/nca123/rel/nca-2d68f36e`, sha256 starts `a7b7366b`). What changed since the first attempt (PR 419): `_key.py` masks the hex of the key and
+of its pieces, lower and upper case, also inside the hex of a longer text; `_common.py` `masked` wraps every public method of `Cluster`
+and of its collections so that a `ContainerAppsError` leaving it passes through `Transport.mask_error`.
+
+1. Expectations: no change. Every case and every form of the first attempt stays, the proof of the scan included. The 11 hex cases
+   (9 server-error and wait cases, 2 token-confirm cases) and the label case (`machines.invite(labels={<key>: ...})`) are expected to hold
+   0 occurrences, like every other case, and to show the mask marker `***` in `str(exc)` where the echo was in the answer.
+2. One more form, written here before the run: the upper-case hex of the request head (`block.encode().hex().upper()`, case form
+   `hexup`) is added wherever the form `hex` is used: the 6 server-error classes, the unknown `code`, `unknown_outcome`, the drain wait
+   and the two token-confirm cases (key and join token): 11 more cases, 162 cases in all (151 before). Expected: each of them 0 occurrences,
+   the exact class, the mask marker, the echo having carried a needle. The needle set already searched hex in both cases.
+3. The judged part is the record's own: records, warnings, formatted tracebacks (chained), `repr` and `str` of every object reachable
+   through `gc.get_referents` (groups `cluster`, `returned`, `exception.object`, `exception.text`, `state`, `repr/str`, `capture`,
+   `threads`). The search of frame locals of kept exceptions (Q8) stays informational and is reported apart. Expected for the judged
+   part: 0 occurrences in the scripted run (162 cases) and in the live run. Live: the suite 29 of 29 as before.
+4. Changes of the harness, all for the new binary and the new place of the output, none of an expectation: `live.sh` names
+   `nca-2d68f36e` (was `nca-2b0f1eaa`); `run.sh` and `live.sh` write under `evidence/assets/PYSEC-004/rerun/`; `mutate.py` has a mode
+   (below); `run.sh` runs both controls.
+5. Control A (the record's own control, the first attempt's mutant, unchanged: `mutate.py SITE head`). The first attempt expected the
+   key in the 7 mutated `TransportError` messages. On the new product every error leaving a public method of a `Cluster` passes through
+   `mask_error`, so the head in a `TransportError` message is expected to be masked at the `Cluster` boundary: I expect control A to
+   NOT fail (exit 0, 0 occurrences), the 7 mutated messages (cut on every attempt fin and reset, stalled answer, refused connection, plain
+   text where TLS was expected, cut confirm of `tokens.create` and `machines.invite`) holding the mask marker where the real SDK's messages
+   hold none (`mask_marker` column of `cases.tsv`: True for exactly those 7 and no other case that is False in the real run). If A does
+   fail, it fails for exactly those 7 cases. Whichever way it goes it is reported as it is, and A is not the control that proves the
+   check can see a leak.
+6. Control B (`mutate.py SITE head-unmasked`): control A's change, and `Transport.mask_error` returns a `TransportError` unchanged (a
+   build that puts request headers in `TransportError` messages and in which no mask touches them). Expected: exit not 0, and exactly the
+   7 cases above fail, each with at least 8 occurrences (the whole key and its pieces in `str`, `repr`, `args`, attributes, pickle and
+   formatted traceback, as in the first attempt's control); every other case, the proof, Q1, Q3, Q4, the success paths and the final
+   scan of the clusters, returned objects and state unchanged (0). Q7 fails through the exceptions' groups only. Both controls run on
+   the scripted endpoint only, as before (the live part has no `TransportError` that sent a request through the daemon).
+7. A diff of the product tree after the runs (`git status --short sdk daemon`) is empty; the mutants are copies (`cp -rL`) in
+   venvs outside the repository.

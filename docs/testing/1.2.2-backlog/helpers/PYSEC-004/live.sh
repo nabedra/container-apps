@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# PYSEC-004, live part: 3 controllers and a worker (nca-2b0f1eaa), the end-to-end suite and the checks of check.py.
+# PYSEC-004, live part: 3 controllers and a worker (nca-2d68f36e, second attempt), the end-to-end suite and the checks of check.py.
 # Usage: bash live.sh        (WSL; about 25 minutes; removes its cluster)
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../../../../.." && pwd)"
 export LIVE_PREFIX=nca-bl-pysec004 LIVE_SUBNET_PREFIX=172.31.253 LIVE_CLONE=t3
-export NCA_BIN=$HOME/nca123/rel/nca-2b0f1eaa
+export NCA_BIN=$HOME/nca123/rel/nca-2d68f36e
 WORK=$HOME/nca123/live-$LIVE_PREFIX
 LIVE=$HOME/nca123/bin/live
 W="${PYSEC004_WORK:-$HOME/nca123/pysec004-work}"
-OUT="$REPO/docs/testing/1.2.2-backlog/evidence/assets/PYSEC-004/live"
+OUT="$REPO/docs/testing/1.2.2-backlog/evidence/assets/PYSEC-004/rerun/live"
 mkdir -p "$W" "$OUT"
 cd "$REPO"
 cleanup() {

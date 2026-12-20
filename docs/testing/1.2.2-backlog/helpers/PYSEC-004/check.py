@@ -503,7 +503,7 @@ EVENT = {"id": 1, "cursor": 1, "type": "app.created", "timestamp": 1700000000001
 
 WIRE_CODES = {"invalid", "unauthenticated", "forbidden", "not_found", "conflict", "unavailable", "incompatible_api", "unknown_outcome",
               "cursor_expired", "internal", "timeout", "deployment", "transport", "invalid_response", "error"}
-FORMS = ("plain", "json", "repr", "b64", "b64url", "hex", "json2", "bare", "secret")
+FORMS = ("plain", "json", "repr", "b64", "b64url", "hex", "hexup", "json2", "bare", "secret")
 ECHOED: dict[str, bool] = {}
 ALL_REQUESTS: list = []
 
@@ -521,6 +521,7 @@ def blob_of(req, form: str) -> str:
         "b64": base64.b64encode(block.encode()).decode(),
         "b64url": base64.urlsafe_b64encode(auth.encode()).decode().rstrip("="),
         "hex": block.encode().hex(),
+        "hexup": block.encode().hex().upper(),
         "json2": json.dumps(json.dumps({"request": {"method": req.method, "target": req.target, "headers": dict(pairs)}})),
         "bare": key,
         "secret": secret + " / " + _b64url_decode(secret).hex() + " / " + base64.b64encode(_b64url_decode(secret)).decode(),
@@ -706,7 +707,7 @@ def scripted() -> None:
                 run_case(case, cls, lambda: call(cl), code=code, cluster=cl)
             snapshot(ep)
         # an unknown code: the code field itself carries the echo
-        for form in ("plain", "b64", "hex"):
+        for form in ("plain", "b64", "hex", "hexup"):
             case = f"unknown code {form}"
             cl = cluster()
             ep.on("*", "/v3/*", echo(case, 418, "teapot", form, "code"))
@@ -719,7 +720,7 @@ def scripted() -> None:
             ep.on("*", "/v3/*", echo(case, 503, "unavailable", form))
             run_case(case, U, lambda: cl.jobs.list(), code="unavailable", cluster=cl)
             snapshot(ep)
-        for form in ("plain", "hex"):
+        for form in ("plain", "hex", "hexup"):
             case = f"unknown_outcome {form}"
             cl = cluster("2s")
             ep.on("*", "/v3/*", echo(case, 504, "unknown_outcome", form))
@@ -746,7 +747,7 @@ def scripted() -> None:
             run_case(case, errors.CursorExpiredError, watch_expired, code="cursor_expired", cluster=cl)
             snapshot(ep)
         # waits: a drain that timed out, a run that did not end, a deployment that failed or was superseded
-        for form in ("plain", "b64", "hex"):
+        for form in ("plain", "b64", "hex", "hexup"):
             case = f"wait timeout (drain) {form}"
             cl = cluster()
             drain_answers = {}
@@ -795,7 +796,7 @@ def scripted() -> None:
         token_texts = {"key": token_key.text, "join": join_value, "bootstrap": join_boot, "bearer": bearer, "bsecret": join_secret}
         for what, make, scope in (("tokens.create", lambda cl: cl.tokens.create(scope="read", expires_in="1h"), "key"),
                                   ("machines.invite", lambda cl: cl.machines.invite(role="worker"), "join")):
-            for form in (("plain", "json", "b64", "hex") if scope == "key" else ("plain", "json", "b64", "hex", "bsecret", "bootstrap", "bearer")):
+            for form in (("plain", "json", "b64", "hex", "hexup") if scope == "key" else ("plain", "json", "b64", "hex", "hexup", "bsecret", "bootstrap", "bearer")):
                 case = f"confirm refused ({what}) {form}"
                 cl = cluster()
                 ep.on("POST", "/v3/tokens", ok({"id": "tok-aaaa1111", "scope": "read", "value": token_key.text, "bootstrap": None, **issued}))
@@ -804,7 +805,7 @@ def scripted() -> None:
                 def confirm_answer(req, case=case, form=form, scope=scope):
                     value = token_texts[scope]
                     text = {"plain": value, "json": json.dumps({"token": value, **({"bootstrap": token_texts["bootstrap"]} if scope == "join" else {})}),
-                            "b64": base64.b64encode(value.encode()).decode(), "hex": value.encode().hex(),
+                            "b64": base64.b64encode(value.encode()).decode(), "hex": value.encode().hex(), "hexup": value.encode().hex().upper(),
                             "bsecret": token_texts["bsecret"], "bootstrap": token_texts["bootstrap"], "bearer": token_texts["bearer"]}[form]
                     body = {"error": {"code": "conflict", "message": "cannot confirm: " + text, "request_id": "req_confirm"}}
                     ECHOED[case] = bool(NEEDLES.find(json.dumps(body)))
