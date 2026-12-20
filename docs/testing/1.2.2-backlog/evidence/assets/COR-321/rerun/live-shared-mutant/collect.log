@@ -1,0 +1,8 @@
+[   28.9s] handler job deployed
+[   29.0s] deploy shr
+[   39.0s] T0
+[  759.0s] stop shr
+[ 1119.0s] start shr
+[ 1839.0s] redeploy shr without its volume
+[ 1853.2s] shr volume gone seen
+[ 2199.0s] end of watch
