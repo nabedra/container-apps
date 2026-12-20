@@ -150,6 +150,49 @@ pub(crate) fn settle_volume(ctx: &Ctx<'_>, app: &str, name: &str) -> Result<()> 
     meter_volumes(ctx, Some((app, name)))
 }
 
+/// A volume is created by this entry: the commit that binds a slot of a local volume to its
+/// machine, or the commit of the handler's answer to `volume.create`. It is charged from here
+/// (plan `cluster/usage.md`, Disk: "charged while the volume exists"), not from the next
+/// metering pass. Nothing held storage under this id before, so a start left by an earlier
+/// volume of the same id is replaced.
+pub(crate) fn volume_created(ctx: &Ctx<'_>, volume_id: &str) -> Result<()> {
+    ctx.c.execute(
+        "INSERT INTO usage_volume (volume_id, at) VALUES (?1, ?2)
+         ON CONFLICT(volume_id) DO UPDATE SET at = excluded.at",
+        params![volume_id, ctx.at],
+    )?;
+    Ok(())
+}
+
+/// [`volume_created`] for the slot of local volume `name` of `app` that `instance` binds.
+pub(crate) fn slot_volume_created(
+    ctx: &Ctx<'_>,
+    instance: &InstanceId,
+    app: &str,
+    name: &str,
+) -> Result<()> {
+    let id = slot_volume_id(ctx.c, &instance.to_string(), instance.ordinal, app, name)?;
+    volume_created(ctx, &id)
+}
+
+/// The id a slot of a local volume is metered under: its physical disk (`local_disk`), or
+/// the stable id of the slot when it has none.
+fn slot_volume_id(
+    c: &Connection,
+    instance: &str,
+    ordinal: u32,
+    app: &str,
+    name: &str,
+) -> Result<String> {
+    Ok(c.query_row(
+        "SELECT volume_id FROM local_disk WHERE instance=?1 AND app=?2 AND name=?3",
+        params![instance, app, name],
+        |r| r.get(0),
+    )
+    .optional()?
+    .unwrap_or_else(|| super::volumes_v2::local_volume_id(app, name, Some(ordinal))))
+}
+
 fn committed_seq(c: &Connection, machine: &str) -> Result<Option<i64>> {
     Ok(c.query_row(
         "SELECT seq FROM usage_report WHERE machine = ?1",
@@ -588,16 +631,7 @@ fn held_volumes(c: &Connection, only: Option<(&str, &str)>) -> Result<Vec<HeldVo
             continue;
         };
         out.push(HeldVolume {
-            id: c
-                .query_row(
-                    "SELECT volume_id FROM local_disk WHERE instance=?1 AND app=?2 AND name=?3",
-                    params![instance, app, name],
-                    |r| r.get(0),
-                )
-                .optional()?
-                .unwrap_or_else(|| {
-                    super::volumes_v2::local_volume_id(&app, &name, Some(i.ordinal))
-                }),
+            id: slot_volume_id(c, &instance, i.ordinal, &app, &name)?,
             app,
             name,
             fallback_size: None,
@@ -1190,4 +1224,71 @@ fn price(p: &Prices, r: &Raw) -> [Money; 3] {
         Money::cost(c(mem), rule.memory_gib_hour, Unit::GibHour),
         Money::cost(c(r.q.disk_mib_ms), rule.disk_gib_month, Unit::GibMonth),
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// COR-321: a slot of a local volume is charged from the commit that binds it to its
+    /// machine, not from the first metering pass after it, and each millisecond once.
+    #[test]
+    fn a_local_volume_is_charged_from_its_creation() {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(super::super::schema::STATE_DB).unwrap();
+        let volume = Volume {
+            name: "data".into(),
+            kind: VolumeType::Persistent,
+            size: Some("10485760".into()),
+            ..Volume::default()
+        };
+        db::write_resource(
+            &c,
+            Kind::Volume,
+            "a",
+            "data",
+            &serde_json::to_value(&volume).unwrap(),
+            1,
+        )
+        .unwrap();
+        let instance: InstanceId = "a/main/0".parse().unwrap();
+        c.execute(
+            "INSERT INTO volume_home (instance, scope, volume, machine) VALUES ('a/main/0', 'a', 'data', 'm1')",
+            [],
+        )
+        .unwrap();
+        c.execute(
+            "INSERT INTO local_disk (volume_id, instance, app, name, incarnation, machine)
+             VALUES ('v-a-0', 'a/main/0', 'a', 'data', 1, 'm1')",
+            [],
+        )
+        .unwrap();
+        let ctx = |at: i64| Ctx {
+            c: &c,
+            idx: 7,
+            term: 1,
+            membership_idx: None,
+            at,
+            batch: None,
+            allocations: Default::default(),
+        };
+        slot_volume_created(&ctx(1_000), &instance, "a", "data").unwrap();
+        let disk = || -> i64 {
+            c.query_row(
+                "SELECT COALESCE(SUM(disk_mib_ms), 0) FROM usage_days WHERE kind = 'volume'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap()
+        };
+        record(&ctx(1_600), &[]).unwrap();
+        assert_eq!(
+            disk(),
+            10 * 600,
+            "10 MiB from the binding at 1000 to the pass at 1600"
+        );
+        record(&ctx(2_000), &[]).unwrap();
+        settle_volume(&ctx(2_000), "a", "data").unwrap();
+        assert_eq!(disk(), 10 * 1_000, "each millisecond is charged once");
+    }
 }

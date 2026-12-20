@@ -1,0 +1,100 @@
+{
+ "q": {
+  "resources": [
+   {
+    "kind": "app",
+    "spec": {
+     "id": "asq",
+     "image": "172.31.245.29:5000/live/busybox:stable",
+     "command": [
+      "sh",
+      "-c",
+      "trap \"exit 0\" TERM; while :; do sleep 1 & wait $!; done"
+     ],
+     "env": {},
+     "reserved_cpu": 0.05,
+     "max_cpu": 0.1,
+     "reserved_memory": 16777216,
+     "max_memory": 33554432,
+     "files": {},
+     "stop_timeout": 30000,
+     "labels": {},
+     "requires": {},
+     "connects_to": [],
+     "port": null,
+     "health": null,
+     "metrics_port": null,
+     "routes": [],
+     "volumes": {},
+     "scale": {
+      "min": 1,
+      "max": 4,
+      "rules": [
+       {
+        "type": "custom",
+        "name": "queue_depth",
+        "target": 100.0,
+        "aggregation": "total",
+        "source": "external",
+        "max_age": 20000
+       }
+      ],
+      "scale_up_cooldown": 5000,
+      "scale_down_cooldown": 10000
+     },
+     "max_runtime": null
+    }
+   }
+  ],
+  "refresh_images": false,
+  "dry_run": false,
+  "adopt": []
+ },
+ "c": {
+  "resources": [
+   {
+    "kind": "app",
+    "spec": {
+     "id": "asc",
+     "image": "172.31.245.29:5000/live/busybox:stable",
+     "command": [
+      "sh",
+      "-c",
+      "while :; do :; done"
+     ],
+     "env": {},
+     "reserved_cpu": 0.1,
+     "max_cpu": null,
+     "reserved_memory": 16777216,
+     "max_memory": 33554432,
+     "files": {},
+     "stop_timeout": 30000,
+     "labels": {},
+     "requires": {},
+     "connects_to": [],
+     "port": null,
+     "health": null,
+     "metrics_port": null,
+     "routes": [],
+     "volumes": {},
+     "scale": {
+      "min": 1,
+      "max": 4,
+      "rules": [
+       {
+        "type": "cpu",
+        "target": 70.0
+       }
+      ],
+      "scale_up_cooldown": 30000,
+      "scale_down_cooldown": 300000
+     },
+     "max_runtime": null
+    }
+   }
+  ],
+  "refresh_images": false,
+  "dry_run": false,
+  "adopt": []
+ }
+}

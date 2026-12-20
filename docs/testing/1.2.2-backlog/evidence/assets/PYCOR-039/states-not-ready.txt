@@ -1,0 +1,15 @@
+live/timeline-asq.tsv
+   1.00 12.01 rolling_out [('1', '0', '1'), ('1', '1', '1')] K1 deploy
+   34.01 43.01 rolling_out [('3', '3', '1')] K2 push 250
+   49.01 58.02 rolling_out [('4', '4', '1')] K3 push 10000
+   93.02 102.02 rolling_out [('3', '3', '1')] K4 push 250, then stop
+   291.28 300.28 rolling_out [('4', '3', '1'), ('4', '4', '1')] K6 push 350
+control/live/timeline-asq.tsv
+   1.01 11.01 rolling_out [('1', '0', '2'), ('1', '1', '2')] K1 deploy
+   31.01 41.01 rolling_out [('3', '2', '2'), ('3', '3', '2')] K2 push 250
+   45.01 54.02 rolling_out [('4', '4', '2')] K3 push 10000
+   91.03 100.03 rolling_out [('3', '3', '2')] K4 push 250, then stop
+   273.27 283.27 rolling_out [('4', '2', '2'), ('4', '4', '2')] K6 push 350
+live/timeline-asc.tsv
+   426.66 438.66 rolling_out [('1', '0', '1'), ('1', '1', '1'), ('2', '1', '1')] K8 default rules, busy pod
+   440.66 449.66 rolling_out [('2', '2', '1')] K8 default rules, busy pod
