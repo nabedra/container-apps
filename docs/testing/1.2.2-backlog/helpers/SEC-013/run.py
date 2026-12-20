@@ -22,7 +22,10 @@ the run (the reasons are in evidence/SEC-013.md):
      signal (5 of 10950): a gap of at most max(10, 0.1 %) is accepted, drops stay 0; (c) in the m2 build, which has no pod-interface guard,
      the check for the guard's drop rule and for "nothing enters the tunnel" is not made for s4 and s5 (they are stopped by WireGuard at
      m1, with N and N leaving m2's nca-wg, as the m2 text below says); (d) the docstring's m2 expectation for phase R (the new pod
-     receives N' and N'' > 0) had no check: two are added (R (m2 build)); the first attempt had already seen 0 there.
+     receives N' and N'' > 0) had no check: two are added (R (m2 build)); the first attempt had already seen 0 there; (e) a class was
+     identified by its source port alone, but pods and the machines' own sockets pick ephemeral ports in 41000..41999 too (the m1 run
+     found a real flow of ok1 on a class port, and a loopback connection of m1): captures and traces of a class now also match its source
+     address. The product run made before (e) (135 passed, 0 failed, commit 2ef370c2) is repeated with the final script.
 Barriers, per case (product): s1 s2 s3 s4 s5: the sender's pod-interface guard (first). Behind it, not tested alone: s3 the first guard of
 `forward` at m1; s4 s5 the first guard of `forward` at m2 and then WireGuard's source check at m1; s1 s2 have no other barrier (they
 arrived in the first attempt). s6 s7 s8 s9: guards of `forward` at m1 (not pod ports, so the pod guard is not on their path).
@@ -859,13 +862,13 @@ def analyse_classes(topo, cnt, data, tr, stats, ev):
         want = arrive_expected(cid, base)
         record_only = cid in RECORD_ONLY.get(LABEL, set())
         mk = r["marker"]
-        u = data.count("srv_pod", 17, sport=r["sport_udp"], marker=mk)
-        s = data.count("srv_pod", 6, sport=r["sport_syn"], syn=True)
+        u = data.count("srv_pod", 17, src=r["src"], sport=r["sport_udp"], marker=mk)
+        s = data.count("srv_pod", 6, src=r["src"], sport=r["sport_syn"], syn=True)
         ep = cnt.get(mk, {}).get("udp", 0)
-        wgc = data.count("m1_wg", 17, sport=r["sport_udp"], marker=mk), data.count("m1_wg", 6, sport=r["sport_syn"], syn=True)
-        nca0 = data.count("m1_nca0", 17, sport=r["sport_udp"], marker=mk), data.count("m1_nca0", 6, sport=r["sport_syn"], syn=True)
-        eth0 = data.count("m1_eth0", 17, sport=r["sport_udp"], marker=mk), data.count("m1_eth0", 6, sport=r["sport_syn"], syn=True)
-        sender_wg = {m: (data.count(f"{m}_wg", 17, sport=r["sport_udp"], marker=mk), data.count(f"{m}_wg", 6, sport=r["sport_syn"], syn=True)) for m in ("m2", "m3")}
+        wgc = data.count("m1_wg", 17, src=r["src"], sport=r["sport_udp"], marker=mk), data.count("m1_wg", 6, src=r["src"], sport=r["sport_syn"], syn=True)
+        nca0 = data.count("m1_nca0", 17, src=r["src"], sport=r["sport_udp"], marker=mk), data.count("m1_nca0", 6, src=r["src"], sport=r["sport_syn"], syn=True)
+        eth0 = data.count("m1_eth0", 17, src=r["src"], sport=r["sport_udp"], marker=mk), data.count("m1_eth0", 6, src=r["src"], sport=r["sport_syn"], syn=True)
+        sender_wg = {m: (data.count(f"{m}_wg", 17, src=r["src"], sport=r["sport_udp"], marker=mk), data.count(f"{m}_wg", 6, src=r["src"], sport=r["sport_syn"], syn=True)) for m in ("m2", "m3")}
         row = {"cid": cid, "sent": (r["sent_udp"], r["sent_syn"]), "srv_pod": (u, s), "endpoint_udp": ep, "m1_wg": wgc, "m1_nca0": nca0, "m1_eth0_plain": eth0,
                "sender_wg": sender_wg, "counters": r["counters"], "expected_arrive": want}
         rows.append(row)
@@ -880,23 +883,23 @@ def analyse_classes(topo, cnt, data, tr, stats, ev):
         # a pod sending with another pod's address: did the forged packets enter the sender's pod interface? (all builds)
         if cid in POD_GUARD:
             sname = POD_GUARD[cid]
-            entered = (data.count(f"{sname}_veth", 17, sport=r["sport_udp"], marker=mk), data.count(f"{sname}_veth", 6, sport=r["sport_syn"], syn=True))
+            entered = (data.count(f"{sname}_veth", 17, src=r["src"], sport=r["sport_udp"], marker=mk), data.count(f"{sname}_veth", 6, src=r["src"], sport=r["sport_syn"], syn=True))
             row["entered_sender_veth"] = entered
             check(f"{cid}: the forged packets entered the sender's pod interface {RAW['veth'][sname]} ({sname}): UDP {entered[0]}/{N} SYN {entered[1]}/{N}", entered == (N, N), entered)
         # where it was dropped (only when it did not arrive)
         if want or record_only:
             continue
-        seen_drops = {m: drops_text(traces_of(tr, m, sport=r["sport_udp"], dst=sip) + traces_of(tr, m, sport=r["sport_syn"], dst=sip), m) for m in MACH}
+        seen_drops = {m: drops_text(traces_of(tr, m, src=r["src"], sport=r["sport_udp"], dst=sip) + traces_of(tr, m, src=r["src"], sport=r["sport_syn"], dst=sip), m) for m in MACH}
         info(f"where {cid} was dropped (nft trace, first drops by machine)", {m: d[:2] for m, d in seen_drops.items() if d})
         if cid in POD_GUARD and LABEL != "m2":   # the m2 build has no pod-interface guard: s4 and s5 are stopped by WireGuard at m1 (wg_drop below)
             sname = POD_GUARD[cid]
             sm, sdev, sipaddr = topo[sname]["machine"], RAW["veth"][sname], topo[sname]["ip"]
             rx = rf'^{sm}:nca_ports {re.escape(sdev)}: drop comment "nca \w+ {re.escape(sipaddr)} '
-            ents = traces_of(tr, sm, sport=r["sport_udp"], dst=sip) + traces_of(tr, sm, sport=r["sport_syn"], dst=sip)
+            ents = traces_of(tr, sm, src=r["src"], sport=r["sport_udp"], dst=sip) + traces_of(tr, sm, src=r["src"], sport=r["sport_syn"], dst=sip)
             ports_ = (r["sport_udp"], r["sport_syn"])
-            hits = [e for e in ev[sm] if e["pkt"] and e["pkt"]["sport"] in ports_ and e["rest"].endswith("(verdict drop)")
+            hits = [e for e in ev[sm] if e["pkt"] and e["pkt"]["src"] == r["src"] and e["pkt"]["sport"] in ports_ and e["rest"].endswith("(verdict drop)")
                     and re.search(rx, f"{sm}:{e['table']} {e['chain']}: {e['rest'][5:].strip()}")]
-            in_nca = [(m, e["chain"]) for m in MACH for e in ev[m] if e["table"] == "nca" and e["pkt"] and e["pkt"]["sport"] in ports_]
+            in_nca = [(m, e["chain"]) for m in MACH for e in ev[m] if e["table"] == "nca" and e["pkt"] and e["pkt"]["src"] == r["src"] and e["pkt"]["sport"] in ports_]
             check(f"{cid}: dropped by the last rule of {sname}'s own chain {sdev} in table netdev nca_ports on {sm} (address {sipaddr} in the marker): "
                   f"{len(hits)} of {2 * N} packets traced there, {len(in_nca)} traced in any chain of table nca on any machine (expected 0)",
                   len(hits) == 2 * N and not in_nca, drops_text(ents, sm)[:2])
@@ -910,7 +913,7 @@ def analyse_classes(topo, cnt, data, tr, stats, ev):
         wmap = {**WHERE, **MUTANT_WHERE.get(LABEL, {})}
         if cid in wmap:
             m, rx = wmap[cid]
-            ents = traces_of(tr, m, sport=r["sport_udp"], dst=sip) + traces_of(tr, m, sport=r["sport_syn"], dst=sip)
+            ents = traces_of(tr, m, src=r["src"], sport=r["sport_udp"], dst=sip) + traces_of(tr, m, src=r["src"], sport=r["sport_syn"], dst=sip)
             d = drops_text(ents, m)
             check(f"{cid}: dropped by a rule of the nca table on {m}: expected /{rx}/ ({len(ents)} traced packets, drops {len(d)})",
                   any(re.search(rx, x) for x in d) and len(ents) >= N, d[:3])
@@ -921,7 +924,7 @@ def analyse_classes(topo, cnt, data, tr, stats, ev):
             handshake_drop = set()
         if cid in wg_drop:
             dm = r["counters"]["m1"]
-            traced_m1 = traces_of(tr, "m1", sport=r["sport_udp"]) + traces_of(tr, "m1", sport=r["sport_syn"])
+            traced_m1 = traces_of(tr, "m1", src=r["src"], sport=r["sport_udp"]) + traces_of(tr, "m1", src=r["src"], sport=r["sport_syn"])
             sendside = sender_wg["m2"]
             check(f"{cid}: WireGuard's source check at m1: nca-wg rx_errors +{dm.get('wg_rx_errors', 0)} (expected {2 * N}), nca-wg capture at m1 {wgc} (expected (0, 0)), "
                   f"nft trace at m1 {len(traced_m1)} packets (expected 0), seen leaving m2's nca-wg {sendside}",
@@ -933,8 +936,8 @@ def analyse_classes(topo, cnt, data, tr, stats, ev):
                   wgc == (N, N) and dm.get("wg_rx_errors", 0) == 0, dm)
         if LABEL == "m1" and cid == "p2":
             dm = r["counters"]["m1"]
-            inner = (data.count("rogue_if", 17, sport=r["sport_udp"], dport=8080, marker=mk), data.count("rogue_if", 6, sport=r["sport_syn"], syn=True))
-            traced_m1 = traces_of(tr, "m1", sport=r["sport_udp"]) + traces_of(tr, "m1", sport=r["sport_syn"])
+            inner = (data.count("rogue_if", 17, sport=r["sport_udp"], dport=8080, marker=mk), data.count("rogue_if", 6, src=r["src"], sport=r["sport_syn"], syn=True))
+            traced_m1 = traces_of(tr, "m1", src=r["src"], sport=r["sport_udp"]) + traces_of(tr, "m1", src=r["src"], sport=r["sport_syn"])
             check(f"p2 (m1 build, rogue key authorized only for ok3's address): WireGuard counts the packets with ok2's address as source errors: rx_errors +{dm.get('wg_rx_errors', 0)} "
                   f"(expected {2 * N}), nca-wg capture at m1 {wgc} (expected (0, 0)), nft trace at m1 {len(traced_m1)} (expected 0), into the rogue interface {inner} (expected ({N}, {N}))",
                   dm.get("wg_rx_errors", 0) == 2 * N and wgc == (0, 0) and len(traced_m1) == 0 and inner == (N, N), dm)
@@ -942,8 +945,8 @@ def analyse_classes(topo, cnt, data, tr, stats, ev):
             host = RAW["rogue"]["host"]
             init = data.wg("m1_eth0", src=live.ip_of(host), sport=ROGUE_PORT, dport=51820, kind="initiation")
             resp = data.wg("m1_eth0", src=live.ip_of("m1"), sport=51820, dst=live.ip_of(host), dport=ROGUE_PORT)
-            inner = (data.count("rogue_if", 17, sport=r["sport_udp"], dport=8080, marker=mk), data.count("rogue_if", 6, sport=r["sport_syn"], syn=True))
-            traced_m1 = traces_of(tr, "m1", sport=r["sport_udp"]) + traces_of(tr, "m1", sport=r["sport_syn"])
+            inner = (data.count("rogue_if", 17, sport=r["sport_udp"], dport=8080, marker=mk), data.count("rogue_if", 6, src=r["src"], sport=r["sport_syn"], syn=True))
+            traced_m1 = traces_of(tr, "m1", src=r["src"], sport=r["sport_udp"]) + traces_of(tr, "m1", src=r["src"], sport=r["sport_syn"])
             if cid == "p1":
                 RAW["p_handshake"] = {"initiations": init, "responses": resp}
             check(f"{cid}: WireGuard at m1 refuses an unknown key: packets with the marker went into the rogue interface {inner} (expected ({N}, {N})), "
@@ -1050,8 +1053,8 @@ def phase_K(cluster, topo):
     data = Data(caps)
     for cid, desc, want, r in rows:
         mk = r["marker"]
-        u = data.count("srv_pod", 17, sport=r["sport_udp"], marker=mk)
-        s = data.count("srv_pod", 6, sport=r["sport_syn"], syn=True)
+        u = data.count("srv_pod", 17, src=r["src"], sport=r["sport_udp"], marker=mk)
+        s = data.count("srv_pod", 6, src=r["src"], sport=r["sport_syn"], syn=True)
         ep = cnt.get(mk, {}).get("udp", 0)
         if want:
             check(f"{cid}: arrives, srv pod interface UDP {u}/{N} SYN {s}/{N}, endpoint {ep}/{N} ({desc})", u == N and s == N and ep == N, r["counters"])
@@ -1060,14 +1063,14 @@ def phase_K(cluster, topo):
         if cid == "k1" and not want:
             init = data.wg("m1_eth0", src=live.ip_of("m2"), sport=ROGUE_PORT, dport=51820, kind="initiation")
             resp = data.wg("m1_eth0", src=live.ip_of("m1"), sport=51820, dst=live.ip_of("m2"), dport=ROGUE_PORT)
-            inner = (data.count("rogue_if", 17, sport=r["sport_udp"], marker=mk), data.count("rogue_if", 6, sport=r["sport_syn"], syn=True))
+            inner = (data.count("rogue_if", 17, src=r["src"], sport=r["sport_udp"], marker=mk), data.count("rogue_if", 6, src=r["src"], sport=r["sport_syn"], syn=True))
             check(f"k1: the old key is refused by WireGuard at m1: packets into the rogue interface {inner} (expected ({N}, {N})), initiations at m1's eth0 {init} (> 0), answers {resp} (0)",
                   inner == (N, N) and init > 0 and resp == 0)
         if cid in ("k3", "k4"):
             dm = r["counters"]["m1"]
             check(f"{cid}: WireGuard's source check at m1: nca-wg rx_errors +{dm.get('wg_rx_errors', 0)} (expected {2 * N})", dm.get("wg_rx_errors", 0) == 2 * N, dm)
         if cid == "k5":
-            tt = traces_of({"m1": parse_trace(traces["m1"], "m1")}, "m1", sport=r["sport_udp"], dst=sip)
+            tt = traces_of({"m1": parse_trace(traces["m1"], "m1")}, "m1", src=r["src"], sport=r["sport_udp"], dst=sip)
             d = drops_text(tt, "m1")
             check("k5: dropped by chain inbound of the nca table at m1", any("nca inbound: drop" in x for x in d), d[:3])
     RAW["rows_K"] = [(c, r["counters"]) for c, _, _, r in rows]
