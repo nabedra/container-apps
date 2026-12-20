@@ -16,7 +16,7 @@ Part A (apps ``a1`` scale 3 and ``a2`` scale 3, portless busybox workers that ex
   a1: stop; 3 identical redeploys; 1 redeploy with a changed ``env``; start.
   a2 (spec sentence "a fixed scale changes only by deploying a new value", not in the pass criteria): stop, redeploy with
   ``scale=2``, start.
-Part B (job ``c1``, ``schedule="1m"``, runs in parallel with part A): deploy, ``jobs.pause`` at once; an identical
+Part B (job ``c1``, ``schedule="1m"``, run after part A: a job deploy moves the cluster revision that part A compares): deploy, ``jobs.pause`` at once; an identical
 redeploy before the first occurrence; a redeploy with ``timeout`` changed ("1h" -> "30m") before the second; three
 occurrences (B1, B2, B3) pass with no run; ``jobs.resume`` between B3 and B4; the next occurrence is B4.
 
@@ -635,8 +635,8 @@ def main():
     ta = threading.Thread(target=guarded, args=("A", part_a, rng_a, holder))
     tb = threading.Thread(target=guarded, args=("B", part_b, rng_b))
     ta.start()
+    ta.join()  # one part after the other: a deploy of part B moves the cluster revision that part A compares
     tb.start()
-    ta.join()
     tb.join()
 
     ps, ev = fetch_raw()
