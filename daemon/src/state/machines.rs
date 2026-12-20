@@ -173,6 +173,8 @@ pub(crate) fn register(
             db::i(ctx.idx)
         ],
     )?;
+    // (1.2.3) A machine that joins here (the first) is metered from here.
+    super::usage::meter_machines(ctx)?;
     if let Some(key) = recipient_key {
         if hex::decode(key).is_ok_and(|bytes| bytes.len() == 32) {
             let taken: bool = ctx.c.query_row(
@@ -307,7 +309,23 @@ pub(crate) fn set_state(
     if m == before {
         return Ok(Outcome::Ignored);
     }
+    // (1.2.3) Capacity is metered under the old labels up to here (the machine's records are
+    // cut here), and a machine that joins is metered from here.
+    let metered = m.joined != before.joined || m.info.labels != before.info.labels;
+    if metered {
+        super::usage::meter_machines(ctx)?;
+        super::usage::relabeled(
+            ctx,
+            "machine",
+            &id.to_string(),
+            &before.info.labels,
+            &m.info.labels,
+        )?;
+    }
     db::update_machine(ctx.c, &m, ctx.idx)?;
+    if metered {
+        super::usage::meter_machines(ctx)?;
+    }
     if m.joined != before.joined {
         wake_authorization(ctx)?;
     }
@@ -420,6 +438,8 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
     )?;
     // (1.1.0, P10) Everything the machine metered ends now (the leader fills up to here).
     super::usage::machine_removed(ctx, id, &allocs)?;
+    // (1.2.3) Its capacity is metered up to here.
+    super::usage::meter_machines(ctx)?;
     ctx.c.execute(
         "INSERT OR IGNORE INTO retired_overlay_key (public_key) SELECT public_key FROM machine_overlay WHERE machine = ?1",
         [id.to_string()],
@@ -522,6 +542,8 @@ pub(crate) fn update_facts(
     if m == before {
         return Ok(Outcome::Ignored);
     }
+    // (1.2.3) The old capacity is metered up to here.
+    super::usage::meter_machines(ctx)?;
     db::update_machine(ctx.c, &m, ctx.idx)?;
     Ok(Outcome::Done)
 }

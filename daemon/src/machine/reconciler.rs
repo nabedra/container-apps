@@ -1280,7 +1280,6 @@ async fn start_cached_wave(
 /// the guard that keeps a restart from racing the removal.
 struct Stopping {
     task: Id,
-    key: Option<AllocKey>,
     listed_stopping: Option<AllocKey>,
     /// The pod address, for dropping its neighbour entry once the container is gone.
     ip: Option<std::net::Ipv4Addr>,
@@ -1495,7 +1494,7 @@ async fn begin_removals(
             .and_then(|c| c.ip)
             .or(alloc.as_ref().map(|a| a.record.ip));
         let task = {
-            let (ctx, id, key) = (ctx.clone(), id.clone(), key.clone());
+            let (ctx, id) = (ctx.clone(), id.clone());
             stops.tasks.spawn(async move {
                 let result =
                     stop_container(&ctx, &id, key.as_ref(), graceful, running, &lifecycle).await;
@@ -1507,7 +1506,6 @@ async fn begin_removals(
             id,
             Stopping {
                 task: task.id(),
-                key,
                 listed_stopping,
                 ip,
                 _guard: guard,
@@ -1552,10 +1550,6 @@ async fn finish_stop(
     match result {
         Ok(unreleased) => {
             volumes.removed(ctx, &id.0);
-            // (1.1.0, P10) The pod stopped: its usage meter ends now.
-            if let Some(k) = &stop.key {
-                super::usage::pod_removed(ctx, k);
-            }
             if let Some(k) = &stop.listed_stopping {
                 match unreleased {
                     // Not confirmed while its disk is mounted: the allocation stays

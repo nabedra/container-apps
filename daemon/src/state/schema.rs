@@ -366,11 +366,20 @@ CREATE TABLE IF NOT EXISTS usage_report (machine TEXT PRIMARY KEY, seq INTEGER N
 CREATE TABLE IF NOT EXISTS usage_webhook (id INTEGER PRIMARY KEY CHECK (id = 1), url TEXT NOT NULL,
                          secret TEXT NOT NULL, every_ms INTEGER NOT NULL, split_by TEXT, since INTEGER NOT NULL,
                          sealed_at INTEGER, last_error TEXT, last_ack_at INTEGER, failing_since INTEGER);
--- (1.2.3) One row per record key (`usage::seal`): `through` is the end of its last record (the start
--- of its next), `busy_seq` the undelivered batch that holds it.
+-- (1.2.3) One row per record key (`usage::seal`): `through` is the end of its last record, `busy_seq`
+-- the undelivered batch that holds it. A resource's next record starts at the largest `through` of
+-- its keys, and it gets none while any of its keys is in an undelivered batch.
 CREATE TABLE IF NOT EXISTS usage_key (kind TEXT NOT NULL, resource_id TEXT NOT NULL, labels TEXT NOT NULL,
                          machine_labels TEXT NOT NULL, through INTEGER NOT NULL, busy_seq INTEGER,
                          PRIMARY KEY (kind, resource_id, labels, machine_labels));
+-- (1.2.3) While a UsageWebhook is deployed, the labels of an app or cron (or the machine labels of a
+-- machine) from `at` (cluster clock; the row at 0 holds those before the first change): where its
+-- records are cut (`usage::seal`). Trimmed to what the next records need.
+CREATE TABLE IF NOT EXISTS usage_labels (kind TEXT NOT NULL, resource_id TEXT NOT NULL, at INTEGER NOT NULL,
+                         labels TEXT NOT NULL, PRIMARY KEY (kind, resource_id, at));
+-- (1.2.3) Up to when each joined machine's allocatable capacity is metered (apply meters it at
+-- every seal and just before every change of the machine, `state::usage::meter_machines`).
+CREATE TABLE IF NOT EXISTS usage_machine (machine TEXT PRIMARY KEY, at INTEGER NOT NULL);
 -- (1.2.3) Sealed, undelivered batches: the exact bytes every attempt sends.
 CREATE TABLE IF NOT EXISTS usage_outbox (seq INTEGER PRIMARY KEY, split TEXT, body BLOB NOT NULL,
                          sealed_at INTEGER NOT NULL);

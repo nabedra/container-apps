@@ -118,8 +118,7 @@ fn with_inbox<R>(state: &crate::state::StateReader, f: impl FnOnce(&mut Inbox) -
 }
 
 /// The answer to a usage report: the sequence the cluster has committed for the machine, and
-/// the committed stops of its allocations the cluster released without the machine
-/// confirming it.
+/// the committed stops of its released allocations the machine has not reconciled yet.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ReportAck {
     pub committed_seq: u64,
@@ -127,12 +126,13 @@ pub struct ReportAck {
     pub stops: Vec<UsageStop>,
 }
 
-/// An allocation of the reporting machine that the cluster released while the machine was
-/// unreachable (or before it acknowledged the placement): its reserved time ends at `stop_ms`
-/// (leader wall clock). The cluster takes no report of the machine until the report carries
-/// that meter closed with `UsageMeter::stop == Some(stop_ms)`, so time the machine metered
-/// after the committed stop (it was cut off, or restarted and settled across its outage) is
-/// never committed. Used usage stays what the machine measured.
+/// An allocation of the reporting machine that the cluster released: its reserved time ends at
+/// `stop_ms` (leader wall clock), the commit that marked it stopped, whether or not the machine
+/// confirmed it. The cluster takes no report of the machine until the report carries that
+/// meter closed with `UsageMeter::stop == Some(stop_ms)`, so time the machine metered after
+/// the committed stop (it saw the release late, was cut off, or restarted and settled across
+/// its outage) is never committed, and time up to it is. Used usage stays what the machine
+/// measured.
 ///
 /// A machine that has no such meter (it never saw the placement, died before it opened or
 /// persisted the meter, or lost its `usage.db`) charges the reserved time from `from_ms` (where

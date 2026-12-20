@@ -378,6 +378,38 @@ pub(crate) fn blocked(
     Ok(None)
 }
 
+/// (1.2.3) Why run `run`, which holds no allocation, waits when a label quota holds its next
+/// attempt back: the reason of a pending pod with the quota's text appended (CONTRACT.md,
+/// "Quotas"), as the job pass decides it (`jobs::place_run`). `None` when no quota holds it.
+pub(crate) fn run_reason(c: &Connection, run: &str) -> Result<Option<String>> {
+    if !any_quota(c)? {
+        return Ok(None);
+    }
+    let row: Option<(String, String)> = c
+        .prepare_cached("SELECT app, job FROM run WHERE id = ?1")?
+        .query_row([run], |r| Ok((r.get(0)?, r.get(1)?)))
+        .optional()?;
+    let Some((app, job)) = row else {
+        return Ok(None);
+    };
+    let instance = InstanceId::new(app.clone(), format!("{job}.{run}"), 0);
+    // An attempt that holds an allocation is placed: nothing holds it back.
+    let prefix = format!("{app}/{job}.{run}/");
+    let placed: bool = c
+        .prepare_cached(
+            "SELECT EXISTS (SELECT 1 FROM allocation WHERE substr(instance, 1, length(?1)) = ?1)",
+        )?
+        .query_row([&prefix], |r| r.get(0))?;
+    if placed {
+        return Ok(None);
+    }
+    let Some(spec) = super::jobs::attempt_job(c, &app, &job, run)? else {
+        return Ok(None);
+    };
+    Ok(blocked(c, &instance, &need(spec.resources.as_ref()))?
+        .map(|why| format!("waiting to be placed on a machine; {why}")))
+}
+
 /// The apply check of a new allocation: [`blocked`] is a conflict.
 pub(crate) fn check(c: &Connection, instance: &InstanceId, need: &Held) -> Result<()> {
     match blocked(c, instance, need)? {
