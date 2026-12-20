@@ -19,8 +19,10 @@
 
 pub mod args;
 mod cert;
+mod quota; // 1.2.3
 
 pub use cert::cert;
+pub use quota::{quota, quotas};
 
 use crate::api::client::{self, ApiKey, Client, Context, Contexts, encode, with_query};
 use crate::{Error, ErrorCode, Result};

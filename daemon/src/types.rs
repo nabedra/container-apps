@@ -690,6 +690,21 @@ pub enum Command {
         days: u32,
     },
     // end of 1.2.1 commands
+    // 1.2.3 label quotas (`state/quota.rs`)
+    /// Replaces the whole quota of the label pair `key=value` (`value` `*`: every value of the
+    /// key without its own); `None` is unlimited.
+    SetQuota {
+        key: String,
+        value: String,
+        cpu_milli: Option<u64>,
+        memory_bytes: Option<u64>,
+        pods: Option<u64>,
+    },
+    /// Answers [`Outcome::Applied`]: whether a quota was removed.
+    RemoveQuota {
+        key: String,
+        value: String,
+    },
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in
     /// order, and a rejected one changes nothing while the others still apply. Answers
@@ -1605,6 +1620,8 @@ pub enum WakeResult {
     Expired,
     /// No such app, or its scale is not `Autoscale` with `min == 0`.
     NotWakeable,
+    /// (1.2.3) One more pod would take a label group of the app over its quota.
+    OverQuota,
 }
 
 /// Operator state of a machine (rule "Machine state"). Removal deletes the row.

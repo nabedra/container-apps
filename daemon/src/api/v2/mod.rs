@@ -38,6 +38,8 @@ pub mod usage_webhook; // 1.2.3
 pub mod volumes; // P7
 pub mod webhooks; // P5
 
+pub mod quotas; // 1.2.3 label quotas and the billing scope
+
 use super::ApiContext;
 use super::http::{self, ApiError, ApiResult, Caller, ConnInfo};
 use crate::auth::Principal;
@@ -137,6 +139,12 @@ pub fn router(ctx: ApiContext) -> Router {
         .route(
             "/v3/certificates/{id}",
             get(certificates::get).delete(certificates::remove),
+        )
+        // 1.2.3 label quotas
+        .route("/v3/quotas", get(quotas::list))
+        .route(
+            "/v3/quotas/{key}/{value}",
+            get(quotas::get).put(quotas::put).delete(quotas::remove),
         )
         // §11.10 crons and runs
         .route("/v3/jobs", get(crons::list))
@@ -466,6 +474,7 @@ async fn authenticate(
         None => format!("{method} {template}"),
     });
     let bearer = http::bearer(req.headers())?;
+    let target_verb = target.verb.clone();
     req.extensions_mut().insert(target);
 
     if gate == Gate::Local {
@@ -554,6 +563,14 @@ async fn authenticate(
         state.read(|c| {
             crate::v3::authorize_route(c, &caller.token_id(), req.method().as_str(), &path)
         })?;
+    } else if caller_scope == Scope::Billing {
+        // 1.2.3: a billing key calls the routes of its own list only, whatever their gate.
+        if !quotas::billing_allows(req.method(), &template, target_verb.as_deref()) {
+            return Err(Error::forbidden(format!(
+                "scope billing cannot call {} {template}",
+                req.method()
+            )));
+        }
     } else if !gate.allows(caller_scope) {
         return Err(Error::forbidden(format!(
             "scope {} cannot call {} {template}",

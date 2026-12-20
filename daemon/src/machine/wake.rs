@@ -8,9 +8,10 @@
 //! - `204` once the route has a ready pod in the set this machine's proxy last loaded; Caddy
 //!   then proxies the original request to it;
 //! - `503` with `Retry-After: 5` and `app is stopped` (a stopped app, or one expired by
-//!   `max_runtime`), `no ready upstream` (an app a request does not wake), or `app is
-//!   starting` (no ready pod within [`WAKE_WAIT`]; the pod keeps starting, so a retry is
-//!   served).
+//!   `max_runtime`), `no ready upstream` (an app a request does not wake), `app is at its
+//!   quota` (1.2.3: one more pod would take a label group of the app over its quota, so no pod
+//!   starts), or `app is starting` (no ready pod within [`WAKE_WAIT`]; the pod keeps starting,
+//!   so a retry is served).
 //!
 //! To start a pod the listener asks a voter (`POST /peer/v1/wake`), which proposes `WakeApp`:
 //! one call per app at a time, which later requests join; the apply starts a pod only from zero,
@@ -177,6 +178,10 @@ async fn wake(State(ctx): State<MachineContext>, Path(name): Path<String>) -> Re
                 "wake call"
             );
             return unavailable("no ready upstream");
+        }
+        Ok(WakeResult::OverQuota) => {
+            tracing::info!(app, route = route_name, outcome = "over quota", "wake call");
+            return unavailable("app is at its quota");
         }
         Ok(WakeResult::Started | WakeResult::Running) => {}
         Err(e) => {

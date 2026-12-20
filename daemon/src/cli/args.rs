@@ -101,6 +101,12 @@ pub enum Command {
     Apps(LabelArgs),
     #[command(subcommand)]
     App(AppCmd),
+    // ── Quotas ──
+    /// The label quota of one label pair: what its apps and jobs may hold.
+    #[command(subcommand)]
+    Quota(QuotaCmd),
+    /// List label quotas.
+    Quotas,
     /// Apply a v3 JSON batch with a resources array.
     Deploy(DeployArgs),
     /// List jobs.
@@ -306,6 +312,36 @@ pub struct LabelArgs {
     pub labels: Vec<String>,
 }
 
+/// `nca quota`: one label pair `KEY=VALUE`; the value `*` is every value of the key without a
+/// quota of its own.
+#[derive(Subcommand, Debug)]
+pub enum QuotaCmd {
+    /// Replace the quota of a label pair; a limit left out is unlimited.
+    Set {
+        #[arg(value_name = "KEY=VALUE")]
+        selector: String,
+        /// CPU cores, counted at each pod's max_cpu, e.g. 8 or 0.5.
+        #[arg(long)]
+        cpu: Option<f64>,
+        /// Memory, counted at each pod's max_memory, e.g. 32Gi.
+        #[arg(long)]
+        memory: Option<String>,
+        /// Number of pods.
+        #[arg(long)]
+        pods: Option<u64>,
+    },
+    /// The limits in force for a label pair and what its apps and jobs hold now.
+    Get {
+        #[arg(value_name = "KEY=VALUE")]
+        selector: String,
+    },
+    /// Remove the quota of a label pair.
+    Remove {
+        #[arg(value_name = "KEY=VALUE")]
+        selector: String,
+    },
+}
+
 #[derive(Args, Debug)]
 pub struct MachinesArgs {
     #[command(flatten)]
@@ -495,6 +531,8 @@ pub enum TokenScope {
     Read,
     Infrastructure,
     Deploy,
+    /// Quotas, usage webhook status, app list, stop and start: for a billing receiver.
+    Billing,
 }
 
 impl TokenScope {
@@ -504,6 +542,7 @@ impl TokenScope {
             TokenScope::Read => "read",
             TokenScope::Infrastructure => "infrastructure",
             TokenScope::Deploy => "deploy",
+            TokenScope::Billing => "billing",
         }
     }
 }

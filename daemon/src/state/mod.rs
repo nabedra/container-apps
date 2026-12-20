@@ -50,6 +50,7 @@ mod decl_webhook; // P5b
 mod deploy; // P2
 pub mod drain; // P6
 pub mod handlers; // P8
+pub mod quota; // 1.2.3 label quotas
 pub mod rollout; // P3
 pub mod shortage; // P6
 pub mod tokens; // P1
@@ -980,6 +981,10 @@ pub struct ClusterSnapshot {
     /// member that stopped acknowledging the leader).
     #[serde(default)]
     pub suspected: std::collections::BTreeSet<MachineId>,
+    /// (1.2.3) Label quotas, the labels of the workloads they bound and what each group holds
+    /// (`quota::QuotaBook`); empty when no quota exists.
+    #[serde(default)]
+    pub quotas: quota::QuotaBook,
 }
 
 /// A job run the jobs pass still drives.

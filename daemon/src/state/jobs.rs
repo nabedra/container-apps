@@ -941,6 +941,12 @@ pub(crate) fn record_attempt(
                 if let Some(a) = &app_spec {
                     alloc::check_quota(ctx.c, a, &instance, qty)?;
                 }
+                // 1.2.3: the label quotas of the run's cron or app (`state::quota`).
+                super::quota::check(
+                    ctx.c,
+                    &instance,
+                    &super::quota::need(spec.resources.as_ref()),
+                )?;
                 // (1.1.0, P4) A cron's image must support the machine's architecture, and
                 // its attempt gets the cron's own secrets at their current versions.
                 // (COR-217) Both as the run pinned them at its creation.
