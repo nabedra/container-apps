@@ -113,3 +113,7 @@ bash reanalyse.sh docs/testing/1.2.2-backlog/evidence/assets/EDGE-305/rerun/prod
 ```
 
 The driver is `drive.py`, the expectations are in the docstring of `analyse.py`. `up.sh` needs `sudo` for `losetup` and bpftrace.
+
+## Verdict
+
+PASS on the second attempt. The first attempt, on `nca-99c364ed`, failed; the fix is #386, which refuses a disk that holds data but no filesystem the machine recognizes and reports the pod as waiting on its mount. On `nca-9aa443fe`, 30 of 30 checks held: no disk that already had a filesystem or data was formatted, its bytes were unchanged, and the pod stayed pending with the message that names the device. The control that forces `mkfs` fails as the record names.
