@@ -1,0 +1,52 @@
+table inet nca_meter {
+	set rx_outside {
+		type ipv4_addr
+		size 65536
+		flags dynamic
+		elements = { 100.64.2.2 counter packets 142 bytes 9248, 100.64.2.3 counter packets 140 bytes 9114 }
+	}
+
+	set tx_outside {
+		type ipv4_addr
+		size 65536
+		flags dynamic
+		elements = { 100.64.2.2 counter packets 102 bytes 8278, 100.64.2.3 counter packets 100 bytes 8160 }
+	}
+
+	set tx_pods {
+		type ipv4_addr
+		size 65536
+		flags dynamic
+		elements = { 100.64.2.2 counter packets 1219 bytes 52492296 }
+	}
+
+	chain sent {
+		ip daddr 100.64.0.0/10 ip daddr & 0.0.0.255 != 0.0.0.1 update @tx_pods { ip saddr counter } return
+		update @tx_outside { ip saddr counter }
+	}
+
+	chain received {
+		ip saddr 100.64.0.0/10 ip saddr & 0.0.0.255 != 0.0.0.1 return
+		update @rx_outside { ip daddr counter }
+	}
+
+	chain forward {
+		type filter hook forward priority filter + 10; policy accept;
+		ip saddr 100.64.2.0/24 ip saddr != 100.64.2.1 jump sent
+		ip daddr 100.64.2.0/24 ip daddr != 100.64.2.1 jump received
+	}
+
+	chain input {
+		type filter hook input priority filter + 10; policy accept;
+		ip saddr 100.64.2.0/24 ip saddr != 100.64.2.1 jump sent
+	}
+
+	chain output {
+		type filter hook output priority filter + 10; policy accept;
+		ip daddr 100.64.2.0/24 ip daddr != 100.64.2.1 jump received
+	}
+
+	chain fingerprint {
+		accept comment "nca 5d30b5323ff22bfc"
+	}
+}

@@ -1,0 +1,12 @@
+table inet nca_meter {
+	chain sent {
+		ip daddr 0.0.0.0/0 update @tx_pods { ip saddr counter } return
+		update @tx_outside { ip saddr counter }
+	}
+}
+table inet nca_meter {
+	chain received {
+		ip saddr 0.0.0.0/0 return
+		update @rx_outside { ip daddr counter }
+	}
+}
