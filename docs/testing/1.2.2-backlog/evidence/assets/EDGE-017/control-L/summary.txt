@@ -1,0 +1,18 @@
+expectations judged: 19, failing: 13
+  L1: 2 ok, 8 failing
+  L2: 2 ok, 5 failing
+  S: 2 ok, 0 failing
+failing:
+  L1 L1a [socket] nca app rollback e17-solo 999: exits non-zero
+  L1 L1a [socket] nca app rollback e17-solo 999: stderr 'error: not_found: ...', stdout empty
+  L2 L1a [socket] nca app rollback e17-solo 999: history, apps.get, events, pod and stored state unchanged
+  L1 L1b [remote] nca app rollback e17-solo 999: exits non-zero
+  L1 L1b [remote] nca app rollback e17-solo 999: stderr 'error: not_found: ...', stdout empty
+  L2 L1b [remote] nca app rollback e17-solo 999: history, apps.get, events, pod and stored state unchanged
+  L1 L1c [socket] nca app rollback e17-solo 999 --if-version <matching>: exits non-zero
+  L1 L1c [socket] nca app rollback e17-solo 999 --if-version <matching>: stderr 'error: not_found: ...', stdout empty
+  L2 L1c [socket] nca app rollback e17-solo 999 --if-version <matching>: history, apps.get, events, pod and stored state unchanged
+  L1 L1d [remote] nca app rollback e17-solo 999 --if-version <matching>: exits non-zero
+  L1 L1d [remote] nca app rollback e17-solo 999 --if-version <matching>: stderr 'error: not_found: ...', stdout empty
+  L2 L1d [remote] nca app rollback e17-solo 999 --if-version <matching>: history, apps.get, events, pod and stored state unchanged
+  L2 whole window: snapshot equal to the one before the first call

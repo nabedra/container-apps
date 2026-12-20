@@ -1,0 +1,33 @@
+[    0.0s load 3.49 5.19 5.74] info start {"mode": "product", "uptime": "18:49:16 up 19:32,  1 user,  load average: 3.49, 5.19, 5.74"}
+[    0.1s load 3.49 5.19 5.74] info cluster {"voters": ["0000000000000001"], "leader": "0000000000000001"}
+[    0.1s load 3.49 5.19 5.74] ok   [S] setup: the cluster has exactly 1 voter  [['0000000000000001']]
+[    3.0s load 3.53 5.17 5.73] info deploy {"v": "a", "action": "created", "revision": 1, "settle_seconds": 2.8}
+[   17.1s load 3.21 5.05 5.68] info deploy {"v": "b", "action": "updated", "revision": 2, "settle_seconds": 14.1}
+[   30.4s load 2.93 4.90 5.62] info deploy {"v": "c", "action": "updated", "revision": 3, "settle_seconds": 13.4}
+[   33.6s load 2.69 4.82 5.59] ok   [S] setup: apps.history has 3 revisions, newest < 998  [[3, 2, 1]]
+[   33.8s load 2.69 4.82 5.59] ok   [L1] L1a [socket] nca app rollback e17-solo 999: exits non-zero  [rc=1 in 0.05 s]
+[   33.8s load 2.69 4.82 5.59] ok   [L1] L1a [socket] nca app rollback e17-solo 999: stderr 'error: not_found: ...', stdout empty  [stderr='error: not_found: revision 999 of app "e17-solo" not found (request req_00cae25191ad4d838ad276328217' stdout='']
+[   33.8s load 2.69 4.82 5.59] ok   [L2] L1a [socket] nca app rollback e17-solo 999: history, apps.get, events, pod and stored state unchanged  [history ids [3, 2, 1] events [19, 19]]
+[   33.9s load 2.69 4.82 5.59] ok   [L1] L1b [remote] nca app rollback e17-solo 999: exits non-zero  [rc=1 in 0.01 s]
+[   33.9s load 2.69 4.82 5.59] ok   [L1] L1b [remote] nca app rollback e17-solo 999: stderr 'error: not_found: ...', stdout empty  [stderr='error: not_found: revision 999 of app "e17-solo" not found (request req_a5b0a080a64f4782a2b5822aae6e' stdout='']
+[   33.9s load 2.69 4.82 5.59] ok   [L2] L1b [remote] nca app rollback e17-solo 999: history, apps.get, events, pod and stored state unchanged  [history ids [3, 2, 1] events [19, 19]]
+[   34.1s load 2.69 4.82 5.59] ok   [L1] L1c [socket] nca app rollback e17-solo 999 --if-version <matching>: exits non-zero  [rc=1 in 0.05 s]
+[   34.1s load 2.69 4.82 5.59] ok   [L1] L1c [socket] nca app rollback e17-solo 999 --if-version <matching>: stderr 'error: not_found: ...', stdout empty  [stderr='error: not_found: revision 999 of app "e17-solo" not found (request req_233d40d6b359496896bc9f99a378' stdout='']
+[   34.1s load 2.69 4.82 5.59] ok   [L2] L1c [socket] nca app rollback e17-solo 999 --if-version <matching>: history, apps.get, events, pod and stored state unchanged  [history ids [3, 2, 1] events [19, 19]]
+[   34.2s load 2.69 4.82 5.59] ok   [L1] L1d [remote] nca app rollback e17-solo 999 --if-version <matching>: exits non-zero  [rc=1 in 0.01 s]
+[   34.2s load 2.69 4.82 5.59] ok   [L1] L1d [remote] nca app rollback e17-solo 999 --if-version <matching>: stderr 'error: not_found: ...', stdout empty  [stderr='error: not_found: revision 999 of app "e17-solo" not found (request req_5ba6ea819a1740c4a2cc53735866' stdout='']
+[   34.2s load 2.69 4.82 5.59] ok   [L2] L1d [remote] nca app rollback e17-solo 999 --if-version <matching>: history, apps.get, events, pod and stored state unchanged  [history ids [3, 2, 1] events [19, 19]]
+[   34.4s load 2.69 4.82 5.59] ok   [L1] L3 [socket] nca app rollback e17-solo 0: exits non-zero  [rc=1 in 0.05 s]
+[   34.4s load 2.69 4.82 5.59] ok   [L1] L3 [socket] nca app rollback e17-solo 0: stderr 'error: not_found: ...', stdout empty  [stderr='error: not_found: revision 0 of app "e17-solo" not found (request req_c841c23abc624be2844f75f2d4102d' stdout='']
+[   34.4s load 2.69 4.82 5.59] ok   [L2] L3 [socket] nca app rollback e17-solo 0: history, apps.get, events, pod and stored state unchanged  [history ids [3, 2, 1] events [19, 19]]
+[   34.5s load 2.69 4.82 5.59] ok   [L2] whole window: snapshot equal to the one before the first call  [history [3, 2, 1]]
+[   34.9s load 2.69 4.82 5.59] ok   [L2] m1: 0 container lifecycle events in the window (1 s)  [0 container events, 0 lifecycle: []]
+[   34.9s load 2.69 4.82 5.59] info window {"t0": 1797792590.4164486, "t1": 1797792591.2124753, "uptime_end": "18:49:51 up 19:33,  1 user,  load average: 2.69, 4.82, 5.59"}
+[   34.9s load 2.69 4.82 5.59] info end {"uptime": "18:49:51 up 19:33,  1 user,  load average: 2.69, 4.82, 5.59", "mode": "product"}
+[   34.9s load 2.69 4.82 5.59] 
+expectations judged: 19, failing: 0
+  L1: 10 ok, 0 failing
+  L2: 7 ok, 0 failing
+  S: 2 ok, 0 failing
+failing:
+exit 0
