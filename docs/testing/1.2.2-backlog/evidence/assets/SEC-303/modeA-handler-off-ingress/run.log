@@ -1,0 +1,44 @@
+16:34:50 SEC-303 run; commit f001387dab44cb36c6052d041c6c0ce46b6678f0 binary /home/dev/nca123/rel/nca-2b0f1eaa load 18.44
+16:34:50 uptime at start: 16:34:50 up 17:18,  1 user,  load average: 18.44, 13.07, 7.55
+16:34:51 phase init load 18.44
+16:34:51 setup: machines ['m1', 'm2', 'm3', 'm4'] load 18.44
+16:35:33 m2 Python 3.13.5 
+16:35:33 m4 Python 3.13.5 
+16:35:33 m3 Python 3.13.5 
+16:35:34 m3 counters-ok 1 /usr/bin/tcpdump 
+16:35:34 m4 counters-ok 1 /usr/bin/tcpdump 
+16:35:34 m2 counters-ok 1 /usr/bin/tcpdump 
+16:35:38 m1 Python 3.13.5 
+16:35:39 m1 counters-ok 1 /usr/bin/tcpdump 
+16:35:44 docker build rc 0 sha256:3be96f60b45fbdcbf106e4bec49d6c77d03fa5834d59cc1e02c523de49579601
+16:35:45 docker push rc 0 127.0.0.1:32791/live/sec303:1
+16:35:57 m1 pull 172.31.248.29:5000/live/sec303:1 
+16:36:04 m2 pull 172.31.248.29:5000/live/sec303:1 
+16:36:12 m3 pull 172.31.248.29:5000/live/sec303:1 
+16:36:19 m4 pull 172.31.248.29:5000/live/sec303:1 
+16:36:19 machine ids {'m1': '0000000000000001', 'm4': '0000000000000002', 'm2': '0000000000000003', 'm3': '0000000000000004'}
+16:36:19 label m1 o 0 
+16:36:19 label m2 o 0 
+16:36:19 label m3 a 0 
+16:36:20 label m4 a 0 
+16:36:21 metadata service mode A: [('m1', 0, 'service skipped in mode A: port 80 is held by the ingress proxy'), ('m2', 0, 'service skipped in mode A: port 80 is held by the ingress proxy'), ('m3', 0, 'service up in mode A'), ('m4', 0, 'service up in mode A')]
+16:36:22 deploy main: rc 0 
+16:36:23 deploy need: rc 0 
+16:36:25 app pod m4 100.64.1.2 nca-s303app-main-0-g1
+16:36:59 handler pod m1 100.64.0.2 nca-_crons-s303hand.hr-995919355ba2433a-1-g1
+16:37:00 pods at init: [('evt', 'm3', '100.64.3.2'), ('handler', 'm1', '100.64.0.2'), ('app', 'm4', '100.64.1.2')]
+16:37:08 phase P load 31.36
+16:37:40 drain m3 rc 0 {   "deadline": 1797784809543,   "machine_id": "0000000000000004",   "message": null,   "reason": null,   "state": "completed",   "termination_remaining_ms": 0,   "worker_count": 1 } 
+16:40:26 drain m1 rc 0 {   "deadline": 1797784842575,   "machine_id": "0000000000000001",   "message": null,   "reason": null,   "state": "completed",   "termination_remaining_ms": 0,   "worker_count": 1 } 
+16:40:28 m1: listeners on :80 / proxy containers: 1 / 2
+16:40:29 m2: listeners on :80 / proxy containers: 1 / 2
+16:40:29 m3: listeners on :80 / proxy containers: 3 / 0
+16:40:29 m4: listeners on :80 / proxy containers: 3 / 0
+16:40:30 machines (state, ingress): [('172.31.248.11', 'draining', True), ('172.31.248.14', 'active', False), ('172.31.248.12', 'active', True), ('172.31.248.13', 'draining', False)]
+16:40:31 pods at P: [('handler', 'm4', '100.64.1.3'), ('app', 'm4', '100.64.1.2')]
+16:40:39 phase A load 45.93
+16:40:42 cron trigger rc 0 
+16:41:58 pods at A.end: [('handler', 'm4', '100.64.1.3'), ('app', 'm4', '100.64.1.2')]
+16:41:59 uptime at end: 16:41:59 up 17:25,  1 user,  load average: 41.83, 36.66, 20.82
+16:42:02 collected into /home/dev/nca123/t16/.run/out-modeA
+16:42:03 explain: 0 failed attempts of handler pods
