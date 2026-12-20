@@ -93,3 +93,63 @@ No result of the development runs is used. Each change, with its reason:
 9. A drain keeps the machine in state `draining` (there is no undrain): D1 and D2 run on the one cluster in this order, so after
    D1 the other pool machine is the only one left for the app.
 10. Control (N1): the daemon with the mutation runs the same check, phases `init`, `B1` and `RO` (the leak is what is asked), not all phases.
+
+# Second attempt: binary `nca-2b0f1eaa` (sha256 starts `98e439d5`), source commit `2b0f1eaa`
+
+Everything above stays as it was written for the first attempt (binary `nca-468cc045`). This section was written before the
+second attempt's run. The expectations H1, A1, C1, S1, S2, E1, E2, P1, P2, R1, D1, D2, L1, L2, T1 and N1 are the same, word
+for word, with the same bounds (60 s windows, a 4 s client timeout, an attempt of 5 s or more is a failure, 0 failures for
+the handler). Nothing is loosened. The cases the first attempt added beyond the record stay: the second link-local address
+169.254.169.253 (L1), the IPv6 address (L2), the pod of an ordinary event job (reported apart), the pod of another app (T1),
+the first second after a daemon restart (P1, R1, early loop) and the forwarded placement (mode B).
+
+## What the fixed product documents (docs/api/v3.md:429, `daemon/src/net/policy.rs`, `link_local_rule`)
+
+A pod of the machine reaches no address of 169.254.0.0/16 (a connection is refused with `reject with icmpx type
+admin-prohibited`); the one exception is the pod of a handler run, which reaches 169.254.169.254 and no other address of the
+range. The rule is in the `forward` chain (after `ip saddr != {block} accept`) and in the `input` chain, and the start-up
+table `nca_boot`, loaded before the first view, has it too, with no exception (`render_startup`: "No view yet, so no handler
+run: the whole link-local range is refused"). The exception is the set `ip saddr . ip daddr != { <handler address> . 169.254.169.254 }`.
+
+## Changes of the check script, each with its reason
+
+1. Binary and control: `run.sh` uses `nca-2b0f1eaa`; the control is built from `allow-all-imds.patch` on `2b0f1eaa`. Reason:
+   the product changed. The patch is the same one line (`is_handler_run(..)` replaced by `true`); the set it fills is now the
+   exception of both chains.
+2. Mode A (the record's literal setup: the addresses on a dummy interface in the machine's own namespace) is now judged for
+   the pods that must be blocked, with the same bounds as mode B: A1 and C1 (0 sentinels or tokens, every attempt within 5 s)
+   and S1 (0 requests in the service log from app or cron pod addresses) for window A. Reason: the first attempt could not
+   judge it because the `input` chain had no rule; the documented answer now covers it (rule 2 of the task: the rule is in the
+   `input` chain). The analysis printed these numbers for window A before and judged only mode B.
+3. H1 in mode A is judged only when the handler pod runs on a machine that serves the fake service (`m3`, `m4`). On `m1` and
+   `m2` the ingress proxy holds `:80` on every address of the machine, so the service cannot run there; a handler on these
+   machines meets the proxy and not the service. Placement of an infrastructure job is not chosen by the harness. The machine of the
+   handler pod in window A is printed; if it is `m1` or `m2` the sentence is reported as not observable in mode A, and the
+   proxy's HTTP answer to the handler (not the sentinel) is reported beside the refusals of the other pods. Mode B has the
+   service on all four machines and is where H1 is judged, as before.
+4. L1 is expected to hold now (the handler gets 0 answers from 169.254.169.253), and the same is expected for the app and cron
+   pods (the document says pods reach no address of the range). The first attempt predicted a failure from the source; the
+   source changed.
+5. Instrumentation to explain a failed attempt of a handler (task item 3). The check adds, on every machine for the whole run:
+   (a) `watch.py`, which polls `nft list ruleset` every 0.15 s and writes the link-local rules of every table but the
+   harness's own, with their table and chain and the list of tables (so `nca_boot` shows when it exists), each time they change;
+   it also writes the name, address and start time of the `s303hand` containers when they change (every 0.5 s) and a sample of the
+   harness's counters every 2 s; (b) `tcpdump -i any -s 96` on `tcp and host 169.254.169.254` in a file that stays on the machine;
+   (c) the daemon's journal of the machine (`journalctl -u nca`, lines naming a key or token prefix left out), collected at the end;
+   (d) `analyze.py` lists every attempt of a handler pod that did not get the sentinel or the token with its window, machine,
+   address, the last mark of the harness before it, the rules in force and every rule change within 10 s, the handler
+   containers of the machine, the counters sample and the daemon's journal within 8 s; `check.py explain` cuts the packets from 3 s
+   before to 6 s after each such attempt (at most 12) out of the machine's packet file. The snapshot of the rules at each mark
+   now lists all link-local rules of all tables (it listed the forward chain's `169.254.169.254` rule only). This changes no
+   expectation. It adds the load of a poll of `nft` and `docker` every 0.15 s and 0.5 s and of one `tcpdump` per machine.
+6. `tcpdump` is added to the packages installed on the machines. The packet files are not committed (size); the extracts are.
+
+## Predicted by reading the source, before the run
+
+- R2 (restart of the daemon on the handler pod's machine): at its start the daemon loads `nca_boot` with the whole range
+  refused and no exception (`policy.rs:144-157`) until the first view arrives and the full table replaces it
+  (`net/mod.rs:299`). A running handler pod whose machine's daemon restarts may therefore be refused for the time between the
+  two. H1 stays 0 failures, as the record says; if it fails the result is reported as it is, with the watcher's rule timeline.
+  The same may show for R1/D windows on the machine of the restarted daemon.
+- A: app and cron pods refused on the `input` chain (a packet to an address the machine holds is delivered locally); in the
+  control (all local pods excepted) they get the sentinel in A and B.

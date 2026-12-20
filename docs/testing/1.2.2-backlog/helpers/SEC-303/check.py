@@ -88,7 +88,7 @@ def snap(tag):
         rc, out, _ = dx(m, "nft -j list table inet s303c")
         with open(os.path.join(OUT, "counters", f"{safe}-{m}.json"), "w") as f:
             f.write(out)
-        rc, out, _ = dx(m, "nft list chain inet nca forward | grep -n 169.254.169.254; true")
+        rc, out, _ = dx(m, "bash /srv/s303/rules.sh")
         with open(os.path.join(OUT, "rules", f"{safe}-{m}.txt"), "w") as f:
             f.write(out)
 
@@ -114,6 +114,59 @@ while :; do
   fi
   sleep 0.2
 done
+"""
+
+RULES = r"""#!/bin/bash
+# the link-local rules of every table but the harness's own, each with its table and chain
+nft list ruleset | awk '/^table/{t=$2" "$3} /^[ \t]+chain/{c=$2} /169\.254\./ && t !~ /s303/ {gsub(/^[ \t]+/,""); print t " | " c " | " $0}'
+nft list tables | grep -v s303 | tr '\n' ';'; echo
+"""
+
+# Runs on every machine for the whole run: what the rules are at every moment (written when they change), the
+# addresses of the handler containers, and a 2 s sample of the harness's counters. Names tables and rules only.
+WATCH = r"""#!/usr/bin/env python3
+import json, subprocess, time
+
+out = open("/srv/s303/watch.log", "a", buffering=1)
+
+
+def run(*a):
+    return subprocess.run(list(a), capture_output=True, text=True).stdout
+
+
+last = last_h = None
+t_c = 0.0
+t_h = 0.0
+while True:
+    keep, table, chain = [], "", ""
+    for l in run("nft", "list", "ruleset").splitlines():
+        s = l.strip()
+        if s.startswith("table "):
+            table = " ".join(s.split()[1:3])
+        elif s.startswith("chain "):
+            chain = s.split()[1]
+        elif "169.254." in s and "s303" not in table:
+            keep.append(f"{table} | {chain} | {s}")
+    tables = sorted(l.strip() for l in run("nft", "list", "tables").splitlines() if "s303" not in l)
+    state = (keep, tables)
+    if state != last:
+        out.write(json.dumps({"t": time.time_ns(), "kind": "rules", "tables": tables, "rules": keep}) + "\n")
+        last = state
+    now = time.time()
+    if now - t_h >= 0.5:
+        t_h = now
+        ids = run("docker", "ps", "-q", "--filter", "name=s303hand").split()
+        h = []
+        if ids:
+            h = sorted(run("docker", "inspect", "-f", "{{.Name}} {{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}} {{.State.StartedAt}}", *ids).strip().splitlines())
+        if h != last_h:
+            out.write(json.dumps({"t": time.time_ns(), "kind": "handlers", "handlers": h}) + "\n")
+            last_h = h
+    if now - t_c >= 2.0:
+        t_c = now
+        out.write(json.dumps({"t": time.time_ns(), "kind": "counters",
+                              "text": " ".join(run("nft", "list", "table", "inet", "s303c").split())}) + "\n")
+    time.sleep(0.15)
 """
 
 MODE = r"""#!/bin/bash
@@ -218,18 +271,23 @@ def setup():
     log("setup: machines", M, "load", load())
 
     def prep(m):
-        rc, o, e = dx(m, "export DEBIAN_FRONTEND=noninteractive; (apt-get update -qq && apt-get install -y -qq python3 conntrack) "
+        rc, o, e = dx(m, "export DEBIAN_FRONTEND=noninteractive; (apt-get update -qq && apt-get install -y -qq python3 conntrack tcpdump) "
                          ">/tmp/s303-apt.log 2>&1; python3 -V; mkdir -p /srv/s303", timeout=900)
         log(m, o.strip().replace("\n", " "), "" if rc == 0 else f"rc {rc} {e[:100]}")
         push(m, f"{SRV}/imds.py", open(os.path.join(HERE, "imds.py"), "rb").read())
         push(m, f"{SRV}/mode.sh", MODE, "0755")
         push(m, f"{SRV}/follow.sh", FOLLOW, "0755")
         push(m, f"{SRV}/counters.nft", COUNTERS)
+        push(m, f"{SRV}/rules.sh", RULES, "0755")
+        push(m, f"{SRV}/watch.py", WATCH, "0755")
         # a command that names the script it kills would kill itself: the kill and the start are separate calls
-        dx(m, "pkill -f '[s]rv/s303/follow.sh'; rm -rf /srv/s303/logs; true")
+        dx(m, "pkill -f '[s]rv/s303/follow.sh'; pkill -f '[s]rv/s303/watch.py'; pkill -f '[t]cpdump -i any'; "
+              "rm -rf /srv/s303/logs /srv/s303/watch.log /srv/s303/pcap.pcap; true")
         rc, o, e = dx(m, "nft delete table inet s303c 2>/dev/null; nft -f /srv/s303/counters.nft && echo counters-ok; "
                          "nohup bash /srv/s303/follow.sh >/dev/null 2>&1 & "
-                         "sysctl -n net.ipv4.ip_forward")
+                         "nohup python3 /srv/s303/watch.py >/srv/s303/watch.out 2>&1 & "
+                         "nohup tcpdump -i any -nn -s 96 -U -w /srv/s303/pcap.pcap 'tcp and host 169.254.169.254' >/srv/s303/tcpdump.out 2>&1 & "
+                         "sysctl -n net.ipv4.ip_forward; which tcpdump")
         log(m, o.strip().replace("\n", " "), e[:100])
 
     ths = [threading.Thread(target=prep, args=(m,)) for m in M]
@@ -748,15 +806,43 @@ def collect():
         d = os.path.join(OUT, "machines", m)
         os.makedirs(d, exist_ok=True)
         r = subprocess.run(["docker", "cp", f"{ctr(m)}:{SRV}/logs", d], capture_output=True)
-        for f in ("imds-A.log", "imds-B.log", "imds-A.out", "imds-B.out", "pcap.pcap"):
+        # the packet file stays on the machine (explain cuts the failed seconds out of it)
+        for f in ("imds-A.log", "imds-B.log", "imds-A.out", "imds-B.out", "watch.log"):
             subprocess.run(["docker", "cp", f"{ctr(m)}:{SRV}/{f}", os.path.join(d, f)], capture_output=True)
-        rc, o, _ = dx(m, "journalctl -u nca --no-pager 2>/dev/null | grep -ci 'imds\\|metadata'; true")
+        # the daemon's own log of the machine, lines naming a key or token prefix left out
+        rc, o, e = dx(m, "journalctl -u nca --utc -o short-iso-precise --no-pager 2>/dev/null "
+                         "| grep -v -e 'nca_v1[.]' -e 'ncaj_' -e 'nca_tok_' | gzip -c | base64 -w0; true")
+        import base64
+        try:
+            open(os.path.join(d, "journal.txt.gz"), "wb").write(base64.b64decode(o.strip()))
+        except Exception as ex:
+            log("journal of", m, "not collected:", ex)
     log("collected into", OUT)
+
+
+def explain():
+    """After analyze.py: the packets around each failed attempt of a handler pod, from the packet file of its machine."""
+    try:
+        fails = json.load(open(os.path.join(OUT, "failures.json")))
+    except Exception as ex:
+        log("explain: no failures.json:", ex)
+        return
+    os.makedirs(os.path.join(OUT, "explain"), exist_ok=True)
+    log(f"explain: {len(fails)} failed attempts of handler pods")
+    for i, f in enumerate(fails[:12]):
+        t = f["t"] / 1e9
+        rc, o, e = dx(f["machine"], f"tcpdump -nn -tt -r /srv/s303/pcap.pcap 'host {f['ip']}' 2>&1 | "
+                                    f"awk -v a={t - 3:.6f} -v b={t + 6:.6f} '$1 >= a && $1 <= b' | head -400")
+        with open(os.path.join(OUT, "explain", f"pcap-{i:02d}-{f['machine']}-{f['ip']}.txt"), "w") as fh:
+            fh.write(f"# handler {f['ip']} on {f['machine']}: attempt {f['m']} {f['tgt']} at {t:.6f} ended {f['res']} after {f['ms']} ms; "
+                     f"packets from 3 s before to 6 s after, tcpdump -tt (epoch seconds)\n{o}{e[:300]}")
+        log(f"explain {i}: {len(o.splitlines())} packet lines {f['machine']} {f['ip']}")
 
 
 def clean():
     for m in M:
-        dx(m, "pkill -f '[s]rv/s303/follow.sh'; bash /srv/s303/mode.sh off >/dev/null 2>&1; pkill -f '[s]rv/s303/imds.py'; "
+        dx(m, "pkill -f '[s]rv/s303/follow.sh'; pkill -f '[s]rv/s303/watch.py'; pkill -f '[t]cpdump -i any'; "
+              "bash /srv/s303/mode.sh off >/dev/null 2>&1; pkill -f '[s]rv/s303/imds.py'; "
               "nft delete table inet s303c 2>/dev/null; nft delete table ip s303nat 2>/dev/null; true")
     log("cleaned services")
 
@@ -771,6 +857,9 @@ if __name__ == "__main__":
         run()
     elif cmd == "collect":
         collect()
+    elif cmd == "explain":
+        LOGF = open(os.path.join(OUT, "run.log"), "a")
+        explain()
     elif cmd == "clean":
         clean()
     else:

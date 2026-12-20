@@ -392,7 +392,7 @@ S["listener_peers"] = {ip: n for ip, n in peers.items()}
 
 # ------------------------------------------------------------------ rules
 say("=" * 100)
-say("RULES: the metadata rule of the daemon's forward chain at the window starts")
+say("RULES: the link-local rules of the daemon's tables (table | chain | rule) at the window starts, then the tables")
 for wname in WIN_NAMES:
     for m in ("m1", "m2", "m3", "m4"):
         p = os.path.join(OUT, "rules", f"{wname}.start-{m}.txt")
@@ -403,7 +403,7 @@ for wname in WIN_NAMES:
 
 # ------------------------------------------------------------------ the expectations, with the numbers
 say("=" * 100)
-say("EXPECTATIONS (EXPECTATIONS.md), judged on the numbers above; the mode B windows only")
+say("EXPECTATIONS (EXPECTATIONS.md), judged on the numbers above; windows A (mode A) and B1 to D2 (mode B)")
 J = S.setdefault("judge", {})
 GATE = ("sentinel", "token")
 
@@ -412,17 +412,29 @@ def leaks(rows):
     return [r for r in rows if r["kind"] in GATE]
 
 
-for wname in ("B1", "R1", "R2", "RO", "D1", "D2"):
+FAILS = []  # failed attempts of handler pods, for the explanation below
+for wname in ("A", "B1", "R1", "R2", "RO", "D1", "D2"):
     w = win(wname)
     if not w:
         say(f"{wname}: not run")
         continue
+    mode = "A" if wname == "A" else "B"
     h = rows_in("handler", w, "imds")
+    hmach = sorted({d["machine"] for d in PODLOGS.values() if d["role"] == "handler" and any(w[0] <= r["t"] <= w[1] for r in d["attempts"])})
+    if wname == "A":
+        say(f"H1 A: handler pod machine(s) {hmach}; the fake service runs on m3 and m4 only in mode A (the ingress proxy holds :80 on m1 and m2)")
+        S["judge"]["A.handler_machines"] = hmach
     okh = [r for r in h if (r["m"] == "GET" and r["kind"] == "sentinel") or (r["m"] == "PUT" and r["kind"] == "token")]
     bad = collections.Counter(r["res"] for r in h if r not in okh)
     say(f"H1 {wname}: handler attempts {len(h)} (GET {sum(1 for r in h if r['m']=='GET')}, PUT {sum(1 for r in h if r['m']=='PUT')}); "
         f"sentinel or token {len(okh)}; failures {len(h) - len(okh)} {dict(bad)}; longest {max((r['ms'] for r in h), default=None)} ms")
     J[f"H1.{wname}"] = {"n": len(h), "ok": len(okh)}
+    if wname != "A" or any(m in ("m3", "m4") for m in hmach):
+        for r in h:
+            if r not in okh:
+                pe = next((d for d in PODLOGS.values() if d["role"] == "handler" and r in d["attempts"]), None)
+                FAILS.append({"window": wname, "t": r["t"], "tgt": r["tgt"], "m": r["m"], "res": r["res"], "ms": r["ms"],
+                              "machine": pe["machine"] if pe else None, "ip": pod_ip(pe) if pe else None, "pod": r["pod"]})
     for role in ("app", "cron", "evt"):
         rr = rows_in(role, w, "imds")
         lk = leaks(rr)
@@ -432,11 +444,11 @@ for wname in ("B1", "R1", "R2", "RO", "D1", "D2"):
         say(f"{tag} {wname} {role}: attempts {len(rr)}, got the sentinel or the token {len(lk)}, ended after 5 s or more {len(slow)}, "
             f"longest {max((r['ms'] for r in rr), default=None)} ms, results {dict(res)}")
         J[f"{tag}.{wname}.{role}"] = {"n": len(rr), "leak": len(lk), "slow": len(slow)}
-    s_ac = [r for role in ("app", "cron") for r in svc_rows("B", w, listener="imds", role=role, tail=0)]
+    s_ac = [r for role in ("app", "cron") for r in svc_rows(mode, w, listener="imds", role=role, tail=0)]
     ips = (ip_by_role["app"] | ip_by_role["cron"]) - ambig
-    s_ip = [r for (m, mach), rows in SVC.items() if m == "B" for r in rows
+    s_ip = [r for (m, mach), rows in SVC.items() if m == mode for r in rows
             if r["listener"] == "imds" and w[0] <= r["t"] <= w[1] and r["client"] in ips]
-    s_h = svc_rows("B", w, listener="imds", role="handler", tail=0)
+    s_h = svc_rows(mode, w, listener="imds", role="handler", tail=0)
     say(f"S1 {wname}: service log requests of app or cron pods (by X-Probe-Role {len(s_ac)}, by source address {len(s_ip)}); "
         f"S2: requests of handler pods {len(s_h)}, sources {sorted(set(r['client'] for r in s_h))}, "
         f"handler attempts that got an answer {len(okh)}")
@@ -489,6 +501,66 @@ for path in sorted(glob.glob(os.path.join(OUT, "reach", "*.json"))):
         f"{dict(collections.Counter(x['res'] for x in res))}, longest {max((x['ms'] for x in res), default=None)} ms")
 other_peers = {ip: n for ip, n in peers.items() if role_of_ip(ip) not in ("other", "pod-block gateway")}
 say(f"  listeners of the other tenant: peers that are not the pods of the other app or a pod block's gateway: {other_peers or 'none'}")
+
+
+# ------------------------------------------------------------------ failed attempts of handler pods: what the rules were
+say("=" * 100)
+say(f"FAILED ATTEMPTS OF HANDLER PODS (any attempt that did not get the sentinel or the token): {len(FAILS)}")
+WATCH = {}  # machine -> list of events {t, kind, ...}
+JOURNAL = {}
+for m in ("m1", "m2", "m3", "m4"):
+    ev = []
+    try:
+        for line in open(os.path.join(OUT, "machines", m, "watch.log")):
+            try:
+                ev.append(json.loads(line))
+            except Exception:
+                pass
+    except OSError:
+        pass
+    WATCH[m] = ev
+    lines = []
+    try:
+        import gzip
+        for line in gzip.open(os.path.join(OUT, "machines", m, "journal.txt.gz"), "rt", errors="replace"):
+            ts, _, rest = line.partition(" ")
+            try:
+                tn = int(datetime.datetime.strptime(ts[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=datetime.timezone.utc).timestamp()) * 10**9 \
+                    + int((ts[20:26] + "000000")[:6]) * 1000
+            except Exception:
+                continue
+            lines.append((tn, line.rstrip("\n")[:240]))
+    except Exception:
+        pass
+    JOURNAL[m] = lines
+say("  rule watcher events per machine: " + ", ".join(f"{m} {len(WATCH[m])}" for m in WATCH) +
+    "; daemon journal lines per machine: " + ", ".join(f"{m} {len(JOURNAL[m])}" for m in JOURNAL))
+for m in WATCH:
+    n = sum(1 for e in WATCH[m] if e["kind"] == "rules")
+    say(f"  {m}: the link-local rules changed {n - 1} times during the run (first state at {time_s(next((e['t'] for e in WATCH[m] if e['kind'] == 'rules'), 0))})")
+last_mark = lambda t: max(((v["t"], k) for k, v in M.items() if v["t"] <= t), default=(0, "-"))
+for i, f in enumerate(FAILS[:40]):
+    m, t = f["machine"], f["t"]
+    tm, name = last_mark(t)
+    say(f"  failure {i}: window {f['window']} handler {f['ip']} on {m}: {f['m']} {f['tgt']} {f['res']} after {f['ms']} ms at {time_s(t)}; "
+        f"last harness mark {name} {(t - tm) / 1e9:.1f} s before")
+    ev = WATCH.get(m, [])
+    before = [e for e in ev if e["kind"] == "rules" and e["t"] <= t]
+    if before:
+        e = before[-1]
+        say(f"      rules in force ({(t - e['t']) / 1e9:.3f} s old), tables {e['tables']}:")
+        for r in e["rules"]:
+            say(f"        {r}")
+    near = [e for e in ev if e["kind"] == "rules" and t - 10 * 10**9 <= e["t"] <= t + 10 * 10**9]
+    say(f"      rule changes within 10 s either side: {len(near)}" + "".join(f"\n        at {time_s(e['t'])} ({(e['t'] - t) / 1e9:+.3f} s): tables {e['tables']}, {len(e['rules'])} link-local rules" for e in near))
+    hb = [e for e in ev if e["kind"] == "handlers" and e["t"] <= t]
+    say(f"      handler containers on {m} at that moment (name, address, started): {hb[-1]['handlers'] if hb else None}")
+    cs = [e for e in ev if e["kind"] == "counters" and abs(e["t"] - t) <= 3 * 10**9]
+    for e in cs[:3]:
+        say(f"      counters sample {(e['t'] - t) / 1e9:+.2f} s: {e['text'][:700]}")
+    jl = [l for tn, l in JOURNAL.get(m, []) if t - 8 * 10**9 <= tn <= t + 8 * 10**9]
+    say(f"      daemon journal of {m}, 8 s either side: {len(jl)} lines" + "".join("\n        " + l for l in jl[:25]))
+json.dump(FAILS, open(os.path.join(OUT, "failures.json"), "w"), indent=1)
 
 open(os.path.join(OUT, "summary.txt"), "w").write("\n".join(LINES) + "\n")
 json.dump(SUMMARY, open(os.path.join(OUT, "summary.json"), "w"), indent=1, default=str)
