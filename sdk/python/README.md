@@ -136,7 +136,7 @@ def handler(event, context):
     return {"statusCode": 200}
 ```
 
-`recorded` and `charge` stand for your own storage. `verify_usage` raises `AuthenticationError` when the signature does not match and `ValidationError` for a signed body that is not a batch. Ignore usage names you do not know.
+`recorded` and `charge` stand for your own storage: record the batch id and the charge in one transaction, so a batch sent twice is charged once. The [repository README](../../README.md#usage-prices-and-quotas) has a complete AWS Lambda receiver that does this with DynamoDB. `verify_usage` raises `AuthenticationError` when the signature does not match and `ValidationError` for a signed body that is not a batch. Ignore usage names you do not know.
 
 ```python
 with Cluster.from_env() as cluster:
