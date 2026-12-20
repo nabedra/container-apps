@@ -95,7 +95,7 @@ def join_body(version: str, n: int) -> dict:
     from cryptography.hazmat.primitives.asymmetric import ec
     key = ec.generate_private_key(ec.SECP256R1())
     csr = x509.CertificateSigningRequestBuilder().subject_name(x509.Name([])).sign(key, hashes.SHA256())
-    ip = f"{live.SUBNET}.{100 + n % 100}"
+    ip = f"{live.SUBNET}.{100 + n % 150}"
     return {"install_id": str(uuid.uuid4()), "csr_pem": csr.public_bytes(serialization.Encoding.PEM).decode(),
             "info": {"hostname": f"idm204-id{n}", "addresses": [ip], "advertise": f"{ip}:7400", "architecture": "x86_64",
                      "operating_system": "linux", "daemon_version": version,
