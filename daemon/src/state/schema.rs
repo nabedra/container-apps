@@ -309,6 +309,10 @@ CREATE TABLE IF NOT EXISTS shortage (id INTEGER PRIMARY KEY, zone_key TEXT NOT N
                          last_emit_at INTEGER NOT NULL, last_payload TEXT NOT NULL, closed_at INTEGER);
 -- (1.2.2) The deployed MachineScale: bounds on the number of workers (`state/decl_machine_scale.rs`).
 CREATE TABLE IF NOT EXISTS machine_scale (id INTEGER PRIMARY KEY CHECK (id = 1), min INTEGER NOT NULL, max INTEGER NOT NULL);
+-- (1.2.3) Label quotas (`state/quota.rs`): label_value '*' is the quota of every value of the key
+-- without its own; a NULL limit is unlimited.
+CREATE TABLE IF NOT EXISTS quota        (label_key TEXT, label_value TEXT, cpu_milli INTEGER, memory_bytes INTEGER, pods INTEGER,
+                           PRIMARY KEY (label_key, label_value));
 -- extend here: P7 (volumes, `state/volumes_v2.rs`): one row per externally provisioned volume
 -- (a persistent slot's disk, or a shared export; `slot` NULL). `size_bytes` is the provisioned
 -- size, `target_size` the size of a pending resize. `removed`: no longer declared; `retained`:

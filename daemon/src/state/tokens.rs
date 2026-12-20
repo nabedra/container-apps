@@ -113,6 +113,7 @@ pub fn parse_scope(s: &str) -> Option<Scope> {
         "infrastructure" => Scope::Infrastructure,
         "join-as-worker" => Scope::JoinAsWorker,
         "join-as-controller" => Scope::JoinAsController,
+        "billing" => Scope::Billing,
         _ => return None,
     })
 }

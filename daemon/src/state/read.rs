@@ -206,6 +206,7 @@ impl StateReader {
             image_platforms: image_platforms(c)?,
             volume_zones: super::volumes_v2::volume_zones(c)?,
             volume_home_disk: super::volumes_v2::volume_home_disk(c)?,
+            quotas: super::quota::QuotaBook::read(c)?,
             ..Default::default()
         };
         for row in db::list_kind(c, Kind::Cell)? {

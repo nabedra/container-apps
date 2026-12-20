@@ -856,6 +856,9 @@ pub enum Scope {
     Infrastructure,
     JoinAsWorker,
     JoinAsController,
+    /// (1.2.3) A billing receiver's key: quotas, `GET /v3/usage-webhook`, the app list, stop
+    /// and start (`api::v2::quotas::billing_allows`).
+    Billing,
 }
 
 impl Scope {
@@ -867,6 +870,7 @@ impl Scope {
             Scope::Infrastructure => "infrastructure",
             Scope::JoinAsWorker => "join-as-worker",
             Scope::JoinAsController => "join-as-controller",
+            Scope::Billing => "billing",
         }
     }
 }

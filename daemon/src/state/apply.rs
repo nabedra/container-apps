@@ -593,6 +593,24 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::DeleteCertificate { id, force } => super::certificates::delete(ctx, id, *force),
         Command::CertificateExpiry { id, days } => super::certificates::expiry(ctx, id, *days),
         // end of 1.2.1 commands
+        // 1.2.3 label quotas
+        Command::SetQuota {
+            key,
+            value,
+            cpu_milli,
+            memory_bytes,
+            pods,
+        } => super::quota::set(
+            ctx,
+            key,
+            value,
+            &super::quota::Limits {
+                cpu_milli: *cpu_milli,
+                memory_bytes: *memory_bytes,
+                pods: *pods,
+            },
+        ),
+        Command::RemoveQuota { key, value } => super::quota::remove(ctx, key, value),
         Command::Batch { commands } => batch(ctx, commands),
     }
 }

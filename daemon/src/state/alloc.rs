@@ -783,6 +783,8 @@ pub(crate) fn allocate(
         .unwrap_or_else(|| app.placement.clone());
     let mut qty = resources_quantity(pod.resources.as_ref())?;
     check_quota(ctx.c, &app, instance, qty)?;
+    // 1.2.3: the label quotas of the app (`state::quota`), which the scheduler checked too.
+    super::quota::check(ctx.c, instance, &super::quota::need(pod.resources.as_ref()))?;
     // 1.1.0 (P6), rule 1: the declared size of the pod's local volumes is disk it holds on
     // the machine (the quota above counts requests only).
     let (volume_disk, _) = super::machines::pod_volume_disk(ctx.c, &instance.app, &pod)?;

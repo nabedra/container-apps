@@ -46,6 +46,8 @@ async fn main() {
         Command::Machine(c) => cli::machine(&g, c).await,
         Command::Apps(a) => cli::apps(&g, a).await,
         Command::App(c) => cli::app(&g, c).await,
+        Command::Quota(c) => cli::quota(&g, c).await,
+        Command::Quotas => cli::quotas(&g).await,
         Command::Jobs => cli::jobs(&g).await,
         Command::Job(c) => cli::job(&g, c).await,
         Command::Token(c) => cli::token(&g, c).await,
