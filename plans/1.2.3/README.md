@@ -27,12 +27,12 @@ Content-Type: application/json
 X-NCA-Signature: t=1797760861042,v1=5f2c...            (same scheme as Webhook)
 
 {
-  "id": "3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10.1842",
+  "id": "3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10.1.1842",
   "cluster_id": "3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10",
   "split": "acct_42",
   "records": [
     {
-      "id": "3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10.1842.0",
+      "id": "3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10.1.1842.0",
       "kind": "app",
       "resource_id": "api",
       "labels": {"account": "acct_42", "env": "prod"},
@@ -137,7 +137,7 @@ class UsageRecord:  id: str; kind: Literal["app", "job", "volume", "machine"]; r
 | Parallel | Up to 16 requests in flight. No pagination: every request stands alone. |
 | Acknowledged | Any `2xx`. |
 | Retry | The same bytes and the same `id`, with backoff from 1 s to 5 min. Never dropped. |
-| Deduplicate on | `batch.id`. |
+| Deduplicate on | `batch.id`: `<cluster_id>.<series>.<seq>`, where `series` grows by one at every restore and `seq` by one per batch. |
 | While a batch is undelivered | Its resources get no new record. Their usage keeps adding up and arrives as one wider record (`end - start > every`) after the acknowledgement. |
 | Kept in the cluster | Undelivered batches, and one running total per resource, machine and day until delivered. Storage grows with the number of resources, never with time. |
 | Order | Records of one resource arrive in order. Batches are independent of each other. |
