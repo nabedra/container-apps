@@ -1,0 +1,190 @@
+{
+ "trial": 2,
+ "gate_ok": true,
+ "t_signal": 1797447608.337,
+ "signal_spread_s": 0.107,
+ "load_before": [
+  "4.75",
+  "5.99",
+  "8.11"
+ ],
+ "load_after": [
+  "4.08",
+  "5.78",
+  "8.01"
+ ],
+ "uptime_before": "20:00:05 up  8:08,  1 user,  load average: 4.75, 5.99, 8.11",
+ "mem_available_MiB": [
+  18971,
+  19123
+ ],
+ "host_during_burst": {
+  "host_idle_cores": 12.61,
+  "host_busy_cores": 3.05,
+  "host_cpus": 16,
+  "loadavg1_max": 4.75,
+  "psi_cpu_some_avg10_max": 3.68,
+  "psi_mem_some_avg10_max": 0.36
+ },
+ "kernel_kills": [
+  {
+   "t_kill": 1797447614.751,
+   "pid": 6816,
+   "comm": "burner",
+   "app": "res203-p1",
+   "victim_adj": 998,
+   "victim_anon_rss_MiB": 124.1,
+   "constraint": "CONSTRAINT_MEMCG",
+   "oom_memcg_is_machine": true,
+   "usage_MiB": 493.0,
+   "limit_MiB": 493.0,
+   "swap_usage_kb": 0,
+   "argmax_pid": 6816,
+   "argmax_matches_victim": true,
+   "top_scores": [
+    {
+     "pid": 6816,
+     "name": "burner",
+     "rss_pages": 31815,
+     "adj": 998,
+     "points": 157636
+    },
+    {
+     "pid": 405,
+     "name": "burner",
+     "rss_pages": 25735,
+     "adj": 998,
+     "points": 151543
+    },
+    {
+     "pid": 25986,
+     "name": "burner",
+     "rss_pages": 25658,
+     "adj": 0,
+     "points": 25718
+    },
+    {
+     "pid": 16672,
+     "name": "nca",
+     "rss_pages": 17892,
+     "adj": 0,
+     "points": 17957
+    }
+   ],
+   "footprint_at_kill_MiB": 491.6,
+   "stats_anon_MiB": 480.2
+  }
+ ],
+ "kill_lines_in_window": 1,
+ "kill_blocks_outside_machine_in_window": 0,
+ "kill_lines_without_block": 0,
+ "first_victim": "res203-p1",
+ "n_kills": 1,
+ "p1_restart_s_after_kernel_kill": 4.1,
+ "p1_die_to_start_s": 3.59,
+ "docker_die": [
+  [
+   "res203-p1",
+   "137",
+   1797447615.255
+  ]
+ ],
+ "docker_oom": [
+  [
+   "res203-p1",
+   1797447614.785
+  ]
+ ],
+ "docker_start": [
+  [
+   "res203-p1",
+   1797447618.847
+  ]
+ ],
+ "inspect_at_die": [
+  {
+   "app": "res203-p1",
+   "event_exit_code": "137",
+   "status": "exited",
+   "exit_code": 137,
+   "oom_killed": true,
+   "finished_at": "2026-12-16T19:00:14.828963341Z",
+   "inspected_at": 1797447615.554
+  }
+ ],
+ "container_after": {
+  "res203-p1": {
+   "status": "running",
+   "running": true,
+   "started_at": "2026-12-16T19:00:18.837651251Z",
+   "finished_at": "2026-12-16T19:00:14.828963341Z",
+   "exit_code": 0,
+   "oom_killed": false,
+   "restart_count": 0,
+   "same_container": true,
+   "new_start": true
+  },
+  "res203-p2": {
+   "status": "running",
+   "running": true,
+   "started_at": "2026-12-16T18:56:44.029910383Z",
+   "finished_at": "0001-01-01T00:00:00Z",
+   "exit_code": 0,
+   "oom_killed": false,
+   "restart_count": 0,
+   "same_container": true,
+   "new_start": false
+  },
+  "res203-p3": {
+   "status": "running",
+   "running": true,
+   "started_at": "2026-12-16T18:56:18.565251881Z",
+   "finished_at": "0001-01-01T00:00:00Z",
+   "exit_code": 0,
+   "oom_killed": false,
+   "restart_count": 0,
+   "same_container": true,
+   "new_start": false
+  }
+ },
+ "pod_trace": [
+  {
+   "t": 1797447618.968,
+   "app": "res203-p1",
+   "state": "failed",
+   "ready": false,
+   "message": "container exited with code 137 (OOM-killed: out of memory) (2 exits)"
+  },
+  {
+   "t": 1797447619.392,
+   "app": "res203-p1",
+   "state": "ready",
+   "ready": true,
+   "message": null
+  }
+ ],
+ "burner_logs": {
+  "res203-p1": [
+   "1797447518.794 ramp-start held=0MiB rss=0.7MiB",
+   "1797447531.602 idle pid=1 target=200MiB ramp=10.0s",
+   "1797447533.164 released held=0MiB rss=1.0MiB",
+   "1797447608.382 ramp-start held=0MiB rss=1.0MiB",
+   "1797447618.844 idle pid=1 target=200MiB ramp=10.0s"
+  ],
+  "res203-p2": [
+   "1797447518.795 ramp-start held=0MiB rss=0.5MiB",
+   "1797447528.829 ramp-done held=160MiB rss=160.5MiB",
+   "1797447533.185 released held=0MiB rss=0.7MiB",
+   "1797447608.382 ramp-start held=0MiB rss=0.7MiB",
+   "1797447618.417 ramp-done held=160MiB rss=160.5MiB"
+  ],
+  "res203-p3": [
+   "1797447378.567 hold pid=1 target=100MiB",
+   "1797447378.715 holding held=100MiB rss=101.0MiB"
+  ]
+ },
+ "oom_kill_counter_series": [
+  1,
+  2
+ ]
+}

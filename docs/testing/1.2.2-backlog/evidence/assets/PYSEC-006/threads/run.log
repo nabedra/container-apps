@@ -1,0 +1,13 @@
+PYSEC-006 threads part (added after the full run): parts ['proof', 'threads']; SDK 1.2.2 from this clone; python 3.14.4; uptime ['6.46', '6.02', '7.91']
+== proof of the scan ==
+  in flight, the SDK's own frames of the calling thread held the probe in form(s) ['json', 'plain']: the frame scan sees SDK frames
+proof: 63 trials, 0 missed, 0 false hits on a value that was never planted, 0 hits on the clean state
+ok   Q10: the scan finds every planted value: 63 trials (9 places x 5 forms in the Cluster, a returned object, a transport buffer, bytes, a set key, a closure, an exception chain and a traceback frame; 3 text channels; 5 exception texts; 5 files; SDK module, class and orphan instance; a harness thread frame and an SDK frame in flight), 0 missed, 0 false hits, 0 hits on the clean state
+== threads part: other threads while the SDK is alive in them ==
+ok   Q6: while a watch is blocked inside the SDK in its reader thread (8 SDK frames in it) and a call is in flight, the 4 finished calls' values have 0 occurrences in the frames of the 4 other thread(s) ['Thread-3 (serve_forever)', 'Thread-5 (process_request_thread)', 'harness-set-in-flight', 'harness-watch-reader'] (found 0, outside the harness's own frames)
+note Q6: the value in flight (the request is being sent): occurrences by (thread, bucket, form): [('harness-set-in-flight', 'caller-frame', 'plain'), ('harness-set-in-flight', 'sdk-frame', 'json'), ('harness-set-in-flight', 'sdk-frame', 'plain'), ('harness-set-in-flight', 'stdlib-frame', 'plain')]; this is the call itself, not retention
+ok   Q6: after the call and the watch ended: 0 occurrences of any of the 5 values in the frames of the 3 other thread(s) (found 0)
+asset scan from inside the process: 31 file(s), 491052 bytes under assets/PYSEC-006/, 5 values x 4 forms; files with a value: 0; report lines withheld by the guard: 0
+ok   assets: 0 occurrences in the assets (0 file(s), 0 withheld line(s))
+== sentences == Q10 ok, Q6 ok, assets ok
+0 expectation(s) not met
