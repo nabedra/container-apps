@@ -758,7 +758,9 @@ async fn metering() {
             live: true,
         },
     );
-    world.set_stop_delay("fixture/meter-", Duration::from_secs(8));
+    // The stop is held while the records of the 115 s step are awaited (a settle and a seal, 10 s
+    // each): longer than that wait, shorter than LONG.
+    world.set_stop_delay("fixture/meter-", Duration::from_secs(40));
 
     let mut application = app(METER_APP, json!(1));
     application["spec"]["image"] = json!("fixture/meter-app:1");
