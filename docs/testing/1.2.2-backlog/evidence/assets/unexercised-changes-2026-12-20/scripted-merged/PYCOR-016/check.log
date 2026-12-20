@@ -1,0 +1,469 @@
+sdk /home/dev/nca123/t5/sdk/python/src  python 3.14.4  load ['12.83', '15.17', '8.55']
+== S0 introspection ==
+ok   S0 the 70 public methods found by introspection equal the 70 rows of the table (missing from the table: []; rows without a method: [])
+S0 methods: 70: apps.get, apps.history, apps.list, apps.logs, apps.metrics, apps.metrics_push, apps.pods, apps.remove, apps.restart, apps.rollback, apps.set_max_runtime, apps.sources, apps.start, apps.status, apps.stop, certificates.add, certificates.get, certificates.list, certificates.remove, cluster.close, cluster.deploy, cluster.from_env, cluster.metrics, cluster.resources, cluster.resources_from_dict, cluster.status, cluster.watch, jobs.get, jobs.list, jobs.pause, jobs.remove, jobs.resume, jobs.run, jobs.runs.cancel, jobs.runs.get, jobs.runs.list, jobs.runs.logs, jobs.runs.wait, machine_scale.get, machine_scale.remove, machines.drain, machines.drain_status, machines.get, machines.invite, machines.label, machines.list, machines.metrics, machines.pods, machines.remove, prices.get, prices.remove, secrets.get, secrets.list, secrets.remove, secrets.set, tokens.create, tokens.list, tokens.revoke, usage.costs, usage.query, volumes.done, volumes.failed, volumes.get, volumes.list, volumes.remove, webhooks.deliveries, webhooks.get, webhooks.list, webhooks.remove, webhooks.test
+== S1 every row, first call and second call ==
+ok   S1 cluster.status, first call: GET /v3/info ; GET /v3/cluster/status
+ok   S1 cluster.status, second call: GET /v3/cluster/status
+ok   S1 cluster.resources, first call: GET /v3/info ; GET /v3/cluster/resources
+ok   S1 cluster.resources, second call: GET /v3/cluster/resources
+ok   S1 cluster.metrics, first call: GET /v3/info ; GET /v3/cluster/metrics
+ok   S1 cluster.metrics, second call: GET /v3/cluster/metrics
+ok   S1 cluster.deploy [one app], first call: GET /v3/info ; POST /v3/deploy
+ok   S1 cluster.deploy [one app], second call: POST /v3/deploy
+ok   S1 cluster.deploy [a batch of five kinds], first call: GET /v3/info ; POST /v3/deploy
+ok   S1 cluster.deploy [a batch of five kinds], second call: POST /v3/deploy
+ok   S1 cluster.deploy [preview], first call: GET /v3/info ; POST /v3/deploy
+ok   S1 cluster.deploy [preview], second call: POST /v3/deploy
+ok   S1 cluster.deploy [refresh_images], first call: GET /v3/info ; POST /v3/deploy
+ok   S1 cluster.deploy [refresh_images], second call: POST /v3/deploy
+ok   S1 cluster.deploy [adopt], first call: GET /v3/info ; POST /v3/deploy
+ok   S1 cluster.deploy [adopt], second call: POST /v3/deploy
+ok   S1 cluster.deploy [preview then deploy(preview): two calls, one request each], first call: GET /v3/info ; POST /v3/deploy ; POST /v3/deploy
+ok   S1 cluster.deploy [preview then deploy(preview): two calls, one request each], second call: POST /v3/deploy ; POST /v3/deploy
+ok   S1 cluster.watch [open, one event, close], first call: GET /v3/info ; GET /v3/events?follow=true
+ok   S1 cluster.watch [open, one event, close], second call: GET /v3/events?follow=true
+ok   S1 cluster.watch [filter and cursor], first call: GET /v3/info ; GET /v3/events?follow=true&types=app.%2A&cursor=5
+ok   S1 cluster.watch [filter and cursor], second call: GET /v3/events?follow=true&types=app.%2A&cursor=5
+ok   S1 cluster.close, first call: 0 requests
+ok   S1 cluster.from_env [from_env], first call: 0 requests
+ok   S1 cluster.from_env [from_env], second call: 0 requests
+ok   S1 cluster.resources_from_dict, first call: 0 requests
+ok   S1 cluster.resources_from_dict, second call: 0 requests
+ok   S1 apps.list, first call: GET /v3/info ; GET /v3/apps
+ok   S1 apps.list, second call: GET /v3/apps
+ok   S1 apps.list [labels], first call: GET /v3/info ; GET /v3/apps?label=tier%3Dgold
+ok   S1 apps.list [labels], second call: GET /v3/apps?label=tier%3Dgold
+ok   S1 apps.get, first call: GET /v3/info ; GET /v3/apps/web
+ok   S1 apps.get, second call: GET /v3/apps/web
+ok   S1 apps.remove, first call: GET /v3/info ; DELETE /v3/apps/web
+ok   S1 apps.remove, second call: DELETE /v3/apps/web
+ok   S1 apps.remove [disconnect], first call: GET /v3/info ; DELETE /v3/apps/web?disconnect=true
+ok   S1 apps.remove [disconnect], second call: DELETE /v3/apps/web?disconnect=true
+ok   S1 apps.remove [if_version], first call: GET /v3/info ; DELETE /v3/apps/web
+ok   S1 apps.remove [if_version], second call: DELETE /v3/apps/web
+ok   S1 apps.start, first call: GET /v3/info ; POST /v3/apps/web:start
+ok   S1 apps.start, second call: POST /v3/apps/web:start
+ok   S1 apps.stop, first call: GET /v3/info ; POST /v3/apps/web:stop
+ok   S1 apps.stop, second call: POST /v3/apps/web:stop
+ok   S1 apps.restart, first call: GET /v3/info ; POST /v3/apps/web:restart
+ok   S1 apps.restart, second call: POST /v3/apps/web:restart
+ok   S1 apps.status, first call: GET /v3/info ; GET /v3/apps/web/status
+ok   S1 apps.status, second call: GET /v3/apps/web/status
+ok   S1 apps.metrics, first call: GET /v3/info ; GET /v3/apps/web/metrics
+ok   S1 apps.metrics, second call: GET /v3/apps/web/metrics
+ok   S1 apps.pods, first call: GET /v3/info ; GET /v3/apps/web/pods
+ok   S1 apps.pods, second call: GET /v3/apps/web/pods
+ok   S1 apps.sources, first call: GET /v3/info ; GET /v3/apps/web/sources
+ok   S1 apps.sources, second call: GET /v3/apps/web/sources
+ok   S1 apps.history, first call: GET /v3/info ; GET /v3/apps/web/history
+ok   S1 apps.history, second call: GET /v3/apps/web/history
+ok   S1 apps.history [limit], first call: GET /v3/info ; GET /v3/apps/web/history?limit=5
+ok   S1 apps.history [limit], second call: GET /v3/apps/web/history?limit=5
+ok   S1 apps.logs [ends cleanly], first call: GET /v3/info ; GET /v3/apps/web/logs
+ok   S1 apps.logs [ends cleanly], second call: GET /v3/apps/web/logs
+ok   S1 apps.logs [follow, closed after a line], first call: GET /v3/info ; GET /v3/apps/web/logs?follow=true&pod_id=web-0-1a2b3c&tail=10&stream=stderr
+ok   S1 apps.logs [follow, closed after a line], second call: GET /v3/apps/web/logs?follow=true&pod_id=web-0-1a2b3c&tail=10&stream=stderr
+ok   S1 apps.rollback, first call: GET /v3/info ; POST /v3/apps/web:rollback
+ok   S1 apps.rollback, second call: POST /v3/apps/web:rollback
+ok   S1 apps.rollback [if_version], first call: GET /v3/info ; POST /v3/apps/web:rollback
+ok   S1 apps.rollback [if_version], second call: POST /v3/apps/web:rollback
+ok   S1 apps.metrics_push, first call: GET /v3/info ; POST /v3/apps/web/metrics
+ok   S1 apps.metrics_push, second call: POST /v3/apps/web/metrics
+ok   S1 apps.metrics_push [pod and timestamp], first call: GET /v3/info ; POST /v3/apps/web/metrics
+ok   S1 apps.metrics_push [pod and timestamp], second call: POST /v3/apps/web/metrics
+ok   S1 apps.set_max_runtime, first call: GET /v3/info ; POST /v3/apps/web:set-max-runtime
+ok   S1 apps.set_max_runtime, second call: POST /v3/apps/web:set-max-runtime
+ok   S1 apps.set_max_runtime [clear], first call: GET /v3/info ; POST /v3/apps/web:set-max-runtime
+ok   S1 apps.set_max_runtime [clear], second call: POST /v3/apps/web:set-max-runtime
+ok   S1 machines.list, first call: GET /v3/info ; GET /v3/machines
+ok   S1 machines.list, second call: GET /v3/machines
+ok   S1 machines.list [labels and state], first call: GET /v3/info ; GET /v3/machines?label=zone%3Da&state=active
+ok   S1 machines.list [labels and state], second call: GET /v3/machines?label=zone%3Da&state=active
+ok   S1 machines.get, first call: GET /v3/info ; GET /v3/machines/0123456789abcdef
+ok   S1 machines.get, second call: GET /v3/machines/0123456789abcdef
+ok   S1 machines.metrics, first call: GET /v3/info ; GET /v3/machines/0123456789abcdef/metrics
+ok   S1 machines.metrics, second call: GET /v3/machines/0123456789abcdef/metrics
+ok   S1 machines.pods, first call: GET /v3/info ; GET /v3/machines/0123456789abcdef/pods
+ok   S1 machines.pods, second call: GET /v3/machines/0123456789abcdef/pods
+ok   S1 machines.drain_status, first call: GET /v3/info ; GET /v3/machines/0123456789abcdef/drain
+ok   S1 machines.drain_status, second call: GET /v3/machines/0123456789abcdef/drain
+ok   S1 machines.label, first call: GET /v3/info ; POST /v3/machines/0123456789abcdef:label
+ok   S1 machines.label, second call: POST /v3/machines/0123456789abcdef:label
+ok   S1 machines.label [delete a label], first call: GET /v3/info ; POST /v3/machines/0123456789abcdef:label
+ok   S1 machines.label [delete a label], second call: POST /v3/machines/0123456789abcdef:label
+ok   S1 machines.remove, first call: GET /v3/info ; DELETE /v3/machines/0123456789abcdef
+ok   S1 machines.remove, second call: DELETE /v3/machines/0123456789abcdef
+ok   S1 machines.remove [force], first call: GET /v3/info ; DELETE /v3/machines/0123456789abcdef?force=true
+ok   S1 machines.remove [force], second call: DELETE /v3/machines/0123456789abcdef?force=true
+ok   S1 machines.invite [defaults], first call: GET /v3/info ; POST /v3/machines:invite ; POST /v3/tokens/ba008a7ec5f1:confirm
+ok   S1 machines.invite [defaults], second call: POST /v3/machines:invite ; POST /v3/tokens/ba008a7ec5f1:confirm
+ok   S1 machines.invite [controller], first call: GET /v3/info ; POST /v3/machines:invite ; POST /v3/tokens/ba008a7ec5f1:confirm
+ok   S1 machines.invite [controller], second call: POST /v3/machines:invite ; POST /v3/tokens/ba008a7ec5f1:confirm
+ok   S1 machines.invite [worker with labels], first call: GET /v3/info ; POST /v3/machines:invite ; POST /v3/tokens/ba008a7ec5f1:confirm
+ok   S1 machines.invite [worker with labels], second call: POST /v3/machines:invite ; POST /v3/tokens/ba008a7ec5f1:confirm
+ok   S1 machines.drain, first call: GET /v3/info ; POST /v3/machines/0123456789abcdef:drain ; GET /v3/machines/0123456789abcdef/drain
+ok   S1 machines.drain, second call: POST /v3/machines/0123456789abcdef:drain ; GET /v3/machines/0123456789abcdef/drain
+ok   S1 secrets.list, first call: GET /v3/info ; GET /v3/secrets
+ok   S1 secrets.list, second call: GET /v3/secrets
+ok   S1 secrets.get, first call: GET /v3/info ; GET /v3/secrets/db-password
+ok   S1 secrets.get, second call: GET /v3/secrets/db-password
+ok   S1 secrets.set, first call: GET /v3/info ; PUT /v3/secrets/db-password
+ok   S1 secrets.set, second call: PUT /v3/secrets/db-password
+ok   S1 secrets.remove, first call: GET /v3/info ; DELETE /v3/secrets/db-password
+ok   S1 secrets.remove, second call: DELETE /v3/secrets/db-password
+ok   S1 volumes.list, first call: GET /v3/info ; GET /v3/volumes
+ok   S1 volumes.list, second call: GET /v3/volumes
+ok   S1 volumes.list [app_id and state], first call: GET /v3/info ; GET /v3/volumes?state=retained&app_id=web
+ok   S1 volumes.list [app_id and state], second call: GET /v3/volumes?state=retained&app_id=web
+ok   S1 volumes.get, first call: GET /v3/info ; GET /v3/volumes/v-0123456789abcdef
+ok   S1 volumes.get, second call: GET /v3/volumes/v-0123456789abcdef
+ok   S1 volumes.remove, first call: GET /v3/info ; DELETE /v3/volumes/v-0123456789abcdef
+ok   S1 volumes.remove, second call: DELETE /v3/volumes/v-0123456789abcdef
+ok   S1 volumes.done, first call: GET /v3/info ; POST /v3/volumes/vr-0123456789ab:done
+ok   S1 volumes.done, second call: POST /v3/volumes/vr-0123456789ab:done
+ok   S1 volumes.done [external_id], first call: GET /v3/info ; POST /v3/volumes/vr-0123456789ab:done
+ok   S1 volumes.done [external_id], second call: POST /v3/volumes/vr-0123456789ab:done
+ok   S1 volumes.done [nfs], first call: GET /v3/info ; POST /v3/volumes/vr-0123456789ab:done
+ok   S1 volumes.done [nfs], second call: POST /v3/volumes/vr-0123456789ab:done
+ok   S1 volumes.done [device], first call: GET /v3/info ; POST /v3/volumes/vr-0123456789ab:done
+ok   S1 volumes.done [device], second call: POST /v3/volumes/vr-0123456789ab:done
+ok   S1 volumes.failed, first call: GET /v3/info ; POST /v3/volumes/vr-0123456789ab:failed
+ok   S1 volumes.failed, second call: POST /v3/volumes/vr-0123456789ab:failed
+ok   S1 jobs.list, first call: GET /v3/info ; GET /v3/jobs
+ok   S1 jobs.list, second call: GET /v3/jobs
+ok   S1 jobs.get, first call: GET /v3/info ; GET /v3/jobs/report
+ok   S1 jobs.get, second call: GET /v3/jobs/report
+ok   S1 jobs.run, first call: GET /v3/info ; POST /v3/jobs/report/runs
+ok   S1 jobs.run, second call: POST /v3/jobs/report/runs
+ok   S1 jobs.remove, first call: GET /v3/info ; DELETE /v3/jobs/report
+ok   S1 jobs.remove, second call: DELETE /v3/jobs/report
+ok   S1 jobs.remove [if_version], first call: GET /v3/info ; DELETE /v3/jobs/report
+ok   S1 jobs.remove [if_version], second call: DELETE /v3/jobs/report
+ok   S1 jobs.pause, first call: GET /v3/info ; POST /v3/jobs/report:pause
+ok   S1 jobs.pause, second call: POST /v3/jobs/report:pause
+ok   S1 jobs.resume, first call: GET /v3/info ; POST /v3/jobs/report:resume
+ok   S1 jobs.resume, second call: POST /v3/jobs/report:resume
+ok   S1 jobs.runs.list, first call: GET /v3/info ; GET /v3/runs
+ok   S1 jobs.runs.list, second call: GET /v3/runs
+ok   S1 jobs.runs.list [job, state, limit], first call: GET /v3/info ; GET /v3/runs?job_id=report&state=succeeded&limit=10
+ok   S1 jobs.runs.list [job, state, limit], second call: GET /v3/runs?job_id=report&state=succeeded&limit=10
+ok   S1 jobs.runs.get, first call: GET /v3/info ; GET /v3/runs/r-70eaaf6b586ffe9b
+ok   S1 jobs.runs.get, second call: GET /v3/runs/r-70eaaf6b586ffe9b
+ok   S1 jobs.runs.cancel, first call: GET /v3/info ; POST /v3/runs/r-70eaaf6b586ffe9b:cancel
+ok   S1 jobs.runs.cancel, second call: POST /v3/runs/r-70eaaf6b586ffe9b:cancel
+ok   S1 jobs.runs.wait, first call: GET /v3/info ; GET /v3/runs/r-70eaaf6b586ffe9b ; GET /v3/runs/r-70eaaf6b586ffe9b
+ok   S1 jobs.runs.wait, second call: GET /v3/runs/r-70eaaf6b586ffe9b ; GET /v3/runs/r-70eaaf6b586ffe9b
+ok   S1 jobs.runs.logs [ends cleanly], first call: GET /v3/info ; GET /v3/runs/r-70eaaf6b586ffe9b/logs
+ok   S1 jobs.runs.logs [ends cleanly], second call: GET /v3/runs/r-70eaaf6b586ffe9b/logs
+ok   S1 jobs.runs.logs [follow, attempt, tail, closed after a line], first call: GET /v3/info ; GET /v3/runs/r-70eaaf6b586ffe9b/logs?attempt=1&follow=true&tail=5
+ok   S1 jobs.runs.logs [follow, attempt, tail, closed after a line], second call: GET /v3/runs/r-70eaaf6b586ffe9b/logs?attempt=1&follow=true&tail=5
+ok   S1 tokens.create [read], first call: GET /v3/info ; POST /v3/tokens ; POST /v3/tokens/ba008a7ec5f1:confirm
+ok   S1 tokens.create [read], second call: POST /v3/tokens ; POST /v3/tokens/ba008a7ec5f1:confirm
+ok   S1 tokens.create [admin], first call: GET /v3/info ; POST /v3/tokens ; POST /v3/tokens/ba008a7ec5f1:confirm
+ok   S1 tokens.create [admin], second call: POST /v3/tokens ; POST /v3/tokens/ba008a7ec5f1:confirm
+ok   S1 tokens.create [deploy], first call: GET /v3/info ; POST /v3/tokens ; POST /v3/tokens/ba008a7ec5f1:confirm
+ok   S1 tokens.create [deploy], second call: POST /v3/tokens ; POST /v3/tokens/ba008a7ec5f1:confirm
+ok   S1 tokens.list, first call: GET /v3/info ; GET /v3/tokens
+ok   S1 tokens.list, second call: GET /v3/tokens
+ok   S1 tokens.revoke, first call: GET /v3/info ; DELETE /v3/tokens/t-1a2b3c4d
+ok   S1 tokens.revoke, second call: DELETE /v3/tokens/t-1a2b3c4d
+ok   S1 usage.query, first call: GET /v3/info ; GET /v3/usage?start=2026-12-01&end=2026-12-02&group_by=app_id
+ok   S1 usage.query, second call: GET /v3/usage?start=2026-12-01&end=2026-12-02&group_by=app_id
+ok   S1 usage.query [group_by, labels, daily], first call: GET /v3/info ; GET /v3/usage?start=2026-12-01&end=2026-12-02&group_by=app_id%2Ckind&label=team%3Da&daily=true
+ok   S1 usage.query [group_by, labels, daily], second call: GET /v3/usage?start=2026-12-01&end=2026-12-02&group_by=app_id%2Ckind&label=team%3Da&daily=true
+ok   S1 usage.costs, first call: GET /v3/info ; POST /v3/usage:costs
+ok   S1 usage.costs, second call: POST /v3/usage:costs
+ok   S1 usage.costs [every option], first call: GET /v3/info ; POST /v3/usage:costs
+ok   S1 usage.costs [every option], second call: POST /v3/usage:costs
+ok   S1 prices.get, first call: GET /v3/info ; GET /v3/prices
+ok   S1 prices.get, second call: GET /v3/prices
+ok   S1 prices.remove, first call: GET /v3/info ; DELETE /v3/prices
+ok   S1 prices.remove, second call: DELETE /v3/prices
+ok   S1 prices.remove [if_version], first call: GET /v3/info ; DELETE /v3/prices
+ok   S1 prices.remove [if_version], second call: DELETE /v3/prices
+ok   S1 webhooks.list, first call: GET /v3/info ; GET /v3/webhooks
+ok   S1 webhooks.list, second call: GET /v3/webhooks
+ok   S1 webhooks.get, first call: GET /v3/info ; GET /v3/webhooks/audit
+ok   S1 webhooks.get, second call: GET /v3/webhooks/audit
+ok   S1 webhooks.remove, first call: GET /v3/info ; DELETE /v3/webhooks/audit
+ok   S1 webhooks.remove, second call: DELETE /v3/webhooks/audit
+ok   S1 webhooks.remove [if_version], first call: GET /v3/info ; DELETE /v3/webhooks/audit
+ok   S1 webhooks.remove [if_version], second call: DELETE /v3/webhooks/audit
+ok   S1 webhooks.test, first call: GET /v3/info ; POST /v3/webhooks/audit:test
+ok   S1 webhooks.test, second call: POST /v3/webhooks/audit:test
+ok   S1 webhooks.deliveries, first call: GET /v3/info ; GET /v3/webhooks/audit/deliveries
+ok   S1 webhooks.deliveries, second call: GET /v3/webhooks/audit/deliveries
+ok   S1 webhooks.deliveries [limit], first call: GET /v3/info ; GET /v3/webhooks/audit/deliveries?limit=5
+ok   S1 webhooks.deliveries [limit], second call: GET /v3/webhooks/audit/deliveries?limit=5
+ok   S1 certificates.add [one file], first call: GET /v3/info ; POST /v3/certificates
+ok   S1 certificates.add [one file], second call: POST /v3/certificates
+ok   S1 certificates.add [two files and a password], first call: GET /v3/info ; POST /v3/certificates
+ok   S1 certificates.add [two files and a password], second call: POST /v3/certificates
+ok   S1 certificates.list, first call: GET /v3/info ; GET /v3/certificates
+ok   S1 certificates.list, second call: GET /v3/certificates
+ok   S1 certificates.get, first call: GET /v3/info ; GET /v3/certificates/3fa91c02d4e7
+ok   S1 certificates.get, second call: GET /v3/certificates/3fa91c02d4e7
+ok   S1 certificates.remove, first call: GET /v3/info ; DELETE /v3/certificates/3fa91c02d4e7
+ok   S1 certificates.remove, second call: DELETE /v3/certificates/3fa91c02d4e7
+ok   S1 certificates.remove [force], first call: GET /v3/info ; DELETE /v3/certificates/3fa91c02d4e7?force=true
+ok   S1 certificates.remove [force], second call: DELETE /v3/certificates/3fa91c02d4e7?force=true
+ok   S1 machine_scale.get, first call: GET /v3/info ; GET /v3/machine-scale
+ok   S1 machine_scale.get, second call: GET /v3/machine-scale
+ok   S1 machine_scale.remove, first call: GET /v3/info ; DELETE /v3/machine-scale
+ok   S1 machine_scale.remove, second call: DELETE /v3/machine-scale
+S1 105 variants of 70 methods, 209 calls
+ok   S1 all 209 calls (first and second call of 105 variants) have exactly the requests of the table (0 differ)
+== S2 no answer from a cache ==
+ok   S2 apps.status three times in a row: 3 status requests (1 each)
+ok   S2 apps.status returns the 1st, 2nd and 3rd scripted answer: desired pods (1, 3, 5) (scripted 1, 3, 5)
+ok   S2 cluster.status returns the new answer: revision 10 then 17
+ok   S2 apps.get returns the new answer: version 6 then 9
+ok   S2 apps.list returns the new answer: 3 apps then 2
+ok   S2 6 calls, 6 requests (6)
+== S3 legal ids arrive as one percent-encoded segment ==
+ok   S1 apps.get, first call (id a, 1 characters): GET /v3/info ; GET /v3/apps/a
+ok   S1 apps.get, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; GET /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ok   S1 apps.get, first call (id a-b, 3 characters): GET /v3/info ; GET /v3/apps/a-b
+ok   S1 apps.get, first call (id web-1, 5 characters): GET /v3/info ; GET /v3/apps/web-1
+ok   S1 apps.remove, first call (id a, 1 characters): GET /v3/info ; DELETE /v3/apps/a
+ok   S1 apps.remove, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; DELETE /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ok   S1 apps.remove, first call (id a-b, 3 characters): GET /v3/info ; DELETE /v3/apps/a-b
+ok   S1 apps.remove, first call (id web-1, 5 characters): GET /v3/info ; DELETE /v3/apps/web-1
+ok   S1 apps.remove [disconnect], first call (id a, 1 characters): GET /v3/info ; DELETE /v3/apps/a?disconnect=true
+ok   S1 apps.remove [disconnect], first call (id aaaaaaaa..., 63 characters): GET /v3/info ; DELETE /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?disconnect=true
+ok   S1 apps.remove [disconnect], first call (id a-b, 3 characters): GET /v3/info ; DELETE /v3/apps/a-b?disconnect=true
+ok   S1 apps.remove [disconnect], first call (id web-1, 5 characters): GET /v3/info ; DELETE /v3/apps/web-1?disconnect=true
+ok   S1 apps.remove [if_version], first call (id a, 1 characters): GET /v3/info ; DELETE /v3/apps/a
+ok   S1 apps.remove [if_version], first call (id aaaaaaaa..., 63 characters): GET /v3/info ; DELETE /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ok   S1 apps.remove [if_version], first call (id a-b, 3 characters): GET /v3/info ; DELETE /v3/apps/a-b
+ok   S1 apps.remove [if_version], first call (id web-1, 5 characters): GET /v3/info ; DELETE /v3/apps/web-1
+ok   S1 apps.start, first call (id a, 1 characters): GET /v3/info ; POST /v3/apps/a:start
+ok   S1 apps.start, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; POST /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:start
+ok   S1 apps.start, first call (id a-b, 3 characters): GET /v3/info ; POST /v3/apps/a-b:start
+ok   S1 apps.start, first call (id web-1, 5 characters): GET /v3/info ; POST /v3/apps/web-1:start
+ok   S1 apps.stop, first call (id a, 1 characters): GET /v3/info ; POST /v3/apps/a:stop
+ok   S1 apps.stop, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; POST /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:stop
+ok   S1 apps.stop, first call (id a-b, 3 characters): GET /v3/info ; POST /v3/apps/a-b:stop
+ok   S1 apps.stop, first call (id web-1, 5 characters): GET /v3/info ; POST /v3/apps/web-1:stop
+ok   S1 apps.restart, first call (id a, 1 characters): GET /v3/info ; POST /v3/apps/a:restart
+ok   S1 apps.restart, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; POST /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:restart
+ok   S1 apps.restart, first call (id a-b, 3 characters): GET /v3/info ; POST /v3/apps/a-b:restart
+ok   S1 apps.restart, first call (id web-1, 5 characters): GET /v3/info ; POST /v3/apps/web-1:restart
+ok   S1 apps.status, first call (id a, 1 characters): GET /v3/info ; GET /v3/apps/a/status
+ok   S1 apps.status, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; GET /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/status
+ok   S1 apps.status, first call (id a-b, 3 characters): GET /v3/info ; GET /v3/apps/a-b/status
+ok   S1 apps.status, first call (id web-1, 5 characters): GET /v3/info ; GET /v3/apps/web-1/status
+ok   S1 apps.metrics, first call (id a, 1 characters): GET /v3/info ; GET /v3/apps/a/metrics
+ok   S1 apps.metrics, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; GET /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/metrics
+ok   S1 apps.metrics, first call (id a-b, 3 characters): GET /v3/info ; GET /v3/apps/a-b/metrics
+ok   S1 apps.metrics, first call (id web-1, 5 characters): GET /v3/info ; GET /v3/apps/web-1/metrics
+ok   S1 apps.pods, first call (id a, 1 characters): GET /v3/info ; GET /v3/apps/a/pods
+ok   S1 apps.pods, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; GET /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/pods
+ok   S1 apps.pods, first call (id a-b, 3 characters): GET /v3/info ; GET /v3/apps/a-b/pods
+ok   S1 apps.pods, first call (id web-1, 5 characters): GET /v3/info ; GET /v3/apps/web-1/pods
+ok   S1 apps.sources, first call (id a, 1 characters): GET /v3/info ; GET /v3/apps/a/sources
+ok   S1 apps.sources, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; GET /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/sources
+ok   S1 apps.sources, first call (id a-b, 3 characters): GET /v3/info ; GET /v3/apps/a-b/sources
+ok   S1 apps.sources, first call (id web-1, 5 characters): GET /v3/info ; GET /v3/apps/web-1/sources
+ok   S1 apps.history, first call (id a, 1 characters): GET /v3/info ; GET /v3/apps/a/history
+ok   S1 apps.history, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; GET /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/history
+ok   S1 apps.history, first call (id a-b, 3 characters): GET /v3/info ; GET /v3/apps/a-b/history
+ok   S1 apps.history, first call (id web-1, 5 characters): GET /v3/info ; GET /v3/apps/web-1/history
+ok   S1 apps.history [limit], first call (id a, 1 characters): GET /v3/info ; GET /v3/apps/a/history?limit=5
+ok   S1 apps.history [limit], first call (id aaaaaaaa..., 63 characters): GET /v3/info ; GET /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/history?limit=5
+ok   S1 apps.history [limit], first call (id a-b, 3 characters): GET /v3/info ; GET /v3/apps/a-b/history?limit=5
+ok   S1 apps.history [limit], first call (id web-1, 5 characters): GET /v3/info ; GET /v3/apps/web-1/history?limit=5
+ok   S1 apps.logs [ends cleanly], first call (id a, 1 characters): GET /v3/info ; GET /v3/apps/a/logs
+ok   S1 apps.logs [ends cleanly], first call (id aaaaaaaa..., 63 characters): GET /v3/info ; GET /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/logs
+ok   S1 apps.logs [ends cleanly], first call (id a-b, 3 characters): GET /v3/info ; GET /v3/apps/a-b/logs
+ok   S1 apps.logs [ends cleanly], first call (id web-1, 5 characters): GET /v3/info ; GET /v3/apps/web-1/logs
+ok   S1 apps.logs [follow, closed after a line], first call (opaque id a:b): GET /v3/info ; GET /v3/apps/web/logs?follow=true&pod_id=a%3Ab&tail=10&stream=stderr
+ok   S1 apps.logs [follow, closed after a line], first call (opaque id A.b_c-D:E): GET /v3/info ; GET /v3/apps/web/logs?follow=true&pod_id=A.b_c-D%3AE&tail=10&stream=stderr
+ok   S1 apps.logs [follow, closed after a line], first call (id a, 1 characters): GET /v3/info ; GET /v3/apps/a/logs?follow=true&pod_id=web-0-1a2b3c&tail=10&stream=stderr
+ok   S1 apps.logs [follow, closed after a line], first call (id aaaaaaaa..., 63 characters): GET /v3/info ; GET /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/logs?follow=true&pod_id=web-0-1a2b3c&tail=10&stream=stderr
+ok   S1 apps.logs [follow, closed after a line], first call (id a-b, 3 characters): GET /v3/info ; GET /v3/apps/a-b/logs?follow=true&pod_id=web-0-1a2b3c&tail=10&stream=stderr
+ok   S1 apps.logs [follow, closed after a line], first call (id web-1, 5 characters): GET /v3/info ; GET /v3/apps/web-1/logs?follow=true&pod_id=web-0-1a2b3c&tail=10&stream=stderr
+ok   S1 apps.rollback, first call (id a, 1 characters): GET /v3/info ; POST /v3/apps/a:rollback
+ok   S1 apps.rollback, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; POST /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:rollback
+ok   S1 apps.rollback, first call (id a-b, 3 characters): GET /v3/info ; POST /v3/apps/a-b:rollback
+ok   S1 apps.rollback, first call (id web-1, 5 characters): GET /v3/info ; POST /v3/apps/web-1:rollback
+ok   S1 apps.rollback [if_version], first call (id a, 1 characters): GET /v3/info ; POST /v3/apps/a:rollback
+ok   S1 apps.rollback [if_version], first call (id aaaaaaaa..., 63 characters): GET /v3/info ; POST /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:rollback
+ok   S1 apps.rollback [if_version], first call (id a-b, 3 characters): GET /v3/info ; POST /v3/apps/a-b:rollback
+ok   S1 apps.rollback [if_version], first call (id web-1, 5 characters): GET /v3/info ; POST /v3/apps/web-1:rollback
+ok   S1 apps.metrics_push, first call (id a, 1 characters): GET /v3/info ; POST /v3/apps/a/metrics
+ok   S1 apps.metrics_push, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; POST /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/metrics
+ok   S1 apps.metrics_push, first call (id a-b, 3 characters): GET /v3/info ; POST /v3/apps/a-b/metrics
+ok   S1 apps.metrics_push, first call (id web-1, 5 characters): GET /v3/info ; POST /v3/apps/web-1/metrics
+ok   S1 apps.metrics_push [pod and timestamp], first call (id a, 1 characters): GET /v3/info ; POST /v3/apps/a/metrics
+ok   S1 apps.metrics_push [pod and timestamp], first call (id aaaaaaaa..., 63 characters): GET /v3/info ; POST /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/metrics
+ok   S1 apps.metrics_push [pod and timestamp], first call (id a-b, 3 characters): GET /v3/info ; POST /v3/apps/a-b/metrics
+ok   S1 apps.metrics_push [pod and timestamp], first call (id web-1, 5 characters): GET /v3/info ; POST /v3/apps/web-1/metrics
+ok   S1 apps.set_max_runtime, first call (id a, 1 characters): GET /v3/info ; POST /v3/apps/a:set-max-runtime
+ok   S1 apps.set_max_runtime, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; POST /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:set-max-runtime
+ok   S1 apps.set_max_runtime, first call (id a-b, 3 characters): GET /v3/info ; POST /v3/apps/a-b:set-max-runtime
+ok   S1 apps.set_max_runtime, first call (id web-1, 5 characters): GET /v3/info ; POST /v3/apps/web-1:set-max-runtime
+ok   S1 apps.set_max_runtime [clear], first call (id a, 1 characters): GET /v3/info ; POST /v3/apps/a:set-max-runtime
+ok   S1 apps.set_max_runtime [clear], first call (id aaaaaaaa..., 63 characters): GET /v3/info ; POST /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:set-max-runtime
+ok   S1 apps.set_max_runtime [clear], first call (id a-b, 3 characters): GET /v3/info ; POST /v3/apps/a-b:set-max-runtime
+ok   S1 apps.set_max_runtime [clear], first call (id web-1, 5 characters): GET /v3/info ; POST /v3/apps/web-1:set-max-runtime
+ok   S1 machines.get, first call (opaque id a:b): GET /v3/info ; GET /v3/machines/a%3Ab
+ok   S1 machines.get, first call (opaque id A.b_c-D:E): GET /v3/info ; GET /v3/machines/A.b_c-D%3AE
+ok   S1 machines.metrics, first call (opaque id a:b): GET /v3/info ; GET /v3/machines/a%3Ab/metrics
+ok   S1 machines.metrics, first call (opaque id A.b_c-D:E): GET /v3/info ; GET /v3/machines/A.b_c-D%3AE/metrics
+ok   S1 machines.pods, first call (opaque id a:b): GET /v3/info ; GET /v3/machines/a%3Ab/pods
+ok   S1 machines.pods, first call (opaque id A.b_c-D:E): GET /v3/info ; GET /v3/machines/A.b_c-D%3AE/pods
+ok   S1 machines.drain_status, first call (opaque id a:b): GET /v3/info ; GET /v3/machines/a%3Ab/drain
+ok   S1 machines.drain_status, first call (opaque id A.b_c-D:E): GET /v3/info ; GET /v3/machines/A.b_c-D%3AE/drain
+ok   S1 machines.label, first call (opaque id a:b): GET /v3/info ; POST /v3/machines/a%3Ab:label
+ok   S1 machines.label, first call (opaque id A.b_c-D:E): GET /v3/info ; POST /v3/machines/A.b_c-D%3AE:label
+ok   S1 machines.label [delete a label], first call (opaque id a:b): GET /v3/info ; POST /v3/machines/a%3Ab:label
+ok   S1 machines.label [delete a label], first call (opaque id A.b_c-D:E): GET /v3/info ; POST /v3/machines/A.b_c-D%3AE:label
+ok   S1 machines.remove, first call (opaque id a:b): GET /v3/info ; DELETE /v3/machines/a%3Ab
+ok   S1 machines.remove, first call (opaque id A.b_c-D:E): GET /v3/info ; DELETE /v3/machines/A.b_c-D%3AE
+ok   S1 machines.remove [force], first call (opaque id a:b): GET /v3/info ; DELETE /v3/machines/a%3Ab?force=true
+ok   S1 machines.remove [force], first call (opaque id A.b_c-D:E): GET /v3/info ; DELETE /v3/machines/A.b_c-D%3AE?force=true
+ok   S1 machines.drain, first call (opaque id a:b): GET /v3/info ; POST /v3/machines/a%3Ab:drain ; GET /v3/machines/a%3Ab/drain
+ok   S1 machines.drain, first call (opaque id A.b_c-D:E): GET /v3/info ; POST /v3/machines/A.b_c-D%3AE:drain ; GET /v3/machines/A.b_c-D%3AE/drain
+ok   S1 secrets.get, first call (id a, 1 characters): GET /v3/info ; GET /v3/secrets/a
+ok   S1 secrets.get, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; GET /v3/secrets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ok   S1 secrets.get, first call (id a-b, 3 characters): GET /v3/info ; GET /v3/secrets/a-b
+ok   S1 secrets.get, first call (id web-1, 5 characters): GET /v3/info ; GET /v3/secrets/web-1
+ok   S1 secrets.set, first call (id a, 1 characters): GET /v3/info ; PUT /v3/secrets/a
+ok   S1 secrets.set, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; PUT /v3/secrets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ok   S1 secrets.set, first call (id a-b, 3 characters): GET /v3/info ; PUT /v3/secrets/a-b
+ok   S1 secrets.set, first call (id web-1, 5 characters): GET /v3/info ; PUT /v3/secrets/web-1
+ok   S1 secrets.remove, first call (id a, 1 characters): GET /v3/info ; DELETE /v3/secrets/a
+ok   S1 secrets.remove, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; DELETE /v3/secrets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ok   S1 secrets.remove, first call (id a-b, 3 characters): GET /v3/info ; DELETE /v3/secrets/a-b
+ok   S1 secrets.remove, first call (id web-1, 5 characters): GET /v3/info ; DELETE /v3/secrets/web-1
+ok   S1 volumes.list [app_id and state], first call (id a, 1 characters): GET /v3/info ; GET /v3/volumes?state=retained&app_id=a
+ok   S1 volumes.list [app_id and state], first call (id aaaaaaaa..., 63 characters): GET /v3/info ; GET /v3/volumes?state=retained&app_id=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ok   S1 volumes.list [app_id and state], first call (id a-b, 3 characters): GET /v3/info ; GET /v3/volumes?state=retained&app_id=a-b
+ok   S1 volumes.list [app_id and state], first call (id web-1, 5 characters): GET /v3/info ; GET /v3/volumes?state=retained&app_id=web-1
+ok   S1 volumes.get, first call (opaque id a:b): GET /v3/info ; GET /v3/volumes/a%3Ab
+ok   S1 volumes.get, first call (opaque id A.b_c-D:E): GET /v3/info ; GET /v3/volumes/A.b_c-D%3AE
+ok   S1 volumes.remove, first call (opaque id a:b): GET /v3/info ; DELETE /v3/volumes/a%3Ab
+ok   S1 volumes.remove, first call (opaque id A.b_c-D:E): GET /v3/info ; DELETE /v3/volumes/A.b_c-D%3AE
+ok   S1 volumes.done, first call (opaque id a:b): GET /v3/info ; POST /v3/volumes/a%3Ab:done
+ok   S1 volumes.done, first call (opaque id A.b_c-D:E): GET /v3/info ; POST /v3/volumes/A.b_c-D%3AE:done
+ok   S1 volumes.done [external_id], first call (opaque id a:b): GET /v3/info ; POST /v3/volumes/a%3Ab:done
+ok   S1 volumes.done [external_id], first call (opaque id A.b_c-D:E): GET /v3/info ; POST /v3/volumes/A.b_c-D%3AE:done
+ok   S1 volumes.done [nfs], first call (opaque id a:b): GET /v3/info ; POST /v3/volumes/a%3Ab:done
+ok   S1 volumes.done [nfs], first call (opaque id A.b_c-D:E): GET /v3/info ; POST /v3/volumes/A.b_c-D%3AE:done
+ok   S1 volumes.done [device], first call (opaque id a:b): GET /v3/info ; POST /v3/volumes/a%3Ab:done
+ok   S1 volumes.done [device], first call (opaque id A.b_c-D:E): GET /v3/info ; POST /v3/volumes/A.b_c-D%3AE:done
+ok   S1 volumes.failed, first call (opaque id a:b): GET /v3/info ; POST /v3/volumes/a%3Ab:failed
+ok   S1 volumes.failed, first call (opaque id A.b_c-D:E): GET /v3/info ; POST /v3/volumes/A.b_c-D%3AE:failed
+ok   S1 jobs.get, first call (id a, 1 characters): GET /v3/info ; GET /v3/jobs/a
+ok   S1 jobs.get, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; GET /v3/jobs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ok   S1 jobs.get, first call (id a-b, 3 characters): GET /v3/info ; GET /v3/jobs/a-b
+ok   S1 jobs.get, first call (id web-1, 5 characters): GET /v3/info ; GET /v3/jobs/web-1
+ok   S1 jobs.run, first call (id a, 1 characters): GET /v3/info ; POST /v3/jobs/a/runs
+ok   S1 jobs.run, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; POST /v3/jobs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/runs
+ok   S1 jobs.run, first call (id a-b, 3 characters): GET /v3/info ; POST /v3/jobs/a-b/runs
+ok   S1 jobs.run, first call (id web-1, 5 characters): GET /v3/info ; POST /v3/jobs/web-1/runs
+ok   S1 jobs.remove, first call (id a, 1 characters): GET /v3/info ; DELETE /v3/jobs/a
+ok   S1 jobs.remove, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; DELETE /v3/jobs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ok   S1 jobs.remove, first call (id a-b, 3 characters): GET /v3/info ; DELETE /v3/jobs/a-b
+ok   S1 jobs.remove, first call (id web-1, 5 characters): GET /v3/info ; DELETE /v3/jobs/web-1
+ok   S1 jobs.remove [if_version], first call (id a, 1 characters): GET /v3/info ; DELETE /v3/jobs/a
+ok   S1 jobs.remove [if_version], first call (id aaaaaaaa..., 63 characters): GET /v3/info ; DELETE /v3/jobs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ok   S1 jobs.remove [if_version], first call (id a-b, 3 characters): GET /v3/info ; DELETE /v3/jobs/a-b
+ok   S1 jobs.remove [if_version], first call (id web-1, 5 characters): GET /v3/info ; DELETE /v3/jobs/web-1
+ok   S1 jobs.pause, first call (id a, 1 characters): GET /v3/info ; POST /v3/jobs/a:pause
+ok   S1 jobs.pause, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; POST /v3/jobs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:pause
+ok   S1 jobs.pause, first call (id a-b, 3 characters): GET /v3/info ; POST /v3/jobs/a-b:pause
+ok   S1 jobs.pause, first call (id web-1, 5 characters): GET /v3/info ; POST /v3/jobs/web-1:pause
+ok   S1 jobs.resume, first call (id a, 1 characters): GET /v3/info ; POST /v3/jobs/a:resume
+ok   S1 jobs.resume, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; POST /v3/jobs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:resume
+ok   S1 jobs.resume, first call (id a-b, 3 characters): GET /v3/info ; POST /v3/jobs/a-b:resume
+ok   S1 jobs.resume, first call (id web-1, 5 characters): GET /v3/info ; POST /v3/jobs/web-1:resume
+ok   S1 jobs.runs.list [job, state, limit], first call (id a, 1 characters): GET /v3/info ; GET /v3/runs?job_id=a&state=succeeded&limit=10
+ok   S1 jobs.runs.list [job, state, limit], first call (id aaaaaaaa..., 63 characters): GET /v3/info ; GET /v3/runs?job_id=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&state=succeeded&limit=10
+ok   S1 jobs.runs.list [job, state, limit], first call (id a-b, 3 characters): GET /v3/info ; GET /v3/runs?job_id=a-b&state=succeeded&limit=10
+ok   S1 jobs.runs.list [job, state, limit], first call (id web-1, 5 characters): GET /v3/info ; GET /v3/runs?job_id=web-1&state=succeeded&limit=10
+ok   S1 jobs.runs.get, first call (opaque id a:b): GET /v3/info ; GET /v3/runs/a%3Ab
+ok   S1 jobs.runs.get, first call (opaque id A.b_c-D:E): GET /v3/info ; GET /v3/runs/A.b_c-D%3AE
+ok   S1 jobs.runs.cancel, first call (opaque id a:b): GET /v3/info ; POST /v3/runs/a%3Ab:cancel
+ok   S1 jobs.runs.cancel, first call (opaque id A.b_c-D:E): GET /v3/info ; POST /v3/runs/A.b_c-D%3AE:cancel
+ok   S1 jobs.runs.wait, first call (opaque id a:b): GET /v3/info ; GET /v3/runs/a%3Ab ; GET /v3/runs/a%3Ab
+ok   S1 jobs.runs.wait, first call (opaque id A.b_c-D:E): GET /v3/info ; GET /v3/runs/A.b_c-D%3AE ; GET /v3/runs/A.b_c-D%3AE
+ok   S1 jobs.runs.logs [ends cleanly], first call (opaque id a:b): GET /v3/info ; GET /v3/runs/a%3Ab/logs
+ok   S1 jobs.runs.logs [ends cleanly], first call (opaque id A.b_c-D:E): GET /v3/info ; GET /v3/runs/A.b_c-D%3AE/logs
+ok   S1 jobs.runs.logs [follow, attempt, tail, closed after a line], first call (opaque id a:b): GET /v3/info ; GET /v3/runs/a%3Ab/logs?attempt=1&follow=true&tail=5
+ok   S1 jobs.runs.logs [follow, attempt, tail, closed after a line], first call (opaque id A.b_c-D:E): GET /v3/info ; GET /v3/runs/A.b_c-D%3AE/logs?attempt=1&follow=true&tail=5
+ok   S1 tokens.revoke, first call (opaque id a:b): GET /v3/info ; DELETE /v3/tokens/a%3Ab
+ok   S1 tokens.revoke, first call (opaque id A.b_c-D:E): GET /v3/info ; DELETE /v3/tokens/A.b_c-D%3AE
+ok   S1 webhooks.get, first call (id a, 1 characters): GET /v3/info ; GET /v3/webhooks/a
+ok   S1 webhooks.get, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; GET /v3/webhooks/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ok   S1 webhooks.get, first call (id a-b, 3 characters): GET /v3/info ; GET /v3/webhooks/a-b
+ok   S1 webhooks.get, first call (id web-1, 5 characters): GET /v3/info ; GET /v3/webhooks/web-1
+ok   S1 webhooks.remove, first call (id a, 1 characters): GET /v3/info ; DELETE /v3/webhooks/a
+ok   S1 webhooks.remove, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; DELETE /v3/webhooks/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ok   S1 webhooks.remove, first call (id a-b, 3 characters): GET /v3/info ; DELETE /v3/webhooks/a-b
+ok   S1 webhooks.remove, first call (id web-1, 5 characters): GET /v3/info ; DELETE /v3/webhooks/web-1
+ok   S1 webhooks.remove [if_version], first call (id a, 1 characters): GET /v3/info ; DELETE /v3/webhooks/a
+ok   S1 webhooks.remove [if_version], first call (id aaaaaaaa..., 63 characters): GET /v3/info ; DELETE /v3/webhooks/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ok   S1 webhooks.remove [if_version], first call (id a-b, 3 characters): GET /v3/info ; DELETE /v3/webhooks/a-b
+ok   S1 webhooks.remove [if_version], first call (id web-1, 5 characters): GET /v3/info ; DELETE /v3/webhooks/web-1
+ok   S1 webhooks.test, first call (id a, 1 characters): GET /v3/info ; POST /v3/webhooks/a:test
+ok   S1 webhooks.test, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; POST /v3/webhooks/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:test
+ok   S1 webhooks.test, first call (id a-b, 3 characters): GET /v3/info ; POST /v3/webhooks/a-b:test
+ok   S1 webhooks.test, first call (id web-1, 5 characters): GET /v3/info ; POST /v3/webhooks/web-1:test
+ok   S1 webhooks.deliveries, first call (id a, 1 characters): GET /v3/info ; GET /v3/webhooks/a/deliveries
+ok   S1 webhooks.deliveries, first call (id aaaaaaaa..., 63 characters): GET /v3/info ; GET /v3/webhooks/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/deliveries
+ok   S1 webhooks.deliveries, first call (id a-b, 3 characters): GET /v3/info ; GET /v3/webhooks/a-b/deliveries
+ok   S1 webhooks.deliveries, first call (id web-1, 5 characters): GET /v3/info ; GET /v3/webhooks/web-1/deliveries
+ok   S1 webhooks.deliveries [limit], first call (id a, 1 characters): GET /v3/info ; GET /v3/webhooks/a/deliveries?limit=5
+ok   S1 webhooks.deliveries [limit], first call (id aaaaaaaa..., 63 characters): GET /v3/info ; GET /v3/webhooks/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/deliveries?limit=5
+ok   S1 webhooks.deliveries [limit], first call (id a-b, 3 characters): GET /v3/info ; GET /v3/webhooks/a-b/deliveries?limit=5
+ok   S1 webhooks.deliveries [limit], first call (id web-1, 5 characters): GET /v3/info ; GET /v3/webhooks/web-1/deliveries?limit=5
+ok   S3 198 calls with ids that need no or one encoding (`a:b` as `a%3Ab`, `A.b_c-D:E` as `A.b_c-D%3AE`, DNS ids of 1, 3, 5, 63 characters): each exactly 1 request on the encoded path (0 differ)
+S3 opaque id parameters covered: 17 (method, kind) pairs: apps.logs:pod, jobs.runs.cancel:run, jobs.runs.get:run, jobs.runs.logs:run, jobs.runs.wait:run, machines.drain:machine, machines.drain_status:machine, machines.get:machine, machines.label:machine, machines.metrics:machine, machines.pods:machine, machines.remove:machine, tokens.revoke:token, volumes.done:request, volumes.failed:request, volumes.get:volume, volumes.remove:volume
+== S4 ids the local rules refuse never reach the endpoint ==
+S4 id kind app: 15 methods: apps.get, apps.history, apps.logs, apps.metrics, apps.metrics_push, apps.pods, apps.remove, apps.restart, apps.rollback, apps.set_max_runtime, apps.sources, apps.start, apps.status, apps.stop, volumes.list
+S4 id kind hook: 4 methods: webhooks.deliveries, webhooks.get, webhooks.remove, webhooks.test
+S4 id kind job: 6 methods: jobs.get, jobs.pause, jobs.remove, jobs.resume, jobs.run, jobs.runs.list
+S4 id kind machine: 7 methods: machines.drain, machines.drain_status, machines.get, machines.label, machines.metrics, machines.pods, machines.remove
+S4 id kind pod: 1 methods: apps.logs
+S4 id kind request: 2 methods: volumes.done, volumes.failed
+S4 id kind run: 4 methods: jobs.runs.cancel, jobs.runs.get, jobs.runs.logs, jobs.runs.wait
+S4 id kind secret: 3 methods: secrets.get, secrets.remove, secrets.set
+S4 id kind token: 1 methods: tokens.revoke
+S4 id kind volume: 3 methods: cluster.deploy, volumes.get, volumes.remove
+ok   S4 372 calls with the 6 refused values over 46 (kind, method) pairs: ValidationError, 0 requests, 0 connections, not even the handshake (0 differ)
+-- certificate id (no document states its rule): ValidationError with 0 requests, or exactly 1 request with one encoded segment --
+ok   S4 certificates.get('a/b'): ValidationError, 0 requests
+ok   S4 certificates.get('a b'): ValidationError, 0 requests
+ok   S4 certificates.get('%41'): ValidationError, 0 requests
+ok   S4 certificates.get('a b/c'): ValidationError, 0 requests
+ok   S4 certificates.get('a%41'): ValidationError, 0 requests
+ok   S4 certificates.get('api->db/tcp'): ValidationError, 0 requests
+ok   S4 certificates.get('a:b'): ValidationError, 0 requests
+ok   S4 certificates.remove('a/b'): ValidationError, 0 requests
+ok   S4 certificates.remove('a b'): ValidationError, 0 requests
+ok   S4 certificates.remove('%41'): ValidationError, 0 requests
+ok   S4 certificates.remove('a b/c'): ValidationError, 0 requests
+ok   S4 certificates.remove('a%41'): ValidationError, 0 requests
+ok   S4 certificates.remove('api->db/tcp'): ValidationError, 0 requests
+ok   S4 certificates.remove('a:b'): ValidationError, 0 requests
+S4 the record's examples with no method left: `api->db/tcp` (connection id), `a b/c` as `a%20b%2Fc`, `a%41` as `a%2541`: every id parameter above refuses them, so none arrives encoded; only `a:b` as `a%3Ab` stays (S3)
+== probes (not gating) ==
+probe machines.get('.'): ValidationError; sent []
+probe machines.get('..'): ValidationError; sent []
+== S5 printing, comparing and reading result objects ==
+S5 482 result objects of 27 classes: {'ClusterStatus': 2, 'ClusterResources': 2, 'Metrics': 12, 'Deployment': 28, 'Preview': 2, 'Event': 4, 'Cluster': 2, 'App': 20, 'AppStatus': 6, 'Pod': 24, 'Source': 6, 'Revision': 66, 'Log': 64, 'Machine': 20, 'Token': 26, 'SecretInfo': 16, 'VolumeStatus': 20, 'Job': 10, 'JobRun': 54, 'UsageRow': 24, 'CostRow': 24, 'PriceSheet': 2, 'Webhook': 8, 'CheckResult': 6, 'Delivery': 24, 'Certificate': 8, 'MachineScaleStatus': 2}
+ok   S5 at least 50 distinct result objects were returned by the scripted calls (482)
+ok   S5 964 prints, 934 comparisons and 9134 attribute reads of 482 objects without an exception (0 errors)
+ok   S5 0 requests, 0 failed connections, 0 lookups and 0 socket connects during them (log (0, 0, 0) -> (0, 0, 0), connects 0)
+== B beyond the record (not gating): a 404 is not retried; Deployment methods ==
+ok   B 60 single-request methods answered with 404 after the handshake log 1 request each (0 differ)
+ok   S1 deployment.status [deploy, then status], first call: GET /v3/info ; POST /v3/deploy ; GET /v3/deployments/d-18
+ok   S1 deployment.status [deploy, then status], second call: POST /v3/deploy ; GET /v3/deployments/d-18
+ok   S1 deployment.wait_ready [deploy, then wait_ready], first call: GET /v3/info ; POST /v3/deploy ; GET /v3/deployments/d-18
+ok   S1 deployment.wait_ready [deploy, then wait_ready], second call: POST /v3/deploy ; GET /v3/deployments/d-18
+
+797 table rows; 0 gating failures; 0 notes
+RESULT PASS

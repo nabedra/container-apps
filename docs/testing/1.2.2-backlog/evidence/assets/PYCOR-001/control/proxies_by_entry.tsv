@@ -1,0 +1,13 @@
+entry	role	proxy	connections	up_bytes	down_bytes
+m1	leader	m1	2	55572	50696
+m1	leader	m2	0	0	0
+m1	leader	m4	0	0	0
+m1	leader	m3	0	0	0
+m2	follower	m1	1	49658	45155
+m2	follower	m2	1	5914	5538
+m2	follower	m4	0	0	0
+m2	follower	m3	0	0	0
+m4	follower	m1	1	49658	45154
+m4	follower	m2	0	0	0
+m4	follower	m4	1	5914	5539
+m4	follower	m3	0	0	0

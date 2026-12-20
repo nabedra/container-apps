@@ -1,0 +1,89 @@
+python 3.14.4  package /home/dev/nca123/t5/sdk/python/src/nabedra_container_apps/__init__.py  version 1.2.2  tag d031d4  load ['7.88', '11.85', '9.01']
+  ok jobs.runs.get('.') -> ValidationError: invalid: run_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok jobs.runs.get('..') -> ValidationError: invalid: run_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok jobs.runs.cancel('.') -> ValidationError: invalid: run_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok jobs.runs.cancel('..') -> ValidationError: invalid: run_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok jobs.runs.wait('.') -> ValidationError: invalid: run_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok jobs.runs.wait('..') -> ValidationError: invalid: run_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok jobs.runs.logs('.') -> ValidationError: invalid: run_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok jobs.runs.logs('..') -> ValidationError: invalid: run_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok machines.get('.') -> ValidationError: invalid: machine_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok machines.get('..') -> ValidationError: invalid: machine_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok machines.drain_status('.') -> ValidationError: invalid: machine_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok machines.drain_status('..') -> ValidationError: invalid: machine_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok machines.metrics('.') -> ValidationError: invalid: machine_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok machines.metrics('..') -> ValidationError: invalid: machine_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok machines.pods('.') -> ValidationError: invalid: machine_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok machines.pods('..') -> ValidationError: invalid: machine_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok machines.label('.') -> ValidationError: invalid: machine_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok machines.label('..') -> ValidationError: invalid: machine_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok machines.drain('.') -> ValidationError: invalid: machine_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok machines.drain('..') -> ValidationError: invalid: machine_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok machines.remove('.') -> ValidationError: invalid: machine_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok machines.remove('..') -> ValidationError: invalid: machine_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok tokens.revoke('.') -> ValidationError: invalid: token_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok tokens.revoke('..') -> ValidationError: invalid: token_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok volumes.get('.') -> ValidationError: invalid: volume_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok volumes.get('..') -> ValidationError: invalid: volume_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok volumes.remove('.') -> ValidationError: invalid: volume_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok volumes.remove('..') -> ValidationError: invalid: volume_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok volumes.done('.') -> ValidationError: invalid: request_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok volumes.done('..') -> ValidationError: invalid: request_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok volumes.failed('.') -> ValidationError: invalid: request_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok volumes.failed('..') -> ValidationError: invalid: request_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok apps.logs(pod_id=)('.') -> ValidationError: invalid: pod_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok apps.logs(pod_id=)('..') -> ValidationError: invalid: pod_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok apps.metrics_push(pod_id=)('.') -> ValidationError: invalid: pod_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok apps.metrics_push(pod_id=)('..') -> ValidationError: invalid: pod_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok deploy(adopt=)('.') -> ValidationError: invalid: adopt[0]: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+  ok deploy(adopt=)('..') -> ValidationError: invalid: adopt[0]: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..') events=0 sends=0
+OK   B2: 19 calls, ids '.' and '..' (38 calls) | expected: ValidationError, 0 connect events, 0 sends in each | observed: all as expected
+  out jobs.runs.get('...') -> NotFoundError: not_found: run "..." not found (request req_60c2e86c98524ba49f9099d985fcfb55) sends=1
+  out jobs.runs.get('.x') -> NotFoundError: not_found: run ".x" not found (request req_bbf91602a9154fa2a13c8110525380d2) sends=1
+  out jobs.runs.cancel('...') -> NotFoundError: not_found: run "..." not found (request req_89cf3c755acb4fa0a905d21d52113f69) sends=2
+  out jobs.runs.cancel('.x') -> NotFoundError: not_found: run ".x" not found (request req_ac4c8ebc93034f25a9ea25602152e5bb) sends=2
+  out jobs.runs.wait('...') -> NotFoundError: not_found: run "..." not found (request req_9bc3036e90474c4e8c992092c73b22be) sends=1
+  out jobs.runs.wait('.x') -> NotFoundError: not_found: run ".x" not found (request req_7acbcfba3ca440868fb2f1c0357dbaa2) sends=1
+  out jobs.runs.logs('...') -> NotFoundError: not_found: run "..." not found (request req_3a3f7b6401144118b847a81668e7fac9) sends=1
+  out jobs.runs.logs('.x') -> NotFoundError: not_found: run ".x" not found (request req_004b9c2d4edc49d8a2a05617416af84a) sends=1
+  out machines.get('...') -> NotFoundError: not_found: machine "..." not found (request req_2dafd81bb4fb4070974b87f3353a074a) sends=1
+  out machines.get('.x') -> NotFoundError: not_found: machine ".x" not found (request req_5ac82c6d768347d484c289ccfbd5e4ca) sends=1
+  out machines.drain_status('...') -> NotFoundError: not_found: machine "..." not found (request req_00aaa8e60f4c48baaf4eaeeaabb78e34) sends=1
+  out machines.drain_status('.x') -> NotFoundError: not_found: machine ".x" not found (request req_355d569fa4a74ad5a1eaf95167ae73e4) sends=1
+  out machines.metrics('...') -> NotFoundError: not_found: machine "..." not found (request req_e43f0886263d4c4b9a8e55f6a4376b1b) sends=1
+  out machines.metrics('.x') -> NotFoundError: not_found: machine ".x" not found (request req_5e8097f12f6f4d2e8f7a1bdb7274c450) sends=1
+  out machines.pods('...') -> NotFoundError: not_found: machine "..." not found (request req_7890c0839a38460eb08a00011b38cac4) sends=1
+  out machines.pods('.x') -> NotFoundError: not_found: machine ".x" not found (request req_3c2505b5c4e04ba3adf6624c740a47cf) sends=1
+  out machines.label('...') -> NotFoundError: not_found: machine "..." not found (request req_bc49030620e54df1a404f0a08fca33f8) sends=2
+  out machines.label('.x') -> NotFoundError: not_found: machine ".x" not found (request req_68c4a9510bda413bb4b471d91570b324) sends=2
+  out machines.drain('...') -> NotFoundError: not_found: machine "..." not found (request req_489b8815125d4bd58dc7d82b03cea445) sends=2
+  out machines.drain('.x') -> NotFoundError: not_found: machine ".x" not found (request req_e0b1b68b2d3045e4b07b47724b7c5e63) sends=2
+  out machines.remove('...') -> NotFoundError: not_found: machine "..." not found (request req_37ee070275cd494d9c40f707dbb10676) sends=1
+  out machines.remove('.x') -> NotFoundError: not_found: machine ".x" not found (request req_7760db0e99464c0390afa5c5fe663b65) sends=1
+  out tokens.revoke('...') -> no error sends=1
+  out tokens.revoke('.x') -> no error sends=1
+  out volumes.get('...') -> NotFoundError: not_found: volume not found (request req_26cf23532aa644828490d93420794e3f) sends=1
+  out volumes.get('.x') -> NotFoundError: not_found: volume not found (request req_9d85164aafd645e5a711747b63fd7c88) sends=1
+  out volumes.remove('...') -> NotFoundError: not_found: volume not found (request req_f28003cd62f24dab94e6800dca72ca1f) sends=1
+  out volumes.remove('.x') -> NotFoundError: not_found: volume not found (request req_9460ded5bb95446e9b230c0eb221c0f7) sends=1
+  out volumes.done('...') -> NotFoundError: not_found: unknown volume request (request req_9871ea52b42b4e05801557f3cf663da4) sends=2
+  out volumes.done('.x') -> NotFoundError: not_found: unknown volume request (request req_c0222c112ad9436c986aa99cfd696b60) sends=2
+  out volumes.failed('...') -> NotFoundError: not_found: unknown volume request (request req_7da174251af04034bf42fc366d094b61) sends=2
+  out volumes.failed('.x') -> NotFoundError: not_found: unknown volume request (request req_41d240fa30034c35a659defe23bf3266) sends=2
+  out apps.logs(pod_id=)('...') -> NotFoundError: not_found: app "nonexistent-app" not found (request req_6e701ecaa9c24469ad59c6bb4eeef038) sends=1
+  out apps.logs(pod_id=)('.x') -> NotFoundError: not_found: app "nonexistent-app" not found (request req_d09fdc8e7e884ce3a67eb8978c3889ac) sends=1
+  out apps.metrics_push(pod_id=)('...') -> NotFoundError: not_found: app "nonexistent-app" not found (request req_bad09e2e5a2b4e7a8055a1902395b1fc) sends=2
+  out apps.metrics_push(pod_id=)('.x') -> NotFoundError: not_found: app "nonexistent-app" not found (request req_dce7acbf7ca9469284a4e8cf1544a168) sends=2
+  out deploy(adopt=)('...') -> ConflictError: conflict: adopt must name the exact retained volume IDs {} (request req_c1c97b77f25845d2870822d9dab32f8b) sends=2
+  out deploy(adopt=)('.x') -> ConflictError: conflict: adopt must name the exact retained volume IDs {} (request req_eff45da163ae434fa8af5093cbbcfe23) sends=2
+OK   B2b: the same 19 calls with '...' and '.x' (valid IDs) | expected: not refused by the SDK: at least 1 send, an answer of the cluster | observed: 38 of 38 went out
+  adopt path: ValidationError: invalid: adopt[0]: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..')
+OK   B3: jobs.remove('chkd031d4-job', if_version=1015) (current 15) | expected: ConflictError, 'stale job version for chkd031d4-job', no 'cron'; job still there | observed: ConflictError: conflict: stale job version for chkd031d4-job (request req_83e723ba310a4f5a8f53aa69128ddc31); job still listed: True
+OK   B3b: jobs.remove('chkd031d4-job', if_version=15) (the current version) | expected: no error, the job is gone | observed: no error; job gone: True
+OK   B3c: apps.remove('chkd031d4-api', if_version=1017) (current 17), for contrast | expected: ConflictError, 'stale app version for chkd031d4-api' | observed: ConflictError: conflict: stale app version for chkd031d4-api (request req_d2abbfa4716e4dc8a2981488a795803b)
+OK   B5: apps.remove('chkd031d4-api') while app 'chkd031d4-web' connects to it over tcp and udp | expected: ConflictError containing exactly: app "chkd031d4-api" is still referenced by app "chkd031d4-web"; no 'connection', no 'grant:', chkd031d4-web named once | observed: ConflictError: conflict: app "chkd031d4-api" is still referenced by app "chkd031d4-web" (request req_77f699cac85a4269a18799ef2764271d)
+OK   B5b: apps.remove('chkd031d4-api') while job 'chkd031d4-report' connects to it | expected: ConflictError containing exactly: app "chkd031d4-api" is still referenced by job "chkd031d4-report"; no 'connection', no 'grant:' | observed: ConflictError: conflict: app "chkd031d4-api" is still referenced by job "chkd031d4-report" (request req_d83644327813424c9e2babbee5fc43e2)
+OK   B4: machine_scale.remove(if_version=1020) (current 20) | expected: ConflictError; the MachineScale is still there | observed: ConflictError: conflict: stale machine_scale version for machine_scale (request req_62749f01300648e48181d7b794cde01b); still there: True
+OK   B4b: machine_scale.remove(if_version=20) (the current version) | expected: no error, get() raises NotFoundError | observed: no error; gone: True
+cluster before {'apps': 0, 'jobs': 0, 'revision': 14}, after {'apps': 0, 'jobs': 0, 'scale': False}
+SUMMARY 9 of 9 as expected

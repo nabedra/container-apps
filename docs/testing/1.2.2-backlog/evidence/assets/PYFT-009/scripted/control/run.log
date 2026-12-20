@@ -1,0 +1,64 @@
+== negative control: copies of the SDK that reconnect with the original cursor ==
+patched /home/dev/nca123/rel/mut-PYFT-009/M2/src/nabedra_container_apps/events.py as M2
+--- sdk/python/src/nabedra_container_apps/events.py	2026-12-16 13:45:11.364484602 +0100
++++ /home/dev/nca123/rel/mut-PYFT-009/M2/src/nabedra_container_apps/events.py	2026-12-16 20:10:36.570741152 +0100
+@@ -148,6 +148,7 @@
+         self._transport = transport
+         self._types = ",".join(events) if events else None
+         self._last: int | None = cursor
++        self._first: int | None = cursor  # MUTANT: the cursor the watch started with
+         self._lock = threading.Lock()
+         self._closed = threading.Event()
+         self._stream: Stream | None = None
+@@ -197,7 +198,7 @@
+         if self._types:
+             query.append(("types", self._types))
+         if self._last is not None:
+-            query.append(("cursor", self._last))
++            query.append(("cursor", self._first if self._first is not None else self._last))  # MUTANT
+         stream = self._transport.stream("/v3/events", query=query, retry=retry, budget=budget)
+         self._opened_at = time.monotonic()
+         if self._last is None:
+@@ -344,7 +345,7 @@
+                 if isinstance(event_or_error, ContainerAppsError):
+                     self._fail()
+                     raise event_or_error
+-                if self._last is not None and event_or_error.id <= self._last:
++                if False:  # MUTANT: no drop of an id already yielded
+                     continue  # already yielded before a reconnect
+                 self._last = event_or_error.id
+                 self._resume_known = True
+mutant M2 tree sha256 f0d37f505a89ae9099ae089bf04f7f97ce88c71204344c2990ea3ff9a8f2a2ea
+FAIL S3 async seed 5 n 2: 10 stream calls, expected 5
+S3: 6 runs, 6 failed
+load (15.07666015625, 9.33935546875, 8.19775390625)
+498 failure(s)
+exit code of M2: 1 (must not be 0)
+patched /home/dev/nca123/rel/mut-PYFT-009/M1/src/nabedra_container_apps/events.py as M1
+--- sdk/python/src/nabedra_container_apps/events.py	2026-12-16 13:45:11.364484602 +0100
++++ /home/dev/nca123/rel/mut-PYFT-009/M1/src/nabedra_container_apps/events.py	2026-12-16 20:11:55.647235591 +0100
+@@ -148,6 +148,7 @@
+         self._transport = transport
+         self._types = ",".join(events) if events else None
+         self._last: int | None = cursor
++        self._first: int | None = cursor  # MUTANT: the cursor the watch started with
+         self._lock = threading.Lock()
+         self._closed = threading.Event()
+         self._stream: Stream | None = None
+@@ -197,7 +198,7 @@
+         if self._types:
+             query.append(("types", self._types))
+         if self._last is not None:
+-            query.append(("cursor", self._last))
++            query.append(("cursor", self._first if self._first is not None else self._last))  # MUTANT
+         stream = self._transport.stream("/v3/events", query=query, retry=retry, budget=budget)
+         self._opened_at = time.monotonic()
+         if self._last is None:
+mutant M1 tree sha256 0e681ca7f447660015a9af9ac48c70e8a031fe48dd0898cbec607b41abe7fd11
+FAIL S3 async seed 5 n 2: took 8.05 s
+S3: 6 runs, 6 failed
+load (15.1943359375, 14.9189453125, 11.333984375)
+798 failure(s)
+exit code of M1: 1 (must not be 0)
+uptime  20:20:53 up  8:28,  1 user,  load average: 15.19, 14.92, 11.33
+(empty above: the product tree is unchanged)

@@ -1,0 +1,10 @@
+entry	read_through	deploy_revision	first_read	equal_at_first_read	lag_s	since_return_s
+m4	m1	10	10	True	0.0	0.0
+m4	m2	10	10	True	0.0	0.0108
+m4	m4	10	10	True	0.0	0.0175
+m1	m4	12	12	True	0.0	0.0
+m1	m2	12	12	True	0.0	0.0053
+m1	m1	12	12	True	0.0	0.012
+m2	m4	14	14	True	0.0	0.0
+m2	m1	14	14	True	0.0	0.0078
+m2	m2	14	14	True	0.0	0.0211

@@ -1,0 +1,10 @@
+E4 PASS  last deletion at 1797773004795; watch 344059 ms = 11.5 settle periods, 12 record_usage entries after it; rows written after a deletion: []
+E5 PASS  volume rows seen: ['shr/sh']; rows for ephemeral volumes []; max disk in rows of other kinds 0
+E9 PASS  never-placed slot unplaced/data: rows []; homes []
+INFO settle 30000 ms configured; record_usage entries 74, gaps median 30000 ms
+E10 PASS  shared volume v-ec500e48743b3e49: first measurement entry 1797771241807 (3072.0039 MiB; 46 measurement values over the life), delete answer 1797773004795 = 1762988 ms; expected 5415906023 MiB-ms, observed 5415906011, difference -12 = -0 ms of its size (bound 30000 ms = one settle period of this run); product measured bytes [3221229568]; handler du -sb before create 3221225472, before delete 3221225472; last row write 1797773004795 (delete answer 1797773004795)
+E10lag[settle] FAIL  create answer 1797771180639 to first measurement entry 1797771241807: 61168 ms = 61.2 s against one settle period of this run 30 s
+E10lag[5min] PASS  the same lag, 61.2 s, against 5 minutes (300 s)
+E10c[settle] FAIL  charge against the first measured bytes x (delete answer 1797773004795 - create answer 1797771180639) = 1824156 ms: expected 5603814358, observed 5415906011, difference -187908347 = -61168 ms of its size (bound 30000 ms)
+E10c[5min] PASS  the same difference, -61168 ms of its size, against 5 minutes of its size (300000 ms)
+E10b PASS  shared volume while its app is stopped (360655 ms = 12.0 settle periods): 11 consecutive states grew by bytes*time within 25 ms of its size, 0 did not (needs at least 6): []

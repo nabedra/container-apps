@@ -1,7 +1,8 @@
 """The package's one JSON decoder (private).
 
 Every JSON text the SDK reads from outside goes through :func:`decode`: answer bodies and NDJSON
-stream lines (``_transport``), webhook bodies (``webhook.verify``), ``NCA_EVENT``
+stream lines (``_transport``, through :func:`decode_at`, which gives the same values and
+errors), webhook bodies (``webhook.verify``), ``NCA_EVENT``
 (``Event.from_env``) and the API key's metadata (``_key``). Input that is not a JSON text, of
 any kind, raises :class:`NotJSON` and nothing else: bytes that are not UTF-8, a syntax error,
 ``NaN``/``Infinity`` (not JSON), an integer longer than the interpreter converts, or nesting
@@ -14,7 +15,7 @@ from __future__ import annotations
 import json
 from typing import Any, NoReturn
 
-__all__ = ["NotJSON", "decode"]
+__all__ = ["NotJSON", "decode", "decode_at"]
 
 
 class NotJSON(Exception):
@@ -44,3 +45,16 @@ def decode(data: bytes | bytearray | str) -> Any:
         raise NotJSON("it is nested too deeply") from None
     except ValueError:
         raise NotJSON("it is not valid JSON") from None
+
+
+def decode_at(text: str, start: int, end: int) -> Any:
+    """``decode(text[start:end])``, without copying the slice when it holds one value followed
+    by nothing but JSON whitespace (a line of a block of NDJSON lines). Anything else takes
+    :func:`decode`, so the value and the errors are the same."""
+    try:
+        value, stop = _DECODER.raw_decode(text, start)  # refuses leading whitespace
+    except (ValueError, RecursionError):
+        return decode(text[start:end])
+    if stop != end and (stop > end or text[stop:end].strip(" \t\n\r")):
+        return decode(text[start:end])
+    return value

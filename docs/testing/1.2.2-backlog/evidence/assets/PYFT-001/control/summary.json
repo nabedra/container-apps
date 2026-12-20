@@ -1,0 +1,837 @@
+[
+ {
+  "ep": "stop-1",
+  "fault": "stop",
+  "round": 1,
+  "uptime_start": "20:31:52 up  8:39,  1 user,  load average: 21.54, 17.37, 13.46",
+  "load_start": 21.54,
+  "settle_before_s": 2.4,
+  "leader": "m2",
+  "attached": "m1",
+  "precondition": {
+   "sdk": "m2",
+   "views": {
+    "m1": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 21
+    },
+    "m2": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 21
+    },
+    "m4": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 21
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:31:57 up  8:40,  1 user,  load average: 20.77, 17.28, 13.45",
+  "load_t0": 20.77,
+  "fault_command_s": 0.13,
+  "views_during": {
+   "m1": {
+    "leader": "m4",
+    "voters": 3,
+    "quorum": true,
+    "revision": 22
+   },
+   "m2": null,
+   "m4": {
+    "leader": "m4",
+    "voters": 3,
+    "quorum": true,
+    "revision": 22
+   }
+  },
+  "restore_s": 1.25,
+  "settle_after_s": 2.5,
+  "uptime_end": "20:32:05 up  8:40,  1 user,  load average: 21.54, 17.55, 13.58",
+  "load_end": 21.54,
+  "new_leader": "m4",
+  "leader_change_s": 4.03,
+  "writes_done_s": 3.79,
+  "fault_end_s": 4.3,
+  "writes": {
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.48,
+      "attempts": 1,
+      "keys": [
+       "95ee0ad2"
+      ]
+     }
+    ]
+   },
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.48,
+      "attempts": 1,
+      "keys": [
+       "b4ccdaca"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 29,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 3.24,
+   "apps_list_slow_gt2": 1,
+   "status": 29,
+   "status_errors": 0,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.1,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m2"
+   ],
+   [
+    3.53,
+    null
+   ],
+   [
+    4.03,
+    "m4"
+   ]
+  ]
+ },
+ {
+  "ep": "pause-1",
+  "fault": "pause",
+  "round": 1,
+  "uptime_start": "20:32:06 up  8:40,  1 user,  load average: 21.54, 17.55, 13.58",
+  "load_start": 21.54,
+  "settle_before_s": 2.4,
+  "leader": "m4",
+  "attached": "m2",
+  "precondition": {
+   "sdk": "m4",
+   "views": {
+    "m1": {
+     "leader": "m4",
+     "voters": 3,
+     "quorum": true,
+     "revision": 22
+    },
+    "m2": {
+     "leader": "m4",
+     "voters": 3,
+     "quorum": true,
+     "revision": 22
+    },
+    "m4": {
+     "leader": "m4",
+     "voters": 3,
+     "quorum": true,
+     "revision": 22
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:32:12 up  8:40,  1 user,  load average: 19.98, 17.29, 13.52",
+  "load_t0": 19.98,
+  "fault_command_s": 0.04,
+  "views_during": {
+   "m1": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 23
+   },
+   "m2": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 23
+   },
+   "m4": null
+  },
+  "restore_s": 0.1,
+  "settle_after_s": 2.4,
+  "uptime_end": "20:32:18 up  8:40,  1 user,  load average: 18.54, 17.04, 13.45",
+  "load_end": 18.54,
+  "new_leader": "m2",
+  "leader_change_s": 4.02,
+  "writes_done_s": 3.59,
+  "fault_end_s": 4.3,
+  "writes": {
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.29,
+      "attempts": 1,
+      "keys": [
+       "f8215b89"
+      ]
+     }
+    ]
+   },
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.29,
+      "attempts": 1,
+      "keys": [
+       "664861df"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 21,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 4.28,
+   "apps_list_slow_gt2": 1,
+   "status": 21,
+   "status_errors": 0,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.02,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m4"
+   ],
+   [
+    3.52,
+    null
+   ],
+   [
+    4.02,
+    "m2"
+   ]
+  ]
+ },
+ {
+  "ep": "firewall-1",
+  "fault": "firewall",
+  "round": 1,
+  "uptime_start": "20:32:19 up  8:40,  1 user,  load average: 17.37, 16.82, 13.40",
+  "load_start": 17.37,
+  "settle_before_s": 2.3,
+  "leader": "m2",
+  "attached": "m1",
+  "precondition": {
+   "sdk": "m2",
+   "views": {
+    "m1": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 23
+    },
+    "m2": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 23
+    },
+    "m4": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 23
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:32:25 up  8:40,  1 user,  load average: 17.26, 16.81, 13.42",
+  "load_t0": 17.26,
+  "fault_command_s": 0.09,
+  "views_during": {
+   "m1": {
+    "leader": "m4",
+    "voters": 3,
+    "quorum": true,
+    "revision": 23
+   },
+   "m2": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": false,
+    "revision": 23
+   },
+   "m4": {
+    "leader": "m4",
+    "voters": 3,
+    "quorum": true,
+    "revision": 23
+   }
+  },
+  "restore_s": 0.21,
+  "rules_left_after_restore": 0,
+  "settle_after_s": 6.5,
+  "uptime_end": "20:32:52 up  8:40,  1 user,  load average: 14.20, 16.13, 13.28",
+  "load_end": 14.2,
+  "counters_during": {
+   "drop_input_spt": 18,
+   "drop_input_dpt": 50,
+   "udp_in_pkts": 28,
+   "drop_output_spt": 0,
+   "drop_output_dpt": 90,
+   "udp_out_pkts": 28
+  },
+  "tcp_probe_from_survivor": {
+   "m1": "blocked (exit 124)",
+   "m4": "blocked (exit 124)"
+  },
+  "counters_1s_later": {
+   "drop_input_spt": 21,
+   "drop_input_dpt": 80,
+   "udp_in_pkts": 41,
+   "drop_output_spt": 0,
+   "drop_output_dpt": 121,
+   "udp_out_pkts": 41
+  },
+  "old_leader_own_view": {
+   "leader": "m2",
+   "voters": 3,
+   "quorum": false,
+   "revision": 23
+  },
+  "new_leader": "m4",
+  "leader_change_s": 3.52,
+  "writes_done_s": 12.89,
+  "fault_end_s": 20.3,
+  "writes": {
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.27,
+      "attempts": 1,
+      "keys": [
+       "d74217e4"
+      ]
+     }
+    ]
+   },
+   "cluster.deploy": {
+    "ok": false,
+    "verdict": "call 1 raised TransportError (not UnavailableError)",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": false,
+      "exc": "TransportError",
+      "start": 0.3,
+      "dur": 12.58,
+      "attempts": 1,
+      "keys": [
+       "356d7951"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 69,
+   "apps_list_errors": 58,
+   "apps_list_max_s": 10.58,
+   "apps_list_slow_gt2": 1,
+   "status": 69,
+   "status_errors": 58,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.0,
+   "errors": 10
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m2"
+   ],
+   [
+    3.52,
+    "m4"
+   ]
+  ]
+ },
+ {
+  "ep": "stop-2",
+  "fault": "stop",
+  "round": 2,
+  "uptime_start": "20:32:53 up  8:40,  1 user,  load average: 14.20, 16.13, 13.28",
+  "load_start": 14.2,
+  "settle_before_s": 2.4,
+  "leader": "m4",
+  "attached": "m2",
+  "precondition": {
+   "sdk": "m4",
+   "views": {
+    "m1": {
+     "leader": "m4",
+     "voters": 3,
+     "quorum": true,
+     "revision": 23
+    },
+    "m2": {
+     "leader": "m4",
+     "voters": 3,
+     "quorum": true,
+     "revision": 23
+    },
+    "m4": {
+     "leader": "m4",
+     "voters": 3,
+     "quorum": true,
+     "revision": 23
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:32:58 up  8:41,  1 user,  load average: 13.22, 15.90, 13.22",
+  "load_t0": 13.22,
+  "fault_command_s": 0.12,
+  "views_during": {
+   "m1": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 24
+   },
+   "m2": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 24
+   },
+   "m4": null
+  },
+  "restore_s": 1.21,
+  "settle_after_s": 4.4,
+  "uptime_end": "20:33:08 up  8:41,  1 user,  load average: 11.71, 15.49, 13.12",
+  "load_end": 11.71,
+  "new_leader": "m2",
+  "leader_change_s": 3.52,
+  "writes_done_s": 3.43,
+  "fault_end_s": 3.9,
+  "writes": {
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.09,
+      "attempts": 1,
+      "keys": [
+       "f9b1e643"
+      ]
+     }
+    ]
+   },
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.12,
+      "attempts": 1,
+      "keys": [
+       "ccba945c"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 31,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 3.07,
+   "apps_list_slow_gt2": 1,
+   "status": 31,
+   "status_errors": 0,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.03,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m4"
+   ],
+   [
+    3.52,
+    "m2"
+   ],
+   [
+    4.52,
+    null
+   ],
+   [
+    6.03,
+    "m2"
+   ]
+  ]
+ },
+ {
+  "ep": "pause-2",
+  "fault": "pause",
+  "round": 2,
+  "uptime_start": "20:33:09 up  8:41,  1 user,  load average: 11.71, 15.49, 13.12",
+  "load_start": 11.71,
+  "settle_before_s": 2.3,
+  "leader": "m2",
+  "attached": "m1",
+  "precondition": {
+   "sdk": "m2",
+   "views": {
+    "m1": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 24
+    },
+    "m2": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 24
+    },
+    "m4": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 24
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:33:14 up  8:41,  1 user,  load average: 10.37, 15.08, 13.01",
+  "load_t0": 10.37,
+  "fault_command_s": 0.03,
+  "views_during": {
+   "m1": {
+    "leader": "m4",
+    "voters": 3,
+    "quorum": true,
+    "revision": 25
+   },
+   "m2": null,
+   "m4": {
+    "leader": "m4",
+    "voters": 3,
+    "quorum": true,
+    "revision": 25
+   }
+  },
+  "restore_s": 0.11,
+  "settle_after_s": 4.3,
+  "uptime_end": "20:33:32 up  8:41,  1 user,  load average: 8.57, 14.45, 12.84",
+  "load_end": 8.57,
+  "new_leader": "m4",
+  "leader_change_s": 4.02,
+  "writes_done_s": 12.87,
+  "fault_end_s": 13.0,
+  "writes": {
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.29,
+      "attempts": 1,
+      "keys": [
+       "b1b0a0d5"
+      ]
+     }
+    ]
+   },
+   "secrets.set": {
+    "ok": false,
+    "verdict": "call 1 raised TransportError (not UnavailableError)",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": false,
+      "exc": "TransportError",
+      "start": 0.3,
+      "dur": 12.57,
+      "attempts": 1,
+      "keys": [
+       "481c615b"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 37,
+   "apps_list_errors": 27,
+   "apps_list_max_s": 10.51,
+   "apps_list_slow_gt2": 1,
+   "status": 37,
+   "status_errors": 27,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.0,
+   "errors": 10
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m2"
+   ],
+   [
+    4.02,
+    "m4"
+   ]
+  ]
+ },
+ {
+  "ep": "firewall-2",
+  "fault": "firewall",
+  "round": 2,
+  "uptime_start": "20:33:33 up  8:41,  1 user,  load average: 8.57, 14.45, 12.84",
+  "load_start": 8.57,
+  "settle_before_s": 2.3,
+  "leader": "m4",
+  "attached": "m2",
+  "precondition": {
+   "sdk": "m4",
+   "views": {
+    "m1": {
+     "leader": "m4",
+     "voters": 3,
+     "quorum": true,
+     "revision": 25
+    },
+    "m2": {
+     "leader": "m4",
+     "voters": 3,
+     "quorum": true,
+     "revision": 25
+    },
+    "m4": {
+     "leader": "m4",
+     "voters": 3,
+     "quorum": true,
+     "revision": 25
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:33:38 up  8:41,  1 user,  load average: 8.05, 14.24, 12.78",
+  "load_t0": 8.05,
+  "fault_command_s": 0.07,
+  "views_during": {
+   "m1": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 26
+   },
+   "m2": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 26
+   },
+   "m4": {
+    "leader": "m4",
+    "voters": 3,
+    "quorum": false,
+    "revision": 25
+   }
+  },
+  "restore_s": 0.2,
+  "rules_left_after_restore": 0,
+  "settle_after_s": 4.4,
+  "uptime_end": "20:34:03 up  8:42,  1 user,  load average: 7.59, 13.63, 12.61",
+  "load_end": 7.59,
+  "counters_during": {
+   "drop_input_spt": 15,
+   "drop_input_dpt": 62,
+   "udp_in_pkts": 26,
+   "drop_output_spt": 0,
+   "drop_output_dpt": 86,
+   "udp_out_pkts": 26
+  },
+  "tcp_probe_from_survivor": {
+   "m1": "blocked (exit 124)",
+   "m2": "blocked (exit 124)"
+  },
+  "counters_1s_later": {
+   "drop_input_spt": 18,
+   "drop_input_dpt": 79,
+   "udp_in_pkts": 39,
+   "drop_output_spt": 10,
+   "drop_output_dpt": 118,
+   "udp_out_pkts": 39
+  },
+  "old_leader_own_view": {
+   "leader": "m4",
+   "voters": 3,
+   "quorum": false,
+   "revision": 25
+  },
+  "new_leader": "m2",
+  "leader_change_s": 3.52,
+  "writes_done_s": 12.84,
+  "fault_end_s": 20.3,
+  "writes": {
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.27,
+      "attempts": 1,
+      "keys": [
+       "5d01643d"
+      ]
+     }
+    ]
+   },
+   "secrets.set": {
+    "ok": false,
+    "verdict": "call 1 raised TransportError (not UnavailableError)",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": false,
+      "exc": "TransportError",
+      "start": 0.3,
+      "dur": 12.54,
+      "attempts": 1,
+      "keys": [
+       "adbad42b"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 62,
+   "apps_list_errors": 51,
+   "apps_list_max_s": 10.55,
+   "apps_list_slow_gt2": 1,
+   "status": 62,
+   "status_errors": 51,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.0,
+   "errors": 10
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m4"
+   ],
+   [
+    3.52,
+    "m2"
+   ]
+  ]
+ },
+ {
+  "ep": "stopF-1",
+  "uptime_start": "20:34:04 up  8:42,  1 user,  load average: 7.59, 13.63, 12.61",
+  "load_start": 7.59,
+  "settle_before_s": 2.3,
+  "leader": "m2",
+  "attached": "m4",
+  "warm_ok": true,
+  "fault_command_s": 0.14,
+  "after_restart_10": {
+   "ok": 0,
+   "max_s": 0.0
+  },
+  "leader_after": null,
+  "settle_after_s": 2.3,
+  "uptime_end": "20:34:11 up  8:42,  1 user,  load average: 6.95, 13.30, 12.51",
+  "load_end": 6.95,
+  "calls": [
+   {
+    "label": "stopF-1:secrets.set while stopped",
+    "ok": false,
+    "exc": "TransportError",
+    "dur": 0.59,
+    "attempts": 1
+   },
+   {
+    "label": "stopF-1:apps.list while stopped",
+    "ok": false,
+    "exc": "TransportError",
+    "dur": 0.0,
+    "attempts": 0
+   },
+   {
+    "label": "stopF-1:first call after restart",
+    "ok": false,
+    "exc": "TransportError",
+    "dur": 0.0,
+    "attempts": 0
+   }
+  ]
+ }
+]

@@ -1,0 +1,31 @@
+--- sdk/python/src/nabedra_container_apps/events.py	2026-12-16 12:20:30.313122904 +0100
++++ /home/dev/nca123/rel/mut-PYCOR-020/nabedra_container_apps/events.py	2026-12-16 19:48:29.979456667 +0100
+@@ -197,7 +197,7 @@
+         if self._types:
+             query.append(("types", self._types))
+         if self._last is not None:
+-            query.append(("cursor", self._last))
++            query.append(("cursor", max(0, self._last - 3)))
+         stream = self._transport.stream("/v3/events", query=query, retry=retry, budget=budget)
+         self._opened_at = time.monotonic()
+         if self._last is None:
+@@ -205,6 +205,9 @@
+             if header is not None and header.strip().isdigit():
+                 self._last = int(header.strip())
+                 self._resume_known = True
++                stream.close()
++                query = [q for q in query if q[0] != "cursor"] + [("cursor", max(0, self._last - 3))]
++                stream = self._transport.stream("/v3/events", query=query, retry=retry, budget=budget)
+         if self._closed.is_set():
+             stream.close()
+             return
+@@ -344,8 +347,7 @@
+                 if isinstance(event_or_error, ContainerAppsError):
+                     self._fail()
+                     raise event_or_error
+-                if self._last is not None and event_or_error.id <= self._last:
+-                    continue  # already yielded before a reconnect
++                pass
+                 self._last = event_or_error.id
+                 self._resume_known = True
+                 # A delivered event ends the break: the next one gets a whole budget.

@@ -1,0 +1,53 @@
+commit e1568a7972805f2175bf7d35152b63daf8373912  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+uptime  19:46:57 up  7:55,  1 user,  load average: 6.83, 9.61, 11.11
+nproc 16
+[    0.0s load 6.83] python 3.14.4; SDK /home/dev/nca123/t13/sdk/python/src/nabedra_container_apps/__init__.py; mode live
+[    0.0s load 6.83] uptime 6.83 9.61 11.11 1/3960 715022
+[    0.0s load 6.83] == K1 deploy
+[    0.0s load 6.83] CHECK PASS K1a deploy action is created {"action": "created"}
+[   13.1s load 6.02] CHECK PASS K1b the deployment is ready within 240 s {"state": "ready", "at": 13.1}
+[   16.1s load 6.10] CHECK PASS K1c with no sample pushed: desired_pods 1, ready_pods 1 {"desired": 1, "ready": 1}
+[   16.1s load 6.10] CHECK PASS K1d the declaration read back equals the one sent, max_age 20000 {"sent": {"min": 1, "max": 4, "rules": [{"type": "custom", "name": "queue_depth", "target": 100.0, "aggregation": "total", "source": "external", "max_age": 20000}], "scale_up_cooldown": 5000, "scale_down_cooldown": 10000}, "back": {"min": 1, "max": 4, "rules": [{"type": "custom", "name": "queue_depth", "target": 100.0, "aggregation": "total", "source": "external", "max_age": 20000}], "scale_up_cooldown": 5000, "scale_down_cooldown": 10000}}
+[   16.1s load 6.10] == K2 push 250
+[   34.1s load 6.16] CHECK PASS K2: desired_pods 3 and ready_pods 3 within 60 s of the first push of 250 {"seconds": 17.9, "desired_first_seen_s": 14.9, "load": "6.16"}
+[   34.1s load 6.16] == K3 push 10000
+[   49.1s load 6.82] CHECK PASS K3: desired_pods 4 and ready_pods 4 within 60 s of the first push of 10000 {"seconds": 14.9, "desired_first_seen_s": 11.9, "load": "6.82"}
+[   64.1s load 5.66] == K3b push 0
+[   76.1s load 5.30] CHECK PASS K3b: desired_pods 1 and ready_pods 1 within 60 s of the first push of 0 {"seconds": 11.9, "desired_first_seen_s": 11.9, "load": "5.30"}
+[   76.1s load 5.30] CHECK PASS K3c consecutive count changes keep the cooldowns (5 s up, 10 s down, minus 1 s of polling slack) {"changes": [[31.0, 1, 3], [46.0, 3, 4], [76.0, 4, 1]], "gaps": [[3, 4, 15.0], [4, 1, 30.0]], "bad": []}
+[   76.1s load 5.30] == K4 push 250, then stop
+[   93.1s load 5.46] CHECK PASS K4 ramp to 3: desired_pods 3 and ready_pods 3 within 60 s of the first push of 250 {"seconds": 16.9, "desired_first_seen_s": 14.9, "load": "5.46"}
+[  108.1s load 5.78] == K4 pushes stopped
+[  198.1s load 6.46] CHECK PASS K4 after the pushes stop the count does not fall below 3 for 60 s (3 x max_age) {"last_push_end_s": 106.1, "polls": 60, "min_desired": 3, "min_ready": 3, "count_at_last_push": 3, "min_desired_60_to_92s": 3}
+[  198.1s load 6.46] == K5 stale sample
+[  198.1s load 6.46] CHECK PASS K5a the push with a timestamp 35 s in the past is accepted and visible in apps.metrics {"error": null, "read": [0.0, 1797447012917, 1797446980975], "count_before": 3}
+[  258.1s load 7.72] CHECK PASS K5 a sample older than max_age never causes a scale-down: desired_pods stays 3 for 60 s {"start_count": [3, 3], "polls": 60, "min_desired": 3, "min_ready": 3, "first_row_below_3": null}
+[  258.1s load 7.72] == K5b push 0 fresh
+[  271.1s load 7.42] CHECK PASS K5b: desired_pods 1 and ready_pods 1 within 60 s of the first push of 0 {"seconds": 13.0, "desired_first_seen_s": 13.0, "load": "7.42"}
+[  271.1s load 7.42] == K6 push 350
+[  292.6s load 6.42] CHECK PASS K6 ramp to 4: desired_pods 4 and ready_pods 4 within 60 s of the first push of 350 {"seconds": 21.1, "desired_first_seen_s": 16.2, "load": "6.42"}
+[  300.6s load 5.58] == K6 identical redeploy
+[  300.7s load 5.58] CHECK PASS K6a identical redeploy has action unchanged {"action": "unchanged"}
+[  346.8s load 3.11] CHECK PASS K6b identical redeploy: count, pods, revision and generation kept for 45 s {"polls": 45, "pod_reads": 23, "bad_rows": [], "bad_pod_ids": [], "pods": ["asq:0:48", "asq:1:117", "asq:2:117", "asq:3:117"], "revision_before": 1, "generation_before": 1, "revision_after": 1, "generation_after": 1}
+[  346.8s load 3.11] CHECK PASS K6c the declaration is unchanged after the identical redeploy {}
+[  346.8s load 3.11] == K6b changed policy within the bounds
+[  346.8s load 3.11] CHECK PASS K6d a changed policy (max 6, scale_down_cooldown 20s) has action updated {"action": "updated"}
+[  392.9s load 1.89] CHECK PASS K6e changed policy within bounds: count and pods kept for 45 s {"polls": 45, "pod_reads": 23, "bad_rows": [], "bad_pod_ids": [], "pods": ["asq:0:48", "asq:1:117", "asq:2:117", "asq:3:117"], "revision_before": 1, "generation_before": 1, "revision_after": 2, "generation_after": 1}
+[  392.9s load 1.89] CHECK PASS K6f the new policy is the declared one (max 6, 20000 ms) {"scale": {"min": 1, "max": 6, "rules": [{"type": "custom", "name": "queue_depth", "target": 100.0, "aggregation": "total", "source": "external", "max_age": 20000}], "scale_up_cooldown": 5000, "scale_down_cooldown": 20000}}
+[  392.9s load 1.89] == K7 max=2 while at 4
+[  392.9s load 1.89] CHECK PASS K7a the deploy with max=2 has action updated {"action": "updated", "desired_right_after": 2}
+[  393.4s load 1.89] CHECK PASS K7b within 60 s of the deploy desired_pods 2 and ready_pods 2 {"seconds": 0.4}
+[  423.3s load 4.66] CHECK PASS K7c for 30 s after that desired_pods stays 2 and ready_pods 2 (pushes still recommend 4) {"polls": 30, "min_max_desired": [2, 2], "desired_first_2_s": 0.4}
+[  423.3s load 4.66] == end
+[  424.5s load 4.66] CHECK PASS W1 desired_pods stays within [1, 4] on every poll of asq, ready_pods never above 4 {"polls": 422, "min_desired": 1, "max_desired": 4, "max_ready": 4, "max_running": 4}
+[  425.7s load 6.20] == K8 default rules, busy pod
+[  426.0s load 6.20] CHECK PASS K8a deploy action is created {"action": "created"}
+[  426.4s load 6.20] CHECK PASS K8b the default rules read back: cpu 70, cooldowns 30 s and 5 min {"back": {"min": 1, "max": 4, "rules": [{"type": "cpu", "target": 70.0}], "scale_up_cooldown": 30000, "scale_down_cooldown": 300000}}
+[  441.4s load 7.02] CHECK PASS K8c within 180 s of the deploy desired_pods and ready_pods are above 1 {"seconds": 15.0, "desired_above_1_s": 13.0, "load": "7.02"}
+[  461.4s load 7.39] CHECK PASS K8d desired_pods stays within [1, 4] {"max_desired": 2, "final": [2, 2]}
+[  461.4s load 7.39] == end
+[  463.9s load 7.39] uptime 7.39 6.58 8.97 4/3540 810276
+[  463.9s load 7.39] 28 of 28 checks passed; required failed: []
+exit code 0
+uptime  19:54:42 up  8:02,  1 user,  load average: 7.39, 6.58, 8.97

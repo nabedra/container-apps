@@ -1,0 +1,168 @@
+id PYEDGE-007  sdk=merged  src=/home/dev/nca123/t5/sdk/python/src  commit 9aa443fe  python Python 3.14.4  openssl OpenSSL 3.5.5
+uptime  12:49:35 up 13:32,  1 user,  load average: 5.74, 2.98, 1.83
+sdk under test: /home/dev/nca123/t5/sdk/python/src/nabedra_container_apps/__init__.py
+== A: every value alone ==
+ok   A env ascii: 24 bytes, sha256 c106336ce25399ee
+ok   A command ascii: 24 bytes, sha256 c106336ce25399ee
+ok   A label ascii: 24 bytes, sha256 c106336ce25399ee
+ok   A env latin1: 33 bytes, sha256 3c3cbb79c6c7cc44
+ok   A command latin1: 33 bytes, sha256 3c3cbb79c6c7cc44
+ok   A label latin1: 33 bytes, sha256 3c3cbb79c6c7cc44
+ok   A env cyrillic: 26 bytes, sha256 f4ce14d21d2d5505
+ok   A command cyrillic: 26 bytes, sha256 f4ce14d21d2d5505
+ok   A label cyrillic: 26 bytes, sha256 f4ce14d21d2d5505
+ok   A env greek: 32 bytes, sha256 b38bcdeffa6265e6
+ok   A command greek: 32 bytes, sha256 b38bcdeffa6265e6
+ok   A label greek: 32 bytes, sha256 b38bcdeffa6265e6
+ok   A env cjk: 44 bytes, sha256 3f782b14dd5d7b73
+ok   A command cjk: 44 bytes, sha256 3f782b14dd5d7b73
+ok   A label cjk: 44 bytes, sha256 3f782b14dd5d7b73
+ok   A env indic_thai: 44 bytes, sha256 32908fa1bdb8719a
+ok   A command indic_thai: 44 bytes, sha256 32908fa1bdb8719a
+ok   A label indic_thai: 44 bytes, sha256 32908fa1bdb8719a
+ok   A env arabic_rtl: 32 bytes, sha256 549aaffa46ce69bc
+ok   A command arabic_rtl: 32 bytes, sha256 549aaffa46ce69bc
+ok   A label arabic_rtl: 32 bytes, sha256 549aaffa46ce69bc
+ok   A env hebrew_rtl: 17 bytes, sha256 5fdd1afb5cef74cd
+ok   A command hebrew_rtl: 17 bytes, sha256 5fdd1afb5cef74cd
+ok   A label hebrew_rtl: 17 bytes, sha256 5fdd1afb5cef74cd
+ok   A env bidi_marks: 31 bytes, sha256 00931e7c9fa33f0b
+ok   A command bidi_marks: 31 bytes, sha256 00931e7c9fa33f0b
+ok   A label bidi_marks: 31 bytes, sha256 00931e7c9fa33f0b
+ok   A env emoji: 12 bytes, sha256 d1b655d8993d8416
+ok   A command emoji: 12 bytes, sha256 d1b655d8993d8416
+ok   A label emoji: 12 bytes, sha256 d1b655d8993d8416
+ok   A env emoji_zwj: 40 bytes, sha256 8747abe090924662
+ok   A command emoji_zwj: 40 bytes, sha256 8747abe090924662
+ok   A label emoji_zwj: 40 bytes, sha256 8747abe090924662
+ok   A env emoji_skin: 17 bytes, sha256 902aee5b712203c1
+ok   A command emoji_skin: 17 bytes, sha256 902aee5b712203c1
+ok   A label emoji_skin: 17 bytes, sha256 902aee5b712203c1
+ok   A env emoji_flag: 17 bytes, sha256 f726f2635a906916
+ok   A command emoji_flag: 17 bytes, sha256 f726f2635a906916
+ok   A label emoji_flag: 17 bytes, sha256 f726f2635a906916
+ok   A env emoji_keycap: 15 bytes, sha256 a7bb4f5e8954cb05
+ok   A command emoji_keycap: 15 bytes, sha256 a7bb4f5e8954cb05
+ok   A label emoji_keycap: 15 bytes, sha256 a7bb4f5e8954cb05
+ok   A env nfc_e: 5 bytes, sha256 850f7dc43910ff89
+ok   A command nfc_e: 5 bytes, sha256 850f7dc43910ff89
+ok   A label nfc_e: 5 bytes, sha256 850f7dc43910ff89
+ok   A env nfd_e: 6 bytes, sha256 81ef060bcd98adc7
+ok   A command nfd_e: 6 bytes, sha256 81ef060bcd98adc7
+ok   A label nfd_e: 6 bytes, sha256 81ef060bcd98adc7
+ok   A env nfc_hangul: 6 bytes, sha256 bd87f9bb68b67d2f
+ok   A command nfc_hangul: 6 bytes, sha256 bd87f9bb68b67d2f
+ok   A label nfc_hangul: 6 bytes, sha256 bd87f9bb68b67d2f
+ok   A env nfd_hangul: 18 bytes, sha256 cf0273800fe12c2b
+ok   A command nfd_hangul: 18 bytes, sha256 cf0273800fe12c2b
+ok   A label nfd_hangul: 18 bytes, sha256 cf0273800fe12c2b
+ok   A env angstrom_forms: 10 bytes, sha256 6bd402a59e6dc152
+ok   A command angstrom_forms: 10 bytes, sha256 6bd402a59e6dc152
+ok   A label angstrom_forms: 10 bytes, sha256 6bd402a59e6dc152
+ok   A env combining_stack: 19 bytes, sha256 4471fa600e9df3c7
+ok   A command combining_stack: 19 bytes, sha256 4471fa600e9df3c7
+ok   A label combining_stack: 19 bytes, sha256 4471fa600e9df3c7
+ok   A env dquote: 18 bytes, sha256 dc6b3a092902f8aa
+ok   A command dquote: 18 bytes, sha256 dc6b3a092902f8aa
+ok   A label dquote: 18 bytes, sha256 dc6b3a092902f8aa
+ok   A env squote: 16 bytes, sha256 d501d598a37c3e89
+ok   A command squote: 16 bytes, sha256 d501d598a37c3e89
+ok   A label squote: 16 bytes, sha256 d501d598a37c3e89
+ok   A env mixed_quotes: 12 bytes, sha256 f3e4cc4dc60f1501
+ok   A command mixed_quotes: 12 bytes, sha256 f3e4cc4dc60f1501
+ok   A label mixed_quotes: 12 bytes, sha256 f3e4cc4dc60f1501
+ok   A env curly_quotes: 57 bytes, sha256 92363247c2bfc269
+ok   A command curly_quotes: 57 bytes, sha256 92363247c2bfc269
+ok   A label curly_quotes: 57 bytes, sha256 92363247c2bfc269
+ok   A env equals_inner: 5 bytes, sha256 7986b7a514f6eafc
+ok   A command equals_inner: 5 bytes, sha256 7986b7a514f6eafc
+ok   A label equals_inner: 5 bytes, sha256 7986b7a514f6eafc
+ok   A env equals_only: 1 bytes, sha256 380918b946a52664
+ok   A command equals_only: 1 bytes, sha256 380918b946a52664
+ok   A label equals_only: 1 bytes, sha256 380918b946a52664
+ok   A env equals_edges: 5 bytes, sha256 fc7a35f94f1c9028
+ok   A command equals_edges: 5 bytes, sha256 fc7a35f94f1c9028
+ok   A label equals_edges: 5 bytes, sha256 fc7a35f94f1c9028
+ok   A env dollar: 34 bytes, sha256 df399c45c2ee4367
+ok   A command dollar: 34 bytes, sha256 df399c45c2ee4367
+ok   A label dollar: 34 bytes, sha256 df399c45c2ee4367
+ok   A env backslash_one: 1 bytes, sha256 a9253dc8529dd214
+ok   A command backslash_one: 1 bytes, sha256 a9253dc8529dd214
+ok   A label backslash_one: 1 bytes, sha256 a9253dc8529dd214
+ok   A env backslash_text: 29 bytes, sha256 9de7b83caed776cf
+ok   A command backslash_text: 29 bytes, sha256 9de7b83caed776cf
+ok   A label backslash_text: 29 bytes, sha256 9de7b83caed776cf
+ok   A env tab: 7 bytes, sha256 1e9f1a54b275f58e
+ok   A command tab: 7 bytes, sha256 1e9f1a54b275f58e
+ok   A env newline: 14 bytes, sha256 c0c9475d11ed0f8b
+ok   A command newline: 14 bytes, sha256 c0c9475d11ed0f8b
+ok   A env line_para_sep: 9 bytes, sha256 f697df1f62230dd3
+ok   A command line_para_sep: 9 bytes, sha256 f697df1f62230dd3
+ok   A label line_para_sep: 9 bytes, sha256 f697df1f62230dd3
+ok   A env nel_c1: 4 bytes, sha256 1d8c4f61b825f326
+ok   A command nel_c1: 4 bytes, sha256 1d8c4f61b825f326
+ok   A env del: 3 bytes, sha256 3fbef93fbddc4637
+ok   A command del: 3 bytes, sha256 3fbef93fbddc4637
+ok   A env c0_controls: 18 bytes, sha256 5fe5befb46701fe6
+ok   A command c0_controls: 18 bytes, sha256 5fe5befb46701fe6
+ok   A env edge_spaces: 24 bytes, sha256 2ef763ca2f4f2881
+ok   A command edge_spaces: 24 bytes, sha256 2ef763ca2f4f2881
+ok   A label edge_spaces: 24 bytes, sha256 2ef763ca2f4f2881
+ok   A env one_space: 1 bytes, sha256 36a9e7f1c95b82ff
+ok   A command one_space: 1 bytes, sha256 36a9e7f1c95b82ff
+ok   A label one_space: 1 bytes, sha256 36a9e7f1c95b82ff
+ok   A env empty: 0 bytes, sha256 e3b0c44298fc1c14
+ok   A command empty: 0 bytes, sha256 e3b0c44298fc1c14
+ok   A label empty: 0 bytes, sha256 e3b0c44298fc1c14
+ok   A env invisible: 29 bytes, sha256 b479893241a32ff8
+ok   A command invisible: 29 bytes, sha256 b479893241a32ff8
+ok   A label invisible: 29 bytes, sha256 b479893241a32ff8
+ok   A env supplementary: 16 bytes, sha256 647e4d2f36591d25
+ok   A command supplementary: 16 bytes, sha256 647e4d2f36591d25
+ok   A label supplementary: 16 bytes, sha256 647e4d2f36591d25
+ok   A env noncharacters: 9 bytes, sha256 4cdcffc5a163e4cb
+ok   A command noncharacters: 9 bytes, sha256 4cdcffc5a163e4cb
+ok   A label noncharacters: 9 bytes, sha256 4cdcffc5a163e4cb
+ok   A env json_text: 47 bytes, sha256 e9fc473ac314decf
+ok   A command json_text: 47 bytes, sha256 e9fc473ac314decf
+ok   A label json_text: 47 bytes, sha256 e9fc473ac314decf
+ok   A env shell_html: 47 bytes, sha256 29c0aa09a99f2112
+ok   A command shell_html: 47 bytes, sha256 29c0aa09a99f2112
+ok   A label shell_html: 47 bytes, sha256 29c0aa09a99f2112
+ok   A env everything: 44 bytes, sha256 50df5387084923ea
+ok   A command everything: 44 bytes, sha256 50df5387084923ea
+ok   A label everything: 44 bytes, sha256 50df5387084923ea
+== B: all values at once ==
+ok   B App: 45 env values, 40 label values, 46 command items, request 4126 bytes
+ok   B Job: 45 env values, 40 label values, 46 command items, request 4095 bytes
+== C: the four sizes ==
+ok   C 131071 sent: entry 131071 bytes (value 131066 bytes, 81917 characters): body 147862 bytes, decoded value equal in bytes, sha256 ec71df0128232689
+ok   C 131071 accepted: no exception (none)
+ok   C 131072 sent: entry 131072 bytes (value 131067 bytes, 81918 characters): body 147863 bytes, decoded value equal in bytes, sha256 3cdb4a798ce27cb6
+ok   C 131072 accepted: no exception (none)
+ok   C 131073 sent: entry 131073 bytes (value 131068 bytes, 81919 characters): body 147864 bytes, decoded value equal in bytes, sha256 3e0688ccb487dc6a
+ok   C 131073 refused: ValidationError, path 'resources[0].env["BIG"]' (want 'resources[0].env["BIG"]'), request id req_1cc5e5bcd4154f53baeb4aabb5084e22 (want req_1cc5e5bcd4154f53baeb4aabb5084e22), status 400, POSTs 1
+ok   C 1048576 sent: entry 1048576 bytes (value 1048571 bytes, 655358 characters): body 1180055 bytes, decoded value equal in bytes, sha256 41498e53334debd7
+ok   C 1048576 refused: ValidationError, path 'resources[0].env["BIG"]' (want 'resources[0].env["BIG"]'), request id req_4b2e06de2fb9446b9d6032cacd24e8ae (want req_4b2e06de2fb9446b9d6032cacd24e8ae), status 400, POSTs 1
+== D: NUL ==
+ok   D env middle: ValidationError at construction, path 'env["A"]', requests 0
+ok   D env only: ValidationError at construction, path 'env["A"]', requests 0
+ok   D env end: ValidationError at construction, path 'env["A"]', requests 0
+ok   D command item: ValidationError at construction, path 'command[1]', requests 0
+ok   D command first item: ValidationError at construction, path 'command[0]', requests 0
+ok   D label value: ValidationError at construction, path 'labels["k"]', requests 0
+ok   D job env: ValidationError at construction, path 'env["A"]', requests 0
+ok   D job command item: ValidationError at construction, path 'command[1]', requests 0
+== E: label values the API refuses ==
+ok   E tab: ValidationError at construction, path 'labels["edge"]', requests 0
+ok   E newline: ValidationError at construction, path 'labels["edge"]', requests 0
+ok   E NEL U+0085: ValidationError at construction, path 'labels["edge"]', requests 0
+ok   E DEL: ValidationError at construction, path 'labels["edge"]', requests 0
+ok   E ESC: ValidationError at construction, path 'labels["edge"]', requests 0
+ok   E 256 characters: ValidationError at construction, path 'labels["edge"]', requests 0
+ok   E label of 255 characters (accepted): 510 bytes, sha256 2a1d012ff2a7aa95
+endpoint: 138 requests logged, 137 POST /v3/deploy, failed connections 0
+summary: A 130 ok 0 failed, B 2 ok 0 failed, C 8 ok 0 failed, D 8 ok 0 failed, E 7 ok 0 failed; 4.7 s
+PASS
+exit code 0
+uptime  12:49:41 up 13:33,  1 user,  load average: 5.84, 3.05, 1.86

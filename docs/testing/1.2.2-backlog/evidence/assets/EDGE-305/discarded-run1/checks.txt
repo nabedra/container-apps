@@ -1,0 +1,59 @@
+run tag product; facts 311; execs in the trace 2361 (raw lines of the machines' namespaces)
+load at start 5.65 9.92 15.09 2/3634 367095; at end 14.06 10.35 12.32 6/4366 505536
+loop devices: dev1-blank=/dev/loop0, dev2-xfs=/dev/loop1, dev3-corrupt=/dev/loop2, dev3b-nosig=/dev/loop3, dev4-unrelated=/dev/loop4, dev5-path=/dev/loop5, dev7-decoy=/dev/loop6
+app observations per round: [1, 2, 3, 4]; restarts: 12; responder errors: 5
+
+C1a FAIL: dev1 (/dev/loop0, blank): mkfs exec'd exactly once over 3 attaches, 3 restarts while attached, 3 while detached, and the move
+    mkfs execs naming /dev/loop0: 0 []
+C1b PASS: dev1: the filesystem UUID is the same at every observation (attach 1, 2, 3, after restarts, after the move)
+    7 observations, UUIDs ['cbfa307a-4d50-4312-ab0d-713a33da9fd7']
+C1c PASS: dev1: the pod is ready at every attach and keeps its data (hash of /data/payload equal everywhere)
+    ready 7 of 7; payload hashes ['31c804df8b6242831c793c94c96404d349a9cfb2f72677c2066f0967d68a407c']
+C1d PASS: dev1: the UUID read from the detached device equals the UUID read while mounted
+    detached ['cbfa307a-4d50-4312-ab0d-713a33da9fd7']
+C1e FAIL: move: dev1 is mounted on the other machine, its UUID and payload hash are the ones of the first attach, no second mkfs
+    pod {'id': 'ed-blank:0:358', 'machine': '0000000000000002', 'message': None, 'ready': True, 'state': 'ready'}; mounts [['m2', '/var/lib/nca/volumes/_mounts/v-25caa420ce474a38', 'ext4']]
+C2a PASS: dev2 (/dev/loop1, xfs): mkfs is never invoked for it, and no other writer (wipefs, tune2fs, e2label, xfs_admin, dd ...) names it
+    mkfs execs 0 []; other writers 0
+C2b PASS: dev2: UUID and label are the ones of the image before the run, at every observation (attached, restarted, moved, detached)
+    reference {'label': 'edge305x', 'rc': 0, 'type': 'xfs', 'uuid': '0d3db42f-2d14-4916-a2eb-ee8d94d904ef'}; attached UUIDs ['0d3db42f-2d14-4916-a2eb-ee8d94d904ef']; types ['xfs']
+C2c PASS: dev2: known.bin has the known SHA-256 through the mount and inside the pod at every attach, and every pod is ready
+    7 of 7 observations equal 1c0fad31fd92cb11...; ready 7
+C2d PASS: dev2: the image differs from its first state in at most 600 blocks (the xfs log), first below 1 MiB, last below 260 MiB, at every detached observation
+    8 observations; differing blocks [514, 515, 516]; last offsets MiB [258.03, 258.04]
+C2e PASS: move: dev2 is mounted on the other machine with the same UUID and known.bin hash
+    pod {'id': 'ed-xfs:0:360', 'machine': '0000000000000002', 'message': None, 'ready': True, 'state': 'ready'}; mounts [['m2', '/var/lib/nca/volumes/_mounts/v-6d539a48be7fc53c', 'xfs']]
+C2f PASS: the trace sees the daemon: at least one blkid naming dev2 per attach (4: three attaches and the move)
+    blkid execs naming /dev/loop1: 4
+C3a PASS: dev3 (/dev/loop2, ext4 with a destroyed group descriptor): blkid names ext4, the pod never runs and says why
+    types ['ext4']; messages ['start failed: mount failed: mount: /var/lib/nca/volumes/_mounts/v-2ee074a20051d2b2: fsconfig() failed: Structure needs cleaning.\n       dmesg(1) may have more information after failed mount system call.']
+C3b FAIL: dev3: the pod is pending (not failed) with that message, at every observation
+    states ['failed']
+C3c PASS: dev3: the SHA-256 of the first 64 MiB and of the whole image never changes (after each attach and each restart), no mkfs and no other writer names it
+    8 observations, all equal: True; mkfs 0; other writers 0
+APART FAIL: dev3b (/dev/loop3, ext4 with a zeroed signature, holds files, blkid sees nothing): spec reading, never formatted and unchanged
+    mkfs execs 1 ['mkfs.ext4 -q -F -L nca /dev/loop3 at 19:28:40.950128']; images equal to the original at 0 of 8 detached observations; pod states ['ready']
+C4 FAIL: dev4 (/dev/loop4, unrelated, data) and dev7 (/dev/loop6, blank, unrelated): image SHA-256 unchanged at every observation, never mounted, no command names them
+    9+9 observations equal; commands naming them 40; blank decoy still blkid exit 2
+C5 PASS: dev5 (/dev/loop5, blank, only the path in the ready answer, no by-id link): found, formatted exactly once, same UUID and payload at every attach, pod ready
+    mkfs 1; 6 observations; UUIDs ['7eb875aa-03a2-45e2-804e-5f9599a4fabe']; ready 6; by-id links made 0
+C6a FAIL: no matching device: the pod is not ready at any observation, and after the 90 s window of each round its state is pending, with a message
+    states at the end of the window ['failed']; messages ['start failed: disk edge305-nomatch is not attached to this machine (no device names it)']
+C6b PASS: no filesystem is created anywhere else: every mkfs of the whole run names dev1, dev5 or (reported apart) dev3b; none names dev2, dev3, dev4, dev7
+    mkfs execs by device {'/dev/loop5': 1, '/dev/loop3': 1}
+C6d PASS: mkfs on dev1 and dev5 runs only in round 1 (none after round 2 began, none after any daemon restart)
+    mkfs of dev1 and dev5 at ['19:28:39.883197']; round 2 began at 70251.48399996758
+C7 PASS: both daemons were restarted 3 times while the disks were attached and 3 times while detached (12 restarts), and the cluster was healthy after each pair
+    12 machine restarts, api ok after each: [True, True, True, True, True, True]
+C7r1 PASS: round 1: dev1's pod is ready and mounted at the same place after both daemons restarted
+    {'ed-blank': ('ready', [['m1', '/var/lib/nca/volumes/_mounts/v-25caa420ce474a38', 'ext4']])}
+C7r2 PASS: round 2: dev1's pod is ready and mounted at the same place after both daemons restarted
+    {'ed-blank': ('ready', [['m1', '/var/lib/nca/volumes/_mounts/v-25caa420ce474a38', 'ext4']])}
+C7r3 PASS: round 3: dev1's pod is ready and mounted at the same place after both daemons restarted
+    {'ed-blank': ('ready', [['m1', '/var/lib/nca/volumes/_mounts/v-25caa420ce474a38', 'ext4']])}
+C8 PASS: no wipefs, sgdisk, dd, tune2fs, e2label, xfs_admin, resize2fs or mkswap names a loop device in the whole run
+    0: []
+C9 PASS: the volumes were disposed of at the end
+    []
+
+SUMMARY: 20 of 26 checks pass; failing: ['C1a', 'C1e', 'C3b', 'APART', 'C4', 'C6a']

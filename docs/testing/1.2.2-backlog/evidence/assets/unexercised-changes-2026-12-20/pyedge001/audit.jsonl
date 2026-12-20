@@ -1,0 +1,65 @@
+{"phase": "startup", "t": 0.1886, "thread": "MainThread", "event": "socket.gethostbyname", "args": ["nca-bl-chk-m2.test"]}
+{"phase": "probe", "t": 0.196, "thread": "MainThread", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "probe", "t": 0.1967, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "probe", "t": 0.1971, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "probe", "t": 0.1972, "thread": "MainThread", "event": "socket.connect", "args": ["('172.31.247.12', 7400)"]}
+{"phase": "probe", "t": 0.1975, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "probe", "t": 0.2137, "thread": "probe-second", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "probe", "t": 0.2141, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "probe", "t": 0.2146, "thread": "probe-second", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "probe", "t": 0.2148, "thread": "probe-second", "event": "socket.connect", "args": ["('172.31.247.12', 7400)"]}
+{"phase": "probe", "t": 0.2151, "thread": "probe-raw", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "probe", "t": 0.2153, "thread": "probe-second", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "probe", "t": 0.2154, "thread": "probe-raw", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "probe", "t": 0.2155, "thread": "probe-raw", "event": "socket.connect", "args": ["('172.31.247.12', 7400)"]}
+{"phase": "setup", "t": 0.2667, "thread": "MainThread", "event": "socket.getaddrinfo", "args": ["172.31.247.14", "7400", "0", "1", "0"]}
+{"phase": "setup", "t": 0.2668, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "setup", "t": 0.2668, "thread": "MainThread", "event": "socket.connect", "args": ["('172.31.247.14', 7400)"]}
+{"phase": "setup", "t": 0.2674, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "client", "t": 22.4758, "thread": "MainThread", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "client", "t": 22.4762, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "client", "t": 22.4765, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "client", "t": 22.4766, "thread": "MainThread", "event": "socket.connect", "args": ["('172.31.247.12', 7400)"]}
+{"phase": "client", "t": 22.4768, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "client", "t": 35.7398, "thread": "pool-1", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "client", "t": 35.7403, "thread": "pool-2", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "client", "t": 35.7406, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "client", "t": 35.7407, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "client", "t": 35.7409, "thread": "pool-1", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "client", "t": 35.7411, "thread": "pool-1", "event": "socket.connect", "args": ["('172.31.247.12', 7400)"]}
+{"phase": "client", "t": 35.7413, "thread": "pool-2", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "client", "t": 35.7414, "thread": "pool-1", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "client", "t": 35.7415, "thread": "pool-2", "event": "socket.connect", "args": ["('172.31.247.12', 7400)"]}
+{"phase": "client", "t": 35.7416, "thread": "pool-2", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "streams", "t": 37.3847, "thread": "reader-runlog", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "streams", "t": 37.385, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "streams", "t": 37.3855, "thread": "reader-runlog", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "streams", "t": 37.3856, "thread": "reader-runlog", "event": "socket.connect", "args": ["('172.31.247.12', 7400)"]}
+{"phase": "streams", "t": 37.3857, "thread": "reader-runlog", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "streams", "t": 37.3876, "thread": "reader-watch-async", "event": "socket.__new__", "args": ["1", "1", "0"]}
+{"phase": "streams", "t": 37.3876, "thread": "reader-watch-async", "event": "socket.__new__", "args": ["1", "1", "0"]}
+{"phase": "streams", "t": 95.3886, "thread": "MainThread", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "streams", "t": 95.389, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "streams", "t": 95.3893, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "streams", "t": 95.3893, "thread": "MainThread", "event": "socket.connect", "args": ["('172.31.247.12', 7400)"]}
+{"phase": "streams", "t": 95.3895, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "streams", "t": 98.7782, "thread": "refresh-0", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "streams", "t": 98.7787, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "streams", "t": 98.7788, "thread": "refresh-1", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "streams", "t": 98.7792, "thread": "refresh-0", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "streams", "t": 98.7793, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "streams", "t": 98.7794, "thread": "refresh-2", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "streams", "t": 98.7798, "thread": "refresh-0", "event": "socket.connect", "args": ["('172.31.247.12', 7400)"]}
+{"phase": "streams", "t": 98.7798, "thread": "refresh-1", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "streams", "t": 98.7799, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "streams", "t": 98.78, "thread": "refresh-1", "event": "socket.connect", "args": ["('172.31.247.12', 7400)"]}
+{"phase": "streams", "t": 98.7801, "thread": "refresh-0", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "streams", "t": 98.7802, "thread": "refresh-1", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "streams", "t": 98.7805, "thread": "refresh-2", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "streams", "t": 98.7805, "thread": "refresh-2", "event": "socket.connect", "args": ["('172.31.247.12', 7400)"]}
+{"phase": "streams", "t": 98.7807, "thread": "refresh-2", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "end-window", "t": 100.963, "thread": "MainThread", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "end-window", "t": 100.9632, "thread": "nca-resolve", "event": "socket.getaddrinfo", "args": ["nca-bl-chk-m2.test", "7400", "0", "1", "0"]}
+{"phase": "end-window", "t": 100.9633, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}
+{"phase": "end-window", "t": 100.9634, "thread": "MainThread", "event": "socket.connect", "args": ["('172.31.247.12', 7400)"]}
+{"phase": "end-window", "t": 100.9636, "thread": "MainThread", "event": "socket.__new__", "args": ["2", "1", "6"]}

@@ -1,0 +1,14 @@
+--- a/daemon/src/api/v2/apps_read.rs	2026-12-20 10:25:36.226943653 +0000
++++ b/daemon/src/api/v2/apps_read.rs	2026-12-20 10:25:36.254671093 +0000
+@@ -98,6 +98,11 @@
+         _ if reach == Reach::Unreachable => S::Unknown,
+         (AllocationState::Stopping, _) if app_stopped => S::Stopped,
+         (AllocationState::Stopping, _) => S::Draining,
++        (AllocationState::Active, CommittedStatus::Ready)
++            if detail.and_then(|d| d.ready_since).is_some_and(|t| now_ms().saturating_sub(t) > 3_000) =>
++        {
++            S::Starting
++        }
+         (_, CommittedStatus::Ready) => S::Ready,
+         (_, CommittedStatus::Failed) => S::Failed,
+         (_, CommittedStatus::Scheduled) => match detail.and_then(|d| d.status.as_deref()) {

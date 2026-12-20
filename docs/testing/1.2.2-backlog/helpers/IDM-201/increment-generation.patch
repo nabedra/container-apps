@@ -1,0 +1,15 @@
+--- a/daemon/src/state/deploy.rs	2026-12-20 12:48:50.819553351 +0000
++++ b/daemon/src/state/deploy.rs	2026-12-20 12:48:50.837966355 +0000
+@@ -839,6 +839,12 @@
+                 activation: super::activation::load(ctx.c, &cand.id)?.map(|a| a.id),
+                 generation: pod_generation(ctx.c, &cand.id)?,
+             });
++            // mutant IDM-201: every deploy, an identical one too, starts a new generation
++            if let Some(a) = blueprint::load_app(ctx.c, &cand.id)? {
++                for row in db::list_kind_app(ctx.c, Kind::Pod, &cand.id)? {
++                    blueprint::bump_pod(ctx, &a, &row)?;
++                }
++            }
+             actions.push(wire::DeploymentAction::Unchanged);
+             continue;
+         }

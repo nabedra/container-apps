@@ -1,0 +1,109 @@
+checkpoint	group	objects	object	sdk-frame	stdlib-frame	caller-frame
+set tok-api #1	cluster	46	1	0	0	0
+set tok-api #1	returned	3	0	0	0	0
+set tok-api #1	exceptions	0	0	0	0	0
+set tok-api #1	ctor-exceptions	211	0	5	0	5
+rotate tok-api (second set)	cluster	49	1	0	0	0
+rotate tok-api (second set)	returned	6	0	0	0	0
+rotate tok-api (second set)	exceptions	0	0	0	0	0
+rotate tok-api (second set)	ctor-exceptions	211	0	5	0	5
+set tok-db #1	cluster	49	1	0	0	0
+set tok-db #1	returned	9	0	0	0	0
+set tok-db #1	exceptions	0	0	0	0	0
+set tok-db #1	ctor-exceptions	211	0	5	0	5
+rotate tok-db (second set)	cluster	49	1	0	0	0
+rotate tok-db (second set)	returned	12	0	0	0	0
+rotate tok-db (second set)	exceptions	0	0	0	0	0
+rotate tok-db (second set)	ctor-exceptions	211	0	5	0	5
+set tok-hook #1	cluster	49	1	0	0	0
+set tok-hook #1	returned	15	0	0	0	0
+set tok-hook #1	exceptions	0	0	0	0	0
+set tok-hook #1	ctor-exceptions	211	0	5	0	5
+rotate tok-hook (second set)	cluster	49	1	0	0	0
+rotate tok-hook (second set)	returned	18	0	0	0	0
+rotate tok-hook (second set)	exceptions	0	0	0	0	0
+rotate tok-hook (second set)	ctor-exceptions	211	0	5	0	5
+set reg-pw-a (password of a PrivateImage login)	cluster	49	1	0	0	0
+set reg-pw-a (password of a PrivateImage login)	returned	21	0	0	0	0
+set reg-pw-a (password of a PrivateImage login)	exceptions	0	0	0	0	0
+set reg-pw-a (password of a PrivateImage login)	ctor-exceptions	211	0	5	0	5
+set reg-pw-b (password of a PrivateImage login)	cluster	49	1	0	0	0
+set reg-pw-b (password of a PrivateImage login)	returned	24	0	0	0	0
+set reg-pw-b (password of a PrivateImage login)	exceptions	0	0	0	0	0
+set reg-pw-b (password of a PrivateImage login)	ctor-exceptions	211	0	5	0	5
+after the deploys	cluster	49	0	0	0	0
+after the deploys	returned	184	0	0	0	0
+after the deploys	exceptions	0	0	0	0	0
+after the deploys	ctor-exceptions	211	0	5	0	5
+after the reads	cluster	49	0	0	0	0
+after the reads	returned	450	0	0	0	0
+after the reads	exceptions	0	0	0	0	0
+after the reads	ctor-exceptions	211	0	5	0	5
+after the watch	cluster	42	0	0	0	0
+after the watch	returned	578	0	0	0	0
+after the watch	exceptions	0	0	0	0	0
+after the watch	ctor-exceptions	211	0	5	0	5
+failure: scripted invalid	cluster	42	1	0	0	0
+failure: scripted invalid	returned	578	1	0	0	0
+failure: scripted invalid	exceptions	22	0	0	0	1
+failure: scripted invalid	ctor-exceptions	211	0	5	0	5
+failure: invalid echoing the value (plain in message)	cluster	42	1	0	0	0
+failure: invalid echoing the value (plain in message)	returned	579	1	0	0	0
+failure: invalid echoing the value (plain in message)	exceptions	42	0	0	0	2
+failure: invalid echoing the value (plain in message)	ctor-exceptions	211	0	5	0	5
+failure: invalid echoing the value (JSON-escaped in message)	cluster	42	1	0	0	0
+failure: invalid echoing the value (JSON-escaped in message)	returned	579	1	0	0	0
+failure: invalid echoing the value (JSON-escaped in message)	exceptions	62	0	0	0	3
+failure: invalid echoing the value (JSON-escaped in message)	ctor-exceptions	211	0	5	0	5
+failure: invalid echoing the value (URL-encoded in message)	cluster	42	1	0	0	0
+failure: invalid echoing the value (URL-encoded in message)	returned	579	1	0	0	0
+failure: invalid echoing the value (URL-encoded in message)	exceptions	82	0	0	0	4
+failure: invalid echoing the value (URL-encoded in message)	ctor-exceptions	211	0	5	0	5
+failure: invalid echoing the value (base64 in message)	cluster	42	1	0	0	0
+failure: invalid echoing the value (base64 in message)	returned	579	1	0	0	0
+failure: invalid echoing the value (base64 in message)	exceptions	102	0	0	0	5
+failure: invalid echoing the value (base64 in message)	ctor-exceptions	211	0	5	0	5
+failure: invalid echoing the value (base64 URL-safe without padding in message)	cluster	42	1	0	0	0
+failure: invalid echoing the value (base64 URL-safe without padding in message)	returned	579	1	0	0	0
+failure: invalid echoing the value (base64 URL-safe without padding in message)	exceptions	122	0	0	0	6
+failure: invalid echoing the value (base64 URL-safe without padding in message)	ctor-exceptions	211	0	5	0	5
+failure: invalid echoing the value (base64 of the whole JSON request body in message)	cluster	42	1	0	0	0
+failure: invalid echoing the value (base64 of the whole JSON request body in message)	returned	579	1	0	0	0
+failure: invalid echoing the value (base64 of the whole JSON request body in message)	exceptions	142	0	0	0	7
+failure: invalid echoing the value (base64 of the whole JSON request body in message)	ctor-exceptions	211	0	5	0	5
+failure: invalid echoing the value (plain in path, URL-encoded in request id)	cluster	42	1	0	0	0
+failure: invalid echoing the value (plain in path, URL-encoded in request id)	returned	579	1	0	0	0
+failure: invalid echoing the value (plain in path, URL-encoded in request id)	exceptions	163	0	0	0	8
+failure: invalid echoing the value (plain in path, URL-encoded in request id)	ctor-exceptions	211	0	5	0	5
+failure: invalid echoing the value (plain in message), exception dropped	cluster	42	1	0	0	0
+failure: invalid echoing the value (plain in message), exception dropped	returned	579	1	0	0	0
+failure: invalid echoing the value (plain in message), exception dropped	exceptions	163	0	0	0	8
+failure: invalid echoing the value (plain in message), exception dropped	ctor-exceptions	211	0	5	0	5
+failure: invalid echoing the value (base64 in message), exception dropped	cluster	42	1	0	0	0
+failure: invalid echoing the value (base64 in message), exception dropped	returned	579	1	0	0	0
+failure: invalid echoing the value (base64 in message), exception dropped	exceptions	163	0	0	0	8
+failure: invalid echoing the value (base64 in message), exception dropped	ctor-exceptions	211	0	5	0	5
+failure inside an except block: the caller's own exception is being handled (plain echo)	cluster	42	1	0	0	0
+failure inside an except block: the caller's own exception is being handled (plain echo)	returned	579	1	0	0	0
+failure inside an except block: the caller's own exception is being handled (plain echo)	exceptions	197	0	0	0	9
+failure inside an except block: the caller's own exception is being handled (plain echo)	ctor-exceptions	211	0	5	0	5
+failure: first of two, its exception is then handled by the caller (plain echo)	cluster	42	1	0	0	0
+failure: first of two, its exception is then handled by the caller (plain echo)	returned	579	1	0	0	0
+failure: first of two, its exception is then handled by the caller (plain echo)	exceptions	217	0	0	0	10
+failure: first of two, its exception is then handled by the caller (plain echo)	ctor-exceptions	211	0	5	0	5
+failure inside an except block: the exception of a failed secrets.set is being handled (URL-encoded echo)	cluster	42	1	0	0	0
+failure inside an except block: the exception of a failed secrets.set is being handled (URL-encoded echo)	returned	579	1	0	0	0
+failure inside an except block: the exception of a failed secrets.set is being handled (URL-encoded echo)	exceptions	259	0	0	0	12
+failure inside an except block: the exception of a failed secrets.set is being handled (URL-encoded echo)	ctor-exceptions	211	0	5	0	5
+failure: connection cut after the request, first attempt only	cluster	49	1	0	0	0
+failure: connection cut after the request, first attempt only	returned	589	1	0	0	0
+failure: connection cut after the request, first attempt only	exceptions	259	0	0	0	12
+failure: connection cut after the request, first attempt only	ctor-exceptions	211	0	5	0	5
+failure: connection cut after the request, every attempt	cluster	42	1	0	0	0
+failure: connection cut after the request, every attempt	returned	582	1	0	0	0
+failure: connection cut after the request, every attempt	exceptions	277	0	0	0	13
+failure: connection cut after the request, every attempt	ctor-exceptions	211	0	5	0	5
+failure: connection refused	cluster	42	1	0	0	0
+failure: connection refused	returned	582	1	0	0	0
+failure: connection refused	exceptions	295	0	0	0	14
+failure: connection refused	ctor-exceptions	211	0	5	0	5

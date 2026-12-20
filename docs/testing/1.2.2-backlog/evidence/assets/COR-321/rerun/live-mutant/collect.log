@@ -1,0 +1,27 @@
+[   28.6s] handler job deployed
+[   28.7s] deploy c321 eph pend unplaced hper
+[   38.8s] T0
+[   98.8s] stop pend
+[   98.9s] redeploy pend requires gpu
+[   98.9s] start pend
+[  158.8s] stop c321
+[  158.8s] stop hper
+[  218.8s] redeploy c321 scale 1
+[  218.8s] start c321
+[  218.9s] start hper
+[  218.9s] remove pend
+[  338.8s] redeploy c321 without data
+[  338.9s] redeploy hper without its volume
+[  353.1s] c321 cleaned seen
+[  354.9s] hper volume gone seen
+[  355.6s] tick seen before short
+[  355.7s] deploy short
+[  355.7s] short placed seen
+[  355.8s] remove short
+[  358.0s] short cleaned seen
+[  360.6s] tick seen before short2
+[  360.7s] deploy short2
+[  360.7s] short2 placed seen
+[  363.8s] remove short2
+[  367.2s] short2 cleaned seen
+[  398.8s] end of watch
