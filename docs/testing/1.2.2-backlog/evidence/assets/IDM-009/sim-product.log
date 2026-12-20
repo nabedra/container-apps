@@ -1,0 +1,21 @@
+mode product; commit 468cc0456ec4061683f3e10532aecd0e0ab4283e; load 28.06 15.23 7.36
+ M daemon/src/machine/reconciler.rs
+?? daemon/src/machine/reconciler/
+    Finished `test` profile [optimized] target(s) in 4m 52s
+     Running unittests src/lib.rs (target/debug/deps/nabedra_container_apps-c520636368bf4895)
+
+running 1 test
+IDM009 seeds 1..=1000 run: 1000
+IDM009 first pass: 105 empty, 803 with removals, 92 with starts or reports only
+IDM009 first-pass actions over all seeds: 1888 removals, 141 starts, 50 reports
+IDM009 most passes before a pass planned nothing: 3
+IDM009 settled passes checked empty (20 per settled seed): 20000
+IDM009 pass planned twice in a row after settling: 1000 seeds
+IDM009 exited-container restart: 835 seeds checked, 165 seeds had no eligible container
+IDM009 seeds failing: 0 of 1000
+test machine::reconciler::idm009_plan_twice::idm009_plan_twice_over_random_views ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.30s
+
+cargo test exit 0
+load 42.94 26.17 13.80

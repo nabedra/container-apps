@@ -1,0 +1,4 @@
+nca-api-main-0-g1 Created
+nca-web-main-0-g1 Up 2 seconds
+nca-caddy Up 7 minutes
+nca-caddy-dns Up 7 minutes
