@@ -1,0 +1,12 @@
+expectations judged: 136, failing: 0
+  A0: 4 ok, 0 failing
+  A1: 18 ok, 0 failing
+  A2: 18 ok, 0 failing
+  A3: 5 ok, 0 failing
+  A4: 6 ok, 0 failing
+  A5: 2 ok, 0 failing
+  B1: 22 ok, 0 failing
+  B2: 25 ok, 0 failing
+  B3: 29 ok, 0 failing
+  B4: 7 ok, 0 failing
+failing:
