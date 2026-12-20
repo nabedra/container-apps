@@ -141,3 +141,12 @@ masked (the hex of the secret part's decoded bytes is); and a `ValidationError` 
    run is discarded (`cp` of its output was not kept) and the control above (Q9, nothing stored) replaces it. The first run of the
    real SDK wrote the hex echo of an unknown `code` into `cases.tsv` (the file scan found it): the columns of the table now hold
    `<code>` for any code that is not one of the contract's, and the run was repeated.
+9. The first live run passed the suite (29 of 29) and failed 2 expectations that are faults of the harness: it called `repr()` of a
+   `Cluster` whose constructor had failed (the suite's `Cluster(endpoint, api_key="not-a-key")` leaves one alive through the
+   traceback), which has no transport and so no endpoint to show. Such objects are now counted (`clusters.unfinished`) and
+   left out of the `repr` list. It also reached only 6 of the 12 classes with the daemon. Added before the second live run, with
+   these expectations: against the daemon, a job that runs `sleep 300` and `runs.wait(timeout="3s")` raises exactly
+   `WaitTimeoutError` (code `timeout`); an app whose command is `exit 1` and `wait_ready(timeout="20s")` raises exactly
+   `DeploymentError`; `watch(cursor=1)` is run and its outcome is reported, not judged (`ANY`). The classes the daemon cannot be made to
+   give without breaking the cluster (`UnavailableError`, `UnknownOutcomeError`, `CursorExpiredError`, the base class) are
+   observed on the scripted endpoint only; the note says which class came from which.

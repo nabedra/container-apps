@@ -307,7 +307,9 @@ def final_scan(label: str, *, threads: bool = True) -> dict:
     result["state.roots"] = len(roots)
     result["state.live"] = live
     result["state"] = record(label, "state", state_walk, only="object")
-    objs = sdk_objects([*clusters, *[o for o in RETURNED if not is_token(o)]])
+    finished = [c for c in clusters if hasattr(c, "_transport")]  # a Cluster whose constructor failed has no transport, no endpoint, no repr
+    result["clusters.unfinished"] = len(clusters) - len(finished)
+    objs = sdk_objects([*finished, *[o for o in RETURNED if not is_token(o)]])
     reprs: list[tuple[str, object]] = []
     for i, obj in enumerate(objs[:20000]):
         for how in (repr, str):
@@ -563,7 +565,7 @@ def run_case(case: str, want, call, *, code: str | None = None, cluster=None, ep
     took = time.monotonic() - started
     got = type(exc).__name__ if exc is not None else "ok"
     wanted = "any" if want is ANY else (want.__name__ if want is not None else "ok")
-    good = isinstance(exc, errors.ContainerAppsError) if want is ANY else ((type(exc) is want) if want is not None else exc is None)
+    good = (exc is None or isinstance(exc, errors.ContainerAppsError)) if want is ANY else ((type(exc) is want) if want is not None else exc is None)
     masked = bool(exc is not None and "***" in str(exc))
     if exc is not None:
         KEPT.append((case, exc))
@@ -1062,6 +1064,37 @@ def live() -> None:
     register("variant.wrong-secret", wrong)
     with make_cluster(endpoint_url, api_key=f"{kp[0]}.{kp[1]}.{wrong}", timeout="10s") as wc:
         run_case("live wrong key", errors.AuthenticationError, wc.status, echoed=False, cluster=wc)
+    # classes that the daemon gives only to a call the suite does not make: a run that does not end, a rollout that does not get ready
+    small = {"reserved_cpu": 0.05, "reserved_memory": "32Mi"}
+    image = os.environ["NCA_FIXTURE_IMAGE"]
+    try:
+        admin.deploy(nca.Job("pysec004-sleep", image=image, command=["sleep", "300"], **small))
+        started = admin.jobs.run("pysec004-sleep")
+        run_case("live a run that does not end", errors.WaitTimeoutError, lambda: admin.jobs.runs.wait(started.id, timeout="3s"), code="timeout", echoed=False, cluster=admin)
+        admin.jobs.runs.cancel(started.id)
+        admin.jobs.runs.wait(started.id, timeout="2m")
+    except Exception as problem:  # noqa: BLE001
+        fail("live extras", f"the run that does not end could not be set up: {type(problem).__name__}")
+    finally:
+        with contextlib.suppress(Exception):
+            admin.jobs.remove("pysec004-sleep")
+    try:
+        crash = admin.deploy(nca.App("pysec004-crash", image=image, command=["sh", "-c", "exit 1"], **small))
+        run_case("live a rollout that does not get ready", errors.DeploymentError, lambda: crash.wait_ready(timeout="20s"), code="deployment", echoed=False, cluster=admin)
+    except Exception as problem:  # noqa: BLE001
+        fail("live extras", f"the rollout that does not get ready could not be set up: {type(problem).__name__}")
+    finally:
+        with contextlib.suppress(Exception):
+            admin.apps.remove("pysec004-crash", disconnect=True)
+
+    def old_cursor():
+        watch = admin.watch(cursor=1)
+        RETURNED.append(watch)
+        try:
+            return next(iter(watch))
+        finally:
+            watch.close()
+    run_case("live a watch from cursor 1", ANY, old_cursor, echoed=False, cluster=admin)
     classes = collections.Counter(type(exc).__name__ for _, exc in KEPT)
     say(" classes raised (exact) by the suite and these calls: " + ", ".join(f"{k} {v}" for k, v in sorted(classes.items())))
     judge_final("live final", final_scan("live"))
