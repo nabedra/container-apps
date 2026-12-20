@@ -229,8 +229,17 @@ def iso(v):
 
 def dump(adm: Cluster) -> dict:
     st = adm.status()
+    apps = sorted(adm.apps.list(), key=lambda a: a.id)
+    runtime = {}
+    for a in apps:
+        s = adm.apps.status(a.id)
+        runtime[a.id] = {
+            "status": [s.state, s.stopped, s.desired_pods, s.ready_pods, s.running_pods, s.pending_pods, s.generation, s.revision],
+            "pods": sorted([p.id, p.state, p.ready, p.machine_id, p.generation, iso(p.created_at)] for p in adm.apps.pods(a.id)),
+        }
     d = {
-        "apps": [[a.id, getattr(a, "version", None), a.to_dict()] for a in sorted(adm.apps.list(), key=lambda a: a.id)],
+        "runtime": runtime,
+        "apps": [[a.id, getattr(a, "version", None), a.to_dict()] for a in apps],
         "jobs": [[j.id, getattr(j, "version", None)] for j in sorted(adm.jobs.list(), key=lambda j: j.id)],
         "runs": {j.id: sorted(r.id for r in adm.jobs.runs.list(j.id)) for j in sorted(adm.jobs.list(), key=lambda j: j.id)},
         "secrets": [[x.id, x.version, iso(x.updated_at)] for x in sorted(adm.secrets.list(), key=lambda x: x.id)],
