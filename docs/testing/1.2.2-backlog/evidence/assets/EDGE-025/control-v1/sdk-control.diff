@@ -1,0 +1,11 @@
+--- /home/dev/nca123/t3/sdk/python/src/nabedra_container_apps/_machines.py	2026-12-20 18:22:38.046828014 +0000
++++ /home/dev/nca123/live-nca-bl-edge025-sdk.HJsYFO/nabedra_container_apps/_machines.py	2026-12-20 19:54:02.652588410 +0000
+@@ -124,7 +124,7 @@
+         label_map = _check_labels(labels, "labels")
+         if label_map and role != "worker":
+             raise invalid("labels", "only worker invites carry labels")
+-        if not isinstance(max_uses, int) or isinstance(max_uses, bool) or max_uses < 1:
++        if not isinstance(max_uses, int) or isinstance(max_uses, bool):
+             raise invalid("max_uses", "must be a positive integer")
+         body: dict[str, Any] = {
+             "role": role,

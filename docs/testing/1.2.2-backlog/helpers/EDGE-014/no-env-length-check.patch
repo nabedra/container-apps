@@ -1,0 +1,33 @@
+--- a/daemon/src/v2/validate/mod.rs
++++ b/daemon/src/v2/validate/mod.rs
+@@ -249,7 +249,7 @@
+                 }
+                 // `NAME=value` plus the terminating byte, in UTF-8 bytes.
+                 let entry = name.len() + 1 + s.len() + 1;
+-                if entry > MAX_EXEC_STRING {
++                if false && entry > MAX_EXEC_STRING {
+                     return Err(bad(
+                         ep,
+                         format!(
+--- a/daemon/src/api/admin.rs
++++ b/daemon/src/api/admin.rs
+@@ -598,7 +598,7 @@
+     // Linux limits each execve string. The separator and terminating NUL count.
+     const ENTRY_BYTES: usize = 131_072;
+     for (name, value) in env {
+-        if name.len() + value.len() + 2 > ENTRY_BYTES {
++        if false && name.len() + value.len() + 2 > ENTRY_BYTES {
+             return Err(Error::invalid(format!(
+                 "environment entry {name:?} exceeds {ENTRY_BYTES} bytes including separator and terminator"
+             )));
+--- a/daemon/src/api/admission.rs
++++ b/daemon/src/api/admission.rs
+@@ -250,7 +250,7 @@
+             p.err(&at, "invalid environment variable name");
+         } else if v.contains('\0') {
+             p.err(&at, "environment value must be text without NUL");
+-        } else if k.len() + v.len() + 2 > ENTRY_BYTES {
++        } else if false && k.len() + v.len() + 2 > ENTRY_BYTES {
+             p.err(
+                 &at,
+                 format!("environment entry exceeds {ENTRY_BYTES} bytes including separator and terminator"),

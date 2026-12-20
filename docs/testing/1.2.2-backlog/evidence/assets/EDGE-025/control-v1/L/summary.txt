@@ -1,0 +1,17 @@
+expectations judged: 57, failing: 9
+  L1: 8 ok, 0 failing
+  L2: 7 ok, 2 failing
+  L3: 11 ok, 1 failing
+  L4: 18 ok, 6 failing
+  L5: 3 ok, 0 failing
+  S: 1 ok, 0 failing
+failing:
+  L2 L2 [socket] nca machine invite --max-uses 0: stderr names max-uses
+  L2 L2 [remote] nca machine invite --max-uses 0: stderr names max-uses
+  L3 L3 [socket] nca machine invite --role controller --max-uses 0: stderr names max-uses
+  L4 L4 (R5) [socket] nca machine invite --expires-in=15: exits non-zero
+  L4 L4 (R5) [socket] nca machine invite --expires-in=15: stdout empty
+  L4 L4 (R5) [socket] nca machine invite --expires-in=15: tokens.list(), stored token rows, event log and token audit lines unchanged on m1
+  L4 L4 (R5) [socket] nca token create --scope read --expires-in=15: exits non-zero
+  L4 L4 (R5) [socket] nca token create --scope read --expires-in=15: stdout empty
+  L4 L4 (R5) [socket] nca token create --scope read --expires-in=15: tokens.list(), stored token rows, event log and token audit lines unchanged on m1
