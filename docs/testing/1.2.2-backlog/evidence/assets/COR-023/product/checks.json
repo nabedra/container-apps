@@ -1,0 +1,712 @@
+[
+ {
+  "name": "setup: 4 machines, voters m1 m2 m4, quorum",
+  "ok": true,
+  "detail": "{\"leader\": \"m1\", \"voters\": [\"m1\", \"m2\", \"m4\"], \"quorum\": true, \"machines\": 4, \"revision_start\": 0}"
+ },
+ {
+  "name": "all resources: audit: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "all resources: batch of the 5 C documents unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "all resources: initial deploy created: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): 9 judged re-deploys all unchanged, revision same: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): A == B: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): A == C: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): A same on 3 controllers: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): B same on 3 controllers: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): every deployed leaf in A (routes, scale.rules and connects_to as sets): 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): history same: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): literal A == B (with read metadata): 10 of 10",
+  "ok": true,
+  "observed_only": true,
+  "detail": "[]"
+ },
+ {
+  "name": "app a (every field): literal from_dict(A) accepted: 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[\"ValidationError: invalid: version: unknown field (path version)\", \"ValidationError: invalid: version: unknown field (path version)\", \"ValidationError: invalid: version: unknown field (path version)\", \"ValidationError: invalid: version: unknown field (path version)\", \"ValidationError: invalid: version: unknown field (path version)\", \"ValidationError: invalid: version: unknown field (path version)\"]"
+ },
+ {
+  "name": "app a (every field): literal re-deploy A_lit by raw unchanged (observed): 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[{\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].version: unknown field (request req_702a4120c9264e6995e43aa88f731dfc)\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].version: unknown field (request req_e91d965f9f1947c9a93dd40509bfdaa3)\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].version: unknown field (request req_7d88eeb8605d4d389c5851af240322b5)\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].version: unknown field (request req_5b7298c6"
+ },
+ {
+  "name": "app a (every field): literal re-deploy A_lit by sdk unchanged (observed): 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[{\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}]"
+ },
+ {
+  "name": "app a (every field): literal re-deploy B_lit by cli unchanged (observed): 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[{\"action\": null, \"revision\": null, \"error\": \"rc=1 {\\\"error\\\":{\\\"code\\\":\\\"invalid\\\",\\\"message\\\":\\\"resources[0].version: unknown field (request req_f2b6bfb7963b4c9dbbe10230ff4591da)\\\",\\\"path\\\":\\\"resources[0].version\\\"}}\"}, {\"action\": null, \"revision\": null, \"error\": \"rc=1 {\\\"error\\\":{\\\"code\\\":\\\"invalid\\\",\\\"message\\\":\\\"resources[0].version: unknown field (request req_c86b6a9929074357a8439f98c5a767f2)\\\",\\\"path\\\":\\\"resources[0].version\\\"}}\"}, {\"action\": null, \"revision\": null, \"error\": \"rc=1 {\\\"error\\\":{\\\"code\\\":\\\"invalid\\\",\\\"message\\\":\\\"resources[0].version: unknown field (request req_c1cde023185"
+ },
+ {
+  "name": "app a (every field): order of routes, scale.rules and connects_to kept (observed): 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[[{\"path\": \"connects_to\", \"deployed_index\": 0, \"read_index\": 1}, {\"path\": \"connects_to\", \"deployed_index\": 1, \"read_index\": 0}, {\"path\": \"routes\", \"deployed_index\": 0, \"read_index\": 1}], [{\"path\": \"connects_to\", \"deployed_index\": 0, \"read_index\": 1}, {\"path\": \"connects_to\", \"deployed_index\": 1, \"read_index\": 0}, {\"path\": \"routes\", \"deployed_index\": 0, \"read_index\": 1}], [{\"path\": \"connects_to\", \"deployed_index\": 0, \"read_index\": 1}, {\"path\": \"connects_to\", \"deployed_index\": 1, \"read_index\": 0}, {\"path\": \"routes\", \"deployed_index\": 0, \"read_index\": 1}], [{\"path\": \"connects_to\", \"deployed_index\""
+ },
+ {
+  "name": "app a (every field): re-deploy of A by cli unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): re-deploy of A by raw unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): re-deploy of A by sdk unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): re-deploy of B by cli unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): re-deploy of B by raw unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): re-deploy of B by sdk unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): re-deploy of C by cli unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): re-deploy of C by raw unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): re-deploy of C by sdk unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): read after == read before: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): revision same on 3 controllers: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): secret positions are {secret: name}: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app a (every field): version same: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): 9 judged re-deploys all unchanged, revision same: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): A == B: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): A == C: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): A same on 3 controllers: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): B same on 3 controllers: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): every deployed leaf in A (routes, scale.rules and connects_to as sets): 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): history same: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): literal A == B (with read metadata): 10 of 10",
+  "ok": true,
+  "observed_only": true,
+  "detail": "[]"
+ },
+ {
+  "name": "app b (integer scale, port null): literal from_dict(A) accepted: 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[\"ValidationError: invalid: version: unknown field (path version)\", \"ValidationError: invalid: version: unknown field (path version)\", \"ValidationError: invalid: version: unknown field (path version)\", \"ValidationError: invalid: version: unknown field (path version)\", \"ValidationError: invalid: version: unknown field (path version)\", \"ValidationError: invalid: version: unknown field (path version)\"]"
+ },
+ {
+  "name": "app b (integer scale, port null): literal re-deploy A_lit by raw unchanged (observed): 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[{\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].version: unknown field (request req_9cc05117c94744d7abc2728b632d6191)\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].version: unknown field (request req_667f9d03f84e409886de13e4918c6463)\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].version: unknown field (request req_06d157d1c4014acd8adde655a1e0a871)\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].version: unknown field (request req_42a64889"
+ },
+ {
+  "name": "app b (integer scale, port null): literal re-deploy A_lit by sdk unchanged (observed): 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[{\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}]"
+ },
+ {
+  "name": "app b (integer scale, port null): literal re-deploy B_lit by cli unchanged (observed): 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[{\"action\": null, \"revision\": null, \"error\": \"rc=1 {\\\"error\\\":{\\\"code\\\":\\\"invalid\\\",\\\"message\\\":\\\"resources[0].version: unknown field (request req_804427f36009420c9b9122794da1dc99)\\\",\\\"path\\\":\\\"resources[0].version\\\"}}\"}, {\"action\": null, \"revision\": null, \"error\": \"rc=1 {\\\"error\\\":{\\\"code\\\":\\\"invalid\\\",\\\"message\\\":\\\"resources[0].version: unknown field (request req_f7836dd467cc4300809142e909abb946)\\\",\\\"path\\\":\\\"resources[0].version\\\"}}\"}, {\"action\": null, \"revision\": null, \"error\": \"rc=1 {\\\"error\\\":{\\\"code\\\":\\\"invalid\\\",\\\"message\\\":\\\"resources[0].version: unknown field (request req_115ef029ce5"
+ },
+ {
+  "name": "app b (integer scale, port null): order of routes, scale.rules and connects_to kept (observed): 10 of 10",
+  "ok": true,
+  "observed_only": true,
+  "detail": "[]"
+ },
+ {
+  "name": "app b (integer scale, port null): re-deploy of A by cli unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): re-deploy of A by raw unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): re-deploy of A by sdk unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): re-deploy of B by cli unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): re-deploy of B by raw unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): re-deploy of B by sdk unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): re-deploy of C by cli unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): re-deploy of C by raw unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): re-deploy of C by sdk unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): read after == read before: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): revision same on 3 controllers: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): secret positions are {secret: name}: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "app b (integer scale, port null): version same: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): 9 judged re-deploys all unchanged, revision same: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): A == B: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): A == C: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): A same on 3 controllers: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): B same on 3 controllers: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): every deployed leaf in A (routes, scale.rules and connects_to as sets): 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): history same: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): literal A == B (with read metadata): 10 of 10",
+  "ok": true,
+  "observed_only": true,
+  "detail": "[]"
+ },
+ {
+  "name": "cron (scheduled job): literal from_dict(A) accepted: 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[\"ValidationError: invalid: incarnation: unknown field (path incarnation)\", \"ValidationError: invalid: incarnation: unknown field (path incarnation)\", \"ValidationError: invalid: incarnation: unknown field (path incarnation)\", \"ValidationError: invalid: incarnation: unknown field (path incarnation)\", \"ValidationError: invalid: incarnation: unknown field (path incarnation)\", \"ValidationError: invalid: incarnation: unknown field (path incarnation)\"]"
+ },
+ {
+  "name": "cron (scheduled job): literal re-deploy A_lit by raw unchanged (observed): 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[{\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].incarnation: unknown field (request req_916cab512d494c3da3d09a3829de2b2b)\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].incarnation: unknown field (request req_e30750df0b92419fb075dd79891e5086)\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].incarnation: unknown field (request req_aa7a8164d0624b3d8cffeca611cb23ad)\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].incarnation: unknown field (requ"
+ },
+ {
+  "name": "cron (scheduled job): literal re-deploy A_lit by sdk unchanged (observed): 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[{\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: incarnation: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: incarnation: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: incarnation: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: incarnation: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: incarnation: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: incarnation: unknown fi"
+ },
+ {
+  "name": "cron (scheduled job): literal re-deploy B_lit by cli unchanged (observed): 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[{\"action\": null, \"revision\": null, \"error\": \"rc=1 {\\\"error\\\":{\\\"code\\\":\\\"invalid\\\",\\\"message\\\":\\\"resources[0].incarnation: unknown field (request req_1a5be837871b464a887d239fb53a5cbb)\\\",\\\"path\\\":\\\"resources[0].incarnation\\\"}}\"}, {\"action\": null, \"revision\": null, \"error\": \"rc=1 {\\\"error\\\":{\\\"code\\\":\\\"invalid\\\",\\\"message\\\":\\\"resources[0].incarnation: unknown field (request req_b58d47af081847d4845075a8ba283b87)\\\",\\\"path\\\":\\\"resources[0].incarnation\\\"}}\"}, {\"action\": null, \"revision\": null, \"error\": \"rc=1 {\\\"error\\\":{\\\"code\\\":\\\"invalid\\\",\\\"message\\\":\\\"resources[0].incarnation: unknown field (req"
+ },
+ {
+  "name": "cron (scheduled job): order of routes, scale.rules and connects_to kept (observed): 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[[{\"path\": \"connects_to\", \"deployed_index\": 0, \"read_index\": 1}, {\"path\": \"connects_to\", \"deployed_index\": 1, \"read_index\": 0}], [{\"path\": \"connects_to\", \"deployed_index\": 0, \"read_index\": 1}, {\"path\": \"connects_to\", \"deployed_index\": 1, \"read_index\": 0}], [{\"path\": \"connects_to\", \"deployed_index\": 0, \"read_index\": 1}, {\"path\": \"connects_to\", \"deployed_index\": 1, \"read_index\": 0}], [{\"path\": \"connects_to\", \"deployed_index\": 0, \"read_index\": 1}, {\"path\": \"connects_to\", \"deployed_index\": 1, \"read_index\": 0}], [{\"path\": \"connects_to\", \"deployed_index\": 0, \"read_index\": 1}, {\"path\": \"connects_to\","
+ },
+ {
+  "name": "cron (scheduled job): re-deploy of A by cli unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): re-deploy of A by raw unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): re-deploy of A by sdk unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): re-deploy of B by cli unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): re-deploy of B by raw unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): re-deploy of B by sdk unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): re-deploy of C by cli unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): re-deploy of C by raw unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): re-deploy of C by sdk unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): read after == read before: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): revision same on 3 controllers: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): secret positions are {secret: name}: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cron (scheduled job): version same: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): 9 judged re-deploys all unchanged, revision same: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): A == B: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): A == C: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): A same on 3 controllers: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): B same on 3 controllers: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): every deployed leaf in A (routes, scale.rules and connects_to as sets): 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): history same: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): literal A == B (with read metadata): 10 of 10",
+  "ok": true,
+  "observed_only": true,
+  "detail": "[]"
+ },
+ {
+  "name": "handler (event job): literal from_dict(A) accepted: 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[\"ValidationError: invalid: incarnation: unknown field (path incarnation)\", \"ValidationError: invalid: incarnation: unknown field (path incarnation)\", \"ValidationError: invalid: incarnation: unknown field (path incarnation)\", \"ValidationError: invalid: incarnation: unknown field (path incarnation)\", \"ValidationError: invalid: incarnation: unknown field (path incarnation)\", \"ValidationError: invalid: incarnation: unknown field (path incarnation)\"]"
+ },
+ {
+  "name": "handler (event job): literal re-deploy A_lit by raw unchanged (observed): 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[{\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].incarnation: unknown field (request req_2d6b1425e37241eca96168e352efa861)\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].incarnation: unknown field (request req_f683da207ac746c1ac732defb65619d3)\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].incarnation: unknown field (request req_7e759481a7494df994f8c51867274c95)\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].incarnation: unknown field (requ"
+ },
+ {
+  "name": "handler (event job): literal re-deploy A_lit by sdk unchanged (observed): 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[{\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: incarnation: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: incarnation: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: incarnation: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: incarnation: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: incarnation: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: incarnation: unknown fi"
+ },
+ {
+  "name": "handler (event job): literal re-deploy B_lit by cli unchanged (observed): 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[{\"action\": null, \"revision\": null, \"error\": \"rc=1 {\\\"error\\\":{\\\"code\\\":\\\"invalid\\\",\\\"message\\\":\\\"resources[0].incarnation: unknown field (request req_8a9a2f319d834cc08f817357469f45d5)\\\",\\\"path\\\":\\\"resources[0].incarnation\\\"}}\"}, {\"action\": null, \"revision\": null, \"error\": \"rc=1 {\\\"error\\\":{\\\"code\\\":\\\"invalid\\\",\\\"message\\\":\\\"resources[0].incarnation: unknown field (request req_5c2f5e78160248c98619b59ac82a8a32)\\\",\\\"path\\\":\\\"resources[0].incarnation\\\"}}\"}, {\"action\": null, \"revision\": null, \"error\": \"rc=1 {\\\"error\\\":{\\\"code\\\":\\\"invalid\\\",\\\"message\\\":\\\"resources[0].incarnation: unknown field (req"
+ },
+ {
+  "name": "handler (event job): order of routes, scale.rules and connects_to kept (observed): 10 of 10",
+  "ok": true,
+  "observed_only": true,
+  "detail": "[]"
+ },
+ {
+  "name": "handler (event job): re-deploy of A by cli unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): re-deploy of A by raw unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): re-deploy of A by sdk unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): re-deploy of B by cli unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): re-deploy of B by raw unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): re-deploy of B by sdk unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): re-deploy of C by cli unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): re-deploy of C by raw unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): re-deploy of C by sdk unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): read after == read before: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): revision same on 3 controllers: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): secret positions are {secret: name}: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "handler (event job): version same: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: 9 judged re-deploys all unchanged, revision same: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: A == B: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: A == C: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: A same on 3 controllers: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: B same on 3 controllers: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: every deployed leaf in A (routes, scale.rules and connects_to as sets): 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: history same: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: literal A == B (with read metadata): 10 of 10",
+  "ok": true,
+  "observed_only": true,
+  "detail": "[]"
+ },
+ {
+  "name": "webhook: literal from_dict(A) accepted: 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[\"ValidationError: invalid: version: unknown field (path version)\", \"ValidationError: invalid: version: unknown field (path version)\", \"ValidationError: invalid: version: unknown field (path version)\", \"ValidationError: invalid: version: unknown field (path version)\", \"ValidationError: invalid: version: unknown field (path version)\", \"ValidationError: invalid: version: unknown field (path version)\"]"
+ },
+ {
+  "name": "webhook: literal re-deploy A_lit by raw unchanged (observed): 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[{\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].version: unknown field (request req_b01a359dd90c4243a470b457da5c1320)\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].version: unknown field (request req_453551f6ce934eddb0c6aa27abc65c8d)\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].version: unknown field (request req_d4a9d8da65dd49fea0a3dc6e1302362d)\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: resources[0].version: unknown field (request req_26014397"
+ },
+ {
+  "name": "webhook: literal re-deploy A_lit by sdk unchanged (observed): 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[{\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}, {\"action\": null, \"revision\": null, \"error\": \"ValidationError: invalid: version: unknown field\"}]"
+ },
+ {
+  "name": "webhook: literal re-deploy B_lit by cli unchanged (observed): 0 of 10",
+  "ok": false,
+  "observed_only": true,
+  "detail": "[{\"action\": null, \"revision\": null, \"error\": \"rc=1 {\\\"error\\\":{\\\"code\\\":\\\"invalid\\\",\\\"message\\\":\\\"resources[0].version: unknown field (request req_f3d00b4f9104400fb5e4ea2862f94057)\\\",\\\"path\\\":\\\"resources[0].version\\\"}}\"}, {\"action\": null, \"revision\": null, \"error\": \"rc=1 {\\\"error\\\":{\\\"code\\\":\\\"invalid\\\",\\\"message\\\":\\\"resources[0].version: unknown field (request req_a6f0211565844f849ff98539b528f161)\\\",\\\"path\\\":\\\"resources[0].version\\\"}}\"}, {\"action\": null, \"revision\": null, \"error\": \"rc=1 {\\\"error\\\":{\\\"code\\\":\\\"invalid\\\",\\\"message\\\":\\\"resources[0].version: unknown field (request req_a29108ef17e"
+ },
+ {
+  "name": "webhook: order of routes, scale.rules and connects_to kept (observed): 10 of 10",
+  "ok": true,
+  "observed_only": true,
+  "detail": "[]"
+ },
+ {
+  "name": "webhook: re-deploy of A by cli unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: re-deploy of A by raw unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: re-deploy of A by sdk unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: re-deploy of B by cli unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: re-deploy of B by raw unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: re-deploy of B by sdk unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: re-deploy of C by cli unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: re-deploy of C by raw unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: re-deploy of C by sdk unchanged: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: read after == read before: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: revision same on 3 controllers: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: secret positions are {secret: name}: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "webhook: version same: 10 of 10",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "secrets: no canary value in any kept text",
+  "ok": true,
+  "detail": "0 occurrences in 1880 texts"
+ },
+ {
+  "name": "secrets: no canary value in the files written",
+  "ok": true,
+  "detail": "0 occurrences"
+ }
+]

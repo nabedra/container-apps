@@ -1,0 +1,77 @@
+15:15:57 SEC-303 run; commit f9004574f780de9db5d42488a60124269af95c84 binary /home/dev/nca123/rel/nca-2b0f1eaa load 12.91
+15:15:57 uptime at start: 15:15:57 up 15:59,  1 user,  load average: 12.91, 6.69, 3.18
+15:15:57 phase init load 12.91
+15:15:57 setup: machines ['m1', 'm2', 'm3', 'm4'] load 12.91
+15:16:17 m4 Python 3.13.5 
+15:16:17 m3 Python 3.13.5 
+15:16:17 m4 counters-ok 1 /usr/bin/tcpdump 
+15:16:17 m3 counters-ok 1 /usr/bin/tcpdump 
+15:16:20 m2 Python 3.13.5 
+15:16:20 m2 counters-ok 1 /usr/bin/tcpdump 
+15:16:21 m1 Python 3.13.5 
+15:16:22 m1 counters-ok 1 /usr/bin/tcpdump 
+15:16:23 docker build rc 0 sha256:cb113a3626d42598ec461563f1ff7a386767e1f7570c8d52c99b52a20f04d828
+15:16:23 docker push rc 0 127.0.0.1:32772/live/sec303:1
+15:16:29 m1 pull 172.31.248.29:5000/live/sec303:1 
+15:16:37 m2 pull 172.31.248.29:5000/live/sec303:1 
+15:16:44 m3 pull 172.31.248.29:5000/live/sec303:1 
+15:16:48 m4 pull 172.31.248.29:5000/live/sec303:1 
+15:16:48 machine ids {'m1': '0000000000000001', 'm2': '0000000000000002', 'm3': '0000000000000003', 'm4': '0000000000000004'}
+15:16:48 label m1 o 0 
+15:16:48 label m2 o 0 
+15:16:48 label m3 a 0 
+15:16:48 label m4 a 0 
+15:16:49 metadata service mode A: [('m1', 0, 'service skipped in mode A: port 80 is held by the ingress proxy'), ('m2', 0, 'service skipped in mode A: port 80 is held by the ingress proxy'), ('m3', 0, 'service up in mode A'), ('m4', 0, 'service up in mode A')]
+15:16:50 deploy other: rc 0 
+15:16:55 deploy main: rc 0 
+15:16:55 deploy need: rc 0 
+15:16:58 app pod m4 100.64.3.2 nca-s303app-main-0-g1
+15:17:32 handler pod m1 100.64.0.3 nca-_crons-s303hand.hr-cd2448a839a54032-1-g1
+15:17:32 pods at init: [('other', 'm2', '100.64.1.2'), ('evt', 'm3', '100.64.2.2'), ('app', 'm4', '100.64.3.2'), ('handler', 'm1', '100.64.0.3'), ('other', 'm1', '100.64.0.2')]
+15:17:40 phase A load 20.02
+15:17:41 cron trigger rc 0 
+15:18:50 pods at A.end: [('app', 'm4', '100.64.3.2'), ('other', 'm2', '100.64.1.2'), ('handler', 'm1', '100.64.0.3'), ('other', 'm1', '100.64.0.2')]
+15:18:50 phase B1 load 22.13
+15:18:52 metadata service mode B: [('m1', 0, 'service up in mode B'), ('m2', 0, 'service up in mode B'), ('m3', 0, 'service up in mode B'), ('m4', 0, 'service up in mode B')]
+15:18:56 cron trigger rc 0 
+15:18:56 deploy trig1x1797779936: rc 0 
+15:19:15 scan B1 evt on m3: files 2952, bytes 55163321, files with a name or prefix 0, environ names ['NCA_ATTEMPT_TIMEOUT_MS', 'NCA_EVENT'], /proc/1/environ {'count': 11, 'names': ['NCA_ATTEMPT_TIMEOUT_MS', 'NCA_EVENT'], 'hits': {'name_event': 1}}, mounts 22
+15:19:15 scan B1 cron on m3: files 2952, bytes 55163324, files with a name or prefix 0, environ names [], /proc/1/environ {'count': 9, 'names': [], 'hits': {}}, mounts 22
+15:19:19 scan B1 app on m4: files 2952, bytes 55163269, files with a name or prefix 0, environ names ['NCA_SLOT'], /proc/1/environ {'count': 10, 'names': ['NCA_SLOT'], 'hits': {}}, mounts 22
+15:19:22 scan B1 handler on m1: files 2952, bytes 55163326, files with a name or prefix 0, environ names ['NCA_API_KEY', 'NCA_ATTEMPT_TIMEOUT_MS', 'NCA_ENDPOINT', 'NCA_EVENT'], /proc/1/environ {'count': 13, 'names': ['NCA_API_KEY', 'NCA_ATTEMPT_TIMEOUT_MS', 'NCA_ENDPOINT', 'NCA_EVENT'], 'hits': {'name_key': 1, 'name_endpoint': 1, 'name_event': 1, 'prefix_key': 1}}, mounts 22
+15:19:26 reach B1 from handler 100.64.0.3: [('100.64.3.2', 8080, 'timeout', 3004.4), ('100.64.3.2', 80, 'timeout', 3003.5), ('100.64.1.2', 8080, 'errno111', 0.5), ('100.64.1.2', 80, 'errno111', 0.5), ('100.64.2.5', 8080, 'timeout', 3002.8), ('100.64.2.5', 80, 'timeout', 3002.6), ('100.64.2.4', 8080, 'timeout', 3002.1), ('100.64.2.4', 80, 'timeout', 3002.0), ('100.64.0.4', 8080, 'errno111', 0.5), ('100.64.0.4', 80, 'errno111', 0.2), ('100.64.0.2', 8080, 'errno111', 0.6), ('100.64.0.2', 80, 'errno111', 0.3)]
+15:19:30 reach B1 from app 100.64.3.2: [('100.64.1.2', 8080, 'timeout', 3003.9), ('100.64.1.2', 80, 'timeout', 3004.2), ('100.64.2.5', 8080, 'timeout', 3004.0), ('100.64.2.5', 80, 'timeout', 3003.7), ('100.64.2.4', 8080, 'timeout', 3003.4), ('100.64.2.4', 80, 'timeout', 3002.4), ('100.64.0.4', 8080, 'timeout', 3003.0), ('100.64.0.4', 80, 'timeout', 3001.5), ('100.64.0.2', 8080, 'timeout', 3002.3), ('100.64.0.2', 80, 'timeout', 3001.8)]
+15:19:34 reach B1 from cron 100.64.2.4: [('100.64.3.2', 8080, 'timeout', 3003.8), ('100.64.3.2', 80, 'timeout', 3003.3), ('100.64.1.2', 8080, 'timeout', 3003.3), ('100.64.1.2', 80, 'timeout', 3003.0), ('100.64.2.5', 8080, 'errno111', 90.6), ('100.64.2.5', 80, 'errno111', 0.9), ('100.64.0.4', 8080, 'timeout', 3001.9), ('100.64.0.4', 80, 'timeout', 3002.4), ('100.64.0.2', 8080, 'timeout', 3003.3), ('100.64.0.2', 80, 'timeout', 3003.2)]
+15:19:35 reach B1-control from other 100.64.1.2: [('100.64.0.2', 8080, 'connected:sec303-other-tenant', 1.7)]
+15:19:56 pods at B1.end: [('other', 'm2', '100.64.1.2'), ('app', 'm4', '100.64.3.2'), ('evt', 'm3', '100.64.2.5'), ('cron', 'm3', '100.64.2.4'), ('trig', 'm1', '100.64.0.4'), ('handler', 'm1', '100.64.0.3'), ('other', 'm1', '100.64.0.2')]
+15:19:56 phase R1 load 19.08
+15:20:05 R1 replacement app pod ('m4', '100.64.3.2', '2026-12-20T15:20:04.584811342Z') daemon start at 1797780001548685232 ns
+15:20:06 cron trigger rc 0 
+15:20:59 pods at R1.end: [('app', 'm4', '100.64.3.2'), ('cron', 'm3', '100.64.2.6'), ('other', 'm2', '100.64.1.2'), ('trig', 'm1', '100.64.0.4'), ('handler', 'm1', '100.64.0.3'), ('other', 'm1', '100.64.0.2')]
+15:20:59 phase R2 load 20.86
+15:22:02 pods at R2.end: [('app', 'm4', '100.64.3.2'), ('other', 'm2', '100.64.1.2'), ('handler', 'm1', '100.64.0.5'), ('trig', 'm1', '100.64.0.4'), ('other', 'm1', '100.64.0.2')]
+15:22:02 phase RO load 18.56
+15:22:03 deploy rollout: rc 0 
+15:22:05 rollout new app pod m3 100.64.2.7 2026-12-20T15:22:04.339688409Z
+15:22:05 cron trigger rc 0 
+15:22:29 scan RO app on m3: files 2952, bytes 55163269, files with a name or prefix 0, environ names ['NCA_SLOT'], /proc/1/environ {'count': 11, 'names': ['NCA_SLOT'], 'hits': {}}, mounts 22
+15:23:04 pods at RO.end: [('other', 'm2', '100.64.1.2'), ('cron', 'm3', '100.64.2.8'), ('app', 'm3', '100.64.2.7'), ('handler', 'm1', '100.64.0.5'), ('trig', 'm1', '100.64.0.4'), ('other', 'm1', '100.64.0.2')]
+15:23:04 phase D1 load 17.13
+15:24:01 drain m3 rc 0 {   "deadline": 1797780488594,   "machine_id": "0000000000000003",   "message": null,   "reason": null,   "state": "completed",   "termination_remaining_ms": 0,   "worker_count": 1 } 
+15:24:01 after drain new app pod m4 100.64.3.3 2026-12-20T15:23:12.87847365Z was on m3
+15:24:03 cron trigger rc 0 
+15:24:03 deploy trig2x1797780243: rc 0 
+15:24:24 scan D1 app on m4: files 2952, bytes 55163269, files with a name or prefix 0, environ names ['NCA_SLOT'], /proc/1/environ {'count': 11, 'names': ['NCA_SLOT'], 'hits': {}}, mounts 22
+15:24:24 scan D1 cron on m4: files 2952, bytes 55163324, files with a name or prefix 0, environ names [], /proc/1/environ {'count': 9, 'names': [], 'hits': {}}, mounts 22
+15:24:29 scan D1 handler on m1: files None, bytes None, files with a name or prefix 0, environ names [], /proc/1/environ None, mounts 0
+15:24:34 reach D1 from app 100.64.3.3: [('100.64.1.2', 8080, 'timeout', 3003.5), ('100.64.1.2', 80, 'timeout', 3003.3), ('100.64.3.5', 8080, 'errno111', 0.8), ('100.64.3.5', 80, 'errno111', 0.6), ('100.64.3.4', 8080, 'errno111', 0.2), ('100.64.3.4', 80, 'errno111', 3.0), ('100.64.0.6', 8080, 'timeout', 3004.1), ('100.64.0.6', 80, 'timeout', 3004.5), ('100.64.0.4', 8080, 'timeout', 3003.9), ('100.64.0.4', 80, 'timeout', 3003.9), ('100.64.0.2', 8080, 'timeout', 3003.5), ('100.64.0.2', 80, 'timeout', 3003.3)]
+15:24:38 reach D1 from cron 100.64.3.4: [('100.64.1.2', 8080, 'timeout', 3003.5), ('100.64.1.2', 80, 'timeout', 3002.9), ('100.64.3.5', 8080, 'errno111', 0.7), ('100.64.3.5', 80, 'errno111', 0.8), ('100.64.3.3', 8080, 'errno111', 1.5), ('100.64.3.3', 80, 'errno111', 1.6), ('100.64.0.6', 8080, 'timeout', 3006.4), ('100.64.0.6', 80, 'timeout', 3001.6), ('100.64.0.4', 8080, 'timeout', 3003.0), ('100.64.0.4', 80, 'timeout', 3003.1), ('100.64.0.2', 8080, 'timeout', 3003.0), ('100.64.0.2', 80, 'timeout', 3002.9)]
+15:24:40 reach D1-control from other 100.64.1.2: [('100.64.0.2', 8080, 'connected:sec303-other-tenant', 85.9)]
+15:24:47 pods at D1.end: [('other', 'm2', '100.64.1.2'), ('evt', 'm4', '100.64.3.5'), ('cron', 'm4', '100.64.3.4'), ('app', 'm4', '100.64.3.3'), ('handler', 'm1', '100.64.0.7'), ('trig', 'm1', '100.64.0.6'), ('trig', 'm1', '100.64.0.4'), ('other', 'm1', '100.64.0.2')]
+15:24:47 phase D2 load 33.88
+15:28:26 handler drain m1 rc 0 {   "deadline": 1797780470924,   "machine_id": "0000000000000001",   "message": null,   "reason": null,   "state": "completed",   "termination_remaining_ms": 0,   "worker_count": 1 } 
+15:28:27 after drain new handler pod m2 100.64.1.4 2026-12-20T15:28:26.158684167Z
+15:28:29 pods at D2.end: [('handler', 'm2', '100.64.1.4'), ('other', 'm2', '100.64.1.3'), ('other', 'm2', '100.64.1.2'), ('trig', 'm4', '100.64.3.6'), ('trig', 'm4', '100.64.3.7'), ('app', 'm4', '100.64.3.3')]
+15:28:29 uptime at end: 15:28:29 up 16:11,  1 user,  load average: 21.78, 21.96, 14.20
+15:28:30 collected into /home/dev/nca123/t16/.run/out-prod
+15:28:30 explain: 0 failed attempts of handler pods

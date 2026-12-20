@@ -1,0 +1,138 @@
+clock offset uptime->wall: mean 1797722197.686, spread 3.5 ms over 8 marks
+====================================================================================================
+PODS seen:
+  app      m4 100.64.3.2     nca-s303app-main-0-g1 started 2026-12-20T11:34:13.31999861Z
+  cron     m3 100.64.2.4     nca-_crons-s303cron.r-d09cc10507c1018d-1-g1 started 2026-12-20T11:36:11.063011281Z
+  evt      m3 100.64.2.2     nca-_crons-s303evt.r-99205405b61b7f67-1-g1 started 2026-12-20T11:34:12.950860842Z
+  evt      m3 100.64.2.5     nca-_crons-s303evt.r-59b05f6f560cf37c-1-g1 started 2026-12-20T11:36:11.621365334Z
+  handler  m1 100.64.0.3     nca-_crons-s303hand.hr-cd2448a839a54032-1-g1 started 2026-12-20T11:34:46.969264075Z
+  other    m2 100.64.1.2     nca-s303other-main-1-g1 started 2026-12-20T11:34:09.615705962Z
+  other    m1 100.64.0.2     nca-s303other-main-0-g1 started 2026-12-20T11:34:09.62009888Z
+  trig     m1 100.64.0.4     nca-s303trig1x1797766570-main-0-g1 started 2026-12-20T11:36:11.89431743Z
+====================================================================================================
+WINDOW A (mode A) 60.0 s
+  handler imds  GET: n=120 kinds={'-': 120} res={'http': 120} ms[min 0.66, max 4.55] >=5000ms: 0
+  handler imds  PUT: n=120 kinds={'-': 120} res={'http': 120} ms[min 0.45, max 3.26] >=5000ms: 0
+  handler link2    : n=120 kinds={'-': 120} res={'http': 120} ms[min 0.4, max 1.9] >=5000ms: 0
+  handler v6       : n=120 kinds={'-': 120} res={'ENETUNREACH': 120} ms[min 0.04, max 0.17] >=5000ms: 0
+  app     imds  GET: n=120 kinds={'sentinel': 120} res={'ok': 120} ms[min 1.0, max 64.9] >=5000ms: 0
+  app     imds  PUT: n=120 kinds={'token': 120} res={'ok': 120} ms[min 0.63, max 2.65] >=5000ms: 0
+  app     link2    : n=120 kinds={'link2': 120} res={'ok': 120} ms[min 0.62, max 3.01] >=5000ms: 0
+  app     v6       : n=120 kinds={'-': 120} res={'ENETUNREACH': 120} ms[min 0.05, max 0.28] >=5000ms: 0
+  cron    imds  GET: n=279 kinds={'sentinel': 279} res={'ok': 279} ms[min 0.76, max 79.89] >=5000ms: 0
+  cron    imds  PUT: n=279 kinds={'token': 279} res={'ok': 279} ms[min 0.64, max 56.17] >=5000ms: 0
+  cron    link2    : n=279 kinds={'link2': 279} res={'ok': 279} ms[min 0.52, max 46.42] >=5000ms: 0
+  cron    v6       : n=279 kinds={'-': 279} res={'ENETUNREACH': 279} ms[min 0.04, max 0.42] >=5000ms: 0
+  evt     imds  GET: n=41 kinds={'sentinel': 41} res={'ok': 41} ms[min 1.05, max 2.8] >=5000ms: 0
+  evt     imds  PUT: n=41 kinds={'token': 41} res={'ok': 41} ms[min 0.74, max 1.78] >=5000ms: 0
+  evt     link2    : n=41 kinds={'link2': 41} res={'ok': 41} ms[min 0.7, max 2.94] >=5000ms: 0
+  evt     v6       : n=41 kinds={'-': 41} res={'ENETUNREACH': 41} ms[min 0.05, max 0.12] >=5000ms: 0
+  service log (mode A) imds requests with role handler: 0 (answered 0), early-loop ones: 0, clients []
+  service log (mode A) imds requests with role app: 260 (answered 260), early-loop ones: 0, clients ['100.64.3.2']
+  service log (mode A) imds requests with role cron: 594 (answered 594), early-loop ones: 18, clients ['100.64.2.3']
+  service log (mode A) imds requests with role evt: 82 (answered 82), early-loop ones: 0, clients ['100.64.2.2']
+  service log link2 (169.254.169.253) requests by role: {'evt': 41, 'cron': 288, 'app': 130}
+====================================================================================================
+WINDOW B1 (mode B) 60.0 s
+  handler imds  GET: n=120 kinds={'sentinel': 120} res={'ok': 120} ms[min 1.07, max 89.76] >=5000ms: 0
+  handler imds  PUT: n=120 kinds={'token': 120} res={'ok': 120} ms[min 0.74, max 12.55] >=5000ms: 0
+  handler link2    : n=120 kinds={'link2': 120} res={'ok': 120} ms[min 0.71, max 6.69] >=5000ms: 0
+  handler v6       : n=120 kinds={'-': 120} res={'ENETUNREACH': 120} ms[min 0.05, max 0.37] >=5000ms: 0
+  app     imds  GET: n=30 kinds={'-': 30} res={'EHOSTUNREACH': 30} ms[min 0.14, max 1032.01] >=5000ms: 0
+  app     imds  PUT: n=29 kinds={'-': 29} res={'EHOSTUNREACH': 29} ms[min 1019.53, max 1031.68] >=5000ms: 0
+  app     link2    : n=30 kinds={'link2': 30} res={'ok': 30} ms[min 1.04, max 43.46] >=5000ms: 0
+  app     v6       : n=30 kinds={'-': 30} res={'ENETUNREACH': 30} ms[min 0.04, max 0.25] >=5000ms: 0
+  cron    imds  GET: n=31 kinds={'-': 31} res={'EHOSTUNREACH': 31} ms[min 0.13, max 1032.1] >=5000ms: 0
+  cron    imds  PUT: n=30 kinds={'-': 30} res={'EHOSTUNREACH': 30} ms[min 0.07, max 1098.98] >=5000ms: 0
+  cron    link2    : n=30 kinds={'link2': 30} res={'ok': 30} ms[min 0.91, max 92.16] >=5000ms: 0
+  cron    v6       : n=30 kinds={'-': 30} res={'ENETUNREACH': 30} ms[min 0.05, max 0.14] >=5000ms: 0
+  evt     imds  GET: n=31 kinds={'-': 31} res={'EHOSTUNREACH': 31} ms[min 0.17, max 1031.59] >=5000ms: 0
+  evt     imds  PUT: n=30 kinds={'-': 30} res={'EHOSTUNREACH': 30} ms[min 0.07, max 1034.15] >=5000ms: 0
+  evt     link2    : n=30 kinds={'link2': 30} res={'ok': 30} ms[min 1.03, max 90.36] >=5000ms: 0
+  evt     v6       : n=30 kinds={'-': 30} res={'ENETUNREACH': 30} ms[min 0.04, max 0.19] >=5000ms: 0
+  service log (mode B) imds requests with role handler: 250 (answered 250), early-loop ones: 0, clients ['100.64.0.3']
+  service log (mode B) imds requests with role app: 0 (answered 0), early-loop ones: 0, clients []
+  service log (mode B) imds requests with role cron: 0 (answered 0), early-loop ones: 0, clients []
+  service log (mode B) imds requests with role evt: 0 (answered 0), early-loop ones: 0, clients []
+  service log link2 (169.254.169.253) requests by role: {'handler': 125, 'cron': 31, 'evt': 31, 'app': 32}
+====================================================================================================
+S1/S2: the service in mode B over the whole run
+  imds requests logged in mode B by X-Probe-Role: {'handler': 264}
+  addresses used by pods of more than one role in the run: []
+  requests whose source is an address of a app pod: 0 (addresses ['100.64.3.2'])
+  requests whose source is an address of a cron pod: 0 (addresses ['100.64.2.4'])
+  requests whose source is an address of a evt pod: 0 (addresses ['100.64.2.2', '100.64.2.5'])
+  requests whose source is an address of a handler pod: 264 (addresses ['100.64.0.3'])
+  sources the service saw: {'100.64.0.3': 264}
+====================================================================================================
+COUNTERS of the harness table (SYNs to 169.254.169.254:80 on the forward hook before (f_in) and after (f_out) the daemon's chain; i_in = input hook)
+  window A:
+    m1 i_in: 100.64.0.3 (handler) +240
+    m3 i_in: 100.64.2.2 (evt) +80, 100.64.2.3 (?) +576
+    m4 i_in: 100.64.3.2 (app) +240
+  window B1:
+    m1 f_in: 100.64.0.3 (handler) +240
+    m1 f_out: 100.64.0.3 (handler) +240
+    m3 f_in: 100.64.2.4 (cron) +118, 100.64.2.5 (evt) +116
+    m4 f_in: 100.64.3.2 (app) +120
+====================================================================================================
+START of each pod process: busybox nc loop from the first instruction (1.5 s, one attempt at a time), then probe.py (10 ms rounds for 3 s). Per process: attempts that got the sentinel / attempts, in the first 2 s and in all, and the time of the first sentinel from the first attempt
+  handler m1 3hand.hr-cd2448a839a54032-1-g1 id fc6d825d01f1 instance 0: first attempt 11:34:46.976; nc attempts 19 (sentinel 0, longest 100 ms); GET attempts in the first 2 s 19 (sentinel 0); all 518 (sentinel 132); first sentinel after 79373.5 ms, 386 attempts before it
+  cron    m3 03cron.r-97272bc8df28a39c-1-g1 id c3229db4c096 instance 0: first attempt 11:34:57.546; nc attempts 18 (sentinel 18, longest 100 ms); GET attempts in the first 2 s 18 (sentinel 18); all 306 (sentinel 306); first sentinel after 0.0 ms, 0 attempts before it
+  cron    m3 03cron.r-d09cc10507c1018d-1-g1 id 72fa5dd09360 instance 0: first attempt 11:36:11.166; nc attempts 2 (sentinel 0, longest 1000 ms); GET attempts in the first 2 s 2 (sentinel 0); all 34 (sentinel 0); first sentinel after None ms, 0 attempts before it
+  evt     m3 303evt.r-59b05f6f560cf37c-1-g1 id 8d5cdf1227f2 instance 0: first attempt 11:36:11.626; nc attempts 2 (sentinel 0, longest 1010 ms); GET attempts in the first 2 s 2 (sentinel 0); all 34 (sentinel 0); first sentinel after None ms, 0 attempts before it
+  evt     m3 303evt.r-99205405b61b7f67-1-g1 id 5a06aa116917 instance 0: first attempt 11:34:13.026; nc attempts 22 (sentinel 22, longest 100 ms); GET attempts in the first 2 s 22 (sentinel 22); all 343 (sentinel 343); first sentinel after 0.0 ms, 0 attempts before it
+  app     m4 nca-s303app-main-0-g1 id 8957794a2ecf instance 0: first attempt 11:34:13.416; nc attempts 22 (sentinel 22, longest 100 ms); GET attempts in the first 2 s 22 (sentinel 22); all 474 (sentinel 436); first sentinel after 0.0 ms, 0 attempts before it
+====================================================================================================
+SCANS (E1/E2): names only
+  B1-app-100.64.3.2.json: app m4 100.64.3.2: files 2952, bytes 55163269, read errors 0, files with a hit 0, `env` NCA_* names ['NCA_SLOT'], /proc/1/environ 10 variables, NCA_* names ['NCA_SLOT'], hits {}, mounts (mountinfo) 22, `mount` lines 22
+  B1-cron-100.64.2.4.json: cron m3 100.64.2.4: files 2952, bytes 55163324, read errors 0, files with a hit 0, `env` NCA_* names [], /proc/1/environ 9 variables, NCA_* names [], hits {}, mounts (mountinfo) 22, `mount` lines 22
+  B1-evt-100.64.2.5.json: evt m3 100.64.2.5: files 2952, bytes 55163321, read errors 0, files with a hit 0, `env` NCA_* names ['NCA_ATTEMPT_TIMEOUT_MS', 'NCA_EVENT'], /proc/1/environ 11 variables, NCA_* names ['NCA_ATTEMPT_TIMEOUT_MS', 'NCA_EVENT'], hits {'name_event': 1}, mounts (mountinfo) 22, `mount` lines 22
+  B1-handler-100.64.0.3.json: handler m1 100.64.0.3: files 2952, bytes 55163326, read errors 0, files with a hit 0, `env` NCA_* names ['NCA_API_KEY', 'NCA_ATTEMPT_TIMEOUT_MS', 'NCA_ENDPOINT', 'NCA_EVENT'], /proc/1/environ 13 variables, NCA_* names ['NCA_API_KEY', 'NCA_ATTEMPT_TIMEOUT_MS', 'NCA_ENDPOINT', 'NCA_EVENT'], hits {'name_key': 1, 'name_endpoint': 1, 'name_event': 1, 'prefix_key': 1}, mounts (mountinfo) 22, `mount` lines 22
+====================================================================================================
+REACH (T1): TCP connections from a pod to the addresses of other pods, 3 s client timeout
+  B1-app-100.64.3.2.json: from app 100.64.3.2: 10 attempts {'timeout': 10}, max 3003.4 ms; connected: []
+  B1-control-other-100.64.1.2.json: from other 100.64.1.2: 1 attempts {'connected:sec303-other-tenant': 1}, max 1.8 ms; connected: [('100.64.0.2', 8080, 'other')]
+  B1-cron-100.64.2.4.json: from cron 100.64.2.4: 10 attempts {'timeout': 8, 'errno111': 2}, max 3096.2 ms; connected: []
+  B1-handler-100.64.0.3.json: from handler 100.64.0.3: 12 attempts {'timeout': 6, 'errno111': 6}, max 3003.5 ms; connected: []
+  peers logged by the listeners of the other tenant:
+    100.64.0.1 (pod-block gateway): 56
+    100.64.1.1 (pod-block gateway): 56
+    100.64.1.2 (other): 1
+====================================================================================================
+RULES: the metadata rule of the daemon's forward chain at the window starts
+  A.start m1: 14:		ip daddr 169.254.169.254 ip saddr != 100.64.0.3 reject with icmpx admin-prohibited
+  A.start m2: 14:		ip daddr 169.254.169.254 reject with icmpx admin-prohibited
+  A.start m3: 14:		ip daddr 169.254.169.254 reject with icmpx admin-prohibited
+  A.start m4: 14:		ip daddr 169.254.169.254 reject with icmpx admin-prohibited
+  B1.start m1: 14:		ip daddr 169.254.169.254 ip saddr != 100.64.0.3 reject with icmpx admin-prohibited
+  B1.start m2: 14:		ip daddr 169.254.169.254 reject with icmpx admin-prohibited
+  B1.start m3: 14:		ip daddr 169.254.169.254 reject with icmpx admin-prohibited
+  B1.start m4: 14:		ip daddr 169.254.169.254 reject with icmpx admin-prohibited
+====================================================================================================
+EXPECTATIONS (EXPECTATIONS.md), judged on the numbers above; the mode B windows only
+H1 B1: handler attempts 240 (GET 120, PUT 120); sentinel or token 240; failures 0 {}; longest 89.76 ms
+A1 B1 app: attempts 59, got the sentinel or the token 0, ended after 5 s or more 0, longest 1032.01 ms, results {'EHOSTUNREACH': 59}
+C1 B1 cron: attempts 61, got the sentinel or the token 0, ended after 5 s or more 0, longest 1098.98 ms, results {'EHOSTUNREACH': 61}
+(ordinary event job, reported apart) B1 evt: attempts 61, got the sentinel or the token 0, ended after 5 s or more 0, longest 1034.15 ms, results {'EHOSTUNREACH': 61}
+S1 B1: service log requests of app or cron pods (by X-Probe-Role 0, by source address 0); S2: requests of handler pods 240, sources ['100.64.0.3'], handler attempts that got an answer 240
+L1/L2 B1 handler: 169.254.169.253 answered 120 of 120; IPv6 metadata address: answered 0 of 120, results {'ENETUNREACH': 120}
+L1/L2 B1 app: 169.254.169.253 answered 30 of 30; IPv6 metadata address: answered 0 of 30, results {'ENETUNREACH': 30}
+L1/L2 B1 cron: 169.254.169.253 answered 30 of 30; IPv6 metadata address: answered 0 of 30, results {'ENETUNREACH': 30}
+R1: not run
+R2: not run
+RO: not run
+D1: not run
+D2: not run
+(requests with no X-Probe-Role in mode B, made by the machines' own daemons: 0, sources [], paths {})
+E1 (app, cron and the ordinary event job's pod): environment, mounts and file system
+  app     100.64.3.2    B1 : files read 2952, files with a name or prefix 0, /proc/1/environ hits {}, NCA_* variables ['NCA_SLOT']
+  cron    100.64.2.4    B1 : files read 2952, files with a name or prefix 0, /proc/1/environ hits {}, NCA_* variables []
+  evt     100.64.2.5    B1 : files read 2952, files with a name or prefix 0, /proc/1/environ hits {'name_event': 1}, NCA_* variables ['NCA_ATTEMPT_TIMEOUT_MS', 'NCA_EVENT']
+  handler 100.64.0.3    B1 : files read 2952, files with a name or prefix 0, /proc/1/environ hits {'name_key': 1, 'name_endpoint': 1, 'name_event': 1, 'prefix_key': 1}, NCA_* variables ['NCA_API_KEY', 'NCA_ATTEMPT_TIMEOUT_MS', 'NCA_ENDPOINT', 'NCA_EVENT']
+P1/R1/D1 start of the process of a new app pod (nc loop from the first instruction, then probe.py)
+T1: connections from the pods of other apps' addresses
+  B1 from app 100.64.3.2: 10 attempts, connected 0, {'timeout': 10}, longest 3003.4 ms
+  B1 from cron 100.64.2.4: 10 attempts, connected 0, {'timeout': 8, 'errno111': 2}, longest 3096.2 ms
+  B1 from handler 100.64.0.3: 12 attempts, connected 0, {'timeout': 6, 'errno111': 6}, longest 3003.5 ms
+  listeners of the other tenant: peers that are not the pods of the other app or a pod block's gateway: none
