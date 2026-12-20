@@ -1,0 +1,5 @@
+m1 /usr/local/bin/nca
+cf42845c1ce1d95f
+m3 /usr/local/bin/nca
+cf42845c1ce1d95f
+(taken right after bring-up, before the run; the file written after the run was empty because the containers had exited)

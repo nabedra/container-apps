@@ -1,0 +1,115 @@
+{
+ "checks": {
+  "E1[short3/data]": {
+   "ok": true,
+   "text": "slots [('short3/main/0', '0000000000000001', 1797764054079, 1797764059972)]; expected {'0000000000000001': 3017216} MiB-ms, observed {'0000000000000001': 3017216}, difference {'0000000000000001': 0} (bound {'0000000000000001': 12800}); mean missing time per slot {'0000000000000001': 0.0} ms; other readings: deletion=removal commit {'0000000000000001': 1397248}, creation=declaration commit {'0000000000000001': 3440128}, creation=first pass {'0000000000000001': 1403904} (observed minus first-pass reading: {'0000000000000001': 1613312})"
+  },
+  "E1[short4/data]": {
+   "ok": true,
+   "text": "slots [('short4/main/0', '0000000000000001', 1797764062654, 1797764064684)]; expected {'0000000000000001': 1039360} MiB-ms, observed {'0000000000000001': 1039360}, difference {'0000000000000001': 0} (bound {'0000000000000001': 12800}); mean missing time per slot {'0000000000000001': 0.0} ms; other readings: deletion=removal commit {'0000000000000001': 122368}, creation=declaration commit {'0000000000000001': 1073664}, creation=first pass {'0000000000000001': 0} (observed minus first-pass reading: {'0000000000000001': 1039360})"
+  },
+  "E4": {
+   "ok": true,
+   "text": "last deletion at 1797764064684; watch 20578 ms = 4.1 settle periods, 4 record_usage entries after it; rows written after a deletion: []"
+  },
+  "E5": {
+   "ok": true,
+   "text": "volume rows seen: ['c321/data', 'hper/per', 'pend/data', 'short/data', 'short2/data', 'short3/data', 'short4/data']; rows for ephemeral volumes []; max disk in rows of other kinds 0"
+  },
+  "E8[short3/data]": {
+   "ok": false,
+   "text": "short3/data lived 5893 ms (settle 5000 ms), record_usage entries inside its life: 1; charged exactly for its time (E1): True; observed rows {'0000000000000001': 3017216}, time charged {'0000000000000001': 5893} ms"
+  },
+  "E8[short4/data]": {
+   "ok": true,
+   "text": "short4/data lived 2030 ms (settle 5000 ms), record_usage entries inside its life: 0; charged exactly for its time (E1): True; observed rows {'0000000000000001': 1039360}, time charged {'0000000000000001': 2030} ms"
+  },
+  "E9": {
+   "ok": true,
+   "text": "never-placed slot unplaced/data: rows []; homes []"
+  }
+ },
+ "hour_ms": 60000,
+ "record_usage_gap_ms": {
+  "median": 5000,
+  "n": 119,
+  "p10": 4997,
+  "p90": 5004
+ },
+ "settle_ms": 5000,
+ "usage_api_labels": null,
+ "volumes": {
+  "short3/data": {
+   "alt_declaration_commit": {
+    "0000000000000001": 3440128
+   },
+   "alt_removal_commit": {
+    "0000000000000001": 1397248
+   },
+   "diff": {
+    "0000000000000001": 0
+   },
+   "expected": {
+    "0000000000000001": 3017216
+   },
+   "from_first_pass": {
+    "0000000000000001": 1403904
+   },
+   "lag_ms_per_slot": {
+    "0000000000000001": 0.0
+   },
+   "observed": {
+    "0000000000000001": 3017216
+   },
+   "slots": [
+    {
+     "instance": "short3/main/0",
+     "machine": "0000000000000001",
+     "t_c": 1797764054079,
+     "t_d": 1797764059972,
+     "t_rm": 1797764056808,
+     "volume_id": "v-e227022e75d813a0"
+    }
+   ],
+   "tolerance": {
+    "0000000000000001": 12800
+   }
+  },
+  "short4/data": {
+   "alt_declaration_commit": {
+    "0000000000000001": 1073664
+   },
+   "alt_removal_commit": {
+    "0000000000000001": 122368
+   },
+   "diff": {
+    "0000000000000001": 0
+   },
+   "expected": {
+    "0000000000000001": 1039360
+   },
+   "from_first_pass": {
+    "0000000000000001": 0
+   },
+   "lag_ms_per_slot": {
+    "0000000000000001": 0.0
+   },
+   "observed": {
+    "0000000000000001": 1039360
+   },
+   "slots": [
+    {
+     "instance": "short4/main/0",
+     "machine": "0000000000000001",
+     "t_c": 1797764062654,
+     "t_d": 1797764064684,
+     "t_rm": 1797764062893,
+     "volume_id": "v-bf70707faa4c5d15"
+    }
+   ],
+   "tolerance": {
+    "0000000000000001": 12800
+   }
+  }
+ }
+}
