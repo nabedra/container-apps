@@ -8,7 +8,7 @@ from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 from typing import Any
 
-from ._common import check_flag, items_of, label_query, malformed, object_of
+from ._common import check_flag, items_of, label_query, malformed, masked, object_of
 from ._transport import QueryValue, Transport
 from ._units import invalid
 from .specs import PriceSheet, _check_labels
@@ -54,6 +54,7 @@ def _group_by(value: object) -> builtins.list[str]:
     return keys
 
 
+@masked
 class UsageCollection:
     """``cluster.usage``: metered usage and costs computed from it. Obtained from ``Cluster``.
     Results are read from the contacted controller and are at most 5 minutes behind."""

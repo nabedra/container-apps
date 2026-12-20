@@ -1,0 +1,79 @@
+patched /home/dev/nca123/rel/mut-PYEDGE-011/nabedra_container_apps/_transport.py
+--- /home/dev/nca123/t12/sdk/python/src/nabedra_container_apps/_transport.py	2026-12-16 19:56:31.089745110 +0100
++++ /home/dev/nca123/rel/mut-PYEDGE-011/nabedra_container_apps/_transport.py	2026-12-16 20:36:24.589980086 +0100
+@@ -817,7 +817,7 @@
+                 cancelled = False
+                 try:
+                     deadline = None if self._idle is None else time.monotonic() + self._idle
+-                    data = self._reader.read(deadline)
++                    data = b"".join(iter(lambda: self._reader.read(None if self._idle is None else time.monotonic() + self._idle), b""))  # CONTROL: the whole body first
+                 except _Cancelled:
+                     cancelled = True
+                 except _Deadline:
+commit b0dd28346de2626470efbb577283f5b0940f865d  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+uptime  20:36:24 up  8:44,  1 user,  load average: 4.89, 10.39, 11.55
+/mnt/c: C:\                 927G  885G       42G  96% /mnt/c
+python 3.14.4; sdk /home/dev/nca123/rel/mut-PYEDGE-011; uptime 20:36:24 up  8:44,  1 user,  load average: 4.89, 10.39, 11.55
+== app_follow
+FAIL S1 app_follow: first record yielded less than 2 s after the call (t_first 6.563721954000357, the server's gate waited 6.001 s)
+FAIL S1 app_follow: the client had its first record before the server sent the rest
+ok   S1 app_follow: all 203 records in order, the stream ends (n 203, exc None)
+ok   S1 app_follow: follow=true sent exactly for apps.logs(follow=True)
+ok   S2 app_follow: 40000 records in order, nothing kept (n 40000, wire 7.4 MB, exc None)
+ok   S2 app_follow: 400000 records in order, nothing kept (n 400000, wire 73.6 MB, exc None)
+FAIL S2 app_follow: tracemalloc peak under 32 MiB over 73.6 MB of log (peak 141.23 MiB)
+ok   S2 app_follow: keeping all 200000 records shows a peak above 32 MiB (the measurement sees an allocation) (peak 85.22 MiB, kept 200000)
+FAIL S2 app_follow: the peak does not grow with the log (40,000 vs 400,000 records) (14.26 vs 141.23 MiB)
+ok   S3 app_follow: a 16k message arrives whole, sent as one (records 3, lengths [99, 16384, 99], wire line 16468 bytes, exc None: None)
+ok   S3 app_follow: a 16k message arrives whole, sent as w7 (records 3, lengths [99, 16384, 99], wire line 16468 bytes, exc None: None)
+ok   S3 app_follow: a 16k message arrives whole, sent as c13 (records 3, lengths [99, 16384, 99], wire line 16468 bytes, exc None: None)
+ok   S3 app_follow: a 1m message arrives whole, sent as one (extra, beyond the record's 16 KiB) (records 3, lengths [99, 1048576, 99], wire line 1048660 bytes, exc None: None)
+ok   S3 app_follow: a 16m message arrives whole, sent as one (extra, beyond the record's 16 KiB) (records 3, lengths [99, 16777132, 99], wire line 16777216 bytes, exc None: None)
+ok   S4 app_follow: 64 MiB without a line end raises exactly TransportError (raised TransportError: transport: the stream from https://127.0.0.1:44445 sent a line that is too long)
+ok   S4 app_follow: the two records before the long line were yielded first (n 2)
+FAIL S4 app_follow: tracemalloc peak under 40 MiB (peak 128.74 MiB)
+FAIL S4 app_follow: the SDK read at most 17 MiB from the socket (read 64.01 MiB; the server's sendall of a 64 MiB body: {'sent_body_bytes': 67108934, 'server_stopped': None})
+FAIL S4x app_follow: a line of 16 MiB + 256 KiB (extra) raises TransportError (raised None, peak 48.90 MiB, read 16.25 MiB)
+== app
+FAIL S1 app: first record yielded less than 2 s after the call (t_first 6.061551733997476, the server's gate waited 6.001 s)
+FAIL S1 app: the client had its first record before the server sent the rest
+ok   S1 app: all 203 records in order, the stream ends (n 203, exc None)
+ok   S1 app: follow=true sent exactly for apps.logs(follow=True)
+ok   S2 app: 40000 records in order, nothing kept (n 40000, wire 7.4 MB, exc None)
+ok   S2 app: 400000 records in order, nothing kept (n 400000, wire 73.6 MB, exc None)
+FAIL S2 app: tracemalloc peak under 32 MiB over 73.6 MB of log (peak 141.23 MiB)
+ok   S2 app: keeping all 200000 records shows a peak above 32 MiB (the measurement sees an allocation) (peak 85.22 MiB, kept 200000)
+FAIL S2 app: the peak does not grow with the log (40,000 vs 400,000 records) (14.25 vs 141.23 MiB)
+ok   S3 app: a 16k message arrives whole, sent as one (records 3, lengths [99, 16384, 99], wire line 16468 bytes, exc None: None)
+ok   S3 app: a 16k message arrives whole, sent as w7 (records 3, lengths [99, 16384, 99], wire line 16468 bytes, exc None: None)
+ok   S3 app: a 16k message arrives whole, sent as c13 (records 3, lengths [99, 16384, 99], wire line 16468 bytes, exc None: None)
+ok   S3 app: a 1m message arrives whole, sent as one (extra, beyond the record's 16 KiB) (records 3, lengths [99, 1048576, 99], wire line 1048660 bytes, exc None: None)
+ok   S3 app: a 16m message arrives whole, sent as one (extra, beyond the record's 16 KiB) (records 3, lengths [99, 16777132, 99], wire line 16777216 bytes, exc None: None)
+ok   S4 app: 64 MiB without a line end raises exactly TransportError (raised TransportError: transport: the stream from https://127.0.0.1:44445 sent a line that is too long)
+ok   S4 app: the two records before the long line were yielded first (n 2)
+FAIL S4 app: tracemalloc peak under 40 MiB (peak 128.74 MiB)
+FAIL S4 app: the SDK read at most 17 MiB from the socket (read 64.01 MiB; the server's sendall of a 64 MiB body: {'sent_body_bytes': 67108934, 'server_stopped': None})
+FAIL S4x app: a line of 16 MiB + 256 KiB (extra) raises TransportError (raised None, peak 48.90 MiB, read 16.25 MiB)
+== run
+FAIL S1 run: first record yielded less than 2 s after the call (t_first 6.05874081300135, the server's gate waited 6.0 s)
+FAIL S1 run: the client had its first record before the server sent the rest
+ok   S1 run: all 203 records in order, the stream ends (n 203, exc None)
+ok   S1 run: follow=true sent exactly for apps.logs(follow=True)
+ok   S2 run: 40000 records in order, nothing kept (n 40000, wire 8.4 MB, exc None)
+ok   S2 run: 400000 records in order, nothing kept (n 400000, wire 84.0 MB, exc None)
+FAIL S2 run: tracemalloc peak under 32 MiB over 84.0 MB of log (peak 161.06 MiB)
+ok   S2 run: keeping all 200000 records shows a peak above 32 MiB (the measurement sees an allocation) (peak 96.76 MiB, kept 200000)
+FAIL S2 run: the peak does not grow with the log (40,000 vs 400,000 records) (16.24 vs 161.06 MiB)
+ok   S3 run: a 16k message arrives whole, sent as one (records 3, lengths [99, 16384, 99], wire line 16494 bytes, exc None: None)
+ok   S3 run: a 16k message arrives whole, sent as w7 (records 3, lengths [99, 16384, 99], wire line 16494 bytes, exc None: None)
+ok   S3 run: a 16k message arrives whole, sent as c13 (records 3, lengths [99, 16384, 99], wire line 16494 bytes, exc None: None)
+ok   S3 run: a 1m message arrives whole, sent as one (extra, beyond the record's 16 KiB) (records 3, lengths [99, 1048576, 99], wire line 1048686 bytes, exc None: None)
+ok   S3 run: a 16m message arrives whole, sent as one (extra, beyond the record's 16 KiB) (records 3, lengths [99, 16777106, 99], wire line 16777216 bytes, exc None: None)
+ok   S4 run: 64 MiB without a line end raises exactly TransportError (raised TransportError: transport: the stream from https://127.0.0.1:44445 sent a line that is too long)
+ok   S4 run: the two records before the long line were yielded first (n 2)
+FAIL S4 run: tracemalloc peak under 40 MiB (peak 128.74 MiB)
+FAIL S4 run: the SDK read at most 17 MiB from the socket (read 64.01 MiB; the server's sendall of a 64 MiB body: {'sent_body_bytes': 67108934, 'server_stopped': None})
+FAIL S4x run: a line of 16 MiB + 256 KiB (extra) raises TransportError (raised None, peak 48.90 MiB, read 16.25 MiB)
+uptime 20:37:40 up  8:45,  1 user,  load average: 6.89, 9.76, 11.24
+RESULT: FAIL (21): S1 app_follow: first record yielded less than 2 s after the call; S1 app_follow: the client had its first record before the server sent the rest; S2 app_follow: tracemalloc peak under 32 MiB over 73.6 MB of log; S2 app_follow: the peak does not grow with the log (40,000 vs 400,000 records); S4 app_follow: tracemalloc peak under 40 MiB; S4 app_follow: the SDK read at most 17 MiB from the socket; S4x app_follow: a line of 16 MiB + 256 KiB (extra) raises TransportError; S1 app: first record yielded less than 2 s after the call; S1 app: the client had its first record before the server sent the rest; S2 app: tracemalloc peak under 32 MiB over 73.6 MB of log; S2 app: the peak does not grow with the log (40,000 vs 400,000 records); S4 app: tracemalloc peak under 40 MiB; S4 app: the SDK read at most 17 MiB from the socket; S4x app: a line of 16 MiB + 256 KiB (extra) raises TransportError; S1 run: first record yielded less than 2 s after the call; S1 run: the client had its first record before the server sent the rest; S2 run: tracemalloc peak under 32 MiB over 84.0 MB of log; S2 run: the peak does not grow with the log (40,000 vs 400,000 records); S4 run: tracemalloc peak under 40 MiB; S4 run: the SDK read at most 17 MiB from the socket; S4x run: a line of 16 MiB + 256 KiB (extra) raises TransportError
+exit code 1 (must not be 0)

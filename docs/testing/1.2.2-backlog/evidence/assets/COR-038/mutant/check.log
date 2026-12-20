@@ -1,0 +1,69 @@
+CHECK {"check": "web scale=2 ready at generation g, one pod in each of slots 0 and 1", "deployment": "d-1", "g": 1, "ok": true, "required": true}
+[   11.1s] web ready {"g": 1}
+CHECK {"bound": 120.0, "check": "web scale 2->5: slots exactly 0..4 ready at generation g within 120 s", "g": 1, "generation": 1, "ok": true, "required": true, "settle_s": 6.0}
+CHECK {"after": [["web/main/0", "cf7e3da31258", "2026-12-20T11:19:37.020866606Z"], ["web/main/1", "3edcd57c10e9", "2026-12-20T11:19:36.612780473Z"]], "before": [["web/main/0", "cf7e3da31258", "2026-12-20T11:19:37.020866606Z"], ["web/main/1", "3edcd57c10e9", "2026-12-20T11:19:36.612780473Z"]], "check": "web scale 2->5: slots 0..1 keep their container ids and start times", "ok": true, "required": true}
+CHECK {"bound": 60.0, "check": "web scale 5->1: slots exactly 0..0 ready at generation g within 60 s", "g": 1, "generation": 1, "ok": true, "required": true, "settle_s": 6.0}
+CHECK {"after": [["web/main/0", "be8feac77757", "2026-12-20T11:19:54.185656865Z"]], "before": [["web/main/0", "cf7e3da31258", "2026-12-20T11:19:37.020866606Z"]], "check": "web scale 5->1: slots 0..0 keep their container ids and start times", "ok": false, "required": true}
+CHECK {"check": "web scale 5->1: no machine lists slots 1..4", "ok": true, "remaining": ["web/main/0"], "required": true}
+CHECK {"bound": 60.0, "check": "web scale 1->0: slots exactly 0..-1 ready at generation g within 60 s", "g": 1, "generation": 1, "ok": true, "required": true, "settle_s": 2.0}
+CHECK {"check": "web scale 1->0: no machine lists slots 0..0", "ok": true, "remaining": [], "required": true}
+CHECK {"check": "web scale 0: nothing runs (no pod, no container on any machine), desired_pods 0, declaration kept", "declared": 0, "ok": true, "required": true, "status": {"desired_pods": 0, "generation": 1, "pending_pods": 0, "ready_pods": 0, "running_pods": 0, "state": "ready", "stopped": false}}
+CHECK {"bound": 120.0, "check": "web scale 0->3: slots exactly 0..2 ready at generation g within 120 s", "g": 1, "generation": 1, "ok": true, "required": true, "settle_s": 4.0}
+CHECK {"alloc_after": [["web/main/0", "d28e96a76bb9"], ["web/main/1", "92e812ebe14e"], ["web/main/2", "44cbfaa37bf2"]], "alloc_before": [["web/main/0", "6f7deee88b25"], ["web/main/1", "715d108f0a73"], ["web/main/2", "e789ff240922"]], "check": "web after apps.restart: the replaced pods keep slots 0..2, one running container per slot, new generation", "generation_after": 2, "generation_before": 1, "ok": true, "required": true, "settle_s": 42.1}
+CHECK {"alloc_after": [["web/main/0", "9621e79a16a8"], ["web/main/1", "cac7617897f5"], ["web/main/2", "1740792700f3"]], "alloc_before": [["web/main/0", "d28e96a76bb9"], ["web/main/1", "92e812ebe14e"], ["web/main/2", "44cbfaa37bf2"]], "check": "web after a rollout (env change): the replaced pods keep slots 0..2, one running container per slot, new generation", "generation_after": 3, "generation_before": 2, "ok": true, "required": true, "settle_s": 40.1}
+[  131.9s] lv ready {"g": 1, "victim": "5fcba5e14fb0", "machine": "m3"}
+CHECK {"check": "lv: a failing live check restarts the pod's container (observed)", "ok": true, "required": true, "seconds_after_deleting_health_file": 48.7}
+CHECK {"addr_after": ["100.64.2.5"], "addr_before": ["100.64.2.5"], "check": "lv after a liveness restart: slots exactly 0..2, the restarted pod keeps slot 1, its machine, address and the generation", "container_after": "5fcba5e14fb0", "container_before": "5fcba5e14fb0", "g": 1, "generation": 1, "machine_after": "0000000000000003", "machine_before": "0000000000000003", "ok": true, "required": true, "restarts_after": 0, "restarts_before": 0, "started_after": "2026-12-20T11:22:31.35175706Z", "started_before": "2026-12-20T11:21:38.990612822Z"}
+CHECK {"check": "lv after a liveness restart: the containers of slots 0 and 2 are untouched", "ok": true, "required": true, "slot0": true, "slot2": true}
+[  188.3s] batch start {"batch": 0, "seeds": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "impatient": [4, 8, 12, 16, 20], "load": "6.48"}
+[  226.8s] round done {"batch": 0, "round": 0, "settled": 21, "of": 21, "slowest_s": 14.34, "round_s": 19.6, "load": "7.22"}
+[  273.8s] round done {"batch": 0, "round": 1, "settled": 21, "of": 21, "slowest_s": 34.85, "round_s": 46.9, "load": "10.95"}
+[  309.6s] round done {"batch": 0, "round": 2, "settled": 21, "of": 21, "slowest_s": 24.4, "round_s": 35.8, "load": "17.73"}
+[  349.9s] round done {"batch": 0, "round": 3, "settled": 21, "of": 21, "slowest_s": 31.31, "round_s": 40.3, "load": "14.88"}
+[  378.7s] round done {"batch": 0, "round": 4, "settled": 21, "of": 21, "slowest_s": 17.51, "round_s": 28.8, "load": "12.85"}
+[  405.0s] round done {"batch": 0, "round": 5, "settled": 21, "of": 21, "slowest_s": 19.73, "round_s": 26.4, "load": "13.97"}
+[  435.1s] round done {"batch": 0, "round": 6, "settled": 21, "of": 21, "slowest_s": 19.01, "round_s": 30.0, "load": "12.64"}
+[  468.4s] round done {"batch": 0, "round": 7, "settled": 21, "of": 21, "slowest_s": 20.25, "round_s": 33.3, "load": "15.60"}
+[  496.3s] round done {"batch": 0, "round": 8, "settled": 21, "of": 21, "slowest_s": 21.79, "round_s": 27.9, "load": "14.34"}
+[  531.8s] round done {"batch": 0, "round": 9, "settled": 21, "of": 21, "slowest_s": 22.12, "round_s": 35.5, "load": "12.16"}
+[  570.7s] round done {"batch": 0, "round": 10, "settled": 21, "of": 21, "slowest_s": 25.62, "round_s": 38.9, "load": "13.97"}
+[  599.4s] round done {"batch": 0, "round": 11, "settled": 21, "of": 21, "slowest_s": 21.16, "round_s": 28.7, "load": "17.01"}
+[  626.9s] round done {"batch": 0, "round": 12, "settled": 21, "of": 21, "slowest_s": 24.01, "round_s": 27.5, "load": "16.41"}
+[  650.6s] round done {"batch": 0, "round": 13, "settled": 21, "of": 21, "slowest_s": 20.51, "round_s": 23.7, "load": "16.36"}
+[  676.5s] round done {"batch": 0, "round": 14, "settled": 21, "of": 21, "slowest_s": 17.45, "round_s": 25.9, "load": "15.09"}
+[  709.5s] round done {"batch": 0, "round": 15, "settled": 21, "of": 21, "slowest_s": 22.07, "round_s": 33.0, "load": "15.55"}
+[  737.3s] round done {"batch": 0, "round": 16, "settled": 21, "of": 21, "slowest_s": 22.27, "round_s": 27.8, "load": "15.29"}
+[  775.1s] round done {"batch": 0, "round": 17, "settled": 21, "of": 21, "slowest_s": 31.81, "round_s": 37.8, "load": "13.85"}
+[  817.7s] round done {"batch": 0, "round": 18, "settled": 21, "of": 21, "slowest_s": 34.84, "round_s": 42.6, "load": "11.63"}
+[  842.7s] round done {"batch": 0, "round": 19, "settled": 21, "of": 21, "slowest_s": 18.27, "round_s": 25.0, "load": "14.29"}
+CHECK {"alloc_after": [["b0-v/main/0", "75028b0fedeb"], ["b0-v/main/1", "69f39d71eec2"], ["b0-v/main/2", "b0fbf4b1ad92"]], "alloc_before": [["b0-v/main/0", "ba565b9ce906"], ["b0-v/main/1", "141f29415ad9"], ["b0-v/main/2", "98daa465f8c6"]], "check": "b0-v after apps.restart: the replaced pods keep slots 0..2, one running container per slot, new generation", "generation_after": 2, "generation_before": 1, "ok": true, "required": true, "settle_s": 18.1}
+CHECK {"check": "b0-v after apps.restart: each slot keeps its volume id and its data", "expected": {"0": "v-8d0ce633b1308d0a", "1": "v-67c6b7e35e9d6dbb", "2": "v-a4802db316bdacff", "3": "v-68844ce9dfaa97c8", "4": "v-80047e39dc4c6230", "5": "v-101fc02e23bae9ce", "6": "v-6bf3d4312e4730ef", "7": "v-a7b009fd5e47aa17"}, "ok": true, "required": true, "tokens_equal": true, "volume_ids": {"0": "v-8d0ce633b1308d0a", "1": "v-67c6b7e35e9d6dbb", "2": "v-a4802db316bdacff"}}
+CHECK {"alloc_after": [["b0-v/main/0", "01c02d6494f7"], ["b0-v/main/1", "e7cf46ade98b"], ["b0-v/main/2", "7881a4e28242"]], "alloc_before": [["b0-v/main/0", "75028b0fedeb"], ["b0-v/main/1", "69f39d71eec2"], ["b0-v/main/2", "b0fbf4b1ad92"]], "check": "b0-v after a rollout (env change): the replaced pods keep slots 0..2, one running container per slot, new generation", "generation_after": 3, "generation_before": 2, "ok": true, "required": true, "settle_s": 14.4}
+CHECK {"check": "b0-v after a rollout (env change): each slot keeps its volume id and its data", "expected": {"0": "v-8d0ce633b1308d0a", "1": "v-67c6b7e35e9d6dbb", "2": "v-a4802db316bdacff", "3": "v-68844ce9dfaa97c8", "4": "v-80047e39dc4c6230", "5": "v-101fc02e23bae9ce", "6": "v-6bf3d4312e4730ef", "7": "v-a7b009fd5e47aa17"}, "ok": true, "required": true, "tokens_equal": true, "volume_ids": {"0": "v-8d0ce633b1308d0a", "1": "v-67c6b7e35e9d6dbb", "2": "v-a4802db316bdacff"}}
+CHECK {"check": "fixture: every stopped container exits within 2 s of SIGTERM (kill event with signal 15 to die event)", "containers": 987, "max_s": 31.034, "ok": false, "required": true}
+CHECK {"check": "a scale-only deploy is not a rollout (receipt action updated or unchanged)", "evaluated": 425, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "added pods are at the current generation and image digest", "evaluated": 705, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "bound of the record (120 s up, 60 s down)", "evaluated": 425, "examples": [], "failed": 0, "ok": true, "required": false}
+CHECK {"check": "declaration keeps scale N (apps.get)", "evaluated": 425, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "desired_pods equals N", "evaluated": 425, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "every container runs the app's image (same image id as the first)", "evaluated": 1696, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "idle_stable: containers unchanged between a settled state and the next round", "evaluated": 425, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "initial deploy at scale 2: slots exactly 0..1 ready", "evaluated": 21, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "released slots N..M-1 are listed on no machine (docker ps -a)", "evaluated": 196, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "remaining pods' containers untouched: no docker die, kill, stop, start, restart or oom event in the change window", "evaluated": 991, "examples": ["web slot 0 cf7e3da31258 [('kill', 1.1), ('stop', 1.6), ('die', 1.6), ('destroy', 1.7)]", "b0-s05 slot 0 304035360bd3 [('kill', 3.7), ('stop', 4.4), ('die', 4.4), ('destroy', 4.4)]", "b0-s13 slot 0 c1a7f09e2df8 [('kill', 3.7), ('stop', 4.4), ('die', 4.4), ('destroy', 4.4)]", "b0-s00 slot 0 7f601bec797e [('kill', 1.8), ('stop', 2.2), ('die', 2.2), ('destroy', 2.3)]", "b0-s03 slot 0 e9d952a3ef97 [('kill', 11.4), ('stop', 15.1), ('die', 15.2), ('destroy', 15.2)]", "b0-s06 slot 0 14668b439c5d [('kill', 11.4), ('stop', 18.0), ('die', 18.1), ('destroy', 18.1)]"], "failed": 283, "ok": false, "required": true}
+CHECK {"check": "remaining pods' containers untouched: same id, StartedAt, RestartCount", "evaluated": 991, "examples": ["web seed None round 1 5->[1] slot 0", "b0-s05 seed 6 round 0 2->[1] slot 0", "b0-s13 seed 14 round 0 2->[1] slot 0", "b0-s00 seed 1 round 1 2->[1] slot 0", "b0-s03 seed 4 round 1 4->[1, 6] slot 0", "b0-s06 seed 7 round 1 5->[2] slot 0"], "failed": 283, "ok": false, "required": true}
+CHECK {"check": "scale 0: nothing runs and the declaration is kept", "evaluated": 46, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "settled within 300 s", "evaluated": 425, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "slots are exactly 0..N-1 (API pods and nca.alloc labels, one container per slot, none of slots N..M-1 on any machine)", "evaluated": 425, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "the generation after the whole sequence equals the one before it", "evaluated": 20, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "the generation does not change (status, pods, nca.generation labels, deployment receipts)", "evaluated": 425, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "volume app: a slot's data (token) and slot file are intact after every change", "evaluated": 87, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "volume app: a slot's pod runs on its volume's machine", "evaluated": 87, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "volume app: a slot's volume id never changes", "evaluated": 87, "examples": [], "failed": 0, "ok": true, "required": true}
+CHECK {"check": "volume app: volumes list has exactly one row per slot 0..N-1", "evaluated": 21, "examples": [], "failed": 0, "ok": true, "required": true}
+
+SUMMARY 40 checks, 4 required failed
+FAILED web scale 5->1: slots 0..0 keep their container ids and start times
+FAILED fixture: every stopped container exits within 2 s of SIGTERM (kill event with signal 15 to die event)
+FAILED remaining pods' containers untouched: no docker die, kill, stop, start, restart or oom event in the change window
+FAILED remaining pods' containers untouched: same id, StartedAt, RestartCount

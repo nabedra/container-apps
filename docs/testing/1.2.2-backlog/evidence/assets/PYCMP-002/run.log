@@ -1,0 +1,22 @@
+commit 77ef7b381935087152f711aa418632a078a869c6  python3 Python 3.14.4  python3.11 Python 3.11.18  OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)  curl 8.18.0
+sdk tree sha256 4d8bd14c424f222ae17c952cf9cde8288887714f75cf5fda17bb9692755b7632
+binary /home/dev/nca123/rel/nca-2b0f1eaa sha256 98e439d5fe407ab1
+uptime at the start:  15:31:37 up 16:14,  1 user,  load average: 9.30, 17.18, 13.85
+== scripted part on the SDK of this clone ==
+scripted exit code 0
+unknown_outcome  UnknownOutcomeError  UnknownOutcomeError  UnknownOutcomeError       TransportError       TransportError       TransportError       TransportError       TransportError       TransportError       TransportError
+
+gated rows 131, group rows 13, failing 0
+PASS: 0 failing
+== live cluster ==
+live: product
+live exit code 0
+ok   no case changed the app
+cluster revision before 10 after 10
+ok   the refused deploy of L5 committed nothing
+journals of m1, m2, m4: 1 of 40 request ids named in the daemons' logs
+load at the end: 10.17 12.83 12.79; uptime: 15:36:03 up 16:19,  1 user,  load average: 10.17, 12.83, 12.79
+PASS: 0 failing
+uptime at the end:  15:37:15 up 16:20,  1 user,  load average: 8.82, 11.83, 12.44
+== git status of the product tree (must print nothing) ==
+uptime at the end of the work:  15:40:40 up 16:24,  1 user,  load average: 24.71, 14.65, 13.23

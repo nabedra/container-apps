@@ -1,0 +1,30 @@
+id	description	recipe
+M01	two parts, secret part missing	prefix=nca_v1 meta={"version":1,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"24c0ffee0024","ca_certificate":"<test CA PEM>"} secret_part=(absent)
+M02	four parts, an extra part	prefix=nca_v1 meta={"version":1,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"24c0ffee0024","ca_certificate":"<test CA PEM>"} secret_part=43 chars extra_part=11 chars
+M03	prefix nca_v0	prefix=nca_v0 meta={"version":1,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"24c0ffee0024","ca_certificate":"<test CA PEM>"} secret_part=43 chars
+M04	prefix nca_v2	prefix=nca_v2 meta={"version":1,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"24c0ffee0024","ca_certificate":"<test CA PEM>"} secret_part=43 chars
+M05	metadata part is not base64url	prefix=nca_v1 meta={"version":1,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"24c0ffee0024","ca_certificate":"<test CA PEM>"} secret_part=43 chars
+M06	secret part is not base64url	prefix=nca_v1 meta={"version":1,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"24c0ffee0024","ca_certificate":"<test CA PEM>"} secret_part=43 chars
+M07	metadata is not JSON	prefix=nca_v1 meta='this is not json: 24c0ffee0024' secret_part=43 chars
+M08	metadata is a JSON array	prefix=nca_v1 meta='["cluster", "token"]' secret_part=43 chars
+M09	version 2	prefix=nca_v1 meta={"version":2,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"24c0ffee0024","ca_certificate":"<test CA PEM>"} secret_part=43 chars
+M10	cluster_id missing	prefix=nca_v1 meta={"version":1,"token_id":"24c0ffee0024","ca_certificate":"<test CA PEM>"} secret_part=43 chars
+M11	cluster_id empty	prefix=nca_v1 meta={"version":1,"cluster_id":"","token_id":"24c0ffee0024","ca_certificate":"<test CA PEM>"} secret_part=43 chars
+M12	token_id missing	prefix=nca_v1 meta={"version":1,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","ca_certificate":"<test CA PEM>"} secret_part=43 chars
+M13	token_id empty	prefix=nca_v1 meta={"version":1,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"","ca_certificate":"<test CA PEM>"} secret_part=43 chars
+M14	ca_certificate missing	prefix=nca_v1 meta={"version":1,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"24c0ffee0024"} secret_part=43 chars
+M15	ca_certificate empty	prefix=nca_v1 meta={"version":1,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"24c0ffee0024","ca_certificate":""} secret_part=43 chars
+M16	ca_certificate is PEM-framed text that is not a certificate	prefix=nca_v1 meta={"version":1,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"24c0ffee0024","ca_certificate":"-----BEGIN CERTIFICATE-----\nKBxctgEoA2KbHf3W2fwwlZRXvi57bOA3XHOP/1Qd1irVPbAxixNcK4Q7v6t6sICu\nwlN/F2bltLT3DPvBYqCt/xiduyYaKW/OdGzhtKwJi0jGgnW5q/kT7J3TFMQ8EkED\n5CH+cA==\n-----END CERTIFICATE-----\n"} secret_part=43 chars
+M17	ca_certificate is base64 of 64 random bytes	prefix=nca_v1 meta={"version":1,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"24c0ffee0024","ca_certificate":"u13yFmznlwmGrtwUoiw//WGO9lPRSCG2STm/aGcQs89n5VJgmyTwiRSIT39bKI2TQ487hqB52WhPz7LZJ1trZQ=="} secret_part=43 chars
+M18	secret part empty	prefix=nca_v1 meta={"version":1,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"24c0ffee0024","ca_certificate":"<test CA PEM>"} secret_part=0 chars
+M19	api_key is None	api_key=api_key is None
+M20	api_key is the int 12345	api_key=api_key is the int 12345
+X01	version is the string 1	prefix=nca_v1 meta={"version":"1","cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"24c0ffee0024","ca_certificate":"<test CA PEM>"} secret_part=43 chars
+X02	version is true	prefix=nca_v1 meta={"version":true,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"24c0ffee0024","ca_certificate":"<test CA PEM>"} secret_part=43 chars
+X03	api_key is the valid key as bytes	api_key=api_key is the valid key as bytes
+X04	api_key is the empty string	api_key=''
+X05	one part: nca_v1	api_key='nca_v1'
+X06	valid key with a non-ASCII character appended	valid key (V1) + U+00E9
+V1	valid, CA as PEM	prefix=nca_v1 meta={"version":1,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"24c0ffee0024","ca_certificate":"<test CA PEM>"} secret_part=43 chars
+V2	valid, CA as padded base64 DER	prefix=nca_v1 meta={"version":1,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"24c0ffee0024","ca_certificate":"MIIBkDCCATegAwIBAgIUftmr2gEDg2o7ID/KuGJnZrRUwxYwCgYIKoZIzj0EAwIwFjEUMBIGA1UEAwwLbmNhLXRlc3QtY2EwHhcNMjYxMjIwMTUyMTI2WhcNMjcwMTE5MTUyMTI2WjAWMRQwEgYDVQQDDAtuY2EtdGVzdC1jYTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABCWSTBrAwz/Sck8U2l/LHOnc3dKsbD4LQHkWW5lj98JVQXPXQPGapkKcUFE7JdgTFs0FBwhh9lWd2UcJL3dVHjWjYzBhMB8GA1UdIwQYMBaAFAxckFZfOQKd0S92igQDtzSj17M4MA8GA1UdEwEB/wQFMAMBAf8wDgYDVR0PAQH/BAQDAgEGMB0GA1UdDgQWBBQMXJBWXzkCndEvdooEA7c0o9ezODAKBggqhkjOPQQDAgNHADBEAiAEFN33ueOtmiBTNOYv5QvAhzQdyHHB8min/3afxoKtwwIgQ00nZmPLrwqIz93ib8RZrCn1sqdFY7v7nFPHtZAe/Rg="} secret_part=43 chars
+V3	valid, CA as unpadded base64 DER	prefix=nca_v1 meta={"version":1,"cluster_id":"7a24c0de-2400-4a24-9b24-0024c0de7a24","token_id":"24c0ffee0024","ca_certificate":"MIIBkDCCATegAwIBAgIUftmr2gEDg2o7ID/KuGJnZrRUwxYwCgYIKoZIzj0EAwIwFjEUMBIGA1UEAwwLbmNhLXRlc3QtY2EwHhcNMjYxMjIwMTUyMTI2WhcNMjcwMTE5MTUyMTI2WjAWMRQwEgYDVQQDDAtuY2EtdGVzdC1jYTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABCWSTBrAwz/Sck8U2l/LHOnc3dKsbD4LQHkWW5lj98JVQXPXQPGapkKcUFE7JdgTFs0FBwhh9lWd2UcJL3dVHjWjYzBhMB8GA1UdIwQYMBaAFAxckFZfOQKd0S92igQDtzSj17M4MA8GA1UdEwEB/wQFMAMBAf8wDgYDVR0PAQH/BAQDAgEGMB0GA1UdDgQWBBQMXJBWXzkCndEvdooEA7c0o9ezODAKBggqhkjOPQQDAgNHADBEAiAEFN33ueOtmiBTNOYv5QvAhzQdyHHB8min/3afxoKtwwIgQ00nZmPLrwqIz93ib8RZrCn1sqdFY7v7nFPHtZAe/Rg"} secret_part=43 chars

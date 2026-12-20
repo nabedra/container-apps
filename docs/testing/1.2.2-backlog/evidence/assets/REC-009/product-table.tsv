@@ -1,0 +1,80 @@
+kind	seed	machine	layout	interrupt_s	moved	left	drain_s	bound_s	rules1-6	failed_reads	state_readings	load	leader	disk_pods_at_interruption
+change	0	m3	[4]/[1, 1]	9.4	2	4	63.8	126.4	111111	1	265	0.94-1.12	m1>m2	SS
+change	1	m3	[1, 1, 1, 1]/[1, 1]	7.3	2	4	23.5	126.4	111111	1	104	1.17-4.27	m2>m1	SS
+change	2	m3	[3, 1]/[1, 1]	13.7	2	4	56.0	126.4	111111	1	234	4.43-8.77	m1>m2	SS
+change	3	m3	[4]/[1, 1]	6.8	2	4	57.5	126.4	111111	1	240	7.43-2.59	m2>m4	SS
+change	4	m3	[3, 1]/[2]	7.2	2	4	45.7	126.4	111111	1	193	3.32-2.39	m4>m2	SS
+change	5	m3	[2, 2]/[1, 1]	12.7	2	4	39.2	126.4	111111	1	167	2.10-1.64	m2>m4	SS
+change	6	m3	[1, 1, 1, 1]/[2]	8.6	2	4	21.1	126.4	111111	1	103	1.46-0.73	m4>m2	SS
+change	7	m3	[4]/[1, 1]	11.1	2	4	61.5	126.4	111111	1	257	1.06-0.44	m2>m4	SS
+change	8	m3	[3, 1]/[2]	9.0	2	4	49.3	126.4	111111	1	207	0.89-0.42	m4>m2	SS
+change	9	m3	[4]/[1, 1]	8.9	2	4	62.8	126.4	111111	1	261	1.54-0.62	m2>m4	SS
+change	10	m3	[3, 1]/[2]	10.8	2	4	51.0	126.4	111111	1	214	0.89-0.34	m4>m2	SS
+change	11	m3	[4]/[1, 1]	8.8	2	4	63.0	126.4	111111	1	262	0.29-0.77	m2>m4	SS
+change	12	m3	[3, 1]/[2]	6.7	2	4	46.5	126.4	111111	1	196	1.50-0.85	m4>m2	SS
+change	13	m3	[1, 1, 1, 1]/[2]	12.2	2	4	26.2	126.4	111111	1	117	0.72-0.34	m2>m4	SS
+change	14	m3	[4]/[2]	12.3	2	4	66.0	126.4	111111	1	274	0.28-0.17	m4>m2	SS
+drained	0	m3	[3, 1]/[2]	10.6	2	4	44.4	126.4	111111	0	219	5.27-6.43		SS
+drained	1	m5	[3, 1]/[1, 1]	9.8	2	4	42.6	126.4	111111	0	212	5.27-6.43		SS
+drained	2	m3	[4]/[1, 1]	9.6	2	4	56.9	126.4	111111	0	269	6.67-11.71		SS
+drained	3	m5	[2, 2]/[1, 1]	10.7	2	4	28.9	126.4	111111	0	158	6.67-9.35		SS
+drained	4	m5	[4]/[2]	11.7	2	4	54.3	126.4	111111	0	259	11.97-8.89		SS
+drained	5	m3	[3, 1]/[2]	8.7	2	4	44.4	126.4	111111	0	219	12.60-8.74		SS
+drained	6	m5	[3, 1]/[2]	8.4	2	4	41.0	126.4	111111	0	206	9.30-6.54		SS
+drained	7	m3	[2, 2]/[1, 1]	10.5	2	4	28.5	126.4	111111	0	157	8.48-6.34		SS
+drained	8	m3	[1, 1, 1, 1]/[2]	12.3	2	4	16.5	126.4	111111	0	108	5.76-4.65		SS
+drained	9	m5	[1, 1, 1, 1]/[1, 1]	6.6	2	4	17.8	126.4	111111	0	114	5.76-4.65		SS
+drained	10	m3	[4]/[2]	11.9	2	4	54.6	126.4	111111	0	261	4.16-2.85		SS
+drained	11	m5	[2, 2]/[2]	10.8	2	4	28.8	126.4	111111	0	158	4.14-3.04		SS
+drained	12	m5	[4]/[1, 1]	9.6	2	4	55.3	126.4	111111	0	264	3.39-1.93		SS
+drained	13	m3	[4]/[1, 1]	10.4	2	4	55.1	126.4	111111	0	263	3.33-2.53		SS
+drained	14	m5	[4]/[2]	13.0	2	4	57.0	126.4	111111	0	266	1.93-3.45		SS
+leader	0	m3	[2, 2]/[1, 1]	13.7	2	4	28.6	126.4	111111	0	156	4.82-5.57	m1>m1	SS
+leader	1	m3	[3, 1]/[2]	8.4	2	4	45.3	126.4	111111	0	219	5.84-6.76	m1>m1	SS
+leader	2	m3	[3, 1]/[1, 1]	11.3	2	4	42.3	126.4	111111	0	210	6.42-7.06	m1>m1	SS
+leader	3	m3	[1, 1, 1, 1]/[1, 1]	9.3	2	4	16.2	126.4	111111	0	107	7.87-6.04	m1>m1	SS
+leader	4	m3	[1, 1, 1, 1]/[1, 1]	10.9	2	4	15.8	126.4	111111	0	106	5.19-4.20	m1>m1	SS
+leader	5	m3	[1, 1, 1, 1]/[1, 1]	10.7	2	4	15.5	126.4	111111	0	104	4.32-3.36	m1>m1	SS
+leader	6	m3	[2, 2]/[2]	6.0	2	4	28.8	126.4	111111	0	157	3.15-2.72	m1>m1	SS
+leader	7	m3	[1, 1, 1, 1]/[2]	9.5	2	4	18.3	126.4	111111	0	115	3.06-3.56	m1>m1	SS
+leader	8	m3	[1, 1, 1, 1]/[2]	10.1	2	4	17.0	126.4	111111	0	109	3.77-2.24	m1>m1	SS
+leader	9	m3	[3, 1]/[1, 1]	7.0	2	4	43.8	126.4	111111	0	217	1.90-1.02	m1>m1	SS
+leader	10	m3	[1, 1, 1, 1]/[2]	7.8	2	4	16.7	126.4	111111	0	108	0.95-1.40	m1>m1	SS
+leader	11	m3	[3, 1]/[2]	11.9	2	4	44.8	126.4	111111	0	218	1.42-1.62	m1>m1	SS
+leader	12	m3	[3, 1]/[2]	7.8	2	4	46.6	126.4	111111	0	227	1.69-2.03	m1>m1	SS
+leader	13	m3	[4]/[1, 1]	11.1	2	4	53.9	126.4	111111	0	258	1.86-1.58	m1>m1	SS
+leader	14	m3	[1, 1, 1, 1]/[2]	10.2	2	4	14.9	126.4	111111	0	100	1.45-1.11	m1>m1	SS
+drained_early	100	m3	[3, 1]/[2]	0.6	0	6	42.2	126.4	111111	0	211	0.50-0.82		BB
+drained_early	101	m5	[4]/[1, 1]	2.3	0	4	54.6	126.4	111111	0	262	0.50-0.64		DD
+drained_early	102	m3	[2, 2]/[2]	2.5	0	4	27.1	126.4	111111	0	151	0.70-0.79		AA
+drained_early	103	m5	[4]/[1, 1]	3.4	0	4	55.4	126.4	111111	0	264	0.91-1.21		AA
+drained_early	104	m3	[1, 1, 1, 1]/[2]	3.9	0	4	14.9	126.4	111111	0	102	0.83-1.21		AA
+drained_early	105	m3	[1, 1, 1, 1]/[1, 1]	1.5	0	6	14.6	126.4	111111	0	102	1.39-1.38		BB
+leader_early	100	m3	[1, 1, 1, 1]/[2]	2.8	0	4	15.6	126.4	111111	0	106	1.33-0.87	m2>m2	AD
+leader_early	101	m3	[1, 1, 1, 1]/[2]	1.6	0	6	16.3	126.4	111111	0	108	0.74-0.51	m2>m2	BB
+leader_early	102	m3	[4]/[1, 1]	3.6	0	4	52.6	126.4	111111	0	253	0.66-0.23	m2>m2	AA
+leader_early	103	m3	[3, 1]/[2]	3.5	0	4	40.1	126.4	111111	0	203	0.34-0.86	m2>m2	AA
+leader_early	104	m3	[2, 2]/[1, 1]	1.4	0	6	28.1	126.4	111111	0	155	0.72-0.58	m2>m2	BB
+leader_early	105	m3	[1, 1, 1, 1]/[2]	1.7	0	6	14.4	126.4	111111	0	100	0.85-0.60	m2>m2	DD
+change_early	100	m3	[1, 1, 1, 1]/[2]	2.7	0	4	19.1	126.4	111111	1	87	0.51-0.90	m2>m4	AA
+change_early	101	m3	[2, 2]/[1, 1]	2.6	0	4	30.6	126.4	111111	1	133	0.99-0.58	m4>m2	AA
+change_early	102	m3	[4]/[2]	3.4	0	4	57.3	126.4	111111	1	241	0.49-0.38	m2>m4	AA
+change_early	103	m3	[3, 1]/[1, 1]	2.6	0	4	45.1	126.4	111111	1	191	0.38-0.22	m4>m2	AA
+change_early	104	m3	[3, 1]/[1, 1]	0.8	0	6	52.8	126.4	111111	1	222	0.19-0.22	m2>m4	BB
+change_early	105	m3	[3, 1]/[1, 1]	1.9	0	4	54.3	126.4	111111	1	228	0.18-0.08	m4>m2	DD
+
+disk pods judged: 126; detach confirmed minus original stopped (ms): min 202, median 880.5; replacement started minus detach confirmed: min 1383, median 2497.0; replacement started minus attach confirmed: min 488, median 1427.5
+replacement zones of the disk pods: {'rec009-a': 106, 'rec009-b': 20}
+
+change: 15 seeds, 15 pass, drain s min 21.1 median 51.0 max 66.0, state readings 3094, failed reads 15
+   disk pods at the interruption (2 per seed): before stop 0, stopped and detach not confirmed 0, detach confirmed and replacement not started 0, replacement started 30
+change_early: 6 seeds, 6 pass, drain s min 19.1 median 49.0 max 57.3, state readings 1102, failed reads 6
+   disk pods at the interruption (2 per seed): before stop 2, stopped and detach not confirmed 2, detach confirmed and replacement not started 8, replacement started 0
+drained: 15 seeds, 15 pass, drain s min 16.5 median 44.4 max 57.0, state readings 3133, failed reads 0
+   disk pods at the interruption (2 per seed): before stop 0, stopped and detach not confirmed 0, detach confirmed and replacement not started 0, replacement started 30
+drained_early: 6 seeds, 6 pass, drain s min 14.6 median 34.7 max 55.4, state readings 1092, failed reads 0
+   disk pods at the interruption (2 per seed): before stop 4, stopped and detach not confirmed 2, detach confirmed and replacement not started 6, replacement started 0
+leader: 15 seeds, 15 pass, drain s min 14.9 median 28.6 max 53.9, state readings 2411, failed reads 0
+   disk pods at the interruption (2 per seed): before stop 0, stopped and detach not confirmed 0, detach confirmed and replacement not started 0, replacement started 30
+leader_early: 6 seeds, 6 pass, drain s min 14.4 median 22.2 max 52.6, state readings 925, failed reads 0
+   disk pods at the interruption (2 per seed): before stop 4, stopped and detach not confirmed 3, detach confirmed and replacement not started 5, replacement started 0

@@ -1,0 +1,871 @@
+{
+ "python": "3.14.4",
+ "import": {
+  "judged": 87,
+  "judged_by_name": {
+   "open": 87
+  },
+  "other_names": {
+   "builtins.id": 64,
+   "code.__new__": 1,
+   "compile": 39,
+   "exec": 126,
+   "import": 120,
+   "marshal.loads": 87,
+   "object.__getattr__": 42,
+   "object.__setattr__": 19,
+   "os.listdir": 6,
+   "sys._getframemodulename": 8
+  }
+ },
+ "sdk_file_dir": "sdk",
+ "refusals": [
+  {
+   "id": "M01",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: it must have exactly three parts separated by '.'",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 8
+  },
+  {
+   "id": "M02",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: it must have exactly three parts separated by '.'",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 8
+  },
+  {
+   "id": "M03",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: the prefix must be nca_v1",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 8
+  },
+  {
+   "id": "M04",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: the prefix must be nca_v1",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 8
+  },
+  {
+   "id": "M05",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: the metadata part is not base64url",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 8
+  },
+  {
+   "id": "M06",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: the secret part is empty or not base64url",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 8
+  },
+  {
+   "id": "M07",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 9,
+     "object.__getattr__": 9
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: the metadata is not JSON: it is not valid JSON",
+   "cause_is_none": true,
+   "context_is_none": false,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0,
+    "context": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 8
+  },
+  {
+   "id": "M08",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: the metadata is not a JSON object",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 8
+  },
+  {
+   "id": "M09",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: the metadata version must be 1",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 8
+  },
+  {
+   "id": "M10",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: the metadata has no cluster_id",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 7
+  },
+  {
+   "id": "M11",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: the metadata has no cluster_id",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 7
+  },
+  {
+   "id": "M12",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: the metadata has no token_id",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 7
+  },
+  {
+   "id": "M13",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: the metadata has no token_id",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 7
+  },
+  {
+   "id": "M14",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: the metadata has no ca_certificate",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 7
+  },
+  {
+   "id": "M15",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: the metadata has no ca_certificate",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 7
+  },
+  {
+   "id": "M16",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 5,
+     "object.__getattr__": 5
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: ca_certificate is not a certificate",
+   "cause_is_none": true,
+   "context_is_none": false,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0,
+    "context": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 8
+  },
+  {
+   "id": "M17",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 5,
+     "object.__getattr__": 5
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: ca_certificate is not a certificate",
+   "cause_is_none": true,
+   "context_is_none": false,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0,
+    "context": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 8
+  },
+  {
+   "id": "M18",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: the secret part is empty or not base64url",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 7
+  },
+  {
+   "id": "M19",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key must be a string",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 0
+  },
+  {
+   "id": "M20",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key must be a string",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 1
+  },
+  {
+   "id": "X01",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: the metadata version must be 1",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 8
+  },
+  {
+   "id": "X02",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: the metadata version must be 1",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 8
+  },
+  {
+   "id": "X03",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key must be a string",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 8
+  },
+  {
+   "id": "X04",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: it is empty",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 0
+  },
+  {
+   "id": "X05",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: it must have exactly three parts separated by '.'",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 0
+  },
+  {
+   "id": "X06",
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {
+     "builtins.id": 3,
+     "object.__getattr__": 3
+    }
+   },
+   "judged_events": [],
+   "raised": "ValidationError",
+   "exact_class": true,
+   "path": "api_key",
+   "message": "invalid: api_key is not a valid nca_v1 key: it contains non-ASCII characters",
+   "cause_is_none": true,
+   "context_is_none": true,
+   "leaks": {
+    "str": 0,
+    "repr": 0,
+    "args": 0,
+    "dict": 0,
+    "traceback": 0,
+    "sdk_frame_locals": 0
+   },
+   "leak_total": 0,
+   "forbidden_count": 8
+  }
+ ],
+ "valid": [
+  {
+   "id": "V1",
+   "accepted": true,
+   "raised": null,
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {}
+   },
+   "judged_events": []
+  },
+  {
+   "id": "V2",
+   "accepted": true,
+   "raised": null,
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {}
+   },
+   "judged_events": []
+  },
+  {
+   "id": "V3",
+   "accepted": true,
+   "raised": null,
+   "window": {
+    "judged": 0,
+    "judged_by_name": {},
+    "other_names": {}
+   },
+   "judged_events": []
+  }
+ ],
+ "good": {
+  "construct": {
+   "judged": 0,
+   "judged_by_name": {},
+   "other_names": {}
+  },
+  "call": {
+   "judged": 6,
+   "judged_by_name": {
+    "open": 2,
+    "socket.getaddrinfo": 1,
+    "socket.__new__": 2,
+    "socket.connect": 1
+   },
+   "other_names": {
+    "exec": 2,
+    "import": 3,
+    "marshal.loads": 2
+   }
+  },
+  "call_judged_events": [
+   [
+    "open",
+    "/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc mode=r"
+   ],
+   [
+    "open",
+    "/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc mode=r"
+   ],
+   [
+    "socket.getaddrinfo",
+    "127.0.0.1:33059"
+   ],
+   [
+    "socket.__new__",
+    ""
+   ],
+   [
+    "socket.connect",
+    "('127.0.0.1', 33059)"
+   ],
+   [
+    "socket.__new__",
+    ""
+   ]
+  ],
+  "call_raised": "AuthenticationError"
+ },
+ "canary": {
+  "open_events": 1
+ },
+ "cross": [
+  {
+   "id": "key-of-CA-1-on-endpoint-2",
+   "raised": "TransportError",
+   "exact_transport": true,
+   "window": {
+    "judged": 4,
+    "judged_by_name": {
+     "socket.getaddrinfo": 1,
+     "socket.__new__": 2,
+     "socket.connect": 1
+    },
+    "other_names": {}
+   }
+  },
+  {
+   "id": "key-of-CA-2-on-endpoint-1",
+   "raised": "TransportError",
+   "exact_transport": true,
+   "window": {
+    "judged": 4,
+    "judged_by_name": {
+     "socket.getaddrinfo": 1,
+     "socket.__new__": 2,
+     "socket.connect": 1
+    },
+    "other_names": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+== fixture before
+load 3.69 below 8 after 0 checks
+ 15:13:03 up 15:56,  1 user,  load average: 3.69, 1.66, 1.18
+A:  0.172 0.205 0.208 0.211 0.225 0.228 0.247 0.255 0.269 0.383 0.483 2.114
+B:  0.175 0.180 0.180 0.184 0.186 0.190 0.204 0.209 0.216 0.218 0.225 0.279
+ 15:13:56 up 15:57,  1 user,  load average: 9.18, 3.44, 1.82
+== counted run
+load 6.49 below 8 after 1 checks

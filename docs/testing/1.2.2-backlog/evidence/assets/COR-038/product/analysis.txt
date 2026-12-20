@@ -1,0 +1,19 @@
+1. SIGTERM (kill signal 15) to die, per group of apps
+  web: containers 14, median 0.85 s, p90 2.24 s, max 2.83 s, over 2 s 4, over 5 s 0
+  lv: containers 3, median 1.38 s, p90 1.38 s, max 1.39 s, over 2 s 0, over 5 s 0
+  sequences: containers 2335, median 2.83 s, p90 6.05 s, max 21.82 s, over 2 s 1609, over 5 s 435
+  exit codes at die: {'0': 2352}; containers with a SIGKILL event: 0 of 2364 labelled containers
+
+2. Rounds over the bound of the record: events of the app's containers, seconds after the end of the last deploy call
+  9 rounds
+  b0-s12 seed 13 round 8 2->[1]: settled after 60.21 s; first kill 5.7 s, last destroy 13.8 s
+  b0-s13 seed 14 round 8 7->[4]: settled after 60.21 s; first kill 1.6 s, last destroy 10.9 s
+  b0-s16 seed 17 round 8 4->[1]: settled after 60.2 s; first kill 2.1 s, last destroy 14.1 s
+  b0-s17 seed 18 round 8 7->[2]: settled after 60.2 s; first kill 1.6 s, last destroy 11.3 s
+  b0-s02 seed 3 round 10 8->[3]: settled after 72.81 s; first kill 11.1 s, last destroy 63.2 s
+  b0-s06 seed 7 round 10 8->[3]: settled after 72.74 s; first kill 11.0 s, last destroy 60.9 s
+  b0-s10 seed 11 round 10 2->[1]: settled after 72.65 s; first kill 53.7 s, last destroy 63.7 s
+  b0-s12 seed 13 round 10 8->[3]: settled after 72.64 s; first kill 10.9 s, last destroy 62.7 s
+  b0-s13 seed 14 round 10 7->[6]: settled after 72.82 s; first kill 53.4 s, last destroy 63.4 s
+
+3. First stops of web (wall clock, machine, slot): [[1797762552.302, 'm4', 'web/main/3'], [1797762552.771, 'm2', 'web/main/1'], [1797762553.118, 'm3', 'web/main/2'], [1797762553.122, 'm1', 'web/main/4'], [1797762558.819, 'm1', 'web/main/0'], [1797762585.475, 'm1', 'web/main/0']]
