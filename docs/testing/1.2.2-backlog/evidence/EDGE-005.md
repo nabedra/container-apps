@@ -103,3 +103,11 @@ python3 docs/testing/1.2.2-backlog/helpers/EDGE-005/summarize.py OUT_DIR
 ```
 
 The raw data of every run (answers with times, seeds, snapshots' summaries, Docker events, audit lines) is in `assets/EDGE-005/`: `product/`, `control-run1/`, `control/`, `diagnose/`. `run.py` was extended after the counted product run only by the block that runs when the mode is `control` (the answers after the removal); the product path is unchanged.
+
+## Verdict
+
+PASS. On a live cluster of one machine, 21 rounds (the record's own order and 20 seeds that draw the order, the pods and the pauses, in place of the simulated cluster): `nca machine leave` through the socket and `nca machine remove ID`, with and without `--force`, through the remote endpoint all exited 1 with `conflict`, and their raw requests answered 409, in 21 of 21. `machine get`, the voter list, the 45 pod containers (ids, start times, restart counts) and the event count were equal before and after, with no `machine.left` event and no container event in Docker. A secret write and a label write right after succeeded in 21 of 21, the first one 0.75 to 5.93 s after the last refusal. The control, a build without the successor check, accepts all three, and the machine is gone with a `machine.left` committed.
+
+Named: the messages say "the cluster's only voter ... leaving would leave the cluster without a voter" and "it is the only voter and no controller can take over", which is the record's meaning in other words. On the control the first write about 1 s after the removal still succeeded; the next one failed and the endpoint then refused connections, so "whose next write fails" came one write later than the record says. The check's own comparison of all stored tables differed in 2 of 21 rounds, in the apply index only, which also moves on an idle cluster; the record's four quantities were equal in all 21.
+
+Seen and not judged: `guard_last_voter` in `daemon/src/api/admin.rs` is reachable only through routes that answer `incompatible_api`.
