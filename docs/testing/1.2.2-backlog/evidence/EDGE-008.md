@@ -83,3 +83,9 @@ bash docs/testing/1.2.2-backlog/helpers/EDGE-008/run.sh control ~/nca123/rel/mut
 ```
 
 About 3 minutes each. `run.sh` exits 1 when a judged row fails (the product run exits 1 here because of `/sources`; the control also). Raw data: `assets/EDGE-008/product/` and `control/` (`rows.jsonl.gz`, `summary.json`, `check.log`, `fill-a.json`, `fill-b.json`, `fill.log`, `uptime.txt`). No key or token value is in any of them: a page token is logged as its length and a short hash, and `keyscan.sh` was run before the push.
+
+## Verdict
+
+PASS. On a live cluster of three voters with 2,100 events and 150 apps, in place of the simulated one, 5,808 raw requests through each controller. On the event list, `limit` 1,001, 5,000 and larger each returned exactly 1,000 items and a token. On the five lists of the record (apps, machines, events, history, tokens): `limit` 1 returned 1 item and a token (15 of 15); `limit` 0, -1, 1.5 and `abc` answered `invalid` (60 of 60); a token of another list, a token with one byte flipped at every position, a token cut to every length, random tokens and a token from a second cluster answered `invalid` (3,498 of 3,498), never a page. No answer had a 5xx status, no daemon restarted, and valid tokens kept working. The SDK's `list()` methods followed the pages. The control that treats `limit=0` as the default fails exactly the `limit=0` rows.
+
+Seen outside the record's five lists: `GET /v3/apps/{id}/sources` does not check `limit` and answers 200 to `limit=abc` (`daemon/src/api/v2/apps_write.rs:48`). Tokens are bound to the caller on the event and token lists only.
