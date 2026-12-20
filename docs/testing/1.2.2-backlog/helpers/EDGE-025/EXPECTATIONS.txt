@@ -1,0 +1,106 @@
+EDGE-025 Token with zero uses or past expiry refused. Expectations, fixed before the first run.
+
+Binary under test: ~/nca123/rel/nca-2d68f36e (sha256 starts a7b7366b), source commit 2d68f36e (daemon/src and sdk/python/src of
+this branch are identical to it).
+Control: ~/nca123/rel/mut-EDGE-025 = 2d68f36e + accept-zero.patch (the daemon no longer refuses max_uses 0 in
+daemon/src/api/v2/tokens.rs issue_join, and `nca machine invite` no longer refuses --max-uses 0 in daemon/src/cli/mod.rs),
+together with a COPY of sdk/python/src (cp -rL) in which `machines.invite` no longer refuses max_uses below 1
+(NCA_SDK_SRC points at the copy). The tree itself is never patched.
+
+READING OF THE RECORD (names of 1.1 mapped to 1.2.2; the README table is used, what it does not cover is named)
+ R1 "/v2" is "/v3" (README row). "Simulated cluster, 3 voters": run on the live cluster of 3 controllers (m1, m2, m4)
+    and one worker (m3), as decided for the run (INPROCESS.md). The leader and both followers are named. "Live cluster of
+    1 VM": a cluster whose only member is m1 (nca init, nothing joined); the same machines join afterwards to make the
+    3 controllers. The README table does not cover either phrase.
+ R2 "tokens.create(scope="join-as-worker", ...)": 1.2.2 issues join tokens only through machines.invite; tokens.create takes
+    scope admin, read, infrastructure or deploy and has no max_uses (README rows SEC-004, PYCOR-032, PYSEC-010). The record's
+    tokens.create sentences are therefore judged as: (a) tokens.create(scope="join-as-worker", expires_in=V): the SDK refuses
+    with ValidationError naming `scope` (the first offending field), 0 requests; (b) tokens.create(scope="read",
+    expires_in=V): ValidationError naming `expires_in`, 0 requests; (c) max_uses cannot be passed to tokens.create (Python
+    TypeError, 0 requests): this is not an `invalid` answer and is reported as such; the daemon's own answer is read raw:
+    POST /v3/tokens with a max_uses (see E2). The record's case "tokens.create with max_uses 0 answered invalid naming
+    max_uses" cannot be called through the SDK any more; this is named in the note and not counted as passed.
+ R3 "invalid" is: SDK ValidationError; HTTP 400 with error.code "invalid" (and error.path); CLI: exit non-zero, a parser
+    refusal exits 2 with a usage text (README row COR-026) and the CLI's own refusal prints "error: invalid: ..." on stderr.
+ R4 The daemon's wire takes expires_in as integer milliseconds and max_uses as an unsigned integer (docs/api/v2.md section 1,
+    daemon/src/v2/wire.rs InviteRequest, TokenCreate); duration strings with units exist only in the SDK and the CLI. So the
+    seven record values are sent to the daemon as: max_uses 0, -1 and "x"; expires_in 0 (for "0s"), -300000 (for "-5m"), and
+    the strings "15", "15q" (and also the strings "0s" and "-5m" as written). A daemon receiving the integer 15 would accept
+    15 ms: that is not a refusal case and not tested.
+ R5 `15` in the record's list of durations "without a valid unit": the record writes every duration as a string, so it is the
+    string "15". The SDK integer 15 means 15 seconds in 1.2.2 (README row PYEDGE-004: "numeric seconds"), is accepted, and is
+    run beside the record (B2) and not as a refusal. The CLI argument `--expires-in 15` is a string with no unit: judged
+    as the record says, refused. (From reading daemon/src/cli/mod.rs parse_duration_ms the CLI takes "" as seconds, so this
+    line is expected to FAIL; it is kept as written and reported as observed.)
+ R6 "the tokens.list() count": tokens.list() of the SDK (GET /v3/tokens, active unexpired keys and join tokens), plus the stored
+    `token` table of each controller (id, role, scope, state, expires_at, uses_left; never the hash or the sealed answer).
+    "The event log": GET /v3/events (all pages: count and highest id), the stored `event` table of each controller (count,
+    highest seq), and the audit lines `audit action="token.` that each controller's journal holds (journalctl -u nca).
+ R7 "Smallest legal values": machines.invite(max_uses=1, expires_in="1s"). "Listed with uses_left 1": tokens.list() read right
+    after the call; the token lives 1 s, so the line is judged on the request time against Token.expires_at; if the list is
+    read after the expiry the line is "not observed" and nothing is loosened. The stored row (uses_left 1, scope
+    join-as-worker, state active) is read as well. Not rerun with a longer expiry.
+ R8 Nothing in this record is about usage.query, usage.costs, prices or price sheets: nothing is left out for 1.2.3.
+ R9 Raw calls send Idempotency-Key and X-NCA-API-Version 3 with the admin key. A raw call that is answered 2xx (only the
+    control) is confirmed with POST /v3/tokens/{id}:confirm before the snapshot, so that the token shows in the list.
+
+READERS (read before and after every call; "unchanged" = equal values)
+ N = tokens.list() length, T = stored token rows (sorted by id), V = event count and highest id (API), Q = stored event
+ count and highest seq, A = number of audit lines with action="token.created" and with "token.confirmed", C = state_meta
+ cluster_revision. The three controllers agree after each call (T, Q, N, C).
+ Baseline: before the first counted call the cluster is quiet (two snapshots 3 s apart equal on every controller, up to 60 s).
+ Readers are shown to see a change by the accepted calls of E4 (below): T +1 row each on all 3 controllers, N +1, A
+ token.created +1 and token.confirmed +1 in total over the controllers per accepted call.
+
+PART A: CLUSTER OF 3 CONTROLLERS (m1, m2, m4), worker m3. 150 counted calls minimum; each is one call plus a snapshot pair.
+ SDK through the leader, each call judged separately:
+  S1  machines.invite(max_uses=0), (max_uses=-1), (max_uses="x")                      (3 calls)
+  S2  machines.invite(expires_in="0s"), ("-5m"), ("15"), ("15q")                       (4 calls)
+  S3  tokens.create(scope="join-as-worker", expires_in="0s"|"-5m"|"15"|"15q")          (4 calls)
+  S4  tokens.create(scope="read", expires_in="0s"|"-5m"|"15"|"15q")                    (4 calls)
+  S5  tokens.create(scope="join-as-worker", max_uses=0|-1|"x") and machines.invite(role="controller", max_uses=0)
+      (4 calls)
+  E1  S1, S2, S4 raise exactly ValidationError and its message names the field (max_uses / expires_in), 0 requests sent
+      (counted at the transport). S3 raises exactly ValidationError naming `scope`, 0 requests. S5 tokens.create calls raise
+      TypeError (no parameter max_uses), 0 requests; S5 invite(role="controller", max_uses=0) raises ValidationError naming
+      max_uses, 0 requests.
+ Raw HTTPS through each of the 3 controllers (leader and both followers), the same list of calls at each:
+  R-a POST /v3/machines:invite {"role":"worker","max_uses":V}, V in 0, -1, "x"                                (3)
+  R-b POST /v3/machines:invite {"role":"worker","expires_in":V}, V in 0, -300000, "15", "15q", "0s", "-5m"   (6)
+  R-c POST /v3/machines:invite {"role":"controller","max_uses":0} and {"role":"controller","expires_in":0}    (2)
+  R-d POST /v3/tokens {"scope":"read","max_uses":V}, V in 0, -1, "x"                                          (3)
+  R-e POST /v3/tokens {"scope":"read","expires_in":V}, V in 0, -300000, "15", "15q"                           (4)
+  R-f POST /v3/tokens {"scope":"join-as-worker","max_uses":V}, V in 0, -1, "x"                                (3)
+  R-g POST /v3/tokens {"scope":"join-as-worker","expires_in":0}                                               (1)
+  E2  every one of these 22 calls per controller is answered HTTP 400, error.code "invalid", and error.path (or, when there is
+      none, the message) names the offending field: max_uses for R-a, R-c(max_uses), R-d, and for R-f V=-1 and "x";
+      expires_in for R-b, R-c(expires_in), R-e; `scope` for R-f V=0 and for R-g.
+  E3  after every counted call (SDK and raw, 21 + 66 calls) N, T, V, Q, A, C equal their values before the call, on each of
+      the 3 controllers, and the controllers agree. After the last refused call the same equals the baseline.
+ E4  Smallest legal values, last, through the leader: machines.invite(max_uses=1, expires_in="1s") returns a Token with scope
+     join-as-worker, uses_left 1, expires_at between the request time and request time + 1.5 s; the stored row exists on all 3
+     controllers with state active, uses_left 1, scope join-as-worker; tokens.list() read right after the call lists the id with
+     uses_left 1 while the request time is before Token.expires_at (R7); N and T +1. Beside: tokens.create(scope="read",
+     expires_in="1s") returns a Token with expires_at set (B1); the readers changed (the sensitivity line above).
+ B2 beside the record: machines.invite(expires_in=15) (integer seconds) is accepted: Token with expires_at 15 s (+-1.5 s)
+     after the request.
+ Control (A): the same check, nothing changed in the expectations. Expected to fail: E1 for max_uses=0 (no ValidationError,
+ a Token comes back), E2 for the raw max_uses 0 calls (201, not 400) and E3 for those calls (N +1, T +1, A +1).
+
+PART L: CLUSTER OF 1 VM (m1; nothing joined; first, before the machines join). Commands run on m1 through its socket
+ (`docker exec m1 nca ...`) and, for L1 and L2, from the host with a remote context at m1.
+  L1  `nca token create --scope join-as-worker --max-uses 0` exits non-zero (the record's command: on 1.2.2 `--scope`
+      takes admin, read, infrastructure or deploy and the command has no --max-uses, so the parser refuses it, exit 2 and a
+      usage text), stdout empty, no token (N, T unchanged).
+  L2  `nca machine invite --max-uses 0` (the 1.2.2 command for a join token): exit non-zero, stdout empty, stderr names
+      --max-uses, no token (N, T, V, Q, A unchanged).
+  L3  beside the record: `nca machine invite --max-uses -1`, `--max-uses x` (parser, exit 2, usage text on stderr, stdout
+      empty) and `nca machine invite --role controller --max-uses 0` (non-zero), nothing committed.
+  L4  beside the record: `nca machine invite --expires-in=V` and `nca token create --scope read --expires-in=V` for V in
+      0s, -5m, 15, 15q: each exits non-zero with stdout empty, nothing committed (R5: V=15 expected to FAIL, see R5).
+  L5  `nca machine invite --max-uses 1 --expires-in 1s` exits 0 (stdout is not stored) and the stored row has uses_left 1 and
+      scope join-as-worker (T +1).
+  Stdout of every CLI call is judged for emptiness and length only and is never stored.
+
+NEGATIVE CONTROL: part L and part A run once each on the control binary with the control SDK copy, the same scripts.
+ The control must fail the way the record names: a build that accepts max_uses 0 creates a token and fails the list count.
