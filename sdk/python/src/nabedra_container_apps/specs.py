@@ -79,9 +79,10 @@ _EVENT_TYPES = frozenset(
         "route.ready", "route.failed",
         "run.started", "run.succeeded", "run.failed", "run.cancelled",
         "certificate.added", "certificate.removed", "certificate.expiring", "certificate.expired",
+        "usage.delivery_failing", "usage.delivery_recovered",
     }
 )  # fmt: skip
-_EVENT_PREFIXES = ("app", "pod", "machine", "capacity", "volume", "route", "run", "certificate")
+_EVENT_PREFIXES = ("app", "pod", "machine", "capacity", "volume", "route", "run", "certificate", "usage")
 
 _MONTH_DAYS = (0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)  # by month number; February 29 apart
 # The five fields of a cron expression (admin API v3), as the daemon has them (``jobs::CRONTAB_FIELDS``):
