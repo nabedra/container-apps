@@ -1,0 +1,13 @@
+22:19:31 fixtures start; load 24.63 21.00 16.72 5/3566 164592
+22:19:38 receiver at 172.31.243.30:9443; test CA in the system store of m1..m4
+22:19:41 secrets: wk + 36
+22:19:42 deployed 111 declarations
+22:20:11 hist37: 37 revisions
+22:20:11 v01: redeployed once (37 app.updated events in all)
+22:20:31 run37: 37 triggered
+22:20:44 tokens: 4 before, 37 now
+22:21:10 certificates: 37
+22:22:09 apps ready, runs finished
+22:22:09 wh01 deliveries: 37
+22:22:55 counts {"machines": 4, "apps": 37, "pods": 37, "history": 37, "volumes": 37, "jobs": 37, "runs": 37, "secrets": 37, "tokens": 37, "webhooks": 37, "deliveries": 37, "events": 461, "certificates": 37}
+22:22:55 quiet; newest event 497 load 30.78 25.12 19.13 3/5095 332486
