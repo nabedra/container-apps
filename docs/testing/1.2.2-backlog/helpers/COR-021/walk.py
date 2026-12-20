@@ -53,8 +53,8 @@ DEFAULT_PAGE = 100
 
 
 def ident(item):
-    for k in ("volume_id", "run_id", "id", "name"):
-        if k in item:
+    for k in ("id", "volume_id", "name"):
+        if item.get(k) is not None:
             return str(item[k])
     raise KeyError(f"no identity in item with keys {sorted(item)}")
 
