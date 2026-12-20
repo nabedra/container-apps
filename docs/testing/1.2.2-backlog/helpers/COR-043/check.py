@@ -295,6 +295,21 @@ def settle(app_id, want_pods, within=SETTLE_WITHIN):
     return False, time.monotonic() - t0, last
 
 
+WAITS = []  # every wait_ready of parts L and L5: (label, ready or the error text)
+
+
+def ready_or_note(d, label):
+    """wait_ready that records a deployment which does not become ready instead of ending the run (needed by the control)."""
+    try:
+        d.wait_ready(timeout="3m")
+        WAITS.append({"label": label, "ready": True})
+        return True
+    except ContainerAppsError as e:
+        WAITS.append({"label": label, "ready": False, "error": f"{type(e).__name__}: {short(e)}"})
+        say(f"wait_ready failed {label}: {type(e).__name__}")
+        return False
+
+
 # ------------------------------------------------------------------------------ declarations
 def app_of(app_id, token, secret, scale, port=None):
     return App(app_id, image=IMAGE, command=["sh", "-c", LOOP], env={"V": token, "S": Secret(secret)}, reserved_cpu=0.1,
@@ -752,7 +767,7 @@ def part_l():
 
     def dep(token, label, ctrl):
         d = client(ctrl).deploy(app_of(app_id, token, sec, 2))
-        d.wait_ready(timeout="3m")
+        ready_or_note(d, "L " + label)
         t0 = time.monotonic()
         while time.monotonic() - t0 < SETTLE_WITHIN:  # the pods of the older generation have left
             running = [c for c in containers_now("web/") if c["state"] == "running"]
@@ -838,9 +853,9 @@ def part_l2():
         return s
 
     first = client("m1").deploy(app_of(app_id, "v0", sec, 2))
-    first.wait_ready(timeout="3m")
+    ready_or_note(first, "L5 deploy")
     wait_pods("deploy")
-    client("m2").deploy(app_of(app_id, "v1", sec, 2)).wait_ready(timeout="3m")
+    ready_or_note(client("m2").deploy(app_of(app_id, "v1", sec, 2)), "L5 update")
     wait_pods("update")
     client("m4").apps.restart(app_id)
     wait_pods("restart")
@@ -851,7 +866,7 @@ def part_l2():
     client("m4").apps.remove(app_id)
     wait_no_containers(app_id)
     steps.append({"step": "removed", "stored": read_stored("m1", [app_id])})
-    client("m1").deploy(app_of(app_id, "v1", sec, 2)).wait_ready(timeout="3m")
+    ready_or_note(client("m1").deploy(app_of(app_id, "v1", sec, 2)), "L5 deploy again")
     wait_pods("deploy again")
     client("m1").apps.remove(app_id)
     wait_no_containers(app_id)
@@ -873,6 +888,8 @@ def part_l2():
     check(f"L L5b: the {len(evs)} containers created for web2, by creation time, follow Definition 1 on nca.generation",
           not t.bad and len(evs) >= 12, label_sequence=t.seq, violations=t.bad[:5], containers=len(evs))
     RESULTS["parts"]["L5"] = {"steps": steps, "events": evs}
+    check("L waits: every deployment of L and L5 became ready within 3 min", all(w["ready"] for w in WAITS), waits=len(WAITS),
+          not_ready=[w for w in WAITS if not w["ready"]])
     save()
 
 
@@ -882,17 +899,15 @@ def main():
     note("start", parts=PARTS, load=loadavg())
     start_recorders()
     try:
-        if "S" in PARTS:
-            part_s()
-        if "L" in PARTS:
-            part_l()
-            part_l2()
-        if "R" in PARTS:
-            part_r()
-        if "X1" in PARTS:
-            part_x1()
-        if "X2" in PARTS:
-            part_x2()
+        for name, fns in (("S", [part_s]), ("L", [part_l, part_l2]), ("R", [part_r]), ("X1", [part_x1]), ("X2", [part_x2])):
+            if name not in PARTS:
+                continue
+            for fn in fns:
+                try:
+                    fn()
+                except Exception as e:  # noqa: BLE001
+                    DOWN.clear()
+                    check(f"{name} {fn.__name__}: the part ran to its end", False, error=f"{type(e).__name__}: {short(e)}")
     finally:
         stop_recorders()
         save()
