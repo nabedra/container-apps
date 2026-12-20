@@ -14,7 +14,12 @@
 //! - used CPU: the container's cgroup CPU time counter when the runtime has one
 //!   (`ContainerRuntime::usage_counters`), else its sampled CPU rate integrated over time;
 //! - used memory: sampled every 15 s and integrated (approximate);
-//! - burst: per settle interval, usage above the reservation.
+//! - burst: per settle interval, usage above the reservation;
+//! - (1.2.3) network bytes (`ingress_bytes`, `egress_bytes`, `private_bytes`): the pod
+//!   address's counters in the `inet nca_meter` table ([`super::netmeter`]), read once right
+//!   before every settle; the growth since the last read is added to the pod's meter and to
+//!   its day row of the settle's day (bytes are not spread over the interval). See "Network
+//!   bytes" below.
 //!
 //! The machine's own allocatable capacity is metered the same way as a `machine` meter.
 //! Elapsed time is the monotonic clock within one run of the daemon; days are wall-clock UTC
@@ -34,15 +39,28 @@
 //! counted yet is added; used usage stays as measured. A stop for a meter this machine never
 //! had (it died before it saw the placement) is charged from the placement the stop carries up
 //! to the stop.
+//!
+//! Network bytes: a pod meter keeps its pod address and the counter values it last charged
+//! (`MeterRow::net`), written to `usage.db` in the same transaction as the day rows they were
+//! added to. A daemon restart keeps the kernel's counters, so the next read charges exactly
+//! what grew since the last settle: nothing twice and nothing lost. A counter found below what
+//! was charged (the table was rebuilt, as after a reboot) starts over from zero; the bytes
+//! between the last settle and the loss are lost. When a meter closes, the counters are read
+//! once more, its last bytes charged, and its address forgotten (`netmeter::forget`); a meter
+//! opened for a new pod forgets its address too before charging anything, so a pod never
+//! inherits the bytes of an earlier pod with the same address. Used usage is never taken back
+//! at a committed stop, and neither are bytes.
 
 use super::MachineContext;
+use super::netmeter::NetCounters;
 use super::reconciler::AllocKey;
 use crate::types::*;
 use crate::usage::{REPORT_PATH, ReportAck, UsageStop, day_of, split_days};
 use crate::{Error, Result};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::net::Ipv4Addr;
 use std::time::{Duration, Instant};
 
 /// The view section with each pod's attribution (`state::usage::attribution`).
@@ -129,7 +147,7 @@ struct Fine {
     memory_reserved: u64,
     memory_used: u64,
     memory_burst: u64,
-    /// (1.2.3) Bytes; nothing meters them yet, so they stay zero.
+    /// (1.2.3) Bytes, from the pod address's counters ([`Recorder::net_pass`]).
     ingress: u64,
     egress: u64,
     private: u64,
@@ -218,6 +236,47 @@ struct MeterRow {
     /// The committed stop (leader clock) the meter was reconciled to ([`UsageStop`]).
     #[serde(default)]
     stop: Option<Millis>,
+    /// (1.2.3) The pod address whose network counters are this meter's (`None`: the machine
+    /// meter, or a meter made from a committed stop).
+    #[serde(default)]
+    ip: Option<Ipv4Addr>,
+    /// (1.2.3) The counter values of `ip` already charged to this meter.
+    #[serde(default)]
+    net: NetSeen,
+}
+
+/// (1.2.3) Values of one pod address's three byte counters.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+struct NetSeen {
+    ingress: u64,
+    egress: u64,
+    private: u64,
+}
+
+impl NetSeen {
+    fn of(c: &NetCounters) -> NetSeen {
+        NetSeen {
+            ingress: c.ingress_bytes,
+            egress: c.egress_bytes,
+            private: c.private_bytes,
+        }
+    }
+
+    /// What grew from `self` (charged) to `now` (read): a counter below what was charged
+    /// started over from zero (its table was rebuilt), so all of it is new.
+    fn growth(&self, now: &NetSeen) -> NetSeen {
+        let g = |was: u64, is: u64| if is >= was { is - was } else { is };
+        NetSeen {
+            ingress: g(self.ingress, now.ingress),
+            egress: g(self.egress, now.egress),
+            private: g(self.private, now.private),
+        }
+    }
+
+    fn is_zero(&self) -> bool {
+        *self == NetSeen::default()
+    }
 }
 
 /// A meter in memory: its row and what this run of the daemon sampled since the last settle.
@@ -296,6 +355,13 @@ struct Recorder {
     since: Option<Millis>,
     /// (1.2.3) The settle period of the deployed `UsageWebhook`.
     every: Option<Duration>,
+    /// (1.2.3) Meters closed since the last [`Self::net_pass`]: their last bytes are still to
+    /// charge and their address to forget (kept here: a meter may be acknowledged and dropped
+    /// before a pass reads the counters).
+    net_closed: BTreeMap<String, Ipv4Addr>,
+    /// (1.2.3) Addresses of meters opened for new pods since the last [`Self::net_pass`]:
+    /// forgotten before anything is charged to them, so a new pod starts at zero.
+    net_opened: BTreeSet<Ipv4Addr>,
 }
 
 fn key_labels(l: &Labels) -> String {
@@ -370,6 +436,8 @@ impl Recorder {
             volumes: BTreeMap::new(),
             since,
             every: None,
+            net_closed: BTreeMap::new(),
+            net_opened: BTreeSet::new(),
         })
     }
 
@@ -560,13 +628,108 @@ impl Recorder {
     }
 
     /// Closes a meter (settled up to `at` when it was seen in this run, else where it stood).
+    /// Its last network bytes are charged by the next [`Self::net_pass`].
     fn close(&mut self, id: &str, at: Option<Instant>) {
         let seen = self.meters.get(id).is_some_and(|m| m.seen && !m.row.closed);
         if seen && let Some(at) = at {
             self.settle(id, at);
         }
         if let Some(m) = self.meters.get_mut(id) {
+            if !m.row.closed
+                && let Some(ip) = m.row.ip
+            {
+                self.net_closed.insert(id.to_string(), ip);
+            }
             m.row.closed = true;
+        }
+    }
+
+    /// (1.2.3) Adds what the counters of meter `id`'s address grew since it was last charged
+    /// (`read`: the counters read now) to the meter and to its day row of the day of `at`.
+    fn charge_net(&mut self, id: &str, read: &HashMap<Ipv4Addr, NetCounters>, at: Millis) {
+        let Some(m) = self.meters.get_mut(id) else {
+            return;
+        };
+        let Some(ip) = m.row.ip else {
+            return;
+        };
+        let now = read.get(&ip).map(NetSeen::of).unwrap_or_default();
+        let grown = m.row.net.growth(&now);
+        m.row.net = now;
+        if grown.is_zero() {
+            return;
+        }
+        let part = Fine {
+            ingress: grown.ingress,
+            egress: grown.egress,
+            private: grown.private,
+            ..Fine::default()
+        };
+        m.row.totals.add(&part);
+        // Bytes are counted when read: the whole growth belongs to the day of `at`.
+        let at = at.max(m.row.settled_ms);
+        let key = (
+            m.row.kind.clone(),
+            m.row.resource_id.clone(),
+            key_labels(&m.row.labels),
+            key_labels(&m.row.machine_labels),
+        );
+        if self.rows_from().is_none_or(|from| at < from) {
+            return;
+        }
+        let k = (day_of(at), key.0, key.1, key.2, key.3);
+        self.rows.entry(k.clone()).or_default().0.add(&part);
+        self.dirty_rows.push(k);
+    }
+
+    /// (1.2.3) One read of the network counters, right before a settle: the meters closed
+    /// since the last pass get their last bytes, then every open pod meter its growth; then
+    /// the addresses of the closed meters and of the meters opened for new pods are forgotten
+    /// (an address an older open meter still holds is kept). A meter opened for a new pod is
+    /// charged only from the pass after its address was forgotten. If the counters cannot be
+    /// read, nothing is charged or forgotten now; the next pass charges the growth since.
+    async fn net_pass(&mut self, ctx: &MachineContext) {
+        let read = match super::netmeter::read(ctx).await {
+            Ok(r) => r,
+            Err(e) => {
+                tracing::debug!(error = %e, "network counters could not be read");
+                return;
+            }
+        };
+        let wall = self.wall();
+        let closed = std::mem::take(&mut self.net_closed);
+        let opened = std::mem::take(&mut self.net_opened);
+        let mut forget: BTreeSet<Ipv4Addr> = opened.clone();
+        for (id, ip) in &closed {
+            let at = self.meters.get(id).map_or(wall, |m| m.row.settled_ms);
+            self.charge_net(id, &read, at);
+            forget.insert(*ip);
+        }
+        let open: Vec<String> = self
+            .meters
+            .iter()
+            .filter(|(_, m)| !m.row.closed && m.row.ip.is_some_and(|ip| !opened.contains(&ip)))
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in &open {
+            self.charge_net(id, &read, wall);
+        }
+        // An address an established meter holds keeps its counters.
+        let held: BTreeSet<Ipv4Addr> = open
+            .iter()
+            .filter_map(|id| self.meters.get(id).and_then(|m| m.row.ip))
+            .collect();
+        for ip in forget.into_iter().filter(|ip| !held.contains(ip)) {
+            if let Err(e) = super::netmeter::forget(ctx, ip).await {
+                tracing::warn!(%ip, error = %e, "network counters of a pod address not reset");
+                // The new pod is charged only what grows from what was read now.
+                let now = read.get(&ip).map(NetSeen::of).unwrap_or_default();
+                for m in self.meters.values_mut() {
+                    if !m.row.closed && m.row.ip == Some(ip) {
+                        m.row.net = now;
+                    }
+                }
+            }
         }
     }
 
@@ -604,6 +767,8 @@ impl Recorder {
             closed_seq: None,
             totals: Fine::default(),
             stop: None,
+            ip: None,
+            net: NetSeen::default(),
         }];
         for a in view
             .allocations
@@ -646,6 +811,8 @@ impl Recorder {
                 closed_seq: None,
                 totals: Fine::default(),
                 stop: None,
+                ip: Some(a.record.ip).filter(|ip| !ip.is_unspecified()),
+                net: NetSeen::default(),
             });
         }
         let listed: std::collections::BTreeSet<String> =
@@ -694,6 +861,10 @@ impl Recorder {
                         .unwrap_or(now);
                     let back = now.saturating_duration_since(start).as_millis() as i64;
                     let id = w.id.clone();
+                    // A new pod's address may still hold an earlier pod's counters.
+                    if let Some(ip) = w.ip {
+                        self.net_opened.insert(ip);
+                    }
                     let row = MeterRow {
                         settled_ms: wall - back,
                         ..w
@@ -900,6 +1071,8 @@ impl Recorder {
                         closed_seq: None,
                         totals: Fine::default(),
                         stop: None,
+                        ip: None,
+                        net: NetSeen::default(),
                     };
                     self.meters
                         .insert(s.id.clone(), Meter::new(row, None, false));
@@ -954,6 +1127,12 @@ impl Recorder {
                 self.charge_rows(key, part, start, start + ms as i64, !add);
             }
             if let Some(m) = self.meters.get_mut(&s.id) {
+                // Bytes stay as measured; the last of them are charged when the meter closes.
+                if !m.row.closed
+                    && let Some(ip) = m.row.ip
+                {
+                    self.net_closed.insert(s.id.clone(), ip);
+                }
                 m.row.totals = if add {
                     let mut t = m.row.totals;
                     t.add(&total);
@@ -1194,6 +1373,7 @@ pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver
             // At most twice: a report the cluster refused for a committed stop is reconciled
             // and sent again at once.
             for _ in 0..2 {
+                rec.net_pass(&ctx).await;
                 rec.settle_all();
                 let report = rec.report();
                 let Some(ack) = send(&ctx, &report).await else {
