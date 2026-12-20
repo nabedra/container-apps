@@ -231,6 +231,8 @@ def run_seed(p, outdir, logf, live=False):
             if rc:
                 raise RuntimeError(f"join of {j['machine']} exited {rc}: {str(body)[:150]}")
             ids[j["machine"]] = body["machine"]
+            R.wait_until("joined machine active", lambda: any(x["id"] == ids[j["machine"]] and x["state"] == "active"
+                                                              for x in machines_of(init, key)), 90, 1)
         obs["ids"] = ids
         obs["joins"] = join_s
         n_ctl = 1 + sum(j["role"] == "controller" for j in p["joined"])
@@ -253,6 +255,7 @@ def run_seed(p, outdir, logf, live=False):
 
         # ---- make the init machine leader or follower (not in live mode: the natural state is taken) ----------------
         init_id, rem = ids[init], p["remaining_controllers"]
+        ctrl = [init] + rem
         want_leader = p["mode"] == "leader"
         tries = []
         for attempt in range(6):
@@ -260,11 +263,17 @@ def run_seed(p, outdir, logf, live=False):
             if live or (cur == init_id) == want_leader:
                 break
             victim = init if cur == init_id else next(m for m in ids if ids[m] == cur)
-            tries.append([victim, round(time.time() - rec["t_start"], 1)])
-            R.mx(victim, "nca", "restart")
-            time.sleep(4)
-            if settle(init, key, 4, n_ctl, "after restart", timeout=SETTLE_S) is None:
-                raise RuntimeError(f"cluster did not settle after restarting {victim}")
+            vid = ids[victim]
+            others = [m for m in ctrl if m != victim]
+            t_stop = time.time()
+            R.mx(victim, "nca", "stop")
+            new = R.wait_until("new leader", lambda: next((s[1]["leader_id"] for s in (status_of(m, key) for m in others)
+                                                             if s[0] == 200 and s[1]["leader_id"] not in (None, vid)), None), 60, 0.5)
+            R.mx(victim, "nca", "start")
+            tries.append([victim, round(t_stop - rec["t_start"], 1), "new leader after %.1f s" % (time.time() - t_stop) if new else "no new leader"])
+            R.wait_until("socket", lambda: R.mx(victim, "test", "-S", "/run/nca/nca.sock")[0] == 0, 60, 1)
+            if settle(others[0], key, 4, n_ctl, "after stop and start", timeout=SETTLE_S) is None:
+                raise RuntimeError(f"cluster did not settle after stopping and starting {victim}")
         obs["role_restarts"] = tries
         before = api_for(rem[0], key).get("/v3/cluster/status")
         ms_before = machines_of(rem[0], key)
@@ -433,6 +442,11 @@ def run_seed(p, outdir, logf, live=False):
     except Exception as e:  # noqa: BLE001
         fail.append(f"harness/step error: {repr(e)[:300]}")
         rec["error"] = repr(e)[:300]
+        diag = {}
+        for m in M:
+            rc_j, out_j, _ = R.mx(m, "journalctl", "-u", "nca", "--no-pager", "-o", "cat", "--since", f"-{int(time.time() - rec['t_start']) + 5}s", timeout=60)
+            diag[m] = [ln[:300] for ln in out_j.decode(errors="replace").splitlines() if " WARN " in ln or " ERROR " in ln or "warn" in ln[:40].lower()][-25:]
+        rec["journal_warnings"] = diag
     finally:
         if sampler:
             sampler.stop_ev.set()
