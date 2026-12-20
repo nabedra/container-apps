@@ -584,14 +584,17 @@ fn apply_one(
     Ok(response)
 }
 
-/// (1.1.0, change-map 2.8) `state_meta.state_format` of a 1.1.0 state database. nca 1.0.0
-/// wrote no mark: its state is format 1.
-pub const STATE_FORMAT: i64 = 3;
+/// (1.1.0, change-map 2.8) `state_meta.state_format` of the state database this build writes and
+/// reads; also the format of a backup (`cluster::backup_file`) and of a data directory
+/// (`cluster::keys::DATA_FORMAT`). nca 1.0.0 wrote no mark: its state is format 1. Format 2 is
+/// nca 1.1, format 3 nca 1.2.0 to 1.2.2, format 4 (1.2.3: the usage tables of `UsageWebhook`)
+/// this build. Raised whenever an on-disk format changes: no earlier state is read.
+pub const STATE_FORMAT: i64 = 4;
 const STATE_FORMAT_KEY: &str = "state_format";
 
 /// The state format of the database `schema` (`main` or `snap`, of `conn`) when it holds a
-/// cluster this build cannot read: machines but no format 3 mark. `None` when it is format 3
-/// or holds no cluster yet (a new database).
+/// cluster this build cannot read: machines but no [`STATE_FORMAT`] mark. `None` when it is of
+/// this format or holds no cluster yet (a new database).
 pub(crate) fn foreign_state_format(
     conn: &rusqlite::Connection,
     schema: &str,
@@ -628,12 +631,11 @@ pub(crate) fn foreign_state_format(
 /// The refusal of state in format `found` (DECISIONS 22: no backwards compatibility).
 /// `what` names it ("state.db", "this backup"); `remedy` says what to do instead.
 pub(crate) fn state_format_refusal(what: &str, found: i64, remedy: &str) -> String {
-    let writer = if found == 2 {
-        "nca 1.1"
-    } else if found < STATE_FORMAT {
-        "nca 1.0.0"
-    } else {
-        "a later nca"
+    let writer = match found {
+        3 => "nca 1.2.0 to 1.2.2",
+        2 => "nca 1.1",
+        f if f < STATE_FORMAT => "nca 1.0.0",
+        _ => "a later nca",
     };
     format!(
         "{what} holds state format {found} (written by {writer}); nca {} reads state format \

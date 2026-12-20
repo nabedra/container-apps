@@ -23,6 +23,30 @@ fn quota_path(selector: &str) -> Result<String> {
     Ok(format!("/v3/quotas/{}/{}", encode(key), encode(value)))
 }
 
+/// `--cpu` cores as whole millicores, rounded to the nearest (a half millicore up), as the
+/// Python SDK's `quotas.set` rounds them: from the shortest decimal form of the number (what
+/// `str` of a Python float gives), so `0.5005` is 501 although `0.5005 * 1000.0` is
+/// 500.49999999999994 in binary.
+fn millicores(c: f64) -> Result<u64> {
+    let bad = || Error::invalid(format!("bad --cpu {c}: cores, e.g. 8 or 0.5"));
+    if !c.is_finite() || c < 0.0 {
+        return Err(bad());
+    }
+    // `abs` turns -0 into 0; `Display` of an f64 never uses an exponent.
+    let text = c.abs().to_string();
+    let (whole, frac) = text.split_once('.').unwrap_or((text.as_str(), ""));
+    let digit = |i: usize| frac.as_bytes().get(i).map_or(0, |b| u64::from(b - b'0'));
+    let whole: u64 = whole
+        .parse()
+        .map_err(|_| Error::invalid(format!("--cpu {c} is too large")))?;
+    whole
+        .checked_mul(1000)
+        .and_then(|m| {
+            m.checked_add(digit(0) * 100 + digit(1) * 10 + digit(2) + u64::from(digit(3) >= 5))
+        })
+        .ok_or_else(|| Error::invalid(format!("--cpu {c} is too large")))
+}
+
 /// A limit for a person: the value, or `unlimited`.
 fn limit(v: Option<&Value>, f: fn(Option<&Value>) -> String) -> String {
     match v {
@@ -108,12 +132,7 @@ pub async fn quota(g: &Global, c: QuotaCmd) -> Result<()> {
             let path = quota_path(&selector)?;
             let mut body = Map::new();
             if let Some(c) = cpu {
-                if !c.is_finite() || c < 0.0 {
-                    return Err(Error::invalid(format!(
-                        "bad --cpu {c}: cores, e.g. 8 or 0.5"
-                    )));
-                }
-                body.insert("cpu_milli".into(), json!((c * 1000.0).round() as u64));
+                body.insert("cpu_milli".into(), json!(millicores(c)?));
             }
             if let Some(m) = &memory {
                 body.insert("memory_bytes".into(), json!(parse_size(m)?));

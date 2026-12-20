@@ -13,10 +13,9 @@
 //! rounded to whole millicores and written as the nearest double of `milli / 1000`; image
 //! references normalized (`validate::normalize_image`); `env`, `labels`, `volumes` and
 //! `match` sorted by key, `routes` by `(domain, path)`, `handlers` by `event`, Autoscale
-//! `rules` by their canonical JSON, webhook `events` sorted; `command` and price `rules`
-//! keep their order; a cron interval written in its largest exact unit and a cron
-//! expression single-spaced; prices without leading or trailing zeros. Nothing in it is
-//! runtime state.
+//! `rules` by their canonical JSON, webhook `events` sorted; `command` keeps its order; a
+//! cron interval written in its largest exact unit and a cron expression single-spaced.
+//! Nothing in it is runtime state.
 
 use crate::error::Error;
 use crate::v2::validate;

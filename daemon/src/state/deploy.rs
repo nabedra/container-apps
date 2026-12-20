@@ -57,7 +57,8 @@ pub(crate) fn cluster_revision(c: &Connection) -> Result<u64> {
 }
 
 /// Bumps the cluster revision and returns the new value. Packages committing other
-/// declarative changes (connections, crons, webhooks, prices) call this once per command.
+/// declarative changes (connections, crons, webhooks, machine scale, usage webhook) call this
+/// once per command.
 pub(crate) fn bump_cluster_revision(ctx: &Ctx<'_>) -> Result<u64> {
     if let Some(batch) = &ctx.batch {
         let current = cluster_revision(ctx.c)?;
@@ -262,7 +263,8 @@ fn revision_row(
 }
 
 /// Appends one history entry of a declaration and keeps the newest [`HISTORY_KEEP`]. Other
-/// declaration packages (connections, crons, webhooks, prices) record their history here too.
+/// declaration packages (connections, crons, webhooks, machine scale, usage webhook) record
+/// their history here too.
 pub(crate) fn append_revision(
     ctx: &Ctx<'_>,
     kind: &str,
@@ -313,10 +315,11 @@ pub fn parse_deployment_id(id: &str) -> Option<u64> {
 /// Every deploy, rollback and restart command appends exactly one row, a no-op included
 /// (v2.md §10.1). Callers: this file for apps (`kind` `"app"` or `"batch"`, one target per
 /// app, `generation` = the app's pod generation after the commit), and the packages of the
-/// other declarations through `DeployDecl` (`kind` `"connection"`, `"cron"`, `"webhook"` or
-/// `"prices"`, `resource_id` as in §10.1, `targets` empty: `GET /v2/deployments/{id}` then
-/// answers `ready` with `apps: []`). `revision` is the cluster revision after the command
-/// (unchanged on a no-op). Rows older than [`DEPLOYMENT_RETENTION_MS`] are trimmed here.
+/// other declarations through `DeployDecl` (`kind` `"connection"`, `"cron"`, `"webhook"`,
+/// `"machine_scale"` or `"usage_webhook"`, `resource_id` as in §10.1, `targets` empty:
+/// `GET /v2/deployments/{id}` then answers `ready` with `apps: []`). `revision` is the cluster
+/// revision after the command (unchanged on a no-op). Rows older than
+/// [`DEPLOYMENT_RETENTION_MS`] are trimmed here.
 pub(crate) fn record_deployment(
     ctx: &Ctx<'_>,
     kind: &str,

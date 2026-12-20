@@ -634,6 +634,7 @@ pub const EVENT_PREFIXES: &[&str] = &[
     "route",
     "run",
     "certificate",
+    "usage",
 ];
 
 /// A committed §12 event type (not `daemon.*`, which are daemon-local, nor `webhook.test`,

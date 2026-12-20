@@ -6,7 +6,7 @@ from __future__ import annotations
 import builtins
 import re
 from collections.abc import Mapping
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from ._common import items_of
@@ -33,13 +33,14 @@ def _path(selector: object) -> str:
 
 
 def _cpu_milli(value: object) -> int:
-    """Cores as whole millicores, rounded down so a quota never allows more than was asked."""
+    """Cores as whole millicores, rounded to the nearest (a half millicore up), as ``nca quota set
+    --cpu`` rounds them: from the decimal form of the number, so ``0.5005`` is 501."""
     cores = _check_number(value, "cpu")
     if cores < 0:
         raise invalid("cpu", "must be at least 0")
     if cores > 1e12:
         raise invalid("cpu", "is too large")
-    return int(Decimal(str(cores)) * 1000)
+    return int((Decimal(str(cores)) * 1000).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
 def _memory_bytes(value: object) -> int:
@@ -79,7 +80,7 @@ class QuotaCollection:
         pods: int | None = None,
     ) -> Quota:
         """Sets the quota of the pair, replacing it whole: a limit left ``None`` is unlimited.
-        ``cpu`` is in cores (rounded down to whole millicores), ``memory`` a ``Size``. ``pods=0``
+        ``cpu`` is in cores (rounded to the nearest whole millicore), ``memory`` a ``Size``. ``pods=0``
         lets nothing new start."""
         path = _path(selector)
         body: dict[str, Any] = {
