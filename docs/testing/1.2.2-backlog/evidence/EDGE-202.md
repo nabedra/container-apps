@@ -60,3 +60,11 @@ E7, `https=True` (not a sentence of the record, the reading above): the preview 
 - The path format of a diff key differs between fields: `env["A"]`, `labels["tier"]`, `files["/etc/e202a"]`, `volumes["/extra"]` use brackets, `requires.zone` uses a dot (seen in `different.json`, variant `requires-set`). The record asks only that the diff name the field, which it does.
 - A no-op deploy still writes one `deployment` receipt per call, and nothing else changes in the stored state of the 3 controllers.
 - No product defect was found.
+
+## Verdict
+
+PASS. On a live cluster, in place of the in-process one, with the containers read from Docker on the four machines. (1) 60 equivalent variants in 195 calls, each pair in both directions: every call answered `unchanged`; the cluster revision, the version and generation of every app and the ids of the running containers did not change, and Docker showed no event. 20 seeds of random env, labels and route order, 120 calls: all `unchanged`, the stored declaration equal in 20 of 20. (2) 37 differing variants: each produced exactly one revision and a diff that names the field; `requires_rollout` was true for the 19 variants of the pod's fields and false for the 8 of labels and routes; a reordered `command` replaced the container. (3) `from_dict(to_dict())` over the original was `unchanged` in 114 of 114 calls. (4) An unknown field answered `invalid` in 21 of 21 sends through the three controllers, with nothing committed, also for a batch whose first resource is valid. The control that hashes the submitted text answers `updated` for 33 of the 60 variants and fails 110 of 298 expectations of (1).
+
+Named: an app has no `handlers` on 1.2 (the row of EDGE-015), so that collection is left out. `https=True` stated or omitted was compared on previews only, which are equal: a committed route with a certificate would ask a certificate authority for a made-up domain. The control cannot tell key order or white space, because the daemon parses the JSON before anything is hashed; 27 variants are therefore not caught by it.
+
+Seen and not judged: each deploy that changes nothing writes one `deployment` receipt. The diff key of `requires` uses a dot (`requires.zone`) where the other maps use brackets.
