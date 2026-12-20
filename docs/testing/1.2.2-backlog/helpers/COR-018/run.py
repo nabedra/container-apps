@@ -600,6 +600,15 @@ def run_seed(seed, plan, prev):
     s7 = all(v == ["1", "2", "3"] for v in lists.values())
     ur, ir, up, secs_pi = purge_and_install(HOST)
     s7 = s7 and ur == 0
+    cleanup = None
+    if MODE == "product" and any(leaver in [m["id"] for m in (machines_api(APIS[ep]) or [])] for ep in CTL):
+        # Recovery only (after the checks above were judged): a leave that failed leaves its machine in the list with
+        # no daemon behind it; it would hold the block of every later seed. Its removal is not part of any check.
+        r = dx("m1", "nca", "machine", "remove", leaver, "--force")
+        time.sleep(3)
+        cleanup = {"forced_removal_rc": r.returncode, "of": short(leaver)}
+        say(f"recovery: forced removal of machine {short(leaver)}: rc {r.returncode}")
+    rec["cleanup"] = cleanup
     check(seed, "S7 after the window the list of each controller holds exactly machines 1, 2, 3; `nca uninstall --purge` on machine 4 exits 0",
           s7, lists=lists, uninstall_rc=ur, install_rc=ir, socket=up, seconds=round(secs_pi, 1))
     # remove the seed's apps

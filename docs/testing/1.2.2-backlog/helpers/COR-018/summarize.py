@@ -2,17 +2,54 @@
 """Summary of COR-018 runs: python3 summarize.py OUT_DIR [OUT_DIR ...]. Reads the CHECK lines of each run.log and each
 results.jsonl; the dirs are the parts of one counted run (a run that resumed after a harness fault)."""
 import json
+import re
 import statistics
 import sys
 from collections import defaultdict
 from pathlib import Path
 
-dirs = [Path(a) for a in sys.argv[1:]]
+# DIR counts everything of that part; DIR@N counts only the seeds 1..N of it (the part ran on after seed N in a state a
+# failed leave had left behind, see the note).
+parts = []
+for a in sys.argv[1:]:
+    d, _, n = a.partition("@")
+    parts.append((Path(d), int(n) if n else None))
+dirs = [d for d, _ in parts]
+
+
+def counted(seed, limit):
+    return limit is None or 1 <= seed <= limit
+
+
 checks = []
-for d in dirs:
+for d, limit in parts:
+    res = {r["seed"]: r for r in map(json.loads, (d / "results.jsonl").read_text().splitlines())}
+    cur = None
     for line in (d / "run.log").read_text().splitlines():
-        if "] CHECK {" in line:
-            checks.append(json.loads(line.split("] CHECK ", 1)[1]))
+        m = re.search(r"\] === seed (\d+):", line)
+        if m:
+            cur = int(m.group(1))
+        if "] CHECK {" not in line:
+            continue
+        text = line.split("] CHECK ", 1)[1]
+        try:
+            c = json.loads(text)
+        except ValueError:
+            # The log line was cut at 900 characters. Name, seed and verdict are read from it; when the verdict was cut
+            # off, it is read from results.jsonl (the first-true time of the sub-check S4a..S4f).
+            name = re.search(r'"check": "([^"]*)"', text).group(1)
+            ok = re.search(r'"ok": (true|false)', text)
+            seed = re.search(r'"seed": (\d+)', text)
+            seed = int(seed.group(1)) if seed else cur
+            if ok:
+                ok = ok.group(1) == "true"
+            else:
+                k = name[2] if name.startswith("S4") and len(name) > 2 and name[2] in "abcdef" else None
+                ft = (res.get(seed, {}).get("leave", {}).get("first_true_s") or {}).get(k)
+                ok = ft is not None and ft <= 120
+            c = {"check": name, "ok": ok, "seed": seed}
+        if counted(c["seed"], limit):
+            checks.append(c)
 by = defaultdict(lambda: [0, 0, []])
 for c in checks:
     key = c["check"].split(" ")[0]
@@ -29,7 +66,8 @@ print("check: true/total  [seeds where false]")
 for k in sorted(by):
     t, ok, bad = by[k]
     print(f"  {k}: {ok}/{t}  {bad if bad else ''}")
-rows = [json.loads(l) for d in dirs for l in (d / "results.jsonl").read_text().splitlines()]
+rows = [r for d, limit in parts for r in map(json.loads, (d / "results.jsonl").read_text().splitlines())
+        if counted(r["seed"], limit)]
 t_all = [r["leave"]["t_all_s"] for r in rows if r.get("leave") and r["leave"]["t_all_s"] is not None]
 secs = [r["leave"]["seconds"] for r in rows if r.get("leave")]
 worst = [r["events"]["worst_s"] for r in rows if r.get("events") and r["events"]["worst_s"] is not None]
