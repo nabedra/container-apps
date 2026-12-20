@@ -1,0 +1,11 @@
+--- a/daemon/src/docker.rs
++++ b/daemon/src/docker.rs
+@@ -1448,7 +1448,7 @@
+             if reserved > 0 {
+                 host["MemoryReservation"] = json!(reserved);
+             }
+-            if reserved > 0 && reserved < spec.memory_bytes {
++            if reserved > 0 && reserved >= spec.memory_bytes {
+                 match self.mem_total().await {
+                     Ok(total) => host["OomScoreAdj"] = json!(burst_oom_score_adj(reserved, total)),
+                     Err(e) => tracing::warn!(

@@ -1,0 +1,184 @@
+{
+ "by_kind": {
+  "apps.get": 1061,
+  "deploy": 321,
+  "secrets.list": 754,
+  "status": 939
+ },
+ "cae": {},
+ "calls_all": 4980,
+ "calls_main": 3075,
+ "deadlock_exceeded": [],
+ "events": 321,
+ "extras": {
+  "event_foreign": 0,
+  "event_order_ok": true,
+  "log_breaks": 2,
+  "log_foreign": 0,
+  "log_gaps": 0,
+  "log_lines": 312,
+  "log_order_ok": true,
+  "log_reopens": 3,
+  "watch_errors": [],
+  "watch_reopens": 0
+ },
+ "load_end": "5.52 9.97 11.37",
+ "load_start": "22.11 17.41 13.45",
+ "phase_seconds": 312.2,
+ "ref_events": 321,
+ "relay": {
+  "busy": 0,
+  "dropped": 5,
+  "open": 1,
+  "opened": 554,
+  "reset_conns": 8,
+  "resets": 2
+ },
+ "resets": [
+  {
+   "actual_at": 100.16,
+   "busy_at_reset": 2,
+   "dropped_chunks": 3,
+   "forced": false,
+   "in_flight": [
+    {
+     "detail": "t03-d0014",
+     "kind": "deploy",
+     "ms": 107.8,
+     "verdict": "ok"
+    },
+    {
+     "detail": "pycor004-m3",
+     "kind": "apps.get",
+     "ms": 87.1,
+     "verdict": "ok"
+    }
+   ],
+   "n_reset": 4,
+   "open_at_reset": 4,
+   "opened_2s_after": 194,
+   "opened_before": 187,
+   "planned_at": 100.0,
+   "rst_sent": 4,
+   "t_done": 1797449606.6328218,
+   "t_reset": 1797449606.6112812,
+   "waited": 0.161
+  },
+  {
+   "actual_at": 200.24,
+   "busy_at_reset": 2,
+   "dropped_chunks": 2,
+   "forced": false,
+   "in_flight": [
+    {
+     "detail": "pycor004-j1",
+     "kind": "runs.list",
+     "ms": 86.3,
+     "verdict": "ok"
+    },
+    {
+     "detail": "",
+     "kind": "secrets.list",
+     "ms": 626.0,
+     "verdict": "ok"
+    }
+   ],
+   "n_reset": 4,
+   "open_at_reset": 4,
+   "opened_2s_after": 372,
+   "opened_before": 364,
+   "planned_at": 200.0,
+   "rst_sent": 4,
+   "t_done": 1797449706.7083776,
+   "t_reset": 1797449706.6877146,
+   "waited": 0.237
+  }
+ ],
+ "stack_files": [],
+ "tag": "38c3f5",
+ "threads": {
+  "0": {
+   "deploy_calls": 20,
+   "raised": 0,
+   "returned": 20
+  },
+  "1": {
+   "deploy_calls": 18,
+   "raised": 0,
+   "returned": 18
+  },
+  "10": {
+   "deploy_calls": 19,
+   "raised": 0,
+   "returned": 19
+  },
+  "11": {
+   "deploy_calls": 16,
+   "raised": 0,
+   "returned": 16
+  },
+  "12": {
+   "deploy_calls": 23,
+   "raised": 0,
+   "returned": 23
+  },
+  "13": {
+   "deploy_calls": 18,
+   "raised": 0,
+   "returned": 18
+  },
+  "14": {
+   "deploy_calls": 15,
+   "raised": 0,
+   "returned": 15
+  },
+  "15": {
+   "deploy_calls": 22,
+   "raised": 0,
+   "returned": 22
+  },
+  "2": {
+   "deploy_calls": 22,
+   "raised": 0,
+   "returned": 22
+  },
+  "3": {
+   "deploy_calls": 21,
+   "raised": 0,
+   "returned": 21
+  },
+  "4": {
+   "deploy_calls": 20,
+   "raised": 0,
+   "returned": 20
+  },
+  "5": {
+   "deploy_calls": 22,
+   "raised": 0,
+   "returned": 22
+  },
+  "6": {
+   "deploy_calls": 23,
+   "raised": 0,
+   "returned": 23
+  },
+  "7": {
+   "deploy_calls": 21,
+   "raised": 0,
+   "returned": 21
+  },
+  "8": {
+   "deploy_calls": 24,
+   "raised": 0,
+   "returned": 24
+  },
+  "9": {
+   "deploy_calls": 17,
+   "raised": 0,
+   "returned": 17
+  }
+ },
+ "verdicts": {
+  "ok": 4980
+ }
+}

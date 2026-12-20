@@ -1,0 +1,19 @@
+--- sdk/python/src/nabedra_container_apps/events.py	2026-12-16 13:45:11.364484602 +0100
++++ /home/dev/nca123/rel/mut-PYFT-009/M1/src/nabedra_container_apps/events.py	2026-12-16 20:11:55.647235591 +0100
+@@ -148,6 +148,7 @@
+         self._transport = transport
+         self._types = ",".join(events) if events else None
+         self._last: int | None = cursor
++        self._first: int | None = cursor  # MUTANT: the cursor the watch started with
+         self._lock = threading.Lock()
+         self._closed = threading.Event()
+         self._stream: Stream | None = None
+@@ -197,7 +198,7 @@
+         if self._types:
+             query.append(("types", self._types))
+         if self._last is not None:
+-            query.append(("cursor", self._last))
++            query.append(("cursor", self._first if self._first is not None else self._last))  # MUTANT
+         stream = self._transport.stream("/v3/events", query=query, retry=retry, budget=budget)
+         self._opened_at = time.monotonic()
+         if self._last is None:

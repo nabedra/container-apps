@@ -1,0 +1,10 @@
+t	cursor_asked	outcome
+0.03	323	opened
+70.46	393	TransportError
+71.07	393	opened
+200.13	523	TransportError
+200.73	523	opened
+250.11	573	TransportError
+250.67	573	TransportError
+251.69	573	TransportError
+253.84	573	opened

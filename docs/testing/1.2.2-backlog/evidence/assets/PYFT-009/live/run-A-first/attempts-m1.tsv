@@ -1,0 +1,12 @@
+t	cursor_asked	outcome
+0.02	20	opened
+84.06	59	opened
+164.06	139	opened
+172.08	179	opened
+180.66	179	opened
+200.12	195	TransportError
+200.69	195	opened
+250.39	244	TransportError
+250.93	244	TransportError
+252.03	244	TransportError
+254.2	244	opened

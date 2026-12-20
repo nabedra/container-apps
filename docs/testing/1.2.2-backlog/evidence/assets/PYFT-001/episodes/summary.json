@@ -1,0 +1,1947 @@
+[
+ {
+  "ep": "stop-1",
+  "fault": "stop",
+  "round": 1,
+  "uptime_start": "20:21:31 up  8:29,  1 user,  load average: 11.69, 14.02, 11.18",
+  "load_start": 11.69,
+  "settle_before_s": 2.5,
+  "leader": "m4",
+  "attached": "m1",
+  "precondition": {
+   "sdk": "m4",
+   "views": {
+    "m1": {
+     "leader": "m4",
+     "voters": 3,
+     "quorum": true,
+     "revision": 1
+    },
+    "m2": {
+     "leader": "m4",
+     "voters": 3,
+     "quorum": true,
+     "revision": 1
+    },
+    "m4": {
+     "leader": "m4",
+     "voters": 3,
+     "quorum": true,
+     "revision": 1
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:21:37 up  8:29,  1 user,  load average: 11.95, 14.04, 11.20",
+  "load_t0": 11.95,
+  "fault_command_s": 0.14,
+  "views_during": {
+   "m1": {
+    "leader": "m1",
+    "voters": 3,
+    "quorum": true,
+    "revision": 2
+   },
+   "m2": {
+    "leader": "m1",
+    "voters": 3,
+    "quorum": true,
+    "revision": 2
+   },
+   "m4": null
+  },
+  "restore_s": 1.25,
+  "settle_after_s": 4.5,
+  "uptime_end": "20:21:46 up  8:29,  1 user,  load average: 11.03, 13.78, 11.15",
+  "load_end": 11.03,
+  "new_leader": "m1",
+  "leader_change_s": 3.52,
+  "writes_done_s": 3.56,
+  "fault_end_s": 3.8,
+  "writes": {
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.31,
+      "dur": 3.25,
+      "attempts": 1,
+      "keys": [
+       "9bbec990"
+      ]
+     }
+    ]
+   },
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.25,
+      "attempts": 1,
+      "keys": [
+       "b73bf899"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 29,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 3.18,
+   "apps_list_slow_gt2": 1,
+   "status": 29,
+   "status_errors": 0,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.05,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m4"
+   ],
+   [
+    3.52,
+    "m1"
+   ],
+   [
+    4.53,
+    null
+   ],
+   [
+    6.03,
+    "m1"
+   ]
+  ]
+ },
+ {
+  "ep": "pause-1",
+  "fault": "pause",
+  "round": 1,
+  "uptime_start": "20:21:47 up  8:29,  1 user,  load average: 11.03, 13.78, 11.15",
+  "load_start": 11.03,
+  "settle_before_s": 2.3,
+  "leader": "m1",
+  "attached": "m4",
+  "precondition": {
+   "sdk": "m1",
+   "views": {
+    "m1": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 2
+    },
+    "m2": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 2
+    },
+    "m4": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 2
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:21:53 up  8:29,  1 user,  load average: 10.39, 13.60, 11.10",
+  "load_t0": 10.39,
+  "fault_command_s": 0.03,
+  "views_during": {
+   "m1": null,
+   "m2": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 3
+   },
+   "m4": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 3
+   }
+  },
+  "restore_s": 0.11,
+  "settle_after_s": 4.5,
+  "uptime_end": "20:22:11 up  8:30,  1 user,  load average: 9.94, 13.30, 11.06",
+  "load_end": 9.94,
+  "new_leader": "m2",
+  "leader_change_s": 4.02,
+  "writes_done_s": 12.94,
+  "fault_end_s": 13.2,
+  "writes": {
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.57,
+      "attempts": 1,
+      "keys": [
+       "acd59363"
+      ]
+     }
+    ]
+   },
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 12.64,
+      "attempts": 2,
+      "keys": [
+       "d420292a"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 37,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 10.56,
+   "apps_list_slow_gt2": 1,
+   "status": 37,
+   "status_errors": 0,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.04,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m1"
+   ],
+   [
+    4.02,
+    "m2"
+   ]
+  ]
+ },
+ {
+  "ep": "firewall-1",
+  "fault": "firewall",
+  "round": 1,
+  "uptime_start": "20:22:12 up  8:30,  1 user,  load average: 9.94, 13.30, 11.06",
+  "load_start": 9.94,
+  "settle_before_s": 2.4,
+  "leader": "m2",
+  "attached": "m1",
+  "precondition": {
+   "sdk": "m2",
+   "views": {
+    "m1": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 3
+    },
+    "m2": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 3
+    },
+    "m4": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 3
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:22:17 up  8:30,  1 user,  load average: 9.62, 13.17, 11.03",
+  "load_t0": 9.62,
+  "fault_command_s": 0.1,
+  "views_during": {
+   "m1": {
+    "leader": "m1",
+    "voters": 3,
+    "quorum": true,
+    "revision": 4
+   },
+   "m2": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": false,
+    "revision": 3
+   },
+   "m4": {
+    "leader": "m1",
+    "voters": 3,
+    "quorum": true,
+    "revision": 4
+   }
+  },
+  "restore_s": 0.19,
+  "rules_left_after_restore": 0,
+  "settle_after_s": 4.4,
+  "uptime_end": "20:22:42 up  8:30,  1 user,  load average: 9.58, 12.92, 11.01",
+  "load_end": 9.58,
+  "counters_during": {
+   "drop_input_spt": 12,
+   "drop_input_dpt": 67,
+   "udp_in_pkts": 29,
+   "drop_output_spt": 1,
+   "drop_output_dpt": 84,
+   "udp_out_pkts": 29
+  },
+  "tcp_probe_from_survivor": {
+   "m1": "blocked (exit 124)",
+   "m4": "blocked (exit 124)"
+  },
+  "counters_1s_later": {
+   "drop_input_spt": 14,
+   "drop_input_dpt": 88,
+   "udp_in_pkts": 43,
+   "drop_output_spt": 3,
+   "drop_output_dpt": 112,
+   "udp_out_pkts": 43
+  },
+  "old_leader_own_view": {
+   "leader": "m2",
+   "voters": 3,
+   "quorum": false,
+   "revision": 3
+  },
+  "new_leader": "m1",
+  "leader_change_s": 4.02,
+  "writes_done_s": 12.88,
+  "fault_end_s": 20.4,
+  "writes": {
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 12.54,
+      "attempts": 2,
+      "keys": [
+       "5524aeda"
+      ]
+     }
+    ]
+   },
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 12.58,
+      "attempts": 2,
+      "keys": [
+       "1c09eff1"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 61,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 10.59,
+   "apps_list_slow_gt2": 1,
+   "status": 61,
+   "status_errors": 0,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.03,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m2"
+   ],
+   [
+    4.02,
+    "m1"
+   ]
+  ]
+ },
+ {
+  "ep": "stop-2",
+  "fault": "stop",
+  "round": 2,
+  "uptime_start": "20:22:43 up  8:30,  1 user,  load average: 9.58, 12.92, 11.01",
+  "load_start": 9.58,
+  "settle_before_s": 2.3,
+  "leader": "m1",
+  "attached": "m4",
+  "precondition": {
+   "sdk": "m1",
+   "views": {
+    "m1": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 4
+    },
+    "m2": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 4
+    },
+    "m4": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 4
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:22:49 up  8:30,  1 user,  load average: 9.05, 12.76, 10.96",
+  "load_t0": 9.05,
+  "fault_command_s": 0.14,
+  "views_during": {
+   "m1": null,
+   "m2": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 5
+   },
+   "m4": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 5
+   }
+  },
+  "restore_s": 1.21,
+  "settle_after_s": 2.4,
+  "uptime_end": "20:22:56 up  8:31,  1 user,  load average: 8.28, 12.47, 10.89",
+  "load_end": 8.28,
+  "new_leader": "m2",
+  "leader_change_s": 4.02,
+  "writes_done_s": 3.8,
+  "fault_end_s": 4.3,
+  "writes": {
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.49,
+      "attempts": 1,
+      "keys": [
+       "0b92284e"
+      ]
+     }
+    ]
+   },
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.49,
+      "attempts": 1,
+      "keys": [
+       "4793bf89"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 28,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 3.4,
+   "apps_list_slow_gt2": 1,
+   "status": 28,
+   "status_errors": 0,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.04,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m1"
+   ],
+   [
+    4.02,
+    "m2"
+   ]
+  ]
+ },
+ {
+  "ep": "pause-2",
+  "fault": "pause",
+  "round": 2,
+  "uptime_start": "20:22:57 up  8:31,  1 user,  load average: 8.28, 12.47, 10.89",
+  "load_start": 8.28,
+  "settle_before_s": 2.3,
+  "leader": "m2",
+  "attached": "m1",
+  "precondition": {
+   "sdk": "m2",
+   "views": {
+    "m1": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 5
+    },
+    "m2": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 5
+    },
+    "m4": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 5
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:23:03 up  8:31,  1 user,  load average: 8.26, 12.40, 10.87",
+  "load_t0": 8.26,
+  "fault_command_s": 0.15,
+  "views_during": {
+   "m1": {
+    "leader": "m1",
+    "voters": 3,
+    "quorum": true,
+    "revision": 6
+   },
+   "m2": null,
+   "m4": {
+    "leader": "m1",
+    "voters": 3,
+    "quorum": true,
+    "revision": 6
+   }
+  },
+  "restore_s": 0.11,
+  "settle_after_s": 2.3,
+  "uptime_end": "20:23:09 up  8:31,  1 user,  load average: 7.76, 12.22, 10.82",
+  "load_end": 7.76,
+  "new_leader": "m1",
+  "leader_change_s": 3.02,
+  "writes_done_s": 3.03,
+  "fault_end_s": 3.3,
+  "writes": {
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 2.72,
+      "attempts": 1,
+      "keys": [
+       "fdfbd94d"
+      ]
+     }
+    ]
+   },
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 2.72,
+      "attempts": 1,
+      "keys": [
+       "02e49e09"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 22,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 3.3,
+   "apps_list_slow_gt2": 1,
+   "status": 22,
+   "status_errors": 0,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.09,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m2"
+   ],
+   [
+    3.02,
+    "m1"
+   ]
+  ]
+ },
+ {
+  "ep": "firewall-2",
+  "fault": "firewall",
+  "round": 2,
+  "uptime_start": "20:23:10 up  8:31,  1 user,  load average: 7.38, 12.07, 10.78",
+  "load_start": 7.38,
+  "settle_before_s": 2.3,
+  "leader": "m1",
+  "attached": "m4",
+  "precondition": {
+   "sdk": "m1",
+   "views": {
+    "m1": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 6
+    },
+    "m2": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 6
+    },
+    "m4": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 6
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:23:15 up  8:31,  1 user,  load average: 7.67, 12.05, 10.78",
+  "load_t0": 7.67,
+  "fault_command_s": 0.1,
+  "views_during": {
+   "m1": null,
+   "m2": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 7
+   },
+   "m4": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 7
+   }
+  },
+  "restore_s": 0.28,
+  "rules_left_after_restore": 0,
+  "settle_after_s": 5.0,
+  "uptime_end": "20:23:42 up  8:31,  1 user,  load average: 7.16, 11.54, 10.65",
+  "load_end": 7.16,
+  "counters_during": {
+   "drop_input_spt": 6,
+   "drop_input_dpt": 58,
+   "udp_in_pkts": 29,
+   "drop_output_spt": 1,
+   "drop_output_dpt": 112,
+   "udp_out_pkts": 29
+  },
+  "tcp_probe_from_survivor": {
+   "m2": "blocked (exit 124)",
+   "m4": "blocked (exit 124)"
+  },
+  "counters_1s_later": {
+   "drop_input_spt": 9,
+   "drop_input_dpt": 79,
+   "udp_in_pkts": 42,
+   "drop_output_spt": 3,
+   "drop_output_dpt": 141,
+   "udp_out_pkts": 42
+  },
+  "old_leader_own_view": null,
+  "new_leader": "m2",
+  "leader_change_s": 3.52,
+  "writes_done_s": 3.47,
+  "fault_end_s": 21.4,
+  "writes": {
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.14,
+      "attempts": 1,
+      "keys": [
+       "2aa725ce"
+      ]
+     }
+    ]
+   },
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.17,
+      "attempts": 1,
+      "keys": [
+       "5690917b"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 66,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 10.58,
+   "apps_list_slow_gt2": 1,
+   "status": 66,
+   "status_errors": 0,
+   "status_max_s": 0.01
+  },
+  "ten": {
+   "max_s": 0.03,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m1"
+   ],
+   [
+    3.52,
+    "m2"
+   ]
+  ]
+ },
+ {
+  "ep": "stop-3",
+  "fault": "stop",
+  "round": 3,
+  "uptime_start": "20:23:43 up  8:31,  1 user,  load average: 7.16, 11.54, 10.65",
+  "load_start": 7.16,
+  "settle_before_s": 2.8,
+  "leader": "m2",
+  "attached": "m1",
+  "precondition": {
+   "sdk": "m2",
+   "views": {
+    "m1": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 7
+    },
+    "m2": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 7
+    },
+    "m4": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 7
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:23:49 up  8:31,  1 user,  load average: 8.91, 11.83, 10.74",
+  "load_t0": 8.91,
+  "fault_command_s": 0.84,
+  "views_during": {
+   "m1": {
+    "leader": "m1",
+    "voters": 3,
+    "quorum": true,
+    "revision": 8
+   },
+   "m2": null,
+   "m4": {
+    "leader": "m1",
+    "voters": 3,
+    "quorum": true,
+    "revision": 8
+   }
+  },
+  "restore_s": 1.37,
+  "settle_after_s": 4.6,
+  "uptime_end": "20:23:59 up  8:32,  1 user,  load average: 11.70, 12.35, 10.92",
+  "load_end": 11.7,
+  "new_leader": "m1",
+  "leader_change_s": 3.57,
+  "writes_done_s": 3.62,
+  "fault_end_s": 4.0,
+  "writes": {
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.31,
+      "dur": 3.3,
+      "attempts": 1,
+      "keys": [
+       "207b984c"
+      ]
+     }
+    ]
+   },
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.31,
+      "dur": 3.31,
+      "attempts": 2,
+      "keys": [
+       "50895fe8"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 29,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 3.18,
+   "apps_list_slow_gt2": 1,
+   "status": 29,
+   "status_errors": 0,
+   "status_max_s": 0.02
+  },
+  "ten": {
+   "max_s": 0.05,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -2.99,
+    "m2"
+   ],
+   [
+    3.57,
+    "m1"
+   ],
+   [
+    4.57,
+    null
+   ],
+   [
+    6.58,
+    "m1"
+   ]
+  ]
+ },
+ {
+  "ep": "pause-3",
+  "fault": "pause",
+  "round": 3,
+  "uptime_start": "20:24:00 up  8:32,  1 user,  load average: 11.32, 12.26, 10.90",
+  "load_start": 11.32,
+  "settle_before_s": 2.4,
+  "leader": "m1",
+  "attached": "m4",
+  "precondition": {
+   "sdk": "m1",
+   "views": {
+    "m1": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 8
+    },
+    "m2": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 8
+    },
+    "m4": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 8
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:24:05 up  8:32,  1 user,  load average: 10.66, 12.10, 10.86",
+  "load_t0": 10.66,
+  "fault_command_s": 0.13,
+  "views_during": {
+   "m1": null,
+   "m2": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 9
+   },
+   "m4": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 9
+   }
+  },
+  "restore_s": 0.2,
+  "settle_after_s": 4.6,
+  "uptime_end": "20:24:23 up  8:32,  1 user,  load average: 15.84, 13.19, 11.24",
+  "load_end": 15.84,
+  "new_leader": "m2",
+  "leader_change_s": 4.07,
+  "writes_done_s": 12.89,
+  "fault_end_s": 13.1,
+  "writes": {
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.34,
+      "dur": 3.48,
+      "attempts": 1,
+      "keys": [
+       "cd74c88c"
+      ]
+     }
+    ]
+   },
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.32,
+      "dur": 12.57,
+      "attempts": 2,
+      "keys": [
+       "cce39a6d"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 38,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 10.59,
+   "apps_list_slow_gt2": 1,
+   "status": 38,
+   "status_errors": 0,
+   "status_max_s": 0.01
+  },
+  "ten": {
+   "max_s": 0.03,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m1"
+   ],
+   [
+    3.55,
+    null
+   ],
+   [
+    4.07,
+    "m2"
+   ]
+  ]
+ },
+ {
+  "ep": "firewall-3",
+  "fault": "firewall",
+  "round": 3,
+  "uptime_start": "20:24:24 up  8:32,  1 user,  load average: 15.45, 13.15, 11.24",
+  "load_start": 15.45,
+  "settle_before_s": 2.4,
+  "leader": "m2",
+  "attached": "m1",
+  "precondition": {
+   "sdk": "m2",
+   "views": {
+    "m1": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 9
+    },
+    "m2": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 9
+    },
+    "m4": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 9
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:24:30 up  8:32,  1 user,  load average: 14.61, 13.02, 11.20",
+  "load_t0": 14.61,
+  "fault_command_s": 0.09,
+  "views_during": {
+   "m1": {
+    "leader": "m1",
+    "voters": 3,
+    "quorum": true,
+    "revision": 10
+   },
+   "m2": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": false,
+    "revision": 9
+   },
+   "m4": {
+    "leader": "m1",
+    "voters": 3,
+    "quorum": true,
+    "revision": 10
+   }
+  },
+  "restore_s": 0.22,
+  "rules_left_after_restore": 0,
+  "settle_after_s": 4.8,
+  "uptime_end": "20:24:58 up  8:33,  1 user,  load average: 11.69, 12.44, 11.06",
+  "load_end": 11.69,
+  "counters_during": {
+   "drop_input_spt": 0,
+   "drop_input_dpt": 70,
+   "udp_in_pkts": 30,
+   "drop_output_spt": 0,
+   "drop_output_dpt": 112,
+   "udp_out_pkts": 30
+  },
+  "tcp_probe_from_survivor": {
+   "m1": "blocked (exit 124)",
+   "m4": "blocked (exit 124)"
+  },
+  "counters_1s_later": {
+   "drop_input_spt": 2,
+   "drop_input_dpt": 93,
+   "udp_in_pkts": 47,
+   "drop_output_spt": 5,
+   "drop_output_dpt": 138,
+   "udp_out_pkts": 47
+  },
+  "old_leader_own_view": {
+   "leader": "m2",
+   "voters": 3,
+   "quorum": false,
+   "revision": 9
+  },
+  "new_leader": "m1",
+  "leader_change_s": 3.52,
+  "writes_done_s": 15.2,
+  "fault_end_s": 23.1,
+  "writes": {
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 14.82,
+      "attempts": 2,
+      "keys": [
+       "b49f9f74"
+      ]
+     }
+    ]
+   },
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 14.89,
+      "attempts": 2,
+      "keys": [
+       "adb6a1cc"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 61,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 10.59,
+   "apps_list_slow_gt2": 1,
+   "status": 61,
+   "status_errors": 0,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.15,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m2"
+   ],
+   [
+    3.52,
+    "m1"
+   ]
+  ]
+ },
+ {
+  "ep": "stop-4",
+  "fault": "stop",
+  "round": 4,
+  "uptime_start": "20:24:59 up  8:33,  1 user,  load average: 11.69, 12.44, 11.06",
+  "load_start": 11.69,
+  "settle_before_s": 2.3,
+  "leader": "m1",
+  "attached": "m4",
+  "precondition": {
+   "sdk": "m1",
+   "views": {
+    "m1": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 10
+    },
+    "m2": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 10
+    },
+    "m4": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 10
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:25:04 up  8:33,  1 user,  load average: 12.10, 12.51, 11.09",
+  "load_t0": 12.1,
+  "fault_command_s": 0.1,
+  "views_during": {
+   "m1": null,
+   "m2": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 11
+   },
+   "m4": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 11
+   }
+  },
+  "restore_s": 1.22,
+  "settle_after_s": 2.3,
+  "uptime_end": "20:25:12 up  8:33,  1 user,  load average: 11.29, 12.33, 11.04",
+  "load_end": 11.29,
+  "new_leader": "m2",
+  "leader_change_s": 3.52,
+  "writes_done_s": 3.26,
+  "fault_end_s": 4.0,
+  "writes": {
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 2.96,
+      "attempts": 1,
+      "keys": [
+       "d3ea97de"
+      ]
+     }
+    ]
+   },
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 2.96,
+      "attempts": 1,
+      "keys": [
+       "7b65b33e"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 29,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 2.9,
+   "apps_list_slow_gt2": 1,
+   "status": 29,
+   "status_errors": 0,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.04,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m1"
+   ],
+   [
+    3.52,
+    "m2"
+   ]
+  ]
+ },
+ {
+  "ep": "pause-4",
+  "fault": "pause",
+  "round": 4,
+  "uptime_start": "20:25:13 up  8:33,  1 user,  load average: 11.29, 12.33, 11.04",
+  "load_start": 11.29,
+  "settle_before_s": 2.3,
+  "leader": "m2",
+  "attached": "m1",
+  "precondition": {
+   "sdk": "m2",
+   "views": {
+    "m1": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 11
+    },
+    "m2": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 11
+    },
+    "m4": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 11
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:25:18 up  8:33,  1 user,  load average: 10.87, 12.23, 11.02",
+  "load_t0": 10.87,
+  "fault_command_s": 3.81,
+  "views_during": {
+   "m1": {
+    "leader": "m1",
+    "voters": 3,
+    "quorum": true,
+    "revision": 12
+   },
+   "m2": null,
+   "m4": {
+    "leader": "m1",
+    "voters": 3,
+    "quorum": true,
+    "revision": 12
+   }
+  },
+  "restore_s": 0.13,
+  "settle_after_s": 2.4,
+  "uptime_end": "20:25:25 up  8:33,  1 user,  load average: 10.34, 12.07, 10.98",
+  "load_end": 10.34,
+  "new_leader": "m1",
+  "leader_change_s": 4.02,
+  "writes_done_s": 4.14,
+  "fault_end_s": 4.7,
+  "writes": {
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.84,
+      "attempts": 1,
+      "keys": [
+       "14ee1548"
+      ]
+     }
+    ]
+   },
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.84,
+      "attempts": 1,
+      "keys": [
+       "1442f195"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 22,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 4.64,
+   "apps_list_slow_gt2": 1,
+   "status": 22,
+   "status_errors": 0,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.14,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m2"
+   ],
+   [
+    4.02,
+    "m1"
+   ]
+  ]
+ },
+ {
+  "ep": "firewall-4",
+  "fault": "firewall",
+  "round": 4,
+  "uptime_start": "20:25:26 up  8:33,  1 user,  load average: 10.34, 12.07, 10.98",
+  "load_start": 10.34,
+  "settle_before_s": 2.3,
+  "leader": "m1",
+  "attached": "m4",
+  "precondition": {
+   "sdk": "m1",
+   "views": {
+    "m1": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 12
+    },
+    "m2": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 12
+    },
+    "m4": {
+     "leader": "m1",
+     "voters": 3,
+     "quorum": true,
+     "revision": 12
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:25:32 up  8:33,  1 user,  load average: 10.31, 12.04, 10.97",
+  "load_t0": 10.31,
+  "fault_command_s": 0.06,
+  "views_during": {
+   "m1": null,
+   "m2": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 13
+   },
+   "m4": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 13
+   }
+  },
+  "restore_s": 0.2,
+  "rules_left_after_restore": 0,
+  "settle_after_s": 4.6,
+  "uptime_end": "20:25:58 up  8:34,  1 user,  load average: 10.07, 11.83, 10.93",
+  "load_end": 10.07,
+  "counters_during": {
+   "drop_input_spt": 6,
+   "drop_input_dpt": 60,
+   "udp_in_pkts": 28,
+   "drop_output_spt": 0,
+   "drop_output_dpt": 113,
+   "udp_out_pkts": 28
+  },
+  "tcp_probe_from_survivor": {
+   "m2": "blocked (exit 124)",
+   "m4": "blocked (exit 124)"
+  },
+  "counters_1s_later": {
+   "drop_input_spt": 10,
+   "drop_input_dpt": 78,
+   "udp_in_pkts": 42,
+   "drop_output_spt": 0,
+   "drop_output_dpt": 138,
+   "udp_out_pkts": 43
+  },
+  "old_leader_own_view": null,
+  "new_leader": "m2",
+  "leader_change_s": 3.52,
+  "writes_done_s": 3.43,
+  "fault_end_s": 21.4,
+  "writes": {
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.13,
+      "attempts": 1,
+      "keys": [
+       "a24fab08"
+      ]
+     }
+    ]
+   },
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.13,
+      "attempts": 1,
+      "keys": [
+       "15710c89"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 65,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 10.51,
+   "apps_list_slow_gt2": 1,
+   "status": 65,
+   "status_errors": 0,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.02,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m1"
+   ],
+   [
+    3.52,
+    "m2"
+   ]
+  ]
+ },
+ {
+  "ep": "stop-5",
+  "fault": "stop",
+  "round": 5,
+  "uptime_start": "20:25:59 up  8:34,  1 user,  load average: 10.07, 11.80, 10.93",
+  "load_start": 10.07,
+  "settle_before_s": 2.3,
+  "leader": "m2",
+  "attached": "m1",
+  "precondition": {
+   "sdk": "m2",
+   "views": {
+    "m1": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 13
+    },
+    "m2": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 13
+    },
+    "m4": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 13
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:26:04 up  8:34,  1 user,  load average: 9.98, 11.75, 10.92",
+  "load_t0": 9.98,
+  "fault_command_s": 0.12,
+  "views_during": {
+   "m1": {
+    "leader": "m4",
+    "voters": 3,
+    "quorum": true,
+    "revision": 14
+   },
+   "m2": null,
+   "m4": {
+    "leader": "m4",
+    "voters": 3,
+    "quorum": true,
+    "revision": 14
+   }
+  },
+  "restore_s": 1.22,
+  "settle_after_s": 2.3,
+  "uptime_end": "20:26:14 up  8:34,  1 user,  load average: 10.62, 11.85, 10.95",
+  "load_end": 10.62,
+  "new_leader": "m4",
+  "leader_change_s": 5.53,
+  "writes_done_s": 5.12,
+  "fault_end_s": 5.8,
+  "writes": {
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 4.82,
+      "attempts": 1,
+      "keys": [
+       "6c875740"
+      ]
+     }
+    ]
+   },
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 4.82,
+      "attempts": 1,
+      "keys": [
+       "55409ddb"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 29,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 4.79,
+   "apps_list_slow_gt2": 1,
+   "status": 29,
+   "status_errors": 0,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.02,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m2"
+   ],
+   [
+    5.53,
+    "m4"
+   ]
+  ]
+ },
+ {
+  "ep": "pause-5",
+  "fault": "pause",
+  "round": 5,
+  "uptime_start": "20:26:15 up  8:34,  1 user,  load average: 11.05, 11.92, 10.98",
+  "load_start": 11.05,
+  "settle_before_s": 2.3,
+  "leader": "m4",
+  "attached": "m2",
+  "precondition": {
+   "sdk": "m4",
+   "views": {
+    "m1": {
+     "leader": "m4",
+     "voters": 3,
+     "quorum": true,
+     "revision": 14
+    },
+    "m2": {
+     "leader": "m4",
+     "voters": 3,
+     "quorum": true,
+     "revision": 14
+    },
+    "m4": {
+     "leader": "m4",
+     "voters": 3,
+     "quorum": true,
+     "revision": 14
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:26:20 up  8:34,  1 user,  load average: 10.81, 11.86, 10.97",
+  "load_t0": 10.81,
+  "fault_command_s": 0.04,
+  "views_during": {
+   "m1": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 15
+   },
+   "m2": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": true,
+    "revision": 15
+   },
+   "m4": null
+  },
+  "restore_s": 0.13,
+  "settle_after_s": 2.4,
+  "uptime_end": "20:26:28 up  8:34,  1 user,  load average: 11.06, 11.89, 10.98",
+  "load_end": 11.06,
+  "new_leader": "m2",
+  "leader_change_s": 4.02,
+  "writes_done_s": 4.13,
+  "fault_end_s": 4.8,
+  "writes": {
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.83,
+      "attempts": 1,
+      "keys": [
+       "e864585e"
+      ]
+     }
+    ]
+   },
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.82,
+      "attempts": 1,
+      "keys": [
+       "e8db7165"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 22,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 4.82,
+   "apps_list_slow_gt2": 1,
+   "status": 22,
+   "status_errors": 0,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.25,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m4"
+   ],
+   [
+    4.02,
+    "m2"
+   ]
+  ]
+ },
+ {
+  "ep": "firewall-5",
+  "fault": "firewall",
+  "round": 5,
+  "uptime_start": "20:26:29 up  8:34,  1 user,  load average: 11.06, 11.89, 10.98",
+  "load_start": 11.06,
+  "settle_before_s": 2.3,
+  "leader": "m2",
+  "attached": "m1",
+  "precondition": {
+   "sdk": "m2",
+   "views": {
+    "m1": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 15
+    },
+    "m2": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 15
+    },
+    "m4": {
+     "leader": "m2",
+     "voters": 3,
+     "quorum": true,
+     "revision": 15
+    }
+   },
+   "ok": true
+  },
+  "uptime_t0": "20:26:34 up  8:34,  1 user,  load average: 10.82, 11.83, 10.97",
+  "load_t0": 10.82,
+  "fault_command_s": 0.07,
+  "views_during": {
+   "m1": {
+    "leader": "m1",
+    "voters": 3,
+    "quorum": true,
+    "revision": 16
+   },
+   "m2": {
+    "leader": "m2",
+    "voters": 3,
+    "quorum": false,
+    "revision": 15
+   },
+   "m4": {
+    "leader": "m1",
+    "voters": 3,
+    "quorum": true,
+    "revision": 16
+   }
+  },
+  "restore_s": 0.2,
+  "rules_left_after_restore": 0,
+  "settle_after_s": 5.1,
+  "uptime_end": "20:27:01 up  8:35,  1 user,  load average: 11.38, 11.84, 10.99",
+  "load_end": 11.38,
+  "counters_during": {
+   "drop_input_spt": 21,
+   "drop_input_dpt": 61,
+   "udp_in_pkts": 27,
+   "drop_output_spt": 7,
+   "drop_output_dpt": 112,
+   "udp_out_pkts": 27
+  },
+  "tcp_probe_from_survivor": {
+   "m1": "blocked (exit 124)",
+   "m4": "blocked (exit 124)"
+  },
+  "counters_1s_later": {
+   "drop_input_spt": 25,
+   "drop_input_dpt": 75,
+   "udp_in_pkts": 50,
+   "drop_output_spt": 9,
+   "drop_output_dpt": 137,
+   "udp_out_pkts": 50
+  },
+  "old_leader_own_view": {
+   "leader": "m2",
+   "voters": 3,
+   "quorum": false,
+   "revision": 15
+  },
+  "new_leader": "m1",
+  "leader_change_s": 4.02,
+  "writes_done_s": 13.38,
+  "fault_end_s": 21.8,
+  "writes": {
+   "cluster.deploy": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "cluster.deploy#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 3.49,
+      "attempts": 1,
+      "keys": [
+       "48c71a75"
+      ]
+     }
+    ]
+   },
+   "secrets.set": {
+    "ok": true,
+    "verdict": "success at call 1",
+    "calls": [
+     {
+      "label": "secrets.set#1",
+      "ok": true,
+      "exc": null,
+      "start": 0.3,
+      "dur": 13.08,
+      "attempts": 2,
+      "keys": [
+       "31981cd1"
+      ]
+     }
+    ]
+   }
+  },
+  "reads": {
+   "apps_list": 57,
+   "apps_list_errors": 0,
+   "apps_list_max_s": 10.51,
+   "apps_list_slow_gt2": 2,
+   "status": 57,
+   "status_errors": 0,
+   "status_max_s": 0.0
+  },
+  "ten": {
+   "max_s": 0.22,
+   "errors": 0
+  },
+  "leader_timeline": [
+   [
+    -3.0,
+    "m2"
+   ],
+   [
+    4.02,
+    "m1"
+   ]
+  ]
+ }
+]

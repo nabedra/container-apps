@@ -13,6 +13,7 @@ import re
 import time
 from typing import Any, Mapping
 
+from ._common import scrubbed
 from ._json import NotJSON, decode
 from ._units import Duration, parse_timeout
 from .errors import AuthenticationError, ValidationError
@@ -47,6 +48,7 @@ def _utf8(value: str, path: str) -> bytes:
         raise ValidationError(f"{path} must be text that can be encoded as UTF-8", path=path) from None
 
 
+@scrubbed
 def verify(
     body: bytes,
     headers: Mapping[str, str],
