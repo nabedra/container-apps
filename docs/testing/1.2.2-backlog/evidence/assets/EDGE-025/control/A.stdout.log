@@ -1,0 +1,305 @@
+[    0.0s load 8.86 20.68 26.48] info start {"mode": "control", "uptime": "20:16:13 up 20:59,  1 user,  load average: 8.86, 20.68, 26.48", "sdk": "/home/dev/nca123/live-nca-bl-edge025-sdk.nc56b8"}
+[    0.2s load 8.86 20.68 26.48] info leader {"leader": "m1", "followers": ["m2", "m4"]}
+[    0.4s load 8.86 20.68 26.48] ok   [S] setup: the cluster has 3 voters  [['0000000000000001', '0000000000000002', '0000000000000004']]
+[    5.0s load 8.79 20.47 26.38] ok   [S] setup: quiet, the 3 controllers agree  [waited 4.6 s]
+[    5.0s load 8.79 20.47 26.38] info baseline {"tokens_listed": 7, "events": [8, 8], "revision": 0, "token_rows": ["'token','1c223ebed877','join','join-as-worker','active',1797798642270,0", "'token','2255e4e650aa','join-control-plane','join-as-controller','active',1797798662668,0", "'token','47e42b6f6818','read','read','active',1797797759776,NULL", "'token','5e274f4bafe2','join-control-plane','join-as-controller','active',1797798643098,0", "'token','660b0ddaeaf2','admin','admin','active',NULL,NULL", "'token','85b1d823aa96','join','join-as-worker','active',1797798642449,0", "'token','8d881e416b7c','join','join-as-worker','active',1797798664295,0", "'token','c03a8a74acb3','join','join-as-worker','active',1797797763258,1", "'token','c2971d3e8651','join','join-as-worker','active',1797797759518,1", "'token','e9c2d915bc9e','join-control-plane','join-as-controller','active',1797798666346,0", "'token','tok_f8b80c67eca7','join-control-plane',NULL,'active',1797798335927,1"], "audit": {"m1": {"created": 8, "confirmed": 8, "revoked": 0, "rc": 0}, "m2": {"created": 1, "confirmed": 1, "revoked": 0, "rc": 0}, "m4": {"created": 0, "confirmed": 0, "revoked": 0, "rc": 0}}}
+[    5.0s load 8.79 20.47 26.38] FAIL [E1] sdk machines.invite(max_uses=0): raises exactly ValidationError naming max_uses, 0 requests sent  [ok=True cls=None requests=2 path=None msg= token id=9ac44a4897c1 uses_left=0]
+[    5.6s load 8.79 20.47 26.38] FAIL [E3] sdk machines.invite(max_uses=0): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [differs: ['m1:db', 'm1:audit', 'm1:list_n', 'm1:list', 'm2:db', 'm2:list_n', 'm2:list', 'm4:db', 'm4:list_n', 'm4:list']]
+[    5.6s load 8.79 20.47 26.38] ok   [E3] sdk machines.invite(max_uses=0): the three controllers agree after the call
+[    5.6s load 8.79 20.47 26.38] FAIL [E1] sdk machines.invite(max_uses=-1): raises exactly ValidationError naming max_uses, 0 requests sent  [ok=False cls=ValidationError requests=1 path=max_uses msg=invalid: max_uses: invalid value: integer `-1`, expected u32 (request req_588756e4efac4a0cab4edfe22d]
+[    6.1s load 8.79 20.47 26.38] ok   [E3] sdk machines.invite(max_uses=-1): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 8 tokens, events [8, 8]]
+[    6.1s load 8.79 20.47 26.38] ok   [E3] sdk machines.invite(max_uses=-1): the three controllers agree after the call
+[    6.1s load 8.79 20.47 26.38] ok   [E1] sdk machines.invite(max_uses="x"): raises exactly ValidationError naming max_uses, 0 requests sent  [ok=False cls=ValidationError requests=0 path=max_uses msg=invalid: max_uses: must be a positive integer]
+[    6.5s load 8.79 20.47 26.38] ok   [E3] sdk machines.invite(max_uses="x"): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 8 tokens, events [8, 8]]
+[    6.5s load 8.79 20.47 26.38] ok   [E3] sdk machines.invite(max_uses="x"): the three controllers agree after the call
+[    6.5s load 8.79 20.47 26.38] ok   [E1] sdk machines.invite(expires_in="0s"): raises exactly ValidationError naming expires_in, 0 requests sent  [ok=False cls=ValidationError requests=0 path=expires_in msg=invalid: expires_in: must be positive]
+[    7.0s load 8.79 20.47 26.38] ok   [E3] sdk machines.invite(expires_in="0s"): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 8 tokens, events [8, 8]]
+[    7.0s load 8.79 20.47 26.38] ok   [E3] sdk machines.invite(expires_in="0s"): the three controllers agree after the call
+[    7.0s load 8.79 20.47 26.38] ok   [E1] sdk machines.invite(expires_in="-5m"): raises exactly ValidationError naming expires_in, 0 requests sent  [ok=False cls=ValidationError requests=0 path=expires_in msg=invalid: expires_in: must be a duration such as '30s', numeric seconds or a timedelta]
+[    7.5s load 8.79 20.47 26.38] ok   [E3] sdk machines.invite(expires_in="-5m"): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 8 tokens, events [8, 8]]
+[    7.5s load 8.79 20.47 26.38] ok   [E3] sdk machines.invite(expires_in="-5m"): the three controllers agree after the call
+[    7.5s load 8.79 20.47 26.38] ok   [E1] sdk machines.invite(expires_in="15"): raises exactly ValidationError naming expires_in, 0 requests sent  [ok=False cls=ValidationError requests=0 path=expires_in msg=invalid: expires_in: must be a duration such as '30s', numeric seconds or a timedelta]
+[    7.9s load 8.79 20.47 26.38] ok   [E3] sdk machines.invite(expires_in="15"): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 8 tokens, events [8, 8]]
+[    7.9s load 8.79 20.47 26.38] ok   [E3] sdk machines.invite(expires_in="15"): the three controllers agree after the call
+[    7.9s load 8.79 20.47 26.38] ok   [E1] sdk machines.invite(expires_in="15q"): raises exactly ValidationError naming expires_in, 0 requests sent  [ok=False cls=ValidationError requests=0 path=expires_in msg=invalid: expires_in: must be a duration such as '30s', numeric seconds or a timedelta]
+[    8.4s load 8.79 20.47 26.38] ok   [E3] sdk machines.invite(expires_in="15q"): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 8 tokens, events [8, 8]]
+[    8.4s load 8.79 20.47 26.38] ok   [E3] sdk machines.invite(expires_in="15q"): the three controllers agree after the call
+[    8.4s load 8.79 20.47 26.38] ok   [E1] sdk tokens.create(scope="join-as-worker", expires_in="0s"): raises exactly ValidationError naming scope, 0 requests sent  [ok=False cls=ValidationError requests=0 path=scope msg=invalid: scope: must be admin, read, infrastructure or deploy]
+[    8.8s load 8.79 20.47 26.38] ok   [E3] sdk tokens.create(scope="join-as-worker", expires_in="0s"): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 8 tokens, events [8, 8]]
+[    8.8s load 8.79 20.47 26.38] ok   [E3] sdk tokens.create(scope="join-as-worker", expires_in="0s"): the three controllers agree after the call
+[    8.8s load 8.79 20.47 26.38] ok   [E1] sdk tokens.create(scope="join-as-worker", expires_in="-5m"): raises exactly ValidationError naming scope, 0 requests sent  [ok=False cls=ValidationError requests=0 path=scope msg=invalid: scope: must be admin, read, infrastructure or deploy]
+[    9.2s load 8.79 20.47 26.38] ok   [E3] sdk tokens.create(scope="join-as-worker", expires_in="-5m"): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 8 tokens, events [8, 8]]
+[    9.2s load 8.79 20.47 26.38] ok   [E3] sdk tokens.create(scope="join-as-worker", expires_in="-5m"): the three controllers agree after the call
+[    9.2s load 8.79 20.47 26.38] ok   [E1] sdk tokens.create(scope="join-as-worker", expires_in="15"): raises exactly ValidationError naming scope, 0 requests sent  [ok=False cls=ValidationError requests=0 path=scope msg=invalid: scope: must be admin, read, infrastructure or deploy]
+[    9.7s load 8.79 20.47 26.38] ok   [E3] sdk tokens.create(scope="join-as-worker", expires_in="15"): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 8 tokens, events [8, 8]]
+[    9.7s load 8.79 20.47 26.38] ok   [E3] sdk tokens.create(scope="join-as-worker", expires_in="15"): the three controllers agree after the call
+[    9.7s load 8.79 20.47 26.38] ok   [E1] sdk tokens.create(scope="join-as-worker", expires_in="15q"): raises exactly ValidationError naming scope, 0 requests sent  [ok=False cls=ValidationError requests=0 path=scope msg=invalid: scope: must be admin, read, infrastructure or deploy]
+[   10.1s load 8.25 20.16 26.25] ok   [E3] sdk tokens.create(scope="join-as-worker", expires_in="15q"): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 8 tokens, events [8, 8]]
+[   10.1s load 8.25 20.16 26.25] ok   [E3] sdk tokens.create(scope="join-as-worker", expires_in="15q"): the three controllers agree after the call
+[   10.1s load 8.25 20.16 26.25] ok   [E1] sdk tokens.create(scope="read", expires_in="0s"): raises exactly ValidationError naming expires_in, 0 requests sent  [ok=False cls=ValidationError requests=0 path=expires_in msg=invalid: expires_in: must be positive]
+[   10.5s load 8.25 20.16 26.25] ok   [E3] sdk tokens.create(scope="read", expires_in="0s"): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 8 tokens, events [8, 8]]
+[   10.5s load 8.25 20.16 26.25] ok   [E3] sdk tokens.create(scope="read", expires_in="0s"): the three controllers agree after the call
+[   10.5s load 8.25 20.16 26.25] ok   [E1] sdk tokens.create(scope="read", expires_in="-5m"): raises exactly ValidationError naming expires_in, 0 requests sent  [ok=False cls=ValidationError requests=0 path=expires_in msg=invalid: expires_in: must be a duration such as '30s', numeric seconds or a timedelta]
+[   10.9s load 8.25 20.16 26.25] ok   [E3] sdk tokens.create(scope="read", expires_in="-5m"): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 8 tokens, events [8, 8]]
+[   10.9s load 8.25 20.16 26.25] ok   [E3] sdk tokens.create(scope="read", expires_in="-5m"): the three controllers agree after the call
+[   10.9s load 8.25 20.16 26.25] ok   [E1] sdk tokens.create(scope="read", expires_in="15"): raises exactly ValidationError naming expires_in, 0 requests sent  [ok=False cls=ValidationError requests=0 path=expires_in msg=invalid: expires_in: must be a duration such as '30s', numeric seconds or a timedelta]
+[   11.3s load 8.25 20.16 26.25] ok   [E3] sdk tokens.create(scope="read", expires_in="15"): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 8 tokens, events [8, 8]]
+[   11.3s load 8.25 20.16 26.25] ok   [E3] sdk tokens.create(scope="read", expires_in="15"): the three controllers agree after the call
+[   11.3s load 8.25 20.16 26.25] ok   [E1] sdk tokens.create(scope="read", expires_in="15q"): raises exactly ValidationError naming expires_in, 0 requests sent  [ok=False cls=ValidationError requests=0 path=expires_in msg=invalid: expires_in: must be a duration such as '30s', numeric seconds or a timedelta]
+[   11.7s load 8.25 20.16 26.25] ok   [E3] sdk tokens.create(scope="read", expires_in="15q"): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 8 tokens, events [8, 8]]
+[   11.7s load 8.25 20.16 26.25] ok   [E3] sdk tokens.create(scope="read", expires_in="15q"): the three controllers agree after the call
+[   11.7s load 8.25 20.16 26.25] ok   [E1] sdk tokens.create(scope="join-as-worker", max_uses=0): raises exactly TypeError (no such parameter), 0 requests sent  [ok=False cls=TypeError requests=0 msg=TokenCollection.create() got an unexpected keyword argument 'max_uses']
+[   12.1s load 8.25 20.16 26.25] ok   [E3] sdk tokens.create(scope="join-as-worker", max_uses=0): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 8 tokens, events [8, 8]]
+[   12.1s load 8.25 20.16 26.25] ok   [E3] sdk tokens.create(scope="join-as-worker", max_uses=0): the three controllers agree after the call
+[   12.1s load 8.25 20.16 26.25] ok   [E1] sdk tokens.create(scope="join-as-worker", max_uses=-1): raises exactly TypeError (no such parameter), 0 requests sent  [ok=False cls=TypeError requests=0 msg=TokenCollection.create() got an unexpected keyword argument 'max_uses']
+[   12.5s load 8.25 20.16 26.25] ok   [E3] sdk tokens.create(scope="join-as-worker", max_uses=-1): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 8 tokens, events [8, 8]]
+[   12.5s load 8.25 20.16 26.25] ok   [E3] sdk tokens.create(scope="join-as-worker", max_uses=-1): the three controllers agree after the call
+[   12.5s load 8.25 20.16 26.25] ok   [E1] sdk tokens.create(scope="join-as-worker", max_uses='x'): raises exactly TypeError (no such parameter), 0 requests sent  [ok=False cls=TypeError requests=0 msg=TokenCollection.create() got an unexpected keyword argument 'max_uses']
+[   13.0s load 8.25 20.16 26.25] ok   [E3] sdk tokens.create(scope="join-as-worker", max_uses='x'): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 8 tokens, events [8, 8]]
+[   13.0s load 8.25 20.16 26.25] ok   [E3] sdk tokens.create(scope="join-as-worker", max_uses='x'): the three controllers agree after the call
+[   13.0s load 8.25 20.16 26.25] FAIL [E1] sdk machines.invite(role="controller", max_uses=0): raises exactly ValidationError naming max_uses, 0 requests sent  [ok=True cls=None requests=2 path=None msg= token id=c728b6652bc0 uses_left=0]
+[   13.5s load 8.25 20.16 26.25] FAIL [E3] sdk machines.invite(role="controller", max_uses=0): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [differs: ['m1:db', 'm1:audit', 'm1:list_n', 'm1:list', 'm2:db', 'm2:list_n', 'm2:list', 'm4:db', 'm4:list_n', 'm4:list']]
+[   13.5s load 8.25 20.16 26.25] ok   [E3] sdk machines.invite(role="controller", max_uses=0): the three controllers agree after the call
+[   13.5s load 8.25 20.16 26.25] FAIL [E2] raw m1 POST /v3/machines:invite role=worker max_uses=0 (leader): HTTP 400 invalid naming max_uses  [got 201 code=None path=None msg= ISSUED id=6184f88281af uses_left=0 confirmed]
+[   13.9s load 8.25 20.16 26.25] FAIL [E3] raw m1 role=worker max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [differs: ['m1:db', 'm1:audit', 'm1:list_n', 'm1:list', 'm2:db', 'm2:list_n', 'm2:list', 'm4:db', 'm4:list_n', 'm4:list']]
+[   13.9s load 8.25 20.16 26.25] ok   [E3] raw m1 role=worker max_uses=0: the three controllers agree after the call
+[   14.0s load 8.25 20.16 26.25] ok   [E2] raw m1 POST /v3/machines:invite role=worker max_uses=-1 (leader): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid value: integer `-1`, expected u32]
+[   14.4s load 8.25 20.16 26.25] ok   [E3] raw m1 role=worker max_uses=-1: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 10 tokens, events [8, 8]]
+[   14.4s load 8.25 20.16 26.25] ok   [E3] raw m1 role=worker max_uses=-1: the three controllers agree after the call
+[   14.4s load 8.25 20.16 26.25] ok   [E2] raw m1 POST /v3/machines:invite role=worker max_uses='x' (leader): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid type: string, expected u32]
+[   14.9s load 8.25 20.16 26.25] ok   [E3] raw m1 role=worker max_uses='x': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 10 tokens, events [8, 8]]
+[   14.9s load 8.25 20.16 26.25] ok   [E3] raw m1 role=worker max_uses='x': the three controllers agree after the call
+[   14.9s load 8.25 20.16 26.25] ok   [E2] raw m1 POST /v3/machines:invite role=worker expires_in=0 (leader): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: must be a positive number of milliseconds]
+[   15.4s load 7.75 19.86 26.12] ok   [E3] raw m1 role=worker expires_in=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 10 tokens, events [8, 8]]
+[   15.4s load 7.75 19.86 26.12] ok   [E3] raw m1 role=worker expires_in=0: the three controllers agree after the call
+[   15.4s load 7.75 19.86 26.12] ok   [E2] raw m1 POST /v3/machines:invite role=worker expires_in=-300000 (leader): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid value: integer `-300000`, expected u64]
+[   15.8s load 7.75 19.86 26.12] ok   [E3] raw m1 role=worker expires_in=-300000: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 10 tokens, events [8, 8]]
+[   15.8s load 7.75 19.86 26.12] ok   [E3] raw m1 role=worker expires_in=-300000: the three controllers agree after the call
+[   15.8s load 7.75 19.86 26.12] ok   [E2] raw m1 POST /v3/machines:invite role=worker expires_in='15' (leader): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   16.2s load 7.75 19.86 26.12] ok   [E3] raw m1 role=worker expires_in='15': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 10 tokens, events [8, 8]]
+[   16.2s load 7.75 19.86 26.12] ok   [E3] raw m1 role=worker expires_in='15': the three controllers agree after the call
+[   16.2s load 7.75 19.86 26.12] ok   [E2] raw m1 POST /v3/machines:invite role=worker expires_in='15q' (leader): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   16.6s load 7.75 19.86 26.12] ok   [E3] raw m1 role=worker expires_in='15q': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 10 tokens, events [8, 8]]
+[   16.6s load 7.75 19.86 26.12] ok   [E3] raw m1 role=worker expires_in='15q': the three controllers agree after the call
+[   16.6s load 7.75 19.86 26.12] ok   [E2] raw m1 POST /v3/machines:invite role=worker expires_in='0s' (leader): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   17.0s load 7.75 19.86 26.12] ok   [E3] raw m1 role=worker expires_in='0s': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 10 tokens, events [8, 8]]
+[   17.0s load 7.75 19.86 26.12] ok   [E3] raw m1 role=worker expires_in='0s': the three controllers agree after the call
+[   17.0s load 7.75 19.86 26.12] ok   [E2] raw m1 POST /v3/machines:invite role=worker expires_in='-5m' (leader): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   17.4s load 7.75 19.86 26.12] ok   [E3] raw m1 role=worker expires_in='-5m': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 10 tokens, events [8, 8]]
+[   17.4s load 7.75 19.86 26.12] ok   [E3] raw m1 role=worker expires_in='-5m': the three controllers agree after the call
+[   17.5s load 7.75 19.86 26.12] FAIL [E2] raw m1 POST /v3/machines:invite role=controller max_uses=0 (leader): HTTP 400 invalid naming max_uses  [got 201 code=None path=None msg= ISSUED id=91aa6d08bba7 uses_left=0 confirmed]
+[   17.9s load 7.75 19.86 26.12] FAIL [E3] raw m1 role=controller max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [differs: ['m1:db', 'm1:audit', 'm1:list_n', 'm1:list', 'm2:db', 'm2:list_n', 'm2:list', 'm4:db', 'm4:list_n', 'm4:list']]
+[   17.9s load 7.75 19.86 26.12] ok   [E3] raw m1 role=controller max_uses=0: the three controllers agree after the call
+[   17.9s load 7.75 19.86 26.12] ok   [E2] raw m1 POST /v3/machines:invite role=controller expires_in=0 (leader): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: must be a positive number of milliseconds]
+[   18.4s load 7.75 19.86 26.12] ok   [E3] raw m1 role=controller expires_in=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 11 tokens, events [8, 8]]
+[   18.4s load 7.75 19.86 26.12] ok   [E3] raw m1 role=controller expires_in=0: the three controllers agree after the call
+[   18.4s load 7.75 19.86 26.12] ok   [E2] raw m1 POST /v3/tokens scope=read max_uses=0 (leader): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: applies to join scopes only; must be null]
+[   18.8s load 7.75 19.86 26.12] ok   [E3] raw m1 scope=read max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 11 tokens, events [8, 8]]
+[   18.8s load 7.75 19.86 26.12] ok   [E3] raw m1 scope=read max_uses=0: the three controllers agree after the call
+[   18.8s load 7.75 19.86 26.12] ok   [E2] raw m1 POST /v3/tokens scope=read max_uses=-1 (leader): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid value: integer `-1`, expected u32]
+[   19.2s load 7.75 19.86 26.12] ok   [E3] raw m1 scope=read max_uses=-1: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 11 tokens, events [8, 8]]
+[   19.2s load 7.75 19.86 26.12] ok   [E3] raw m1 scope=read max_uses=-1: the three controllers agree after the call
+[   19.2s load 7.75 19.86 26.12] ok   [E2] raw m1 POST /v3/tokens scope=read max_uses='x' (leader): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid type: string, expected u32]
+[   19.6s load 7.75 19.86 26.12] ok   [E3] raw m1 scope=read max_uses='x': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 11 tokens, events [8, 8]]
+[   19.6s load 7.75 19.86 26.12] ok   [E3] raw m1 scope=read max_uses='x': the three controllers agree after the call
+[   19.6s load 7.75 19.86 26.12] ok   [E2] raw m1 POST /v3/tokens scope=read expires_in=0 (leader): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: must be a positive number of milliseconds]
+[   20.0s load 7.60 19.63 26.01] ok   [E3] raw m1 scope=read expires_in=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 11 tokens, events [8, 8]]
+[   20.0s load 7.60 19.63 26.01] ok   [E3] raw m1 scope=read expires_in=0: the three controllers agree after the call
+[   20.0s load 7.60 19.63 26.01] ok   [E2] raw m1 POST /v3/tokens scope=read expires_in=-300000 (leader): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid value: integer `-300000`, expected u64]
+[   20.4s load 7.60 19.63 26.01] ok   [E3] raw m1 scope=read expires_in=-300000: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 11 tokens, events [8, 8]]
+[   20.4s load 7.60 19.63 26.01] ok   [E3] raw m1 scope=read expires_in=-300000: the three controllers agree after the call
+[   20.4s load 7.60 19.63 26.01] ok   [E2] raw m1 POST /v3/tokens scope=read expires_in='15' (leader): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   20.9s load 7.60 19.63 26.01] ok   [E3] raw m1 scope=read expires_in='15': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 11 tokens, events [8, 8]]
+[   20.9s load 7.60 19.63 26.01] ok   [E3] raw m1 scope=read expires_in='15': the three controllers agree after the call
+[   20.9s load 7.60 19.63 26.01] ok   [E2] raw m1 POST /v3/tokens scope=read expires_in='15q' (leader): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   21.3s load 7.60 19.63 26.01] ok   [E3] raw m1 scope=read expires_in='15q': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 11 tokens, events [8, 8]]
+[   21.3s load 7.60 19.63 26.01] ok   [E3] raw m1 scope=read expires_in='15q': the three controllers agree after the call
+[   21.3s load 7.60 19.63 26.01] ok   [E2] raw m1 POST /v3/tokens scope=join-as-worker max_uses=0 (leader): HTTP 400 invalid naming scope  [got 400 code=invalid path=scope msg=scope: use machines.invite to issue join tokens]
+[   21.7s load 7.60 19.63 26.01] ok   [E3] raw m1 scope=join-as-worker max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 11 tokens, events [8, 8]]
+[   21.7s load 7.60 19.63 26.01] ok   [E3] raw m1 scope=join-as-worker max_uses=0: the three controllers agree after the call
+[   21.7s load 7.60 19.63 26.01] ok   [E2] raw m1 POST /v3/tokens scope=join-as-worker max_uses=-1 (leader): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid value: integer `-1`, expected u32]
+[   22.1s load 7.60 19.63 26.01] ok   [E3] raw m1 scope=join-as-worker max_uses=-1: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 11 tokens, events [8, 8]]
+[   22.1s load 7.60 19.63 26.01] ok   [E3] raw m1 scope=join-as-worker max_uses=-1: the three controllers agree after the call
+[   22.1s load 7.60 19.63 26.01] ok   [E2] raw m1 POST /v3/tokens scope=join-as-worker max_uses='x' (leader): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid type: string, expected u32]
+[   22.5s load 7.60 19.63 26.01] ok   [E3] raw m1 scope=join-as-worker max_uses='x': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 11 tokens, events [8, 8]]
+[   22.5s load 7.60 19.63 26.01] ok   [E3] raw m1 scope=join-as-worker max_uses='x': the three controllers agree after the call
+[   22.5s load 7.60 19.63 26.01] ok   [E2] raw m1 POST /v3/tokens scope=join-as-worker expires_in=0 (leader): HTTP 400 invalid naming scope  [got 400 code=invalid path=scope msg=scope: use machines.invite to issue join tokens]
+[   23.0s load 7.60 19.63 26.01] ok   [E3] raw m1 scope=join-as-worker expires_in=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 11 tokens, events [8, 8]]
+[   23.0s load 7.60 19.63 26.01] ok   [E3] raw m1 scope=join-as-worker expires_in=0: the three controllers agree after the call
+[   23.1s load 7.60 19.63 26.01] FAIL [E2] raw m2 POST /v3/machines:invite role=worker max_uses=0 (follower): HTTP 400 invalid naming max_uses  [got 201 code=None path=None msg= ISSUED id=534b775755ea uses_left=0 confirmed]
+[   23.5s load 7.60 19.63 26.01] FAIL [E3] raw m2 role=worker max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [differs: ['m1:db', 'm1:list_n', 'm1:list', 'm2:db', 'm2:audit', 'm2:list_n', 'm2:list', 'm4:db', 'm4:list_n', 'm4:list']]
+[   23.5s load 7.60 19.63 26.01] ok   [E3] raw m2 role=worker max_uses=0: the three controllers agree after the call
+[   23.5s load 7.60 19.63 26.01] ok   [E2] raw m2 POST /v3/machines:invite role=worker max_uses=-1 (follower): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid value: integer `-1`, expected u32]
+[   23.9s load 7.60 19.63 26.01] ok   [E3] raw m2 role=worker max_uses=-1: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 12 tokens, events [8, 8]]
+[   23.9s load 7.60 19.63 26.01] ok   [E3] raw m2 role=worker max_uses=-1: the three controllers agree after the call
+[   23.9s load 7.60 19.63 26.01] ok   [E2] raw m2 POST /v3/machines:invite role=worker max_uses='x' (follower): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid type: string, expected u32]
+[   24.3s load 7.60 19.63 26.01] ok   [E3] raw m2 role=worker max_uses='x': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 12 tokens, events [8, 8]]
+[   24.3s load 7.60 19.63 26.01] ok   [E3] raw m2 role=worker max_uses='x': the three controllers agree after the call
+[   24.3s load 7.60 19.63 26.01] ok   [E2] raw m2 POST /v3/machines:invite role=worker expires_in=0 (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: must be a positive number of milliseconds]
+[   24.8s load 7.60 19.63 26.01] ok   [E3] raw m2 role=worker expires_in=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 12 tokens, events [8, 8]]
+[   24.8s load 7.60 19.63 26.01] ok   [E3] raw m2 role=worker expires_in=0: the three controllers agree after the call
+[   24.8s load 7.60 19.63 26.01] ok   [E2] raw m2 POST /v3/machines:invite role=worker expires_in=-300000 (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid value: integer `-300000`, expected u64]
+[   25.2s load 7.16 19.34 25.89] ok   [E3] raw m2 role=worker expires_in=-300000: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 12 tokens, events [8, 8]]
+[   25.2s load 7.16 19.34 25.89] ok   [E3] raw m2 role=worker expires_in=-300000: the three controllers agree after the call
+[   25.2s load 7.16 19.34 25.89] ok   [E2] raw m2 POST /v3/machines:invite role=worker expires_in='15' (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   25.6s load 7.16 19.34 25.89] ok   [E3] raw m2 role=worker expires_in='15': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 12 tokens, events [8, 8]]
+[   25.6s load 7.16 19.34 25.89] ok   [E3] raw m2 role=worker expires_in='15': the three controllers agree after the call
+[   25.6s load 7.16 19.34 25.89] ok   [E2] raw m2 POST /v3/machines:invite role=worker expires_in='15q' (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   26.0s load 7.16 19.34 25.89] ok   [E3] raw m2 role=worker expires_in='15q': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 12 tokens, events [8, 8]]
+[   26.0s load 7.16 19.34 25.89] ok   [E3] raw m2 role=worker expires_in='15q': the three controllers agree after the call
+[   26.0s load 7.16 19.34 25.89] ok   [E2] raw m2 POST /v3/machines:invite role=worker expires_in='0s' (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   26.5s load 7.16 19.34 25.89] ok   [E3] raw m2 role=worker expires_in='0s': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 12 tokens, events [8, 8]]
+[   26.5s load 7.16 19.34 25.89] ok   [E3] raw m2 role=worker expires_in='0s': the three controllers agree after the call
+[   26.5s load 7.16 19.34 25.89] ok   [E2] raw m2 POST /v3/machines:invite role=worker expires_in='-5m' (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   26.9s load 7.16 19.34 25.89] ok   [E3] raw m2 role=worker expires_in='-5m': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 12 tokens, events [8, 8]]
+[   26.9s load 7.16 19.34 25.89] ok   [E3] raw m2 role=worker expires_in='-5m': the three controllers agree after the call
+[   27.0s load 7.16 19.34 25.89] FAIL [E2] raw m2 POST /v3/machines:invite role=controller max_uses=0 (follower): HTTP 400 invalid naming max_uses  [got 201 code=None path=None msg= ISSUED id=4f0e4b5e1c13 uses_left=0 confirmed]
+[   27.4s load 7.16 19.34 25.89] FAIL [E3] raw m2 role=controller max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [differs: ['m1:db', 'm1:list_n', 'm1:list', 'm2:db', 'm2:audit', 'm2:list_n', 'm2:list', 'm4:db', 'm4:list_n', 'm4:list']]
+[   27.4s load 7.16 19.34 25.89] ok   [E3] raw m2 role=controller max_uses=0: the three controllers agree after the call
+[   27.4s load 7.16 19.34 25.89] ok   [E2] raw m2 POST /v3/machines:invite role=controller expires_in=0 (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: must be a positive number of milliseconds]
+[   27.8s load 7.16 19.34 25.89] ok   [E3] raw m2 role=controller expires_in=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 13 tokens, events [8, 8]]
+[   27.8s load 7.16 19.34 25.89] ok   [E3] raw m2 role=controller expires_in=0: the three controllers agree after the call
+[   27.8s load 7.16 19.34 25.89] ok   [E2] raw m2 POST /v3/tokens scope=read max_uses=0 (follower): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: applies to join scopes only; must be null]
+[   28.2s load 7.16 19.34 25.89] ok   [E3] raw m2 scope=read max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 13 tokens, events [8, 8]]
+[   28.2s load 7.16 19.34 25.89] ok   [E3] raw m2 scope=read max_uses=0: the three controllers agree after the call
+[   28.2s load 7.16 19.34 25.89] ok   [E2] raw m2 POST /v3/tokens scope=read max_uses=-1 (follower): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid value: integer `-1`, expected u32]
+[   28.6s load 7.16 19.34 25.89] ok   [E3] raw m2 scope=read max_uses=-1: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 13 tokens, events [8, 8]]
+[   28.6s load 7.16 19.34 25.89] ok   [E3] raw m2 scope=read max_uses=-1: the three controllers agree after the call
+[   28.6s load 7.16 19.34 25.89] ok   [E2] raw m2 POST /v3/tokens scope=read max_uses='x' (follower): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid type: string, expected u32]
+[   29.0s load 7.16 19.34 25.89] ok   [E3] raw m2 scope=read max_uses='x': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 13 tokens, events [8, 8]]
+[   29.0s load 7.16 19.34 25.89] ok   [E3] raw m2 scope=read max_uses='x': the three controllers agree after the call
+[   29.1s load 7.16 19.34 25.89] ok   [E2] raw m2 POST /v3/tokens scope=read expires_in=0 (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: must be a positive number of milliseconds]
+[   29.5s load 7.16 19.34 25.89] ok   [E3] raw m2 scope=read expires_in=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 13 tokens, events [8, 8]]
+[   29.5s load 7.16 19.34 25.89] ok   [E3] raw m2 scope=read expires_in=0: the three controllers agree after the call
+[   29.5s load 7.16 19.34 25.89] ok   [E2] raw m2 POST /v3/tokens scope=read expires_in=-300000 (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid value: integer `-300000`, expected u64]
+[   30.0s load 6.74 19.05 25.76] ok   [E3] raw m2 scope=read expires_in=-300000: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 13 tokens, events [8, 8]]
+[   30.0s load 6.74 19.05 25.76] ok   [E3] raw m2 scope=read expires_in=-300000: the three controllers agree after the call
+[   30.0s load 6.74 19.05 25.76] ok   [E2] raw m2 POST /v3/tokens scope=read expires_in='15' (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   30.4s load 6.74 19.05 25.76] ok   [E3] raw m2 scope=read expires_in='15': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 13 tokens, events [8, 8]]
+[   30.4s load 6.74 19.05 25.76] ok   [E3] raw m2 scope=read expires_in='15': the three controllers agree after the call
+[   30.4s load 6.74 19.05 25.76] ok   [E2] raw m2 POST /v3/tokens scope=read expires_in='15q' (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   30.8s load 6.74 19.05 25.76] ok   [E3] raw m2 scope=read expires_in='15q': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 13 tokens, events [8, 8]]
+[   30.8s load 6.74 19.05 25.76] ok   [E3] raw m2 scope=read expires_in='15q': the three controllers agree after the call
+[   30.8s load 6.74 19.05 25.76] ok   [E2] raw m2 POST /v3/tokens scope=join-as-worker max_uses=0 (follower): HTTP 400 invalid naming scope  [got 400 code=invalid path=scope msg=scope: use machines.invite to issue join tokens]
+[   31.2s load 6.74 19.05 25.76] ok   [E3] raw m2 scope=join-as-worker max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 13 tokens, events [8, 8]]
+[   31.2s load 6.74 19.05 25.76] ok   [E3] raw m2 scope=join-as-worker max_uses=0: the three controllers agree after the call
+[   31.2s load 6.74 19.05 25.76] ok   [E2] raw m2 POST /v3/tokens scope=join-as-worker max_uses=-1 (follower): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid value: integer `-1`, expected u32]
+[   31.7s load 6.74 19.05 25.76] ok   [E3] raw m2 scope=join-as-worker max_uses=-1: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 13 tokens, events [8, 8]]
+[   31.7s load 6.74 19.05 25.76] ok   [E3] raw m2 scope=join-as-worker max_uses=-1: the three controllers agree after the call
+[   31.7s load 6.74 19.05 25.76] ok   [E2] raw m2 POST /v3/tokens scope=join-as-worker max_uses='x' (follower): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid type: string, expected u32]
+[   32.2s load 6.74 19.05 25.76] ok   [E3] raw m2 scope=join-as-worker max_uses='x': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 13 tokens, events [8, 8]]
+[   32.2s load 6.74 19.05 25.76] ok   [E3] raw m2 scope=join-as-worker max_uses='x': the three controllers agree after the call
+[   32.2s load 6.74 19.05 25.76] ok   [E2] raw m2 POST /v3/tokens scope=join-as-worker expires_in=0 (follower): HTTP 400 invalid naming scope  [got 400 code=invalid path=scope msg=scope: use machines.invite to issue join tokens]
+[   32.6s load 6.74 19.05 25.76] ok   [E3] raw m2 scope=join-as-worker expires_in=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 13 tokens, events [8, 8]]
+[   32.6s load 6.74 19.05 25.76] ok   [E3] raw m2 scope=join-as-worker expires_in=0: the three controllers agree after the call
+[   32.7s load 6.74 19.05 25.76] FAIL [E2] raw m4 POST /v3/machines:invite role=worker max_uses=0 (follower): HTTP 400 invalid naming max_uses  [got 201 code=None path=None msg= ISSUED id=13fb409fc908 uses_left=0 confirmed]
+[   33.1s load 6.74 19.05 25.76] FAIL [E3] raw m4 role=worker max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [differs: ['m1:db', 'm1:list_n', 'm1:list', 'm2:db', 'm2:list_n', 'm2:list', 'm4:db', 'm4:audit', 'm4:list_n', 'm4:list']]
+[   33.1s load 6.74 19.05 25.76] ok   [E3] raw m4 role=worker max_uses=0: the three controllers agree after the call
+[   33.1s load 6.74 19.05 25.76] ok   [E2] raw m4 POST /v3/machines:invite role=worker max_uses=-1 (follower): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid value: integer `-1`, expected u32]
+[   33.5s load 6.74 19.05 25.76] ok   [E3] raw m4 role=worker max_uses=-1: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 14 tokens, events [8, 8]]
+[   33.5s load 6.74 19.05 25.76] ok   [E3] raw m4 role=worker max_uses=-1: the three controllers agree after the call
+[   33.5s load 6.74 19.05 25.76] ok   [E2] raw m4 POST /v3/machines:invite role=worker max_uses='x' (follower): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid type: string, expected u32]
+[   33.9s load 6.74 19.05 25.76] ok   [E3] raw m4 role=worker max_uses='x': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 14 tokens, events [8, 8]]
+[   33.9s load 6.74 19.05 25.76] ok   [E3] raw m4 role=worker max_uses='x': the three controllers agree after the call
+[   33.9s load 6.74 19.05 25.76] ok   [E2] raw m4 POST /v3/machines:invite role=worker expires_in=0 (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: must be a positive number of milliseconds]
+[   34.4s load 6.74 19.05 25.76] ok   [E3] raw m4 role=worker expires_in=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 14 tokens, events [8, 8]]
+[   34.4s load 6.74 19.05 25.76] ok   [E3] raw m4 role=worker expires_in=0: the three controllers agree after the call
+[   34.4s load 6.74 19.05 25.76] ok   [E2] raw m4 POST /v3/machines:invite role=worker expires_in=-300000 (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid value: integer `-300000`, expected u64]
+[   34.9s load 6.74 19.05 25.76] ok   [E3] raw m4 role=worker expires_in=-300000: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 14 tokens, events [8, 8]]
+[   34.9s load 6.74 19.05 25.76] ok   [E3] raw m4 role=worker expires_in=-300000: the three controllers agree after the call
+[   34.9s load 6.74 19.05 25.76] ok   [E2] raw m4 POST /v3/machines:invite role=worker expires_in='15' (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   35.4s load 6.84 18.87 25.66] ok   [E3] raw m4 role=worker expires_in='15': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 14 tokens, events [8, 8]]
+[   35.4s load 6.84 18.87 25.66] ok   [E3] raw m4 role=worker expires_in='15': the three controllers agree after the call
+[   35.4s load 6.84 18.87 25.66] ok   [E2] raw m4 POST /v3/machines:invite role=worker expires_in='15q' (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   35.8s load 6.84 18.87 25.66] ok   [E3] raw m4 role=worker expires_in='15q': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 14 tokens, events [8, 8]]
+[   35.8s load 6.84 18.87 25.66] ok   [E3] raw m4 role=worker expires_in='15q': the three controllers agree after the call
+[   35.9s load 6.84 18.87 25.66] ok   [E2] raw m4 POST /v3/machines:invite role=worker expires_in='0s' (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   36.3s load 6.84 18.87 25.66] ok   [E3] raw m4 role=worker expires_in='0s': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 14 tokens, events [8, 8]]
+[   36.3s load 6.84 18.87 25.66] ok   [E3] raw m4 role=worker expires_in='0s': the three controllers agree after the call
+[   36.3s load 6.84 18.87 25.66] ok   [E2] raw m4 POST /v3/machines:invite role=worker expires_in='-5m' (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   36.7s load 6.84 18.87 25.66] ok   [E3] raw m4 role=worker expires_in='-5m': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 14 tokens, events [8, 8]]
+[   36.7s load 6.84 18.87 25.66] ok   [E3] raw m4 role=worker expires_in='-5m': the three controllers agree after the call
+[   36.8s load 6.84 18.87 25.66] FAIL [E2] raw m4 POST /v3/machines:invite role=controller max_uses=0 (follower): HTTP 400 invalid naming max_uses  [got 201 code=None path=None msg= ISSUED id=867a4e6e2c1a uses_left=0 confirmed]
+[   37.3s load 6.84 18.87 25.66] FAIL [E3] raw m4 role=controller max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [differs: ['m1:db', 'm1:list_n', 'm1:list', 'm2:db', 'm2:list_n', 'm2:list', 'm4:db', 'm4:audit', 'm4:list_n', 'm4:list']]
+[   37.3s load 6.84 18.87 25.66] ok   [E3] raw m4 role=controller max_uses=0: the three controllers agree after the call
+[   37.3s load 6.84 18.87 25.66] ok   [E2] raw m4 POST /v3/machines:invite role=controller expires_in=0 (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: must be a positive number of milliseconds]
+[   37.8s load 6.84 18.87 25.66] ok   [E3] raw m4 role=controller expires_in=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 15 tokens, events [8, 8]]
+[   37.8s load 6.84 18.87 25.66] ok   [E3] raw m4 role=controller expires_in=0: the three controllers agree after the call
+[   37.8s load 6.84 18.87 25.66] ok   [E2] raw m4 POST /v3/tokens scope=read max_uses=0 (follower): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: applies to join scopes only; must be null]
+[   38.2s load 6.84 18.87 25.66] ok   [E3] raw m4 scope=read max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 15 tokens, events [8, 8]]
+[   38.2s load 6.84 18.87 25.66] ok   [E3] raw m4 scope=read max_uses=0: the three controllers agree after the call
+[   38.2s load 6.84 18.87 25.66] ok   [E2] raw m4 POST /v3/tokens scope=read max_uses=-1 (follower): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid value: integer `-1`, expected u32]
+[   38.7s load 6.84 18.87 25.66] ok   [E3] raw m4 scope=read max_uses=-1: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 15 tokens, events [8, 8]]
+[   38.7s load 6.84 18.87 25.66] ok   [E3] raw m4 scope=read max_uses=-1: the three controllers agree after the call
+[   38.7s load 6.84 18.87 25.66] ok   [E2] raw m4 POST /v3/tokens scope=read max_uses='x' (follower): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid type: string, expected u32]
+[   39.1s load 6.84 18.87 25.66] ok   [E3] raw m4 scope=read max_uses='x': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 15 tokens, events [8, 8]]
+[   39.1s load 6.84 18.87 25.66] ok   [E3] raw m4 scope=read max_uses='x': the three controllers agree after the call
+[   39.2s load 6.84 18.87 25.66] ok   [E2] raw m4 POST /v3/tokens scope=read expires_in=0 (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: must be a positive number of milliseconds]
+[   39.6s load 6.84 18.87 25.66] ok   [E3] raw m4 scope=read expires_in=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 15 tokens, events [8, 8]]
+[   39.6s load 6.84 18.87 25.66] ok   [E3] raw m4 scope=read expires_in=0: the three controllers agree after the call
+[   39.6s load 6.84 18.87 25.66] ok   [E2] raw m4 POST /v3/tokens scope=read expires_in=-300000 (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid value: integer `-300000`, expected u64]
+[   40.0s load 6.78 18.65 25.56] ok   [E3] raw m4 scope=read expires_in=-300000: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 15 tokens, events [8, 8]]
+[   40.0s load 6.78 18.65 25.56] ok   [E3] raw m4 scope=read expires_in=-300000: the three controllers agree after the call
+[   40.0s load 6.78 18.65 25.56] ok   [E2] raw m4 POST /v3/tokens scope=read expires_in='15' (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   40.4s load 6.78 18.65 25.56] ok   [E3] raw m4 scope=read expires_in='15': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 15 tokens, events [8, 8]]
+[   40.4s load 6.78 18.65 25.56] ok   [E3] raw m4 scope=read expires_in='15': the three controllers agree after the call
+[   40.4s load 6.78 18.65 25.56] ok   [E2] raw m4 POST /v3/tokens scope=read expires_in='15q' (follower): HTTP 400 invalid naming expires_in  [got 400 code=invalid path=expires_in msg=expires_in: invalid type: string, expected u64]
+[   40.8s load 6.78 18.65 25.56] ok   [E3] raw m4 scope=read expires_in='15q': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 15 tokens, events [8, 8]]
+[   40.8s load 6.78 18.65 25.56] ok   [E3] raw m4 scope=read expires_in='15q': the three controllers agree after the call
+[   40.8s load 6.78 18.65 25.56] ok   [E2] raw m4 POST /v3/tokens scope=join-as-worker max_uses=0 (follower): HTTP 400 invalid naming scope  [got 400 code=invalid path=scope msg=scope: use machines.invite to issue join tokens]
+[   41.3s load 6.78 18.65 25.56] ok   [E3] raw m4 scope=join-as-worker max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 15 tokens, events [8, 8]]
+[   41.3s load 6.78 18.65 25.56] ok   [E3] raw m4 scope=join-as-worker max_uses=0: the three controllers agree after the call
+[   41.3s load 6.78 18.65 25.56] ok   [E2] raw m4 POST /v3/tokens scope=join-as-worker max_uses=-1 (follower): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid value: integer `-1`, expected u32]
+[   41.8s load 6.78 18.65 25.56] ok   [E3] raw m4 scope=join-as-worker max_uses=-1: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 15 tokens, events [8, 8]]
+[   41.8s load 6.78 18.65 25.56] ok   [E3] raw m4 scope=join-as-worker max_uses=-1: the three controllers agree after the call
+[   41.8s load 6.78 18.65 25.56] ok   [E2] raw m4 POST /v3/tokens scope=join-as-worker max_uses='x' (follower): HTTP 400 invalid naming max_uses  [got 400 code=invalid path=max_uses msg=max_uses: invalid type: string, expected u32]
+[   42.3s load 6.78 18.65 25.56] ok   [E3] raw m4 scope=join-as-worker max_uses='x': tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 15 tokens, events [8, 8]]
+[   42.3s load 6.78 18.65 25.56] ok   [E3] raw m4 scope=join-as-worker max_uses='x': the three controllers agree after the call
+[   42.3s load 6.78 18.65 25.56] ok   [E2] raw m4 POST /v3/tokens scope=join-as-worker expires_in=0 (follower): HTTP 400 invalid naming scope  [got 400 code=invalid path=scope msg=scope: use machines.invite to issue join tokens]
+[   42.9s load 6.78 18.65 25.56] ok   [E3] raw m4 scope=join-as-worker expires_in=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4  [list 15 tokens, events [8, 8]]
+[   42.9s load 6.78 18.65 25.56] ok   [E3] raw m4 scope=join-as-worker expires_in=0: the three controllers agree after the call
+[   42.9s load 6.78 18.65 25.56] FAIL [E3] whole refusal window: state after the last refused call equals the baseline  [differs ['m1:db', 'm1:audit', 'm1:list_n', 'm1:list', 'm2:db', 'm2:audit', 'm2:list_n', 'm2:list', 'm4:db', 'm4:audit', 'm4:list_n', 'm4:list']]
+[   43.5s load 6.78 18.65 25.56] info smallest {"id": "ede5bf697e88", "scope": "join-as-worker", "uses_left": 1, "expires_at": 1797797817724.0, "t_req": 1797797816.722, "t_ans": 1797797816.801, "t_list": 1797797816.809, "value_present": true, "timeline": ["POST /v3/machines:invite +0..51 ms ok", "POST /v3/tokens/ede5bf697e88:confirm +51..79 ms ok", "GET /v3/tokens +79..86 ms ok"]}
+[   44.0s load 6.78 18.65 25.56] ok   [E4] machines.invite(max_uses=1, expires_in="1s") returns a join-as-worker Token with uses_left 1 and expires_at 1 s ahead  [scope=join-as-worker uses_left=1 expires_at-t_req=1002 ms; call took 79 ms]
+[   44.0s load 6.78 18.65 25.56] ok   [E4] tokens.list() read before the token expired lists it with uses_left 1  [listed 1, uses_left=1, list read 915 ms before expiry, list length 16 against baseline 7]
+[   44.0s load 6.78 18.65 25.56] FAIL [E4] tokens.list() count is the baseline + 1  [16 against 7 + 1]
+[   44.0s load 6.78 18.65 25.56] ok   [E4] m1: stored token rows +1 and the row is active, join-as-worker, uses_left 1  [row='token','ede5bf697e88','join','join-as-worker','active',1797797817724,1 rows 19 -> 20]
+[   44.0s load 6.78 18.65 25.56] ok   [E4] m2: stored token rows +1 and the row is active, join-as-worker, uses_left 1  [row='token','ede5bf697e88','join','join-as-worker','active',1797797817724,1 rows 19 -> 20]
+[   44.0s load 6.78 18.65 25.56] ok   [E4] m4: stored token rows +1 and the row is active, join-as-worker, uses_left 1  [row='token','ede5bf697e88','join','join-as-worker','active',1797797817724,1 rows 19 -> 20]
+[   44.0s load 6.78 18.65 25.56] ok   [E4] readers see the accepted call: audit token.created +1 and token.confirmed +1 over the 3 controllers  [created 17 -> 18, confirmed 17 -> 18; events [8, 8] -> [8, 8]; stored events 'event',8,8 -> 'event',8,8]
+[   44.7s load 6.78 18.65 25.56] ok   [B1] beside: tokens.create(scope="read", expires_in="1s") is accepted, expires_at 1 s ahead  [scope=read expires_at-t_req=1002 ms; call took 87 ms]
+[   44.7s load 6.78 18.65 25.56] ok   [B1] beside: stored token rows +1 on each controller  [20 -> 21]
+[   45.5s load 6.71 18.44 25.45] ok   [B2] beside: machines.invite(expires_in=15) (integer seconds, README row PYEDGE-004) is accepted, expires_at 15 s ahead  [expires_at-t_req=15001 ms]
+[   45.5s load 6.71 18.44 25.45] ok   [B3] readers see an accepted call (15 s token): stored token rows +1 on each controller, audit token.created +1 and token.confirmed +1  [rows 21 -> 22; created 19 -> 20; confirmed 19 -> 20; events [8, 8] -> [8, 8]]
+[   45.5s load 6.71 18.44 25.45] info end {"uptime": "20:16:58 up 21:00,  1 user,  load average: 6.71, 18.44, 25.45"}
+[   45.5s load 6.71 18.44 25.45] 
+expectations judged: 269, failing: 19
+  B1: 2 ok, 0 failing
+  B2: 1 ok, 0 failing
+  B3: 1 ok, 0 failing
+  E1: 16 ok, 3 failing
+  E2: 60 ok, 6 failing
+  E3: 162 ok, 9 failing
+  E4: 6 ok, 1 failing
+  S: 2 ok, 0 failing
+failing:
+  E1 sdk machines.invite(max_uses=0): raises exactly ValidationError naming max_uses, 0 requests sent
+  E3 sdk machines.invite(max_uses=0): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4
+  E1 sdk machines.invite(max_uses=-1): raises exactly ValidationError naming max_uses, 0 requests sent
+  E1 sdk machines.invite(role="controller", max_uses=0): raises exactly ValidationError naming max_uses, 0 requests sent
+  E3 sdk machines.invite(role="controller", max_uses=0): tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4
+  E2 raw m1 POST /v3/machines:invite role=worker max_uses=0 (leader): HTTP 400 invalid naming max_uses
+  E3 raw m1 role=worker max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4
+  E2 raw m1 POST /v3/machines:invite role=controller max_uses=0 (leader): HTTP 400 invalid naming max_uses
+  E3 raw m1 role=controller max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4
+  E2 raw m2 POST /v3/machines:invite role=worker max_uses=0 (follower): HTTP 400 invalid naming max_uses
+  E3 raw m2 role=worker max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4
+  E2 raw m2 POST /v3/machines:invite role=controller max_uses=0 (follower): HTTP 400 invalid naming max_uses
+  E3 raw m2 role=controller max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4
+  E2 raw m4 POST /v3/machines:invite role=worker max_uses=0 (follower): HTTP 400 invalid naming max_uses
+  E3 raw m4 role=worker max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4
+  E2 raw m4 POST /v3/machines:invite role=controller max_uses=0 (follower): HTTP 400 invalid naming max_uses
+  E3 raw m4 role=controller max_uses=0: tokens.list() count, stored token rows, event log (API and stored) and token audit lines unchanged on m1, m2 and m4
+  E3 whole refusal window: state after the last refused call equals the baseline
+  E4 tokens.list() count is the baseline + 1
+exit 1
