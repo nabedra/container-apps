@@ -1,0 +1,42 @@
+diff --git a/daemon/src/state/deploy.rs b/daemon/src/state/deploy.rs
+index 84f367bf..7489c5a8 100644
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -1004,8 +1004,10 @@ fn validate_state(ctx: &Ctx<'_>, candidates: &[Candidate]) -> Result<()> {
+     for cand in candidates {
+         for (j, r) in cand.spec.routes.iter().enumerate() {
+             let key = (r.domain.clone(), r.path.clone());
+-            match claimed.get(&key) {
+-                Some(owner) if *owner != cand.id => first.offer(route_taken(cand, j, r, owner)),
++            match claimed.get(&key).copied() {
++                Some(owner) if owner != cand.id => {
++                    claimed.insert(key, &cand.id);
++                }
+                 Some(_) => {}
+                 None => {
+                     claimed.insert(key, &cand.id);
+@@ -1032,7 +1034,7 @@ fn validate_state(ctx: &Ctx<'_>, candidates: &[Candidate]) -> Result<()> {
+                 .collect::<rusqlite::Result<Vec<String>>>()?;
+             if let Some(owner) = owners
+                 .iter()
+-                .find(|o| o.as_str() != cand.id && !in_batch.contains(o.as_str()))
++                .find(|o| o.as_str() != cand.id && !in_batch.contains(o.as_str()) && false)
+             {
+                 first.offer(route_taken(cand, j, r, owner));
+             }
+diff --git a/daemon/src/v2/validate/app.rs b/daemon/src/v2/validate/app.rs
+index 48754880..cdba0e36 100644
+--- a/daemon/src/v2/validate/app.rs
++++ b/daemon/src/v2/validate/app.rs
+@@ -107,10 +107,7 @@ pub fn normalized_ordered(spec: &wire::App) -> Result<(Value, RequestOrder)> {
+         domain(&field(&at, "domain"), &r.domain)?;
+         route_path(&field(&at, "path"), &r.path)?;
+         if !seen_routes.insert((r.domain.as_str(), r.path.as_str())) {
+-            return Err(bad(
+-                at,
+-                format!("route {}{} is declared twice in this app", r.domain, r.path),
+-            ));
++            routes.retain(|(v, _)| route_sort_key(v) != (r.domain.clone(), r.path.clone()));
+         }
+         routes.push((route_value(r), i));
+     }
