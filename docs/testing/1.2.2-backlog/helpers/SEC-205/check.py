@@ -90,6 +90,26 @@ def load():
     return " ".join(open("/proc/loadavg").read().split()[:3])
 
 
+LOADS = {}
+
+
+def quiet(part):
+    """Load gate of the completion run (SEC205_QUIET=1): before a counted part wait until the 1-minute load average is below 8, checking every
+    30 s for up to 30 min, then run anyway. Records the load at the start of the part in LOADS (kept in the results)."""
+    t = time.monotonic()
+    waited = 0.0
+    if os.environ.get("SEC205_QUIET") == "1":
+        while float(open("/proc/loadavg").read().split()[0]) >= 8 and time.monotonic() - t < 1800:
+            time.sleep(30)
+        waited = time.monotonic() - t
+        gave_up = float(open("/proc/loadavg").read().split()[0]) >= 8
+    else:
+        gave_up = False
+    LOADS["current"] = {"part": part, "start": load(), "waited_s": round(waited), "ran_with_load_at_or_above_8": gave_up}
+    LOADS.setdefault("parts", []).append(LOADS["current"])
+    say(f"part {part}: load at start {LOADS['current']['start']} after waiting {round(waited)} s" + (" (30 min limit reached, ran anyway)" if gave_up else ""))
+
+
 def jdump(path, obj):
     with open(path, "w") as f:
         json.dump(obj, f, indent=1, default=str)
@@ -430,6 +450,8 @@ def matrix(cluster, tag, title, apps=MAIN, caps=True, routes=True, settle=0):
     """One phase. Returns the summary dict (also kept in ALL[tag])."""
     if settle:
         time.sleep(settle)
+    quiet(f"matrix {tag}")
+    qpart = LOADS["current"]
     say(f"== phase {tag}: {title}; load {load()}")
     conns = read_conns(cluster, apps)
     dec = declared_conns(apps)
@@ -457,6 +479,7 @@ def matrix(cluster, tag, title, apps=MAIN, caps=True, routes=True, settle=0):
     rows = [judge_case(cid, m, res.get(cid, {"outcome": "missing"}), conns, pods_by_app) for cid, m in meta.items()]
     capture_counts([r for r in rows if r["proto"] != "dns"], meta, capd, t0, t1)
     summ = summarize(tag, title, rows, pods, spread, conns, rt_holder.get("rows", []), t0, t1, bad)
+    summ["load_start"] = qpart["start"]
     with gzip.open(os.path.join(OUT, "phases", f"{tag}.jsonl.gz"), "wt") as f:
         for r in rows:
             f.write(json.dumps(r, default=str) + "\n")
@@ -602,7 +625,8 @@ def event_admission(tag, label, handle, t_call, t_ret, n_expected):
     d = {"pairs": len(res), "admitted": len(ok_rows), "failed_before_first_ok": failed_before,
          "after_deploy_returned_s": [round(x, 2) for x in delays_ret], "after_deploy_called_s": [round(x, 2) for x in delays_call],
          "max_after_returned": max(delays_ret) if delays_ret else None, "max_after_called": max(delays_call) if delays_call else None,
-         "attempts_max": max((r["attempts"] for r in res.values()), default=None)}
+         "attempts_max": max((r["attempts"] for r in res.values()), default=None),
+         "load_start": LOADS.get("current", {}).get("start"), "load_end": load()}
     ALL.setdefault("events", {})[tag] = {"label": label, **d}
     return d
 
@@ -623,6 +647,7 @@ def set_grants(app, grants):
 def connection_event(cluster, tag, label, edits, pairs_fn, proto, apps=MAIN, matrix_after=True, title=None):
     """edits: {source app: new connects_to list}. Deploys only the changed source apps (in one commit), with probes waiting for the
     admission started before the call, and returns the summary."""
+    quiet(f"event {tag}")
     before = snapshot(cluster, apps)
     pods = [p for p in before["pods"] if p["ready"]]
     handle = pairs = None
@@ -957,6 +982,7 @@ def runtime(cluster, tag="RT"):
         return {k: sum(1 for r in v.values() if r["outcome"] == "ok") for k, v in g.items()}
 
     def commit(n, label, edits, group_up, proto_up, after_checks):
+        quiet(f"runtime commit {n}")
         before = snapshot(cluster, names)
         pre = summarize_groups(all_groups())
         # until-probes of the admitted groups
@@ -1152,7 +1178,7 @@ def main():
             judge_phase("DEV", s)
     finally:
         jdump(os.path.join(OUT, f"results-{MODE}{'-' + CTRL if CTRL else ''}.json"),
-              {"checks": CHECKS, "phases": {k: v for k, v in ALL.items()}, "state": STATE, "load_end": load()})
+              {"checks": CHECKS, "phases": {k: v for k, v in ALL.items()}, "state": STATE, "load_end": load(), "load_gate": LOADS.get("parts", [])})
         bad = [c for c in CHECKS if not c["ok"]]
         say(f"{len(CHECKS) - len(bad)} of {len(CHECKS)} checks passed; load {load()}")
         for c in bad:
