@@ -1,0 +1,53 @@
+commit 86b62f372c0f7dd739a14575c8d8fbe52ac75dd7  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+binary ~/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+uptime  20:31:03 up  8:39,  1 user,  load average: 25.62, 16.95, 13.10
+== check on the SDK of this clone, part live ==
+PYCOR-004 part=live at 2026-12-16 20:31:04  uptime 25.62 16.95 13.10
+live part at 20:31:04  load 25.62 16.95 13.10  python 3.14.4  tag 38c3f5
+sdk ~/nca123/t2/sdk/python/src/nabedra_container_apps  tree sha256 6930265aaafb58920127ba5d0bf3de9ad998e5c2761d986111e5624117031980
+cluster nca-bl-pycor004  voters 3  machines 4  quorum True
+ok   L: the cluster has 3 voters, 4 machines and a quorum (3, 4, True)
+ok   L setup: run 0 succeeded and logged its marker once (succeeded, 1 lines)
+ok   L setup: run 1 succeeded and logged its marker once (succeeded, 1 lines)
+setup done in 41 s  load 22.11 17.41 13.45
+main phase starts: 16 threads, 300.0 s, resets at [100.0, 200.0]  load 22.11 17.41 13.45
+reset at 100.16 s: {'n_reset': 4, 'rst_sent': 4, 'busy_at_reset': 2, 'open_at_reset': 4, 'opened_before': 187, 'dropped_chunks': 3, 'waited': 0.161, 't_reset': 1797449606.6112812, 't_done': 1797449606.6328218, 'forced': False, 'planned_at': 100.0, 'actual_at': 100.16, 'opened_2s_after': 194}
+reset at 200.24 s: {'n_reset': 4, 'rst_sent': 4, 'busy_at_reset': 2, 'open_at_reset': 4, 'opened_before': 364, 'dropped_chunks': 2, 'waited': 0.237, 't_reset': 1797449706.6877146, 't_done': 1797449706.7083776, 'forced': False, 'planned_at': 200.0, 'actual_at': 200.24, 'opened_2s_after': 372}
+main phase over after 312 s  load 5.52 9.97 11.37
+calls: main mix 3075 {'deploy': 321, 'status': 939, 'apps.get': 1061, 'secrets.list': 754}; all 4980; verdicts {'ok': 4980}
+  status: 939 ok, p50 22.2 ms, p95 64.3 ms, max 295.0 ms
+  apps.get: 1061 ok, p50 23.1 ms, p95 64.8 ms, max 1250.6 ms
+  secrets.list: 754 ok, p50 69.8 ms, p95 112.4 ms, max 2242.1 ms
+  deploy: 321 ok, p50 50.6 ms, p95 788.8 ms, max 2286.4 ms
+ok   L: at least 2,000 calls of the mix in 312 s (3075)
+ok   L: the phase lasted 300.0 s (312 s)
+ok   L: 0 mismatches (0)
+ok   L: 0 exceptions other than ContainerAppsError (0); ContainerAppsError raised {}
+ok   L: 0 calls past their bound (0); stack files []
+ok   L: every thread ended in time (hung [], extras stuck [])
+ok   L: 2 of 2 resets were made
+  reset 1: 4 connections reset, 2 waiting for an answer, waited 0.161 s; in flight by the call table: 2 (2 of the mix): deploy t03-d0014 -> ok 107.8 ms, apps.get pycor004-m3 -> ok 87.1 ms
+ok   L: reset 1: 4 connections reset with 2 calls in flight (2 of the mix, 2 connections waiting)
+ok   L: reset 1: 2 connections had a request sent and no answer byte passed on when they were reset (3 chunks dropped; 7 new connections within 2 s)
+  reset 2: 4 connections reset, 2 waiting for an answer, waited 0.237 s; in flight by the call table: 2 (1 of the mix): runs.list pycor004-j1 -> ok 86.3 ms, secrets.list  -> ok 626.0 ms
+ok   L: reset 2: 4 connections reset with 2 calls in flight (1 of the mix, 2 connections waiting)
+ok   L: reset 2: 2 connections had a request sent and no answer byte passed on when they were reset (2 chunks dropped; 8 new connections within 2 s)
+stored markers and history: 16 of 16 threads' apps agree
+ok   L: stored marker and revision count of each of the 16 thread apps (read through m4) agree with its calls
+ok   L: 321 deployment receipts, 321 distinct ids
+deploy calls per thread: 0:20/20 1:18/18 2:22/22 3:21/21 4:20/20 5:22/22 6:23/23 7:21/21 8:24/24 9:17/17 10:19/19 11:16/16 12:23/23 13:18/18 14:15/15 15:22/22
+ok   L: every thread got a receipt for its own deploy
+ok   L: the 250 secrets are unchanged (250)
+ok   L: the 4 marker apps are unchanged
+jobs.runs thread: 1584 calls, 0 not ok []
+ok   L extra: jobs.runs 1584 calls, 0 mismatches and 0 other exceptions (0 not ok, 0 ContainerAppsError)
+watch: 321 events (reference 321), cursors 22..343, reopened 0, errors [], compared range 22..343: 321 and 321
+ok   L extra: Watch yielded 321 events with strictly increasing cursors
+ok   L extra: every Watch event is an app event of one of our apps (0 foreign)
+ok   L extra: each of the 321 deploy receipts has its app event with the same revision in the shared Watch (0 without)
+ok   L extra: the shared Watch and the reference Watch have the same cursors between 22 and 343 (321 and 321)
+log follow: 312 lines in 3 streams, 2 breaks, 0 gaps, foreign 0
+ok   L extra: log follow 312 lines, numbers strictly increasing (True), 0 foreign
+PASS: 0 failures
+exit code 0
+uptime  20:36:59 up  8:45,  1 user,  load average: 5.52, 9.97, 11.37

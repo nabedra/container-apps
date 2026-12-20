@@ -1,0 +1,13 @@
+diff --git a/daemon/src/state/deploy.rs b/daemon/src/state/deploy.rs
+index 354213c..4d9de32 100644
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -1777,7 +1777,7 @@ pub(crate) fn materialize_app(
+                     }
+                 }
+                 // G22: a pod created again starts above every generation the name had.
+-                _ => (db::pod_generation_mark(c, id, MAIN_POD)? + 1, true),
++                _ => (1, true),
+             };
+             // (1.2.2) A request-woken app runs one pod when this deploy creates it or changes
+             // its pod template, so the rollout is observed; it sleeps again after the

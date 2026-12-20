@@ -1,0 +1,305 @@
+round	observer	check	verdict	detail
+c40canon	leader	order	ok	6 pod ids; 
+c40canon	leader	state names	ok	
+c40canon	leader	ready flag	ok	
+c40canon	leader	absent image: pulling on each machine that ran a ready pod	ok	machines ['1', '2', '3']; without pulling: []
+c40canon	leader	running before ready (ready_after >= 2)	ok	3 ready pods, 0 without running
+c40canon	leader	draining (or stopped) after ready (term >= 2)	ok	3 ready pods, 0 without
+c40canon	leader	drain listing within bounds	ok	c40canon:0:48 6.6 s (bounds 4.5..20.0)
+c40canon	leader	drain listing within bounds	ok	c40canon:1:48 6.4 s (bounds 4.5..20.0)
+c40canon	leader	drain listing within bounds	ok	c40canon:2:48 6.6 s (bounds 4.5..20.0)
+c40canon	follower	order	ok	6 pod ids; 
+c40canon	follower	state names	ok	
+c40canon	follower	ready flag	ok	
+c40canon	follower	absent image: pulling on each machine that ran a ready pod	ok	machines ['1', '2', '3']; without pulling: []
+c40canon	follower	running before ready (ready_after >= 2)	ok	3 ready pods, 0 without running
+c40canon	follower	draining (or stopped) after ready (term >= 2)	ok	3 ready pods, 0 without
+c40canon	follower	drain listing within bounds	ok	c40canon:0:48 6.6 s (bounds 4.5..20.0)
+c40canon	follower	drain listing within bounds	ok	c40canon:1:48 6.4 s (bounds 4.5..20.0)
+c40canon	follower	drain listing within bounds	ok	c40canon:2:48 6.4 s (bounds 4.5..20.0)
+c40canon	cli	order	ok	3 pod ids; 
+c40canon	cli	state names	ok	
+c40canon	cli	ready flag	ok	
+c40canon	cli	absent image: pulling seen (lower rate)	info	seen=True
+c40canon	cli	running before ready (ready_after >= 2)	info	2 ready pods, 0 without running
+c40canon	cli	draining (or stopped) after ready (term >= 2)	info	2 ready pods, 0 without
+c40canon	leader	converged to its scale	ok	target 3, rows [['ready', '0000000000000001'], ['ready', '0000000000000002'], ['ready', '0000000000000003']]
+c40canon	leader	list empty after scale 0/stop	ok	6.7 s (bound 20.0)
+c40canon	leader	pulling observed at least once	ok	states seen ['draining', 'pending', 'pulling', 'ready', 'running', 'starting']
+c40canon	leader	running observed at least once	ok	states seen ['draining', 'pending', 'pulling', 'ready', 'running', 'starting']
+c40canon	leader	draining observed at least once	ok	states seen ['draining', 'pending', 'pulling', 'ready', 'running', 'starting']
+c40canon	leader	three pods placed	ok	3 placed pod ids
+c40canon	leader	running lasts 9..25 s (health after 10 s)	ok	c40canon:0:48 10.0 s
+c40canon	leader	running lasts 9..25 s (health after 10 s)	ok	c40canon:1:48 10.0 s
+c40canon	leader	running lasts 9..25 s (health after 10 s)	ok	c40canon:2:48 10.0 s
+c40canon	follower	pulling observed at least once	ok	states seen ['draining', 'pending', 'pulling', 'ready', 'running', 'starting']
+c40canon	follower	running observed at least once	ok	states seen ['draining', 'pending', 'pulling', 'ready', 'running', 'starting']
+c40canon	follower	draining observed at least once	ok	states seen ['draining', 'pending', 'pulling', 'ready', 'running', 'starting']
+c40canon	follower	three pods placed	ok	3 placed pod ids
+c40canon	follower	running lasts 9..25 s (health after 10 s)	ok	c40canon:0:48 10.0 s
+c40canon	follower	running lasts 9..25 s (health after 10 s)	ok	c40canon:1:48 10.2 s
+c40canon	follower	running lasts 9..25 s (health after 10 s)	ok	c40canon:2:48 10.0 s
+c40canon	cli	pulling observed at least once	ok	states seen ['draining', 'pending', 'pulling', 'ready', 'running', 'starting']
+c40canon	cli	running observed at least once	ok	states seen ['draining', 'pending', 'pulling', 'ready', 'running', 'starting']
+c40canon	cli	draining observed at least once	ok	states seen ['draining', 'pending', 'pulling', 'ready', 'running', 'starting']
+c40canon	cli	three pods placed	ok	3 placed pod ids
+f1	client	deploy of a missing tag is refused	ok	ValidationError: invalid: resources[0].image: image "172.31.239.29:5000/live/c40nosuch:nope" was not found (request req_9b255892c1054a5ead9fb1e8e1dcbfd0)
+f1	client	refusal names the image	ok	None
+f1	client	no app and no pods left	ok	{'t': 48.904, 'e': 'after', 'app_http': 404, 'pods_http': 404, 'apps': []}
+fstart	leader	order	ok	2 pod ids; 
+fstart	leader	state names	ok	
+fstart	leader	ready flag	ok	
+fstart	leader	failed observed	ok	1 of 1 placed pods; sequences pending>pulling>starting>failed
+fstart	leader	reason names 'start'	ok	['start failed: docker: 400 failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: exec: "/nonexistent": stat /nonexistent: no such file or directory: unknown']
+fstart	leader	starting seen before failed	ok	pending>pulling>starting>failed
+fstart	leader	states after the first failed	info	[]
+fstart	follower	order	ok	2 pod ids; 
+fstart	follower	state names	ok	
+fstart	follower	ready flag	ok	
+fstart	follower	failed observed	ok	1 of 1 placed pods; sequences pending>pulling>starting>failed
+fstart	follower	reason names 'start'	ok	['start failed: docker: 400 failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: exec: "/nonexistent": stat /nonexistent: no such file or directory: unknown']
+fstart	follower	starting seen before failed	ok	pending>pulling>starting>failed
+fstart	follower	states after the first failed	info	[]
+fstart	cli	order	ok	1 pod ids; 
+fstart	cli	state names	ok	
+fstart	cli	ready flag	ok	
+fstart	cli	failed observed	ok	1 of 1 placed pods; sequences pulling>failed
+fstart	cli	reason names 'start'	info	['start failed: docker: 400 failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: exec: "/nonexistent": stat /nonexistent: no such file or directory: unknown']
+fstart	cli	starting seen before failed	info	pulling>failed
+fstart	cli	states after the first failed	info	[]
+fcrash	leader	order	ok	4 pod ids; 
+fcrash	leader	state names	ok	
+fcrash	leader	ready flag	ok	
+fcrash	leader	failed observed	ok	2 of 2 placed pods; sequences pending>pulling>starting>running>failed; pending>pulling>starting>running>failed
+fcrash	leader	reason names 'code 3'	ok	['container exited with code 3', 'container exited with code 3 (2 exits)']
+fcrash	leader	running seen before failed	ok	pending>pulling>starting>running>failed; pending>pulling>starting>running>failed
+fcrash	leader	states after the first failed	info	[]
+fcrash	follower	order	ok	4 pod ids; 
+fcrash	follower	state names	ok	
+fcrash	follower	ready flag	ok	
+fcrash	follower	failed observed	ok	2 of 2 placed pods; sequences pending>pulling>starting>running>failed; pending>pulling>starting>running>failed
+fcrash	follower	reason names 'code 3'	ok	['container exited with code 3', 'container exited with code 3 (2 exits)']
+fcrash	follower	running seen before failed	ok	pending>pulling>starting>running>failed; pending>pulling>starting>running>failed
+fcrash	follower	states after the first failed	info	[]
+fcrash	cli	order	ok	2 pod ids; 
+fcrash	cli	state names	ok	
+fcrash	cli	ready flag	ok	
+fcrash	cli	failed observed	ok	2 of 2 placed pods; sequences pending>pulling>starting>running>failed; pending>pulling>starting>running>failed
+fcrash	cli	reason names 'code 3'	info	['container exited with code 3', 'container exited with code 3 (2 exits)']
+fcrash	cli	running seen before failed	info	pending>pulling>starting>running>failed; pending>pulling>starting>running>failed
+fcrash	cli	states after the first failed	info	[]
+c40ignore	leader	order	ok	2 pod ids; 
+c40ignore	leader	state names	ok	
+c40ignore	leader	ready flag	ok	
+c40ignore	leader	absent image: pulling on each machine that ran a ready pod	ok	machines ['1']; without pulling: []
+c40ignore	leader	running before ready (ready_after < 2)	info	1 ready pods, 0 without running
+c40ignore	leader	draining (or stopped) after ready (term >= 2)	ok	1 ready pods, 0 without
+c40ignore	leader	drain listing within bounds	ok	c40ignore:0:85 30.8 s (bounds 29.0..40.0)
+c40ignore	follower	order	ok	2 pod ids; 
+c40ignore	follower	state names	ok	
+c40ignore	follower	ready flag	ok	
+c40ignore	follower	absent image: pulling on each machine that ran a ready pod	ok	machines ['1']; without pulling: []
+c40ignore	follower	running before ready (ready_after < 2)	info	1 ready pods, 0 without running
+c40ignore	follower	draining (or stopped) after ready (term >= 2)	ok	1 ready pods, 0 without
+c40ignore	follower	drain listing within bounds	ok	c40ignore:0:85 30.9 s (bounds 29.0..40.0)
+c40ignore	cli	order	ok	1 pod ids; 
+c40ignore	cli	state names	ok	
+c40ignore	cli	ready flag	ok	
+c40ignore	cli	absent image: pulling seen (lower rate)	info	seen=True
+c40ignore	cli	running before ready (ready_after < 2)	info	1 ready pods, 0 without running
+c40ignore	cli	draining (or stopped) after ready (term >= 2)	info	1 ready pods, 0 without
+c40ignore	leader	converged to its scale	ok	target 1, rows [['ready', '0000000000000001']]
+c40ignore	leader	list empty after scale 0/stop	ok	31.1 s (bound 40.0)
+fpull	leader	order	ok	2 pod ids; 
+fpull	leader	state names	ok	
+fpull	leader	ready flag	ok	
+fpull	leader	failed observed	ok	1 of 1 placed pods; sequences pulling>failed
+fpull	leader	reason names 'pull'	ok	['pull failed: pull 172.31.239.29:5000/live/c40fpull@sha256:d936376aa8c9c52dc18128ab814156fd9213b5fb765e4aabe4fc14d2c3ba55f2: unexpected EOF']
+fpull	leader	pulling seen before failed	ok	pulling>failed
+fpull	leader	states after the first failed	info	[]
+fpull	follower	order	ok	2 pod ids; 
+fpull	follower	state names	ok	
+fpull	follower	ready flag	ok	
+fpull	follower	failed observed	ok	1 of 1 placed pods; sequences pulling>failed
+fpull	follower	reason names 'pull'	ok	['pull failed: pull 172.31.239.29:5000/live/c40fpull@sha256:d936376aa8c9c52dc18128ab814156fd9213b5fb765e4aabe4fc14d2c3ba55f2: unexpected EOF']
+fpull	follower	pulling seen before failed	ok	pulling>failed
+fpull	follower	states after the first failed	info	[]
+fpull	cli	order	ok	1 pod ids; 
+fpull	cli	state names	ok	
+fpull	cli	ready flag	ok	
+fpull	cli	failed observed	ok	1 of 1 placed pods; sequences pulling>failed
+fpull	cli	reason names 'pull'	info	['pull failed: pull 172.31.239.29:5000/live/c40fpull@sha256:d936376aa8c9c52dc18128ab814156fd9213b5fb765e4aabe4fc14d2c3ba55f2: unexpected EOF']
+fpull	cli	pulling seen before failed	info	pulling>failed
+fpull	cli	states after the first failed	info	[]
+seed04	leader	order	ok	6 pod ids; 
+seed04	leader	state names	ok	
+seed04	leader	ready flag	ok	
+seed04	leader	absent image: pulling on each machine that ran a ready pod	ok	machines ['1']; without pulling: []
+seed04	leader	running before ready (ready_after >= 2)	ok	1 ready pods, 0 without running
+seed04	leader	draining (or stopped) after ready (term >= 2)	ok	1 ready pods, 0 without
+seed04	leader	stop: pods read stopped	info	1 of 1 ready pods saw stopped; draining seen on 0
+seed04	leader	drain listing within bounds	ok	c40s04:0:148 5.8 s (bounds 4.5..20.0)
+seed04	follower	order	ok	6 pod ids; 
+seed04	follower	state names	ok	
+seed04	follower	ready flag	ok	
+seed04	follower	absent image: pulling on each machine that ran a ready pod	ok	machines ['1']; without pulling: []
+seed04	follower	running before ready (ready_after >= 2)	ok	1 ready pods, 0 without running
+seed04	follower	draining (or stopped) after ready (term >= 2)	ok	1 ready pods, 0 without
+seed04	follower	stop: pods read stopped	info	1 of 1 ready pods saw stopped; draining seen on 0
+seed04	follower	drain listing within bounds	ok	c40s04:0:148 5.8 s (bounds 4.5..20.0)
+seed04	cli	order	ok	1 pod ids; 
+seed04	cli	state names	ok	
+seed04	cli	ready flag	ok	
+seed04	cli	absent image: pulling seen (lower rate)	info	seen=True
+seed04	cli	running before ready (ready_after >= 2)	info	1 ready pods, 0 without running
+seed04	cli	draining (or stopped) after ready (term >= 2)	info	1 ready pods, 0 without
+seed04	cli	stop: pods read stopped	info	1 of 1 ready pods saw stopped; draining seen on 0
+seed04	leader	converged to its scale	ok	target 1, rows [['ready', '0000000000000001']]
+seed04	leader	list empty after scale 0/stop	ok	6.0 s (bound 20.0)
+seed04	leader	run finished	ok	run r-0d0fd8156d7383d3: succeeded
+seed04/job	leader	order	ok	1 pod ids; 
+seed04/job	leader	state names	ok	
+seed04/job	leader	ready flag	ok	
+seed04/job	leader	run pod listed	ok	1 pod ids ['pending>pulling>starting>running']
+seed04/job	leader	run pod never ready	ok	[]
+seed04/job	leader	run pod states	ok	[]
+seed04/job	leader	run pod shows running (run_for >= 3)	ok	1 pods, 0 without running
+seed04/job	follower	order	ok	1 pod ids; 
+seed04/job	follower	state names	ok	
+seed04/job	follower	ready flag	ok	
+seed04/job	follower	run pod listed	ok	1 pod ids ['pulling>starting>running']
+seed04/job	follower	run pod never ready	ok	[]
+seed04/job	follower	run pod states	ok	[]
+seed04/job	follower	run pod shows running (run_for >= 3)	ok	1 pods, 0 without running
+seed01	leader	order	ok	3 pod ids; 
+seed01	leader	state names	ok	
+seed01	leader	ready flag	ok	
+seed01	leader	cached image: no pulling	ok	states seen ['draining', 'pending', 'ready', 'running', 'starting']
+seed01	leader	running before ready (ready_after < 2)	info	2 ready pods, 0 without running
+seed01	leader	draining (or stopped) after ready (term >= 2)	ok	2 ready pods, 0 without
+seed01	leader	drain listing within bounds	ok	c40s01:0:191 8.7 s (bounds 4.5..20.0)
+seed01	leader	drain listing within bounds	ok	c40s01:1:191 8.4 s (bounds 4.5..20.0)
+seed01	follower	order	ok	3 pod ids; 
+seed01	follower	state names	ok	
+seed01	follower	ready flag	ok	
+seed01	follower	cached image: no pulling	ok	states seen ['draining', 'pending', 'ready', 'running', 'starting']
+seed01	follower	running before ready (ready_after < 2)	info	2 ready pods, 0 without running
+seed01	follower	draining (or stopped) after ready (term >= 2)	ok	2 ready pods, 0 without
+seed01	follower	drain listing within bounds	ok	c40s01:0:191 8.8 s (bounds 4.5..20.0)
+seed01	follower	drain listing within bounds	ok	c40s01:1:191 8.4 s (bounds 4.5..20.0)
+seed01	cli	order	ok	2 pod ids; 
+seed01	cli	state names	ok	
+seed01	cli	ready flag	ok	
+seed01	cli	cached image: no pulling	ok	states seen ['draining', 'pending', 'ready', 'running', 'starting']
+seed01	cli	running before ready (ready_after < 2)	info	2 ready pods, 0 without running
+seed01	cli	draining (or stopped) after ready (term >= 2)	info	2 ready pods, 0 without
+seed01	leader	converged to its scale	ok	target 2, rows [['ready', '0000000000000001'], ['ready', '0000000000000002']]
+seed01	leader	list empty after scale 0/stop	ok	9.1 s (bound 20.0)
+seed05	leader	order	FAIL	4 pod ids; c40s05:1:202: ['ready -> starting']
+seed05	leader	state names	ok	
+seed05	leader	ready flag	FAIL	c40s05:1:202: [('starting', 1)]
+seed05	leader	cached image: no pulling	ok	states seen ['draining', 'pending', 'ready', 'running', 'starting']
+seed05	leader	running before ready (ready_after < 2)	info	4 ready pods, 3 without running
+seed05	leader	draining (or stopped) after ready (term >= 2)	ok	4 ready pods, 0 without
+seed05	leader	drain listing within bounds	ok	c40s05:0:202 8.5 s (bounds 4.5..20.0)
+seed05	leader	drain listing within bounds	ok	c40s05:1:202 7.9 s (bounds 4.5..20.0)
+seed05	leader	drain listing within bounds	ok	c40s05:2:202 7.7 s (bounds 4.5..20.0)
+seed05	leader	drain listing within bounds	ok	c40s05:3:202 7.7 s (bounds 4.5..20.0)
+seed05	follower	order	FAIL	4 pod ids; c40s05:1:202: ['ready -> starting']
+seed05	follower	state names	ok	
+seed05	follower	ready flag	FAIL	c40s05:1:202: [('starting', 1)]
+seed05	follower	cached image: no pulling	ok	states seen ['draining', 'pending', 'ready', 'running', 'starting']
+seed05	follower	running before ready (ready_after < 2)	info	4 ready pods, 3 without running
+seed05	follower	draining (or stopped) after ready (term >= 2)	ok	4 ready pods, 0 without
+seed05	follower	drain listing within bounds	ok	c40s05:0:202 8.5 s (bounds 4.5..20.0)
+seed05	follower	drain listing within bounds	ok	c40s05:1:202 7.8 s (bounds 4.5..20.0)
+seed05	follower	drain listing within bounds	ok	c40s05:2:202 7.8 s (bounds 4.5..20.0)
+seed05	follower	drain listing within bounds	ok	c40s05:3:202 7.5 s (bounds 4.5..20.0)
+seed05	cli	order	FAIL	4 pod ids; c40s05:1:202: ['ready -> starting']
+seed05	cli	state names	ok	
+seed05	cli	ready flag	FAIL	c40s05:1:202: [('starting', 1)]
+seed05	cli	cached image: no pulling	ok	states seen ['draining', 'ready', 'running', 'starting']
+seed05	cli	running before ready (ready_after < 2)	info	4 ready pods, 3 without running
+seed05	cli	draining (or stopped) after ready (term >= 2)	info	4 ready pods, 0 without
+seed05	leader	converged to its scale	ok	target 4, rows [['ready', '0000000000000001'], ['ready', '0000000000000002'], ['ready', '0000000000000004'], ['ready', '0000000000000003']]
+seed05	leader	list empty after scale 0/stop	ok	8.9 s (bound 20.0)
+seed02	leader	order	FAIL	4 pod ids; c40s02:0:224: ['ready -> starting']; c40s02:1:224: ['ready -> starting']
+seed02	leader	state names	ok	
+seed02	leader	ready flag	FAIL	c40s02:0:224: [('starting', 1)]; c40s02:1:224: [('starting', 1)]
+seed02	leader	cached image: no pulling	ok	states seen ['draining', 'pending', 'ready', 'running', 'starting']
+seed02	leader	running before ready (ready_after >= 2)	ok	2 ready pods, 0 without running
+seed02	leader	drain listing within bounds	ok	c40s02:0:224 1.3 s (bounds -0.5..15.0)
+seed02	leader	drain listing within bounds	ok	c40s02:1:224 1.3 s (bounds -0.5..15.0)
+seed02	follower	order	FAIL	4 pod ids; c40s02:0:224: ['ready -> starting']; c40s02:1:224: ['ready -> starting']
+seed02	follower	state names	ok	
+seed02	follower	ready flag	FAIL	c40s02:0:224: [('starting', 1)]; c40s02:1:224: [('starting', 1)]
+seed02	follower	cached image: no pulling	ok	states seen ['draining', 'pending', 'ready', 'running', 'starting']
+seed02	follower	running before ready (ready_after >= 2)	ok	2 ready pods, 0 without running
+seed02	follower	drain listing within bounds	ok	c40s02:0:224 1.2 s (bounds -0.5..15.0)
+seed02	follower	drain listing within bounds	ok	c40s02:1:224 1.2 s (bounds -0.5..15.0)
+seed02	cli	order	ok	2 pod ids; 
+seed02	cli	state names	ok	
+seed02	cli	ready flag	ok	
+seed02	cli	cached image: no pulling	ok	states seen ['draining', 'pending', 'ready', 'running', 'starting']
+seed02	cli	running before ready (ready_after >= 2)	info	2 ready pods, 0 without running
+seed02	leader	converged to its scale	ok	target 2, rows [['ready', '0000000000000001'], ['ready', '0000000000000002']]
+seed02	leader	list empty after scale 0/stop	ok	2.0 s (bound 15.0)
+seed03	harness	timeout	FAIL	{'t': 270.549, 'what': 'ready', 'after': 150}
+seed03	leader	order	FAIL	3 pod ids; c40s03:0:159: ['ready -> starting']; c40s03:1:159: ['ready -> starting']; c40s03:2:159: ['ready -> starting']
+seed03	leader	state names	ok	
+seed03	leader	ready flag	FAIL	c40s03:0:159: [('starting', 1)]; c40s03:1:159: [('starting', 1)]; c40s03:2:159: [('starting', 1)]
+seed03	leader	absent image: pulling on each machine that ran a ready pod	ok	machines ['1', '2', '4']; without pulling: []
+seed03	leader	running before ready (ready_after >= 2)	ok	3 ready pods, 0 without running
+seed03	leader	draining (or stopped) after ready (term >= 2)	ok	3 ready pods, 0 without
+seed03	leader	drain listing within bounds	ok	c40s03:0:159 6.1 s (bounds 4.5..20.0)
+seed03	leader	drain listing within bounds	ok	c40s03:1:159 6.1 s (bounds 4.5..20.0)
+seed03	leader	drain listing within bounds	ok	c40s03:2:159 6.1 s (bounds 4.5..20.0)
+seed03	follower	order	FAIL	3 pod ids; c40s03:0:159: ['ready -> starting']; c40s03:1:159: ['ready -> starting']; c40s03:2:159: ['ready -> starting']
+seed03	follower	state names	ok	
+seed03	follower	ready flag	FAIL	c40s03:0:159: [('starting', 1)]; c40s03:1:159: [('starting', 1)]; c40s03:2:159: [('starting', 1)]
+seed03	follower	absent image: pulling on each machine that ran a ready pod	ok	machines ['1', '2', '4']; without pulling: []
+seed03	follower	running before ready (ready_after >= 2)	ok	3 ready pods, 0 without running
+seed03	follower	draining (or stopped) after ready (term >= 2)	ok	3 ready pods, 0 without
+seed03	follower	drain listing within bounds	ok	c40s03:0:159 6.0 s (bounds 4.5..20.0)
+seed03	follower	drain listing within bounds	ok	c40s03:1:159 6.0 s (bounds 4.5..20.0)
+seed03	follower	drain listing within bounds	ok	c40s03:2:159 6.0 s (bounds 4.5..20.0)
+seed03	cli	order	FAIL	3 pod ids; c40s03:0:159: ['ready -> starting']; c40s03:1:159: ['ready -> starting']; c40s03:2:159: ['ready -> starting']
+seed03	cli	state names	ok	
+seed03	cli	ready flag	FAIL	c40s03:0:159: [('starting', 1)]; c40s03:1:159: [('starting', 1)]; c40s03:2:159: [('starting', 1)]
+seed03	cli	absent image: pulling seen (lower rate)	info	seen=True
+seed03	cli	running before ready (ready_after >= 2)	info	3 ready pods, 0 without running
+seed03	cli	draining (or stopped) after ready (term >= 2)	info	3 ready pods, 0 without
+seed03	leader	converged to its scale	FAIL	target 3, rows [['starting', '0000000000000001'], ['starting', '0000000000000004'], ['starting', '0000000000000002']]
+seed03	leader	list empty after scale 0/stop	ok	6.5 s (bound 20.0)
+polling	cli/c40canon	cli polls	info	{'polls': 15, 'absent_404': 0, 'errors': 2, 'error_samples': [[4.522, 'ValueError: exit 1: {"error":{"code":"not_found","message":"app \\"c40canon\\" not found (request req_d0716d86fea647a0ad41b495df702988)","path":null}}'], [36.465, 'ValueError: exit 1: {"error":{"code":"not_found","message":"app \
+polling	cli/c40fcrash	cli polls	info	{'polls': 23, 'absent_404': 0, 'errors': 1, 'error_samples': [[49.2, 'ValueError: exit 1: {"error":{"code":"not_found","message":"app \\"c40fcrash\\" not found (request req_a86fc1a83ee84cdc9d14e1df9dfd7573)","path":null}}']], 'gap_max': 2.083, 'gap_p50': 1.999, 'gap_p99': 2.083, 'gaps_over_0.5': 22}
+polling	cli/c40fpull	cli polls	info	{'polls': 28, 'absent_404': 0, 'errors': 1, 'error_samples': [[48.975, 'ValueError: exit 1: {"error":{"code":"not_found","message":"app \\"c40fpull\\" not found (request req_8676c2bf02094c5eaf4b349ecbe88aa3)","path":null}}']], 'gap_max': 2.145, 'gap_p50': 2.003, 'gap_p99': 2.145, 'gaps_over_0.5': 27
+polling	cli/c40fstart	cli polls	info	{'polls': 12, 'absent_404': 0, 'errors': 1, 'error_samples': [[48.92, 'ValueError: exit 1: {"error":{"code":"not_found","message":"app \\"c40fstart\\" not found (request req_ce6d0651f32541a289a4367b9fc8f051)","path":null}}']], 'gap_max': 2.163, 'gap_p50': 2.004, 'gap_p99': 2.163, 'gaps_over_0.5': 11
+polling	cli/c40ignore	cli polls	info	{'polls': 27, 'absent_404': 0, 'errors': 1, 'error_samples': [[49.098, 'ValueError: exit 1: {"error":{"code":"not_found","message":"app \\"c40ignore\\" not found (request req_d415ff2f534e418db26fdfc0419ac92b)","path":null}}']], 'gap_max': 2.066, 'gap_p50': 2.0, 'gap_p99': 2.066, 'gaps_over_0.5': 26}
+polling	cli/c40s01	cli polls	info	{'polls': 8, 'absent_404': 0, 'errors': 2, 'error_samples': [[150.148, 'ValueError: exit 1: {"error":{"code":"not_found","message":"app \\"c40s01\\" not found (request req_243eb9d4d39a40dab896482d47137bac)","path":null}}'], [168.147, 'ValueError: exit 1: {"error":{"code":"not_found","message":"app \
+polling	cli/c40s02	cli polls	info	{'polls': 7, 'absent_404': 0, 'errors': 1, 'error_samples': [[155.433, 'ValueError: exit 1: {"error":{"code":"not_found","message":"app \\"c40s02\\" not found (request req_927954424b4d4676bc02fd4665694dec)","path":null}}']], 'gap_max': 2.163, 'gap_p50': 2.053, 'gap_p99': 2.163, 'gaps_over_0.5': 6}
+polling	cli/c40s03	cli polls	info	{'polls': 80, 'absent_404': 0, 'errors': 1, 'error_samples': [[119.38, 'ValueError: exit 1: {"error":{"code":"not_found","message":"app \\"c40s03\\" not found (request req_8e2db07105834fd1a42e2b5f11762d01)","path":null}}']], 'gap_max': 2.485, 'gap_p50': 2.004, 'gap_p99': 2.485, 'gaps_over_0.5': 79}
+polling	cli/c40s04	cli polls	info	{'polls': 17, 'absent_404': 0, 'errors': 1, 'error_samples': [[117.779, 'ValueError: exit 1: {"error":{"code":"not_found","message":"app \\"c40s04\\" not found (request req_80e29543127140c2b0848df9d68b01df)","path":null}}']], 'gap_max': 2.326, 'gap_p50': 1.995, 'gap_p99': 2.326, 'gaps_over_0.5': 16}
+polling	cli/c40s05	cli polls	info	{'polls': 7, 'absent_404': 0, 'errors': 2, 'error_samples': [[152.601, 'ValueError: exit 1: {"error":{"code":"not_found","message":"app \\"c40s05\\" not found (request req_7928f336430b4bf8a396b271a3f6b718)","path":null}}'], [168.626, 'ValueError: exit 1: {"error":{"code":"not_found","message":"app \
+polling	follower/c40canon	median gap <= 0.30 s	ok	{'polls': 152, 'absent_404': 8, 'errors': 0, 'error_samples': [], 'gap_max': 0.537, 'gap_p50': 0.199, 'gap_p99': 0.481, 'gaps_over_0.5': 1}
+polling	follower/c40fcrash	median gap <= 0.30 s	ok	{'polls': 220, 'absent_404': 9, 'errors': 0, 'error_samples': [], 'gap_max': 0.474, 'gap_p50': 0.2, 'gap_p99': 0.385, 'gaps_over_0.5': 0}
+polling	follower/c40fpull	median gap <= 0.30 s	ok	{'polls': 269, 'absent_404': 9, 'errors': 0, 'error_samples': [], 'gap_max': 0.497, 'gap_p50': 0.2, 'gap_p99': 0.41, 'gaps_over_0.5': 0}
+polling	follower/c40fstart	median gap <= 0.30 s	ok	{'polls': 114, 'absent_404': 9, 'errors': 0, 'error_samples': [], 'gap_max': 0.44, 'gap_p50': 0.2, 'gap_p99': 0.405, 'gaps_over_0.5': 0}
+polling	follower/c40ignore	median gap <= 0.30 s	ok	{'polls': 263, 'absent_404': 9, 'errors': 0, 'error_samples': [], 'gap_max': 0.436, 'gap_p50': 0.2, 'gap_p99': 0.404, 'gaps_over_0.5': 0}
+polling	follower/c40s01	median gap <= 0.30 s	ok	{'polls': 72, 'absent_404': 9, 'errors': 0, 'error_samples': [], 'gap_max': 0.581, 'gap_p50': 0.205, 'gap_p99': 0.581, 'gaps_over_0.5': 3}
+polling	follower/c40s02	median gap <= 0.30 s	ok	{'polls': 57, 'absent_404': 9, 'errors': 0, 'error_samples': [], 'gap_max': 0.571, 'gap_p50': 0.209, 'gap_p99': 0.571, 'gaps_over_0.5': 2}
+polling	follower/c40s03	median gap <= 0.30 s	ok	{'polls': 768, 'absent_404': 10, 'errors': 0, 'error_samples': [], 'gap_max': 0.992, 'gap_p50': 0.2, 'gap_p99': 0.475, 'gaps_over_0.5': 5}
+polling	follower/c40s04	median gap <= 0.30 s	ok	{'polls': 152, 'absent_404': 8, 'errors': 0, 'error_samples': [], 'gap_max': 1.022, 'gap_p50': 0.201, 'gap_p99': 0.889, 'gaps_over_0.5': 5}
+polling	follower/c40s05	median gap <= 0.30 s	ok	{'polls': 64, 'absent_404': 9, 'errors': 0, 'error_samples': [], 'gap_max': 0.574, 'gap_p50': 0.205, 'gap_p99': 0.574, 'gaps_over_0.5': 2}
+polling	follower/machines	median gap <= 0.30 s	ok	{'polls': 795, 'absent_404': 0, 'errors': 0, 'error_samples': [], 'gap_max': 1.681, 'gap_p50': 0.201, 'gap_p99': 0.707, 'gaps_over_0.5': 15}
+polling	leader/c40canon	median gap <= 0.30 s	ok	{'polls': 152, 'absent_404': 8, 'errors': 0, 'error_samples': [], 'gap_max': 0.507, 'gap_p50': 0.2, 'gap_p99': 0.473, 'gaps_over_0.5': 1}
+polling	leader/c40fcrash	median gap <= 0.30 s	ok	{'polls': 222, 'absent_404': 9, 'errors': 0, 'error_samples': [], 'gap_max': 0.499, 'gap_p50': 0.201, 'gap_p99': 0.406, 'gaps_over_0.5': 0}
+polling	leader/c40fpull	median gap <= 0.30 s	ok	{'polls': 271, 'absent_404': 9, 'errors': 0, 'error_samples': [], 'gap_max': 0.511, 'gap_p50': 0.2, 'gap_p99': 0.425, 'gaps_over_0.5': 1}
+polling	leader/c40fstart	median gap <= 0.30 s	ok	{'polls': 113, 'absent_404': 9, 'errors': 0, 'error_samples': [], 'gap_max': 0.515, 'gap_p50': 0.2, 'gap_p99': 0.425, 'gaps_over_0.5': 1}
+polling	leader/c40ignore	median gap <= 0.30 s	ok	{'polls': 265, 'absent_404': 8, 'errors': 0, 'error_samples': [], 'gap_max': 0.442, 'gap_p50': 0.2, 'gap_p99': 0.367, 'gaps_over_0.5': 0}
+polling	leader/c40s01	median gap <= 0.30 s	ok	{'polls': 74, 'absent_404': 9, 'errors': 0, 'error_samples': [], 'gap_max': 0.53, 'gap_p50': 0.202, 'gap_p99': 0.53, 'gaps_over_0.5': 2}
+polling	leader/c40s02	median gap <= 0.30 s	ok	{'polls': 59, 'absent_404': 9, 'errors': 0, 'error_samples': [], 'gap_max': 0.486, 'gap_p50': 0.202, 'gap_p99': 0.486, 'gaps_over_0.5': 0}
+polling	leader/c40s03	median gap <= 0.30 s	ok	{'polls': 773, 'absent_404': 10, 'errors': 0, 'error_samples': [], 'gap_max': 0.996, 'gap_p50': 0.2, 'gap_p99': 0.385, 'gaps_over_0.5': 4}
+polling	leader/c40s04	median gap <= 0.30 s	ok	{'polls': 157, 'absent_404': 9, 'errors': 0, 'error_samples': [], 'gap_max': 0.971, 'gap_p50': 0.2, 'gap_p99': 0.839, 'gaps_over_0.5': 3}
+polling	leader/c40s05	median gap <= 0.30 s	ok	{'polls': 65, 'absent_404': 9, 'errors': 0, 'error_samples': [], 'gap_max': 0.511, 'gap_p50': 0.208, 'gap_p99': 0.511, 'gaps_over_0.5': 2}
+polling	leader/machines	median gap <= 0.30 s	ok	{'polls': 814, 'absent_404': 0, 'errors': 0, 'error_samples': [], 'gap_max': 1.361, 'gap_p50': 0.2, 'gap_p99': 0.615, 'gaps_over_0.5': 11}

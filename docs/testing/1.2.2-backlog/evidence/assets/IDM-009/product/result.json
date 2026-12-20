@@ -1,0 +1,416 @@
+[
+ {
+  "id": "X1",
+  "text": "machine_reconcile_interval is 2 s on every machine, other keys unchanged",
+  "pass": true,
+  "value": {
+   "m1": {
+    "before": {
+     "secs": 5,
+     "nanos": 0
+    },
+    "read_back": {
+     "secs": 2,
+     "nanos": 0
+    },
+    "others_unchanged": true,
+    "pid": [
+     "499",
+     "807"
+    ]
+   },
+   "m2": {
+    "before": {
+     "secs": 5,
+     "nanos": 0
+    },
+    "read_back": {
+     "secs": 2,
+     "nanos": 0
+    },
+    "others_unchanged": true,
+    "pid": [
+     "510",
+     "796"
+    ]
+   },
+   "m3": {
+    "before": {
+     "secs": 5,
+     "nanos": 0
+    },
+    "read_back": {
+     "secs": 2,
+     "nanos": 0
+    },
+    "others_unchanged": true,
+    "pid": [
+     "507",
+     "654"
+    ]
+   },
+   "m4": {
+    "before": {
+     "secs": 5,
+     "nanos": 0
+    },
+    "read_back": {
+     "secs": 2,
+     "nanos": 0
+    },
+    "others_unchanged": true,
+    "pid": [
+     "511",
+     "692"
+    ]
+   }
+  }
+ },
+ {
+  "id": "X2",
+  "text": "at least 20 passes in the window on every machine (planner calls), the other two steps within 1",
+  "pass": true,
+  "value": {
+   "m1": {
+    "plan": 64,
+    "reconcile_deadlines": 64,
+    "hold_for_gates": 64,
+    "gap_s": {
+     "min": 2.008,
+     "median": 2.019,
+     "max": 2.039
+    },
+    "gaps_over_2.5s": 0,
+    "gaps_under_1.5s": 0,
+    "plan_total_observed": 96
+   },
+   "m2": {
+    "plan": 64,
+    "reconcile_deadlines": 64,
+    "hold_for_gates": 64,
+    "gap_s": {
+     "min": 2.007,
+     "median": 2.018,
+     "max": 2.674
+    },
+    "gaps_over_2.5s": 1,
+    "gaps_under_1.5s": 0,
+    "plan_total_observed": 96
+   },
+   "m3": {
+    "plan": 64,
+    "reconcile_deadlines": 64,
+    "hold_for_gates": 64,
+    "gap_s": {
+     "min": 2.007,
+     "median": 2.015,
+     "max": 2.264
+    },
+    "gaps_over_2.5s": 0,
+    "gaps_under_1.5s": 0,
+    "plan_total_observed": 96
+   },
+   "m4": {
+    "plan": 64,
+    "reconcile_deadlines": 64,
+    "hold_for_gates": 64,
+    "gap_s": {
+     "min": 2.005,
+     "median": 2.011,
+     "max": 2.572
+    },
+    "gaps_over_2.5s": 1,
+    "gaps_under_1.5s": 0,
+    "plan_total_observed": 96
+   }
+  }
+ },
+ {
+  "id": "X3",
+  "text": "0 container or image events in the window except exec and health ones (create, start, stop, kill, destroy, pull in particular)",
+  "pass": true,
+  "value": {
+   "m1": {
+    "events_in_window": 72,
+    "named_create_start_stop_kill_destroy_pull": {},
+    "other_actions": {},
+    "exec_and_health_apart": {
+     "container.exec_create": 24,
+     "container.exec_start": 24,
+     "container.exec_die": 24
+    },
+    "outside_window_not_exec": {},
+    "exec_create_by_command": {
+     "wget -q -T 4 -O - http://127.0.0.1:2019/config/": 24
+    },
+    "containers_with_exec_events": [
+     "nca-caddy"
+    ],
+    "containers_with_any_event": [
+     "nca-caddy"
+    ],
+    "exec_create_that_are_the_harness_own_reads": 24,
+    "harness_readings_in_window": 25,
+    "exec_create_not_from_the_harness": 0
+   },
+   "m2": {
+    "events_in_window": 72,
+    "named_create_start_stop_kill_destroy_pull": {},
+    "other_actions": {},
+    "exec_and_health_apart": {
+     "container.exec_create": 24,
+     "container.exec_start": 24,
+     "container.exec_die": 24
+    },
+    "outside_window_not_exec": {},
+    "exec_create_by_command": {
+     "wget -q -T 4 -O - http://127.0.0.1:2019/config/": 24
+    },
+    "containers_with_exec_events": [
+     "nca-caddy"
+    ],
+    "containers_with_any_event": [
+     "nca-caddy"
+    ],
+    "exec_create_that_are_the_harness_own_reads": 24,
+    "harness_readings_in_window": 25,
+    "exec_create_not_from_the_harness": 0
+   },
+   "m3": {
+    "events_in_window": 0,
+    "named_create_start_stop_kill_destroy_pull": {},
+    "other_actions": {},
+    "exec_and_health_apart": {},
+    "outside_window_not_exec": {},
+    "exec_create_by_command": {},
+    "containers_with_exec_events": [],
+    "containers_with_any_event": [],
+    "exec_create_that_are_the_harness_own_reads": 0,
+    "harness_readings_in_window": 24,
+    "exec_create_not_from_the_harness": 0
+   },
+   "m4": {
+    "events_in_window": 0,
+    "named_create_start_stop_kill_destroy_pull": {},
+    "other_actions": {},
+    "exec_and_health_apart": {},
+    "outside_window_not_exec": {},
+    "exec_create_by_command": {},
+    "containers_with_exec_events": [],
+    "containers_with_any_event": [],
+    "exec_create_that_are_the_harness_own_reads": 0,
+    "harness_readings_in_window": 24,
+    "exec_create_not_from_the_harness": 0
+   },
+   "all_machines": {
+    "events_total": 144,
+    "named_or_other": 0
+   }
+  }
+ },
+ {
+  "id": "X4",
+  "text": "0 requests to create, start, stop, kill, restart, remove a container or pull, tag, push, remove, build an image in dockerd's log",
+  "pass": true,
+  "value": {
+   "m1": {
+    "requests": 363,
+    "mutating": {}
+   },
+   "m2": {
+    "requests": 362,
+    "mutating": {}
+   },
+   "m3": {
+    "requests": 292,
+    "mutating": {}
+   },
+   "m4": {
+    "requests": 251,
+    "mutating": {}
+   }
+  }
+ },
+ {
+  "id": "X5",
+  "text": "proxy configuration byte-equal at every reading before, during and after; routes posted again each pass and answered 'config is unchanged'",
+  "pass": true,
+  "value": {
+   "m1": {
+    "readings_in_window": 25,
+    "byte_equal_to_reference": 25,
+    "unreadable": 0,
+    "reference_equals_after": true,
+    "bytes": 3116,
+    "distinct_blobs_during_observation": 1,
+    "Proxy::load_calls_in_window": 69,
+    "passes_in_window": 64,
+    "per_pass_load_calls": {
+     "passes_measured": 63,
+     "passes_without_a_load": 0,
+     "max_in_one_pass": 2,
+     "passes_with_exactly_one": 57
+    },
+    "caddy_POST_load_in_window": 69,
+    "caddy_config_is_unchanged_in_window": 69
+   },
+   "m2": {
+    "readings_in_window": 25,
+    "byte_equal_to_reference": 25,
+    "unreadable": 0,
+    "reference_equals_after": true,
+    "bytes": 3116,
+    "distinct_blobs_during_observation": 1,
+    "Proxy::load_calls_in_window": 68,
+    "passes_in_window": 64,
+    "per_pass_load_calls": {
+     "passes_measured": 63,
+     "passes_without_a_load": 0,
+     "max_in_one_pass": 2,
+     "passes_with_exactly_one": 59
+    },
+    "caddy_POST_load_in_window": 68,
+    "caddy_config_is_unchanged_in_window": 68
+   },
+   "m3": {
+    "readings_in_window": 24,
+    "byte_equal_to_reference": 0,
+    "unreadable": 24,
+    "reference_equals_after": true,
+    "bytes": null,
+    "distinct_blobs_during_observation": 1,
+    "note": "no nca-caddy container on a non-ingress machine; not judged"
+   },
+   "m4": {
+    "readings_in_window": 24,
+    "byte_equal_to_reference": 0,
+    "unreadable": 24,
+    "reference_equals_after": true,
+    "bytes": null,
+    "distinct_blobs_during_observation": 1,
+    "note": "no nca-caddy container on a non-ingress machine; not judged"
+   }
+  }
+ },
+ {
+  "id": "X6",
+  "text": "one connection through the route, open all the window, data both ways, no reset",
+  "pass": true,
+  "value": {
+   "handshake": "HTTP/1.1 101 Switching Protocols",
+   "local_endpoint": [
+    "172.31.249.1",
+    58236
+   ],
+   "opened_before_T0_s": 15.4,
+   "closed_after_T1_s": 8.3,
+   "errors": [],
+   "lines_sent_in_window": 127,
+   "lines_echoed": 127,
+   "missing_echo": [],
+   "echo_latency_ms": {
+    "median": 1.4,
+    "max": 29.3
+   },
+   "pushes_in_window": 130,
+   "max_gap_between_pushes_s": 1.02,
+   "pods_that_answered": [
+    "main-2"
+   ],
+   "bytes_sent": 662,
+   "bytes_received": 3468
+  }
+ },
+ {
+  "id": "X7",
+  "text": "no status report queued in the window; the status sender posts at most 3 times (the 60 s resync, jittered)",
+  "pass": true,
+  "value": {
+   "m1": {
+    "StatusSender::report_calls": 0,
+    "status_sender_posts": 3,
+    "usage_sampling_stats_calls_at_dockerd": 34,
+    "all_peer_calls_by_caller_for_information": {
+     "<core::future::poll_fn::PollFn<F> as core::future::future::Future>::poll": 8,
+     "machine::authorization::refresh::{{closure}}": 127,
+     "<alloc::vec::Vec<T> as alloc::vec::spec_from_iter::SpecFromIter<T,I>>::from_iter": 27,
+     "machine::status::send_reports::{{closure}}": 3,
+     "machine::view::sync::{{closure}}": 4
+    }
+   },
+   "m2": {
+    "StatusSender::report_calls": 0,
+    "status_sender_posts": 2,
+    "usage_sampling_stats_calls_at_dockerd": 34,
+    "all_peer_calls_by_caller_for_information": {
+     "machine::authorization::refresh::{{closure}}": 125,
+     "<core::future::poll_fn::PollFn<F> as core::future::future::Future>::poll": 8,
+     "<alloc::vec::Vec<T> as alloc::vec::spec_from_iter::SpecFromIter<T,I>>::from_iter": 27,
+     "machine::view::sync::{{closure}}": 4,
+     "machine::status::send_reports::{{closure}}": 2
+    }
+   },
+   "m3": {
+    "StatusSender::report_calls": 0,
+    "status_sender_posts": 2,
+    "usage_sampling_stats_calls_at_dockerd": 34,
+    "all_peer_calls_by_caller_for_information": {
+     "machine::authorization::refresh::{{closure}}": 125,
+     "<core::future::poll_fn::PollFn<F> as core::future::future::Future>::poll": 8,
+     "machine::view::sync::{{closure}}": 4,
+     "machine::status::send_reports::{{closure}}": 2
+    }
+   },
+   "m4": {
+    "StatusSender::report_calls": 0,
+    "status_sender_posts": 0,
+    "usage_sampling_stats_calls_at_dockerd": 0,
+    "all_peer_calls_by_caller_for_information": {
+     "machine::authorization::refresh::{{closure}}": 126,
+     "machine::view::sync::{{closure}}": 4
+    }
+   }
+  }
+ },
+ {
+  "id": "X8",
+  "text": "the exited container is started again (same id) within 34 s, nothing is created, removed or stopped",
+  "pass": true,
+  "value": {
+   "pod": "web:0:57",
+   "machine": "m1",
+   "container": "75ce1b952c41",
+   "events_of_the_container": [
+    [
+     0.28,
+     "kill"
+    ],
+    [
+     0.88,
+     "die"
+    ],
+    [
+     1.76,
+     "start"
+    ]
+   ],
+   "die_to_start_s": 0.89,
+   "kill_to_start_s": 1.76,
+   "kill_to_ready_s": 2.9,
+   "create_destroy_stop_pull_events_all_machines": {},
+   "start_events_of_other_containers": [],
+   "engine_calls_for_this_container_after_the_kill": [
+    [
+     0.07,
+     "POST",
+     "/containers/{name}/kill"
+    ],
+    [
+     1.26,
+     "POST",
+     "/containers/{name}/start"
+    ]
+   ]
+  }
+ }
+]

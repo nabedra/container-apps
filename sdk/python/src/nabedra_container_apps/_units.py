@@ -186,7 +186,7 @@ def datetime_from_ms(ms: object, *, path: str = "") -> datetime:
     if not isinstance(ms, int) or isinstance(ms, bool):
         raise invalid(path, "must be an integer Unix timestamp in milliseconds")
     try:
-        return _EPOCH + timedelta(milliseconds=ms)
+        return _EPOCH + timedelta(0, 0, 0, ms)  # milliseconds, positional: the cheaper call
     except OverflowError:
         raise invalid(path, "is out of range") from None
 

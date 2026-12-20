@@ -1,0 +1,85 @@
+deploy#493 of S06-T05 still running after 30.2 s (bound 30.0 s)
+Thread 0x000073151affd6c0 [S06-T05] (most recent call first):
+  File "/usr/lib/python3.14/threading.py", line 373 in wait
+  File "/usr/lib/python3.14/threading.py", line 670 in wait
+  File "~/nca123/rel/mut-PYCOR-004/src/nabedra_container_apps/_transport.py", line 1256 in _call
+  File "~/nca123/rel/mut-PYCOR-004/src/nabedra_container_apps/_transport.py", line 1002 in exchange
+  File "~/nca123/rel/mut-PYCOR-004/src/nabedra_container_apps/_transport.py", line 967 in request
+  File "~/nca123/rel/mut-PYCOR-004/src/nabedra_container_apps/cluster.py", line 231 in deploy
+  File "~/nca123/rel/mut-PYCOR-004/src/nabedra_container_apps/cluster.py", line 53 in checked
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 231 in scripted_call
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 280 in worker
+  File "/usr/lib/python3.14/threading.py", line 1024 in run
+  File "/usr/lib/python3.14/threading.py", line 1082 in _bootstrap_inner
+  File "/usr/lib/python3.14/threading.py", line 1044 in _bootstrap
+
+Thread 0x0000731532bd56c0 [Thread-18 (serv] (most recent call first):
+  File "/usr/lib/python3.14/selectors.py", line 398 in select
+  File "/usr/lib/python3.14/socketserver.py", line 235 in serve_forever
+  File "/usr/lib/python3.14/threading.py", line 1024 in run
+  File "/usr/lib/python3.14/threading.py", line 1082 in _bootstrap_inner
+  File "/usr/lib/python3.14/threading.py", line 1044 in _bootstrap
+
+Current thread 0x00007315313b66c0 [deadlock-watch] (most recent call first):
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 120 in dump
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 135 in _run
+  File "/usr/lib/python3.14/threading.py", line 1024 in run
+  File "/usr/lib/python3.14/threading.py", line 1082 in _bootstrap_inner
+  File "/usr/lib/python3.14/threading.py", line 1044 in _bootstrap
+
+Thread 0x00007314d97fa6c0 [Thread-17 (proc] (most recent call first):
+  File "/usr/lib/python3.14/ssl.py", line 1140 in read
+  File "/usr/lib/python3.14/ssl.py", line 1285 in recv
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/shared/endpoint.py", line 336 in _read
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/shared/endpoint.py", line 304 in _serve
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/shared/endpoint.py", line 177 in handle
+  File "/usr/lib/python3.14/socketserver.py", line 766 in __init__
+  File "__init__", line ??? in __init__
+  <invalid frame>
+
+Thread 0x00007314d9ffb6c0 [Thread-14 (proc] (most recent call first):
+  File "/usr/lib/python3.14/ssl.py", line 1140 in read
+  File "/usr/lib/python3.14/ssl.py", line 1285 in recv
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/shared/endpoint.py", line 336 in _read
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/shared/endpoint.py", line 304 in _serve
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/shared/endpoint.py", line 177 in handle
+  File "/usr/lib/python3.14/socketserver.py", line 766 in __init__
+  File "__init__", line ??? in __init__
+  <invalid frame>
+
+Thread 0x00007314daffd6c0 [Thread-11 (proc] (most recent call first):
+  File "/usr/lib/python3.14/ssl.py", line 1140 in read
+  File "/usr/lib/python3.14/ssl.py", line 1285 in recv
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/shared/endpoint.py", line 336 in _read
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/shared/endpoint.py", line 304 in _serve
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/shared/endpoint.py", line 177 in handle
+  File "/usr/lib/python3.14/socketserver.py", line 766 in __init__
+  File "__init__", line ??? in __init__
+  <invalid frame>
+
+Thread 0x0000731530bb56c0 [Thread-6 (proce] (most recent call first):
+  File "/usr/lib/python3.14/ssl.py", line 1140 in read
+  File "/usr/lib/python3.14/ssl.py", line 1285 in recv
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/shared/endpoint.py", line 336 in _read
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/shared/endpoint.py", line 304 in _serve
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/shared/endpoint.py", line 177 in handle
+  File "/usr/lib/python3.14/socketserver.py", line 766 in __init__
+  File "__init__", line ??? in __init__
+  <invalid frame>
+
+Thread 0x0000731519ffb6c0 [Thread-3 (proce] (most recent call first):
+  File "/usr/lib/python3.14/ssl.py", line 1140 in read
+  File "/usr/lib/python3.14/ssl.py", line 1285 in recv
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/shared/endpoint.py", line 336 in _read
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/shared/endpoint.py", line 304 in _serve
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/shared/endpoint.py", line 177 in handle
+  File "/usr/lib/python3.14/socketserver.py", line 766 in __init__
+  File "__init__", line ??? in __init__
+  <invalid frame>
+
+Thread 0x00007315343b61c0 [python3] (most recent call first):
+  File "/usr/lib/python3.14/threading.py", line 1133 in join
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 297 in run_seed
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 349 in scripted
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 853 in main
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-004/check.py", line 861 in <module>
