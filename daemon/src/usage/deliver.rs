@@ -2,9 +2,13 @@
 //! `usage_outbox`. Up to `usage_parallel` requests in flight, each one batch's exact bytes,
 //! signed and sent under the cluster webhooks' target policy and trust roots
 //! (`webhooks::post_signed`). Any 2xx acknowledges; anything else is retried with the same
-//! bytes after 1 s, doubling to 5 min, forever. Acknowledged batches are committed in one
-//! `AckUsage` at most about once per second. A new leader starts from the committed outbox and
-//! sends every batch again (a receiver deduplicates by batch id).
+//! bytes after 1 s, doubling to 5 min, forever. Each batch keeps its own next-attempt time,
+//! counted from when its failed attempt was collected: nothing else (an acknowledgement of
+//! another batch, a new seal, a tick) sends it earlier. Acknowledged batches are committed in
+//! one `AckUsage` at most about once per second. A new leader (and a node that leads again in
+//! a later term) has no attempt history: it starts from the committed outbox and sends every
+//! undelivered batch at once, up to `usage_parallel` at a time, then backs each off from 1 s
+//! again (a receiver deduplicates by batch id).
 //!
 //! `last_error` (committed) follows the attempts of this term: the reason of the newest failed
 //! attempt of a batch not delivered since, or `null` once every batch that failed has been
@@ -84,8 +88,15 @@ impl UsageDeliveryTask {
             let (id, (seq, result)) = match joined {
                 Ok(done) => done,
                 Err(e) => {
-                    self.running.remove(&e.id());
-                    continue;
+                    // An attempt whose task ended without an answer (it panicked) failed:
+                    // it backs off like any other failed attempt.
+                    let Some(seq) = self.running.remove(&e.id()) else {
+                        continue;
+                    };
+                    (
+                        e.id(),
+                        (seq, Err("the delivery attempt was interrupted".to_string())),
+                    )
                 }
             };
             self.running.remove(&id);
@@ -100,12 +111,9 @@ impl UsageDeliveryTask {
             };
             match error {
                 None => {
+                    // Other batches keep their own next-attempt time.
                     self.retry.remove(&seq);
                     self.acked.push(seq);
-                    // The receiver answers again: batches waiting out a backoff go now.
-                    for r in self.retry.values_mut() {
-                        r.next_at = r.next_at.min(now);
-                    }
                 }
                 Some(error) => {
                     let attempts = self.retry.get(&seq).map_or(0, |r| r.attempts) + 1;
