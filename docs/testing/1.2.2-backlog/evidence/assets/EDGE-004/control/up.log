@@ -1,0 +1,4 @@
+commit 4b43b873bc00effc648f068529df6c8118747889; binary ~/nca123/rel/mut-EDGE-004 sha256 7908a236ebee14343b84fa883d22638ee8052d5b24b643ed8a60789981012c1b; machines m1 m2 m3 m4 m5
+load 14.36 20.45 21.63
+Prepared nca-bl-edge004 at 172.31.239.29:5000; log ~/nca123/live-nca-bl-edge004/fixture.log
+fleet up: m1 m2 m3 m4 m5 idle; load 21.05 20.62 21.54
