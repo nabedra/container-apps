@@ -1,0 +1,182 @@
+[
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[0].on[1]: overlaps another event pattern",
+   "path": "resources[0].on[1]",
+   "seconds": 0.008,
+   "stage": "daemon",
+   "status": 400
+  },
+  "api_changed": [],
+  "api_state_unreadable_by_sdk": null,
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "raw",
+  "mode": "alone",
+  "name": "exact type plus covering pattern in one job",
+  "ok": true,
+  "problems": [],
+  "revision_after": 1,
+  "revision_before": 1,
+  "row": 9,
+  "settled_before": true,
+  "state_meta_changes": {},
+  "stored_changed": {},
+  "stored_on_by_raw_route": null,
+  "versions_after": {
+   "r9": 1,
+   "s9": 1
+  },
+  "versions_before": {
+   "r9": 1,
+   "s9": 1
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[0].on[1]: overlaps another event pattern",
+   "path": "resources[0].on[1]",
+   "seconds": 0.004,
+   "stage": "daemon",
+   "status": 400
+  },
+  "api_changed": [],
+  "api_state_unreadable_by_sdk": null,
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "raw",
+  "mode": "batch",
+  "name": "exact type plus covering pattern in one job",
+  "ok": true,
+  "problems": [],
+  "revision_after": 1,
+  "revision_before": 1,
+  "row": 9,
+  "settled_before": true,
+  "state_meta_changes": {},
+  "stored_changed": {},
+  "stored_on_by_raw_route": null,
+  "versions_after": {
+   "r9": 1,
+   "s9": 1
+  },
+  "versions_before": {
+   "r9": 1,
+   "s9": 1
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "on[1]: overlapping event patterns",
+   "path": "on[1]",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "api_state_unreadable_by_sdk": null,
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "exact type plus covering pattern in one job",
+  "ok": true,
+  "problems": [],
+  "revision_after": 1,
+  "revision_before": 1,
+  "row": 9,
+  "settled_before": true,
+  "state_meta_changes": {},
+  "stored_changed": {},
+  "stored_on_by_raw_route": null,
+  "versions_after": {
+   "r9": 1,
+   "s9": 1
+  },
+  "versions_before": {
+   "r9": 1,
+   "s9": 1
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "on[1]: overlapping event patterns",
+   "path": "on[1]",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "api_state_unreadable_by_sdk": null,
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "exact type plus covering pattern in one job",
+  "ok": true,
+  "problems": [],
+  "revision_after": 1,
+  "revision_before": 1,
+  "row": 9,
+  "settled_before": true,
+  "state_meta_changes": {},
+  "stored_changed": {},
+  "stored_on_by_raw_route": null,
+  "versions_after": {
+   "r9": 1,
+   "s9": 1
+  },
+  "versions_before": {
+   "r9": 1,
+   "s9": 1
+  }
+ }
+]

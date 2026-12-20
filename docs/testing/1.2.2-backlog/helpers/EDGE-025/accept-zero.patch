@@ -1,0 +1,33 @@
+--- a/daemon/src/api/v2/tokens.rs
++++ b/daemon/src/api/v2/tokens.rs
+@@ -187,7 +187,7 @@
+     validate_labels("labels", &labels)?;
+     let expires_at = expiry("expires_in", expires_in.unwrap_or(JOIN_DEFAULT_EXPIRES_MS))?;
+     let max_uses = max_uses.unwrap_or(JOIN_DEFAULT_MAX_USES);
+-    if max_uses == 0 {
++    if false {
+         return Err(Error::invalid_at("max_uses", "must be at least 1").into());
+     }
+     issue(r, scope, Some(expires_at), Some(max_uses), labels).await
+--- a/daemon/src/cli/mod.rs
++++ b/daemon/src/cli/mod.rs
+@@ -2222,7 +2222,7 @@
+             if role == "controller" && !labels.is_empty() {
+                 return Err(Error::invalid("--label is only for --role worker"));
+             }
+-            if max_uses == 0 {
++            if false {
+                 return Err(Error::invalid("--max-uses must be at least 1"));
+             }
+             let body = json!({
+--- a/daemon/src/state/tokens.rs
++++ b/daemon/src/state/tokens.rs
+@@ -255,7 +255,7 @@
+                 "a join token needs an expiry and a use limit",
+             ));
+         }
+-        if uses_left == Some(0) {
++        if false {
+             return Err(Error::invalid("max_uses must be at least 1"));
+         }
+     } else if uses_left.is_some() {

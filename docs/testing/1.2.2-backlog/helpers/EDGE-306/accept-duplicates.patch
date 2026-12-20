@@ -1,0 +1,11 @@
+--- a/daemon/src/v3.rs
++++ b/daemon/src/v3.rs
+@@ -432,7 +432,7 @@
+         }
+         if seen
+             .iter()
+-            .any(|prev: &&str| matches_event(prev, pattern) || matches_event(pattern, prev))
++            .any(|_prev: &&str| false)
+         {
+             return Err(Error::invalid_at(path, "overlaps another event pattern"));
+         }

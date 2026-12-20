@@ -1,0 +1,224 @@
+part S, per role and case: checks passing, checks failing
+  controller exhausted  pass  260 fail  360
+  controller expired    pass  220 fail  420
+  controller malformed  pass  620 fail    0
+  controller revoked    pass  200 fail  420
+  controller unknown    pass  620 fail    0
+  worker     exhausted  pass  260 fail  360
+  worker     expired    pass  220 fail  420
+  worker     malformed  pass  620 fail    0
+  worker     revoked    pass  200 fail  420
+  worker     unknown    pass  620 fail    0
+failing 'status 401' / 'code unauthenticated' checks per role and case (of 20 seeds each):
+   ('controller', 'exhausted', 'code unauthenticated') 20
+   ('controller', 'exhausted', 'status 401') 20
+   ('controller', 'expired', 'code unauthenticated') 20
+   ('controller', 'expired', 'status 401') 20
+   ('controller', 'revoked', 'code unauthenticated') 20
+   ('controller', 'revoked', 'status 401') 20
+   ('worker', 'exhausted', 'code unauthenticated') 20
+   ('worker', 'exhausted', 'status 401') 20
+   ('worker', 'expired', 'code unauthenticated') 20
+   ('worker', 'expired', 'status 401') 20
+   ('worker', 'revoked', 'code unauthenticated') 20
+   ('worker', 'revoked', 'status 401') 20
+failing checks by name (S):
+   120 API machines unchanged
+   120 answer body holds only the error (no certificate, key, block or machine)
+   120 code unauthenticated
+   360 install id not stored on mN
+   360 machine_identity rows of mN unchanged
+   360 machine_seq of mN unchanged
+   120 no PEM text in the answer
+   120 no machine.joined audit line on mN
+   120 status 401
+   360 stored machine rows of mN unchanged
+   240 token table of mN unchanged
+part L: 166 pass, 175 fail
+  FAIL worker expired: nca join exits non-zero | exit 0 in 1.48 s via m2
+  FAIL worker expired: error code unauthenticated | None: {"machine": "0000000000000004"}
+  FAIL worker expired: the fourth machine is not enrolled (status) | True
+  FAIL worker expired: it holds no machine id, CA or certificate (identity rows ['admin_sans', 'advertise', | 
+  FAIL worker expired: API machines unchanged | 4 machines, was 3
+  FAIL worker expired: events API unchanged (count, last id) | (8, 8) was (6, 6)
+  FAIL worker expired: no machine.joined event added (API) | 4 was 3
+  FAIL worker expired: stored machine rows of m1 unchanged | 4 rows, was 3
+  FAIL worker expired: machine_seq of m1 unchanged | 4 was 3
+  FAIL worker expired: machine_identity rows of m1 unchanged | 4 was 3
+  FAIL worker expired: install id not stored on m1 | 
+  FAIL worker expired: token table of m1 unchanged | was 003143c50ea8|join-control-plane|1797802582834|0|join-as-cont
+  FAIL worker expired: stored events of m1 unchanged | 8|8 was 6|6
+  FAIL worker expired: no machine.joined stored event on m1 | 4 was 3
+  FAIL worker expired: stored machine rows of m2 unchanged | 4 rows, was 3
+  FAIL worker expired: machine_seq of m2 unchanged | 4 was 3
+  FAIL worker expired: machine_identity rows of m2 unchanged | 4 was 3
+  FAIL worker expired: install id not stored on m2 | 
+  FAIL worker expired: token table of m2 unchanged | was 003143c50ea8|join-control-plane|1797802582834|0|join-as-cont
+  FAIL worker expired: stored events of m2 unchanged | 8|8 was 6|6
+  FAIL worker expired: no machine.joined stored event on m2 | 4 was 3
+  FAIL worker expired: no machine.joined audit line on m2 | 56 was 55
+  FAIL worker expired: stored machine rows of m3 unchanged | 4 rows, was 3
+  FAIL worker expired: machine_seq of m3 unchanged | 4 was 3
+  FAIL worker expired: machine_identity rows of m3 unchanged | 4 was 3
+  FAIL worker expired: install id not stored on m3 | 
+  FAIL worker expired: token table of m3 unchanged | was 003143c50ea8|join-control-plane|1797802582834|0|join-as-cont
+  FAIL worker expired: stored events of m3 unchanged | 8|8 was 6|6
+  FAIL worker expired: no machine.joined stored event on m3 | 4 was 3
+  FAIL worker revoked: nca join exits non-zero | exit 0 in 1.47 s via m1
+  FAIL worker revoked: error code unauthenticated | None: {"machine": "0000000000000005"}
+  FAIL worker revoked: the fourth machine is not enrolled (status) | True
+  FAIL worker revoked: it holds no machine id, CA or certificate (identity rows ['admin_sans', 'advertise', | 
+  FAIL worker revoked: API machines unchanged | 5 machines, was 4
+  FAIL worker revoked: events API unchanged (count, last id) | (11, 11) was (8, 8)
+  FAIL worker revoked: no machine.joined event added (API) | 5 was 4
+  FAIL worker revoked: stored machine rows of m1 unchanged | 5 rows, was 4
+  FAIL worker revoked: machine_seq of m1 unchanged | 5 was 4
+  FAIL worker revoked: machine_identity rows of m1 unchanged | 5 was 4
+  FAIL worker revoked: install id not stored on m1 | 
+  FAIL worker revoked: token table of m1 unchanged | was 003143c50ea8|join-control-plane|1797802582834|0|join-as-cont
+  FAIL worker revoked: stored events of m1 unchanged | 11|11 was 8|8
+  FAIL worker revoked: no machine.joined stored event on m1 | 5 was 4
+  FAIL worker revoked: no machine.joined audit line on m1 | 81 was 80
+  FAIL worker revoked: stored machine rows of m2 unchanged | 5 rows, was 4
+  FAIL worker revoked: machine_seq of m2 unchanged | 5 was 4
+  FAIL worker revoked: machine_identity rows of m2 unchanged | 5 was 4
+  FAIL worker revoked: install id not stored on m2 | 
+  FAIL worker revoked: token table of m2 unchanged | was 003143c50ea8|join-control-plane|1797802582834|0|join-as-cont
+  FAIL worker revoked: stored events of m2 unchanged | 11|11 was 8|8
+  FAIL worker revoked: no machine.joined stored event on m2 | 5 was 4
+  FAIL worker revoked: stored machine rows of m3 unchanged | 5 rows, was 4
+  FAIL worker revoked: machine_seq of m3 unchanged | 5 was 4
+  FAIL worker revoked: machine_identity rows of m3 unchanged | 5 was 4
+  FAIL worker revoked: install id not stored on m3 | 
+  FAIL worker revoked: token table of m3 unchanged | was 003143c50ea8|join-control-plane|1797802582834|0|join-as-cont
+  FAIL worker revoked: stored events of m3 unchanged | 11|11 was 8|8
+  FAIL worker revoked: no machine.joined stored event on m3 | 5 was 4
+  FAIL control: four active machines after the join | 
+  FAIL m4 no longer listed | 
+  FAIL worker exhausted: nca join exits non-zero | exit 0 in 1.5 s via m2
+  FAIL worker exhausted: error code unauthenticated | None: {"machine": "0000000000000007"}
+  FAIL worker exhausted: the fourth machine is not enrolled (status) | True
+  FAIL worker exhausted: it holds no machine id, CA or certificate (identity rows ['admin_sans', 'advertise | 
+  FAIL worker exhausted: API machines unchanged | 6 machines, was 5
+  FAIL worker exhausted: events API unchanged (count, last id) | (19, 19) was (17, 17)
+  FAIL worker exhausted: no machine.joined event added (API) | 7 was 6
+  FAIL worker exhausted: stored machine rows of m1 unchanged | 6 rows, was 5
+  FAIL worker exhausted: machine_seq of m1 unchanged | 7 was 6
+  FAIL worker exhausted: machine_identity rows of m1 unchanged | 6 was 5
+  FAIL worker exhausted: install id not stored on m1 | 
+  FAIL worker exhausted: stored events of m1 unchanged | 19|19 was 17|17
+  FAIL worker exhausted: no machine.joined stored event on m1 | 7 was 6
+  FAIL worker exhausted: stored machine rows of m2 unchanged | 6 rows, was 5
+  FAIL worker exhausted: machine_seq of m2 unchanged | 7 was 6
+  FAIL worker exhausted: machine_identity rows of m2 unchanged | 6 was 5
+  FAIL worker exhausted: install id not stored on m2 | 
+  FAIL worker exhausted: stored events of m2 unchanged | 19|19 was 17|17
+  FAIL worker exhausted: no machine.joined stored event on m2 | 7 was 6
+  FAIL worker exhausted: no machine.joined audit line on m2 | 57 was 56
+  FAIL worker exhausted: stored machine rows of m3 unchanged | 6 rows, was 5
+  FAIL worker exhausted: machine_seq of m3 unchanged | 7 was 6
+  FAIL worker exhausted: machine_identity rows of m3 unchanged | 6 was 5
+  FAIL worker exhausted: install id not stored on m3 | 
+  FAIL worker exhausted: stored events of m3 unchanged | 19|19 was 17|17
+  FAIL worker exhausted: no machine.joined stored event on m3 | 7 was 6
+  FAIL controller expired: nca join exits non-zero | exit 0 in 1.53 s via m3
+  FAIL controller expired: error code unauthenticated | None: {"machine": "0000000000000008"}
+  FAIL controller expired: the fourth machine is not enrolled (status) | True
+  FAIL controller expired: it holds no machine id, CA or certificate (identity rows ['admin_sans', 'adverti | 
+  FAIL controller expired: API machines unchanged | 7 machines, was 6
+  FAIL controller expired: events API unchanged (count, last id) | (22, 22) was (19, 19)
+  FAIL controller expired: no machine.joined event added (API) | 8 was 7
+  FAIL controller expired: stored machine rows of m1 unchanged | 7 rows, was 6
+  FAIL controller expired: machine_seq of m1 unchanged | 8 was 7
+  FAIL controller expired: machine_identity rows of m1 unchanged | 7 was 6
+  FAIL controller expired: install id not stored on m1 | 
+  FAIL controller expired: token table of m1 unchanged | was 003143c50ea8|join-control-plane|1797802582834|0|join-as-cont
+  FAIL controller expired: stored events of m1 unchanged | 22|22 was 19|19
+  FAIL controller expired: no machine.joined stored event on m1 | 8 was 7
+  FAIL controller expired: stored machine rows of m2 unchanged | 7 rows, was 6
+  FAIL controller expired: machine_seq of m2 unchanged | 8 was 7
+  FAIL controller expired: machine_identity rows of m2 unchanged | 7 was 6
+  FAIL controller expired: install id not stored on m2 | 
+  FAIL controller expired: token table of m2 unchanged | was 003143c50ea8|join-control-plane|1797802582834|0|join-as-cont
+  FAIL controller expired: stored events of m2 unchanged | 22|22 was 19|19
+  FAIL controller expired: no machine.joined stored event on m2 | 8 was 7
+  FAIL controller expired: stored machine rows of m3 unchanged | 7 rows, was 6
+  FAIL controller expired: machine_seq of m3 unchanged | 8 was 7
+  FAIL controller expired: machine_identity rows of m3 unchanged | 7 was 6
+  FAIL controller expired: install id not stored on m3 | 
+  FAIL controller expired: token table of m3 unchanged | was 003143c50ea8|join-control-plane|1797802582834|0|join-as-cont
+  FAIL controller expired: stored events of m3 unchanged | 22|22 was 19|19
+  FAIL controller expired: no machine.joined stored event on m3 | 8 was 7
+  FAIL controller expired: no machine.joined audit line on m3 | 49 was 48
+  FAIL controller revoked: nca join exits non-zero | exit 0 in 1.51 s via m1
+  FAIL controller revoked: error code unauthenticated | None: {"machine": "0000000000000009"}
+  FAIL controller revoked: the fourth machine is not enrolled (status) | True
+  FAIL controller revoked: it holds no machine id, CA or certificate (identity rows ['admin_sans', 'adverti | 
+  FAIL controller revoked: API machines unchanged | 8 machines, was 7
+  FAIL controller revoked: events API unchanged (count, last id) | (24, 24) was (22, 22)
+  FAIL controller revoked: no machine.joined event added (API) | 9 was 8
+  FAIL controller revoked: stored machine rows of m1 unchanged | 8 rows, was 7
+  FAIL controller revoked: machine_seq of m1 unchanged | 9 was 8
+  FAIL controller revoked: machine_identity rows of m1 unchanged | 8 was 7
+  FAIL controller revoked: install id not stored on m1 | 
+  FAIL controller revoked: token table of m1 unchanged | was 003143c50ea8|join-control-plane|1797802582834|0|join-as-cont
+  FAIL controller revoked: stored events of m1 unchanged | 24|24 was 22|22
+  FAIL controller revoked: no machine.joined stored event on m1 | 9 was 8
+  FAIL controller revoked: no machine.joined audit line on m1 | 82 was 81
+  FAIL controller revoked: stored machine rows of m2 unchanged | 8 rows, was 7
+  FAIL controller revoked: machine_seq of m2 unchanged | 9 was 8
+  FAIL controller revoked: machine_identity rows of m2 unchanged | 8 was 7
+  FAIL controller revoked: install id not stored on m2 | 
+  FAIL controller revoked: token table of m2 unchanged | was 003143c50ea8|join-control-plane|1797802582834|0|join-as-cont
+  FAIL controller revoked: stored events of m2 unchanged | 24|24 was 22|22
+  FAIL controller revoked: no machine.joined stored event on m2 | 9 was 8
+  FAIL controller revoked: stored machine rows of m3 unchanged | 8 rows, was 7
+  FAIL controller revoked: machine_seq of m3 unchanged | 9 was 8
+  FAIL controller revoked: machine_identity rows of m3 unchanged | 8 was 7
+  FAIL controller revoked: install id not stored on m3 | 
+  FAIL controller revoked: token table of m3 unchanged | was 003143c50ea8|join-control-plane|1797802582834|0|join-as-cont
+  FAIL controller revoked: stored events of m3 unchanged | 24|24 was 22|22
+  FAIL controller revoked: no machine.joined stored event on m3 | 9 was 8
+  FAIL controller malformed: API machines unchanged | 8 machines, was 8
+  FAIL controller malformed: events API unchanged (count, last id) | (25, 25) was (24, 24)
+  FAIL controller malformed: stored events of m1 unchanged | 25|25 was 24|24
+  FAIL controller malformed: stored events of m2 unchanged | 25|25 was 24|24
+  FAIL controller malformed: stored events of m3 unchanged | 25|25 was 24|24
+  FAIL controller exhausted: nca join exits non-zero | exit 0 in 1.49 s via m1
+  FAIL controller exhausted: error code unauthenticated | None: {"machine": "000000000000000a"}
+  FAIL controller exhausted: the fourth machine is not enrolled (status) | True
+  FAIL controller exhausted: it holds no machine id, CA or certificate (identity rows ['admin_sans', 'adver | 
+  FAIL controller exhausted: API machines unchanged | 9 machines, was 8
+  FAIL controller exhausted: events API unchanged (count, last id) | (27, 27) was (25, 25)
+  FAIL controller exhausted: no machine.joined event added (API) | 10 was 9
+  FAIL controller exhausted: stored machine rows of m1 unchanged | 9 rows, was 8
+  FAIL controller exhausted: machine_seq of m1 unchanged | 10 was 9
+  FAIL controller exhausted: machine_identity rows of m1 unchanged | 9 was 8
+  FAIL controller exhausted: install id not stored on m1 | 
+  FAIL controller exhausted: stored events of m1 unchanged | 27|27 was 25|25
+  FAIL controller exhausted: no machine.joined stored event on m1 | 10 was 9
+  FAIL controller exhausted: no machine.joined audit line on m1 | 83 was 82
+  FAIL controller exhausted: stored machine rows of m2 unchanged | 9 rows, was 8
+  FAIL controller exhausted: machine_seq of m2 unchanged | 10 was 9
+  FAIL controller exhausted: machine_identity rows of m2 unchanged | 9 was 8
+  FAIL controller exhausted: install id not stored on m2 | 
+  FAIL controller exhausted: stored events of m2 unchanged | 27|27 was 25|25
+  FAIL controller exhausted: no machine.joined stored event on m2 | 10 was 9
+  FAIL controller exhausted: stored machine rows of m3 unchanged | 9 rows, was 8
+  FAIL controller exhausted: machine_seq of m3 unchanged | 10 was 9
+  FAIL controller exhausted: machine_identity rows of m3 unchanged | 9 was 8
+  FAIL controller exhausted: install id not stored on m3 | 
+  FAIL controller exhausted: stored events of m3 unchanged | 27|27 was 25|25
+  FAIL controller exhausted: no machine.joined stored event on m3 | 10 was 9
+exceptions: 0
+answers in the seeds (role, case, status, code): count
+   ('controller', 'exhausted', '200', 'None') 20
+   ('controller', 'expired', '200', 'None') 20
+   ('controller', 'malformed', '401', 'unauthenticated') 20
+   ('controller', 'revoked', '200', 'None') 20
+   ('controller', 'unknown', '401', 'unauthenticated') 20
+   ('worker', 'exhausted', '200', 'None') 20
+   ('worker', 'expired', '200', 'None') 20
+   ('worker', 'malformed', '401', 'unauthenticated') 20
+   ('worker', 'revoked', '200', 'None') 20
+   ('worker', 'unknown', '401', 'unauthenticated') 20

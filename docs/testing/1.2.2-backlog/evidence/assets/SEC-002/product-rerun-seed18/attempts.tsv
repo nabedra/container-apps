@@ -1,0 +1,10 @@
+S	18	worker-exhausted	worker	exhausted	m2	m1	False	401	unauthenticated	join token has no uses left	None	0.005	84b300adad6f	None	c9843faa-c32f-4525-acc1-0a6c85a8bb9b	17.89 31.93 30.68 7/2691 2906914
+S	18	worker-revoked	worker	revoked	m1	m1	True	401	unauthenticated	unknown or revoked token	None	0.005	f7b645c3ee80	None	cfa2f9f4-f1ab-4893-b796-ef6eddae9b60	17.58 31.63 30.59 4/2719 2909609
+S	18	worker-expired	worker	expired	m2	m1	False	401	unauthenticated	join token expired	1000	0.006	c848ab2d8489	None	bc1d8977-3341-4de7-bcc6-08422b456d91	15.64 30.76 30.31 7/2627 2911076
+S	18	worker-unknown	worker	unknown	m3	m1	False	401	unauthenticated	unknown or revoked token	None	0.006	6f6980ac7cb8	unissued	24be611a-5c50-4e27-b3ae-16daae108183	14.71 30.31 30.17 3/2636 2911598
+S	18	worker-malformed	worker	malformed	m2	m1	False	401	unauthenticated	malformed token	None	0.004	None	malformed-2	4d296070-9c7d-45ef-9897-c3e5baf0d636	14.71 30.31 30.17 7/2635 2912190
+S	18	controller-revoked	controller	revoked	m3	m1	False	401	unauthenticated	unknown or revoked token	None	0.004	a9ce8fbc34c1	None	41e24ff2-c535-4a82-9b66-de43c4c76f20	14.17 29.94 30.05 5/2649 2912819
+S	18	controller-unknown	controller	unknown	m1	m1	True	401	unauthenticated	unknown or revoked token	None	0.003	cffd4755b9f1	unissued	dfe6ad69-1367-453a-b580-16c5380dc384	14.17 29.94 30.05 2/2649 2913142
+S	18	controller-exhausted	controller	exhausted	m2	m1	False	401	unauthenticated	join token has no uses left	None	0.004	06d73f378ccb	None	50bcbd67-f331-4391-8738-effde30c2372	13.28 29.49 29.91 7/2642 2913882
+S	18	controller-expired	controller	expired	m1	m1	True	401	unauthenticated	join token expired	1000	0.004	d66348a0132d	None	17f11471-b8fb-4283-b9d7-7ba0c2630285	11.85 28.65 29.63 10/2625 2914879
+S	18	controller-malformed	controller	malformed	m3	m1	False	401	unauthenticated	malformed token	None	0.004	None	malformed-2	a38f9102-ecd7-4a42-89f9-e701dca2e154	11.85 28.65 29.63 2/2664 2915498
