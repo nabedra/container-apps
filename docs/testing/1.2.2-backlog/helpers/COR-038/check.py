@@ -47,6 +47,8 @@ OUT = sys.argv[1]
 ARGS = sys.argv[2:]
 BATCHES = int(ARGS[ARGS.index("--batches") + 1]) if "--batches" in ARGS else 5
 BUDGET_MIN = float(ARGS[ARGS.index("--budget-min") + 1]) if "--budget-min" in ARGS else 45.0
+FIRST_BATCH = int(ARGS[ARGS.index("--first-batch") + 1]) if "--first-batch" in ARGS else 0  # continue a run: batches before it are skipped
+SKIP_DIRECTED = "--skip-directed" in ARGS  # continue a run: the directed part of the first run is not repeated
 SMOKE = "--smoke" in ARGS  # harness shake-down only: 3 apps, 3 rounds, shorter directed plan; never used as evidence
 MACHINES = ["m1", "m2", "m3", "m4"]
 ENDPOINTS = ["m2", "m4", "m1"]
@@ -762,34 +764,35 @@ def main():
                                      "batch_size": BATCH_SIZE, "max_seeds": MAX_SEEDS}}
     start_event_logs()
     time.sleep(2)
-    web = AppRun("web")
-    try:
-        directed_web(web)
-        directed_rollouts(web)
-    except Exception as e:  # noqa: BLE001
-        import traceback
-        traceback.print_exc()
-        check("directed web part ran to its end", False, error=f"{type(e).__name__}: {e}")
-    save()
-    lv = None
-    try:
-        lv = directed_liveness()
-    except Exception as e:  # noqa: BLE001
-        import traceback
-        traceback.print_exc()
-        check("directed liveness part ran to its end", False, error=f"{type(e).__name__}: {e}")
-    save()
-    remove_apps([a for a in (web, lv) if a is not None])
+    web = lv = None
+    if not SKIP_DIRECTED:
+        web = AppRun("web")
+        try:
+            directed_web(web)
+            directed_rollouts(web)
+        except Exception as e:  # noqa: BLE001
+            import traceback
+            traceback.print_exc()
+            check("directed web part ran to its end", False, error=f"{type(e).__name__}: {e}")
+        save()
+        try:
+            lv = directed_liveness()
+        except Exception as e:  # noqa: BLE001
+            import traceback
+            traceback.print_exc()
+            check("directed liveness part ran to its end", False, error=f"{type(e).__name__}: {e}")
+        save()
+        remove_apps([a for a in (web, lv) if a is not None])
     seq_start = time.monotonic()
-    seeds_run, batch_times = 0, []
+    seeds_run, batch_times = FIRST_BATCH * BATCH_SIZE, []  # seeds_run counts the seeds of the skipped batches too
     all_runs = []
-    for b in range(BATCHES):
+    for b in range(FIRST_BATCH, BATCHES):
         first = seeds_run + 1
         if first > MAX_SEEDS:
             break
         elapsed = (time.monotonic() - seq_start) / 60.0
         est = batch_times[-1] if batch_times else 0.0
-        if b > 0 and elapsed + est > BUDGET_MIN:
+        if b > FIRST_BATCH and elapsed + est > BUDGET_MIN:
             note("budget reached", elapsed_min=round(elapsed, 1), last_batch_min=round(est, 1))
             break
         t = time.monotonic()

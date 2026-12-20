@@ -1,0 +1,8 @@
+1. SIGTERM (kill signal 15) to die, per group of apps
+  sequences: containers 1281, median 2.06 s, p90 4.47 s, max 11.04 s, over 2 s 659, over 5 s 121
+  exit codes at die: {'0': 1281}; containers with a SIGKILL event: 0 of 1354 labelled containers
+
+2. Rounds over the bound of the record: events of the app's containers, seconds after the end of the last deploy call
+  0 rounds
+
+3. First stops of web (wall clock, machine, slot): []
