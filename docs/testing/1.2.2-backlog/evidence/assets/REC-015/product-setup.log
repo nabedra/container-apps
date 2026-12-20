@@ -1,0 +1,6 @@
+10:21:58 LABEL {"err": "", "machine": "m4", "rc": 0}
+10:21:59 LABEL {"err": "", "machine": "m5", "rc": 0}
+10:22:00 UNITS {"cut": "enabled", "events": "active", "journal": "active", "machine": "m4", "sampler": "active"}
+10:22:02 UNITS {"cut": "enabled", "events": "active", "journal": "active", "machine": "m5", "sampler": "active"}
+10:22:03 CONFIG {"machine_reconcile_interval": [{"nanos": 0, "secs": 5}, {"nanos": 0, "secs": 5}, {"nanos": 0, "secs": 5}, {"nanos": 0, "secs": 5}, {"nanos": 0, "secs": 5}], "reschedule_delay": [{"nanos": 0, "secs": 60}, {"nanos": 0, "secs": 60}, {"nanos": 0, "secs": 60}, {"nanos": 0, "secs": 60}, {"nanos": 0, "secs": 60}], "view_poll_timeout": [{"nanos": 0, "secs": 30}, {"nanos": 0, "secs": 30}, {"nanos": 0, "secs": 30}, {"nanos": 0, "secs": 30}, {"nanos": 0, "secs": 30}]}
+10:22:03 CLUSTER {"quorum_available": true, "voter_ids": ["0000000000000001", "0000000000000002", "0000000000000003"]}

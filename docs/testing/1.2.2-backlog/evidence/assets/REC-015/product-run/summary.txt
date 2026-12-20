@@ -1,0 +1,28 @@
+kind (a): 16 rounds, seeds [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31]
+  members: {'m4': 9, 'm5': 7}  reboot by docker restart: 2  stop/change/start: 14
+  pods before the reboot: min 3 max 6
+  app kinds in the base apps: {'N': 13, 'P': 14, 'H': 5}  releases: {None: 9, 'scale_down': 1, 'remove_app': 6}  adds: {None: 5, 'scale_up': 9, 'new_app': 2}
+  worst Ready offset from the daemon's start per round: max (18.36, 23)  sorted [2.31, 3.0, 3.08, 3.27, 3.51, 3.62, 3.78, 4.32, 4.62, 5.09, 6.63, 6.97, 10.92, 15.98, 16.26, 18.36]
+  PRE: 16 true of 16
+  STOPPED: 16 true of 16
+  CACHE: 16 true of 16
+  FOLLOW: 23 true of 23
+  load average (1 min) at the start of a round: min 17.53 max 115.36
+  end state (API ready, one container each) reached after the daemon's start (s): max 22.9  sorted [5.4, 5.7, 7.0, 7.0, 7.0, 7.3, 7.5, 7.5, 8.4, 8.9, 10.8, 10.8, 14.9, 21.9, 22.0, 22.9]
+  released instances started from the cache after the boot (a): []
+kind (b): 16 rounds, seeds [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32]
+  members: {'m4': 8, 'm5': 8}  reboot by docker restart: 0  stop/change/start: 16
+  pods before the reboot: min 3 max 7
+  app kinds in the base apps: {'P': 13, 'N': 8, 'H': 11}  releases: {None: 4, 'scale_down': 5, 'remove_app': 7}  adds: {None: 5, 'scale_up': 6, 'new_app': 5}
+  worst Ready offset from the daemon's start per round: max (34.87, 12)  sorted [2.59, 4.01, 4.46, 4.5, 4.58, 5.73, 6.17, 6.49, 6.61, 7.16, 7.2, 8.65, 8.72, 13.96, 14.03, 34.87]
+  PRE: 16 true of 16
+  STOPPED: 16 true of 16
+  CUT: 1 true of 16
+  CACHE: 16 true of 16
+  VIEW: 16 true of 16
+  FOLLOW: 28 true of 28
+  load average (1 min) at the start of a round: min 18.7 max 93.65
+  cut held from the daemon's start to the lift (s): min 51.3 max 67.5
+  the daemon's own Ready report of the last instance (s after its start): sorted [15.85, 15.95, 16.02, 16.23, 28.23, 28.71, 29.08, 29.08, 29.59, 30.72, 30.79, 31.02, 31.74, 31.87, 32.38, 57.66]
+  CUT as written in the expectation, recomputed from the saved values: 16 true of 16; curl exit 28 in 96 of 96 probes; smallest DROP counter 31; cut applied before the daemon's start by 1.45 to 5.46 s
+  stored view read before the reboot: {'machine_is_member': 16, 'cursor_column_equals_body': 16, 'leader_is_voter': 16, 'voters_listed': 16} of 16

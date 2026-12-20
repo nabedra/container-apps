@@ -1,0 +1,127 @@
+{
+ "cache_instances": [
+  "nca-r91a-main-0-g4",
+  "nca-r91a-main-1-g4",
+  "nca-r91b-main-0-g4",
+  "nca-r91b-main-1-g4"
+ ],
+ "daemon_start": 1797762195.169979,
+ "deploy_s": 3.3,
+ "end_detail": {
+  "api": {
+   "r91a": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ],
+    [
+     1,
+     true,
+     "0000000000000004"
+    ]
+   ],
+   "r91c": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ],
+    [
+     1,
+     true,
+     "0000000000000004"
+    ]
+   ]
+  },
+  "slots": {
+   "r91a/0": [
+    "running"
+   ],
+   "r91a/1": [
+    "running"
+   ],
+   "r91c/0": [
+    "running"
+   ],
+   "r91c/1": [
+    "running"
+   ]
+  }
+ },
+ "load_end": [
+  "34.17",
+  "30.01",
+  "20.80"
+ ],
+ "load_start": [
+  "20.40",
+  "27.64",
+  "19.63"
+ ],
+ "ops": [
+  {
+   "ok": true,
+   "op": {
+    "app": "r91b",
+    "op": "remove"
+   },
+   "seconds": 0.05
+  },
+  {
+   "ok": true,
+   "op": {
+    "app": "r91c",
+    "kind": "H",
+    "op": "new",
+    "scale": 2
+   },
+   "seconds": 0.11
+  }
+ ],
+ "plan": {
+  "add": "new_app",
+  "apps": [
+   {
+    "id": "r91a",
+    "kind": "H",
+    "scale": 2
+   },
+   {
+    "id": "r91b",
+    "kind": "P",
+    "scale": 2
+   }
+  ],
+  "member": "m4",
+  "mode": "a",
+  "ops": [
+   {
+    "app": "r91b",
+    "op": "remove"
+   },
+   {
+    "app": "r91c",
+    "kind": "H",
+    "op": "new",
+    "scale": 2
+   }
+  ],
+  "release": "remove_app",
+  "seed": 902
+ },
+ "split": true,
+ "t_alive": 1797762195.4485028,
+ "t_boot_cmd_returned": 1797762192.3793955,
+ "t_cmd": 1797762178.6632154,
+ "t_end": 1797762206.684744,
+ "t_end_state": 1797762202.7309964,
+ "t_start": 1797762164.7421203,
+ "t_stopped": 1797762191.6858528,
+ "view_post": {
+  "body_sha": "5673446162636758",
+  "confirmed_at": 1797762201530,
+  "cursor": 506,
+  "endpoints_sha": "fcd0afcf61acfc88"
+ }
+}

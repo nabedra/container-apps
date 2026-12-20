@@ -1,0 +1,380 @@
+[
+ {
+  "api": {
+   "r90a": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ],
+    [
+     1,
+     true,
+     "0000000000000004"
+    ],
+    [
+     2,
+     true,
+     "0000000000000004"
+    ],
+    [
+     3,
+     true,
+     "0000000000000004"
+    ]
+   ],
+   "r90b": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ],
+    [
+     1,
+     true,
+     "0000000000000004"
+    ],
+    [
+     2,
+     true,
+     "0000000000000004"
+    ]
+   ]
+  },
+  "check": "PRE: docker ps on M lists the round's containers running (at least 3, one per instance), the API lists every pod ready on M, the stored view's Active allocations are exactly those instances",
+  "docker_ps": [
+   "running nca-r90b-main-2-g4",
+   "running nca-r90b-main-0-g4",
+   "running nca-r90b-main-1-g4",
+   "running nca-r90a-main-3-g4",
+   "running nca-r90a-main-1-g4",
+   "running nca-r90a-main-2-g4",
+   "running nca-r90a-main-0-g4"
+  ],
+  "n_running": 7,
+  "ok": true,
+  "seed": 901,
+  "view_body_sha": "b2b6bcd59856e2e4",
+  "view_cursor": 438,
+  "view_endpoints_sha": "332dfcb1314fae45"
+ },
+ {
+  "check": "STOPPED: after the reboot every container of PRE is exited in the first sample before the daemon started (FinishedAt inside the reboot), none running in any sample before the daemon's start",
+  "finished_inside_reboot": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "first_sample_at": -0.08,
+  "first_sample_states": [
+   [
+    "nca-r90a-main-0-g4",
+    "exited"
+   ],
+   [
+    "nca-r90a-main-1-g4",
+    "exited"
+   ],
+   [
+    "nca-r90a-main-2-g4",
+    "exited"
+   ],
+   [
+    "nca-r90a-main-3-g4",
+    "exited"
+   ],
+   [
+    "nca-r90b-main-0-g4",
+    "exited"
+   ],
+   [
+    "nca-r90b-main-1-g4",
+    "exited"
+   ],
+   [
+    "nca-r90b-main-2-g4",
+    "exited"
+   ]
+  ],
+  "ok": true,
+  "running_samples_before_daemon": 0,
+  "samples_before_daemon": 1,
+  "seed": 901
+ },
+ {
+  "added": 0,
+  "check": "CACHE (a): every instance in both the cached and the current view is Ready within BOUND_CACHE (1000.0 s) of the daemon's start, every added one within BOUND_FOLLOW (1000.0 s), one container each",
+  "kept": 7,
+  "max_containers_per_slot": 1,
+  "missing_added": [],
+  "missing_kept": [],
+  "ok": true,
+  "ready_offsets_s": {
+   "r90a/0": 1.13,
+   "r90a/1": 3.02,
+   "r90a/2": 3.02,
+   "r90a/3": 4.56,
+   "r90b/0": 4.56,
+   "r90b/1": 6.19,
+   "r90b/2": 6.19
+  },
+  "released_started_from_cache_after_boot": [],
+  "seed": 901,
+  "worst_added_s": 0,
+  "worst_kept_s": 6.19
+ },
+ {
+  "added": [],
+  "added_ready_after_s": {},
+  "added_worst_s": 0,
+  "check": "FOLLOW: released instances' containers are all gone (stopped and removed), added ones Ready, within BOUND_FOLLOW (1000.0 s) of the daemon start; end state is one running container per instance of the plan, the API lists them ready on M, the stored view's Active allocations are those instances",
+  "end": {
+   "api": {
+    "r90a": [
+     [
+      0,
+      true,
+      "0000000000000004"
+     ],
+     [
+      1,
+      true,
+      "0000000000000004"
+     ],
+     [
+      2,
+      true,
+      "0000000000000004"
+     ],
+     [
+      3,
+      true,
+      "0000000000000004"
+     ]
+    ],
+    "r90b": [
+     [
+      0,
+      true,
+      "0000000000000004"
+     ],
+     [
+      1,
+      true,
+      "0000000000000004"
+     ],
+     [
+      2,
+      true,
+      "0000000000000004"
+     ]
+    ]
+   },
+   "slots": {
+    "r90a/0": [
+     "running"
+    ],
+    "r90a/1": [
+     "running"
+    ],
+    "r90a/2": [
+     "running"
+    ],
+    "r90a/3": [
+     "running"
+    ],
+    "r90b/0": [
+     "running"
+    ],
+    "r90b/1": [
+     "running"
+    ],
+    "r90b/2": [
+     "running"
+    ]
+   }
+  },
+  "end_state_reached_s": 8.7,
+  "ok": true,
+  "released": [],
+  "released_gone_after_s": 0.0,
+  "seed": 901,
+  "view_after": 460,
+  "view_after_active_equals_plan": true,
+  "view_before": 438
+ },
+ {
+  "api": {
+   "r91a": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ],
+    [
+     1,
+     true,
+     "0000000000000004"
+    ]
+   ],
+   "r91b": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ],
+    [
+     1,
+     true,
+     "0000000000000004"
+    ]
+   ]
+  },
+  "check": "PRE: docker ps on M lists the round's containers running (at least 3, one per instance), the API lists every pod ready on M, the stored view's Active allocations are exactly those instances",
+  "docker_ps": [
+   "running nca-r91a-main-1-g4",
+   "running nca-r91a-main-0-g4",
+   "running nca-r91b-main-1-g4",
+   "running nca-r91b-main-0-g4"
+  ],
+  "n_running": 4,
+  "ok": true,
+  "seed": 902,
+  "view_body_sha": "097a6ee30e2c6e85",
+  "view_cursor": 483,
+  "view_endpoints_sha": "1181a26769bcb469"
+ },
+ {
+  "check": "STOPPED: after the reboot every container of PRE is exited in the first sample before the daemon started (FinishedAt inside the reboot), none running in any sample before the daemon's start",
+  "finished_inside_reboot": [
+   true,
+   true,
+   true,
+   true
+  ],
+  "first_sample_at": -0.16,
+  "first_sample_states": [
+   [
+    "nca-r91a-main-0-g4",
+    "exited"
+   ],
+   [
+    "nca-r91a-main-1-g4",
+    "exited"
+   ],
+   [
+    "nca-r91b-main-0-g4",
+    "exited"
+   ],
+   [
+    "nca-r91b-main-1-g4",
+    "exited"
+   ]
+  ],
+  "ok": true,
+  "running_samples_before_daemon": 0,
+  "samples_before_daemon": 1,
+  "seed": 902
+ },
+ {
+  "added": 2,
+  "check": "CACHE (a): every instance in both the cached and the current view is Ready within BOUND_CACHE (1000.0 s) of the daemon's start, every added one within BOUND_FOLLOW (1000.0 s), one container each",
+  "kept": 2,
+  "max_containers_per_slot": 1,
+  "missing_added": [],
+  "missing_kept": [],
+  "ok": true,
+  "ready_offsets_s": {
+   "r91a/0": 2.5,
+   "r91a/1": 2.5,
+   "r91c/0": 5.48,
+   "r91c/1": 5.48
+  },
+  "released_started_from_cache_after_boot": [],
+  "seed": 902,
+  "worst_added_s": 5.48,
+  "worst_kept_s": 2.5
+ },
+ {
+  "added": [
+   "r91c/0",
+   "r91c/1"
+  ],
+  "added_ready_after_s": {
+   "r91c/0": 5.48,
+   "r91c/1": 5.48
+  },
+  "added_worst_s": 5.48,
+  "check": "FOLLOW: released instances' containers are all gone (stopped and removed), added ones Ready, within BOUND_FOLLOW (1000.0 s) of the daemon start; end state is one running container per instance of the plan, the API lists them ready on M, the stored view's Active allocations are those instances",
+  "end": {
+   "api": {
+    "r91a": [
+     [
+      0,
+      true,
+      "0000000000000004"
+     ],
+     [
+      1,
+      true,
+      "0000000000000004"
+     ]
+    ],
+    "r91c": [
+     [
+      0,
+      true,
+      "0000000000000004"
+     ],
+     [
+      1,
+      true,
+      "0000000000000004"
+     ]
+    ]
+   },
+   "slots": {
+    "r91a/0": [
+     "running"
+    ],
+    "r91a/1": [
+     "running"
+    ],
+    "r91c/0": [
+     "running"
+    ],
+    "r91c/1": [
+     "running"
+    ]
+   }
+  },
+  "end_state_reached_s": 7.6,
+  "ok": true,
+  "released": [
+   "r91b/0",
+   "r91b/1"
+  ],
+  "released_gone_after_s": 2.5,
+  "seed": 902,
+  "view_after": 506,
+  "view_after_active_equals_plan": true,
+  "view_before": 483
+ },
+ {
+  "check": "FOLLOW: every released instance has a destroy event of its container after the daemon's start",
+  "events": {
+   "r91b/0": {
+    "destroy": 2.43
+   },
+   "r91b/1": {
+    "destroy": 2.48
+   }
+  },
+  "ok": true,
+  "seed": 902
+ }
+]
