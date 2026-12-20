@@ -1,0 +1,50 @@
+--- a/daemon/src/api/v2/batch.rs
++++ b/daemon/src/api/v2/batch.rs
+@@ -49,7 +49,27 @@
+     let internal = crate::v3::internal(kind, value.clone())?;
+     if kind == "app" {
+         let spec: wire::App = wire::from_value(&internal)?;
+-        Ok((DeclKind::App, spec.id.clone(), normalize::app(&spec)?))
++        let mut n = normalize::app(&spec)?;
++        // mutant EDGE-015: a collection given empty is a different declaration from one left out
++        let given_empty = [
++            "routes",
++            "volumes",
++            "labels",
++            "env",
++            "files",
++            "requires",
++            "connects_to",
++        ]
++        .iter()
++        .any(|k| match value.get(*k) {
++            Some(Value::Array(a)) => a.is_empty(),
++            Some(Value::Object(o)) => o.is_empty(),
++            _ => false,
++        });
++        if given_empty {
++            n.hash[0] ^= 0xff;
++        }
++        Ok((DeclKind::App, spec.id.clone(), n))
+     } else {
+         let spec: wire::Cron = wire::from_value(&internal)?;
+         Ok((
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -795,7 +795,15 @@
+             };
+             pins.insert(image.clone(), p);
+         }
+-        let hash = effective_hash(&d.declared, &pins);
++        let mut hash = effective_hash(&d.declared, &pins);
++        // mutant EDGE-015: the marker the API node put on the hash of a declaration with an empty collection
++        let plain = ring::digest::digest(
++            &ring::digest::SHA256,
++            &crate::v2::normalize::canonical_bytes(&d.declared),
++        );
++        if d.normalized_hash.as_slice() != plain.as_ref() {
++            hash[0] ^= 0xff;
++        }
+         candidates.push(Candidate {
+             id: d.id.clone(),
+             prefix,

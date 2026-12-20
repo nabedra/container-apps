@@ -1,0 +1,2291 @@
+{
+ "control": false,
+ "expectations": 107,
+ "failed": [],
+ "mode": "multi",
+ "parts": {
+  "A": {
+   "a1": [
+    {
+     "app": "e15-a1-1",
+     "created": {
+      "action": "created",
+      "app_id": null,
+      "changes": [
+       {
+        "action": "create",
+        "diff": {
+         "connects_to": {
+          "after": [],
+          "before": null
+         },
+         "id": {
+          "after": "e15-a1-1",
+          "before": null
+         },
+         "labels": {
+          "after": {},
+          "before": null
+         },
+         "max_runtime": {
+          "after": null,
+          "before": null
+         },
+         "pod_spec": {
+          "after": {
+           "command": [
+            "httpd",
+            "-f",
+            "-p",
+            "8080",
+            "-h",
+            "/tmp"
+           ],
+           "cpu": 0.05,
+           "env": {},
+           "files": "[redacted]",
+           "health": null,
+           "image": "172.31.240.29:5000/live/busybox:stable",
+           "max_cpu": null,
+           "max_memory": null,
+           "memory": 16777216,
+           "metrics_port": null,
+           "port": 8080,
+           "requires": {},
+           "stop_timeout": 1000
+          },
+          "before": null
+         },
+         "resolved_images[\"172.31.240.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+         },
+         "scale": {
+          "after": 2,
+          "before": null
+         }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "e15-a1-1"
+       }
+      ],
+      "id": "d-1",
+      "kind": "batch",
+      "resource_id": "app/e15-a1-1",
+      "revision": 1
+     },
+     "first": "m1",
+     "rows": [
+      {
+       "answer": {
+        "action": "unchanged",
+        "app_id": null,
+        "changes": [],
+        "id": "d-2",
+        "kind": "batch",
+        "resource_id": "app/e15-a1-1",
+        "revision": 1
+       },
+       "docker_events_all": 0,
+       "docker_events_app": 0,
+       "label": "A1.1.2 e15-a1-1 all 7 collections empty",
+       "load": "10.05 6.53 4.51",
+       "ms": 884.2,
+       "registry": [
+        26,
+        26
+       ],
+       "via": "m2"
+      }
+     ],
+     "second": "m2"
+    },
+    {
+     "app": "e15-a1-2",
+     "created": {
+      "action": "created",
+      "app_id": null,
+      "changes": [
+       {
+        "action": "create",
+        "diff": {
+         "connects_to": {
+          "after": [],
+          "before": null
+         },
+         "id": {
+          "after": "e15-a1-2",
+          "before": null
+         },
+         "labels": {
+          "after": {},
+          "before": null
+         },
+         "max_runtime": {
+          "after": null,
+          "before": null
+         },
+         "pod_spec": {
+          "after": {
+           "command": [
+            "httpd",
+            "-f",
+            "-p",
+            "8080",
+            "-h",
+            "/tmp"
+           ],
+           "cpu": 0.05,
+           "env": {},
+           "files": "[redacted]",
+           "health": null,
+           "image": "172.31.240.29:5000/live/busybox:stable",
+           "max_cpu": null,
+           "max_memory": null,
+           "memory": 16777216,
+           "metrics_port": null,
+           "port": 8080,
+           "requires": {},
+           "stop_timeout": 1000
+          },
+          "before": null
+         },
+         "resolved_images[\"172.31.240.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+         },
+         "scale": {
+          "after": 2,
+          "before": null
+         }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "e15-a1-2"
+       }
+      ],
+      "id": "d-3",
+      "kind": "batch",
+      "resource_id": "app/e15-a1-2",
+      "revision": 2
+     },
+     "first": "m2",
+     "rows": [
+      {
+       "answer": {
+        "action": "unchanged",
+        "app_id": null,
+        "changes": [],
+        "id": "d-4",
+        "kind": "batch",
+        "resource_id": "app/e15-a1-2",
+        "revision": 2
+       },
+       "docker_events_all": 0,
+       "docker_events_app": 0,
+       "label": "A1.2.2 e15-a1-2 all 7 collections empty",
+       "load": "10.76 6.93 4.68",
+       "ms": 47.9,
+       "registry": [
+        28,
+        28
+       ],
+       "via": "m4"
+      }
+     ],
+     "second": "m4"
+    },
+    {
+     "app": "e15-a1-3",
+     "created": {
+      "action": "created",
+      "app_id": null,
+      "changes": [
+       {
+        "action": "create",
+        "diff": {
+         "connects_to": {
+          "after": [],
+          "before": null
+         },
+         "id": {
+          "after": "e15-a1-3",
+          "before": null
+         },
+         "labels": {
+          "after": {},
+          "before": null
+         },
+         "max_runtime": {
+          "after": null,
+          "before": null
+         },
+         "pod_spec": {
+          "after": {
+           "command": [
+            "httpd",
+            "-f",
+            "-p",
+            "8080",
+            "-h",
+            "/tmp"
+           ],
+           "cpu": 0.05,
+           "env": {},
+           "files": "[redacted]",
+           "health": null,
+           "image": "172.31.240.29:5000/live/busybox:stable",
+           "max_cpu": null,
+           "max_memory": null,
+           "memory": 16777216,
+           "metrics_port": null,
+           "port": 8080,
+           "requires": {},
+           "stop_timeout": 1000
+          },
+          "before": null
+         },
+         "resolved_images[\"172.31.240.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+         },
+         "scale": {
+          "after": 2,
+          "before": null
+         }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "e15-a1-3"
+       }
+      ],
+      "id": "d-5",
+      "kind": "batch",
+      "resource_id": "app/e15-a1-3",
+      "revision": 3
+     },
+     "first": "m4",
+     "rows": [
+      {
+       "answer": {
+        "action": "unchanged",
+        "app_id": null,
+        "changes": [],
+        "id": "d-6",
+        "kind": "batch",
+        "resource_id": "app/e15-a1-3",
+        "revision": 3
+       },
+       "docker_events_all": 0,
+       "docker_events_app": 0,
+       "label": "A1.3.2 e15-a1-3 all 7 collections empty",
+       "load": "14.71 8.20 5.16",
+       "ms": 48.0,
+       "registry": [
+        30,
+        30
+       ],
+       "via": "m1"
+      }
+     ],
+     "second": "m1"
+    }
+   ],
+   "a2": [
+    {
+     "app": "e15-a2-1",
+     "created": {
+      "action": "created",
+      "app_id": null,
+      "changes": [
+       {
+        "action": "create",
+        "diff": {
+         "connects_to": {
+          "after": [],
+          "before": null
+         },
+         "id": {
+          "after": "e15-a2-1",
+          "before": null
+         },
+         "labels": {
+          "after": {},
+          "before": null
+         },
+         "max_runtime": {
+          "after": null,
+          "before": null
+         },
+         "pod_spec": {
+          "after": {
+           "command": [
+            "httpd",
+            "-f",
+            "-p",
+            "8080",
+            "-h",
+            "/tmp"
+           ],
+           "cpu": 0.05,
+           "env": {},
+           "files": "[redacted]",
+           "health": null,
+           "image": "172.31.240.29:5000/live/busybox:stable",
+           "max_cpu": null,
+           "max_memory": null,
+           "memory": 16777216,
+           "metrics_port": null,
+           "port": 8080,
+           "requires": {},
+           "stop_timeout": 1000
+          },
+          "before": null
+         },
+         "resolved_images[\"172.31.240.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+         },
+         "scale": {
+          "after": 2,
+          "before": null
+         }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "e15-a2-1"
+       }
+      ],
+      "id": "d-7",
+      "kind": "batch",
+      "resource_id": "app/e15-a2-1",
+      "revision": 4
+     },
+     "first": "m1",
+     "rows": [
+      {
+       "answer": {
+        "action": "unchanged",
+        "app_id": null,
+        "changes": [],
+        "id": "d-8",
+        "kind": "batch",
+        "resource_id": "app/e15-a2-1",
+        "revision": 4
+       },
+       "docker_events_all": 0,
+       "docker_events_app": 0,
+       "label": "A2.1.2 e15-a2-1 omitted after empties",
+       "load": "13.92 8.46 5.32",
+       "ms": 49.8,
+       "registry": [
+        32,
+        32
+       ],
+       "via": "m2"
+      },
+      {
+       "answer": {
+        "action": "unchanged",
+        "app_id": null,
+        "changes": [],
+        "id": "d-9",
+        "kind": "batch",
+        "resource_id": "app/e15-a2-1",
+        "revision": 4
+       },
+       "docker_events_all": 0,
+       "docker_events_app": 0,
+       "label": "A2.1.3 e15-a2-1 empties again",
+       "load": "14.17 8.60 5.38",
+       "ms": 15.5,
+       "registry": [
+        32,
+        32
+       ],
+       "via": "m1"
+      }
+     ],
+     "second": "m2"
+    },
+    {
+     "app": "e15-a2-2",
+     "created": {
+      "action": "created",
+      "app_id": null,
+      "changes": [
+       {
+        "action": "create",
+        "diff": {
+         "connects_to": {
+          "after": [],
+          "before": null
+         },
+         "id": {
+          "after": "e15-a2-2",
+          "before": null
+         },
+         "labels": {
+          "after": {},
+          "before": null
+         },
+         "max_runtime": {
+          "after": null,
+          "before": null
+         },
+         "pod_spec": {
+          "after": {
+           "command": [
+            "httpd",
+            "-f",
+            "-p",
+            "8080",
+            "-h",
+            "/tmp"
+           ],
+           "cpu": 0.05,
+           "env": {},
+           "files": "[redacted]",
+           "health": null,
+           "image": "172.31.240.29:5000/live/busybox:stable",
+           "max_cpu": null,
+           "max_memory": null,
+           "memory": 16777216,
+           "metrics_port": null,
+           "port": 8080,
+           "requires": {},
+           "stop_timeout": 1000
+          },
+          "before": null
+         },
+         "resolved_images[\"172.31.240.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+         },
+         "scale": {
+          "after": 2,
+          "before": null
+         }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "e15-a2-2"
+       }
+      ],
+      "id": "d-10",
+      "kind": "batch",
+      "resource_id": "app/e15-a2-2",
+      "revision": 5
+     },
+     "first": "m2",
+     "rows": [
+      {
+       "answer": {
+        "action": "unchanged",
+        "app_id": null,
+        "changes": [],
+        "id": "d-11",
+        "kind": "batch",
+        "resource_id": "app/e15-a2-2",
+        "revision": 5
+       },
+       "docker_events_all": 0,
+       "docker_events_app": 0,
+       "label": "A2.2.2 e15-a2-2 omitted after empties",
+       "load": "12.25 8.53 5.42",
+       "ms": 131.6,
+       "registry": [
+        34,
+        34
+       ],
+       "via": "m4"
+      },
+      {
+       "answer": {
+        "action": "unchanged",
+        "app_id": null,
+        "changes": [],
+        "id": "d-12",
+        "kind": "batch",
+        "resource_id": "app/e15-a2-2",
+        "revision": 5
+       },
+       "docker_events_all": 0,
+       "docker_events_app": 0,
+       "label": "A2.2.3 e15-a2-2 empties again",
+       "load": "11.67 8.47 5.42",
+       "ms": 45.5,
+       "registry": [
+        34,
+        34
+       ],
+       "via": "m2"
+      }
+     ],
+     "second": "m4"
+    },
+    {
+     "app": "e15-a2-3",
+     "created": {
+      "action": "created",
+      "app_id": null,
+      "changes": [
+       {
+        "action": "create",
+        "diff": {
+         "connects_to": {
+          "after": [],
+          "before": null
+         },
+         "id": {
+          "after": "e15-a2-3",
+          "before": null
+         },
+         "labels": {
+          "after": {},
+          "before": null
+         },
+         "max_runtime": {
+          "after": null,
+          "before": null
+         },
+         "pod_spec": {
+          "after": {
+           "command": [
+            "httpd",
+            "-f",
+            "-p",
+            "8080",
+            "-h",
+            "/tmp"
+           ],
+           "cpu": 0.05,
+           "env": {},
+           "files": "[redacted]",
+           "health": null,
+           "image": "172.31.240.29:5000/live/busybox:stable",
+           "max_cpu": null,
+           "max_memory": null,
+           "memory": 16777216,
+           "metrics_port": null,
+           "port": 8080,
+           "requires": {},
+           "stop_timeout": 1000
+          },
+          "before": null
+         },
+         "resolved_images[\"172.31.240.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+         },
+         "scale": {
+          "after": 2,
+          "before": null
+         }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "e15-a2-3"
+       }
+      ],
+      "id": "d-13",
+      "kind": "batch",
+      "resource_id": "app/e15-a2-3",
+      "revision": 6
+     },
+     "first": "m4",
+     "rows": [
+      {
+       "answer": {
+        "action": "unchanged",
+        "app_id": null,
+        "changes": [],
+        "id": "d-14",
+        "kind": "batch",
+        "resource_id": "app/e15-a2-3",
+        "revision": 6
+       },
+       "docker_events_all": 0,
+       "docker_events_app": 0,
+       "label": "A2.3.2 e15-a2-3 omitted after empties",
+       "load": "11.78 8.68 5.56",
+       "ms": 43.2,
+       "registry": [
+        36,
+        36
+       ],
+       "via": "m1"
+      },
+      {
+       "answer": {
+        "action": "unchanged",
+        "app_id": null,
+        "changes": [],
+        "id": "d-15",
+        "kind": "batch",
+        "resource_id": "app/e15-a2-3",
+        "revision": 6
+       },
+       "docker_events_all": 0,
+       "docker_events_app": 0,
+       "label": "A2.3.3 e15-a2-3 empties again",
+       "load": "11.32 8.64 5.56",
+       "ms": 74.8,
+       "registry": [
+        36,
+        36
+       ],
+       "via": "m4"
+      }
+     ],
+     "second": "m1"
+    }
+   ],
+   "a3": [
+    {
+     "app": "e15-a3-routes",
+     "created": {
+      "action": "created",
+      "app_id": null,
+      "changes": [
+       {
+        "action": "create",
+        "diff": {
+         "connects_to": {
+          "after": [],
+          "before": null
+         },
+         "id": {
+          "after": "e15-a3-routes",
+          "before": null
+         },
+         "labels": {
+          "after": {},
+          "before": null
+         },
+         "max_runtime": {
+          "after": null,
+          "before": null
+         },
+         "pod_spec": {
+          "after": {
+           "command": [
+            "httpd",
+            "-f",
+            "-p",
+            "8080",
+            "-h",
+            "/tmp"
+           ],
+           "cpu": 0.05,
+           "env": {},
+           "files": "[redacted]",
+           "health": null,
+           "image": "172.31.240.29:5000/live/busybox:stable",
+           "max_cpu": null,
+           "max_memory": null,
+           "memory": 16777216,
+           "metrics_port": null,
+           "port": 8080,
+           "requires": {},
+           "stop_timeout": 1000
+          },
+          "before": null
+         },
+         "resolved_images[\"172.31.240.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+         },
+         "scale": {
+          "after": 0,
+          "before": null
+         }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "e15-a3-routes"
+       }
+      ],
+      "id": "d-16",
+      "kind": "batch",
+      "resource_id": "app/e15-a3-routes",
+      "revision": 7
+     },
+     "field": "routes",
+     "second": {
+      "action": "unchanged",
+      "app_id": null,
+      "changes": [],
+      "id": "d-17",
+      "kind": "batch",
+      "resource_id": "app/e15-a3-routes",
+      "revision": 7
+     },
+     "via": [
+      "m2",
+      "m1"
+     ]
+    },
+    {
+     "app": "e15-a3-connectsto",
+     "created": {
+      "action": "created",
+      "app_id": null,
+      "changes": [
+       {
+        "action": "create",
+        "diff": {
+         "connects_to": {
+          "after": [],
+          "before": null
+         },
+         "id": {
+          "after": "e15-a3-connectsto",
+          "before": null
+         },
+         "labels": {
+          "after": {},
+          "before": null
+         },
+         "max_runtime": {
+          "after": null,
+          "before": null
+         },
+         "pod_spec": {
+          "after": {
+           "command": [
+            "httpd",
+            "-f",
+            "-p",
+            "8080",
+            "-h",
+            "/tmp"
+           ],
+           "cpu": 0.05,
+           "env": {},
+           "files": "[redacted]",
+           "health": null,
+           "image": "172.31.240.29:5000/live/busybox:stable",
+           "max_cpu": null,
+           "max_memory": null,
+           "memory": 16777216,
+           "metrics_port": null,
+           "port": 8080,
+           "requires": {},
+           "stop_timeout": 1000
+          },
+          "before": null
+         },
+         "resolved_images[\"172.31.240.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+         },
+         "scale": {
+          "after": 0,
+          "before": null
+         }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "e15-a3-connectsto"
+       }
+      ],
+      "id": "d-18",
+      "kind": "batch",
+      "resource_id": "app/e15-a3-connectsto",
+      "revision": 8
+     },
+     "field": "connects_to",
+     "second": {
+      "action": "unchanged",
+      "app_id": null,
+      "changes": [],
+      "id": "d-19",
+      "kind": "batch",
+      "resource_id": "app/e15-a3-connectsto",
+      "revision": 8
+     },
+     "via": [
+      "m2",
+      "m2"
+     ]
+    },
+    {
+     "app": "e15-a3-volumes",
+     "created": {
+      "action": "created",
+      "app_id": null,
+      "changes": [
+       {
+        "action": "create",
+        "diff": {
+         "connects_to": {
+          "after": [],
+          "before": null
+         },
+         "id": {
+          "after": "e15-a3-volumes",
+          "before": null
+         },
+         "labels": {
+          "after": {},
+          "before": null
+         },
+         "max_runtime": {
+          "after": null,
+          "before": null
+         },
+         "pod_spec": {
+          "after": {
+           "command": [
+            "httpd",
+            "-f",
+            "-p",
+            "8080",
+            "-h",
+            "/tmp"
+           ],
+           "cpu": 0.05,
+           "env": {},
+           "files": "[redacted]",
+           "health": null,
+           "image": "172.31.240.29:5000/live/busybox:stable",
+           "max_cpu": null,
+           "max_memory": null,
+           "memory": 16777216,
+           "metrics_port": null,
+           "port": 8080,
+           "requires": {},
+           "stop_timeout": 1000
+          },
+          "before": null
+         },
+         "resolved_images[\"172.31.240.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+         },
+         "scale": {
+          "after": 0,
+          "before": null
+         }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "e15-a3-volumes"
+       }
+      ],
+      "id": "d-20",
+      "kind": "batch",
+      "resource_id": "app/e15-a3-volumes",
+      "revision": 9
+     },
+     "field": "volumes",
+     "second": {
+      "action": "unchanged",
+      "app_id": null,
+      "changes": [],
+      "id": "d-21",
+      "kind": "batch",
+      "resource_id": "app/e15-a3-volumes",
+      "revision": 9
+     },
+     "via": [
+      "m4",
+      "m4"
+     ]
+    },
+    {
+     "app": "e15-a3-labels",
+     "created": {
+      "action": "created",
+      "app_id": null,
+      "changes": [
+       {
+        "action": "create",
+        "diff": {
+         "connects_to": {
+          "after": [],
+          "before": null
+         },
+         "id": {
+          "after": "e15-a3-labels",
+          "before": null
+         },
+         "labels": {
+          "after": {},
+          "before": null
+         },
+         "max_runtime": {
+          "after": null,
+          "before": null
+         },
+         "pod_spec": {
+          "after": {
+           "command": [
+            "httpd",
+            "-f",
+            "-p",
+            "8080",
+            "-h",
+            "/tmp"
+           ],
+           "cpu": 0.05,
+           "env": {},
+           "files": "[redacted]",
+           "health": null,
+           "image": "172.31.240.29:5000/live/busybox:stable",
+           "max_cpu": null,
+           "max_memory": null,
+           "memory": 16777216,
+           "metrics_port": null,
+           "port": 8080,
+           "requires": {},
+           "stop_timeout": 1000
+          },
+          "before": null
+         },
+         "resolved_images[\"172.31.240.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+         },
+         "scale": {
+          "after": 0,
+          "before": null
+         }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "e15-a3-labels"
+       }
+      ],
+      "id": "d-22",
+      "kind": "batch",
+      "resource_id": "app/e15-a3-labels",
+      "revision": 10
+     },
+     "field": "labels",
+     "second": {
+      "action": "unchanged",
+      "app_id": null,
+      "changes": [],
+      "id": "d-23",
+      "kind": "batch",
+      "resource_id": "app/e15-a3-labels",
+      "revision": 10
+     },
+     "via": [
+      "m4",
+      "m2"
+     ]
+    },
+    {
+     "app": "e15-a3-env",
+     "created": {
+      "action": "created",
+      "app_id": null,
+      "changes": [
+       {
+        "action": "create",
+        "diff": {
+         "connects_to": {
+          "after": [],
+          "before": null
+         },
+         "id": {
+          "after": "e15-a3-env",
+          "before": null
+         },
+         "labels": {
+          "after": {},
+          "before": null
+         },
+         "max_runtime": {
+          "after": null,
+          "before": null
+         },
+         "pod_spec": {
+          "after": {
+           "command": [
+            "httpd",
+            "-f",
+            "-p",
+            "8080",
+            "-h",
+            "/tmp"
+           ],
+           "cpu": 0.05,
+           "env": {},
+           "files": "[redacted]",
+           "health": null,
+           "image": "172.31.240.29:5000/live/busybox:stable",
+           "max_cpu": null,
+           "max_memory": null,
+           "memory": 16777216,
+           "metrics_port": null,
+           "port": 8080,
+           "requires": {},
+           "stop_timeout": 1000
+          },
+          "before": null
+         },
+         "resolved_images[\"172.31.240.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+         },
+         "scale": {
+          "after": 0,
+          "before": null
+         }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "e15-a3-env"
+       }
+      ],
+      "id": "d-24",
+      "kind": "batch",
+      "resource_id": "app/e15-a3-env",
+      "revision": 11
+     },
+     "field": "env",
+     "second": {
+      "action": "unchanged",
+      "app_id": null,
+      "changes": [],
+      "id": "d-25",
+      "kind": "batch",
+      "resource_id": "app/e15-a3-env",
+      "revision": 11
+     },
+     "via": [
+      "m4",
+      "m4"
+     ]
+    },
+    {
+     "app": "e15-a3-files",
+     "created": {
+      "action": "created",
+      "app_id": null,
+      "changes": [
+       {
+        "action": "create",
+        "diff": {
+         "connects_to": {
+          "after": [],
+          "before": null
+         },
+         "id": {
+          "after": "e15-a3-files",
+          "before": null
+         },
+         "labels": {
+          "after": {},
+          "before": null
+         },
+         "max_runtime": {
+          "after": null,
+          "before": null
+         },
+         "pod_spec": {
+          "after": {
+           "command": [
+            "httpd",
+            "-f",
+            "-p",
+            "8080",
+            "-h",
+            "/tmp"
+           ],
+           "cpu": 0.05,
+           "env": {},
+           "files": "[redacted]",
+           "health": null,
+           "image": "172.31.240.29:5000/live/busybox:stable",
+           "max_cpu": null,
+           "max_memory": null,
+           "memory": 16777216,
+           "metrics_port": null,
+           "port": 8080,
+           "requires": {},
+           "stop_timeout": 1000
+          },
+          "before": null
+         },
+         "resolved_images[\"172.31.240.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+         },
+         "scale": {
+          "after": 0,
+          "before": null
+         }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "e15-a3-files"
+       }
+      ],
+      "id": "d-26",
+      "kind": "batch",
+      "resource_id": "app/e15-a3-files",
+      "revision": 12
+     },
+     "field": "files",
+     "second": {
+      "action": "unchanged",
+      "app_id": null,
+      "changes": [],
+      "id": "d-27",
+      "kind": "batch",
+      "resource_id": "app/e15-a3-files",
+      "revision": 12
+     },
+     "via": [
+      "m1",
+      "m1"
+     ]
+    },
+    {
+     "app": "e15-a3-requires",
+     "created": {
+      "action": "created",
+      "app_id": null,
+      "changes": [
+       {
+        "action": "create",
+        "diff": {
+         "connects_to": {
+          "after": [],
+          "before": null
+         },
+         "id": {
+          "after": "e15-a3-requires",
+          "before": null
+         },
+         "labels": {
+          "after": {},
+          "before": null
+         },
+         "max_runtime": {
+          "after": null,
+          "before": null
+         },
+         "pod_spec": {
+          "after": {
+           "command": [
+            "httpd",
+            "-f",
+            "-p",
+            "8080",
+            "-h",
+            "/tmp"
+           ],
+           "cpu": 0.05,
+           "env": {},
+           "files": "[redacted]",
+           "health": null,
+           "image": "172.31.240.29:5000/live/busybox:stable",
+           "max_cpu": null,
+           "max_memory": null,
+           "memory": 16777216,
+           "metrics_port": null,
+           "port": 8080,
+           "requires": {},
+           "stop_timeout": 1000
+          },
+          "before": null
+         },
+         "resolved_images[\"172.31.240.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+         },
+         "scale": {
+          "after": 0,
+          "before": null
+         }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "e15-a3-requires"
+       }
+      ],
+      "id": "d-28",
+      "kind": "batch",
+      "resource_id": "app/e15-a3-requires",
+      "revision": 13
+     },
+     "field": "requires",
+     "second": {
+      "action": "unchanged",
+      "app_id": null,
+      "changes": [],
+      "id": "d-29",
+      "kind": "batch",
+      "resource_id": "app/e15-a3-requires",
+      "revision": 13
+     },
+     "via": [
+      "m1",
+      "m4"
+     ]
+    }
+   ],
+   "a4": {
+    "first": "created",
+    "revisions": [
+     14,
+     14
+    ],
+    "second": "unchanged",
+    "to_dict_collections": {
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "labels": {},
+     "requires": {},
+     "routes": [],
+     "volumes": {}
+    },
+    "via": [
+     "m2",
+     "m1"
+    ]
+   },
+   "a5": {
+    "app command [] (preview)": {
+     "accepted": false,
+     "error": "ValidationError",
+     "message": "invalid: resources[0].command: must not be empty; use null to keep the image's entrypoint (request req_4e22babad7634de6bc3ee551be3e188b)"
+    },
+    "app handlers [] (preview)": {
+     "accepted": false,
+     "error": "ValidationError",
+     "message": "invalid: resources[0].handlers: unknown field (request req_e34ffc56d47e4544866558d8a1a24711)"
+    },
+    "job collections": {
+     "first": "created",
+     "revisions": [
+      15,
+      15
+     ],
+     "second": "unchanged"
+    },
+    "job on [] after job without on": {
+     "accepted": false,
+     "error": "ValidationError",
+     "message": "invalid: resources[0].on: provide one or more event patterns (request req_1b7512af10494864a32a7a8f2344c8f6)"
+    }
+   },
+   "followers": [
+    "m2",
+    "m4"
+   ],
+   "leader": "m1"
+  },
+  "B": {
+   "pairs": [
+    {
+     "answers": {
+      "e15-b1x": {
+       "action": "updated",
+       "app_id": null,
+       "changes": [
+        {
+         "action": "update",
+         "diff": {
+          "labels[\"team\"]": {
+           "after": null,
+           "before": "a"
+          },
+          "labels[\"tier\"]": {
+           "after": null,
+           "before": "web"
+          }
+         },
+         "kind": "app",
+         "requires_rollout": true,
+         "resource_id": "e15-b1x"
+        },
+        {
+         "action": "remove",
+         "diff": {
+          "routes[0]": {
+           "after": null,
+           "before": {
+            "domain": "e15-b1x.edge015.test",
+            "https": true,
+            "path": "/"
+           }
+          }
+         },
+         "kind": "route",
+         "requires_rollout": false,
+         "resource_id": "e15-b1x.edge015.test/"
+        },
+        {
+         "action": "remove",
+         "diff": {
+          "volumes[\"/data\"]": {
+           "after": null,
+           "before": {
+            "name": "data",
+            "retain": true,
+            "size": 67108864,
+            "type": "local"
+           }
+          }
+         },
+         "kind": "volume",
+         "requires_rollout": true,
+         "resource_id": "e15-b1x/data"
+        }
+       ],
+       "id": "d-36",
+       "kind": "batch",
+       "resource_id": "app/e15-b1x",
+       "revision": 18
+      },
+      "e15-b1y": {
+       "action": "updated",
+       "app_id": null,
+       "changes": [
+        {
+         "action": "update",
+         "diff": {
+          "labels[\"team\"]": {
+           "after": null,
+           "before": "a"
+          },
+          "labels[\"tier\"]": {
+           "after": null,
+           "before": "web"
+          }
+         },
+         "kind": "app",
+         "requires_rollout": true,
+         "resource_id": "e15-b1y"
+        },
+        {
+         "action": "remove",
+         "diff": {
+          "routes[0]": {
+           "after": null,
+           "before": {
+            "domain": "e15-b1y.edge015.test",
+            "https": true,
+            "path": "/"
+           }
+          }
+         },
+         "kind": "route",
+         "requires_rollout": false,
+         "resource_id": "e15-b1y.edge015.test/"
+        },
+        {
+         "action": "remove",
+         "diff": {
+          "volumes[\"/data\"]": {
+           "after": null,
+           "before": {
+            "name": "data",
+            "retain": true,
+            "size": 67108864,
+            "type": "local"
+           }
+          }
+         },
+         "kind": "volume",
+         "requires_rollout": true,
+         "resource_id": "e15-b1y/data"
+        }
+       ],
+       "id": "d-37",
+       "kind": "batch",
+       "resource_id": "app/e15-b1y",
+       "revision": 19
+      }
+     },
+     "app_get": {
+      "x": {
+       "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "8080",
+        "-h",
+        "/tmp"
+       ],
+       "connects_to": [],
+       "env": {},
+       "files": {},
+       "health": null,
+       "id": "e15-b1x",
+       "image": "172.31.240.29:5000/live/busybox:stable",
+       "labels": {},
+       "max_cpu": null,
+       "max_memory": null,
+       "max_runtime": null,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "reserved_cpu": 0.05,
+       "reserved_memory": 16777216,
+       "routes": [],
+       "scale": 2,
+       "stop_timeout": 1000,
+       "version": 18,
+       "volumes": {}
+      },
+      "y": {
+       "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "8080",
+        "-h",
+        "/tmp"
+       ],
+       "connects_to": [],
+       "env": {},
+       "files": {},
+       "health": null,
+       "id": "e15-b1y",
+       "image": "172.31.240.29:5000/live/busybox:stable",
+       "labels": {},
+       "max_cpu": null,
+       "max_memory": null,
+       "max_runtime": null,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "reserved_cpu": 0.05,
+       "reserved_memory": 16777216,
+       "routes": [],
+       "scale": 2,
+       "stop_timeout": 1000,
+       "version": 19,
+       "volumes": {}
+      }
+     },
+     "docker_events": {
+      "x": {
+       "create": 2,
+       "destroy": 2,
+       "die": 2,
+       "kill": 4,
+       "start": 2,
+       "stop": 2
+      },
+      "y": {
+       "create": 2,
+       "destroy": 2,
+       "die": 2,
+       "kill": 4,
+       "start": 2,
+       "stop": 2
+      }
+     },
+     "empty_first": true,
+     "events": {
+      "x": {
+       "app.updated": 1,
+       "pod.draining": 2,
+       "pod.ready": 2,
+       "pod.scheduled": 2,
+       "pod.started": 2,
+       "pod.stopped": 2
+      },
+      "y": {
+       "app.updated": 1,
+       "pod.draining": 2,
+       "pod.ready": 2,
+       "pod.scheduled": 2,
+       "pod.started": 2,
+       "pod.stopped": 2
+      }
+     },
+     "kept_removed_new": {
+      "x": [
+       0,
+       2,
+       2
+      ],
+      "y": [
+       0,
+       2,
+       2
+      ]
+     },
+     "load": "8.73 8.79 5.94",
+     "ms": {
+      "e15-b1x": 44.1,
+      "e15-b1y": 40.1
+     },
+     "pair": 1,
+     "retain": true,
+     "stored": {
+      "m1": {
+       "e15-b1x": {
+        "app": "e15-b1x",
+        "declared": {
+         "connects_to": [],
+         "handlers": [],
+         "id": "e15-b1x",
+         "labels": {},
+         "max_runtime": null,
+         "pod_spec": {
+          "command": [
+           "httpd",
+           "-f",
+           "-p",
+           "8080",
+           "-h",
+           "/tmp"
+          ],
+          "cpu": 0.05,
+          "env": {},
+          "files": {},
+          "health": null,
+          "image": "172.31.240.29:5000/live/busybox:stable",
+          "max_cpu": null,
+          "max_memory": null,
+          "memory": 16777216,
+          "metrics_port": null,
+          "port": 8080,
+          "requires": {},
+          "stop_timeout": 1000
+         },
+         "routes": [],
+         "scale": 2,
+         "volumes": {}
+        },
+        "hash": "0C2D4F5025B34CB57141632F7696BF20EDFDEAFFCC0CB9B9A36BC8875F34C32D",
+        "incarnation": 15,
+        "revision": 18
+       },
+       "e15-b1y": {
+        "app": "e15-b1y",
+        "declared": {
+         "connects_to": [],
+         "handlers": [],
+         "id": "e15-b1y",
+         "labels": {},
+         "max_runtime": null,
+         "pod_spec": {
+          "command": [
+           "httpd",
+           "-f",
+           "-p",
+           "8080",
+           "-h",
+           "/tmp"
+          ],
+          "cpu": 0.05,
+          "env": {},
+          "files": {},
+          "health": null,
+          "image": "172.31.240.29:5000/live/busybox:stable",
+          "max_cpu": null,
+          "max_memory": null,
+          "memory": 16777216,
+          "metrics_port": null,
+          "port": 8080,
+          "requires": {},
+          "stop_timeout": 1000
+         },
+         "routes": [],
+         "scale": 2,
+         "volumes": {}
+        },
+        "hash": "6C53908522DD8B760B6E289CAE4DED3F8BD927EDEC856748A57C5A900AF0245F",
+        "incarnation": 16,
+        "revision": 19
+       }
+      },
+      "m2": {
+       "e15-b1x": {
+        "app": "e15-b1x",
+        "declared": {
+         "connects_to": [],
+         "handlers": [],
+         "id": "e15-b1x",
+         "labels": {},
+         "max_runtime": null,
+         "pod_spec": {
+          "command": [
+           "httpd",
+           "-f",
+           "-p",
+           "8080",
+           "-h",
+           "/tmp"
+          ],
+          "cpu": 0.05,
+          "env": {},
+          "files": {},
+          "health": null,
+          "image": "172.31.240.29:5000/live/busybox:stable",
+          "max_cpu": null,
+          "max_memory": null,
+          "memory": 16777216,
+          "metrics_port": null,
+          "port": 8080,
+          "requires": {},
+          "stop_timeout": 1000
+         },
+         "routes": [],
+         "scale": 2,
+         "volumes": {}
+        },
+        "hash": "0C2D4F5025B34CB57141632F7696BF20EDFDEAFFCC0CB9B9A36BC8875F34C32D",
+        "incarnation": 15,
+        "revision": 18
+       },
+       "e15-b1y": {
+        "app": "e15-b1y",
+        "declared": {
+         "connects_to": [],
+         "handlers": [],
+         "id": "e15-b1y",
+         "labels": {},
+         "max_runtime": null,
+         "pod_spec": {
+          "command": [
+           "httpd",
+           "-f",
+           "-p",
+           "8080",
+           "-h",
+           "/tmp"
+          ],
+          "cpu": 0.05,
+          "env": {},
+          "files": {},
+          "health": null,
+          "image": "172.31.240.29:5000/live/busybox:stable",
+          "max_cpu": null,
+          "max_memory": null,
+          "memory": 16777216,
+          "metrics_port": null,
+          "port": 8080,
+          "requires": {},
+          "stop_timeout": 1000
+         },
+         "routes": [],
+         "scale": 2,
+         "volumes": {}
+        },
+        "hash": "6C53908522DD8B760B6E289CAE4DED3F8BD927EDEC856748A57C5A900AF0245F",
+        "incarnation": 16,
+        "revision": 19
+       }
+      },
+      "m4": {
+       "e15-b1x": {
+        "app": "e15-b1x",
+        "declared": {
+         "connects_to": [],
+         "handlers": [],
+         "id": "e15-b1x",
+         "labels": {},
+         "max_runtime": null,
+         "pod_spec": {
+          "command": [
+           "httpd",
+           "-f",
+           "-p",
+           "8080",
+           "-h",
+           "/tmp"
+          ],
+          "cpu": 0.05,
+          "env": {},
+          "files": {},
+          "health": null,
+          "image": "172.31.240.29:5000/live/busybox:stable",
+          "max_cpu": null,
+          "max_memory": null,
+          "memory": 16777216,
+          "metrics_port": null,
+          "port": 8080,
+          "requires": {},
+          "stop_timeout": 1000
+         },
+         "routes": [],
+         "scale": 2,
+         "volumes": {}
+        },
+        "hash": "0C2D4F5025B34CB57141632F7696BF20EDFDEAFFCC0CB9B9A36BC8875F34C32D",
+        "incarnation": 15,
+        "revision": 18
+       },
+       "e15-b1y": {
+        "app": "e15-b1y",
+        "declared": {
+         "connects_to": [],
+         "handlers": [],
+         "id": "e15-b1y",
+         "labels": {},
+         "max_runtime": null,
+         "pod_spec": {
+          "command": [
+           "httpd",
+           "-f",
+           "-p",
+           "8080",
+           "-h",
+           "/tmp"
+          ],
+          "cpu": 0.05,
+          "env": {},
+          "files": {},
+          "health": null,
+          "image": "172.31.240.29:5000/live/busybox:stable",
+          "max_cpu": null,
+          "max_memory": null,
+          "memory": 16777216,
+          "metrics_port": null,
+          "port": 8080,
+          "requires": {},
+          "stop_timeout": 1000
+         },
+         "routes": [],
+         "scale": 2,
+         "volumes": {}
+        },
+        "hash": "6C53908522DD8B760B6E289CAE4DED3F8BD927EDEC856748A57C5A900AF0245F",
+        "incarnation": 16,
+        "revision": 19
+       }
+      }
+     },
+     "via": {
+      "x0": "m1",
+      "x1": "m4",
+      "y0": "m4",
+      "y1": "m1"
+     },
+     "volumes": {
+      "x": [
+       [
+        "data",
+        0,
+        "retained",
+        "local"
+       ],
+       [
+        "data",
+        1,
+        "retained",
+        "local"
+       ]
+      ],
+      "y": [
+       [
+        "data",
+        0,
+        "retained",
+        "local"
+       ],
+       [
+        "data",
+        1,
+        "retained",
+        "local"
+       ]
+      ]
+     }
+    },
+    {
+     "answers": {
+      "e15-b2x": {
+       "action": "updated",
+       "app_id": null,
+       "changes": [
+        {
+         "action": "update",
+         "diff": {
+          "labels[\"team\"]": {
+           "after": null,
+           "before": "a"
+          },
+          "labels[\"tier\"]": {
+           "after": null,
+           "before": "web"
+          }
+         },
+         "kind": "app",
+         "requires_rollout": true,
+         "resource_id": "e15-b2x"
+        },
+        {
+         "action": "remove",
+         "diff": {
+          "routes[0]": {
+           "after": null,
+           "before": {
+            "domain": "e15-b2x.edge015.test",
+            "https": true,
+            "path": "/"
+           }
+          }
+         },
+         "kind": "route",
+         "requires_rollout": false,
+         "resource_id": "e15-b2x.edge015.test/"
+        },
+        {
+         "action": "remove",
+         "diff": {
+          "volumes[\"/data\"]": {
+           "after": null,
+           "before": {
+            "name": "data",
+            "retain": false,
+            "size": 67108864,
+            "type": "local"
+           }
+          }
+         },
+         "kind": "volume",
+         "requires_rollout": true,
+         "resource_id": "e15-b2x/data"
+        }
+       ],
+       "id": "d-41",
+       "kind": "batch",
+       "resource_id": "app/e15-b2x",
+       "revision": 23
+      },
+      "e15-b2y": {
+       "action": "updated",
+       "app_id": null,
+       "changes": [
+        {
+         "action": "update",
+         "diff": {
+          "labels[\"team\"]": {
+           "after": null,
+           "before": "a"
+          },
+          "labels[\"tier\"]": {
+           "after": null,
+           "before": "web"
+          }
+         },
+         "kind": "app",
+         "requires_rollout": true,
+         "resource_id": "e15-b2y"
+        },
+        {
+         "action": "remove",
+         "diff": {
+          "routes[0]": {
+           "after": null,
+           "before": {
+            "domain": "e15-b2y.edge015.test",
+            "https": true,
+            "path": "/"
+           }
+          }
+         },
+         "kind": "route",
+         "requires_rollout": false,
+         "resource_id": "e15-b2y.edge015.test/"
+        },
+        {
+         "action": "remove",
+         "diff": {
+          "volumes[\"/data\"]": {
+           "after": null,
+           "before": {
+            "name": "data",
+            "retain": false,
+            "size": 67108864,
+            "type": "local"
+           }
+          }
+         },
+         "kind": "volume",
+         "requires_rollout": true,
+         "resource_id": "e15-b2y/data"
+        }
+       ],
+       "id": "d-40",
+       "kind": "batch",
+       "resource_id": "app/e15-b2y",
+       "revision": 22
+      }
+     },
+     "app_get": {
+      "x": {
+       "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "8080",
+        "-h",
+        "/tmp"
+       ],
+       "connects_to": [],
+       "env": {},
+       "files": {},
+       "health": null,
+       "id": "e15-b2x",
+       "image": "172.31.240.29:5000/live/busybox:stable",
+       "labels": {},
+       "max_cpu": null,
+       "max_memory": null,
+       "max_runtime": null,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "reserved_cpu": 0.05,
+       "reserved_memory": 16777216,
+       "routes": [],
+       "scale": 2,
+       "stop_timeout": 1000,
+       "version": 23,
+       "volumes": {}
+      },
+      "y": {
+       "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "8080",
+        "-h",
+        "/tmp"
+       ],
+       "connects_to": [],
+       "env": {},
+       "files": {},
+       "health": null,
+       "id": "e15-b2y",
+       "image": "172.31.240.29:5000/live/busybox:stable",
+       "labels": {},
+       "max_cpu": null,
+       "max_memory": null,
+       "max_runtime": null,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "reserved_cpu": 0.05,
+       "reserved_memory": 16777216,
+       "routes": [],
+       "scale": 2,
+       "stop_timeout": 1000,
+       "version": 22,
+       "volumes": {}
+      }
+     },
+     "docker_events": {
+      "x": {
+       "create": 2,
+       "destroy": 2,
+       "die": 2,
+       "kill": 4,
+       "start": 2,
+       "stop": 2
+      },
+      "y": {
+       "create": 2,
+       "destroy": 2,
+       "die": 2,
+       "kill": 4,
+       "start": 2,
+       "stop": 2
+      }
+     },
+     "empty_first": false,
+     "events": {
+      "x": {
+       "app.updated": 1,
+       "pod.draining": 2,
+       "pod.ready": 2,
+       "pod.scheduled": 2,
+       "pod.started": 2,
+       "pod.stopped": 2
+      },
+      "y": {
+       "app.updated": 1,
+       "pod.draining": 2,
+       "pod.ready": 2,
+       "pod.scheduled": 2,
+       "pod.started": 2,
+       "pod.stopped": 2
+      }
+     },
+     "kept_removed_new": {
+      "x": [
+       0,
+       2,
+       2
+      ],
+      "y": [
+       0,
+       2,
+       2
+      ]
+     },
+     "load": "11.64 9.76 6.61",
+     "ms": {
+      "e15-b2x": 4964.2,
+      "e15-b2y": 24.7
+     },
+     "pair": 2,
+     "retain": false,
+     "stored": {
+      "m1": {
+       "e15-b2x": {
+        "app": "e15-b2x",
+        "declared": {
+         "connects_to": [],
+         "handlers": [],
+         "id": "e15-b2x",
+         "labels": {},
+         "max_runtime": null,
+         "pod_spec": {
+          "command": [
+           "httpd",
+           "-f",
+           "-p",
+           "8080",
+           "-h",
+           "/tmp"
+          ],
+          "cpu": 0.05,
+          "env": {},
+          "files": {},
+          "health": null,
+          "image": "172.31.240.29:5000/live/busybox:stable",
+          "max_cpu": null,
+          "max_memory": null,
+          "memory": 16777216,
+          "metrics_port": null,
+          "port": 8080,
+          "requires": {},
+          "stop_timeout": 1000
+         },
+         "routes": [],
+         "scale": 2,
+         "volumes": {}
+        },
+        "hash": "9DF365C2F4629E7790E2703DF43BCCEC1F6078EFA17D1C6D2BFA76D78985E828",
+        "incarnation": 17,
+        "revision": 23
+       },
+       "e15-b2y": {
+        "app": "e15-b2y",
+        "declared": {
+         "connects_to": [],
+         "handlers": [],
+         "id": "e15-b2y",
+         "labels": {},
+         "max_runtime": null,
+         "pod_spec": {
+          "command": [
+           "httpd",
+           "-f",
+           "-p",
+           "8080",
+           "-h",
+           "/tmp"
+          ],
+          "cpu": 0.05,
+          "env": {},
+          "files": {},
+          "health": null,
+          "image": "172.31.240.29:5000/live/busybox:stable",
+          "max_cpu": null,
+          "max_memory": null,
+          "memory": 16777216,
+          "metrics_port": null,
+          "port": 8080,
+          "requires": {},
+          "stop_timeout": 1000
+         },
+         "routes": [],
+         "scale": 2,
+         "volumes": {}
+        },
+        "hash": "118634C4A197A520918CDE5545041F2A8404CEB2028E80936D7A73590DA08227",
+        "incarnation": 18,
+        "revision": 22
+       }
+      },
+      "m2": {
+       "e15-b2x": {
+        "app": "e15-b2x",
+        "declared": {
+         "connects_to": [],
+         "handlers": [],
+         "id": "e15-b2x",
+         "labels": {},
+         "max_runtime": null,
+         "pod_spec": {
+          "command": [
+           "httpd",
+           "-f",
+           "-p",
+           "8080",
+           "-h",
+           "/tmp"
+          ],
+          "cpu": 0.05,
+          "env": {},
+          "files": {},
+          "health": null,
+          "image": "172.31.240.29:5000/live/busybox:stable",
+          "max_cpu": null,
+          "max_memory": null,
+          "memory": 16777216,
+          "metrics_port": null,
+          "port": 8080,
+          "requires": {},
+          "stop_timeout": 1000
+         },
+         "routes": [],
+         "scale": 2,
+         "volumes": {}
+        },
+        "hash": "9DF365C2F4629E7790E2703DF43BCCEC1F6078EFA17D1C6D2BFA76D78985E828",
+        "incarnation": 17,
+        "revision": 23
+       },
+       "e15-b2y": {
+        "app": "e15-b2y",
+        "declared": {
+         "connects_to": [],
+         "handlers": [],
+         "id": "e15-b2y",
+         "labels": {},
+         "max_runtime": null,
+         "pod_spec": {
+          "command": [
+           "httpd",
+           "-f",
+           "-p",
+           "8080",
+           "-h",
+           "/tmp"
+          ],
+          "cpu": 0.05,
+          "env": {},
+          "files": {},
+          "health": null,
+          "image": "172.31.240.29:5000/live/busybox:stable",
+          "max_cpu": null,
+          "max_memory": null,
+          "memory": 16777216,
+          "metrics_port": null,
+          "port": 8080,
+          "requires": {},
+          "stop_timeout": 1000
+         },
+         "routes": [],
+         "scale": 2,
+         "volumes": {}
+        },
+        "hash": "118634C4A197A520918CDE5545041F2A8404CEB2028E80936D7A73590DA08227",
+        "incarnation": 18,
+        "revision": 22
+       }
+      },
+      "m4": {
+       "e15-b2x": {
+        "app": "e15-b2x",
+        "declared": {
+         "connects_to": [],
+         "handlers": [],
+         "id": "e15-b2x",
+         "labels": {},
+         "max_runtime": null,
+         "pod_spec": {
+          "command": [
+           "httpd",
+           "-f",
+           "-p",
+           "8080",
+           "-h",
+           "/tmp"
+          ],
+          "cpu": 0.05,
+          "env": {},
+          "files": {},
+          "health": null,
+          "image": "172.31.240.29:5000/live/busybox:stable",
+          "max_cpu": null,
+          "max_memory": null,
+          "memory": 16777216,
+          "metrics_port": null,
+          "port": 8080,
+          "requires": {},
+          "stop_timeout": 1000
+         },
+         "routes": [],
+         "scale": 2,
+         "volumes": {}
+        },
+        "hash": "9DF365C2F4629E7790E2703DF43BCCEC1F6078EFA17D1C6D2BFA76D78985E828",
+        "incarnation": 17,
+        "revision": 23
+       },
+       "e15-b2y": {
+        "app": "e15-b2y",
+        "declared": {
+         "connects_to": [],
+         "handlers": [],
+         "id": "e15-b2y",
+         "labels": {},
+         "max_runtime": null,
+         "pod_spec": {
+          "command": [
+           "httpd",
+           "-f",
+           "-p",
+           "8080",
+           "-h",
+           "/tmp"
+          ],
+          "cpu": 0.05,
+          "env": {},
+          "files": {},
+          "health": null,
+          "image": "172.31.240.29:5000/live/busybox:stable",
+          "max_cpu": null,
+          "max_memory": null,
+          "memory": 16777216,
+          "metrics_port": null,
+          "port": 8080,
+          "requires": {},
+          "stop_timeout": 1000
+         },
+         "routes": [],
+         "scale": 2,
+         "volumes": {}
+        },
+        "hash": "118634C4A197A520918CDE5545041F2A8404CEB2028E80936D7A73590DA08227",
+        "incarnation": 18,
+        "revision": 22
+       }
+      }
+     },
+     "via": {
+      "x0": "m4",
+      "x1": "m4",
+      "y0": "m4",
+      "y1": "m2"
+     },
+     "volumes": {
+      "x": [],
+      "y": []
+     }
+    }
+   ]
+  }
+ },
+ "seed": 20261215
+}
