@@ -8,7 +8,7 @@
 //! - COR-124 [B]  a backup taken under write load is one consistent state
 //! - EDGE-030 [B] restore onto existing state is refused
 //! - EDGE-031 [B] a damaged backup is refused whole
-//! - REC-026, REC-027, REC-301, SEC-041, SEC-048 and DECISIONS 22, 27, 28.
+//! - REC-026, REC-027, SEC-041, SEC-048 and DECISIONS 22, 27, 28.
 //!
 //! Most tests restore the same rich "zoo" backup (see the helper module); what the backup
 //! holds is compared with what the live source said and with the backup file itself.
@@ -133,7 +133,6 @@ async fn reads(api: &V2, skip: &[&str]) -> Value {
         "web_history": history,
         "secrets": list_soft(api, "/v2/secrets").await,
         "crons": list_soft(api, "/v2/crons").await,
-        "prices": api.get("/v2/prices").await.json,
     })
 }
 
@@ -294,12 +293,12 @@ async fn joiners_of_a_restored_cluster_stay_up() {
 
 // ═════════════════════════════ what a restore keeps ═════════════════════════════
 
-/// REC-026 (the control state of the source, but for the credentials), REC-301 (usage rows),
+/// REC-026 (the control state of the source, but for the credentials),
 /// DECISIONS 27 keeps everything but credentials and machines.
 ///
 /// Kept: app, cron and handler declarations, revisions and history, deployments, secrets (a pod
 /// started after the restore gets the secret's current version), registry logins, cluster
-/// config, the price sheet, usage rows, the event log and its cursor, run and delivery history
+/// config, the event log and its cursor, run and delivery history
 /// and volume records (no `volume.create` for a disk that exists).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn restore_keeps_declarations_history_secrets_and_records() {
@@ -356,29 +355,11 @@ async fn restore_keeps_declarations_history_secrets_and_records() {
         "deployments lost in the restore: {missing:#?}"
     );
 
-    // Secrets, with versions; registry logins; price sheet; cluster config.
+    // Secrets, with versions; registry logins; cluster config.
     assert_eq!(
         list_soft(&api, "/v2/secrets").await,
         e.secrets,
         "the secrets (names, versions) differ"
-    );
-    assert_eq!(
-        api.get("/v2/prices").await.json,
-        e.prices,
-        "the price sheet differs"
-    );
-    let costs = api
-        .post(
-            "/v2/usage:costs",
-            json!({"start": usage_range().0, "end": usage_range().1,
-                   "group_by": ["app_id"], "labels": {}, "daily": false, "prices": null}),
-        )
-        .await;
-    assert_eq!(
-        costs.status,
-        200,
-        "costs need the kept sheet: {}",
-        costs.summary()
     );
     assert_eq!(
         rows(
@@ -434,20 +415,6 @@ async fn restore_keeps_declarations_history_secrets_and_records() {
         Some("rotated-after-restore-0b6d"),
         "a pod started after a rotation does not get the new value"
     );
-
-    // Usage rows: at least what the source had (REC-301).
-    assert!(
-        !e.usage.is_empty(),
-        "fixture: the zoo recorded no usage rows"
-    );
-    let got = pod_ms_by_app(&usage_rows(&api).await);
-    for (app, ms_) in &e.usage {
-        assert!(
-            got.get(app).copied().unwrap_or(-1) >= *ms_,
-            "usage of app {app} fell from {ms_} ms to {:?}",
-            got.get(app)
-        );
-    }
 
     // The event log and its cursor: every event of the backup, then newer ids only.
     let events = api.events_after(0, &[]).await;

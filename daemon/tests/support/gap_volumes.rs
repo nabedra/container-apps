@@ -1,4 +1,4 @@
-//! Helpers of `gap_volumes.rs` (gap tests of the volumes, usage, costs, handlers and machine
+//! Helpers of `gap_volumes.rs` (gap tests of the volumes, handlers and machine
 //! autoscaling launch blockers, slice u4). Included by that file with
 //! `#[path = "support/gap_volumes.rs"] mod gv;` next to the support modules it builds on
 //! (`mach`, `vol`, `uh`, `cap`, `hh`, `cw`).
@@ -237,64 +237,6 @@ pub async fn gvfleet_with(
     }
 }
 
-// ───────────────────────────── usage fleets ─────────────────────────────
-
-/// `uh::fleet` with ids 240-247 (a copy: the original sets 126 and takes lanes 0..=5).
-pub async fn ufleet(lane_no: usize, specs: Vec<Spec>, controllers: usize, cfg: uh::Cfg) -> Fleet {
-    assert!(
-        lane_no < LANES,
-        "lane {lane_no}: the gap tests have ids 240-247"
-    );
-    first();
-    let n = specs.len();
-    let mut f = Fleet::empty(lane_no, n, true).await;
-    let fake = f.c.tmp.path().join("fake-disks");
-    for i in 0..n {
-        let c = &mut f.c.nodes[i].cfg;
-        if cfg.fake_disks {
-            c.fake_block_devices = Some(fake.clone());
-        }
-        if let Some(s) = cfg.idle_detach_s {
-            c.volume_idle_detach = Duration::from_secs(s);
-        }
-        c.usage_settle = Duration::from_millis(cfg.settle_ms.unwrap_or(1_000));
-        if let Some(o) = cfg.offset_ms {
-            c.usage_clock_offset_ms = o;
-        }
-        if let Some((_, ms)) = cfg.node_settle_ms.iter().find(|(k, _)| *k == i) {
-            c.usage_settle = Duration::from_millis(*ms);
-        }
-        if let Some(s) = cfg.snapshot {
-            c.snapshot_logs_since_last = s;
-        }
-    }
-    f.init0(ReserveRequest::default()).await;
-    for i in 1..controllers {
-        if !cfg.late.contains(&i) {
-            f.join_controller(i, ReserveRequest::default()).await;
-        }
-    }
-    if controllers >= 3 && cfg.late.is_empty() {
-        f.c.wait_voters(3).await;
-    }
-    for i in controllers..n {
-        if !cfg.late.contains(&i) {
-            f.join_worker(i, ReserveRequest::default()).await;
-        }
-    }
-    for (i, s) in specs.iter().enumerate() {
-        if !cfg.late.contains(&i) {
-            f.inject(i, s).await;
-        }
-    }
-    for (i, s) in specs.iter().enumerate() {
-        if !cfg.late.contains(&i) {
-            f.wait_applied(i, s).await;
-        }
-    }
-    f
-}
-
 // ───────────────────────────── handler fleets ─────────────────────────────
 
 /// `hh::fleet_with_spare` with ids 240-247 and a node configuration hook: three controllers of
@@ -409,47 +351,6 @@ pub fn dir_digest(dir: &std::path::Path) -> Vec<(String, Vec<u8>)> {
     out
 }
 
-/// `disk_mib_ms` of every volume now (group `volume`), with the wall time of the read.
-pub async fn volume_totals(api: &V2) -> (i64, std::collections::BTreeMap<String, u64>) {
-    let rows = uh::usage(api, "volume", &[]).await;
-    let totals = rows
-        .iter()
-        .filter_map(|r| {
-            r["group"]["volume"]
-                .as_str()
-                .map(|v| (v.to_string(), uh::qty(r)[7]))
-        })
-        .collect();
-    (vol::now_ms(), totals)
-}
-
-/// Two reads of the volume totals `window_ms` apart.
-pub struct VWindow {
-    pub t0: i64,
-    pub m0: std::collections::BTreeMap<String, u64>,
-    pub t1: i64,
-    pub m1: std::collections::BTreeMap<String, u64>,
-}
-
-pub async fn volume_window(api: &V2, window_ms: u64) -> VWindow {
-    let (t0, m0) = volume_totals(api).await;
-    nap(window_ms).await;
-    let (t1, m1) = volume_totals(api).await;
-    VWindow { t0, m0, t1, m1 }
-}
-
-impl VWindow {
-    pub fn delta(&self, name: &str) -> u64 {
-        let a = self.m0.get(name).copied().unwrap_or(0);
-        let b = self.m1.get(name).copied().unwrap_or(0);
-        b.saturating_sub(a)
-    }
-    /// MiB per millisecond `name` accrued over the window.
-    pub fn rate(&self, name: &str) -> f64 {
-        self.delta(name) as f64 / (self.t1 - self.t0).max(1) as f64
-    }
-}
-
 /// A deterministic pseudo-random generator (a seed in, the same stream out).
 pub struct Seeded(pub u64);
 
@@ -465,89 +366,4 @@ impl Seeded {
     pub fn between(&mut self, lo: u64, hi: u64) -> u64 {
         lo + self.next() % (hi - lo + 1)
     }
-}
-
-// ───────────────────────────── the charge as a time series (COR-321) ─────────────────────────────
-
-/// `disk_mib_ms` of one volume, read every 200 ms through `api` (a controller that stays up) by a
-/// background task: (wall ms, MiB-ms).
-pub struct Series {
-    pub points: std::sync::Arc<std::sync::Mutex<Vec<(i64, u64)>>>,
-    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
-    task: tokio::task::JoinHandle<()>,
-}
-
-impl Series {
-    pub fn start(api: V2, volume: &str) -> Series {
-        let points = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
-        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let (p, s, name) = (points.clone(), stop.clone(), volume.to_string());
-        let task = tokio::spawn(async move {
-            while !s.load(std::sync::atomic::Ordering::SeqCst) {
-                let (t, m) = volume_totals(&api).await;
-                if let Some(v) = m.get(&name) {
-                    p.lock().unwrap().push((t, *v));
-                }
-                tokio::time::sleep(Duration::from_millis(200)).await;
-            }
-        });
-        Series { points, stop, task }
-    }
-
-    pub fn now(&self) -> Vec<(i64, u64)> {
-        self.points.lock().unwrap().clone()
-    }
-
-    /// The total at or just after wall time `t` (the last point when `t` is later).
-    pub fn at(&self, t: i64) -> Option<u64> {
-        let p = self.now();
-        p.iter()
-            .find(|(pt, _)| *pt >= t)
-            .or(p.last())
-            .map(|(_, v)| *v)
-    }
-
-    pub async fn finish(self) -> Vec<(i64, u64)> {
-        self.stop.store(true, std::sync::atomic::Ordering::SeqCst);
-        let _ = self.task.await;
-        let v = self.points.lock().unwrap().clone();
-        v
-    }
-}
-
-/// MiB per millisecond the series accrued between wall times `a` and `b`.
-pub fn series_rate(p: &[(i64, u64)], a: i64, b: i64) -> Option<f64> {
-    let first = p.iter().find(|(t, _)| *t >= a)?;
-    let last = p.iter().rev().find(|(t, _)| *t <= b)?;
-    (last.0 > first.0).then(|| (last.1 as f64 - first.1 as f64) / (last.0 - first.0) as f64)
-}
-
-/// Whether `rate` is `mib` MiB per ms within 25 % and half a MiB (a measured volume is counted in
-/// 4 KiB blocks, and each read sees the commit of the last settle).
-pub fn near_rate(rate: f64, mib: f64) -> bool {
-    rate >= mib * 0.75 - 0.5 && rate <= mib * 1.25 + 0.5
-}
-
-/// Waits until `name` accrues `mib` MiB per ms over a 3 s window (reads every 250 ms); returns the
-/// wall time at which the window ended. Panics with the last rates when `limit_s` passes.
-pub async fn wait_rate(api: &V2, name: &str, mib: f64, limit_s: u64) -> i64 {
-    let start = std::time::Instant::now();
-    let mut reads: Vec<(i64, u64)> = Vec::new();
-    let mut last = Vec::new();
-    while start.elapsed() < secs(limit_s) {
-        let (t, m) = volume_totals(api).await;
-        if let Some(v) = m.get(name) {
-            reads.push((t, *v));
-            if let Some(old) = reads.iter().rev().find(|(pt, _)| t - *pt >= 3_000) {
-                let rate = (*v as f64 - old.1 as f64) / (t - old.0) as f64;
-                last.push(rate);
-                if near_rate(rate, mib) {
-                    return t;
-                }
-            }
-        }
-        nap(250).await;
-    }
-    let tail: Vec<f64> = last.iter().rev().take(6).rev().copied().collect();
-    panic!("{name} never accrued {mib} MiB per ms within {limit_s} s; last windows: {tail:?}");
 }
