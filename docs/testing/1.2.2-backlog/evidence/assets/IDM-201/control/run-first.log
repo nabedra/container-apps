@@ -1,0 +1,61 @@
+commit 0b19daab1c7e1f3c5322acc5a079dcd45c59859d  python Python 3.14.4
+mode control binary /home/dev/nca123/rel/mut-IDM-201 sha256 9b051adb0a701e7804d5ca0cc971dbbe548a6dcca6a23be3fd5d900e490295d1
+sdk tree sha256 3cf3d8cbd0af675e1aa13f5293b23e62e79e107eb046dab2182d8daceb93752b
+uptime  13:33:10 up 14:16,  1 user,  load average: 6.25, 5.27, 6.91
+IDM-201 tag i2 parts ['1', '5'] control True sdk sdk/python/src of this clone
+load average at the start: 6.25 5.27 6.91
+ok   cluster: 3 voters ['0000000000000001', '0000000000000002', '0000000000000004'], quorum True, 4 machines, leader 0000000000000001
+== part 1: 20 apps, 4 jobs, a mover app; load 6.25 5.27 6.91
+ok   1 setup: the 20 apps ready within 4 minutes
+setup done: cluster revision 25, leader m1, load 6.62 5.47 6.92
+1a: base revision 25, 40 calls (seed 1), load 6.62 5.47 6.92
+Traceback (most recent call last):
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/IDM-201/check.py", line 861, in main
+    fn()
+    ~~^^
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/IDM-201/check.py", line 857, in <lambda>
+    for part, fn in (("1", lambda: part1(admin_cl)), ("2", lambda: part_race("2", admin_cl)), ("3", lambda: part_race("3", admin_cl)),
+                                   ~~~~~^^^^^^^^^^
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/IDM-201/check.py", line 358, in part1
+    A = snapshot(c, ids, jids)
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/IDM-201/check.py", line 184, in snapshot
+    s["containers"] = inventory()
+                      ~~~~~~~~~^^
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/IDM-201/check.py", line 134, in inventory
+    for rows in pool.map(one, MACHINES):
+                ~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 639, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 311, in _result_or_cancel
+    return fut.result(timeout)
+           ~~~~~~~~~~^^^^^^^^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 450, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 395, in __get_result
+    raise self._exception
+  File "/usr/lib/python3.14/concurrent/futures/thread.py", line 86, in run
+    result = ctx.run(self.task)
+  File "/usr/lib/python3.14/concurrent/futures/thread.py", line 73, in run
+    return fn(*args, **kwargs)
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/IDM-201/check.py", line 125, in one
+    out = live.mx(m, "sh", "-c", INSPECT)
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/shared/live.py", line 47, in mx
+    raise RuntimeError(f"{machine}: {' '.join(cmd)} exited {r.returncode}: {r.stderr.strip()}")
+RuntimeError: m2: sh -c ids=$(docker ps -aq --no-trunc); if [ -n "$ids" ]; then docker inspect --format '{{.Id}}|{{.Name}}|{{.State.StartedAt}}|{{.RestartCount}}|{{.State.Status}}' $ids; fi exited 1: Error: No such object: 6242ab3397831535403cf4160e0e0b94ed53edb498a2fd9422f6cd52041539ce
+Error: No such object: 24bae496cb75356e9e69be9b9ff622c761242c99cf82e7f1c50ea7a13dd4d9fd
+FAIL part 1 stopped with RuntimeError: m2: sh -c ids=$(docker ps -aq --no-trunc); if [ -n "$ids" ]; then docker inspect --format '{{.Id}}|{{.Name}}|{{.State.StartedAt}}|{{.RestartCount}}|{{.State.Status}}' $ids; fi exited 1: Error: No such
+== part 5: rollout in progress; load 6.67 5.52 6.92
+ok   5 setup: v1 created and ready
+ok   5 the update that never becomes ready: updated, revision 27
+ok   5 premise: after 25 s the app is rolling_out at generation 2 and the update's deployment is rolling_out
+FAIL 5 1 of 11 identical deploys unchanged, revision 27, each deployment naming generation 2; ["via m2: ['deployment generation raw [3] sdk [3]']", "via m4: ['deployment generation raw [4] sdk [4]']", "via m1: ['deployment generation raw [6] sdk [6]']"]
+FAIL 5 generation 2 -> 13, history [27, 26], revision 27
+FAIL 5 containers of the app before 3 after 3, equal False; Docker lifecycle events Counter({'kill': 2, 'stop': 1, 'die': 1, 'destroy': 1, 'create': 1, 'start': 1})
+FAIL 5 new events after the 11 calls: Counter({'pod.draining': 1, 'pod.stopped': 1, 'pod.scheduled': 1, 'pod.started': 1})
+load average at the end: 7.69 5.88 6.96
+FAIL: 5 of 10 expectations failed
+exit code 1
+uptime  13:34:40 up 14:18,  1 user,  load average: 7.69, 5.88, 6.96
+(an empty list above: the product tree is unchanged)
