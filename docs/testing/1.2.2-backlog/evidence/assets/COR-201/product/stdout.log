@@ -1,0 +1,75 @@
+12:58:12 COR-201 mode product; seed 201; prefix nca-bl-cor201; subnet 172.31.251; python 3.14.4; openssl OpenSSL 3.5.5 27 Jan 2026
+12:58:12 uptime at start: 12:58:12 up 13:41,  1 user,  load average: 11.42, 13.99, 8.86
+12:58:17 PASS E1a nca init exit 0; stdout 1329 bytes, stderr 0 bytes; keys printed: 1
+12:58:17 PASS E1b three parts, prefix nca_v1: True, unpadded base64url: True
+12:58:17 PASS E1c metadata fields ['version', 'cluster_id', 'token_id', 'ca_certificate'] (exactly four: True; in the documented order: True); version 1: True; cluster_id equals GET /v3/info: True; token_id 12 hex: True; ca_certificate one PEM certificate without PRIVATE: True, parses: True
+12:58:17 PASS E1d secret is 32 bytes (256 bits); canonical base64url: True
+12:58:22 join m2 as controller: exit 0, 4 s
+12:58:24 join m3 as controller: exit 0, 2 s
+12:58:29 cluster: voters 3, machines 3, quorum True
+12:58:29 PASS E1e the key of nca init answers GET /v3/tokens on m1, m2, m3 with [200, 200, 200]
+12:58:29 deployed cor201-web at scale 0: action created
+12:58:34 issued 40 keys: admin 10, read 10, infrastructure 10, deploy 10; issuers m1 13, m2 11, m3 16
+12:58:34 PASS E2a 40 keys returned by tokens.create with value set and the requested scope (10 admin, 10 read, 10 infrastructure, 10 deploy)
+12:58:34 PASS E2b 40 of 40 keys: three parts, four metadata fields, version 1, cluster id, token_id equals Token.id, one PEM CA: failing 0; order as documented 40 of 40; the same CA text in all 41 keys: True; secret lengths [32] bytes
+12:58:34 PASS E2c distinct secrets: 30 of 30 (record), 40 of 40, 41 of 41 with the key of nca init; distinct token ids 41 of 41; shortest secret 32 bytes; longest shared prefix of any two secrets 1 bytes
+12:58:35 PASS E2d own-scope call succeeds for 40 of 40 keys (admin 10 of 10, read 10 of 10, infrastructure 10 of 10, deploy 10 of 10); calls beyond the scope raise exactly ForbiddenError 60 of 60 (read 10 of 10 keys with both, infrastructure 10 of 10 keys with both, deploy 10 of 10 keys with both); admin: no call is refused by scope, refusal half not applicable
+12:58:35 before m1: SDK 43 tokens, raw 43, CLI json 43, CLI text 44 lines; waited 0.0 s
+12:58:35 before m2: SDK 43 tokens, raw 43, CLI json 43, CLI text 44 lines; waited 0.0 s
+12:58:35 before m3: SDK 43 tokens, raw 43, CLI json 43, CLI text 44 lines; waited 0.0 s
+12:58:35 before: field sets seen in raw and CLI items: bootstrap,expires_at,id,scope,uses_left,value | bootstrap,expires_at,id,scope,uses_left,value,workloads
+12:58:35 before: listed tokens besides the 41 (by scope, per listing): {'join-as-controller': 2}; expiry shown for keys issued without expires_in: 0 item checks
+12:58:35 PASS E3a-before 12 listings on 3 controllers (SDK, raw API, nca token list --json, nca token list text): item counts [43] (at least the 41), 41 ids present in each (missing 0), scope as issued (wrong 0), value or bootstrap set: 0 in raw and CLI items, 0 of 129 SDK objects; expires_at and uses_left in the items: True, expiry state wrong for 0 of 246 item checks; CLI exits not 0: 0
+12:58:35 PASS E3b-before no field named hash or secret (seen: []); occurrences of the key, the secret part, the secret as hex or base64 and its SHA-256 as hex or base64 in the 4 forms of listing on 3 controllers: 0 {}
+12:58:36 PASS E3c-before cluster status, info (3 controllers), events (7 events in 1 pages), nca cluster status, nca events: statuses [200], occurrences of any key form 0
+12:58:37 before m1: files ['state.db', 'state.db-shm', 'state.db-wal'] (3072536 bytes); token table columns ['id', 'hash', 'role', 'expires_at', 'uses_left', 'scope', 'state', 'labels', 'created_by', 'pending_until', 'sealed_response', 'run']; tables holding a SHA-256 or a secret form (name: hash hits, secret hits): {'token': (41, 0)}
+12:58:37 PASS E4a-before-m1 m1: token table has 41 of 41 rows, stored hash equals SHA-256 of the secret for 41 (column type bytes), equals the secret for 0, scope as issued 41, state active 41; sqlite error: None
+12:58:37 PASS E4b-before-m1 m1: SHA-256 found in the state files for 41 of 41 keys (raw bytes 41, hex 0); the secret found 0 times raw, 0 base64url, 0 base64, 0 hex, the whole key 0
+12:58:38 before m2: files ['state.db', 'state.db-shm', 'state.db-wal'] (5111336 bytes); token table columns ['id', 'hash', 'role', 'expires_at', 'uses_left', 'scope', 'state', 'labels', 'created_by', 'pending_until', 'sealed_response', 'run']; tables holding a SHA-256 or a secret form (name: hash hits, secret hits): {'token': (41, 0)}
+12:58:38 PASS E4a-before-m2 m2: token table has 41 of 41 rows, stored hash equals SHA-256 of the secret for 41 (column type bytes), equals the secret for 0, scope as issued 41, state active 41; sqlite error: None
+12:58:38 PASS E4b-before-m2 m2: SHA-256 found in the state files for 41 of 41 keys (raw bytes 41, hex 0); the secret found 0 times raw, 0 base64url, 0 base64, 0 hex, the whole key 0
+12:58:39 before m3: files ['state.db', 'state.db-shm', 'state.db-wal'] (5111336 bytes); token table columns ['id', 'hash', 'role', 'expires_at', 'uses_left', 'scope', 'state', 'labels', 'created_by', 'pending_until', 'sealed_response', 'run']; tables holding a SHA-256 or a secret form (name: hash hits, secret hits): {'token': (41, 0)}
+12:58:39 PASS E4a-before-m3 m3: token table has 41 of 41 rows, stored hash equals SHA-256 of the secret for 41 (column type bytes), equals the secret for 0, scope as issued 41, state active 41; sqlite error: None
+12:58:39 PASS E4b-before-m3 m3: SHA-256 found in the state files for 41 of 41 keys (raw bytes 41, hex 0); the secret found 0 times raw, 0 base64url, 0 base64, 0 hex, the whole key 0
+12:58:40 genuine keys answered 200 on the same routes just before: 40 of 40
+12:58:40 variant A (last character, data bit changed): 40 keys; decoded bytes equal the original (lenient decoder) for 0; status 401 40 (code unauthenticated 40), 200 0, other 0; key echoed in the answer 0; deploy keys refused 10 of 10
+12:58:40 variant B (last character, padding bit only): 40 keys; decoded bytes equal the original (lenient decoder) for 40; status 401 40 (code unauthenticated 40), 200 0, other 0; key echoed in the answer 0; deploy keys refused 10 of 10
+12:58:40 variant C (a random other character): 40 keys; decoded bytes equal the original (lenient decoder) for 0; status 401 40 (code unauthenticated 40), 200 0, other 0; key echoed in the answer 0; deploy keys refused 10 of 10
+12:58:40 PASS E5-genuine the same request with the genuine key answers 200 for 40 of 40 keys
+12:58:40 PASS E5-A variant A (last character with a changed data bit; bytes differ for 40 of 40): refused 401 unauthenticated 40 of 40 (30 judged keys: 30 of 30, deploy 10 of 10), accepted 0
+12:58:40 PASS E5-A-sdk variant A through the SDK: AuthenticationError 40 of 40, call succeeded 0, another outcome 0
+12:58:40 PASS E5-B variant B (last character, padding bits only; a lenient decoder gives the same bytes for 40 of 40): refused 401 unauthenticated 40 of 40, accepted 0, other 0
+12:58:40 PASS E5-C variant C (one random character other than the last; bytes differ for 40 of 40): refused 401 unauthenticated 40 of 40, accepted 0
+12:58:40 leader before: m1; uptime 12:58:40 up 13:42,  1 user,  load average: 12.21, 13.96, 8.99
+12:58:40 unit Restart='always'
+12:58:44 new leader m3 3.7 s after the kill; uptime 12:58:44 up 13:42,  1 user,  load average: 11.87, 13.86, 8.99
+12:58:44 killed m2: SDK 43 tokens, raw 43, CLI json 43, CLI text 44 lines; waited 0.0 s
+12:58:44 killed m3: SDK 43 tokens, raw 43, CLI json 43, CLI text 44 lines; waited 0.0 s
+12:58:44 killed: field sets seen in raw and CLI items: bootstrap,expires_at,id,scope,uses_left,value | bootstrap,expires_at,id,scope,uses_left,value,workloads
+12:58:44 killed: listed tokens besides the 41 (by scope, per listing): {'join-as-controller': 2}; expiry shown for keys issued without expires_in: 0 item checks
+12:58:44 PASS E3a-killed 8 listings on 2 controllers (SDK, raw API, nca token list --json, nca token list text): item counts [43] (at least the 41), 41 ids present in each (missing 0), scope as issued (wrong 0), value or bootstrap set: 0 in raw and CLI items, 0 of 86 SDK objects; expires_at and uses_left in the items: True, expiry state wrong for 0 of 164 item checks; CLI exits not 0: 0
+12:58:44 PASS E3b-killed no field named hash or secret (seen: []); occurrences of the key, the secret part, the secret as hex or base64 and its SHA-256 as hex or base64 in the 4 forms of listing on 2 controllers: 0 {}
+12:58:46 m1 back and all 3 active 2.3 s after the start; leader now m3; uptime 12:58:46 up 13:42,  1 user,  load average: 11.87, 13.86, 8.99
+12:58:47 restarted m1: SDK 43 tokens, raw 43, CLI json 43, CLI text 44 lines; waited 0.0 s
+12:58:47 restarted m2: SDK 43 tokens, raw 43, CLI json 43, CLI text 44 lines; waited 0.0 s
+12:58:47 restarted m3: SDK 43 tokens, raw 43, CLI json 43, CLI text 44 lines; waited 0.0 s
+12:58:47 restarted: field sets seen in raw and CLI items: bootstrap,expires_at,id,scope,uses_left,value | bootstrap,expires_at,id,scope,uses_left,value,workloads
+12:58:47 restarted: listed tokens besides the 41 (by scope, per listing): {'join-as-controller': 2}; expiry shown for keys issued without expires_in: 0 item checks
+12:58:47 PASS E3a-restarted 12 listings on 3 controllers (SDK, raw API, nca token list --json, nca token list text): item counts [43] (at least the 41), 41 ids present in each (missing 0), scope as issued (wrong 0), value or bootstrap set: 0 in raw and CLI items, 0 of 129 SDK objects; expires_at and uses_left in the items: True, expiry state wrong for 0 of 246 item checks; CLI exits not 0: 0
+12:58:47 PASS E3b-restarted no field named hash or secret (seen: []); occurrences of the key, the secret part, the secret as hex or base64 and its SHA-256 as hex or base64 in the 4 forms of listing on 3 controllers: 0 {}
+12:58:47 PASS E3c-after cluster status, info (3 controllers), events (7 events in 1 pages), nca cluster status, nca events: statuses [200], occurrences of any key form 0
+12:58:49 after m1: files ['state.db', 'state.db-shm', 'state.db-wal'] (3097256 bytes); token table columns ['id', 'hash', 'role', 'expires_at', 'uses_left', 'scope', 'state', 'labels', 'created_by', 'pending_until', 'sealed_response', 'run']; tables holding a SHA-256 or a secret form (name: hash hits, secret hits): {'token': (41, 0)}
+12:58:49 PASS E4a-after-m1 m1: token table has 41 of 41 rows, stored hash equals SHA-256 of the secret for 41 (column type bytes), equals the secret for 0, scope as issued 41, state active 41; sqlite error: None
+12:58:49 PASS E4b-after-m1 m1: SHA-256 found in the state files for 41 of 41 keys (raw bytes 41, hex 0); the secret found 0 times raw, 0 base64url, 0 base64, 0 hex, the whole key 0
+12:58:50 after m2: files ['state.db', 'state.db-shm', 'state.db-wal'] (5111336 bytes); token table columns ['id', 'hash', 'role', 'expires_at', 'uses_left', 'scope', 'state', 'labels', 'created_by', 'pending_until', 'sealed_response', 'run']; tables holding a SHA-256 or a secret form (name: hash hits, secret hits): {'token': (41, 0)}
+12:58:50 PASS E4a-after-m2 m2: token table has 41 of 41 rows, stored hash equals SHA-256 of the secret for 41 (column type bytes), equals the secret for 0, scope as issued 41, state active 41; sqlite error: None
+12:58:50 PASS E4b-after-m2 m2: SHA-256 found in the state files for 41 of 41 keys (raw bytes 41, hex 0); the secret found 0 times raw, 0 base64url, 0 base64, 0 hex, the whole key 0
+12:58:50 after m3: files ['state.db', 'state.db-shm', 'state.db-wal'] (5111336 bytes); token table columns ['id', 'hash', 'role', 'expires_at', 'uses_left', 'scope', 'state', 'labels', 'created_by', 'pending_until', 'sealed_response', 'run']; tables holding a SHA-256 or a secret form (name: hash hits, secret hits): {'token': (41, 0)}
+12:58:50 PASS E4a-after-m3 m3: token table has 41 of 41 rows, stored hash equals SHA-256 of the secret for 41 (column type bytes), equals the secret for 0, scope as issued 41, state active 41; sqlite error: None
+12:58:50 PASS E4b-after-m3 m3: SHA-256 found in the state files for 41 of 41 keys (raw bytes 41, hex 0); the secret found 0 times raw, 0 base64url, 0 base64, 0 hex, the whole key 0
+12:58:51 PASS E5-genuine-after after the leader was killed and restarted, the genuine keys answer 200 for 40 of 40 (on another controller than in the scope test)
+12:58:51 replay (beside the record): first answer 201 value set True; the same request again with the same Idempotency-Key 201, value set True, equal to the first True, same token id True
+12:58:51 GET /v3/tokens/<id> of that token: status 405, answer carries the value: False
+12:58:51 uptime at end: 12:58:51 up 13:42,  1 user,  load average: 11.48, 13.74, 8.97
+12:58:51 PASSED: 35 of 35 expectations held
+exit 0
