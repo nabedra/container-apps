@@ -1,0 +1,163 @@
+case	wanted	got	code	status	echo_carried_needle	mask_marker	occurrences
+success status	ok	ok	<code>			False	0
+success deploy	ok	ok	<code>			False	0
+success apps.list	ok	ok	<code>			False	0
+success jobs.run	ok	ok	<code>			False	0
+success apps.logs	ok	ok	<code>			False	0
+success watch	ok	ok	<code>			False	0
+success secrets.set	ok	ok	<code>			False	0
+success tokens.create	ok	ok	<code>			False	0
+success machines.invite	ok	ok	<code>			False	0
+success tokens.list	ok	ok	<code>			False	0
+success status with the token as api_key	ok	ok	<code>			False	0
+validation, issued key as api_key plain	ValidationError	ValidationError	invalid	400	True	True	0
+validation, issued key as api_key b64	ValidationError	ValidationError	invalid	400	True	True	0
+validation plain	ValidationError	ValidationError	invalid	400	True	True	0
+validation json	ValidationError	ValidationError	invalid	400	True	True	0
+validation repr	ValidationError	ValidationError	invalid	400	True	True	0
+validation b64	ValidationError	ValidationError	invalid	400	True	True	0
+validation b64url	ValidationError	ValidationError	invalid	400	True	True	0
+validation hex	ValidationError	ValidationError	invalid	400	True	True	0
+validation hexup	ValidationError	ValidationError	invalid	400	True	True	0
+validation json2	ValidationError	ValidationError	invalid	400	True	True	0
+validation bare	ValidationError	ValidationError	invalid	400	True	True	0
+validation secret	ValidationError	ValidationError	invalid	400	True	True	0
+authentication plain	AuthenticationError	AuthenticationError	unauthenticated	401	True	True	0
+authentication json	AuthenticationError	AuthenticationError	unauthenticated	401	True	True	0
+authentication repr	AuthenticationError	AuthenticationError	unauthenticated	401	True	True	0
+authentication b64	AuthenticationError	AuthenticationError	unauthenticated	401	True	True	0
+authentication b64url	AuthenticationError	AuthenticationError	unauthenticated	401	True	True	0
+authentication hex	AuthenticationError	AuthenticationError	unauthenticated	401	True	True	0
+authentication hexup	AuthenticationError	AuthenticationError	unauthenticated	401	True	True	0
+authentication json2	AuthenticationError	AuthenticationError	unauthenticated	401	True	True	0
+authentication bare	AuthenticationError	AuthenticationError	unauthenticated	401	True	True	0
+authentication secret	AuthenticationError	AuthenticationError	unauthenticated	401	True	True	0
+forbidden plain	ForbiddenError	ForbiddenError	forbidden	403	True	True	0
+forbidden json	ForbiddenError	ForbiddenError	forbidden	403	True	True	0
+forbidden repr	ForbiddenError	ForbiddenError	forbidden	403	True	True	0
+forbidden b64	ForbiddenError	ForbiddenError	forbidden	403	True	True	0
+forbidden b64url	ForbiddenError	ForbiddenError	forbidden	403	True	True	0
+forbidden hex	ForbiddenError	ForbiddenError	forbidden	403	True	True	0
+forbidden hexup	ForbiddenError	ForbiddenError	forbidden	403	True	True	0
+forbidden json2	ForbiddenError	ForbiddenError	forbidden	403	True	True	0
+forbidden bare	ForbiddenError	ForbiddenError	forbidden	403	True	True	0
+forbidden secret	ForbiddenError	ForbiddenError	forbidden	403	True	True	0
+not_found plain	NotFoundError	NotFoundError	not_found	404	True	True	0
+not_found json	NotFoundError	NotFoundError	not_found	404	True	True	0
+not_found repr	NotFoundError	NotFoundError	not_found	404	True	True	0
+not_found b64	NotFoundError	NotFoundError	not_found	404	True	True	0
+not_found b64url	NotFoundError	NotFoundError	not_found	404	True	True	0
+not_found hex	NotFoundError	NotFoundError	not_found	404	True	True	0
+not_found hexup	NotFoundError	NotFoundError	not_found	404	True	True	0
+not_found json2	NotFoundError	NotFoundError	not_found	404	True	True	0
+not_found bare	NotFoundError	NotFoundError	not_found	404	True	True	0
+not_found secret	NotFoundError	NotFoundError	not_found	404	True	True	0
+conflict plain	ConflictError	ConflictError	conflict	409	True	True	0
+conflict json	ConflictError	ConflictError	conflict	409	True	True	0
+conflict repr	ConflictError	ConflictError	conflict	409	True	True	0
+conflict b64	ConflictError	ConflictError	conflict	409	True	True	0
+conflict b64url	ConflictError	ConflictError	conflict	409	True	True	0
+conflict hex	ConflictError	ConflictError	conflict	409	True	True	0
+conflict hexup	ConflictError	ConflictError	conflict	409	True	True	0
+conflict json2	ConflictError	ConflictError	conflict	409	True	True	0
+conflict bare	ConflictError	ConflictError	conflict	409	True	True	0
+conflict secret	ConflictError	ConflictError	conflict	409	True	True	0
+internal plain	ContainerAppsError	ContainerAppsError	internal	500	True	True	0
+internal json	ContainerAppsError	ContainerAppsError	internal	500	True	True	0
+internal repr	ContainerAppsError	ContainerAppsError	internal	500	True	True	0
+internal b64	ContainerAppsError	ContainerAppsError	internal	500	True	True	0
+internal b64url	ContainerAppsError	ContainerAppsError	internal	500	True	True	0
+internal hex	ContainerAppsError	ContainerAppsError	internal	500	True	True	0
+internal hexup	ContainerAppsError	ContainerAppsError	internal	500	True	True	0
+internal json2	ContainerAppsError	ContainerAppsError	internal	500	True	True	0
+internal bare	ContainerAppsError	ContainerAppsError	internal	500	True	True	0
+internal secret	ContainerAppsError	ContainerAppsError	internal	500	True	True	0
+unknown code plain	ContainerAppsError	ContainerAppsError	<code>	418	True	True	0
+unknown code b64	ContainerAppsError	ContainerAppsError	<code>	418	True	True	0
+unknown code hex	ContainerAppsError	ContainerAppsError	<code>	418	True	True	0
+unknown code hexup	ContainerAppsError	ContainerAppsError	<code>	418	True	True	0
+unavailable plain	UnavailableError	UnavailableError	unavailable	503	True	True	0
+unavailable b64	UnavailableError	UnavailableError	unavailable	503	True	True	0
+unknown_outcome plain	UnknownOutcomeError	UnknownOutcomeError	unknown_outcome	504	True	True	0
+unknown_outcome hex	UnknownOutcomeError	UnknownOutcomeError	unknown_outcome	504	True	True	0
+unknown_outcome hexup	UnknownOutcomeError	UnknownOutcomeError	unknown_outcome	504	True	True	0
+incompatible_api plain	UnavailableError	UnavailableError	incompatible_api	None	True	True	0
+incompatible_api later call	UnavailableError	UnavailableError	incompatible_api	None		True	0
+cursor_expired plain	CursorExpiredError	CursorExpiredError	cursor_expired	410	True	True	0
+cursor_expired b64url	CursorExpiredError	CursorExpiredError	cursor_expired	410	True	True	0
+wait timeout (drain) plain	WaitTimeoutError	WaitTimeoutError	timeout	None	True	True	0
+wait timeout (drain) b64	WaitTimeoutError	WaitTimeoutError	timeout	None	True	True	0
+wait timeout (drain) hex	WaitTimeoutError	WaitTimeoutError	timeout	None	True	True	0
+wait timeout (drain) hexup	WaitTimeoutError	WaitTimeoutError	timeout	None	True	True	0
+deployment failed plain	DeploymentError	DeploymentError	deployment	None	True	True	0
+deployment superseded plain	DeploymentError	DeploymentError	deployment	None	True	True	0
+deployment failed b64url	DeploymentError	DeploymentError	deployment	None	True	True	0
+deployment superseded b64url	DeploymentError	DeploymentError	deployment	None	True	True	0
+wait timeout (run) b64	WaitTimeoutError	WaitTimeoutError	timeout	None	False	False	0
+confirm refused (tokens.create) plain	ConflictError	ConflictError	conflict	409	True	True	0
+confirm refused (tokens.create) json	ConflictError	ConflictError	conflict	409	True	True	0
+confirm refused (tokens.create) b64	ConflictError	ConflictError	conflict	409	True	True	0
+confirm refused (tokens.create) hex	ConflictError	ConflictError	conflict	409	True	True	0
+confirm refused (tokens.create) hexup	ConflictError	ConflictError	conflict	409	True	True	0
+confirm refused (machines.invite) plain	ConflictError	ConflictError	conflict	409	True	True	0
+confirm refused (machines.invite) json	ConflictError	ConflictError	conflict	409	True	True	0
+confirm refused (machines.invite) b64	ConflictError	ConflictError	conflict	409	True	True	0
+confirm refused (machines.invite) hex	ConflictError	ConflictError	conflict	409	True	True	0
+confirm refused (machines.invite) hexup	ConflictError	ConflictError	conflict	409	True	True	0
+confirm refused (machines.invite) bsecret	ConflictError	ConflictError	conflict	409	True	True	0
+confirm refused (machines.invite) bootstrap	ConflictError	ConflictError	conflict	409	True	True	0
+confirm refused (machines.invite) bearer	ConflictError	ConflictError	conflict	409	True	True	0
+confirm cut on every attempt (tokens.create)	TransportError	TransportError	transport	None		False	0
+confirm cut on every attempt (machines.invite)	TransportError	TransportError	transport	None		False	0
+TLS: certificate of another CA	TransportError	TransportError	transport	None		False	0
+TLS: plain text where TLS was expected	TransportError	TransportError	transport	None		False	0
+refused connection	TransportError	TransportError	transport	None		False	0
+cut on every attempt (fin)	TransportError	TransportError	transport	None		False	0
+cut on every attempt (reset)	TransportError	TransportError	transport	None		False	0
+timeout: the answer stalls	TransportError	TransportError	transport	None		False	0
+cut on every attempt, non-repeatable write	UnknownOutcomeError	UnknownOutcomeError	unknown_outcome	None		False	0
+redirect plain	TransportError	TransportError	transport	302	True	False	0
+redirect bare	TransportError	TransportError	transport	302	True	False	0
+malformed answer plain	TransportError	TransportError	invalid_response	None	True	False	0
+malformed answer b64	TransportError	TransportError	invalid_response	None	True	False	0
+not JSON answer	TransportError	TransportError	invalid_response	200		False	0
+closed client	TransportError	TransportError	transport	None		False	0
+malformed key: wrong prefix	ValidationError	ValidationError	invalid	None		False	0
+malformed key: no prefix	ValidationError	ValidationError	invalid	None		False	0
+malformed key: a fourth part	ValidationError	ValidationError	invalid	None		False	0
+malformed key: truncated	ValidationError	ValidationError	invalid	None		False	0
+malformed key: secret part not base64url	ValidationError	ValidationError	invalid	None		False	0
+malformed key: non-ASCII	ValidationError	ValidationError	invalid	None		False	0
+malformed key: metadata version 2	ValidationError	ValidationError	invalid	None		False	0
+malformed key: metadata twice	ValidationError	ValidationError	invalid	None		False	0
+malformed key: leading text	ValidationError	ValidationError	invalid	None		False	0
+malformed key: join token	ValidationError	ValidationError	invalid	None		False	0
+malformed key: bare bearer	ValidationError	ValidationError	invalid	None		False	0
+malformed key: swapped parts	ValidationError	ValidationError	invalid	None		False	0
+malformed key: spaces inside	ValidationError	ValidationError	invalid	None		False	0
+malformed key: empty secret	ValidationError	ValidationError	invalid	None		False	0
+malformed key: type bytes	ValidationError	ValidationError	invalid	None		False	0
+malformed key: type int	ValidationError	ValidationError	invalid	None		False	0
+malformed key: type list	ValidationError	ValidationError	invalid	None		False	0
+malformed key: type None	ValidationError	ValidationError	invalid	None		False	0
+key given as the endpoint	ValidationError	ValidationError	invalid	None		False	0
+key given as the timeout	ValidationError	ValidationError	invalid	None		False	0
+endpoint given as the key, key as the endpoint	ValidationError	ValidationError	invalid	None		False	0
+the key as an argument: apps.get	ValidationError	ValidationError	invalid	None		False	0
+the key as an argument: apps.remove	ValidationError	ValidationError	invalid	None		False	0
+the key as an argument: secrets.set name	ValidationError	ValidationError	invalid	None		False	0
+the key as an argument: secrets.get	ValidationError	ValidationError	invalid	None		False	0
+the key as an argument: jobs.get	ValidationError	ValidationError	invalid	None		False	0
+the key as an argument: machines.get	ValidationError	ValidationError	invalid	None		False	0
+the key as an argument: volumes.get	ValidationError	ValidationError	invalid	None		False	0
+the key as an argument: webhooks.get	ValidationError	ValidationError	invalid	None		False	0
+the key as an argument: tokens.revoke	ValidationError	ValidationError	invalid	None		False	0
+the key as an argument: apps.logs	ValidationError	ValidationError	invalid	None		False	0
+the key as an argument: deploy(App name)	ValidationError	ValidationError	invalid	None		False	0
+the key as an argument: secrets.set with the key as value	ValidationError	ValidationError	invalid	None		False	0
+the key as an argument: tokens.create scope	ValidationError	ValidationError	invalid	None		False	0
+the key as an argument: machines.invite role	ValidationError	ValidationError	invalid	None		False	0
+the key as an argument: machines.invite labels	ValidationError	ValidationError	invalid	None		True	0
+Cluster.from_env with a malformed key	ValidationError	ValidationError	invalid	None		False	0
+Cluster.from_env with an empty key	ValidationError	ValidationError	invalid	None		False	0
+Cluster.from_env with the key	ok	ok	<code>			False	0

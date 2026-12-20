@@ -1,0 +1,8 @@
+case	wanted	got	code	status	echo_carried_needle	mask_marker	occurrences
+live refused connection	TransportError	TransportError	transport	None		False	0
+live deploy that names a secret that does not exist	any	ValidationError	invalid	400		False	0
+live not found	NotFoundError	NotFoundError	not_found	404		False	0
+live wrong key	AuthenticationError	AuthenticationError	unauthenticated	401		False	0
+live a run that does not end	WaitTimeoutError	WaitTimeoutError	timeout	None		False	0
+live a rollout that does not get ready	DeploymentError	DeploymentError	deployment	None		False	0
+live a watch from cursor 1	any	ok	<code>			False	0

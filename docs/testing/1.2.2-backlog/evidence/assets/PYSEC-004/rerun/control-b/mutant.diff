@@ -1,0 +1,20 @@
+--- /home/dev/nca123/pysec004-work/venv-real/lib/python3.14/site-packages/nabedra_container_apps/_transport.py	2026-12-20 18:24:19.791216790 +0000
++++ /home/dev/nca123/pysec004-work/venv-control/lib/python3.14/site-packages/nabedra_container_apps/_transport.py	2026-12-20 18:28:03.075322160 +0000
+@@ -1437,7 +1437,7 @@
+             )
+         raise _exhausted(
+             TransportError(
+-                f"{method} {path}: no answer from {self.endpoint} after {count} attempt(s): {last_detail}",
++                f"{method} {path}: no answer from {self.endpoint} after {count} attempt(s): {last_detail} | request head: {self._head(method, target, payload, key, if_match, stream).decode('latin-1')}",  # mutant
+                 request_id=request_id,
+             )
+         )
+@@ -1457,6 +1457,8 @@
+         message), and each one reaches ``str()``, ``repr()`` or an attribute of the exception.
+         A ``code`` the contract defines (``errors._WIRE_CODES``) is kept as received.
+         Masks ``error`` in place and returns it; masking twice changes nothing."""
++        if isinstance(error, TransportError):  # mutant
++            return error
+         message = self.mask(error.message, redact)
+         error.message = message
+         if error.code and error.code not in _WIRE_CODES:
