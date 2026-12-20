@@ -55,3 +55,11 @@ None found against a sentence of the record. Observed, not judged: the first cal
 ## Recommendation of the tester
 
 PASS on the evidence, recommended to the orchestrator: every sentence is observed, with the control failing as the record names. The one failed expectation of the first run was a fault in how the empty environment was measured and is described above.
+
+## Verdict
+
+PASS. 20 of 20 malformed keys, covering every case the record lists, raised `ValidationError` with no `socket` or `open` event, and none of 138 forbidden strings appeared in `str`, `repr`, the arguments or the traceback. Valid keys with the CA as PEM and as DER were accepted. On the live cluster, whose CA is in no system store, six processes started with an empty environment got from `Cluster(url, api_key=key).status()` the cluster id that `nca cluster status --json` prints, through each of three controllers, with the admin key of `nca init` and with a `read` key. The only files opened were two bytecode files of the standard library, and the only connection went to the controller. Both controls (a `ca` argument that is required, and a CA read from `$HOME/.config/nca`) fail the empty-environment case 6 of 6.
+
+The first full run failed one expectation of the check itself: it counted the variables of the child and found one, `LC_CTYPE`, which the interpreter adds by itself. The check was changed to read the environment the process was given (0 bytes), the change was written down, and the whole check ran once more on a new cluster. The first run is kept.
+
+Not observed: DER as bytes, since a JSON key can hold it only as base64 text.
