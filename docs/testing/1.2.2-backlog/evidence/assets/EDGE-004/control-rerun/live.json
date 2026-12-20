@@ -1,0 +1,93 @@
+{
+ "load_start": "0.82",
+ "uptime_start": "0.82 2.38 2.95 4/753 3196662",
+ "blocks": {
+  "0000000000000001": "100.64.0.0/29",
+  "0000000000000002": "100.64.0.8/29"
+ },
+ "invite": {
+  "id": "11e330e8e715",
+  "uses_left": 2
+ },
+ "pods_before": [
+  [
+   "e4:0:31",
+   "0000000000000001",
+   "ready",
+   true,
+   "1797789835876"
+  ],
+  [
+   "e4:1:31",
+   "0000000000000002",
+   "ready",
+   true,
+   "1797789835876"
+  ]
+ ],
+ "leader": "0000000000000001",
+ "a1": {
+  "peer": "m1",
+  "rc": 1,
+  "code": "conflict",
+  "message": "the pod CIDR has no free machine block",
+  "seconds": 0.7,
+  "t_start": 1797789856.958,
+  "t_end": 1797789857.654,
+  "raw_head": "{\"error\":{\"code\":\"conflict\",\"message\":\"the pod CIDR has no free machine block (request req_ab0aac808834498286f21310bdd72005) (request req_5873f8d279bc44a9ad60553dfdb4d7e8)\",\"path\":null}}",
+  "message_has_cidr_value": false
+ },
+ "install_id": "7e3fe0dc-4008-4d7e-a53e-8de86dc524d7",
+ "a2": {
+  "peer": "m2",
+  "rc": 1,
+  "code": "conflict",
+  "message": "the pod CIDR has no free machine block",
+  "seconds": 0.67,
+  "t_start": 1797789859.228,
+  "t_end": 1797789859.896,
+  "raw_head": "{\"error\":{\"code\":\"conflict\",\"message\":\"the pod CIDR has no free machine block (request req_1d1174f084854d9c8547443d3c529c65) (request req_1d452396127549b08c5f741072d9c8b4)\",\"path\":null}}",
+  "message_has_cidr_value": false
+ },
+ "a3": {
+  "peer": "m1",
+  "rc": 1,
+  "code": "unauthenticated",
+  "message": "join token has no uses left",
+  "seconds": 0.63,
+  "t_start": 1797789861.461,
+  "t_end": 1797789862.092,
+  "raw_head": "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"join token has no uses left (request req_de781321e6204f3c960e799771d02b79) (request req_c62f35de48d04ba68ad5c37d333e6906)\",\"path\":null}}",
+  "message_has_cidr_value": false
+ },
+ "m2_seen_left_after": 0.21,
+ "a_leaving": {
+  "peer": "m1",
+  "listed_after_attempt": true,
+  "rc": 1,
+  "code": "unauthenticated",
+  "message": "join token has no uses left",
+  "seconds": 0.65,
+  "t_start": 1797789863.904,
+  "t_end": 1797789864.553,
+  "raw_head": "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"join token has no uses left (request req_c4df03c8d471407997c20d29dcdd574f) (request req_79df65a13d544a57b239358c98652f93)\",\"path\":null}}"
+ },
+ "a4": {
+  "rc": 1,
+  "code": "unauthenticated",
+  "message": "join token has no uses left",
+  "seconds": 0.63,
+  "t_start": 1797789881.808,
+  "t_end": 1797789882.439,
+  "raw_head": "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"join token has no uses left (request req_fd7e2ee22d3a4f63ad16c1f917855c0e) (request req_066e5309181e4390be9a10feba4dff8b)\",\"path\":null}}"
+ },
+ "leave": {
+  "rc": 0,
+  "seconds": 16.1,
+  "t0": 1797789863.6905859,
+  "err": ""
+ },
+ "seconds": 172.7,
+ "load_end": "0.14",
+ "uptime_end": "0.14 1.44 2.49 1/771 3200624"
+}
