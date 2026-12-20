@@ -46,10 +46,6 @@ ENROL_S = 90          # E7: the fifth machine is listed active on every remainin
 READ_S = 30           # E5/E9: a committed write is read through every remaining controller within this
 
 
-def mid(m):
-    return f"{int(m[1:]):016d}"
-
-
 def load():
     return float(open("/proc/loadavg").read().split()[0])
 
@@ -225,6 +221,7 @@ def run_seed(p, outdir, logf, live=False):
         # ---- setup: init, three joins, settle -------------------------------------------------------------------
         t = time.time()
         key = R.init_cluster(init, f"coo019-s{seed}", f"coo019-s{seed}")
+        ids = {init: R.nca(init, "status")[1]["local"]["machine"]}   # machine IDs follow the order of enrolment, not the name m1..m5
         obs["init_s"] = round(time.time() - t, 1)
         join_s = []
         for j in p["joined"]:
@@ -233,6 +230,8 @@ def run_seed(p, outdir, logf, live=False):
             join_s.append([j["machine"], j["role"], j["peer"], rc, round(secs, 1)])
             if rc:
                 raise RuntimeError(f"join of {j['machine']} exited {rc}: {str(body)[:150]}")
+            ids[j["machine"]] = body["machine"]
+        obs["ids"] = ids
         obs["joins"] = join_s
         n_ctl = 1 + sum(j["role"] == "controller" for j in p["joined"])
         snap = settle(init, key, 4, n_ctl, "four machines")
@@ -253,14 +252,14 @@ def run_seed(p, outdir, logf, live=False):
                and all(not held[m].get("ca.key") and not held[m].get("worker_ca.key") for m in held if m not in ctrl), json.dumps(held))
 
         # ---- make the init machine leader or follower (not in live mode: the natural state is taken) ----------------
-        init_id, rem = mid(init), p["remaining_controllers"]
+        init_id, rem = ids[init], p["remaining_controllers"]
         want_leader = p["mode"] == "leader"
         tries = []
         for attempt in range(6):
             cur = api_for(rem[0], key).get("/v3/cluster/status")["leader_id"]
             if live or (cur == init_id) == want_leader:
                 break
-            victim = init if cur == init_id else next(m for m in M if mid(m) == cur)
+            victim = init if cur == init_id else next(m for m in ids if ids[m] == cur)
             tries.append([victim, round(time.time() - rec["t_start"], 1)])
             R.mx(victim, "nca", "restart")
             time.sleep(4)
@@ -294,7 +293,7 @@ def run_seed(p, outdir, logf, live=False):
                                     "left": bool((st_init.get("local") or {}).get("left")) if isinstance(st_init, dict) else None}
 
         # ---- the remaining machines keep a leader (E3) --------------------------------------------------------------
-        valid = {mid(m) for m in rem}
+        valid = {ids[m] for m in rem}
         t_ok = None
         end = t_left + LEADER_AFTER_S
         while time.time() < end:
@@ -377,6 +376,8 @@ def run_seed(p, outdir, logf, live=False):
         rc_j, body_j = R.nca(fifth, "join", "--peer", f"{R.ip(p['join_peer'])}:7400", "--token-stdin", "--advertise", f"{R.ip(fifth)}:7400",
                              input=(token + "\n").encode(), timeout=300)
         del token, body
+        if isinstance(body_j, dict) and body_j.get("machine"):
+            ids[fifth] = body_j["machine"]
         obs["join"] = {"rc": rc_j, "seconds": round(time.time() - t, 1), "via": p["join_peer"], "role": frole,
                        "answer": ({k: v for k, v in body_j.items() if k == "machine"} if isinstance(body_j, dict) else str(body_j)[:200])}
         expect("E7 `nca join` of the fifth machine through a remaining controller exits 0", rc_j == 0, str(body_j)[:150] if rc_j else "")
@@ -387,7 +388,7 @@ def run_seed(p, outdir, logf, live=False):
                 if m in listed:
                     continue
                 ms = machines_of(m, key)
-                row = next((x for x in ms if x["id"] == mid(fifth)), None)
+                row = next((x for x in ms if x["id"] == ids.get(fifth)), None)
                 if row and row["state"] == "active" and len(ms) == 4 and not any(x["id"] == init_id for x in ms) \
                         and (frole == "worker" or row["raft_role"] is not None):
                     listed[m] = {"after_join_s": round(time.time() - t, 1), "role": row["role"], "raft_role": row["raft_role"]}
@@ -400,7 +401,7 @@ def run_seed(p, outdir, logf, live=False):
         obs["fifth_status"] = {"initialised": loc.get("initialised"), "role": loc.get("role"), "machine": loc.get("machine"),
                                "cluster_id_equal": loc.get("cluster_id") == api_for(rem[0], key).get("/v3/cluster/status")["id"]}
         expect("E9 the fifth machine itself says it is enrolled in this cluster", bool(loc.get("initialised")) and obs["fifth_status"]["cluster_id_equal"]
-               and loc.get("machine") == mid(fifth), str(obs["fifth_status"]))
+               and loc.get("machine") == ids.get(fifth), str(obs["fifth_status"]))
         if frole == "controller":
             # real TLS: the handshake verifies against the cluster CA alone; the answer is the cluster's own
             ok5, rd = False, None
