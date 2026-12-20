@@ -43,6 +43,6 @@ A copy of the SDK (`cp -rL` into `~/nca123/rel/mut-PYCOR-034/src`, one patch of 
 - A crash-loop is `failed` 15.1 to 20.3 s after the deploy (3 exits), not after 10 minutes; the 10 minute bound of a rollout that never becomes healthy was not tried.
 - Product defects against the sentences of PYCOR-034: none found.
 
-## Verdict
+## Recommendation of the tester
 
 PASS. On a live cluster of 3 controllers, 1,505 reads of `status()` were consistent with the deployment (id, revision, state, own apps) and the 89 that said `ready` were each confirmed by the pod list. A healthy app returned `ready` with 3 of 3 pods, not before its 20 s delay; a crash-looping v2 raised `failed` while the 3 v1 pods stayed ready and 81 of 81 probes answered 200; a v2 replaced at once raised `superseded` (also when replaced by a rollback or a restart) and read `superseded` afterwards; `apps.stop` raised `stopped` and the earlier deployment never became ready, also after the app was started again; a batch with a crash-looping app raised `failed` naming it, a good app alone returned `ready` beside two crash-looping apps, and an unchanged redeploy waited for the rollout in progress. The control whose wait polls the app's current state returns `ready` for the superseded v2 in all three replacement cases and fails 3 expectations.
