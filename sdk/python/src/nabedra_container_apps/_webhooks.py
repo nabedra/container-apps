@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import builtins
 
-from ._common import check_dns_id, check_limit, items_of, spec_from_wire
+from ._common import check_dns_id, check_limit, items_of, masked, spec_from_wire
 from ._transport import Transport, seg
 from .specs import Webhook
 from .status import CheckResult, Delivery
@@ -16,6 +16,7 @@ def _path(id: str, suffix: str = "") -> str:
     return f"/v3/webhooks/{seg(check_dns_id(id, 'id'))}{suffix}"
 
 
+@masked
 class WebhookCollection:
     """``cluster.webhooks``: push delivery of committed events to HTTPS URLs. Obtained from
     ``Cluster``. A cluster that does not ship webhooks answers ``UnavailableError``."""

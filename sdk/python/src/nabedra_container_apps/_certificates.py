@@ -8,7 +8,7 @@ import builtins
 import os
 import re
 
-from ._common import check_flag, items_of, scrubbed
+from ._common import check_flag, items_of, masked, scrubbed
 from ._transport import Transport, seg
 from ._units import invalid
 from .status import Certificate
@@ -53,6 +53,7 @@ def _file(value: object, index: int) -> bytes:
     return data
 
 
+@masked
 class CertificateCollection:
     """``cluster.certificates``: certificates the user already holds, served on every route whose
     domain they cover. Obtained from ``Cluster``. The private key is write-only: no read, event,
