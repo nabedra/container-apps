@@ -1,0 +1,1496 @@
+{
+ "tag": "k",
+ "results": [
+  {
+   "case": "1",
+   "id": "1.1",
+   "ok": true,
+   "text": "wait_ready returned state `ready` after 23.9 s (load 7.48)",
+   "data": {}
+  },
+  {
+   "case": "1",
+   "id": "1.2",
+   "ok": true,
+   "text": "returned entry ready_pods 3, desired_pods 3",
+   "data": {}
+  },
+  {
+   "case": "1",
+   "id": "1.3",
+   "ok": true,
+   "text": "returned 23.9 s after the deploy receipt (start delay 20 s)",
+   "data": {}
+  },
+  {
+   "case": "1",
+   "id": "1.4",
+   "ok": true,
+   "text": "judge at return: 3 ready pods of 3 listed, generation of the entry 1",
+   "data": {
+    "pods": [
+     {
+      "id": "p34k-c1:0:571",
+      "gen": 1,
+      "state": "ready",
+      "ready": true
+     },
+     {
+      "id": "p34k-c1:1:571",
+      "gen": 1,
+      "state": "ready",
+      "ready": true
+     },
+     {
+      "id": "p34k-c1:2:571",
+      "gen": 1,
+      "state": "ready",
+      "ready": true
+     }
+    ]
+   }
+  },
+  {
+   "case": "1",
+   "id": "1.5",
+   "ok": true,
+   "text": "first monitor read `ready` at [23.7] s after the receipt; 50 reads",
+   "data": {}
+  },
+  {
+   "case": "1",
+   "id": "1.S1",
+   "ok": true,
+   "text": "S1 d1: 50 reads, id, revision, state and apps of every read as the deployment names them",
+   "data": {
+    "faults": []
+   }
+  },
+  {
+   "case": "1",
+   "id": "1.S2",
+   "ok": true,
+   "text": "S2 d1: every `ready` read is confirmed by the judge's pod list right after it",
+   "data": {
+    "faults": [],
+    "ready_reads": 5
+   }
+  },
+  {
+   "case": "1",
+   "id": "1.X",
+   "ok": true,
+   "text": "X: d-27 reads `ready` through m1, m2 and m4",
+   "data": {
+    "reads": {
+     "m1": "ready",
+     "m2": "ready",
+     "m4": "ready"
+    }
+   }
+  },
+  {
+   "case": "2",
+   "id": "2.1",
+   "ok": true,
+   "text": "wait_ready of v2 ended: {'raised': 'DeploymentError', 'after': 15.15, 'message': 'deployment d-29 failed: p34k-c2: pod p34k-c2:0:624 is crash-looping: container exited with code 1 (3 exits)', 'state': 'failed', 'deployment_id': 'd-29', 'targets': ['p34k-c2']} (ready after 15.1 s)",
+   "data": {
+    "outcome": {
+     "raised": "DeploymentError",
+     "after": 15.15,
+     "message": "deployment d-29 failed: p34k-c2: pod p34k-c2:0:624 is crash-looping: container exited with code 1 (3 exits)",
+     "state": "failed",
+     "deployment_id": "d-29",
+     "targets": [
+      "p34k-c2"
+     ]
+    }
+   }
+  },
+  {
+   "case": "2",
+   "id": "2.2",
+   "ok": true,
+   "text": "74 reads of v2, `ready` in 0; after the first `failed` 44 reads, all `failed`: True; 44 reads over 21.7 s after the error",
+   "data": {}
+  },
+  {
+   "case": "2",
+   "id": "2.3",
+   "ok": true,
+   "text": "36 judge reads from the v2 deploy to 22 s after the error: the 3 v1 pods ready in 36",
+   "data": {
+    "bad": []
+   }
+  },
+  {
+   "case": "2",
+   "id": "2.4",
+   "ok": true,
+   "text": "74 probes through the ingress (m1, m2) in that window, 74 answered 200",
+   "data": {
+    "bad": []
+   }
+  },
+  {
+   "case": "2",
+   "id": "2.S1",
+   "ok": true,
+   "text": "S1 d2: 74 reads, id, revision, state and apps of every read as the deployment names them",
+   "data": {
+    "faults": []
+   }
+  },
+  {
+   "case": "2",
+   "id": "2.S2",
+   "ok": true,
+   "text": "S2 d2: every `ready` read is confirmed by the judge's pod list right after it",
+   "data": {
+    "faults": [],
+    "ready_reads": 0
+   }
+  },
+  {
+   "case": "2",
+   "id": "2.X",
+   "ok": true,
+   "text": "X: d-29 reads `failed` through m1, m2 and m4",
+   "data": {
+    "reads": {
+     "m1": "failed",
+     "m2": "failed",
+     "m4": "failed"
+    }
+   }
+  },
+  {
+   "case": "3",
+   "id": "3.1",
+   "ok": false,
+   "text": "wait_ready of v2 ended: {'returned': 'ready', 'after': 60.49}; the replacement was ready 60.4 s after its receipt, v2's wait ended 60.4 s after it",
+   "data": {
+    "outcome": {
+     "returned": "ready",
+     "after": 60.49
+    }
+   }
+  },
+  {
+   "case": "3",
+   "id": "3.2",
+   "ok": true,
+   "text": "replacement d-32 returned `ready` after 60.4 s (floor 5.0 s), entry (3, 3, 3); judge 3 ready of 3",
+   "data": {
+    "pods": [
+     {
+      "id": "p34k-c3:0:680",
+      "gen": 3,
+      "state": "ready",
+      "ready": true
+     },
+     {
+      "id": "p34k-c3:1:695",
+      "gen": 3,
+      "state": "ready",
+      "ready": true
+     },
+     {
+      "id": "p34k-c3:2:710",
+      "gen": 3,
+      "state": "ready",
+      "ready": true
+     }
+    ]
+   }
+  },
+  {
+   "case": "3",
+   "id": "3.3",
+   "ok": true,
+   "text": "v2 status: 142 reads, `ready` in 0; 22 reads over 10.6 s after the replacement was ready, all `superseded`: True",
+   "data": {}
+  },
+  {
+   "case": "3",
+   "id": "3.4",
+   "ok": true,
+   "text": "generation of v2's entry 2, of the replacement's 3",
+   "data": {}
+  },
+  {
+   "case": "3",
+   "id": "3.S1",
+   "ok": true,
+   "text": "S1 d2: 142 reads, id, revision, state and apps of every read as the deployment names them",
+   "data": {
+    "faults": []
+   }
+  },
+  {
+   "case": "3",
+   "id": "3.S2",
+   "ok": true,
+   "text": "S2 d2: every `ready` read is confirmed by the judge's pod list right after it",
+   "data": {
+    "faults": [],
+    "ready_reads": 0
+   }
+  },
+  {
+   "case": "3",
+   "id": "3.S1",
+   "ok": true,
+   "text": "S1 d3: 142 reads, id, revision, state and apps of every read as the deployment names them",
+   "data": {
+    "faults": []
+   }
+  },
+  {
+   "case": "3",
+   "id": "3.S2",
+   "ok": true,
+   "text": "S2 d3: every `ready` read is confirmed by the judge's pod list right after it",
+   "data": {
+    "faults": [],
+    "ready_reads": 22
+   }
+  },
+  {
+   "case": "3",
+   "id": "3.X",
+   "ok": true,
+   "text": "X: d-31 reads `superseded` through m1, m2 and m4",
+   "data": {
+    "reads": {
+     "m1": "superseded",
+     "m2": "superseded",
+     "m4": "superseded"
+    }
+   }
+  },
+  {
+   "case": "3b",
+   "id": "3b.1",
+   "ok": false,
+   "text": "wait_ready of v2 ended: {'returned': 'ready', 'after': 45.47}; the replacement was ready 45.4 s after its receipt, v2's wait ended 45.4 s after it",
+   "data": {
+    "outcome": {
+     "returned": "ready",
+     "after": 45.47
+    }
+   }
+  },
+  {
+   "case": "3b",
+   "id": "3b.2",
+   "ok": true,
+   "text": "replacement d-35 returned `ready` after 45.4 s (floor 0.0 s), entry (3, 3, 3); judge 3 ready of 3",
+   "data": {
+    "pods": [
+     {
+      "id": "p34k-c3b:0:755",
+      "gen": 3,
+      "state": "ready",
+      "ready": true
+     },
+     {
+      "id": "p34k-c3b:1:769",
+      "gen": 3,
+      "state": "ready",
+      "ready": true
+     },
+     {
+      "id": "p34k-c3b:2:779",
+      "gen": 3,
+      "state": "ready",
+      "ready": true
+     }
+    ]
+   }
+  },
+  {
+   "case": "3b",
+   "id": "3b.3",
+   "ok": true,
+   "text": "v2 status: 112 reads, `ready` in 0; 22 reads over 10.6 s after the replacement was ready, all `superseded`: True",
+   "data": {}
+  },
+  {
+   "case": "3b",
+   "id": "3b.4",
+   "ok": true,
+   "text": "generation of v2's entry 2, of the replacement's 3",
+   "data": {}
+  },
+  {
+   "case": "3b",
+   "id": "3b.S1",
+   "ok": true,
+   "text": "S1 d2: 112 reads, id, revision, state and apps of every read as the deployment names them",
+   "data": {
+    "faults": []
+   }
+  },
+  {
+   "case": "3b",
+   "id": "3b.S2",
+   "ok": true,
+   "text": "S2 d2: every `ready` read is confirmed by the judge's pod list right after it",
+   "data": {
+    "faults": [],
+    "ready_reads": 0
+   }
+  },
+  {
+   "case": "3b",
+   "id": "3b.S1",
+   "ok": true,
+   "text": "S1 d3: 112 reads, id, revision, state and apps of every read as the deployment names them",
+   "data": {
+    "faults": []
+   }
+  },
+  {
+   "case": "3b",
+   "id": "3b.S2",
+   "ok": true,
+   "text": "S2 d3: every `ready` read is confirmed by the judge's pod list right after it",
+   "data": {
+    "faults": [],
+    "ready_reads": 23
+   }
+  },
+  {
+   "case": "3b",
+   "id": "3b.X",
+   "ok": true,
+   "text": "X: d-34 reads `superseded` through m1, m2 and m4",
+   "data": {
+    "reads": {
+     "m1": "superseded",
+     "m2": "superseded",
+     "m4": "superseded"
+    }
+   }
+  },
+  {
+   "case": "3c",
+   "id": "3c.1",
+   "ok": false,
+   "text": "wait_ready of v2 ended: {'returned': 'ready', 'after': 138.04}; the replacement was ready 138.0 s after its receipt, v2's wait ended 138.0 s after it",
+   "data": {
+    "outcome": {
+     "returned": "ready",
+     "after": 138.04
+    }
+   }
+  },
+  {
+   "case": "3c",
+   "id": "3c.2",
+   "ok": true,
+   "text": "replacement d-38 returned `ready` after 138.0 s (floor 30.0 s), entry (3, 3, 3); judge 3 ready of 3",
+   "data": {
+    "pods": [
+     {
+      "id": "p34k-c3c:0:823",
+      "gen": 3,
+      "state": "ready",
+      "ready": true
+     },
+     {
+      "id": "p34k-c3c:1:838",
+      "gen": 3,
+      "state": "ready",
+      "ready": true
+     },
+     {
+      "id": "p34k-c3c:2:855",
+      "gen": 3,
+      "state": "ready",
+      "ready": true
+     }
+    ]
+   }
+  },
+  {
+   "case": "3c",
+   "id": "3c.3",
+   "ok": true,
+   "text": "v2 status: 291 reads, `ready` in 0; 22 reads over 10.6 s after the replacement was ready, all `superseded`: True",
+   "data": {}
+  },
+  {
+   "case": "3c",
+   "id": "3c.4",
+   "ok": true,
+   "text": "generation of v2's entry 2, of the replacement's 3",
+   "data": {}
+  },
+  {
+   "case": "3c",
+   "id": "3c.S1",
+   "ok": true,
+   "text": "S1 d2: 291 reads, id, revision, state and apps of every read as the deployment names them",
+   "data": {
+    "faults": []
+   }
+  },
+  {
+   "case": "3c",
+   "id": "3c.S2",
+   "ok": true,
+   "text": "S2 d2: every `ready` read is confirmed by the judge's pod list right after it",
+   "data": {
+    "faults": [],
+    "ready_reads": 0
+   }
+  },
+  {
+   "case": "3c",
+   "id": "3c.S1",
+   "ok": true,
+   "text": "S1 d3: 291 reads, id, revision, state and apps of every read as the deployment names them",
+   "data": {
+    "faults": []
+   }
+  },
+  {
+   "case": "3c",
+   "id": "3c.S2",
+   "ok": true,
+   "text": "S2 d3: every `ready` read is confirmed by the judge's pod list right after it",
+   "data": {
+    "faults": [],
+    "ready_reads": 22
+   }
+  },
+  {
+   "case": "3c",
+   "id": "3c.X",
+   "ok": true,
+   "text": "X: d-37 reads `superseded` through m1, m2 and m4",
+   "data": {
+    "reads": {
+     "m1": "superseded",
+     "m2": "superseded",
+     "m4": "superseded"
+    }
+   }
+  },
+  {
+   "case": "4",
+   "id": "4.1",
+   "ok": true,
+   "text": "wait_ready ended 0.1 s after the stop call: {'raised': 'DeploymentError', 'after': 5.12, 'message': 'deployment d-39 stopped', 'state': 'stopped', 'deployment_id': 'd-39', 'targets': ['p34k-c4']}",
+   "data": {
+    "outcome": {
+     "raised": "DeploymentError",
+     "after": 5.12,
+     "message": "deployment d-39 stopped",
+     "state": "stopped",
+     "deployment_id": "d-39",
+     "targets": [
+      "p34k-c4"
+     ]
+    }
+   }
+  },
+  {
+   "case": "4",
+   "id": "4.2",
+   "ok": true,
+   "text": "status() `stopped`; 22 reads over 10.6 s after the error, all `stopped`: True; `ready` in 0",
+   "data": {}
+  },
+  {
+   "case": "4",
+   "id": "4.3",
+   "ok": true,
+   "text": "apps.status: state `stopped`, ready_pods 0",
+   "data": {}
+  },
+  {
+   "case": "4",
+   "id": "4.4",
+   "ok": true,
+   "text": "after apps.start the judge listed 3 ready pods 33.3 s later (generation 1); 86 reads of the earlier deployment from the start to 10 s after, states ['stopped']; `ready` in 0",
+   "data": {}
+  },
+  {
+   "case": "4",
+   "id": "4.S1",
+   "ok": true,
+   "text": "S1 d: 118 reads, id, revision, state and apps of every read as the deployment names them",
+   "data": {
+    "faults": []
+   }
+  },
+  {
+   "case": "4",
+   "id": "4.S2",
+   "ok": true,
+   "text": "S2 d: every `ready` read is confirmed by the judge's pod list right after it",
+   "data": {
+    "faults": [],
+    "ready_reads": 0
+   }
+  },
+  {
+   "case": "4",
+   "id": "4.X",
+   "ok": true,
+   "text": "X: d-39 reads `stopped` through m1, m2 and m4",
+   "data": {
+    "reads": {
+     "m1": "stopped",
+     "m2": "stopped",
+     "m4": "stopped"
+    }
+   }
+  },
+  {
+   "case": "5",
+   "id": "5.0",
+   "ok": true,
+   "text": "setup: the crash-looping app u failed: state failed",
+   "data": {}
+  },
+  {
+   "case": "5",
+   "id": "5.1",
+   "ok": true,
+   "text": "batch d-41 (kind batch, action created) wait_ready ended after 14.26 s: {'raised': 'DeploymentError', 'after': 14.26, 'message': 'deployment d-41 failed: p34k-c5b: pod p34k-c5b:0:948 is crash-looping: container exited with code 1 (3 exits)', 'state': 'failed', 'deployment_id': 'd-41', 'targets': ['p34k-c5b', 'p34k-c5g']}",
+   "data": {
+    "outcome": {
+     "raised": "DeploymentError",
+     "after": 14.26,
+     "message": "deployment d-41 failed: p34k-c5b: pod p34k-c5b:0:948 is crash-looping: container exited with code 1 (3 exits)",
+     "state": "failed",
+     "deployment_id": "d-41",
+     "targets": [
+      "p34k-c5b",
+      "p34k-c5g"
+     ]
+    }
+   }
+  },
+  {
+   "case": "5",
+   "id": "5.1b",
+   "ok": true,
+   "text": "40 reads of the batch, `ready` in 0, states ['failed', 'pending', 'rolling_out']",
+   "data": {}
+  },
+  {
+   "case": "5",
+   "id": "5.S1",
+   "ok": true,
+   "text": "S1 batch: 40 reads, id, revision, state and apps of every read as the deployment names them",
+   "data": {
+    "faults": []
+   }
+  },
+  {
+   "case": "5",
+   "id": "5.S2",
+   "ok": true,
+   "text": "S2 batch: every `ready` read is confirmed by the judge's pod list right after it",
+   "data": {
+    "faults": [],
+    "ready_reads": 0
+   }
+  },
+  {
+   "case": "5",
+   "id": "5.2",
+   "ok": true,
+   "text": "h alone returned `ready` after 10.2 s, entries ['p34k-c5h'], (2, 2); bystanders {'p34k-c5b': {'ready_pods': 0, 'pod_states': ['failed'], 'app_state': 'failed'}, 'p34k-c5u': {'ready_pods': 0, 'pod_states': ['failed'], 'app_state': 'failed'}}",
+   "data": {
+    "bystanders": {
+     "p34k-c5b": {
+      "ready_pods": 0,
+      "pod_states": [
+       "failed"
+      ],
+      "app_state": "failed"
+     },
+     "p34k-c5u": {
+      "ready_pods": 0,
+      "pod_states": [
+       "failed"
+      ],
+      "app_state": "failed"
+     }
+    }
+   }
+  },
+  {
+   "case": "5",
+   "id": "5.S1",
+   "ok": true,
+   "text": "S1 h: 23 reads, id, revision, state and apps of every read as the deployment names them",
+   "data": {
+    "faults": []
+   }
+  },
+  {
+   "case": "5",
+   "id": "5.S2",
+   "ok": true,
+   "text": "S2 h: every `ready` read is confirmed by the judge's pod list right after it",
+   "data": {
+    "faults": [],
+    "ready_reads": 4
+   }
+  },
+  {
+   "case": "5",
+   "id": "5.3",
+   "ok": true,
+   "text": "g alone: action `unchanged`, returned `ready`, entries ['p34k-c5g'], ready pods of b and u {'p34k-c5b': 0, 'p34k-c5u': 0}",
+   "data": {}
+  },
+  {
+   "case": "5",
+   "id": "5.S1",
+   "ok": true,
+   "text": "S1 g: 4 reads, id, revision, state and apps of every read as the deployment names them",
+   "data": {
+    "faults": []
+   }
+  },
+  {
+   "case": "5",
+   "id": "5.S2",
+   "ok": true,
+   "text": "S2 g: every `ready` read is confirmed by the judge's pod list right after it",
+   "data": {
+    "faults": [],
+    "ready_reads": 4
+   }
+  },
+  {
+   "case": "5",
+   "id": "5.X",
+   "ok": true,
+   "text": "X: d-41 reads `failed` through m1, m2 and m4",
+   "data": {
+    "reads": {
+     "m1": "failed",
+     "m2": "failed",
+     "m4": "failed"
+    }
+   }
+  },
+  {
+   "case": "6",
+   "id": "6.1",
+   "ok": true,
+   "text": "first: action `created` revision 65; second: action `unchanged` revision 65, receipt 1.04 s after the first",
+   "data": {}
+  },
+  {
+   "case": "6",
+   "id": "6.2",
+   "ok": true,
+   "text": "second wait_ready returned `ready` 23.7 s after the first receipt; entry (3, 3, 1), generation before 1, after 1; judge 3 ready of 3",
+   "data": {
+    "pods": [
+     {
+      "id": "p34k-c6:0:1028",
+      "gen": 1,
+      "state": "ready",
+      "ready": true
+     },
+     {
+      "id": "p34k-c6:1:1028",
+      "gen": 1,
+      "state": "ready",
+      "ready": true
+     },
+     {
+      "id": "p34k-c6:2:1028",
+      "gen": 1,
+      "state": "ready",
+      "ready": true
+     }
+    ]
+   }
+  },
+  {
+   "case": "6",
+   "id": "6.2b",
+   "ok": true,
+   "text": "first read of the second deployment `ready` at [23.3] s after the first receipt; states seen ['ready', 'rolling_out']",
+   "data": {}
+  },
+  {
+   "case": "6",
+   "id": "6.3",
+   "ok": true,
+   "text": "the first deployment's wait_ready: {'returned': 'ready', 'after': 22.74}",
+   "data": {}
+  },
+  {
+   "case": "6",
+   "id": "6.4",
+   "ok": true,
+   "text": "third identical deploy after convergence: action `unchanged`, wait_ready `ready` after 0.0 s",
+   "data": {}
+  },
+  {
+   "case": "6",
+   "id": "6.S1",
+   "ok": true,
+   "text": "S1 d2: 44 reads, id, revision, state and apps of every read as the deployment names them",
+   "data": {
+    "faults": []
+   }
+  },
+  {
+   "case": "6",
+   "id": "6.S2",
+   "ok": true,
+   "text": "S2 d2: every `ready` read is confirmed by the judge's pod list right after it",
+   "data": {
+    "faults": [],
+    "ready_reads": 1
+   }
+  },
+  {
+   "case": "6",
+   "id": "6.X",
+   "ok": true,
+   "text": "X: d-45 reads `ready` through m1, m2 and m4",
+   "data": {
+    "reads": {
+     "m1": "ready",
+     "m2": "ready",
+     "m4": "ready"
+    }
+   }
+  },
+  {
+   "case": "7",
+   "id": "7.job",
+   "ok": true,
+   "text": "job: kind `batch`, action `created`, wait_ready `ready` after 0.1 s, entries 0, status reads ['ready']",
+   "data": {}
+  },
+  {
+   "case": "7",
+   "id": "7.S1",
+   "ok": true,
+   "text": "S1 job: 3 reads, id, revision, state and apps of every read as the deployment names them",
+   "data": {
+    "faults": []
+   }
+  },
+  {
+   "case": "7",
+   "id": "7.S2",
+   "ok": true,
+   "text": "S2 job: every `ready` read is confirmed by the judge's pod list right after it",
+   "data": {
+    "faults": [],
+    "ready_reads": 3
+   }
+  },
+  {
+   "case": "7",
+   "id": "7.webhook",
+   "ok": true,
+   "text": "webhook: kind `batch`, action `created`, wait_ready `ready` after 0.0 s, entries 0, status reads ['ready']",
+   "data": {}
+  },
+  {
+   "case": "7",
+   "id": "7.S1",
+   "ok": true,
+   "text": "S1 webhook: 3 reads, id, revision, state and apps of every read as the deployment names them",
+   "data": {
+    "faults": []
+   }
+  },
+  {
+   "case": "7",
+   "id": "7.S2",
+   "ok": true,
+   "text": "S2 webhook: every `ready` read is confirmed by the judge's pod list right after it",
+   "data": {
+    "faults": [],
+    "ready_reads": 3
+   }
+  },
+  {
+   "case": "7",
+   "id": "7.prices",
+   "ok": true,
+   "text": "prices: kind `batch`, action `created`, wait_ready `ready` after 0.0 s, entries 0, status reads ['ready']",
+   "data": {}
+  },
+  {
+   "case": "7",
+   "id": "7.S1",
+   "ok": true,
+   "text": "S1 prices: 3 reads, id, revision, state and apps of every read as the deployment names them",
+   "data": {
+    "faults": []
+   }
+  },
+  {
+   "case": "7",
+   "id": "7.S2",
+   "ok": true,
+   "text": "S2 prices: every `ready` read is confirmed by the judge's pod list right after it",
+   "data": {
+    "faults": [],
+    "ready_reads": 3
+   }
+  },
+  {
+   "case": "8",
+   "id": "8.1",
+   "ok": true,
+   "text": "wait_ready(timeout=3s) raised DeploymentError state `timeout` after 3.01 s (load 25.47)",
+   "data": {}
+  },
+  {
+   "case": "8",
+   "id": "8.2",
+   "ok": true,
+   "text": "a later wait_ready returned `ready` 33.8 s after the deploy: the rollout was not stopped by the timeout",
+   "data": {}
+  }
+ ],
+ "cases": {
+  "1": {
+   "name": "1",
+   "uptime_start": "7.11 15.66 13.48 4/5361 982632",
+   "t_start": 0.01,
+   "timelines": {
+    "d1": [
+     [
+      0.0,
+      0.0,
+      "pending",
+      "p34k-c1 pending 0/3 g1"
+     ],
+     [
+      0.5,
+      22.6,
+      "rolling_out",
+      "p34k-c1 rolling_out 0/3 g1"
+     ],
+     [
+      23.1,
+      23.1,
+      "rolling_out",
+      "p34k-c1 rolling_out 1/3 g1"
+     ],
+     [
+      23.7,
+      25.7,
+      "ready",
+      "p34k-c1 ready 3/3 g1"
+     ]
+    ]
+   },
+   "notes": {
+    "by": "p34k-by"
+   },
+   "uptime_end": "7.48 14.92 13.30 8/5423 1007510",
+   "t_end": 31.19
+  },
+  "2": {
+   "name": "2",
+   "uptime_start": "7.48 14.92 13.30 9/5423 1007510",
+   "t_start": 31.19,
+   "timelines": {
+    "d2": [
+     [
+      0.0,
+      0.0,
+      "pending",
+      "p34k-c2 pending 3/3 g2"
+     ],
+     [
+      0.5,
+      14.6,
+      "rolling_out",
+      "p34k-c2 rolling_out 3/3 g2"
+     ],
+     [
+      15.2,
+      36.8,
+      "failed",
+      "p34k-c2 failed 3/3 g2"
+     ]
+    ]
+   },
+   "notes": {
+    "v1_pods": [
+     "p34k-c2:0:597",
+     "p34k-c2:1:597",
+     "p34k-c2:2:597"
+    ],
+    "v2_failed_after_s": 15.1
+   },
+   "uptime_end": "9.73 14.50 13.24 5/4926 1036320",
+   "t_end": 75.6
+  },
+  "3": {
+   "name": "3",
+   "uptime_start": "9.73 14.50 13.24 5/4926 1036320",
+   "t_start": 75.6,
+   "timelines": {
+    "d2": [
+     [
+      0.0,
+      0.0,
+      "pending",
+      "p34k-c3 pending 3/3 g2"
+     ],
+     [
+      0.5,
+      2.0,
+      "superseded",
+      "p34k-c3 pending 3/3 g2"
+     ],
+     [
+      2.5,
+      10.1,
+      "superseded",
+      "p34k-c3 rolling_out 3/3 g2"
+     ],
+     [
+      10.6,
+      19.7,
+      "superseded",
+      "p34k-c3 rolling_out 4/3 g2"
+     ],
+     [
+      20.2,
+      29.8,
+      "superseded",
+      "p34k-c3 rolling_out 3/3 g2"
+     ],
+     [
+      30.3,
+      39.8,
+      "superseded",
+      "p34k-c3 rolling_out 4/3 g2"
+     ],
+     [
+      40.3,
+      47.4,
+      "superseded",
+      "p34k-c3 rolling_out 3/3 g2"
+     ],
+     [
+      47.9,
+      57.5,
+      "superseded",
+      "p34k-c3 rolling_out 4/3 g2"
+     ],
+     [
+      58.0,
+      60.0,
+      "superseded",
+      "p34k-c3 rolling_out 3/3 g2"
+     ],
+     [
+      60.6,
+      71.1,
+      "superseded",
+      "p34k-c3 ready 3/3 g2"
+     ]
+    ],
+    "d3": [
+     [
+      0.1,
+      2.1,
+      "pending",
+      "p34k-c3 pending 3/3 g3"
+     ],
+     [
+      2.6,
+      9.6,
+      "rolling_out",
+      "p34k-c3 rolling_out 3/3 g3"
+     ],
+     [
+      10.1,
+      19.7,
+      "rolling_out",
+      "p34k-c3 rolling_out 4/3 g3"
+     ],
+     [
+      20.2,
+      29.8,
+      "rolling_out",
+      "p34k-c3 rolling_out 3/3 g3"
+     ],
+     [
+      30.3,
+      39.4,
+      "rolling_out",
+      "p34k-c3 rolling_out 4/3 g3"
+     ],
+     [
+      39.9,
+      47.4,
+      "rolling_out",
+      "p34k-c3 rolling_out 3/3 g3"
+     ],
+     [
+      47.9,
+      57.5,
+      "rolling_out",
+      "p34k-c3 rolling_out 4/3 g3"
+     ],
+     [
+      58.0,
+      60.0,
+      "rolling_out",
+      "p34k-c3 rolling_out 3/3 g3"
+     ],
+     [
+      60.5,
+      71.2,
+      "ready",
+      "p34k-c3 ready 3/3 g3"
+     ]
+    ]
+   },
+   "notes": {},
+   "uptime_end": "11.28 13.71 13.05 10/4899 1054018",
+   "t_end": 151.53
+  },
+  "3b": {
+   "name": "3b",
+   "uptime_start": "11.28 13.71 13.05 13/4899 1054018",
+   "t_start": 151.53,
+   "timelines": {
+    "d2": [
+     [
+      0.0,
+      0.0,
+      "pending",
+      "p34k-c3b pending 3/3 g2"
+     ],
+     [
+      0.5,
+      2.5,
+      "superseded",
+      "p34k-c3b pending 3/3 g2"
+     ],
+     [
+      3.0,
+      5.1,
+      "superseded",
+      "p34k-c3b rolling_out 3/3 g2"
+     ],
+     [
+      5.6,
+      14.7,
+      "superseded",
+      "p34k-c3b rolling_out 4/3 g2"
+     ],
+     [
+      15.2,
+      19.3,
+      "superseded",
+      "p34k-c3b rolling_out 3/3 g2"
+     ],
+     [
+      19.8,
+      28.9,
+      "superseded",
+      "p34k-c3b rolling_out 4/3 g2"
+     ],
+     [
+      29.4,
+      32.4,
+      "superseded",
+      "p34k-c3b rolling_out 3/3 g2"
+     ],
+     [
+      32.9,
+      42.5,
+      "superseded",
+      "p34k-c3b rolling_out 4/3 g2"
+     ],
+     [
+      43.0,
+      44.5,
+      "superseded",
+      "p34k-c3b rolling_out 3/3 g2"
+     ],
+     [
+      45.0,
+      56.1,
+      "superseded",
+      "p34k-c3b ready 3/3 g2"
+     ]
+    ],
+    "d3": [
+     [
+      0.1,
+      2.6,
+      "pending",
+      "p34k-c3b pending 3/3 g3"
+     ],
+     [
+      3.1,
+      4.6,
+      "rolling_out",
+      "p34k-c3b rolling_out 3/3 g3"
+     ],
+     [
+      5.1,
+      14.8,
+      "rolling_out",
+      "p34k-c3b rolling_out 4/3 g3"
+     ],
+     [
+      15.3,
+      18.9,
+      "rolling_out",
+      "p34k-c3b rolling_out 3/3 g3"
+     ],
+     [
+      19.4,
+      28.9,
+      "rolling_out",
+      "p34k-c3b rolling_out 4/3 g3"
+     ],
+     [
+      29.5,
+      32.5,
+      "rolling_out",
+      "p34k-c3b rolling_out 3/3 g3"
+     ],
+     [
+      33.0,
+      42.6,
+      "rolling_out",
+      "p34k-c3b rolling_out 4/3 g3"
+     ],
+     [
+      43.1,
+      44.6,
+      "rolling_out",
+      "p34k-c3b rolling_out 3/3 g3"
+     ],
+     [
+      45.1,
+      56.2,
+      "ready",
+      "p34k-c3b ready 3/3 g3"
+     ]
+    ]
+   },
+   "notes": {},
+   "uptime_end": "10.35 13.01 12.85 7/3400 1065706",
+   "t_end": 211.17
+  },
+  "3c": {
+   "name": "3c",
+   "uptime_start": "10.35 13.01 12.85 7/3400 1065706",
+   "t_start": 211.17,
+   "timelines": {
+    "d2": [
+     [
+      0.0,
+      0.0,
+      "pending",
+      "p34k-c3c pending 3/3 g2"
+     ],
+     [
+      0.5,
+      2.5,
+      "superseded",
+      "p34k-c3c pending 3/3 g2"
+     ],
+     [
+      3.0,
+      34.0,
+      "superseded",
+      "p34k-c3c rolling_out 3/3 g2"
+     ],
+     [
+      34.5,
+      43.6,
+      "superseded",
+      "p34k-c3c rolling_out 4/3 g2"
+     ],
+     [
+      44.1,
+      78.9,
+      "superseded",
+      "p34k-c3c rolling_out 3/3 g2"
+     ],
+     [
+      79.4,
+      88.5,
+      "superseded",
+      "p34k-c3c rolling_out 4/3 g2"
+     ],
+     [
+      89.0,
+      123.9,
+      "superseded",
+      "p34k-c3c rolling_out 3/3 g2"
+     ],
+     [
+      124.4,
+      134.0,
+      "superseded",
+      "p34k-c3c rolling_out 4/3 g2"
+     ],
+     [
+      134.5,
+      137.5,
+      "superseded",
+      "p34k-c3c rolling_out 3/3 g2"
+     ],
+     [
+      138.0,
+      148.6,
+      "superseded",
+      "p34k-c3c ready 3/3 g2"
+     ]
+    ],
+    "d3": [
+     [
+      0.0,
+      2.6,
+      "pending",
+      "p34k-c3c pending 3/3 g3"
+     ],
+     [
+      3.1,
+      34.0,
+      "rolling_out",
+      "p34k-c3c rolling_out 3/3 g3"
+     ],
+     [
+      34.5,
+      43.6,
+      "rolling_out",
+      "p34k-c3c rolling_out 4/3 g3"
+     ],
+     [
+      44.1,
+      78.9,
+      "rolling_out",
+      "p34k-c3c rolling_out 3/3 g3"
+     ],
+     [
+      79.4,
+      88.5,
+      "rolling_out",
+      "p34k-c3c rolling_out 4/3 g3"
+     ],
+     [
+      89.0,
+      123.9,
+      "rolling_out",
+      "p34k-c3c rolling_out 3/3 g3"
+     ],
+     [
+      124.4,
+      134.0,
+      "rolling_out",
+      "p34k-c3c rolling_out 4/3 g3"
+     ],
+     [
+      134.5,
+      137.5,
+      "rolling_out",
+      "p34k-c3c rolling_out 3/3 g3"
+     ],
+     [
+      138.0,
+      148.7,
+      "ready",
+      "p34k-c3c ready 3/3 g3"
+     ]
+    ]
+   },
+   "notes": {},
+   "uptime_end": "10.48 11.84 12.41 31/3590 1109473",
+   "t_end": 363.37
+  },
+  "4": {
+   "name": "4",
+   "uptime_start": "10.48 11.84 12.41 21/3580 1109475",
+   "t_start": 363.37,
+   "timelines": {
+    "d": [
+     [
+      0.1,
+      0.1,
+      "pending",
+      "p34k-c4 pending 0/3 g1"
+     ],
+     [
+      0.6,
+      4.6,
+      "rolling_out",
+      "p34k-c4 rolling_out 0/3 g1"
+     ],
+     [
+      5.1,
+      48.0,
+      "stopped",
+      "p34k-c4 stopped 0/3 g1"
+     ],
+     [
+      48.5,
+      48.5,
+      "stopped",
+      "p34k-c4 stopped 2/3 g1"
+     ],
+     [
+      49.0,
+      59.1,
+      "stopped",
+      "p34k-c4 stopped 3/3 g1"
+     ]
+    ]
+   },
+   "notes": {},
+   "uptime_end": "8.65 11.21 12.17 19/3646 1153571",
+   "t_end": 423.1
+  },
+  "5": {
+   "name": "5",
+   "uptime_start": "8.65 11.21 12.17 18/3646 1153571",
+   "t_start": 423.1,
+   "timelines": {
+    "batch": [
+     [
+      0.0,
+      0.0,
+      "pending",
+      "p34k-c5b pending 0/2 g1;p34k-c5g pending 0/2 g1"
+     ],
+     [
+      0.5,
+      8.1,
+      "rolling_out",
+      "p34k-c5b rolling_out 0/2 g1;p34k-c5g rolling_out 0/2 g1"
+     ],
+     [
+      8.6,
+      9.2,
+      "rolling_out",
+      "p34k-c5b rolling_out 0/2 g1;p34k-c5g rolling_out 1/2 g1"
+     ],
+     [
+      9.8,
+      13.8,
+      "rolling_out",
+      "p34k-c5b rolling_out 0/2 g1;p34k-c5g ready 2/2 g1"
+     ],
+     [
+      14.3,
+      19.9,
+      "failed",
+      "p34k-c5b failed 0/2 g1;p34k-c5g ready 2/2 g1"
+     ]
+    ],
+    "h": [
+     [
+      0.0,
+      0.0,
+      "pending",
+      "p34k-c5h pending 0/2 g1"
+     ],
+     [
+      0.5,
+      9.5,
+      "rolling_out",
+      "p34k-c5h rolling_out 0/2 g1"
+     ],
+     [
+      10.2,
+      11.7,
+      "ready",
+      "p34k-c5h ready 2/2 g1"
+     ]
+    ],
+    "g": [
+     [
+      0.0,
+      1.5,
+      "ready",
+      "p34k-c5g ready 2/2 g1"
+     ]
+    ]
+   },
+   "notes": {},
+   "uptime_end": "9.19 10.92 12.02 14/3588 1191497",
+   "t_end": 469.65
+  },
+  "6": {
+   "name": "6",
+   "uptime_start": "9.19 10.92 12.02 12/3588 1191497",
+   "t_start": 469.65,
+   "timelines": {
+    "d2": [
+     [
+      1.1,
+      21.8,
+      "rolling_out",
+      "p34k-c6 rolling_out 0/3 g1"
+     ],
+     [
+      22.3,
+      22.3,
+      "rolling_out",
+      "p34k-c6 rolling_out 1/3 g1"
+     ],
+     [
+      22.8,
+      22.8,
+      "rolling_out",
+      "p34k-c6 rolling_out 2/3 g1"
+     ],
+     [
+      23.3,
+      23.3,
+      "ready",
+      "p34k-c6 ready 3/3 g1"
+     ]
+    ]
+   },
+   "notes": {},
+   "uptime_end": "25.16 14.39 13.13 65/3898 1209596",
+   "t_end": 495.06
+  },
+  "7": {
+   "name": "7",
+   "uptime_start": "25.16 14.39 13.13 59/3905 1209638",
+   "t_start": 495.09,
+   "timelines": {},
+   "notes": {},
+   "uptime_end": "25.47 14.63 13.21 25/3812 1213031",
+   "t_end": 500.42
+  },
+  "8": {
+   "name": "8",
+   "uptime_start": "25.47 14.63 13.21 23/3812 1213032",
+   "t_start": 500.42,
+   "timelines": {},
+   "notes": {},
+   "uptime_end": "35.58 18.14 14.43 35/3709 1233334",
+   "t_end": 534.41
+  }
+ },
+ "errors": []
+}

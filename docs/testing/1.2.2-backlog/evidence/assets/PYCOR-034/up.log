@@ -1,0 +1,11 @@
+commit 7133baf4648a7651d4586e8cccb5285d186c36d4
+binary /home/dev/nca123/rel/nca-2b0f1eaa sha256 98e439d5fe407ab1ff86601393a2950e15592c3be87720990f9f1871f9dfa983
+sdk tree sha256 a9918dcc3dab6188d7821b795c1d9339d7074c8b3204df578cf4e591a94094b6
+python Python 3.11.18 OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026) docker 29.1.3
+uptime  15:19:00 up 16:02,  1 user,  load average: 21.44, 12.93, 6.22
+voters 3 leader 0000000000000001 machines 4 quorum True revision 0
+0000000000000001 controller active 1.2.2
+0000000000000002 controller active 1.2.2
+0000000000000003 worker active 1.2.2
+0000000000000004 controller active 1.2.2
+uptime  15:20:55 up 16:04,  1 user,  load average: 20.33, 15.38, 7.91
