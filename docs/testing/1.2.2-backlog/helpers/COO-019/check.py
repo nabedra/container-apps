@@ -189,6 +189,7 @@ def reset_all(logf):
 
     def one(m):
         a = R.mx(m, "nca", "uninstall", "--purge")
+        R.mx(m, "rm", "-rf", "/root/.config/nca")   # `nca init` saves a CLI context there; `uninstall --purge` leaves it, and a stale one makes the CLI dial a cluster that is gone
         b = R.mx(m, "nca", "install")
         ok = R.wait_until("socket", lambda: R.mx(m, "test", "-S", "/run/nca/nca.sock")[0] == 0, 60, 1)
         return m, a[0], b[0], bool(ok)
