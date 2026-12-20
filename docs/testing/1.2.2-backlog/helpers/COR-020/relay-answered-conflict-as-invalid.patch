@@ -1,0 +1,11 @@
+--- a/daemon/src/api/relay.rs
++++ b/daemon/src/api/relay.rs
+@@ -278,7 +278,7 @@
+                 "request to {addr} timed out"
+             ))));
+         }
+-        Ok(Err(CallError::NotSent(e) | CallError::Answered(e))) => return Err(e),
++        Ok(Err(CallError::NotSent(e) | CallError::Answered(e))) => return Err(if e.code == crate::error::ErrorCode::Conflict { Error::new(crate::error::ErrorCode::Invalid, e.message) } else { e }),
+         Ok(Err(CallError::Lost(e))) => return Err(lost(e)),
+         Ok(Ok(answer)) => answer,
+     };

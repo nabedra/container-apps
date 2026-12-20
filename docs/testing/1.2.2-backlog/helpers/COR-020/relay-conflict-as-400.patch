@@ -1,0 +1,11 @@
+--- a/daemon/src/api/relay.rs
++++ b/daemon/src/api/relay.rs
+@@ -292,7 +292,7 @@
+         ));
+     }
+     let mut r = Response::new(Body::from(bytes));
+-    *r.status_mut() = status;
++    *r.status_mut() = if status == axum::http::StatusCode::CONFLICT { axum::http::StatusCode::BAD_REQUEST } else { status };
+     for name in [header::CONTENT_TYPE, header::ETAG] {
+         if let Some(v) = rh.get(&name) {
+             r.headers_mut().insert(name, v.clone());
