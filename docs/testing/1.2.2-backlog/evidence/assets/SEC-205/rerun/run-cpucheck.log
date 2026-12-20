@@ -1,0 +1,6 @@
+    0.0s SEC-205 cpucheck ; load 8.02 5.72 3.64; binary of the machines: a7b7366b6a3b7314a9e78794d03f87f3df5cfaabcf2364b5fa4d8259e09d3d5c
+    7.4s cpucheck: pod src:0:41 on m1: NanoCpus 1000000000, CpuShares 51, cgroup '100000 100000'; api reserved_cpu 0.05 max_cpu 1.0
+    7.4s PASS cpucheck: NanoCpus of the pod is POD_MAX_CPU: 1000000000
+    7.4s PASS cpucheck: the cgroup of the pod allows the quota set: 100000 100000
+    7.4s PASS cpucheck: CpuShares follow the reservation of 0.05 core: 51
+  129.3s 3 of 3 checks passed; load 4.78 5.37 3.79

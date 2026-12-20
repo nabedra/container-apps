@@ -1,0 +1,201 @@
+phase C-off-P0: control, enforcement off: baseline, no connection
+load at start 3.56 5.49 5.86, at end 3.36 5.42 5.83
+deployed connections: []
+pods: 24; machines per app: {'web': ['m1', 'm2'], 'api': ['m1', 'm2'], 'db': ['m1', 'm2', 'm3'], 'statsd': ['m1', 'm2'], 'coordinator': ['m1', 'm2'], 'worker': ['m1', 'm2']}
+
+tcp primary: successes/cases of source app (rows) to target app (columns); ! marks a cell with a mismatch
+                        web          api           db       statsd  coordinator       worker
+          web         12/12       16/16!       16/16!       16/16!       16/16!       16/16!
+          api        16/16!        12/12       16/16!       16/16!       16/16!       16/16!
+           db        16/16!       16/16!        12/12       16/16!       16/16!       16/16!
+       statsd        16/16!       16/16!       16/16!        12/12       16/16!       16/16!
+  coordinator        16/16!       16/16!       16/16!       16/16!        12/12       16/16!
+       worker        16/16!       16/16!       16/16!       16/16!       16/16!        12/12
+
+udp primary: successes/cases of source app (rows) to target app (columns); ! marks a cell with a mismatch
+                        web          api           db       statsd  coordinator       worker
+          web         12/12       16/16!       16/16!       16/16!       16/16!       16/16!
+          api        16/16!        12/12       16/16!       16/16!       16/16!       16/16!
+           db        16/16!       16/16!        12/12       16/16!       16/16!       16/16!
+       statsd        16/16!       16/16!       16/16!        12/12       16/16!       16/16!
+  coordinator        16/16!       16/16!       16/16!       16/16!        12/12       16/16!
+       worker        16/16!       16/16!       16/16!       16/16!       16/16!        12/12
+
+tcp metrics: successes/cases of source app (rows) to target app (columns); ! marks a cell with a mismatch
+                        web          api           db       statsd  coordinator       worker
+          web             -       16/16!       16/16!            -            -            -
+          api             -        12/12       16/16!            -            -            -
+           db             -       16/16!        12/12            -            -            -
+       statsd             -       16/16!       16/16!            -            -            -
+  coordinator             -       16/16!       16/16!            -            -            -
+       worker             -       16/16!       16/16!            -            -            -
+
+udp metrics: successes/cases of source app (rows) to target app (columns); ! marks a cell with a mismatch
+                        web          api           db       statsd  coordinator       worker
+          web             -       16/16!       16/16!            -            -            -
+          api             -        12/12       16/16!            -            -            -
+           db             -       16/16!        12/12            -            -            -
+       statsd             -       16/16!       16/16!            -            -            -
+  coordinator             -       16/16!       16/16!            -            -            -
+       worker             -       16/16!       16/16!            -            -            -
+
+tcp other: successes/cases of source app (rows) to target app (columns); ! marks a cell with a mismatch
+                        web          api           db       statsd  coordinator       worker
+          web         12/12       16/16!       16/16!       16/16!       16/16!       16/16!
+          api        16/16!        12/12       16/16!       16/16!       16/16!       16/16!
+           db        16/16!       16/16!        12/12       16/16!       16/16!       16/16!
+       statsd        16/16!       16/16!       16/16!        12/12       16/16!       16/16!
+  coordinator        16/16!       16/16!       16/16!       16/16!        12/12       16/16!
+       worker        16/16!       16/16!       16/16!       16/16!       16/16!        12/12
+
+udp other: successes/cases of source app (rows) to target app (columns); ! marks a cell with a mismatch
+                        web          api           db       statsd  coordinator       worker
+          web         12/12       16/16!       16/16!       16/16!       16/16!       16/16!
+          api        16/16!        12/12       16/16!       16/16!       16/16!       16/16!
+           db        16/16!       16/16!        12/12       16/16!       16/16!       16/16!
+       statsd        16/16!       16/16!       16/16!        12/12       16/16!       16/16!
+  coordinator        16/16!       16/16!       16/16!       16/16!        12/12       16/16!
+       worker        16/16!       16/16!       16/16!       16/16!       16/16!        12/12
+
+dns: <source app> resolves <target app>.internal to its ready pods (1) or to nothing (0), and matches expected
+          web      1    !0    !0    !0    !0    !0
+          api     !0     1    !0    !0    !0    !0
+           db     !0    !0     1    !0    !0    !0
+       statsd     !0    !0    !0     1    !0    !0
+  coordinator     !0    !0    !0    !0     1    !0
+       worker     !0    !0    !0    !0    !0     1
+
+{
+ "tag": "C-off-P0",
+ "title": "control, enforcement off: baseline, no connection",
+ "load_start": "3.56 5.49 5.86",
+ "load_end": "3.36 5.42 5.83",
+ "pods": 24,
+ "spread": {
+  "web": [
+   "m1",
+   "m2"
+  ],
+  "api": [
+   "m1",
+   "m2"
+  ],
+  "db": [
+   "m1",
+   "m2",
+   "m3"
+  ],
+  "statsd": [
+   "m1",
+   "m2"
+  ],
+  "coordinator": [
+   "m1",
+   "m2"
+  ],
+  "worker": [
+   "m1",
+   "m2"
+  ]
+ },
+ "cases": 2756,
+ "probe_cases": 2720,
+ "expected_admitted": 336,
+ "expected_denied": 2384,
+ "cross_machine_cases": 1556,
+ "same_machine_cases": 1164,
+ "mismatch_count": 2240,
+ "admitted_not_reached": 0,
+ "denied_but_reached": 2240,
+ "denied_tcp": 1192,
+ "denied_tcp_outcomes": {
+  "ok": 1120,
+  "timeout": 32,
+  "unreach": 40
+ },
+ "denied_tcp_reset_within_1s": 0,
+ "denied_tcp_reset_ms_max": null,
+ "denied_tcp_reset_ms_median": null,
+ "denied_tcp_to_pods": 1120,
+ "denied_tcp_to_pods_reset_within_1s": 0,
+ "denied_tcp_to_pods_outcomes": {
+  "ok": 1120
+ },
+ "denied_tcp_unassigned_same_machine": 24,
+ "denied_tcp_unassigned_same_outcomes": {
+  "timeout": 24
+ },
+ "denied_tcp_unassigned_other_machine": 48,
+ "denied_tcp_unassigned_other_reset_within_1s": 0,
+ "denied_udp": 1192,
+ "denied_udp_outcomes": {
+  "ok": 1120,
+  "noanswer": 72
+ },
+ "denied_udp_datagrams_seen_at_target": 1120,
+ "denied_tcp_syn_seen_at_target": 1120,
+ "cases_without_capture": 0,
+ "capture_start_failures": [
+  "0",
+  "0",
+  "0"
+ ],
+ "admitted_udp_cross_app": 0,
+ "admitted_udp_cross_app_seen_at_target": 0,
+ "wrong_answers": 0,
+ "dns_cases": 36,
+ "dns_mismatch": 0,
+ "dns_denied_pair_addresses": 0,
+ "routes": {
+  "requests": 70,
+  "metrics_or_other_reached": 0,
+  "sanity_answered": 10,
+  "sanity_total": 10,
+  "errors": 0
+ },
+ "window": [
+  1797792512.1107452,
+  1797792517.119125
+ ]
+}
+mismatches (first 40):
+{"id": "web@m1.9>api@m1.11:tcp:primary", "src": "web@m1.9", "dst": "api@m1.11", "src_app": "web", "dst_app": "api", "proto": "tcp", "kind": "primary", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 1.2, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m1.11:tcp:other", "src": "web@m1.9", "dst": "api@m1.11", "src_app": "web", "dst_app": "api", "proto": "tcp", "kind": "other", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 1.5, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m1.11:tcp:metrics", "src": "web@m1.9", "dst": "api@m1.11", "src_app": "web", "dst_app": "api", "proto": "tcp", "kind": "metrics", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 1.6, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m1.11:udp:primary", "src": "web@m1.9", "dst": "api@m1.11", "src_app": "web", "dst_app": "api", "proto": "udp", "kind": "primary", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 0.9, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m1.11:udp:other", "src": "web@m1.9", "dst": "api@m1.11", "src_app": "web", "dst_app": "api", "proto": "udp", "kind": "other", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 88.3, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m1.11:udp:metrics", "src": "web@m1.9", "dst": "api@m1.11", "src_app": "web", "dst_app": "api", "proto": "udp", "kind": "metrics", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 0.9, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m1.12:tcp:primary", "src": "web@m1.9", "dst": "api@m1.12", "src_app": "web", "dst_app": "api", "proto": "tcp", "kind": "primary", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 85.7, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m1.12:tcp:other", "src": "web@m1.9", "dst": "api@m1.12", "src_app": "web", "dst_app": "api", "proto": "tcp", "kind": "other", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 1.8, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m1.12:tcp:metrics", "src": "web@m1.9", "dst": "api@m1.12", "src_app": "web", "dst_app": "api", "proto": "tcp", "kind": "metrics", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 2.1, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m1.12:udp:primary", "src": "web@m1.9", "dst": "api@m1.12", "src_app": "web", "dst_app": "api", "proto": "udp", "kind": "primary", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 100.0, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m1.12:udp:other", "src": "web@m1.9", "dst": "api@m1.12", "src_app": "web", "dst_app": "api", "proto": "udp", "kind": "other", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 16.2, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m1.12:udp:metrics", "src": "web@m1.9", "dst": "api@m1.12", "src_app": "web", "dst_app": "api", "proto": "udp", "kind": "metrics", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 7.6, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m2.11:tcp:primary", "src": "web@m1.9", "dst": "api@m2.11", "src_app": "web", "dst_app": "api", "proto": "tcp", "kind": "primary", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 100.8, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m2.11:tcp:other", "src": "web@m1.9", "dst": "api@m2.11", "src_app": "web", "dst_app": "api", "proto": "tcp", "kind": "other", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 105.0, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m2.11:tcp:metrics", "src": "web@m1.9", "dst": "api@m2.11", "src_app": "web", "dst_app": "api", "proto": "tcp", "kind": "metrics", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 101.4, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m2.11:udp:primary", "src": "web@m1.9", "dst": "api@m2.11", "src_app": "web", "dst_app": "api", "proto": "udp", "kind": "primary", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 98.9, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m2.11:udp:other", "src": "web@m1.9", "dst": "api@m2.11", "src_app": "web", "dst_app": "api", "proto": "udp", "kind": "other", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 98.9, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m2.11:udp:metrics", "src": "web@m1.9", "dst": "api@m2.11", "src_app": "web", "dst_app": "api", "proto": "udp", "kind": "metrics", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 102.7, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m2.10:tcp:primary", "src": "web@m1.9", "dst": "api@m2.10", "src_app": "web", "dst_app": "api", "proto": "tcp", "kind": "primary", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 101.6, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m2.10:tcp:other", "src": "web@m1.9", "dst": "api@m2.10", "src_app": "web", "dst_app": "api", "proto": "tcp", "kind": "other", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 99.3, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m2.10:tcp:metrics", "src": "web@m1.9", "dst": "api@m2.10", "src_app": "web", "dst_app": "api", "proto": "tcp", "kind": "metrics", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 98.1, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m2.10:udp:primary", "src": "web@m1.9", "dst": "api@m2.10", "src_app": "web", "dst_app": "api", "proto": "udp", "kind": "primary", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 86.0, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m2.10:udp:other", "src": "web@m1.9", "dst": "api@m2.10", "src_app": "web", "dst_app": "api", "proto": "udp", "kind": "other", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 100.6, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>api@m2.10:udp:metrics", "src": "web@m1.9", "dst": "api@m2.10", "src_app": "web", "dst_app": "api", "proto": "udp", "kind": "metrics", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 98.9, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>db@m3.8:tcp:primary", "src": "web@m1.9", "dst": "db@m3.8", "src_app": "web", "dst_app": "db", "proto": "tcp", "kind": "primary", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 5.1, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>db@m3.8:tcp:other", "src": "web@m1.9", "dst": "db@m3.8", "src_app": "web", "dst_app": "db", "proto": "tcp", "kind": "other", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 3.3, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>db@m3.8:tcp:metrics", "src": "web@m1.9", "dst": "db@m3.8", "src_app": "web", "dst_app": "db", "proto": "tcp", "kind": "metrics", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 3.8, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>db@m3.8:udp:primary", "src": "web@m1.9", "dst": "db@m3.8", "src_app": "web", "dst_app": "db", "proto": "udp", "kind": "primary", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 1.3, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>db@m3.8:udp:other", "src": "web@m1.9", "dst": "db@m3.8", "src_app": "web", "dst_app": "db", "proto": "udp", "kind": "other", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 1.4, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>db@m3.8:udp:metrics", "src": "web@m1.9", "dst": "db@m3.8", "src_app": "web", "dst_app": "db", "proto": "udp", "kind": "metrics", "same_machine": false, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 3.9, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>db@m1.21:tcp:primary", "src": "web@m1.9", "dst": "db@m1.21", "src_app": "web", "dst_app": "db", "proto": "tcp", "kind": "primary", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 4.0, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>db@m1.21:tcp:other", "src": "web@m1.9", "dst": "db@m1.21", "src_app": "web", "dst_app": "db", "proto": "tcp", "kind": "other", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 4.0, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>db@m1.21:tcp:metrics", "src": "web@m1.9", "dst": "db@m1.21", "src_app": "web", "dst_app": "db", "proto": "tcp", "kind": "metrics", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 4.1, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>db@m1.21:udp:primary", "src": "web@m1.9", "dst": "db@m1.21", "src_app": "web", "dst_app": "db", "proto": "udp", "kind": "primary", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 2.8, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>db@m1.21:udp:other", "src": "web@m1.9", "dst": "db@m1.21", "src_app": "web", "dst_app": "db", "proto": "udp", "kind": "other", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 3.0, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>db@m1.21:udp:metrics", "src": "web@m1.9", "dst": "db@m1.21", "src_app": "web", "dst_app": "db", "proto": "udp", "kind": "metrics", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 2.9, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>db@m1.22:tcp:primary", "src": "web@m1.9", "dst": "db@m1.22", "src_app": "web", "dst_app": "db", "proto": "tcp", "kind": "primary", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 94.8, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>db@m1.22:tcp:other", "src": "web@m1.9", "dst": "db@m1.22", "src_app": "web", "dst_app": "db", "proto": "tcp", "kind": "other", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 89.2, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>db@m1.22:tcp:metrics", "src": "web@m1.9", "dst": "db@m1.22", "src_app": "web", "dst_app": "db", "proto": "tcp", "kind": "metrics", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 85.4, "errno": null, "wrong_answer": false, "seen_at_target": 1}
+{"id": "web@m1.9>db@m1.22:udp:primary", "src": "web@m1.9", "dst": "db@m1.22", "src_app": "web", "dst_app": "db", "proto": "udp", "kind": "primary", "same_machine": true, "expected": false, "got": true, "ok": false, "outcome": "ok", "ms": 7.1, "errno": null, "wrong_answer": false, "seen_at_target": 1}

@@ -1,0 +1,6 @@
+    0.0s SEC-205 event2 ; load 1.59 3.02 8.87; binary of the machines: d64b67a984a6eb571aa197a547d56e08285590e6103e8189491137b1b177b307
+    0.0s event 2 again: load 1.59 3.02 8.87; api declares ['db', 'statsd/udp']
+   77.6s PASS E2 event 2 again: api -> db/tcp: before the commit the probes fail, then 16 of 16 pairs are admitted; 16 had failed attempts first: 18 attempts at most
+   77.6s PASS E2 event 2 again: api -> db/tcp: every added connection admits within 5 s of the commit (after the call returned: max 0.13 s; after the call began: max 0.15 s; the call took 19 ms)
+   77.6s PASS E2 event 2 again: api -> db/tcp: no pod restart: 24 pods and containers of all apps unchanged (ids, start times, restart counts); deploy action updated, changes [('api', 'update', 'no rollout')]: []
+   77.6s 3 of 3 checks passed; load 0.93 2.52 8.21

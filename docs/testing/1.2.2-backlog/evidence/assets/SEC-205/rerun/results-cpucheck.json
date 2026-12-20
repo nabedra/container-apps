@@ -1,0 +1,55 @@
+{
+ "checks": [
+  {
+   "name": "cpucheck: NanoCpus of the pod is POD_MAX_CPU",
+   "ok": true,
+   "detail": "1000000000"
+  },
+  {
+   "name": "cpucheck: the cgroup of the pod allows the quota set",
+   "ok": true,
+   "detail": "100000 100000"
+  },
+  {
+   "name": "cpucheck: CpuShares follow the reservation of 0.05 core",
+   "ok": true,
+   "detail": "51"
+  }
+ ],
+ "phases": {},
+ "state": {
+  "scale": {
+   "web": 3,
+   "api": 3,
+   "db": 3,
+   "statsd": 3,
+   "coordinator": 3,
+   "worker": 3
+  },
+  "grants": {
+   "web": [],
+   "api": [],
+   "db": [],
+   "statsd": [],
+   "coordinator": [],
+   "worker": [],
+   "src": [],
+   "dst1": [],
+   "dst2": []
+  },
+  "boot": {},
+  "image": {
+   "web": 1,
+   "api": 1,
+   "db": 1,
+   "statsd": 1,
+   "coordinator": 1,
+   "worker": 1,
+   "src": 1,
+   "dst1": 1,
+   "dst2": 1
+  }
+ },
+ "load_end": "4.78 5.37 3.79",
+ "load_gate": []
+}
