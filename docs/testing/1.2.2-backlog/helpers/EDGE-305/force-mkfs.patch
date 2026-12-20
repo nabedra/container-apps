@@ -1,0 +1,14 @@
+--- a/daemon/src/machine/volumes.rs
++++ b/daemon/src/machine/volumes.rs
+@@ -800,7 +800,10 @@
+             tracing::info!(device = %dev, "formatted a new volume disk (ext4)");
+             Ok(())
+         }
+-        Some(0) if !String::from_utf8_lossy(&out.stdout).trim().is_empty() => Ok(()),
++        Some(0) if !String::from_utf8_lossy(&out.stdout).trim().is_empty() => {
++            run_ok("mkfs.ext4", &["-q", "-F", "-L", "nca", &dev])?;
++            Ok(())
++        }
+         Some(0) => Err(Error::unavailable(format!(
+             "device {dev} has a partition table but no filesystem; it is not formatted"
+         ))),

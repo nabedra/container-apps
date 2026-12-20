@@ -1,0 +1,119 @@
+{
+ "checks": {
+  "E1[short3/data]": {
+   "ok": false,
+   "text": "slots [('short3/main/0', '0000000000000001', 1797442554228, 1797442558512)]; expected {'0000000000000001': 2193408} MiB-ms, observed {'0000000000000001': 1377280}, difference {'0000000000000001': -816128} (bound {'0000000000000001': 12800}); mean missing time per slot {'0000000000000001': 1594.0} ms; other readings: deletion=removal commit {'0000000000000001': 816128}, creation=declaration commit {'0000000000000001': 2213376}, creation=first pass {'0000000000000001': 0} (observed minus first-pass reading: {'0000000000000001': 1377280})"
+  },
+  "E1[short4/data]": {
+   "ok": false,
+   "text": "slots [('short4/main/0', '0000000000000001', 1797442559160, 1797442560526)]; expected {'0000000000000001': 699392} MiB-ms, observed {'0000000000000001': 635904}, difference {'0000000000000001': -63488} (bound {'0000000000000001': 12800}); mean missing time per slot {'0000000000000001': 124.0} ms; other readings: deletion=removal commit {'0000000000000001': 63488}, creation=declaration commit {'0000000000000001': 719360}, creation=first pass {'0000000000000001': 0} (observed minus first-pass reading: {'0000000000000001': 635904})"
+  },
+  "E4": {
+   "ok": true,
+   "text": "last deletion at 1797442560526; watch 20327 ms = 4.1 settle periods, 4 record_usage entries after it; rows written after a deletion: []"
+  },
+  "E5": {
+   "ok": true,
+   "text": "volume rows seen: ['c321/data', 'pend/data', 'short/data', 'short2/data', 'short3/data', 'short4/data', 'shr/sh']; rows for ephemeral volumes []; max disk in rows of other kinds 0"
+  },
+  "E6": {
+   "ok": true,
+   "text": "label sets seen on c321/data rows ['{\"team\": \"cor321\", \"tier\": \"c321\"}']; the app's {\"team\": \"cor321\", \"tier\": \"c321\"}"
+  },
+  "E8[short3/data]": {
+   "ok": false,
+   "text": "short3/data lived 4284 ms (settle 5000 ms), record_usage entries inside its life: 0; charged exactly for its time (E1): False; observed rows {'0000000000000001': 1377280}, time charged {'0000000000000001': 2690} ms"
+  },
+  "E8[short4/data]": {
+   "ok": false,
+   "text": "short4/data lived 1366 ms (settle 5000 ms), record_usage entries inside its life: 0; charged exactly for its time (E1): False; observed rows {'0000000000000001': 635904}, time charged {'0000000000000001': 1242} ms"
+  },
+  "E9": {
+   "ok": true,
+   "text": "never-placed slot unplaced/data: rows []; homes []"
+  }
+ },
+ "hour_ms": 60000,
+ "record_usage_gap_ms": {
+  "median": 5000,
+  "n": 135,
+  "p10": 4997,
+  "p90": 5005
+ },
+ "settle_ms": 5000,
+ "usage_api_labels": null,
+ "volumes": {
+  "short3/data": {
+   "alt_declaration_commit": {
+    "0000000000000001": 2213376
+   },
+   "alt_removal_commit": {
+    "0000000000000001": 816128
+   },
+   "diff": {
+    "0000000000000001": -816128
+   },
+   "expected": {
+    "0000000000000001": 2193408
+   },
+   "from_first_pass": {
+    "0000000000000001": 0
+   },
+   "lag_ms_per_slot": {
+    "0000000000000001": 1594.0
+   },
+   "observed": {
+    "0000000000000001": 1377280
+   },
+   "slots": [
+    {
+     "instance": "short3/main/0",
+     "machine": "0000000000000001",
+     "t_c": 1797442554228,
+     "t_d": 1797442558512,
+     "t_rm": 1797442555822,
+     "volume_id": "v-16b0d49f1a086121"
+    }
+   ],
+   "tolerance": {
+    "0000000000000001": 12800
+   }
+  },
+  "short4/data": {
+   "alt_declaration_commit": {
+    "0000000000000001": 719360
+   },
+   "alt_removal_commit": {
+    "0000000000000001": 63488
+   },
+   "diff": {
+    "0000000000000001": -63488
+   },
+   "expected": {
+    "0000000000000001": 699392
+   },
+   "from_first_pass": {
+    "0000000000000001": 0
+   },
+   "lag_ms_per_slot": {
+    "0000000000000001": 124.0
+   },
+   "observed": {
+    "0000000000000001": 635904
+   },
+   "slots": [
+    {
+     "instance": "short4/main/0",
+     "machine": "0000000000000001",
+     "t_c": 1797442559160,
+     "t_d": 1797442560526,
+     "t_rm": 1797442559284,
+     "volume_id": "v-622f78e71c64e014"
+    }
+   ],
+   "tolerance": {
+    "0000000000000001": 12800
+   }
+  }
+ }
+}

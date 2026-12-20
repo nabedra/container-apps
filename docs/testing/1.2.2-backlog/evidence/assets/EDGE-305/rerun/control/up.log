@@ -1,0 +1,34 @@
+commit 8c5d26c3033fa5a26f08bb9f26f6e2e0b382df0f; binary ~/nca123/rel/mut-EDGE-305 sha256 12561c7dce0b16fb692df3d7196a75be785befb2dcf9eca662b0e00cb38bfff7; machines m1 m2
+ 13:16:59 up 14:00,  1 user,  load average: 3.53, 8.44, 9.80
+Prepared nca-bl-edge305 at 172.31.252.29:5000; log $WORK/fixture.log
+two machines active:  13:17:26 up 14:00,  1 user,  load average: 4.80, 8.33, 9.73
+/usr/sbin/mkfs.ext4
+/usr/sbin/mkfs.ext4
+debconf: unable to initialize frontend: Dialog
+debconf: (TERM is not set, so the dialog frontend is not usable.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8, <STDIN> line 45.)
+debconf: falling back to frontend: Teletype
+debconf: unable to initialize frontend: Teletype
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Noninteractive
+images in $WORK/img:
+dev1-blank.img sha256=254bcc3fc4f27172636df4bf32de9f107f620d559b20d760197e452b97453917 first64MiB=3b6a07d0d404fab4e23b6d34bc6696a6a312dd92821332385e5af7c01c421351 blkid=[ ] exit=2
+dev2-xfs.img sha256=64515045abade7c6171d09e35d5e64622c177083d245d97c16557d8466025a7f first64MiB=45945f66b34dda58f95b15c9a9eef2e33550ff77936490b84cd13a254ef04312 blkid=[DEVNAME=dev2-xfs.img UUID=7a89160a-82a6-43ce-9b8c-d926fecae9f6 TYPE=xfs ] exit=0
+dev3-corrupt.img sha256=39078d9c09c5c1bda7babb595a0e4ea93b5550c380d865f4b77075b352e9d23a first64MiB=5dc022985f3bec8c67264faa367fcfe48d8edf3eb0da2a37080ada78bcaa8c03 blkid=[DEVNAME=dev3-corrupt.img UUID=199bcb7c-6cf7-4526-9c09-7c2799bc8f5f TYPE=ext4 ] exit=0
+dev3b-nosig.img sha256=f7937c3629b8240966e93190152565bb7e82ba8e2051da055b966763f384870e first64MiB=0c7dc3568f446f27c11645c18dd02d9c89cea1d34257bfda5ce7e3aefb9eb3aa blkid=[ ] exit=2
+dev4-unrelated.img sha256=cbaf153fd74c0fb615cd3159969cba67fba6489fde33a6e01d2b55ab3e45cde2 first64MiB=f9436e6ba69e421ade467822d14ebf31aca0e904427cca0b0fb3c3cfbeee0fd7 blkid=[DEVNAME=dev4-unrelated.img UUID=fdd4a825-b914-4cae-93c8-4e24ddc64766 TYPE=ext4 ] exit=0
+dev5-path.img sha256=254bcc3fc4f27172636df4bf32de9f107f620d559b20d760197e452b97453917 first64MiB=3b6a07d0d404fab4e23b6d34bc6696a6a312dd92821332385e5af7c01c421351 blkid=[ ] exit=2
+dev7-decoy.img sha256=254bcc3fc4f27172636df4bf32de9f107f620d559b20d760197e452b97453917 first64MiB=3b6a07d0d404fab4e23b6d34bc6696a6a312dd92821332385e5af7c01c421351 blkid=[ ] exit=2
+known.bin sha256 1c0fad31fd92cb11ee5af6bfc0ad9f75f0c78de3431d4d499c3ffd3705562aba
+loop devices taken:
+dev1-blank	/dev/loop6
+dev2-xfs	/dev/loop7
+dev3-corrupt	/dev/loop8
+dev3b-nosig	/dev/loop11
+dev4-unrelated	/dev/loop12
+dev5-path	/dev/loop13
+dev7-decoy	/dev/loop14
+pid namespaces: m1=4026532348 m2=4026535580
+trace started: 328 lines,  13:18:46 up 14:02,  1 user,  load average: 5.40, 7.60, 9.35

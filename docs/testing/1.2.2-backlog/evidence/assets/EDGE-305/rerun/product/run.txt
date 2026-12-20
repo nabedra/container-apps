@@ -1,0 +1,4 @@
+uptime at start:  12:57:55 up 13:41,  1 user,  load average: 10.65, 14.05, 8.77
+binary ~/nca123/rel/nca-9aa443fe sha256 b39d8312df34541d0f8eff3a296ff11ca790ba06afc472c05b7145409f9c25b6
+driver exit 0
+uptime at end:  13:09:44 up 13:53,  1 user,  load average: 17.62, 13.11, 10.50

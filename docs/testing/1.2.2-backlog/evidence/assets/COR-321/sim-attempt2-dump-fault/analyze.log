@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/home/dev/nca123/t9/.run/../docs/testing/1.2.2-backlog/helpers/COR-321/analyze.py", line 386, in <module>
+    sys.exit(main(sys.argv[1]))
+             ~~~~^^^^^^^^^^^^^
+  File "/home/dev/nca123/t9/.run/../docs/testing/1.2.2-backlog/helpers/COR-321/analyze.py", line 110, in main
+    for op in e["ops"]:
+              ~^^^^^^^
+KeyError: 'ops'

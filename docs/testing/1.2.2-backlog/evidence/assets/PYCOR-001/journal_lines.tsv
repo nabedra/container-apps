@@ -1,0 +1,10 @@
+entry	machine	audit	line
+m1	m1	True	2026-12-16T19:25:38+00:00 m1 nca[504]: 2026-12-16T19:25:38.916870Z  INFO nca::audit: audit action="secret.set" subject="secret/p001a-m1-sec" actor="token/ee768ce76544" outcome="ok" request_id="req_18f11d3b4514486b9a532f67aeec15ed"
+m1	m1	True	2026-12-16T19:25:41+00:00 m1 nca[504]: 2026-12-16T19:25:41.365268Z  INFO nca::audit: audit action="secret.removed" subject="secret/p001a-m1-sec" actor="token/ee768ce76544" outcome="ok" request_id="req_8b891fc31c3d4c158f59dbcda129fe9a"
+m1	m4	False	2026-12-16T19:25:37+00:00 m4 nca[510]: 2026-12-16T19:25:37.278937Z  INFO nabedra_container_apps::auth::admin_cert: issued the admin certificate machine=0000000000000004 names=[]
+m2	m1	True	2026-12-16T19:25:41+00:00 m1 nca[504]: 2026-12-16T19:25:41.365268Z  INFO nca::audit: audit action="secret.removed" subject="secret/p001a-m1-sec" actor="token/ee768ce76544" outcome="ok" request_id="req_8b891fc31c3d4c158f59dbcda129fe9a"
+m2	m1	True	2026-12-16T19:25:48+00:00 m1 nca[504]: 2026-12-16T19:25:48.610561Z  INFO nca::audit: audit action="secret.removed" subject="secret/p001a-m2-sec" actor="token/ee768ce76544" outcome="ok" request_id="req_6f428878a3954190aa4f7073170164fe"
+m2	m2	True	2026-12-16T19:25:44+00:00 m2 nca[507]: 2026-12-16T19:25:44.991698Z  INFO nca::audit: audit action="secret.set" subject="secret/p001a-m2-sec" actor="token/ee768ce76544" outcome="ok" request_id="req_b700e53e6b334225ab828e4a70c65e23"
+m4	m1	True	2026-12-16T19:25:48+00:00 m1 nca[504]: 2026-12-16T19:25:48.610561Z  INFO nca::audit: audit action="secret.removed" subject="secret/p001a-m2-sec" actor="token/ee768ce76544" outcome="ok" request_id="req_6f428878a3954190aa4f7073170164fe"
+m4	m1	True	2026-12-16T19:25:56+00:00 m1 nca[504]: 2026-12-16T19:25:56.114834Z  INFO nca::audit: audit action="secret.removed" subject="secret/p001a-m4-sec" actor="token/ee768ce76544" outcome="ok" request_id="req_4181435ee1d440cea0e1269c7f5e8fa4"
+m4	m4	True	2026-12-16T19:25:52+00:00 m4 nca[510]: 2026-12-16T19:25:52.268405Z  INFO nca::audit: audit action="secret.set" subject="secret/p001a-m4-sec" actor="token/ee768ce76544" outcome="ok" request_id="req_260d221650ec423986b82763e9e3d061"
