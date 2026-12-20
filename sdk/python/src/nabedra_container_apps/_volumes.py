@@ -5,7 +5,7 @@ from __future__ import annotations
 import builtins
 import re
 
-from ._common import check_dns_id, check_opaque_id, check_text, items_of, scrubbed
+from ._common import check_dns_id, check_opaque_id, check_text, items_of, masked, scrubbed
 from ._transport import QueryValue, Transport, seg
 from ._units import invalid
 from .status import VolumeStatus
@@ -21,6 +21,7 @@ def _answer_path(request_id: str, action: str) -> str:
     return f"/v3/volumes/{seg(check_opaque_id(request_id, 'request_id'))}:{action}"
 
 
+@masked
 class VolumeCollection:
     """Inspect physical disks, dispose of retained data and answer provider requests."""
 
