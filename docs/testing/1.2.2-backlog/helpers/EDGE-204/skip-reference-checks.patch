@@ -1,0 +1,37 @@
+--- a/daemon/src/state/blueprint.rs
++++ b/daemon/src/state/blueprint.rs
+@@ -1351,7 +1351,7 @@
+         return Err(Error::not_found(format!("secret {name:?} not found")));
+     };
+     let users = super::secrets::secret_users(ctx.c, name)?;
+-    if !users.is_empty() {
++    if false && !users.is_empty() {
+         let users: Vec<String> = users.iter().map(ToString::to_string).collect();
+         return Err(Error::conflict(format!(
+             "secret {name:?} is referenced by {}",
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -2150,7 +2150,7 @@
+     }
+     super::batch::replace_grants(ctx.c, "app", app, &Value::Null)?;
+     let users = referrers(ctx.c, app)?;
+-    if !users.is_empty() {
++    if false && !users.is_empty() {
+         return Err(Error::conflict(format!(
+             "app {app:?} is still referenced by {}",
+             users.join(", ")
+--- a/daemon/src/state/decl_cron.rs
++++ b/daemon/src/state/decl_cron.rs
+@@ -447,11 +447,7 @@
+         });
+     };
+     let key = stored.key();
+-    if let Some(run) = active_run(ctx.c, &key)? {
+-        return Err(Error::conflict(format!(
+-            "cron {id:?} has a pending or running run {run}; cancel it or wait for it to finish"
+-        )));
+-    }
++    let _ = active_run(ctx.c, &key)?;
+     let scope = stored.scope().to_string();
+     for kind in [Kind::Cron, Kind::Job] {
+         if db::get_resource(ctx.c, kind, &scope, id)?.is_some() {

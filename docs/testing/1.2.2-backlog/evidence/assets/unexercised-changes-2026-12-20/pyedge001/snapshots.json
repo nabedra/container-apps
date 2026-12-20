@@ -1,0 +1,301 @@
+{
+ "after": {
+  "app_count": 2,
+  "app_pods": {
+   "pe102d0-scr": [],
+   "pe102d0-web": [
+    [
+     "pe102d0-web:0:564",
+     "ready",
+     "0000000000000001",
+     1,
+     true,
+     "pe102d0-web",
+     null,
+     null
+    ]
+   ]
+  },
+  "apps": {
+   "pe102d0-scr": 24,
+   "pe102d0-web": 25
+  },
+  "containers": {
+   "m1": [
+    "04c248bd1681ec9c843316308f9550ffdab6dae798c6e33b15c0e2271fbef77f /nca-caddy-dns running 2026-12-20T12:51:31.107497974Z 0",
+    "6a4e5987a512384b7479de0b47f4774e6852b83292e14cdcf1f7266e7b7e49fa /nca-caddy running 2026-12-20T12:51:32.04125552Z 0",
+    "a1e2bef2245d498621fc05e563818c89e93ef1047d1d93058b9869012f958057 /nca-pe102d0-web-main-0-g1 running 2026-12-20T13:11:31.2704829Z 0"
+   ],
+   "m2": [
+    "18242ac908f00e2a7b072dcbf7928eb2966e01658c021510a732f1a27ba052b4 /nca-caddy-dns running 2026-12-20T12:51:37.183802585Z 0",
+    "2e9aa770997ce1602e9852c4e07f211561bed2a1cc434ed9d06b6ccaded2c36e /nca-_crons-pe102d0-long.r-1e8f8538c6632fa1-1-g1 running 2026-12-20T13:11:43.993733032Z 0",
+    "6e2c616854b56d2df8e62248a13ee6d0aa8471efdfce38612004b9124fc8a922 /nca-caddy running 2026-12-20T12:51:39.015958918Z 0"
+   ],
+   "m3": [],
+   "m4": []
+  },
+  "jobs": {
+   "pe102d0-ev": 24,
+   "pe102d0-jscr": 24,
+   "pe102d0-long": 24
+  },
+  "later_status_revision": 25,
+  "machine_count": 4,
+  "machine_pods": {
+   "0000000000000001": [
+    [
+     "pe102d0-web:0:564",
+     "ready",
+     "0000000000000001",
+     1,
+     true,
+     "pe102d0-web",
+     null,
+     null
+    ]
+   ],
+   "0000000000000002": [
+    [
+     "_crons:pe102d0-long.r-1e8f8538c6632fa1:1",
+     "running",
+     "0000000000000002",
+     1,
+     false,
+     null,
+     "pe102d0-long",
+     "r-1e8f8538c6632fa1"
+    ]
+   ],
+   "0000000000000003": [],
+   "0000000000000004": []
+  },
+  "pod_count": 1,
+  "revision": 25,
+  "runs": [
+   [
+    "r-01f48ec013188acf",
+    "succeeded"
+   ],
+   [
+    "r-1142e87a4a03dd5d",
+    "succeeded"
+   ],
+   [
+    "r-1e8f8538c6632fa1",
+    "running"
+   ],
+   [
+    "r-22edd3a5e71e6fb7",
+    "succeeded"
+   ],
+   [
+    "r-269aa771aad372b7",
+    "succeeded"
+   ],
+   [
+    "r-3f6f155747cd7ed6",
+    "succeeded"
+   ],
+   [
+    "r-4554d328b834b281",
+    "succeeded"
+   ],
+   [
+    "r-5838468a881a4b61",
+    "succeeded"
+   ],
+   [
+    "r-60702366bc1f9008",
+    "succeeded"
+   ],
+   [
+    "r-725e4751ffd928da",
+    "succeeded"
+   ],
+   [
+    "r-a68e65408c5ab1b3",
+    "succeeded"
+   ],
+   [
+    "r-ab4eafa0b7ff972e",
+    "succeeded"
+   ],
+   [
+    "r-b151467680d36f50",
+    "succeeded"
+   ],
+   [
+    "r-b6b710fa44c0a28b",
+    "succeeded"
+   ],
+   [
+    "r-bc9fbcac40de1ab3",
+    "cancelled"
+   ],
+   [
+    "r-ddf51ff15a167010",
+    "succeeded"
+   ],
+   [
+    "r-e415d79e44c6551d",
+    "succeeded"
+   ],
+   [
+    "r-ef5830c2b275c64e",
+    "succeeded"
+   ]
+  ],
+  "secrets": 250
+ },
+ "before": {
+  "app_count": 2,
+  "app_pods": {
+   "pe102d0-scr": [],
+   "pe102d0-web": [
+    [
+     "pe102d0-web:0:564",
+     "ready",
+     "0000000000000001",
+     1,
+     true,
+     "pe102d0-web",
+     null,
+     null
+    ]
+   ]
+  },
+  "apps": {
+   "pe102d0-scr": 24,
+   "pe102d0-web": 25
+  },
+  "containers": {
+   "m1": [
+    "04c248bd1681ec9c843316308f9550ffdab6dae798c6e33b15c0e2271fbef77f /nca-caddy-dns running 2026-12-20T12:51:31.107497974Z 0",
+    "6a4e5987a512384b7479de0b47f4774e6852b83292e14cdcf1f7266e7b7e49fa /nca-caddy running 2026-12-20T12:51:32.04125552Z 0",
+    "a1e2bef2245d498621fc05e563818c89e93ef1047d1d93058b9869012f958057 /nca-pe102d0-web-main-0-g1 running 2026-12-20T13:11:31.2704829Z 0"
+   ],
+   "m2": [
+    "18242ac908f00e2a7b072dcbf7928eb2966e01658c021510a732f1a27ba052b4 /nca-caddy-dns running 2026-12-20T12:51:37.183802585Z 0",
+    "2e9aa770997ce1602e9852c4e07f211561bed2a1cc434ed9d06b6ccaded2c36e /nca-_crons-pe102d0-long.r-1e8f8538c6632fa1-1-g1 running 2026-12-20T13:11:43.993733032Z 0",
+    "6e2c616854b56d2df8e62248a13ee6d0aa8471efdfce38612004b9124fc8a922 /nca-caddy running 2026-12-20T12:51:39.015958918Z 0"
+   ],
+   "m3": [],
+   "m4": []
+  },
+  "jobs": {
+   "pe102d0-ev": 24,
+   "pe102d0-jscr": 24,
+   "pe102d0-long": 24
+  },
+  "machine_count": 4,
+  "machine_pods": {
+   "0000000000000001": [
+    [
+     "pe102d0-web:0:564",
+     "ready",
+     "0000000000000001",
+     1,
+     true,
+     "pe102d0-web",
+     null,
+     null
+    ]
+   ],
+   "0000000000000002": [
+    [
+     "_crons:pe102d0-long.r-1e8f8538c6632fa1:1",
+     "running",
+     "0000000000000002",
+     1,
+     false,
+     null,
+     "pe102d0-long",
+     "r-1e8f8538c6632fa1"
+    ]
+   ],
+   "0000000000000003": [],
+   "0000000000000004": []
+  },
+  "pod_count": 1,
+  "revision": 25,
+  "revisions": [
+   25,
+   25
+  ],
+  "runs": [
+   [
+    "r-01f48ec013188acf",
+    "succeeded"
+   ],
+   [
+    "r-1142e87a4a03dd5d",
+    "succeeded"
+   ],
+   [
+    "r-1e8f8538c6632fa1",
+    "running"
+   ],
+   [
+    "r-22edd3a5e71e6fb7",
+    "succeeded"
+   ],
+   [
+    "r-269aa771aad372b7",
+    "succeeded"
+   ],
+   [
+    "r-3f6f155747cd7ed6",
+    "succeeded"
+   ],
+   [
+    "r-4554d328b834b281",
+    "succeeded"
+   ],
+   [
+    "r-5838468a881a4b61",
+    "succeeded"
+   ],
+   [
+    "r-60702366bc1f9008",
+    "succeeded"
+   ],
+   [
+    "r-725e4751ffd928da",
+    "succeeded"
+   ],
+   [
+    "r-a68e65408c5ab1b3",
+    "succeeded"
+   ],
+   [
+    "r-ab4eafa0b7ff972e",
+    "succeeded"
+   ],
+   [
+    "r-b151467680d36f50",
+    "succeeded"
+   ],
+   [
+    "r-b6b710fa44c0a28b",
+    "succeeded"
+   ],
+   [
+    "r-bc9fbcac40de1ab3",
+    "cancelled"
+   ],
+   [
+    "r-ddf51ff15a167010",
+    "succeeded"
+   ],
+   [
+    "r-e415d79e44c6551d",
+    "succeeded"
+   ],
+   [
+    "r-ef5830c2b275c64e",
+    "succeeded"
+   ]
+  ],
+  "secrets": 250
+ }
+}

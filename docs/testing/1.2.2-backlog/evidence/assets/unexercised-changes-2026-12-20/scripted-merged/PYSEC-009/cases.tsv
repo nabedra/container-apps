@@ -1,0 +1,88 @@
+case	outcome	requests	note
+S1 match / first call status	ok	2	GET /v3/info|GET /v3/cluster/status
+S1 match / first call deploy	ok	2	GET /v3/info|POST /v3/deploy
+S1 match / first call apps.list	ok	2	GET /v3/info|GET /v3/apps
+S1 match / first call jobs.run	ok	2	GET /v3/info|POST /v3/jobs/report/runs
+S1 match / first call apps.logs	ok	2	GET /v3/info|GET /v3/apps/web/logs
+S1 match / first call watch (for)	ok	2	GET /v3/info|GET /v3/events
+S1 match / first call watch (async for)	ok	2	GET /v3/info|GET /v3/events
+S1 match / one Cluster, status + deploy + apps.list	ok	4	GET /v3/info|GET /v3/cluster/status|POST /v3/deploy|GET /v3/apps
+S2 mismatch / first call status	AuthenticationError	1	later deploy: AuthenticationError, 0 more requests
+S2 mismatch / first call deploy	AuthenticationError	1	later deploy: AuthenticationError, 0 more requests
+S2 mismatch / first call apps.list	AuthenticationError	1	later deploy: AuthenticationError, 0 more requests
+S2 mismatch / first call jobs.run	AuthenticationError	1	later deploy: AuthenticationError, 0 more requests
+S2 mismatch / first call apps.logs	AuthenticationError	1	later deploy: AuthenticationError, 0 more requests
+S2 mismatch / first call watch (for)	AuthenticationError	1	later deploy: AuthenticationError, 0 more requests
+S2 mismatch / first call watch (async for)	AuthenticationError	1	later deploy: AuthenticationError, 0 more requests
+S3 later calls / status	AuthenticationError	1	same error True
+S3 later calls / resources	AuthenticationError	1	same error True
+S3 later calls / metrics	AuthenticationError	1	same error True
+S3 later calls / deploy	AuthenticationError	1	same error True
+S3 later calls / deploy(dry_run)	AuthenticationError	1	same error True
+S3 later calls / apps.list	AuthenticationError	1	same error True
+S3 later calls / apps.get	AuthenticationError	1	same error True
+S3 later calls / apps.remove	AuthenticationError	1	same error True
+S3 later calls / apps.sources	AuthenticationError	1	same error True
+S3 later calls / apps.set_max_runtime	AuthenticationError	1	same error True
+S3 later calls / apps.start	AuthenticationError	1	same error True
+S3 later calls / apps.stop	AuthenticationError	1	same error True
+S3 later calls / apps.restart	AuthenticationError	1	same error True
+S3 later calls / apps.rollback	AuthenticationError	1	same error True
+S3 later calls / apps.status	AuthenticationError	1	same error True
+S3 later calls / apps.metrics	AuthenticationError	1	same error True
+S3 later calls / apps.pods	AuthenticationError	1	same error True
+S3 later calls / apps.history	AuthenticationError	1	same error True
+S3 later calls / apps.logs (stream)	AuthenticationError	1	same error True
+S3 later calls / apps.metrics_push	AuthenticationError	1	same error True
+S3 later calls / jobs.list	AuthenticationError	1	same error True
+S3 later calls / jobs.get	AuthenticationError	1	same error True
+S3 later calls / jobs.run	AuthenticationError	1	same error True
+S3 later calls / jobs.remove	AuthenticationError	1	same error True
+S3 later calls / jobs.pause	AuthenticationError	1	same error True
+S3 later calls / jobs.resume	AuthenticationError	1	same error True
+S3 later calls / jobs.runs.list	AuthenticationError	1	same error True
+S3 later calls / jobs.runs.get	AuthenticationError	1	same error True
+S3 later calls / jobs.runs.cancel	AuthenticationError	1	same error True
+S3 later calls / jobs.runs.wait	AuthenticationError	1	same error True
+S3 later calls / jobs.runs.logs (stream)	AuthenticationError	1	same error True
+S3 later calls / machines.list	AuthenticationError	1	same error True
+S3 later calls / machines.get	AuthenticationError	1	same error True
+S3 later calls / machines.drain_status	AuthenticationError	1	same error True
+S3 later calls / machines.metrics	AuthenticationError	1	same error True
+S3 later calls / machines.pods	AuthenticationError	1	same error True
+S3 later calls / machines.invite	AuthenticationError	1	same error True
+S3 later calls / machines.label	AuthenticationError	1	same error True
+S3 later calls / machines.drain	AuthenticationError	1	same error True
+S3 later calls / machines.remove	AuthenticationError	1	same error True
+S3 later calls / machine_scale.get	AuthenticationError	1	same error True
+S3 later calls / machine_scale.remove	AuthenticationError	1	same error True
+S3 later calls / secrets.list	AuthenticationError	1	same error True
+S3 later calls / secrets.get	AuthenticationError	1	same error True
+S3 later calls / secrets.set	AuthenticationError	1	same error True
+S3 later calls / secrets.remove	AuthenticationError	1	same error True
+S3 later calls / certificates.list	AuthenticationError	1	same error True
+S3 later calls / certificates.get	AuthenticationError	1	same error True
+S3 later calls / certificates.remove	AuthenticationError	1	same error True
+S3 later calls / volumes.list	AuthenticationError	1	same error True
+S3 later calls / volumes.get	AuthenticationError	1	same error True
+S3 later calls / volumes.remove	AuthenticationError	1	same error True
+S3 later calls / volumes.done	AuthenticationError	1	same error True
+S3 later calls / volumes.failed	AuthenticationError	1	same error True
+S3 later calls / tokens.create	AuthenticationError	1	same error True
+S3 later calls / tokens.list	AuthenticationError	1	same error True
+S3 later calls / tokens.revoke	AuthenticationError	1	same error True
+S3 later calls / usage.query	AuthenticationError	1	same error True
+S3 later calls / usage.costs	AuthenticationError	1	same error True
+S3 later calls / prices.get	AuthenticationError	1	same error True
+S3 later calls / prices.remove	AuthenticationError	1	same error True
+S3 later calls / webhooks.list	AuthenticationError	1	same error True
+S3 later calls / webhooks.get	AuthenticationError	1	same error True
+S3 later calls / webhooks.remove	AuthenticationError	1	same error True
+S3 later calls / webhooks.test	AuthenticationError	1	same error True
+S3 later calls / webhooks.deliveries	AuthenticationError	1	same error True
+S3 later calls / watch() (for)	AuthenticationError	1	same error True
+S3 later calls / watch() (async for)	AuthenticationError	1	same error True
+S4 extra / header removed, body id differs	AuthenticationError	1	GET /v3/info
+S4 extra / header differs, body id equals the key's	AuthenticationError	1	GET /v3/info
+S4 extra / header removed, body id equals the key's	ok	2	GET /v3/info|GET /v3/cluster/status
+S5 sanity / later calls reach the endpoint with a matching key	66 of 66 reached		

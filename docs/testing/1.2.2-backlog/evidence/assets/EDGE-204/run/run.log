@@ -1,0 +1,806 @@
+START {"prefix": "nca-bl-edge204", "sdk": "1.2.2", "sections": ["main", "matrix", "also", "race1", "race2", "live"], "seeds": 20, "subnet": "172.31.253", "uptime": "13:23:57 up 14:07,  1 user,  load average: 6.71, 6.11, 8.11"}
+BINARY {"sha256": "b39d8312df34541d0f8eff3a296ff11ca790ba06afc472c05b7145409f9c25b6", "version": "nca 1.2.2"}
+SECTION {"name": "main", "uptime": "13:23:57 up 14:07,  1 user,  load average: 6.71, 6.11, 8.11"}
+ROLES {"followers": ["m2", "m4"], "leader": "m1"}
+CHECK {"detail": "voters ['0000000000000001', '0000000000000002', '0000000000000004'] leader 0000000000000001", "id": "E1", "name": "4 active machines, 3 voters, a leader, a quorum", "ok": true}
+CHECK {"detail": "as=True ba=True run=running", "id": "E1", "name": "e204as and e204ba are ready, the run of e204cj is running", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "the first dump of the series is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=app \"e204at\" is still referenced by job \"e204aj\", app \"e204as\"", "id": "E2", "name": "case A (app e204at): refused as a conflict (sdk, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204as\"', '\"e204aj\"'] in app \"e204at\" is still referenced by job \"e204aj\", app \"e204as\"", "id": "E2", "name": "case A (app e204at): the message names every dependent ['\"e204as\"', '\"e204aj\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E2", "name": "case A (app e204at): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E2", "name": "case A (app e204at): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=app \"e204at\" is still referenced by job \"e204aj\", app \"e204as\"", "id": "E2", "name": "case A (app e204at): refused as a conflict (sdk, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204as\"', '\"e204aj\"'] in app \"e204at\" is still referenced by job \"e204aj\", app \"e204as\"", "id": "E2", "name": "case A (app e204at): the message names every dependent ['\"e204as\"', '\"e204aj\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E2", "name": "case A (app e204at): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E2", "name": "case A (app e204at): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=app \"e204at\" is still referenced by job \"e204aj\", app \"e204as\"", "id": "E2", "name": "case A (app e204at): refused as a conflict (sdk, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204as\"', '\"e204aj\"'] in app \"e204at\" is still referenced by job \"e204aj\", app \"e204as\"", "id": "E2", "name": "case A (app e204at): the message names every dependent ['\"e204as\"', '\"e204aj\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E2", "name": "case A (app e204at): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E2", "name": "case A (app e204at): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204bs\" is referenced by app \"e204ba\", cron \"e204bj\", webhook \"e204bw\"", "id": "E2", "name": "case B (secret e204bs): refused as a conflict (sdk, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204ba\"', '\"e204bj\"', '\"e204bw\"'] in secret \"e204bs\" is referenced by app \"e204ba\", cron \"e204bj\", webhook \"e204bw\"", "id": "E2", "name": "case B (secret e204bs): the message names every dependent ['\"e204ba\"', '\"e204bj\"', '\"e204bw\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E2", "name": "case B (secret e204bs): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E2", "name": "case B (secret e204bs): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204bs\" is referenced by app \"e204ba\", cron \"e204bj\", webhook \"e204bw\"", "id": "E2", "name": "case B (secret e204bs): refused as a conflict (sdk, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204ba\"', '\"e204bj\"', '\"e204bw\"'] in secret \"e204bs\" is referenced by app \"e204ba\", cron \"e204bj\", webhook \"e204bw\"", "id": "E2", "name": "case B (secret e204bs): the message names every dependent ['\"e204ba\"', '\"e204bj\"', '\"e204bw\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E2", "name": "case B (secret e204bs): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E2", "name": "case B (secret e204bs): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204bs\" is referenced by app \"e204ba\", cron \"e204bj\", webhook \"e204bw\"", "id": "E2", "name": "case B (secret e204bs): refused as a conflict (sdk, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204ba\"', '\"e204bj\"', '\"e204bw\"'] in secret \"e204bs\" is referenced by app \"e204ba\", cron \"e204bj\", webhook \"e204bw\"", "id": "E2", "name": "case B (secret e204bs): the message names every dependent ['\"e204ba\"', '\"e204bj\"', '\"e204bw\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E2", "name": "case B (secret e204bs): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E2", "name": "case B (secret e204bs): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=cron \"e204cj\" has a pending or running run r-98e5fc328773ccf1; cancel it or wait for it to finish", "id": "E2", "name": "case C (job e204cj): refused as a conflict (sdk, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204cj\"', 'r-98e5fc328773ccf1'] in cron \"e204cj\" has a pending or running run r-98e5fc328773ccf1; cancel it or wait for it to finish", "id": "E2", "name": "case C (job e204cj): the message names every dependent ['\"e204cj\"', 'r-98e5fc328773ccf1']", "ok": true}
+CHECK {"detail": "[]", "id": "E2", "name": "case C (job e204cj): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E2", "name": "case C (job e204cj): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=cron \"e204cj\" has a pending or running run r-98e5fc328773ccf1; cancel it or wait for it to finish", "id": "E2", "name": "case C (job e204cj): refused as a conflict (sdk, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204cj\"', 'r-98e5fc328773ccf1'] in cron \"e204cj\" has a pending or running run r-98e5fc328773ccf1; cancel it or wait for it to finish", "id": "E2", "name": "case C (job e204cj): the message names every dependent ['\"e204cj\"', 'r-98e5fc328773ccf1']", "ok": true}
+CHECK {"detail": "[]", "id": "E2", "name": "case C (job e204cj): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E2", "name": "case C (job e204cj): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=cron \"e204cj\" has a pending or running run r-98e5fc328773ccf1; cancel it or wait for it to finish", "id": "E2", "name": "case C (job e204cj): refused as a conflict (sdk, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204cj\"', 'r-98e5fc328773ccf1'] in cron \"e204cj\" has a pending or running run r-98e5fc328773ccf1; cancel it or wait for it to finish", "id": "E2", "name": "case C (job e204cj): the message names every dependent ['\"e204cj\"', 'r-98e5fc328773ccf1']", "ok": true}
+CHECK {"detail": "[]", "id": "E2", "name": "case C (job e204cj): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E2", "name": "case C (job e204cj): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "None", "id": "E3", "name": "A: apps.remove(e204as), a source: the removal is accepted", "ok": true}
+CHECK {"detail": "", "id": "E3", "name": "A: apps.remove(e204as), a source: the app is gone from the API", "ok": true}
+CHECK {"detail": "", "id": "E3", "name": "A: apps.remove(e204as), a source: the app is gone from the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "E3", "name": "A: apps.remove of a source returns []", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "the first dump of the series is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=app \"e204at\" is still referenced by job \"e204aj\"", "id": "E3", "name": "A: e204at after its app source is gone: refused as a conflict (sdk, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204aj\"'] in app \"e204at\" is still referenced by job \"e204aj\"", "id": "E3", "name": "A: e204at after its app source is gone: the message names every dependent ['\"e204aj\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E3", "name": "A: e204at after its app source is gone: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E3", "name": "A: e204at after its app source is gone: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "app \"e204at\" is still referenced by job \"e204aj\"", "id": "E3", "name": "A: the refusal no longer names e204as", "ok": true}
+CHECK {"detail": "None", "id": "E3", "name": "A: jobs.remove(e204aj): the removal is accepted", "ok": true}
+CHECK {"detail": "", "id": "E3", "name": "A: jobs.remove(e204aj): the job is gone from the API", "ok": true}
+CHECK {"detail": "", "id": "E3", "name": "A: jobs.remove(e204aj): the job is gone from the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "None", "id": "E3", "name": "A: apps.remove(e204at) after both dependents are gone: the removal is accepted", "ok": true}
+CHECK {"detail": "", "id": "E3", "name": "A: apps.remove(e204at) after both dependents are gone: the app is gone from the API", "ok": true}
+CHECK {"detail": "", "id": "E3", "name": "A: apps.remove(e204at) after both dependents are gone: the app is gone from the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "E3", "name": "A: the removal returns []", "ok": true}
+CHECK {"detail": "None", "id": "E3", "name": "B: apps.remove(e204ba): the removal is accepted", "ok": true}
+CHECK {"detail": "", "id": "E3", "name": "B: apps.remove(e204ba): the app is gone from the API", "ok": true}
+CHECK {"detail": "", "id": "E3", "name": "B: apps.remove(e204ba): the app is gone from the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "the first dump of the series is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204bs\" is referenced by cron \"e204bj\", webhook \"e204bw\"", "id": "E3", "name": "B: e204bs after the app is gone: refused as a conflict (sdk, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204bj\"', '\"e204bw\"'] in secret \"e204bs\" is referenced by cron \"e204bj\", webhook \"e204bw\"", "id": "E3", "name": "B: e204bs after the app is gone: the message names every dependent ['\"e204bj\"', '\"e204bw\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E3", "name": "B: e204bs after the app is gone: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E3", "name": "B: e204bs after the app is gone: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "secret \"e204bs\" is referenced by cron \"e204bj\", webhook \"e204bw\"", "id": "E3", "name": "B: the refusal no longer names e204ba", "ok": true}
+CHECK {"detail": "None", "id": "E3", "name": "B: jobs.remove(e204bj): the removal is accepted", "ok": true}
+CHECK {"detail": "", "id": "E3", "name": "B: jobs.remove(e204bj): the job is gone from the API", "ok": true}
+CHECK {"detail": "", "id": "E3", "name": "B: jobs.remove(e204bj): the job is gone from the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "the first dump of the series is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204bs\" is referenced by webhook \"e204bw\"", "id": "E3", "name": "B: e204bs after the app and the job are gone: refused as a conflict (sdk, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204bw\"'] in secret \"e204bs\" is referenced by webhook \"e204bw\"", "id": "E3", "name": "B: e204bs after the app and the job are gone: the message names every dependent ['\"e204bw\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E3", "name": "B: e204bs after the app and the job are gone: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E3", "name": "B: e204bs after the app and the job are gone: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "secret \"e204bs\" is referenced by webhook \"e204bw\"", "id": "E3", "name": "B: the refusal names only the webhook", "ok": true}
+CHECK {"detail": "None", "id": "E3", "name": "B: webhooks.remove(e204bw): the removal is accepted", "ok": true}
+CHECK {"detail": "", "id": "E3", "name": "B: webhooks.remove(e204bw): the webhook is gone from the API", "ok": true}
+CHECK {"detail": "", "id": "E3", "name": "B: webhooks.remove(e204bw): the webhook is gone from the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "None", "id": "E3", "name": "B: secrets.remove(e204bs) after all dependents are gone: the removal is accepted", "ok": true}
+CHECK {"detail": "", "id": "E3", "name": "B: secrets.remove(e204bs) after all dependents are gone: the secret is gone from the API", "ok": true}
+CHECK {"detail": "", "id": "E3", "name": "B: secrets.remove(e204bs) after all dependents are gone: the secret is gone from the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "state cancelled after 0.5 s", "id": "E3", "name": "C: the run is cancelled within 60 s of runs.cancel", "ok": true}
+CHECK {"detail": "None", "id": "E3", "name": "C: jobs.remove(e204cj) after the run is cancelled: the removal is accepted", "ok": true}
+CHECK {"detail": "", "id": "E3", "name": "C: jobs.remove(e204cj) after the run is cancelled: the job is gone from the API", "ok": true}
+CHECK {"detail": "", "id": "E3", "name": "C: jobs.remove(e204cj) after the run is cancelled: the job is gone from the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "[('r-98e5fc328773ccf1', 'cancelled')]", "id": "E3", "name": "C: the cancelled run stays in jobs.runs.list", "ok": true}
+SECTION-END {"name": "main", "secs": 62.6, "uptime": "13:25:00 up 14:08,  1 user,  load average: 13.49, 7.89, 8.57"}
+SECTION {"name": "matrix", "uptime": "13:25:00 up 14:08,  1 user,  load average: 13.49, 7.89, 8.57"}
+CHECK {"detail": "", "id": "E4", "name": "the referring app of state run is ready", "ok": true}
+CHECK {"detail": "", "id": "E4", "name": "the referring app of state stop is ready before it is stopped", "ok": true}
+CHECK {"detail": "stopped=True pods=0", "id": "E4", "name": "state stop: stopped is true and no pod remains", "ok": true}
+CHECK {"detail": "run ready_pods=1 zero desired_pods=0", "id": "E4", "name": "state run: a ready pod; state zero: 0 desired pods", "ok": true}
+CHECK {"detail": "", "id": "E4", "name": "the run of e204mj is running", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "the first dump of the series is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: refused as a conflict (route, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: refused as a conflict (route, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: refused as a conflict (route, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: refused as a conflict (route, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: refused as a conflict (route, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: refused as a conflict (route, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: refused as a conflict (route, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: refused as a conflict (route, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: refused as a conflict (route, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: refused as a conflict (route, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: refused as a conflict (route, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: refused as a conflict (route, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: refused as a conflict (route, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: refused as a conflict (route, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: refused as a conflict (route, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: refused as a conflict (route, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: refused as a conflict (route, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: refused as a conflict (route, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: refused as a conflict (route, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mj\"', 'r-7d93c9ca45cf8720'] in cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: the message names every dependent ['\"e204mj\"', 'r-7d93c9ca45cf8720']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "job case, run running: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "job case, run running: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: refused as a conflict (route, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mj\"', 'r-7d93c9ca45cf8720'] in cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: the message names every dependent ['\"e204mj\"', 'r-7d93c9ca45cf8720']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "job case, run running: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "job case, run running: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: refused as a conflict (route, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mj\"', 'r-7d93c9ca45cf8720'] in cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: the message names every dependent ['\"e204mj\"', 'r-7d93c9ca45cf8720']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "job case, run running: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "job case, run running: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: refused as a conflict (cli, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: refused as a conflict (cli, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: refused as a conflict (cli, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: refused as a conflict (cli, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: refused as a conflict (cli, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: refused as a conflict (cli, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: refused as a conflict (cli, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: refused as a conflict (cli, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: refused as a conflict (cli, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: refused as a conflict (cli, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: refused as a conflict (cli, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: refused as a conflict (cli, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: refused as a conflict (cli, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: refused as a conflict (cli, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: refused as a conflict (cli, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: refused as a conflict (cli, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: refused as a conflict (cli, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: refused as a conflict (cli, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: refused as a conflict (cli, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mj\"', 'r-7d93c9ca45cf8720'] in cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: the message names every dependent ['\"e204mj\"', 'r-7d93c9ca45cf8720']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "job case, run running: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "job case, run running: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: refused as a conflict (cli, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mj\"', 'r-7d93c9ca45cf8720'] in cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: the message names every dependent ['\"e204mj\"', 'r-7d93c9ca45cf8720']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "job case, run running: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "job case, run running: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: refused as a conflict (cli, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mj\"', 'r-7d93c9ca45cf8720'] in cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: the message names every dependent ['\"e204mj\"', 'r-7d93c9ca45cf8720']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "job case, run running: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "job case, run running: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: refused as a conflict (sdk, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: refused as a conflict (sdk, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: refused as a conflict (sdk, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in app \"e204trun\" is still referenced by app \"e204mrun\"", "id": "E4", "name": "app case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: refused as a conflict (sdk, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: refused as a conflict (sdk, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: refused as a conflict (sdk, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mrun\"'] in secret \"e204krun\" is referenced by app \"e204mrun\"", "id": "E4", "name": "secret case, referring app run: the message names every dependent ['\"e204mrun\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: refused as a conflict (sdk, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: refused as a conflict (sdk, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: refused as a conflict (sdk, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in app \"e204tstop\" is still referenced by app \"e204mstop\"", "id": "E4", "name": "app case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: refused as a conflict (sdk, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: refused as a conflict (sdk, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: refused as a conflict (sdk, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mstop\"'] in secret \"e204kstop\" is referenced by app \"e204mstop\"", "id": "E4", "name": "secret case, referring app stop: the message names every dependent ['\"e204mstop\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app stop: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app stop: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: refused as a conflict (sdk, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: refused as a conflict (sdk, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: refused as a conflict (sdk, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in app \"e204tzero\" is still referenced by app \"e204mzero\"", "id": "E4", "name": "app case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "app case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "app case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: refused as a conflict (sdk, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: refused as a conflict (sdk, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: refused as a conflict (sdk, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mzero\"'] in secret \"e204kzero\" is referenced by app \"e204mzero\"", "id": "E4", "name": "secret case, referring app zero: the message names every dependent ['\"e204mzero\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "secret case, referring app zero: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "secret case, referring app zero: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: refused as a conflict (sdk, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204mj\"', 'r-7d93c9ca45cf8720'] in cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: the message names every dependent ['\"e204mj\"', 'r-7d93c9ca45cf8720']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "job case, run running: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "job case, run running: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: refused as a conflict (sdk, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204mj\"', 'r-7d93c9ca45cf8720'] in cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: the message names every dependent ['\"e204mj\"', 'r-7d93c9ca45cf8720']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "job case, run running: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "job case, run running: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: refused as a conflict (sdk, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204mj\"', 'r-7d93c9ca45cf8720'] in cron \"e204mj\" has a pending or running run r-7d93c9ca45cf8720; cancel it or wait for it to finish", "id": "E4", "name": "job case, run running: the message names every dependent ['\"e204mj\"', 'r-7d93c9ca45cf8720']", "ok": true}
+CHECK {"detail": "[]", "id": "E4", "name": "job case, run running: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E4", "name": "job case, run running: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "['app \"T\" is still referenced by app \"M\"']", "id": "E4", "name": "app case: the message is the same through the 3 states, 3 transports and 3 controllers (after replacing ids)", "ok": true}
+CHECK {"detail": "['secret \"K\" is referenced by app \"M\"']", "id": "E4", "name": "secret case: the message is the same through the 3 states, 3 transports and 3 controllers (after replacing ids)", "ok": true}
+CHECK {"detail": "['cron \"e204mj\" has a pending or running run R; cancel it or wait for it to finish']", "id": "E4", "name": "job case: the message is the same through the 3 states, 3 transports and 3 controllers (after replacing ids)", "ok": true}
+CHECK {"detail": "63", "id": "E4", "name": "the matrix made 27 + 27 + 9 refusals", "ok": true}
+SECTION-END {"name": "matrix", "secs": 75.1, "uptime": "13:26:15 up 14:09,  1 user,  load average: 8.74, 7.64, 8.43"}
+SECTION {"name": "also", "uptime": "13:26:15 up 14:09,  1 user,  load average: 8.74, 7.64, 8.43"}
+CHECK {"detail": "", "id": "E-dump", "name": "the first dump of the series is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): refused as a conflict (sdk, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204hj\"'] in secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): the message names every dependent ['\"e204hj\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): refused as a conflict (sdk, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204hj\"'] in secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): the message names every dependent ['\"e204hj\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): refused as a conflict (sdk, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204hj\"'] in secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): the message names every dependent ['\"e204hj\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): refused as a conflict (route, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204hj\"'] in secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): the message names every dependent ['\"e204hj\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): refused as a conflict (route, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204hj\"'] in secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): the message names every dependent ['\"e204hj\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): refused as a conflict (route, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204hj\"'] in secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): the message names every dependent ['\"e204hj\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): refused as a conflict (cli, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204hj\"'] in secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): the message names every dependent ['\"e204hj\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): refused as a conflict (cli, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204hj\"'] in secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): the message names every dependent ['\"e204hj\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): refused as a conflict (cli, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204hj\"'] in secret \"e204hk\" is referenced by cron \"e204hj\"", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): the message names every dependent ['\"e204hj\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "a: secret referenced only by a handler (job with on=[...]): stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "None", "id": "E5", "name": "a: jobs.remove(handler): the removal is accepted", "ok": true}
+CHECK {"detail": "", "id": "E5", "name": "a: jobs.remove(handler): the job is gone from the API", "ok": true}
+CHECK {"detail": "", "id": "E5", "name": "a: jobs.remove(handler): the job is gone from the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "None", "id": "E5", "name": "a: secrets.remove after the handler is gone: the removal is accepted", "ok": true}
+CHECK {"detail": "", "id": "E5", "name": "a: secrets.remove after the handler is gone: the secret is gone from the API", "ok": true}
+CHECK {"detail": "", "id": "E5", "name": "a: secrets.remove after the handler is gone: the secret is gone from the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "pending", "id": "E5", "name": "b: the run is pending (it cannot be placed)", "ok": true}
+CHECK {"detail": "29 s after the run was created", "id": "E5", "name": "b: the cluster has committed its capacity.needed event for the pending run before the series starts", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "the first dump of the series is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: refused as a conflict (sdk, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204pj\"', 'r-cfb14073d60421f9'] in cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: the message names every dependent ['\"e204pj\"', 'r-cfb14073d60421f9']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "b: job with a pending run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "b: job with a pending run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: refused as a conflict (sdk, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204pj\"', 'r-cfb14073d60421f9'] in cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: the message names every dependent ['\"e204pj\"', 'r-cfb14073d60421f9']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "b: job with a pending run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "b: job with a pending run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: refused as a conflict (sdk, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204pj\"', 'r-cfb14073d60421f9'] in cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: the message names every dependent ['\"e204pj\"', 'r-cfb14073d60421f9']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "b: job with a pending run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "b: job with a pending run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: refused as a conflict (route, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204pj\"', 'r-cfb14073d60421f9'] in cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: the message names every dependent ['\"e204pj\"', 'r-cfb14073d60421f9']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "b: job with a pending run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "b: job with a pending run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: refused as a conflict (route, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204pj\"', 'r-cfb14073d60421f9'] in cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: the message names every dependent ['\"e204pj\"', 'r-cfb14073d60421f9']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "b: job with a pending run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "b: job with a pending run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=None msg=cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: refused as a conflict (route, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204pj\"', 'r-cfb14073d60421f9'] in cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: the message names every dependent ['\"e204pj\"', 'r-cfb14073d60421f9']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "b: job with a pending run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "b: job with a pending run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: refused as a conflict (cli, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204pj\"', 'r-cfb14073d60421f9'] in cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: the message names every dependent ['\"e204pj\"', 'r-cfb14073d60421f9']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "b: job with a pending run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "b: job with a pending run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: refused as a conflict (cli, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204pj\"', 'r-cfb14073d60421f9'] in cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: the message names every dependent ['\"e204pj\"', 'r-cfb14073d60421f9']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "b: job with a pending run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "b: job with a pending run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=None status=409 code=conflict rc=1 msg=cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: refused as a conflict (cli, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204pj\"', 'r-cfb14073d60421f9'] in cron \"e204pj\" has a pending or running run r-cfb14073d60421f9; cancel it or wait for it to finish", "id": "E5", "name": "b: job with a pending run: the message names every dependent ['\"e204pj\"', 'r-cfb14073d60421f9']", "ok": true}
+CHECK {"detail": "[]", "id": "E5", "name": "b: job with a pending run: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E5", "name": "b: job with a pending run: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "pending", "id": "E5", "name": "b: the run is still pending after the 9 refusals", "ok": true}
+CHECK {"detail": "cancelled", "id": "E5", "name": "b: the pending run is cancelled", "ok": true}
+CHECK {"detail": "None", "id": "E5", "name": "b: jobs.remove after the pending run is cancelled: the removal is accepted", "ok": true}
+CHECK {"detail": "", "id": "E5", "name": "b: jobs.remove after the pending run is cancelled: the job is gone from the API", "ok": true}
+CHECK {"detail": "", "id": "E5", "name": "b: jobs.remove after the pending run is cancelled: the job is gone from the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "succeeded", "id": "E5", "name": "c: the run finishes succeeded", "ok": true}
+CHECK {"detail": "None", "id": "E5", "name": "c: jobs.remove after the run finished: the removal is accepted", "ok": true}
+CHECK {"detail": "", "id": "E5", "name": "c: jobs.remove after the run finished: the job is gone from the API", "ok": true}
+CHECK {"detail": "", "id": "E5", "name": "c: jobs.remove after the run finished: the job is gone from the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "[('r-53a3d63eb8ed5ee8', 'succeeded')]", "id": "E5", "name": "c: the finished run stays in the history", "ok": true}
+CHECK {"detail": "(404, 'not_found', 'no such route')", "id": "E5", "name": "d: DELETE /v3/registries/{host} answers 404 not_found (a fact: the collection is gone)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "the first dump of the series is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204ik\" is referenced by the image credentials of app \"e204ia\"", "id": "E6", "name": "a: secret named only by the credentials of a private image: refused as a conflict (sdk, m1)", "ok": true}
+CHECK {"detail": "names ['\"e204ia\"'] in secret \"e204ik\" is referenced by the image credentials of app \"e204ia\"", "id": "E6", "name": "a: secret named only by the credentials of a private image: the message names every dependent ['\"e204ia\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E6", "name": "a: secret named only by the credentials of a private image: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E6", "name": "a: secret named only by the credentials of a private image: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204ik\" is referenced by the image credentials of app \"e204ia\"", "id": "E6", "name": "a: secret named only by the credentials of a private image: refused as a conflict (sdk, m2)", "ok": true}
+CHECK {"detail": "names ['\"e204ia\"'] in secret \"e204ik\" is referenced by the image credentials of app \"e204ia\"", "id": "E6", "name": "a: secret named only by the credentials of a private image: the message names every dependent ['\"e204ia\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E6", "name": "a: secret named only by the credentials of a private image: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E6", "name": "a: secret named only by the credentials of a private image: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "ok=False exc=ConflictError status=409 code=conflict rc=None msg=secret \"e204ik\" is referenced by the image credentials of app \"e204ia\"", "id": "E6", "name": "a: secret named only by the credentials of a private image: refused as a conflict (sdk, m4)", "ok": true}
+CHECK {"detail": "names ['\"e204ia\"'] in secret \"e204ik\" is referenced by the image credentials of app \"e204ia\"", "id": "E6", "name": "a: secret named only by the credentials of a private image: the message names every dependent ['\"e204ia\"']", "ok": true}
+CHECK {"detail": "[]", "id": "E6", "name": "a: secret named only by the credentials of a private image: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "E6", "name": "a: secret named only by the credentials of a private image: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "None", "id": "E6", "name": "a: apps.remove of the app with the private image: the removal is accepted", "ok": true}
+CHECK {"detail": "", "id": "E6", "name": "a: apps.remove of the app with the private image: the app is gone from the API", "ok": true}
+CHECK {"detail": "", "id": "E6", "name": "a: apps.remove of the app with the private image: the app is gone from the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "None", "id": "E6", "name": "a: secrets.remove after the app is gone: the removal is accepted", "ok": true}
+CHECK {"detail": "", "id": "E6", "name": "a: secrets.remove after the app is gone: the secret is gone from the API", "ok": true}
+CHECK {"detail": "", "id": "E6", "name": "a: secrets.remove after the app is gone: the secret is gone from the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "[Source(kind='job', id='e204xj', protocol='tcp'), Source(kind='app', id='e204xs', protocol='tcp')]", "id": "E6", "name": "b: sources of the target are the app and the job", "ok": true}
+CHECK {"detail": "None", "id": "E6", "name": "b: apps.remove(source app): the removal is accepted", "ok": true}
+CHECK {"detail": "", "id": "E6", "name": "b: apps.remove(source app): the app is gone from the API", "ok": true}
+CHECK {"detail": "", "id": "E6", "name": "b: apps.remove(source app): the app is gone from the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "[Source(kind='job', id='e204xj', protocol='tcp')]", "id": "E6", "name": "b: its grant is gone and the other source's grant stays", "ok": true}
+CHECK {"detail": "None", "id": "E6", "name": "b: jobs.remove(source job): the removal is accepted", "ok": true}
+CHECK {"detail": "", "id": "E6", "name": "b: jobs.remove(source job): the job is gone from the API", "ok": true}
+CHECK {"detail": "", "id": "E6", "name": "b: jobs.remove(source job): the job is gone from the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "None", "id": "E6", "name": "b: apps.remove(target) with no source left: the removal is accepted", "ok": true}
+CHECK {"detail": "", "id": "E6", "name": "b: apps.remove(target) with no source left: the app is gone from the API", "ok": true}
+CHECK {"detail": "", "id": "E6", "name": "b: apps.remove(target) with no source left: the app is gone from the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "changes [Change(action='update', kind='app', resource_id='e204ds', requires_rollout=False)] revision 22 -> 23", "id": "E6", "name": "c: apps.remove(target, disconnect=True) succeeds in one commit and reports the source's edit", "ok": true}
+CHECK {"detail": "()", "id": "E6", "name": "c: the source no longer names the target", "ok": true}
+CHECK {"detail": "", "id": "E6", "name": "c: the target is gone", "ok": true}
+SECTION-END {"name": "also", "secs": 72.6, "uptime": "13:27:28 up 14:10,  1 user,  load average: 5.76, 7.04, 8.16"}
+SECTION {"name": "race1", "uptime": "13:27:28 up 14:10,  1 user,  load average: 5.76, 7.04, 8.16"}
+CHECK {"detail": "attempt 1: remove m4 [1797773248.254,1797773248.271] deploy m2 [1797773248.256,1797773248.283] overlap 14.52 ms", "id": "E7", "name": "seed 1: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].env[\"K\"]: secret \"e204r1s01\" does not exist", "id": "E7", "name": "seed 1: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 1: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 1: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 1: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E7", "name": "seed 1: the removal won: secret and app are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 1.76, "deploy_answer": 1797773248.2833962, "deploy_code": "invalid", "deploy_controller": "m2", "deploy_send": 1797773248.2563307, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 5.76171875, "overlap_ms": 14.52, "race": "race1", "remove_answer": 1797773248.2708485, "remove_code": null, "remove_controller": "m4", "remove_send": 1797773248.254414, "remove_status": 200, "seed": 1, "winner": "remove"}
+RACE-NO-OVERLAP {"attempt": 1, "overlap_ms": -0.24, "race": "race1", "seed": 2}
+CHECK {"detail": "attempt 2: remove m4 [1797773248.496,1797773248.518] deploy m2 [1797773248.477,1797773248.507] overlap 11.11 ms", "id": "E7", "name": "seed 2: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 409 conflict secret \"e204r1s02\" is referenced by app \"e204r1a02\" | deploy 200 None None", "id": "E7", "name": "seed 2: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 2: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 2: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 2: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(True, True, True)", "id": "E7", "name": "seed 2: the deploy won: secret present, app present and naming it", "ok": true}
+SEED {"attempt": 2, "dangling_api": [], "dangling_stored": {}, "delay_ms": 18.8, "deploy_answer": 1797773248.5070157, "deploy_code": null, "deploy_controller": "m2", "deploy_send": 1797773248.4770358, "deploy_status": 200, "first": "deploy", "leader": "m1", "load": 5.76171875, "overlap_ms": 11.11, "race": "race1", "remove_answer": 1797773248.5182295, "remove_code": "conflict", "remove_controller": "m4", "remove_send": 1797773248.4959068, "remove_status": 409, "seed": 2, "winner": "deploy"}
+RACE-NO-OVERLAP {"attempt": 1, "overlap_ms": -4.84, "race": "race1", "seed": 3}
+CHECK {"detail": "attempt 2: remove m1 [1797773248.834,1797773248.849] deploy m4 [1797773248.806,1797773248.842] overlap 8.18 ms", "id": "E7", "name": "seed 3: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 409 conflict secret \"e204r1s03\" is referenced by app \"e204r1a03\" | deploy 200 None None", "id": "E7", "name": "seed 3: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 3: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 3: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 3: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(True, True, True)", "id": "E7", "name": "seed 3: the deploy won: secret present, app present and naming it", "ok": true}
+SEED {"attempt": 2, "dangling_api": [], "dangling_stored": {}, "delay_ms": 27.5, "deploy_answer": 1797773248.8419545, "deploy_code": null, "deploy_controller": "m4", "deploy_send": 1797773248.806201, "deploy_status": 200, "first": "deploy", "leader": "m1", "load": 6.501953125, "overlap_ms": 8.18, "race": "race1", "remove_answer": 1797773248.8488762, "remove_code": "conflict", "remove_controller": "m1", "remove_send": 1797773248.8337705, "remove_status": 409, "seed": 3, "winner": "deploy"}
+RACE-NO-OVERLAP {"attempt": 1, "overlap_ms": 0.66, "race": "race1", "seed": 4}
+RACE-NO-OVERLAP {"attempt": 2, "overlap_ms": -30.88, "race": "race1", "seed": 4}
+CHECK {"detail": "attempt 3: remove m1 [1797773249.145,1797773249.157] deploy m1 [1797773249.152,1797773249.177] overlap 5.64 ms", "id": "E7", "name": "seed 4: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].env[\"K\"]: secret \"e204r1s04\" does not exist", "id": "E7", "name": "seed 4: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 4: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 4: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 4: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E7", "name": "seed 4: the removal won: secret and app are absent", "ok": true}
+SEED {"attempt": 3, "dangling_api": [], "dangling_stored": {}, "delay_ms": 5.9, "deploy_answer": 1797773249.1773221, "deploy_code": "invalid", "deploy_controller": "m1", "deploy_send": 1797773249.1515496, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 6.501953125, "overlap_ms": 5.64, "race": "race1", "remove_answer": 1797773249.157186, "remove_code": null, "remove_controller": "m1", "remove_send": 1797773249.14544, "remove_status": 200, "seed": 4, "winner": "remove"}
+CHECK {"detail": "attempt 1: remove m4 [1797773249.378,1797773249.415] deploy m2 [1797773249.394,1797773249.437] overlap 21.43 ms", "id": "E7", "name": "seed 5: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].env[\"K\"]: secret \"e204r1s05\" does not exist", "id": "E7", "name": "seed 5: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 5: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 5: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 5: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E7", "name": "seed 5: the removal won: secret and app are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 15.16, "deploy_answer": 1797773249.437493, "deploy_code": "invalid", "deploy_controller": "m2", "deploy_send": 1797773249.393638, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 6.501953125, "overlap_ms": 21.43, "race": "race1", "remove_answer": 1797773249.415066, "remove_code": null, "remove_controller": "m4", "remove_send": 1797773249.378342, "remove_status": 200, "seed": 5, "winner": "remove"}
+CHECK {"detail": "attempt 1: remove m1 [1797773249.807,1797773249.824] deploy m4 [1797773249.760,1797773249.812] overlap 5.56 ms", "id": "E7", "name": "seed 6: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 409 conflict secret \"e204r1s06\" is referenced by app \"e204r1a06\" | deploy 200 None None", "id": "E7", "name": "seed 6: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 6: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 6: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 6: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(True, True, True)", "id": "E7", "name": "seed 6: the deploy won: secret present, app present and naming it", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 46.29, "deploy_answer": 1797773249.8121803, "deploy_code": null, "deploy_controller": "m4", "deploy_send": 1797773249.7601962, "deploy_status": 200, "first": "deploy", "leader": "m1", "load": 6.501953125, "overlap_ms": 5.56, "race": "race1", "remove_answer": 1797773249.8236861, "remove_code": "conflict", "remove_controller": "m1", "remove_send": 1797773249.8066201, "remove_status": 409, "seed": 6, "winner": "deploy"}
+CHECK {"detail": "attempt 1: remove m1 [1797773249.979,1797773249.991] deploy m1 [1797773249.989,1797773250.012] overlap 2.37 ms", "id": "E7", "name": "seed 7: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].env[\"K\"]: secret \"e204r1s07\" does not exist", "id": "E7", "name": "seed 7: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 7: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 7: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 7: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E7", "name": "seed 7: the removal won: secret and app are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 9.59, "deploy_answer": 1797773250.0122123, "deploy_code": "invalid", "deploy_controller": "m1", "deploy_send": 1797773249.9889083, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 6.501953125, "overlap_ms": 2.37, "race": "race1", "remove_answer": 1797773249.9912746, "remove_code": null, "remove_controller": "m1", "remove_send": 1797773249.9790273, "remove_status": 200, "seed": 7, "winner": "remove"}
+CHECK {"detail": "attempt 1: remove m4 [1797773250.166,1797773250.180] deploy m4 [1797773250.170,1797773250.198] overlap 9.35 ms", "id": "E7", "name": "seed 8: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].env[\"K\"]: secret \"e204r1s08\" does not exist", "id": "E7", "name": "seed 8: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 8: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 8: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 8: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E7", "name": "seed 8: the removal won: secret and app are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 4.04, "deploy_answer": 1797773250.197518, "deploy_code": "invalid", "deploy_controller": "m4", "deploy_send": 1797773250.1702332, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 6.501953125, "overlap_ms": 9.35, "race": "race1", "remove_answer": 1797773250.1795828, "remove_code": null, "remove_controller": "m4", "remove_send": 1797773250.1660511, "remove_status": 200, "seed": 8, "winner": "remove"}
+CHECK {"detail": "attempt 1: remove m2 [1797773250.348,1797773250.375] deploy m4 [1797773250.341,1797773250.379] overlap 27.55 ms", "id": "E7", "name": "seed 9: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].env[\"K\"]: secret \"e204r1s09\" does not exist", "id": "E7", "name": "seed 9: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 9: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 9: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 9: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E7", "name": "seed 9: the removal won: secret and app are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 6.63, "deploy_answer": 1797773250.3793998, "deploy_code": "invalid", "deploy_controller": "m4", "deploy_send": 1797773250.3410943, "deploy_status": 400, "first": "deploy", "leader": "m1", "load": 6.501953125, "overlap_ms": 27.55, "race": "race1", "remove_answer": 1797773250.3753822, "remove_code": null, "remove_controller": "m2", "remove_send": 1797773250.3478274, "remove_status": 200, "seed": 9, "winner": "remove"}
+CHECK {"detail": "attempt 1: remove m2 [1797773250.543,1797773250.559] deploy m4 [1797773250.552,1797773250.586] overlap 6.38 ms", "id": "E7", "name": "seed 10: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].env[\"K\"]: secret \"e204r1s10\" does not exist", "id": "E7", "name": "seed 10: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 10: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 10: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 10: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E7", "name": "seed 10: the removal won: secret and app are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 8.89, "deploy_answer": 1797773250.5856597, "deploy_code": "invalid", "deploy_controller": "m4", "deploy_send": 1797773250.5522242, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 6.501953125, "overlap_ms": 6.38, "race": "race1", "remove_answer": 1797773250.558609, "remove_code": null, "remove_controller": "m2", "remove_send": 1797773250.5432167, "remove_status": 200, "seed": 10, "winner": "remove"}
+RACE-NO-OVERLAP {"attempt": 1, "overlap_ms": -6.93, "race": "race1", "seed": 11}
+RACE-NO-OVERLAP {"attempt": 2, "overlap_ms": -3.45, "race": "race1", "seed": 11}
+RACE-NO-OVERLAP {"attempt": 3, "overlap_ms": -12.1, "race": "race1", "seed": 11}
+RACE-NO-OVERLAP {"attempt": 4, "overlap_ms": 0.28, "race": "race1", "seed": 11}
+CHECK {"detail": "attempt 5: remove m2 [1797773251.082,1797773251.101] deploy m2 [1797773251.082,1797773251.118] overlap 18.98 ms", "id": "E7", "name": "seed 11: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].env[\"K\"]: secret \"e204r1s11\" does not exist", "id": "E7", "name": "seed 11: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 11: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 11: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 11: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E7", "name": "seed 11: the removal won: secret and app are absent", "ok": true}
+SEED {"attempt": 5, "dangling_api": [], "dangling_stored": {}, "delay_ms": 0.42, "deploy_answer": 1797773251.1184611, "deploy_code": "invalid", "deploy_controller": "m2", "deploy_send": 1797773251.0823843, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 6.501953125, "overlap_ms": 18.98, "race": "race1", "remove_answer": 1797773251.1013625, "remove_code": null, "remove_controller": "m2", "remove_send": 1797773251.0819502, "remove_status": 200, "seed": 11, "winner": "remove"}
+CHECK {"detail": "attempt 1: remove m4 [1797773251.264,1797773251.282] deploy m4 [1797773251.267,1797773251.295] overlap 14.7 ms", "id": "E7", "name": "seed 12: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].env[\"K\"]: secret \"e204r1s12\" does not exist", "id": "E7", "name": "seed 12: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 12: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 12: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 12: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E7", "name": "seed 12: the removal won: secret and app are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 3.15, "deploy_answer": 1797773251.294618, "deploy_code": "invalid", "deploy_controller": "m4", "deploy_send": 1797773251.26745, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 6.501953125, "overlap_ms": 14.7, "race": "race1", "remove_answer": 1797773251.2821505, "remove_code": null, "remove_controller": "m4", "remove_send": 1797773251.2640975, "remove_status": 200, "seed": 12, "winner": "remove"}
+RACE-NO-OVERLAP {"attempt": 1, "overlap_ms": -35.21, "race": "race1", "seed": 13}
+CHECK {"detail": "attempt 2: remove m4 [1797773251.564,1797773251.610] deploy m4 [1797773251.548,1797773251.597] overlap 33.26 ms", "id": "E7", "name": "seed 13: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 409 conflict secret \"e204r1s13\" is referenced by app \"e204r1a13\" | deploy 200 None None", "id": "E7", "name": "seed 13: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 13: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 13: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 13: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(True, True, True)", "id": "E7", "name": "seed 13: the deploy won: secret present, app present and naming it", "ok": true}
+SEED {"attempt": 2, "dangling_api": [], "dangling_stored": {}, "delay_ms": 15.0, "deploy_answer": 1797773251.5968401, "deploy_code": null, "deploy_controller": "m4", "deploy_send": 1797773251.5481417, "deploy_status": 200, "first": "deploy", "leader": "m1", "load": 6.501953125, "overlap_ms": 33.26, "race": "race1", "remove_answer": 1797773251.609615, "remove_code": "conflict", "remove_controller": "m4", "remove_send": 1797773251.563581, "remove_status": 409, "seed": 13, "winner": "deploy"}
+RACE-NO-OVERLAP {"attempt": 1, "overlap_ms": -23.88, "race": "race1", "seed": 14}
+CHECK {"detail": "attempt 2: remove m1 [1797773251.927,1797773251.947] deploy m1 [1797773251.933,1797773251.983] overlap 13.93 ms", "id": "E7", "name": "seed 14: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].env[\"K\"]: secret \"e204r1s14\" does not exist", "id": "E7", "name": "seed 14: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 14: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 14: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 14: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E7", "name": "seed 14: the removal won: secret and app are absent", "ok": true}
+SEED {"attempt": 2, "dangling_api": [], "dangling_stored": {}, "delay_ms": 5.55, "deploy_answer": 1797773251.9833634, "deploy_code": "invalid", "deploy_controller": "m1", "deploy_send": 1797773251.9328287, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 6.501953125, "overlap_ms": 13.93, "race": "race1", "remove_answer": 1797773251.9467611, "remove_code": null, "remove_controller": "m1", "remove_send": 1797773251.9271212, "remove_status": 200, "seed": 14, "winner": "remove"}
+RACE-NO-OVERLAP {"attempt": 1, "overlap_ms": -4.6, "race": "race1", "seed": 15}
+RACE-NO-OVERLAP {"attempt": 2, "overlap_ms": -14.92, "race": "race1", "seed": 15}
+CHECK {"detail": "attempt 3: remove m1 [1797773252.413,1797773252.449] deploy m2 [1797773252.372,1797773252.429] overlap 16.17 ms", "id": "E7", "name": "seed 15: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 409 conflict secret \"e204r1s15\" is referenced by app \"e204r1a15\" | deploy 200 None None", "id": "E7", "name": "seed 15: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 15: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 15: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 15: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(True, True, True)", "id": "E7", "name": "seed 15: the deploy won: secret present, app present and naming it", "ok": true}
+SEED {"attempt": 3, "dangling_api": [], "dangling_stored": {}, "delay_ms": 41.48, "deploy_answer": 1797773252.4293146, "deploy_code": null, "deploy_controller": "m2", "deploy_send": 1797773252.3715324, "deploy_status": 200, "first": "deploy", "leader": "m1", "load": 6.501953125, "overlap_ms": 16.17, "race": "race1", "remove_answer": 1797773252.4493139, "remove_code": "conflict", "remove_controller": "m1", "remove_send": 1797773252.4131398, "remove_status": 409, "seed": 15, "winner": "deploy"}
+RACE-NO-OVERLAP {"attempt": 1, "overlap_ms": 0.47, "race": "race1", "seed": 16}
+CHECK {"detail": "attempt 2: remove m1 [1797773252.721,1797773252.751] deploy m2 [1797773252.689,1797773252.734] overlap 13.78 ms", "id": "E7", "name": "seed 16: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 409 conflict secret \"e204r1s16\" is referenced by app \"e204r1a16\" | deploy 200 None None", "id": "E7", "name": "seed 16: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 16: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 16: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 16: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(True, True, True)", "id": "E7", "name": "seed 16: the deploy won: secret present, app present and naming it", "ok": true}
+SEED {"attempt": 2, "dangling_api": [], "dangling_stored": {}, "delay_ms": 31.66, "deploy_answer": 1797773252.7343538, "deploy_code": null, "deploy_controller": "m2", "deploy_send": 1797773252.6887984, "deploy_status": 200, "first": "deploy", "leader": "m1", "load": 6.501953125, "overlap_ms": 13.78, "race": "race1", "remove_answer": 1797773252.7505395, "remove_code": "conflict", "remove_controller": "m1", "remove_send": 1797773252.7205718, "remove_status": 409, "seed": 16, "winner": "deploy"}
+CHECK {"detail": "attempt 1: remove m1 [1797773252.942,1797773252.986] deploy m2 [1797773252.960,1797773253.000] overlap 26.06 ms", "id": "E7", "name": "seed 17: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].env[\"K\"]: secret \"e204r1s17\" does not exist", "id": "E7", "name": "seed 17: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 17: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 17: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 17: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E7", "name": "seed 17: the removal won: secret and app are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 17.96, "deploy_answer": 1797773253.00031, "deploy_code": "invalid", "deploy_controller": "m2", "deploy_send": 1797773252.9600194, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 6.501953125, "overlap_ms": 26.06, "race": "race1", "remove_answer": 1797773252.9860837, "remove_code": null, "remove_controller": "m1", "remove_send": 1797773252.941917, "remove_status": 200, "seed": 17, "winner": "remove"}
+RACE-NO-OVERLAP {"attempt": 1, "overlap_ms": -3.98, "race": "race1", "seed": 18}
+RACE-NO-OVERLAP {"attempt": 2, "overlap_ms": -2.64, "race": "race1", "seed": 18}
+CHECK {"detail": "attempt 3: remove m1 [1797773253.380,1797773253.395] deploy m1 [1797773253.378,1797773253.402] overlap 14.99 ms", "id": "E7", "name": "seed 18: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].env[\"K\"]: secret \"e204r1s18\" does not exist", "id": "E7", "name": "seed 18: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 18: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 18: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 18: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E7", "name": "seed 18: the removal won: secret and app are absent", "ok": true}
+SEED {"attempt": 3, "dangling_api": [], "dangling_stored": {}, "delay_ms": 1.67, "deploy_answer": 1797773253.4023616, "deploy_code": "invalid", "deploy_controller": "m1", "deploy_send": 1797773253.3784034, "deploy_status": 400, "first": "deploy", "leader": "m1", "load": 6.501953125, "overlap_ms": 14.99, "race": "race1", "remove_answer": 1797773253.3951771, "remove_code": null, "remove_controller": "m1", "remove_send": 1797773253.3801882, "remove_status": 200, "seed": 18, "winner": "remove"}
+CHECK {"detail": "attempt 1: remove m4 [1797773253.647,1797773253.665] deploy m4 [1797773253.623,1797773253.649] overlap 2.62 ms", "id": "E7", "name": "seed 19: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 409 conflict secret \"e204r1s19\" is referenced by app \"e204r1a19\" | deploy 200 None None", "id": "E7", "name": "seed 19: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 19: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 19: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 19: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(True, True, True)", "id": "E7", "name": "seed 19: the deploy won: secret present, app present and naming it", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 23.2, "deploy_answer": 1797773253.649318, "deploy_code": null, "deploy_controller": "m4", "deploy_send": 1797773253.6233711, "deploy_status": 200, "first": "deploy", "leader": "m1", "load": 6.46142578125, "overlap_ms": 2.62, "race": "race1", "remove_answer": 1797773253.6645386, "remove_code": "conflict", "remove_controller": "m4", "remove_send": 1797773253.6466947, "remove_status": 409, "seed": 19, "winner": "deploy"}
+CHECK {"detail": "attempt 1: remove m4 [1797773253.831,1797773253.846] deploy m4 [1797773253.797,1797773253.836] overlap 4.33 ms", "id": "E7", "name": "seed 20: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 409 conflict secret \"e204r1s20\" is referenced by app \"e204r1a20\" | deploy 200 None None", "id": "E7", "name": "seed 20: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E7", "name": "seed 20: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E7", "name": "seed 20: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E7", "name": "seed 20: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(True, True, True)", "id": "E7", "name": "seed 20: the deploy won: secret present, app present and naming it", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 34.6, "deploy_answer": 1797773253.8357222, "deploy_code": null, "deploy_controller": "m4", "deploy_send": 1797773253.796678, "deploy_status": 200, "first": "deploy", "leader": "m1", "load": 6.46142578125, "overlap_ms": 4.33, "race": "race1", "remove_answer": 1797773253.846224, "remove_code": "conflict", "remove_controller": "m4", "remove_send": 1797773253.831397, "remove_status": 409, "seed": 20, "winner": "deploy"}
+CHECK {"detail": "", "id": "E7", "name": "race1: 20 seeds, wins by remove 12, by deploy 8, none 0", "ok": true}
+SECTION-END {"name": "race1", "secs": 5.8, "uptime": "13:27:34 up 14:10,  1 user,  load average: 6.46, 7.15, 8.19"}
+SECTION {"name": "race2", "uptime": "13:27:34 up 14:10,  1 user,  load average: 6.46, 7.15, 8.19"}
+CHECK {"detail": "attempt 1: remove m2 [1797773254.067,1797773254.079] deploy m1 [1797773254.071,1797773254.127] overlap 7.42 ms", "id": "E8", "name": "seed 1: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].connects_to: target \"e204r2t01\" needs an app with a primary port", "id": "E8", "name": "seed 1: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 1: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 1: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 1: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E8", "name": "seed 1: the removal won: target and source are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 4.49, "deploy_answer": 1797773254.1267786, "deploy_code": "invalid", "deploy_controller": "m1", "deploy_send": 1797773254.0714273, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 6.46142578125, "overlap_ms": 7.42, "race": "race2", "remove_answer": 1797773254.078851, "remove_code": null, "remove_controller": "m2", "remove_send": 1797773254.0668006, "remove_status": 200, "seed": 1, "winner": "remove"}
+CHECK {"detail": "attempt 1: remove m1 [1797773254.314,1797773254.330] deploy m1 [1797773254.324,1797773254.374] overlap 5.26 ms", "id": "E8", "name": "seed 2: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].connects_to: target \"e204r2t02\" needs an app with a primary port", "id": "E8", "name": "seed 2: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 2: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 2: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 2: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E8", "name": "seed 2: the removal won: target and source are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 10.1, "deploy_answer": 1797773254.3736806, "deploy_code": "invalid", "deploy_controller": "m1", "deploy_send": 1797773254.3244257, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 6.46142578125, "overlap_ms": 5.26, "race": "race2", "remove_answer": 1797773254.3296895, "remove_code": null, "remove_controller": "m1", "remove_send": 1797773254.3141806, "remove_status": 200, "seed": 2, "winner": "remove"}
+CHECK {"detail": "attempt 1: remove m1 [1797773254.581,1797773254.632] deploy m2 [1797773254.544,1797773254.625] overlap 44.3 ms", "id": "E8", "name": "seed 3: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 409 conflict app \"e204r2t03\" is still referenced by app \"e204r2s03\" | deploy 200 None None", "id": "E8", "name": "seed 3: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 3: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 3: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 3: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(True, True)", "id": "E8", "name": "seed 3: the deploy won: target and source present, source names the target", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 36.74, "deploy_answer": 1797773254.6248858, "deploy_code": null, "deploy_controller": "m2", "deploy_send": 1797773254.5437558, "deploy_status": 200, "first": "deploy", "leader": "m1", "load": 6.46142578125, "overlap_ms": 44.3, "race": "race2", "remove_answer": 1797773254.6318767, "remove_code": "conflict", "remove_controller": "m1", "remove_send": 1797773254.5805895, "remove_status": 409, "seed": 3, "winner": "deploy"}
+CHECK {"detail": "attempt 1: remove m4 [1797773254.897,1797773254.935] deploy m1 [1797773254.889,1797773254.950] overlap 38.06 ms", "id": "E8", "name": "seed 4: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].connects_to: target \"e204r2t04\" needs an app with a primary port", "id": "E8", "name": "seed 4: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 4: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 4: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 4: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E8", "name": "seed 4: the removal won: target and source are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 7.58, "deploy_answer": 1797773254.9497116, "deploy_code": "invalid", "deploy_controller": "m1", "deploy_send": 1797773254.8894637, "deploy_status": 400, "first": "deploy", "leader": "m1", "load": 6.46142578125, "overlap_ms": 38.06, "race": "race2", "remove_answer": 1797773254.935228, "remove_code": null, "remove_controller": "m4", "remove_send": 1797773254.8971698, "remove_status": 200, "seed": 4, "winner": "remove"}
+RACE-NO-OVERLAP {"attempt": 1, "overlap_ms": -0.31, "race": "race2", "seed": 5}
+CHECK {"detail": "attempt 2: remove m2 [1797773255.354,1797773255.382] deploy m4 [1797773255.373,1797773255.405] overlap 9.72 ms", "id": "E8", "name": "seed 5: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].connects_to: target \"e204r2t05\" needs an app with a primary port", "id": "E8", "name": "seed 5: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 5: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 5: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 5: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E8", "name": "seed 5: the removal won: target and source are absent", "ok": true}
+SEED {"attempt": 2, "dangling_api": [], "dangling_stored": {}, "delay_ms": 18.26, "deploy_answer": 1797773255.4048202, "deploy_code": "invalid", "deploy_controller": "m4", "deploy_send": 1797773255.3725007, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 6.46142578125, "overlap_ms": 9.72, "race": "race2", "remove_answer": 1797773255.3822227, "remove_code": null, "remove_controller": "m2", "remove_send": 1797773255.3541138, "remove_status": 200, "seed": 5, "winner": "remove"}
+CHECK {"detail": "attempt 1: remove m2 [1797773255.612,1797773255.646] deploy m2 [1797773255.598,1797773255.636] overlap 23.78 ms", "id": "E8", "name": "seed 6: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 409 conflict app \"e204r2t06\" is still referenced by app \"e204r2s06\" | deploy 200 None None", "id": "E8", "name": "seed 6: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 6: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 6: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 6: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(True, True)", "id": "E8", "name": "seed 6: the deploy won: target and source present, source names the target", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 14.1, "deploy_answer": 1797773255.6358385, "deploy_code": null, "deploy_controller": "m2", "deploy_send": 1797773255.5978332, "deploy_status": 200, "first": "deploy", "leader": "m1", "load": 6.46142578125, "overlap_ms": 23.78, "race": "race2", "remove_answer": 1797773255.646119, "remove_code": "conflict", "remove_controller": "m2", "remove_send": 1797773255.6120596, "remove_status": 409, "seed": 6, "winner": "deploy"}
+CHECK {"detail": "attempt 1: remove m2 [1797773256.002,1797773256.054] deploy m2 [1797773256.018,1797773256.094] overlap 36.73 ms", "id": "E8", "name": "seed 7: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].connects_to: target \"e204r2t07\" needs an app with a primary port", "id": "E8", "name": "seed 7: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 7: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 7: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 7: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E8", "name": "seed 7: the removal won: target and source are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 15.53, "deploy_answer": 1797773256.0935068, "deploy_code": "invalid", "deploy_controller": "m2", "deploy_send": 1797773256.0176787, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 6.46142578125, "overlap_ms": 36.73, "race": "race2", "remove_answer": 1797773256.054406, "remove_code": null, "remove_controller": "m2", "remove_send": 1797773256.0020578, "remove_status": 200, "seed": 7, "winner": "remove"}
+RACE-NO-OVERLAP {"attempt": 1, "overlap_ms": -8.34, "race": "race2", "seed": 8}
+CHECK {"detail": "attempt 2: remove m4 [1797773256.451,1797773256.489] deploy m4 [1797773256.453,1797773256.574] overlap 36.19 ms", "id": "E8", "name": "seed 8: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].connects_to: target \"e204r2t08\" needs an app with a primary port", "id": "E8", "name": "seed 8: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 8: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 8: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 8: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E8", "name": "seed 8: the removal won: target and source are absent", "ok": true}
+SEED {"attempt": 2, "dangling_api": [], "dangling_stored": {}, "delay_ms": 1.74, "deploy_answer": 1797773256.573693, "deploy_code": "invalid", "deploy_controller": "m4", "deploy_send": 1797773256.4525242, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 6.46142578125, "overlap_ms": 36.19, "race": "race2", "remove_answer": 1797773256.4887164, "remove_code": null, "remove_controller": "m4", "remove_send": 1797773256.4506154, "remove_status": 200, "seed": 8, "winner": "remove"}
+CHECK {"detail": "attempt 1: remove m2 [1797773256.860,1797773256.894] deploy m2 [1797773256.876,1797773256.906] overlap 18.17 ms", "id": "E8", "name": "seed 9: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].connects_to: target \"e204r2t09\" needs an app with a primary port", "id": "E8", "name": "seed 9: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 9: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 9: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 9: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E8", "name": "seed 9: the removal won: target and source are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 16.53, "deploy_answer": 1797773256.9063435, "deploy_code": "invalid", "deploy_controller": "m2", "deploy_send": 1797773256.8758972, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 6.46142578125, "overlap_ms": 18.17, "race": "race2", "remove_answer": 1797773256.8940675, "remove_code": null, "remove_controller": "m2", "remove_send": 1797773256.859723, "remove_status": 200, "seed": 9, "winner": "remove"}
+CHECK {"detail": "attempt 1: remove m2 [1797773257.119,1797773257.134] deploy m2 [1797773257.130,1797773257.169] overlap 3.24 ms", "id": "E8", "name": "seed 10: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].connects_to: target \"e204r2t10\" needs an app with a primary port", "id": "E8", "name": "seed 10: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 10: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 10: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 10: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E8", "name": "seed 10: the removal won: target and source are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 11.29, "deploy_answer": 1797773257.168588, "deploy_code": "invalid", "deploy_controller": "m2", "deploy_send": 1797773257.130452, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 6.46142578125, "overlap_ms": 3.24, "race": "race2", "remove_answer": 1797773257.1336906, "remove_code": null, "remove_controller": "m2", "remove_send": 1797773257.11903, "remove_status": 200, "seed": 10, "winner": "remove"}
+CHECK {"detail": "attempt 1: remove m2 [1797773257.402,1797773257.426] deploy m1 [1797773257.395,1797773257.428] overlap 24.27 ms", "id": "E8", "name": "seed 11: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].connects_to: target \"e204r2t11\" needs an app with a primary port", "id": "E8", "name": "seed 11: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 11: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 11: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 11: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E8", "name": "seed 11: the removal won: target and source are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 7.34, "deploy_answer": 1797773257.427752, "deploy_code": "invalid", "deploy_controller": "m1", "deploy_send": 1797773257.3946402, "deploy_status": 400, "first": "deploy", "leader": "m1", "load": 6.46142578125, "overlap_ms": 24.27, "race": "race2", "remove_answer": 1797773257.4263458, "remove_code": null, "remove_controller": "m2", "remove_send": 1797773257.4020805, "remove_status": 200, "seed": 11, "winner": "remove"}
+RACE-NO-OVERLAP {"attempt": 1, "overlap_ms": -6.75, "race": "race2", "seed": 12}
+CHECK {"detail": "attempt 2: remove m2 [1797773257.756,1797773257.774] deploy m2 [1797773257.753,1797773257.786] overlap 18.17 ms", "id": "E8", "name": "seed 12: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].connects_to: target \"e204r2t12\" needs an app with a primary port", "id": "E8", "name": "seed 12: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 12: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 12: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 12: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E8", "name": "seed 12: the removal won: target and source are absent", "ok": true}
+SEED {"attempt": 2, "dangling_api": [], "dangling_stored": {}, "delay_ms": 2.83, "deploy_answer": 1797773257.7856019, "deploy_code": "invalid", "deploy_controller": "m2", "deploy_send": 1797773257.7528358, "deploy_status": 400, "first": "deploy", "leader": "m1", "load": 6.46142578125, "overlap_ms": 18.17, "race": "race2", "remove_answer": 1797773257.7738838, "remove_code": null, "remove_controller": "m2", "remove_send": 1797773257.755715, "remove_status": 200, "seed": 12, "winner": "remove"}
+CHECK {"detail": "attempt 1: remove m2 [1797773258.004,1797773258.058] deploy m2 [1797773257.980,1797773258.033] overlap 29.15 ms", "id": "E8", "name": "seed 13: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 409 conflict app \"e204r2t13\" is still referenced by app \"e204r2s13\" | deploy 200 None None", "id": "E8", "name": "seed 13: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 13: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 13: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 13: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(True, True)", "id": "E8", "name": "seed 13: the deploy won: target and source present, source names the target", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 23.6, "deploy_answer": 1797773258.03318, "deploy_code": null, "deploy_controller": "m2", "deploy_send": 1797773257.9803314, "deploy_status": 200, "first": "deploy", "leader": "m1", "load": 6.46142578125, "overlap_ms": 29.15, "race": "race2", "remove_answer": 1797773258.0577939, "remove_code": "conflict", "remove_controller": "m2", "remove_send": 1797773258.0040257, "remove_status": 409, "seed": 13, "winner": "deploy"}
+CHECK {"detail": "attempt 1: remove m2 [1797773258.269,1797773258.307] deploy m1 [1797773258.284,1797773258.319] overlap 22.3 ms", "id": "E8", "name": "seed 14: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].connects_to: target \"e204r2t14\" needs an app with a primary port", "id": "E8", "name": "seed 14: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 14: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 14: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 14: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E8", "name": "seed 14: the removal won: target and source are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 14.77, "deploy_answer": 1797773258.3186069, "deploy_code": "invalid", "deploy_controller": "m1", "deploy_send": 1797773258.2842898, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 6.46142578125, "overlap_ms": 22.3, "race": "race2", "remove_answer": 1797773258.3065872, "remove_code": null, "remove_controller": "m2", "remove_send": 1797773258.2693872, "remove_status": 200, "seed": 14, "winner": "remove"}
+RACE-NO-OVERLAP {"attempt": 1, "overlap_ms": -8.0, "race": "race2", "seed": 15}
+RACE-NO-OVERLAP {"attempt": 2, "overlap_ms": -17.55, "race": "race2", "seed": 15}
+CHECK {"detail": "attempt 3: remove m1 [1797773258.704,1797773258.719] deploy m4 [1797773258.699,1797773258.730] overlap 15.39 ms", "id": "E8", "name": "seed 15: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].connects_to: target \"e204r2t15\" needs an app with a primary port", "id": "E8", "name": "seed 15: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 15: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 15: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 15: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E8", "name": "seed 15: the removal won: target and source are absent", "ok": true}
+SEED {"attempt": 3, "dangling_api": [], "dangling_stored": {}, "delay_ms": 4.86, "deploy_answer": 1797773258.730098, "deploy_code": "invalid", "deploy_controller": "m4", "deploy_send": 1797773258.6986618, "deploy_status": 400, "first": "deploy", "leader": "m1", "load": 5.94384765625, "overlap_ms": 15.39, "race": "race2", "remove_answer": 1797773258.7189753, "remove_code": null, "remove_controller": "m1", "remove_send": 1797773258.7035854, "remove_status": 200, "seed": 15, "winner": "remove"}
+CHECK {"detail": "attempt 1: remove m4 [1797773258.910,1797773258.929] deploy m2 [1797773258.896,1797773258.921] overlap 11.35 ms", "id": "E8", "name": "seed 16: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 409 conflict app \"e204r2t16\" is still referenced by app \"e204r2s16\" | deploy 200 None None", "id": "E8", "name": "seed 16: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 16: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 16: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 16: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(True, True)", "id": "E8", "name": "seed 16: the deploy won: target and source present, source names the target", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 13.89, "deploy_answer": 1797773258.9214873, "deploy_code": null, "deploy_controller": "m2", "deploy_send": 1797773258.8961306, "deploy_status": 200, "first": "deploy", "leader": "m1", "load": 5.94384765625, "overlap_ms": 11.35, "race": "race2", "remove_answer": 1797773258.9286602, "remove_code": "conflict", "remove_controller": "m4", "remove_send": 1797773258.9101355, "remove_status": 409, "seed": 16, "winner": "deploy"}
+CHECK {"detail": "attempt 1: remove m1 [1797773259.095,1797773259.108] deploy m2 [1797773259.075,1797773259.098] overlap 2.46 ms", "id": "E8", "name": "seed 17: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 409 conflict app \"e204r2t17\" is still referenced by app \"e204r2s17\" | deploy 200 None None", "id": "E8", "name": "seed 17: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 17: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 17: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 17: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(True, True)", "id": "E8", "name": "seed 17: the deploy won: target and source present, source names the target", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 20.21, "deploy_answer": 1797773259.0977213, "deploy_code": null, "deploy_controller": "m2", "deploy_send": 1797773259.0749, "deploy_status": 200, "first": "deploy", "leader": "m1", "load": 5.94384765625, "overlap_ms": 2.46, "race": "race2", "remove_answer": 1797773259.1075175, "remove_code": "conflict", "remove_controller": "m1", "remove_send": 1797773259.0952594, "remove_status": 409, "seed": 17, "winner": "deploy"}
+CHECK {"detail": "attempt 1: remove m4 [1797773259.286,1797773259.320] deploy m2 [1797773259.290,1797773259.336] overlap 29.46 ms", "id": "E8", "name": "seed 18: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].connects_to: target \"e204r2t18\" needs an app with a primary port", "id": "E8", "name": "seed 18: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 18: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 18: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 18: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E8", "name": "seed 18: the removal won: target and source are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 3.7, "deploy_answer": 1797773259.3356087, "deploy_code": "invalid", "deploy_controller": "m2", "deploy_send": 1797773259.2904947, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 5.94384765625, "overlap_ms": 29.46, "race": "race2", "remove_answer": 1797773259.3199573, "remove_code": null, "remove_controller": "m4", "remove_send": 1797773259.2863836, "remove_status": 200, "seed": 18, "winner": "remove"}
+CHECK {"detail": "attempt 1: remove m1 [1797773259.591,1797773259.622] deploy m2 [1797773259.604,1797773259.636] overlap 17.57 ms", "id": "E8", "name": "seed 19: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].connects_to: target \"e204r2t19\" needs an app with a primary port", "id": "E8", "name": "seed 19: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 19: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 19: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 19: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E8", "name": "seed 19: the removal won: target and source are absent", "ok": true}
+SEED {"attempt": 1, "dangling_api": [], "dangling_stored": {}, "delay_ms": 12.47, "deploy_answer": 1797773259.635775, "deploy_code": "invalid", "deploy_controller": "m2", "deploy_send": 1797773259.6041133, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 5.94384765625, "overlap_ms": 17.57, "race": "race2", "remove_answer": 1797773259.6216836, "remove_code": null, "remove_controller": "m1", "remove_send": 1797773259.5914497, "remove_status": 200, "seed": 19, "winner": "remove"}
+RACE-NO-OVERLAP {"attempt": 1, "overlap_ms": -2.16, "race": "race2", "seed": 20}
+RACE-NO-OVERLAP {"attempt": 2, "overlap_ms": -2.84, "race": "race2", "seed": 20}
+CHECK {"detail": "attempt 3: remove m4 [1797773259.993,1797773260.011] deploy m4 [1797773259.994,1797773260.030] overlap 16.89 ms", "id": "E8", "name": "seed 20: the two calls overlapped in time", "ok": true}
+CHECK {"detail": "remove 200 None None | deploy 400 invalid resources[0].connects_to: target \"e204r2t20\" needs an app with a primary port", "id": "E8", "name": "seed 20: exactly one wins", "ok": true}
+CHECK {"detail": "[]", "id": "E8", "name": "seed 20: no dangling reference in the API", "ok": true}
+CHECK {"detail": "", "id": "E8", "name": "seed 20: the 3 controllers hold the same declarations", "ok": true}
+CHECK {"detail": "{}", "id": "E8", "name": "seed 20: no dangling reference in the stored state of m1, m2 and m4", "ok": true}
+CHECK {"detail": "(False, False)", "id": "E8", "name": "seed 20: the removal won: target and source are absent", "ok": true}
+SEED {"attempt": 3, "dangling_api": [], "dangling_stored": {}, "delay_ms": 0.01, "deploy_answer": 1797773260.0299754, "deploy_code": "invalid", "deploy_controller": "m4", "deploy_send": 1797773259.9936178, "deploy_status": 400, "first": "remove", "leader": "m1", "load": 5.94384765625, "overlap_ms": 16.89, "race": "race2", "remove_answer": 1797773260.0105078, "remove_code": null, "remove_controller": "m4", "remove_send": 1797773259.9934425, "remove_status": 200, "seed": 20, "winner": "remove"}
+CHECK {"detail": "", "id": "E8", "name": "race2: 20 seeds, wins by remove 15, by deploy 5, none 0", "ok": true}
+SECTION-END {"name": "race2", "secs": 6.2, "uptime": "13:27:40 up 14:11,  1 user,  load average: 5.94, 7.03, 8.14"}
+SECTION {"name": "live", "uptime": "13:27:40 up 14:11,  1 user,  load average: 5.94, 7.03, 8.14"}
+CHECK {"detail": "on m1 container e68933243746 hash 6e9b7218fa82 want 6e9b7218fa82", "id": "E9", "name": "the app runs and its container reads the value (sha256 equal)", "ok": true}
+CHECK {"detail": "rc=1 stdout='' stderr='error: conflict: secret \"e204livek\" is referenced by app \"e204live\" (request req_3f213b30c97c4fd4b1722b43e35ae44a)'", "id": "E9", "name": "`nca secret remove e204livek` on m1 exits non-zero with a conflict", "ok": true}
+CHECK {"detail": "rc=1 stdout='' stderr='error: conflict: secret \"e204livek\" is referenced by app \"e204live\" (request req_7f54c6af350b47d3820cde78dd1067c0)'", "id": "E9", "name": "`nca secret remove e204livek` on m2 exits non-zero with a conflict", "ok": true}
+CHECK {"detail": "rc=1 stdout='' stderr='error: conflict: secret \"e204livek\" is referenced by app \"e204live\" (request req_62ff7528c2ef43e3bca64be284019977)'", "id": "E9", "name": "`nca secret remove e204livek` on m4 exits non-zero with a conflict", "ok": true}
+CHECK {"detail": "", "id": "E9", "name": "the secret is still listed", "ok": true}
+CHECK {"detail": "", "id": "E9", "name": "the container still reads the value (same container, sha256 equal)", "ok": true}
+CHECK {"detail": "rc=0 ", "id": "E9", "name": "`nca app restart e204live` exits 0", "ok": true}
+CHECK {"detail": "old e68933243746 new 5aa0060b80be generation 1 -> 2", "id": "E9", "name": "after the app restart a new container runs", "ok": true}
+CHECK {"detail": "", "id": "E9", "name": "the new container reads the value (sha256 equal)", "ok": true}
+CHECK {"detail": "", "id": "E9", "name": "after `docker restart` of the container it reads the value again (sha256 equal)", "ok": true}
+CHECK {"detail": "", "id": "E9", "name": "the secret is still listed at the end", "ok": true}
+SECTION-END {"name": "live", "secs": 39.7, "uptime": "13:28:19 up 14:11,  1 user,  load average: 4.69, 6.53, 7.93"}
+CHECK {"detail": "[]", "id": "E10", "name": "no secret value made up for this run appears in the output files", "ok": true}
+END {"checks": 727, "failures": 0, "uptime": "13:28:19 up 14:11,  1 user,  load average: 4.69, 6.53, 7.93"}
+PASS: 0 failures of 727 expectations

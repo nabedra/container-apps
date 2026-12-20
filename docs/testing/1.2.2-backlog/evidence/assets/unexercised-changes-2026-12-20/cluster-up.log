@@ -1,0 +1,8 @@
+commit 9aa443fe898075a9fe26315eb809c7c34eebf0f8
+binary /home/dev/nca123/rel/nca-9aa443fe sha256 b39d8312df34541d0f8eff3a296ff11ca790ba06afc472c05b7145409f9c25b6
+uptime  12:49:18 up 13:32,  1 user,  load average: 4.20, 2.57, 1.68
+voters 3 machines 4 quorum True revision 0
+0000000000000001 controller active 1.2.2
+0000000000000002 controller active 1.2.2
+0000000000000003 worker active 1.2.2
+0000000000000004 controller active 1.2.2

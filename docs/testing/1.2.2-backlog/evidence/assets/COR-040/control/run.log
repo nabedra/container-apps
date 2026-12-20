@@ -1,0 +1,10 @@
+throttle (True, '')
+A canon
+A ignore, f1, fpull, fstart, fcrash
+seed 4 done at 47 s error=False
+seed 1 done at 62 s error=False
+seed 5 done at 63 s error=False
+seed 2 done at 64 s error=False
+seed 3 done at 174 s error=False
+throttle off (True, '')
+done

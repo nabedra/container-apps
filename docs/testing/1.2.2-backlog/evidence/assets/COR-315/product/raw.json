@@ -1,0 +1,1401 @@
+{
+ "c_free": [
+  {
+   "avail": 43724664832,
+   "t": 0.0,
+   "where": "start"
+  },
+  {
+   "avail": 43724271616,
+   "t": 0.1,
+   "where": "A start"
+  },
+  {
+   "avail": 42589138944,
+   "t": 82.9,
+   "where": "A growth 1"
+  },
+  {
+   "avail": 42680016896,
+   "t": 184.3,
+   "where": "A growth 2"
+  },
+  {
+   "avail": 42730274816,
+   "t": 249.8,
+   "where": "B start"
+  }
+ ],
+ "checks": [
+  {
+   "detail": "{'size_bytes': 1073741824, 'state': 'available', 'machine_id': '0000000000000001', 'backing': 'external', 'external_id': 'cor315-v-f88bcf10e59346de', 'message': None, 'request_id': None} df=1020702720",
+   "name": "X1 before growth: volumes.get state available, size_bytes 1Gi, backing external, external_id set",
+   "ok": true
+  },
+  {
+   "detail": "{\"f1\": {\"expected\": \"92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65\", \"pod\": \"92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65\", \"machine\": \"92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65\", \"device\": \"92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65\"}}",
+   "name": "X7 before growth 1: sha256 of f1 equals the expected value in pod, on machine and on device",
+   "ok": true
+  },
+  {
+   "detail": "events=0 revision 2->2",
+   "name": "X2 redeploy at 1Gi: zero volume.* events in 15 s, volume and container unchanged",
+   "ok": true
+  },
+  {
+   "detail": "count=1 data={\"app_id\": \"cor315-ext\", \"external_id\": \"cor315-v-f88bcf10e59346de\", \"labels\": {}, \"name\": \"vol\", \"request_id\": \"vr-0000000000000049-v-f88bcf10e59346de\", \"size\": \"2Gi\", \"slot\": 0, \"type\": \"persistent\", \"volume_id\": \"v-f88bcf10e59346de\"} other_volume_events=['volume.resize']",
+   "name": "X3 growth to 2Gi: exactly one volume.resize event, size 2Gi, external_id of the volume, one request id",
+   "ok": true
+  },
+  {
+   "detail": "[[0.0, 1073741824, \"resizing\", 1020702720, 1], [5.0, 1073741824, \"resizing\", 1020702720, 1], [10.0, 1073741824, \"resizing\", 1020702720, 1], [15.0, 1073741824, \"resizing\", 1020702720, 1], [20.0, 1073741824, \"resizing\", 1020702720, 1]]",
+   "name": "X4 hold before the answer (2Gi): volumes.get still 1Gi and resizing, pod df total unchanged, one event",
+   "ok": true
+  },
+  {
+   "detail": "df_ok_after_s=0.5 df_after=2077073408 floor=2040109466 vol={'size_bytes': 2147483648, 'state': 'available', 'machine_id': '0000000000000001', 'backing': 'external', 'external_id': 'cor315-v-f88bcf10e59346de', 'message': None, 'request_id': None} backing={'rc': 0, 'bytes': '2147483648', 'err': '', 'up': 31176.93}",
+   "name": "X5 after the answer (2Gi): pod df total at least 1.90 GiB within 60 s; volumes.get 2Gi and available",
+   "ok": true
+  },
+  {
+   "detail": "{\"f1\": {\"expected\": \"92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65\", \"pod\": \"92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65\", \"machine\": \"92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65\", \"device\": \"92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65\"}}",
+   "name": "X7 after growth 1: sha256 of f1 equals the expected value in pod, on machine and on device",
+   "ok": true
+  },
+  {
+   "detail": "{\"f1\": {\"expected\": \"92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65\", \"pod\": \"92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65\", \"machine\": \"92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65\", \"device\": \"92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65\"}, \"f2\": {\"expected\": \"ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a\", \"pod\": \"ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a\", \"machine\": \"ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a\", \"device\": \"ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a\"}}",
+   "name": "X7 after f2 was written (2Gi): f1 and f2 equal the expected values in pod, on machine and on device",
+   "ok": true
+  },
+  {
+   "detail": "events=0 {'size_bytes': 2147483648, 'state': 'available', 'machine_id': '0000000000000001', 'backing': 'external', 'external_id': 'cor315-v-f88bcf10e59346de', 'message': None, 'request_id': None}",
+   "name": "X2 redeploy at 2Gi: zero volume.* events in 15 s, volume and container unchanged",
+   "ok": true
+  },
+  {
+   "detail": "count=1 data={\"app_id\": \"cor315-ext\", \"external_id\": \"cor315-v-f88bcf10e59346de\", \"labels\": {}, \"name\": \"vol\", \"request_id\": \"vr-0000000000000056-v-f88bcf10e59346de\", \"size\": \"3Gi\", \"slot\": 0, \"type\": \"persistent\", \"volume_id\": \"v-f88bcf10e59346de\"} other_volume_events=['volume.resize']",
+   "name": "X3 growth to 3Gi: exactly one volume.resize event, size 3Gi, external_id of the volume, one request id",
+   "ok": true
+  },
+  {
+   "detail": "[[0.0, 2147483648, \"resizing\", 2077073408, 1, 3221225472], [5.0, 2147483648, \"resizing\", 2077073408, 1, 3221225472], [10.0, 2147483648, \"resizing\", 2077073408, 1, 3221225472], [15.0, 2147483648, \"resizing\", 2077073408, 1, 3221225472], [20.0, 2147483648, \"resizing\", 2077073408, 1, 3221225472]]",
+   "name": "X9 hold before the answer (3Gi): volumes.get still 2Gi and resizing, pod df total unchanged, one event",
+   "ok": true
+  },
+  {
+   "detail": "[3221225472, 3221225472, 3221225472, 3221225472, 3221225472] plan={'rc': 0, 'bytes': '3221225472', 'err': '', 'up': 31251.41}",
+   "name": "X9 backing grown before the answer: loop device reports 3Gi in every hold sample while the file system has not grown",
+   "ok": true
+  },
+  {
+   "detail": "df_ok_after_s=0.2 df_after=3133972480 floor=3060164198 vol={'size_bytes': 3221225472, 'state': 'available', 'machine_id': '0000000000000001', 'backing': 'external', 'external_id': 'cor315-v-f88bcf10e59346de', 'message': None, 'request_id': None} backing={'rc': 0, 'bytes': '3221225472', 'err': '', 'up': 31251.41}",
+   "name": "X5 after the answer (3Gi): pod df total at least 2.85 GiB within 60 s; volumes.get 3Gi and available",
+   "ok": true
+  },
+  {
+   "detail": "{\"f1\": {\"expected\": \"92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65\", \"pod\": \"92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65\", \"machine\": \"92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65\", \"device\": \"92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65\"}, \"f2\": {\"expected\": \"ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a\", \"pod\": \"ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a\", \"machine\": \"ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a\", \"device\": \"ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a\"}}",
+   "name": "X7 after growth 2: sha256 of f1 and f2 equal the expected values in pod, on machine and on device",
+   "ok": true
+  },
+  {
+   "detail": "events=0 {'size_bytes': 3221225472, 'state': 'available', 'machine_id': '0000000000000001', 'backing': 'external', 'external_id': 'cor315-v-f88bcf10e59346de', 'message': None, 'request_id': None}",
+   "name": "X2 redeploy at 3Gi: zero volume.* events in 15 s, volume and container unchanged",
+   "ok": true
+  },
+  {
+   "detail": "lines=4652 contiguous=True werr='' logs='' pid1 3106780->3106780",
+   "name": "X8 writer: numbers 1..N contiguous, no write error, logs empty, same process",
+   "ok": true
+  },
+  {
+   "detail": "max_gap=0.26s median=0.05s windows={'g1': {'records': 648, 'max_gap_s': 0.1, 'from_up': 31149.85, 'to_up': 31182.73}, 'g2': {'records': 621, 'max_gap_s': 0.1, 'from_up': 31250.34, 'to_up': 31281.63}}",
+   "name": "X8 writer: no two consecutive records more than 1 s apart over the run and inside both growth windows",
+   "ok": true
+  },
+  {
+   "detail": "identities={('4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92', '2026-12-16T19:29:42.762881543Z', 0, 1)} containers=[1, 1, 1, 1, 1, 1, 1, 1]",
+   "name": "X6 same container id, StartedAt, RestartCount 0 and generation in every snapshot and hold sample; pod ready; one container",
+   "ok": true
+  },
+  {
+   "detail": "{\"expected\": \"f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487\", \"pod\": \"f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487\", \"machine\": \"f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487\"}",
+   "name": "L1 f1 of 104,857,600 bytes: sha256 equal to the expected value in the pod and on the machine",
+   "ok": true
+  },
+  {
+   "detail": "0.04 s (deploy call 0.04 s) load=5.97",
+   "name": "L2 deploy 2Gi: volumes.get reports 2Gi within 5.0 s of the start of the deploy call",
+   "ok": true
+  },
+  {
+   "detail": "{\"f1\": {\"expected\": \"f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487\", \"pod\": \"f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487\", \"machine\": \"f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487\"}} {'machine': 'm1', 'container': 'ae4ba51974a5ddd724fb13482e87ee9b13e0a13b99f1829de983367f7008646d', 'status': 'running', 'started_at': '2026-12-16T19:33:51.26729828Z', 'restarts': 0, 'generation': 1, 'pod_state': 'ready', 'ready': True, 'pod_machine': '0000000000000001'}",
+   "name": "L2 deploy 2Gi: sha256 of f1, container id, StartedAt, restarts and generation unchanged",
+   "ok": true
+  },
+  {
+   "detail": "before=1073741824 at_seen=2147483648 later=2147483648 delta=1073741824",
+   "name": "L2 deploy 2Gi: allocated disk of the machine grows by exactly 1 GiB (at the time of the size and 10 s later)",
+   "ok": true
+  },
+  {
+   "detail": "0.05 s (deploy call 0.03 s) load=5.41",
+   "name": "L3 deploy 3Gi: volumes.get reports 3Gi within 5.0 s of the start of the deploy call",
+   "ok": true
+  },
+  {
+   "detail": "{\"f1\": {\"expected\": \"f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487\", \"pod\": \"f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487\", \"machine\": \"f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487\"}, \"f2\": {\"expected\": \"ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a\", \"pod\": \"ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d67",
+   "name": "L3 deploy 3Gi: f1 and f2 keep their sha256 (pod and machine); container id and generation unchanged",
+   "ok": true
+  },
+  {
+   "detail": "1Gi=1073741824 2Gi=2147483648 3Gi=3221225472",
+   "name": "L3 deploy 3Gi: allocated disk grows by exactly 1 GiB more, 2 GiB over the baseline",
+   "ok": true
+  },
+  {
+   "detail": "allocated 3221225472->3221225472 events=[]",
+   "name": "L4 redeploy at 3Gi: allocated disk unchanged, volume unchanged; no volume.* event for the local app in any step",
+   "ok": true
+  }
+ ],
+ "devices_attached": [
+  [
+   "m1",
+   "/dev/loop7",
+   "/var/lib/nca/cor315-v-f88bcf10e59346de.img"
+  ]
+ ],
+ "errors": [],
+ "events": [
+  {
+   "app_id": "cor315-ext",
+   "data": {
+    "app_id": "cor315-ext",
+    "instance_id": null,
+    "labels": {},
+    "machine_id": "0000000000000001",
+    "name": "vol",
+    "request_id": "vr-0000000000000034-v-f88bcf10e59346de",
+    "size": "1Gi",
+    "slot": 0,
+    "type": "persistent",
+    "volume_id": "v-f88bcf10e59346de",
+    "zone": null
+   },
+   "id": 11,
+   "type": "volume.create"
+  },
+  {
+   "app_id": "cor315-ext",
+   "data": {
+    "app_id": "cor315-ext",
+    "external_id": "cor315-v-f88bcf10e59346de",
+    "labels": {},
+    "name": "vol",
+    "request_id": "vr-0000000000000049-v-f88bcf10e59346de",
+    "size": "2Gi",
+    "slot": 0,
+    "type": "persistent",
+    "volume_id": "v-f88bcf10e59346de"
+   },
+   "id": 19,
+   "type": "volume.resize"
+  },
+  {
+   "app_id": "cor315-ext",
+   "data": {
+    "app_id": "cor315-ext",
+    "external_id": "cor315-v-f88bcf10e59346de",
+    "labels": {},
+    "name": "vol",
+    "request_id": "vr-0000000000000056-v-f88bcf10e59346de",
+    "size": "3Gi",
+    "slot": 0,
+    "type": "persistent",
+    "volume_id": "v-f88bcf10e59346de"
+   },
+   "id": 23,
+   "type": "volume.resize"
+  },
+  {
+   "app_id": "cor315-ext",
+   "data": {
+    "app_id": "cor315-ext",
+    "external_id": "cor315-v-f88bcf10e59346de",
+    "force": false,
+    "instance_id": null,
+    "labels": {},
+    "machine_id": "0000000000000001",
+    "name": "vol",
+    "request_id": "vr-0000000000000067-v-f88bcf10e59346de",
+    "slot": 0,
+    "type": "persistent",
+    "volume_id": "v-f88bcf10e59346de"
+   },
+   "id": 30,
+   "type": "volume.detach"
+  },
+  {
+   "app_id": "cor315-ext",
+   "data": {
+    "app_id": "cor315-ext",
+    "external_id": "cor315-v-f88bcf10e59346de",
+    "labels": {},
+    "name": "vol",
+    "request_id": "vr-000000000000006c-v-f88bcf10e59346de",
+    "slot": 0,
+    "type": "persistent",
+    "volume_id": "v-f88bcf10e59346de"
+   },
+   "id": 32,
+   "type": "volume.delete"
+  }
+ ],
+ "ext": {
+  "backing": {
+   "device": "/dev/loop7",
+   "image": "/var/lib/nca/cor315-v-f88bcf10e59346de.img",
+   "machine": "m1"
+  },
+  "base_df": 1020702720,
+  "cid": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+  "dev": "/dev/loop7",
+  "expected": {
+   "f1": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65",
+   "f2": "ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a"
+  },
+  "growth": {
+   "g1": {
+    "answered": true,
+    "cursor": 17,
+    "deploy_s": 0.04,
+    "deploy_up": 31149.85,
+    "df_ok_after_s": 0.5,
+    "df_ok_up": 31177.73,
+    "df_series": [
+     [
+      0.5,
+      2077073408
+     ]
+    ],
+    "end_up": 31192.73,
+    "events": [
+     {
+      "app_id": "cor315-ext",
+      "data": {
+       "app_id": "cor315-ext",
+       "external_id": "cor315-v-f88bcf10e59346de",
+       "labels": {},
+       "name": "vol",
+       "request_id": "vr-0000000000000049-v-f88bcf10e59346de",
+       "size": "2Gi",
+       "slot": 0,
+       "type": "persistent",
+       "volume_id": "v-f88bcf10e59346de"
+      },
+      "id": 19,
+      "type": "volume.resize"
+     }
+    ],
+    "hold": [
+     {
+      "df": 1020702720,
+      "hold_s": 0.0,
+      "k": 0,
+      "pod": {
+       "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+       "generation": 1,
+       "machine": "m1",
+       "pod_machine": "0000000000000001",
+       "pod_state": "ready",
+       "ready": true,
+       "restarts": 0,
+       "started_at": "2026-12-16T19:29:42.762881543Z",
+       "status": "running"
+      },
+      "resize_events": 1,
+      "vol": {
+       "backing": "external",
+       "external_id": "cor315-v-f88bcf10e59346de",
+       "machine_id": "0000000000000001",
+       "message": null,
+       "request_id": "vr-0000000000000049-v-f88bcf10e59346de",
+       "size_bytes": 1073741824,
+       "state": "resizing"
+      }
+     },
+     {
+      "df": 1020702720,
+      "hold_s": 5.0,
+      "k": 1,
+      "pod": {
+       "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+       "generation": 1,
+       "machine": "m1",
+       "pod_machine": "0000000000000001",
+       "pod_state": "ready",
+       "ready": true,
+       "restarts": 0,
+       "started_at": "2026-12-16T19:29:42.762881543Z",
+       "status": "running"
+      },
+      "resize_events": 1,
+      "vol": {
+       "backing": "external",
+       "external_id": "cor315-v-f88bcf10e59346de",
+       "machine_id": "0000000000000001",
+       "message": null,
+       "request_id": "vr-0000000000000049-v-f88bcf10e59346de",
+       "size_bytes": 1073741824,
+       "state": "resizing"
+      }
+     },
+     {
+      "df": 1020702720,
+      "hold_s": 10.0,
+      "k": 2,
+      "pod": {
+       "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+       "generation": 1,
+       "machine": "m1",
+       "pod_machine": "0000000000000001",
+       "pod_state": "ready",
+       "ready": true,
+       "restarts": 0,
+       "started_at": "2026-12-16T19:29:42.762881543Z",
+       "status": "running"
+      },
+      "resize_events": 1,
+      "vol": {
+       "backing": "external",
+       "external_id": "cor315-v-f88bcf10e59346de",
+       "machine_id": "0000000000000001",
+       "message": null,
+       "request_id": "vr-0000000000000049-v-f88bcf10e59346de",
+       "size_bytes": 1073741824,
+       "state": "resizing"
+      }
+     },
+     {
+      "df": 1020702720,
+      "hold_s": 15.0,
+      "k": 3,
+      "pod": {
+       "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+       "generation": 1,
+       "machine": "m1",
+       "pod_machine": "0000000000000001",
+       "pod_state": "ready",
+       "ready": true,
+       "restarts": 0,
+       "started_at": "2026-12-16T19:29:42.762881543Z",
+       "status": "running"
+      },
+      "resize_events": 1,
+      "vol": {
+       "backing": "external",
+       "external_id": "cor315-v-f88bcf10e59346de",
+       "machine_id": "0000000000000001",
+       "message": null,
+       "request_id": "vr-0000000000000049-v-f88bcf10e59346de",
+       "size_bytes": 1073741824,
+       "state": "resizing"
+      }
+     },
+     {
+      "df": 1020702720,
+      "hold_s": 20.0,
+      "k": 4,
+      "pod": {
+       "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+       "generation": 1,
+       "machine": "m1",
+       "pod_machine": "0000000000000001",
+       "pod_state": "ready",
+       "ready": true,
+       "restarts": 0,
+       "started_at": "2026-12-16T19:29:42.762881543Z",
+       "status": "running"
+      },
+      "resize_events": 1,
+      "vol": {
+       "backing": "external",
+       "external_id": "cor315-v-f88bcf10e59346de",
+       "machine_id": "0000000000000001",
+       "message": null,
+       "request_id": "vr-0000000000000049-v-f88bcf10e59346de",
+       "size_bytes": 1073741824,
+       "state": "resizing"
+      }
+     }
+    ],
+    "other_events": [
+     {
+      "app_id": "cor315-ext",
+      "data": {
+       "app_id": "cor315-ext",
+       "external_id": "cor315-v-f88bcf10e59346de",
+       "labels": {},
+       "name": "vol",
+       "request_id": "vr-0000000000000049-v-f88bcf10e59346de",
+       "size": "2Gi",
+       "slot": 0,
+       "type": "persistent",
+       "volume_id": "v-f88bcf10e59346de"
+      },
+      "id": 19,
+      "type": "volume.resize"
+     }
+    ],
+    "plan": {
+     "backing_at_release": {
+      "bytes": "2147483648",
+      "err": "",
+      "rc": 0,
+      "up": 31176.93
+     },
+     "backing_before_answer": null,
+     "done_t": 31177.269794985,
+     "done_up": 31177.26,
+     "rid": "vr-0000000000000049-v-f88bcf10e59346de",
+     "seen_up": 31150.96,
+     "stage": 1,
+     "target": 2147483648,
+     "vid": "v-f88bcf10e59346de"
+    },
+    "post": {
+     "containers_total": 1,
+     "df": 2077073408,
+     "id": {
+      "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+      "generation": 1,
+      "machine": "m1",
+      "pod_machine": "0000000000000001",
+      "pod_state": "ready",
+      "ready": true,
+      "restarts": 0,
+      "started_at": "2026-12-16T19:29:42.762881543Z",
+      "status": "running"
+     },
+     "label": "after-2Gi",
+     "up": 31192.73,
+     "vol": {
+      "backing": "external",
+      "external_id": "cor315-v-f88bcf10e59346de",
+      "machine_id": "0000000000000001",
+      "message": null,
+      "request_id": null,
+      "size_bytes": 2147483648,
+      "state": "available"
+     }
+    },
+    "pre": {
+     "containers_total": 1,
+     "df": 1020702720,
+     "id": {
+      "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+      "generation": 1,
+      "machine": "m1",
+      "pod_machine": "0000000000000001",
+      "pod_state": "ready",
+      "ready": true,
+      "restarts": 0,
+      "started_at": "2026-12-16T19:29:42.762881543Z",
+      "status": "running"
+     },
+     "label": "before-2Gi",
+     "up": 31148.53,
+     "vol": {
+      "backing": "external",
+      "external_id": "cor315-v-f88bcf10e59346de",
+      "machine_id": "0000000000000001",
+      "message": null,
+      "request_id": null,
+      "size_bytes": 1073741824,
+      "state": "available"
+     }
+    },
+    "reached": true,
+    "reached_up": 31151.78,
+    "release_up": 31176.78,
+    "size": "2Gi",
+    "stage": 1
+   },
+   "g2": {
+    "answered": true,
+    "cursor": 21,
+    "deploy_s": 0.26,
+    "deploy_up": 31250.34,
+    "df_ok_after_s": 0.2,
+    "df_ok_up": 31276.63,
+    "df_series": [
+     [
+      0.2,
+      3133972480
+     ]
+    ],
+    "end_up": 31291.63,
+    "events": [
+     {
+      "app_id": "cor315-ext",
+      "data": {
+       "app_id": "cor315-ext",
+       "external_id": "cor315-v-f88bcf10e59346de",
+       "labels": {},
+       "name": "vol",
+       "request_id": "vr-0000000000000056-v-f88bcf10e59346de",
+       "size": "3Gi",
+       "slot": 0,
+       "type": "persistent",
+       "volume_id": "v-f88bcf10e59346de"
+      },
+      "id": 23,
+      "type": "volume.resize"
+     }
+    ],
+    "hold": [
+     {
+      "df": 2077073408,
+      "hold_s": 0.0,
+      "k": 0,
+      "loop_bytes": 3221225472,
+      "pod": {
+       "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+       "generation": 1,
+       "machine": "m1",
+       "pod_machine": "0000000000000001",
+       "pod_state": "ready",
+       "ready": true,
+       "restarts": 0,
+       "started_at": "2026-12-16T19:29:42.762881543Z",
+       "status": "running"
+      },
+      "resize_events": 1,
+      "vol": {
+       "backing": "external",
+       "external_id": "cor315-v-f88bcf10e59346de",
+       "machine_id": "0000000000000001",
+       "message": null,
+       "request_id": "vr-0000000000000056-v-f88bcf10e59346de",
+       "size_bytes": 2147483648,
+       "state": "resizing"
+      }
+     },
+     {
+      "df": 2077073408,
+      "hold_s": 5.0,
+      "k": 1,
+      "loop_bytes": 3221225472,
+      "pod": {
+       "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+       "generation": 1,
+       "machine": "m1",
+       "pod_machine": "0000000000000001",
+       "pod_state": "ready",
+       "ready": true,
+       "restarts": 0,
+       "started_at": "2026-12-16T19:29:42.762881543Z",
+       "status": "running"
+      },
+      "resize_events": 1,
+      "vol": {
+       "backing": "external",
+       "external_id": "cor315-v-f88bcf10e59346de",
+       "machine_id": "0000000000000001",
+       "message": null,
+       "request_id": "vr-0000000000000056-v-f88bcf10e59346de",
+       "size_bytes": 2147483648,
+       "state": "resizing"
+      }
+     },
+     {
+      "df": 2077073408,
+      "hold_s": 10.0,
+      "k": 2,
+      "loop_bytes": 3221225472,
+      "pod": {
+       "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+       "generation": 1,
+       "machine": "m1",
+       "pod_machine": "0000000000000001",
+       "pod_state": "ready",
+       "ready": true,
+       "restarts": 0,
+       "started_at": "2026-12-16T19:29:42.762881543Z",
+       "status": "running"
+      },
+      "resize_events": 1,
+      "vol": {
+       "backing": "external",
+       "external_id": "cor315-v-f88bcf10e59346de",
+       "machine_id": "0000000000000001",
+       "message": null,
+       "request_id": "vr-0000000000000056-v-f88bcf10e59346de",
+       "size_bytes": 2147483648,
+       "state": "resizing"
+      }
+     },
+     {
+      "df": 2077073408,
+      "hold_s": 15.0,
+      "k": 3,
+      "loop_bytes": 3221225472,
+      "pod": {
+       "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+       "generation": 1,
+       "machine": "m1",
+       "pod_machine": "0000000000000001",
+       "pod_state": "ready",
+       "ready": true,
+       "restarts": 0,
+       "started_at": "2026-12-16T19:29:42.762881543Z",
+       "status": "running"
+      },
+      "resize_events": 1,
+      "vol": {
+       "backing": "external",
+       "external_id": "cor315-v-f88bcf10e59346de",
+       "machine_id": "0000000000000001",
+       "message": null,
+       "request_id": "vr-0000000000000056-v-f88bcf10e59346de",
+       "size_bytes": 2147483648,
+       "state": "resizing"
+      }
+     },
+     {
+      "df": 2077073408,
+      "hold_s": 20.0,
+      "k": 4,
+      "loop_bytes": 3221225472,
+      "pod": {
+       "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+       "generation": 1,
+       "machine": "m1",
+       "pod_machine": "0000000000000001",
+       "pod_state": "ready",
+       "ready": true,
+       "restarts": 0,
+       "started_at": "2026-12-16T19:29:42.762881543Z",
+       "status": "running"
+      },
+      "resize_events": 1,
+      "vol": {
+       "backing": "external",
+       "external_id": "cor315-v-f88bcf10e59346de",
+       "machine_id": "0000000000000001",
+       "message": null,
+       "request_id": "vr-0000000000000056-v-f88bcf10e59346de",
+       "size_bytes": 2147483648,
+       "state": "resizing"
+      }
+     }
+    ],
+    "other_events": [
+     {
+      "app_id": "cor315-ext",
+      "data": {
+       "app_id": "cor315-ext",
+       "external_id": "cor315-v-f88bcf10e59346de",
+       "labels": {},
+       "name": "vol",
+       "request_id": "vr-0000000000000056-v-f88bcf10e59346de",
+       "size": "3Gi",
+       "slot": 0,
+       "type": "persistent",
+       "volume_id": "v-f88bcf10e59346de"
+      },
+      "id": 23,
+      "type": "volume.resize"
+     }
+    ],
+    "plan": {
+     "backing_before_answer": {
+      "bytes": "3221225472",
+      "err": "",
+      "rc": 0,
+      "up": 31251.41
+     },
+     "done_t": 31276.435689903,
+     "done_up": 31276.43,
+     "rid": "vr-0000000000000056-v-f88bcf10e59346de",
+     "seen_up": 31251.21,
+     "stage": 2,
+     "target": 3221225472,
+     "vid": "v-f88bcf10e59346de"
+    },
+    "post": {
+     "containers_total": 1,
+     "df": 3133972480,
+     "id": {
+      "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+      "generation": 1,
+      "machine": "m1",
+      "pod_machine": "0000000000000001",
+      "pod_state": "ready",
+      "ready": true,
+      "restarts": 0,
+      "started_at": "2026-12-16T19:29:42.762881543Z",
+      "status": "running"
+     },
+     "label": "after-3Gi",
+     "up": 31291.63,
+     "vol": {
+      "backing": "external",
+      "external_id": "cor315-v-f88bcf10e59346de",
+      "machine_id": "0000000000000001",
+      "message": null,
+      "request_id": null,
+      "size_bytes": 3221225472,
+      "state": "available"
+     }
+    },
+    "pre": {
+     "containers_total": 1,
+     "df": 2077073408,
+     "id": {
+      "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+      "generation": 1,
+      "machine": "m1",
+      "pod_machine": "0000000000000001",
+      "pod_state": "ready",
+      "ready": true,
+      "restarts": 0,
+      "started_at": "2026-12-16T19:29:42.762881543Z",
+      "status": "running"
+     },
+     "label": "before-3Gi",
+     "up": 31249.77,
+     "vol": {
+      "backing": "external",
+      "external_id": "cor315-v-f88bcf10e59346de",
+      "machine_id": "0000000000000001",
+      "message": null,
+      "request_id": null,
+      "size_bytes": 2147483648,
+      "state": "available"
+     }
+    },
+    "reached": true,
+    "reached_up": 31251.41,
+    "release_up": 31276.42,
+    "size": "3Gi",
+    "stage": 2
+   }
+  },
+  "hashes": {
+   "after-growth-1": {
+    "f1": {
+     "device": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65",
+     "expected": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65",
+     "machine": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65",
+     "pod": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65"
+    }
+   },
+   "after-growth-2": {
+    "f1": {
+     "device": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65",
+     "expected": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65",
+     "machine": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65",
+     "pod": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65"
+    },
+    "f2": {
+     "device": "ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a",
+     "expected": "ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a",
+     "machine": "ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a",
+     "pod": "ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a"
+    }
+   },
+   "before-growth-1": {
+    "f1": {
+     "device": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65",
+     "expected": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65",
+     "machine": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65",
+     "pod": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65"
+    }
+   },
+   "f2-written": {
+    "f1": {
+     "device": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65",
+     "expected": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65",
+     "machine": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65",
+     "pod": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65"
+    },
+    "f2": {
+     "device": "ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a",
+     "expected": "ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a",
+     "machine": "ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a",
+     "pod": "ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a"
+    }
+   }
+  },
+  "m": "m1",
+  "mount": "/var/lib/nca/volumes/_mounts/v-f88bcf10e59346de",
+  "pid1_start": "3106780",
+  "same": {
+   "1Gi": {
+    "events": [],
+    "id_after": {
+     "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+     "generation": 1,
+     "machine": "m1",
+     "pod_machine": "0000000000000001",
+     "pod_state": "ready",
+     "ready": true,
+     "restarts": 0,
+     "started_at": "2026-12-16T19:29:42.762881543Z",
+     "status": "running"
+    },
+    "id_before": {
+     "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+     "generation": 1,
+     "machine": "m1",
+     "pod_machine": "0000000000000001",
+     "pod_state": "ready",
+     "ready": true,
+     "restarts": 0,
+     "started_at": "2026-12-16T19:29:42.762881543Z",
+     "status": "running"
+    },
+    "revision": [
+     2,
+     2
+    ],
+    "vol": {
+     "backing": "external",
+     "external_id": "cor315-v-f88bcf10e59346de",
+     "machine_id": "0000000000000001",
+     "message": null,
+     "request_id": null,
+     "size_bytes": 1073741824,
+     "state": "available"
+    }
+   },
+   "2Gi": {
+    "events": [],
+    "id": {
+     "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+     "generation": 1,
+     "machine": "m1",
+     "pod_machine": "0000000000000001",
+     "pod_state": "ready",
+     "ready": true,
+     "restarts": 0,
+     "started_at": "2026-12-16T19:29:42.762881543Z",
+     "status": "running"
+    },
+    "vol": {
+     "backing": "external",
+     "external_id": "cor315-v-f88bcf10e59346de",
+     "machine_id": "0000000000000001",
+     "message": null,
+     "request_id": null,
+     "size_bytes": 2147483648,
+     "state": "available"
+    }
+   },
+   "3Gi": {
+    "events": [],
+    "vol": {
+     "backing": "external",
+     "external_id": "cor315-v-f88bcf10e59346de",
+     "machine_id": "0000000000000001",
+     "message": null,
+     "request_id": null,
+     "size_bytes": 3221225472,
+     "state": "available"
+    }
+   }
+  },
+  "snaps": [
+   {
+    "containers_total": 1,
+    "df": 1020702720,
+    "id": {
+     "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+     "generation": 1,
+     "machine": "m1",
+     "pod_machine": "0000000000000001",
+     "pod_state": "ready",
+     "ready": true,
+     "restarts": 0,
+     "started_at": "2026-12-16T19:29:42.762881543Z",
+     "status": "running"
+    },
+    "label": "baseline-1Gi",
+    "up": 31080.93,
+    "vol": {
+     "backing": "external",
+     "external_id": "cor315-v-f88bcf10e59346de",
+     "machine_id": "0000000000000001",
+     "message": null,
+     "request_id": null,
+     "size_bytes": 1073741824,
+     "state": "available"
+    }
+   },
+   {
+    "containers_total": 1,
+    "df": 1020702720,
+    "id": {
+     "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+     "generation": 1,
+     "machine": "m1",
+     "pod_machine": "0000000000000001",
+     "pod_state": "ready",
+     "ready": true,
+     "restarts": 0,
+     "started_at": "2026-12-16T19:29:42.762881543Z",
+     "status": "running"
+    },
+    "label": "same-size-1Gi",
+    "up": 31147.0,
+    "vol": {
+     "backing": "external",
+     "external_id": "cor315-v-f88bcf10e59346de",
+     "machine_id": "0000000000000001",
+     "message": null,
+     "request_id": null,
+     "size_bytes": 1073741824,
+     "state": "available"
+    }
+   },
+   {
+    "containers_total": 1,
+    "df": 1020702720,
+    "id": {
+     "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+     "generation": 1,
+     "machine": "m1",
+     "pod_machine": "0000000000000001",
+     "pod_state": "ready",
+     "ready": true,
+     "restarts": 0,
+     "started_at": "2026-12-16T19:29:42.762881543Z",
+     "status": "running"
+    },
+    "label": "before-2Gi",
+    "up": 31148.53,
+    "vol": {
+     "backing": "external",
+     "external_id": "cor315-v-f88bcf10e59346de",
+     "machine_id": "0000000000000001",
+     "message": null,
+     "request_id": null,
+     "size_bytes": 1073741824,
+     "state": "available"
+    }
+   },
+   {
+    "containers_total": 1,
+    "df": 2077073408,
+    "id": {
+     "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+     "generation": 1,
+     "machine": "m1",
+     "pod_machine": "0000000000000001",
+     "pod_state": "ready",
+     "ready": true,
+     "restarts": 0,
+     "started_at": "2026-12-16T19:29:42.762881543Z",
+     "status": "running"
+    },
+    "label": "after-2Gi",
+    "up": 31192.73,
+    "vol": {
+     "backing": "external",
+     "external_id": "cor315-v-f88bcf10e59346de",
+     "machine_id": "0000000000000001",
+     "message": null,
+     "request_id": null,
+     "size_bytes": 2147483648,
+     "state": "available"
+    }
+   },
+   {
+    "containers_total": 1,
+    "df": 2077073408,
+    "id": {
+     "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+     "generation": 1,
+     "machine": "m1",
+     "pod_machine": "0000000000000001",
+     "pod_state": "ready",
+     "ready": true,
+     "restarts": 0,
+     "started_at": "2026-12-16T19:29:42.762881543Z",
+     "status": "running"
+    },
+    "label": "same-size-2Gi",
+    "up": 31248.89,
+    "vol": {
+     "backing": "external",
+     "external_id": "cor315-v-f88bcf10e59346de",
+     "machine_id": "0000000000000001",
+     "message": null,
+     "request_id": null,
+     "size_bytes": 2147483648,
+     "state": "available"
+    }
+   },
+   {
+    "containers_total": 1,
+    "df": 2077073408,
+    "id": {
+     "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+     "generation": 1,
+     "machine": "m1",
+     "pod_machine": "0000000000000001",
+     "pod_state": "ready",
+     "ready": true,
+     "restarts": 0,
+     "started_at": "2026-12-16T19:29:42.762881543Z",
+     "status": "running"
+    },
+    "label": "before-3Gi",
+    "up": 31249.77,
+    "vol": {
+     "backing": "external",
+     "external_id": "cor315-v-f88bcf10e59346de",
+     "machine_id": "0000000000000001",
+     "message": null,
+     "request_id": null,
+     "size_bytes": 2147483648,
+     "state": "available"
+    }
+   },
+   {
+    "containers_total": 1,
+    "df": 3133972480,
+    "id": {
+     "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+     "generation": 1,
+     "machine": "m1",
+     "pod_machine": "0000000000000001",
+     "pod_state": "ready",
+     "ready": true,
+     "restarts": 0,
+     "started_at": "2026-12-16T19:29:42.762881543Z",
+     "status": "running"
+    },
+    "label": "after-3Gi",
+    "up": 31291.63,
+    "vol": {
+     "backing": "external",
+     "external_id": "cor315-v-f88bcf10e59346de",
+     "machine_id": "0000000000000001",
+     "message": null,
+     "request_id": null,
+     "size_bytes": 3221225472,
+     "state": "available"
+    }
+   },
+   {
+    "containers_total": 1,
+    "df": 3133972480,
+    "id": {
+     "container": "4dade559db0d02508f10befa349a194ee2512d20f5bfa292059beb0d713eee92",
+     "generation": 1,
+     "machine": "m1",
+     "pod_machine": "0000000000000001",
+     "pod_state": "ready",
+     "ready": true,
+     "restarts": 0,
+     "started_at": "2026-12-16T19:29:42.762881543Z",
+     "status": "running"
+    },
+    "label": "same-size-3Gi",
+    "up": 31309.76,
+    "vol": {
+     "backing": "external",
+     "external_id": "cor315-v-f88bcf10e59346de",
+     "machine_id": "0000000000000001",
+     "message": null,
+     "request_id": null,
+     "size_bytes": 3221225472,
+     "state": "available"
+    }
+   }
+  ],
+  "stream": {
+   "contiguous": true,
+   "first": [
+    1
+   ],
+   "last": [
+    4652
+   ],
+   "lines": 4652,
+   "max_gap_s": 0.26,
+   "median_gap_s": 0.05,
+   "windows": {
+    "g1": {
+     "from_up": 31149.85,
+     "max_gap_s": 0.1,
+     "records": 648,
+     "to_up": 31182.73
+    },
+    "g2": {
+     "from_up": 31250.34,
+     "max_gap_s": 0.1,
+     "records": 621,
+     "to_up": 31281.63
+    }
+   }
+  },
+  "stream_end_up": 31310.52,
+  "stream_start_up": 31080.93,
+  "vid": "v-f88bcf10e59346de",
+  "write_f1": {
+   "err": "",
+   "rc": 0
+  },
+  "write_f2": {
+   "err": "",
+   "rc": 0
+  },
+  "writer": {
+   "logs": "",
+   "pid1_start_after": "3106780",
+   "pid1_start_before": "3106780",
+   "werr": ""
+  }
+ },
+ "handler": [
+  {
+   "device": "/dev/loop7",
+   "machine": "m1",
+   "op": "creating",
+   "t": 1.2,
+   "up": 31066.54,
+   "volume": "v-f88bcf10e59346de"
+  },
+  {
+   "op": "resize",
+   "stage": 1,
+   "t": 112.0,
+   "target": 2147483648,
+   "up": 31177.26,
+   "volume": "v-f88bcf10e59346de"
+  },
+  {
+   "op": "resize",
+   "stage": 2,
+   "t": 211.1,
+   "target": 3221225472,
+   "up": 31276.43,
+   "volume": "v-f88bcf10e59346de"
+  },
+  {
+   "error": "ValidationError(code='invalid', message=\"request_id: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..')\", request_id=None)",
+   "t": 246.0,
+   "up": 31311.26
+  },
+  {
+   "op": "delete",
+   "t": 248.0,
+   "up": 31313.35,
+   "volume": "v-f88bcf10e59346de"
+  },
+  {
+   "op": "delete",
+   "t": 248.6,
+   "up": 31313.87,
+   "volume": "v-f88bcf10e59346de"
+  }
+ ],
+ "label": "product",
+ "loc": {
+  "allocated_1Gi": 1073741824,
+  "base": {
+   "container": "ae4ba51974a5ddd724fb13482e87ee9b13e0a13b99f1829de983367f7008646d",
+   "generation": 1,
+   "machine": "m1",
+   "pod_machine": "0000000000000001",
+   "pod_state": "ready",
+   "ready": true,
+   "restarts": 0,
+   "started_at": "2026-12-16T19:33:51.26729828Z",
+   "status": "running"
+  },
+  "cid": "ae4ba51974a5ddd724fb13482e87ee9b13e0a13b99f1829de983367f7008646d",
+  "events": [],
+  "hash_before": {
+   "expected": "f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487",
+   "machine": "f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487",
+   "pod": "f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487"
+  },
+  "host_dir": "/var/lib/nca/volumes/cor315-loc/vol/main/0.v-be31463e767eed03",
+  "m": "m1",
+  "state_1Gi": {
+   "backing": "local",
+   "external_id": null,
+   "machine_id": "0000000000000001",
+   "message": null,
+   "request_id": null,
+   "size_bytes": 1073741824,
+   "state": "available"
+  },
+  "steps": {
+   "2Gi": {
+    "allocated_10s_later": 2147483648,
+    "allocated_at_seen": 2147483648,
+    "allocated_before": 1073741824,
+    "containers_total": 1,
+    "deploy_s": 0.04,
+    "hashes": {
+     "f1": {
+      "expected": "f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487",
+      "machine": "f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487",
+      "pod": "f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487"
+     }
+    },
+    "identity": {
+     "container": "ae4ba51974a5ddd724fb13482e87ee9b13e0a13b99f1829de983367f7008646d",
+     "generation": 1,
+     "machine": "m1",
+     "pod_machine": "0000000000000001",
+     "pod_state": "ready",
+     "ready": true,
+     "restarts": 0,
+     "started_at": "2026-12-16T19:33:51.26729828Z",
+     "status": "running"
+    },
+    "load": "5.97",
+    "series": [
+     [
+      0.04,
+      2147483648
+     ]
+    ],
+    "size": "2Gi",
+    "size_seen_after_s": 0.04,
+    "vol": {
+     "backing": "local",
+     "external_id": null,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "request_id": null,
+     "size_bytes": 2147483648,
+     "state": "available"
+    }
+   },
+   "3Gi": {
+    "allocated_10s_later": 3221225472,
+    "allocated_at_seen": 3221225472,
+    "allocated_before": 2147483648,
+    "containers_total": 1,
+    "deploy_s": 0.03,
+    "hashes": {
+     "f1": {
+      "expected": "f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487",
+      "machine": "f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487",
+      "pod": "f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487"
+     },
+     "f2": {
+      "expected": "ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a",
+      "machine": "ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a",
+      "pod": "ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a"
+     }
+    },
+    "identity": {
+     "container": "ae4ba51974a5ddd724fb13482e87ee9b13e0a13b99f1829de983367f7008646d",
+     "generation": 1,
+     "machine": "m1",
+     "pod_machine": "0000000000000001",
+     "pod_state": "ready",
+     "ready": true,
+     "restarts": 0,
+     "started_at": "2026-12-16T19:33:51.26729828Z",
+     "status": "running"
+    },
+    "load": "5.41",
+    "series": [
+     [
+      0.05,
+      3221225472
+     ]
+    ],
+    "size": "3Gi",
+    "size_seen_after_s": 0.05,
+    "vol": {
+     "backing": "local",
+     "external_id": null,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "request_id": null,
+     "size_bytes": 3221225472,
+     "state": "available"
+    }
+   },
+   "same-3Gi": {
+    "allocated_10s_later": 3221225472,
+    "allocated_at_seen": 3221225472,
+    "allocated_before": 3221225472,
+    "containers_total": 1,
+    "deploy_s": 0.02,
+    "hashes": {
+     "f1": {
+      "expected": "f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487",
+      "machine": "f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487",
+      "pod": "f1effcdc719ae92bfcaa3a62091c8df924677a8d658ed819f9521df45b83e487"
+     },
+     "f2": {
+      "expected": "ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a",
+      "machine": "ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a",
+      "pod": "ea45210ed93f08755160fe3539d2b782f6cba03b5516cc8c429d853b458d674a"
+     }
+    },
+    "identity": {
+     "container": "ae4ba51974a5ddd724fb13482e87ee9b13e0a13b99f1829de983367f7008646d",
+     "generation": 1,
+     "machine": "m1",
+     "pod_machine": "0000000000000001",
+     "pod_state": "ready",
+     "ready": true,
+     "restarts": 0,
+     "started_at": "2026-12-16T19:33:51.26729828Z",
+     "status": "running"
+    },
+    "load": "4.87",
+    "series": [
+     [
+      0.02,
+      3221225472
+     ]
+    ],
+    "size": "3Gi",
+    "size_seen_after_s": 0.02,
+    "vol": {
+     "backing": "local",
+     "external_id": null,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "request_id": null,
+     "size_bytes": 3221225472,
+     "state": "available"
+    }
+   }
+  },
+  "vid": "v-be31463e767eed03",
+  "write_f1": {
+   "err": "",
+   "rc": 0
+  },
+  "write_f2": {
+   "err": "",
+   "rc": 0
+  }
+ },
+ "meta": {
+  "c_free_end": 43790065664,
+  "c_free_start": 43724468224,
+  "image": "172.31.247.29:5000/live/busybox:stable",
+  "loadavg_end": "4.64 10.72 11.68 6/3692 1489844",
+  "loadavg_start": "14.76 13.30 11.70 6/4585 1391151",
+  "nca_bin": "~/nca123/rel/nca-99c364ed",
+  "prefix": "nca-bl-cor315",
+  "up_start": 31065.36
+ },
+ "removed_A": true,
+ "removed_B": true
+}

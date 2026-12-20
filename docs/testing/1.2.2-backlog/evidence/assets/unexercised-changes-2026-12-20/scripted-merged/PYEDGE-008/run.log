@@ -1,0 +1,21 @@
+id PYEDGE-008  sdk=merged  src=/home/dev/nca123/t5/sdk/python/src  commit 9aa443fe  python Python 3.14.4  openssl OpenSSL 3.5.5
+uptime  12:49:16 up 13:32,  1 user,  load average: 3.96, 2.50, 1.65
+python 3.14.4; sdk /home/dev/nca123/t5/sdk/python/src/nabedra_container_apps/__init__.py; version 1.2.2
+introspection found 16 list calls: apps.history, apps.list, apps.pods, apps.sources, certificates.list, jobs.list, jobs.runs.list, machines.list, machines.pods, secrets.list, tokens.list, usage.costs, usage.query, volumes.list, webhooks.deliveries, webhooks.list
+limit parameter on: apps.history, jobs.runs.list, webhooks.deliveries
+S1: 448 cases, 0 failed
+S2: 159 cases, 0 failed
+S3: 18 cases, 0 failed
+S4a: 16 cases, 0 failed
+S4b: 16 cases, 0 failed
+S4c: 16 cases, 0 failed
+S4d: 16 cases, 0 failed
+S4e: 16 cases, 0 failed
+S4f: 16 cases, 0 failed
+S5: 1 cases, 0 failed
+limit values sent in all cases: requests with a limit 186, without 1040; distinct values [1, 7, 1000]; not a plain decimal: []
+every limit sent is an integer from 1 to 1000: True
+S1 (default calls, no limit argument): 0 cases had a request that carried a limit
+PASS: 0 of 722 cases failed in 18.8 s
+exit code 0
+uptime  12:49:35 up 13:32,  1 user,  load average: 5.74, 2.98, 1.83

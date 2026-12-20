@@ -1,0 +1,66 @@
+--- sdk/python/src/nabedra_container_apps/_transport.py
++++ mutant/_transport.py
+@@ -116,6 +116,7 @@
+ MAX_IDLE_CONNECTIONS = 8
+ _POLL = 0.1
+ _READ = 65536
++_IO = threading.Lock()  # mutant: one mutex per raw send or recv, never around an exchange
+ _SDK_MAJOR = int(__version__.split(".", 1)[0])
+ _SDK_LINE = ".".join(__version__.split(".")[:2])
+ 
+@@ -467,7 +468,8 @@
+                 if self.cancelled():
+                     raise _Cancelled()
+                 try:
+-                    offset += self.sock.send(view[offset:offset + _READ])
++                    with _IO:
++                        offset += self.sock.send(view[offset:offset + _READ])
+                 except ssl.SSLWantReadError:
+                     _wait_io(self.sock, write=False, deadline=deadline, cancelled=self.cancelled)
+                 except (ssl.SSLWantWriteError, BlockingIOError):
+@@ -479,7 +481,8 @@
+             if self.cancelled():
+                 raise _Cancelled()
+             try:
+-                data = self.sock.recv(_READ)
++                with _IO:
++                    data = self.sock.recv(_READ)
+             except (ssl.SSLWantReadError, BlockingIOError):
+                 _wait_io(self.sock, write=False, deadline=deadline, cancelled=self.cancelled)
+                 continue
+@@ -1136,25 +1139,18 @@
+         return ("\r\n".join(lines) + "\r\n\r\n").encode("latin-1")
+ 
+     def _take_conn(self, deadline: float) -> tuple[_Conn, bool]:
+-        while True:
+-            with self._lock:
+-                conn = self._idle.pop() if self._idle else None
+-            if conn is None:
+-                break
+-            if conn.stale():
+-                conn.close()
+-                continue
+-            conn.cancelled = self._closed_event.is_set
+-            return conn, True
+-        sock = _connect(self._endpoint, self._ctx, deadline, self._closed_event.is_set)
+-        return _Conn(sock, self._closed_event.is_set), False
++        # mutant: one connection that every thread uses at the same time
++        with self._lock:
++            shared = getattr(self, "_shared", None)
++            if shared is not None and shared.sock.fileno() != -1:
++                return shared, True
++            sock = _connect(self._endpoint, self._ctx, deadline, self._closed_event.is_set)
++            shared = _Conn(sock, self._closed_event.is_set)
++            self._shared = shared
++            return shared, False
+ 
+     def _give_back(self, conn: _Conn) -> None:
+-        with self._lock:
+-            if not self._closed_event.is_set() and self._fatal is None and len(self._idle) < MAX_IDLE_CONNECTIONS:
+-                self._idle.append(conn)
+-                return
+-        conn.close()
++        return  # mutant: the connection stays shared, it is never handed back
+ 
+     def _check_cluster_header(self, conn: _Conn, headers: Mapping[str, str], redact: Sequence[str]) -> None:
+         if conn.checked:

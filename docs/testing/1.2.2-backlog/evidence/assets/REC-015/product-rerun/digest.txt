@@ -1,0 +1,6 @@
+seed mode member pods(before>after) split ops | checks true/total | worst ready s (cache) | released gone s | added worst s | view cursor before>after | load start>end | false checks
+  2 b m5 5 S scale:a | 7/7 | 5.04 | 4.7 | 0 | 1957>1973 | ['23.61', '29.40', '33.66']>['9.78', '22.92', '30.89'] | []
+  4 b m4 4 S remove:a,scale:b | 7/7 | 4.82 | 5.97 | 4.34 | 2003>2032 | ['9.78', '22.92', '30.89']>['7.04', '18.29', '28.45'] | []
+ 40 b m5 3 R - | 6/6 | 2.58 | 0.0 | 0 | 2049>2049 | ['7.04', '18.29', '28.45']>['6.18', '15.21', '26.43'] | []
+ 46 b m5 7 R - | 6/6 | 5.58 | 0.0 | 0 | 2085>2085 | ['6.18', '15.21', '26.43']>['6.26', '13.01', '24.51'] | []
+rounds with every check true: a 0 of 0, b 4 of 4

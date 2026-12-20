@@ -1,0 +1,11 @@
+[    2.8s] tick seen before short3
+[    3.9s] deploy short3
+[    5.2s] short3 placed seen
+[    7.2s] remove short3
+[   10.4s] short3 cleaned seen
+[   12.4s] tick seen before short4
+[   12.5s] deploy short4
+[   12.8s] short4 placed seen
+[   12.8s] remove short4
+[   15.1s] short4 cleaned seen
+[   35.1s] end of watch

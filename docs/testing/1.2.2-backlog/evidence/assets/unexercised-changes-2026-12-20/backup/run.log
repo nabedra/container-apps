@@ -1,0 +1,24 @@
+uptime  12:57:03 up 13:40,  1 user,  load average: 12.69, 14.85, 8.72
+binary sha256 b39d8312df34541d
+backup written to /var/tmp/chk-backup.db (888896 bytes)
+restore authority written to /var/tmp/chk-auth.json
+SHA-256 451adb4e195b65bf7ea9db6f657dfd0f1a6f524425b09fe0a6b7d543f94bd22a
+backup file 888896 bytes, trailer records 888832 bytes of content, state format 3
+case lost1: 888895 bytes
+case lost2: 888894 bytes
+case added1: 888897 bytes
+case added2: 888898 bytes
+case after1: 888897 bytes
+case after2: 888898 bytes
+case cut1: 888895 bytes
+case cut2: 888894 bytes
+case lost1: exit 1: error: invalid: the backup is refused and nothing was restored: it is damaged: its trailer records 888832 bytes of content but the file holds 888831, so 1 byte was lost; restore from an intact copy (request req_dc23feafdc924da0b2ab60551344a6c6) 
+case lost2: exit 1: error: invalid: the backup is refused and nothing was restored: it is damaged: its trailer records 888832 bytes of content but the file holds 888830, so 2 bytes were lost; restore from an intact copy (request req_f0657b7f1cd344959b3de2d1ba91fa7f) 
+case added1: exit 1: error: invalid: the backup is refused and nothing was restored: it is damaged: its trailer records 888832 bytes of content but the file holds 888833, so 1 byte was added; restore from an intact copy (request req_dcf28eef5eba4ba9b0e24c24e318ca23) 
+case added2: exit 1: error: invalid: the backup is refused and nothing was restored: it is damaged: its trailer records 888832 bytes of content but the file holds 888834, so 2 bytes were added; restore from an intact copy (request req_ef4b67c5e974421896fd393908943678) 
+case after1: exit 1: error: invalid: the backup is refused and nothing was restored: it is damaged: it holds 1 byte after the end of the backup; restore from an intact copy (request req_5d3550b0a4774dcf939afe2104ae86cb) 
+case after2: exit 1: error: invalid: the backup is refused and nothing was restored: it is damaged: it holds 2 bytes after the end of the backup; restore from an intact copy (request req_83e49c0e6ea14c549af275d9bb7ddfe5) 
+case cut1: exit 1: error: invalid: the backup is refused and nothing was restored: it is cut short: its trailer is missing its last 1 byte (an interrupted copy or download); restore from a complete copy (request req_e5ac36b881d84230a2f41555b3aaec12) 
+case cut2: exit 1: error: invalid: the backup is refused and nothing was restored: it is cut short: its trailer is missing its last 2 bytes (an interrupted copy or download); restore from a complete copy (request req_78cb0297ac8d44609b091473dc9bf4ce) 
+m5 status after: daemon      running (unit: active) version     1.2.2 api         v3 cluster     unavailable: this daemon is not initialised: run `nca init` or `nca join` 
+uptime  12:57:07 up 13:40,  1 user,  load average: 12.69, 14.85, 8.72

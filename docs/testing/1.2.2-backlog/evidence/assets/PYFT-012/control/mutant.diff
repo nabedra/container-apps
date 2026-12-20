@@ -1,0 +1,32 @@
+--- cluster.py (original)
++++ cluster.py (mutant)
+@@ -106,6 +106,7 @@
+         # The one transport of this client. Collections and cluster-level calls send every
+         # request through it (see ``_transport`` for its interface).
+         self._transport = Transport(endpoint, key, seconds)
++        self._deployed: list[str] = []
+ 
+         transport = self._transport
+         self.apps = AppCollection(transport)
+@@ -200,6 +201,9 @@
+         """Atomically replace supplied declarations, preview them, or commit a reviewed Preview."""
+         if not resources:
+             raise invalid("resources", "pass at least one resource")
++        for _resource in resources:
++            if isinstance(_resource, App) and _resource.id not in self._deployed:
++                self._deployed.append(_resource.id)
+         if isinstance(resources[0], Preview):
+             if len(resources) != 1 or refresh_images is not False or dry_run is not False or adopt is not None:
+                 raise invalid("resources", "a reviewed preview must be committed alone without overrides")
+@@ -245,6 +249,11 @@
+     def close(self) -> None:
+         """Closes connections and streams; idempotent. Later calls raise ``TransportError``.
+         Rollouts in the cluster continue."""
++        for app_id in list(self._deployed):
++            try:
++                self.apps.stop(app_id)
++            except Exception:
++                pass
+         self._transport.close()
+ 
+     def __enter__(self) -> Cluster:
