@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # EDGE-012: the full run on the product binary, then the control on the mutant, each on a new cluster of 4 Docker machines
-# (controllers m1, m2, m4, worker m3). Usage: bash run.sh [full|control|both]   (default both)
+# (controllers m1, m2, m4, worker m3). Usage: bash run.sh [full|rerun|control|both]   (default both; rerun is only D12 and D12b)
 # The control binary is built first when it does not exist:
 #   ~/nca123/bin/mutant docs/testing/1.2.2-backlog/helpers/EDGE-012/skip-secret-check.patch ~/nca123/rel/mut-EDGE-012 2d68f36e
 # Leaves nothing behind except the mutant binary, which is deleted by hand at the end.
@@ -38,6 +38,15 @@ if [ "$which" = full ] || [ "$which" = both ]; then
     cluster_up "$OUT" "$PRODUCT" || exit 2
     nice -n 19 "$PY" "$HERE/check.py" --out "$OUT" >"$OUT/run.log" 2>&1
     echo "full run exit $?" | tee -a "$OUT/uptime.txt"
+    tail -8 "$OUT/run.log" | cut -c1-300
+    cluster_down "$OUT"
+fi
+
+if [ "$which" = rerun ]; then  # the documents of the volume handler only (D12 and D12b), on a new cluster
+    OUT=$ASSETS/rerun-d12
+    cluster_up "$OUT" "$PRODUCT" || exit 2
+    nice -n 19 "$PY" "$HERE/check.py" --out "$OUT" --only D12,D12b >"$OUT/run.log" 2>&1
+    echo "rerun exit $?" | tee -a "$OUT/uptime.txt"
     tail -8 "$OUT/run.log" | cut -c1-300
     cluster_down "$OUT"
 fi

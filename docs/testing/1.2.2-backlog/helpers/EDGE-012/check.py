@@ -30,6 +30,7 @@ from lib import (CONTROLLERS, IMAGE, Raw, Snap, changed, cli, dangling_api, dang
 parser = argparse.ArgumentParser()
 parser.add_argument("--out", default=str(HERE.parent.parent / "evidence" / "assets" / "EDGE-012" / "run"))
 parser.add_argument("--control", action="store_true")
+parser.add_argument("--only", default="", help="comma-separated case ids: run only these cases (no facts, image or in-document sections)")
 ARGS = parser.parse_args()
 OUT = Path(ARGS.out)
 OUT.mkdir(parents=True, exist_ok=True)
@@ -272,7 +273,11 @@ def observe_pods(case, r):
 
 
 # ---------------------------------------------------------------------------------------------------------------- one case
-def run_case(series, case, idx, order):
+def run_case(series, case, idx, order, phase="both"):
+    """``phase`` ``refuse`` sends the document, ``twin`` resolves it and sends it again, ``both`` does the two in a row."""
+    if phase == "twin":
+        twin(series, case, idx, case.doc())
+        return
     say("CASE", id=case.id, kind=case.kind, title=case.title, load1=load1())
     if case.pre:
         pre = case.pre()
@@ -297,7 +302,8 @@ def run_case(series, case, idx, order):
     if accepted and case.ready:
         observe_pods(case, accepted)
         series.resettle(f"{case.id} after the observation of the pods")
-    twin(series, case, idx, doc)
+    if phase == "both":
+        twin(series, case, idx, doc)
 
 
 def sec_facts(series):
@@ -394,20 +400,24 @@ def main():
           f"voters {st.voter_ids} leader {st.leader_id}")
     series = Series()
     cs = cases()
-    first = [x for x in cs if not x.last]
-    last = [x for x in cs if x.last]
+    only = [x for x in ARGS.only.split(",") if x]
     check("E2", "the corpus has at least 12 documents", len(cs) >= 12, len(cs))
+    first = [x for x in cs if not x.last and (not only or x.id in only)]
+    last = [x for x in cs if x.last and (not only or x.id in only)]
     idx = 0
     for case in first:
         run_case(series, case, idx, order)
         idx += 1
-        if case.id == "D20":
+        if case.id == "D20" and not only:
             sec_image(series, idx)
-    sec_facts(series)
-    sec_indoc(series)
-    for case in last:
-        run_case(series, case, idx, order)
-        idx += 1
+    if not only:
+        sec_facts(series)
+        sec_indoc(series)
+    # The cases of the volume handler: every document is sent before the handler is deployed (by the first twin).
+    for k, case in enumerate(last):
+        run_case(series, case, idx + k, order, phase="refuse")
+    for k, case in enumerate(last):
+        run_case(series, case, idx + k, order, phase="twin")
     # the end: nothing dangles in any controller
     got, equal = declarations_all(30)
     check("E-end", "the stored declarations of m1, m2 and m4 are equal", equal)
