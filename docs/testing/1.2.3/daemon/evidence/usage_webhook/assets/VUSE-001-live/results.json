@@ -1,0 +1,97 @@
+[
+ {
+  "name": "an unschedulable pod is pending 30 s after the deploy and runs nowhere",
+  "in_bounds": true,
+  "detail": "pending_pods 1, running_pods 0, message 'pod usage-pend:0:pending: no machine has room: needs 64 CPU, 1Gi memory, 0 disk on 386 or amd64 or arm or arm64 or ppc64le or riscv64 or s390x'"
+ },
+ {
+  "name": "usage-a has 3 pod intervals in the event log",
+  "in_bounds": true,
+  "detail": "3 intervals on machines ['m1', 'm2', 'm3']"
+ },
+ {
+  "name": "m1 (the controller) takes no pod in this setup",
+  "in_bounds": false,
+  "detail": "pods per machine: {'m1': 1, 'm2': 1, 'm3': 1}"
+ },
+ {
+  "name": "sum of pod_ms over usage-a's records equals the event log within 25 ms per pod interval",
+  "in_bounds": true,
+  "detail": "got 290632, event log 290632.0, diff +0.0, allowed +-75.0"
+ },
+ {
+  "name": "sum of cpu_reserved_core_ms over usage-a's records equals the event log within 25 ms per pod interval",
+  "in_bounds": true,
+  "detail": "got 145315, event log 145316.0, diff -1.0, allowed +-37.5"
+ },
+ {
+  "name": "sum of memory_reserved_mib_ms over usage-a's records equals the event log within 25 ms per pod interval",
+  "in_bounds": true,
+  "detail": "got 74401792, event log 74401792.0, diff +0.0, allowed +-19200.0"
+ },
+ {
+  "name": "the pending pod adds nothing",
+  "in_bounds": true,
+  "detail": "0 records of usage-pend, 0 pod.scheduled events of it"
+ },
+ {
+  "name": "the job run is in records of kind job",
+  "in_bounds": true,
+  "detail": "8 records, kinds ['job'], labels ['{\"account\": \"j\", \"team\": \"batch\"}']"
+ },
+ {
+  "name": "the job run's records equal JobRun.usage",
+  "in_bounds": false,
+  "detail": "records sum {'pod_ms': 82344, 'cpu_reserved_core_ms': 82344, 'cpu_used_core_ms': 34, 'cpu_burst_core_ms': 0, 'memory_reserved_mib_ms': 10540032, 'memory_used_mib_ms': 10780, 'memory_burst_mib_ms': 0, 'disk_mib_ms': 0}; JobRun.usage {'pod_ms': 75933, 'cpu_reserved_core_ms': 75933, 'cpu_used_core_ms': 34, 'cpu_burst_core_ms': 0, 'memory_reserved_mib_ms': 9719424, 'memory_used_mib_ms': 10780, 'memory_burst_mib_ms': 0, 'disk_mib_ms': 0} complete=False; differing (records, JobRun) {'pod_ms': (82344, 75933), 'cpu_reserved_core_ms': (82344, 75933), 'memory_reserved_mib_ms': (10540032, 9719424)}"
+ },
+ {
+  "name": "every record of the app carries both labels and its machine labels",
+  "in_bounds": true,
+  "detail": "30 records; with other labels: []; machine-label sets in records ['{\"ingress\": \"true\"}', '{\"live\": \"a\"}', '{\"live\": \"b\"}']; of the machines its pods ran on ['{\"ingress\": \"true\"}', '{\"live\": \"a\"}', '{\"live\": \"b\"}']"
+ },
+ {
+  "name": "for each series (kind, resource id, machine labels) start of a record equals end of the one before (order of time)",
+  "in_bounds": true,
+  "detail": "7 series, 77 records; breaks []"
+ },
+ {
+  "name": "no usage holds a zero",
+  "in_bounds": true,
+  "detail": "77 records checked, 0 with an empty usage, a zero or end <= start []"
+ },
+ {
+  "name": "held of the app's last record before the stop reports 3 pods, 1.5 reserved cores and 805306368 bytes of reserved memory (the single last record, by end)",
+  "in_bounds": false,
+  "detail": "record 88f418e9-931b-41be-9e0d-5f36b694f2ff.1.26.0 (machine labels {'ingress': 'true'}): held {'pods': 0, 'reserved_cpu': 0.0, 'max_cpu': 0.0, 'reserved_memory': 0, 'max_memory': 0, 'disk': 0}"
+ },
+ {
+  "name": "held, summed over the last record of each series before the stop, is 3 pods, 1.5 reserved cores and 805306368 bytes",
+  "in_bounds": false,
+  "detail": "{'pods': 0, 'reserved_cpu': 0.0, 'reserved_memory': 0}"
+ },
+ {
+  "name": "each batch verifies by hand with the declared secret",
+  "in_bounds": true,
+  "detail": "31 requests, failures []"
+ },
+ {
+  "name": "each batch verified with webhook.verify_usage as it arrived (default max_skew 5m, in the receiver)",
+  "in_bounds": true,
+  "detail": "31 requests, failures []"
+ },
+ {
+  "name": "each batch verifies again on the host with verify_usage and the secret (max_skew 3h)",
+  "in_bounds": true,
+  "detail": "31 requests, failures []"
+ },
+ {
+  "name": "one changed byte of the body raises AuthenticationError (extra, record's in-process sentence)",
+  "in_bounds": true,
+  "detail": "31 requests, failures []"
+ },
+ {
+  "name": "delivery: every batch once, answered 200, nothing waiting at the end",
+  "in_bounds": true,
+  "detail": "31 requests, 31 distinct ids, usage.get undelivered 0, last_error None"
+ }
+]
