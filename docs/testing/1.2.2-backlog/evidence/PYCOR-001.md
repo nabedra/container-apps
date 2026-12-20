@@ -56,3 +56,11 @@ Result: the reported part A had `FAIL: 1 failures of 104 expectations`, the cont
 ## Product defects
 
 None against a sentence of the record or of v3.md. Observations that no expectation judged: the stale status read of the first attempt did not recur (0 of 18 first reads through any controller, the entry itself included); `status()` through a follower took 0.047 to 0.053 s against 0.012 s (rerun) and 0.048 s (full run) through the leader; the forwarded-write line exists only at debug level and carries no peer (`daemon/src/raft/mod.rs:2342`), and the debug level of the daemon writes about 1,000 lines a second per controller on an idle cluster.
+
+## Verdict
+
+PASS on the second attempt. The first attempt, on `nca-99c364ed`, failed on one stale read: `status().revision` through a follower answered 1 instead of 2 right after a deploy through the leader. On `nca-9aa443fe` and its SDK the first read through any controller was current in 18 of 18. Every call was served through each of the three controllers, the client connected to its entry only, and each write sent to a follower left one forwarded-write line in the leader's journal (6 of 6, none stray). With two of three controllers stopped the call raised `UnavailableError`, and after they came back `apps.list()` showed no change. The control fails as the record names.
+
+The full run had one failure, in the capture of the cluster bridge: a 251-byte reply on an existing replication stream fell in a call's window. It was judged a fault of the check; part A was run again once without a change to the check and passed 133 of 133. The failure stays in the note.
+
+Not observed: "`apps.list()` shows no change" while the controllers are down, because the call raises `UnavailableError` then; it was observed after the restart. The forwarded-write line exists only at debug level and names no peer.
