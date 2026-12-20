@@ -1,6 +1,5 @@
 //! Owner: P10 (usage). `RecordUsage` (upsert `usage_days`, max `seq` per machine in
-//! `usage_report`) and `TrimUsage` (retention), change-map 2.7; the reads behind
-//! `usage.query`, `usage.costs` and `CronRun.usage`.
+//! `usage_report`), change-map 2.7, and the reads behind `CronRun.usage`.
 //!
 //! Rows (plan `cluster/usage.md`): `(day, kind, resource_id, machine_id, labels,
 //! machine_labels)` with integer core-ms and MiB-ms. `kind` is `app` (an app's pods and its
@@ -11,21 +10,15 @@
 //! `machine` (allocatable capacity in the reserved columns). Workers report `app`, `cron` and
 //! `machine` rows; apply itself writes `volume` rows and the fill of removed machines.
 //! Everything here uses the entry's leader-stamped time only.
-//!
-//! Reads: a machine row is returned as its idle capacity, capacity minus everything reserved
-//! on that machine in the same day under the same machine labels, so the rows of a machine
-//! add up to its capacity.
 
 use super::apply::Ctx;
 use super::db;
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::types::*;
-use crate::usage::{GroupKey, Grouped, Prices, Quantities, UsageQuery, split_days};
-use crate::v2::decimal::{Money, Unit};
-use crate::v2::wire::PriceBasis;
+use crate::usage::split_days;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::Value;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 
 const MIB: u128 = 1 << 20;
 /// Volume states that hold storage (charged while the volume exists).
@@ -867,28 +860,6 @@ fn fill_removed(ctx: &Ctx<'_>) -> Result<()> {
     Ok(())
 }
 
-// ───────────────────────────── TrimUsage ─────────────────────────────
-
-/// `TrimUsage`: drops the rows of days before `before_day`, the run totals last updated
-/// before it, and the report sequence of machines that are gone with nothing left to fill.
-pub(crate) fn trim(ctx: &Ctx<'_>, before_day: &str) -> Response {
-    let Some(start) = crate::usage::day_start(before_day) else {
-        return Err(Error::invalid(format!(
-            "{before_day:?} is not a YYYY-MM-DD day"
-        )));
-    };
-    ctx.c
-        .execute("DELETE FROM usage_days WHERE day < ?1", [before_day])?;
-    ctx.c
-        .execute("DELETE FROM usage_run WHERE updated_at_ms < ?1", [start])?;
-    ctx.c.execute(
-        "DELETE FROM usage_report WHERE machine NOT IN (SELECT id FROM machine)
-           AND machine NOT IN (SELECT machine FROM usage_meter)",
-        [],
-    )?;
-    Ok(Outcome::Done)
-}
-
 // ───────────────────────────── reads ─────────────────────────────
 
 /// The sequence committed for `machine` (0 before its first report).
@@ -924,10 +895,6 @@ pub(crate) fn leader_work(c: &Connection) -> Result<bool> {
         |r| r.get(0),
     )?;
     Ok(volumes || gone)
-}
-
-pub(crate) fn oldest_day(c: &Connection) -> Result<Option<String>> {
-    Ok(c.query_row("SELECT MIN(day) FROM usage_days", [], |r| r.get(0))?)
 }
 
 /// How usage of each listed pod is attributed (the view's usage section): `kind`,
@@ -1020,210 +987,6 @@ pub(crate) fn run_totals(c: &Connection, run: &str) -> Result<Option<(UsageRow, 
         sum.disk_mib_ms += t.disk_mib_ms;
     }
     Ok(any.then_some((sum, all_closed)))
-}
-
-/// The stored price sheet's normalized declaration.
-pub(crate) fn price_sheet(c: &Connection) -> Result<Option<Value>> {
-    let raw: Option<String> = c
-        .query_row("SELECT spec FROM price_sheet WHERE id = 1", [], |r| {
-            r.get(0)
-        })
-        .optional()?;
-    raw.map(|s| serde_json::from_str(&s).map_err(Error::internal))
-        .transpose()
-}
-
-/// One stored row as read for a query.
-struct Raw {
-    day: String,
-    kind: String,
-    resource_id: String,
-    machine_id: String,
-    labels: Labels,
-    machine_labels_text: String,
-    machine_labels: Labels,
-    q: Quantities,
-}
-
-/// `usage.query` (`prices: None`) and `usage.costs`: the rows of the range, machine rows
-/// turned into idle capacity, filtered by workload labels, priced row by row with the first
-/// matching rule, then summed per group (and day).
-pub(crate) fn query(
-    c: &Connection,
-    q: &UsageQuery,
-    prices: Option<&Prices>,
-) -> Result<Vec<Grouped>> {
-    let mut raws: Vec<Raw> = Vec::new();
-    {
-        let mut st = c.prepare_cached(
-            "SELECT day, kind, resource_id, machine_id, labels, machine_labels, pod_ms,
-                    cpu_reserved_core_ms, cpu_used_core_ms, cpu_burst_core_ms, memory_reserved_mib_ms,
-                    memory_used_mib_ms, memory_burst_mib_ms, disk_mib_ms
-             FROM usage_days WHERE day >= ?1 AND day <= ?2",
-        )?;
-        let rows = st.query_map(params![q.start, q.end], |r| {
-            let n =
-                |i: usize| -> rusqlite::Result<u128> { Ok(u128::from(db::u(r.get::<_, i64>(i)?))) };
-            Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, String>(1)?,
-                r.get::<_, String>(2)?,
-                r.get::<_, String>(3)?,
-                r.get::<_, String>(4)?,
-                r.get::<_, String>(5)?,
-                Quantities {
-                    pod_ms: n(6)?,
-                    cpu_reserved_core_ms: n(7)?,
-                    cpu_used_core_ms: n(8)?,
-                    cpu_burst_core_ms: n(9)?,
-                    memory_reserved_mib_ms: n(10)?,
-                    memory_used_mib_ms: n(11)?,
-                    memory_burst_mib_ms: n(12)?,
-                    disk_mib_ms: n(13)?,
-                },
-            ))
-        })?;
-        for row in rows {
-            let (day, kind, resource_id, machine_id, labels, machine_labels_text, q) = row?;
-            raws.push(Raw {
-                day,
-                kind,
-                resource_id,
-                machine_id,
-                labels: labels_of(&labels),
-                machine_labels: labels_of(&machine_labels_text),
-                machine_labels_text,
-                q,
-            });
-        }
-    }
-    // Idle capacity: capacity minus what pods reserved on the machine that day.
-    let mut reserved: HashMap<(String, String, String), (u128, u128)> = HashMap::new();
-    for r in raws.iter().filter(|r| r.kind == "app" || r.kind == "cron") {
-        let e = reserved
-            .entry((
-                r.day.clone(),
-                r.machine_id.clone(),
-                r.machine_labels_text.clone(),
-            ))
-            .or_default();
-        e.0 += r.q.cpu_reserved_core_ms;
-        e.1 += r.q.memory_reserved_mib_ms;
-    }
-    for r in raws.iter_mut().filter(|r| r.kind == "machine") {
-        let (cpu, mem) = reserved
-            .get(&(
-                r.day.clone(),
-                r.machine_id.clone(),
-                r.machine_labels_text.clone(),
-            ))
-            .copied()
-            .unwrap_or_default();
-        r.q = Quantities {
-            cpu_reserved_core_ms: r.q.cpu_reserved_core_ms.saturating_sub(cpu),
-            memory_reserved_mib_ms: r.q.memory_reserved_mib_ms.saturating_sub(mem),
-            ..Quantities::default()
-        };
-    }
-    let instance_types: HashMap<String, Option<String>> =
-        if q.group_by.contains(&GroupKey::InstanceType) {
-            db::all_machines(c)?
-                .into_iter()
-                .map(|m| (m.id.to_string(), m.info.facts.instance_type.clone()))
-                .collect()
-        } else {
-            HashMap::new()
-        };
-    let mut groups: BTreeMap<(Option<String>, Vec<Option<String>>), Grouped> = BTreeMap::new();
-    for r in &raws {
-        if !q.labels.iter().all(|(k, v)| r.labels.get(k) == Some(v)) {
-            continue;
-        }
-        let values: Vec<Option<String>> = q
-            .group_by
-            .iter()
-            .map(|k| group_value(k, r, &instance_types))
-            .collect();
-        let day = q.daily.then(|| r.day.clone());
-        let cost = match prices {
-            Some(p) => price(p, r),
-            None => [Money::ZERO; 3],
-        };
-        let complete = match &day {
-            Some(d) => *d < q.today,
-            None => q.end < q.today,
-        };
-        let g = groups
-            .entry((day.clone(), values.clone()))
-            .or_insert_with(|| Grouped {
-                day,
-                group: q
-                    .group_by
-                    .iter()
-                    .zip(values)
-                    .map(|(k, v)| (k.name(), v))
-                    .collect(),
-                sums: Quantities::default(),
-                cost: [Money::ZERO; 3],
-                complete,
-            });
-        g.sums.add(&r.q);
-        for (i, m) in cost.iter().enumerate() {
-            g.cost[i] = g.cost[i].add(*m);
-        }
-    }
-    Ok(groups.into_values().collect())
-}
-
-fn group_value(
-    k: &GroupKey,
-    r: &Raw,
-    instance_types: &HashMap<String, Option<String>>,
-) -> Option<String> {
-    match k {
-        GroupKey::Kind => Some(if r.kind == "cron" {
-            "job".into()
-        } else {
-            r.kind.clone()
-        }),
-        GroupKey::AppId => match r.kind.as_str() {
-            "app" => Some(r.resource_id.clone()),
-            "volume" => r.resource_id.split_once('/').map(|(a, _)| a.to_string()),
-            _ => None,
-        },
-        GroupKey::Cron => (r.kind == "cron").then(|| r.resource_id.clone()),
-        GroupKey::Volume => (r.kind == "volume").then(|| r.resource_id.clone()),
-        GroupKey::MachineId => (!r.machine_id.is_empty()).then(|| r.machine_id.clone()),
-        GroupKey::InstanceType => instance_types.get(&r.machine_id).cloned().flatten(),
-        GroupKey::Label(l) => r.labels.get(l).cloned(),
-        GroupKey::MachineLabel(l) => r.machine_labels.get(l).cloned(),
-    }
-}
-
-/// Exact `[cpu, memory, disk]` cost of one row under the first matching rule. Idle capacity
-/// rows are always priced on capacity minus reservations.
-fn price(p: &Prices, r: &Raw) -> [Money; 3] {
-    let Some(rule) = p.rule_for(&r.machine_labels) else {
-        return [Money::ZERO; 3];
-    };
-    let c = |v: u128| u64::try_from(v).unwrap_or(u64::MAX);
-    let (cpu, mem) = if r.kind == "machine" {
-        (r.q.cpu_reserved_core_ms, r.q.memory_reserved_mib_ms)
-    } else {
-        match p.basis {
-            PriceBasis::Reserved => (r.q.cpu_reserved_core_ms, r.q.memory_reserved_mib_ms),
-            PriceBasis::Used => (r.q.cpu_used_core_ms, r.q.memory_used_mib_ms),
-            PriceBasis::ReservedBurst => (
-                r.q.cpu_reserved_core_ms + r.q.cpu_burst_core_ms,
-                r.q.memory_reserved_mib_ms + r.q.memory_burst_mib_ms,
-            ),
-        }
-    };
-    [
-        Money::cost(c(cpu), rule.cpu_core_hour, Unit::CoreHour),
-        Money::cost(c(mem), rule.memory_gib_hour, Unit::GibHour),
-        Money::cost(c(r.q.disk_mib_ms), rule.disk_gib_month, Unit::GibMonth),
-    ]
 }
 
 #[cfg(test)]

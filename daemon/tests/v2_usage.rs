@@ -32,7 +32,7 @@ mod uh;
 mod vol;
 
 use mach::{Fleet, Spec};
-use nabedra_container_apps::types::{Command, now_ms};
+use nabedra_container_apps::types::now_ms;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
@@ -924,104 +924,6 @@ async fn idm303_duplicate_resent_and_out_of_order_reports_never_double_count_or_
     f.shutdown().await;
 }
 }
-
-// ───────────────────────────── retention ─────────────────────────────
-
-test! {
-/// RES-304: rows older than the retention are trimmed on every controller and the boundary
-/// day stays (a row of day D is removed once D < today - retention); newer rows are untouched.
-async fn res304_rows_older_than_the_retention_are_trimmed_and_the_boundary_day_stays() {
-    clear_of_midnight().await;
-    let f = solo(1, Cfg { retention: Some(30), ..Cfg::default() }).await;
-    let ages = [0i64, 1, 29, 30, 31, 32, 45];
-    let m = fake_machine(40);
-    let rows: Vec<Syn> = ages
-        .iter()
-        .map(|a| syn(&days_ago(*a), "app", "ret", m, &[("ret", "1")], &[], [1000 + *a as u64, 10, 5, 1, 20, 10, 2, 0]))
-        .collect();
-    feed(&f, &rows, 1).await;
-    let api = f.api();
-    let wide = (days_ago(60), days_ago(0));
-    let read = || async {
-        usage_in(&api, &wide.0, &wide.1, "app_id", &[("label", "ret=1"), ("daily", "true")]).await
-    };
-    wait_until(LONG, "rows older than 30 days are trimmed", || async {
-        let days: Vec<String> = read().await.iter().filter_map(|r| r["day"].as_str().map(str::to_string)).collect();
-        (!days.contains(&days_ago(31)) && !days.contains(&days_ago(32)) && !days.contains(&days_ago(45))).then_some(())
-    })
-    .await;
-    // Give the trimming a few more ticks: what stays, stays.
-    sleep(4_000).await;
-    let left = read().await;
-    let days: Vec<String> = left.iter().filter_map(|r| r["day"].as_str().map(str::to_string)).collect();
-    let want: Vec<String> = [30i64, 29, 1, 0].iter().map(|a| days_ago(*a)).collect();
-    assert_eq!(days, want, "exactly the rows inside the retention remain, boundary day included: {left:?}");
-    for r in &left {
-        let age = ages.iter().find(|a| days_ago(**a) == r["day"].as_str().expect("day")).expect("age");
-        assert_eq!(qty(r)[0], 1000 + *age as u64, "retained rows are untouched: {r}");
-    }
-    f.shutdown().await;
-}
-}
-
-test! {
-/// RES-304: the cluster setting `usage_retention_days` overrides the node default (30 here), in
-/// both directions, and removing the setting returns to the default.
-async fn res304_the_cluster_setting_overrides_the_node_default_retention() {
-    clear_of_midnight().await;
-    let f = solo(1, Cfg { retention: Some(30), settle_ms: Some(700), ..Cfg::default() }).await;
-    let fr = &f;
-    let set = move |v: Value| async move {
-        propose(fr, Command::SetClusterConfig { key: "usage_retention_days".into(), value: v }).await;
-    };
-    set(json!(400)).await;
-    let ages = [0i64, 5, 10, 11, 35, 100, 399, 401];
-    let m = fake_machine(41);
-    let rows: Vec<Syn> = ages
-        .iter()
-        .map(|a| syn(&days_ago(*a), "app", "ovr", m, &[("ovr", "1")], &[], [7 + *a as u64, 0, 0, 0, 0, 0, 0, 0]))
-        .collect();
-    feed(&f, &rows, 1).await;
-    let api = f.api();
-    let wide = (days_ago(500), days_ago(0));
-    let days = || async {
-        usage_in(&api, &wide.0, &wide.1, "app_id", &[("label", "ovr=1"), ("daily", "true")])
-            .await
-            .iter()
-            .filter_map(|r| r["day"].as_str().map(str::to_string))
-            .collect::<Vec<String>>()
-    };
-    let has = |ds: &[String], a: i64| ds.contains(&days_ago(a));
-    // 400 days: the oldest row (401) goes, those the node default (30) would drop stay.
-    wait_until(LONG, "the 401-day-old row is trimmed", || async { (!has(&days().await, 401)).then_some(()) }).await;
-    sleep(3_000).await;
-    let ds = days().await;
-    for a in [0, 5, 10, 11, 35, 100, 399] {
-        assert!(has(&ds, a), "age {a} stays under a 400 day setting: {ds:?}");
-    }
-    // 10 days: everything older goes.
-    set(json!(10)).await;
-    wait_until(LONG, "rows older than 10 days are trimmed", || async {
-        let ds = days().await;
-        (!has(&ds, 11) && !has(&ds, 35) && !has(&ds, 100) && !has(&ds, 399)).then_some(())
-    })
-    .await;
-    sleep(3_000).await;
-    let ds = days().await;
-    assert_eq!(ds.len(), 3, "ages 0, 5 and 10 remain: {ds:?}");
-    for a in [0, 5, 10] {
-        assert!(has(&ds, a), "age {a} stays (boundary day included): {ds:?}");
-    }
-    // Without the setting the node default applies again (nothing newer than 30 days is lost).
-    set(Value::Null).await;
-    sleep(3_000).await;
-    let ds = days().await;
-    assert_eq!(ds.len(), 3, "the remaining rows are inside both limits: {ds:?}");
-    f.shutdown().await;
-}
-}
-
-// ───────────────────────────── replication: late joiner, restart, restore ─────────────────────────────
 
 test! {
 /// REC-301 [B]: every controller holds the same usage rows and answers `usage` and `costs`

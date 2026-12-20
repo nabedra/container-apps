@@ -623,10 +623,6 @@ pub enum Command {
     RecordUsage {
         reports: Vec<UsageReport>,
     },
-    TrimUsage {
-        /// `YYYY-MM-DD` (UTC); rows of earlier days are dropped.
-        before_day: String,
-    },
     // extend here: P3 (app runtime, `state/rollout.rs`)
     SetRolloutState {
         app: String,
@@ -956,7 +952,6 @@ pub enum DeclKind {
     Connection,
     Cron,
     Webhook,
-    Prices,
     /// The cluster's bounds on the number of workers (one per cluster).
     MachineScale,
 }
@@ -968,7 +963,6 @@ impl DeclKind {
             DeclKind::Connection => "connection",
             DeclKind::Cron => "cron",
             DeclKind::Webhook => "webhook",
-            DeclKind::Prices => "prices",
             DeclKind::MachineScale => "machine_scale",
         }
     }

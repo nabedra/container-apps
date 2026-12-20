@@ -258,9 +258,6 @@ pub async fn ufleet(lane_no: usize, specs: Vec<Spec>, controllers: usize, cfg: u
             c.volume_idle_detach = Duration::from_secs(s);
         }
         c.usage_settle = Duration::from_millis(cfg.settle_ms.unwrap_or(1_000));
-        if let Some(r) = cfg.retention {
-            c.usage_retention_days = r;
-        }
         if let Some(o) = cfg.offset_ms {
             c.usage_clock_offset_ms = o;
         }
