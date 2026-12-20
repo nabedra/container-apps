@@ -1,0 +1,440 @@
+ROLES {"control": false, "followers": ["m2", "m4"], "leader": "m1", "load1": "18.87", "seed": 203001}
+CHECK {"detail": "voters ['0000000000000001', '0000000000000002', '0000000000000004'] leader 0000000000000001", "id": "E1", "name": "4 active machines, 3 voters, a leader, a quorum", "ok": true}
+CHECK {"detail": "{'m1': True, 'm2': True, 'm3': True, 'm4': True}", "id": "E1", "name": "the Docker event stream of all 4 machines is being read", "ok": true}
+CHECK {"detail": "['172.31.252.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f']", "id": "H-pin", "name": "the fixture image resolves to a digest reference (used by the valid apps of the unreachable-registry cells)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "first dump: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "[]", "id": "E2", "name": "the cluster starts with no app and no pod", "ok": true}
+CELL {"cell": "dup-first", "expect": [400, "invalid", "ValidationError", "resources[1]", "duplicate"], "load1": "18.65"}
+DRAW {"cell": "dup-first", "controllers": ["m2", "m4", "m1"], "seed": 203001, "transports": ["cli", "raw", "sdk"]}
+CHECK {"detail": "status=None rc=1", "id": "dup-first", "name": "dup-first cli@m2: not accepted", "ok": true}
+CHECK {"detail": "rc=1 code=invalid", "id": "dup-first", "name": "dup-first cli@m2: exit 1 and error: invalid", "ok": true}
+CHECK {"detail": "resources[1]: duplicate resource", "id": "dup-first", "name": "dup-first cli@m2: message has the path resources[1]", "ok": true}
+CHECK {"detail": "resources[1]: duplicate resource", "id": "dup-first", "name": "dup-first cli@m2: message contains 'duplicate'", "ok": true}
+CHECK {"detail": "[]", "id": "dup-first", "name": "dup-first cli@m2: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "dup-first", "name": "dup-first cli@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "dup-first", "name": "dup-first cli@m2: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "dup-first", "name": "dup-first cli@m2: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('8', '8', '8', '8')", "id": "dup-first", "name": "dup-first cli@m2: no event is emitted (count 8 to 8, last cursor 8 to 8)", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "dup-first", "name": "dup-first raw@m4: not accepted", "ok": true}
+CHECK {"detail": "400 invalid", "id": "dup-first", "name": "dup-first raw@m4: HTTP 400 invalid", "ok": true}
+CHECK {"detail": "resources[1]", "id": "dup-first", "name": "dup-first raw@m4: path resources[1]", "ok": true}
+CHECK {"detail": "resources[1]: duplicate resource", "id": "dup-first", "name": "dup-first raw@m4: message contains 'duplicate'", "ok": true}
+CHECK {"detail": "[]", "id": "dup-first", "name": "dup-first raw@m4: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "dup-first", "name": "dup-first raw@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "dup-first", "name": "dup-first raw@m4: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "dup-first", "name": "dup-first raw@m4: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('8', '8', '8', '8')", "id": "dup-first", "name": "dup-first raw@m4: no event is emitted (count 8 to 8, last cursor 8 to 8)", "ok": true}
+CHECK {"detail": "status=None rc=None", "id": "dup-first", "name": "dup-first sdk@m1: not accepted", "ok": true}
+CHECK {"detail": "ValidationError", "id": "dup-first", "name": "dup-first sdk@m1: raised ValidationError", "ok": true}
+CHECK {"detail": "invalid", "id": "dup-first", "name": "dup-first sdk@m1: code invalid", "ok": true}
+CHECK {"detail": "None", "id": "dup-first", "name": "dup-first sdk@m1: status", "ok": true}
+CHECK {"detail": "resources[1]", "id": "dup-first", "name": "dup-first sdk@m1: path resources[1]", "ok": true}
+CHECK {"detail": "resources[1]: duplicate resource", "id": "dup-first", "name": "dup-first sdk@m1: message contains 'duplicate'", "ok": true}
+CHECK {"detail": "[]", "id": "dup-first", "name": "dup-first sdk@m1: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "dup-first", "name": "dup-first sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "dup-first", "name": "dup-first sdk@m1: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "dup-first", "name": "dup-first sdk@m1: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('8', '8', '8', '8')", "id": "dup-first", "name": "dup-first sdk@m1: no event is emitted (count 8 to 8, last cursor 8 to 8)", "ok": true}
+CHECK {"detail": "", "id": "dup-first", "name": "dup-first: the cause is fixed (dup)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "dup-first before the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "dup-first", "name": "fixed raw@m2: accepted", "ok": true}
+CHECK {"detail": "0 1", "id": "dup-first", "name": "fixed: the cluster revision rose by exactly 1 (0 to 1)", "ok": true}
+CHECK {"detail": "{'id': 'd-1', 'revision': 1, 'changes': 5}", "id": "dup-first", "name": "fixed: one deployment receipt for the revision, with 5 changes (revision 1, changes 5)", "ok": true}
+CHECK {"detail": "['e203-dup-first-1', 'e203-dup-first-2', 'e203-dup-first-3', 'e203-dup-first-4', 'e203-dup-first-5']", "id": "dup-first", "name": "fixed: all 5 apps exist (5 of 5)", "ok": true}
+CHECK {"detail": "{'m1': {'create': 5, 'start': 5}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}}", "id": "H-counter", "name": "dup-first: the start counter sees the 5 pods of the committed batch (create 5, start 5, all ready: True)", "ok": true}
+CHECK {"detail": "", "id": "H-clean", "name": "dup-first: the 5 apps and their containers are gone within 120 s", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "dup-first after removing the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CELL {"cell": "dup-mid", "expect": [400, "invalid", "ValidationError", "resources[3]", "duplicate"], "load1": "18.48"}
+DRAW {"cell": "dup-mid", "controllers": ["m2", "m4", "m1"], "seed": 203001, "transports": ["sdk", "cli", "raw"]}
+CHECK {"detail": "status=None rc=None", "id": "dup-mid", "name": "dup-mid sdk@m2: not accepted", "ok": true}
+CHECK {"detail": "ValidationError", "id": "dup-mid", "name": "dup-mid sdk@m2: raised ValidationError", "ok": true}
+CHECK {"detail": "invalid", "id": "dup-mid", "name": "dup-mid sdk@m2: code invalid", "ok": true}
+CHECK {"detail": "None", "id": "dup-mid", "name": "dup-mid sdk@m2: status", "ok": true}
+CHECK {"detail": "resources[3]", "id": "dup-mid", "name": "dup-mid sdk@m2: path resources[3]", "ok": true}
+CHECK {"detail": "resources[3]: duplicate resource", "id": "dup-mid", "name": "dup-mid sdk@m2: message contains 'duplicate'", "ok": true}
+CHECK {"detail": "[]", "id": "dup-mid", "name": "dup-mid sdk@m2: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "dup-mid", "name": "dup-mid sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "dup-mid", "name": "dup-mid sdk@m2: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "dup-mid", "name": "dup-mid sdk@m2: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('48', '48', '48', '48')", "id": "dup-mid", "name": "dup-mid sdk@m2: no event is emitted (count 48 to 48, last cursor 48 to 48)", "ok": true}
+CHECK {"detail": "status=None rc=1", "id": "dup-mid", "name": "dup-mid cli@m4: not accepted", "ok": true}
+CHECK {"detail": "rc=1 code=invalid", "id": "dup-mid", "name": "dup-mid cli@m4: exit 1 and error: invalid", "ok": true}
+CHECK {"detail": "resources[3]: duplicate resource", "id": "dup-mid", "name": "dup-mid cli@m4: message has the path resources[3]", "ok": true}
+CHECK {"detail": "resources[3]: duplicate resource", "id": "dup-mid", "name": "dup-mid cli@m4: message contains 'duplicate'", "ok": true}
+CHECK {"detail": "[]", "id": "dup-mid", "name": "dup-mid cli@m4: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "dup-mid", "name": "dup-mid cli@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "dup-mid", "name": "dup-mid cli@m4: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "dup-mid", "name": "dup-mid cli@m4: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('48', '48', '48', '48')", "id": "dup-mid", "name": "dup-mid cli@m4: no event is emitted (count 48 to 48, last cursor 48 to 48)", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "dup-mid", "name": "dup-mid raw@m1: not accepted", "ok": true}
+CHECK {"detail": "400 invalid", "id": "dup-mid", "name": "dup-mid raw@m1: HTTP 400 invalid", "ok": true}
+CHECK {"detail": "resources[3]", "id": "dup-mid", "name": "dup-mid raw@m1: path resources[3]", "ok": true}
+CHECK {"detail": "resources[3]: duplicate resource", "id": "dup-mid", "name": "dup-mid raw@m1: message contains 'duplicate'", "ok": true}
+CHECK {"detail": "[]", "id": "dup-mid", "name": "dup-mid raw@m1: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "dup-mid", "name": "dup-mid raw@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "dup-mid", "name": "dup-mid raw@m1: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "dup-mid", "name": "dup-mid raw@m1: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('48', '48', '48', '48')", "id": "dup-mid", "name": "dup-mid raw@m1: no event is emitted (count 48 to 48, last cursor 48 to 48)", "ok": true}
+CHECK {"detail": "", "id": "dup-mid", "name": "dup-mid: the cause is fixed (dup)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "dup-mid before the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "dup-mid", "name": "fixed sdk@m4: accepted", "ok": true}
+CHECK {"detail": "6 7", "id": "dup-mid", "name": "fixed: the cluster revision rose by exactly 1 (6 to 7)", "ok": true}
+CHECK {"detail": "{'id': 'd-2', 'revision': 7, 'changes': 5}", "id": "dup-mid", "name": "fixed: one deployment receipt for the revision, with 5 changes (revision 7, changes 5)", "ok": true}
+CHECK {"detail": "['e203-dup-mid-1', 'e203-dup-mid-2', 'e203-dup-mid-3', 'e203-dup-mid-4', 'e203-dup-mid-5']", "id": "dup-mid", "name": "fixed: all 5 apps exist (5 of 5)", "ok": true}
+CHECK {"detail": "{'m1': {'create': 5, 'start': 5}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}}", "id": "H-counter", "name": "dup-mid: the start counter sees the 5 pods of the committed batch (create 5, start 5, all ready: True)", "ok": true}
+CHECK {"detail": "", "id": "H-clean", "name": "dup-mid: the 5 apps and their containers are gone within 120 s", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "dup-mid after removing the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CELL {"cell": "dup-last", "expect": [400, "invalid", "ValidationError", "resources[4]", "duplicate"], "load1": "20.80"}
+DRAW {"cell": "dup-last", "controllers": ["m1", "m2", "m4"], "seed": 203001, "transports": ["sdk", "cli", "raw"]}
+CHECK {"detail": "status=None rc=None", "id": "dup-last", "name": "dup-last sdk@m1: not accepted", "ok": true}
+CHECK {"detail": "ValidationError", "id": "dup-last", "name": "dup-last sdk@m1: raised ValidationError", "ok": true}
+CHECK {"detail": "invalid", "id": "dup-last", "name": "dup-last sdk@m1: code invalid", "ok": true}
+CHECK {"detail": "None", "id": "dup-last", "name": "dup-last sdk@m1: status", "ok": true}
+CHECK {"detail": "resources[4]", "id": "dup-last", "name": "dup-last sdk@m1: path resources[4]", "ok": true}
+CHECK {"detail": "resources[4]: duplicate resource", "id": "dup-last", "name": "dup-last sdk@m1: message contains 'duplicate'", "ok": true}
+CHECK {"detail": "[]", "id": "dup-last", "name": "dup-last sdk@m1: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "dup-last", "name": "dup-last sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "dup-last", "name": "dup-last sdk@m1: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "dup-last", "name": "dup-last sdk@m1: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('88', '88', '88', '88')", "id": "dup-last", "name": "dup-last sdk@m1: no event is emitted (count 88 to 88, last cursor 88 to 88)", "ok": true}
+CHECK {"detail": "status=None rc=1", "id": "dup-last", "name": "dup-last cli@m2: not accepted", "ok": true}
+CHECK {"detail": "rc=1 code=invalid", "id": "dup-last", "name": "dup-last cli@m2: exit 1 and error: invalid", "ok": true}
+CHECK {"detail": "resources[4]: duplicate resource", "id": "dup-last", "name": "dup-last cli@m2: message has the path resources[4]", "ok": true}
+CHECK {"detail": "resources[4]: duplicate resource", "id": "dup-last", "name": "dup-last cli@m2: message contains 'duplicate'", "ok": true}
+CHECK {"detail": "[]", "id": "dup-last", "name": "dup-last cli@m2: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "dup-last", "name": "dup-last cli@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "dup-last", "name": "dup-last cli@m2: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "dup-last", "name": "dup-last cli@m2: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('88', '88', '88', '88')", "id": "dup-last", "name": "dup-last cli@m2: no event is emitted (count 88 to 88, last cursor 88 to 88)", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "dup-last", "name": "dup-last raw@m4: not accepted", "ok": true}
+CHECK {"detail": "400 invalid", "id": "dup-last", "name": "dup-last raw@m4: HTTP 400 invalid", "ok": true}
+CHECK {"detail": "resources[4]", "id": "dup-last", "name": "dup-last raw@m4: path resources[4]", "ok": true}
+CHECK {"detail": "resources[4]: duplicate resource", "id": "dup-last", "name": "dup-last raw@m4: message contains 'duplicate'", "ok": true}
+CHECK {"detail": "[]", "id": "dup-last", "name": "dup-last raw@m4: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "dup-last", "name": "dup-last raw@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "dup-last", "name": "dup-last raw@m4: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "dup-last", "name": "dup-last raw@m4: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('88', '88', '88', '88')", "id": "dup-last", "name": "dup-last raw@m4: no event is emitted (count 88 to 88, last cursor 88 to 88)", "ok": true}
+CHECK {"detail": "", "id": "dup-last", "name": "dup-last: the cause is fixed (dup)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "dup-last before the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=None code=None msg=", "id": "dup-last", "name": "fixed cli@m4: accepted", "ok": true}
+CHECK {"detail": "12 13", "id": "dup-last", "name": "fixed: the cluster revision rose by exactly 1 (12 to 13)", "ok": true}
+CHECK {"detail": "['e203-dup-last-1', 'e203-dup-last-2', 'e203-dup-last-3', 'e203-dup-last-4', 'e203-dup-last-5']", "id": "dup-last", "name": "fixed: all 5 apps exist (5 of 5)", "ok": true}
+CHECK {"detail": "{'m1': {'create': 5, 'start': 5}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}}", "id": "H-counter", "name": "dup-last: the start counter sees the 5 pods of the committed batch (create 5, start 5, all ready: True)", "ok": true}
+CHECK {"detail": "", "id": "H-clean", "name": "dup-last: the 5 apps and their containers are gone within 120 s", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "dup-last after removing the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CELL {"cell": "tag-first", "expect": [400, "invalid", "ValidationError", "resources[0].image", "172.31.252.29:5000/live/busybox:absent-first"], "load1": "19.19"}
+DRAW {"cell": "tag-first", "controllers": ["m1", "m2", "m4"], "seed": 203001, "transports": ["sdk", "cli", "raw"]}
+CHECK {"detail": "status=400 rc=None", "id": "tag-first", "name": "tag-first sdk@m1: not accepted", "ok": true}
+CHECK {"detail": "ValidationError", "id": "tag-first", "name": "tag-first sdk@m1: raised ValidationError", "ok": true}
+CHECK {"detail": "invalid", "id": "tag-first", "name": "tag-first sdk@m1: code invalid", "ok": true}
+CHECK {"detail": "400", "id": "tag-first", "name": "tag-first sdk@m1: status", "ok": true}
+CHECK {"detail": "resources[0].image", "id": "tag-first", "name": "tag-first sdk@m1: path resources[0].image", "ok": true}
+CHECK {"detail": "resources[0].image: image \"172.31.252.29:5000/live/busybox:absent-first\" was not found", "id": "tag-first", "name": "tag-first sdk@m1: message contains '172.31.252.29:5000/live/busybox:absent-first'", "ok": true}
+CHECK {"detail": "[]", "id": "tag-first", "name": "tag-first sdk@m1: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "tag-first", "name": "tag-first sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "tag-first", "name": "tag-first sdk@m1: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "tag-first", "name": "tag-first sdk@m1: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('128', '128', '128', '128')", "id": "tag-first", "name": "tag-first sdk@m1: no event is emitted (count 128 to 128, last cursor 128 to 128)", "ok": true}
+CHECK {"detail": "status=None rc=1", "id": "tag-first", "name": "tag-first cli@m2: not accepted", "ok": true}
+CHECK {"detail": "rc=1 code=invalid", "id": "tag-first", "name": "tag-first cli@m2: exit 1 and error: invalid", "ok": true}
+CHECK {"detail": "resources[0].image: image \"172.31.252.29:5000/live/busybox:absent-first\" was not found", "id": "tag-first", "name": "tag-first cli@m2: message has the path resources[0].image", "ok": true}
+CHECK {"detail": "resources[0].image: image \"172.31.252.29:5000/live/busybox:absent-first\" was not found", "id": "tag-first", "name": "tag-first cli@m2: message contains '172.31.252.29:5000/live/busybox:absent-first'", "ok": true}
+CHECK {"detail": "[]", "id": "tag-first", "name": "tag-first cli@m2: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "tag-first", "name": "tag-first cli@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "tag-first", "name": "tag-first cli@m2: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "tag-first", "name": "tag-first cli@m2: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('128', '128', '128', '128')", "id": "tag-first", "name": "tag-first cli@m2: no event is emitted (count 128 to 128, last cursor 128 to 128)", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "tag-first", "name": "tag-first raw@m4: not accepted", "ok": true}
+CHECK {"detail": "400 invalid", "id": "tag-first", "name": "tag-first raw@m4: HTTP 400 invalid", "ok": true}
+CHECK {"detail": "resources[0].image", "id": "tag-first", "name": "tag-first raw@m4: path resources[0].image", "ok": true}
+CHECK {"detail": "resources[0].image: image \"172.31.252.29:5000/live/busybox:absent-first\" was not found", "id": "tag-first", "name": "tag-first raw@m4: message contains '172.31.252.29:5000/live/busybox:absent-first'", "ok": true}
+CHECK {"detail": "[]", "id": "tag-first", "name": "tag-first raw@m4: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "tag-first", "name": "tag-first raw@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "tag-first", "name": "tag-first raw@m4: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "tag-first", "name": "tag-first raw@m4: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('128', '128', '128', '128')", "id": "tag-first", "name": "tag-first raw@m4: no event is emitted (count 128 to 128, last cursor 128 to 128)", "ok": true}
+CHECK {"detail": "", "id": "tag-first", "name": "tag-first: the cause is fixed (tag)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "tag-first before the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "tag-first", "name": "fixed raw@m1: accepted", "ok": true}
+CHECK {"detail": "18 19", "id": "tag-first", "name": "fixed: the cluster revision rose by exactly 1 (18 to 19)", "ok": true}
+CHECK {"detail": "{'id': 'd-4', 'revision': 19, 'changes': 5}", "id": "tag-first", "name": "fixed: one deployment receipt for the revision, with 5 changes (revision 19, changes 5)", "ok": true}
+CHECK {"detail": "['e203-tag-first-1', 'e203-tag-first-2', 'e203-tag-first-3', 'e203-tag-first-4', 'e203-tag-first-5']", "id": "tag-first", "name": "fixed: all 5 apps exist (5 of 5)", "ok": true}
+CHECK {"detail": "{'m1': {'create': 5, 'start': 5}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}}", "id": "H-counter", "name": "tag-first: the start counter sees the 5 pods of the committed batch (create 5, start 5, all ready: True)", "ok": true}
+CHECK {"detail": "", "id": "H-clean", "name": "tag-first: the 5 apps and their containers are gone within 120 s", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "tag-first after removing the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CELL {"cell": "tag-mid", "expect": [400, "invalid", "ValidationError", "resources[2].image", "172.31.252.29:5000/live/busybox:absent-mid"], "load1": "16.17"}
+DRAW {"cell": "tag-mid", "controllers": ["m2", "m1", "m4"], "seed": 203001, "transports": ["sdk", "raw", "cli"]}
+CHECK {"detail": "status=400 rc=None", "id": "tag-mid", "name": "tag-mid sdk@m2: not accepted", "ok": true}
+CHECK {"detail": "ValidationError", "id": "tag-mid", "name": "tag-mid sdk@m2: raised ValidationError", "ok": true}
+CHECK {"detail": "invalid", "id": "tag-mid", "name": "tag-mid sdk@m2: code invalid", "ok": true}
+CHECK {"detail": "400", "id": "tag-mid", "name": "tag-mid sdk@m2: status", "ok": true}
+CHECK {"detail": "resources[2].image", "id": "tag-mid", "name": "tag-mid sdk@m2: path resources[2].image", "ok": true}
+CHECK {"detail": "resources[2].image: image \"172.31.252.29:5000/live/busybox:absent-mid\" was not found", "id": "tag-mid", "name": "tag-mid sdk@m2: message contains '172.31.252.29:5000/live/busybox:absent-mid'", "ok": true}
+CHECK {"detail": "[]", "id": "tag-mid", "name": "tag-mid sdk@m2: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "tag-mid", "name": "tag-mid sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "tag-mid", "name": "tag-mid sdk@m2: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "tag-mid", "name": "tag-mid sdk@m2: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('168', '168', '168', '168')", "id": "tag-mid", "name": "tag-mid sdk@m2: no event is emitted (count 168 to 168, last cursor 168 to 168)", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "tag-mid", "name": "tag-mid raw@m1: not accepted", "ok": true}
+CHECK {"detail": "400 invalid", "id": "tag-mid", "name": "tag-mid raw@m1: HTTP 400 invalid", "ok": true}
+CHECK {"detail": "resources[2].image", "id": "tag-mid", "name": "tag-mid raw@m1: path resources[2].image", "ok": true}
+CHECK {"detail": "resources[2].image: image \"172.31.252.29:5000/live/busybox:absent-mid\" was not found", "id": "tag-mid", "name": "tag-mid raw@m1: message contains '172.31.252.29:5000/live/busybox:absent-mid'", "ok": true}
+CHECK {"detail": "[]", "id": "tag-mid", "name": "tag-mid raw@m1: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "tag-mid", "name": "tag-mid raw@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "tag-mid", "name": "tag-mid raw@m1: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "tag-mid", "name": "tag-mid raw@m1: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('168', '168', '168', '168')", "id": "tag-mid", "name": "tag-mid raw@m1: no event is emitted (count 168 to 168, last cursor 168 to 168)", "ok": true}
+CHECK {"detail": "status=None rc=1", "id": "tag-mid", "name": "tag-mid cli@m4: not accepted", "ok": true}
+CHECK {"detail": "rc=1 code=invalid", "id": "tag-mid", "name": "tag-mid cli@m4: exit 1 and error: invalid", "ok": true}
+CHECK {"detail": "resources[2].image: image \"172.31.252.29:5000/live/busybox:absent-mid\" was not found", "id": "tag-mid", "name": "tag-mid cli@m4: message has the path resources[2].image", "ok": true}
+CHECK {"detail": "resources[2].image: image \"172.31.252.29:5000/live/busybox:absent-mid\" was not found", "id": "tag-mid", "name": "tag-mid cli@m4: message contains '172.31.252.29:5000/live/busybox:absent-mid'", "ok": true}
+CHECK {"detail": "[]", "id": "tag-mid", "name": "tag-mid cli@m4: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "tag-mid", "name": "tag-mid cli@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "tag-mid", "name": "tag-mid cli@m4: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "tag-mid", "name": "tag-mid cli@m4: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('168', '168', '168', '168')", "id": "tag-mid", "name": "tag-mid cli@m4: no event is emitted (count 168 to 168, last cursor 168 to 168)", "ok": true}
+CHECK {"detail": "", "id": "tag-mid", "name": "tag-mid: the cause is fixed (tag)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "tag-mid before the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "tag-mid", "name": "fixed sdk@m1: accepted", "ok": true}
+CHECK {"detail": "24 25", "id": "tag-mid", "name": "fixed: the cluster revision rose by exactly 1 (24 to 25)", "ok": true}
+CHECK {"detail": "{'id': 'd-5', 'revision': 25, 'changes': 5}", "id": "tag-mid", "name": "fixed: one deployment receipt for the revision, with 5 changes (revision 25, changes 5)", "ok": true}
+CHECK {"detail": "['e203-tag-mid-1', 'e203-tag-mid-2', 'e203-tag-mid-3', 'e203-tag-mid-4', 'e203-tag-mid-5']", "id": "tag-mid", "name": "fixed: all 5 apps exist (5 of 5)", "ok": true}
+CHECK {"detail": "{'m1': {'create': 5, 'start': 5}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}}", "id": "H-counter", "name": "tag-mid: the start counter sees the 5 pods of the committed batch (create 5, start 5, all ready: True)", "ok": true}
+CHECK {"detail": "", "id": "H-clean", "name": "tag-mid: the 5 apps and their containers are gone within 120 s", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "tag-mid after removing the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CELL {"cell": "tag-last", "expect": [400, "invalid", "ValidationError", "resources[4].image", "172.31.252.29:5000/live/busybox:absent-last"], "load1": "17.82"}
+DRAW {"cell": "tag-last", "controllers": ["m4", "m1", "m2"], "seed": 203001, "transports": ["cli", "raw", "sdk"]}
+CHECK {"detail": "status=None rc=1", "id": "tag-last", "name": "tag-last cli@m4: not accepted", "ok": true}
+CHECK {"detail": "rc=1 code=invalid", "id": "tag-last", "name": "tag-last cli@m4: exit 1 and error: invalid", "ok": true}
+CHECK {"detail": "resources[4].image: image \"172.31.252.29:5000/live/busybox:absent-last\" was not found", "id": "tag-last", "name": "tag-last cli@m4: message has the path resources[4].image", "ok": true}
+CHECK {"detail": "resources[4].image: image \"172.31.252.29:5000/live/busybox:absent-last\" was not found", "id": "tag-last", "name": "tag-last cli@m4: message contains '172.31.252.29:5000/live/busybox:absent-last'", "ok": true}
+CHECK {"detail": "[]", "id": "tag-last", "name": "tag-last cli@m4: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "tag-last", "name": "tag-last cli@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "tag-last", "name": "tag-last cli@m4: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "tag-last", "name": "tag-last cli@m4: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('208', '208', '208', '208')", "id": "tag-last", "name": "tag-last cli@m4: no event is emitted (count 208 to 208, last cursor 208 to 208)", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "tag-last", "name": "tag-last raw@m1: not accepted", "ok": true}
+CHECK {"detail": "400 invalid", "id": "tag-last", "name": "tag-last raw@m1: HTTP 400 invalid", "ok": true}
+CHECK {"detail": "resources[4].image", "id": "tag-last", "name": "tag-last raw@m1: path resources[4].image", "ok": true}
+CHECK {"detail": "resources[4].image: image \"172.31.252.29:5000/live/busybox:absent-last\" was not found", "id": "tag-last", "name": "tag-last raw@m1: message contains '172.31.252.29:5000/live/busybox:absent-last'", "ok": true}
+CHECK {"detail": "[]", "id": "tag-last", "name": "tag-last raw@m1: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "tag-last", "name": "tag-last raw@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "tag-last", "name": "tag-last raw@m1: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "tag-last", "name": "tag-last raw@m1: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('208', '208', '208', '208')", "id": "tag-last", "name": "tag-last raw@m1: no event is emitted (count 208 to 208, last cursor 208 to 208)", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "tag-last", "name": "tag-last sdk@m2: not accepted", "ok": true}
+CHECK {"detail": "ValidationError", "id": "tag-last", "name": "tag-last sdk@m2: raised ValidationError", "ok": true}
+CHECK {"detail": "invalid", "id": "tag-last", "name": "tag-last sdk@m2: code invalid", "ok": true}
+CHECK {"detail": "400", "id": "tag-last", "name": "tag-last sdk@m2: status", "ok": true}
+CHECK {"detail": "resources[4].image", "id": "tag-last", "name": "tag-last sdk@m2: path resources[4].image", "ok": true}
+CHECK {"detail": "resources[4].image: image \"172.31.252.29:5000/live/busybox:absent-last\" was not found", "id": "tag-last", "name": "tag-last sdk@m2: message contains '172.31.252.29:5000/live/busybox:absent-last'", "ok": true}
+CHECK {"detail": "[]", "id": "tag-last", "name": "tag-last sdk@m2: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "tag-last", "name": "tag-last sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "tag-last", "name": "tag-last sdk@m2: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "tag-last", "name": "tag-last sdk@m2: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('208', '208', '208', '208')", "id": "tag-last", "name": "tag-last sdk@m2: no event is emitted (count 208 to 208, last cursor 208 to 208)", "ok": true}
+CHECK {"detail": "", "id": "tag-last", "name": "tag-last: the cause is fixed (tag)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "tag-last before the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=None code=None msg=", "id": "tag-last", "name": "fixed cli@m2: accepted", "ok": true}
+CHECK {"detail": "30 31", "id": "tag-last", "name": "fixed: the cluster revision rose by exactly 1 (30 to 31)", "ok": true}
+CHECK {"detail": "['e203-tag-last-1', 'e203-tag-last-2', 'e203-tag-last-3', 'e203-tag-last-4', 'e203-tag-last-5']", "id": "tag-last", "name": "fixed: all 5 apps exist (5 of 5)", "ok": true}
+CHECK {"detail": "{'m1': {'create': 5, 'start': 5}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}}", "id": "H-counter", "name": "tag-last: the start counter sees the 5 pods of the committed batch (create 5, start 5, all ready: True)", "ok": true}
+CHECK {"detail": "", "id": "H-clean", "name": "tag-last: the 5 apps and their containers are gone within 120 s", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "tag-last after removing the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CELL {"cell": "repo-first", "expect": [400, "invalid", "ValidationError", "resources[0].image", "172.31.252.29:5000/live/norepo-first:stable"], "extra": true, "load1": "26.97"}
+CHECK {"detail": "status=400 rc=None", "id": "repo-first", "name": "repo-first raw@m1: not accepted", "ok": true}
+CHECK {"detail": "400 invalid", "id": "repo-first", "name": "repo-first raw@m1: HTTP 400 invalid", "ok": true}
+CHECK {"detail": "resources[0].image", "id": "repo-first", "name": "repo-first raw@m1: path resources[0].image", "ok": true}
+CHECK {"detail": "resources[0].image: image \"172.31.252.29:5000/live/norepo-first:stable\" was not found", "id": "repo-first", "name": "repo-first raw@m1: message contains '172.31.252.29:5000/live/norepo-first:stable'", "ok": true}
+CHECK {"detail": "[]", "id": "repo-first", "name": "repo-first raw@m1: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "repo-first", "name": "repo-first raw@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "repo-first", "name": "repo-first raw@m1: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "repo-first", "name": "repo-first raw@m1: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('248', '248', '248', '248')", "id": "repo-first", "name": "repo-first raw@m1: no event is emitted (count 248 to 248, last cursor 248 to 248)", "ok": true}
+CHECK {"detail": "", "id": "repo-first", "name": "repo-first: the cause is fixed (repo)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "repo-first before the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "repo-first", "name": "fixed raw@m1: accepted", "ok": true}
+CHECK {"detail": "36 37", "id": "repo-first", "name": "fixed: the cluster revision rose by exactly 1 (36 to 37)", "ok": true}
+CHECK {"detail": "{'id': 'd-7', 'revision': 37, 'changes': 5}", "id": "repo-first", "name": "fixed: one deployment receipt for the revision, with 5 changes (revision 37, changes 5)", "ok": true}
+CHECK {"detail": "['e203-repo-first-1', 'e203-repo-first-2', 'e203-repo-first-3', 'e203-repo-first-4', 'e203-repo-first-5']", "id": "repo-first", "name": "fixed: all 5 apps exist (5 of 5)", "ok": true}
+CHECK {"detail": "{'m1': {'create': 5, 'start': 5}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}}", "id": "H-counter", "name": "repo-first: the start counter sees the 5 pods of the committed batch (create 5, start 5, all ready: True)", "ok": true}
+CHECK {"detail": "", "id": "H-clean", "name": "repo-first: the 5 apps and their containers are gone within 120 s", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "repo-first after removing the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CELL {"cell": "repo-mid", "expect": [400, "invalid", "ValidationError", "resources[2].image", "172.31.252.29:5000/live/norepo-mid:stable"], "extra": true, "load1": "23.86"}
+CHECK {"detail": "status=400 rc=None", "id": "repo-mid", "name": "repo-mid raw@m2: not accepted", "ok": true}
+CHECK {"detail": "400 invalid", "id": "repo-mid", "name": "repo-mid raw@m2: HTTP 400 invalid", "ok": true}
+CHECK {"detail": "resources[2].image", "id": "repo-mid", "name": "repo-mid raw@m2: path resources[2].image", "ok": true}
+CHECK {"detail": "resources[2].image: image \"172.31.252.29:5000/live/norepo-mid:stable\" was not found", "id": "repo-mid", "name": "repo-mid raw@m2: message contains '172.31.252.29:5000/live/norepo-mid:stable'", "ok": true}
+CHECK {"detail": "[]", "id": "repo-mid", "name": "repo-mid raw@m2: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "repo-mid", "name": "repo-mid raw@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "repo-mid", "name": "repo-mid raw@m2: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "repo-mid", "name": "repo-mid raw@m2: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('288', '288', '288', '288')", "id": "repo-mid", "name": "repo-mid raw@m2: no event is emitted (count 288 to 288, last cursor 288 to 288)", "ok": true}
+CHECK {"detail": "", "id": "repo-mid", "name": "repo-mid: the cause is fixed (repo)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "repo-mid before the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "repo-mid", "name": "fixed raw@m2: accepted", "ok": true}
+CHECK {"detail": "42 43", "id": "repo-mid", "name": "fixed: the cluster revision rose by exactly 1 (42 to 43)", "ok": true}
+CHECK {"detail": "{'id': 'd-8', 'revision': 43, 'changes': 5}", "id": "repo-mid", "name": "fixed: one deployment receipt for the revision, with 5 changes (revision 43, changes 5)", "ok": true}
+CHECK {"detail": "['e203-repo-mid-1', 'e203-repo-mid-2', 'e203-repo-mid-3', 'e203-repo-mid-4', 'e203-repo-mid-5']", "id": "repo-mid", "name": "fixed: all 5 apps exist (5 of 5)", "ok": true}
+CHECK {"detail": "{'m1': {'create': 5, 'start': 5}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}}", "id": "H-counter", "name": "repo-mid: the start counter sees the 5 pods of the committed batch (create 5, start 5, all ready: True)", "ok": true}
+CHECK {"detail": "", "id": "H-clean", "name": "repo-mid: the 5 apps and their containers are gone within 120 s", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "repo-mid after removing the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CELL {"cell": "repo-last", "expect": [400, "invalid", "ValidationError", "resources[4].image", "172.31.252.29:5000/live/norepo-last:stable"], "extra": true, "load1": "21.06"}
+CHECK {"detail": "status=400 rc=None", "id": "repo-last", "name": "repo-last raw@m4: not accepted", "ok": true}
+CHECK {"detail": "400 invalid", "id": "repo-last", "name": "repo-last raw@m4: HTTP 400 invalid", "ok": true}
+CHECK {"detail": "resources[4].image", "id": "repo-last", "name": "repo-last raw@m4: path resources[4].image", "ok": true}
+CHECK {"detail": "resources[4].image: image \"172.31.252.29:5000/live/norepo-last:stable\" was not found", "id": "repo-last", "name": "repo-last raw@m4: message contains '172.31.252.29:5000/live/norepo-last:stable'", "ok": true}
+CHECK {"detail": "[]", "id": "repo-last", "name": "repo-last raw@m4: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "repo-last", "name": "repo-last raw@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "repo-last", "name": "repo-last raw@m4: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "repo-last", "name": "repo-last raw@m4: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('328', '328', '328', '328')", "id": "repo-last", "name": "repo-last raw@m4: no event is emitted (count 328 to 328, last cursor 328 to 328)", "ok": true}
+CHECK {"detail": "", "id": "repo-last", "name": "repo-last: the cause is fixed (repo)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "repo-last before the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "repo-last", "name": "fixed raw@m4: accepted", "ok": true}
+CHECK {"detail": "48 49", "id": "repo-last", "name": "fixed: the cluster revision rose by exactly 1 (48 to 49)", "ok": true}
+CHECK {"detail": "{'id': 'd-9', 'revision': 49, 'changes': 5}", "id": "repo-last", "name": "fixed: one deployment receipt for the revision, with 5 changes (revision 49, changes 5)", "ok": true}
+CHECK {"detail": "['e203-repo-last-1', 'e203-repo-last-2', 'e203-repo-last-3', 'e203-repo-last-4', 'e203-repo-last-5']", "id": "repo-last", "name": "fixed: all 5 apps exist (5 of 5)", "ok": true}
+CHECK {"detail": "{'m1': {'create': 5, 'start': 5}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}}", "id": "H-counter", "name": "repo-last: the start counter sees the 5 pods of the committed batch (create 5, start 5, all ready: True)", "ok": true}
+CHECK {"detail": "", "id": "H-clean", "name": "repo-last: the 5 apps and their containers are gone within 120 s", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "repo-last after removing the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "", "id": "H-push", "name": "unreach-first: the tag unreach-first is in the registry before it is stopped", "ok": true}
+CHECK {"detail": "", "id": "H-push", "name": "unreach-mid: the tag unreach-mid is in the registry before it is stopped", "ok": true}
+CHECK {"detail": "", "id": "H-push", "name": "unreach-last: the tag unreach-last is in the registry before it is stopped", "ok": true}
+CHECK {"detail": "[True, True, True, True]", "id": "H-reach", "name": "all 4 machines reach the registry before it is stopped", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "before the registry is stopped: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "[False, False, False, False]", "id": "H-reach", "name": "no machine reaches the registry while it is stopped", "ok": true}
+CELL {"cell": "unreach-first", "expect": [503, "unavailable", "UnavailableError", null, "172.31.252.29:5000/live/busybox:unreach-first"], "load1": "15.51"}
+DRAW {"cell": "unreach-first", "controllers": ["m1", "m4", "m2"], "seed": 203001, "transports": ["raw", "cli", "sdk"]}
+CHECK {"detail": "status=503 rc=None", "id": "unreach-first", "name": "unreach-first raw@m1: not accepted", "ok": true}
+CHECK {"detail": "503 unavailable", "id": "unreach-first", "name": "unreach-first raw@m1: HTTP 503 unavailable", "ok": true}
+CHECK {"detail": "could not resolve image \"172.31.252.29:5000/live/busybox:unreach-first\": the registry is unreachable", "id": "unreach-first", "name": "unreach-first raw@m1: message contains '172.31.252.29:5000/live/busybox:unreach-first'", "ok": true}
+CHECK {"detail": "[]", "id": "unreach-first", "name": "unreach-first raw@m1: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "unreach-first", "name": "unreach-first raw@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "unreach-first", "name": "unreach-first raw@m1: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "unreach-first", "name": "unreach-first raw@m1: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('368', '368', '369', '369')", "id": "unreach-first", "name": "unreach-first raw@m1: no event is emitted (count 368 to 368, last cursor 369 to 369)", "ok": true}
+CHECK {"detail": "status=None rc=1", "id": "unreach-first", "name": "unreach-first cli@m4: not accepted", "ok": true}
+CHECK {"detail": "rc=1 code=unavailable", "id": "unreach-first", "name": "unreach-first cli@m4: exit 1 and error: unavailable", "ok": true}
+CHECK {"detail": "could not resolve image \"172.31.252.29:5000/live/busybox:unreach-first\": the registry is unreachable", "id": "unreach-first", "name": "unreach-first cli@m4: message contains '172.31.252.29:5000/live/busybox:unreach-first'", "ok": true}
+CHECK {"detail": "[]", "id": "unreach-first", "name": "unreach-first cli@m4: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "unreach-first", "name": "unreach-first cli@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "unreach-first", "name": "unreach-first cli@m4: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "unreach-first", "name": "unreach-first cli@m4: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('368', '368', '369', '369')", "id": "unreach-first", "name": "unreach-first cli@m4: no event is emitted (count 368 to 368, last cursor 369 to 369)", "ok": true}
+CHECK {"detail": "status=503 rc=None", "id": "unreach-first", "name": "unreach-first sdk@m2: not accepted", "ok": true}
+CHECK {"detail": "UnavailableError", "id": "unreach-first", "name": "unreach-first sdk@m2: raised UnavailableError", "ok": true}
+CHECK {"detail": "unavailable", "id": "unreach-first", "name": "unreach-first sdk@m2: code unavailable", "ok": true}
+CHECK {"detail": "503", "id": "unreach-first", "name": "unreach-first sdk@m2: status", "ok": true}
+CHECK {"detail": "could not resolve image \"172.31.252.29:5000/live/busybox:unreach-first\": the registry is unreachable", "id": "unreach-first", "name": "unreach-first sdk@m2: message contains '172.31.252.29:5000/live/busybox:unreach-first'", "ok": true}
+CHECK {"detail": "[]", "id": "unreach-first", "name": "unreach-first sdk@m2: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "unreach-first", "name": "unreach-first sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "unreach-first", "name": "unreach-first sdk@m2: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "unreach-first", "name": "unreach-first sdk@m2: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('368', '368', '369', '369')", "id": "unreach-first", "name": "unreach-first sdk@m2: no event is emitted (count 368 to 368, last cursor 369 to 369)", "ok": true}
+CELL {"cell": "unreach-mid", "expect": [503, "unavailable", "UnavailableError", null, "172.31.252.29:5000/live/busybox:unreach-mid"], "load1": "19.87"}
+DRAW {"cell": "unreach-mid", "controllers": ["m2", "m1", "m4"], "seed": 203001, "transports": ["cli", "raw", "sdk"]}
+CHECK {"detail": "status=None rc=1", "id": "unreach-mid", "name": "unreach-mid cli@m2: not accepted", "ok": true}
+CHECK {"detail": "rc=1 code=unavailable", "id": "unreach-mid", "name": "unreach-mid cli@m2: exit 1 and error: unavailable", "ok": true}
+CHECK {"detail": "could not resolve image \"172.31.252.29:5000/live/busybox:unreach-mid\": the registry is unreachable", "id": "unreach-mid", "name": "unreach-mid cli@m2: message contains '172.31.252.29:5000/live/busybox:unreach-mid'", "ok": true}
+CHECK {"detail": "[]", "id": "unreach-mid", "name": "unreach-mid cli@m2: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "unreach-mid", "name": "unreach-mid cli@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "unreach-mid", "name": "unreach-mid cli@m2: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "unreach-mid", "name": "unreach-mid cli@m2: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('368', '368', '369', '369')", "id": "unreach-mid", "name": "unreach-mid cli@m2: no event is emitted (count 368 to 368, last cursor 369 to 369)", "ok": true}
+CHECK {"detail": "status=503 rc=None", "id": "unreach-mid", "name": "unreach-mid raw@m1: not accepted", "ok": true}
+CHECK {"detail": "503 unavailable", "id": "unreach-mid", "name": "unreach-mid raw@m1: HTTP 503 unavailable", "ok": true}
+CHECK {"detail": "could not resolve image \"172.31.252.29:5000/live/busybox:unreach-mid\": the registry is unreachable", "id": "unreach-mid", "name": "unreach-mid raw@m1: message contains '172.31.252.29:5000/live/busybox:unreach-mid'", "ok": true}
+CHECK {"detail": "[]", "id": "unreach-mid", "name": "unreach-mid raw@m1: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "unreach-mid", "name": "unreach-mid raw@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "unreach-mid", "name": "unreach-mid raw@m1: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "unreach-mid", "name": "unreach-mid raw@m1: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('368', '368', '369', '369')", "id": "unreach-mid", "name": "unreach-mid raw@m1: no event is emitted (count 368 to 368, last cursor 369 to 369)", "ok": true}
+CHECK {"detail": "status=503 rc=None", "id": "unreach-mid", "name": "unreach-mid sdk@m4: not accepted", "ok": true}
+CHECK {"detail": "UnavailableError", "id": "unreach-mid", "name": "unreach-mid sdk@m4: raised UnavailableError", "ok": true}
+CHECK {"detail": "unavailable", "id": "unreach-mid", "name": "unreach-mid sdk@m4: code unavailable", "ok": true}
+CHECK {"detail": "503", "id": "unreach-mid", "name": "unreach-mid sdk@m4: status", "ok": true}
+CHECK {"detail": "could not resolve image \"172.31.252.29:5000/live/busybox:unreach-mid\": the registry is unreachable", "id": "unreach-mid", "name": "unreach-mid sdk@m4: message contains '172.31.252.29:5000/live/busybox:unreach-mid'", "ok": true}
+CHECK {"detail": "[]", "id": "unreach-mid", "name": "unreach-mid sdk@m4: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "unreach-mid", "name": "unreach-mid sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "unreach-mid", "name": "unreach-mid sdk@m4: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "unreach-mid", "name": "unreach-mid sdk@m4: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('368', '368', '369', '369')", "id": "unreach-mid", "name": "unreach-mid sdk@m4: no event is emitted (count 368 to 368, last cursor 369 to 369)", "ok": true}
+CELL {"cell": "unreach-last", "expect": [503, "unavailable", "UnavailableError", null, "172.31.252.29:5000/live/busybox:unreach-last"], "load1": "13.93"}
+DRAW {"cell": "unreach-last", "controllers": ["m4", "m1", "m2"], "seed": 203001, "transports": ["sdk", "raw", "cli"]}
+CHECK {"detail": "status=503 rc=None", "id": "unreach-last", "name": "unreach-last sdk@m4: not accepted", "ok": true}
+CHECK {"detail": "UnavailableError", "id": "unreach-last", "name": "unreach-last sdk@m4: raised UnavailableError", "ok": true}
+CHECK {"detail": "unavailable", "id": "unreach-last", "name": "unreach-last sdk@m4: code unavailable", "ok": true}
+CHECK {"detail": "503", "id": "unreach-last", "name": "unreach-last sdk@m4: status", "ok": true}
+CHECK {"detail": "could not resolve image \"172.31.252.29:5000/live/busybox:unreach-last\": the registry is unreachable", "id": "unreach-last", "name": "unreach-last sdk@m4: message contains '172.31.252.29:5000/live/busybox:unreach-last'", "ok": true}
+CHECK {"detail": "[]", "id": "unreach-last", "name": "unreach-last sdk@m4: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "unreach-last", "name": "unreach-last sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "unreach-last", "name": "unreach-last sdk@m4: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "unreach-last", "name": "unreach-last sdk@m4: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('368', '368', '369', '369')", "id": "unreach-last", "name": "unreach-last sdk@m4: no event is emitted (count 368 to 368, last cursor 369 to 369)", "ok": true}
+CHECK {"detail": "status=503 rc=None", "id": "unreach-last", "name": "unreach-last raw@m1: not accepted", "ok": true}
+CHECK {"detail": "503 unavailable", "id": "unreach-last", "name": "unreach-last raw@m1: HTTP 503 unavailable", "ok": true}
+CHECK {"detail": "could not resolve image \"172.31.252.29:5000/live/busybox:unreach-last\": the registry is unreachable", "id": "unreach-last", "name": "unreach-last raw@m1: message contains '172.31.252.29:5000/live/busybox:unreach-last'", "ok": true}
+CHECK {"detail": "[]", "id": "unreach-last", "name": "unreach-last raw@m1: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "unreach-last", "name": "unreach-last raw@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "unreach-last", "name": "unreach-last raw@m1: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "unreach-last", "name": "unreach-last raw@m1: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('368', '368', '369', '369')", "id": "unreach-last", "name": "unreach-last raw@m1: no event is emitted (count 368 to 368, last cursor 369 to 369)", "ok": true}
+CHECK {"detail": "status=None rc=1", "id": "unreach-last", "name": "unreach-last cli@m2: not accepted", "ok": true}
+CHECK {"detail": "rc=1 code=unavailable", "id": "unreach-last", "name": "unreach-last cli@m2: exit 1 and error: unavailable", "ok": true}
+CHECK {"detail": "could not resolve image \"172.31.252.29:5000/live/busybox:unreach-last\": the registry is unreachable", "id": "unreach-last", "name": "unreach-last cli@m2: message contains '172.31.252.29:5000/live/busybox:unreach-last'", "ok": true}
+CHECK {"detail": "[]", "id": "unreach-last", "name": "unreach-last cli@m2: API state identical before and after (revision, apps, pods, events, lists)", "ok": true}
+CHECK {"detail": "{}", "id": "unreach-last", "name": "unreach-last cli@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}} containers_changed=False", "id": "unreach-last", "name": "unreach-last cli@m2: the runtime start counter is unchanged on all 4 machines (create 0, start 0)", "ok": true}
+CHECK {"detail": "rows=[] reads=[404, 404, 404, 404, 404, 404, 404, 404, 404, 404]", "id": "unreach-last", "name": "unreach-last cli@m2: no pod record of any app of the batch on any machine (none pending), every app and pod read is 404", "ok": true}
+CHECK {"detail": "('368', '368', '369', '369')", "id": "unreach-last", "name": "unreach-last cli@m2: no event is emitted (count 368 to 368, last cursor 369 to 369)", "ok": true}
+CHECK {"detail": "", "id": "H-reach", "name": "all 4 machines reach the registry again", "ok": true}
+CHECK {"detail": "['stable', 'unreach-last', 'unreach-mid', 'absent-first', 'unreach-first', 'absent-last', 'absent-mid']", "id": "H-push", "name": "the registry kept its tags across the stop", "ok": true}
+CHECK {"detail": "", "id": "unreach-first", "name": "unreach-first: the cause is fixed (unreach)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "unreach-first before the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "unreach-first", "name": "fixed raw@m1: accepted", "ok": true}
+CHECK {"detail": "54 55", "id": "unreach-first", "name": "fixed: the cluster revision rose by exactly 1 (54 to 55)", "ok": true}
+CHECK {"detail": "{'id': 'd-10', 'revision': 55, 'changes': 5}", "id": "unreach-first", "name": "fixed: one deployment receipt for the revision, with 5 changes (revision 55, changes 5)", "ok": true}
+CHECK {"detail": "['e203-unreach-first-1', 'e203-unreach-first-2', 'e203-unreach-first-3', 'e203-unreach-first-4', 'e203-unreach-first-5']", "id": "unreach-first", "name": "fixed: all 5 apps exist (5 of 5)", "ok": true}
+CHECK {"detail": "{'m1': {'create': 5, 'start': 5}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}}", "id": "H-counter", "name": "unreach-first: the start counter sees the 5 pods of the committed batch (create 5, start 5, all ready: True)", "ok": true}
+CHECK {"detail": "", "id": "H-clean", "name": "unreach-first: the 5 apps and their containers are gone within 120 s", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "unreach-first after removing the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "", "id": "unreach-mid", "name": "unreach-mid: the cause is fixed (unreach)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "unreach-mid before the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "unreach-mid", "name": "fixed sdk@m1: accepted", "ok": true}
+CHECK {"detail": "60 61", "id": "unreach-mid", "name": "fixed: the cluster revision rose by exactly 1 (60 to 61)", "ok": true}
+CHECK {"detail": "{'id': 'd-11', 'revision': 61, 'changes': 5}", "id": "unreach-mid", "name": "fixed: one deployment receipt for the revision, with 5 changes (revision 61, changes 5)", "ok": true}
+CHECK {"detail": "['e203-unreach-mid-1', 'e203-unreach-mid-2', 'e203-unreach-mid-3', 'e203-unreach-mid-4', 'e203-unreach-mid-5']", "id": "unreach-mid", "name": "fixed: all 5 apps exist (5 of 5)", "ok": true}
+CHECK {"detail": "{'m1': {'create': 5, 'start': 5}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}}", "id": "H-counter", "name": "unreach-mid: the start counter sees the 5 pods of the committed batch (create 5, start 5, all ready: True)", "ok": true}
+CHECK {"detail": "", "id": "H-clean", "name": "unreach-mid: the 5 apps and their containers are gone within 120 s", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "unreach-mid after removing the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "", "id": "unreach-last", "name": "unreach-last: the cause is fixed (unreach)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "unreach-last before the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=None code=None msg=", "id": "unreach-last", "name": "fixed cli@m2: accepted", "ok": true}
+CHECK {"detail": "66 67", "id": "unreach-last", "name": "fixed: the cluster revision rose by exactly 1 (66 to 67)", "ok": true}
+CHECK {"detail": "['e203-unreach-last-1', 'e203-unreach-last-2', 'e203-unreach-last-3', 'e203-unreach-last-4', 'e203-unreach-last-5']", "id": "unreach-last", "name": "fixed: all 5 apps exist (5 of 5)", "ok": true}
+CHECK {"detail": "{'m1': {'create': 5, 'start': 5}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}}", "id": "H-counter", "name": "unreach-last: the start counter sees the 5 pods of the committed batch (create 5, start 5, all ready: True)", "ok": true}
+CHECK {"detail": "", "id": "H-clean", "name": "unreach-last: the 5 apps and their containers are gone within 120 s", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "unreach-last after removing the fixed batch: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "L", "load1": "11.01"}
+CHECK {"detail": "", "id": "E-dump", "name": "L before: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "ValidationError(code='invalid', message='resources[0].image: image \"172.31.252.29:5000/live/busybox:no-such-tag-live\" was not found', request_id='req_291392f794734779bbaf3452279bb8d2')", "id": "L", "name": "SDK@m2: ValidationError (400 invalid)", "ok": true}
+CHECK {"detail": "resources[0].image", "id": "L", "name": "SDK: the path is resources[0].image", "ok": true}
+CHECK {"detail": "resources[0].image: image \"172.31.252.29:5000/live/busybox:no-such-tag-live\" was not found", "id": "L", "name": "SDK: the message names the image", "ok": true}
+CHECK {"detail": "error: invalid: resources[0].image: image \"172.31.252.29:5000/live/busybox:no-such-tag-live\" was not found (request req_b6791a6d06e04e82a8d09632e186362e)", "id": "L", "name": "nca deploy -f FILE on m1: exit code is not 0 (rc 1) and the error is invalid", "ok": true}
+CHECK {"detail": "sdk='resources[0].image: image \"172.31.252.29:5000/live/busybox:no-such-tag-live\" was not found' cli='resources[0].image: image \"172.31.252.29:5000/live/busybox:no-such-tag-live\" was not found'", "id": "L", "name": "nca deploy -f: the message is the SDK's message", "ok": true}
+CHECK {"detail": "error: invalid: resources[0].image: image \"172.31.252.29:5000/live/busybox:no-such-tag-live\" was not found (request req_b6791a6d06e04e82a8d09632e186362e)", "id": "L", "name": "nca deploy -f: the message names the image", "ok": true}
+CHECK {"detail": "(72, 72)", "id": "L", "name": "the cluster revision is unchanged (72 to 72)", "ok": true}
+CHECK {"detail": "([], {})", "id": "L", "name": "the API state and the stored state of m1, m2 and m4 are identical before and after", "ok": true}
+CHECK {"detail": "(1, '', 'error: not_found: app \"e203-live\" not found (request req_c634e15bafd24b2db8c12b5236e71e08)\\n')", "id": "L", "name": "nca app pods e203-live lists no pod (exit 1, stdout rows 0, stderr 'error: not_found: app \"e203-live\" not found (request req_c634e15bafd24b2db8c12b5236e71e08)')", "ok": true}
+CHECK {"detail": "{'m1': [], 'm2': [], 'm3': [], 'm4': []}", "id": "L", "name": "docker ps -a on the 4 machines lists no container of the app, and creates none", "ok": true}
+CHECK {"detail": "{'m1': {'create': 0, 'start': 0}, 'm2': {'create': 0, 'start': 0}, 'm3': {'create': 0, 'start': 0}, 'm4': {'create': 0, 'start': 0}}", "id": "L", "name": "the runtime start counter is unchanged on the 4 machines", "ok": true}
+CHECK {"detail": "404", "id": "L", "name": "GET /v3/apps/e203-live/pods is 404 (no app) and no machine lists a pod of it (rows 0)", "ok": true}
+LIVE {"cli_exit": 1, "load1": "11.55", "nca_app_pods_exit": 1, "nca_app_pods_stderr": "error: not_found: app \"e203-live\" not found (request req_c634e15bafd24b2db8c12b5236e71e08)", "rev0": 72, "rev1": 72, "sdk_message": "resources[0].image: image \"172.31.252.29:5000/live/busybox:no-such-tag-live\" was not found"}
+CHECK {"detail": "", "id": "E-dump", "name": "L after: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "the end: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "[]", "id": "E-end", "name": "no app, no container of an app, no pod row is left", "ok": true}
+TOTALS {"docker_events": {"m1": {"create": 60, "infrastructure": 0, "other": 240, "start": 60}, "m2": {"create": 0, "infrastructure": 0, "other": 0, "start": 0}, "m3": {"create": 0, "infrastructure": 0, "other": 0, "start": 0}, "m4": {"create": 0, "infrastructure": 0, "other": 0, "start": 0}}, "load1": "10.95"}
+CHECK {"detail": "{'m1': True, 'm2': True, 'm3': True, 'm4': True}", "id": "E-end", "name": "the event tap was alive to the end", "ok": true}
+PASS: 0 failures of 414 expectations
