@@ -116,7 +116,7 @@ def fresh_clients() -> dict:
 # ── readings ─────────────────────────────────────────────────────────────────────────────────────────────
 
 INSPECT = ("ids=$(docker ps -aq --no-trunc); if [ -n \"$ids\" ]; then docker inspect --format "
-           "'{{.Id}}|{{.Name}}|{{.State.StartedAt}}|{{.RestartCount}}|{{.State.Status}}' $ids; fi")
+           "'{{.Id}}|{{.Name}}|{{.State.StartedAt}}|{{.RestartCount}}|{{.State.Status}}' $ids 2>/dev/null; fi; true")
 
 
 def inventory() -> dict:
