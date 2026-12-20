@@ -1,0 +1,164 @@
+{
+ "hits": {},
+ "files": 2952,
+ "bytes": 55163326,
+ "errors": 0,
+ "environ": {
+  "1": {
+   "count": 13,
+   "names": [
+    "NCA_API_KEY",
+    "NCA_ATTEMPT_TIMEOUT_MS",
+    "NCA_ENDPOINT",
+    "NCA_EVENT"
+   ],
+   "hits": {
+    "name_key": 1,
+    "name_endpoint": 1,
+    "name_event": 1,
+    "prefix_key": 1
+   }
+  },
+  "self": {
+   "count": 11,
+   "names": [
+    "NCA_API_KEY",
+    "NCA_ATTEMPT_TIMEOUT_MS",
+    "NCA_ENDPOINT",
+    "NCA_EVENT"
+   ],
+   "hits": {
+    "name_key": 1,
+    "name_endpoint": 1,
+    "name_event": 1,
+    "prefix_key": 1
+   }
+  }
+ },
+ "mounts": [
+  [
+   "/",
+   "overlay",
+   "overlay"
+  ],
+  [
+   "/proc",
+   "proc",
+   "proc"
+  ],
+  [
+   "/dev",
+   "tmpfs",
+   "tmpfs"
+  ],
+  [
+   "/dev/pts",
+   "devpts",
+   "devpts"
+  ],
+  [
+   "/sys",
+   "sysfs",
+   "sysfs"
+  ],
+  [
+   "/sys/fs/cgroup",
+   "cgroup2",
+   "cgroup"
+  ],
+  [
+   "/dev/mqueue",
+   "mqueue",
+   "mqueue"
+  ],
+  [
+   "/dev/shm",
+   "tmpfs",
+   "shm"
+  ],
+  [
+   "/etc/resolv.conf",
+   "ext4",
+   "/dev/sdd"
+  ],
+  [
+   "/etc/hostname",
+   "ext4",
+   "/dev/sdd"
+  ],
+  [
+   "/etc/hosts",
+   "ext4",
+   "/dev/sdd"
+  ],
+  [
+   "/proc/bus",
+   "proc",
+   "proc"
+  ],
+  [
+   "/proc/fs",
+   "proc",
+   "proc"
+  ],
+  [
+   "/proc/irq",
+   "proc",
+   "proc"
+  ],
+  [
+   "/proc/sys",
+   "proc",
+   "proc"
+  ],
+  [
+   "/proc/sysrq-trigger",
+   "proc",
+   "proc"
+  ],
+  [
+   "/proc/acpi",
+   "tmpfs",
+   "tmpfs"
+  ],
+  [
+   "/proc/kcore",
+   "tmpfs",
+   "tmpfs"
+  ],
+  [
+   "/proc/keys",
+   "tmpfs",
+   "tmpfs"
+  ],
+  [
+   "/proc/timer_list",
+   "tmpfs",
+   "tmpfs"
+  ],
+  [
+   "/proc/scsi",
+   "tmpfs",
+   "tmpfs"
+  ],
+  [
+   "/sys/firmware",
+   "tmpfs",
+   "tmpfs"
+  ]
+ ],
+ "env_cmd_names": [
+  "NCA_API_KEY",
+  "NCA_ATTEMPT_TIMEOUT_MS",
+  "NCA_ENDPOINT",
+  "NCA_EVENT"
+ ],
+ "env_cmd_count": 13,
+ "mount_cmd_lines": 22,
+ "pod": {
+  "role": "handler",
+  "machine": "m1",
+  "name": "nca-_crons-s303hand.hr-cd2448a839a54032-2-g2",
+  "ip": "100.64.0.5"
+ }
+}

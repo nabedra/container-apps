@@ -1,0 +1,9 @@
+--- a/daemon/src/state/machines.rs
++++ b/daemon/src/state/machines.rs
+@@ -294,5 +294,6 @@
+         // COR-013: a merge decided here, on the labels as they are at apply: each key named
+         // is set, or removed when its value is [`LABEL_REMOVED`]; other keys are kept.
++        m.info.labels.clear();
+         for (k, v) in change {
+             if v == LABEL_REMOVED {
+                 m.info.labels.remove(k);
