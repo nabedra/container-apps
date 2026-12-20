@@ -3,20 +3,20 @@
 # TCP proxies, with a tcpdump capture of the cluster bridge, then the same check (part A) on a copy of the SDK that reads the
 # leader from status() and connects to it.
 # Usage: bash run.sh      (python3 = 3.14; about 15 minutes plus the cluster: needs ~/nca123/bin/live, Docker, sudo tcpdump)
-#   LIVE_PREFIX=nca-bl-pycor001 LIVE_SUBNET_PREFIX=172.31.237 LIVE_CLONE=t11 NCA_BIN=~/nca123/rel/nca-99c364ed
+#   LIVE_PREFIX=nca-bl-pycor001 LIVE_SUBNET_PREFIX=172.31.237 LIVE_CLONE=t11 NCA_BIN=~/nca123/rel/nca-9aa443fe
 #   SKIP_UP=1 reuses a running cluster of the prefix; KEEP=1 leaves the cluster in place.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../../../../.." && pwd)"
-OUT="$REPO/docs/testing/1.2.2-backlog/evidence/assets/PYCOR-001"
+OUT="$REPO/docs/testing/1.2.2-backlog/evidence/assets/PYCOR-001/rerun"
 export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-pycor001} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.237} LIVE_CLONE=${LIVE_CLONE:-t11}
-export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-99c364ed}
+export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-9aa443fe}
 MUT="$HOME/nca123/rel/mut-PYCOR-001"
 mkdir -p "$OUT/control" "$REPO/.run"
 cd "$REPO"
 if [ "${SKIP_UP:-0}" != 1 ]; then
     if docker network ls --format '{{.Name}}' | grep -q "^$LIVE_PREFIX"; then echo "prefix $LIVE_PREFIX already in use" >&2; exit 2; fi
-    ~/nca123/bin/live prepare >"$REPO/.run/PYCOR-001-prepare.log" 2>&1 && ~/nca123/bin/live enroll >"$REPO/.run/PYCOR-001-enroll.log" 2>&1 || { tail -5 "$REPO/.run/PYCOR-001-prepare.log"; echo "cluster did not come up" >&2; exit 2; }
+    bash "$HERE/up.sh" "$REPO/.run/PYCOR-001-up" || { echo "cluster did not come up" >&2; exit 2; }
 fi
 NET=$(docker network ls --filter "name=${LIVE_PREFIX}-net" -q)
 BR="br-$NET"

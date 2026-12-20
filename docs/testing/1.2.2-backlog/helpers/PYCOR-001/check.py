@@ -21,6 +21,7 @@ Nothing here prints, logs or writes the API key or a secret value.
 from __future__ import annotations
 
 import argparse
+import calendar
 import contextlib
 import gzip
 import http.client
@@ -315,9 +316,33 @@ def timed(entry: str, call: str, fn, after=None):
     return res, exc, t1 - t0
 
 
-def journal(machine: str, since_s: int) -> list[str]:
-    out = live.mx(machine, "journalctl", "-u", "nca", "--no-pager", "-o", "short-iso", "--since", f"-{since_s}s", check=False)
-    return [line for line in out.splitlines() if line.strip() and not line.startswith("-- ")]
+FWD_MSG = "committed a write another controller forwarded"   # daemon/src/raft/mod.rs (9aa443fe) handle_forward, tracing::debug!
+FWD_TS = re.compile(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+)Z\s+DEBUG\b.*" + re.escape(FWD_MSG))
+# the daemons run at NCA_LOG=debug (about 1,000 lines a second each): the journal is cut inside the machine, keeping every line that
+# is not a debug line and every forwarded-write line; the count of all lines is the last line of the output
+JOURNAL_CUT = ("journalctl -u nca --no-pager -o short-iso-precise --since -%ds | "
+               "awk 'BEGIN{n=0}{n++; if (index($0,\" DEBUG \")==0 || index($0,\"" + FWD_MSG + "\")>0) print} END{print \"##TOTAL \" n}'")
+FWD: dict[tuple, dict] = {}       # (machine, line) -> {"machine", "t", "line"}: every forwarded-write line seen, deduplicated
+DIRECT_WRITES: list[dict] = []    # writes of the setup and cleanup client (not the SDK under test)
+
+
+def journal(machine: str, since_s: int) -> tuple[list[str], int]:
+    """The lines kept from the machine's journal of the last ``since_s`` seconds, and the number of lines it held."""
+    out = live.mx(machine, "sh", "-c", JOURNAL_CUT % since_s, check=False)
+    lines = [ln for ln in out.splitlines() if ln.strip() and not ln.startswith("-- ")]
+    total = 0
+    if lines and lines[-1].startswith("##TOTAL "):
+        total = int(lines.pop().split()[1])
+    return lines, total
+
+
+def collect_forwards(machine: str, lines: list[str]) -> None:
+    for ln in lines:
+        m = FWD_TS.search(ln)
+        if m:
+            t = calendar.timegm(time.strptime(m[1].split(".")[0], "%Y-%m-%dT%H:%M:%S"))  # the daemon logs UTC
+            t += float("0." + m[1].split(".")[1])
+            FWD.setdefault((machine, ln), {"machine": machine, "t": t, "line": ln})
 
 
 def part_a(out: Path, key: str, raw: Raw, controllers: list[str]) -> dict:
@@ -330,9 +355,13 @@ def part_a(out: Path, key: str, raw: Raw, controllers: list[str]) -> dict:
                        key=lambda ip: ip_to_machine[ip]["id"])
     order = [leader_ip, *followers]
     say(f"leader {ip_name(leader_ip)} ({status0['leader_id']}), followers {[ip_name(i) for i in followers]}; entry order {[ip_name(i) for i in order]}")
+    t_base0 = time.time()
     with direct():
         admin = nca.Cluster(f"https://{live.ip_of('m1')}:7400", api_key=key)
         base = admin.deploy(app_of(f"p001{TAG}-base"))
+    DIRECT_WRITES.append({"what": "setup deploy of the base app", "via": live.ip_of("m1"), "leader": leader_ip, "t0": t_base0, "t1": time.time()})
+    for m in ("m1", "m2", "m4"):
+        collect_forwards(m, journal(m, int(time.time() - t_base0) + 3)[0])
     expect(base.action in ("created", "unchanged"), f"P0 the base app is deployed ({base.action})")
     expected_ids = [f"p001{TAG}-base"]
     base_status = {k: status0[k] for k in ("id", "name", "voter_ids", "leader_id", "quorum_available", "machine_count", "pod_count")}
@@ -431,8 +460,10 @@ def run_entry(out, key, raw, ip, order, leader_ip, ip_to_machine, base_status, a
                f"{type(rem).__name__}, {gone}")
     t_end = time.time()
     cluster.close()
+    t_rm0 = time.time()
     with direct():
         admin.secrets.remove(secret)
+    DIRECT_WRITES.append({"what": f"cleanup of the secret of entry {name}", "via": live.ip_of("m1"), "leader": leader_now, "t0": t_rm0, "t1": time.time()})
     time.sleep(GAP)
     RESULTS[name] = res
     leader_after = next(i for i, m in ip_to_machine.items() if m["id"] == raw.status(ip)["leader_id"])
@@ -464,9 +495,11 @@ def run_entry(out, key, raw, ip, order, leader_ip, ip_to_machine, base_status, a
     since = int(time.time() - t_entry) + 3
     audits, other_lines = {}, {}
     for m in ("m1", "m2", "m4"):
-        lines = journal(m, since)
+        lines, total_lines = journal(m, since)
+        collect_forwards(m, lines)
         audits[m] = [ln for ln in lines if "audit action=" in ln]
-        other_lines[m] = [ln for ln in lines if "audit action=" not in ln]
+        other_lines[m] = [ln for ln in lines if "audit action=" not in ln and FWD_MSG not in ln and " DEBUG " not in ln]
+        JOURNAL_ROWS.append({"entry": name, "machine": m, "audit": False, "line": f"## the journal of the window held {total_lines} lines; the lines below are those that are not debug lines, and the forwarded-write lines"})
         for ln in lines:
             JOURNAL_ROWS.append({"entry": name, "machine": m, "audit": "audit action=" in ln, "line": ln})
     mine_secret = {m: [ln for ln in audits[m] if f'subject="secret/{secret}"' in ln and 'action="secret.set"' in ln] for m in audits}
@@ -476,7 +509,7 @@ def run_entry(out, key, raw, ip, order, leader_ip, ip_to_machine, base_status, a
            f"A5 {name}: one audit line secret.set, on the journal of the entry controller only",
            f"{total} lines, on {where}; other info lines in the window: " + str({m: len(v) for m, v in other_lines.items()}))
     WINDOWS.append({"entry": name, "call": "ENTRY", "t0": t_entry, "t1": t_end, "role": role, "leader_ip": leader_now, "ip": ip,
-                    "followers": [o for o in order if o != leader_now]})
+                    "leader_after": leader_after, "followers": [o for o in order if o != leader_now]})
 
 
 def judge_capture(path: Path, order, ip_to_machine) -> None:
@@ -514,6 +547,52 @@ def judge_capture(path: Path, order, ip_to_machine) -> None:
         else:
             expect(fl == 0, f"A5 {label}: nothing from the follower to the leader (a read is served where it lands)", str(fl))
     return out_rows
+
+
+def judge_logs(order, ip_to_machine) -> list[dict]:
+    """A5 by the daemon logs: the leader logs (debug) each write another controller forwarded to it."""
+    say(f"== A5: the daemon logs, \"{FWD_MSG}\" ==")
+    entries = {w["entry"]: w for w in WINDOWS if w["call"] == "ENTRY"}
+    rows: list[dict] = []
+    windows: list[tuple] = []   # (a, b) of every write that was sent to a follower: the lines must lie in them
+
+    def lines_in(a, b):
+        return [f for f in FWD.values() if a <= f["t"] <= b]
+
+    def judge(label, a, b, write, via, leader, leader2):
+        """One call. ``via`` is the controller the call was sent to, ``leader``/``leader2`` the leader before and after."""
+        hits = lines_in(a, b)
+        on = sorted({h["machine"] for h in hits})
+        leader_names = sorted({ip_name(leader), ip_name(leader2)})
+        n_leader = sum(1 for h in hits if h["machine"] in leader_names)
+        n_other = len(hits) - n_leader
+        forwarded = write and via not in (leader, leader2)
+        rows.append({"call": label, "write": write, "sent_to": ip_name(via), "leader": "/".join(leader_names),
+                     "lines": len(hits), "on_leader": n_leader, "on_other": n_other, "machines": ",".join(on)})
+        if forwarded:
+            windows.append((a, b))
+            expect(n_leader >= 1, f"A5 {label}: the leader logs the write sent to a follower (at least 1 line)", f"{n_leader} lines on {on}")
+            expect(n_other == 0, f"A5 {label}: no other controller logs it", f"{n_other} lines on {on}")
+        else:
+            expect(len(hits) == 0, f"A5 {label}: nothing is logged as forwarded ({'a write sent to the leader' if write else 'a read'})",
+                   f"{len(hits)} lines on {on}")
+
+    for w in WINDOWS:
+        if w["call"] == "ENTRY":
+            continue
+        e = entries[w["entry"]]
+        judge(f"{w['entry']} ({e['role']}) {w['call']}", w["t0"], w["t1"] + 0.5, w["call"] in ("deploy", "secrets.set", "apps.remove"),
+              e["ip"], e["leader_ip"], e["leader_after"])
+    for d in DIRECT_WRITES:
+        judge(f"setup/cleanup client: {d['what']}", d["t0"], d["t1"] + 0.5, True, d["via"], d["leader"], d["leader"])
+    stray = [f for f in FWD.values() if not any(a <= f["t"] <= b for a, b in windows)]
+    expect(not stray, "A5 every forwarded-write line of part A lies in the window of a write that was sent to a follower (0 stray lines)",
+           f"{len(stray)} stray of {len(FWD)}")
+    for f in stray:
+        say(f"     stray: {f['machine']} {f['line'][:200]}")
+    say(f"     {len(FWD)} forwarded-write lines in all, {sum(1 for r in rows if r['write'])} writes, "
+        f"{sum(1 for r in rows if r['write'] and r['sent_to'] not in r['leader'].split('/'))} of them sent to a follower")
+    return rows
 
 
 # -- part B -----------------------------------------------------------------------------------------------------------
@@ -741,11 +820,13 @@ def main() -> int:
     info: dict = {}
     summary: dict = {}
     rows = []
+    log_rows: list[dict] = []
     if "A" in parts:
         info = part_a(out, key, raw, controllers)
         time.sleep(1.5)
         if args.capture:
             rows = judge_capture(Path(args.capture), info["order"], info["ip_to_machine"])
+        log_rows = judge_logs(info["order"], info["ip_to_machine"])
         total = {n: p.snap() for n, p in PROXIES.items()}
         say(f"proxy totals after A (connections, up, down): {total}")
         expect(len(RESULTS) == 3, "A2 three entries ran", str(len(RESULTS)))
@@ -776,6 +857,9 @@ def main() -> int:
     tsv("revision_reads.tsv", REV_ROWS)
     tsv("capture_windows.tsv", rows or [])
     tsv("journal_lines.tsv", JOURNAL_ROWS)
+    tsv("log_windows.tsv", log_rows)
+    tsv("forwarded_write_lines.tsv", [{"machine": f["machine"], "t": round(f["t"], 3), "line": f["line"]}
+                                      for f in sorted(FWD.values(), key=lambda f: f["t"])])
     tsv("calls.tsv", [{k: (round(v, 4) if isinstance(v, float) else v) for k, v in w.items() if k in ("entry", "call", "t0", "t1", "ok", "error", "role")}
                       for w in WINDOWS])
     with gzip.open(out / "sdk_lookups_connects_requests.json.gz", "wt") as f:
