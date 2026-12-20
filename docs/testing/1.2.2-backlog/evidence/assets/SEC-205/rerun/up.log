@@ -1,0 +1,7 @@
+binary /home/dev/nca123/rel/nca-2d68f36e sha256 a7b7366b6a3b7314a9e78794d03f87f3df5cfaabcf2364b5fa4d8259e09d3d5c
+ 18:27:54 up 19:11,  1 user,  load average: 7.35, 4.96, 3.24
+Prepared nca-bl-sec205 at 172.31.246.29:5000; log /home/dev/nca123/live-nca-bl-sec205/fixture.log
+nca 1.2.2
+machines: [('01', 'active', 'controller', True), ('02', 'active', 'controller', True), ('03', 'active', 'controller', False)]
+voters: 1
+sha256:894eb4779a70fca968f8435a82ee4bbd07649278e47ece7f0d56baf75e3c5ba3
