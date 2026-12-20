@@ -1,0 +1,33 @@
+commit 4e7109bfdd1feb28901c37f558f1f31783ed076d  python Python 3.14.4  OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+sdk tree sha256 cfc7a2aabd96e3e91c88a6d52c5417fdbd62ca3b3df8812d98a997296b03a252
+uptime  20:05:36 up  8:13,  1 user,  load average: 7.51, 6.53, 7.67
+== real SDK: S7 in the background, S1 to S6 here ==
+python 3.14.4; sdk /home/dev/nca123/t15/sdk/python/src/nabedra_container_apps/__init__.py; load (7.505859375, 6.5341796875, 7.67431640625)
+== S1: cut after n events, n = 1, 2, 3, 20 seeds, sync and async ==
+S1: 120 runs, 0 failed
+== S2: cut in the middle of a line, 20 seeds, sync and async ==
+S2: 40 runs, 0 failed
+== S3: idle cut (silence, then FIN or RST), 6 seeds ==
+S3: 6 runs, 0 failed
+== S4: refusing endpoint (a refused, b hang up, c 503), real schedule ==
+FAIL S4a refused: cursors asked ['5000', '5001'], expected only 5000
+S4a refused: stream calls after the break 5, requests to /v3/events 1, groups 1, waits [0.502, 1.005, 2.396, 4.748], raised TransportError 8.65 s after the break, FAIL
+FAIL S4b hang-up: cursors asked ['5000', '5001'], expected only 5000
+S4b hang-up: stream calls after the break 5, requests to /v3/events 6, groups 5, waits [0.576, 1.093, 2.158, 4.131], raised TransportError 7.96 s after the break, FAIL
+FAIL S4c 503: cursors asked ['5000', '5001'], expected only 5000
+S4c 503: stream calls after the break 5, requests to /v3/events 6, groups 5, waits [0.593, 1.19, 2.13, 4.122], raised UnavailableError 8.04 s after the break, FAIL
+== R4: a dead pooled connection before the first reconnect attempt (free resend) ==
+FAIL R4 pooled: cursors asked ['5000', '5001'], expected only 5000
+R4 pooled: stream calls after the break 5, requests to /v3/events 7, groups 5, waits [0.582, 1.054, 2.226, 4.475], raised TransportError 8.34 s after the break, FAIL
+== S5: a reconnect that succeeds at attempt 3, then a break ==
+S5: cursors [7000, 7001, 7001, 7001, 7003, 7003, 7003, 7003, 7003]; waits before attempts 2 and 3 of the first break [0.57, 1.181], after the second break [0.525, 1.074, 2.331, 4.529]; raised TransportError 8.46 s after the second break; ok
+== S6: a reconnect that opens and delivers nothing, 6 times ==
+S6: requests 6, waits [0.57, 1.037, 2.102, 4.525], raised TransportError 8.24 s after the break; ok
+load (6.326171875, 6.2412109375, 7.37890625)
+4 failure(s)
+exit code of S1 to S6: 1
+exit code of S7: 0
+S7: requests 4, attempts started at [0.0, 120.52, 241.55] s after the break, raised TransportError 300.0 s after the break; ok
+load (14.28369140625, 7.6083984375, 7.59033203125)
+PASS: 0 failures
+uptime  20:10:36 up  8:18,  1 user,  load average: 14.28, 7.61, 7.59

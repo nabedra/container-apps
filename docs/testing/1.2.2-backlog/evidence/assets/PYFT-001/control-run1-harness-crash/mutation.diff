@@ -1,0 +1,14 @@
+diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_transport.py /home/dev/nca123/rel/mut-PYFT-001/nabedra_container_apps/_transport.py
+--- sdk/python/src/nabedra_container_apps/_transport.py	2026-12-16 19:24:30.525085938 +0100
++++ /home/dev/nca123/rel/mut-PYFT-001/nabedra_container_apps/_transport.py	2026-12-16 20:29:04.576006237 +0100
+@@ -1260,6 +1260,10 @@
+                 if self._closed_event.wait(delay):
+                     raise TransportError("the client is closed")
+             self._check_usable()
++            if outcomes:  # CONTROL: the first failed attempt disconnects the client for good
++                self._down = True
++            if getattr(self, "_down", False):  # CONTROL
++                raise TransportError("CONTROL: disconnected after an earlier failure")
+             now = time.monotonic()
+             if now >= call_deadline:
+                 break

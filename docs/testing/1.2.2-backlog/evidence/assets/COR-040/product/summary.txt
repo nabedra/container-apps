@@ -1,0 +1,48 @@
+rounds judged: 57 (Counter({'seed': 50, 'canon': 1, 'f1': 1, 'fstart': 1, 'fcrash': 1, 'ignore': 1, 'fpull': 1, 'unknown': 1}))
+seeds run: 50
+absent image: pulling on each machine that ran a ready pod: ok 60, FAIL 0, info 0
+absent image: pulling seen: ok 0, FAIL 0, info 30
+cached image: no pulling: ok 66, FAIL 0, info 0
+cli polls: ok 0, FAIL 0, info 56
+converged to its scale: ok 52, FAIL 0, info 0
+deploy of a missing tag is refused: ok 1, FAIL 0, info 0
+drain listing within bounds: ok 190, FAIL 0, info 0
+draining: ok 66, FAIL 0, info 33
+draining observed at least once: ok 3, FAIL 0, info 0
+failed observed: ok 9, FAIL 0, info 0
+four ready pods after the resume: ok 1, FAIL 0, info 0
+list empty after scale 0/stop: ok 37, FAIL 0, info 0
+median gap <= 0.30 s: ok 113, FAIL 1, info 0
+no app and no pods left: ok 1, FAIL 0, info 0
+order: ok 210, FAIL 0, info 0
+paused seconds: ok 0, FAIL 0, info 1
+pod before and after unknown: ok 0, FAIL 0, info 2
+pulling observed at least once: ok 3, FAIL 0, info 0
+pulling seen before failed: ok 2, FAIL 0, info 1
+ready flag: ok 210, FAIL 0, info 0
+reason names 'code 3': ok 2, FAIL 0, info 1
+reason names 'pull': ok 2, FAIL 0, info 1
+reason names 'start': ok 2, FAIL 0, info 1
+refusal names the image: ok 1, FAIL 0, info 0
+run finished: ok 21, FAIL 0, info 0
+run pod listed: ok 42, FAIL 0, info 0
+run pod never ready: ok 42, FAIL 0, info 0
+run pod shows running: ok 28, FAIL 0, info 0
+run pod states: ok 42, FAIL 0, info 0
+running before ready: ok 78, FAIL 2, info 76
+running lasts 9..25 s: ok 6, FAIL 0, info 0
+running observed at least once: ok 3, FAIL 0, info 0
+running seen before failed: ok 2, FAIL 0, info 1
+seconds from pause to the first unknown: ok 0, FAIL 0, info 1
+starting seen before failed: ok 2, FAIL 0, info 1
+state names: ok 210, FAIL 0, info 0
+states after the first failed: ok 0, FAIL 0, info 9
+stop: pods read stopped: ok 0, FAIL 0, info 30
+three pods placed: ok 3, FAIL 0, info 0
+unknown is never ready: ok 3, FAIL 0, info 0
+unknown message names the machine: ok 2, FAIL 0, info 1
+unknown observed: ok 2, FAIL 0, info 1
+required checks failed: 3 of 1520
+FAIL seed49 | leader | running before ready (ready_after >= 2) | 4 ready pods, 2 without running
+FAIL seed49 | follower | running before ready (ready_after >= 2) | 4 ready pods, 2 without running
+FAIL polling | leader/c40s35 | median gap <= 0.30 s | {'polls': 19, 'absent_404': 9, 'errors': 0, 'error_samples': [], 'gap_max': 1.005, 'gap_p50': 0.321, 'gap_p99': 1.005, 'gaps_over_0.5': 6}

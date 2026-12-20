@@ -1,0 +1,45 @@
+race1: 20 seeds, answers (remove, deploy, winner): {('200', '400', 'remove'): 16, ('200', '200', 'NONE'): 4}
+  seed  1 attempt 1 first remove remove 200 deploy 400 overlap   21.8 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed  2 attempt 1 first remove remove 200 deploy 400 overlap   10.5 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed  3 attempt 1 first remove remove 200 deploy 400 overlap   1.74 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed  4 attempt 1 first remove remove 200 deploy 400 overlap  10.71 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed  5 attempt 1 first remove remove 200 deploy 400 overlap   6.61 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed  6 attempt 2 first remove remove 200 deploy 400 overlap  22.74 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed  7 attempt 1 first remove remove 200 deploy 400 overlap  10.88 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed  8 attempt 1 first remove remove 200 deploy 400 overlap  19.15 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed  9 attempt 1 first deploy remove 200 deploy 400 overlap  28.59 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed 10 attempt 1 first remove remove 200 deploy 400 overlap  15.62 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed 11 attempt 1 first deploy remove 200 deploy 200 overlap   9.16 ms  baseline references 5  own dangling in the API: [('app e204r1a11', 'secret', 'e204r1s11')]  in the stored state of: m1,m2,m4
+  seed 12 attempt 1 first remove remove 200 deploy 400 overlap  20.65 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed 13 attempt 2 first deploy remove 200 deploy 200 overlap  34.02 ms  baseline references 5  own dangling in the API: [('app e204r1a13', 'secret', 'e204r1s13')]  in the stored state of: m1,m2,m4
+  seed 14 attempt 2 first remove remove 200 deploy 400 overlap  15.37 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed 15 attempt 1 first remove remove 200 deploy 400 overlap    9.0 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed 16 attempt 1 first remove remove 200 deploy 400 overlap   9.81 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed 17 attempt 2 first deploy remove 200 deploy 400 overlap  25.34 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed 18 attempt 3 first deploy remove 200 deploy 400 overlap  20.45 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed 19 attempt 1 first deploy remove 200 deploy 200 overlap  16.28 ms  baseline references 5  own dangling in the API: [('app e204r1a19', 'secret', 'e204r1s19')]  in the stored state of: m1,m2,m4
+  seed 20 attempt 1 first deploy remove 200 deploy 200 overlap  19.76 ms  baseline references 5  own dangling in the API: [('app e204r1a20', 'secret', 'e204r1s20')]  in the stored state of: m1,m2,m4
+  race1: seeds whose own resources end with a dangling reference: 4 [11, 13, 19, 20]
+race2: 20 seeds, answers (remove, deploy, winner): {('200', '400', 'remove'): 16, ('200', '200', 'NONE'): 4}
+  seed  1 attempt 1 first remove remove 200 deploy 400 overlap  20.68 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed  2 attempt 1 first remove remove 200 deploy 400 overlap   21.1 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed  3 attempt 1 first deploy remove 200 deploy 200 overlap    1.8 ms  baseline references 5  own dangling in the API: [('app e204r2s03', 'app', 'e204r2t03')]  in the stored state of: m1,m2,m4
+  seed  4 attempt 1 first deploy remove 200 deploy 400 overlap  28.21 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed  5 attempt 1 first remove remove 200 deploy 400 overlap   6.65 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed  6 attempt 1 first deploy remove 200 deploy 400 overlap  33.59 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed  7 attempt 1 first remove remove 200 deploy 400 overlap  10.93 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed  8 attempt 1 first remove remove 200 deploy 400 overlap   1.53 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed  9 attempt 1 first remove remove 200 deploy 400 overlap   7.03 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed 10 attempt 1 first remove remove 200 deploy 400 overlap   16.9 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed 11 attempt 1 first deploy remove 200 deploy 400 overlap  26.17 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed 12 attempt 1 first remove remove 200 deploy 400 overlap   3.45 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed 13 attempt 1 first deploy remove 200 deploy 200 overlap  23.04 ms  baseline references 5  own dangling in the API: [('app e204r2s13', 'app', 'e204r2t13')]  in the stored state of: m1,m2,m4
+  seed 14 attempt 1 first remove remove 200 deploy 400 overlap   7.75 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed 15 attempt 1 first remove remove 200 deploy 400 overlap   2.16 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed 16 attempt 1 first deploy remove 200 deploy 200 overlap  29.69 ms  baseline references 5  own dangling in the API: [('app e204r2s16', 'app', 'e204r2t16')]  in the stored state of: m1,m2,m4
+  seed 17 attempt 1 first deploy remove 200 deploy 200 overlap  27.03 ms  baseline references 5  own dangling in the API: [('app e204r2s17', 'app', 'e204r2t17')]  in the stored state of: m1,m2,m4
+  seed 18 attempt 1 first remove remove 200 deploy 400 overlap  21.69 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed 19 attempt 1 first remove remove 200 deploy 400 overlap   9.67 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  seed 20 attempt 1 first remove remove 200 deploy 400 overlap   6.38 ms  baseline references 5  own dangling in the API: -  in the stored state of: -
+  race2: seeds whose own resources end with a dangling reference: 4 [3, 13, 16, 17]
+seeds with an own dangling reference, both races: 8 of 40

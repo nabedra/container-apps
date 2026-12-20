@@ -1,0 +1,35 @@
+[   29.7s] handler job deployed
+[   29.8s] deploy c321 eph pend unplaced shr
+[   39.9s] T0
+[   99.9s] stop pend
+[   99.9s] redeploy pend requires gpu
+[  100.0s] start pend
+[  159.9s] stop c321
+[  159.9s] stop shr
+[  219.9s] redeploy c321 scale 1
+[  219.9s] start c321
+[  219.9s] start shr
+[  220.0s] remove pend
+[  339.9s] redeploy c321 without data
+[  339.9s] redeploy shr without its volume
+[  357.1s] c321 cleaned seen
+[  358.6s] shr volume gone seen
+[  361.8s] tick seen before short
+[  361.8s] deploy short
+[  361.9s] short placed seen
+[  362.0s] remove short
+[  364.7s] short cleaned seen
+[  366.7s] tick seen before short2
+[  366.8s] deploy short2
+[  366.9s] short2 placed seen
+[  370.0s] remove short2
+[  373.5s] short2 cleaned seen
+[  399.9s] end of watch
+Traceback (most recent call last):
+  File "/home/dev/nca123/t9/docs/testing/1.2.2-backlog/helpers/COR-321/live_collect.py", line 379, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca123/t9/docs/testing/1.2.2-backlog/helpers/COR-321/live_collect.py", line 364, in main
+    normal = row["entry"].get("payload", {}).get("Normal")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'str' object has no attribute 'get'

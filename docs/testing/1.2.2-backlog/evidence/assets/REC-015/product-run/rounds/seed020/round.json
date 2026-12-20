@@ -1,0 +1,216 @@
+{
+ "cache_instances": [
+  "nca-r20a-main-0-g1",
+  "nca-r20b-main-0-g1",
+  "nca-r20b-main-1-g1",
+  "nca-r20b-main-2-g1"
+ ],
+ "cut_applied_at": 1797763921.6334183,
+ "daemon_start": 1797763923.967928,
+ "deploy_s": 4.1,
+ "end_detail": {
+  "api": {
+   "r20b": [
+    [
+     0,
+     true,
+     "0000000000000004"
+    ],
+    [
+     1,
+     true,
+     "0000000000000004"
+    ],
+    [
+     2,
+     true,
+     "0000000000000004"
+    ],
+    [
+     3,
+     true,
+     "0000000000000004"
+    ]
+   ]
+  },
+  "slots": {
+   "r20b/0": [
+    "running"
+   ],
+   "r20b/1": [
+    "running"
+   ],
+   "r20b/2": [
+    "running"
+   ],
+   "r20b/3": [
+    "running"
+   ]
+  }
+ },
+ "lift": {
+  "begin": 1797763975.318329,
+  "end": 1797763975.4527335,
+  "host_after": 1797763975.4604225,
+  "host_before": 1797763975.221499,
+  "left_rules": "-P INPUT ACCEPT\n-P FORWARD ACCEPT\n-P OUTPUT ACCEPT\n-N DOCKER\n-N DOCKER-ISOLATION-STAGE-1\n-N DOCKER-ISOLATION-STAGE-2\n-N DOCKER-USER\n-A FORWARD -j DOCKER-USER\n-A FORWARD -j DOCKER-ISOLATION-STAGE-1\n-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o docker0 -j DOCKER\n-A FORWARD -i docker0 ! -o docker0 -j ACCEPT\n-A FORWARD -i docker0 -o docker0 -j ACCEPT\n-A FORWARD -o nca0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o nca0 -j DOCKER\n-A FORWARD -i nca0 ! -o nca0 -j ACCEPT\n-A FORWARD -i nca0 -o nca0 -j ACCEPT\n-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -i nca0 ! -o nca0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -j RETURN\n-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -o nca0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -j RETURN\n-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT\n-A DOCKER-USER -j RETURN",
+  "rc": 0
+ },
+ "load_end": [
+  "34.23",
+  "39.29",
+  "41.66"
+ ],
+ "load_start": [
+  "34.44",
+  "41.20",
+  "42.46"
+ ],
+ "ops": [
+  {
+   "ok": true,
+   "op": {
+    "app": "r20a",
+    "op": "remove"
+   },
+   "seconds": 0.05
+  },
+  {
+   "ok": true,
+   "op": {
+    "app": "r20b",
+    "op": "scale",
+    "scale": 4
+   },
+   "seconds": 0.08
+  }
+ ],
+ "plan": {
+  "add": "scale_up",
+  "apps": [
+   {
+    "id": "r20a",
+    "kind": "P",
+    "scale": 1
+   },
+   {
+    "id": "r20b",
+    "kind": "P",
+    "scale": 3
+   }
+  ],
+  "member": "m4",
+  "mode": "b",
+  "ops": [
+   {
+    "app": "r20a",
+    "op": "remove"
+   },
+   {
+    "app": "r20b",
+    "op": "scale",
+    "scale": 4
+   }
+  ],
+  "release": "remove_app",
+  "seed": 20
+ },
+ "probes": {
+  "p20": {
+   "at": 1797763944.3346848,
+   "curl_rc": {
+    "m1": 28,
+    "m2": 28,
+    "m3": 28
+   },
+   "drop": {
+    "INPUT 172.31.240.11": 24,
+    "INPUT 172.31.240.12": 25,
+    "INPUT 172.31.240.13": 24,
+    "OUTPUT 172.31.240.11": 62,
+    "OUTPUT 172.31.240.12": 51,
+    "OUTPUT 172.31.240.13": 51
+   },
+   "load": [
+    "34.06",
+    "39.89",
+    "41.93"
+   ],
+   "stamps": {
+    "docker": {
+     "ActiveEnterTimestampMonotonic": 41726130914,
+     "InactiveExitTimestampMonotonic": 41724179202
+    },
+    "nca": {
+     "ActiveEnterTimestampMonotonic": 41726286983,
+     "InactiveExitTimestampMonotonic": 41726286983
+    },
+    "rec015-cut": {
+     "ActiveEnterTimestampMonotonic": 41723955485,
+     "InactiveExitTimestampMonotonic": 41723872344
+    }
+   },
+   "tag": "p20",
+   "view_age_ms": 44850,
+   "view_cursor": 1400
+  },
+  "pend": {
+   "at": 1797763957.3138378,
+   "curl_rc": {
+    "m1": 28,
+    "m2": 28,
+    "m3": 28
+   },
+   "drop": {
+    "INPUT 172.31.240.11": 33,
+    "INPUT 172.31.240.12": 35,
+    "INPUT 172.31.240.13": 35,
+    "OUTPUT 172.31.240.11": 86,
+    "OUTPUT 172.31.240.12": 74,
+    "OUTPUT 172.31.240.13": 78
+   },
+   "load": [
+    "31.16",
+    "39.07",
+    "41.64"
+   ],
+   "stamps": {
+    "docker": {
+     "ActiveEnterTimestampMonotonic": 41726130914,
+     "InactiveExitTimestampMonotonic": 41724179202
+    },
+    "nca": {
+     "ActiveEnterTimestampMonotonic": 41726286983,
+     "InactiveExitTimestampMonotonic": 41726286983
+    },
+    "rec015-cut": {
+     "ActiveEnterTimestampMonotonic": 41723955485,
+     "InactiveExitTimestampMonotonic": 41723872344
+    }
+   },
+   "tag": "pend",
+   "view_age_ms": 57822,
+   "view_cursor": 1400
+  }
+ },
+ "split": true,
+ "t_alive": 1797763924.4308019,
+ "t_boot_cmd_returned": 1797763921.2974532,
+ "t_cmd": 1797763906.8205843,
+ "t_end": 1797763990.2863584,
+ "t_end_state": 1797763986.6608262,
+ "t_start": 1797763888.155957,
+ "t_stopped": 1797763920.75731,
+ "view_before_lift": {
+  "body_sha": "f7ef7d29709bc9f4",
+  "confirmed_at": 1797763899474,
+  "cursor": 1400,
+  "endpoints_sha": "f4239f488ef38f6c"
+ },
+ "view_post": {
+  "body_sha": "322511c93702daf5",
+  "confirmed_at": 1797763986301,
+  "cursor": 1420,
+  "endpoints_sha": "13248b3a172a1b3a"
+ }
+}

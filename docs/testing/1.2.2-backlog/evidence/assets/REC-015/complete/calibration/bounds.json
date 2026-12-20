@@ -1,0 +1,40 @@
+{
+ "S_c1_s": 24.37,
+ "S_c2_s": 30.51,
+ "cache": 59.370000000000005,
+ "detail": {
+  "c1": {
+   "found": 7,
+   "instances": 7,
+   "ready_offsets_s": {
+    "r90a/0": 2.78,
+    "r90a/1": 4.13,
+    "r90a/2": 5.79,
+    "r90a/3": 18.63,
+    "r90b/0": 21.67,
+    "r90b/1": 22.94,
+    "r90b/2": 24.37
+   },
+   "worst_ready_s": 24.37
+  },
+  "c2": {
+   "found": 2,
+   "instances": 2,
+   "ready_offsets_s": {
+    "r91c/0": 30.51,
+    "r91c/1": 30.51
+   },
+   "released_gone_s": 9.35,
+   "worst_ready_s": 30.51,
+   "worst_s": 30.51
+  }
+ },
+ "follow": 65.51,
+ "load": [
+  "20.88",
+  "11.15",
+  "5.19"
+ ],
+ "machine_reconcile_interval_s": 5.0,
+ "thirty_s": 30.0
+}

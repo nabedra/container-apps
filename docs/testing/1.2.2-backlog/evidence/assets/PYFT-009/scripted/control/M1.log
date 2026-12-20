@@ -1,0 +1,807 @@
+python 3.14.4; sdk /home/dev/nca123/rel/mut-PYFT-009/M1/src/nabedra_container_apps/__init__.py; load (15.07666015625, 9.33935546875, 8.19775390625)
+== S1: cut after n events, n = 1, 2, 3, 20 seeds, sync and async ==
+FAIL S1 sync seed 0 n 1: yielded 1 ids [1101]..., log [1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108]...: repeats 0, missing 14, error None
+FAIL S1 sync seed 0 n 1: request cursors [1100, 1100, 1100, 1100], expected [1100, 1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110, 1111, 1112, 1113, 1114]
+FAIL S1 sync seed 0 n 1: a reconnect came 1.157 s after the previous request (limit 0.4 s): [0.005, 0.584, 1.157]
+FAIL S1 sync seed 0 n 1: took 3.05 s
+FAIL S1 sync seed 0 n 1: 4 stream calls, expected 15
+FAIL S1 async seed 0 n 1: yielded 1 ids [1101]..., log [1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108]...: repeats 0, missing 14, error None
+FAIL S1 async seed 0 n 1: request cursors [1100, 1100, 1100, 1100], expected [1100, 1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110, 1111, 1112, 1113, 1114]
+FAIL S1 async seed 0 n 1: a reconnect came 1.124 s after the previous request (limit 0.4 s): [0.004, 0.574, 1.124]
+FAIL S1 async seed 0 n 1: took 3.06 s
+FAIL S1 async seed 0 n 1: 4 stream calls, expected 15
+FAIL S1 sync seed 1 n 1: yielded 1 ids [7112]..., log [7112, 7113, 7115, 7116, 7119, 7120, 7122, 7125]...: repeats 0, missing 15, error None
+FAIL S1 sync seed 1 n 1: request cursors [7111, 7111, 7111, 7111], expected [7111, 7112, 7113, 7115, 7116, 7119, 7120, 7122, 7125, 7127, 7128, 7130, 7132, 7133, 7136, 7138]
+FAIL S1 sync seed 1 n 1: a reconnect came 1.158 s after the previous request (limit 0.4 s): [0.054, 0.629, 1.158]
+FAIL S1 sync seed 1 n 1: took 3.05 s
+FAIL S1 sync seed 1 n 1: 4 stream calls, expected 16
+FAIL S1 async seed 1 n 1: yielded 1 ids [7112]..., log [7112, 7113, 7115, 7116, 7119, 7120, 7122, 7125]...: repeats 0, missing 15, error None
+FAIL S1 async seed 1 n 1: request cursors [7111, 7111, 7111, 7111], expected [7111, 7112, 7113, 7115, 7116, 7119, 7120, 7122, 7125, 7127, 7128, 7130, 7132, 7133, 7136, 7138]
+FAIL S1 async seed 1 n 1: a reconnect came 1.017 s after the previous request (limit 0.4 s): [0.054, 0.63, 1.017]
+FAIL S1 async seed 1 n 1: took 3.06 s
+FAIL S1 async seed 1 n 1: 4 stream calls, expected 16
+FAIL S1 sync seed 2 n 1: yielded 1 ids [2479]..., log [2479, 2480, 2481, 2482, 2483, 2484, 2485, 2486]...: repeats 0, missing 12, error None
+FAIL S1 sync seed 2 n 1: request cursors [2478, 2478, 2478, 2478], expected [2478, 2479, 2480, 2481, 2482, 2483, 2484, 2485, 2486, 2487, 2488, 2489, 2490]
+FAIL S1 sync seed 2 n 1: a reconnect came 1.148 s after the previous request (limit 0.4 s): [0.047, 0.564, 1.148]
+FAIL S1 sync seed 2 n 1: took 3.05 s
+FAIL S1 sync seed 2 n 1: 4 stream calls, expected 13
+FAIL S1 async seed 2 n 1: yielded 1 ids [2479]..., log [2479, 2480, 2481, 2482, 2483, 2484, 2485, 2486]...: repeats 0, missing 12, error None
+FAIL S1 async seed 2 n 1: request cursors [2478, 2478, 2478, 2478], expected [2478, 2479, 2480, 2481, 2482, 2483, 2484, 2485, 2486, 2487, 2488, 2489, 2490]
+FAIL S1 async seed 2 n 1: a reconnect came 1.088 s after the previous request (limit 0.4 s): [0.046, 0.598, 1.088]
+FAIL S1 async seed 2 n 1: took 3.06 s
+FAIL S1 async seed 2 n 1: 4 stream calls, expected 13
+FAIL S1 sync seed 3 n 1: yielded 1 ids [7002]..., log [7002, 7004, 7005, 7006, 7007, 7010, 7011, 7013]...: repeats 0, missing 7, error None
+FAIL S1 sync seed 3 n 1: request cursors [7001, 7001, 7001, 7001], expected [7001, 7002, 7004, 7005, 7006, 7007, 7010, 7011]
+FAIL S1 sync seed 3 n 1: a reconnect came 1.096 s after the previous request (limit 0.4 s): [0.004, 0.516, 1.096]
+FAIL S1 sync seed 3 n 1: took 3.05 s
+FAIL S1 sync seed 3 n 1: 4 stream calls, expected 8
+FAIL S1 async seed 3 n 1: yielded 1 ids [7002]..., log [7002, 7004, 7005, 7006, 7007, 7010, 7011, 7013]...: repeats 0, missing 7, error None
+FAIL S1 async seed 3 n 1: request cursors [7001, 7001, 7001, 7001], expected [7001, 7002, 7004, 7005, 7006, 7007, 7010, 7011]
+FAIL S1 async seed 3 n 1: a reconnect came 1.139 s after the previous request (limit 0.4 s): [0.005, 0.518, 1.139]
+FAIL S1 async seed 3 n 1: took 3.06 s
+FAIL S1 async seed 3 n 1: 4 stream calls, expected 8
+FAIL S1 sync seed 4 n 1: yielded 1 ids [4241]..., log [4241, 4242, 4243, 4244, 4245, 4246, 4247, 4248]...: repeats 0, missing 13, error None
+FAIL S1 sync seed 4 n 1: request cursors [4240, 4240, 4240, 4240], expected [4240, 4241, 4242, 4243, 4244, 4245, 4246, 4247, 4248, 4249, 4250, 4251, 4252, 4253]
+FAIL S1 sync seed 4 n 1: a reconnect came 1.130 s after the previous request (limit 0.4 s): [0.004, 0.644, 1.13]
+FAIL S1 sync seed 4 n 1: took 3.05 s
+FAIL S1 sync seed 4 n 1: 4 stream calls, expected 14
+FAIL S1 async seed 4 n 1: yielded 1 ids [4241]..., log [4241, 4242, 4243, 4244, 4245, 4246, 4247, 4248]...: repeats 0, missing 13, error None
+FAIL S1 async seed 4 n 1: request cursors [4240, 4240, 4240, 4240], expected [4240, 4241, 4242, 4243, 4244, 4245, 4246, 4247, 4248, 4249, 4250, 4251, 4252, 4253]
+FAIL S1 async seed 4 n 1: a reconnect came 1.079 s after the previous request (limit 0.4 s): [0.004, 0.635, 1.079]
+FAIL S1 async seed 4 n 1: took 3.05 s
+FAIL S1 async seed 4 n 1: 4 stream calls, expected 14
+FAIL S1 sync seed 5 n 1: yielded 1 ids [5854]..., log [5854, 5856, 5858, 5860, 5862, 5863, 5866, 5869]...: repeats 0, missing 7, error None
+FAIL S1 sync seed 5 n 1: request cursors [5852, 5852, 5852, 5852], expected [5852, 5854, 5856, 5858, 5860, 5862, 5863, 5866]
+FAIL S1 sync seed 5 n 1: a reconnect came 1.023 s after the previous request (limit 0.4 s): [0.053, 0.578, 1.023]
+FAIL S1 sync seed 5 n 1: took 3.06 s
+FAIL S1 sync seed 5 n 1: 4 stream calls, expected 8
+FAIL S1 async seed 5 n 1: yielded 1 ids [5854]..., log [5854, 5856, 5858, 5860, 5862, 5863, 5866, 5869]...: repeats 0, missing 7, error None
+FAIL S1 async seed 5 n 1: request cursors [5852, 5852, 5852, 5852], expected [5852, 5854, 5856, 5858, 5860, 5862, 5863, 5866]
+FAIL S1 async seed 5 n 1: a reconnect came 1.049 s after the previous request (limit 0.4 s): [0.054, 0.591, 1.049]
+FAIL S1 async seed 5 n 1: took 3.05 s
+FAIL S1 async seed 5 n 1: 4 stream calls, expected 8
+FAIL S1 sync seed 6 n 1: yielded 1 ids [8034]..., log [8034, 8035, 8036, 8037, 8038, 8039, 8040, 8041]...: repeats 0, missing 9, error None
+FAIL S1 sync seed 6 n 1: request cursors [8033, 8033, 8033, 8033], expected [8033, 8034, 8035, 8036, 8037, 8038, 8039, 8040, 8041, 8042]
+FAIL S1 sync seed 6 n 1: a reconnect came 1.102 s after the previous request (limit 0.4 s): [0.05, 0.6, 1.102]
+FAIL S1 sync seed 6 n 1: took 3.05 s
+FAIL S1 sync seed 6 n 1: 4 stream calls, expected 10
+FAIL S1 async seed 6 n 1: yielded 1 ids [8034]..., log [8034, 8035, 8036, 8037, 8038, 8039, 8040, 8041]...: repeats 0, missing 9, error None
+FAIL S1 async seed 6 n 1: request cursors [8033, 8033, 8033, 8033], expected [8033, 8034, 8035, 8036, 8037, 8038, 8039, 8040, 8041, 8042]
+FAIL S1 async seed 6 n 1: a reconnect came 1.175 s after the previous request (limit 0.4 s): [0.045, 0.589, 1.175]
+FAIL S1 async seed 6 n 1: took 3.06 s
+FAIL S1 async seed 6 n 1: 4 stream calls, expected 10
+FAIL S1 sync seed 7 n 1: yielded 1 ids [3700]..., log [3700, 3703, 3704, 3707, 3708, 3709, 3711, 3714]...: repeats 0, missing 7, error None
+FAIL S1 sync seed 7 n 1: request cursors [3699, 3699, 3699, 3699], expected [3699, 3700, 3703, 3704, 3707, 3708, 3709, 3711]
+FAIL S1 sync seed 7 n 1: a reconnect came 1.203 s after the previous request (limit 0.4 s): [0.005, 0.593, 1.203]
+FAIL S1 sync seed 7 n 1: took 3.05 s
+FAIL S1 sync seed 7 n 1: 4 stream calls, expected 8
+FAIL S1 async seed 7 n 1: yielded 1 ids [3700]..., log [3700, 3703, 3704, 3707, 3708, 3709, 3711, 3714]...: repeats 0, missing 7, error None
+FAIL S1 async seed 7 n 1: request cursors [3699, 3699, 3699, 3699], expected [3699, 3700, 3703, 3704, 3707, 3708, 3709, 3711]
+FAIL S1 async seed 7 n 1: a reconnect came 1.103 s after the previous request (limit 0.4 s): [0.005, 0.55, 1.103]
+FAIL S1 async seed 7 n 1: took 3.06 s
+FAIL S1 async seed 7 n 1: 4 stream calls, expected 8
+FAIL S1 sync seed 8 n 1: yielded 1 ids [3275]..., log [3275, 3276, 3277, 3278, 3279, 3280, 3281, 3282]...: repeats 0, missing 10, error None
+FAIL S1 sync seed 8 n 1: request cursors [3274, 3274, 3274, 3274], expected [3274, 3275, 3276, 3277, 3278, 3279, 3280, 3281, 3282, 3283, 3284]
+FAIL S1 sync seed 8 n 1: a reconnect came 1.048 s after the previous request (limit 0.4 s): [0.003, 0.617, 1.048]
+FAIL S1 sync seed 8 n 1: took 3.05 s
+FAIL S1 sync seed 8 n 1: 4 stream calls, expected 11
+FAIL S1 async seed 8 n 1: yielded 1 ids [3275]..., log [3275, 3276, 3277, 3278, 3279, 3280, 3281, 3282]...: repeats 0, missing 10, error None
+FAIL S1 async seed 8 n 1: request cursors [3274, 3274, 3274, 3274], expected [3274, 3275, 3276, 3277, 3278, 3279, 3280, 3281, 3282, 3283, 3284]
+FAIL S1 async seed 8 n 1: a reconnect came 1.066 s after the previous request (limit 0.4 s): [0.003, 0.569, 1.066]
+FAIL S1 async seed 8 n 1: took 3.05 s
+FAIL S1 async seed 8 n 1: 4 stream calls, expected 11
+FAIL S1 sync seed 9 n 1: yielded 1 ids [5733]..., log [5733, 5735, 5738, 5740, 5743, 5745, 5747, 5748]...: repeats 0, missing 15, error None
+FAIL S1 sync seed 9 n 1: request cursors [5731, 5731, 5731, 5731], expected [5731, 5733, 5735, 5738, 5740, 5743, 5745, 5747, 5748, 5749, 5752, 5754, 5756, 5759, 5762, 5763]
+FAIL S1 sync seed 9 n 1: a reconnect came 1.058 s after the previous request (limit 0.4 s): [0.053, 0.645, 1.058]
+FAIL S1 sync seed 9 n 1: took 3.06 s
+FAIL S1 sync seed 9 n 1: 4 stream calls, expected 16
+FAIL S1 async seed 9 n 1: yielded 1 ids [5733]..., log [5733, 5735, 5738, 5740, 5743, 5745, 5747, 5748]...: repeats 0, missing 15, error None
+FAIL S1 async seed 9 n 1: request cursors [5731, 5731, 5731, 5731], expected [5731, 5733, 5735, 5738, 5740, 5743, 5745, 5747, 5748, 5749, 5752, 5754, 5756, 5759, 5762, 5763]
+FAIL S1 async seed 9 n 1: a reconnect came 1.171 s after the previous request (limit 0.4 s): [0.053, 0.618, 1.171]
+FAIL S1 async seed 9 n 1: took 3.05 s
+FAIL S1 async seed 9 n 1: 4 stream calls, expected 16
+FAIL S1 sync seed 10 n 1: yielded 1 ids [6111]..., log [6111, 6112, 6113, 6114, 6115, 6116, 6117, 6118]...: repeats 0, missing 15, error None
+FAIL S1 sync seed 10 n 1: request cursors [6110, 6110, 6110, 6110], expected [6110, 6111, 6112, 6113, 6114, 6115, 6116, 6117, 6118, 6119, 6120, 6121, 6122, 6123, 6124, 6125]
+FAIL S1 sync seed 10 n 1: a reconnect came 1.088 s after the previous request (limit 0.4 s): [0.046, 0.552, 1.088]
+FAIL S1 sync seed 10 n 1: took 3.06 s
+FAIL S1 sync seed 10 n 1: 4 stream calls, expected 16
+FAIL S1 async seed 10 n 1: yielded 1 ids [6111]..., log [6111, 6112, 6113, 6114, 6115, 6116, 6117, 6118]...: repeats 0, missing 15, error None
+FAIL S1 async seed 10 n 1: request cursors [6110, 6110, 6110, 6110], expected [6110, 6111, 6112, 6113, 6114, 6115, 6116, 6117, 6118, 6119, 6120, 6121, 6122, 6123, 6124, 6125]
+FAIL S1 async seed 10 n 1: a reconnect came 1.009 s after the previous request (limit 0.4 s): [0.05, 0.586, 1.009]
+FAIL S1 async seed 10 n 1: took 3.05 s
+FAIL S1 async seed 10 n 1: 4 stream calls, expected 16
+FAIL S1 sync seed 11 n 1: yielded 1 ids [3337]..., log [3337, 3338, 3339, 3342, 3343, 3345, 3346, 3347]...: repeats 0, missing 15, error None
+FAIL S1 sync seed 11 n 1: request cursors [3335, 3335, 3335, 3335], expected [3335, 3337, 3338, 3339, 3342, 3343, 3345, 3346, 3347, 3349, 3352, 3353, 3355, 3358, 3361, 3363]
+FAIL S1 sync seed 11 n 1: a reconnect came 1.226 s after the previous request (limit 0.4 s): [0.003, 0.557, 1.226]
+FAIL S1 sync seed 11 n 1: took 3.06 s
+FAIL S1 sync seed 11 n 1: 4 stream calls, expected 16
+FAIL S1 async seed 11 n 1: yielded 1 ids [3337]..., log [3337, 3338, 3339, 3342, 3343, 3345, 3346, 3347]...: repeats 0, missing 15, error None
+FAIL S1 async seed 11 n 1: request cursors [3335, 3335, 3335, 3335], expected [3335, 3337, 3338, 3339, 3342, 3343, 3345, 3346, 3347, 3349, 3352, 3353, 3355, 3358, 3361, 3363]
+FAIL S1 async seed 11 n 1: a reconnect came 1.216 s after the previous request (limit 0.4 s): [0.004, 0.562, 1.216]
+FAIL S1 async seed 11 n 1: took 3.05 s
+FAIL S1 async seed 11 n 1: 4 stream calls, expected 16
+FAIL S1 sync seed 12 n 1: yielded 1 ids [6328]..., log [6328, 6329, 6330, 6331, 6332, 6333, 6334, 6335]...: repeats 0, missing 12, error None
+FAIL S1 sync seed 12 n 1: request cursors [6327, 6327, 6327, 6327], expected [6327, 6328, 6329, 6330, 6331, 6332, 6333, 6334, 6335, 6336, 6337, 6338, 6339]
+FAIL S1 sync seed 12 n 1: a reconnect came 1.142 s after the previous request (limit 0.4 s): [0.003, 0.595, 1.142]
+FAIL S1 sync seed 12 n 1: took 3.05 s
+FAIL S1 sync seed 12 n 1: 4 stream calls, expected 13
+FAIL S1 async seed 12 n 1: yielded 1 ids [6328]..., log [6328, 6329, 6330, 6331, 6332, 6333, 6334, 6335]...: repeats 0, missing 12, error None
+FAIL S1 async seed 12 n 1: request cursors [6327, 6327, 6327, 6327], expected [6327, 6328, 6329, 6330, 6331, 6332, 6333, 6334, 6335, 6336, 6337, 6338, 6339]
+FAIL S1 async seed 12 n 1: a reconnect came 1.105 s after the previous request (limit 0.4 s): [0.004, 0.561, 1.105]
+FAIL S1 async seed 12 n 1: took 3.05 s
+FAIL S1 async seed 12 n 1: 4 stream calls, expected 13
+FAIL S1 sync seed 13 n 1: yielded 1 ids [3634]..., log [3634, 3636, 3638, 3641, 3644, 3647, 3650, 3653]...: repeats 0, missing 12, error None
+FAIL S1 sync seed 13 n 1: request cursors [3632, 3632, 3632, 3632], expected [3632, 3634, 3636, 3638, 3641, 3644, 3647, 3650, 3653, 3655, 3657, 3658, 3661]
+FAIL S1 sync seed 13 n 1: a reconnect came 1.044 s after the previous request (limit 0.4 s): [0.053, 0.55, 1.044]
+FAIL S1 sync seed 13 n 1: took 3.06 s
+FAIL S1 sync seed 13 n 1: 4 stream calls, expected 13
+FAIL S1 async seed 13 n 1: yielded 1 ids [3634]..., log [3634, 3636, 3638, 3641, 3644, 3647, 3650, 3653]...: repeats 0, missing 12, error None
+FAIL S1 async seed 13 n 1: request cursors [3632, 3632, 3632, 3632], expected [3632, 3634, 3636, 3638, 3641, 3644, 3647, 3650, 3653, 3655, 3657, 3658, 3661]
+FAIL S1 async seed 13 n 1: a reconnect came 1.118 s after the previous request (limit 0.4 s): [0.053, 0.636, 1.118]
+FAIL S1 async seed 13 n 1: took 3.06 s
+FAIL S1 async seed 13 n 1: 4 stream calls, expected 13
+FAIL S1 sync seed 14 n 1: yielded 1 ids [6004]..., log [6004, 6005, 6006, 6007, 6008, 6009, 6010, 6011]...: repeats 0, missing 15, error None
+FAIL S1 sync seed 14 n 1: request cursors [6003, 6003, 6003, 6003], expected [6003, 6004, 6005, 6006, 6007, 6008, 6009, 6010, 6011, 6012, 6013, 6014, 6015, 6016, 6017, 6018]
+FAIL S1 sync seed 14 n 1: a reconnect came 1.180 s after the previous request (limit 0.4 s): [0.047, 0.573, 1.18]
+FAIL S1 sync seed 14 n 1: took 3.06 s
+FAIL S1 sync seed 14 n 1: 4 stream calls, expected 16
+FAIL S1 async seed 14 n 1: yielded 1 ids [6004]..., log [6004, 6005, 6006, 6007, 6008, 6009, 6010, 6011]...: repeats 0, missing 15, error None
+FAIL S1 async seed 14 n 1: request cursors [6003, 6003, 6003, 6003], expected [6003, 6004, 6005, 6006, 6007, 6008, 6009, 6010, 6011, 6012, 6013, 6014, 6015, 6016, 6017, 6018]
+FAIL S1 async seed 14 n 1: a reconnect came 1.039 s after the previous request (limit 0.4 s): [0.047, 0.528, 1.039]
+FAIL S1 async seed 14 n 1: took 3.05 s
+FAIL S1 async seed 14 n 1: 4 stream calls, expected 16
+FAIL S1 sync seed 15 n 1: yielded 1 ids [4554]..., log [4554, 4555, 4558, 4559, 4561, 4562, 4563, 4566]...: repeats 0, missing 15, error None
+FAIL S1 sync seed 15 n 1: request cursors [4551, 4551, 4551, 4551], expected [4551, 4554, 4555, 4558, 4559, 4561, 4562, 4563, 4566, 4569, 4570, 4573, 4576, 4578, 4579, 4580]
+FAIL S1 sync seed 15 n 1: a reconnect came 1.096 s after the previous request (limit 0.4 s): [0.003, 0.535, 1.096]
+FAIL S1 sync seed 15 n 1: took 3.05 s
+FAIL S1 sync seed 15 n 1: 4 stream calls, expected 16
+FAIL S1 async seed 15 n 1: yielded 1 ids [4554]..., log [4554, 4555, 4558, 4559, 4561, 4562, 4563, 4566]...: repeats 0, missing 15, error None
+FAIL S1 async seed 15 n 1: request cursors [4551, 4551, 4551, 4551], expected [4551, 4554, 4555, 4558, 4559, 4561, 4562, 4563, 4566, 4569, 4570, 4573, 4576, 4578, 4579, 4580]
+FAIL S1 async seed 15 n 1: a reconnect came 1.160 s after the previous request (limit 0.4 s): [0.004, 0.578, 1.16]
+FAIL S1 async seed 15 n 1: took 3.05 s
+FAIL S1 async seed 15 n 1: 4 stream calls, expected 16
+FAIL S1 sync seed 16 n 1: yielded 1 ids [8871]..., log [8871, 8872, 8873, 8874, 8875, 8876, 8877, 8878]...: repeats 0, missing 13, error None
+FAIL S1 sync seed 16 n 1: request cursors [8870, 8870, 8870, 8870], expected [8870, 8871, 8872, 8873, 8874, 8875, 8876, 8877, 8878, 8879, 8880, 8881, 8882, 8883]
+FAIL S1 sync seed 16 n 1: a reconnect came 1.172 s after the previous request (limit 0.4 s): [0.005, 0.64, 1.172]
+FAIL S1 sync seed 16 n 1: took 3.06 s
+FAIL S1 sync seed 16 n 1: 4 stream calls, expected 14
+FAIL S1 async seed 16 n 1: yielded 1 ids [8871]..., log [8871, 8872, 8873, 8874, 8875, 8876, 8877, 8878]...: repeats 0, missing 13, error None
+FAIL S1 async seed 16 n 1: request cursors [8870, 8870, 8870, 8870], expected [8870, 8871, 8872, 8873, 8874, 8875, 8876, 8877, 8878, 8879, 8880, 8881, 8882, 8883]
+FAIL S1 async seed 16 n 1: a reconnect came 1.121 s after the previous request (limit 0.4 s): [0.005, 0.556, 1.121]
+FAIL S1 async seed 16 n 1: took 3.05 s
+FAIL S1 async seed 16 n 1: 4 stream calls, expected 14
+FAIL S1 sync seed 17 n 1: yielded 1 ids [7775]..., log [7775, 7778, 7780, 7782, 7785, 7786, 7789, 7791]...: repeats 0, missing 10, error None
+FAIL S1 sync seed 17 n 1: request cursors [7772, 7772, 7772, 7772], expected [7772, 7775, 7778, 7780, 7782, 7785, 7786, 7789, 7791, 7792, 7794]
+FAIL S1 sync seed 17 n 1: a reconnect came 1.196 s after the previous request (limit 0.4 s): [0.053, 0.583, 1.196]
+FAIL S1 sync seed 17 n 1: took 3.05 s
+FAIL S1 sync seed 17 n 1: 4 stream calls, expected 11
+FAIL S1 async seed 17 n 1: yielded 1 ids [7775]..., log [7775, 7778, 7780, 7782, 7785, 7786, 7789, 7791]...: repeats 0, missing 10, error None
+FAIL S1 async seed 17 n 1: request cursors [7772, 7772, 7772, 7772], expected [7772, 7775, 7778, 7780, 7782, 7785, 7786, 7789, 7791, 7792, 7794]
+FAIL S1 async seed 17 n 1: a reconnect came 1.103 s after the previous request (limit 0.4 s): [0.053, 0.588, 1.103]
+FAIL S1 async seed 17 n 1: took 3.05 s
+FAIL S1 async seed 17 n 1: 4 stream calls, expected 11
+FAIL S1 sync seed 18 n 1: yielded 1 ids [1255]..., log [1255, 1256, 1257, 1258, 1259, 1260, 1261, 1262]...: repeats 0, missing 12, error None
+FAIL S1 sync seed 18 n 1: request cursors [1254, 1254, 1254, 1254], expected [1254, 1255, 1256, 1257, 1258, 1259, 1260, 1261, 1262, 1263, 1264, 1265, 1266]
+FAIL S1 sync seed 18 n 1: a reconnect came 1.134 s after the previous request (limit 0.4 s): [0.046, 0.512, 1.134]
+FAIL S1 sync seed 18 n 1: took 3.05 s
+FAIL S1 sync seed 18 n 1: 4 stream calls, expected 13
+FAIL S1 async seed 18 n 1: yielded 1 ids [1255]..., log [1255, 1256, 1257, 1258, 1259, 1260, 1261, 1262]...: repeats 0, missing 12, error None
+FAIL S1 async seed 18 n 1: request cursors [1254, 1254, 1254, 1254], expected [1254, 1255, 1256, 1257, 1258, 1259, 1260, 1261, 1262, 1263, 1264, 1265, 1266]
+FAIL S1 async seed 18 n 1: a reconnect came 1.134 s after the previous request (limit 0.4 s): [0.046, 0.556, 1.134]
+FAIL S1 async seed 18 n 1: took 3.05 s
+FAIL S1 async seed 18 n 1: 4 stream calls, expected 13
+FAIL S1 sync seed 19 n 1: yielded 1 ids [2137]..., log [2137, 2138, 2141, 2142, 2144, 2147, 2149, 2152]...: repeats 0, missing 13, error None
+FAIL S1 sync seed 19 n 1: request cursors [2136, 2136, 2136, 2136], expected [2136, 2137, 2138, 2141, 2142, 2144, 2147, 2149, 2152, 2155, 2157, 2158, 2161, 2162]
+FAIL S1 sync seed 19 n 1: a reconnect came 1.166 s after the previous request (limit 0.4 s): [0.004, 0.575, 1.166]
+FAIL S1 sync seed 19 n 1: took 3.05 s
+FAIL S1 sync seed 19 n 1: 4 stream calls, expected 14
+FAIL S1 async seed 19 n 1: yielded 1 ids [2137]..., log [2137, 2138, 2141, 2142, 2144, 2147, 2149, 2152]...: repeats 0, missing 13, error None
+FAIL S1 async seed 19 n 1: request cursors [2136, 2136, 2136, 2136], expected [2136, 2137, 2138, 2141, 2142, 2144, 2147, 2149, 2152, 2155, 2157, 2158, 2161, 2162]
+FAIL S1 async seed 19 n 1: a reconnect came 1.221 s after the previous request (limit 0.4 s): [0.004, 0.525, 1.221]
+FAIL S1 async seed 19 n 1: took 3.06 s
+FAIL S1 async seed 19 n 1: 4 stream calls, expected 14
+FAIL S1 sync seed 0 n 2: yielded 2 ids [8603, 8604]..., log [8603, 8604, 8605, 8606, 8607, 8608, 8609, 8610]...: repeats 0, missing 8, error None
+FAIL S1 sync seed 0 n 2: request cursors [8602, 8602, 8602, 8602], expected [8602, 8604, 8606, 8608, 8610]
+FAIL S1 sync seed 0 n 2: a reconnect came 1.145 s after the previous request (limit 0.4 s): [0.003, 0.599, 1.145]
+FAIL S1 sync seed 0 n 2: took 3.05 s
+FAIL S1 sync seed 0 n 2: 4 stream calls, expected 5
+FAIL S1 async seed 0 n 2: yielded 2 ids [8603, 8604]..., log [8603, 8604, 8605, 8606, 8607, 8608, 8609, 8610]...: repeats 0, missing 8, error None
+FAIL S1 async seed 0 n 2: request cursors [8602, 8602, 8602, 8602], expected [8602, 8604, 8606, 8608, 8610]
+FAIL S1 async seed 0 n 2: a reconnect came 1.204 s after the previous request (limit 0.4 s): [0.004, 0.624, 1.204]
+FAIL S1 async seed 0 n 2: took 3.06 s
+FAIL S1 async seed 0 n 2: 4 stream calls, expected 5
+FAIL S1 sync seed 1 n 2: yielded 2 ids [3351, 3352]..., log [3351, 3352, 3354, 3355, 3358, 3359, 3361, 3364]...: repeats 0, missing 10, error None
+FAIL S1 sync seed 1 n 2: request cursors [3350, 3350, 3350, 3350], expected [3350, 3352, 3355, 3359, 3364, 3367]
+FAIL S1 sync seed 1 n 2: a reconnect came 1.107 s after the previous request (limit 0.4 s): [0.053, 0.59, 1.107]
+FAIL S1 sync seed 1 n 2: took 3.06 s
+FAIL S1 sync seed 1 n 2: 4 stream calls, expected 6
+FAIL S1 async seed 1 n 2: yielded 2 ids [3351, 3352]..., log [3351, 3352, 3354, 3355, 3358, 3359, 3361, 3364]...: repeats 0, missing 10, error None
+FAIL S1 async seed 1 n 2: request cursors [3350, 3350, 3350, 3350], expected [3350, 3352, 3355, 3359, 3364, 3367]
+FAIL S1 async seed 1 n 2: a reconnect came 1.094 s after the previous request (limit 0.4 s): [0.053, 0.611, 1.094]
+FAIL S1 async seed 1 n 2: took 3.06 s
+FAIL S1 async seed 1 n 2: 4 stream calls, expected 6
+FAIL S1 sync seed 2 n 2: yielded 2 ids [3539, 3540]..., log [3539, 3540, 3541, 3542, 3543, 3544, 3545, 3546]...: repeats 0, missing 13, error None
+FAIL S1 sync seed 2 n 2: request cursors [3538, 3538, 3538, 3538], expected [3538, 3540, 3542, 3544, 3546, 3548, 3550, 3552]
+FAIL S1 sync seed 2 n 2: a reconnect came 1.031 s after the previous request (limit 0.4 s): [0.046, 0.566, 1.031]
+FAIL S1 sync seed 2 n 2: took 3.05 s
+FAIL S1 sync seed 2 n 2: 4 stream calls, expected 8
+FAIL S1 async seed 2 n 2: yielded 2 ids [3539, 3540]..., log [3539, 3540, 3541, 3542, 3543, 3544, 3545, 3546]...: repeats 0, missing 13, error None
+FAIL S1 async seed 2 n 2: request cursors [3538, 3538, 3538, 3538], expected [3538, 3540, 3542, 3544, 3546, 3548, 3550, 3552]
+FAIL S1 async seed 2 n 2: a reconnect came 1.012 s after the previous request (limit 0.4 s): [0.046, 0.547, 1.012]
+FAIL S1 async seed 2 n 2: took 3.05 s
+FAIL S1 async seed 2 n 2: 4 stream calls, expected 8
+FAIL S1 sync seed 3 n 2: yielded 2 ids [8171, 8173]..., log [8171, 8173, 8174, 8175, 8176, 8179, 8180, 8182]...: repeats 0, missing 11, error None
+FAIL S1 sync seed 3 n 2: request cursors [8170, 8170, 8170, 8170], expected [8170, 8173, 8175, 8179, 8182, 8187, 8191]
+FAIL S1 sync seed 3 n 2: a reconnect came 1.253 s after the previous request (limit 0.4 s): [0.004, 0.521, 1.253]
+FAIL S1 sync seed 3 n 2: took 3.05 s
+FAIL S1 sync seed 3 n 2: 4 stream calls, expected 7
+FAIL S1 async seed 3 n 2: yielded 2 ids [8171, 8173]..., log [8171, 8173, 8174, 8175, 8176, 8179, 8180, 8182]...: repeats 0, missing 11, error None
+FAIL S1 async seed 3 n 2: request cursors [8170, 8170, 8170, 8170], expected [8170, 8173, 8175, 8179, 8182, 8187, 8191]
+FAIL S1 async seed 3 n 2: a reconnect came 1.132 s after the previous request (limit 0.4 s): [0.005, 0.595, 1.132]
+FAIL S1 async seed 3 n 2: took 3.06 s
+FAIL S1 async seed 3 n 2: 4 stream calls, expected 7
+FAIL S1 sync seed 4 n 2: yielded 2 ids [7170, 7171]..., log [7170, 7171, 7172, 7173, 7174, 7175, 7176, 7177]...: repeats 0, missing 12, error None
+FAIL S1 sync seed 4 n 2: request cursors [7169, 7169, 7169, 7169], expected [7169, 7171, 7173, 7175, 7177, 7179, 7181]
+FAIL S1 sync seed 4 n 2: a reconnect came 1.159 s after the previous request (limit 0.4 s): [0.003, 0.619, 1.159]
+FAIL S1 sync seed 4 n 2: took 3.05 s
+FAIL S1 sync seed 4 n 2: 4 stream calls, expected 7
+FAIL S1 async seed 4 n 2: yielded 2 ids [7170, 7171]..., log [7170, 7171, 7172, 7173, 7174, 7175, 7176, 7177]...: repeats 0, missing 12, error None
+FAIL S1 async seed 4 n 2: request cursors [7169, 7169, 7169, 7169], expected [7169, 7171, 7173, 7175, 7177, 7179, 7181]
+FAIL S1 async seed 4 n 2: a reconnect came 1.193 s after the previous request (limit 0.4 s): [0.005, 0.567, 1.193]
+FAIL S1 async seed 4 n 2: took 3.05 s
+FAIL S1 async seed 4 n 2: 4 stream calls, expected 7
+FAIL S1 sync seed 5 n 2: yielded 2 ids [8606, 8608]..., log [8606, 8608, 8610, 8612, 8614, 8615, 8618, 8621]...: repeats 0, missing 14, error None
+FAIL S1 sync seed 5 n 2: request cursors [8604, 8604, 8604, 8604], expected [8604, 8608, 8612, 8615, 8621, 8626, 8632, 8636]
+FAIL S1 sync seed 5 n 2: a reconnect came 1.164 s after the previous request (limit 0.4 s): [0.053, 0.55, 1.164]
+FAIL S1 sync seed 5 n 2: took 3.05 s
+FAIL S1 sync seed 5 n 2: 4 stream calls, expected 8
+FAIL S1 async seed 5 n 2: yielded 2 ids [8606, 8608]..., log [8606, 8608, 8610, 8612, 8614, 8615, 8618, 8621]...: repeats 0, missing 14, error None
+FAIL S1 async seed 5 n 2: request cursors [8604, 8604, 8604, 8604], expected [8604, 8608, 8612, 8615, 8621, 8626, 8632, 8636]
+FAIL S1 async seed 5 n 2: a reconnect came 1.081 s after the previous request (limit 0.4 s): [0.053, 0.617, 1.081]
+FAIL S1 async seed 5 n 2: took 3.05 s
+FAIL S1 async seed 5 n 2: 4 stream calls, expected 8
+FAIL S1 sync seed 6 n 2: yielded 2 ids [6097, 6098]..., log [6097, 6098, 6099, 6100, 6101, 6102, 6103, 6104]...: repeats 0, missing 6, error None
+FAIL S1 sync seed 6 n 2: request cursors [6096, 6096, 6096, 6096], expected [6096, 6098, 6100, 6102]
+FAIL S1 sync seed 6 n 2: a reconnect came 1.144 s after the previous request (limit 0.4 s): [0.06, 0.529, 1.144]
+FAIL S1 sync seed 6 n 2: took 3.06 s
+FAIL S1 async seed 6 n 2: yielded 2 ids [6097, 6098]..., log [6097, 6098, 6099, 6100, 6101, 6102, 6103, 6104]...: repeats 0, missing 6, error None
+FAIL S1 async seed 6 n 2: request cursors [6096, 6096, 6096, 6096], expected [6096, 6098, 6100, 6102]
+FAIL S1 async seed 6 n 2: a reconnect came 1.158 s after the previous request (limit 0.4 s): [0.047, 0.529, 1.158]
+FAIL S1 async seed 6 n 2: took 3.06 s
+FAIL S1 sync seed 7 n 2: yielded 2 ids [2458, 2461]..., log [2458, 2461, 2462, 2465, 2466, 2467, 2469, 2472]...: repeats 0, missing 9, error None
+FAIL S1 sync seed 7 n 2: request cursors [2457, 2457, 2457, 2457], expected [2457, 2461, 2465, 2467, 2472, 2476]
+FAIL S1 sync seed 7 n 2: a reconnect came 1.139 s after the previous request (limit 0.4 s): [0.01, 0.579, 1.139]
+FAIL S1 sync seed 7 n 2: took 3.06 s
+FAIL S1 sync seed 7 n 2: 4 stream calls, expected 6
+FAIL S1 async seed 7 n 2: yielded 2 ids [2458, 2461]..., log [2458, 2461, 2462, 2465, 2466, 2467, 2469, 2472]...: repeats 0, missing 9, error None
+FAIL S1 async seed 7 n 2: request cursors [2457, 2457, 2457, 2457], expected [2457, 2461, 2465, 2467, 2472, 2476]
+FAIL S1 async seed 7 n 2: a reconnect came 1.200 s after the previous request (limit 0.4 s): [0.01, 0.528, 1.2]
+FAIL S1 async seed 7 n 2: took 3.07 s
+FAIL S1 async seed 7 n 2: 4 stream calls, expected 6
+FAIL S1 sync seed 8 n 2: yielded 2 ids [2674, 2675]..., log [2674, 2675, 2676, 2677, 2678, 2679, 2680, 2681]...: repeats 0, missing 14, error None
+FAIL S1 sync seed 8 n 2: request cursors [2673, 2673, 2673, 2673], expected [2673, 2675, 2677, 2679, 2681, 2683, 2685, 2687]
+FAIL S1 sync seed 8 n 2: a reconnect came 1.109 s after the previous request (limit 0.4 s): [0.003, 0.557, 1.109]
+FAIL S1 sync seed 8 n 2: took 3.05 s
+FAIL S1 sync seed 8 n 2: 4 stream calls, expected 8
+FAIL S1 async seed 8 n 2: yielded 2 ids [2674, 2675]..., log [2674, 2675, 2676, 2677, 2678, 2679, 2680, 2681]...: repeats 0, missing 14, error None
+FAIL S1 async seed 8 n 2: request cursors [2673, 2673, 2673, 2673], expected [2673, 2675, 2677, 2679, 2681, 2683, 2685, 2687]
+FAIL S1 async seed 8 n 2: a reconnect came 1.154 s after the previous request (limit 0.4 s): [0.006, 0.643, 1.154]
+FAIL S1 async seed 8 n 2: took 3.05 s
+FAIL S1 async seed 8 n 2: 4 stream calls, expected 8
+FAIL S1 sync seed 9 n 2: yielded 2 ids [2990, 2992]..., log [2990, 2992, 2995, 2997, 3000, 3002, 3004, 3005]...: repeats 0, missing 13, error None
+FAIL S1 sync seed 9 n 2: request cursors [2988, 2988, 2988, 2988], expected [2988, 2992, 2997, 3002, 3005, 3009, 3013, 3019]
+FAIL S1 sync seed 9 n 2: a reconnect came 1.080 s after the previous request (limit 0.4 s): [0.054, 0.607, 1.08]
+FAIL S1 sync seed 9 n 2: took 3.05 s
+FAIL S1 sync seed 9 n 2: 4 stream calls, expected 8
+FAIL S1 async seed 9 n 2: yielded 2 ids [2990, 2992]..., log [2990, 2992, 2995, 2997, 3000, 3002, 3004, 3005]...: repeats 0, missing 13, error None
+FAIL S1 async seed 9 n 2: request cursors [2988, 2988, 2988, 2988], expected [2988, 2992, 2997, 3002, 3005, 3009, 3013, 3019]
+FAIL S1 async seed 9 n 2: a reconnect came 1.089 s after the previous request (limit 0.4 s): [0.055, 0.56, 1.089]
+FAIL S1 async seed 9 n 2: took 3.05 s
+FAIL S1 async seed 9 n 2: 4 stream calls, expected 8
+FAIL S1 sync seed 10 n 2: yielded 2 ids [2032, 2033]..., log [2032, 2033, 2034, 2035, 2036, 2037, 2038, 2039]...: repeats 0, missing 14, error None
+FAIL S1 sync seed 10 n 2: request cursors [2031, 2031, 2031, 2031], expected [2031, 2033, 2035, 2037, 2039, 2041, 2043, 2045]
+FAIL S1 sync seed 10 n 2: a reconnect came 1.087 s after the previous request (limit 0.4 s): [0.051, 0.551, 1.087]
+FAIL S1 sync seed 10 n 2: took 3.05 s
+FAIL S1 sync seed 10 n 2: 4 stream calls, expected 8
+FAIL S1 async seed 10 n 2: yielded 2 ids [2032, 2033]..., log [2032, 2033, 2034, 2035, 2036, 2037, 2038, 2039]...: repeats 0, missing 14, error None
+FAIL S1 async seed 10 n 2: request cursors [2031, 2031, 2031, 2031], expected [2031, 2033, 2035, 2037, 2039, 2041, 2043, 2045]
+FAIL S1 async seed 10 n 2: a reconnect came 1.119 s after the previous request (limit 0.4 s): [0.047, 0.508, 1.119]
+FAIL S1 async seed 10 n 2: took 3.05 s
+FAIL S1 async seed 10 n 2: 4 stream calls, expected 8
+FAIL S1 sync seed 11 n 2: yielded 2 ids [1202, 1203]..., log [1202, 1203, 1204, 1207, 1208, 1210, 1211, 1212]...: repeats 0, missing 10, error None
+FAIL S1 sync seed 11 n 2: request cursors [1200, 1200, 1200, 1200], expected [1200, 1203, 1207, 1210, 1212, 1217]
+FAIL S1 sync seed 11 n 2: a reconnect came 1.166 s after the previous request (limit 0.4 s): [0.003, 0.564, 1.166]
+FAIL S1 sync seed 11 n 2: took 3.05 s
+FAIL S1 sync seed 11 n 2: 4 stream calls, expected 6
+FAIL S1 async seed 11 n 2: yielded 2 ids [1202, 1203]..., log [1202, 1203, 1204, 1207, 1208, 1210, 1211, 1212]...: repeats 0, missing 10, error None
+FAIL S1 async seed 11 n 2: request cursors [1200, 1200, 1200, 1200], expected [1200, 1203, 1207, 1210, 1212, 1217]
+FAIL S1 async seed 11 n 2: a reconnect came 1.154 s after the previous request (limit 0.4 s): [0.004, 0.588, 1.154]
+FAIL S1 async seed 11 n 2: took 3.05 s
+FAIL S1 async seed 11 n 2: 4 stream calls, expected 6
+FAIL S1 sync seed 12 n 2: yielded 2 ids [8772, 8773]..., log [8772, 8773, 8774, 8775, 8776, 8777, 8778, 8779]...: repeats 0, missing 12, error None
+FAIL S1 sync seed 12 n 2: request cursors [8771, 8771, 8771, 8771], expected [8771, 8773, 8775, 8777, 8779, 8781, 8783]
+FAIL S1 sync seed 12 n 2: a reconnect came 1.195 s after the previous request (limit 0.4 s): [0.003, 0.618, 1.195]
+FAIL S1 sync seed 12 n 2: took 3.06 s
+FAIL S1 sync seed 12 n 2: 4 stream calls, expected 7
+FAIL S1 async seed 12 n 2: yielded 2 ids [8772, 8773]..., log [8772, 8773, 8774, 8775, 8776, 8777, 8778, 8779]...: repeats 0, missing 12, error None
+FAIL S1 async seed 12 n 2: request cursors [8771, 8771, 8771, 8771], expected [8771, 8773, 8775, 8777, 8779, 8781, 8783]
+FAIL S1 async seed 12 n 2: a reconnect came 1.244 s after the previous request (limit 0.4 s): [0.004, 0.621, 1.244]
+FAIL S1 async seed 12 n 2: took 3.05 s
+FAIL S1 async seed 12 n 2: 4 stream calls, expected 7
+FAIL S1 sync seed 13 n 2: yielded 2 ids [6779, 6781]..., log [6779, 6781, 6783, 6786, 6789, 6792, 6795, 6798]...: repeats 0, missing 13, error None
+FAIL S1 sync seed 13 n 2: request cursors [6777, 6777, 6777, 6777], expected [6777, 6781, 6786, 6792, 6798, 6802, 6806, 6809]
+FAIL S1 sync seed 13 n 2: a reconnect came 1.022 s after the previous request (limit 0.4 s): [0.053, 0.549, 1.022]
+FAIL S1 sync seed 13 n 2: took 3.06 s
+FAIL S1 sync seed 13 n 2: 4 stream calls, expected 8
+FAIL S1 async seed 13 n 2: yielded 2 ids [6779, 6781]..., log [6779, 6781, 6783, 6786, 6789, 6792, 6795, 6798]...: repeats 0, missing 13, error None
+FAIL S1 async seed 13 n 2: request cursors [6777, 6777, 6777, 6777], expected [6777, 6781, 6786, 6792, 6798, 6802, 6806, 6809]
+FAIL S1 async seed 13 n 2: a reconnect came 1.013 s after the previous request (limit 0.4 s): [0.053, 0.591, 1.013]
+FAIL S1 async seed 13 n 2: took 3.06 s
+FAIL S1 async seed 13 n 2: 4 stream calls, expected 8
+FAIL S1 sync seed 14 n 2: yielded 2 ids [8389, 8390]..., log [8389, 8390, 8391, 8392, 8393, 8394, 8395, 8396]...: repeats 0, missing 8, error None
+FAIL S1 sync seed 14 n 2: request cursors [8388, 8388, 8388, 8388], expected [8388, 8390, 8392, 8394, 8396]
+FAIL S1 sync seed 14 n 2: a reconnect came 1.116 s after the previous request (limit 0.4 s): [0.045, 0.572, 1.116]
+FAIL S1 sync seed 14 n 2: took 3.05 s
+FAIL S1 sync seed 14 n 2: 4 stream calls, expected 5
+FAIL S1 async seed 14 n 2: yielded 2 ids [8389, 8390]..., log [8389, 8390, 8391, 8392, 8393, 8394, 8395, 8396]...: repeats 0, missing 8, error None
+FAIL S1 async seed 14 n 2: request cursors [8388, 8388, 8388, 8388], expected [8388, 8390, 8392, 8394, 8396]
+FAIL S1 async seed 14 n 2: a reconnect came 1.087 s after the previous request (limit 0.4 s): [0.05, 0.589, 1.087]
+FAIL S1 async seed 14 n 2: took 3.05 s
+FAIL S1 async seed 14 n 2: 4 stream calls, expected 5
+FAIL S1 sync seed 15 n 2: yielded 2 ids [7932, 7933]..., log [7932, 7933, 7936, 7937, 7939, 7940, 7941, 7944]...: repeats 0, missing 10, error None
+FAIL S1 sync seed 15 n 2: request cursors [7929, 7929, 7929, 7929], expected [7929, 7933, 7937, 7940, 7944, 7948]
+FAIL S1 sync seed 15 n 2: a reconnect came 1.188 s after the previous request (limit 0.4 s): [0.003, 0.582, 1.188]
+FAIL S1 sync seed 15 n 2: took 3.05 s
+FAIL S1 sync seed 15 n 2: 4 stream calls, expected 6
+FAIL S1 async seed 15 n 2: yielded 2 ids [7932, 7933]..., log [7932, 7933, 7936, 7937, 7939, 7940, 7941, 7944]...: repeats 0, missing 10, error None
+FAIL S1 async seed 15 n 2: request cursors [7929, 7929, 7929, 7929], expected [7929, 7933, 7937, 7940, 7944, 7948]
+FAIL S1 async seed 15 n 2: a reconnect came 1.074 s after the previous request (limit 0.4 s): [0.005, 0.515, 1.074]
+FAIL S1 async seed 15 n 2: took 3.06 s
+FAIL S1 async seed 15 n 2: 4 stream calls, expected 6
+FAIL S1 sync seed 16 n 2: yielded 2 ids [1594, 1595]..., log [1594, 1595, 1596, 1597, 1598, 1599, 1600, 1601]...: repeats 0, missing 10, error None
+FAIL S1 sync seed 16 n 2: request cursors [1593, 1593, 1593, 1593], expected [1593, 1595, 1597, 1599, 1601, 1603]
+FAIL S1 sync seed 16 n 2: a reconnect came 1.154 s after the previous request (limit 0.4 s): [0.004, 0.628, 1.154]
+FAIL S1 sync seed 16 n 2: took 3.05 s
+FAIL S1 sync seed 16 n 2: 4 stream calls, expected 6
+FAIL S1 async seed 16 n 2: yielded 2 ids [1594, 1595]..., log [1594, 1595, 1596, 1597, 1598, 1599, 1600, 1601]...: repeats 0, missing 10, error None
+FAIL S1 async seed 16 n 2: request cursors [1593, 1593, 1593, 1593], expected [1593, 1595, 1597, 1599, 1601, 1603]
+FAIL S1 async seed 16 n 2: a reconnect came 1.095 s after the previous request (limit 0.4 s): [0.004, 0.641, 1.095]
+FAIL S1 async seed 16 n 2: took 3.05 s
+FAIL S1 async seed 16 n 2: 4 stream calls, expected 6
+FAIL S1 sync seed 17 n 2: yielded 2 ids [8940, 8943]..., log [8940, 8943, 8945, 8947, 8950, 8951, 8954, 8956]...: repeats 0, missing 14, error None
+FAIL S1 sync seed 17 n 2: request cursors [8937, 8937, 8937, 8937], expected [8937, 8943, 8947, 8951, 8956, 8959, 8964, 8967]
+FAIL S1 sync seed 17 n 2: a reconnect came 1.155 s after the previous request (limit 0.4 s): [0.053, 0.611, 1.155]
+FAIL S1 sync seed 17 n 2: took 3.05 s
+FAIL S1 sync seed 17 n 2: 4 stream calls, expected 8
+FAIL S1 async seed 17 n 2: yielded 2 ids [8940, 8943]..., log [8940, 8943, 8945, 8947, 8950, 8951, 8954, 8956]...: repeats 0, missing 14, error None
+FAIL S1 async seed 17 n 2: request cursors [8937, 8937, 8937, 8937], expected [8937, 8943, 8947, 8951, 8956, 8959, 8964, 8967]
+FAIL S1 async seed 17 n 2: a reconnect came 1.105 s after the previous request (limit 0.4 s): [0.053, 0.616, 1.105]
+FAIL S1 async seed 17 n 2: took 3.06 s
+FAIL S1 async seed 17 n 2: 4 stream calls, expected 8
+FAIL S1 sync seed 18 n 2: yielded 2 ids [6117, 6118]..., log [6117, 6118, 6119, 6120, 6121, 6122, 6123, 6124]...: repeats 0, missing 13, error None
+FAIL S1 sync seed 18 n 2: request cursors [6116, 6116, 6116, 6116], expected [6116, 6118, 6120, 6122, 6124, 6126, 6128, 6130]
+FAIL S1 sync seed 18 n 2: a reconnect came 1.174 s after the previous request (limit 0.4 s): [0.05, 0.577, 1.174]
+FAIL S1 sync seed 18 n 2: took 3.06 s
+FAIL S1 sync seed 18 n 2: 4 stream calls, expected 8
+FAIL S1 async seed 18 n 2: yielded 2 ids [6117, 6118]..., log [6117, 6118, 6119, 6120, 6121, 6122, 6123, 6124]...: repeats 0, missing 13, error None
+FAIL S1 async seed 18 n 2: request cursors [6116, 6116, 6116, 6116], expected [6116, 6118, 6120, 6122, 6124, 6126, 6128, 6130]
+FAIL S1 async seed 18 n 2: a reconnect came 1.208 s after the previous request (limit 0.4 s): [0.051, 0.509, 1.208]
+FAIL S1 async seed 18 n 2: took 3.05 s
+FAIL S1 async seed 18 n 2: 4 stream calls, expected 8
+FAIL S1 sync seed 19 n 2: yielded 2 ids [2054, 2055]..., log [2054, 2055, 2058, 2059, 2061, 2064, 2066, 2069]...: repeats 0, missing 6, error None
+FAIL S1 sync seed 19 n 2: request cursors [2053, 2053, 2053, 2053], expected [2053, 2055, 2059, 2064]
+FAIL S1 sync seed 19 n 2: a reconnect came 1.222 s after the previous request (limit 0.4 s): [0.005, 0.539, 1.222]
+FAIL S1 sync seed 19 n 2: took 3.06 s
+FAIL S1 async seed 19 n 2: yielded 2 ids [2054, 2055]..., log [2054, 2055, 2058, 2059, 2061, 2064, 2066, 2069]...: repeats 0, missing 6, error None
+FAIL S1 async seed 19 n 2: request cursors [2053, 2053, 2053, 2053], expected [2053, 2055, 2059, 2064]
+FAIL S1 async seed 19 n 2: a reconnect came 1.230 s after the previous request (limit 0.4 s): [0.005, 0.556, 1.23]
+FAIL S1 async seed 19 n 2: took 3.05 s
+FAIL S1 sync seed 0 n 3: yielded 3 ids [8474, 8475, 8476]..., log [8474, 8475, 8476, 8477, 8478, 8479, 8480, 8481]...: repeats 0, missing 12, error None
+FAIL S1 sync seed 0 n 3: request cursors [8473, 8473, 8473, 8473], expected [8473, 8476, 8479, 8482, 8485]
+FAIL S1 sync seed 0 n 3: a reconnect came 1.145 s after the previous request (limit 0.4 s): [0.004, 0.636, 1.145]
+FAIL S1 sync seed 0 n 3: took 3.06 s
+FAIL S1 sync seed 0 n 3: 4 stream calls, expected 5
+FAIL S1 async seed 0 n 3: yielded 3 ids [8474, 8475, 8476]..., log [8474, 8475, 8476, 8477, 8478, 8479, 8480, 8481]...: repeats 0, missing 12, error None
+FAIL S1 async seed 0 n 3: request cursors [8473, 8473, 8473, 8473], expected [8473, 8476, 8479, 8482, 8485]
+FAIL S1 async seed 0 n 3: a reconnect came 1.146 s after the previous request (limit 0.4 s): [0.045, 0.634, 1.146]
+FAIL S1 async seed 0 n 3: took 3.08 s
+FAIL S1 async seed 0 n 3: 4 stream calls, expected 5
+FAIL S1 sync seed 1 n 3: yielded 3 ids [2030, 2031, 2033]..., log [2030, 2031, 2033, 2034, 2037, 2038, 2040, 2043]...: repeats 0, missing 6, error None
+FAIL S1 sync seed 1 n 3: request cursors [2029, 2029, 2029, 2029], expected [2029, 2033, 2038]
+FAIL S1 sync seed 1 n 3: a reconnect came 1.060 s after the previous request (limit 0.4 s): [0.062, 0.561, 1.06]
+FAIL S1 sync seed 1 n 3: took 3.06 s
+FAIL S1 sync seed 1 n 3: 4 stream calls, expected 3
+FAIL S1 async seed 1 n 3: yielded 3 ids [2030, 2031, 2033]..., log [2030, 2031, 2033, 2034, 2037, 2038, 2040, 2043]...: repeats 0, missing 6, error None
+FAIL S1 async seed 1 n 3: request cursors [2029, 2029, 2029, 2029], expected [2029, 2033, 2038]
+FAIL S1 async seed 1 n 3: a reconnect came 1.158 s after the previous request (limit 0.4 s): [0.055, 0.587, 1.158]
+FAIL S1 async seed 1 n 3: took 3.06 s
+FAIL S1 async seed 1 n 3: 4 stream calls, expected 3
+FAIL S1 sync seed 2 n 3: yielded 3 ids [7436, 7437, 7438]..., log [7436, 7437, 7438, 7439, 7440, 7441, 7442, 7443]...: repeats 0, missing 7, error None
+FAIL S1 sync seed 2 n 3: request cursors [7435, 7435, 7435, 7435], expected [7435, 7438, 7441, 7444]
+FAIL S1 sync seed 2 n 3: a reconnect came 1.181 s after the previous request (limit 0.4 s): [0.047, 0.537, 1.181]
+FAIL S1 sync seed 2 n 3: took 3.06 s
+FAIL S1 async seed 2 n 3: yielded 3 ids [7436, 7437, 7438]..., log [7436, 7437, 7438, 7439, 7440, 7441, 7442, 7443]...: repeats 0, missing 7, error None
+FAIL S1 async seed 2 n 3: request cursors [7435, 7435, 7435, 7435], expected [7435, 7438, 7441, 7444]
+FAIL S1 async seed 2 n 3: a reconnect came 1.023 s after the previous request (limit 0.4 s): [0.046, 0.532, 1.023]
+FAIL S1 async seed 2 n 3: took 3.06 s
+FAIL S1 sync seed 3 n 3: yielded 3 ids [2406, 2408, 2409]..., log [2406, 2408, 2409, 2410, 2411, 2414, 2415, 2417]...: repeats 0, missing 8, error None
+FAIL S1 sync seed 3 n 3: request cursors [2405, 2405, 2405, 2405], expected [2405, 2409, 2414, 2419]
+FAIL S1 sync seed 3 n 3: a reconnect came 1.166 s after the previous request (limit 0.4 s): [0.004, 0.504, 1.166]
+FAIL S1 sync seed 3 n 3: took 3.05 s
+FAIL S1 async seed 3 n 3: yielded 3 ids [2406, 2408, 2409]..., log [2406, 2408, 2409, 2410, 2411, 2414, 2415, 2417]...: repeats 0, missing 8, error None
+FAIL S1 async seed 3 n 3: request cursors [2405, 2405, 2405, 2405], expected [2405, 2409, 2414, 2419]
+FAIL S1 async seed 3 n 3: a reconnect came 1.171 s after the previous request (limit 0.4 s): [0.004, 0.588, 1.171]
+FAIL S1 async seed 3 n 3: took 3.06 s
+FAIL S1 sync seed 4 n 3: yielded 3 ids [6725, 6726, 6727]..., log [6725, 6726, 6727, 6728, 6729, 6730, 6731, 6732]...: repeats 0, missing 9, error None
+FAIL S1 sync seed 4 n 3: request cursors [6724, 6724, 6724, 6724], expected [6724, 6727, 6730, 6733]
+FAIL S1 sync seed 4 n 3: a reconnect came 1.099 s after the previous request (limit 0.4 s): [0.004, 0.578, 1.099]
+FAIL S1 sync seed 4 n 3: took 3.05 s
+FAIL S1 async seed 4 n 3: yielded 3 ids [6725, 6726, 6727]..., log [6725, 6726, 6727, 6728, 6729, 6730, 6731, 6732]...: repeats 0, missing 9, error None
+FAIL S1 async seed 4 n 3: request cursors [6724, 6724, 6724, 6724], expected [6724, 6727, 6730, 6733]
+FAIL S1 async seed 4 n 3: a reconnect came 1.140 s after the previous request (limit 0.4 s): [0.012, 0.634, 1.14]
+FAIL S1 async seed 4 n 3: took 3.05 s
+FAIL S1 sync seed 5 n 3: yielded 3 ids [4521, 4523, 4525]..., log [4521, 4523, 4525, 4527, 4529, 4530, 4533, 4536]...: repeats 0, missing 10, error None
+FAIL S1 sync seed 5 n 3: request cursors [4519, 4519, 4519, 4519], expected [4519, 4525, 4530, 4538, 4547]
+FAIL S1 sync seed 5 n 3: a reconnect came 1.170 s after the previous request (limit 0.4 s): [0.053, 0.632, 1.17]
+FAIL S1 sync seed 5 n 3: took 3.05 s
+FAIL S1 sync seed 5 n 3: 4 stream calls, expected 5
+FAIL S1 async seed 5 n 3: yielded 3 ids [4521, 4523, 4525]..., log [4521, 4523, 4525, 4527, 4529, 4530, 4533, 4536]...: repeats 0, missing 10, error None
+FAIL S1 async seed 5 n 3: request cursors [4519, 4519, 4519, 4519], expected [4519, 4525, 4530, 4538, 4547]
+FAIL S1 async seed 5 n 3: a reconnect came 1.201 s after the previous request (limit 0.4 s): [0.055, 0.59, 1.201]
+FAIL S1 async seed 5 n 3: took 3.06 s
+FAIL S1 async seed 5 n 3: 4 stream calls, expected 5
+FAIL S1 sync seed 6 n 3: yielded 3 ids [3345, 3346, 3347]..., log [3345, 3346, 3347, 3348, 3349, 3350, 3351, 3352]...: repeats 0, missing 5, error None
+FAIL S1 sync seed 6 n 3: request cursors [3344, 3344, 3344, 3344], expected [3344, 3347, 3350]
+FAIL S1 sync seed 6 n 3: a reconnect came 1.037 s after the previous request (limit 0.4 s): [0.047, 0.575, 1.037]
+FAIL S1 sync seed 6 n 3: took 3.06 s
+FAIL S1 sync seed 6 n 3: 4 stream calls, expected 3
+FAIL S1 async seed 6 n 3: yielded 3 ids [3345, 3346, 3347]..., log [3345, 3346, 3347, 3348, 3349, 3350, 3351, 3352]...: repeats 0, missing 5, error None
+FAIL S1 async seed 6 n 3: request cursors [3344, 3344, 3344, 3344], expected [3344, 3347, 3350]
+FAIL S1 async seed 6 n 3: a reconnect came 1.084 s after the previous request (limit 0.4 s): [0.047, 0.539, 1.084]
+FAIL S1 async seed 6 n 3: took 3.05 s
+FAIL S1 async seed 6 n 3: 4 stream calls, expected 3
+FAIL S1 sync seed 7 n 3: yielded 3 ids [4715, 4718, 4719]..., log [4715, 4718, 4719, 4722, 4723, 4724, 4726, 4729]...: repeats 0, missing 7, error None
+FAIL S1 sync seed 7 n 3: request cursors [4714, 4714, 4714, 4714], expected [4714, 4719, 4724, 4730]
+FAIL S1 sync seed 7 n 3: a reconnect came 1.147 s after the previous request (limit 0.4 s): [0.004, 0.539, 1.147]
+FAIL S1 sync seed 7 n 3: took 3.05 s
+FAIL S1 async seed 7 n 3: yielded 3 ids [4715, 4718, 4719]..., log [4715, 4718, 4719, 4722, 4723, 4724, 4726, 4729]...: repeats 0, missing 7, error None
+FAIL S1 async seed 7 n 3: request cursors [4714, 4714, 4714, 4714], expected [4714, 4719, 4724, 4730]
+FAIL S1 async seed 7 n 3: a reconnect came 1.078 s after the previous request (limit 0.4 s): [0.004, 0.506, 1.078]
+FAIL S1 async seed 7 n 3: took 3.06 s
+FAIL S1 sync seed 8 n 3: yielded 3 ids [3540, 3541, 3542]..., log [3540, 3541, 3542, 3543, 3544, 3545, 3546, 3547]...: repeats 0, missing 7, error None
+FAIL S1 sync seed 8 n 3: request cursors [3539, 3539, 3539, 3539], expected [3539, 3542, 3545, 3548]
+FAIL S1 sync seed 8 n 3: a reconnect came 1.173 s after the previous request (limit 0.4 s): [0.003, 0.587, 1.173]
+FAIL S1 sync seed 8 n 3: took 3.06 s
+FAIL S1 async seed 8 n 3: yielded 3 ids [3540, 3541, 3542]..., log [3540, 3541, 3542, 3543, 3544, 3545, 3546, 3547]...: repeats 0, missing 7, error None
+FAIL S1 async seed 8 n 3: request cursors [3539, 3539, 3539, 3539], expected [3539, 3542, 3545, 3548]
+FAIL S1 async seed 8 n 3: a reconnect came 1.161 s after the previous request (limit 0.4 s): [0.006, 0.599, 1.161]
+FAIL S1 async seed 8 n 3: took 3.06 s
+FAIL S1 sync seed 9 n 3: yielded 3 ids [1855, 1857, 1860]..., log [1855, 1857, 1860, 1862, 1865, 1867, 1869, 1870]...: repeats 0, missing 8, error None
+FAIL S1 sync seed 9 n 3: request cursors [1853, 1853, 1853, 1853], expected [1853, 1860, 1867, 1871]
+FAIL S1 sync seed 9 n 3: a reconnect came 1.110 s after the previous request (limit 0.4 s): [0.054, 0.599, 1.11]
+FAIL S1 sync seed 9 n 3: took 3.06 s
+FAIL S1 async seed 9 n 3: yielded 3 ids [1855, 1857, 1860]..., log [1855, 1857, 1860, 1862, 1865, 1867, 1869, 1870]...: repeats 0, missing 8, error None
+FAIL S1 async seed 9 n 3: request cursors [1853, 1853, 1853, 1853], expected [1853, 1860, 1867, 1871]
+FAIL S1 async seed 9 n 3: a reconnect came 1.055 s after the previous request (limit 0.4 s): [0.054, 0.602, 1.055]
+FAIL S1 async seed 9 n 3: took 3.05 s
+FAIL S1 sync seed 10 n 3: yielded 3 ids [2453, 2454, 2455]..., log [2453, 2454, 2455, 2456, 2457, 2458, 2459, 2460]...: repeats 0, missing 8, error None
+FAIL S1 sync seed 10 n 3: request cursors [2452, 2452, 2452, 2452], expected [2452, 2455, 2458, 2461]
+FAIL S1 sync seed 10 n 3: a reconnect came 1.047 s after the previous request (limit 0.4 s): [0.05, 0.597, 1.047]
+FAIL S1 sync seed 10 n 3: took 3.05 s
+FAIL S1 async seed 10 n 3: yielded 3 ids [2453, 2454, 2455]..., log [2453, 2454, 2455, 2456, 2457, 2458, 2459, 2460]...: repeats 0, missing 8, error None
+FAIL S1 async seed 10 n 3: request cursors [2452, 2452, 2452, 2452], expected [2452, 2455, 2458, 2461]
+FAIL S1 async seed 10 n 3: a reconnect came 1.166 s after the previous request (limit 0.4 s): [0.05, 0.545, 1.166]
+FAIL S1 async seed 10 n 3: took 3.06 s
+FAIL S1 sync seed 11 n 3: yielded 3 ids [6911, 6912, 6913]..., log [6911, 6912, 6913, 6916, 6917, 6919, 6920, 6921]...: repeats 0, missing 6, error None
+FAIL S1 sync seed 11 n 3: request cursors [6909, 6909, 6909, 6909], expected [6909, 6913, 6919]
+FAIL S1 sync seed 11 n 3: a reconnect came 1.143 s after the previous request (limit 0.4 s): [0.003, 0.568, 1.143]
+FAIL S1 sync seed 11 n 3: took 3.06 s
+FAIL S1 sync seed 11 n 3: 4 stream calls, expected 3
+FAIL S1 async seed 11 n 3: yielded 3 ids [6911, 6912, 6913]..., log [6911, 6912, 6913, 6916, 6917, 6919, 6920, 6921]...: repeats 0, missing 6, error None
+FAIL S1 async seed 11 n 3: request cursors [6909, 6909, 6909, 6909], expected [6909, 6913, 6919]
+FAIL S1 async seed 11 n 3: a reconnect came 1.082 s after the previous request (limit 0.4 s): [0.005, 0.574, 1.082]
+FAIL S1 async seed 11 n 3: took 3.05 s
+FAIL S1 async seed 11 n 3: 4 stream calls, expected 3
+FAIL S1 sync seed 12 n 3: yielded 3 ids [7615, 7616, 7617]..., log [7615, 7616, 7617, 7618, 7619, 7620, 7621, 7622]...: repeats 0, missing 5, error None
+FAIL S1 sync seed 12 n 3: request cursors [7614, 7614, 7614, 7614], expected [7614, 7617, 7620]
+FAIL S1 sync seed 12 n 3: a reconnect came 1.143 s after the previous request (limit 0.4 s): [0.004, 0.555, 1.143]
+FAIL S1 sync seed 12 n 3: took 3.06 s
+FAIL S1 sync seed 12 n 3: 4 stream calls, expected 3
+FAIL S1 async seed 12 n 3: yielded 3 ids [7615, 7616, 7617]..., log [7615, 7616, 7617, 7618, 7619, 7620, 7621, 7622]...: repeats 0, missing 5, error None
+FAIL S1 async seed 12 n 3: request cursors [7614, 7614, 7614, 7614], expected [7614, 7617, 7620]
+FAIL S1 async seed 12 n 3: a reconnect came 1.207 s after the previous request (limit 0.4 s): [0.005, 0.617, 1.207]
+FAIL S1 async seed 12 n 3: took 3.06 s
+FAIL S1 async seed 12 n 3: 4 stream calls, expected 3
+FAIL S1 sync seed 13 n 3: yielded 3 ids [5324, 5326, 5328]..., log [5324, 5326, 5328, 5331, 5334, 5337, 5340, 5343]...: repeats 0, missing 8, error None
+FAIL S1 sync seed 13 n 3: request cursors [5322, 5322, 5322, 5322], expected [5322, 5328, 5337, 5345]
+FAIL S1 sync seed 13 n 3: a reconnect came 1.192 s after the previous request (limit 0.4 s): [0.055, 0.576, 1.192]
+FAIL S1 sync seed 13 n 3: took 3.06 s
+FAIL S1 async seed 13 n 3: yielded 3 ids [5324, 5326, 5328]..., log [5324, 5326, 5328, 5331, 5334, 5337, 5340, 5343]...: repeats 0, missing 8, error None
+FAIL S1 async seed 13 n 3: request cursors [5322, 5322, 5322, 5322], expected [5322, 5328, 5337, 5345]
+FAIL S1 async seed 13 n 3: a reconnect came 1.132 s after the previous request (limit 0.4 s): [0.053, 0.637, 1.132]
+FAIL S1 async seed 13 n 3: took 3.05 s
+FAIL S1 sync seed 14 n 3: yielded 3 ids [2573, 2574, 2575]..., log [2573, 2574, 2575, 2576, 2577, 2578, 2579, 2580]...: repeats 0, missing 10, error None
+FAIL S1 sync seed 14 n 3: request cursors [2572, 2572, 2572, 2572], expected [2572, 2575, 2578, 2581, 2584]
+FAIL S1 sync seed 14 n 3: a reconnect came 1.139 s after the previous request (limit 0.4 s): [0.047, 0.554, 1.139]
+FAIL S1 sync seed 14 n 3: took 3.05 s
+FAIL S1 sync seed 14 n 3: 4 stream calls, expected 5
+FAIL S1 async seed 14 n 3: yielded 3 ids [2573, 2574, 2575]..., log [2573, 2574, 2575, 2576, 2577, 2578, 2579, 2580]...: repeats 0, missing 10, error None
+FAIL S1 async seed 14 n 3: request cursors [2572, 2572, 2572, 2572], expected [2572, 2575, 2578, 2581, 2584]
+FAIL S1 async seed 14 n 3: a reconnect came 1.028 s after the previous request (limit 0.4 s): [0.045, 0.566, 1.028]
+FAIL S1 async seed 14 n 3: took 3.05 s
+FAIL S1 async seed 14 n 3: 4 stream calls, expected 5
+FAIL S1 sync seed 15 n 3: yielded 3 ids [3777, 3778, 3781]..., log [3777, 3778, 3781, 3782, 3784, 3785, 3786, 3789]...: repeats 0, missing 13, error None
+FAIL S1 sync seed 15 n 3: request cursors [3774, 3774, 3774, 3774], expected [3774, 3781, 3785, 3792, 3799, 3803]
+FAIL S1 sync seed 15 n 3: a reconnect came 1.080 s after the previous request (limit 0.4 s): [0.004, 0.579, 1.08]
+FAIL S1 sync seed 15 n 3: took 3.06 s
+FAIL S1 sync seed 15 n 3: 4 stream calls, expected 6
+FAIL S1 async seed 15 n 3: yielded 3 ids [3777, 3778, 3781]..., log [3777, 3778, 3781, 3782, 3784, 3785, 3786, 3789]...: repeats 0, missing 13, error None
+FAIL S1 async seed 15 n 3: request cursors [3774, 3774, 3774, 3774], expected [3774, 3781, 3785, 3792, 3799, 3803]
+FAIL S1 async seed 15 n 3: a reconnect came 1.191 s after the previous request (limit 0.4 s): [0.004, 0.567, 1.191]
+FAIL S1 async seed 15 n 3: took 3.06 s
+FAIL S1 async seed 15 n 3: 4 stream calls, expected 6
+FAIL S1 sync seed 16 n 3: yielded 3 ids [1696, 1697, 1698]..., log [1696, 1697, 1698, 1699, 1700, 1701, 1702, 1703]...: repeats 0, missing 6, error None
+FAIL S1 sync seed 16 n 3: request cursors [1695, 1695, 1695, 1695], expected [1695, 1698, 1701]
+FAIL S1 sync seed 16 n 3: a reconnect came 1.197 s after the previous request (limit 0.4 s): [0.004, 0.603, 1.197]
+FAIL S1 sync seed 16 n 3: took 3.06 s
+FAIL S1 sync seed 16 n 3: 4 stream calls, expected 3
+FAIL S1 async seed 16 n 3: yielded 3 ids [1696, 1697, 1698]..., log [1696, 1697, 1698, 1699, 1700, 1701, 1702, 1703]...: repeats 0, missing 6, error None
+FAIL S1 async seed 16 n 3: request cursors [1695, 1695, 1695, 1695], expected [1695, 1698, 1701]
+FAIL S1 async seed 16 n 3: a reconnect came 1.048 s after the previous request (limit 0.4 s): [0.005, 0.595, 1.048]
+FAIL S1 async seed 16 n 3: took 3.06 s
+FAIL S1 async seed 16 n 3: 4 stream calls, expected 3
+FAIL S1 sync seed 17 n 3: yielded 3 ids [6639, 6642, 6644]..., log [6639, 6642, 6644, 6646, 6649, 6650, 6653, 6655]...: repeats 0, missing 6, error None
+FAIL S1 sync seed 17 n 3: request cursors [6636, 6636, 6636, 6636], expected [6636, 6644, 6650]
+FAIL S1 sync seed 17 n 3: a reconnect came 1.018 s after the previous request (limit 0.4 s): [0.054, 0.593, 1.018]
+FAIL S1 sync seed 17 n 3: took 3.05 s
+FAIL S1 sync seed 17 n 3: 4 stream calls, expected 3
+FAIL S1 async seed 17 n 3: yielded 3 ids [6639, 6642, 6644]..., log [6639, 6642, 6644, 6646, 6649, 6650, 6653, 6655]...: repeats 0, missing 6, error None
+FAIL S1 async seed 17 n 3: request cursors [6636, 6636, 6636, 6636], expected [6636, 6644, 6650]
+FAIL S1 async seed 17 n 3: a reconnect came 1.194 s after the previous request (limit 0.4 s): [0.053, 0.594, 1.194]
+FAIL S1 async seed 17 n 3: took 3.05 s
+FAIL S1 async seed 17 n 3: 4 stream calls, expected 3
+FAIL S1 sync seed 18 n 3: yielded 3 ids [5690, 5691, 5692]..., log [5690, 5691, 5692, 5693, 5694, 5695, 5696, 5697]...: repeats 0, missing 7, error None
+FAIL S1 sync seed 18 n 3: request cursors [5689, 5689, 5689, 5689], expected [5689, 5692, 5695, 5698]
+FAIL S1 sync seed 18 n 3: a reconnect came 1.104 s after the previous request (limit 0.4 s): [0.046, 0.576, 1.104]
+FAIL S1 sync seed 18 n 3: took 3.05 s
+FAIL S1 async seed 18 n 3: yielded 3 ids [5690, 5691, 5692]..., log [5690, 5691, 5692, 5693, 5694, 5695, 5696, 5697]...: repeats 0, missing 7, error None
+FAIL S1 async seed 18 n 3: request cursors [5689, 5689, 5689, 5689], expected [5689, 5692, 5695, 5698]
+FAIL S1 async seed 18 n 3: a reconnect came 1.176 s after the previous request (limit 0.4 s): [0.051, 0.561, 1.176]
+FAIL S1 async seed 18 n 3: took 3.06 s
+FAIL S1 sync seed 19 n 3: yielded 3 ids [1410, 1411, 1414]..., log [1410, 1411, 1414, 1415, 1417, 1420, 1422, 1425]...: repeats 0, missing 9, error None
+FAIL S1 sync seed 19 n 3: request cursors [1409, 1409, 1409, 1409], expected [1409, 1414, 1420, 1428]
+FAIL S1 sync seed 19 n 3: a reconnect came 1.092 s after the previous request (limit 0.4 s): [0.003, 0.532, 1.092]
+FAIL S1 sync seed 19 n 3: took 3.06 s
+FAIL S1 async seed 19 n 3: yielded 3 ids [1410, 1411, 1414]..., log [1410, 1411, 1414, 1415, 1417, 1420, 1422, 1425]...: repeats 0, missing 9, error None
+FAIL S1 async seed 19 n 3: request cursors [1409, 1409, 1409, 1409], expected [1409, 1414, 1420, 1428]
+FAIL S1 async seed 19 n 3: a reconnect came 1.120 s after the previous request (limit 0.4 s): [0.012, 0.593, 1.12]
+FAIL S1 async seed 19 n 3: took 3.06 s
+S1: 120 runs, 120 failed
+== S2: cut in the middle of a line, 20 seeds, sync and async ==
+FAIL S2 sync seed 0 n 1: yielded 1 ids [6239]..., log [6239, 6240, 6241, 6242, 6243, 6244, 6245, 6246]...: repeats 0, missing 13, error None
+FAIL S2 sync seed 0 n 1: request cursors [6238, 6238, 6238, 6238], expected [6238, 6239, 6240, 6241, 6242, 6243, 6244, 6245, 6246, 6247, 6248, 6249, 6250, 6251]
+FAIL S2 sync seed 0 n 1: a reconnect came 1.189 s after the previous request (limit 0.4 s): [0.004, 0.571, 1.189]
+FAIL S2 sync seed 0 n 1: took 3.05 s
+FAIL S2 sync seed 0 n 1: 4 stream calls, expected 14
+FAIL S2 async seed 0 n 1: yielded 1 ids [6239]..., log [6239, 6240, 6241, 6242, 6243, 6244, 6245, 6246]...: repeats 0, missing 13, error None
+FAIL S2 async seed 0 n 1: request cursors [6238, 6238, 6238, 6238], expected [6238, 6239, 6240, 6241, 6242, 6243, 6244, 6245, 6246, 6247, 6248, 6249, 6250, 6251]
+FAIL S2 async seed 0 n 1: a reconnect came 1.163 s after the previous request (limit 0.4 s): [0.005, 0.587, 1.163]
+FAIL S2 async seed 0 n 1: took 3.06 s
+FAIL S2 async seed 0 n 1: 4 stream calls, expected 14
+FAIL S2 sync seed 1 n 2: yielded 2 ids [4344, 4345]..., log [4344, 4345, 4347, 4348, 4351, 4352, 4354, 4357]...: repeats 0, missing 13, error None
+FAIL S2 sync seed 1 n 2: request cursors [4343, 4343, 4343, 4343], expected [4343, 4345, 4348, 4352, 4357, 4360, 4364, 4368]
+FAIL S2 sync seed 1 n 2: a reconnect came 1.023 s after the previous request (limit 0.4 s): [0.054, 0.563, 1.023]
+FAIL S2 sync seed 1 n 2: took 3.06 s
+FAIL S2 sync seed 1 n 2: 4 stream calls, expected 8
+FAIL S2 async seed 1 n 2: yielded 2 ids [4344, 4345]..., log [4344, 4345, 4347, 4348, 4351, 4352, 4354, 4357]...: repeats 0, missing 13, error None
+FAIL S2 async seed 1 n 2: request cursors [4343, 4343, 4343, 4343], expected [4343, 4345, 4348, 4352, 4357, 4360, 4364, 4368]
+FAIL S2 async seed 1 n 2: a reconnect came 1.155 s after the previous request (limit 0.4 s): [0.053, 0.621, 1.155]
+FAIL S2 async seed 1 n 2: took 3.06 s
+FAIL S2 async seed 1 n 2: 4 stream calls, expected 8
+FAIL S2 sync seed 2 n 3: yielded 3 ids [2921, 2922, 2923]..., log [2921, 2922, 2923, 2924, 2925, 2926, 2927, 2928]...: repeats 0, missing 9, error None
+FAIL S2 sync seed 2 n 3: request cursors [2920, 2920, 2920, 2920], expected [2920, 2923, 2926, 2929]
+FAIL S2 sync seed 2 n 3: a reconnect came 1.055 s after the previous request (limit 0.4 s): [0.006, 0.586, 1.055]
+FAIL S2 sync seed 2 n 3: took 3.07 s
+FAIL S2 async seed 2 n 3: yielded 3 ids [2921, 2922, 2923]..., log [2921, 2922, 2923, 2924, 2925, 2926, 2927, 2928]...: repeats 0, missing 9, error None
+FAIL S2 async seed 2 n 3: request cursors [2920, 2920, 2920, 2920], expected [2920, 2923, 2926, 2929]
+FAIL S2 async seed 2 n 3: a reconnect came 1.049 s after the previous request (limit 0.4 s): [0.007, 0.584, 1.049]
+FAIL S2 async seed 2 n 3: took 3.06 s
+FAIL S2 sync seed 3 n 1: yielded 1 ids [7594]..., log [7594, 7596, 7597, 7598, 7599, 7602, 7603, 7605]...: repeats 0, missing 9, error None
+FAIL S2 sync seed 3 n 1: request cursors [7593, 7593, 7593, 7593], expected [7593, 7594, 7596, 7597, 7598, 7599, 7602, 7603, 7605, 7607]
+FAIL S2 sync seed 3 n 1: a reconnect came 1.199 s after the previous request (limit 0.4 s): [0.054, 0.511, 1.199]
+FAIL S2 sync seed 3 n 1: took 3.05 s
+FAIL S2 sync seed 3 n 1: 4 stream calls, expected 10
+FAIL S2 async seed 3 n 1: yielded 1 ids [7594]..., log [7594, 7596, 7597, 7598, 7599, 7602, 7603, 7605]...: repeats 0, missing 9, error None
+FAIL S2 async seed 3 n 1: request cursors [7593, 7593, 7593, 7593], expected [7593, 7594, 7596, 7597, 7598, 7599, 7602, 7603, 7605, 7607]
+FAIL S2 async seed 3 n 1: a reconnect came 1.104 s after the previous request (limit 0.4 s): [0.057, 0.544, 1.104]
+FAIL S2 async seed 3 n 1: took 3.07 s
+FAIL S2 async seed 3 n 1: 4 stream calls, expected 10
+FAIL S2 sync seed 4 n 2: yielded 2 ids [8267, 8268]..., log [8267, 8268, 8269, 8270, 8271, 8272, 8273, 8274]...: repeats 0, missing 10, error None
+FAIL S2 sync seed 4 n 2: request cursors [8266, 8266, 8266, 8266], expected [8266, 8268, 8270, 8272, 8274, 8276]
+FAIL S2 sync seed 4 n 2: a reconnect came 1.230 s after the previous request (limit 0.4 s): [0.017, 0.601, 1.23]
+FAIL S2 sync seed 4 n 2: took 3.07 s
+FAIL S2 sync seed 4 n 2: 4 stream calls, expected 6
+FAIL S2 async seed 4 n 2: yielded 2 ids [8267, 8268]..., log [8267, 8268, 8269, 8270, 8271, 8272, 8273, 8274]...: repeats 0, missing 10, error None
+FAIL S2 async seed 4 n 2: request cursors [8266, 8266, 8266, 8266], expected [8266, 8268, 8270, 8272, 8274, 8276]
+FAIL S2 async seed 4 n 2: a reconnect came 1.089 s after the previous request (limit 0.4 s): [0.016, 0.625, 1.089]
+FAIL S2 async seed 4 n 2: took 3.07 s
+FAIL S2 async seed 4 n 2: 4 stream calls, expected 6
+FAIL S2 sync seed 5 n 3: yielded 3 ids [4027, 4029, 4031]..., log [4027, 4029, 4031, 4033, 4035, 4036, 4039, 4042]...: repeats 0, missing 5, error None
+FAIL S2 sync seed 5 n 3: request cursors [4025, 4025, 4025, 4025], expected [4025, 4031, 4036]
+FAIL S2 sync seed 5 n 3: a reconnect came 1.122 s after the previous request (limit 0.4 s): [0.058, 0.596, 1.122]
+FAIL S2 sync seed 5 n 3: took 3.06 s
+FAIL S2 sync seed 5 n 3: 4 stream calls, expected 3
+FAIL S2 async seed 5 n 3: yielded 3 ids [4027, 4029, 4031]..., log [4027, 4029, 4031, 4033, 4035, 4036, 4039, 4042]...: repeats 0, missing 5, error None
+FAIL S2 async seed 5 n 3: request cursors [4025, 4025, 4025, 4025], expected [4025, 4031, 4036]
+FAIL S2 async seed 5 n 3: a reconnect came 1.153 s after the previous request (limit 0.4 s): [0.061, 0.648, 1.153]
+FAIL S2 async seed 5 n 3: took 3.08 s
+FAIL S2 async seed 5 n 3: 4 stream calls, expected 3
+FAIL S2 sync seed 6 n 1: yielded 1 ids [8401]..., log [8401, 8402, 8403, 8404, 8405, 8406, 8407, 8408]...: repeats 0, missing 11, error None
+FAIL S2 sync seed 6 n 1: request cursors [8400, 8400, 8400, 8400], expected [8400, 8401, 8402, 8403, 8404, 8405, 8406, 8407, 8408, 8409, 8410, 8411]
+FAIL S2 sync seed 6 n 1: a reconnect came 1.096 s after the previous request (limit 0.4 s): [0.012, 0.507, 1.096]
+FAIL S2 sync seed 6 n 1: took 3.06 s
+FAIL S2 sync seed 6 n 1: 4 stream calls, expected 12
+FAIL S2 async seed 6 n 1: yielded 1 ids [8401]..., log [8401, 8402, 8403, 8404, 8405, 8406, 8407, 8408]...: repeats 0, missing 11, error None
+FAIL S2 async seed 6 n 1: request cursors [8400, 8400, 8400, 8400], expected [8400, 8401, 8402, 8403, 8404, 8405, 8406, 8407, 8408, 8409, 8410, 8411]
+FAIL S2 async seed 6 n 1: a reconnect came 1.116 s after the previous request (limit 0.4 s): [0.023, 0.548, 1.116]
+FAIL S2 async seed 6 n 1: took 3.07 s
+FAIL S2 async seed 6 n 1: 4 stream calls, expected 12
+FAIL S2 sync seed 7 n 2: yielded 2 ids [4775, 4778]..., log [4775, 4778, 4779, 4782, 4783, 4784, 4786, 4789]...: repeats 0, missing 6, error None
+FAIL S2 sync seed 7 n 2: request cursors [4774, 4774, 4774, 4774], expected [4774, 4778, 4782, 4784]
+FAIL S2 sync seed 7 n 2: a reconnect came 1.254 s after the previous request (limit 0.4 s): [0.056, 0.566, 1.254]
+FAIL S2 sync seed 7 n 2: took 3.07 s
+FAIL S2 async seed 7 n 2: yielded 2 ids [4775, 4778]..., log [4775, 4778, 4779, 4782, 4783, 4784, 4786, 4789]...: repeats 0, missing 6, error None
+FAIL S2 async seed 7 n 2: request cursors [4774, 4774, 4774, 4774], expected [4774, 4778, 4782, 4784]
+FAIL S2 async seed 7 n 2: a reconnect came 1.072 s after the previous request (limit 0.4 s): [0.061, 0.57, 1.072]
+FAIL S2 async seed 7 n 2: took 3.07 s
+FAIL S2 sync seed 8 n 3: yielded 3 ids [8271, 8272, 8273]..., log [8271, 8272, 8273, 8274, 8275, 8276, 8277, 8278]...: repeats 0, missing 12, error None
+FAIL S2 sync seed 8 n 3: request cursors [8270, 8270, 8270, 8270], expected [8270, 8273, 8276, 8279, 8282]
+FAIL S2 sync seed 8 n 3: a reconnect came 1.122 s after the previous request (limit 0.4 s): [0.006, 0.651, 1.122]
+FAIL S2 sync seed 8 n 3: took 3.06 s
+FAIL S2 sync seed 8 n 3: 4 stream calls, expected 5
+FAIL S2 async seed 8 n 3: yielded 3 ids [8271, 8272, 8273]..., log [8271, 8272, 8273, 8274, 8275, 8276, 8277, 8278]...: repeats 0, missing 12, error None
+FAIL S2 async seed 8 n 3: request cursors [8270, 8270, 8270, 8270], expected [8270, 8273, 8276, 8279, 8282]
+FAIL S2 async seed 8 n 3: a reconnect came 1.233 s after the previous request (limit 0.4 s): [0.006, 0.578, 1.233]
+FAIL S2 async seed 8 n 3: took 3.06 s
+FAIL S2 async seed 8 n 3: 4 stream calls, expected 5
+FAIL S2 sync seed 9 n 1: yielded 1 ids [2331]..., log [2331, 2333, 2336, 2338, 2341, 2343, 2345, 2346]...: repeats 0, missing 12, error None
+FAIL S2 sync seed 9 n 1: request cursors [2329, 2329, 2329, 2329], expected [2329, 2331, 2333, 2336, 2338, 2341, 2343, 2345, 2346, 2347, 2350, 2352, 2354]
+FAIL S2 sync seed 9 n 1: a reconnect came 1.182 s after the previous request (limit 0.4 s): [0.057, 0.611, 1.182]
+FAIL S2 sync seed 9 n 1: took 3.05 s
+FAIL S2 sync seed 9 n 1: 4 stream calls, expected 13
+FAIL S2 async seed 9 n 1: yielded 1 ids [2331]..., log [2331, 2333, 2336, 2338, 2341, 2343, 2345, 2346]...: repeats 0, missing 12, error None
+FAIL S2 async seed 9 n 1: request cursors [2329, 2329, 2329, 2329], expected [2329, 2331, 2333, 2336, 2338, 2341, 2343, 2345, 2346, 2347, 2350, 2352, 2354]
+FAIL S2 async seed 9 n 1: a reconnect came 1.114 s after the previous request (limit 0.4 s): [0.053, 0.597, 1.114]
+FAIL S2 async seed 9 n 1: took 3.06 s
+FAIL S2 async seed 9 n 1: 4 stream calls, expected 13
+FAIL S2 sync seed 10 n 2: yielded 2 ids [8084, 8085]..., log [8084, 8085, 8086, 8087, 8088, 8089, 8090, 8091]...: repeats 0, missing 12, error None
+FAIL S2 sync seed 10 n 2: request cursors [8083, 8083, 8083, 8083], expected [8083, 8085, 8087, 8089, 8091, 8093, 8095]
+FAIL S2 sync seed 10 n 2: a reconnect came 1.064 s after the previous request (limit 0.4 s): [0.01, 0.592, 1.064]
+FAIL S2 sync seed 10 n 2: took 3.06 s
+FAIL S2 sync seed 10 n 2: 4 stream calls, expected 7
+FAIL S2 async seed 10 n 2: yielded 2 ids [8084, 8085]..., log [8084, 8085, 8086, 8087, 8088, 8089, 8090, 8091]...: repeats 0, missing 12, error None
+FAIL S2 async seed 10 n 2: request cursors [8083, 8083, 8083, 8083], expected [8083, 8085, 8087, 8089, 8091, 8093, 8095]
+FAIL S2 async seed 10 n 2: a reconnect came 1.030 s after the previous request (limit 0.4 s): [0.033, 0.577, 1.03]
+FAIL S2 async seed 10 n 2: took 3.06 s
+FAIL S2 async seed 10 n 2: 4 stream calls, expected 7
+FAIL S2 sync seed 11 n 3: yielded 3 ids [7324, 7325, 7326]..., log [7324, 7325, 7326, 7329, 7330, 7332, 7333, 7334]...: repeats 0, missing 7, error None
+FAIL S2 sync seed 11 n 3: request cursors [7322, 7322, 7322, 7322], expected [7322, 7326, 7332, 7336]
+FAIL S2 sync seed 11 n 3: a reconnect came 1.175 s after the previous request (limit 0.4 s): [0.068, 0.577, 1.175]
+FAIL S2 sync seed 11 n 3: took 3.06 s
+FAIL S2 async seed 11 n 3: yielded 3 ids [7324, 7325, 7326]..., log [7324, 7325, 7326, 7329, 7330, 7332, 7333, 7334]...: repeats 0, missing 7, error None
+FAIL S2 async seed 11 n 3: request cursors [7322, 7322, 7322, 7322], expected [7322, 7326, 7332, 7336]
+FAIL S2 async seed 11 n 3: a reconnect came 1.119 s after the previous request (limit 0.4 s): [0.057, 0.554, 1.119]
+FAIL S2 async seed 11 n 3: took 3.07 s
+FAIL S2 sync seed 12 n 1: yielded 1 ids [1376]..., log [1376, 1377, 1378, 1379, 1380, 1381, 1382, 1383]...: repeats 0, missing 12, error None
+FAIL S2 sync seed 12 n 1: request cursors [1375, 1375, 1375, 1375], expected [1375, 1376, 1377, 1378, 1379, 1380, 1381, 1382, 1383, 1384, 1385, 1386, 1387]
+FAIL S2 sync seed 12 n 1: a reconnect came 1.243 s after the previous request (limit 0.4 s): [0.017, 0.617, 1.243]
+FAIL S2 sync seed 12 n 1: took 3.07 s
+FAIL S2 sync seed 12 n 1: 4 stream calls, expected 13
+FAIL S2 async seed 12 n 1: yielded 1 ids [1376]..., log [1376, 1377, 1378, 1379, 1380, 1381, 1382, 1383]...: repeats 0, missing 12, error None
+FAIL S2 async seed 12 n 1: request cursors [1375, 1375, 1375, 1375], expected [1375, 1376, 1377, 1378, 1379, 1380, 1381, 1382, 1383, 1384, 1385, 1386, 1387]
+FAIL S2 async seed 12 n 1: a reconnect came 1.180 s after the previous request (limit 0.4 s): [0.015, 0.655, 1.18]
+FAIL S2 async seed 12 n 1: took 3.06 s
+FAIL S2 async seed 12 n 1: 4 stream calls, expected 13
+FAIL S2 sync seed 13 n 2: yielded 2 ids [4055, 4057]..., log [4055, 4057, 4059, 4062, 4065, 4068, 4071, 4074]...: repeats 0, missing 7, error None
+FAIL S2 sync seed 13 n 2: request cursors [4053, 4053, 4053, 4053], expected [4053, 4057, 4062, 4068, 4074]
+FAIL S2 sync seed 13 n 2: a reconnect came 1.169 s after the previous request (limit 0.4 s): [0.062, 0.64, 1.169]
+FAIL S2 sync seed 13 n 2: took 3.05 s
+FAIL S2 sync seed 13 n 2: 4 stream calls, expected 5
+FAIL S2 async seed 13 n 2: yielded 2 ids [4055, 4057]..., log [4055, 4057, 4059, 4062, 4065, 4068, 4071, 4074]...: repeats 0, missing 7, error None
+FAIL S2 async seed 13 n 2: request cursors [4053, 4053, 4053, 4053], expected [4053, 4057, 4062, 4068, 4074]
+FAIL S2 async seed 13 n 2: a reconnect came 1.077 s after the previous request (limit 0.4 s): [0.053, 0.608, 1.077]
+FAIL S2 async seed 13 n 2: took 3.05 s
+FAIL S2 async seed 13 n 2: 4 stream calls, expected 5
+FAIL S2 sync seed 14 n 3: yielded 3 ids [4851, 4852, 4853]..., log [4851, 4852, 4853, 4854, 4855, 4856, 4857, 4858]...: repeats 0, missing 10, error None
+FAIL S2 sync seed 14 n 3: request cursors [4850, 4850, 4850, 4850], expected [4850, 4853, 4856, 4859, 4862]
+FAIL S2 sync seed 14 n 3: a reconnect came 1.185 s after the previous request (limit 0.4 s): [0.003, 0.579, 1.185]
+FAIL S2 sync seed 14 n 3: took 3.06 s
+FAIL S2 sync seed 14 n 3: 4 stream calls, expected 5
+FAIL S2 async seed 14 n 3: yielded 3 ids [4851, 4852, 4853]..., log [4851, 4852, 4853, 4854, 4855, 4856, 4857, 4858]...: repeats 0, missing 10, error None
+FAIL S2 async seed 14 n 3: request cursors [4850, 4850, 4850, 4850], expected [4850, 4853, 4856, 4859, 4862]
+FAIL S2 async seed 14 n 3: a reconnect came 1.074 s after the previous request (limit 0.4 s): [0.009, 0.599, 1.074]
+FAIL S2 async seed 14 n 3: took 3.05 s
+FAIL S2 async seed 14 n 3: 4 stream calls, expected 5
+FAIL S2 sync seed 15 n 1: yielded 1 ids [1993]..., log [1993, 1994, 1997, 1998, 2000, 2001, 2002, 2005]...: repeats 0, missing 13, error None
+FAIL S2 sync seed 15 n 1: request cursors [1990, 1990, 1990, 1990], expected [1990, 1993, 1994, 1997, 1998, 2000, 2001, 2002, 2005, 2008, 2009, 2012, 2015, 2017]
+FAIL S2 sync seed 15 n 1: a reconnect came 1.108 s after the previous request (limit 0.4 s): [0.054, 0.508, 1.108]
+FAIL S2 sync seed 15 n 1: took 3.05 s
+FAIL S2 sync seed 15 n 1: 4 stream calls, expected 14
+FAIL S2 async seed 15 n 1: yielded 1 ids [1993]..., log [1993, 1994, 1997, 1998, 2000, 2001, 2002, 2005]...: repeats 0, missing 13, error None
+FAIL S2 async seed 15 n 1: request cursors [1990, 1990, 1990, 1990], expected [1990, 1993, 1994, 1997, 1998, 2000, 2001, 2002, 2005, 2008, 2009, 2012, 2015, 2017]
+FAIL S2 async seed 15 n 1: a reconnect came 1.076 s after the previous request (limit 0.4 s): [0.053, 0.55, 1.076]
+FAIL S2 async seed 15 n 1: took 3.05 s
+FAIL S2 async seed 15 n 1: 4 stream calls, expected 14
+FAIL S2 sync seed 16 n 2: yielded 2 ids [7007, 7008]..., log [7007, 7008, 7009, 7010, 7011, 7012, 7013, 7014]...: repeats 0, missing 9, error None
+FAIL S2 sync seed 16 n 2: request cursors [7006, 7006, 7006, 7006], expected [7006, 7008, 7010, 7012, 7014, 7016]
+FAIL S2 sync seed 16 n 2: a reconnect came 1.140 s after the previous request (limit 0.4 s): [0.005, 0.578, 1.14]
+FAIL S2 sync seed 16 n 2: took 3.06 s
+FAIL S2 sync seed 16 n 2: 4 stream calls, expected 6
+FAIL S2 async seed 16 n 2: yielded 2 ids [7007, 7008]..., log [7007, 7008, 7009, 7010, 7011, 7012, 7013, 7014]...: repeats 0, missing 9, error None
+FAIL S2 async seed 16 n 2: request cursors [7006, 7006, 7006, 7006], expected [7006, 7008, 7010, 7012, 7014, 7016]
+FAIL S2 async seed 16 n 2: a reconnect came 1.053 s after the previous request (limit 0.4 s): [0.004, 0.652, 1.053]
+FAIL S2 async seed 16 n 2: took 3.06 s
+FAIL S2 async seed 16 n 2: 4 stream calls, expected 6
+FAIL S2 sync seed 17 n 3: yielded 3 ids [4074, 4077, 4079]..., log [4074, 4077, 4079, 4081, 4084, 4085, 4088, 4090]...: repeats 0, missing 13, error None
+FAIL S2 sync seed 17 n 3: request cursors [4071, 4071, 4071, 4071], expected [4071, 4079, 4085, 4091, 4098, 4102]
+FAIL S2 sync seed 17 n 3: a reconnect came 1.105 s after the previous request (limit 0.4 s): [0.053, 0.562, 1.105]
+FAIL S2 sync seed 17 n 3: took 3.06 s
+FAIL S2 sync seed 17 n 3: 4 stream calls, expected 6
+FAIL S2 async seed 17 n 3: yielded 3 ids [4074, 4077, 4079]..., log [4074, 4077, 4079, 4081, 4084, 4085, 4088, 4090]...: repeats 0, missing 13, error None
+FAIL S2 async seed 17 n 3: request cursors [4071, 4071, 4071, 4071], expected [4071, 4079, 4085, 4091, 4098, 4102]
+FAIL S2 async seed 17 n 3: a reconnect came 1.165 s after the previous request (limit 0.4 s): [0.053, 0.604, 1.165]
+FAIL S2 async seed 17 n 3: took 3.05 s
+FAIL S2 async seed 17 n 3: 4 stream calls, expected 6
+FAIL S2 sync seed 18 n 1: yielded 1 ids [3415]..., log [3415, 3416, 3417, 3418, 3419, 3420, 3421, 3422]...: repeats 0, missing 7, error None
+FAIL S2 sync seed 18 n 1: request cursors [3414, 3414, 3414, 3414], expected [3414, 3415, 3416, 3417, 3418, 3419, 3420, 3421]
+FAIL S2 sync seed 18 n 1: a reconnect came 1.026 s after the previous request (limit 0.4 s): [0.003, 0.557, 1.026]
+FAIL S2 sync seed 18 n 1: took 3.06 s
+FAIL S2 sync seed 18 n 1: 4 stream calls, expected 8
+FAIL S2 async seed 18 n 1: yielded 1 ids [3415]..., log [3415, 3416, 3417, 3418, 3419, 3420, 3421, 3422]...: repeats 0, missing 7, error None
+FAIL S2 async seed 18 n 1: request cursors [3414, 3414, 3414, 3414], expected [3414, 3415, 3416, 3417, 3418, 3419, 3420, 3421]
+FAIL S2 async seed 18 n 1: a reconnect came 1.088 s after the previous request (limit 0.4 s): [0.005, 0.522, 1.088]
+FAIL S2 async seed 18 n 1: took 3.05 s
+FAIL S2 async seed 18 n 1: 4 stream calls, expected 8
+FAIL S2 sync seed 19 n 2: yielded 2 ids [6217, 6218]..., log [6217, 6218, 6221, 6222, 6224, 6227, 6229, 6232]...: repeats 0, missing 13, error None
+FAIL S2 sync seed 19 n 2: request cursors [6216, 6216, 6216, 6216], expected [6216, 6218, 6222, 6227, 6232, 6237, 6241, 6243]
+FAIL S2 sync seed 19 n 2: a reconnect came 1.090 s after the previous request (limit 0.4 s): [0.053, 0.556, 1.09]
+FAIL S2 sync seed 19 n 2: took 3.05 s
+FAIL S2 sync seed 19 n 2: 4 stream calls, expected 8
+FAIL S2 async seed 19 n 2: yielded 2 ids [6217, 6218]..., log [6217, 6218, 6221, 6222, 6224, 6227, 6229, 6232]...: repeats 0, missing 13, error None
+FAIL S2 async seed 19 n 2: request cursors [6216, 6216, 6216, 6216], expected [6216, 6218, 6222, 6227, 6232, 6237, 6241, 6243]
+FAIL S2 async seed 19 n 2: a reconnect came 1.102 s after the previous request (limit 0.4 s): [0.054, 0.593, 1.102]
+FAIL S2 async seed 19 n 2: took 3.05 s
+FAIL S2 async seed 19 n 2: 4 stream calls, expected 8
+S2: 40 runs, 40 failed
+== S3: idle cut (silence, then FIN or RST), 6 seeds ==
+FAIL S3 sync seed 0 n 2: yielded 2 ids [4694, 4695]..., log [4694, 4695, 4696, 4697, 4698, 4699, 4700, 4701]...: repeats 0, missing 12, error None
+FAIL S3 sync seed 0 n 2: request cursors [4693, 4693, 4693, 4693, 4693], expected [4693, 4695, 4697, 4699, 4701, 4703, 4705]
+FAIL S3 sync seed 0 n 2: a reconnect came 2.032 s after the previous request (limit 1.9 s): [1.506, 0.618, 1.22, 2.032]
+FAIL S3 sync seed 0 n 2: took 8.05 s
+FAIL S3 sync seed 0 n 2: 5 stream calls, expected 7
+FAIL S3 sync seed 1 n 2: yielded 2 ids [4837, 4838]..., log [4837, 4838, 4840, 4841, 4844, 4845, 4847, 4850]...: repeats 0, missing 14, error None
+FAIL S3 sync seed 1 n 2: request cursors [4836, 4836, 4836, 4836, 4836], expected [4836, 4838, 4841, 4845, 4850, 4853, 4857, 4861]
+FAIL S3 sync seed 1 n 2: a reconnect came 2.072 s after the previous request (limit 1.9 s): [1.554, 0.555, 1.108, 2.072]
+FAIL S3 sync seed 1 n 2: took 8.05 s
+FAIL S3 sync seed 1 n 2: 5 stream calls, expected 8
+FAIL S3 sync seed 2 n 2: yielded 2 ids [6073, 6074]..., log [6073, 6074, 6075, 6076, 6077, 6078, 6079, 6080]...: repeats 0, missing 7, error None
+FAIL S3 sync seed 2 n 2: request cursors [6072, 6072, 6072, 6072, 6072], expected [6072, 6074, 6076, 6078, 6080]
+FAIL S3 sync seed 2 n 2: a reconnect came 2.242 s after the previous request (limit 1.9 s): [1.503, 0.603, 1.145, 2.242]
+FAIL S3 sync seed 2 n 2: took 8.05 s
+FAIL S3 async seed 3 n 2: yielded 2 ids [7193, 7195]..., log [7193, 7195, 7196, 7197, 7198, 7201, 7202, 7204]...: repeats 0, missing 13, error None
+FAIL S3 async seed 3 n 2: request cursors [7192, 7192, 7192, 7192, 7192], expected [7192, 7195, 7197, 7201, 7204, 7209, 7213, 7217]
+FAIL S3 async seed 3 n 2: a reconnect came 2.367 s after the previous request (limit 1.9 s): [1.553, 0.584, 1.122, 2.367]
+FAIL S3 async seed 3 n 2: took 8.06 s
+FAIL S3 async seed 3 n 2: 5 stream calls, expected 8
+FAIL S3 async seed 4 n 2: yielded 2 ids [6389, 6390]..., log [6389, 6390, 6391, 6392, 6393, 6394, 6395, 6396]...: repeats 0, missing 11, error None
+FAIL S3 async seed 4 n 2: request cursors [6388, 6388, 6388, 6388, 6388], expected [6388, 6390, 6392, 6394, 6396, 6398, 6400]
+FAIL S3 async seed 4 n 2: a reconnect came 2.063 s after the previous request (limit 1.9 s): [1.504, 0.644, 1.231, 2.063]
+FAIL S3 async seed 4 n 2: took 8.05 s
+FAIL S3 async seed 4 n 2: 5 stream calls, expected 7
+FAIL S3 async seed 5 n 2: yielded 2 ids [2439, 2441]..., log [2439, 2441, 2443, 2445, 2447, 2448, 2451, 2454]...: repeats 0, missing 8, error None
+FAIL S3 async seed 5 n 2: request cursors [2437, 2437, 2437, 2437, 2437], expected [2437, 2441, 2445, 2448, 2454]
+FAIL S3 async seed 5 n 2: a reconnect came 2.252 s after the previous request (limit 1.9 s): [1.554, 0.582, 1.017, 2.252]
+FAIL S3 async seed 5 n 2: took 8.05 s
+S3: 6 runs, 6 failed
+load (15.1943359375, 14.9189453125, 11.333984375)
+798 failure(s)

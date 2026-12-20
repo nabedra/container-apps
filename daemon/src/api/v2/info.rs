@@ -26,13 +26,21 @@ pub async fn info(r: Req) -> ApiResult {
     })
 }
 
-/// `GET /v3/cluster/status`.
+/// How long the status waits to catch up with the leader before it answers with this voter's
+/// own view: the call must also answer while there is no leader.
+const CATCH_UP: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// `GET /v3/cluster/status`: what the leader has committed when it can be asked within
+/// [`CATCH_UP`] (a deploy answered by another controller is counted), else this voter's view.
 pub async fn cluster_status(r: Req) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
     let raft = cluster
         .raft
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    if raft.status_view().2 {
+        let _ = tokio::time::timeout(CATCH_UP, raft.read_barrier()).await;
+    }
     let (settings, counts) = state.cluster_overview()?;
     let (leader, membership, quorum_available) = raft.status_view();
     let mut voters: Vec<String> = membership.voters.iter().map(|v| v.to_string()).collect();

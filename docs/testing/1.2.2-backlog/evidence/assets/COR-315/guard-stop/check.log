@@ -1,0 +1,7 @@
+[    3.1s] handler job deployed
+[    3.1s] A: deploy the external app at 1Gi
+[   21.2s] PASS X1 before growth: volumes.get state available, size_bytes 1Gi, backing external, external_id set {'size_bytes': 1073741824, 'state': 'available', 'machine_id': '0000000000000001', 'backing': 'external', 'external_id': 'cor315-v-a4d0ea82c8ed00ca', 'message': None, 'request_id': None} df=1020702720
+[   56.6s] PASS X7 before growth 1: sha256 of f1 equals the expected value in pod, on machine and on device {"f1": {"expected": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65", "pod": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65", "machine": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2e75eb9c2f8161dc65", "device": "92535e5f4c51e88d630c220c2d5b60f102b5df7c1a570b2
+[   72.7s] PASS X2 redeploy at 1Gi: zero volume.* events in 15 s, volume and container unchanged events=0 revision 2->2
+[   72.7s] A: growth 1 -> 2Gi (answer held, backing untouched)
+C: has 42957918208 bytes free at A growth 1, below 44023414784: stopped

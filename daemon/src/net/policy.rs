@@ -144,6 +144,8 @@ fn render_startup(block: Ipv4Net, pod_cidr: Option<Ipv4Net>, bridge: &str) -> St
         .iter()
         .map(|rule| format!("{rule}\n"))
         .collect();
+    // No view yet, so no handler run: the whole link-local range is refused.
+    let link_local = link_local_rule(&format!("ip saddr {block} iifname \"{bridge}\" "), &[]);
     format!(
         "table inet {STARTUP_TABLE}\n\
          delete table inet {STARTUP_TABLE}\n\
@@ -152,6 +154,7 @@ fn render_startup(block: Ipv4Net, pod_cidr: Option<Ipv4Net>, bridge: &str) -> St
              chain input {{\n\
                  type filter hook input priority filter; policy accept;\n\
                  ip daddr {block} iifname != {{ \"{bridge}\", \"lo\" }} drop\n\
+                 {link_local}\n\
                  {ingress}\
              }}\n\
              chain forward {{\n\
@@ -252,6 +255,12 @@ pub(super) fn render_overlay_authorization(
 fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Option<String>) {
     let cidr = rules.pod_cidr.trunc();
     let block = rules.block.trunc();
+    let handlers: Vec<Ipv4Addr> = rules
+        .imds
+        .iter()
+        .copied()
+        .filter(|ip| block.contains(ip))
+        .collect();
     let mut out = String::new();
     if devices.is_some() {
         let _ = writeln!(
@@ -294,6 +303,9 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
             "\t\ttype filter hook input priority filter; policy accept;"
         );
         guard_ingress(&mut out, cidr, block, bridge, overlay);
+        // A link-local address the host holds itself (a local metadata proxy or agent).
+        let pods = format!("ip saddr {block} iifname \"{bridge}\" ");
+        let _ = writeln!(out, "\t\t{}", link_local_rule(&pods, &handlers));
         for rule in gateway_ingress(block, &format!("{{ \"{bridge}\", \"{overlay}\" }}")) {
             let _ = writeln!(out, "\t\t{rule}");
         }
@@ -322,7 +334,8 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
     let _ = writeln!(out, "\t\tct state established accept");
     let _ = writeln!(out, "\t\tip saddr != {block} ip daddr {block} jump inbound");
     let _ = writeln!(out, "\t\tip saddr != {block} accept");
-    imds_rule(&mut out, rules);
+    // Placed after the accept above, so it decides for this machine's pods only.
+    let _ = writeln!(out, "\t\t{}", link_local_rule("", &handlers));
     let _ = writeln!(out, "\t\tip daddr != {cidr} accept");
     // Only our own pods are decided here; drop anything else from a rule.
     allow_rules(
@@ -463,30 +476,25 @@ fn allow_rules(
 
 /// The instance metadata service.
 const IMDS: Ipv4Addr = Ipv4Addr::new(169, 254, 169, 254);
+/// The link-local range, where the metadata service and other services of the cloud or of
+/// the host answer.
+const LINK_LOCAL: &str = "169.254.0.0/16";
 
-/// (P8) Only handler runs reach the instance metadata service: from any other local pod a
-/// connection to it is refused. Placed after `ip saddr != {block} accept`, so it decides
-/// for this machine's pods only.
-fn imds_rule(out: &mut String, rules: &PolicySet) {
-    let block = rules.block.trunc();
-    let allowed: Vec<Ipv4Addr> = rules
-        .imds
-        .iter()
-        .copied()
-        .filter(|ip| block.contains(ip))
-        .collect();
-    if allowed.is_empty() {
-        let _ = writeln!(
-            out,
-            "\t\tip daddr {IMDS} reject with icmpx type admin-prohibited"
-        );
-    } else {
-        let _ = writeln!(
-            out,
-            "\t\tip daddr {IMDS} ip saddr != {} reject with icmpx type admin-prohibited",
-            set(&allowed)
-        );
+/// (P8) This machine's pods reach no address of the link-local range, whether the host
+/// routes it on (`forward`) or holds it itself (`input`): a connection is refused. The one
+/// exception is a handler run (`handlers`, the addresses of this machine's), which reaches
+/// the instance metadata service and no other address of the range. `pods` starts the rule
+/// with what selects this machine's pods in its chain.
+fn link_local_rule(pods: &str, handlers: &[Ipv4Addr]) -> String {
+    let refuse = "reject with icmpx type admin-prohibited";
+    if handlers.is_empty() {
+        return format!("{pods}ip daddr {LINK_LOCAL} {refuse}");
     }
+    let pairs: Vec<String> = handlers.iter().map(|ip| format!("{ip} . {IMDS}")).collect();
+    format!(
+        "{pods}ip daddr {LINK_LOCAL} ip saddr . ip daddr != {{ {} }} {refuse}",
+        pairs.join(", ")
+    )
 }
 
 /// The ingress proxy (Caddy, on the host network) listens on 80/tcp, 443/tcp and 443/udp of
@@ -522,4 +530,51 @@ fn guard_ingress(out: &mut String, cidr: Ipv4Net, block: Ipv4Net, bridge: &str, 
         out,
         "\t\tip daddr {block} iifname != {{ \"{bridge}\", \"{overlay}\", \"lo\" }} ct state != {{ established, related }} drop"
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// (P8) The link-local range is refused to this machine's pods in `input` and in
+    /// `forward`; a handler run of this machine is excepted for the metadata address only.
+    #[test]
+    fn link_local_is_refused_but_the_metadata_address_to_handler_runs() {
+        let mut rules = PolicySet {
+            pod_cidr: "100.64.0.0/10".parse().unwrap(),
+            block: "100.64.1.0/24".parse().unwrap(),
+            allow: vec![],
+            imds: vec![],
+            inbound: vec![],
+            established: vec![],
+            known: vec![],
+        };
+        let lines = |rules: &PolicySet| -> Vec<String> {
+            let (text, _) = render_linux(rules, "nca0", "nca-wg");
+            text.lines()
+                .map(str::trim)
+                .filter(|l| l.contains("169.254."))
+                .map(String::from)
+                .collect()
+        };
+        let input = "ip saddr 100.64.1.0/24 iifname \"nca0\" ip daddr 169.254.0.0/16";
+        let refuse = "reject with icmpx type admin-prohibited";
+        assert_eq!(
+            lines(&rules),
+            [
+                format!("{input} {refuse}"),
+                format!("ip daddr 169.254.0.0/16 {refuse}"),
+            ]
+        );
+        // A handler run here and one of another machine's block, which is not excepted.
+        rules.imds = vec![Ipv4Addr::new(100, 64, 1, 7), Ipv4Addr::new(100, 64, 2, 7)];
+        let except = "ip saddr . ip daddr != { 100.64.1.7 . 169.254.169.254 }";
+        assert_eq!(
+            lines(&rules),
+            [
+                format!("{input} {except} {refuse}"),
+                format!("ip daddr 169.254.0.0/16 {except} {refuse}"),
+            ]
+        );
+    }
 }

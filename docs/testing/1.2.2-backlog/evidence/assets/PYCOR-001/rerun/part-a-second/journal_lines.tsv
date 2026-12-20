@@ -1,0 +1,25 @@
+entry	machine	audit	line
+m1	m1	False	## the journal of the window held 13018 lines; the lines below are those that are not debug lines, and the forwarded-write lines
+m1	m1	True	2026-12-20T13:05:18.480515+00:00 m1 nca[515]: 2026-12-20T13:05:18.480310Z  INFO nca::audit: audit action="secret.set" subject="secret/p001a-m1-sec" actor="token/d79b41a072df" outcome="ok" request_id="req_8e790e612bfd41948fd82b02e84c5ed2"
+m1	m1	True	2026-12-20T13:05:21.935251+00:00 m1 nca[515]: 2026-12-20T13:05:21.935001Z  INFO nca::audit: audit action="secret.removed" subject="secret/p001a-m1-sec" actor="token/d79b41a072df" outcome="ok" request_id="req_f81c4cc9522b4bfeb47ee21adb347683"
+m1	m2	False	## the journal of the window held 10553 lines; the lines below are those that are not debug lines, and the forwarded-write lines
+m1	m4	False	## the journal of the window held 10457 lines; the lines below are those that are not debug lines, and the forwarded-write lines
+m1	m4	False	2026-12-20T13:05:16.815070+00:00 m4 nca[511]: 2026-12-20T13:05:16.814964Z  INFO nabedra_container_apps::auth::admin_cert: issued the admin certificate machine=0000000000000004 names=[]
+m2	m1	False	## the journal of the window held 12320 lines; the lines below are those that are not debug lines, and the forwarded-write lines
+m2	m1	True	2026-12-20T13:05:21.935251+00:00 m1 nca[515]: 2026-12-20T13:05:21.935001Z  INFO nca::audit: audit action="secret.removed" subject="secret/p001a-m1-sec" actor="token/d79b41a072df" outcome="ok" request_id="req_f81c4cc9522b4bfeb47ee21adb347683"
+m2	m1	False	2026-12-20T13:05:24.614625+00:00 m1 nca[515]: 2026-12-20T13:05:24.614618Z DEBUG nabedra_container_apps::raft: committed a write another controller forwarded index=52
+m2	m1	False	2026-12-20T13:05:26.292323+00:00 m1 nca[515]: 2026-12-20T13:05:26.291932Z DEBUG nabedra_container_apps::raft: committed a write another controller forwarded index=53
+m2	m1	False	2026-12-20T13:05:27.924537+00:00 m1 nca[515]: 2026-12-20T13:05:27.924170Z DEBUG nabedra_container_apps::raft: committed a write another controller forwarded index=54
+m2	m1	True	2026-12-20T13:05:28.780909+00:00 m1 nca[515]: 2026-12-20T13:05:28.780785Z  INFO nca::audit: audit action="secret.removed" subject="secret/p001a-m2-sec" actor="token/d79b41a072df" outcome="ok" request_id="req_036612e9157e41efb677a7c6e850f3f0"
+m2	m2	False	## the journal of the window held 9846 lines; the lines below are those that are not debug lines, and the forwarded-write lines
+m2	m2	True	2026-12-20T13:05:26.296196+00:00 m2 nca[519]: 2026-12-20T13:05:26.296073Z  INFO nca::audit: audit action="secret.set" subject="secret/p001a-m2-sec" actor="token/d79b41a072df" outcome="ok" request_id="req_52ae7e86dd934612a91f150d4066e8f1"
+m2	m4	False	## the journal of the window held 9794 lines; the lines below are those that are not debug lines, and the forwarded-write lines
+m4	m1	False	## the journal of the window held 11271 lines; the lines below are those that are not debug lines, and the forwarded-write lines
+m4	m1	True	2026-12-20T13:05:28.780909+00:00 m1 nca[515]: 2026-12-20T13:05:28.780785Z  INFO nca::audit: audit action="secret.removed" subject="secret/p001a-m2-sec" actor="token/d79b41a072df" outcome="ok" request_id="req_036612e9157e41efb677a7c6e850f3f0"
+m4	m1	False	2026-12-20T13:05:31.275885+00:00 m1 nca[515]: 2026-12-20T13:05:31.275716Z DEBUG nabedra_container_apps::raft: committed a write another controller forwarded index=56
+m4	m1	False	2026-12-20T13:05:32.955365+00:00 m1 nca[515]: 2026-12-20T13:05:32.955277Z DEBUG nabedra_container_apps::raft: committed a write another controller forwarded index=57
+m4	m1	False	2026-12-20T13:05:34.588329+00:00 m1 nca[515]: 2026-12-20T13:05:34.588263Z DEBUG nabedra_container_apps::raft: committed a write another controller forwarded index=58
+m4	m1	True	2026-12-20T13:05:35.449592+00:00 m1 nca[515]: 2026-12-20T13:05:35.449268Z  INFO nca::audit: audit action="secret.removed" subject="secret/p001a-m4-sec" actor="token/d79b41a072df" outcome="ok" request_id="req_77e027de0e2043b8be80a4c5910c142f"
+m4	m2	False	## the journal of the window held 9033 lines; the lines below are those that are not debug lines, and the forwarded-write lines
+m4	m4	False	## the journal of the window held 8772 lines; the lines below are those that are not debug lines, and the forwarded-write lines
+m4	m4	True	2026-12-20T13:05:32.955808+00:00 m4 nca[511]: 2026-12-20T13:05:32.955733Z  INFO nca::audit: audit action="secret.set" subject="secret/p001a-m4-sec" actor="token/d79b41a072df" outcome="ok" request_id="req_7ce2834f01a34498a160cb837b0986bd"
