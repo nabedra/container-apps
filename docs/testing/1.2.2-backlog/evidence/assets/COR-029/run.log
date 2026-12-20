@@ -1,0 +1,451 @@
+commit 9aabdecf6a790fb0301b028d7ec931bb857ee0e4  python Python 3.14.4
+mode product binary /home/dev/nca123/rel/nca-2b0f1eaa sha256 98e439d5fe407ab1ff86601393a2950e15592c3be87720990f9f1871f9dfa983
+sdk tree sha256 3cf3d8cbd0af675e1aa13f5293b23e62e79e107eb046dab2182d8daceb93752b
+uptime  16:33:27 up 17:16,  1 user,  load average: 11.69, 9.91, 6.07
+COR-029 check; tag c29, seeds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]; python 3.14.4; uptime: 16:33:27 up 17:16,  1 user,  load average: 11.69, 9.91, 6.07
+ok   cluster: 3 voters ['0000000000000001', '0000000000000002', '0000000000000004'], quorum True, 4 machines, leader 0000000000000001
+== seed 1: app c29-s01, controllers ['m1', 'm4', 'm1', 'm2', 'm1']; load 13.16 10.25 6.20
+ok   seed 1 cluster: 3 voters, quorum True, leader m1
+ok   seed 1 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 1 fixture: the preview of D1 commits nothing (revision 26 -> 26)
+     call 1 via m1: created revision 27 (before 26) in 63 ms, deployment pending, history [27]; load 13.16 10.25 6.20
+     call 2 via m4: updated revision 28 (before 27) in 58 ms, deployment pending, history [28, 27]; load 13.16 10.25 6.20
+     call 3 via m1: updated revision 29 (before 28) in 104 ms, deployment pending, history [29, 28, 27]; load 13.16 10.25 6.20
+     call 4 via m2: updated revision 30 (before 29) in 119 ms, deployment pending, history [30, 29, 28, 27]; load 13.16 10.25 6.20
+     call 5 via m1: updated revision 31 (before 30) in 167 ms, deployment pending, history [31, 30, 29, 28, 27]; load 13.16 10.25 6.20
+ok   seed 1 E3 the 5 returned revisions [27, 28, 29, 30, 31] are consecutive, the first one above 26, each one above the one read before the call
+ok   seed 1 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 1 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 1 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 1 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 1 E9 every call returned in under 5 s: [0.0629, 0.0584, 0.1038, 0.1188, 0.167]
+ok   seed 1 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 1 E11 after each call apps.list holds the app with the declared values
+ok   seed 1 E8 history keeps the secret reference and never the value
+ok   seed 1 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 1 E10b the app is ready 12.94 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 1 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [31, 31, 31])
+ok   seed 1 E12 other apps, their histories, jobs and old events untouched
+== seed 2: app c29-s02, controllers ['m1', 'm1', 'm1', 'm2', 'm1']; load 17.69 11.41 6.64
+ok   seed 2 cluster: 3 voters, quorum True, leader m1
+ok   seed 2 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 2 fixture: the preview of D1 commits nothing (revision 32 -> 32)
+     call 1 via m1: created revision 33 (before 32) in 290 ms, deployment pending, history [33]; load 17.69 11.41 6.64
+     call 2 via m1: updated revision 34 (before 33) in 90 ms, deployment pending, history [34, 33]; load 17.69 11.41 6.64
+     call 3 via m1: updated revision 35 (before 34) in 334 ms, deployment pending, history [35, 34, 33]; load 19.00 11.78 6.79
+     call 4 via m2: updated revision 36 (before 35) in 241 ms, deployment pending, history [36, 35, 34, 33]; load 19.00 11.78 6.79
+     call 5 via m1: updated revision 37 (before 36) in 137 ms, deployment pending, history [37, 36, 35, 34, 33]; load 19.00 11.78 6.79
+ok   seed 2 E3 the 5 returned revisions [33, 34, 35, 36, 37] are consecutive, the first one above 32, each one above the one read before the call
+ok   seed 2 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 2 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 2 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 2 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 2 E9 every call returned in under 5 s: [0.2896, 0.0899, 0.3335, 0.241, 0.1375]
+ok   seed 2 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 2 E11 after each call apps.list holds the app with the declared values
+ok   seed 2 E8 history keeps the secret reference and never the value
+ok   seed 2 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 2 E10b the app is ready 11.79 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 2 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [37, 37, 37])
+ok   seed 2 E12 other apps, their histories, jobs and old events untouched
+== seed 3: app c29-s03, controllers ['m1', 'm4', 'm4', 'm1', 'm2']; load 17.86 11.90 6.91
+ok   seed 3 cluster: 3 voters, quorum True, leader m1
+ok   seed 3 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 3 fixture: the preview of D1 commits nothing (revision 38 -> 38)
+     call 1 via m1: created revision 39 (before 38) in 34 ms, deployment pending, history [39]; load 17.86 11.90 6.91
+     call 2 via m4: updated revision 40 (before 39) in 53 ms, deployment pending, history [40, 39]; load 17.86 11.90 6.91
+     call 3 via m4: updated revision 41 (before 40) in 104 ms, deployment pending, history [41, 40, 39]; load 17.86 11.90 6.91
+     call 4 via m1: updated revision 42 (before 41) in 103 ms, deployment pending, history [42, 41, 40, 39]; load 17.86 11.90 6.91
+     call 5 via m2: updated revision 43 (before 42) in 143 ms, deployment pending, history [43, 42, 41, 40, 39]; load 17.86 11.90 6.91
+ok   seed 3 E3 the 5 returned revisions [39, 40, 41, 42, 43] are consecutive, the first one above 38, each one above the one read before the call
+ok   seed 3 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 3 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 3 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 3 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 3 E9 every call returned in under 5 s: [0.0337, 0.0531, 0.1038, 0.1031, 0.1434]
+ok   seed 3 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 3 E11 after each call apps.list holds the app with the declared values
+ok   seed 3 E8 history keeps the secret reference and never the value
+ok   seed 3 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 3 E10b the app is ready 10.85 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 3 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [43, 43, 43])
+ok   seed 3 E12 other apps, their histories, jobs and old events untouched
+== seed 4: app c29-s04, controllers ['m1', 'm2', 'm1', 'm4', 'm2']; load 18.96 12.33 7.10
+ok   seed 4 cluster: 3 voters, quorum True, leader m1
+ok   seed 4 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 4 fixture: the preview of D1 commits nothing (revision 44 -> 44)
+     call 1 via m1: created revision 45 (before 44) in 68 ms, deployment pending, history [45]; load 18.96 12.33 7.10
+     call 2 via m2: updated revision 46 (before 45) in 40 ms, deployment pending, history [46, 45]; load 18.96 12.33 7.10
+     call 3 via m1: updated revision 47 (before 46) in 44 ms, deployment pending, history [47, 46, 45]; load 18.96 12.33 7.10
+     call 4 via m4: updated revision 48 (before 47) in 67 ms, deployment pending, history [48, 47, 46, 45]; load 20.64 12.79 7.28
+     call 5 via m2: updated revision 49 (before 48) in 111 ms, deployment pending, history [49, 48, 47, 46, 45]; load 20.64 12.79 7.28
+ok   seed 4 E3 the 5 returned revisions [45, 46, 47, 48, 49] are consecutive, the first one above 44, each one above the one read before the call
+ok   seed 4 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 4 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 4 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 4 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 4 E9 every call returned in under 5 s: [0.0677, 0.0403, 0.0441, 0.0674, 0.1107]
+ok   seed 4 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 4 E11 after each call apps.list holds the app with the declared values
+ok   seed 4 E8 history keeps the secret reference and never the value
+ok   seed 4 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 4 E10b the app is ready 14.58 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 4 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [49, 49, 49])
+ok   seed 4 E12 other apps, their histories, jobs and old events untouched
+== seed 5: app c29-s05, controllers ['m4', 'm2', 'm4', 'm2', 'm4']; load 20.77 13.21 7.51
+ok   seed 5 cluster: 3 voters, quorum True, leader m1
+ok   seed 5 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 5 fixture: the preview of D1 commits nothing (revision 50 -> 50)
+     call 1 via m4: created revision 51 (before 50) in 1533 ms, deployment pending, history [51]; load 20.77 13.21 7.51
+     call 2 via m2: updated revision 52 (before 51) in 44 ms, deployment pending, history [52, 51]; load 20.77 13.21 7.51
+     call 3 via m4: updated revision 53 (before 52) in 24 ms, deployment pending, history [53, 52, 51]; load 20.77 13.21 7.51
+     call 4 via m2: updated revision 54 (before 53) in 23 ms, deployment pending, history [54, 53, 52, 51]; load 20.77 13.21 7.51
+     call 5 via m4: updated revision 55 (before 54) in 22 ms, deployment pending, history [55, 54, 53, 52, 51]; load 20.77 13.21 7.51
+ok   seed 5 E3 the 5 returned revisions [51, 52, 53, 54, 55] are consecutive, the first one above 50, each one above the one read before the call
+ok   seed 5 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 5 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 5 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 5 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 5 E9 every call returned in under 5 s: [1.5332, 0.0438, 0.024, 0.0231, 0.0219]
+ok   seed 5 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 5 E11 after each call apps.list holds the app with the declared values
+ok   seed 5 E8 history keeps the secret reference and never the value
+ok   seed 5 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 5 E10b the app is ready 12.46 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 5 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [55, 55, 55])
+ok   seed 5 E12 other apps, their histories, jobs and old events untouched
+== seed 6: app c29-s06, controllers ['m4', 'm1', 'm2', 'm2', 'm1']; load 18.44 13.07 7.55
+ok   seed 6 cluster: 3 voters, quorum True, leader m1
+ok   seed 6 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 6 fixture: the preview of D1 commits nothing (revision 56 -> 56)
+     call 1 via m4: created revision 57 (before 56) in 42 ms, deployment pending, history [57]; load 18.44 13.07 7.55
+     call 2 via m1: updated revision 58 (before 57) in 174 ms, deployment pending, history [58, 57]; load 18.44 13.07 7.55
+     call 3 via m2: updated revision 59 (before 58) in 38 ms, deployment pending, history [59, 58, 57]; load 18.44 13.07 7.55
+     call 4 via m2: updated revision 60 (before 59) in 191 ms, deployment pending, history [60, 59, 58, 57]; load 18.44 13.07 7.55
+     call 5 via m1: updated revision 61 (before 60) in 82 ms, deployment pending, history [61, 60, 59, 58, 57]; load 18.44 13.07 7.55
+ok   seed 6 E3 the 5 returned revisions [57, 58, 59, 60, 61] are consecutive, the first one above 56, each one above the one read before the call
+ok   seed 6 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 6 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 6 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 6 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 6 E9 every call returned in under 5 s: [0.042, 0.1741, 0.0384, 0.1906, 0.0818]
+ok   seed 6 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 6 E11 after each call apps.list holds the app with the declared values
+ok   seed 6 E8 history keeps the secret reference and never the value
+ok   seed 6 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 6 E10b the app is ready 9.17 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 6 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [61, 61, 61])
+ok   seed 6 E12 other apps, their histories, jobs and old events untouched
+== seed 7: app c29-s07, controllers ['m2', 'm1', 'm2', 'm4', 'm1']; load 16.92 12.92 7.56
+ok   seed 7 cluster: 3 voters, quorum True, leader m1
+ok   seed 7 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 7 fixture: the preview of D1 commits nothing (revision 62 -> 62)
+     call 1 via m2: created revision 63 (before 62) in 1842 ms, deployment pending, history [63]; load 18.85 13.39 7.74
+     call 2 via m1: updated revision 64 (before 63) in 817 ms, deployment pending, history [64, 63]; load 18.85 13.39 7.74
+     call 3 via m2: updated revision 65 (before 64) in 1909 ms, deployment pending, history [65, 64, 63]; load 20.94 13.91 7.94
+     call 4 via m4: updated revision 66 (before 65) in 2104 ms, deployment pending, history [66, 65, 64, 63]; load 22.07 14.26 8.09
+     call 5 via m1: updated revision 67 (before 66) in 108 ms, deployment pending, history [67, 66, 65, 64, 63]; load 22.07 14.26 8.09
+ok   seed 7 E3 the 5 returned revisions [63, 64, 65, 66, 67] are consecutive, the first one above 62, each one above the one read before the call
+ok   seed 7 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 7 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 7 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 7 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 7 E9 every call returned in under 5 s: [1.8421, 0.8171, 1.9089, 2.1036, 0.1079]
+ok   seed 7 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 7 E11 after each call apps.list holds the app with the declared values
+ok   seed 7 E8 history keeps the secret reference and never the value
+ok   seed 7 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 7 E10b the app is ready 16.68 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 7 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [67, 67, 67])
+ok   seed 7 E12 other apps, their histories, jobs and old events untouched
+== seed 8: app c29-s08, controllers ['m1', 'm2', 'm2', 'm1', 'm1']; load 27.02 15.86 8.74
+ok   seed 8 cluster: 3 voters, quorum True, leader m1
+ok   seed 8 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 8 fixture: the preview of D1 commits nothing (revision 68 -> 68)
+     call 1 via m1: created revision 69 (before 68) in 45 ms, deployment pending, history [69]; load 27.02 15.86 8.74
+     call 2 via m2: updated revision 70 (before 69) in 35 ms, deployment pending, history [70, 69]; load 27.02 15.86 8.74
+     call 3 via m2: updated revision 71 (before 70) in 33 ms, deployment pending, history [71, 70, 69]; load 27.02 15.86 8.74
+     call 4 via m1: updated revision 72 (before 71) in 44 ms, deployment pending, history [72, 71, 70, 69]; load 27.02 15.86 8.74
+     call 5 via m1: updated revision 73 (before 72) in 163 ms, deployment pending, history [73, 72, 71, 70, 69]; load 26.61 15.96 8.81
+ok   seed 8 E3 the 5 returned revisions [69, 70, 71, 72, 73] are consecutive, the first one above 68, each one above the one read before the call
+ok   seed 8 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 8 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 8 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 8 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 8 E9 every call returned in under 5 s: [0.0446, 0.0352, 0.0325, 0.0444, 0.1632]
+ok   seed 8 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 8 E11 after each call apps.list holds the app with the declared values
+ok   seed 8 E8 history keeps the secret reference and never the value
+ok   seed 8 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 8 E10b the app is ready 15.77 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 8 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [73, 73, 73])
+ok   seed 8 E12 other apps, their histories, jobs and old events untouched
+== seed 9: app c29-s09, controllers ['m2', 'm4', 'm2', 'm2', 'm1']; load 26.16 16.37 9.06
+ok   seed 9 cluster: 3 voters, quorum True, leader m1
+ok   seed 9 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 9 fixture: the preview of D1 commits nothing (revision 74 -> 74)
+     call 1 via m2: created revision 75 (before 74) in 128 ms, deployment pending, history [75]; load 26.16 16.37 9.06
+     call 2 via m4: updated revision 76 (before 75) in 79 ms, deployment pending, history [76, 75]; load 26.16 16.37 9.06
+     call 3 via m2: updated revision 77 (before 76) in 453 ms, deployment pending, history [77, 76, 75]; load 26.16 16.37 9.06
+     call 4 via m2: updated revision 78 (before 77) in 112 ms, deployment pending, history [78, 77, 76, 75]; load 26.16 16.37 9.06
+     call 5 via m1: updated revision 79 (before 78) in 157 ms, deployment pending, history [79, 78, 77, 76, 75]; load 26.16 16.37 9.06
+ok   seed 9 E3 the 5 returned revisions [75, 76, 77, 78, 79] are consecutive, the first one above 74, each one above the one read before the call
+ok   seed 9 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 9 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 9 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 9 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 9 E9 every call returned in under 5 s: [0.1279, 0.0793, 0.4535, 0.112, 0.1566]
+ok   seed 9 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 9 E11 after each call apps.list holds the app with the declared values
+ok   seed 9 E8 history keeps the secret reference and never the value
+ok   seed 9 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 9 E10b the app is ready 14.10 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 9 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [79, 79, 79])
+ok   seed 9 E12 other apps, their histories, jobs and old events untouched
+== seed 10: app c29-s10, controllers ['m4', 'm1', 'm2', 'm2', 'm4']; load 31.74 18.11 9.75
+ok   seed 10 cluster: 3 voters, quorum True, leader m1
+ok   seed 10 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 10 fixture: the preview of D1 commits nothing (revision 80 -> 80)
+     call 1 via m4: created revision 81 (before 80) in 121 ms, deployment pending, history [81]; load 31.76 18.34 9.87
+     call 2 via m1: updated revision 82 (before 81) in 82 ms, deployment pending, history [82, 81]; load 31.76 18.34 9.87
+     call 3 via m2: updated revision 83 (before 82) in 677 ms, deployment pending, history [83, 82, 81]; load 31.76 18.34 9.87
+     call 4 via m2: updated revision 84 (before 83) in 68 ms, deployment pending, history [84, 83, 82, 81]; load 31.76 18.34 9.87
+     call 5 via m4: updated revision 85 (before 84) in 74 ms, deployment pending, history [85, 84, 83, 82, 81]; load 31.76 18.34 9.87
+ok   seed 10 E3 the 5 returned revisions [81, 82, 83, 84, 85] are consecutive, the first one above 80, each one above the one read before the call
+ok   seed 10 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 10 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 10 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 10 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 10 E9 every call returned in under 5 s: [0.1215, 0.0817, 0.6768, 0.068, 0.0738]
+ok   seed 10 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 10 E11 after each call apps.list holds the app with the declared values
+ok   seed 10 E8 history keeps the secret reference and never the value
+ok   seed 10 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 10 E10b the app is ready 11.44 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 10 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [85, 85, 85])
+ok   seed 10 E12 other apps, their histories, jobs and old events untouched
+== seed 11: app c29-s11, controllers ['m2', 'm4', 'm2', 'm2', 'm4']; load 33.24 19.09 10.21
+ok   seed 11 cluster: 3 voters, quorum True, leader m1
+ok   seed 11 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 11 fixture: the preview of D1 commits nothing (revision 86 -> 86)
+     call 1 via m2: created revision 87 (before 86) in 109 ms, deployment pending, history [87]; load 35.14 19.72 10.46
+     call 2 via m4: updated revision 88 (before 87) in 363 ms, deployment pending, history [88, 87]; load 35.14 19.72 10.46
+     call 3 via m2: updated revision 89 (before 88) in 100 ms, deployment pending, history [89, 88, 87]; load 35.14 19.72 10.46
+     call 4 via m2: updated revision 90 (before 89) in 646 ms, deployment pending, history [90, 89, 88, 87]; load 35.14 19.72 10.46
+     call 5 via m4: updated revision 91 (before 90) in 94 ms, deployment pending, history [91, 90, 89, 88, 87]; load 35.14 19.72 10.46
+ok   seed 11 E3 the 5 returned revisions [87, 88, 89, 90, 91] are consecutive, the first one above 86, each one above the one read before the call
+ok   seed 11 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 11 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 11 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 11 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 11 E9 every call returned in under 5 s: [0.1085, 0.3628, 0.1, 0.6461, 0.094]
+ok   seed 11 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 11 E11 after each call apps.list holds the app with the declared values
+ok   seed 11 E8 history keeps the secret reference and never the value
+ok   seed 11 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 11 E10b the app is ready 11.88 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 11 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [91, 91, 91])
+ok   seed 11 E12 other apps, their histories, jobs and old events untouched
+== seed 12: app c29-s12, controllers ['m2', 'm2', 'm4', 'm4', 'm4']; load 32.77 19.96 10.69
+ok   seed 12 cluster: 3 voters, quorum True, leader m1
+ok   seed 12 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 12 fixture: the preview of D1 commits nothing (revision 92 -> 92)
+     call 1 via m2: created revision 93 (before 92) in 148 ms, deployment pending, history [93]; load 32.77 19.96 10.69
+     call 2 via m2: updated revision 94 (before 93) in 65 ms, deployment pending, history [94, 93]; load 32.77 19.96 10.69
+     call 3 via m4: updated revision 95 (before 94) in 33 ms, deployment pending, history [95, 94, 93]; load 32.77 19.96 10.69
+     call 4 via m4: updated revision 96 (before 95) in 83 ms, deployment pending, history [96, 95, 94, 93]; load 32.77 19.96 10.69
+     call 5 via m4: updated revision 97 (before 96) in 85 ms, deployment pending, history [97, 96, 95, 94, 93]; load 32.77 19.96 10.69
+ok   seed 12 E3 the 5 returned revisions [93, 94, 95, 96, 97] are consecutive, the first one above 92, each one above the one read before the call
+ok   seed 12 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 12 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 12 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 12 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 12 E9 every call returned in under 5 s: [0.1482, 0.0651, 0.0328, 0.0831, 0.0851]
+ok   seed 12 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 12 E11 after each call apps.list holds the app with the declared values
+ok   seed 12 E8 history keeps the secret reference and never the value
+ok   seed 12 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 12 E10b the app is ready 10.43 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 12 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [97, 97, 97])
+ok   seed 12 E12 other apps, their histories, jobs and old events untouched
+== seed 13: app c29-s13, controllers ['m2', 'm2', 'm4', 'm4', 'm1']; load 33.78 20.58 10.99
+ok   seed 13 cluster: 3 voters, quorum True, leader m1
+ok   seed 13 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 13 fixture: the preview of D1 commits nothing (revision 98 -> 98)
+     call 1 via m2: created revision 99 (before 98) in 101 ms, deployment pending, history [99]; load 33.78 20.58 10.99
+     call 2 via m2: updated revision 100 (before 99) in 90 ms, deployment pending, history [100, 99]; load 33.78 20.58 10.99
+     call 3 via m4: updated revision 101 (before 100) in 848 ms, deployment pending, history [101, 100, 99]; load 33.40 20.72 11.08
+     call 4 via m4: updated revision 102 (before 101) in 123 ms, deployment pending, history [102, 101, 100, 99]; load 33.40 20.72 11.08
+     call 5 via m1: updated revision 103 (before 102) in 202 ms, deployment pending, history [103, 102, 101, 100, 99]; load 33.40 20.72 11.08
+ok   seed 13 E3 the 5 returned revisions [99, 100, 101, 102, 103] are consecutive, the first one above 98, each one above the one read before the call
+ok   seed 13 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 13 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 13 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 13 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 13 E9 every call returned in under 5 s: [0.1009, 0.0904, 0.8477, 0.1228, 0.2016]
+ok   seed 13 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 13 E11 after each call apps.list holds the app with the declared values
+ok   seed 13 E8 history keeps the secret reference and never the value
+ok   seed 13 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 13 E10b the app is ready 12.14 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 13 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [103, 103, 103])
+ok   seed 13 E12 other apps, their histories, jobs and old events untouched
+== seed 14: app c29-s14, controllers ['m1', 'm4', 'm4', 'm4', 'm4']; load 31.36 20.70 11.18
+ok   seed 14 cluster: 3 voters, quorum True, leader m1
+ok   seed 14 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 14 fixture: the preview of D1 commits nothing (revision 104 -> 104)
+     call 1 via m1: created revision 105 (before 104) in 1129 ms, deployment pending, history [105]; load 33.65 21.35 11.44
+     call 2 via m4: updated revision 106 (before 105) in 498 ms, deployment pending, history [106, 105]; load 33.65 21.35 11.44
+     call 3 via m4: updated revision 107 (before 106) in 350 ms, deployment pending, history [107, 106, 105]; load 34.96 21.83 11.65
+     call 4 via m4: updated revision 108 (before 107) in 799 ms, deployment pending, history [108, 107, 106, 105]; load 34.96 21.83 11.65
+     call 5 via m4: updated revision 109 (before 108) in 585 ms, deployment pending, history [109, 108, 107, 106, 105]; load 35.53 22.16 11.81
+ok   seed 14 E3 the 5 returned revisions [105, 106, 107, 108, 109] are consecutive, the first one above 104, each one above the one read before the call
+ok   seed 14 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 14 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 14 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 14 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 14 E9 every call returned in under 5 s: [1.1294, 0.4975, 0.3505, 0.7991, 0.5853]
+ok   seed 14 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 14 E11 after each call apps.list holds the app with the declared values
+ok   seed 14 E8 history keeps the secret reference and never the value
+ok   seed 14 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 14 E10b the app is ready 13.78 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 14 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [109, 109, 109])
+ok   seed 14 E12 other apps, their histories, jobs and old events untouched
+== seed 15: app c29-s15, controllers ['m1', 'm1', 'm4', 'm4', 'm1']; load 38.26 23.18 12.25
+ok   seed 15 cluster: 3 voters, quorum True, leader m1
+ok   seed 15 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 15 fixture: the preview of D1 commits nothing (revision 110 -> 110)
+     call 1 via m1: created revision 111 (before 110) in 168 ms, deployment pending, history [111]; load 38.26 23.18 12.25
+     call 2 via m1: updated revision 112 (before 111) in 384 ms, deployment pending, history [112, 111]; load 38.26 23.18 12.25
+     call 3 via m4: updated revision 113 (before 112) in 207 ms, deployment pending, history [113, 112, 111]; load 40.32 23.86 12.53
+     call 4 via m4: updated revision 114 (before 113) in 239 ms, deployment pending, history [114, 113, 112, 111]; load 40.32 23.86 12.53
+     call 5 via m1: updated revision 115 (before 114) in 48 ms, deployment pending, history [115, 114, 113, 112, 111]; load 40.32 23.86 12.53
+ok   seed 15 E3 the 5 returned revisions [111, 112, 113, 114, 115] are consecutive, the first one above 110, each one above the one read before the call
+ok   seed 15 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 15 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 15 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 15 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 15 E9 every call returned in under 5 s: [0.1681, 0.384, 0.2066, 0.2392, 0.0483]
+ok   seed 15 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 15 E11 after each call apps.list holds the app with the declared values
+ok   seed 15 E8 history keeps the secret reference and never the value
+ok   seed 15 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 15 E10b the app is ready 28.83 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 15 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [115, 115, 115])
+ok   seed 15 E12 other apps, their histories, jobs and old events untouched
+== seed 16: app c29-s16, controllers ['m2', 'm2', 'm2', 'm2', 'm2']; load 43.32 26.21 13.68
+ok   seed 16 cluster: 3 voters, quorum True, leader m1
+ok   seed 16 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 16 fixture: the preview of D1 commits nothing (revision 116 -> 116)
+     call 1 via m2: created revision 117 (before 116) in 119 ms, deployment pending, history [117]; load 43.32 26.21 13.68
+     call 2 via m2: updated revision 118 (before 117) in 351 ms, deployment pending, history [118, 117]; load 43.32 26.21 13.68
+     call 3 via m2: updated revision 119 (before 118) in 287 ms, deployment pending, history [119, 118, 117]; load 43.32 26.21 13.68
+     call 4 via m2: updated revision 120 (before 119) in 91 ms, deployment pending, history [120, 119, 118, 117]; load 43.05 26.44 13.82
+     call 5 via m2: updated revision 121 (before 120) in 206 ms, deployment pending, history [121, 120, 119, 118, 117]; load 43.05 26.44 13.82
+ok   seed 16 E3 the 5 returned revisions [117, 118, 119, 120, 121] are consecutive, the first one above 116, each one above the one read before the call
+ok   seed 16 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 16 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 16 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 16 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 16 E9 every call returned in under 5 s: [0.1186, 0.3514, 0.287, 0.0906, 0.2062]
+ok   seed 16 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 16 E11 after each call apps.list holds the app with the declared values
+ok   seed 16 E8 history keeps the secret reference and never the value
+ok   seed 16 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 16 E10b the app is ready 11.24 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 16 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [121, 121, 121])
+ok   seed 16 E12 other apps, their histories, jobs and old events untouched
+== seed 17: app c29-s17, controllers ['m4', 'm2', 'm2', 'm2', 'm2']; load 42.56 26.90 14.11
+ok   seed 17 cluster: 3 voters, quorum True, leader m1
+ok   seed 17 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 17 fixture: the preview of D1 commits nothing (revision 122 -> 122)
+     call 1 via m4: created revision 123 (before 122) in 77 ms, deployment pending, history [123]; load 42.56 26.90 14.11
+     call 2 via m2: updated revision 124 (before 123) in 51 ms, deployment pending, history [124, 123]; load 42.56 26.90 14.11
+     call 3 via m2: updated revision 125 (before 124) in 325 ms, deployment pending, history [125, 124, 123]; load 42.56 26.90 14.11
+     call 4 via m2: updated revision 126 (before 125) in 73 ms, deployment pending, history [126, 125, 124, 123]; load 42.56 26.90 14.11
+     call 5 via m2: updated revision 127 (before 126) in 60 ms, deployment pending, history [127, 126, 125, 124, 123]; load 42.56 26.90 14.11
+ok   seed 17 E3 the 5 returned revisions [123, 124, 125, 126, 127] are consecutive, the first one above 122, each one above the one read before the call
+ok   seed 17 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 17 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 17 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 17 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 17 E9 every call returned in under 5 s: [0.0774, 0.0506, 0.3245, 0.0732, 0.0596]
+ok   seed 17 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 17 E11 after each call apps.list holds the app with the declared values
+ok   seed 17 E8 history keeps the secret reference and never the value
+ok   seed 17 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 17 E10b the app is ready 12.10 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 17 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [127, 127, 127])
+ok   seed 17 E12 other apps, their histories, jobs and old events untouched
+== seed 18: app c29-s18, controllers ['m1', 'm1', 'm4', 'm2', 'm2']; load 45.32 28.28 14.77
+ok   seed 18 cluster: 3 voters, quorum True, leader m1
+ok   seed 18 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 18 fixture: the preview of D1 commits nothing (revision 128 -> 128)
+     call 1 via m1: created revision 129 (before 128) in 147 ms, deployment pending, history [129]; load 45.32 28.28 14.77
+     call 2 via m1: updated revision 130 (before 129) in 333 ms, deployment pending, history [130, 129]; load 45.32 28.28 14.77
+     call 3 via m4: updated revision 131 (before 130) in 498 ms, deployment pending, history [131, 130, 129]; load 45.32 28.28 14.77
+     call 4 via m2: updated revision 132 (before 131) in 187 ms, deployment pending, history [132, 131, 130, 129]; load 46.50 28.81 15.01
+     call 5 via m2: updated revision 133 (before 132) in 106 ms, deployment pending, history [133, 132, 131, 130, 129]; load 46.50 28.81 15.01
+ok   seed 18 E3 the 5 returned revisions [129, 130, 131, 132, 133] are consecutive, the first one above 128, each one above the one read before the call
+ok   seed 18 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 18 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 18 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 18 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 18 E9 every call returned in under 5 s: [0.1471, 0.3333, 0.4976, 0.1872, 0.106]
+ok   seed 18 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 18 E11 after each call apps.list holds the app with the declared values
+ok   seed 18 E8 history keeps the secret reference and never the value
+ok   seed 18 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 18 E10b the app is ready 11.66 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 18 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [133, 133, 133])
+ok   seed 18 E12 other apps, their histories, jobs and old events untouched
+== seed 19: app c29-s19, controllers ['m4', 'm1', 'm4', 'm1', 'm4']; load 48.08 29.72 15.45
+ok   seed 19 cluster: 3 voters, quorum True, leader m1
+ok   seed 19 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 19 fixture: the preview of D1 commits nothing (revision 134 -> 134)
+     call 1 via m4: created revision 135 (before 134) in 552 ms, deployment pending, history [135]; load 48.08 29.72 15.45
+     call 2 via m1: updated revision 136 (before 135) in 726 ms, deployment pending, history [136, 135]; load 47.27 29.86 15.57
+     call 3 via m4: updated revision 137 (before 136) in 282 ms, deployment pending, history [137, 136, 135]; load 47.27 29.86 15.57
+     call 4 via m1: updated revision 138 (before 137) in 180 ms, deployment pending, history [138, 137, 136, 135]; load 47.27 29.86 15.57
+     call 5 via m4: updated revision 139 (before 138) in 233 ms, deployment pending, history [139, 138, 137, 136, 135]; load 47.17 30.13 15.74
+ok   seed 19 E3 the 5 returned revisions [135, 136, 137, 138, 139] are consecutive, the first one above 134, each one above the one read before the call
+ok   seed 19 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 19 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 19 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 19 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 19 E9 every call returned in under 5 s: [0.5516, 0.7261, 0.2822, 0.1804, 0.2332]
+ok   seed 19 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 19 E11 after each call apps.list holds the app with the declared values
+ok   seed 19 E8 history keeps the secret reference and never the value
+ok   seed 19 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 19 E10b the app is ready 10.02 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 19 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [139, 139, 139])
+ok   seed 19 E12 other apps, their histories, jobs and old events untouched
+== seed 20: app c29-s20, controllers ['m4', 'm4', 'm1', 'm2', 'm4']; load 48.10 30.89 16.14
+ok   seed 20 cluster: 3 voters, quorum True, leader m1
+ok   seed 20 fixture: the 5 declarations are pairwise different as JSON
+ok   seed 20 fixture: the preview of D1 commits nothing (revision 140 -> 140)
+     call 1 via m4: created revision 141 (before 140) in 176 ms, deployment pending, history [141]; load 48.10 30.89 16.14
+     call 2 via m4: updated revision 142 (before 141) in 67 ms, deployment pending, history [142, 141]; load 48.10 30.89 16.14
+     call 3 via m1: updated revision 143 (before 142) in 143 ms, deployment pending, history [143, 142, 141]; load 48.10 30.89 16.14
+     call 4 via m2: updated revision 144 (before 143) in 167 ms, deployment pending, history [144, 143, 142, 141]; load 48.10 30.89 16.14
+     call 5 via m4: updated revision 145 (before 144) in 374 ms, deployment pending, history [145, 144, 143, 142, 141]; load 48.10 30.89 16.14
+ok   seed 20 E3 the 5 returned revisions [141, 142, 143, 144, 145] are consecutive, the first one above 140, each one above the one read before the call
+ok   seed 20 E2 each answer: created then 4 updated, with changes, object equals raw answer
+ok   seed 20 E4 history gains exactly one entry per call, ids newest first equal the returned revisions
+ok   seed 20 E5 every history spec equals the deployed document as JSON, at every read
+ok   seed 20 E6 created_at never increases toward the oldest and the newest lies in its call
+ok   seed 20 E9 every call returned in under 5 s: [0.1758, 0.0671, 0.1428, 0.1667, 0.3744]
+ok   seed 20 E10 right after each return the deployment is not ready and no pod of the new generation is
+ok   seed 20 E11 after each call apps.list holds the app with the declared values
+ok   seed 20 E8 history keeps the secret reference and never the value
+ok   seed 20 E7 resolved_images digest of the fixture image in every entry, equal in all 5 and to the preview's pin
+ok   seed 20 E10b the app is ready 35.93 s after the return of the 5th call (needs 4.5 s or more)
+ok   seed 20 E11b after the 5th call the history, the list and the revision read through m1, m2 and m4 are equal and the list holds D5 (revision [145, 145, 145])
+ok   seed 20 E12 other apps, their histories, jobs and old events untouched
+SUMMARY {"seeds": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], "expectations": 321, "failed": 0, "by_category": {"E10 before ready": {"ok": 40, "fail": 0}, "E11 apps list": {"ok": 40, "fail": 0}, "E12 others untouched": {"ok": 20, "fail": 0}, "E2 answers": {"ok": 20, "fail": 0}, "E3 consecutive revisions": {"ok": 20, "fail": 0}, "E4 history entries": {"ok": 20, "fail": 0}, "E5 history spec": {"ok": 20, "fail": 0}, "E6 created_at": {"ok": 20, "fail": 0}, "E7 resolved digests": {"ok": 20, "fail": 0}, "E8 secret references": {"ok": 20, "fail": 0}, "E9 under 5 s": {"ok": 20, "fail": 0}, "cluster": {"ok": 21, "fail": 0}, "fixture": {"ok": 40, "fail": 0}}, "calls": 100, "max_call_seconds": 2.1036, "min_ready_after_return_s": 9.173}
+321 expectations, 0 failed; uptime: 16:39:54 up 17:23,  1 user,  load average: 42.43, 31.87, 17.11
+exit code 0
+uptime  16:39:54 up 17:23,  1 user,  load average: 42.43, 31.87, 17.11
+(an empty list above: the product tree is unchanged)
