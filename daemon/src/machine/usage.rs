@@ -296,6 +296,9 @@ struct Meter {
     /// Since the last settle: milli-core-ms and KiB-ms used.
     cpu_used: u128,
     memory_used: u128,
+    /// (1.2.3) The last settled interval `[from, to)` and what it held, in case metering for
+    /// delivery turns out to have started inside it ([`Recorder::on_metering`]).
+    last_part: Option<(Millis, Millis, Fine)>,
 }
 
 impl Meter {
@@ -311,6 +314,7 @@ impl Meter {
             memory_bytes: 0,
             cpu_used: 0,
             memory_used: 0,
+            last_part: None,
         }
     }
 
@@ -444,7 +448,9 @@ impl Recorder {
 
     /// (1.2.3) The view's `UsageWebhook` metering: a new `since` (a deploy, a redeploy after a
     /// removal, a restore) or none (removed) drops the day rows kept so far; they belong to
-    /// metering that is over.
+    /// metering that is over. The view reaches this machine a moment after the deploy commits:
+    /// the part after `since` of each meter's last settle, taken in that moment, is charged to
+    /// the new rows (time before that settle is not, so at most one settle is backfilled).
     fn on_metering(&mut self, since: Option<Millis>, every: Option<u64>) {
         self.every = every.map(Duration::from_millis);
         if since == self.since {
@@ -468,6 +474,28 @@ impl Recorder {
         };
         if let Err(e) = write() {
             tracing::warn!(error = %e, "could not write usage.db");
+        }
+        let Some(from) = self.rows_from() else {
+            return;
+        };
+        let missed: Vec<_> = self
+            .meters
+            .values()
+            .filter_map(|m| {
+                let (lo, hi, part) = m.last_part?;
+                (hi > from).then(|| {
+                    let key = (
+                        m.row.kind.clone(),
+                        m.row.resource_id.clone(),
+                        key_labels(&m.row.labels),
+                        key_labels(&m.row.machine_labels),
+                    );
+                    (key, part, lo, hi)
+                })
+            })
+            .collect();
+        for (key, part, lo, hi) in missed {
+            self.charge_rows(key, part, lo, hi, false);
         }
     }
 
@@ -619,6 +647,7 @@ impl Recorder {
         };
         m.row.totals.add(&interval);
         m.row.settled_ms = to;
+        m.last_part = Some((from, to, interval));
         let key = (
             m.row.kind.clone(),
             m.row.resource_id.clone(),
