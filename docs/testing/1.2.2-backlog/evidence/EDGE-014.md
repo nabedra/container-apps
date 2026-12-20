@@ -73,3 +73,11 @@ Numbers are from the product run (`assets/EDGE-014/product/`: `check.log`, `stdo
     bash docs/testing/1.2.2-backlog/helpers/EDGE-014/diagnose-control.sh $PWD/OUT/control-diagnosis.txt
 
 `run.sh` exits non-zero when a judged line fails. Logs: `assets/EDGE-014/product/` and `control/` (`check.log` with every line and its load, `steps.jsonl` with the calls and their times, `summary.txt`, `env.txt`), `control-diagnosis.txt`.
+
+## Verdict
+
+PASS. On a live cluster of three controllers and a worker, in place of the simulated one. A deploy body of exactly 4,194,304 bytes committed a revision through each controller raw, through the SDK and through `nca deploy -f` (5 of 5, and a body one byte smaller as well), and the entries read back equal what was sent. A body of 4,194,305 bytes answered `400 invalid` in 8 of 8 sends, with the cluster revision, the app list, the event count and the stored state of the three controllers unchanged. An environment entry of exactly 131,072 bytes reached the container with the same SHA-256 in 5 of 5 containers on three machines. One byte more was refused `invalid` in 10 of 10 sends, on an existing app and on a new one: no new revision or generation, no container event on any machine, no pod that failed. The control without the length checks accepts the larger entry, the container then fails with `argument list too long`, and 43 of 138 lines fail.
+
+Named: `nca app deploy -f` is `nca deploy -f` on 1.2. Events of `machine.*`, which come from the clock, are left out of the event count.
+
+Seen and not judged: `nca deploy -f` checks its file against 4 MiB and then adds 70 bytes of its own members, so a file of 4,194,235 to 4,194,304 bytes passes the CLI's check and is refused by the API (`daemon/src/cli/mod.rs:46`, `:503-513`, `:2877-2880`). The limit of the body holds through the CLI.
