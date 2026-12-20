@@ -383,8 +383,11 @@ def run_seed(p, outdir, logf, live=False):
                obs["token"]["fingerprint_equals_cluster_ca"] and init_addr not in (tok.get("peers") or []) and bool(tok.get("peers")),
                f"peers {tok.get('peers')} init {init_addr}")
         t = time.time()
-        rc_j, body_j = R.nca(fifth, "join", "--peer", f"{R.ip(p['join_peer'])}:7400", "--token-stdin", "--advertise", f"{R.ip(fifth)}:7400",
-                             input=(token + "\n").encode(), timeout=300)
+        try:
+            rc_j, body_j = R.nca(fifth, "join", "--peer", f"{R.ip(p['join_peer'])}:7400", "--token-stdin", "--advertise", f"{R.ip(fifth)}:7400",
+                                 input=(token + "\n").encode(), timeout=300)
+        except subprocess.TimeoutExpired:
+            rc_j, body_j = "no exit within 300 s", "the command did not return"   # the first control run stopped here; E7 must record it
         del token, body
         if isinstance(body_j, dict) and body_j.get("machine"):
             ids[fifth] = body_j["machine"]
