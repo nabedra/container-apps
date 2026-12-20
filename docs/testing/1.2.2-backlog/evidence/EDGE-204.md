@@ -77,3 +77,11 @@ None for the product. Before the counted run the harness was run partly on a fir
 ## Summary
 
 No verdict is set here. Every sentence of the criteria that has a counterpart on 1.2.2 was observed true, including the negative control (control A for the races and the refusals, control B for the live part); the registry sentences have none, and the `idempotency` row of each refusal is reported above.
+
+## Verdict
+
+PASS. 727 expectations held and none failed, on a live cluster of three controllers and one worker in place of the in-process one. Each removal that would leave a dangling reference was refused with `conflict` and a message that names the dependent, through each controller and through the route, the CLI and the SDK (96 refusals), with the referring app running, stopped and at scale 0, and for a secret that only a handler names. After the dependent was removed, or the run was cancelled, the same removal succeeded. In 20 seeds of each race exactly one side won and no reference to a missing resource was committed. `nca secret remove` on a secret in use exited non-zero and the container still read the value after a restart. Control A, a build without the reference check, commits a dangling reference in 8 of 40 seeds; control B, which also skips the check on pinned secrets, removes the secret in the live part.
+
+Reading: a connection is `connects_to`, a cron with `app_id` is a job with `connects_to`, and the registry sentences have no object on 1.2, where the collection is gone. They are left out of the judgement.
+
+Named: "state dump identical" holds for every table but one. Each refusal adds one row to `idempotency`, the stored answer that a retry with the same key gets, on each controller (96 of 96). The row is the answer to the request and not state of the cluster, so the sentence is read without that table; read with it, it is false. The same dependent is called `job "x"` in the refusal of an app and `cron "x"` in the refusal of a secret or a job.
