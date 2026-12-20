@@ -72,3 +72,13 @@ None in this attempt. Each part ran once: the scripted part, control A, control 
 ## Product defects
 
 None found in this run. Observations that are not defects of a sentence of the record: the frames of a kept exception still hold the server's unmasked answer and, for a few public methods, the caller's own argument (Q8: 472 occurrences scripted); and `mask_error` is the only thing between a `TransportError` that carries a request head and the caller (control A against control B).
+
+## Verdict
+
+PASS on the second attempt. The first attempt found the key in exceptions in two cases: a server that echoed the request head in hex (11 of 11), and `machines.invite` with the key's text as a label key. #419 fixed both. On the merged SDK and `nca-2d68f36e`: 0 occurrences of the admin key, its secret part, an issued token's value, a join token's `bootstrap` or its secret in 162 scripted cases and 150 exceptions of all 12 exported classes (8 of them also raised by the daemon), in the `repr` and `str` of 2,056 scripted and 524 live objects, in every log record and warning with the root logger at DEBUG, and in everything reachable from the `Cluster` through `gc.get_referents`. The end-to-end suite ran live with 29 of 29 checks and 0 hits at 29 checkpoints. `repr(token)` shows neither `value` nor `bootstrap`. The secrets appear only in the Authorization header of 292 logged requests. The proof of the scan found all 468 planted values.
+
+The control. The record's control, request headers put into the `TransportError` message, no longer reaches the caller: every error that leaves a public method is now masked, so that build exits clean, as written down before the run. The control that is judged also lets a `TransportError` pass the mask unchanged; it leaves the whole key in 7 cases and fails 9 expectations.
+
+Reading already settled by PYCMP-003: the record's 14 classes are the 12 that the SDK exports.
+
+Not observed: the requests on the wire of the live cluster. Seen and not judged: the frames of a kept exception still hold the server's raw answer in their locals.
