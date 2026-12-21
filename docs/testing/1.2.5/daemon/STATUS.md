@@ -3,11 +3,13 @@
 | Metadata | Value |
 |---|---|
 | Repository | nabedra/container-apps |
-| Baseline | Not set. The work starts after 1.2.4 |
-| Plan | Not written |
+| Baseline | Not set. The work starts from 1.2.4 |
+| Plan | [plans/1.2.5](../../../../plans/1.2.5/README.md) |
 | Rubric frozen | 2026-12-21, before any product code. |
 
-Use case, from [docs/product/USE_CASES.md](../../../product/USE_CASES.md): "I can link a private cluster to my platform and control it from there."
+Use case, from [docs/product/USE_CASES.md](../../../product/USE_CASES.md): "I can link a private cluster to my platform and control it from there." VSET-001 serves "I start with one machine and add more."
+
+The owner also changed 26 older records with this release: [what 1.2.5 does to them](../README.md).
 
 ## The shape the records assume
 
@@ -19,10 +21,11 @@ A cluster that can be reached from the internet uses the same link, so a platfor
 
 ## Records
 
-Seven records: [cluster_link.csv](rubrics/cluster_link.csv) and [performance.csv](rubrics/performance.csv).
+Eight records: [setup.csv](rubrics/setup.csv), [cluster_link.csv](rubrics/cluster_link.csv) and [performance.csv](rubrics/performance.csv).
 
 | Record | Name | Kind | Status | Note |
 |---|---|---|---|---|
+| VSET-001 | Two commands build a cluster | use-case | PENDING | No check has run. |
 | VLINK-001 | One command sets up the first machine and links the cluster to a website | use-case | PENDING | No check has run. |
 | VLINK-002 | The website can use the whole API through the link | use-case | PENDING | No check has run. |
 | VLINK-003 | A link can do only what the owner allowed | invariant | PENDING | No check has run. |
@@ -35,7 +38,7 @@ Seven records: [cluster_link.csv](rubrics/cluster_link.csv) and [performance.csv
 
 - The scopes of API keys are enough. There is no finer limit, such as which image repositories or domains a platform may use.
 - The simplest implementation that lets nabedra.com control the cluster.
-- One token from the website and one command on the first controller. The rest is the normal setup. The owner left the command's name open, and `nca setup` is what the records use.
+- One token from the website and one command on the first controller. The rest is the normal setup. `nca setup` without a token creates an ordinary cluster. It replaces `nca init` and `nca install`, which are deleted.
 - The cluster is either in a private network that can only reach the platform, or public. Its apps are served to their users straight from the cluster, by the domain attached on the platform.
 
 ## Chosen while writing

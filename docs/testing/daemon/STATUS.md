@@ -386,7 +386,7 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 
 | ID | Type | Functionality | Name | Status | Blocker | Rubric change | 1.0.0 result | 1.0.0 evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| IDM-001 | use-case | Installation and daemon lifecycle | nca install run twice changes nothing | 🕓 PENDING | no | unchanged | 🟡 PARTIAL_PASS | [1.0.0](evidence/idempotency/IDM-001.md) |
+| IDM-001 | use-case | Installation and daemon lifecycle | nca setup run twice changes nothing | 🕓 PENDING | no | unchanged | 🟡 PARTIAL_PASS | [1.0.0](evidence/idempotency/IDM-001.md) |
 | IDM-002 | invariant | Cluster bootstrap and enrolment | Join retry keeps one identity and charge | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/idempotency/IDM-002.md) |
 | IDM-003 | invariant | Machine management | Repeated machine state commands change nothing | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/idempotency/IDM-003.md) |
 | IDM-004 | invariant | Admin API | Same key and request replays stored response | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/idempotency/IDM-004.md) |
