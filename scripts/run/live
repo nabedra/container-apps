@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# One cluster per record, as the committed live checks call it (`~/nca123/bin/live`).
+# Set LIVE_PREFIX (nca-bl-<id>), LIVE_SUBNET_PREFIX and LIVE_CLONE (the clone directory name under the root).
+# The root is NCA_WORKSPACE, default ~/nca123. The checks themselves name ~/nca123, so keep the default
+# unless every check you run takes its paths from the environment.
+# Usage: live prepare|enroll|client M CMD..|cli M ARGS..|replace-binary|clean|key
+# `key` prints the cluster's admin key: capture it, never echo it.
+root=${NCA_WORKSPACE:-$HOME/nca123}
+export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.240}
+export NCA_BIN=${NCA_BIN:-$(cat "$root/rel/CURRENT")} LIVE_WORK=${LIVE_WORK:-$root/live-$LIVE_PREFIX}
+[ "${1:-}" = key ] && { cat "$LIVE_WORK/api_key"; exit; }
+exec bash "$root/${LIVE_CLONE:-int}/docs/testing/1.2.0/daemon/helpers/shared/live.sh" "$@"
