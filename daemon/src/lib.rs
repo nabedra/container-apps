@@ -98,6 +98,12 @@ pub trait ContainerRuntime: Send + Sync + 'static {
         })
     }
     async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest>;
+    /// The platform of the local image `image`, read from the image itself (its config), as
+    /// `os/architecture` with the wire architecture name (`linux/arm64`). `None` when the
+    /// runtime cannot tell; then nothing is compared before a container is created.
+    async fn image_platform(&self, _image: &ImageRef) -> Result<Option<String>> {
+        Ok(None)
+    }
     /// (1.2.2) The names the local image store holds for the image `reference` names (its
     /// tags and repository digests), `None` when it has no such image. A runtime without an
     /// image store answers unavailable, and image collection then removes nothing.

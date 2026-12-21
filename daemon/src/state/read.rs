@@ -2070,46 +2070,74 @@ impl StateReader {
 
 // ───────────────────────────── 1.1.0 machines (P6) ─────────────────────────────
 
+/// The architectures a machine read from the image pinned as `reference` (`image_platform`,
+/// by its digest; `RecordImagePlatform`), `None` while none did. An image of another operating
+/// system than Linux is `os/architecture`, which no machine has.
+pub(crate) fn learned_architectures(
+    c: &Connection,
+    reference: &str,
+) -> Result<Option<Vec<String>>> {
+    let Some(digest) = crate::scheduler::pinned_digest(reference) else {
+        return Ok(None);
+    };
+    let platform: Option<String> = c
+        .prepare_cached("SELECT platform FROM image_platform WHERE digest = ?1")?
+        .query_row([digest.0], |r| r.get(0))
+        .optional()?;
+    Ok(platform.map(|p| match p.split_once('/') {
+        Some(("linux", arch)) => vec![crate::machine::facts::architecture(arch)],
+        _ => vec![p],
+    }))
+}
+
 /// The architectures of one `app_decl.resolved_images` document, keyed by both the image
 /// string as declared and its pinned reference: `{"<image>": {"ref": "...", "platforms":
-/// ["linux/amd64", ...]}}` (the deploy package's form; an empty list means any). A plain
-/// string value (a pin without platforms) also means any.
-fn platforms_from(raw: &str) -> BTreeMap<String, Vec<String>> {
+/// ["linux/amd64", ...]}}` (the deploy package's form). A pin without `platforms` (the
+/// registry did not say), or a plain string value, has those a machine read from the image
+/// ([`learned_architectures`]) and, while none did, no entry: it may go anywhere, and a
+/// machine of another platform refuses to start it.
+fn platforms_from(c: &Connection, raw: &str) -> Result<BTreeMap<String, Vec<String>>> {
     let mut out = BTreeMap::new();
     let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(raw) else {
-        return out;
+        return Ok(out);
     };
     for (image, pin) in map {
         let (reference, platforms) = match &pin {
-            serde_json::Value::String(r) => (Some(r.clone()), Vec::new()),
+            serde_json::Value::String(r) => (Some(r.clone()), None),
             serde_json::Value::Object(o) => (
                 o.get("ref").and_then(|r| r.as_str()).map(str::to_string),
-                o.get("platforms")
-                    .and_then(|p| p.as_array())
-                    .map(|a| {
-                        let mut v: Vec<String> = a
-                            .iter()
-                            .filter_map(|x| x.as_str())
-                            .map(crate::machine::facts::platform_architecture)
-                            .collect();
-                        v.sort();
-                        v.dedup();
-                        v
-                    })
-                    .unwrap_or_default(),
+                o.get("platforms").and_then(|p| p.as_array()).map(|a| {
+                    let mut v: Vec<String> = a
+                        .iter()
+                        .filter_map(|x| x.as_str())
+                        .map(crate::machine::facts::platform_architecture)
+                        .collect();
+                    v.sort();
+                    v.dedup();
+                    v
+                }),
             ),
-            _ => (None, Vec::new()),
+            _ => continue,
+        };
+        let platforms = match (platforms, &reference) {
+            (Some(p), _) => p,
+            (None, Some(r)) => match learned_architectures(c, r)? {
+                Some(p) => p,
+                None => continue,
+            },
+            (None, None) => continue,
         };
         if let Some(r) = reference {
             out.insert(r, platforms.clone());
         }
         out.insert(image, platforms);
     }
-    out
+    Ok(out)
 }
 
 /// The image architectures of `app` (the one accessor of `app_decl.resolved_images` for
-/// the architecture rule): image (declared or pinned) -> architectures, `[]` for any.
+/// the architecture rule): image (declared or pinned) -> architectures, `[]` or no entry for
+/// any.
 pub(crate) fn image_platforms_of(
     c: &Connection,
     app: &str,
@@ -2121,7 +2149,10 @@ pub(crate) fn image_platforms_of(
             |r| r.get(0),
         )
         .optional()?;
-    Ok(raw.as_deref().map(platforms_from).unwrap_or_default())
+    match raw {
+        Some(raw) => platforms_from(c, &raw),
+        None => Ok(BTreeMap::new()),
+    }
 }
 
 /// [`image_platforms_of`] for every app.
@@ -2133,7 +2164,7 @@ pub(crate) fn image_platforms(
     let mut out = BTreeMap::new();
     for row in rows {
         let (app, raw) = row?;
-        let p = platforms_from(&raw);
+        let p = platforms_from(c, &raw)?;
         if !p.is_empty() {
             out.insert(app, p);
         }

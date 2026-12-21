@@ -1232,6 +1232,24 @@ pub async fn ingest(
     }
     for r in report.instances {
         let pair = (r.instance.clone(), r.generation);
+        // The machine did not start an image of another platform than its own: the image's
+        // platform is recorded first, so the commands below already see it.
+        if let Some(platform) = r
+            .message
+            .as_deref()
+            .and_then(super::facts::PlatformMismatch::parse)
+        {
+            pending.push((
+                pair.clone(),
+                Command::RecordImagePlatform {
+                    instance: r.instance.clone(),
+                    generation: r.generation,
+                    machine: report.machine,
+                    allocated_at: r.allocated_at,
+                    platform,
+                },
+            ));
+        }
         // A job attempt runs as instance `app/<job>.<run>/<attempt>`: its container's outcome
         // is the attempt's state (`RecordJobAttempt`; `apply` keeps attempts monotone and
         // deletes the allocation on a terminal state). Integrator: nothing else recorded it.
