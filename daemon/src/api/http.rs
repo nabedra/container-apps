@@ -654,14 +654,24 @@ impl TlsListener {
     }
 }
 
+/// Every long-lived response (event watch, log follow) writes at least this often: an empty
+/// line after this much silence (v2.md §13).
+pub const STREAM_KEEPALIVE: Duration = Duration::from_secs(5);
+
 /// How long data this daemon sent may stay unacknowledged before the kernel drops an
 /// accepted connection (`TCP_USER_TIMEOUT`), and how long a silent one idles before
 /// keepalive probes start (FT-205). A client whose host or network vanished without a FIN or
-/// an RST is otherwise held for about 15 minutes of retransmissions: every stream writes a
-/// line at least every 15 s, so its connection now ends within about a minute.
-const SILENT_PEER_TIMEOUT: Duration = Duration::from_secs(45);
-const KEEPALIVE_IDLE: Duration = Duration::from_secs(30);
+/// an RST is otherwise held for about 15 minutes of retransmissions. A stream writes within
+/// [`STREAM_KEEPALIVE`] (5 s) of the client's disappearance and is dropped 20 s after that
+/// write: 5 s + 20 s = 25 s at most. An idle connection (no data in flight) is probed after
+/// 10 s of silence and dropped 20 s after the last segment it received. A live client keeps
+/// its connection as long as its kernel acknowledges within 20 s, which asks nothing of the
+/// application unless it stops reading until its receive window stays closed for 20 s.
+const SILENT_PEER_TIMEOUT: Duration = Duration::from_secs(20);
+const KEEPALIVE_IDLE: Duration = Duration::from_secs(10);
 const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(5);
+// A vanished client's streams are released within 25 s, 5 s inside the 30 s of FT-205.
+const _: () = assert!(STREAM_KEEPALIVE.as_secs() + SILENT_PEER_TIMEOUT.as_secs() <= 25);
 
 /// Bounds how long an accepted connection outlives a peer that went silent: TCP keepalive
 /// probes on an idle connection, and [`SILENT_PEER_TIMEOUT`] on unacknowledged data (which
