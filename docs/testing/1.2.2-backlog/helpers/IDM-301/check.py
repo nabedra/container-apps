@@ -55,10 +55,12 @@ LOAD_PUSH, QUIET_PUSH = 550.0, 150.0
 BURN_BYTES = 174 * 1024 * 1024
 
 IDLE = ["sh", "-c", 'trap "exit 0" TERM; while :; do sleep 1 & wait $!; done']
-# Slot 0 holds BURN_BYTES of memory while /tmp/quiet does not exist: the real load of the live run.
+# Slot 0 holds BURN_BYTES of memory while /tmp/quiet does not exist and either /tmp/go exists (the harness
+# starts the first load right after a usage sample, so that no sample sees it half built) or the image is v2
+# (/idm301: the pod that replaces it in the rollout takes the load up by itself). The real load of the live run.
 BURN = ["sh", "-c",
         'trap "exit 0" TERM; while :; do '
-        'if [ "$NCA_SLOT" = 0 ] && [ ! -e /tmp/quiet ] && ! pidof awk >/dev/null; then '
+        'if [ "$NCA_SLOT" = 0 ] && [ ! -e /tmp/quiet ] && { [ -e /tmp/go ] || [ -e /idm301 ]; } && ! pidof awk >/dev/null; then '
         "awk 'BEGIN{a=sprintf(\"%" + str(BURN_BYTES) + "s\",\"x\"); while(1) system(\"sleep 1\")}' & fi; "
         "sleep 1 & wait $!; done"]
 
@@ -228,6 +230,24 @@ def containers(app: str) -> list[tuple[str, str, str]]:
 
 # ── load drivers ────────────────────────────────────────────────────────────────────────────────────────
 
+PUSH_404: list[str] = []
+
+
+def push(app, value, via):
+    """``apps.metrics_push``; a controller that has not yet applied the app's deploy answers ``not_found``
+    (the push takes no read barrier), so that answer is noted and the push sent again."""
+    end = time.monotonic() + 15
+    while True:
+        try:
+            return CL[via].apps.metrics_push(app, "load", value)
+        except nca.NotFoundError:
+            with LOCK:
+                PUSH_404.append(f"{app} via {via}")
+            if time.monotonic() > end:
+                raise
+            time.sleep(0.2)
+
+
 class Pushed:
     """Load as a queue depth pushed to the API: target 100 per pod, 550 is 6 pods and 150 is 2."""
 
@@ -239,10 +259,10 @@ class Pushed:
     requires = None
 
     def on(self, app, via):
-        CL[via].apps.metrics_push(app, "load", LOAD_PUSH)
+        push(app, LOAD_PUSH, via)
 
     def off(self, app, via):
-        CL[via].apps.metrics_push(app, "load", QUIET_PUSH)
+        push(app, QUIET_PUSH, via)
 
 
 class Memory:
@@ -252,7 +272,7 @@ class Memory:
     rules = [Metric.memory(target=100)]
     other_rules = [Metric.cpu(target=90)]
     command = BURN
-    size = dict(reserved_cpu=0.01, reserved_memory="32Mi", max_memory="512Mi")
+    size = dict(reserved_cpu=0.05, max_cpu=1.0, reserved_memory="32Mi", max_memory="512Mi")
     requires = {"idm301": "pods"}
 
     def _slot0(self, app, script):
@@ -262,7 +282,15 @@ class Memory:
                 live.mx(m, "docker", "exec", n, "sh", "-c", script, check=False)
 
     def on(self, app, via):
-        self._slot0(app, "rm -f /tmp/quiet")
+        end = time.monotonic() + 120
+        while time.monotonic() < end:
+            pods = CL[via].apps.pods(app)
+            if any(p.slot == 0 and p.ready and p.memory_usage is not None for p in pods):
+                break
+            time.sleep(0.5)
+        else:
+            raise TimeoutError(f"{app}: no usage sample of slot 0 after 120 s")
+        self._slot0(app, "rm -f /tmp/quiet; touch /tmp/go")
 
     def off(self, app, via):
         self._slot0(app, "touch /tmp/quiet; killall awk")
@@ -702,7 +730,7 @@ def main():
                 f.write("\t".join(str(row[k]) for k in keys) + "\n")
         summary = {"checks_ok": COUNT["ok"], "checks_failed": COUNT["fail"], "failures": FAILS,
                    "table_rows": len(TABLE), "seeds": seeds, "live_seed": ARGS.live_seed, "parts": ARGS.parts,
-                   "leader": leader, "seconds": round(time.monotonic() - T_START)}
+                   "leader": leader, "seconds": round(time.monotonic() - T_START), "push_answered_not_found": PUSH_404}
         (OUT / "summary.json").write_text(json.dumps(summary, indent=1))
         say(f"checks: {COUNT['ok']} ok, {COUNT['fail']} failed; {len(TABLE)} table rows")
         RAW.close()
