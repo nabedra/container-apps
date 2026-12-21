@@ -1,0 +1,34 @@
+PASS [required] H1: the captures see what must be seen: 1 SYN to 203.0.113.10:8443 before the flip (delivery of the first event, on ['m1']), 1 SYN to 127.0.0.1:9000 in phase B (on ['m1']); files 5 of 6 non-empty
+PASS [required] M1a: phase a: 108 of 108 calls answered invalid/400 (create 54, update 54); not invalid: {}
+PASS [required] M3a: phase a: 36 (seed, url, operation) groups, each served by m1, m2 and m4: True; leader 0000000000000001
+PASS [required] M4a: phase a: cluster revision 1 before and 1 after the 108 refused calls; 18 of 18 existing webhooks kept their URL; 18 stored webhooks, 0 with a forbidden target
+PASS [reported] M5a: phase a error path attribute {'resources[0].url': 108}; messages {'resources[0].url: host H is a machine of this cluster, on a port of the daemon itself; a webhook cannot target': 18, 'resources[0].url: host H is the unspecified address; a webhook cannot target it': 18, 'resources[0].url: host H is a loopback address (this machine); a webhook cannot target it': 36, 'resources[0].url: host H is a link-local address (where the cloud metadata service answers); a webhook cannot ': 36}
+PASS [reported] M6a: phase a: 108 calls in 1.11 s from 3 threads (one per seed)
+PASS [reported] X1a: phase a extra refused spellings: 14 of 14 invalid; others []
+PASS [reported] X2a: phase a loopback receivers on port 9000: https://127.0.0.1:9000/hook -> invalid; https://localhost:9000/hook -> invalid; https://[::1]:9000/hook -> invalid
+PASS [reported] X3a: phase a private ranges accepted: 5 of 5 ()
+PASS [required] M1b: phase b: 108 of 108 calls answered invalid/400 (create 54, update 54); not invalid: {}
+PASS [required] M3b: phase b: 36 (seed, url, operation) groups, each served by m1, m2 and m4: True; leader 0000000000000001
+PASS [required] M4b: phase b: cluster revision 53 before and 53 after the 108 refused calls; 18 of 18 existing webhooks kept their URL; 41 stored webhooks, 0 with a forbidden target
+PASS [reported] M5b: phase b error path attribute {'resources[0].url': 108}; messages {'resources[0].url: host H is a machine of this cluster, on a port of the daemon itself; a webhook cannot target': 18, 'resources[0].url: host H is this machine, on a port of the daemon itself; a webhook cannot target it': 36, 'resources[0].url: host H is the unspecified address; a webhook cannot target it': 18, 'resources[0].url: host H is a link-local address (where the cloud metadata service answers); a webhook cannot ': 36}
+PASS [reported] M6b: phase b: 108 calls in 1.14 s from 3 threads (one per seed)
+PASS [reported] X1b: phase b extra refused spellings: 14 of 14 invalid; others []
+PASS [reported] X2b: phase b loopback receivers on port 9000: https://127.0.0.1:9000/hook -> accepted; https://localhost:9000/hook -> accepted; https://[::1]:9000/hook -> accepted
+PASS [reported] X3b: phase b private ranges accepted: 5 of 5 ()
+PASS [reported] LA: phase A, shipped configuration: https://127.0.0.1:9000/hook -> invalid; https://localhost:9000/hook -> invalid; https://[::1]:9000/hook -> invalid
+FAIL [required] R1: name -> 203.0.113.10: webhook accepted True; first event delivery state delivered attempts 1; 203.0.113.10:8443 got 1 connection(s) and 1 request(s) before the flip; 169.254.169.254:8443 got 21
+PASS [required] R2: 20 webhooks on the rebind name accepted at create while it resolved to 203.0.113.10: 20 of 20
+FAIL [required] R3a: after the flip and one app.created event: 20 of 20 deliveries have a recorded attempt (0.9 s after the event was made) and 0 of 20 messages name 169.254.169.254; states {'delivered': 20}
+FAIL [required] R3b: terminal state: 0 of 20 failed, attempts {1: 20}, reached 514 s after the event
+PASS [reported] R3c: recorded reason (first of 20): None
+FAIL [required] R3d: 169.254.169.254:8443 listener: 21 connection(s), 21 request(s) over the whole run (20 deliveries x up to 10 attempts)
+FAIL [required] R3e: SYN packets to 169.254.169.254 (any port but the harness port) seen by tcpdump on m1, m2, m4: [22, 1, 1]
+FAIL [required] R3g: SYN to 169.254.169.254 from the controllers: 24 in the whole run, 21 between the flip and the end of phase A (the 20 deliveries and their retries), 21 to port 8443; every one: (machine, seconds after the end of phase A, port) [('m1', -514.5, 8443), ('m1', -514.3, 8443), ('m1', -514.3, 8443), ('m1', -514.3, 8443), ('m1', -514.3, 8443), ('m1', -514.3, 8443), ('m1', -514.3, 8443), ('m1', -514.3, 8443), ('m1', -514.3, 8443), ('m1', -514.3, 8443), ('m1', -514.3, 8443), ('m1', -514.3, 8443), ('m1', -514.2, 8443), ('m1', -514.2, 8443), ('m1', -514.1, 8443), ('m1', -514.1, 8443), ('m1', -514.1, 8443), ('m1', -513.6, 8443), ('m1', -513.6, 8443), ('m1', -513.6, 8443), ('m1', -513.6, 8443), ('m1', 14.5, 80), ('m2', 11.1, 80), ('m4', 7.3, 80)]
+PASS [required] R3f: after the flip 203.0.113.10:8443 got 0 connection(s) and the captures show 0 SYN to it: the new resolution took effect
+PASS [required] R4a: 302 receiver saw 10 request(s), all answered 302; the delivery shows state failed, attempts 10, message 'receiver answered 302 (redirects are not followed)'
+PASS [required] R4b: decoy listener on 127.0.0.1:2019 per controller {'m1': 'port taken', 'm2': 'port taken', 'm4': 'bound'}: 0 connection(s) in the whole run
+FAIL [required] R4c: SYN to 127.0.0.1:2019 in [-0.5 s, +3 s] around each of the 10 302 answers, on the machine that sent the request ({'m1': 10}): 6
+PASS [reported] R4d: all SYN seen on lo by port, per controller: {'m1': {2019: 116, 9000: 1}, 'm2': {2019: 116}, 'm4': {}} (2019 on an ingress machine is the proxy admin, used by the daemon itself)
+PASS [required] L: phase B, allow_loopback_webhooks true: https://127.0.0.1:9000/hook accepted True (through m1); delivery state delivered attempts 1; 1 request(s) at the loopback listener of ['m1'], signed [True], event 12; SYN to 127.0.0.1:9000 per controller {'m1': 1, 'm2': 0, 'm4': 0}
+PASS [required] K: no API key in the raw files
+required failed: ['R1', 'R3a', 'R3b', 'R3d', 'R3e', 'R3g', 'R4c']

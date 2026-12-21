@@ -1,0 +1,25 @@
+case	controller	leader	status	code	path	message	diffs	load	ms
+C1	m1	True	200	None			28	9.88	59.7
+C1	m2	False	200	None			3	9.88	41.1
+C1	m4	False	200	None			3	9.88	47.4
+C1b	m2	False	200	None			24	9.49	59.2
+C1b	m4	False	200	None			7	9.49	57.8
+C1b	m1	True	200	None			3	9.49	33.2
+C2	m4	False	200	None			26	9.49	77.3
+C2	m1	True	200	None			5	9.49	38.2
+C2	m2	False	200	None			3	8.81	34.1
+C3	m1	True	200	None			28	8.81	69.4
+C3	m2	False	200	None			3	8.81	41.4
+C3	m4	False	200	None			3	8.81	40.0
+C4	m2	False	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "A.test" must be lowercase	0	8.75	7.0
+C4	m4	False	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "A.test" must be lowercase	0	8.75	5.9
+C4	m1	True	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "A.test" must be lowercase	0	8.75	9.4
+C4b	m4	False	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "Zz.example" must be lowercase	0	8.75	8.7
+C4b	m1	True	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "Zz.example" must be lowercase	0	8.75	8.2
+C4b	m2	False	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "Zz.example" must be lowercase	0	8.61	6.2
+C5	m1	True	400	invalid	resources[0].max_cpu	resources[0].max_cpu: must be at least cpu (0.5); omit it to make cpu the hard cap	0	8.61	9.3
+C5	m2	False	400	invalid	resources[0].max_cpu	resources[0].max_cpu: must be at least cpu (0.5); omit it to make cpu the hard cap	0	8.61	6.5
+C5	m4	False	400	invalid	resources[0].max_cpu	resources[0].max_cpu: must be at least cpu (0.5); omit it to make cpu the hard cap	0	8.61	5.6
+C6	m2	False	400	invalid	resources[0].max_memory	resources[0].max_memory: must be at least memory (64Mi); omit it to make memory the hard cap	0	8.61	5.8
+C6	m4	False	400	invalid	resources[0].max_memory	resources[0].max_memory: must be at least memory (64Mi); omit it to make memory the hard cap	0	9.20	7.1
+C6	m1	True	400	invalid	resources[0].max_memory	resources[0].max_memory: must be at least memory (64Mi); omit it to make memory the hard cap	0	9.20	8.6

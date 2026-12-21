@@ -1,0 +1,224 @@
+[
+ {
+  "cell": "dup-first",
+  "cause": "dup",
+  "position": "first",
+  "transport": "raw",
+  "controller": "m2",
+  "accepted": true,
+  "revision_before": 0,
+  "revision_after": 1,
+  "receipt": {
+   "id": "d-1",
+   "revision": 1,
+   "changes": 5
+  },
+  "runtime_create": 5,
+  "runtime_start": 5,
+  "all_ready": true,
+  "load1": "5.77"
+ },
+ {
+  "cell": "dup-mid",
+  "cause": "dup",
+  "position": "mid",
+  "transport": "sdk",
+  "controller": "m4",
+  "accepted": true,
+  "revision_before": 6,
+  "revision_after": 7,
+  "receipt": {
+   "id": "d-2",
+   "revision": 7,
+   "changes": 5
+  },
+  "runtime_create": 5,
+  "runtime_start": 5,
+  "all_ready": true,
+  "load1": "4.84"
+ },
+ {
+  "cell": "dup-last",
+  "cause": "dup",
+  "position": "last",
+  "transport": "cli",
+  "controller": "m4",
+  "accepted": true,
+  "revision_before": 12,
+  "revision_after": 13,
+  "receipt": {
+   "stdout": "batch app/e203-dup-last-1,app/e203-dup-last-2,app/e203-dup-last-3\u2026: created (revision 13, deployment d-3)\nCHANGE  KIND  RESOURCE         ROLLOUT\ncreate  app   e203-dup-last-1  true\ncreate  app   e203-"
+  },
+  "runtime_create": 5,
+  "runtime_start": 5,
+  "all_ready": true,
+  "load1": "5.35"
+ },
+ {
+  "cell": "tag-first",
+  "cause": "tag",
+  "position": "first",
+  "transport": "raw",
+  "controller": "m1",
+  "accepted": true,
+  "revision_before": 36,
+  "revision_after": 37,
+  "receipt": {
+   "id": "d-7",
+   "revision": 37,
+   "changes": 5
+  },
+  "runtime_create": 5,
+  "runtime_start": 5,
+  "all_ready": true,
+  "load1": "6.53"
+ },
+ {
+  "cell": "tag-mid",
+  "cause": "tag",
+  "position": "mid",
+  "transport": "sdk",
+  "controller": "m1",
+  "accepted": true,
+  "revision_before": 60,
+  "revision_after": 61,
+  "receipt": {
+   "id": "d-11",
+   "revision": 61,
+   "changes": 5
+  },
+  "runtime_create": 5,
+  "runtime_start": 5,
+  "all_ready": true,
+  "load1": "7.40"
+ },
+ {
+  "cell": "tag-last",
+  "cause": "tag",
+  "position": "last",
+  "transport": "cli",
+  "controller": "m2",
+  "accepted": true,
+  "revision_before": 84,
+  "revision_after": 85,
+  "receipt": {
+   "stdout": "batch app/e203-tag-last-1,app/e203-tag-last-2,app/e203-tag-last-3\u2026: created (revision 85, deployment d-15)\nCHANGE  KIND  RESOURCE         ROLLOUT\ncreate  app   e203-tag-last-1  true\ncreate  app   e203"
+  },
+  "runtime_create": 5,
+  "runtime_start": 5,
+  "all_ready": true,
+  "load1": "7.42"
+ },
+ {
+  "cell": "repo-first",
+  "cause": "repo",
+  "position": "first",
+  "transport": "raw",
+  "controller": "m1",
+  "accepted": true,
+  "revision_before": 96,
+  "revision_after": 97,
+  "receipt": {
+   "id": "d-17",
+   "revision": 97,
+   "changes": 5
+  },
+  "runtime_create": 5,
+  "runtime_start": 5,
+  "all_ready": true,
+  "load1": "6.32"
+ },
+ {
+  "cell": "repo-mid",
+  "cause": "repo",
+  "position": "mid",
+  "transport": "raw",
+  "controller": "m2",
+  "accepted": true,
+  "revision_before": 108,
+  "revision_after": 109,
+  "receipt": {
+   "id": "d-19",
+   "revision": 109,
+   "changes": 5
+  },
+  "runtime_create": 5,
+  "runtime_start": 5,
+  "all_ready": true,
+  "load1": "18.11"
+ },
+ {
+  "cell": "repo-last",
+  "cause": "repo",
+  "position": "last",
+  "transport": "raw",
+  "controller": "m4",
+  "accepted": true,
+  "revision_before": 120,
+  "revision_after": 121,
+  "receipt": {
+   "id": "d-21",
+   "revision": 121,
+   "changes": 5
+  },
+  "runtime_create": 5,
+  "runtime_start": 5,
+  "all_ready": true,
+  "load1": "15.87"
+ },
+ {
+  "cell": "unreach-first",
+  "cause": "unreach",
+  "position": "first",
+  "transport": "raw",
+  "controller": "m1",
+  "accepted": true,
+  "revision_before": 180,
+  "revision_after": 181,
+  "receipt": {
+   "id": "d-31",
+   "revision": 181,
+   "changes": 5
+  },
+  "runtime_create": 5,
+  "runtime_start": 5,
+  "all_ready": true,
+  "load1": "7.29"
+ },
+ {
+  "cell": "unreach-mid",
+  "cause": "unreach",
+  "position": "mid",
+  "transport": "sdk",
+  "controller": "m1",
+  "accepted": true,
+  "revision_before": 186,
+  "revision_after": 187,
+  "receipt": {
+   "id": "d-32",
+   "revision": 187,
+   "changes": 5
+  },
+  "runtime_create": 5,
+  "runtime_start": 5,
+  "all_ready": true,
+  "load1": "12.98"
+ },
+ {
+  "cell": "unreach-last",
+  "cause": "unreach",
+  "position": "last",
+  "transport": "cli",
+  "controller": "m2",
+  "accepted": true,
+  "revision_before": 192,
+  "revision_after": 193,
+  "receipt": {
+   "stdout": "batch app/e203-unreach-last-1,app/e203-unreach-last-2,app/e203-un\u2026: created (revision 193, deployment d-33)\nCHANGE  KIND  RESOURCE             ROLLOUT\ncreate  app   e203-unreach-last-1  true\ncreate  a"
+  },
+  "runtime_create": 5,
+  "runtime_start": 5,
+  "all_ready": true,
+  "load1": "23.13"
+ }
+]

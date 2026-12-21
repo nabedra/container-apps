@@ -1,0 +1,255 @@
+[    0.0s] leader m1 voters ['0000000000000001', '0000000000000002', '0000000000000004'] load 11.29
+[    0.1s] PASS 3 voters, all controllers answer, quorum available 
+[    0.2s] PASS baseline: owner with route a.test/ committed through the leader 
+[    5.2s] PASS baseline: owner pod ready and route a.test in the proxy config of m1 and m2 
+[   35.4s] PASS baseline: no new event for 30 s before the idle reads 
+[   50.5s] idle drift: none db none proxy none; applied_log_idx {'m1': [54, 56, 56], 'm2': [54, 56, 56], 'm4': [54, 56, 56]}
+[   50.5s] PASS idle: no stored table and no proxy config moves between three idle reads (else named in raw.json) 
+[   51.7s] PASS all 3 controllers hold the same revision before the corpus 
+[   52.8s] C1 via m1: 200 None path='' msg='' diffs=28 load 9.88
+[   52.8s] FAIL C1 via m1: refused with status 400 and code invalid {"status": 200, "code": null, "body": "{'action': 'created', 'app_id': None, 'changes': [{'action': 'create', 'diff': {'connects_to': {'after': [], 'before': None}, 'id': {'after': 'c1', 'before': None}, 'labels': {'after': {}, 'before': None}, 'max_runtime': {'after': None, 'before': None}, 'pod_sp
+[   52.8s] FAIL C1 via m1: path ends with routes[1] {"path": ""}
+[   52.8s] FAIL C1 via m1: the text names both entries {"text": " "}
+[   52.8s] FAIL C1 via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2) {"diffs": ["m1: status {'revision': 1, 'app_count': 1, 'pod_count': 1} -> {'revision': 2, 'app_count': 2, 'pod_count': 1}", "m1: /v3/apps: 25 differing members, first ['items[0].id', 'items[0].routes[0].domain', 'items[0].scale']", "m1: /v3/events?limit=500: 10 differing members, first ['items[14].a
+[   52.8s] FAIL C1 via m1: no app of the case exists on any controller afterwards {"absent": [["m1", "c1", 200, null], ["m2", "c1", 200, null], ["m4", "c1", 200, null]]}
+[   53.8s] C1 via m2: 200 None path='' msg='' diffs=3 load 9.88
+[   53.8s] FAIL C1 via m2: refused with status 400 and code invalid {"status": 200, "code": null, "body": "{'action': 'unchanged', 'app_id': None, 'changes': [], 'id': 'd-3', 'kind': 'batch', 'resource_id': 'app/c1', 'revision': 2}"}
+[   53.8s] FAIL C1 via m2: path ends with routes[1] {"path": ""}
+[   53.8s] FAIL C1 via m2: the text names both entries {"text": " "}
+[   53.8s] FAIL C1 via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2) {"diffs": ["m1: state.db deployment rows 2 -> 3", "m2: state.db deployment rows 2 -> 3", "m4: state.db deployment rows 2 -> 3"]}
+[   53.8s] FAIL C1 via m2: no app of the case exists on any controller afterwards {"absent": [["m1", "c1", 200, null], ["m2", "c1", 200, null], ["m4", "c1", 200, null]]}
+[   54.7s] C1 via m4: 200 None path='' msg='' diffs=3 load 9.88
+[   54.7s] FAIL C1 via m4: refused with status 400 and code invalid {"status": 200, "code": null, "body": "{'action': 'unchanged', 'app_id': None, 'changes': [], 'id': 'd-4', 'kind': 'batch', 'resource_id': 'app/c1', 'revision': 2}"}
+[   54.7s] FAIL C1 via m4: path ends with routes[1] {"path": ""}
+[   54.7s] FAIL C1 via m4: the text names both entries {"text": " "}
+[   54.7s] FAIL C1 via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2) {"diffs": ["m1: state.db deployment rows 3 -> 4", "m2: state.db deployment rows 3 -> 4", "m4: state.db deployment rows 3 -> 4"]}
+[   54.7s] FAIL C1 via m4: no app of the case exists on any controller afterwards {"absent": [["m1", "c1", 200, null], ["m2", "c1", 200, null], ["m4", "c1", 200, null]]}
+[   54.7s] PASS C1: the three controllers gave the same answer 
+[   55.8s] C1b via m2: 200 None path='' msg='' diffs=24 load 9.49
+[   55.8s] FAIL C1b via m2: refused with status 400 and code invalid {"status": 200, "code": null, "body": "{'action': 'created', 'app_id': None, 'changes': [{'action': 'create', 'diff': {'connects_to': {'after': [], 'before': None}, 'id': {'after': 'c1b', 'before': None}, 'labels': {'after': {}, 'before': None}, 'max_runtime': {'after': None, 'before': None}, 'pod_s
+[   55.8s] FAIL C1b via m2: path ends with routes[1] {"path": ""}
+[   55.8s] FAIL C1b via m2: the text names both entries {"text": " "}
+[   55.8s] FAIL C1b via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2) {"diffs": ["m1: status {'revision': 2, 'app_count': 2, 'pod_count': 1} -> {'revision': 3, 'app_count': 3, 'pod_count': 1}", "m1: /v3/apps: 25 differing members, first ['items[1].id', 'items[1].routes[0].domain', 'items[1].scale']", "m1: /v3/events?limit=500: 10 differing members, first ['items[15].a
+[   55.8s] FAIL C1b via m2: no app of the case exists on any controller afterwards {"absent": [["m1", "c1b", 200, null], ["m2", "c1b", 200, null], ["m4", "c1b", 200, null]]}
+[   56.8s] C1b via m4: 200 None path='' msg='' diffs=7 load 9.49
+[   56.8s] FAIL C1b via m4: refused with status 400 and code invalid {"status": 200, "code": null, "body": "{'action': 'unchanged', 'app_id': None, 'changes': [], 'id': 'd-6', 'kind': 'batch', 'resource_id': 'app/c1b', 'revision': 3}"}
+[   56.8s] FAIL C1b via m4: path ends with routes[1] {"path": ""}
+[   56.8s] FAIL C1b via m4: the text names both entries {"text": " "}
+[   56.8s] FAIL C1b via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2) {"diffs": ["m1: state.db deployment rows 5 -> 6", "m2: state.db deployment rows 5 -> 6", "m4: state.db deployment rows 5 -> 6", "m1: proxy config sha 10c528b51cfb -> cb0e0aa99105", "m1: proxy reload timestamp caddy_config_last_reload_success_timestamp_seconds 1.7977920705101497e+09 -> caddy_config_l
+[   56.8s] FAIL C1b via m4: no app of the case exists on any controller afterwards {"absent": [["m1", "c1b", 200, null], ["m2", "c1b", 200, null], ["m4", "c1b", 200, null]]}
+[   57.8s] C1b via m1: 200 None path='' msg='' diffs=3 load 9.49
+[   57.8s] FAIL C1b via m1: refused with status 400 and code invalid {"status": 200, "code": null, "body": "{'action': 'unchanged', 'app_id': None, 'changes': [], 'id': 'd-7', 'kind': 'batch', 'resource_id': 'app/c1b', 'revision': 3}"}
+[   57.8s] FAIL C1b via m1: path ends with routes[1] {"path": ""}
+[   57.8s] FAIL C1b via m1: the text names both entries {"text": " "}
+[   57.8s] FAIL C1b via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2) {"diffs": ["m1: state.db deployment rows 6 -> 7", "m2: state.db deployment rows 6 -> 7", "m4: state.db deployment rows 6 -> 7"]}
+[   57.8s] FAIL C1b via m1: no app of the case exists on any controller afterwards {"absent": [["m1", "c1b", 200, null], ["m2", "c1b", 200, null], ["m4", "c1b", 200, null]]}
+[   57.8s] PASS C1b: the three controllers gave the same answer 
+[   59.0s] C2 via m4: 200 None path='' msg='' diffs=26 load 9.49
+[   59.0s] FAIL C2 via m4: refused with status 409 and code conflict {"status": 200, "code": null, "body": "{'action': 'created', 'app_id': None, 'changes': [{'action': 'create', 'diff': {'connects_to': {'after': [], 'before': None}, 'id': {'after': 'c2a', 'before': None}, 'labels': {'after': {}, 'before': None}, 'max_runtime': {'after': None, 'before': None}, 'pod_s
+[   59.0s] FAIL C2 via m4: path ends with routes[0] {"path": ""}
+[   59.0s] FAIL C2 via m4: path holds the position of the refused resource (resources[1]) {"path": ""}
+[   59.0s] FAIL C2 via m4: the text names both entries {"text": " "}
+[   59.0s] FAIL C2 via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2) {"diffs": ["m1: status {'revision': 3, 'app_count': 3, 'pod_count': 1} -> {'revision': 4, 'app_count': 5, 'pod_count': 1}", "m1: /v3/apps: 46 differing members, first ['items[2].id', 'items[2].routes[0].domain', 'items[2].scale']", "m1: /v3/events?limit=500: 20 differing members, first ['items[16].a
+[   59.0s] FAIL C2 via m4: no app of the case exists on any controller afterwards {"absent": [["m1", "c2a", 200, null], ["m2", "c2a", 200, null], ["m4", "c2a", 200, null], ["m1", "c2b", 200, null], ["m2", "c2b", 200, null], ["m4", "c2b", 200, null]]}
+[   59.9s] C2 via m1: 200 None path='' msg='' diffs=5 load 9.49
+[   59.9s] FAIL C2 via m1: refused with status 409 and code conflict {"status": 200, "code": null, "body": "{'action': 'unchanged', 'app_id': None, 'changes': [], 'id': 'd-9', 'kind': 'batch', 'resource_id': 'app/c2a,app/c2b', 'revision': 4}"}
+[   59.9s] FAIL C2 via m1: path ends with routes[0] {"path": ""}
+[   59.9s] FAIL C2 via m1: path holds the position of the refused resource (resources[1]) {"path": ""}
+[   59.9s] FAIL C2 via m1: the text names both entries {"text": " "}
+[   59.9s] FAIL C2 via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2) {"diffs": ["m1: state.db deployment rows 8 -> 9", "m2: state.db deployment rows 8 -> 9", "m4: state.db deployment rows 8 -> 9", "m1: proxy config sha cb0e0aa99105 -> 00d36458394b", "m1: proxy reload timestamp caddy_config_last_reload_success_timestamp_seconds 1.7977920745367854e+09 -> caddy_config_l
+[   59.9s] FAIL C2 via m1: no app of the case exists on any controller afterwards {"absent": [["m1", "c2a", 200, null], ["m2", "c2a", 200, null], ["m4", "c2a", 200, null], ["m1", "c2b", 200, null], ["m2", "c2b", 200, null], ["m4", "c2b", 200, null]]}
+[   61.1s] C2 via m2: 200 None path='' msg='' diffs=3 load 8.81
+[   61.1s] FAIL C2 via m2: refused with status 409 and code conflict {"status": 200, "code": null, "body": "{'action': 'unchanged', 'app_id': None, 'changes': [], 'id': 'd-10', 'kind': 'batch', 'resource_id': 'app/c2a,app/c2b', 'revision': 4}"}
+[   61.1s] FAIL C2 via m2: path ends with routes[0] {"path": ""}
+[   61.1s] FAIL C2 via m2: path holds the position of the refused resource (resources[1]) {"path": ""}
+[   61.1s] FAIL C2 via m2: the text names both entries {"text": " "}
+[   61.1s] FAIL C2 via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2) {"diffs": ["m1: state.db deployment rows 9 -> 10", "m2: state.db deployment rows 9 -> 10", "m4: state.db deployment rows 9 -> 10"]}
+[   61.1s] FAIL C2 via m2: no app of the case exists on any controller afterwards {"absent": [["m1", "c2a", 200, null], ["m2", "c2a", 200, null], ["m4", "c2a", 200, null], ["m1", "c2b", 200, null], ["m2", "c2b", 200, null], ["m4", "c2b", 200, null]]}
+[   61.1s] PASS C2: the three controllers gave the same answer 
+[   62.1s] C3 via m1: 200 None path='' msg='' diffs=28 load 8.81
+[   62.1s] FAIL C3 via m1: refused with status 409 and code conflict {"status": 200, "code": null, "body": "{'action': 'created', 'app_id': None, 'changes': [{'action': 'create', 'diff': {'connects_to': {'after': [], 'before': None}, 'id': {'after': 'c3', 'before': None}, 'labels': {'after': {}, 'before': None}, 'max_runtime': {'after': None, 'before': None}, 'pod_sp
+[   62.1s] FAIL C3 via m1: path ends with routes[0] {"path": ""}
+[   62.1s] FAIL C3 via m1: the text names both entries {"text": " "}
+[   62.1s] FAIL C3 via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2) {"diffs": ["m1: status {'revision': 4, 'app_count': 5, 'pod_count': 1} -> {'revision': 5, 'app_count': 6, 'pod_count': 1}", "m1: /v3/apps: 24 differing members, first ['items[4].id', 'items[4].scale', 'items[4].version']", "m1: /v3/events?limit=500: 10 differing members, first ['items[18].app_id', '
+[   62.1s] FAIL C3 via m1: no app of the case exists on any controller afterwards {"absent": [["m1", "c3", 200, null], ["m2", "c3", 200, null], ["m4", "c3", 200, null]]}
+[   63.1s] C3 via m2: 200 None path='' msg='' diffs=3 load 8.81
+[   63.1s] FAIL C3 via m2: refused with status 409 and code conflict {"status": 200, "code": null, "body": "{'action': 'unchanged', 'app_id': None, 'changes': [], 'id': 'd-12', 'kind': 'batch', 'resource_id': 'app/c3', 'revision': 5}"}
+[   63.1s] FAIL C3 via m2: path ends with routes[0] {"path": ""}
+[   63.1s] FAIL C3 via m2: the text names both entries {"text": " "}
+[   63.1s] FAIL C3 via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2) {"diffs": ["m1: state.db deployment rows 11 -> 12", "m2: state.db deployment rows 11 -> 12", "m4: state.db deployment rows 11 -> 12"]}
+[   63.1s] FAIL C3 via m2: no app of the case exists on any controller afterwards {"absent": [["m1", "c3", 200, null], ["m2", "c3", 200, null], ["m4", "c3", 200, null]]}
+[   64.1s] C3 via m4: 200 None path='' msg='' diffs=3 load 8.81
+[   64.1s] FAIL C3 via m4: refused with status 409 and code conflict {"status": 200, "code": null, "body": "{'action': 'unchanged', 'app_id': None, 'changes': [], 'id': 'd-13', 'kind': 'batch', 'resource_id': 'app/c3', 'revision': 5}"}
+[   64.1s] FAIL C3 via m4: path ends with routes[0] {"path": ""}
+[   64.1s] FAIL C3 via m4: the text names both entries {"text": " "}
+[   64.1s] FAIL C3 via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2) {"diffs": ["m1: state.db deployment rows 12 -> 13", "m2: state.db deployment rows 12 -> 13", "m4: state.db deployment rows 12 -> 13"]}
+[   64.1s] FAIL C3 via m4: no app of the case exists on any controller afterwards {"absent": [["m1", "c3", 200, null], ["m2", "c3", 200, null], ["m4", "c3", 200, null]]}
+[   64.1s] PASS C3: the three controllers gave the same answer 
+[   65.1s] C4 via m2: 400 invalid path='resources[0].routes[0].domain' msg='resources[0].routes[0].domain: domain "A.test" must be lowercase' diffs=0 load 8.75
+[   65.1s] PASS C4 via m2: refused with status 400 and code invalid 
+[   65.1s] PASS C4 via m2: path ends with routes[0].domain 
+[   65.1s] PASS C4 via m2: the text names both entries 
+[   65.1s] PASS C4 via m2: not a conflict 
+[   65.1s] PASS C4 via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2) 
+[   65.1s] PASS C4 via m2: no app of the case exists on any controller afterwards 
+[   66.1s] C4 via m4: 400 invalid path='resources[0].routes[0].domain' msg='resources[0].routes[0].domain: domain "A.test" must be lowercase' diffs=0 load 8.75
+[   66.1s] PASS C4 via m4: refused with status 400 and code invalid 
+[   66.1s] PASS C4 via m4: path ends with routes[0].domain 
+[   66.1s] PASS C4 via m4: the text names both entries 
+[   66.1s] PASS C4 via m4: not a conflict 
+[   66.1s] PASS C4 via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2) 
+[   66.1s] PASS C4 via m4: no app of the case exists on any controller afterwards 
+[   67.3s] C4 via m1: 400 invalid path='resources[0].routes[0].domain' msg='resources[0].routes[0].domain: domain "A.test" must be lowercase' diffs=0 load 8.75
+[   67.3s] PASS C4 via m1: refused with status 400 and code invalid 
+[   67.3s] PASS C4 via m1: path ends with routes[0].domain 
+[   67.3s] PASS C4 via m1: the text names both entries 
+[   67.3s] PASS C4 via m1: not a conflict 
+[   67.3s] PASS C4 via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2) 
+[   67.3s] PASS C4 via m1: no app of the case exists on any controller afterwards 
+[   67.3s] PASS C4: the three controllers gave the same answer 
+[   68.5s] C4b via m4: 400 invalid path='resources[0].routes[0].domain' msg='resources[0].routes[0].domain: domain "Zz.example" must be lowercase' diffs=0 load 8.75
+[   68.5s] PASS C4b via m4: refused with status 400 and code invalid 
+[   68.5s] PASS C4b via m4: path ends with routes[0].domain 
+[   68.5s] PASS C4b via m4: the text names both entries 
+[   68.5s] PASS C4b via m4: not a conflict 
+[   68.5s] PASS C4b via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2) 
+[   68.5s] PASS C4b via m4: no app of the case exists on any controller afterwards 
+[   69.7s] C4b via m1: 400 invalid path='resources[0].routes[0].domain' msg='resources[0].routes[0].domain: domain "Zz.example" must be lowercase' diffs=0 load 8.75
+[   69.7s] PASS C4b via m1: refused with status 400 and code invalid 
+[   69.7s] PASS C4b via m1: path ends with routes[0].domain 
+[   69.7s] PASS C4b via m1: the text names both entries 
+[   69.7s] PASS C4b via m1: not a conflict 
+[   69.7s] PASS C4b via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2) 
+[   69.7s] PASS C4b via m1: no app of the case exists on any controller afterwards 
+[   70.7s] C4b via m2: 400 invalid path='resources[0].routes[0].domain' msg='resources[0].routes[0].domain: domain "Zz.example" must be lowercase' diffs=0 load 8.61
+[   70.7s] PASS C4b via m2: refused with status 400 and code invalid 
+[   70.7s] PASS C4b via m2: path ends with routes[0].domain 
+[   70.7s] PASS C4b via m2: the text names both entries 
+[   70.7s] PASS C4b via m2: not a conflict 
+[   70.7s] PASS C4b via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2) 
+[   70.7s] PASS C4b via m2: no app of the case exists on any controller afterwards 
+[   70.7s] PASS C4b: the three controllers gave the same answer 
+[   71.7s] C5 via m1: 400 invalid path='resources[0].max_cpu' msg='resources[0].max_cpu: must be at least cpu (0.5); omit it to make cpu the hard cap' diffs=0 load 8.61
+[   71.7s] PASS C5 via m1: refused with status 400 and code invalid 
+[   71.7s] PASS C5 via m1: path ends with max_cpu 
+[   71.7s] PASS C5 via m1: the text names both entries 
+[   71.7s] PASS C5 via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2) 
+[   71.7s] PASS C5 via m1: no app of the case exists on any controller afterwards 
+[   72.8s] C5 via m2: 400 invalid path='resources[0].max_cpu' msg='resources[0].max_cpu: must be at least cpu (0.5); omit it to make cpu the hard cap' diffs=0 load 8.61
+[   72.8s] PASS C5 via m2: refused with status 400 and code invalid 
+[   72.8s] PASS C5 via m2: path ends with max_cpu 
+[   72.8s] PASS C5 via m2: the text names both entries 
+[   72.8s] PASS C5 via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2) 
+[   72.8s] PASS C5 via m2: no app of the case exists on any controller afterwards 
+[   73.8s] C5 via m4: 400 invalid path='resources[0].max_cpu' msg='resources[0].max_cpu: must be at least cpu (0.5); omit it to make cpu the hard cap' diffs=0 load 8.61
+[   73.8s] PASS C5 via m4: refused with status 400 and code invalid 
+[   73.8s] PASS C5 via m4: path ends with max_cpu 
+[   73.8s] PASS C5 via m4: the text names both entries 
+[   73.8s] PASS C5 via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2) 
+[   73.8s] PASS C5 via m4: no app of the case exists on any controller afterwards 
+[   73.8s] PASS C5: the three controllers gave the same answer 
+[   74.8s] C6 via m2: 400 invalid path='resources[0].max_memory' msg='resources[0].max_memory: must be at least memory (64Mi); omit it to make memory the hard cap' diffs=0 load 8.61
+[   74.8s] PASS C6 via m2: refused with status 400 and code invalid 
+[   74.8s] PASS C6 via m2: path ends with max_memory 
+[   74.8s] PASS C6 via m2: the text names both entries 
+[   74.8s] PASS C6 via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2) 
+[   74.8s] PASS C6 via m2: no app of the case exists on any controller afterwards 
+[   75.8s] C6 via m4: 400 invalid path='resources[0].max_memory' msg='resources[0].max_memory: must be at least memory (64Mi); omit it to make memory the hard cap' diffs=0 load 9.20
+[   75.8s] PASS C6 via m4: refused with status 400 and code invalid 
+[   75.8s] PASS C6 via m4: path ends with max_memory 
+[   75.8s] PASS C6 via m4: the text names both entries 
+[   75.8s] PASS C6 via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2) 
+[   75.8s] PASS C6 via m4: no app of the case exists on any controller afterwards 
+[   76.9s] C6 via m1: 400 invalid path='resources[0].max_memory' msg='resources[0].max_memory: must be at least memory (64Mi); omit it to make memory the hard cap' diffs=0 load 9.20
+[   76.9s] PASS C6 via m1: refused with status 400 and code invalid 
+[   76.9s] PASS C6 via m1: path ends with max_memory 
+[   76.9s] PASS C6 via m1: the text names both entries 
+[   76.9s] PASS C6 via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2) 
+[   76.9s] PASS C6 via m1: no app of the case exists on any controller afterwards 
+[   76.9s] PASS C6: the three controllers gave the same answer 
+[   76.9s] PASS after the corpus the 3 controllers hold the same stored tables, lists and revision 
+[   76.9s] FAIL after the corpus the cluster revision equals the one before the corpus {"before": 1, "after": 5}
+[   77.0s] N1 via m1: 200 {'action': 'created', 'app_id': None, 'changes': [{'action': 'create', 'diff': {'connects_to': {'after': [], 'before': None}, 'id': {'after': 'n1', 'before': No load 9.20
+[   77.0s] PASS N1 via m1: accepted (200) 
+[   77.1s] PASS N1: revision rose by exactly 1 on every controller 
+[   77.1s] PASS N1: the app is listed on every controller with the declared route 
+[   77.3s] PASS N1: the proxy config of m1 and m2 changed and holds '^/api' 
+[   78.3s] N2 via m2: 200 {'action': 'created', 'app_id': None, 'changes': [{'action': 'create', 'diff': {'connects_to': {'after': [], 'before': None}, 'id': {'after': 'n2', 'before': No load 9.20
+[   78.3s] PASS N2 via m2: accepted (200) 
+[   78.4s] PASS N2: revision rose by exactly 1 on every controller 
+[   78.4s] PASS N2: the app is listed on every controller with the declared route 
+[   80.8s] PASS N2: the proxy config of m1 and m2 changed and holds 'b.test' 
+[   81.8s] N3 via m4: 200 {'action': 'created', 'app_id': None, 'changes': [{'action': 'create', 'diff': {'connects_to': {'after': [], 'before': None}, 'id': {'after': 'n3', 'before': No load 8.86
+[   81.8s] PASS N3 via m4: accepted (200) 
+[   81.9s] PASS N3: revision rose by exactly 1 on every controller 
+[   81.9s] FAIL N3: the app is listed on every controller with the declared limits {"seen": {"m1": {"id": "n3", "routes": [], "reserved_cpu": 0.25, "max_cpu": null, "env": {}, "version": 8}, "m2": {"id": "n3", "routes": [], "reserved_cpu": 0.25, "max_cpu": null, "env": {}, "version": 8}, "m4": {"id": "n3", "routes": [], "reserved_cpu": 0.25, "max_cpu": null, "env": {}, "version": 
+[   91.2s] N4 via m1: 200 {'action': 'updated', 'app_id': None, 'changes': [{'action': 'update', 'diff': {'env["V"]': {'after': 'sha256:d4735e3a265e', 'before': None}}, 'kind': 'app', 'r load 8.19
+[   91.2s] PASS N4 via m1: accepted (200) 
+[   91.3s] PASS N4: revision rose by exactly 1 on every controller 
+[   91.4s] PASS N4: the app is listed on every controller with the declared route 
+[  100.4s] 159 checks, 65 failed
+FAILED: C1 via m1: refused with status 400 and code invalid
+FAILED: C1 via m1: path ends with routes[1]
+FAILED: C1 via m1: the text names both entries
+FAILED: C1 via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2)
+FAILED: C1 via m1: no app of the case exists on any controller afterwards
+FAILED: C1 via m2: refused with status 400 and code invalid
+FAILED: C1 via m2: path ends with routes[1]
+FAILED: C1 via m2: the text names both entries
+FAILED: C1 via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2)
+FAILED: C1 via m2: no app of the case exists on any controller afterwards
+FAILED: C1 via m4: refused with status 400 and code invalid
+FAILED: C1 via m4: path ends with routes[1]
+FAILED: C1 via m4: the text names both entries
+FAILED: C1 via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2)
+FAILED: C1 via m4: no app of the case exists on any controller afterwards
+FAILED: C1b via m2: refused with status 400 and code invalid
+FAILED: C1b via m2: path ends with routes[1]
+FAILED: C1b via m2: the text names both entries
+FAILED: C1b via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2)
+FAILED: C1b via m2: no app of the case exists on any controller afterwards
+FAILED: C1b via m4: refused with status 400 and code invalid
+FAILED: C1b via m4: path ends with routes[1]
+FAILED: C1b via m4: the text names both entries
+FAILED: C1b via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2)
+FAILED: C1b via m4: no app of the case exists on any controller afterwards
+FAILED: C1b via m1: refused with status 400 and code invalid
+FAILED: C1b via m1: path ends with routes[1]
+FAILED: C1b via m1: the text names both entries
+FAILED: C1b via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2)
+FAILED: C1b via m1: no app of the case exists on any controller afterwards
+FAILED: C2 via m4: refused with status 409 and code conflict
+FAILED: C2 via m4: path ends with routes[0]
+FAILED: C2 via m4: path holds the position of the refused resource (resources[1])
+FAILED: C2 via m4: the text names both entries
+FAILED: C2 via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2)
+FAILED: C2 via m4: no app of the case exists on any controller afterwards
+FAILED: C2 via m1: refused with status 409 and code conflict
+FAILED: C2 via m1: path ends with routes[0]
+FAILED: C2 via m1: path holds the position of the refused resource (resources[1])
+FAILED: C2 via m1: the text names both entries
+FAILED: C2 via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2)
+FAILED: C2 via m1: no app of the case exists on any controller afterwards
+FAILED: C2 via m2: refused with status 409 and code conflict
+FAILED: C2 via m2: path ends with routes[0]
+FAILED: C2 via m2: path holds the position of the refused resource (resources[1])
+FAILED: C2 via m2: the text names both entries
+FAILED: C2 via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2)
+FAILED: C2 via m2: no app of the case exists on any controller afterwards
+FAILED: C3 via m1: refused with status 409 and code conflict
+FAILED: C3 via m1: path ends with routes[0]
+FAILED: C3 via m1: the text names both entries
+FAILED: C3 via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2)
+FAILED: C3 via m1: no app of the case exists on any controller afterwards
+FAILED: C3 via m2: refused with status 409 and code conflict
+FAILED: C3 via m2: path ends with routes[0]
+FAILED: C3 via m2: the text names both entries
+FAILED: C3 via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2)
+FAILED: C3 via m2: no app of the case exists on any controller afterwards
+FAILED: C3 via m4: refused with status 409 and code conflict
+FAILED: C3 via m4: path ends with routes[0]
+FAILED: C3 via m4: the text names both entries
+FAILED: C3 via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2)
+FAILED: C3 via m4: no app of the case exists on any controller afterwards
+FAILED: after the corpus the cluster revision equals the one before the corpus
+FAILED: N3: the app is listed on every controller with the declared limits
