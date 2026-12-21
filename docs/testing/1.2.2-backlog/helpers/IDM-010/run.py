@@ -53,6 +53,8 @@ LOCK = threading.Lock()
 T_START = time.time()
 OUT = None
 LOGF = None
+TAG = os.environ.get("IDM010_TAG", "")     # a second go at the seeds that were not finished writes its own trace files
+SKIP_DONE = bool(os.environ.get("IDM010_SKIP_DONE"))
 
 
 def say(*a):
@@ -327,7 +329,7 @@ def label_machines():
 def start_traces(binary):
     traces = {}
     for m in PODS:
-        traces[m] = lib.StatusTrace(m, binary, OUT)
+        traces[m] = lib.StatusTrace(m, binary, OUT, TAG)
     for m, t in traces.items():
         assert t.ready.wait(60), f"bpftrace on {m} did not attach: {''.join(t.err)[-200:]}"
     return traces
@@ -356,7 +358,7 @@ def part_a(first, last):
     poller = lib.RaftPoller("m1", "idm10-")
     poller.start()
     traces = start_traces(os.path.join(live.WORK, "nca"))
-    json.dump({m: {"t_wall": t.t_wall, "t_mono": t.t_mono} for m, t in traces.items()}, open(os.path.join(OUT, "trace-clocks.json"), "w"))
+    json.dump({m: {"t_wall": t.t_wall, "t_mono": t.t_mono} for m, t in traces.items()}, open(os.path.join(OUT, f"trace-clocks{TAG}.json"), "w"))
     def lane(seeds):
         for s in seeds:
             try:
@@ -371,7 +373,7 @@ def part_a(first, last):
                 except Exception:  # noqa: BLE001
                     pass
 
-    seeds = list(range(first, last + 1))
+    seeds = [s for s in range(first, last + 1) if not (SKIP_DONE and os.path.exists(os.path.join(OUT, f"seed-{s:02d}.json")))]
     ths = [threading.Thread(target=lane, args=([s for s in seeds if s % 2 == 1],)), threading.Thread(target=lane, args=([s for s in seeds if s % 2 == 0],))]
     for t in ths:
         t.start()

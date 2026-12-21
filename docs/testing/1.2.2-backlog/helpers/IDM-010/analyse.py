@@ -50,24 +50,27 @@ def committed(status):
 
 
 def posts_of(m, clocks):
-    """[(wall time, voter machine)] of the posts of the machine's status sender (bpftrace)."""
-    c = clocks[m]
-    off = c["t_wall"] - c["t_mono"] / 1e9
-    out, last = [], None
-    path = os.path.join(OUT, f"trace-{m}.txt")
-    if not os.path.exists(path):
-        return out
-    for line in open(path):
-        p = line.split()
-        if len(p) < 2:
+    """[(wall time, voter machine)] of the posts of the machine's status sender (bpftrace). ``clocks``: {tag: {machine:
+    clocks}}; a tag names the trace files of one go (``trace-m4.txt`` for the first, ``trace-m4<tag>.txt``)."""
+    out = []
+    for tag, per in clocks.items():
+        c = per[m]
+        off = c["t_wall"] - c["t_mono"] / 1e9
+        last = None
+        path = os.path.join(OUT, f"trace-{m}{tag}.txt")
+        if not os.path.exists(path):
             continue
-        t = int(p[0]) / 1e9 + off
-        if p[1] == "persist":
-            last = t
-        elif p[1] == "peer" and last is not None and t - last < 0.01:
-            out.append((last, VOTER_IPS.get(p[2], p[2])))
-            last = None
-    return out
+        for line in open(path):
+            p = line.split()
+            if len(p) < 2:
+                continue
+            t = int(p[0]) / 1e9 + off
+            if p[1] == "persist":
+                last = t
+            elif p[1] == "peer" and last is not None and t - last < 0.01:
+                out.append((last, VOTER_IPS.get(p[2], p[2])))
+                last = None
+    return sorted(out)
 
 
 def seed_judge(path, clocks):
@@ -203,7 +206,10 @@ def part_b():
 
 
 def main():
-    clocks = load("trace-clocks.json") if os.path.exists(os.path.join(OUT, "trace-clocks.json")) else {}
+    clocks = {}
+    for n in sorted(os.listdir(OUT)):
+        if n.startswith("trace-clocks") and n.endswith(".json"):
+            clocks[n[len("trace-clocks"):-len(".json")]] = load(n)
     summary = {"seeds": [], "errors": []}
     names = sorted(n for n in os.listdir(OUT) if n.startswith("seed-") and n.endswith(".json"))
     for n in names:

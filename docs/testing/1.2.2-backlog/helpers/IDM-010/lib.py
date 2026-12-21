@@ -297,7 +297,7 @@ class StatusTrace:
     the address of the voter the next ``peer_client`` call names (the sender's call, 70 microseconds later), with the
     kernel's monotonic clock, and every call of ``StatusSender::report`` (a report queued by the machine)."""
 
-    def __init__(self, m, binary, outdir):
+    def __init__(self, m, binary, outdir, tag=""):
         self.m = m
         syms = symbols(binary)
         pid, _ = host_pid(m)
@@ -305,9 +305,9 @@ class StatusTrace:
         prog = (f'uprobe:{binp}:{_pattern(syms["persist"])} {{ printf("%llu persist\\n", nsecs); }}\n'
                 f'uprobe:{binp}:{_pattern(syms["report"])} {{ printf("%llu report\\n", nsecs); }}\n'
                 f'uprobe:{binp}:{_pattern(syms["peer_client"])} {{ $p = (uint8*)arg2; printf("%llu peer %d.%d.%d.%d\\n", nsecs, *($p+2), *($p+3), *($p+4), *($p+5)); }}\n')
-        self.path = os.path.join(outdir, f"trace-{m}.bt")
+        self.path = os.path.join(outdir, f"trace-{m}{tag}.bt")
         open(self.path, "w").write(prog)
-        self.out = open(os.path.join(outdir, f"trace-{m}.txt"), "w")
+        self.out = open(os.path.join(outdir, f"trace-{m}{tag}.txt"), "w")
         self.t_wall, self.t_mono = time.time(), mono_ns()
         self.p = subprocess.Popen(["sudo", "bpftrace", self.path], stdout=self.out, stderr=subprocess.PIPE, text=True)
         self.ready = threading.Event()
