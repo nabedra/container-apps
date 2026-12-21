@@ -1,0 +1,10 @@
+06:26:35 init on m1 done
+06:26:37 join m2 rc 0 2.0 s 
+06:26:39 join m3 rc 0 1.7 s 
+06:26:41 join m4 rc 0 1.9 s 
+06:26:45 roles {'m1': 'voter', 'm2': 'voter', 'm3': 'voter', 'm4': 'standby'} leader 0000000000000001 voters ['0000000000000001', '0000000000000002', '0000000000000003']
+06:26:45 context on m1 rc 0
+06:26:45 context on m2 rc 0
+06:26:45 context on m3 rc 0
+06:26:46 context on m4 rc 0
+06:26:46 enrolled; load 10.52

@@ -4,17 +4,24 @@
 //! keeps the end of its log (at most [`JOB_LOG_CAP`] bytes, whole lines) in
 //! `<data_dir>/job-logs/<app>_<job>.<run>_<attempt>.log`, one JSON [`LogLine`] per line so
 //! each line keeps its stream and time. Retention is enforced on every write: files older
-//! than [`JOB_LOG_MAX_AGE`] go, then the oldest beyond [`JOB_LOG_MAX_FILES`]. A failure to
+//! than `NodeConfig::job_log_retention` (7 days) go, then the oldest beyond
+//! [`JOB_LOG_MAX_FILES`]. [`run`] also deletes the files past the age limit once per
+//! [`PRUNE_INTERVAL`], so they go on a machine that stores no further log. A failure to
 //! read or store a log is logged and ignored: it never delays or changes the attempt's
 //! status report (sent before the container is removed).
 //!
 //! [`stream`] answers `GET /peer/v1/jobs/{app}/{pod}/{n}/logs`: from the container while it
 //! exists, else from the stored file; a follow waits for a container not started yet.
+//!
+//! [`until_attempt_ends`] lets the reconciler see the end of an attempt's container about a
+//! second after it, not at its next pass: the report of that end ends the attempt and
+//! revokes the run's API key.
 
 use super::MachineContext;
+use super::reconciler::AllocKey;
 use crate::types::*;
 use crate::{ContainerRuntime, Error, ErrorCode, Result};
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -22,10 +29,12 @@ use std::time::Duration;
 pub const JOB_LOG_CAP: usize = 1 << 20;
 /// Stored logs kept at most, over all runs on this machine.
 pub const JOB_LOG_MAX_FILES: usize = 256;
-/// Stored logs older than this are deleted.
-pub const JOB_LOG_MAX_AGE: Duration = Duration::from_secs(7 * 24 * 3600);
+/// How often [`run`] deletes the stored logs past the age limit.
+const PRUNE_INTERVAL: Duration = Duration::from_secs(30);
 /// Reading a finished container's log may take this long before removal goes on.
 const CAPTURE_TIMEOUT: Duration = Duration::from_secs(10);
+/// How often [`until_attempt_ends`] lists the containers while an attempt runs here.
+const ATTEMPT_END_LOOK: Duration = Duration::from_secs(1);
 
 /// Never persist or forward an API key accidentally printed by a responder.
 /// The metadata and secret are unpadded base64url separated by a period.
@@ -44,6 +53,79 @@ fn redact(mut line: LogLine) -> LogLine {
 /// A job attempt's instance: pod `"<job>.<run>"` (`state::alloc::job_instance`).
 pub fn is_job(instance: &InstanceId) -> bool {
     instance.pod.contains('.')
+}
+
+/// The job attempts the view lists active on this machine whose end it has not seen yet.
+pub fn open_attempts(
+    view: &View,
+    observed: &[ContainerStatus],
+    reported: &BTreeMap<AllocKey, InstanceStatus>,
+) -> BTreeSet<AllocKey> {
+    view.allocations
+        .iter()
+        .filter(|a| a.job.is_some() && a.record.state == AllocationState::Active)
+        .map(AllocKey::of)
+        .filter(|k| unended(k, observed, reported.get(k)))
+        .collect()
+}
+
+/// An attempt's container is up, or none is listed yet after the attempt was reported
+/// starting or running (its start came after the listing).
+fn unended(
+    key: &AllocKey,
+    observed: &[ContainerStatus],
+    reported: Option<&InstanceStatus>,
+) -> bool {
+    let mut containers = observed
+        .iter()
+        .filter(|c| AllocKey::of_container(c).as_ref() == Some(key))
+        .peekable();
+    if containers.peek().is_none() {
+        return matches!(
+            reported,
+            Some(InstanceStatus::Starting | InstanceStatus::Running)
+        );
+    }
+    containers.any(|c| {
+        matches!(
+            c.state,
+            ContainerState::Running | ContainerState::Paused | ContainerState::Restarting
+        )
+    })
+}
+
+/// A container of one of `open` has exited.
+fn ended(open: &BTreeSet<AllocKey>, observed: &[ContainerStatus]) -> bool {
+    observed.iter().any(|c| {
+        c.state == ContainerState::Exited
+            && AllocKey::of_container(c).is_some_and(|k| open.contains(&k))
+    })
+}
+
+/// Returns after `wait`, or sooner once a container of one of `open` ([`open_attempts`]) has
+/// exited: the containers are listed every [`ATTEMPT_END_LOOK`] meanwhile. A failed listing
+/// waits for the next.
+pub async fn until_attempt_ends(
+    runtime: &dyn ContainerRuntime,
+    open: &BTreeSet<AllocKey>,
+    wait: Duration,
+) {
+    let deadline = tokio::time::Instant::now() + wait;
+    loop {
+        let look = tokio::time::Instant::now() + ATTEMPT_END_LOOK;
+        if open.is_empty() || look >= deadline {
+            tokio::time::sleep_until(deadline).await;
+            return;
+        }
+        tokio::time::sleep_until(look).await;
+        if runtime
+            .list()
+            .await
+            .is_ok_and(|observed| ended(open, &observed))
+        {
+            return;
+        }
+    }
 }
 
 fn dir(cfg: &crate::NodeConfig) -> PathBuf {
@@ -92,8 +174,8 @@ pub async fn capture(
             return;
         }
     };
-    let dir = dir(cfg);
-    let result = tokio::task::spawn_blocking(move || store(&dir, &path, &tail)).await;
+    let (dir, max_age) = (dir(cfg), cfg.job_log_retention);
+    let result = tokio::task::spawn_blocking(move || store(&dir, &path, &tail, max_age)).await;
     match result {
         Ok(Ok(())) => {}
         Ok(Err(e)) => tracing::warn!(instance = %instance, "job log not stored: {e}"),
@@ -126,27 +208,53 @@ async fn read_tail(runtime: &dyn ContainerRuntime, id: &ContainerId) -> Result<V
     Ok(kept.into_iter().flatten().collect())
 }
 
-fn store(dir: &Path, path: &Path, data: &[u8]) -> std::io::Result<()> {
+fn store(dir: &Path, path: &Path, data: &[u8], max_age: Duration) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
-    prune(dir, 1)?;
+    prune(dir, 1, max_age)?;
     let tmp = path.with_extension("log.tmp");
     std::fs::write(&tmp, data)?;
     std::fs::rename(&tmp, path)
 }
 
-/// Deletes files past the age limit, then the oldest until `room` more fit the count limit.
-fn prune(dir: &Path, room: usize) -> std::io::Result<()> {
+/// Deletes the stored logs past the age limit once per [`PRUNE_INTERVAL`], whether or not
+/// another log is stored.
+pub(super) async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
+    let mut timer = tokio::time::interval(PRUNE_INTERVAL);
+    timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    loop {
+        tokio::select! {
+            _ = timer.tick() => {}
+            _ = shutdown.changed() => return,
+        }
+        if *shutdown.borrow() || *ctx.gone.borrow() {
+            return;
+        }
+        let (dir, max_age) = (dir(&ctx.cfg), ctx.cfg.job_log_retention);
+        match tokio::task::spawn_blocking(move || prune(&dir, 0, max_age)).await {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => tracing::debug!("job logs not pruned: {e}"),
+            Err(e) => tracing::debug!("job logs not pruned: {e}"),
+        }
+    }
+}
+
+/// Deletes files older than `max_age`, then the oldest until `room` more fit the count
+/// limit. A directory that does not exist yet holds nothing to delete.
+fn prune(dir: &Path, room: usize, max_age: Duration) -> std::io::Result<()> {
     let now = std::time::SystemTime::now();
     let mut files: Vec<(std::time::SystemTime, PathBuf)> = Vec::new();
-    for entry in std::fs::read_dir(dir)? {
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e),
+    };
+    for entry in entries {
         let entry = entry?;
         let modified = entry
             .metadata()
             .and_then(|m| m.modified())
             .unwrap_or(std::time::UNIX_EPOCH);
-        let old = now
-            .duration_since(modified)
-            .is_ok_and(|age| age > JOB_LOG_MAX_AGE);
+        let old = now.duration_since(modified).is_ok_and(|age| age > max_age);
         if old {
             let _ = std::fs::remove_file(entry.path());
         } else {
@@ -276,5 +384,73 @@ async fn open(
         ))))),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(e.into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prune_deletes_files_past_the_age_limit_without_a_new_log() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("job-logs");
+        let max_age = Duration::from_secs(60);
+        prune(&dir, 0, max_age).unwrap();
+        std::fs::create_dir(&dir).unwrap();
+        let (old, fresh) = (dir.join("a_j.r-1_1.log"), dir.join("a_j.r-2_1.log"));
+        std::fs::write(&old, b"").unwrap();
+        std::fs::write(&fresh, b"").unwrap();
+        let past = std::time::SystemTime::now() - Duration::from_secs(61);
+        let file = std::fs::File::options().write(true).open(&old).unwrap();
+        file.set_modified(past).unwrap();
+        prune(&dir, 0, max_age).unwrap();
+        assert!(!old.exists());
+        assert!(fresh.exists());
+    }
+
+    #[test]
+    fn an_attempt_is_watched_until_its_container_exits() {
+        let key = AllocKey {
+            instance: InstanceId::new("a", "j.r-1", 1),
+            generation: 1,
+            allocated_at: 7,
+        };
+        let container = |state| ContainerStatus {
+            id: ContainerId("c1".into()),
+            name: "c1".into(),
+            labels: [
+                (labels::ALLOC, key.instance.to_string()),
+                (labels::GENERATION, "1".into()),
+                (labels::ALLOCATED_AT, "7".into()),
+            ]
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v))
+            .collect(),
+            state,
+            exit_code: None,
+            oom_killed: false,
+            started_at: None,
+            ip: None,
+            image_digest: None,
+        };
+        let (running, exited) = (
+            container(ContainerState::Running),
+            container(ContainerState::Exited),
+        );
+        // Started after the listing: watched once reported starting or running.
+        assert!(unended(&key, &[], Some(&InstanceStatus::Running)));
+        assert!(!unended(&key, &[], Some(&InstanceStatus::PullingImage)));
+        assert!(!unended(&key, &[], None));
+        assert!(unended(&key, &[running.clone()], None));
+        assert!(!unended(
+            &key,
+            &[exited.clone()],
+            Some(&InstanceStatus::Running)
+        ));
+        let open = BTreeSet::from([key.clone()]);
+        assert!(!ended(&open, &[running]));
+        assert!(ended(&open, &[exited.clone()]));
+        assert!(!ended(&BTreeSet::new(), &[exited]));
     }
 }

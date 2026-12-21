@@ -1752,9 +1752,9 @@ async fn ft205_a_write_in_flight_at_shutdown_still_gets_its_outcome() {
     f.shutdown().await;
 }
 
-/// FT-205, v2.md §13 (an empty line is a keepalive after 15 s of silence; the daemon's sockets):
+/// FT-205, v2.md §13 (an empty line is a keepalive after 5 s of silence; the daemon's sockets):
 /// four idle event streams (all events, and the `app.*` filter, each closed by a FIN and by a RST)
-/// each write something at least every 15 s (observed for 40 s: no gap above 16 s, and at least
+/// each write something at least every 5 s (observed for 40 s: no gap above 6 s, and at least
 /// two lines each). The followed log is not covered here: the fake Docker's `logs` returns a
 /// finite backlog whatever `follow` says, so a followed log ends at once in this harness; its
 /// keepalive and its shutdown are for the live run. Then the clients close
@@ -1762,7 +1762,7 @@ async fn ft205_a_write_in_flight_at_shutdown_still_gets_its_outcome() {
 /// gone within 5 s. Negative control: the sockets are all there (and ESTABLISHED) before the
 /// close, and a stream opened by another client of the node is not counted.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn ft205_idle_streams_write_a_keepalive_every_15_seconds_and_a_closed_client_is_released_within_5_seconds()
+async fn ft205_idle_streams_write_a_keepalive_every_5_seconds_and_a_closed_client_is_released_within_5_seconds()
  {
     let f = fleet(7, 3, 0, &[]).await;
     let api = f.v2(0);
@@ -1805,7 +1805,7 @@ async fn ft205_idle_streams_write_a_keepalive_every_15_seconds_and_a_closed_clie
             "{path}: {} lines in 40 s",
             t.lines.len()
         );
-        assert!(worst <= secs(16), "{path}: silent for {worst:?}");
+        assert!(worst <= secs(6), "{path}: silent for {worst:?}");
     }
     assert!(
         gap::sockets_of(node, &ports)
