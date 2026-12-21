@@ -1,0 +1,97 @@
+diff --git a/daemon/src/state/webhook.rs b/daemon/src/state/webhook.rs
+index cddb23e..0085718 100644
+--- a/daemon/src/state/webhook.rs
++++ b/daemon/src/state/webhook.rs
+@@ -574,6 +574,28 @@ impl StateReader {
+         })
+     }
+ 
++    /// Variant only: the next `n` events after `after` that the webhook's filter selects.
++    pub(crate) fn read_ahead(&self, name: &str, after: u64, n: usize) -> Result<Vec<Event>> {
++        self.read(|conn| {
++            let Some((_row, webhook)) = subscription(conn, name)? else {
++                return Ok(Vec::new());
++            };
++            let mut out = Vec::new();
++            let mut at = after;
++            while out.len() < n {
++                match work(conn, &webhook, at)? {
++                    Some(Work::Deliver(e)) => {
++                        at = e.seq;
++                        out.push(e);
++                    }
++                    Some(Work::Skip(through)) => at = through,
++                    None => break,
++                }
++            }
++            Ok(out)
++        })
++    }
++
+     pub(crate) fn cluster_webhook_work(
+         &self,
+         name: &str,
+diff --git a/daemon/src/webhooks/cluster.rs b/daemon/src/webhooks/cluster.rs
+index 5c4df7e..224fabc 100644
+--- a/daemon/src/webhooks/cluster.rs
++++ b/daemon/src/webhooks/cluster.rs
+@@ -110,6 +110,7 @@ async fn deliver_webhook(
+         .unwrap_or_default();
+     // Where this pass may send (SEC-040): read once per pass, and only when an event is due.
+     let mut targets = None;
++    let mut sent_ahead: HashSet<u64> = HashSet::new();
+     for _ in 0..EVENTS_PER_TICK {
+         let Some((position, work)) = ctx.state.cluster_webhook_work(name, ctx.term)? else {
+             return Ok(None);
+@@ -201,15 +202,42 @@ async fn deliver_webhook(
+         let policy = targets
+             .as_ref()
+             .ok_or_else(|| Error::internal("no webhook target policy"))?;
+-        let result = deliver_event(
+-            &ctx.cfg,
+-            policy,
+-            &grant.webhook.url,
+-            secret.as_deref(),
+-            &envelope,
+-            &delivery_id(name, grant.event.seq),
+-        )
+-        .await;
++        // Variant: read ahead up to 7 more matching events and send all 8 at the same time. The
++        // ones sent ahead are only claimed and completed when their turn comes (no second send).
++        let result: Result<u16> = if sent_ahead.remove(&grant.event.seq) {
++            Ok(200)
++        } else {
++            let ahead = ctx.state.read_ahead(name, grant.event.seq, 7)?;
++            let extra: Vec<_> = ahead
++                .iter()
++                .map(|e| (e.seq, crate::events::envelope(&cluster_id, e), delivery_id(name, e.seq)))
++                .collect();
++            let (first, _rest) = futures_util::future::join(
++                deliver_event(
++                    &ctx.cfg,
++                    policy,
++                    &grant.webhook.url,
++                    secret.as_deref(),
++                    &envelope,
++                    &delivery_id(name, grant.event.seq),
++                ),
++                futures_util::future::join_all(extra.iter().map(|(_, env, id)| {
++                    deliver_event(
++                        &ctx.cfg,
++                        policy,
++                        &grant.webhook.url,
++                        secret.as_deref(),
++                        env,
++                        id,
++                    )
++                })),
++            )
++            .await;
++            if first.as_ref().is_ok_and(|s| (200..300).contains(s)) {
++                sent_ahead.extend(extra.iter().map(|(seq, _, _)| *seq));
++            }
++            first
++        };
+         drop(secret);
+         let failure = match &result {
+             Ok(status) if (200..300).contains(status) => None,
