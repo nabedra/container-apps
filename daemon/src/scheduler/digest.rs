@@ -35,18 +35,20 @@ pub fn pinned_reference(image: &str, digest: &ImageDigest) -> String {
 
 /// (1.1.0, v2.md §8) Pins one image on the API node: the reference that runs and the
 /// architectures the image supports. A reference that already carries `@sha256:` keeps its
-/// digest; its platforms are looked up when the registry answers and left unknown (empty)
-/// when it does not, so a digest-pinned deploy never needs the registry.
+/// digest; its platforms are looked up when the registry answers and left unknown when it
+/// does not, so a digest-pinned deploy never needs the registry. A registry answer that names
+/// no Linux platform (Docker says none for a single OCI image manifest) leaves them unknown.
 pub async fn pin_image(
     rt: &dyn crate::ContainerRuntime,
     auth: Option<&RegistryAuth>,
     image: &str,
 ) -> Result<StoredPin> {
     let reference = ImageRef(image.to_string());
+    let known = |platforms: Vec<String>| (!platforms.is_empty()).then_some(platforms);
     if let Some(digest) = pinned_digest(image) {
         let platforms = match rt.inspect_image(&reference, auth).await {
-            Ok(found) if found.digest.0.eq_ignore_ascii_case(&digest.0) => found.platforms,
-            _ => Vec::new(),
+            Ok(found) if found.digest.0.eq_ignore_ascii_case(&digest.0) => known(found.platforms),
+            _ => None,
         };
         return Ok(StoredPin {
             reference: pinned_reference(image, &digest),
@@ -61,7 +63,7 @@ pub async fn pin_image(
     }
     Ok(StoredPin {
         reference: pinned_reference(image, &found.digest),
-        platforms: found.platforms,
+        platforms: known(found.platforms),
     })
 }
 
