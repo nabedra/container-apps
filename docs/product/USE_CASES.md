@@ -16,13 +16,14 @@ I run my own apps on Linux machines I control.
 - 🟢 If a machine dies, its pods start again on the others. An app with several pods keeps answering meanwhile. [FT-022], [FT-028]
 - 🟢 My app grows and shrinks with demand, between a minimum and a maximum I set. [COR-301]
 - 🟢 My idle app can scale to zero. The first request wakes it and gets a response. [VZERO-001], [VZERO-002]
-- 🟡 My app is ready within 1 second of the deploy when a machine has room and already holds the image. *Proposed target. On 1.2.0, 95% of pods were ready within 3.6 s.* [VPERF-001], [PERF-011]
+- 🟡 My app is ready within 1 second of the deploy when a machine has room and already holds the image. *On 1.2.0, 95% of pods were ready within 3.6 s.* [VPERF-001], [PERF-011]
 - 🟡 I point my domain at the cluster once. NCA gets and renews my Let's Encrypt certificate. *Seen once, in an AWS pilot. A renewal has never been observed, nor a domain served by several ingress machines.*
 - 🟢 I can bring my own certificate. I add it once, every matching domain uses it, and I renew it the same way. [VCERT-001], [VCERT-002], [VCERT-003]
 - 🟢 I can use private images and secrets without writing a password in my code. [VIMG-001], [COR-215]
 - 🟢 I can run a job on a schedule or by hand, and see every run. [VRUN-001], [VRUN-002]
 - 🟡 My app's files survive restarts and updates. An external disk follows the app to another machine. *Local disks are proven. External disks only partly.* [REC-020], [VVOL-001]
 - 🟢 If I lose the cluster, a backup brings back my apps and secrets. It doesn't hold my apps' files. [REC-027], [REC-028]
+- ⚪ NCA updates itself. It checks every day, and my apps and deploys never stop. I can also start an update by hand.
 
 ## Platform builder
 

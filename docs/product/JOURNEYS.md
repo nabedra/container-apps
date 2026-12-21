@@ -25,10 +25,12 @@ Missing today
 | Add two more controllers | Three controllers vote. Losing one no longer stops changes | Which one hasn't caught up |
 | Nothing. A machine dies | After about 60 s its pods run on the others | Which pods wait for a disk that was on it |
 | Take a machine out | Its pods move first, then it leaves | Which disk would be lost |
+| Nothing. A new version of NCA comes out | Every machine moves to it within a day or so. My apps and deploys never stop | Which machine couldn't update. It keeps working on the old version |
 | Restore a backup on a new machine | My apps start again and the old machines are locked out | Which pods wait for a lost disk |
 
 Missing today
-- A new release of `nca` goes in with every daemon stopped, though pods keep running. If the release changes the stored format, as 1.2.3 did, I must start a new cluster.
+- NCA doesn't update itself. I stop it on every machine to put the new version in. My apps keep running, but I can't deploy meanwhile.
+- If the release changes the stored format, as 1.2.3 did, I must start a new cluster.
 
 ## 3. Ship a change and undo it
 
