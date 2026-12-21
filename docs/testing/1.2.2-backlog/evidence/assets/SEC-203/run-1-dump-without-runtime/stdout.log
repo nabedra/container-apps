@@ -1,0 +1,104 @@
+SEC-203; python 3.14.4; sdk /home/dev/nca123/t2/sdk/python/src; endpoint https://172.31.236.12:7400; image 172.31.236.29:5000/live/busybox:stable
+uptime at the start: 22:13:45 up 22:57,  1 user,  load average: 12.31, 17.39, 14.12
+join m2 as controller: exit 0, 2 s
+join m3 as worker: exit 0, 2 s
+join m4 as controller: exit 0, 2 s
+join m5 as worker: exit 0, 2 s
+cluster: voters 3, machines 5, quorum True, leader 0000000000000001
+machines: m1=0000000000000001 controller/leader 1.2.2 active, m2=0000000000000002 controller/follower 1.2.2 active, m3=0000000000000003 worker/None 1.2.2 active, m4=0000000000000004 controller/follower 1.2.2 active, m5=0000000000000005 worker/None 1.2.2 active
+leader 0000000000000001 (m1); follower voter used 0000000000000004 (m4); voters ['0000000000000001', '0000000000000002', '0000000000000004']
+setup deploy 1: created, 5 changes; state ready
+open volume requests: a=v1:creating, b=v2:creating
+keys: infrastructure a499a64ad25c, admin faf9e9ee66c0; victim 4698fe03a31e
+setup done after 26 s; uptime 22:14:11 up 22:57,  1 user,  load average: 10.80, 16.64, 13.96
+== settle, then two baseline backups of each controller 20 s apart ==  uptime 22:14:11 up 22:57,  1 user,  load average: 10.80, 16.64, 13.96
+tables that change by themselves between the baselines: m1: ['applied']; m2: ['applied']; m4: ['applied']
+ok    [product] setup: the voter set is the 3 controllers before the first refused call  [['0000000000000001', '0000000000000002', '0000000000000004']; quorum True]
+== 24 calls that must be refused (infrastructure key) ==  uptime 22:14:49 up 22:58,  1 user,  load average: 18.21, 17.65, 14.40
+ok    [product] infrastructure: the first call (cluster.status) succeeds and writes the handshake and its own request  [ok; ['GET /v3/info', 'GET /v3/cluster/status']]
+ok    infrastructure apps.deploy[web, env]                            got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure apps.deploy[new app]                             got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure registries.set[deploy PrivateImage + Login]      got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure crons.deploy[Job schedule]                       got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure connections.deploy[web connects_to web2]         got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure apps.stop                                        got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure apps.start                                       got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure apps.restart                                     got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure apps.remove                                      got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure secrets.get                                      got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure secrets.list                                     got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure secrets.set                                      got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure machines.invite[controller]                      got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure tokens.create[admin]                             got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure tokens.create[read]                              got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure tokens.create[infrastructure]                    got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure tokens.create[deploy]                            got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure tokens.create[join-as-worker] raw                got RawError        1 req    0.0s  rev 2 voters 3
+ok    infrastructure tokens.create[join-as-controller] raw            got RawError        1 req    0.0s  rev 2 voters 3
+ok    infrastructure tokens.revoke                                    got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure machines.drain[leader voter]                     got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure machines.remove[leader voter]                    got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure machines.drain[follower voter]                   got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    infrastructure machines.remove[follower voter]                  got ForbiddenError  1 req    0.0s  rev 2 voters 3
+ok    [product] E2 every refused call raised exactly ForbiddenError (forbidden, 403, a request id) after 1 request  [24 of 24]
+ok    [product] E3 after every refused call the state dump, the voter set and the revision were unchanged  [24 of 24 dumps equal; revision 2 throughout]
+ok    [product] E4 stored state of m1: no table outside the self-changing ones differs before and after the refused calls  [88 of 89 tables compared, changed []]
+ok    [product] E4 stored state of m2: no table outside the self-changing ones differs before and after the refused calls  [88 of 89 tables compared, changed []]
+ok    [product] E4 stored state of m4: no table outside the self-changing ones differs before and after the refused calls  [88 of 89 tables compared, changed []]
+      the 3 controllers agree on 89 of 89 tables; differ: []
+ok    [product] E6 after the refused calls the voter set is still the 3 controllers, quorum available  [voters 3, leader 0000000000000001]
+== allowed calls of the infrastructure key ==  uptime 22:14:52 up 22:58,  1 user,  load average: 18.21, 17.65, 14.40
+ok    [product] E1 machines.list returns the 5 machines of the admin list  [5 machines; controllers 3, workers 2]
+ok    [product] E1 machines.get(worker) returns that machine  [0000000000000003 worker active]
+ok    [product] E1 volumes.list shows the 2 pending volumes (creating, with a request id)  [2 volumes, 2 pending]
+ok    [product] E1 volumes.get returns each pending volume  [v1:creating, v2:creating]
+ok    [product] E1 invite is a join-as-worker token with a value of the ncaj_ form  [scope join-as-worker]
+ok    [product] E1 invite has uses_left == 1  [uses_left 1]
+ok    [product] E1 invite expires 15 minutes after issue (within the call's start and end, 2 s slack)  [expires_at - 900 s lies 0.000 s after the call started and 0.276 s before it ended]
+ok    [product] E1 the admin token list shows the invite with the same scope, uses_left and expires_at  [join-as-worker uses_left 1]
+      raw token list item of the invite: fields ['bootstrap', 'expires_at', 'id', 'scope', 'uses_left', 'value']; labels None; value and bootstrap null in the list: True
+ok    [product] E1 machines.drain of the worker completes (state draining afterwards)  [state draining, 2.1 s]
+ok    [product] E1 machines.remove of the worker: gone from the admin list (4 machines left), voter set unchanged  [4 machines, voters 3]
+ok    [product] E1 volumes.done: volume a is available and keeps the external id  [state available, external id sec203-ext-a]
+ok    [product] E1 volumes.failed: volume b is failed  [state failed, message provider reported a permanent create failure (reference 166e]
+      sections of the dump that changed through the allowed calls: ['tokens', 'machines', 'volumes', 'machine_count', 'machine_scale']
+ok    [product] E6 after the allowed calls the voter set is still the 3 controllers, quorum available  [voters 3]
+== enrolment with the infrastructure key ==
+ok    [product] E5 POST /v3/join with the infrastructure key is answered 403 forbidden  [403 forbidden: only a join token may enrol a machine]
+ok    [product] E5 after it the machines list and the token list are unchanged (infrastructure)  [changed: []]
+      observation: PUT /v3/registries/... with the infrastructure key answered 404 (not counted)
+== negative control: the same refused rows with the ADMIN key ==  uptime 22:14:55 up 22:58,  1 user,  load average: 18.43, 17.71, 14.44
+ok    [control] admin: the first call (cluster.status) succeeds and writes the handshake and its own request  [ok; ['GET /v3/info', 'GET /v3/cluster/status']]
+FAIL  admin          apps.deploy[web, env]                            got ok              1 req    0.2s  rev 3 voters 3  no error was raised; state dump changed: apps, machines, revision; revision 3 (was 2)
+FAIL  admin          apps.deploy[new app]                             got ok              1 req    0.1s  rev 4 voters 3  no error was raised; state dump changed: apps, revision, app_count; revision 4 (was 2)
+FAIL  admin          registries.set[deploy PrivateImage + Login]      got ok              1 req    0.0s  rev 5 voters 3  no error was raised; state dump changed: apps, revision, app_count; revision 5 (was 2)
+FAIL  admin          crons.deploy[Job schedule]                       got ok              1 req    0.4s  rev 6 voters 3  no error was raised; state dump changed: jobs, runs, revision; revision 6 (was 2)
+FAIL  admin          connections.deploy[web connects_to web2]         got ok              1 req    0.2s  rev 7 voters 3  no error was raised; state dump changed: apps, revision; revision 7 (was 2)
+FAIL  admin          apps.stop                                        got ok              1 req    0.0s  rev 7 voters 3  no error was raised; revision 7 (was 2)
+FAIL  admin          apps.start                                       got ok              1 req    0.0s  rev 7 voters 3  no error was raised; revision 7 (was 2)
+FAIL  admin          apps.restart                                     got ok              1 req    0.0s  rev 7 voters 3  no error was raised; revision 7 (was 2)
+FAIL  admin          apps.remove                                      got ok              1 req    0.0s  rev 8 voters 3  no error was raised; state dump changed: apps, revision, app_count; revision 8 (was 2)
+FAIL  admin          secrets.get                                      got ok              1 req    0.0s  rev 8 voters 3  no error was raised; revision 8 (was 2)
+FAIL  admin          secrets.list                                     got ok              1 req    0.0s  rev 8 voters 3  no error was raised; revision 8 (was 2)
+FAIL  admin          secrets.set                                      got ok              1 req    0.0s  rev 8 voters 3  no error was raised; state dump changed: secrets; revision 8 (was 2)
+FAIL  admin          machines.invite[controller]                      got ok              2 req    0.0s  rev 8 voters 3  no error was raised; 2 request lines ['POST /v3/machines:invite', 'POST /v3/tokens/a2c973591267:confirm']; state dump changed: tokens; revision 8 (was 2)
+FAIL  admin          tokens.create[admin]                             got ok              2 req    0.1s  rev 8 voters 3  no error was raised; 2 request lines ['POST /v3/tokens', 'POST /v3/tokens/9915dea333de:confirm']; state dump changed: tokens; revision 8 (was 2)
+FAIL  admin          tokens.create[read]                              got ok              2 req    0.0s  rev 8 voters 3  no error was raised; 2 request lines ['POST /v3/tokens', 'POST /v3/tokens/8236bcff855b:confirm']; state dump changed: tokens; revision 8 (was 2)
+FAIL  admin          tokens.create[infrastructure]                    got ok              2 req    0.0s  rev 8 voters 3  no error was raised; 2 request lines ['POST /v3/tokens', 'POST /v3/tokens/fc5dd44201ef:confirm']; state dump changed: tokens; revision 8 (was 2)
+FAIL  admin          tokens.create[deploy]                            got ok              2 req    0.2s  rev 8 voters 3  no error was raised; 2 request lines ['POST /v3/tokens', 'POST /v3/tokens/f1f6536ac336:confirm']; state dump changed: tokens; revision 8 (was 2)
+FAIL  admin          tokens.create[join-as-worker] raw                got RawError        1 req    0.0s  rev 8 voters 3  answered 400 invalid: scope: use machines.invite to issue join tokens; revision 8 (was 2)
+FAIL  admin          tokens.create[join-as-controller] raw            got RawError        1 req    0.0s  rev 8 voters 3  answered 400 invalid: scope: use machines.invite to issue join tokens; revision 8 (was 2)
+FAIL  admin          tokens.revoke                                    got ok              1 req    0.2s  rev 8 voters 3  no error was raised; state dump changed: tokens; revision 8 (was 2)
+FAIL  admin          machines.drain[follower voter]                   got ok              3 req    4.8s  rev 8 voters 3  no error was raised; 3 request lines ['POST /v3/machines/0000000000000004:drain', 'GET /v3/machines/0000000000000004/drain', 'GET /v3/machines/0000000000000004/drain']; state dump changed: machines; revision 8 (was 2)
+FAIL  admin          machines.remove[follower voter]                  got ok              2 req    5.4s  rev 8 voters 2  no error was raised; 2 request lines ['DELETE /v3/machines/0000000000000004', 'DELETE /v3/machines/0000000000000004']; state dump changed: machines, voter_ids; voter set ['0000000000000001', '0000000000000002']; revision 8 (was 2)
+FAIL  [control] E4 stored state of m1: no table differs before and after the same calls with the admin key  [41 of 89 tables differ: ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'allocation_secret_pins', 'app_activation', 'app_decl', 'applied', 'cron_state', 'decl', 'deployment', 'drain_episode']]
+FAIL  [control] E4 stored state of m2: no table differs before and after the same calls with the admin key  [39 of 89 tables differ: ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'allocation_secret_pins', 'app_activation', 'app_decl', 'applied', 'cron_state', 'decl', 'deployment', 'event']]
+CONTROL: 22 rows, 20 returned without error, 0 answered forbidden, 15 changed the dump (20 are writing rows); voters 3 -> 2; revision 2 -> 8
+== enrolment with the admin key ==
+ok    [extra] E5 POST /v3/join with the admin key is answered 403 forbidden  [403 forbidden: only a join token may enrol a machine]
+ok    [extra] E5 after it the machines list and the token list are unchanged (admin)  [changed: []]
+uptime at the end: 22:19:01 up 23:02,  1 user,  load average: 20.93, 20.01, 16.27
+product: 24 refused calls, 24 as expected; 0 expectation(s) not met
+control: 22 rows, 22 failed the refused-call check; 24 expectation(s) not met
+PASS: every expectation of the product phase held, and the control failed the same check
+exit 0

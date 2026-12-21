@@ -1,0 +1,96 @@
+seeds [99] live-pass True; topology voters ['m1', 'm2', 'm3'] standbys ['m4', 'm5'] workers ['m6']; load average at start ['21.06', '20.39', '19.91'] at end ['18.65', '19.89', '19.76']
+
+Standbys: requests answered like the leader (same status; same error code for a failing request; same body for it)
+node  kind           built to  requests same status same code same error no-error
+m4    secret.set     fail             1           1         1          1        -
+m4    secret.set     succeed          1           1         1          -        1
+m4    secret.remove  fail             1           1         1          1        -
+m4    secret.remove  succeed          1           1         1          -        1
+m4    app.deploy     fail             1           1         1          1        -
+m4    app.deploy     succeed          1           1         1          -        1
+m4    job.deploy     fail             1           1         1          1        -
+m4    job.deploy     succeed          1           1         1          -        1
+m4    app.stop       fail             1           1         1          1        -
+m4    app.stop       succeed          1           1         1          -        1
+m4    job.pause      fail             1           1         1          1        -
+m4    job.pause      succeed          1           1         1          -        1
+m4    job.run        fail             1           1         1          1        -
+m4    job.run        succeed          1           1         1          -        1
+m4    app.restart    fail             1           1         1          1        -
+m4    app.restart    succeed          1           1         1          -        1
+m4    app.remove     fail             1           1         1          1        -
+m4    app.remove     succeed          1           1         1          -        1
+m4    token.create   fail             1           1         1          1        -
+m4    token.create   succeed          1           1         1          -        1
+m5    secret.set     fail             1           1         1          1        -
+m5    secret.set     succeed          1           1         1          -        1
+m5    secret.remove  fail             1           1         1          1        -
+m5    secret.remove  succeed          1           1         1          -        1
+m5    app.deploy     fail             1           1         1          1        -
+m5    app.deploy     succeed          1           1         1          -        1
+m5    job.deploy     fail             1           1         1          1        -
+m5    job.deploy     succeed          1           1         1          -        1
+m5    app.stop       fail             1           1         1          1        -
+m5    app.stop       succeed          1           1         1          -        1
+m5    job.pause      fail             1           1         1          1        -
+m5    job.pause      succeed          1           1         1          -        1
+m5    job.run        fail             1           1         1          1        -
+m5    job.run        succeed          1           1         1          -        1
+m5    app.restart    fail             1           1         1          1        -
+m5    app.restart    succeed          1           1         1          -        1
+m5    app.remove     fail             1           1         1          1        -
+m5    app.remove     succeed          1           1         1          -        1
+m5    token.create   fail             1           1         1          1        -
+m5    token.create   succeed          1           1         1          -        1
+
+standby   writes  succeed  fail  same status as leader  same code as leader
+m4            20       10    10                     20                   20
+m5            20       10    10                     20                   20
+
+worker   requests  with key  no key  403 forbidden
+m6             20        10      10             20
+
+Per seed: standby writes, worker requests, overlapping requests (a over b, b over a), revision at start -> end, seconds, load average (start -> end)
+seed  99:   40   20 overlap  15/ 16 revision 2205->2218   18.8 s load 21.06->18.65 leader m3 order ['a', 'b']
+
+checks: 408; failed: 0
+  app-generation-2                                          4   failed 0
+  app-history-one-revision                                  4   failed 0
+  app-removed                                               4   failed 0
+  app-stopped                                               4   failed 0
+  app-version-equals-revision                               4   failed 0
+  audit-failed-writes-silent                                2   failed 0
+  audit-secret-removed-once                                 4   failed 0
+  audit-secret-set-once                                     4   failed 0
+  audit-token-created-once                                  4   failed 0
+  audit-token-created-total                                 1   failed 0
+  error-envelope                                           20   failed 0
+  failed-writes-changed-nothing                             2   failed 0
+  job-paused                                                4   failed 0
+  job-run-exactly-one                                       4   failed 0
+  job-version-equals-revision                               4   failed 0
+  leader-answer-as-declared                                40   failed 0
+  leader-unchanged-during-seed                              1   failed 0
+  no-redirect-no-retry-hint                                40   failed 0
+  no-transport-error                                       40   failed 0
+  revision-delta-equals-commits                             1   failed 0
+  revisions-distinct-and-complete                           1   failed 0
+  secret-removed                                            4   failed 0
+  secret-version-1                                          4   failed 0
+  setup                                                     4   failed 0
+  setup-one-revision                                        1   failed 0
+  standby-body-shape-equals-leader                         20   failed 0
+  standby-error-body-equals-leader                         20   failed 0
+  standby-error-code-equals-leader                         20   failed 0
+  standby-no-error                                         20   failed 0
+  standby-status-equals-leader                             40   failed 0
+  the-two-standbys-overlapped                               1   failed 0
+  token-ids-distinct                                        1   failed 0
+  topology-3-voters-2-standbys-3-workers                    1   failed 0
+  worker-403-forbidden                                     20   failed 0
+  worker-no-redirect                                       20   failed 0
+  worker-nothing-committed-audit                            1   failed 0
+  worker-nothing-committed-new-names-absent                 6   failed 0
+  worker-nothing-committed-revision                         1   failed 0
+  worker-nothing-committed-targets-untouched               12   failed 0
+  worker-standard-error-body-with-request-id               20   failed 0

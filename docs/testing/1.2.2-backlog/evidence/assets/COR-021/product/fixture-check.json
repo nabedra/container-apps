@@ -1,0 +1,144 @@
+{
+ "leader_id": "0000000000000001",
+ "load": [
+  "12.99",
+  "17.03",
+  "11.55"
+ ],
+ "result": {
+  "machines": [
+   [
+    "0000000000000001",
+    "controller",
+    "active"
+   ],
+   [
+    "0000000000000002",
+    "controller",
+    "active"
+   ],
+   [
+    "0000000000000003",
+    "worker",
+    "active"
+   ],
+   [
+    "0000000000000004",
+    "controller",
+    "active"
+   ]
+  ],
+  "apps": {
+   "count": 37,
+   "identity_unique": true,
+   "same_set_on_3_controllers": true
+  },
+  "pods": {
+   "count": 37,
+   "identity_unique": true,
+   "same_set_on_3_controllers": true
+  },
+  "history": {
+   "count": 37,
+   "identity_unique": true,
+   "same_set_on_3_controllers": true
+  },
+  "volumes": {
+   "count": 37,
+   "identity_unique": true,
+   "same_set_on_3_controllers": true
+  },
+  "jobs": {
+   "count": 37,
+   "identity_unique": true,
+   "same_set_on_3_controllers": true
+  },
+  "runs": {
+   "job_ids": [
+    "run37"
+   ],
+   "states": [
+    "failed",
+    "succeeded"
+   ]
+  },
+  "secrets": {
+   "count": 37,
+   "identity_unique": true,
+   "same_set_on_3_controllers": true
+  },
+  "tokens": {
+   "count": 37,
+   "identity_unique": true,
+   "same_set_on_3_controllers": true
+  },
+  "webhooks": {
+   "count": 37,
+   "identity_unique": true,
+   "same_set_on_3_controllers": true
+  },
+  "deliveries": {
+   "count": 37,
+   "identity_unique": true,
+   "same_set_on_3_controllers": true
+  },
+  "events": {
+   "count": 459,
+   "identity_unique": true,
+   "same_set_on_3_controllers": true
+  },
+  "certificates": {
+   "count": 37,
+   "identity_unique": true,
+   "same_set_on_3_controllers": true
+  },
+  "volumes_per_app": {
+   "apps": 35,
+   "target": 3,
+   "others_all_1": true
+  },
+  "pods_slots": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36
+  ],
+  "deliveries_states": [
+   "delivered"
+  ]
+ },
+ "mismatches": []
+}

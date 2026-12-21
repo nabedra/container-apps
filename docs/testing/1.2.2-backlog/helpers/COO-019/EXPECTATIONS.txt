@@ -1,0 +1,77 @@
+COO-019 No operation needs the init machine. Expectations, fixed before the run (nothing below is changed after a result).
+
+Product: ~/nca123/rel/nca-dc345086 (sha256 473f6b1c...), commit dc345086 of backlog/1.2.2. Control binary: mut-COO-019 =
+dc345086 + ca-key-only-on-init.patch (the join answer of a controller carries empty CA keys, so only the machine that ran
+`nca init` ever holds the cluster CA key and the worker CA key).
+
+READING (written before the run; the README table maps the names, the rest is mine)
+ 1. "Simulated cluster ... 50 seeds": INPROCESS.md decides: run on the live fleet, with real machines. A seed is one fresh
+    cluster of five Docker machines (m1..m5) made from nothing (`nca uninstall --purge`, `nca install`, `nca init`, `nca join`).
+    Nothing in the 1.2 README table renames a word of this record: `nca machine leave` takes no ID and runs on the machine itself
+    (RES-004 row), waits for `left` (EDGE-006 row); `machines.invite`/`nca machine invite` makes join tokens (SEC-004 row).
+ 2. "the init machine plus 3 machines": the init machine plus three that join before the leave; the fifth machine is the one left
+    of m1..m5. Roles of the three: topology `ccw` (2 controllers + 1 worker, the shape of `live enroll`) or `ccc` (3 controllers:
+    3 voters and 1 standby with the init machine); chosen by the seed. Every joined controller joins through the init machine or a
+    controller that joined earlier (the seed). The fifth machine's role is worker or controller, by the seed.
+ 3. "also while it is the leader": 25 seeds with the init machine leader at the moment the leave starts, 25 with it follower:
+    leader seeds = sorted(random.Random(20261220).sample(range(1, 51), 25)) = 1 2 6 7 9 11 12 15 16 18 19 20 23 24 25 26 31 33 35 36
+    37 39 46 48 50. The role is read from `GET /v3/cluster/status` (`leader_id`) on a remaining controller just before the command. The
+    natural role after the joins is not controlled (it moved in a shakedown); when it is not the wanted one the harness restarts the
+    daemon (`nca restart`) of the current leader, at most 6 times, and reads again. Not reaching the wanted role in 6 tries fails the
+    seed (R1).
+ 4. "every enrolled machine holds the cluster CA and keys": not in the 1.2 tables. In 1.2.2 a worker holds no CA key (docs/api/v3.md,
+    backup paragraph; daemon/src/cluster/mod.rs `store_identity`: keys only when the joiner gets the control plane keys). The sentence
+    is read as: every controller holds them. E0 reads the stored lengths from `local.db` of every machine (never a value).
+ 5. "No path, token or certificate the cluster uses afterwards depends on the init machine": judged by (a) the machine is cut off
+    (seed runs: `docker network disconnect` right after its leave ended, for the rest of the seed; live run: `docker stop`), (b) the token
+    created afterwards carries no peer address of the init machine and the fingerprint of the cluster CA, (c) the fifth machine's
+    certificate chain is verified against the CA of the admin key alone (controller), (d) everything after the leave works.
+ 6. Left out of the judgement: nothing in COO-019 concerns usage, prices or costs.
+ 7. Not covered by any table: how the 5th machine "over real TLS" is seen. Read as: `nca join` dials the peer over TLS that pins the CA
+    fingerprint of the token (daemon/src/cluster/mod.rs `join`); for a controller fifth, my client also connects to its :7400 with
+    certificate verification against the cluster CA of the admin key and gets 200 (E10). A worker answers 403 to any API client and
+    its certificate comes from the worker CA; E10 is not judged for a worker fifth.
+
+PER SEED (seed N: python3 check.py seeds OUT N; seed 0 is the live run: python3 check.py live OUT)
+ S1  four machines (init + 3 joined) all `active`, voters = min(3, controllers), the others `learner`, quorum_available, a voter is
+     leader, the same answer in 3 reads 2 s apart, within 240 s.
+ E0  every controller's `local.db` holds `ca.key` and `worker_ca.key` (length > 0); a worker holds neither.
+ R1  the init machine is leader (leader seeds) or not leader (the other 25) when the command starts (read within 1 s before).
+ E1  `nca machine leave` on the init machine exits 0 and its last line says `left cluster`; its own `nca status` then says not initialised
+     / left. (No time bound in the record; the harness stops waiting at 300 s.)
+ E3  within 30 s after the leave command returned, every remaining controller answers `/v3/cluster/status` with `leader_id` one of the
+     remaining controllers, `quorum_available` true, the init machine not among `voter_ids`. The longest stretch without such an answer
+     from the start of the leave on is reported (sampler every 0.5 s on each remaining controller), with no bound: the record gives none.
+ E2  the init machine is cut off (see reading 5) and stays so to the end of the seed.
+ E4  a write (`POST /v3/deploy` of an app with scale 0, through the writer controller named by the seed) is answered 200 `created` with a
+     revision greater than the revision read just before, within 30 s of the leave's end; the number of attempts and the result and time of
+     the first attempt are reported (a first attempt that fails is reported even when a retry commits). The live run sends it with the SDK
+     (`cluster.deploy`) through the client container, the first attempt, and raw HTTP for any retry.
+ E5  within 30 s the app is read (`GET /v3/apps/{id}` 200) through every remaining controller, and their `revision` are equal and at least
+     the answer's revision.
+ E6  the token made afterwards (`nca machine invite --role R` on the issuing remaining controller named by the seed) decodes to a peer
+     list that does not hold the init machine's address and holds the CA fingerprint equal to the sha256 of the DER of the cluster CA
+     of the admin key.
+ E7  `nca join --peer <remaining controller named by the seed>:7400 --token-stdin --advertise <fifth>:7400` on the fifth machine exits 0.
+ E8  within 90 s of the join every remaining controller lists the fifth machine `active` with its role (a controller also with a Raft
+     role), lists 4 machines in all and not the init machine.
+ E9  the fifth machine's own `nca status` says initialised, its machine ID, and the cluster ID of the cluster.
+ E10 (fifth is a controller) the fifth machine's :7400 answers `/v3/apps/{id}` 200 and `/v3/cluster/status` 200 with a remaining leader, over
+     TLS verified against the cluster CA of the admin key, within 30 s.
+ E11 after the join every remaining controller still names a remaining leader with quorum.
+ The seed passes when every line above holds. A seed whose setup does not settle (S1, R1) or whose harness raises is a fail of that seed,
+ reported as it is; one rerun of that seed only for a fault of the harness, said in the note.
+
+THE 50 SEEDS: 25 leader + 25 follower; init machine m((N-1)%5+1) (10 each); all counts of the record kept (nothing cut). Cost: about 3 min
+a seed under the present load (shakedown: init 10 s, joins 4 to 16 s each, leave 36 s with no pod), 2.5 h in all; the cluster time is above the
+60 min of INPROCESS.md and nothing is cut from the product run. The control is cut: 4 seeds, see below.
+
+LIVE RUN (seed 0): `live enroll` shape: m1 init, m2 controller (with `--ingress`) via m1, m3 worker via m2, m4 controller via m2; fifth m5 as
+controller through m2, invited on m4, written through m2 with the SDK. The init machine is stopped with `docker stop` after its leave. Role at
+the leave is the natural one (reported, not forced). Same expectations E0..E11 except R1.
+
+NEGATIVE CONTROL: mut-COO-019 on every machine of a fresh fleet; the same check on seeds 5, 7, 8, 24 (leader/follower x worker/controller fifth,
+all joins through the init machine so that setup itself does not need a key held by a joined controller) and the live run. Expected: E0 fails
+for every joined controller (the mutation itself), the leave, the leader and the write (E1..E5) hold, and the enrolment fails: E7 (join exits non-zero)
+and therefore E8, E9, E10 in every control seed. The control is cut to 4 seeds + live because it repeats the same enrolment and each seed is 3 min.
+If the control fails in another way (for example setup), that is reported as the way it failed.
