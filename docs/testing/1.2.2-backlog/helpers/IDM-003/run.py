@@ -7,6 +7,7 @@ clone (the App declaration) and this folder. Per seed three cases (LABEL, DRAIN,
 """
 import gzip
 import json
+import os
 import random
 import subprocess
 import sys
@@ -21,6 +22,7 @@ from lib import APP_ID, Api, Call, dx, jparse, live, load  # noqa: E402
 
 OUT = Path(sys.argv[1])
 MODE = sys.argv[2] if len(sys.argv) > 2 else "product"
+LEAVE_FIRST = os.environ.get("IDM003_LEAVE_FIRST") == "1"
 FIRST = int(sys.argv[3]) if len(sys.argv) > 3 else 1
 LAST = int(sys.argv[4]) if len(sys.argv) > 4 else 30
 OUT.mkdir(parents=True, exist_ok=True)
@@ -427,18 +429,31 @@ def run_seed(seed, ctx):
     say(f"seed {seed}: X={short(X)} D={short(D)} V={short(V)} observer={short(observer)} voters={[short(v) for v in voters]} standbys={[short(v) for v in standbys]}")
     members = {m["id"] for m in items if m.get("raft_role")}
     res["cases"].append(run_case("label", X, rnd, names, members, observer, seed, ctx))
-    res["cases"].append(run_case("drain", D, rnd, names, members, observer, seed, ctx))
-    # D is drained: the machines now present
-    items = lib.machines_of(ctx["api_o"](names[observer]))
-    names_now = machine_names(items)
-    members = {m["id"] for m in items if m.get("raft_role")}
-    leave = run_case("leave", V, rnd, names_now, members, observer, seed, ctx)
-    res["cases"].append(leave)
-    # V is gone: J7
-    api_o = ctx["api_o"](names[observer])
-    leave["J7"] = after_left(V, names, {"api": api_o})
-    leave["checks"].append({"check": "J7 leave of a machine that left, status, DELETE and GET of it", "ok": leave["J7"]["ok"], **leave["J7"]})
-    leave["ok"] = all(c["ok"] for c in leave["checks"])
+
+    def leave_case(names_in, members_in):
+        leave = run_case("leave", V, rnd, names_in, members_in, observer, seed, ctx)
+        res["cases"].append(leave)
+        # V is gone: J7
+        api_o = ctx["api_o"](names[observer])
+        leave["J7"] = after_left(V, names, {"api": api_o})
+        leave["checks"].append({"check": "J7 leave of a machine that left, status, DELETE and GET of it", "ok": leave["J7"]["ok"], **leave["J7"]})
+        leave["ok"] = all(c["ok"] for c in leave["checks"])
+
+    def present():
+        items_now = lib.machines_of(ctx["api_o"](names[observer]))
+        return machine_names(items_now), {m["id"] for m in items_now if m.get("raft_role")}
+
+    if LEAVE_FIRST:
+        # Second attempt, change 8 (EXPECTATIONS.txt): the LEAVE case runs before the DRAIN case, so that the leaving voter has two
+        # standbys at hand (a second replacement is possible); after the drain only one standby is left.
+        leave_case(names, members)
+        names_now, members_now = present()
+        res["cases"].append(run_case("drain", D, rnd, names_now, members_now, observer, seed, ctx))
+    else:
+        res["cases"].append(run_case("drain", D, rnd, names, members, observer, seed, ctx))
+        # D is drained: the machines now present
+        names_now, members_now = present()
+        leave_case(names_now, members_now)
     ev, ctx["cursor"] = events_since(names[observer], ctx["cursor"], int(time.time() * 1000) - 5000)
     # cleanup (not a counted case): D, drained and empty, is removed (`nca machine remove`; its own `nca machine leave` answers
     # `unavailable` when it was a voter that the drain replaced, see evidence), then D and V join again as controllers

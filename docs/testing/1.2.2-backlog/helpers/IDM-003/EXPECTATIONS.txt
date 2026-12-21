@@ -158,3 +158,32 @@ in the first attempt; that is the mutant, not the product. If no repeat reaches 
 control did not fail the comparison, and that is reported as it is, not rerun.
 Not covered, as before: a leave repeated through a different machine (the command has no machine argument), a leave with a local
 persistent volume, a repeat after the daemon of the target restarted.
+
+----------------------------------------------------------------------------------------------------------------------------------
+Added after the first run of the negative control (the product run of 30 seeds and the live part are done and stand as run).
+
+What the control showed (assets/IDM-003/rerun/control): 10 seeds, repeats 0.2 to 1.0 s after the previous call. 13 of the 20 repeats
+were sent before the machine left the voter set and 12 of the 20 were accepted (exit 0; a second and a third audit line
+`machine.left` in the leaving machine's journal in 7 of 10 seeds), but the voter and standby comparison (J2) held in 10 of 10: no second promotion happened. Cause, from the data and the
+harness (a fault of the harness, not of the product or of the mutant): in each seed the cases run in the order LABEL, DRAIN, LEAVE, and
+the DRAIN case of the seed has already used one of the two standbys (a drained voter is replaced by a standby, a drained standby is
+gone), so at the LEAVE case the cluster has 4 machines, 3 voters and exactly 1 standby. The leave's first replacement takes that
+standby, and a repeat has no second standby to promote, so a second replacement is impossible in that setup, for the mutant and for
+any product: the control could not fail J2. The same limit holds for the product run of 30 seeds (J8 held with exactly one standby, not
+two): a second replacement could not have shown there either. This is reported in the note as a limit of that run.
+
+Change 8 (the harness, one repair, announced before the rerun): an environment switch IDM003_LEAVE_FIRST=1 runs the cases of a
+seed in the order LABEL, LEAVE, DRAIN, so that the leaving voter has two standbys at hand (a second replacement is possible). Nothing
+else changes: the same seeds, the same draws of X, D, V and the observer, the same judgments J1..J8 for each case, the same control
+gaps (0.2 to 1.0 s after the previous call), the same mutant binary. The DRAIN case then runs with one standby (a voter target is
+replaced by it, a standby target is gone), which its judgments already allow.
+Reruns, each once, seeds 1 to 10, fresh cluster of 5, in this order:
+  (a) control (the mutant), with IDM003_LEAVE_FIRST=1;
+  (b) product (rel/nca-18e390aa), with IDM003_LEAVE_FIRST=1, the same 10 seeds, as the pair of (a): it shows that the product passes the
+      same judgments in the same setup in which the control is run. It is an addition to the 30 seeds of the record, not a
+      replacement of them, and is reported apart.
+Expected: (a) the LEAVE case fails the voter and standby comparison (J2: voter list or standby list outside the allowed ones, or not
+3 voters and 1 standby at the end) in the seeds in which a repeat reaches the daemon while V is a voter and the second standby is
+caught up; label and drain hold. (b) every judgment holds in the 10 seeds except what the first product run showed (a repeat sent
+into the daemon's restart into the left state: exit 1 `cannot reach the local daemon`; a repeat after the machine is gone has no
+sample: J5 repeat 3 "sample after it exists").
