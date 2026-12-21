@@ -53,6 +53,7 @@ async fn main() {
         Command::Volume(c) => cli::volume(&g, c).await,
         Command::MachineScale(c) => cli::machine_scale(&g, c).await,
         Command::Usage(c) => cli::usage(&g, c).await,
+        Command::Update(a) => cli::update(&g, a.command).await,
         Command::UpdateGuard { data_dir } => cli::update_guard(&data_dir),
     };
     if let Err(e) = result {

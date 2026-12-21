@@ -48,6 +48,9 @@ __all__ = [
     "Delivery",
     "SecretInfo",
     "MachineScaleStatus",
+    "UpdateStatus",
+    "UpdateCheck",
+    "MachineUpdate",
     "Certificate",
     "Token",
     "UsageRow",
@@ -975,6 +978,92 @@ class MachineScaleStatus:
             workers=wire.integer("workers"),
             joining=wire.integer("joining"),
             version=wire.opt_integer("version"),
+        )
+
+
+@dataclass(frozen=True)
+class UpdateCheck:
+    """One check of the release source. ``result`` is ``"update"`` (a newer release is being
+    installed), ``"up_to_date"``, ``"refused"`` (the source offers something this cluster must not
+    install) or ``"unreachable"``; ``message`` says it in words. ``version`` is the one offered,
+    ``None`` when it could not be read."""
+
+    at: datetime
+    result: str
+    version: str | None
+    message: str
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "UpdateCheck")
+        return cls(
+            at=wire.time("at"),
+            result=wire.text("result"),
+            version=wire.opt_text("version"),
+            message=wire.text("message"),
+        )
+
+
+@dataclass(frozen=True)
+class MachineUpdate:
+    """One machine in an :class:`UpdateStatus`. ``state`` is ``"waiting"``, ``"updating"``,
+    ``"updated"`` or ``"failed"``; ``reason`` says why it failed, or why it still waits."""
+
+    machine_id: str
+    role: str
+    version: str
+    state: str
+    reason: str | None
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "MachineUpdate")
+        return cls(
+            machine_id=wire.text("machine_id"),
+            role=wire.text("role"),
+            version=wire.text("version"),
+            state=wire.text("state"),
+            reason=wire.opt_text("reason"),
+        )
+
+
+@dataclass(frozen=True)
+class UpdateStatus:
+    """The updates of ``nca`` (``cluster.updates``). ``version`` is what the cluster runs (the lowest
+    while machines differ) and ``target`` what it is moving to. ``state`` is ``"idle"``,
+    ``"updating"`` or ``"stopped"`` (a machine could not be updated: ``reason`` names it).
+    ``automatic`` and ``source`` are in force; ``next_check`` is ``None`` when ``automatic`` is
+    false."""
+
+    version: str
+    target: str | None
+    state: str
+    reason: str | None
+    automatic: bool
+    source: str
+    last_check: UpdateCheck | None
+    next_check: datetime | None
+    machines: tuple[MachineUpdate, ...]
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "UpdateStatus")
+        last = wire.raw("last_check")
+        machines = wire.sub("machines")
+        if not isinstance(machines, list):
+            raise wire._bad("machines", "must be a list")
+        return cls(
+            version=wire.text("version"),
+            target=wire.opt_text("target"),
+            state=wire.text("state"),
+            reason=wire.opt_text("reason"),
+            automatic=wire.flag("automatic"),
+            source=wire.text("source"),
+            last_check=None if last is None else UpdateCheck._from_wire(last, path=wire.at("last_check")),
+            next_check=wire.opt_time("next_check"),
+            machines=tuple(
+                MachineUpdate._from_wire(m, path=f"{wire.at('machines')}[{i}]") for i, m in enumerate(machines)
+            ),
         )
 
 

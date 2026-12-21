@@ -37,6 +37,7 @@ __all__ = [
     "Webhook",
     "UsageWebhook",
     "MachineScale",
+    "Updates",
 ]
 
 _T = TypeVar("_T")
@@ -80,9 +81,11 @@ _EVENT_TYPES = frozenset(
         "run.started", "run.succeeded", "run.failed", "run.cancelled",
         "certificate.added", "certificate.removed", "certificate.expiring", "certificate.expired",
         "usage.delivery_failing", "usage.delivery_recovered",
+        "update.available", "update.started", "update.machine_updated", "update.machine_failed",
+        "update.finished", "update.stopped",
     }
 )  # fmt: skip
-_EVENT_PREFIXES = ("app", "pod", "machine", "capacity", "volume", "route", "run", "certificate", "usage")
+_EVENT_PREFIXES = ("app", "pod", "machine", "capacity", "volume", "route", "run", "certificate", "usage", "update")
 
 _MONTH_DAYS = (0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)  # by month number; February 29 apart
 # The five fields of a cron expression (admin API v3), as the daemon has them (``jobs::CRONTAB_FIELDS``):
@@ -1960,3 +1963,43 @@ class MachineScale(_Resource):
 
     def __repr__(self) -> str:
         return _call("MachineScale", [], [("min", self.min, 0), ("max", self.max, object())])
+
+
+# ── updates ────────────────────────────────────────────────────────────────────────────────
+
+
+class Updates(_Resource):
+    """Whether the cluster updates ``nca`` by itself, and from where; one per cluster, deployed in
+    a batch like any declaration and read with ``cluster.updates.status()``.
+
+    Without one a cluster checks for a newer release once a day and installs it on every machine
+    while apps keep running. ``automatic=False`` leaves that to ``cluster.updates.start()``.
+    ``source`` is the HTTPS URL of a release directory such as a mirror (no user name, password
+    or query); ``None`` is the default source. ``Updates()`` goes back to the defaults. Wire form:
+    ``{"automatic": true, "source": null}``.
+    """
+
+    automatic: bool
+    source: str | None
+
+    def __init__(self, *, automatic: bool = True, source: str | None = None) -> None:
+        automatic = _now(automatic)
+        if not isinstance(automatic, bool):
+            raise invalid("automatic", "must be True or False")
+        url = _now(source)
+        if url is not None:
+            url = _check_https_url(url, "source")
+            if "?" in url:
+                raise invalid("source", "must not have a query ('?')")
+        self._set(automatic=automatic, source=url)
+
+    def to_dict(self) -> JSON:
+        return {"automatic": self.automatic, "source": self.source}
+
+    @classmethod
+    def _read(cls, data: object, path: str) -> Self:
+        fields = _Fields(data, path, ("automatic", "source"))
+        return fields.build(path, lambda: cls(automatic=fields.get("automatic", True), source=fields.get("source")))
+
+    def __repr__(self) -> str:
+        return _call("Updates", [], [("automatic", self.automatic, True), ("source", self.source, None)])

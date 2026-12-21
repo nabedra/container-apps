@@ -25,22 +25,24 @@ from ._secrets import SecretCollection
 from ._tokens import TokenCollection
 from ._transport import Transport, parse_endpoint
 from ._units import JSON, Timeout, invalid, parse_timeout
+from ._updates import UpdateCollection
 from ._usage import UsageCollection
 from ._volumes import VolumeCollection
 from ._webhooks import WebhookCollection
 from .errors import ValidationError
 from .events import Watch
-from .specs import App, Job, MachineScale, UsageWebhook, Webhook, _Fields, _Resource, _sequence
+from .specs import App, Job, MachineScale, Updates, UsageWebhook, Webhook, _Fields, _Resource, _sequence
 from .status import ClusterResources, ClusterStatus, Metrics
 
 __all__ = ["Cluster"]
 
 
-_Declaration = App | Job | Webhook | UsageWebhook | MachineScale
+_Declaration = App | Job | Webhook | UsageWebhook | MachineScale | Updates
 _KINDS: dict[str, type[_Declaration]] = {
     "app": App, "job": Job, "webhook": Webhook, "usage_webhook": UsageWebhook, "machine_scale": MachineScale,
+    "updates": Updates,
 }
-_EXPECTED = "must be an App, Job, Webhook, UsageWebhook or MachineScale"
+_EXPECTED = "must be an App, Job, Webhook, UsageWebhook, MachineScale or Updates"
 _Method = TypeVar("_Method", bound=Callable[..., Any])
 
 
@@ -58,7 +60,7 @@ def _identity(resource: _Declaration, index: int, seen: set[tuple[str, str]]) ->
     for kind, cls in _KINDS.items():
         if isinstance(resource, cls):
             # The one declaration of a singleton kind has a fixed identity.
-            if isinstance(resource, (UsageWebhook, MachineScale)):
+            if isinstance(resource, (UsageWebhook, MachineScale, Updates)):
                 key = (kind, kind)
             else:
                 key = (kind, resource.id)
@@ -80,7 +82,7 @@ class Cluster:
 
     Each collection is an attribute: ``apps``, ``machines``, ``machine_scale``, ``secrets``,
     ``certificates``, ``volumes``, ``jobs`` (with ``jobs.runs``), ``tokens``,
-    ``usage``, ``quotas`` and ``webhooks``. Use the client as a context manager, or call
+    ``usage``, ``quotas``, ``updates`` and ``webhooks``. Use the client as a context manager, or call
     :meth:`close`; afterwards every call raises ``TransportError``.
     """
 
@@ -94,6 +96,7 @@ class Cluster:
     tokens: TokenCollection
     usage: UsageCollection
     quotas: QuotaCollection
+    updates: UpdateCollection
     webhooks: WebhookCollection
 
     @scrubbed
@@ -118,6 +121,7 @@ class Cluster:
         self.tokens = TokenCollection(transport)
         self.usage = UsageCollection(transport)
         self.quotas = QuotaCollection(transport)
+        self.updates = UpdateCollection(transport)
         self.webhooks = WebhookCollection(transport)
 
     @classmethod
@@ -167,7 +171,7 @@ class Cluster:
             fields = _Fields(item, path, ("kind", "spec"))
             kind = fields.get("kind")
             if not isinstance(kind, str) or kind not in _KINDS:
-                raise invalid(f"{path}.kind", "must be app, job, webhook, usage_webhook or machine_scale")
+                raise invalid(f"{path}.kind", "must be app, job, webhook, usage_webhook, machine_scale or updates")
             if not isinstance(fields.get("spec"), dict):
                 raise invalid(f"{path}.spec", "must be an object")
             resource = _KINDS[kind]._read(fields.get("spec"), path)

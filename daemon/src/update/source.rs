@@ -18,10 +18,11 @@ use tokio::io::AsyncWriteExt;
 /// Largest `release.json`, and largest signature file.
 const MAX_MANIFEST: usize = 64 * 1024;
 const MAX_SIGNATURE: usize = 1024;
-/// Time for one small file, from the name lookup to its last byte.
-const SMALL_TIMEOUT: Duration = Duration::from_secs(30);
+/// Time for one small file, from the name lookup to its last byte. Both together end well
+/// before a client of `POST /v3/update:start` gives up.
+const SMALL_TIMEOUT: Duration = Duration::from_secs(10);
 /// Time to connect and get the head of an answer.
-const HEAD_TIMEOUT: Duration = Duration::from_secs(20);
+const HEAD_TIMEOUT: Duration = Duration::from_secs(10);
 /// A download that brings nothing for this long has failed.
 const STALL_TIMEOUT: Duration = Duration::from_secs(30);
 /// A whole download, however steadily it trickles.

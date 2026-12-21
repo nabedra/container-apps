@@ -2919,6 +2919,59 @@ pub async fn machine_scale(g: &Global, c: MachineScaleCmd) -> Result<()> {
     Ok(())
 }
 
+/// `nca update` and `nca update status` (1.2.4): both print the status.
+pub async fn update(g: &Global, c: Option<UpdateCmd>) -> Result<()> {
+    let cl = admin_client(g).await?;
+    let v = match c {
+        Some(UpdateCmd::Status) => get(&cl, "/v3/update").await?,
+        None => write(&cl, "POST", "/v3/update:start", Some(&json!({})), &[]).await?,
+    };
+    show(g, &v, update_status);
+    Ok(())
+}
+
+fn update_status(v: &Value) {
+    let text = |p: &str| field(v, p).map_or("-".to_string(), |x| short(x, usize::MAX));
+    let time = |p: &str| {
+        let ms = field(v, p).and_then(Value::as_i64);
+        ms.map_or("-".to_string(), fmt_time)
+    };
+    let mut rows = vec![
+        ("version", text("/version")),
+        ("target", text("/target")),
+        ("state", text("/state")),
+        ("automatic", text("/automatic")),
+        ("source", text("/source")),
+        ("last check", time("/last_check/at")),
+        ("next check", time("/next_check")),
+    ];
+    if field(v, "/last_check/message").is_some() {
+        rows.insert(6, ("result", text("/last_check/message")));
+    }
+    if field(v, "/reason").is_some() {
+        rows.insert(3, ("reason", text("/reason")));
+    }
+    for (key, value) in rows {
+        println!("{key:<10}  {value}");
+    }
+    println!();
+    let machines = v.get("machines").and_then(Value::as_array);
+    table(
+        machines.map_or(&[], Vec::as_slice),
+        &[
+            ("MACHINE", "/machine_id"),
+            ("ROLE", "/role"),
+            ("VERSION", "/version"),
+            ("STATE", "/state"),
+        ],
+    );
+    for m in machines.into_iter().flatten() {
+        if let Some(reason) = str_of(m, "/reason") {
+            println!("{}: {reason}", col(m, "/machine_id"));
+        }
+    }
+}
+
 /// `nca update-guard` (1.2.4): run by the unit `nca-update-guard` only.
 pub fn update_guard(data_dir: &Path) -> Result<()> {
     init_tracing();

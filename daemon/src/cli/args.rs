@@ -122,6 +122,8 @@ pub enum Command {
     /// The cluster's usage webhook (declared with `nca deploy`, kind usage_webhook).
     #[command(subcommand)]
     Usage(UsageCmd),
+    /// Update nca on every machine to the release its source offers, if it is a newer one.
+    Update(UpdateArgs),
     /// Puts the previous binary back when an update does not come up. Run by the unit
     /// nca-update-guard, which an update starts; it does nothing without an update.
     #[command(hide = true)]
@@ -641,6 +643,18 @@ pub enum UsageCmd {
     Status,
     /// Post one signed batch with no records to the usage webhook's URL.
     Test,
+}
+
+#[derive(Args, Debug)]
+pub struct UpdateArgs {
+    #[command(subcommand)]
+    pub command: Option<UpdateCmd>,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum UpdateCmd {
+    /// The version, a running or stopped update, the last and the next check, every machine.
+    Status,
 }
 
 #[derive(Subcommand, Debug)]

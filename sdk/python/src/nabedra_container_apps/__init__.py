@@ -63,6 +63,7 @@ from .specs import (  # noqa: E402
     PrivateImage,
     Route,
     Secret,
+    Updates,
     UsageWebhook,
     Volume,
     Webhook,
@@ -84,6 +85,7 @@ from .status import (  # noqa: E402
     Machine,
     MachineScaleStatus,
     MachineState,
+    MachineUpdate,
     Metrics,
     Pod,
     PodState,
@@ -95,6 +97,8 @@ from .status import (  # noqa: E402
     Source,
     Token,
     TokenScope,
+    UpdateCheck,
+    UpdateStatus,
     UsageBatch,
     UsageRecord,
     UsageRow,
@@ -116,6 +120,7 @@ __all__ += [
     "Login",
     "UsageWebhook",
     "MachineScale",
+    "Updates",
     # results
     "Quantity",
     "ClusterResources",
@@ -132,6 +137,9 @@ __all__ += [
     "SecretInfo",
     "Source",
     "MachineScaleStatus",
+    "UpdateStatus",
+    "UpdateCheck",
+    "MachineUpdate",
     "Certificate",
     "Token",
     "UsageRow",
@@ -162,6 +170,7 @@ from ._machines import MachineCollection  # noqa: E402
 from ._quotas import QuotaCollection  # noqa: E402
 from ._secrets import SecretCollection  # noqa: E402
 from ._tokens import TokenCollection  # noqa: E402
+from ._updates import UpdateCollection  # noqa: E402
 from ._usage import UsageCollection  # noqa: E402
 from ._volumes import VolumeCollection  # noqa: E402
 from ._webhooks import WebhookCollection  # noqa: E402
@@ -182,5 +191,6 @@ __all__ += [
     "TokenCollection",
     "UsageCollection",
     "QuotaCollection",
+    "UpdateCollection",
     "WebhookCollection",
 ]
