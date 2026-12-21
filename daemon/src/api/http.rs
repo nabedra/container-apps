@@ -755,40 +755,52 @@ pub async fn send_from(
         .entry(crate::v2::DAEMON_VERSION_HEADER)
         .or_insert(HeaderValue::from_static(crate::VERSION));
     let fut = async move {
-        let tcp = tokio::time::timeout(
-            CONNECT_TIMEOUT.min(timeout),
-            crate::api::client::connect_tcp(bind, addr),
-        )
-        .await
-        .map_err(|_| Error::unavailable(format!("connect to {addr} timed out")))?
-        .map_err(|e| Error::unavailable(format!("connect to {addr}: {e}")))?;
-        let _ = tcp.set_nodelay(true);
-        match tls {
-            Some((cfg, name)) => {
-                let s = tokio_rustls::TlsConnector::from(cfg)
-                    .connect(name, tcp)
-                    .await
-                    .map_err(|e| Error::unavailable(format!("tls to {addr}: {e}")))?;
-                over(s, req).await
-            }
-            None => over(tcp, req).await,
-        }
+        let mut sender = connect(bind, addr, tls, timeout).await?;
+        Ok::<_, Error>(sender.send_request(req).await?)
     };
     tokio::time::timeout(timeout, fut)
         .await
         .map_err(|_| Error::unavailable(format!("request to {addr} timed out")))?
 }
 
-async fn over<I>(io: I, req: Request<Full<Bytes>>) -> crate::Result<Response<hyper::body::Incoming>>
+/// A fresh HTTP/1.1 connection to `addr` that takes requests one after another.
+/// `timeout` bounds the connect; the caller bounds the handshakes.
+pub async fn connect(
+    bind: Option<std::net::IpAddr>,
+    addr: SocketAddr,
+    tls: Option<ClientTls>,
+    timeout: Duration,
+) -> crate::Result<hyper::client::conn::http1::SendRequest<Full<Bytes>>> {
+    let tcp = tokio::time::timeout(
+        CONNECT_TIMEOUT.min(timeout),
+        crate::api::client::connect_tcp(bind, addr),
+    )
+    .await
+    .map_err(|_| Error::unavailable(format!("connect to {addr} timed out")))?
+    .map_err(|e| Error::unavailable(format!("connect to {addr}: {e}")))?;
+    let _ = tcp.set_nodelay(true);
+    match tls {
+        Some((cfg, name)) => {
+            let s = tokio_rustls::TlsConnector::from(cfg)
+                .connect(name, tcp)
+                .await
+                .map_err(|e| Error::unavailable(format!("tls to {addr}: {e}")))?;
+            over(s).await
+        }
+        None => over(tcp).await,
+    }
+}
+
+async fn over<I>(io: I) -> crate::Result<hyper::client::conn::http1::SendRequest<Full<Bytes>>>
 where
     I: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
-    let (mut sender, conn) =
+    let (sender, conn) =
         hyper::client::conn::http1::handshake(hyper_util::rt::TokioIo::new(io)).await?;
     tokio::spawn(async move {
         let _ = conn.await;
     });
-    Ok(sender.send_request(req).await?)
+    Ok(sender)
 }
 
 /// Reads a whole response body with a limit and a timeout.

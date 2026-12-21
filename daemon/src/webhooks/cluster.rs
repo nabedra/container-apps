@@ -2,7 +2,7 @@
 
 use super::{
     EVENTS_PER_TICK, MAX_ATTEMPTS, backoff, deliver_event, delivery_id, local_data_key,
-    record_attempt,
+    queue_attempt,
 };
 use crate::error::{Error, ErrorCode, Result};
 use crate::leader::LeaderContext;
@@ -127,6 +127,8 @@ async fn deliver_webhook(
     // Where this pass may send (SEC-040): read when an event is due, and again every
     // `EVENTS_PER_TICK` steps of a long pass.
     let mut targets = None;
+    // The connection of the pass's last request, for its next one.
+    let mut connection = None;
     for step in 0usize.. {
         if step > 0 && step % EVENTS_PER_TICK == 0 {
             if crowded.load(Ordering::Relaxed) {
@@ -246,6 +248,7 @@ async fn deliver_webhook(
             secret.as_deref(),
             &envelope,
             &delivery_id(name, grant.event.seq),
+            &mut connection,
         )
         .await;
         drop(secret);
@@ -257,7 +260,7 @@ async fn deliver_webhook(
             Ok(status) => Some(format!("receiver answered {status}")),
             Err(error) => Some(error.message.clone()),
         };
-        record_attempt(
+        queue_attempt(
             &ctx.local,
             name,
             "cluster",
@@ -316,7 +319,7 @@ async fn deliver_webhook(
             },
         )
         .await?;
-        record_attempt(
+        queue_attempt(
             &ctx.local,
             name,
             "cluster",
