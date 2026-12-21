@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Tables from the result files of check.py: python3 summarize.py ASSET_DIR > summary.txt"""
+"""Tables from the result files of check.py: python3 summarize.py ASSET_DIR > summary.txt (reads live3.json and seeds.json or seeds.json.gz)"""
 import collections
+import gzip
 import json
 import os
 import statistics
@@ -12,6 +13,8 @@ for part in ("live3", "seeds"):
     p = os.path.join(d, f"{part}.json")
     if os.path.exists(p):
         runs += json.load(open(p))
+    elif os.path.exists(p + ".gz"):
+        runs += json.load(gzip.open(p + ".gz", "rt"))
 
 print("run | join node | role | ingress | peer node (kind, local role) | join s | load at return | first-read state | last_seen null | last_seen non-null s | pod placed s | pod ready s | load at ready")
 kinds = collections.Counter()
