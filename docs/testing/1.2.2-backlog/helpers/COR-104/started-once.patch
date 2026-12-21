@@ -1,0 +1,19 @@
+--- a/daemon/src/state/decl_cron.rs	2026-12-21 18:16:16.645162349 +0000
++++ b/daemon/src/state/decl_cron.rs	2026-12-21 18:16:16.655243437 +0000
+@@ -675,6 +675,7 @@
+     let Some((cron_id, old_state, old_attempt, started_at)) = row else {
+         return Ok(());
+     };
++    let never_started = started_at.is_none();
+     if finished(&old_state) {
+         return Ok(());
+     }
+@@ -772,7 +773,7 @@
+             machine.as_deref(),
+         )
+     };
+-    if state == "running" && (old_state != "running" || old_attempt != attempt) {
++    if state == "running" && never_started && (old_state != "running" || old_attempt != attempt) {
+         ctx.event(event_type::RUN_STARTED, data(None, None))?;
+     }
+     if end {
