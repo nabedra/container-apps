@@ -1,0 +1,3270 @@
+{
+ "after_corpus": {
+  "controllers": {
+   "m1": {
+    "db": {
+     "app_decl": {
+      "rows": 1,
+      "sha": "fd28489e3fcd13f9104249875cc697d175cbe2812a5ce6c6af95009e6cf35756"
+     },
+     "applied_log_idx": 67,
+     "deployment": {
+      "rows": 1,
+      "sha": "11d52ff12217d0d6ffb131305547838c9634613b8c7e4bfc6b7fe52ecfd41cf5"
+     },
+     "event": {
+      "rows": 14,
+      "sha": "f37db091f72de984654740eaa6e1b33274189c69cf179b4bbdc464f33609628f"
+     },
+     "resource": {
+      "rows": 4,
+      "sha": "0ea9983f1892be32c930b35b1b814817d6250f55a428a2b3227579738350a5b8"
+     },
+     "revision_v2": {
+      "rows": 1,
+      "sha": "4dad8511074dbb2c068c72d554ac3f266c2fb50119da5d03d46a15f3aaaa5845"
+     }
+    },
+    "lists": {
+     "/v3/apps": {
+      "items": [
+       {
+        "command": [
+         "httpd",
+         "-f",
+         "-p",
+         "8080"
+        ],
+        "connects_to": [],
+        "env": {},
+        "files": {},
+        "health": null,
+        "id": "owner",
+        "image": "172.31.237.29:5000/live/busybox:stable",
+        "labels": {},
+        "max_cpu": null,
+        "max_memory": null,
+        "max_runtime": null,
+        "metrics_port": null,
+        "port": 8080,
+        "requires": {},
+        "reserved_cpu": 0.1,
+        "reserved_memory": 33554432,
+        "routes": [
+         {
+          "domain": "a.test",
+          "https": false,
+          "path": "/"
+         }
+        ],
+        "scale": 1,
+        "stop_timeout": 2000,
+        "version": 1,
+        "volumes": {}
+       }
+      ]
+     },
+     "/v3/apps/owner/pods": {
+      "items": [
+       {
+        "addresses": [
+         "100.64.0.2"
+        ],
+        "app_id": "owner",
+        "cpu_usage": 0.0,
+        "created_at": 1797803700948,
+        "generation": 1,
+        "id": "owner:0:48",
+        "image": "172.31.237.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+        "job_id": null,
+        "machine_id": "0000000000000001",
+        "max_cpu": 0.1,
+        "max_memory": 33554432,
+        "memory_usage": 593920,
+        "message": null,
+        "ready": true,
+        "reserved_cpu": 0.1,
+        "reserved_memory": 33554432,
+        "run_id": null,
+        "slot": 0,
+        "state": "ready"
+       }
+      ]
+     },
+     "/v3/certificates": {
+      "items": []
+     },
+     "/v3/events?limit=500": {
+      "items": [
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 1,
+        "data": {
+         "address": "172.31.237.11:7400",
+         "architecture": "amd64",
+         "cloud": null,
+         "instance_id": null,
+         "instance_type": null,
+         "labels": {
+          "ingress": "true"
+         },
+         "machine_id": "0000000000000001",
+         "role": "controller",
+         "zone": null
+        },
+        "id": 1,
+        "machine_id": "0000000000000001",
+        "timestamp": 1797803690096,
+        "type": "machine.joined"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 2,
+        "data": {
+         "machine_id": "0000000000000001"
+        },
+        "id": 2,
+        "machine_id": "0000000000000001",
+        "timestamp": 1797803690096,
+        "type": "machine.ready"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 3,
+        "data": {
+         "address": "172.31.237.12:7400",
+         "architecture": "amd64",
+         "cloud": null,
+         "instance_id": null,
+         "instance_type": null,
+         "labels": {
+          "ingress": "true"
+         },
+         "machine_id": "0000000000000002",
+         "role": "controller",
+         "zone": null
+        },
+        "id": 3,
+        "machine_id": "0000000000000002",
+        "timestamp": 1797803692725,
+        "type": "machine.joined"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 4,
+        "data": {
+         "machine_id": "0000000000000002"
+        },
+        "id": 4,
+        "machine_id": "0000000000000002",
+        "timestamp": 1797803692725,
+        "type": "machine.ready"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 5,
+        "data": {
+         "address": "172.31.237.13:7400",
+         "architecture": "amd64",
+         "cloud": null,
+         "instance_id": null,
+         "instance_type": null,
+         "labels": {},
+         "machine_id": "0000000000000003",
+         "role": "worker",
+         "zone": null
+        },
+        "id": 5,
+        "machine_id": "0000000000000003",
+        "timestamp": 1797803694669,
+        "type": "machine.joined"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 6,
+        "data": {
+         "machine_id": "0000000000000003"
+        },
+        "id": 6,
+        "machine_id": "0000000000000003",
+        "timestamp": 1797803694669,
+        "type": "machine.ready"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 7,
+        "data": {
+         "address": "172.31.237.14:7400",
+         "architecture": "amd64",
+         "cloud": null,
+         "instance_id": null,
+         "instance_type": null,
+         "labels": {},
+         "machine_id": "0000000000000004",
+         "role": "controller",
+         "zone": null
+        },
+        "id": 7,
+        "machine_id": "0000000000000004",
+        "timestamp": 1797803696676,
+        "type": "machine.joined"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 8,
+        "data": {
+         "machine_id": "0000000000000004"
+        },
+        "id": 8,
+        "machine_id": "0000000000000004",
+        "timestamp": 1797803696676,
+        "type": "machine.ready"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 9,
+        "data": {
+         "app_id": "owner",
+         "generation": 1,
+         "revision": 1
+        },
+        "id": 9,
+        "machine_id": null,
+        "timestamp": 1797803700925,
+        "type": "app.created"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 10,
+        "data": {
+         "app_id": "owner",
+         "generation": 1,
+         "machine_id": "0000000000000001",
+         "pod_id": "owner:0:48"
+        },
+        "id": 10,
+        "machine_id": "0000000000000001",
+        "timestamp": 1797803700948,
+        "type": "pod.scheduled"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 11,
+        "data": {
+         "app_id": "owner",
+         "generation": 1,
+         "machine_id": "0000000000000001",
+         "pod_id": "owner:0:48"
+        },
+        "id": 11,
+        "machine_id": "0000000000000001",
+        "timestamp": 1797803702570,
+        "type": "pod.started"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 12,
+        "data": {
+         "app_id": "owner",
+         "generation": 1,
+         "machine_id": "0000000000000001",
+         "pod_id": "owner:0:48"
+        },
+        "id": 12,
+        "machine_id": "0000000000000001",
+        "timestamp": 1797803702760,
+        "type": "pod.ready"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 13,
+        "data": {
+         "app_id": "owner",
+         "generation": 1,
+         "ready_pods": 1
+        },
+        "id": 13,
+        "machine_id": null,
+        "timestamp": 1797803702760,
+        "type": "app.ready"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 14,
+        "data": {
+         "app_id": "owner",
+         "domain": "a.test",
+         "path": "/",
+         "route_id": "r-889736865e2a"
+        },
+        "id": 14,
+        "machine_id": null,
+        "timestamp": 1797803703704,
+        "type": "route.ready"
+       }
+      ]
+     },
+     "/v3/jobs": {
+      "items": []
+     },
+     "/v3/machine-scale": {
+      "error": [
+       404,
+       "not_found"
+      ]
+     },
+     "/v3/prices": {
+      "error": [
+       404,
+       "not_found"
+      ]
+     },
+     "/v3/secrets": {
+      "items": []
+     },
+     "/v3/volumes": {
+      "items": []
+     },
+     "/v3/webhooks": {
+      "items": []
+     }
+    },
+    "status": {
+     "app_count": 1,
+     "pod_count": 1,
+     "revision": 1
+    }
+   },
+   "m2": {
+    "db": {
+     "app_decl": {
+      "rows": 1,
+      "sha": "fd28489e3fcd13f9104249875cc697d175cbe2812a5ce6c6af95009e6cf35756"
+     },
+     "applied_log_idx": 67,
+     "deployment": {
+      "rows": 1,
+      "sha": "11d52ff12217d0d6ffb131305547838c9634613b8c7e4bfc6b7fe52ecfd41cf5"
+     },
+     "event": {
+      "rows": 14,
+      "sha": "f37db091f72de984654740eaa6e1b33274189c69cf179b4bbdc464f33609628f"
+     },
+     "resource": {
+      "rows": 4,
+      "sha": "0ea9983f1892be32c930b35b1b814817d6250f55a428a2b3227579738350a5b8"
+     },
+     "revision_v2": {
+      "rows": 1,
+      "sha": "4dad8511074dbb2c068c72d554ac3f266c2fb50119da5d03d46a15f3aaaa5845"
+     }
+    },
+    "lists": {
+     "/v3/apps": {
+      "items": [
+       {
+        "command": [
+         "httpd",
+         "-f",
+         "-p",
+         "8080"
+        ],
+        "connects_to": [],
+        "env": {},
+        "files": {},
+        "health": null,
+        "id": "owner",
+        "image": "172.31.237.29:5000/live/busybox:stable",
+        "labels": {},
+        "max_cpu": null,
+        "max_memory": null,
+        "max_runtime": null,
+        "metrics_port": null,
+        "port": 8080,
+        "requires": {},
+        "reserved_cpu": 0.1,
+        "reserved_memory": 33554432,
+        "routes": [
+         {
+          "domain": "a.test",
+          "https": false,
+          "path": "/"
+         }
+        ],
+        "scale": 1,
+        "stop_timeout": 2000,
+        "version": 1,
+        "volumes": {}
+       }
+      ]
+     },
+     "/v3/apps/owner/pods": {
+      "items": [
+       {
+        "addresses": [
+         "100.64.0.2"
+        ],
+        "app_id": "owner",
+        "cpu_usage": 0.0,
+        "created_at": 1797803700948,
+        "generation": 1,
+        "id": "owner:0:48",
+        "image": "172.31.237.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+        "job_id": null,
+        "machine_id": "0000000000000001",
+        "max_cpu": 0.1,
+        "max_memory": 33554432,
+        "memory_usage": 593920,
+        "message": null,
+        "ready": true,
+        "reserved_cpu": 0.1,
+        "reserved_memory": 33554432,
+        "run_id": null,
+        "slot": 0,
+        "state": "ready"
+       }
+      ]
+     },
+     "/v3/certificates": {
+      "items": []
+     },
+     "/v3/events?limit=500": {
+      "items": [
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 1,
+        "data": {
+         "address": "172.31.237.11:7400",
+         "architecture": "amd64",
+         "cloud": null,
+         "instance_id": null,
+         "instance_type": null,
+         "labels": {
+          "ingress": "true"
+         },
+         "machine_id": "0000000000000001",
+         "role": "controller",
+         "zone": null
+        },
+        "id": 1,
+        "machine_id": "0000000000000001",
+        "timestamp": 1797803690096,
+        "type": "machine.joined"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 2,
+        "data": {
+         "machine_id": "0000000000000001"
+        },
+        "id": 2,
+        "machine_id": "0000000000000001",
+        "timestamp": 1797803690096,
+        "type": "machine.ready"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 3,
+        "data": {
+         "address": "172.31.237.12:7400",
+         "architecture": "amd64",
+         "cloud": null,
+         "instance_id": null,
+         "instance_type": null,
+         "labels": {
+          "ingress": "true"
+         },
+         "machine_id": "0000000000000002",
+         "role": "controller",
+         "zone": null
+        },
+        "id": 3,
+        "machine_id": "0000000000000002",
+        "timestamp": 1797803692725,
+        "type": "machine.joined"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 4,
+        "data": {
+         "machine_id": "0000000000000002"
+        },
+        "id": 4,
+        "machine_id": "0000000000000002",
+        "timestamp": 1797803692725,
+        "type": "machine.ready"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 5,
+        "data": {
+         "address": "172.31.237.13:7400",
+         "architecture": "amd64",
+         "cloud": null,
+         "instance_id": null,
+         "instance_type": null,
+         "labels": {},
+         "machine_id": "0000000000000003",
+         "role": "worker",
+         "zone": null
+        },
+        "id": 5,
+        "machine_id": "0000000000000003",
+        "timestamp": 1797803694669,
+        "type": "machine.joined"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 6,
+        "data": {
+         "machine_id": "0000000000000003"
+        },
+        "id": 6,
+        "machine_id": "0000000000000003",
+        "timestamp": 1797803694669,
+        "type": "machine.ready"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 7,
+        "data": {
+         "address": "172.31.237.14:7400",
+         "architecture": "amd64",
+         "cloud": null,
+         "instance_id": null,
+         "instance_type": null,
+         "labels": {},
+         "machine_id": "0000000000000004",
+         "role": "controller",
+         "zone": null
+        },
+        "id": 7,
+        "machine_id": "0000000000000004",
+        "timestamp": 1797803696676,
+        "type": "machine.joined"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 8,
+        "data": {
+         "machine_id": "0000000000000004"
+        },
+        "id": 8,
+        "machine_id": "0000000000000004",
+        "timestamp": 1797803696676,
+        "type": "machine.ready"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 9,
+        "data": {
+         "app_id": "owner",
+         "generation": 1,
+         "revision": 1
+        },
+        "id": 9,
+        "machine_id": null,
+        "timestamp": 1797803700925,
+        "type": "app.created"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 10,
+        "data": {
+         "app_id": "owner",
+         "generation": 1,
+         "machine_id": "0000000000000001",
+         "pod_id": "owner:0:48"
+        },
+        "id": 10,
+        "machine_id": "0000000000000001",
+        "timestamp": 1797803700948,
+        "type": "pod.scheduled"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 11,
+        "data": {
+         "app_id": "owner",
+         "generation": 1,
+         "machine_id": "0000000000000001",
+         "pod_id": "owner:0:48"
+        },
+        "id": 11,
+        "machine_id": "0000000000000001",
+        "timestamp": 1797803702570,
+        "type": "pod.started"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 12,
+        "data": {
+         "app_id": "owner",
+         "generation": 1,
+         "machine_id": "0000000000000001",
+         "pod_id": "owner:0:48"
+        },
+        "id": 12,
+        "machine_id": "0000000000000001",
+        "timestamp": 1797803702760,
+        "type": "pod.ready"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 13,
+        "data": {
+         "app_id": "owner",
+         "generation": 1,
+         "ready_pods": 1
+        },
+        "id": 13,
+        "machine_id": null,
+        "timestamp": 1797803702760,
+        "type": "app.ready"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 14,
+        "data": {
+         "app_id": "owner",
+         "domain": "a.test",
+         "path": "/",
+         "route_id": "r-889736865e2a"
+        },
+        "id": 14,
+        "machine_id": null,
+        "timestamp": 1797803703704,
+        "type": "route.ready"
+       }
+      ]
+     },
+     "/v3/jobs": {
+      "items": []
+     },
+     "/v3/machine-scale": {
+      "error": [
+       404,
+       "not_found"
+      ]
+     },
+     "/v3/prices": {
+      "error": [
+       404,
+       "not_found"
+      ]
+     },
+     "/v3/secrets": {
+      "items": []
+     },
+     "/v3/volumes": {
+      "items": []
+     },
+     "/v3/webhooks": {
+      "items": []
+     }
+    },
+    "status": {
+     "app_count": 1,
+     "pod_count": 1,
+     "revision": 1
+    }
+   },
+   "m4": {
+    "db": {
+     "app_decl": {
+      "rows": 1,
+      "sha": "fd28489e3fcd13f9104249875cc697d175cbe2812a5ce6c6af95009e6cf35756"
+     },
+     "applied_log_idx": 67,
+     "deployment": {
+      "rows": 1,
+      "sha": "11d52ff12217d0d6ffb131305547838c9634613b8c7e4bfc6b7fe52ecfd41cf5"
+     },
+     "event": {
+      "rows": 14,
+      "sha": "f37db091f72de984654740eaa6e1b33274189c69cf179b4bbdc464f33609628f"
+     },
+     "resource": {
+      "rows": 4,
+      "sha": "0ea9983f1892be32c930b35b1b814817d6250f55a428a2b3227579738350a5b8"
+     },
+     "revision_v2": {
+      "rows": 1,
+      "sha": "4dad8511074dbb2c068c72d554ac3f266c2fb50119da5d03d46a15f3aaaa5845"
+     }
+    },
+    "lists": {
+     "/v3/apps": {
+      "items": [
+       {
+        "command": [
+         "httpd",
+         "-f",
+         "-p",
+         "8080"
+        ],
+        "connects_to": [],
+        "env": {},
+        "files": {},
+        "health": null,
+        "id": "owner",
+        "image": "172.31.237.29:5000/live/busybox:stable",
+        "labels": {},
+        "max_cpu": null,
+        "max_memory": null,
+        "max_runtime": null,
+        "metrics_port": null,
+        "port": 8080,
+        "requires": {},
+        "reserved_cpu": 0.1,
+        "reserved_memory": 33554432,
+        "routes": [
+         {
+          "domain": "a.test",
+          "https": false,
+          "path": "/"
+         }
+        ],
+        "scale": 1,
+        "stop_timeout": 2000,
+        "version": 1,
+        "volumes": {}
+       }
+      ]
+     },
+     "/v3/apps/owner/pods": {
+      "items": [
+       {
+        "addresses": [
+         "100.64.0.2"
+        ],
+        "app_id": "owner",
+        "cpu_usage": 0.0,
+        "created_at": 1797803700948,
+        "generation": 1,
+        "id": "owner:0:48",
+        "image": "172.31.237.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+        "job_id": null,
+        "machine_id": "0000000000000001",
+        "max_cpu": 0.1,
+        "max_memory": 33554432,
+        "memory_usage": 593920,
+        "message": null,
+        "ready": true,
+        "reserved_cpu": 0.1,
+        "reserved_memory": 33554432,
+        "run_id": null,
+        "slot": 0,
+        "state": "ready"
+       }
+      ]
+     },
+     "/v3/certificates": {
+      "items": []
+     },
+     "/v3/events?limit=500": {
+      "items": [
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 1,
+        "data": {
+         "address": "172.31.237.11:7400",
+         "architecture": "amd64",
+         "cloud": null,
+         "instance_id": null,
+         "instance_type": null,
+         "labels": {
+          "ingress": "true"
+         },
+         "machine_id": "0000000000000001",
+         "role": "controller",
+         "zone": null
+        },
+        "id": 1,
+        "machine_id": "0000000000000001",
+        "timestamp": 1797803690096,
+        "type": "machine.joined"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 2,
+        "data": {
+         "machine_id": "0000000000000001"
+        },
+        "id": 2,
+        "machine_id": "0000000000000001",
+        "timestamp": 1797803690096,
+        "type": "machine.ready"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 3,
+        "data": {
+         "address": "172.31.237.12:7400",
+         "architecture": "amd64",
+         "cloud": null,
+         "instance_id": null,
+         "instance_type": null,
+         "labels": {
+          "ingress": "true"
+         },
+         "machine_id": "0000000000000002",
+         "role": "controller",
+         "zone": null
+        },
+        "id": 3,
+        "machine_id": "0000000000000002",
+        "timestamp": 1797803692725,
+        "type": "machine.joined"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 4,
+        "data": {
+         "machine_id": "0000000000000002"
+        },
+        "id": 4,
+        "machine_id": "0000000000000002",
+        "timestamp": 1797803692725,
+        "type": "machine.ready"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 5,
+        "data": {
+         "address": "172.31.237.13:7400",
+         "architecture": "amd64",
+         "cloud": null,
+         "instance_id": null,
+         "instance_type": null,
+         "labels": {},
+         "machine_id": "0000000000000003",
+         "role": "worker",
+         "zone": null
+        },
+        "id": 5,
+        "machine_id": "0000000000000003",
+        "timestamp": 1797803694669,
+        "type": "machine.joined"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 6,
+        "data": {
+         "machine_id": "0000000000000003"
+        },
+        "id": 6,
+        "machine_id": "0000000000000003",
+        "timestamp": 1797803694669,
+        "type": "machine.ready"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 7,
+        "data": {
+         "address": "172.31.237.14:7400",
+         "architecture": "amd64",
+         "cloud": null,
+         "instance_id": null,
+         "instance_type": null,
+         "labels": {},
+         "machine_id": "0000000000000004",
+         "role": "controller",
+         "zone": null
+        },
+        "id": 7,
+        "machine_id": "0000000000000004",
+        "timestamp": 1797803696676,
+        "type": "machine.joined"
+       },
+       {
+        "app_id": null,
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 8,
+        "data": {
+         "machine_id": "0000000000000004"
+        },
+        "id": 8,
+        "machine_id": "0000000000000004",
+        "timestamp": 1797803696676,
+        "type": "machine.ready"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 9,
+        "data": {
+         "app_id": "owner",
+         "generation": 1,
+         "revision": 1
+        },
+        "id": 9,
+        "machine_id": null,
+        "timestamp": 1797803700925,
+        "type": "app.created"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 10,
+        "data": {
+         "app_id": "owner",
+         "generation": 1,
+         "machine_id": "0000000000000001",
+         "pod_id": "owner:0:48"
+        },
+        "id": 10,
+        "machine_id": "0000000000000001",
+        "timestamp": 1797803700948,
+        "type": "pod.scheduled"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 11,
+        "data": {
+         "app_id": "owner",
+         "generation": 1,
+         "machine_id": "0000000000000001",
+         "pod_id": "owner:0:48"
+        },
+        "id": 11,
+        "machine_id": "0000000000000001",
+        "timestamp": 1797803702570,
+        "type": "pod.started"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 12,
+        "data": {
+         "app_id": "owner",
+         "generation": 1,
+         "machine_id": "0000000000000001",
+         "pod_id": "owner:0:48"
+        },
+        "id": 12,
+        "machine_id": "0000000000000001",
+        "timestamp": 1797803702760,
+        "type": "pod.ready"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 13,
+        "data": {
+         "app_id": "owner",
+         "generation": 1,
+         "ready_pods": 1
+        },
+        "id": 13,
+        "machine_id": null,
+        "timestamp": 1797803702760,
+        "type": "app.ready"
+       },
+       {
+        "app_id": "owner",
+        "cluster_id": "64f4e1db-652b-4bb0-90b1-4215453e0ff1",
+        "cursor": 14,
+        "data": {
+         "app_id": "owner",
+         "domain": "a.test",
+         "path": "/",
+         "route_id": "r-889736865e2a"
+        },
+        "id": 14,
+        "machine_id": null,
+        "timestamp": 1797803703704,
+        "type": "route.ready"
+       }
+      ]
+     },
+     "/v3/jobs": {
+      "items": []
+     },
+     "/v3/machine-scale": {
+      "error": [
+       404,
+       "not_found"
+      ]
+     },
+     "/v3/prices": {
+      "error": [
+       404,
+       "not_found"
+      ]
+     },
+     "/v3/secrets": {
+      "items": []
+     },
+     "/v3/volumes": {
+      "items": []
+     },
+     "/v3/webhooks": {
+      "items": []
+     }
+    },
+    "status": {
+     "app_count": 1,
+     "pod_count": 1,
+     "revision": 1
+    }
+   }
+  },
+  "proxy": {
+   "m1": {
+    "bytes": 1689,
+    "reload_ts": "caddy_config_last_reload_success_timestamp_seconds 1.7978037010230103e+09",
+    "sha": "cccfb0931a08a67b28a73e55a6e7f7a07d1acd80f7cfd9d00c5084e6c941d951"
+   },
+   "m2": {
+    "bytes": 1689,
+    "reload_ts": "caddy_config_last_reload_success_timestamp_seconds 1.7978037010155702e+09",
+    "sha": "cccfb0931a08a67b28a73e55a6e7f7a07d1acd80f7cfd9d00c5084e6c941d951"
+   }
+  }
+ },
+ "calls": [
+  {
+   "body": null,
+   "call": "GET /v3/cluster/status",
+   "error": null,
+   "load": "10.76",
+   "machine": "m1",
+   "ms": 6.1,
+   "status": 200,
+   "t0": 1797803700.892,
+   "t1": 1797803700.898,
+   "tag": ""
+  },
+  {
+   "body": null,
+   "call": "GET /v3/machines",
+   "error": null,
+   "load": "10.76",
+   "machine": "m1",
+   "ms": 4.0,
+   "status": 200,
+   "t0": 1797803700.899,
+   "t1": 1797803700.903,
+   "tag": ""
+  },
+  {
+   "body": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"owner\",\"before\":null},\"labels\":{\"after\":{},\"before\":null},\"max_runtime\":{\"after\":null,\"before\":null},\"pod_spec\":{\"after\":{\"command\":[\"httpd\",\"-f\",\"-p\",\"8080\"],\"cpu\":0.1,\"env\":{},\"files\":\"[redacted]\",\"health\":null,\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"max_cpu\":null,\"max_memory\":null,\"memory\":33554432,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"stop_timeout\":2000},\"before\":null},\"resolved_images[\\\"172.31.237.29:5000/live/busybox:stable\\\"]\":{\"after\":\"172.31.237.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f\",\"before\":null},\"scale\":{\"after\":1,\"before\":null}},\"kind\":\"app\",\"requires_rollout\":true,\"resource_id\":\"owner\"},{\"action\":\"create\",\"diff\":{\"routes[0]\":{\"after\":{\"domain\":\"a.test\",\"https\":false,\"path\":\"/\"},\"before\":null}},\"kind\":\"route\",\"requires_rollout\":false,\"resource_id\":\"a.test/\"}],\"id\":\"d-1\",\"kind\":\"batch\",\"resource_id\":\"app/owner\",\"revision\":1}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "10.76",
+   "machine": "m1",
+   "ms": 32.5,
+   "status": 200,
+   "t0": 1797803700.916,
+   "t1": 1797803700.948,
+   "tag": "baseline owner"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].routes[1]: route a1.test/ is declared twice: routes[0] and routes[1]\",\"path\":\"resources[0].routes[1]\",\"request_id\":\"req_436a16078a2743e9b4a47c804339a41a\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "8.76",
+   "machine": "m1",
+   "ms": 3.2,
+   "status": 400,
+   "t0": 1797803753.458,
+   "t1": 1797803753.461,
+   "tag": "C1 via m1"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].routes[1]: route a1.test/ is declared twice: routes[0] and routes[1]\",\"path\":\"resources[0].routes[1]\",\"request_id\":\"req_8566724c334a4a65a8f4fc7dc82829f1\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "8.76",
+   "machine": "m2",
+   "ms": 6.2,
+   "status": 400,
+   "t0": 1797803754.142,
+   "t1": 1797803754.148,
+   "tag": "C1 via m2"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].routes[1]: route a1.test/ is declared twice: routes[0] and routes[1]\",\"path\":\"resources[0].routes[1]\",\"request_id\":\"req_2b1f337fc1264f449a15a9786bc29c4e\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "8.76",
+   "machine": "m4",
+   "ms": 451.3,
+   "status": 400,
+   "t0": 1797803754.756,
+   "t1": 1797803755.207,
+   "tag": "C1 via m4"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].routes[1]: route x1.test/ is declared twice: routes[0] and routes[1]\",\"path\":\"resources[0].routes[1]\",\"request_id\":\"req_14ac3c2ec8d846c8bd91c66f9666cb7c\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "9.10",
+   "machine": "m2",
+   "ms": 1047.3,
+   "status": 400,
+   "t0": 1797803772.361,
+   "t1": 1797803773.408,
+   "tag": "C1b via m2"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].routes[1]: route x1.test/ is declared twice: routes[0] and routes[1]\",\"path\":\"resources[0].routes[1]\",\"request_id\":\"req_17205224fdd7421baa7ac0745516bd1d\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "9.10",
+   "machine": "m4",
+   "ms": 3.1,
+   "status": 400,
+   "t0": 1797803774.124,
+   "t1": 1797803774.128,
+   "tag": "C1b via m4"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].routes[1]: route x1.test/ is declared twice: routes[0] and routes[1]\",\"path\":\"resources[0].routes[1]\",\"request_id\":\"req_9a01c0f17d074d9fba560cd9837feba3\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "9.10",
+   "machine": "m1",
+   "ms": 3.7,
+   "status": 400,
+   "t0": 1797803774.799,
+   "t1": 1797803774.803,
+   "tag": "C1b via m1"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"conflict\",\"message\":\"resources[1].routes[0]: route c2.test/ is owned by app \\\"c2a\\\"\",\"path\":\"resources[1].routes[0]\",\"request_id\":\"req_1ace892b9ca34c1fba3df675b61d0b89\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "9.10",
+   "machine": "m4",
+   "ms": 99.9,
+   "status": 409,
+   "t0": 1797803775.564,
+   "t1": 1797803775.663,
+   "tag": "C2 via m4"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"conflict\",\"message\":\"resources[1].routes[0]: route c2.test/ is owned by app \\\"c2a\\\"\",\"path\":\"resources[1].routes[0]\",\"request_id\":\"req_43abc792e2674b158758cbe28f8dfeca\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "9.10",
+   "machine": "m1",
+   "ms": 896.2,
+   "status": 409,
+   "t0": 1797803776.775,
+   "t1": 1797803777.672,
+   "tag": "C2 via m1"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"conflict\",\"message\":\"resources[1].routes[0]: route c2.test/ is owned by app \\\"c2a\\\"\",\"path\":\"resources[1].routes[0]\",\"request_id\":\"req_9ca4cc586def4a16864c49e1008a6fa0\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "9.09",
+   "machine": "m2",
+   "ms": 91.8,
+   "status": 409,
+   "t0": 1797803778.596,
+   "t1": 1797803778.688,
+   "tag": "C2 via m2"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"conflict\",\"message\":\"resources[0].routes[0]: route a.test/ is owned by app \\\"owner\\\"\",\"path\":\"resources[0].routes[0]\",\"request_id\":\"req_edc713f406d3483c81e3a8881ffca67b\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "9.09",
+   "machine": "m1",
+   "ms": 90.8,
+   "status": 409,
+   "t0": 1797803779.471,
+   "t1": 1797803779.562,
+   "tag": "C3 via m1"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"conflict\",\"message\":\"resources[0].routes[0]: route a.test/ is owned by app \\\"owner\\\"\",\"path\":\"resources[0].routes[0]\",\"request_id\":\"req_a5f1db028a8f4604bb1e3ad62458d9b6\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "9.09",
+   "machine": "m2",
+   "ms": 55.5,
+   "status": 409,
+   "t0": 1797803780.674,
+   "t1": 1797803780.729,
+   "tag": "C3 via m2"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"conflict\",\"message\":\"resources[0].routes[0]: route a.test/ is owned by app \\\"owner\\\"\",\"path\":\"resources[0].routes[0]\",\"request_id\":\"req_8640a478311c406486496f72a8b20f97\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "9.09",
+   "machine": "m4",
+   "ms": 57.1,
+   "status": 409,
+   "t0": 1797803782.619,
+   "t1": 1797803782.676,
+   "tag": "C3 via m4"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].routes[0].domain: domain \\\"A.test\\\" must be lowercase\",\"path\":\"resources[0].routes[0].domain\",\"request_id\":\"req_254466551e7c4ce0815c69ff458376fc\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "8.92",
+   "machine": "m2",
+   "ms": 3.3,
+   "status": 400,
+   "t0": 1797803783.507,
+   "t1": 1797803783.51,
+   "tag": "C4 via m2"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].routes[0].domain: domain \\\"A.test\\\" must be lowercase\",\"path\":\"resources[0].routes[0].domain\",\"request_id\":\"req_b80fafa5534a4813ae7d1beebe5908d4\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "8.92",
+   "machine": "m4",
+   "ms": 3.2,
+   "status": 400,
+   "t0": 1797803784.213,
+   "t1": 1797803784.216,
+   "tag": "C4 via m4"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].routes[0].domain: domain \\\"A.test\\\" must be lowercase\",\"path\":\"resources[0].routes[0].domain\",\"request_id\":\"req_df6cb0bd90dd4a54a2828fc1e457e845\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "8.92",
+   "machine": "m1",
+   "ms": 4.8,
+   "status": 400,
+   "t0": 1797803784.911,
+   "t1": 1797803784.915,
+   "tag": "C4 via m1"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].routes[0].domain: domain \\\"Zz.example\\\" must be lowercase\",\"path\":\"resources[0].routes[0].domain\",\"request_id\":\"req_2107db1dafeb41f2a64bce25afbcbf64\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "8.92",
+   "machine": "m4",
+   "ms": 4.0,
+   "status": 400,
+   "t0": 1797803785.73,
+   "t1": 1797803785.734,
+   "tag": "C4b via m4"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].routes[0].domain: domain \\\"Zz.example\\\" must be lowercase\",\"path\":\"resources[0].routes[0].domain\",\"request_id\":\"req_e103a64f7d634e939af9da4c67dbcf34\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "8.92",
+   "machine": "m1",
+   "ms": 3.0,
+   "status": 400,
+   "t0": 1797803786.409,
+   "t1": 1797803786.412,
+   "tag": "C4b via m1"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].routes[0].domain: domain \\\"Zz.example\\\" must be lowercase\",\"path\":\"resources[0].routes[0].domain\",\"request_id\":\"req_a5f561b84fea460cb170dd4d6fc40473\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "8.92",
+   "machine": "m2",
+   "ms": 3.3,
+   "status": 400,
+   "t0": 1797803787.229,
+   "t1": 1797803787.232,
+   "tag": "C4b via m2"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap\",\"path\":\"resources[0].max_cpu\",\"request_id\":\"req_03ce6588c2ce456fa2eceb5a8e6375c5\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "8.92",
+   "machine": "m1",
+   "ms": 3.5,
+   "status": 400,
+   "t0": 1797803787.99,
+   "t1": 1797803787.994,
+   "tag": "C5 via m1"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap\",\"path\":\"resources[0].max_cpu\",\"request_id\":\"req_cf36cfe34c6f4a2f85965d9874a5a3bd\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "9.01",
+   "machine": "m2",
+   "ms": 4.1,
+   "status": 400,
+   "t0": 1797803788.788,
+   "t1": 1797803788.792,
+   "tag": "C5 via m2"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap\",\"path\":\"resources[0].max_cpu\",\"request_id\":\"req_964dca19a1374ee0a38b2f32840de0cf\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "9.01",
+   "machine": "m4",
+   "ms": 3.0,
+   "status": 400,
+   "t0": 1797803789.608,
+   "t1": 1797803789.611,
+   "tag": "C5 via m4"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap\",\"path\":\"resources[0].max_memory\",\"request_id\":\"req_5a13551bc46d4fd2b811d83c9d5e2d05\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "9.01",
+   "machine": "m2",
+   "ms": 3.1,
+   "status": 400,
+   "t0": 1797803790.263,
+   "t1": 1797803790.266,
+   "tag": "C6 via m2"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap\",\"path\":\"resources[0].max_memory\",\"request_id\":\"req_934d0f790fd24e11bf02c35f7cf85071\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "9.01",
+   "machine": "m4",
+   "ms": 2.6,
+   "status": 400,
+   "t0": 1797803791.277,
+   "t1": 1797803791.28,
+   "tag": "C6 via m4"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap\",\"path\":\"resources[0].max_memory\",\"request_id\":\"req_b5b1f9c409ae4276b7c0a336a76281df\"}}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "9.01",
+   "machine": "m1",
+   "ms": 3.8,
+   "status": 400,
+   "t0": 1797803792.064,
+   "t1": 1797803792.068,
+   "tag": "C6 via m1"
+  },
+  {
+   "body": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"n1\",\"before\":null},\"labels\":{\"after\":{},\"before\":null},\"max_runtime\":{\"after\":null,\"before\":null},\"pod_spec\":{\"after\":{\"command\":[\"httpd\",\"-f\",\"-p\",\"8080\"],\"cpu\":0.1,\"env\":{},\"files\":\"[redacted]\",\"health\":null,\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"max_cpu\":null,\"max_memory\":null,\"memory\":33554432,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"stop_timeout\":2000},\"before\":null},\"resolved_images[\\\"172.31.237.29:5000/live/busybox:stable\\\"]\":{\"after\":\"172.31.237.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f\",\"before\":null},\"scale\":{\"after\":1,\"before\":null}},\"kind\":\"app\",\"requires_rollout\":true,\"resource_id\":\"n1\"},{\"action\":\"create\",\"diff\":{\"routes[0]\":{\"after\":{\"domain\":\"a.test\",\"https\":false,\"path\":\"/api\"},\"before\":null}},\"kind\":\"route\",\"requires_rollout\":false,\"resource_id\":\"a.test/api\"}],\"id\":\"d-2\",\"kind\":\"batch\",\"resource_id\":\"app/n1\",\"revision\":2}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "9.01",
+   "machine": "m1",
+   "ms": 80.0,
+   "status": 200,
+   "t0": 1797803792.785,
+   "t1": 1797803792.865,
+   "tag": "N1 via m1"
+  },
+  {
+   "body": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"n2\",\"before\":null},\"labels\":{\"after\":{},\"before\":null},\"max_runtime\":{\"after\":null,\"before\":null},\"pod_spec\":{\"after\":{\"command\":[\"httpd\",\"-f\",\"-p\",\"8080\"],\"cpu\":0.1,\"env\":{},\"files\":\"[redacted]\",\"health\":null,\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"max_cpu\":null,\"max_memory\":null,\"memory\":33554432,\"metrics_port\":null,\"port\":8080,\"requires\":{},\"stop_timeout\":2000},\"before\":null},\"resolved_images[\\\"172.31.237.29:5000/live/busybox:stable\\\"]\":{\"after\":\"172.31.237.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f\",\"before\":null},\"scale\":{\"after\":1,\"before\":null}},\"kind\":\"app\",\"requires_rollout\":true,\"resource_id\":\"n2\"},{\"action\":\"create\",\"diff\":{\"routes[0]\":{\"after\":{\"domain\":\"b.test\",\"https\":false,\"path\":\"/\"},\"before\":null}},\"kind\":\"route\",\"requires_rollout\":false,\"resource_id\":\"b.test/\"}],\"id\":\"d-3\",\"kind\":\"batch\",\"resource_id\":\"app/n2\",\"revision\":3}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "9.01",
+   "machine": "m2",
+   "ms": 124.8,
+   "status": 200,
+   "t0": 1797803794.737,
+   "t1": 1797803794.862,
+   "tag": "N2 via m2"
+  },
+  {
+   "body": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"n3\",\"before\":null},\"labels\":{\"after\":{},\"before\":null},\"max_runtime\":{\"after\":null,\"before\":null},\"pod_spec\":{\"after\":{\"command\":[\"sleep\",\"3600\"],\"cpu\":0.25,\"env\":{},\"files\":\"[redacted]\",\"health\":null,\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"max_cpu\":null,\"max_memory\":null,\"memory\":33554432,\"metrics_port\":null,\"port\":0,\"requires\":{},\"stop_timeout\":2000},\"before\":null},\"resolved_images[\\\"172.31.237.29:5000/live/busybox:stable\\\"]\":{\"after\":\"172.31.237.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f\",\"before\":null},\"scale\":{\"after\":1,\"before\":null}},\"kind\":\"app\",\"requires_rollout\":true,\"resource_id\":\"n3\"}],\"id\":\"d-4\",\"kind\":\"batch\",\"resource_id\":\"app/n3\",\"revision\":4}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "9.01",
+   "machine": "m4",
+   "ms": 58.1,
+   "status": 200,
+   "t0": 1797803797.514,
+   "t1": 1797803797.572,
+   "tag": "N3 via m4"
+  },
+  {
+   "body": "{\"action\":\"updated\",\"app_id\":null,\"changes\":[{\"action\":\"update\",\"diff\":{\"env[\\\"V\\\"]\":{\"after\":\"sha256:d4735e3a265e\",\"before\":null}},\"kind\":\"app\",\"requires_rollout\":true,\"resource_id\":\"owner\"}],\"id\":\"d-5\",\"kind\":\"batch\",\"resource_id\":\"app/owner\",\"revision\":5}",
+   "call": "POST /v3/deploy",
+   "error": null,
+   "load": "11.33",
+   "machine": "m1",
+   "ms": 222.1,
+   "status": 200,
+   "t0": 1797803808.005,
+   "t1": 1797803808.227,
+   "tag": "N4 via m1"
+  }
+ ],
+ "checks": [
+  {
+   "name": "3 voters, all controllers answer, quorum available",
+   "ok": true,
+   "voters": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+   ]
+  },
+  {
+   "answer": "{'action': 'created', 'app_id': None, 'changes': [{'action': 'create', 'diff': {'connects_to': {'after': [], 'before': None}, 'id': {'after': 'owner', 'before': None}, 'labels': {'after': {}, 'before': None}, 'max_runtime': {'after': None, 'before': None}, 'pod_spec': {'after': {'command': ['httpd',",
+   "name": "baseline: owner with route a.test/ committed through the leader",
+   "ok": true,
+   "status": 200
+  },
+  {
+   "name": "baseline: owner pod ready and route a.test in the proxy config of m1 and m2",
+   "ok": true
+  },
+  {
+   "name": "baseline: no new event for 30 s before the idle reads",
+   "ok": true
+  },
+  {
+   "name": "idle: no stored table and no proxy config moves between three idle reads (else named in raw.json)",
+   "ok": true,
+   "proxy": [],
+   "volatile_db": {}
+  },
+  {
+   "name": "all 3 controllers hold the same revision before the corpus",
+   "ok": true,
+   "revision": 1
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].routes[1]: route a1.test/ is declared twice: routes[0] and routes[1]', 'path': 'resources[0].routes[1]', 'request_id': 'req_436a16078a2743e9b4a47c804339a41a'}}",
+   "code": "invalid",
+   "name": "C1 via m1: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C1 via m1: path ends with routes[1]",
+   "ok": true,
+   "path": "resources[0].routes[1]"
+  },
+  {
+   "name": "C1 via m1: the text names both entries",
+   "ok": true,
+   "text": "resources[0].routes[1] resources[0].routes[1]: route a1.test/ is declared twice: routes[0] and routes[1]"
+  },
+  {
+   "diffs": [],
+   "name": "C1 via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c1",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c1",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c1",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C1 via m1: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].routes[1]: route a1.test/ is declared twice: routes[0] and routes[1]', 'path': 'resources[0].routes[1]', 'request_id': 'req_8566724c334a4a65a8f4fc7dc82829f1'}}",
+   "code": "invalid",
+   "name": "C1 via m2: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C1 via m2: path ends with routes[1]",
+   "ok": true,
+   "path": "resources[0].routes[1]"
+  },
+  {
+   "name": "C1 via m2: the text names both entries",
+   "ok": true,
+   "text": "resources[0].routes[1] resources[0].routes[1]: route a1.test/ is declared twice: routes[0] and routes[1]"
+  },
+  {
+   "diffs": [],
+   "name": "C1 via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c1",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c1",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c1",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C1 via m2: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].routes[1]: route a1.test/ is declared twice: routes[0] and routes[1]', 'path': 'resources[0].routes[1]', 'request_id': 'req_2b1f337fc1264f449a15a9786bc29c4e'}}",
+   "code": "invalid",
+   "name": "C1 via m4: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C1 via m4: path ends with routes[1]",
+   "ok": true,
+   "path": "resources[0].routes[1]"
+  },
+  {
+   "name": "C1 via m4: the text names both entries",
+   "ok": true,
+   "text": "resources[0].routes[1] resources[0].routes[1]: route a1.test/ is declared twice: routes[0] and routes[1]"
+  },
+  {
+   "diffs": [],
+   "name": "C1 via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c1",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c1",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c1",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C1 via m4: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "answers": [
+    [
+     400,
+     "invalid",
+     "resources[0].routes[1]",
+     "resources[0].routes[1]: route a1.test/ is declared twice: routes[0] and routes[1]"
+    ],
+    [
+     400,
+     "invalid",
+     "resources[0].routes[1]",
+     "resources[0].routes[1]: route a1.test/ is declared twice: routes[0] and routes[1]"
+    ],
+    [
+     400,
+     "invalid",
+     "resources[0].routes[1]",
+     "resources[0].routes[1]: route a1.test/ is declared twice: routes[0] and routes[1]"
+    ]
+   ],
+   "name": "C1: the three controllers gave the same answer",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].routes[1]: route x1.test/ is declared twice: routes[0] and routes[1]', 'path': 'resources[0].routes[1]', 'request_id': 'req_14ac3c2ec8d846c8bd91c66f9666cb7c'}}",
+   "code": "invalid",
+   "name": "C1b via m2: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C1b via m2: path ends with routes[1]",
+   "ok": true,
+   "path": "resources[0].routes[1]"
+  },
+  {
+   "name": "C1b via m2: the text names both entries",
+   "ok": true,
+   "text": "resources[0].routes[1] resources[0].routes[1]: route x1.test/ is declared twice: routes[0] and routes[1]"
+  },
+  {
+   "diffs": [],
+   "name": "C1b via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c1b",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c1b",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c1b",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C1b via m2: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].routes[1]: route x1.test/ is declared twice: routes[0] and routes[1]', 'path': 'resources[0].routes[1]', 'request_id': 'req_17205224fdd7421baa7ac0745516bd1d'}}",
+   "code": "invalid",
+   "name": "C1b via m4: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C1b via m4: path ends with routes[1]",
+   "ok": true,
+   "path": "resources[0].routes[1]"
+  },
+  {
+   "name": "C1b via m4: the text names both entries",
+   "ok": true,
+   "text": "resources[0].routes[1] resources[0].routes[1]: route x1.test/ is declared twice: routes[0] and routes[1]"
+  },
+  {
+   "diffs": [],
+   "name": "C1b via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c1b",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c1b",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c1b",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C1b via m4: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].routes[1]: route x1.test/ is declared twice: routes[0] and routes[1]', 'path': 'resources[0].routes[1]', 'request_id': 'req_9a01c0f17d074d9fba560cd9837feba3'}}",
+   "code": "invalid",
+   "name": "C1b via m1: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C1b via m1: path ends with routes[1]",
+   "ok": true,
+   "path": "resources[0].routes[1]"
+  },
+  {
+   "name": "C1b via m1: the text names both entries",
+   "ok": true,
+   "text": "resources[0].routes[1] resources[0].routes[1]: route x1.test/ is declared twice: routes[0] and routes[1]"
+  },
+  {
+   "diffs": [],
+   "name": "C1b via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c1b",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c1b",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c1b",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C1b via m1: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "answers": [
+    [
+     400,
+     "invalid",
+     "resources[0].routes[1]",
+     "resources[0].routes[1]: route x1.test/ is declared twice: routes[0] and routes[1]"
+    ],
+    [
+     400,
+     "invalid",
+     "resources[0].routes[1]",
+     "resources[0].routes[1]: route x1.test/ is declared twice: routes[0] and routes[1]"
+    ],
+    [
+     400,
+     "invalid",
+     "resources[0].routes[1]",
+     "resources[0].routes[1]: route x1.test/ is declared twice: routes[0] and routes[1]"
+    ]
+   ],
+   "name": "C1b: the three controllers gave the same answer",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'conflict', 'message': 'resources[1].routes[0]: route c2.test/ is owned by app \"c2a\"', 'path': 'resources[1].routes[0]', 'request_id': 'req_1ace892b9ca34c1fba3df675b61d0b89'}}",
+   "code": "conflict",
+   "name": "C2 via m4: refused with status 409 and code conflict",
+   "ok": true,
+   "status": 409
+  },
+  {
+   "name": "C2 via m4: path ends with routes[0]",
+   "ok": true,
+   "path": "resources[1].routes[0]"
+  },
+  {
+   "name": "C2 via m4: path holds the position of the refused resource (resources[1])",
+   "ok": true,
+   "path": "resources[1].routes[0]"
+  },
+  {
+   "name": "C2 via m4: the text names both entries",
+   "ok": true,
+   "text": "resources[1].routes[0] resources[1].routes[0]: route c2.test/ is owned by app \"c2a\""
+  },
+  {
+   "diffs": [],
+   "name": "C2 via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c2a",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c2a",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c2a",
+     404,
+     "not_found"
+    ],
+    [
+     "m1",
+     "c2b",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c2b",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c2b",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C2 via m4: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'conflict', 'message': 'resources[1].routes[0]: route c2.test/ is owned by app \"c2a\"', 'path': 'resources[1].routes[0]', 'request_id': 'req_43abc792e2674b158758cbe28f8dfeca'}}",
+   "code": "conflict",
+   "name": "C2 via m1: refused with status 409 and code conflict",
+   "ok": true,
+   "status": 409
+  },
+  {
+   "name": "C2 via m1: path ends with routes[0]",
+   "ok": true,
+   "path": "resources[1].routes[0]"
+  },
+  {
+   "name": "C2 via m1: path holds the position of the refused resource (resources[1])",
+   "ok": true,
+   "path": "resources[1].routes[0]"
+  },
+  {
+   "name": "C2 via m1: the text names both entries",
+   "ok": true,
+   "text": "resources[1].routes[0] resources[1].routes[0]: route c2.test/ is owned by app \"c2a\""
+  },
+  {
+   "diffs": [],
+   "name": "C2 via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c2a",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c2a",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c2a",
+     404,
+     "not_found"
+    ],
+    [
+     "m1",
+     "c2b",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c2b",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c2b",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C2 via m1: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'conflict', 'message': 'resources[1].routes[0]: route c2.test/ is owned by app \"c2a\"', 'path': 'resources[1].routes[0]', 'request_id': 'req_9ca4cc586def4a16864c49e1008a6fa0'}}",
+   "code": "conflict",
+   "name": "C2 via m2: refused with status 409 and code conflict",
+   "ok": true,
+   "status": 409
+  },
+  {
+   "name": "C2 via m2: path ends with routes[0]",
+   "ok": true,
+   "path": "resources[1].routes[0]"
+  },
+  {
+   "name": "C2 via m2: path holds the position of the refused resource (resources[1])",
+   "ok": true,
+   "path": "resources[1].routes[0]"
+  },
+  {
+   "name": "C2 via m2: the text names both entries",
+   "ok": true,
+   "text": "resources[1].routes[0] resources[1].routes[0]: route c2.test/ is owned by app \"c2a\""
+  },
+  {
+   "diffs": [],
+   "name": "C2 via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c2a",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c2a",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c2a",
+     404,
+     "not_found"
+    ],
+    [
+     "m1",
+     "c2b",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c2b",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c2b",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C2 via m2: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "answers": [
+    [
+     409,
+     "conflict",
+     "resources[1].routes[0]",
+     "resources[1].routes[0]: route c2.test/ is owned by app \"c2a\""
+    ],
+    [
+     409,
+     "conflict",
+     "resources[1].routes[0]",
+     "resources[1].routes[0]: route c2.test/ is owned by app \"c2a\""
+    ],
+    [
+     409,
+     "conflict",
+     "resources[1].routes[0]",
+     "resources[1].routes[0]: route c2.test/ is owned by app \"c2a\""
+    ]
+   ],
+   "name": "C2: the three controllers gave the same answer",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'conflict', 'message': 'resources[0].routes[0]: route a.test/ is owned by app \"owner\"', 'path': 'resources[0].routes[0]', 'request_id': 'req_edc713f406d3483c81e3a8881ffca67b'}}",
+   "code": "conflict",
+   "name": "C3 via m1: refused with status 409 and code conflict",
+   "ok": true,
+   "status": 409
+  },
+  {
+   "name": "C3 via m1: path ends with routes[0]",
+   "ok": true,
+   "path": "resources[0].routes[0]"
+  },
+  {
+   "name": "C3 via m1: the text names both entries",
+   "ok": true,
+   "text": "resources[0].routes[0] resources[0].routes[0]: route a.test/ is owned by app \"owner\""
+  },
+  {
+   "diffs": [],
+   "name": "C3 via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c3",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c3",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c3",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C3 via m1: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'conflict', 'message': 'resources[0].routes[0]: route a.test/ is owned by app \"owner\"', 'path': 'resources[0].routes[0]', 'request_id': 'req_a5f1db028a8f4604bb1e3ad62458d9b6'}}",
+   "code": "conflict",
+   "name": "C3 via m2: refused with status 409 and code conflict",
+   "ok": true,
+   "status": 409
+  },
+  {
+   "name": "C3 via m2: path ends with routes[0]",
+   "ok": true,
+   "path": "resources[0].routes[0]"
+  },
+  {
+   "name": "C3 via m2: the text names both entries",
+   "ok": true,
+   "text": "resources[0].routes[0] resources[0].routes[0]: route a.test/ is owned by app \"owner\""
+  },
+  {
+   "diffs": [],
+   "name": "C3 via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c3",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c3",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c3",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C3 via m2: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'conflict', 'message': 'resources[0].routes[0]: route a.test/ is owned by app \"owner\"', 'path': 'resources[0].routes[0]', 'request_id': 'req_8640a478311c406486496f72a8b20f97'}}",
+   "code": "conflict",
+   "name": "C3 via m4: refused with status 409 and code conflict",
+   "ok": true,
+   "status": 409
+  },
+  {
+   "name": "C3 via m4: path ends with routes[0]",
+   "ok": true,
+   "path": "resources[0].routes[0]"
+  },
+  {
+   "name": "C3 via m4: the text names both entries",
+   "ok": true,
+   "text": "resources[0].routes[0] resources[0].routes[0]: route a.test/ is owned by app \"owner\""
+  },
+  {
+   "diffs": [],
+   "name": "C3 via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c3",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c3",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c3",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C3 via m4: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "answers": [
+    [
+     409,
+     "conflict",
+     "resources[0].routes[0]",
+     "resources[0].routes[0]: route a.test/ is owned by app \"owner\""
+    ],
+    [
+     409,
+     "conflict",
+     "resources[0].routes[0]",
+     "resources[0].routes[0]: route a.test/ is owned by app \"owner\""
+    ],
+    [
+     409,
+     "conflict",
+     "resources[0].routes[0]",
+     "resources[0].routes[0]: route a.test/ is owned by app \"owner\""
+    ]
+   ],
+   "name": "C3: the three controllers gave the same answer",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].routes[0].domain: domain \"A.test\" must be lowercase', 'path': 'resources[0].routes[0].domain', 'request_id': 'req_254466551e7c4ce0815c69ff458376fc'}}",
+   "code": "invalid",
+   "name": "C4 via m2: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C4 via m2: path ends with routes[0].domain",
+   "ok": true,
+   "path": "resources[0].routes[0].domain"
+  },
+  {
+   "name": "C4 via m2: the text names both entries",
+   "ok": true,
+   "text": "resources[0].routes[0].domain resources[0].routes[0].domain: domain \"A.test\" must be lowercase"
+  },
+  {
+   "code": "invalid",
+   "name": "C4 via m2: not a conflict",
+   "ok": true
+  },
+  {
+   "diffs": [],
+   "name": "C4 via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c4",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c4",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c4",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C4 via m2: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].routes[0].domain: domain \"A.test\" must be lowercase', 'path': 'resources[0].routes[0].domain', 'request_id': 'req_b80fafa5534a4813ae7d1beebe5908d4'}}",
+   "code": "invalid",
+   "name": "C4 via m4: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C4 via m4: path ends with routes[0].domain",
+   "ok": true,
+   "path": "resources[0].routes[0].domain"
+  },
+  {
+   "name": "C4 via m4: the text names both entries",
+   "ok": true,
+   "text": "resources[0].routes[0].domain resources[0].routes[0].domain: domain \"A.test\" must be lowercase"
+  },
+  {
+   "code": "invalid",
+   "name": "C4 via m4: not a conflict",
+   "ok": true
+  },
+  {
+   "diffs": [],
+   "name": "C4 via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c4",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c4",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c4",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C4 via m4: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].routes[0].domain: domain \"A.test\" must be lowercase', 'path': 'resources[0].routes[0].domain', 'request_id': 'req_df6cb0bd90dd4a54a2828fc1e457e845'}}",
+   "code": "invalid",
+   "name": "C4 via m1: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C4 via m1: path ends with routes[0].domain",
+   "ok": true,
+   "path": "resources[0].routes[0].domain"
+  },
+  {
+   "name": "C4 via m1: the text names both entries",
+   "ok": true,
+   "text": "resources[0].routes[0].domain resources[0].routes[0].domain: domain \"A.test\" must be lowercase"
+  },
+  {
+   "code": "invalid",
+   "name": "C4 via m1: not a conflict",
+   "ok": true
+  },
+  {
+   "diffs": [],
+   "name": "C4 via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c4",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c4",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c4",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C4 via m1: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "answers": [
+    [
+     400,
+     "invalid",
+     "resources[0].routes[0].domain",
+     "resources[0].routes[0].domain: domain \"A.test\" must be lowercase"
+    ],
+    [
+     400,
+     "invalid",
+     "resources[0].routes[0].domain",
+     "resources[0].routes[0].domain: domain \"A.test\" must be lowercase"
+    ],
+    [
+     400,
+     "invalid",
+     "resources[0].routes[0].domain",
+     "resources[0].routes[0].domain: domain \"A.test\" must be lowercase"
+    ]
+   ],
+   "name": "C4: the three controllers gave the same answer",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].routes[0].domain: domain \"Zz.example\" must be lowercase', 'path': 'resources[0].routes[0].domain', 'request_id': 'req_2107db1dafeb41f2a64bce25afbcbf64'}}",
+   "code": "invalid",
+   "name": "C4b via m4: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C4b via m4: path ends with routes[0].domain",
+   "ok": true,
+   "path": "resources[0].routes[0].domain"
+  },
+  {
+   "name": "C4b via m4: the text names both entries",
+   "ok": true,
+   "text": "resources[0].routes[0].domain resources[0].routes[0].domain: domain \"Zz.example\" must be lowercase"
+  },
+  {
+   "code": "invalid",
+   "name": "C4b via m4: not a conflict",
+   "ok": true
+  },
+  {
+   "diffs": [],
+   "name": "C4b via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c4b",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c4b",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c4b",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C4b via m4: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].routes[0].domain: domain \"Zz.example\" must be lowercase', 'path': 'resources[0].routes[0].domain', 'request_id': 'req_e103a64f7d634e939af9da4c67dbcf34'}}",
+   "code": "invalid",
+   "name": "C4b via m1: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C4b via m1: path ends with routes[0].domain",
+   "ok": true,
+   "path": "resources[0].routes[0].domain"
+  },
+  {
+   "name": "C4b via m1: the text names both entries",
+   "ok": true,
+   "text": "resources[0].routes[0].domain resources[0].routes[0].domain: domain \"Zz.example\" must be lowercase"
+  },
+  {
+   "code": "invalid",
+   "name": "C4b via m1: not a conflict",
+   "ok": true
+  },
+  {
+   "diffs": [],
+   "name": "C4b via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c4b",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c4b",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c4b",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C4b via m1: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].routes[0].domain: domain \"Zz.example\" must be lowercase', 'path': 'resources[0].routes[0].domain', 'request_id': 'req_a5f561b84fea460cb170dd4d6fc40473'}}",
+   "code": "invalid",
+   "name": "C4b via m2: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C4b via m2: path ends with routes[0].domain",
+   "ok": true,
+   "path": "resources[0].routes[0].domain"
+  },
+  {
+   "name": "C4b via m2: the text names both entries",
+   "ok": true,
+   "text": "resources[0].routes[0].domain resources[0].routes[0].domain: domain \"Zz.example\" must be lowercase"
+  },
+  {
+   "code": "invalid",
+   "name": "C4b via m2: not a conflict",
+   "ok": true
+  },
+  {
+   "diffs": [],
+   "name": "C4b via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c4b",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c4b",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c4b",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C4b via m2: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "answers": [
+    [
+     400,
+     "invalid",
+     "resources[0].routes[0].domain",
+     "resources[0].routes[0].domain: domain \"Zz.example\" must be lowercase"
+    ],
+    [
+     400,
+     "invalid",
+     "resources[0].routes[0].domain",
+     "resources[0].routes[0].domain: domain \"Zz.example\" must be lowercase"
+    ],
+    [
+     400,
+     "invalid",
+     "resources[0].routes[0].domain",
+     "resources[0].routes[0].domain: domain \"Zz.example\" must be lowercase"
+    ]
+   ],
+   "name": "C4b: the three controllers gave the same answer",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap', 'path': 'resources[0].max_cpu', 'request_id': 'req_03ce6588c2ce456fa2eceb5a8e6375c5'}}",
+   "code": "invalid",
+   "name": "C5 via m1: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C5 via m1: path ends with max_cpu",
+   "ok": true,
+   "path": "resources[0].max_cpu"
+  },
+  {
+   "name": "C5 via m1: the text names both entries",
+   "ok": true,
+   "text": "resources[0].max_cpu resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap"
+  },
+  {
+   "diffs": [],
+   "name": "C5 via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c5",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c5",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c5",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C5 via m1: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap', 'path': 'resources[0].max_cpu', 'request_id': 'req_cf36cfe34c6f4a2f85965d9874a5a3bd'}}",
+   "code": "invalid",
+   "name": "C5 via m2: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C5 via m2: path ends with max_cpu",
+   "ok": true,
+   "path": "resources[0].max_cpu"
+  },
+  {
+   "name": "C5 via m2: the text names both entries",
+   "ok": true,
+   "text": "resources[0].max_cpu resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap"
+  },
+  {
+   "diffs": [],
+   "name": "C5 via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c5",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c5",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c5",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C5 via m2: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap', 'path': 'resources[0].max_cpu', 'request_id': 'req_964dca19a1374ee0a38b2f32840de0cf'}}",
+   "code": "invalid",
+   "name": "C5 via m4: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C5 via m4: path ends with max_cpu",
+   "ok": true,
+   "path": "resources[0].max_cpu"
+  },
+  {
+   "name": "C5 via m4: the text names both entries",
+   "ok": true,
+   "text": "resources[0].max_cpu resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap"
+  },
+  {
+   "diffs": [],
+   "name": "C5 via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c5",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c5",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c5",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C5 via m4: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "answers": [
+    [
+     400,
+     "invalid",
+     "resources[0].max_cpu",
+     "resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap"
+    ],
+    [
+     400,
+     "invalid",
+     "resources[0].max_cpu",
+     "resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap"
+    ],
+    [
+     400,
+     "invalid",
+     "resources[0].max_cpu",
+     "resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap"
+    ]
+   ],
+   "name": "C5: the three controllers gave the same answer",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap', 'path': 'resources[0].max_memory', 'request_id': 'req_5a13551bc46d4fd2b811d83c9d5e2d05'}}",
+   "code": "invalid",
+   "name": "C6 via m2: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C6 via m2: path ends with max_memory",
+   "ok": true,
+   "path": "resources[0].max_memory"
+  },
+  {
+   "name": "C6 via m2: the text names both entries",
+   "ok": true,
+   "text": "resources[0].max_memory resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap"
+  },
+  {
+   "diffs": [],
+   "name": "C6 via m2: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c6",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c6",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c6",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C6 via m2: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap', 'path': 'resources[0].max_memory', 'request_id': 'req_934d0f790fd24e11bf02c35f7cf85071'}}",
+   "code": "invalid",
+   "name": "C6 via m4: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C6 via m4: path ends with max_memory",
+   "ok": true,
+   "path": "resources[0].max_memory"
+  },
+  {
+   "name": "C6 via m4: the text names both entries",
+   "ok": true,
+   "text": "resources[0].max_memory resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap"
+  },
+  {
+   "diffs": [],
+   "name": "C6 via m4: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c6",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c6",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c6",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C6 via m4: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "body": "{'error': {'code': 'invalid', 'message': 'resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap', 'path': 'resources[0].max_memory', 'request_id': 'req_b5b1f9c409ae4276b7c0a336a76281df'}}",
+   "code": "invalid",
+   "name": "C6 via m1: refused with status 400 and code invalid",
+   "ok": true,
+   "status": 400
+  },
+  {
+   "name": "C6 via m1: path ends with max_memory",
+   "ok": true,
+   "path": "resources[0].max_memory"
+  },
+  {
+   "name": "C6 via m1: the text names both entries",
+   "ok": true,
+   "text": "resources[0].max_memory resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap"
+  },
+  {
+   "diffs": [],
+   "name": "C6 via m1: nothing changed (revision, lists, stored tables, proxy config on m1,m2)",
+   "ok": true
+  },
+  {
+   "absent": [
+    [
+     "m1",
+     "c6",
+     404,
+     "not_found"
+    ],
+    [
+     "m2",
+     "c6",
+     404,
+     "not_found"
+    ],
+    [
+     "m4",
+     "c6",
+     404,
+     "not_found"
+    ]
+   ],
+   "name": "C6 via m1: no app of the case exists on any controller afterwards",
+   "ok": true
+  },
+  {
+   "answers": [
+    [
+     400,
+     "invalid",
+     "resources[0].max_memory",
+     "resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap"
+    ],
+    [
+     400,
+     "invalid",
+     "resources[0].max_memory",
+     "resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap"
+    ],
+    [
+     400,
+     "invalid",
+     "resources[0].max_memory",
+     "resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap"
+    ]
+   ],
+   "name": "C6: the three controllers gave the same answer",
+   "ok": true
+  },
+  {
+   "differences": [],
+   "name": "after the corpus the 3 controllers hold the same stored tables, lists and revision",
+   "ok": true
+  },
+  {
+   "after": 1,
+   "before": 1,
+   "name": "after the corpus the cluster revision equals the one before the corpus",
+   "ok": true
+  },
+  {
+   "answer": "{'action': 'created', 'app_id': None, 'changes': [{'action': 'create', 'diff': {'connects_to': {'after': [], 'before': None}, 'id': {'after': 'n1', 'before': None}, 'labels': {'after': {}, 'before': None}, 'max_runtime': {'after': None, 'before': None}, 'pod_spec': {'after': {'command': ['httpd', '-",
+   "name": "N1 via m1: accepted (200)",
+   "ok": true,
+   "status": 200
+  },
+  {
+   "after": {
+    "m1": 2,
+    "m2": 2,
+    "m4": 2
+   },
+   "before": 1,
+   "name": "N1: revision rose by exactly 1 on every controller",
+   "ok": true
+  },
+  {
+   "name": "N1: the app is listed on every controller with the declared route",
+   "ok": true,
+   "seen": {
+    "m1": {
+     "env": {},
+     "id": "n1",
+     "max_cpu": null,
+     "reserved_cpu": 0.1,
+     "routes": [
+      {
+       "domain": "a.test",
+       "https": false,
+       "path": "/api"
+      }
+     ],
+     "version": 2
+    },
+    "m2": {
+     "env": {},
+     "id": "n1",
+     "max_cpu": null,
+     "reserved_cpu": 0.1,
+     "routes": [
+      {
+       "domain": "a.test",
+       "https": false,
+       "path": "/api"
+      }
+     ],
+     "version": 2
+    },
+    "m4": {
+     "env": {},
+     "id": "n1",
+     "max_cpu": null,
+     "reserved_cpu": 0.1,
+     "routes": [
+      {
+       "domain": "a.test",
+       "https": false,
+       "path": "/api"
+      }
+     ],
+     "version": 2
+    }
+   }
+  },
+  {
+   "name": "N1: the proxy config of m1 and m2 changed and holds '^/api'",
+   "ok": true,
+   "sha_before": {
+    "m1": "cccfb0931a08",
+    "m2": "cccfb0931a08"
+   }
+  },
+  {
+   "answer": "{'action': 'created', 'app_id': None, 'changes': [{'action': 'create', 'diff': {'connects_to': {'after': [], 'before': None}, 'id': {'after': 'n2', 'before': None}, 'labels': {'after': {}, 'before': None}, 'max_runtime': {'after': None, 'before': None}, 'pod_spec': {'after': {'command': ['httpd', '-",
+   "name": "N2 via m2: accepted (200)",
+   "ok": true,
+   "status": 200
+  },
+  {
+   "after": {
+    "m1": 3,
+    "m2": 3,
+    "m4": 3
+   },
+   "before": 2,
+   "name": "N2: revision rose by exactly 1 on every controller",
+   "ok": true
+  },
+  {
+   "name": "N2: the app is listed on every controller with the declared route",
+   "ok": true,
+   "seen": {
+    "m1": {
+     "env": {},
+     "id": "n2",
+     "max_cpu": null,
+     "reserved_cpu": 0.1,
+     "routes": [
+      {
+       "domain": "b.test",
+       "https": false,
+       "path": "/"
+      }
+     ],
+     "version": 3
+    },
+    "m2": {
+     "env": {},
+     "id": "n2",
+     "max_cpu": null,
+     "reserved_cpu": 0.1,
+     "routes": [
+      {
+       "domain": "b.test",
+       "https": false,
+       "path": "/"
+      }
+     ],
+     "version": 3
+    },
+    "m4": {
+     "env": {},
+     "id": "n2",
+     "max_cpu": null,
+     "reserved_cpu": 0.1,
+     "routes": [
+      {
+       "domain": "b.test",
+       "https": false,
+       "path": "/"
+      }
+     ],
+     "version": 3
+    }
+   }
+  },
+  {
+   "name": "N2: the proxy config of m1 and m2 changed and holds 'b.test'",
+   "ok": true,
+   "sha_before": {
+    "m1": "32d02c098bb5",
+    "m2": "32d02c098bb5"
+   }
+  },
+  {
+   "answer": "{'action': 'created', 'app_id': None, 'changes': [{'action': 'create', 'diff': {'connects_to': {'after': [], 'before': None}, 'id': {'after': 'n3', 'before': None}, 'labels': {'after': {}, 'before': None}, 'max_runtime': {'after': None, 'before': None}, 'pod_spec': {'after': {'command': ['sleep', '3",
+   "name": "N3 via m4: accepted (200)",
+   "ok": true,
+   "status": 200
+  },
+  {
+   "after": {
+    "m1": 4,
+    "m2": 4,
+    "m4": 4
+   },
+   "before": 3,
+   "name": "N3: revision rose by exactly 1 on every controller",
+   "ok": true
+  },
+  {
+   "name": "N3: the app is listed on every controller with the declared limits",
+   "ok": true,
+   "seen": {
+    "m1": {
+     "env": {},
+     "id": "n3",
+     "max_cpu": null,
+     "reserved_cpu": 0.25,
+     "routes": [],
+     "version": 4
+    },
+    "m2": {
+     "env": {},
+     "id": "n3",
+     "max_cpu": null,
+     "reserved_cpu": 0.25,
+     "routes": [],
+     "version": 4
+    },
+    "m4": {
+     "env": {},
+     "id": "n3",
+     "max_cpu": null,
+     "reserved_cpu": 0.25,
+     "routes": [],
+     "version": 4
+    }
+   }
+  },
+  {
+   "answer": "{'action': 'updated', 'app_id': None, 'changes': [{'action': 'update', 'diff': {'env[\"V\"]': {'after': 'sha256:d4735e3a265e', 'before': None}}, 'kind': 'app', 'requires_rollout': True, 'resource_id': 'owner'}], 'id': 'd-5', 'kind': 'batch', 'resource_id': 'app/owner', 'revision': 5}",
+   "name": "N4 via m1: accepted (200)",
+   "ok": true,
+   "status": 200
+  },
+  {
+   "after": {
+    "m1": 5,
+    "m2": 5,
+    "m4": 5
+   },
+   "before": 4,
+   "name": "N4: revision rose by exactly 1 on every controller",
+   "ok": true
+  },
+  {
+   "name": "N4: the app is listed on every controller with the declared route",
+   "ok": true,
+   "seen": {
+    "m1": {
+     "env": {
+      "V": "2"
+     },
+     "id": "owner",
+     "max_cpu": null,
+     "reserved_cpu": 0.1,
+     "routes": [
+      {
+       "domain": "a.test",
+       "https": false,
+       "path": "/"
+      }
+     ],
+     "version": 5
+    },
+    "m2": {
+     "env": {
+      "V": "2"
+     },
+     "id": "owner",
+     "max_cpu": null,
+     "reserved_cpu": 0.1,
+     "routes": [
+      {
+       "domain": "a.test",
+       "https": false,
+       "path": "/"
+      }
+     ],
+     "version": 5
+    },
+    "m4": {
+     "env": {
+      "V": "2"
+     },
+     "id": "owner",
+     "max_cpu": null,
+     "reserved_cpu": 0.1,
+     "routes": [
+      {
+       "domain": "a.test",
+       "https": false,
+       "path": "/"
+      }
+     ],
+     "version": 5
+    }
+   }
+  }
+ ],
+ "idle": {
+  "applied_log_idx": {
+   "m1": [
+    53,
+    53,
+    53
+   ],
+   "m2": [
+    53,
+    53,
+    53
+   ],
+   "m4": [
+    53,
+    53,
+    53
+   ]
+  },
+  "revision": 1,
+  "volatile_db": {},
+  "volatile_paths": {},
+  "volatile_proxy": []
+ },
+ "label": "product",
+ "meta": {
+  "idle_load": [
+   "8.72",
+   "8.82",
+   "8.91"
+  ],
+  "leader_id": "0000000000000001",
+  "load_end": "11.95",
+  "machines": [
+   {
+    "address": "172.31.237.11:7400",
+    "id": "0000000000000001",
+    "ingress": true,
+    "raft_role": "leader",
+    "role": "controller"
+   },
+   {
+    "address": "172.31.237.12:7400",
+    "id": "0000000000000002",
+    "ingress": true,
+    "raft_role": "follower",
+    "role": "controller"
+   },
+   {
+    "address": "172.31.237.13:7400",
+    "id": "0000000000000003",
+    "ingress": false,
+    "raft_role": null,
+    "role": "worker"
+   },
+   {
+    "address": "172.31.237.14:7400",
+    "id": "0000000000000004",
+    "ingress": false,
+    "raft_role": "follower",
+    "role": "controller"
+   }
+  ],
+  "uptime_end": "21:56:57 up 22:40,  1 user,  load average: 11.95, 7.10, 4.03",
+  "uptime_start": "21:55:00 up 22:38,  1 user,  load average: 10.76, 5.54, 3.22",
+  "voters": [
+   "0000000000000001",
+   "0000000000000002",
+   "0000000000000004"
+  ]
+ },
+ "notes": [
+  {
+   "case": "C5",
+   "controller": "m1",
+   "reservation field spelled": "reserved_cpu"
+  },
+  {
+   "case": "C5",
+   "controller": "m2",
+   "reservation field spelled": "reserved_cpu"
+  },
+  {
+   "case": "C5",
+   "controller": "m4",
+   "reservation field spelled": "reserved_cpu"
+  },
+  {
+   "case": "C6",
+   "controller": "m2",
+   "reservation field spelled": "reserved_memory"
+  },
+  {
+   "case": "C6",
+   "controller": "m4",
+   "reservation field spelled": "reserved_memory"
+  },
+  {
+   "case": "C6",
+   "controller": "m1",
+   "reservation field spelled": "reserved_memory"
+  },
+  {
+   "case": "N3",
+   "max_cpu read back": {
+    "m1": null,
+    "m2": null,
+    "m4": null
+   }
+  },
+  {
+   "case": "N3",
+   "proxy changed": {
+    "m1": false,
+    "m2": false
+   }
+  },
+  {
+   "a.test still in config": {
+    "m1": true,
+    "m2": true
+   },
+   "case": "N4",
+   "proxy changed": {
+    "m1": false,
+    "m2": false
+   }
+  }
+ ],
+ "summary": {
+  "checks": 159,
+  "failed": 0
+ }
+}

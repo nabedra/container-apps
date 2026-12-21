@@ -1,0 +1,4 @@
+commit 507475d55fb1501a4940544236a242f8dd8d78e4; binary /home/dev/nca123/rel/mut-COO-019 sha256 3c35241831a4f64cbe7049088b10e5c232238b2fdea3b63216ca1ba36d85327c; machines m1 m2 m3 m4 m5
+load 5.89 10.26 11.04
+Prepared nca-bl-coo019 at 172.31.241.29:5000; log /home/dev/nca123/live-nca-bl-coo019/fixture.log
+fleet up: m1 m2 m3 m4 m5 idle; load 12.55 11.96 11.61

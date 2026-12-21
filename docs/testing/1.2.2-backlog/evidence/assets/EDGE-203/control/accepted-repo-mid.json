@@ -1,0 +1,64 @@
+{
+ "apps": {
+  "e203-repo-mid-1": {
+   "state": "ready",
+   "ready": 1,
+   "pods": [
+    {
+     "state": "ready",
+     "message": "None"
+    }
+   ]
+  },
+  "e203-repo-mid-2": {
+   "state": "ready",
+   "ready": 1,
+   "pods": [
+    {
+     "state": "ready",
+     "message": "None"
+    }
+   ]
+  },
+  "e203-repo-mid-3": {
+   "state": "pending",
+   "ready": 0,
+   "pods": [
+    {
+     "state": "pending",
+     "message": "waiting to be placed on a machine"
+    }
+   ]
+  },
+  "e203-repo-mid-4": {
+   "state": "ready",
+   "ready": 1,
+   "pods": [
+    {
+     "state": "ready",
+     "message": "None"
+    }
+   ]
+  },
+  "e203-repo-mid-5": {
+   "state": "ready",
+   "ready": 1,
+   "pods": [
+    {
+     "state": "ready",
+     "message": "None"
+    }
+   ]
+  }
+ },
+ "recent_event_types": {
+  "app.deleted": 7,
+  "pod.draining": 6,
+  "pod.stopped": 9,
+  "app.created": 10,
+  "pod.scheduled": 9,
+  "pod.started": 9,
+  "pod.ready": 9,
+  "app.ready": 9
+ }
+}

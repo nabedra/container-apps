@@ -1,0 +1,65 @@
+[    0.1s] topology {"voters": ["m1", "m2", "m3"], "leader": "m3", "standbys": ["m4", "m5"], "workers": ["m6", "m7", "m8"], "revision": 2327}; load 6.34
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 secret.set ok: 503 vs 200
+[  104.3s] FAIL seed 101 standby-no-error: m4 secret.set ok: 503 unavailable
+[  104.3s] FAIL seed 101 standby-body-shape-equals-leader: m4 secret.set ok: (('error',), None) vs (('name', 'updated_at', 'version'), 1)
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 token.create ok: 503 vs 201
+[  104.3s] FAIL seed 101 standby-no-error: m4 token.create ok: 503 unavailable
+[  104.3s] FAIL seed 101 standby-body-shape-equals-leader: m4 token.create ok: (('error',), None) vs (('bootstrap', 'expires_at', 'id', 'scope', 'uses_left', 'value'), 'read')
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 app.deploy ok: 503 vs 200
+[  104.3s] FAIL seed 101 standby-no-error: m4 app.deploy ok: 503 unavailable
+[  104.3s] FAIL seed 101 standby-body-shape-equals-leader: m4 app.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 app.remove bad: 503 vs 409
+[  104.3s] FAIL seed 101 standby-error-code-equals-leader: m4 app.remove bad: unavailable vs conflict
+[  104.3s] FAIL seed 101 standby-error-body-equals-leader: m4 app.remove bad: (('error',), 'unavailable', None, 'forwarding disabled', ('code', 'message', 'request_id')) vs (('error',), 'conflict', None, 'app "s101-a-k9-tg" is still referenced by app "s101-a-k9-src"', ('code', 'message', 'request_id'))
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 secret.remove ok: 503 vs 200
+[  104.3s] FAIL seed 101 standby-no-error: m4 secret.remove ok: 503 unavailable
+[  104.3s] FAIL seed 101 standby-body-shape-equals-leader: m4 secret.remove ok: (('error',), None) vs (('removed',), True)
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 app.restart ok: 404 vs 200
+[  104.3s] FAIL seed 101 standby-no-error: m4 app.restart ok: 404 not_found
+[  104.3s] FAIL seed 101 standby-body-shape-equals-leader: m4 app.restart ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'restarted', 'app', ())
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 app.restart bad: 404 vs 409
+[  104.3s] FAIL seed 101 standby-error-code-equals-leader: m4 app.restart bad: not_found vs conflict
+[  104.3s] FAIL seed 101 standby-error-body-equals-leader: m4 app.restart bad: (('error',), 'not_found', None, 'app "s101-a-k8-stopped" not found', ('code', 'message', 'request_id')) vs (('error',), 'conflict', None, 'app "s101-a-k8-stopped" is stopped: start it instead of restarting it', ('code', 'message', 'request_id'))
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 app.restart ok: 404 vs 200
+[  104.3s] FAIL seed 101 standby-no-error: m4 app.restart ok: 404 not_found
+[  104.3s] FAIL seed 101 standby-body-shape-equals-leader: m4 app.restart ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'restarted', 'app', ())
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 job.pause bad: 503 vs 404
+[  104.3s] FAIL seed 101 standby-error-code-equals-leader: m4 job.pause bad: unavailable vs not_found
+[  104.3s] FAIL seed 101 standby-error-body-equals-leader: m4 job.pause bad: (('error',), 'unavailable', None, 'read barrier: this node lags the leader', ('code', 'message', 'request_id')) vs (('error',), 'not_found', None, 'job "s101-a-k6-bad-missing" not found', ('code', 'message', 'request_id'))
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 secret.remove bad: 503 vs 409
+[  104.3s] FAIL seed 101 standby-error-code-equals-leader: m4 secret.remove bad: unavailable vs conflict
+[  104.3s] FAIL seed 101 standby-error-body-equals-leader: m4 secret.remove bad: (('error',), 'unavailable', None, 'forwarding disabled', ('code', 'message', 'request_id')) vs (('error',), 'conflict', None, 'secret "s101-a-refsec" is referenced by app "s101-a-k2-ref"', ('code', 'message', 'request_id'))
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 job.run ok: 503 vs 201
+[  104.3s] FAIL seed 101 standby-no-error: m4 job.run ok: 503 unavailable
+[  104.3s] FAIL seed 101 standby-body-shape-equals-leader: m4 job.run ok: (('error',), None, 0) vs (('attempt', 'attempts', 'created_at', 'event_id', 'exit_code', 'finished_at', 'id', 'image', 'job_id', 'job_incarnation', 'message', 'reason', 'revision', 'scheduled_at', 'started_at', 'state', 'trigger', 'usage'), 1, 1)
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 app.remove ok: 503 vs 200
+[  104.3s] FAIL seed 101 standby-no-error: m4 app.remove ok: 503 unavailable
+[  104.3s] FAIL seed 101 standby-body-shape-equals-leader: m4 app.remove ok: (('error',), None) vs (('removed', 'revision'), True)
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 job.pause ok: 503 vs 200
+[  104.3s] FAIL seed 101 standby-no-error: m4 job.pause ok: 503 unavailable
+[  104.3s] FAIL seed 101 standby-body-shape-equals-leader: m4 job.pause ok: ('error',) vs ()
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 job.deploy ok: 503 vs 200
+[  104.3s] FAIL seed 101 standby-no-error: m4 job.deploy ok: 503 unavailable
+[  104.3s] FAIL seed 101 standby-body-shape-equals-leader: m4 job.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 token.create ok: 503 vs 201
+[  104.3s] FAIL seed 101 standby-no-error: m4 token.create ok: 503 unavailable
+[  104.3s] FAIL seed 101 standby-body-shape-equals-leader: m4 token.create ok: (('error',), None) vs (('bootstrap', 'expires_at', 'id', 'scope', 'uses_left', 'value'), 'read')
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 token.create ok: 503 vs 201
+[  104.3s] FAIL seed 101 standby-no-error: m4 token.create ok: 503 unavailable
+[  104.3s] FAIL seed 101 standby-body-shape-equals-leader: m4 token.create ok: (('error',), None) vs (('bootstrap', 'expires_at', 'id', 'scope', 'uses_left', 'value'), 'read')
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 token.create ok: 503 vs 201
+[  104.3s] FAIL seed 101 standby-no-error: m4 token.create ok: 503 unavailable
+[  104.3s] FAIL seed 101 standby-body-shape-equals-leader: m4 token.create ok: (('error',), None) vs (('bootstrap', 'expires_at', 'id', 'scope', 'uses_left', 'value'), 'read')
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 job.deploy ok: 503 vs 200
+[  104.3s] FAIL seed 101 standby-no-error: m4 job.deploy ok: 503 unavailable
+[  104.3s] FAIL seed 101 standby-body-shape-equals-leader: m4 job.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 app.remove ok: 503 vs 200
+[  104.3s] FAIL seed 101 standby-no-error: m4 app.remove ok: 503 unavailable
+[  104.3s] FAIL seed 101 standby-body-shape-equals-leader: m4 app.remove ok: (('error',), None) vs (('removed', 'revision'), True)
+[  104.3s] FAIL seed 101 standby-status-equals-leader: m4 app.remove ok: 503 vs 200
+[  104.3s] FAIL seed 101 standby-no-error: m4 app.remove ok: 503 unavailable
+[  104.3s] FAIL seed 101 standby-body-shape-equals-leader: m4 app.remove ok: (('error',), None) vs (('removed', 'revision'), True)
+[  109.9s] seed 101: 200 standby writes, 60 worker requests, overlap 57/55, revision 2327->2382, 109.7 s, load 6.34->8.12, failures so far 802
+[  236.2s] seed 102: 200 standby writes, 60 worker requests, overlap 53/41, revision 2382->2437, 126.3 s, load 8.12->10.10, failures so far 1598
+[  363.1s] seed 103: 200 standby writes, 60 worker requests, overlap 54/62, revision 2437->2492, 126.8 s, load 10.10->12.64, failures so far 2394
+[  363.1s] done: 5818 checks, 2394 failed

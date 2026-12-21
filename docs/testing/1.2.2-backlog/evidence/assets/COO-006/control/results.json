@@ -1,0 +1,1738 @@
+{
+ "seeds": [
+  101,
+  102,
+  103
+ ],
+ "live": false,
+ "topology": {
+  "voters": [
+   "m1",
+   "m2",
+   "m3"
+  ],
+  "leader": "m3",
+  "standbys": [
+   "m4",
+   "m5"
+  ],
+  "workers": [
+   "m6",
+   "m7",
+   "m8"
+  ],
+  "revision": 2327,
+  "raft_roles": {
+   "m1": "follower",
+   "m2": "follower",
+   "m3": "leader",
+   "m4": "learner",
+   "m5": "learner",
+   "m6": null,
+   "m7": null,
+   "m8": null
+  },
+  "states": {
+   "m1": "active",
+   "m2": "active",
+   "m3": "active",
+   "m4": "active",
+   "m5": "active",
+   "m6": "active",
+   "m7": "active",
+   "m8": "active"
+  }
+ },
+ "load_start": [
+  "6.34",
+  "7.56",
+  "12.52"
+ ],
+ "per_seed": [
+  {
+   "seed": 101,
+   "rng_seed": 101,
+   "order": [
+    "b",
+    "a"
+   ],
+   "setup_resources": 218,
+   "leader": "m3",
+   "standby_requests": 200,
+   "r_start": 2327,
+   "r_setup_end": 2328,
+   "r_end": 2382,
+   "overlap": [
+    57,
+    55
+   ],
+   "phase_b_s": 86.8,
+   "seconds": 109.7,
+   "load_start": "6.34",
+   "load_end": "8.12",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 102,
+   "rng_seed": 102,
+   "order": [
+    "b",
+    "a"
+   ],
+   "setup_resources": 218,
+   "leader": "m3",
+   "standby_requests": 200,
+   "r_start": 2382,
+   "r_setup_end": 2383,
+   "r_end": 2437,
+   "overlap": [
+    53,
+    41
+   ],
+   "phase_b_s": 106.0,
+   "seconds": 126.3,
+   "load_start": "8.12",
+   "load_end": "10.10",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 103,
+   "rng_seed": 103,
+   "order": [
+    "a",
+    "b"
+   ],
+   "setup_resources": 218,
+   "leader": "m3",
+   "standby_requests": 200,
+   "r_start": 2437,
+   "r_setup_end": 2438,
+   "r_end": 2492,
+   "overlap": [
+    54,
+    62
+   ],
+   "phase_b_s": 104.5,
+   "seconds": 126.8,
+   "load_start": "10.10",
+   "load_end": "12.64",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  }
+ ],
+ "load_end": [
+  "12.64",
+  "11.33",
+  "12.46"
+ ],
+ "checks": {
+  "topology-3-voters-2-standbys-3-workers": 1,
+  "setup": 12,
+  "setup-one-revision": 3,
+  "no-transport-error": 600,
+  "no-redirect-no-retry-hint": 600,
+  "leader-answer-as-declared": 600,
+  "standby-status-equals-leader": 600,
+  "standby-no-error": 540,
+  "standby-body-shape-equals-leader": 540,
+  "standby-error-code-equals-leader": 60,
+  "standby-error-body-equals-leader": 60,
+  "error-envelope": 60,
+  "the-two-standbys-overlapped": 3,
+  "leader-unchanged-during-seed": 3,
+  "secret-version-1": 108,
+  "app-version-equals-revision": 108,
+  "app-history-one-revision": 108,
+  "secret-removed": 108,
+  "app-generation-2": 108,
+  "job-run-exactly-one": 108,
+  "app-removed": 108,
+  "job-paused": 108,
+  "job-version-equals-revision": 108,
+  "app-stopped": 108,
+  "revision-delta-equals-commits": 3,
+  "revisions-distinct-and-complete": 3,
+  "failed-writes-changed-nothing": 6,
+  "token-ids-distinct": 3,
+  "audit-token-created-once": 108,
+  "audit-token-created-total": 3,
+  "audit-secret-set-once": 108,
+  "audit-secret-removed-once": 108,
+  "audit-failed-writes-silent": 6,
+  "worker-403-forbidden": 180,
+  "worker-standard-error-body-with-request-id": 180,
+  "worker-no-redirect": 180,
+  "worker-nothing-committed-revision": 3,
+  "worker-nothing-committed-new-names-absent": 54,
+  "worker-nothing-committed-targets-untouched": 108,
+  "worker-nothing-committed-audit": 3
+ },
+ "failed": {
+  "standby-status-equals-leader": 560,
+  "standby-no-error": 540,
+  "standby-body-shape-equals-leader": 540,
+  "standby-error-code-equals-leader": 20,
+  "standby-error-body-equals-leader": 20,
+  "secret-version-1": 54,
+  "app-version-equals-revision": 54,
+  "app-history-one-revision": 54,
+  "secret-removed": 54,
+  "app-generation-2": 54,
+  "job-run-exactly-one": 54,
+  "app-removed": 54,
+  "job-paused": 54,
+  "job-version-equals-revision": 54,
+  "app-stopped": 54,
+  "revision-delta-equals-commits": 3,
+  "revisions-distinct-and-complete": 3,
+  "token-ids-distinct": 3,
+  "audit-token-created-once": 54,
+  "audit-token-created-total": 3,
+  "audit-secret-set-once": 54,
+  "audit-secret-removed-once": 54
+ },
+ "failures": [
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.set ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.set ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.set ok: (('error',), None) vs (('name', 'updated_at', 'version'), 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 token.create ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 token.create ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 token.create ok: (('error',), None) vs (('bootstrap', 'expires_at', 'id', 'scope', 'uses_left', 'value'), 'read')"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.remove bad: 503 vs 409"
+  },
+  {
+   "seed": 101,
+   "check": "standby-error-code-equals-leader",
+   "detail": "m4 app.remove bad: unavailable vs conflict"
+  },
+  {
+   "seed": 101,
+   "check": "standby-error-body-equals-leader",
+   "detail": "m4 app.remove bad: (('error',), 'unavailable', None, 'forwarding disabled', ('code', 'message', 'request_id')) vs (('error',), 'conflict', None, 'app \"s101-a-k9-tg\" is still referenced by app \"s101-a-k9-src\"', ('code', 'message', 'request_id'))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.remove ok: (('error',), None) vs (('removed',), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.restart ok: 404 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.restart ok: 404 not_found"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.restart ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'restarted', 'app', ())"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.restart bad: 404 vs 409"
+  },
+  {
+   "seed": 101,
+   "check": "standby-error-code-equals-leader",
+   "detail": "m4 app.restart bad: not_found vs conflict"
+  },
+  {
+   "seed": 101,
+   "check": "standby-error-body-equals-leader",
+   "detail": "m4 app.restart bad: (('error',), 'not_found', None, 'app \"s101-a-k8-stopped\" not found', ('code', 'message', 'request_id')) vs (('error',), 'conflict', None, 'app \"s101-a-k8-stopped\" is stopped: start it instead of restarting it', ('code', 'message', 'request_id'))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.restart ok: 404 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.restart ok: 404 not_found"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.restart ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'restarted', 'app', ())"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.pause bad: 503 vs 404"
+  },
+  {
+   "seed": 101,
+   "check": "standby-error-code-equals-leader",
+   "detail": "m4 job.pause bad: unavailable vs not_found"
+  },
+  {
+   "seed": 101,
+   "check": "standby-error-body-equals-leader",
+   "detail": "m4 job.pause bad: (('error',), 'unavailable', None, 'read barrier: this node lags the leader', ('code', 'message', 'request_id')) vs (('error',), 'not_found', None, 'job \"s101-a-k6-bad-missing\" not found', ('code', 'message', 'request_id'))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.remove bad: 503 vs 409"
+  },
+  {
+   "seed": 101,
+   "check": "standby-error-code-equals-leader",
+   "detail": "m4 secret.remove bad: unavailable vs conflict"
+  },
+  {
+   "seed": 101,
+   "check": "standby-error-body-equals-leader",
+   "detail": "m4 secret.remove bad: (('error',), 'unavailable', None, 'forwarding disabled', ('code', 'message', 'request_id')) vs (('error',), 'conflict', None, 'secret \"s101-a-refsec\" is referenced by app \"s101-a-k2-ref\"', ('code', 'message', 'request_id'))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.run ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.run ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.run ok: (('error',), None, 0) vs (('attempt', 'attempts', 'created_at', 'event_id', 'exit_code', 'finished_at', 'id', 'image', 'job_id', 'job_incarnation', 'message', 'reason', 'revision', 'scheduled_at', 'started_at', 'state', 'trigger', 'usage'), 1, 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.remove ok: (('error',), None) vs (('removed', 'revision'), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.pause ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.pause ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.pause ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 token.create ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 token.create ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 token.create ok: (('error',), None) vs (('bootstrap', 'expires_at', 'id', 'scope', 'uses_left', 'value'), 'read')"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 token.create ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 token.create ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 token.create ok: (('error',), None) vs (('bootstrap', 'expires_at', 'id', 'scope', 'uses_left', 'value'), 'read')"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 token.create ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 token.create ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 token.create ok: (('error',), None) vs (('bootstrap', 'expires_at', 'id', 'scope', 'uses_left', 'value'), 'read')"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.remove ok: (('error',), None) vs (('removed', 'revision'), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.remove ok: (('error',), None) vs (('removed', 'revision'), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.pause ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.pause ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.pause ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.pause ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.pause ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.pause ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.set ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.set ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.set ok: (('error',), None) vs (('name', 'updated_at', 'version'), 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 token.create ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 token.create ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 token.create ok: (('error',), None) vs (('bootstrap', 'expires_at', 'id', 'scope', 'uses_left', 'value'), 'read')"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.run ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.run ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.run ok: (('error',), None, 0) vs (('attempt', 'attempts', 'created_at', 'event_id', 'exit_code', 'finished_at', 'id', 'image', 'job_id', 'job_incarnation', 'message', 'reason', 'revision', 'scheduled_at', 'started_at', 'state', 'trigger', 'usage'), 1, 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.remove ok: (('error',), None) vs (('removed',), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.restart ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.restart ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.restart ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'restarted', 'app', ())"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.remove ok: (('error',), None) vs (('removed',), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.restart ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.restart ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.restart ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'restarted', 'app', ())"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.run ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.run ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.run ok: (('error',), None, 0) vs (('attempt', 'attempts', 'created_at', 'event_id', 'exit_code', 'finished_at', 'id', 'image', 'job_id', 'job_incarnation', 'message', 'reason', 'revision', 'scheduled_at', 'started_at', 'state', 'trigger', 'usage'), 1, 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.stop ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.stop ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.stop ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 token.create ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 token.create ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 token.create ok: (('error',), None) vs (('bootstrap', 'expires_at', 'id', 'scope', 'uses_left', 'value'), 'read')"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.set ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.set ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.set ok: (('error',), None) vs (('name', 'updated_at', 'version'), 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.stop ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.stop ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.stop ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.set ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.set ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.set ok: (('error',), None) vs (('name', 'updated_at', 'version'), 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.remove ok: (('error',), None) vs (('removed',), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.remove ok: (('error',), None) vs (('removed', 'revision'), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.remove ok: (('error',), None) vs (('removed',), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.remove ok: (('error',), None) vs (('removed',), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.remove ok: (('error',), None) vs (('removed', 'revision'), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.remove ok: (('error',), None) vs (('removed', 'revision'), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 token.create ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 token.create ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 token.create ok: (('error',), None) vs (('bootstrap', 'expires_at', 'id', 'scope', 'uses_left', 'value'), 'read')"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.stop ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.stop ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.stop ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.restart ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.restart ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.restart ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'restarted', 'app', ())"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.restart ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.restart ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.restart ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'restarted', 'app', ())"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.remove ok: (('error',), None) vs (('removed',), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.remove ok: (('error',), None) vs (('removed', 'revision'), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.pause ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.pause ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.pause ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.run ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.run ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.run ok: (('error',), None, 0) vs (('attempt', 'attempts', 'created_at', 'event_id', 'exit_code', 'finished_at', 'id', 'image', 'job_id', 'job_incarnation', 'message', 'reason', 'revision', 'scheduled_at', 'started_at', 'state', 'trigger', 'usage'), 1, 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.restart ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.restart ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.restart ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'restarted', 'app', ())"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.pause ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.pause ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.pause ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.stop ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.stop ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.stop ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.set ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.set ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.set ok: (('error',), None) vs (('name', 'updated_at', 'version'), 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.set ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.set ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.set ok: (('error',), None) vs (('name', 'updated_at', 'version'), 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.stop ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.stop ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.stop ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.remove ok: (('error',), None) vs (('removed',), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.pause ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.pause ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.pause ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.restart ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.restart ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.restart ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'restarted', 'app', ())"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.pause ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.pause ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.pause ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.stop ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.stop ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.stop ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.stop ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.stop ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.stop ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.remove ok: (('error',), None) vs (('removed', 'revision'), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.stop ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.stop ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.stop ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.run ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.run ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.run ok: (('error',), None, 0) vs (('attempt', 'attempts', 'created_at', 'event_id', 'exit_code', 'finished_at', 'id', 'image', 'job_id', 'job_incarnation', 'message', 'reason', 'revision', 'scheduled_at', 'started_at', 'state', 'trigger', 'usage'), 1, 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.set ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.set ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.set ok: (('error',), None) vs (('name', 'updated_at', 'version'), 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.restart ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.restart ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.restart ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'restarted', 'app', ())"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.stop ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.stop ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.stop ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.remove ok: (('error',), None) vs (('removed',), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 token.create ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 token.create ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 token.create ok: (('error',), None) vs (('bootstrap', 'expires_at', 'id', 'scope', 'uses_left', 'value'), 'read')"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.set ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.set ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.set ok: (('error',), None) vs (('name', 'updated_at', 'version'), 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.run ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.run ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.run ok: (('error',), None, 0) vs (('attempt', 'attempts', 'created_at', 'event_id', 'exit_code', 'finished_at', 'id', 'image', 'job_id', 'job_incarnation', 'message', 'reason', 'revision', 'scheduled_at', 'started_at', 'state', 'trigger', 'usage'), 1, 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.run ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.run ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.run ok: (('error',), None, 0) vs (('attempt', 'attempts', 'created_at', 'event_id', 'exit_code', 'finished_at', 'id', 'image', 'job_id', 'job_incarnation', 'message', 'reason', 'revision', 'scheduled_at', 'started_at', 'state', 'trigger', 'usage'), 1, 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 secret.set ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 secret.set ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 secret.set ok: (('error',), None) vs (('name', 'updated_at', 'version'), 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.run ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.run ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.run ok: (('error',), None, 0) vs (('attempt', 'attempts', 'created_at', 'event_id', 'exit_code', 'finished_at', 'id', 'image', 'job_id', 'job_incarnation', 'message', 'reason', 'revision', 'scheduled_at', 'started_at', 'state', 'trigger', 'usage'), 1, 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.run ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.run ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.run ok: (('error',), None, 0) vs (('attempt', 'attempts', 'created_at', 'event_id', 'exit_code', 'finished_at', 'id', 'image', 'job_id', 'job_incarnation', 'message', 'reason', 'revision', 'scheduled_at', 'started_at', 'state', 'trigger', 'usage'), 1, 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.pause ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.pause ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.pause ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.pause ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 job.pause ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.pause ok: ('error',) vs ()"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 app.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 app.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 app.remove ok: (('error',), None) vs (('removed', 'revision'), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 token.create ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m4 token.create ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 token.create ok: (('error',), None) vs (('bootstrap', 'expires_at', 'id', 'scope', 'uses_left', 'value'), 'read')"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m5 secret.set ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m5 secret.set ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m5 secret.set ok: (('error',), None) vs (('name', 'updated_at', 'version'), 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m5 token.create ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m5 token.create ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m5 token.create ok: (('error',), None) vs (('bootstrap', 'expires_at', 'id', 'scope', 'uses_left', 'value'), 'read')"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m5 job.run bad: 503 vs 404"
+  },
+  {
+   "seed": 101,
+   "check": "standby-error-code-equals-leader",
+   "detail": "m5 job.run bad: unavailable vs not_found"
+  },
+  {
+   "seed": 101,
+   "check": "standby-error-body-equals-leader",
+   "detail": "m5 job.run bad: (('error',), 'unavailable', None, 'read barrier: this node lags the leader', ('code', 'message', 'request_id')) vs (('error',), 'not_found', None, 'job \"s101-b-k7-bad-missing\" not found', ('code', 'message', 'request_id'))"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m5 job.run ok: 503 vs 201"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m5 job.run ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m5 job.run ok: (('error',), None, 0) vs (('attempt', 'attempts', 'created_at', 'event_id', 'exit_code', 'finished_at', 'id', 'image', 'job_id', 'job_incarnation', 'message', 'reason', 'revision', 'scheduled_at', 'started_at', 'state', 'trigger', 'usage'), 1, 1)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m5 app.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m5 app.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m5 app.remove ok: (('error',), None) vs (('removed', 'revision'), True)"
+  },
+  {
+   "seed": 101,
+   "check": "standby-status-equals-leader",
+   "detail": "m5 app.remove ok: 503 vs 200"
+  },
+  {
+   "seed": 101,
+   "check": "standby-no-error",
+   "detail": "m5 app.remove ok: 503 unavailable"
+  },
+  {
+   "seed": 101,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m5 app.remove ok: (('error',), None) vs (('removed', 'revision'), True)"
+  }
+ ],
+ "failure_total": 2394
+}
