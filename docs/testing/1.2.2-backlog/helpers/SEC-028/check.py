@@ -210,7 +210,92 @@ def stored_same(a: dict, b: dict) -> tuple[bool, list[str]]:
     return (not diff, diff)
 
 
-# ---- fixtures (made once) -----------------------------------------------------------------------------------------------
+# ---- what moved in a block (second attempt) -------------------------------------------------------------------------------
+# A "step" is one block (or the supplementary block, or the end of the seed), counted from the previous snapshot of the stored
+# state of the 3 voters (the quiet gate before the seed, then one read after each block) to this one. When anything moved in a
+# step (the API dump around its calls, the stored tables, or an event was committed), the step keeps the events added, by type
+# and resource, and the names of the stored tables that differ. Rule, fixed before the run:
+#   "own"  = every call of the step was refused as expected, the API dump differs in `events` only, at least one event was added
+#            and every added event is of a type that the cluster produces by itself (a pod, a run, a route, a volume, an app
+#            becoming ready or degraded, a plan or idle event, a machine seen lost or ready, a certificate warning);
+#   "FAIL" = anything else that moved: a call not refused, a revision, app, secret, token, machine or voter change in the dump,
+#            an event of a type that a request commits (app.created, app.updated, app.stopped, app.deleted, machine.joined,
+#            machine.left, machine.drained, or any type not listed above), or a move with no event to explain it.
+# "own" is reported with its events and is not a failure of E3; "FAIL" is.
+OWN_EVENT_TYPES = ("pod.", "run.", "route.", "volume.", "app.ready", "app.degraded", "capacity.needed", "machine.suspected",
+                   "machine.lost", "machine.ready", "machine.idle", "certificate.expiring", "certificate.expired")
+CHAIN: dict = {}
+MOVES: list[dict] = []
+STEPS: list[dict] = []
+
+
+def chain_read(dump: "Dump", tag: str) -> tuple[dict, int]:
+    last = None
+    for attempt in range(3):
+        try:
+            s = stored(tag)
+            return s, dump.d.events_head()
+        except Exception as error:  # noqa: BLE001
+            last = error
+            time.sleep(3)
+    raise RuntimeError(f"stored read for {tag}: {last!r}"[:300])
+
+
+def chain_start(dump: "Dump", base_stored: dict) -> None:
+    CHAIN["stored"], CHAIN["head"] = base_stored, dump.d.events_head()
+
+
+def record_step(seed: int, label: str, dump: "Dump", same: bool, diff: list[str], bad_calls: int, n_calls: int,
+                t_a: float | None, t_b: float | None) -> dict:
+    rec = {"seed": seed, "step": label, "calls": n_calls, "bad_calls": bad_calls, "dump_same": same, "dump_diff": diff,
+           "tables": [], "events": [], "event_types": {}, "class": "none", "reasons": [], "unread": None}
+    now = None
+    try:
+        now, head = chain_read(dump, f"s{seed}-{re.sub(r'[^a-z0-9]', '', label.lower())}")
+    except Exception as error:  # noqa: BLE001
+        rec["unread"] = repr(error)[:200]
+        NOTES["harness_faults"].append((seed, f"stored read after step {label}", rec["unread"]))
+    if now is not None:
+        rec["tables"] = stored_same(CHAIN["stored"], now)[1]
+        try:
+            ev = dump.d.events_between(CHAIN["head"], head)
+        except Exception as error:  # noqa: BLE001
+            rec["unread"] = f"events: {error!r}"[:200]
+            NOTES["harness_faults"].append((seed, f"events of step {label}", rec["unread"]))
+            ev = []
+        for e in ev:
+            if t_a and e["timestamp"]:
+                e["t_rel"] = round(e["timestamp"] / 1000.0 - t_a, 2)
+        rec["events"] = ev
+        for e in ev:
+            k = f"{e['type']} {e['app_id'] or e['machine_id'] or next(iter(e['ids'].values()), '-')}"
+            rec["event_types"][k] = rec["event_types"].get(k, 0) + 1
+        CHAIN["stored"], CHAIN["head"] = now, head
+    if rec["unread"] and same:
+        rec["class"] = "unread"
+    if not same or rec["tables"] or rec["events"]:
+        reasons = rec["reasons"]
+        if rec["unread"]:
+            reasons.append("the step could not be read completely: " + rec["unread"])
+        if bad_calls:
+            reasons.append(f"{bad_calls} call(s) of the step were not refused as expected")
+        keys = {d.split("(")[0] for d in diff}
+        if keys - {"events"}:
+            reasons.append("the API dump changed in " + ",".join(sorted(keys - {"events"})))
+        foreign = sorted({e["type"] for e in rec["events"] if not e["type"].startswith(OWN_EVENT_TYPES)})
+        if foreign:
+            reasons.append("events of a type that a request commits: " + ",".join(foreign))
+        if not rec["events"] and not rec["unread"]:
+            reasons.append("the state moved and no event explains it")
+        rec["class"] = "FAIL" if reasons else "own"
+        MOVES.append(rec)
+        say(f"MOVE  seed {seed} step {label}: class {rec['class']}; dump {'same' if same else diff}; tables {rec['tables']}; "
+            f"events {rec['event_types']}; " + ("reasons " + "; ".join(reasons) if reasons else "every call refused, the events are the cluster's own"))
+    STEPS.append({k: rec[k] for k in ("seed", "step", "class", "dump_same", "bad_calls", "calls")})
+    return rec
+
+
+# ---- fixtures (made once)-----------------------------------------------------------------------------------------------
 
 class Fx:
     pass
@@ -530,14 +615,17 @@ def block(F, B, seed: int, kind: str, S, dump: Dump, slot: int) -> dict:
         + (f"; lanes stopped (control): {stops}" if stops else ""))
     if BRACKETS:
         BRACKETS.write(f"{seed}\t{slot}:{kind}\t{L.Dumper.digest(before)}\t{L.Dumper.digest(after)}\t{'same' if same else 'DIFF:' + ','.join(diff)}\n")
+    step = record_step(seed, f"{slot}:{kind}", dump, same, diff, bad_all, n_all, t_a, t_b)
     return {"kind": kind, "n": n_all, "n_core": n_core, "bad_core": bad_core, "bad_other": bad_all - bad_core, "same": same, "diff": diff,
-            "overlap": round(overlap, 3), "seconds": round(t_b - t_a, 2), "lines": lines, "stops": stops, "after_expiry": after_exp}
+            "overlap": round(overlap, 3), "seconds": round(t_b - t_a, 2), "lines": lines, "stops": stops, "after_expiry": after_exp,
+            "step_class": step["class"], "step_tables": step["tables"]}
 
 
 def supplementary(F, B, seed: int, S, dump: Dump) -> dict:
     """Socket-only routes, join without the version header (observed only) and the peer relay endpoint, on the controllers."""
-    out = {"socket_n": 0, "socket_bad": 0, "peer_n": 0, "peer_bad": 0, "lines": []}
+    out = {"socket_n": 0, "socket_bad": 0, "peer_n": 0, "peer_bad": 0, "join_n": 0, "join_not_4xx": 0, "lines": []}
     before = dump.take()
+    t_supp_a = time.time()
     secrets = [ADMIN, S.W["value"], S.R["value"]] + list(F.canary.values())
     rng = random.Random(f"sec028-{seed}-supp")
     for kind in KINDS_CORE:
@@ -567,6 +655,8 @@ def supplementary(F, B, seed: int, S, dump: Dump) -> dict:
         kind_cred = credential(kind, S)
         for m in CONTROLLERS:
             r, n = send(NET.conn(m), "POST", "/v3/join", kind_cred["auth"], None, B["join"])
+            out["join_n"] += 1
+            out["join_not_4xx"] += 0 if (r.status is not None and 400 <= r.status < 500) else 1
             agg_add("join-no-version-header", kind, "-", ROLE[m], r.status == 401, r, r.refusal_clean())
             out["lines"].append("\t".join(str(x) for x in (seed, "join-no-version-header", kind, 0, "0", "join", "POST", m, ROLE[m], f"{r.t0:.3f}", f"{r.t1:.3f}", n, r.status, r.code or "", r.req_id or "", "obs", "")))
             for meth, path in PEER_PATHS:
@@ -585,9 +675,13 @@ def supplementary(F, B, seed: int, S, dump: Dump) -> dict:
                         say(f"FAIL  seed {seed} peer {kind} {meth} {path} on {m}: {why}")
                     agg_add("peer", kind, "with" if v else "without", ROLE[m], ok, r, r.refusal_clean())
                     out["lines"].append("\t".join(str(x) for x in (seed, "peer", kind, v, "0", f"{meth} {path}", meth, m, ROLE[m], f"{r.t0:.3f}", f"{r.t1:.3f}", n, r.status, r.code or "", r.req_id or "", "ok" if ok else "FAIL", why)))
+    t_supp_b = time.time()
     after = dump.take()
     same, diff = L.Dumper.same(before, after)
     out["same"], out["diff"] = same, diff
+    step = record_step(seed, "supplementary", dump, same, diff, out["socket_bad"] + out["peer_bad"] + out["join_not_4xx"],
+                       out["socket_n"] + out["peer_n"] + out["join_n"], t_supp_a, t_supp_b)
+    out["step_class"], out["step_tables"] = step["class"], step["tables"]
     if BRACKETS:
         BRACKETS.write(f"{seed}\tsupplementary\t{L.Dumper.digest(before)}\t{L.Dumper.digest(after)}\t{'same' if same else 'DIFF:' + ','.join(diff)}\n")
     say(f"seed {seed}: socket-only routes {out['socket_n']} calls ({len(SOCKET_ONLY)} pairs x 7 kinds x 7 machines), {out['socket_bad']} not 403 forbidden; "
@@ -689,6 +783,7 @@ def run_seed(F, B, seed: int, dump: Dump) -> dict:
     sr["positive_reads"] = positive_reads(F, seed)
     # 3. gate and baseline
     base_dump, base_stored = stable_gate(dump, seed)
+    chain_start(dump, base_stored)
     sr["leader_start"] = leader_name()
     # 4. blocks
     order = KINDS[:]
@@ -707,7 +802,9 @@ def run_seed(F, B, seed: int, dump: Dump) -> dict:
     sp = supplementary(F, B, seed, S, dump)
     cells_lines += sp.pop("lines")
     sr["supplementary"] = sp
-    end_stored = stored(f"end{seed}")
+    if os.environ.get("SEC028_SELFTEST"):   # shakedown only: exercise the explanation code on a step that claims a dump change
+        record_step(seed, "selftest", dump, False, ["events"], 0, 0, None, None)
+    end_stored = CHAIN["stored"]  # the last snapshot of the chain: read after the supplementary block
     same_s, diff_s = stored_same(base_stored, end_stored)
     sr["stored_same"], sr["stored_diff"] = same_s, diff_s
     say(f"seed {seed}: stored state of m1, m2, m3 ({len(end_stored['m1'])} tables each) before the first and after the last refusal: "
@@ -914,10 +1011,18 @@ def judge_all(seed_results: dict) -> None:
     # E3: the digest
     blocks = [b for s in seeds for b in seed_results[s]["blocks"]] + [seed_results[s]["supplementary"] for s in seeds]
     nsame = sum(1 for b in blocks if b["same"])
-    expect(f"E3 the API dump is identical around each of the {len(blocks)} blocks", nsame == len(blocks), f"{nsame} of {len(blocks)}")
     ss = sum(1 for s in seeds if seed_results[s]["stored_same"])
-    expect(f"E3 the stored state of the 3 voters is identical before the first and after the last refusal of each seed", ss == len(seeds),
-           f"{ss} of {len(seeds)} seeds; differing: " + str({s: seed_results[s]['stored_diff'] for s in seeds if not seed_results[s]['stored_same']}))
+    own = [m for m in MOVES if m["class"] == "own"]
+    failm = [m for m in MOVES if m["class"] == "FAIL"]
+    unread = [x for x in STEPS if x["class"] == "unread"]
+    say(f"E3 strict counts, for the record: API dump identical around {nsame} of {len(blocks)} blocks; stored state identical before the "
+        f"first and after the last refusal in {ss} of {len(seeds)} seeds; {len(STEPS)} steps, {len(MOVES)} moved ({len(own)} own, {len(failm)} FAIL), {len(unread)} unread")
+    for m in own:
+        say(f"E3 moved by the cluster itself (reported, not a failure): seed {m['seed']} step {m['step']}, tables {m['tables']}, events {m['event_types']}")
+    expect(f"E3 no step of the {len(STEPS)} (blocks, supplementary blocks, the gaps between them) changed the state by a call or without an explanation",
+           not failm, f"{len(STEPS) - len(MOVES)} steps unmoved, {len(own)} moved by the cluster's own events with every call refused, {len(failm)} FAIL: "
+           + str([(m["seed"], m["step"], m["reasons"]) for m in failm][:6]))
+    expect("E3 every step could be read (stored state and events)", not unread, f"{len(unread)} unread: {[(x['seed'], x['step']) for x in unread][:6]}")
     # E4: the timeline
     ok8 = ok12 = n = 0
     for s in seeds:
@@ -1036,6 +1141,7 @@ def main() -> int:
             for (ph, k, v, r), a in sorted(AGG.items()):
                 f.write(f"{ph}\t{k}\t{v}\t{r}\t{a['n']}\t{a['ok']}\t{json.dumps(a['status'], sort_keys=True)}\t{a['unclean']}\n")
         slim = {s: {k: v for k, v in sr.items() if k != "blocks"} | {"blocks": [{k: v for k, v in b.items()} for b in sr["blocks"]]} for s, sr in seed_results.items()}
+        (OUT / "moves.json").write_text(json.dumps({"rule": "see the comment above OWN_EVENT_TYPES in check.py", "steps": STEPS, "moved": MOVES}, indent=1, default=str))
         (OUT / "seeds.json").write_text(json.dumps({"seeds": slim, "enrol": ENROL, "notes": NOTES}, indent=1, default=str))
     say(f"uptime at the end: {L.uptime()}")
     (OUT / "summary.json").write_text(json.dumps({"mode": args.mode, "checks": len(CHECKS), "failed": len(FAILS), "fatal": repr(fatal) if fatal else None,

@@ -117,5 +117,14 @@ if lv:
     print(f"- command line before revocation: {lv['cli_before_revoke']}")
     for m, c in lv["cli"].items():
         print(f"- command line after revocation through {m}: context add rc {c.get('context_add_rc')}, rc {c.get('rc')}, unauthenticated {c.get('unauthenticated')}, app ids printed {c.get('app_ids_printed')}")
+if (out / "moves.json").exists():
+    mv = json.loads((out / "moves.json").read_text())
+    cls = collections.Counter(x["class"] for x in mv["steps"])
+    print(f"\n## Steps whose state moved (moves.json): {len(mv['steps'])} steps, classes {dict(cls)}\n")
+    for m in mv["moved"]:
+        print(f"- seed {m['seed']} step {m['step']}: class {m['class']}, {m['calls']} calls of which {m['bad_calls']} not refused as expected, dump {'same' if m['dump_same'] else m['dump_diff']}, "
+              f"stored tables {m['tables']}, events {m['event_types']}" + (f", reasons {m['reasons']}" if m["reasons"] else ""))
+        for e in m["events"]:
+            print(f"    event {e['cursor']} {e['type']} app {e['app_id']} machine {e['machine_id']} ids {e['ids']} t_rel {e.get('t_rel')}")
 print("\n## Notes\n")
 print(json.dumps(data["notes"], default=str)[:1500])

@@ -209,6 +209,28 @@ class Dumper:
             if not r.body.get("next_page_token") and len(items) < 1000:
                 return cursor
 
+    def events_between(self, after_cursor: int, upto_cursor: int) -> list[dict]:
+        """The events with cursor in (after_cursor, upto_cursor]: type, cursor, time, app, machine and the ids in ``data``
+        (never a value), for the explanation of a block whose digest moved."""
+        out: list[dict] = []
+        cursor = after_cursor
+        while cursor < upto_cursor:
+            r = self.conn.call("GET", f"/v3/events?cursor={cursor + 1}&limit=1000", self.key)
+            if r.status != 200:
+                raise RuntimeError(f"events -> {r.status} {r.code}")
+            items = r.body["items"]
+            if not items:
+                break
+            for it in items:
+                if it["cursor"] > upto_cursor:
+                    return out
+                d = it.get("data") or {}
+                out.append({"cursor": it["cursor"], "type": it["type"], "timestamp": it.get("timestamp"), "app_id": it.get("app_id"),
+                            "machine_id": it.get("machine_id"),
+                            "ids": {k: d[k] for k in ("pod_id", "run_id", "cron_id", "job_id", "volume_id", "route_id", "shortage_id") if k in d}})
+            cursor = items[-1]["cursor"]
+        return out
+
     def take(self) -> dict:
         st = self.conn.call("GET", "/v3/cluster/status", self.key)
         if st.status != 200:

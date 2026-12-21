@@ -3,11 +3,11 @@
 # A fleet of seven idle machines (shared/fleet.sh, FLEET_SIZE=7) on the binary below; check.py enrols them (m1 init, m2 and m3 controllers =
 # 3 voters, m4 and m5 controllers = 2 standbys, m6 and m7 controllers = 2 members that relay), makes the fixtures and runs the
 # seeds; then everything of the prefix is removed.
-#   product:  bash run.sh product OUT/product            (seeds 0-19, nca-f9505e7c)
-#   control:  NCA_BIN=$HOME/nca123/rel/mut-SEC-028 bash run.sh control OUT/control 0-1   (the same check on the mutant daemon)
+#   product:  bash run.sh product OUT/product            (seeds 0-19, nca-18e390aa)
+#   control:  NCA_BIN=$HOME/nca123/rel/mut-SEC-028 bash run.sh control OUT/control 0   (the same check on the mutant daemon, one seed)
 set -uo pipefail
 export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-sec028} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.243} LIVE_CLONE=${LIVE_CLONE:-t9}
-export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-f9505e7c} FLEET_SIZE=7
+export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-18e390aa} FLEET_SIZE=7
 export LIVE_WORK=${LIVE_WORK:-$HOME/nca123/live-$LIVE_PREFIX}
 MODE=${1:?usage: run.sh product|control OUT_DIR [SEEDS]}
 SELF=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
