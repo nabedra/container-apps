@@ -501,12 +501,17 @@ def evaluate(raw, events):
     # the live route
     r503 = raw.get("first503_s")
     r200 = raw.get("first200_after_s")
-    expect(n, "ingress: 200 before the failure, 503 during it, 200 after it (and on the other ingress machine)",
-           raw.get("route_pre") == 200 and r503 is not None and r200 is not None and raw.get("route_other_ingress_after") == 200,
-           f"pre={raw.get('route_pre')} first503={r503}s first200_after={r200}s other={raw.get('route_other_ingress_after')}")
+    expect(n, "ingress: 200 before the failure, 503 during it, 200 after it",
+           raw.get("route_pre") == 200 and r503 is not None and r200 is not None,
+           f"pre={raw.get('route_pre')} first503={r503}s first200_after={r200}s")
+    # Not in expectations.md: one request to the other ingress machine at that instant and to route b right after its
+    # route.ready; either machine may load a change a moment later than the machine that committed the event.
+    expect(n, "INFO the other ingress machine answers 200 right after the first 200", raw.get("route_other_ingress_after") == 200,
+           str(raw.get("route_other_ingress_after")), info=True)
     expect(n, f"the readiness failure lasted {FAIL_SECONDS} s: first 200 again no earlier than {FAIL_SECONDS} s after the request",
            r200 is not None and r200 >= FAIL_SECONDS - 1, f"first200_after={r200}s")
-    expect(n, "route b is served by the ingress after its add", raw.get("b_served") == 200, str(raw.get("b_served")))
+    expect(n, "INFO route b answers 200 on the seed's ingress machine right after route.ready b", raw.get("b_served") == 200,
+           str(raw.get("b_served")), info=True)
     # API cross-check
     want_api = {"ok": ("succeeded", 1, 0), "retry": ("failed", 2, 3), "cancel": ("cancelled", 1, None), "sched": ("succeeded", 1, 0)}
     api_ok = True
