@@ -117,7 +117,14 @@ impl DispatchChanges {
         if let Command::InfrastructureAction { command, .. } = command {
             return self.include(c, index, command, response);
         }
-        if matches!(outcome, Outcome::Ignored | Outcome::Replayed { .. }) {
+        // A label write answers `Replayed` when it commits too: it changed the machine when
+        // the machine's row changed at this entry.
+        let relabelled = match command {
+            Command::LabelMachine { id, .. } => super::db::get_machine(c, *id)
+                .is_ok_and(|m| m.is_some_and(|m| m.changed_at == index)),
+            _ => false,
+        };
+        if matches!(outcome, Outcome::Ignored | Outcome::Replayed { .. }) && !relabelled {
             return;
         }
 
@@ -137,6 +144,7 @@ impl DispatchChanges {
                 | Command::Rollback { .. }
                 | Command::RegisterMachine { .. }
                 | Command::SetMachineState { .. }
+                | Command::LabelMachine { .. }
                 | Command::RemoveMachine { .. }
                 // A drain that starts makes move copies wanted at once (decision 24); one
                 // that completes, fails or is cancelled frees or returns a machine. A leave is

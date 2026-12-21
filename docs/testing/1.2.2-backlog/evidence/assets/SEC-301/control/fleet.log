@@ -1,0 +1,4 @@
+commit 5bf26080af543f2e306b056ce9f88976fc90d268; binary /home/dev/nca123/rel/mut-SEC-301 sha256 5de9b07934e20c229a492491e424f0c323ca3e2e84a19f58e39570cf70d8bdea; machines m1 m2 m3 m4
+load 6.05 5.67 5.93
+Prepared nca-bl-sec301 at 172.31.241.29:5000; log /home/dev/nca123/live-nca-bl-sec301/fixture.log
+fleet up: m1 m2 m3 m4 idle; load 7.88 6.30 6.14
