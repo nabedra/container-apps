@@ -122,3 +122,41 @@ The check on the product exits 0 only when 30 of 30 seeds pass; on the mutant it
 - "Retained for 24 hours by the leader-stamped time": no clock is changed; the 24 hours are not observed (the repeats come within a minute of the first).
 - `registries.set` (removed in 1.2.2). A key reused with another request or another token (IDM-005's). Different keys sent twice.
 - Anything about `usage.query`, `usage.costs`, prices or price sheets.
+
+## Second attempt: binary `nca-d5f7f1a8` (written before the second run)
+
+Second and last attempt, on `d5f7f1a8` of `backlog/1.2.2` (sha256 of the binary starts `db38ee04`), after #487 (a label write keeps its
+answer with its key, with the labels as that write committed them; the removal of a machine reads the stored answer of its key
+first). Seeds, the 15 cases of a seed, their order and draws (`random.Random(S)`), the counts (30 seeds, 450 cases, 3 repeats), every
+expectation A to G and the definition of "equal" above are unchanged. `machines.label` was already expected to replay its first answer
+apart from `request_id`. The control is the same patch (`ignore-key.patch`), built from `d5f7f1a8`.
+
+Changes of the check, and the reason of each:
+
+1. Extra row L2, per seed (30 more cases, reported apart from the record's 14): `machines.label` of a label `idm4y<seed>` with value
+   `one-<seed>` and a fresh key (through the controller `(S + 15) mod 3`), settle; then a later label write of the same label with value
+   `two-<seed>` and another fresh key, settle; S1; then three repeats of the first request (same key, token, method, path, body), each
+   through a controller drawn from `random.Random(S * 1000 + 7)`. Expected: each repeat answers `200` and the first's JSON apart from
+   `request_id` (B), its `labels` holding `one-<seed>` and not `two-<seed>` (L2d), revision, last event and app statuses unchanged after
+   each repeat (C), S2 equal to S1 on the 3 controllers (D), the label still `two-<seed>` in S2 (L2c). It runs after the 15 cases of the
+   seed, so the order and the draws of the 15 are those of the first attempt. Reason: the fix keeps the labels "as that write committed
+   them"; the 15th case of the first attempt could not tell a stored answer from a current one except through `last_seen`.
+2. Extra row M1, once at the end of the 30 seeds: `DELETE /v3/machines/0000000000000003` (the worker, no `force`) with a fresh key,
+   settle, S1, three repeats through controllers drawn from `random.Random(4242)`. Expected: the first answer `200 {"removed": true}`
+   (M1a), each repeat the same status and JSON (B), `removed` true and not false (M1b), revision, last event unchanged (C), S2 equal to S1
+   on the 3 controllers (D), m3 absent from the machine list in S2 (M1c); precondition M0: m3 holds no pod (`GET /v3/machines/{id}/pods`,
+   waited for up to 120 s). Once and not per seed, because a removed machine never comes back (`state/machines.rs`, RemovedStaysRemoved)
+   and the cluster has one worker; m3 is not used after the 30 seeds.
+3. The 1 hour of the read keys of the setup (`tokens.create(scope="read", expires_in="1h")`) is now `24h`. Reason: the first attempt
+   ran for hours; keys made at setup expire before the late seeds are reached, and a `tokens.revoke` of an expired key fails the
+   precondition A2 (harness fault seen in the first attempt's control, seeds 27 to 30). What is sent by the revoke is the same.
+4. Before the setup the check waits until `GET /v3/tokens` lists no token with an expiry (the 15-minute join tokens of `live enroll`
+   leave the list some seconds after they expire, with no write; that was the harness fault of seed 9 of the first attempt). Up to 1500 s.
+   Nothing that is compared or sent changes; the lists compared are the same.
+5. Speed: none. Nothing was made faster.
+
+The two extra rows are reported apart from the record's counts and do not change the 450 cases or 6,180 expectations of the 14 (13)
+calls; they add 30 L2 cases and 1 M1 case.
+
+Smoke test of these changes (not counted, before the counted run, on seed 99 with `--seed-list 99 --remove-machine --no-wait-tokens`):
+a harness test of the new code only.

@@ -27,6 +27,8 @@ ap.add_argument("--seeds", type=int, default=30)
 ap.add_argument("--seed-list", default=None, help="comma separated seeds instead of 1..N (a harness smoke test)")
 ap.add_argument("--out", default=str(HERE.parent.parent / "evidence" / "assets" / "IDM-004"))
 ap.add_argument("--tag", default=None)
+ap.add_argument("--remove-machine", action="store_true", help="with --seed-list: also run the machine removal case")
+ap.add_argument("--no-wait-tokens", action="store_true", help="a harness smoke test: do not wait for the join tokens of the enrolment to expire")
 ARGS = ap.parse_args()
 
 import lib  # noqa: E402
@@ -223,12 +225,24 @@ def setup_all(seeds):
     for S in seeds:
         n = names(S)
         c.secrets.set(n["sr"], "init-" + str(S))
-        tok = c.tokens.create(scope="read", expires_in="1h")
+        tok = c.tokens.create(scope="read", expires_in="24h")
         hist = sorted(h["id"] for h in get("m1", f"/v3/apps/{n['rb']}/history")["items"])
         PRE[S] = dict(tok=tok.id, rb_first=hist[-2] if len(hist) >= 2 else None, hist=hist)
         del tok
     say("SETUP", seeds=len(seeds), settled_first=w1, settled_second=w2, load=load())
     return w1 is not None and w2 is not None
+
+
+def wait_no_expiring_tokens(limit=1500):
+    """The join tokens that ``live enroll`` made expire 15 minutes later and leave ``GET /v3/tokens`` with no write. Wait until
+    every listed token has no expiry (the admin key), so that no token leaves the list while a case compares lists."""
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < limit:
+        left = [t for t in list_all("m1", "/v3/tokens") if t.get("expires_at") is not None]
+        if not left:
+            return time.monotonic() - t0
+        time.sleep(10)
+    return None
 
 
 def run_seed(S):
@@ -284,11 +298,47 @@ def run_seed(S):
             label_key=label_key, label_val=label_val, rb_first=rb_first))
         passed += ok[0]
         s0 = ok[1]
+    # Extra row, not among the 15 (so the order and the draws of the 15 are those of the first attempt): a repeat of a label write
+    # after a later label write with another key changed the same label. Expected: the first answer, not the later label.
+    k2, v1, v2 = "idm4y" + P, f"one-{S}", f"two-{S}"
+    xrng = random.Random(S * 1000 + 7)
+    lbl = lambda v: c.machines.label("0000000000000003", {k2: v})
+    shape_b = shape_of(lambda: lbl(v2))
+    key_b = hashlib.sha256(f"{TAG}:{S}:L2-later".encode()).hexdigest()[:32]
+    state = {}
+
+    def later():
+        b = send(CONTROLLERS[(S + 1) % 3], shape_b.method, shape_b.target, shape_b.payload, key=key_b, if_match=shape_b.if_match)
+        state["b"] = b
+        state["w"] = settle(P, base, 0.6)
+
+    ok = run_case(S, P, 15, len(order), "L2.machines.label-after-later-label", lambda: lbl(v1), False, CONTROLLERS[(S + 15) % 3], xrng, base, s0,
+                  dict(label2=k2, v1=v1, v2=v2, later_state=state), between=later)
+    passed += ok[0]
     lead1 = lib.leader_name()
     SEEDLOG.append(dict(seed=S, tag=TAG, order=[table[i][0] for i in order], first=[controllers_first[i] for i in order],
                         leader_start=lead0, leader_end=lead1, load_start=load(), seconds=round(time.time() - t_seed, 1), passed=passed))
-    say("SEEDEND", seed=S, passed=passed, of=len(table), leader_start=lead0, leader_end=lead1, load=load())
+    say("SEEDEND", seed=S, passed=passed, of=len(table) + 1, leader_start=lead0, leader_end=lead1, load=load())
     teardown(c, S, P, label_key, tok_id, [])
+
+
+def run_machine_remove():
+    """Extra row, once at the end (a removed machine never comes back): ``DELETE /v3/machines/{id}`` of worker m3 with a key, then 3 repeats."""
+    c = lib.sdk_cluster("m1")
+    mid = "0000000000000003"
+    rng = random.Random(4242)
+    P = "zz"  # no app of this prefix: the view reads none
+    base = event_page("m1", 0)[-1]["id"]
+    for _ in range(120):
+        pods = get("m1", f"/v3/machines/{mid}/pods")
+        n = len(pods["items"]) if isinstance(pods, dict) and "items" in pods else None
+        if n == 0:
+            break
+        time.sleep(1)
+    expect(0, "M1", "M0 worker m3 holds no pod before the removal", n == 0, f"pods {n}")
+    settle(P, base, 1.0, 120)
+    s0 = snap(P, base)
+    run_case(0, P, 16, 0, "M1.machines.remove", lambda: c.machines.remove(mid), True, "m1", rng, base, s0, dict(label2=None))
 
 
 def teardown(c, S, P, label_key, tok_id, _):
@@ -307,14 +357,14 @@ def teardown(c, S, P, label_key, tok_id, _):
         for s in list_all("m1", "/v3/secrets"):
             if s.get("name", s.get("id", "")).startswith(P):
                 send("m1", "DELETE", f"/v3/secrets/{s.get('name', s.get('id'))}")
-        send("m1", "POST", "/v3/machines/0000000000000003:label", json.dumps({"labels": {label_key: None}}).encode())
+        send("m1", "POST", "/v3/machines/0000000000000003:label", json.dumps({"labels": {label_key: None, "idm4y" + P: None}}).encode())
         if tok_id:
             send("m1", "DELETE", f"/v3/tokens/{tok_id}")
     except Exception as e:  # cleanup only
         say("TEARDOWN", seed=S, error=repr(e))
 
 
-def run_case(S, P, i, pos, name, call, is_async, first_ctl, rng, base, s0, ctx):
+def run_case(S, P, i, pos, name, call, is_async, first_ctl, rng, base, s0, ctx, between=None):
     t_start = time.time()
     shape = shape_of(call)
     key = hashlib.sha256(f"{TAG}:{S}:{name}".encode()).hexdigest()[:32]
@@ -325,10 +375,13 @@ def run_case(S, P, i, pos, name, call, is_async, first_ctl, rng, base, s0, ctx):
     first = send(ctls[0], shape.method, shape.target, shape.payload, key=key, if_match=shape.if_match)
     t_first = time.time()
     w1 = settle(P, base, quiet)
+    if between is not None:
+        between()
     s1 = snap(P, base)
     t_s1 = time.time()
     expect(S, case, "A0 settled after the first", w1 is not None, f"waited {w1}")
     err_case = name.startswith("X")
+    first_js_raw = first.js if first.raw else None
     want_status = {"X1.apps.stop-absent": 404, "X2.apps.rollback-stale": 409}.get(name)
     if err_case:
         expect(S, case, "A1 the first answer is the named error", first.status == want_status, f"status {first.status} {first.raw[:160]!r}")
@@ -345,7 +398,9 @@ def run_case(S, P, i, pos, name, call, is_async, first_ctl, rng, base, s0, ctx):
         same_status = a.status == first.status
         same_json = (strip_rid(a.js) if a.raw else None) == first_js
         reps.append(dict(n=k, machine=m, status=a.status, same_status=same_status, same_json=same_json, same_bytes=a.raw == first.raw,
-                         sha=hashlib.sha256(a.raw).hexdigest()[:12], t0=a.t0, t1=a.t1, quick_equal=q == quick_ref))
+                         sha=hashlib.sha256(a.raw).hexdigest()[:12], t0=a.t0, t1=a.t1, quick_equal=q == quick_ref,
+                         label=(a.js or {}).get("labels", {}).get(ctx.get("label2")) if a.raw and isinstance(a.js, dict) and isinstance(a.js.get("labels"), dict) else None,
+                         removed=(a.js or {}).get("removed") if a.raw and isinstance(a.js, dict) else None))
         expect(S, case, f"B{k} repeat {k} through {m}: same status and JSON apart from request_id", same_status and same_json,
                f"status {a.status} vs {first.status}; differing paths {jdiff(first_js, strip_rid(a.js) if a.raw else None)}" if not (same_status and same_json) else "")
         expect(S, case, f"C{k} after repeat {k}: revision, last event and the touched app unchanged", q == quick_ref,
@@ -384,6 +439,22 @@ def run_case(S, P, i, pos, name, call, is_async, first_ctl, rng, base, s0, ctx):
         g2 = s2["m1"]["status:" + app]["generation"]
         expect(S, case, "F generation of S2 equals S1's (one rollout)", g1 == g2, f"{g1} -> {g2}")
         extra = dict(starts_first=n_a, starts_after=n_b, gen0=s0["m1"]["status:" + app]["generation"], gen1=g1, gen2=g2)
+    if name == "L2.machines.label-after-later-label":
+        b = ctx["later_state"]["b"]
+        k2 = ctx["label2"]
+        expect(S, case, "L2a the later write (another key, same label) answered 200 with the later label",
+               b.status == 200 and (b.js or {}).get("labels", {}).get(k2) == ctx["v2"], f"status {b.status}, label {(b.js or {}).get('labels', {}).get(k2)}")
+        expect(S, case, "L2b the first answer carries the first label", (first_js_raw or {}).get("labels", {}).get(k2) == ctx["v1"],
+               f"{(first_js_raw or {}).get('labels', {}).get(k2)}")
+        lab2 = [m for m in s2["m1"]["machines"] if m["id"] == "0000000000000003"][0]["labels"].get(k2)
+        expect(S, case, "L2c S2 holds the later label (the repeats committed nothing)", lab2 == ctx["v2"], f"{lab2}")
+        expect(S, case, "L2d every repeat carries the first label, not the later one", all(r["label"] == ctx["v1"] for r in reps),
+               str([r["label"] for r in reps]))
+    if name == "M1.machines.remove":
+        expect(S, case, "M1a the first answer is removed:true", first_js_raw == {"removed": True}, f"{first_js_raw}")
+        expect(S, case, "M1b every repeat answers removed:true (not removed:false)", all(r["removed"] is True for r in reps), str([r["removed"] for r in reps]))
+        gone = all(not [m for m in s2[c]["machines"] if m["id"] == "0000000000000003"] for c in CONTROLLERS)
+        expect(S, case, "M1c the machine is absent from the list in S2 on the 3 controllers", gone, "")
     if name == "secrets.rotate":
         v_first = (first.js or {}).get("version")
         expect(S, case, "F the three repeats return the version of the first and S2 has version 2", v_first == 2 and secret_version(s2["m1"], ctx["sr"]) == 2
@@ -399,7 +470,7 @@ def run_case(S, P, i, pos, name, call, is_async, first_ctl, rng, base, s0, ctx):
 def quick(P, base, ctx, name):
     rev = get("m1", "/v3/cluster/status")["revision"]
     ev = event_page("m1", base)
-    app = {"apps.rollback": ctx["rb"], "apps.restart": ctx["rs"], "apps.stop": ctx["st"], "apps.remove": ctx["rm"]}.get(name)
+    app = {"apps.rollback": ctx.get("rb"), "apps.restart": ctx.get("rs"), "apps.stop": ctx.get("st"), "apps.remove": ctx.get("rm")}.get(name)
     s = None
     if app:
         r = send("m1", "GET", f"/v3/apps/{app}/status")
@@ -451,6 +522,14 @@ def effect_detail(name, a, b, ctx):
         return "ok" if ctx["label_key"] not in l0 and l1.get(ctx["label_key"]) == ctx["label_val"] else f"labels {l0}->{l1}"
     if name == "tokens.revoke":
         return "ok" if ctx["tok"] in ids(a["tokens"]) and ctx["tok"] not in ids(b["tokens"]) else f"token listed {ctx['tok'] in ids(b['tokens'])}"
+    if name == "L2.machines.label-after-later-label":
+        l0 = [m for m in a["machines"] if m["id"] == "0000000000000003"][0]["labels"]
+        l1 = [m for m in b["machines"] if m["id"] == "0000000000000003"][0]["labels"]
+        return "ok" if ctx["label2"] not in l0 and l1.get(ctx["label2"]) == ctx["v2"] else f"labels {l0}->{l1}"
+    if name == "M1.machines.remove":
+        in0 = [m for m in a["machines"] if m["id"] == "0000000000000003"]
+        in1 = [m for m in b["machines"] if m["id"] == "0000000000000003"]
+        return "ok" if in0 and not in1 else f"machine listed before {bool(in0)}, after {bool(in1)}"
     if name.startswith("X"):
         return "ok" if differs(a, b) == [] else f"S0 differs from S1 in {differs(a, b)}"
     return "unknown case"
@@ -459,6 +538,11 @@ def effect_detail(name, a, b, ctx):
 def main():
     seeds = [int(x) for x in ARGS.seed_list.split(",")] if ARGS.seed_list else list(range(1, ARGS.seeds + 1))
     say("START", tag=TAG, seeds=seeds, load=load(), leader=lib.leader_name(), sdk=str(Path(nca.__file__).parent))
+    if not ARGS.no_wait_tokens:
+        w = wait_no_expiring_tokens()
+        say("TOKENS", waited_seconds=w, load=load())
+        if w is None:
+            expect(0, "setup", "no token with an expiry is left in the list", False, "still listed after 1500 s")
     if not setup_all(seeds):
         expect(0, "setup", "the resources of all seeds are up and quiet", False, "no quiet within the time allowed")
     for S in seeds:
@@ -468,6 +552,13 @@ def main():
             import traceback
             traceback.print_exc()
             expect(S, "seed", "the seed ran to its end", False, repr(e)[:300])
+    if not ARGS.seed_list or ARGS.remove_machine:
+        try:
+            run_machine_remove()
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            expect(0, "M1", "the machine removal case ran to its end", False, repr(e)[:300])
     with gzip.open(OUT / "cases.jsonl.gz", "wt") as f:
         for r in CASES:
             f.write(json.dumps(r, default=str) + "\n")
