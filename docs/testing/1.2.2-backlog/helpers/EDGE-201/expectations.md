@@ -29,3 +29,11 @@ Record: "Join tokens default to 15 minutes and one use and are never unlimited".
 ## Not covered by design
 
 `deploy` keys; the SPEC sentence "A join token that has spent its uses or passed its expiry enrols nothing" is judged by D2, D3, T and L-live only; the CLI's own refusal of `--max-uses 0` (`nca machine invite`) is not run; a join at the 14:59 mark through each of the 3 controllers; a leader change during the 15 minutes is only reported (leader read at the start and the end).
+
+## Changes made after the first run (the rows above are unchanged)
+
+These are changes of the harness, made after the first full run showed two faults of it (see the note). No expectation, bound or count was changed.
+
+1. `--matrix-only` (`MATRIX_ONLY=1 run.sh`): set-up, the quiet read, M, M+, L and S on the three controllers alone, without the machine records that the test joiner makes. `--control` now runs M and S first and D last for the same reason. Reason: the test joiner's machine records (`joined` 0) change by themselves once each, about a minute after they are made (`reachable` 1 to 0, one commit each, `machine.changed_at` 78 to 82 in the first run); the first run did the matrix right after them.
+2. `part_R` (real `nca join`, default token, used up before the expiry) and `--idle-only` (a quiet cluster sampled for 5 minutes, no request) were added after the first run. They add rows and numbers; they replace none.
+3. `--reuse` and `--smoke-scale` exist for harness tests only (an existing cluster, and waits and expiries multiplied by a factor); the counted runs never use them.

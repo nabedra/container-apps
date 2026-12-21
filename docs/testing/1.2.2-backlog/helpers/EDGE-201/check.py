@@ -42,10 +42,12 @@ from cryptography.hazmat.primitives.asymmetric import ec  # noqa: E402
 OUT = os.path.abspath(sys.argv[1])
 ARGS = sys.argv[2:]
 CONTROL = "--control" in ARGS
+IDLE_ONLY = "--idle-only" in ARGS       # the quiet cluster alone: the Raft applied index and the tables sampled for 5 minutes, no request
+MATRIX_ONLY = "--matrix-only" in ARGS   # set-up, quiet read, M, M+, L, S on the three controllers alone (no test-joiner machine records)
 REUSE = "--reuse" in ARGS      # harness test only: the cluster of an earlier set-up (tag e) is used as it is
 SCALE = 1.0                    # harness test only: every wait and every expiry of the live part times SCALE (1.0 in the counted run)
 SEED = 201
-PHASES = {"setup", "cal", "D", "T", "live"}
+PHASES = {"setup", "cal", "D", "T", "live", "R"}
 for i, a in enumerate(ARGS):
     if a == "--seed":
         SEED = int(ARGS[i + 1])
@@ -441,12 +443,13 @@ def setup():
     KEY = R.read_key("e") if REUSE else R.init_cluster("m1", "edge201", "e")
     CTX = new_ctx(KEY)
     R.wait_until("socket", lambda: R.mx("m1", "test", "-S", "/run/nca/nca.sock")[0] == 0, 60, 1)
-    for m in (() if REUSE else ("m2", "m3")):
-        rc, body, sec = R.join(m, "m1", role="controller")
-        check("setup", f"{m} joins as controller (exit 0)", rc == 0, f"rc {rc} {sec:.1f} s")
     api = R.Api(R.ip("m1"), KEY)
-    ok = R.wait_until("3 voters", lambda: len(api.get("/v3/cluster/status")["voter_ids"]) == 3 and R.machines_active(api, 3), 180, 2)
-    check("setup", "3 voters and 3 active machines", bool(ok), "")
+    if not REUSE:
+        for m in ("m2", "m3"):
+            rc, body, sec = R.join(m, "m1", role="controller")
+            check("setup", f"{m} joins as controller (exit 0)", rc == 0, f"rc {rc} {sec:.1f} s")
+        ok = R.wait_until("3 voters", lambda: len(api.get("/v3/cluster/status")["voter_ids"]) == 3 and R.machines_active(api, 3), 180, 2)
+        check("setup", "3 voters and 3 active machines", bool(ok), "")
     time.sleep(3)
     STATE["leader"] = leader()
     ENV["leader_start"] = STATE["leader"]
@@ -1031,6 +1034,65 @@ def quiet_check_after_live_issue():
     return True
 
 
+def part_idle(seconds=300, every=2.0):
+    """Harness characterisation: no request is sent. The applied index of the 3 controllers every 2 s, all tables every 20 s."""
+    t_end = time.time() + seconds
+    series, last_tables, changes = [], None, []
+    n = 0
+    while time.time() < t_end:
+        t = time.time()
+        idx = {c: log_idx(c) for c in CONTROLLERS}
+        series.append((round(t, 2), idx))
+        if n % 10 == 0:
+            fps = snapshot()["fp"]["m1"]
+            if last_tables is not None:
+                changes.append((round(t, 2), sorted(k for k in fps if fps[k] != last_tables.get(k))))
+            last_tables = fps
+        n += 1
+        time.sleep(max(0.0, every - (time.time() - t)))
+    steps = [(a[0], a[1]["m1"], b[1]["m1"]) for a, b in zip(series, series[1:]) if a[1]["m1"] != b[1]["m1"]]
+    ENV["idle"] = {"seconds": seconds, "samples": len(series), "index_first": series[0][1], "index_last": series[-1][1], "steps_m1": steps, "tables_changed_per_20s": changes}
+    say(f"idle: applied index {series[0][1]} -> {series[-1][1]} in {seconds} s; steps of m1 {steps}")
+
+
+# ---------------------------------------------------------------------------------------------------- R: real joins, default token
+
+def part_R(rng):
+    """Added after the first run (the second join of the live part reached the controller after the expiry): a default worker
+    token, a real ``nca join`` on m5 that succeeds, then a real ``nca join`` on m6 with the same token that is refused, both within
+    seconds of the issue, so that the refusal is the use count and not the expiry."""
+    part = "R"
+    wait_quiet("R")
+    L = leader()
+    api = R.Api(R.ip("m1"), KEY)
+    base_n = len(api.items("/v3/machines"))
+    r = issue(rng.choice(CONTROLLERS), "join-as-worker", label="R default worker token")
+    documented(part, "R default worker token (no expires_in, no max_uses)", "join-as-worker", OMIT, OMIT, r)
+    issue_s = (r["expires_at"] - 900000) / 1000.0
+    peer1, peer2 = rng.choice(CONTROLLERS), rng.choice(CONTROLLERS)
+    j1 = join_cli("m5", peer1, r["value"], "R first")
+    j2 = join_cli("m6", peer2, r["value"], "R second")
+    for nm, j in (("first", j1), ("second", j2)):
+        j["start_after_issue_s"] = round(j["t0"] - issue_s, 3)
+        j["end_after_issue_s"] = round(j["t1"] - issue_s, 3)
+    ENV["R"] = {"first": {k: v for k, v in j1.items() if k != "label"}, "second": {k: v for k, v in j2.items() if k != "label"}, "peers": [peer1, peer2]}
+    check(part, f"first real nca join (m5, via {peer1}, {j1['start_after_issue_s']} to {j1['end_after_issue_s']} s after issue, load {j1['load_start']}) exits 0 and enrols m5", j1["rc"] == 0 and bool(j1["joined_machine"]), f"rc {j1['rc']} {j1['code']}: {j1['message']}")
+    check(part, f"second real nca join (m6, via {peer2}, {j2['start_after_issue_s']} to {j2['end_after_issue_s']} s after issue, load {j2['load_start']}) with the same token is refused (unauthenticated, no uses left)", j2["rc"] != 0 and j2["code"] == "unauthenticated" and "no uses left" in j2["message"], f"rc {j2['rc']} {j2['code']}: {j2['message']}")
+    check(part, "both ran within 60 s of the issue (far from the expiry)", j2["end_after_issue_s"] < 60, f"{j2['end_after_issue_s']}")
+    time.sleep(2)
+    st = stored_token(L, r["id"])
+    check(part, "uses_left of the token is 0 (stored row) and expires_at unchanged", st and st["uses_left"] == 0 and st["expires_at"] == r["expires_at"], f"{st}")
+    lst = {t["id"]: t for t in api.items("/v3/tokens")}
+    check(part, "uses_left of the token is 0 (API list)", r["id"] in lst and lst[r["id"]].get("uses_left") == 0, f"{lst.get(r['id'])}")
+    R.wait_until("m5 listed", lambda: len(api.items("/v3/machines")) >= base_n + 1, 90, 2)
+    n_after = len(api.items("/v3/machines"))
+    check(part, "exactly one machine was added by the two joins", n_after == base_n + 1, f"{base_n} -> {n_after}")
+    s5, s6 = R.nca("m5", "status")[1], R.nca("m6", "status")[1]
+    ini = lambda s: s.get("local", {}).get("initialised") if isinstance(s, dict) else None  # noqa: E731
+    check(part, "m5 is initialised and m6 is not", ini(s5) is True and ini(s6) is False, f"{ini(s5)} {ini(s6)}")
+    call(rng.choice(CONTROLLERS), "DELETE", f"/v3/tokens/{r['id']}", label="R cleanup")
+
+
 # ---------------------------------------------------------------------------------------------------- main
 
 def main():
@@ -1039,20 +1101,32 @@ def main():
     ENV["control"] = CONTROL
     say(f"start: seed {SEED}, control {CONTROL}, phases {sorted(PHASES)}")
     setup()
-    if "cal" in PHASES and not CONTROL:
+    if IDLE_ONLY:
+        part_idle()
+        json.dump(RESULTS, open(os.path.join(OUT, "results.json"), "w"), indent=1)
+        json.dump({k: (sorted(v) if isinstance(v, set) else v) for k, v in ENV.items()}, open(os.path.join(OUT, "env.json"), "w"), indent=1, default=str)
+        return 0
+    if "cal" in PHASES and not (CONTROL or MATRIX_ONLY):
         part_cal(rng)
-    if "D" in PHASES:
+    if "D" in PHASES and not (CONTROL or MATRIX_ONLY):
         part_D(rng)
-    if "T" in PHASES and not CONTROL:
+    if "T" in PHASES and not (CONTROL or MATRIX_ONLY):
         part_T(rng)
-    if CONTROL:
+    if CONTROL or MATRIX_ONLY:
+        # The test joiner's machine records change by themselves for about a minute after they are made (reachable 1 -> 0, one
+        # commit each), so the matrix runs first on the three controllers alone and D after it.
         quiet_check()
         ids = part_M(rng)
         part_S(rng)
         for tid in ids:
             call(rng.choice(CONTROLLERS), "DELETE", f"/v3/tokens/{tid}", label="M cleanup revoke")
+        ENV["M_cleanup_revoked"] = len(ids)
+        if CONTROL:
+            part_D(rng)
     elif "live" in PHASES:
         part_live(rng)
+    if "R" in PHASES and not (CONTROL or MATRIX_ONLY):
+        part_R(rng)
     ENV["leader_end"] = ENV.get("leader_end") or leader()
     ENV["uptime_end"] = loadavg()
     json.dump(RESULTS, open(os.path.join(OUT, "results.json"), "w"), indent=1)
