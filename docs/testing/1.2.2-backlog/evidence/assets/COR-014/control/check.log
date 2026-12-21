@@ -1,0 +1,28 @@
+[    0.0s load 5.56 9.66 10.51] COR-014 live check; cluster nca-bl-cor014; seeds 14001..14001; wave 1; churn 120 s every 5 s
+[    0.0s load 5.56 9.66 10.51] ok   [setup L0] 4 machines active: m1 m2 m3 m4 (3 controllers and a worker)  [m1 controller active zone None, m2 controller active zone None, m3 worker active zone None, m4 controller active zone None]
+[    0.0s load 5.56 9.66 10.51] info [setup] m1 allocatable 1.75 CPU 2523293287 B, allocated 0.0 CPU 0 B, labels {'ingress': 'true'}
+[    0.0s load 5.56 9.66 10.51] info [setup] m2 allocatable 1.75 CPU 2523293287 B, allocated 0.0 CPU 0 B, labels {'ingress': 'true'}
+[    0.0s load 5.56 9.66 10.51] info [setup] m3 allocatable 1.75 CPU 2523293287 B, allocated 0.0 CPU 0 B, labels {}
+[    0.0s load 5.56 9.66 10.51] info [setup] m4 allocatable 1.75 CPU 2523293287 B, allocated 0.0 CPU 0 B, labels {}
+[    1.0s load 5.56 9.66 10.51] info [S01] seed 14001: A=c014-s01-a reserved 0.08 CPU 32 Mi x4, B=c014-s01-b 1 pods of 0.05 CPU 32 Mi, write controllers ['m4', 'm4', 'm2', 'm4', 'm1', 'm4']
+[    1.0s load 5.56 9.66 10.51] info [W1] wave 1: seeds [14001]; churn seed 14001; load 5.56 9.66 10.51
+[    4.8s load 5.19 9.52 10.46] ok   [S01 L0] app c014-s01-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[    4.8s load 5.19 9.52 10.46] info [W1] churn starts: 24 ticks of 5 s over 120 s, labels ('zone', 'disk', 'tier'), start labels {"m1": {}, "m2": {}, "m3": {}, "m4": {}}
+[  124.9s load 11.11 10.39 10.66] ok   [W1 L1] 24 ticks over 120.1 s: every machine got a write at every tick, 96 of 96 writes accepted
+[  124.9s load 11.11 10.39 10.66] ok   [W1 L1] every machine had a set, an overwrite and a delete among its writes: m1 15/25/13, m2 17/22/14, m3 18/26/16, m4 17/28/16 (set/overwrite/delete key writes)
+[  124.9s load 11.11 10.39 10.66] ok   [W1 L1] after each of the 24 ticks the labels read through a random controller equal the labels written
+[  124.9s load 11.11 10.39 10.66] ok   [S01 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s01-a keep ids, machines, generation, ready and the 4 container ids and states
+[  124.9s load 11.11 10.39 10.66] ok   [S01 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s01-a during the churn
+[  125.0s load 11.11 10.39 10.66] info [S01] rules choose m1 for the 5th pod of c014-s01-a and ['m1'] for the pods of c014-s01-b; preferred=true goes to m2; ties ['m1'] [['m1']]
+[  125.5s load 11.11 10.39 10.66] ok   [S01 L5] before the placements every machine carries zone, disk and tier, and only m2 carries preferred=true (read back through another controller)
+[  127.0s load 10.95 10.37 10.65] FAIL [S01 L3] the 5th pod of c014-s01-a is placed on m1 (the fewest pods of c014-s01-a, then the fullest), not on m2, the machine labelled preferred=true  [actual m2; ties ['m1']]
+[  127.0s load 10.95 10.37 10.65] ok   [S01 L3] the 4 pods of c014-s01-a keep their ids, machines and generation when scaled to 5
+[  129.3s load 10.95 10.37 10.65] ok   [S01 L3] the 4 original containers of c014-s01-a are the same containers, running, after the scale
+[  131.2s load 10.95 10.37 10.65] FAIL [S01 L4] pod 0 of c014-s01-b is placed on m1 (no pod of c014-s01-b there yet or the fewest, then the fullest), not on m2  [actual m2; ties ['m1']]
+[  132.4s load 10.39 10.26 10.61] ok   [S01 L2] after the churn, the scale and the deploy of c014-s01-b the original 4 pods and 4 containers of c014-s01-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  134.9s load 10.39 10.26 10.61] info [W1] apps of the wave removed, containers gone: True
+[  157.9s load 9.58 10.04 10.53] info [X] extra, not judged: app with requires={disk: ssd} before any machine has the label: [{'machine': None, 'state': 'pending', 'message': 'no eligible machine satisfies required labels disk=ssd (no machine has room: needs 0.02 CPU, 16Mi memory, 0 disk)'}]; after disk=ssd on m3: [{'machine': 'm3', 'state': 'starting'}]
+[  160.5s load 9.58 10.04 10.53] SUMMARY by tag (ok / fail): L0 2/0, L1 3/0, L2 3/0, L3 2/1, L4 0/1, L5 1/0
+[  160.5s load 9.58 10.04 10.53] placements equal to the rule's first choice: A 0 of 1; B 0 of 1; seeds with a tie in the rule's choice: 0
+[  160.5s load 9.58 10.04 10.53] FAILED S01 L3 the 5th pod of c014-s01-a is placed on m1 (the fewest pods of c014-s01-a, then the fullest), not on m2, the machine labelled preferred=true
+[  160.5s load 9.58 10.04 10.53] FAILED S01 L4 pod 0 of c014-s01-b is placed on m1 (no pod of c014-s01-b there yet or the fewest, then the fullest), not on m2

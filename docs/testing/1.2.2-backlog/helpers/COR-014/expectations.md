@@ -124,3 +124,15 @@ machines of `live prepare && live enroll`, the busybox image that `live prepare`
 need about 25 minutes (4 waves of about 6 minutes, cluster start 3 minutes), so its counted run goes to a GitHub runner
 through `record.yml` unless one of the points of `RUNNER.md` fails. Total cluster time (live part, control, shake-out)
 stays under 60 minutes.
+
+## Change after the first shake-out, before the counted runs
+
+The first shake-out (one seed, 20 s of churn, uncounted) showed that the rule of item 7 above accepted any machine of an
+exact tie: the four machines each held one pod of A, so all four tied for the fifth pod and every one of them would have
+been accepted, which is weaker than the scheduler's rule (exact ties go to the lowest machine id). The check
+(`Sched.place` in `check.py`) was tightened before the counted runs: the utilisation now includes the scheduler's address
+term `0.01 * (rows + 1) / addresses` with `addresses` 253 (a /24 block, assumed; the API does not show it); machines with
+exactly equal counts and utilisation are decided by the lowest id and add nothing to the accepted set; the accepted set is
+the rule's first choice plus the machines with the same counts whose utilisation differs from it by more than 1e-12 and
+less than 5e-4. The text of item 7 (0.001, ties counted apart) is replaced by this. The committed `check.py` of the
+counted run is the tightened one.
