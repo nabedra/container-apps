@@ -12,6 +12,7 @@ import collections
 import http.client
 import json
 import os
+import re
 import ssl
 import subprocess
 import sys
@@ -180,27 +181,23 @@ SEEN_CONTAINERS = set()
 
 
 def find_container(host):
-    """The container of the attempt: the one of the handler image whose hostname is the one the pod reported
-    (the daemon names it ``<job>.<run>-<attempt>``)."""
+    """The container of the attempt: the daemon names it ``nca-_crons-<job>.<run>-<attempt>-g<generation>`` and the pod's hostname
+    is the part between ``nca-_crons-`` and ``-g<generation>``. Returns (machine, container name)."""
     for m in CTRL:
-        rc, out, _ = R.mx(m, "docker", "ps", "--no-trunc", "--filter", f"ancestor={IMG}", "--format", "{{.ID}}")
-        for cid in out.decode().split():
-            if cid in SEEN_CONTAINERS:
-                continue
-            rc, h, _ = R.mx(m, "docker", "inspect", "-f", "{{.Config.Hostname}}", cid)
-            if h.decode().strip() == host:
-                SEEN_CONTAINERS.add(cid)
-                return m, cid
+        rc, out, _ = R.mx(m, "docker", "ps", "-a", "--format", "{{.Names}}")
+        for name in out.decode().split():
+            if re.fullmatch(re.escape(f"nca-_crons-{host}-g") + r"\d+", name):
+                return m, name
     return None
 
 
-def die_time(m, cid, since):
-    """(die ns, first kill ns) of the container on machine m from Docker's event stream."""
+def die_time(m, name, since):
+    """(die ns, first kill ns) of the container ``name`` on machine m from Docker's event stream (read after the fact)."""
     out = {}
     for ev in ("die", "kill"):
         rc, o, e = R.mx(m, "timeout", "30", "docker", "events", "--since", str(int(since) - 5), "--until", str(int(time.time()) + 1),
-                        "--filter", f"container={cid}", "--filter", f"event={ev}", "--format", "{{.TimeNano}}", timeout=60)
-        times = sorted(int(x) for x in o.decode().split() if x.isdigit())
+                        "--filter", f"event={ev}", "--format", "{{.Actor.Attributes.name}} {{.TimeNano}}", timeout=60)
+        times = sorted(int(l.split()[1]) for l in o.decode().splitlines() if len(l.split()) == 2 and l.split()[0] == name and l.split()[1].isdigit())
         out[ev] = times[0] if times else None
     return out["die"], out["kill"]
 
@@ -233,7 +230,7 @@ def run_attempt(label, last_n, how, admin, run_ref, timeout_s=150):
                 "t_key_ns": row["t_ns"], "start_wait_s": round(time.time() - t_wait, 1)})
     found = wait(f"{label}: container of attempt {n}", lambda: find_container(hdr(row, "x-host") or "?"), 30, 0.5)
     rec["machine"], rec["container"] = found if found else (None, None)
-    rec["container"] = (rec["container"] or "")[:12]
+    rec["container"] = rec["container"] or ""
     cid_full = found[1] if found else None
     expect(f"{label} attempt n={n}: its container was found on one of the 3 machines by hostname", bool(found), host=hdr(row, "x-host"))
     st = wait(f"{label}: status of attempt {n}", lambda: next((json.loads(r["value"]) for r in capture_rows() if r["path"] == "/status" and json.loads(r["value"]).get("n") == n), None), 60, 0.5)
