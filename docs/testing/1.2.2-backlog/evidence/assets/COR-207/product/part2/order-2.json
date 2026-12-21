@@ -1,0 +1,1277 @@
+{
+ "k": 2,
+ "seed": 2072,
+ "entry": "m2",
+ "order": [
+  0,
+  1,
+  9,
+  2,
+  8,
+  7,
+  4,
+  6,
+  3,
+  5
+ ],
+ "uptime_start": "04:13:44 up 1 day,  4:57,  1 user,  load average: 6.97, 5.67, 3.94",
+ "leader": "m1",
+ "fresh": {
+  "revision": 0,
+  "apps": 0
+ },
+ "call_ms": 45.8,
+ "receipt": {
+  "id": "d-1",
+  "kind": "batch",
+  "resource_id": "app/c207-o-a0,app/c207-o-a1,app/c207-o-a2,app/c207-o-a3,app/c207-o-a4,app/c207-o-a5,app/c207-o-a6,app/c207-o-a7,app/c207-o-a8,app/c207-o-a9",
+  "action": "created",
+  "revision": 1,
+  "changes_in_answer_order": [
+   {
+    "action": "create",
+    "kind": "app",
+    "resource_id": "c207-o-a0",
+    "requires_rollout": true,
+    "diff": {
+     "connects_to": {
+      "after": [],
+      "before": null
+     },
+     "id": {
+      "after": "c207-o-a0",
+      "before": null
+     },
+     "labels": {
+      "after": {
+       "c207": "p2",
+       "i": "0"
+      },
+      "before": null
+     },
+     "max_runtime": {
+      "after": null,
+      "before": null
+     },
+     "pod_spec": {
+      "after": {
+       "command": [
+        "sleep",
+        "3600"
+       ],
+       "cpu": 0.05,
+       "env": {
+        "K": "sha256:5feceb66ffc8"
+       },
+       "files": "[redacted]",
+       "health": null,
+       "image": "172.31.243.29:5000/live/busybox:stable",
+       "max_cpu": null,
+       "max_memory": null,
+       "memory": 33554432,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "stop_timeout": 30000
+      },
+      "before": null
+     },
+     "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]": {
+      "after": "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+      "before": null
+     },
+     "scale": {
+      "after": 0,
+      "before": null
+     }
+    }
+   },
+   {
+    "action": "create",
+    "kind": "app",
+    "resource_id": "c207-o-a1",
+    "requires_rollout": true,
+    "diff": {
+     "connects_to": {
+      "after": [],
+      "before": null
+     },
+     "id": {
+      "after": "c207-o-a1",
+      "before": null
+     },
+     "labels": {
+      "after": {
+       "c207": "p2",
+       "i": "1"
+      },
+      "before": null
+     },
+     "max_runtime": {
+      "after": null,
+      "before": null
+     },
+     "pod_spec": {
+      "after": {
+       "command": [
+        "sleep",
+        "3601"
+       ],
+       "cpu": 0.06,
+       "env": {
+        "K": "sha256:6b86b273ff34"
+       },
+       "files": "[redacted]",
+       "health": null,
+       "image": "172.31.243.29:5000/live/busybox:stable",
+       "max_cpu": null,
+       "max_memory": null,
+       "memory": 33554432,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "stop_timeout": 30000
+      },
+      "before": null
+     },
+     "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]": {
+      "after": "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+      "before": null
+     },
+     "scale": {
+      "after": 0,
+      "before": null
+     }
+    }
+   },
+   {
+    "action": "create",
+    "kind": "app",
+    "resource_id": "c207-o-a2",
+    "requires_rollout": true,
+    "diff": {
+     "connects_to": {
+      "after": [],
+      "before": null
+     },
+     "id": {
+      "after": "c207-o-a2",
+      "before": null
+     },
+     "labels": {
+      "after": {
+       "c207": "p2",
+       "i": "2"
+      },
+      "before": null
+     },
+     "max_runtime": {
+      "after": null,
+      "before": null
+     },
+     "pod_spec": {
+      "after": {
+       "command": [
+        "sleep",
+        "3602"
+       ],
+       "cpu": 0.07,
+       "env": {
+        "K": "sha256:d4735e3a265e"
+       },
+       "files": "[redacted]",
+       "health": null,
+       "image": "172.31.243.29:5000/live/busybox:stable",
+       "max_cpu": null,
+       "max_memory": null,
+       "memory": 33554432,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "stop_timeout": 30000
+      },
+      "before": null
+     },
+     "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]": {
+      "after": "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+      "before": null
+     },
+     "scale": {
+      "after": 0,
+      "before": null
+     }
+    }
+   },
+   {
+    "action": "create",
+    "kind": "app",
+    "resource_id": "c207-o-a3",
+    "requires_rollout": true,
+    "diff": {
+     "connects_to": {
+      "after": [],
+      "before": null
+     },
+     "id": {
+      "after": "c207-o-a3",
+      "before": null
+     },
+     "labels": {
+      "after": {
+       "c207": "p2",
+       "i": "3"
+      },
+      "before": null
+     },
+     "max_runtime": {
+      "after": null,
+      "before": null
+     },
+     "pod_spec": {
+      "after": {
+       "command": [
+        "sleep",
+        "3603"
+       ],
+       "cpu": 0.08,
+       "env": {
+        "K": "sha256:4e07408562be"
+       },
+       "files": "[redacted]",
+       "health": null,
+       "image": "172.31.243.29:5000/live/busybox:stable",
+       "max_cpu": null,
+       "max_memory": null,
+       "memory": 33554432,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "stop_timeout": 30000
+      },
+      "before": null
+     },
+     "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]": {
+      "after": "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+      "before": null
+     },
+     "scale": {
+      "after": 0,
+      "before": null
+     }
+    }
+   },
+   {
+    "action": "create",
+    "kind": "app",
+    "resource_id": "c207-o-a4",
+    "requires_rollout": true,
+    "diff": {
+     "connects_to": {
+      "after": [],
+      "before": null
+     },
+     "id": {
+      "after": "c207-o-a4",
+      "before": null
+     },
+     "labels": {
+      "after": {
+       "c207": "p2",
+       "i": "4"
+      },
+      "before": null
+     },
+     "max_runtime": {
+      "after": null,
+      "before": null
+     },
+     "pod_spec": {
+      "after": {
+       "command": [
+        "sleep",
+        "3604"
+       ],
+       "cpu": 0.09,
+       "env": {
+        "K": "sha256:4b227777d4dd"
+       },
+       "files": "[redacted]",
+       "health": null,
+       "image": "172.31.243.29:5000/live/busybox:stable",
+       "max_cpu": null,
+       "max_memory": null,
+       "memory": 33554432,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "stop_timeout": 30000
+      },
+      "before": null
+     },
+     "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]": {
+      "after": "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+      "before": null
+     },
+     "scale": {
+      "after": 0,
+      "before": null
+     }
+    }
+   },
+   {
+    "action": "create",
+    "kind": "app",
+    "resource_id": "c207-o-a5",
+    "requires_rollout": true,
+    "diff": {
+     "connects_to": {
+      "after": [],
+      "before": null
+     },
+     "id": {
+      "after": "c207-o-a5",
+      "before": null
+     },
+     "labels": {
+      "after": {
+       "c207": "p2",
+       "i": "5"
+      },
+      "before": null
+     },
+     "max_runtime": {
+      "after": null,
+      "before": null
+     },
+     "pod_spec": {
+      "after": {
+       "command": [
+        "sleep",
+        "3605"
+       ],
+       "cpu": 0.1,
+       "env": {
+        "K": "sha256:ef2d127de37b"
+       },
+       "files": "[redacted]",
+       "health": null,
+       "image": "172.31.243.29:5000/live/busybox:stable",
+       "max_cpu": null,
+       "max_memory": null,
+       "memory": 33554432,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "stop_timeout": 30000
+      },
+      "before": null
+     },
+     "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]": {
+      "after": "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+      "before": null
+     },
+     "scale": {
+      "after": 0,
+      "before": null
+     }
+    }
+   },
+   {
+    "action": "create",
+    "kind": "app",
+    "resource_id": "c207-o-a6",
+    "requires_rollout": true,
+    "diff": {
+     "connects_to": {
+      "after": [],
+      "before": null
+     },
+     "id": {
+      "after": "c207-o-a6",
+      "before": null
+     },
+     "labels": {
+      "after": {
+       "c207": "p2",
+       "i": "6"
+      },
+      "before": null
+     },
+     "max_runtime": {
+      "after": null,
+      "before": null
+     },
+     "pod_spec": {
+      "after": {
+       "command": [
+        "sleep",
+        "3606"
+       ],
+       "cpu": 0.11,
+       "env": {
+        "K": "sha256:e7f6c011776e"
+       },
+       "files": "[redacted]",
+       "health": null,
+       "image": "172.31.243.29:5000/live/busybox:stable",
+       "max_cpu": null,
+       "max_memory": null,
+       "memory": 33554432,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "stop_timeout": 30000
+      },
+      "before": null
+     },
+     "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]": {
+      "after": "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+      "before": null
+     },
+     "scale": {
+      "after": 0,
+      "before": null
+     }
+    }
+   },
+   {
+    "action": "create",
+    "kind": "app",
+    "resource_id": "c207-o-a7",
+    "requires_rollout": true,
+    "diff": {
+     "connects_to": {
+      "after": [],
+      "before": null
+     },
+     "id": {
+      "after": "c207-o-a7",
+      "before": null
+     },
+     "labels": {
+      "after": {
+       "c207": "p2",
+       "i": "7"
+      },
+      "before": null
+     },
+     "max_runtime": {
+      "after": null,
+      "before": null
+     },
+     "pod_spec": {
+      "after": {
+       "command": [
+        "sleep",
+        "3607"
+       ],
+       "cpu": 0.12,
+       "env": {
+        "K": "sha256:7902699be42c"
+       },
+       "files": "[redacted]",
+       "health": null,
+       "image": "172.31.243.29:5000/live/busybox:stable",
+       "max_cpu": null,
+       "max_memory": null,
+       "memory": 33554432,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "stop_timeout": 30000
+      },
+      "before": null
+     },
+     "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]": {
+      "after": "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+      "before": null
+     },
+     "scale": {
+      "after": 0,
+      "before": null
+     }
+    }
+   },
+   {
+    "action": "create",
+    "kind": "app",
+    "resource_id": "c207-o-a8",
+    "requires_rollout": true,
+    "diff": {
+     "connects_to": {
+      "after": [],
+      "before": null
+     },
+     "id": {
+      "after": "c207-o-a8",
+      "before": null
+     },
+     "labels": {
+      "after": {
+       "c207": "p2",
+       "i": "8"
+      },
+      "before": null
+     },
+     "max_runtime": {
+      "after": null,
+      "before": null
+     },
+     "pod_spec": {
+      "after": {
+       "command": [
+        "sleep",
+        "3608"
+       ],
+       "cpu": 0.13,
+       "env": {
+        "K": "sha256:2c624232cdd2"
+       },
+       "files": "[redacted]",
+       "health": null,
+       "image": "172.31.243.29:5000/live/busybox:stable",
+       "max_cpu": null,
+       "max_memory": null,
+       "memory": 33554432,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "stop_timeout": 30000
+      },
+      "before": null
+     },
+     "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]": {
+      "after": "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+      "before": null
+     },
+     "scale": {
+      "after": 0,
+      "before": null
+     }
+    }
+   },
+   {
+    "action": "create",
+    "kind": "app",
+    "resource_id": "c207-o-a9",
+    "requires_rollout": true,
+    "diff": {
+     "connects_to": {
+      "after": [],
+      "before": null
+     },
+     "id": {
+      "after": "c207-o-a9",
+      "before": null
+     },
+     "labels": {
+      "after": {
+       "c207": "p2",
+       "i": "9"
+      },
+      "before": null
+     },
+     "max_runtime": {
+      "after": null,
+      "before": null
+     },
+     "pod_spec": {
+      "after": {
+       "command": [
+        "sleep",
+        "3609"
+       ],
+       "cpu": 0.14,
+       "env": {
+        "K": "sha256:19581e27de7c"
+       },
+       "files": "[redacted]",
+       "health": null,
+       "image": "172.31.243.29:5000/live/busybox:stable",
+       "max_cpu": null,
+       "max_memory": null,
+       "memory": 33554432,
+       "metrics_port": null,
+       "port": 8080,
+       "requires": {},
+       "stop_timeout": 30000
+      },
+      "before": null
+     },
+     "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]": {
+      "after": "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+      "before": null
+     },
+     "scale": {
+      "after": 0,
+      "before": null
+     }
+    }
+   }
+  ]
+ },
+ "revisions": {
+  "m1": 1,
+  "m2": 1,
+  "m4": 1
+ },
+ "specs": {
+  "c207-o-a0": {
+   "spec": {
+    "id": "c207-o-a0",
+    "image": "172.31.243.29:5000/live/busybox:stable",
+    "command": [
+     "sleep",
+     "3600"
+    ],
+    "env": {
+     "K": "0"
+    },
+    "reserved_cpu": 0.05,
+    "max_cpu": null,
+    "reserved_memory": 33554432,
+    "max_memory": null,
+    "files": {},
+    "stop_timeout": 30000,
+    "labels": {
+     "c207": "p2",
+     "i": "0"
+    },
+    "requires": {},
+    "connects_to": [],
+    "port": 8080,
+    "health": null,
+    "metrics_port": null,
+    "routes": [],
+    "volumes": {},
+    "scale": 0,
+    "max_runtime": null
+   },
+   "version": 1
+  },
+  "c207-o-a1": {
+   "spec": {
+    "id": "c207-o-a1",
+    "image": "172.31.243.29:5000/live/busybox:stable",
+    "command": [
+     "sleep",
+     "3601"
+    ],
+    "env": {
+     "K": "1"
+    },
+    "reserved_cpu": 0.06,
+    "max_cpu": null,
+    "reserved_memory": 33554432,
+    "max_memory": null,
+    "files": {},
+    "stop_timeout": 30000,
+    "labels": {
+     "c207": "p2",
+     "i": "1"
+    },
+    "requires": {},
+    "connects_to": [],
+    "port": 8080,
+    "health": null,
+    "metrics_port": null,
+    "routes": [],
+    "volumes": {},
+    "scale": 0,
+    "max_runtime": null
+   },
+   "version": 1
+  },
+  "c207-o-a2": {
+   "spec": {
+    "id": "c207-o-a2",
+    "image": "172.31.243.29:5000/live/busybox:stable",
+    "command": [
+     "sleep",
+     "3602"
+    ],
+    "env": {
+     "K": "2"
+    },
+    "reserved_cpu": 0.07,
+    "max_cpu": null,
+    "reserved_memory": 33554432,
+    "max_memory": null,
+    "files": {},
+    "stop_timeout": 30000,
+    "labels": {
+     "c207": "p2",
+     "i": "2"
+    },
+    "requires": {},
+    "connects_to": [],
+    "port": 8080,
+    "health": null,
+    "metrics_port": null,
+    "routes": [],
+    "volumes": {},
+    "scale": 0,
+    "max_runtime": null
+   },
+   "version": 1
+  },
+  "c207-o-a3": {
+   "spec": {
+    "id": "c207-o-a3",
+    "image": "172.31.243.29:5000/live/busybox:stable",
+    "command": [
+     "sleep",
+     "3603"
+    ],
+    "env": {
+     "K": "3"
+    },
+    "reserved_cpu": 0.08,
+    "max_cpu": null,
+    "reserved_memory": 33554432,
+    "max_memory": null,
+    "files": {},
+    "stop_timeout": 30000,
+    "labels": {
+     "c207": "p2",
+     "i": "3"
+    },
+    "requires": {},
+    "connects_to": [],
+    "port": 8080,
+    "health": null,
+    "metrics_port": null,
+    "routes": [],
+    "volumes": {},
+    "scale": 0,
+    "max_runtime": null
+   },
+   "version": 1
+  },
+  "c207-o-a4": {
+   "spec": {
+    "id": "c207-o-a4",
+    "image": "172.31.243.29:5000/live/busybox:stable",
+    "command": [
+     "sleep",
+     "3604"
+    ],
+    "env": {
+     "K": "4"
+    },
+    "reserved_cpu": 0.09,
+    "max_cpu": null,
+    "reserved_memory": 33554432,
+    "max_memory": null,
+    "files": {},
+    "stop_timeout": 30000,
+    "labels": {
+     "c207": "p2",
+     "i": "4"
+    },
+    "requires": {},
+    "connects_to": [],
+    "port": 8080,
+    "health": null,
+    "metrics_port": null,
+    "routes": [],
+    "volumes": {},
+    "scale": 0,
+    "max_runtime": null
+   },
+   "version": 1
+  },
+  "c207-o-a5": {
+   "spec": {
+    "id": "c207-o-a5",
+    "image": "172.31.243.29:5000/live/busybox:stable",
+    "command": [
+     "sleep",
+     "3605"
+    ],
+    "env": {
+     "K": "5"
+    },
+    "reserved_cpu": 0.1,
+    "max_cpu": null,
+    "reserved_memory": 33554432,
+    "max_memory": null,
+    "files": {},
+    "stop_timeout": 30000,
+    "labels": {
+     "c207": "p2",
+     "i": "5"
+    },
+    "requires": {},
+    "connects_to": [],
+    "port": 8080,
+    "health": null,
+    "metrics_port": null,
+    "routes": [],
+    "volumes": {},
+    "scale": 0,
+    "max_runtime": null
+   },
+   "version": 1
+  },
+  "c207-o-a6": {
+   "spec": {
+    "id": "c207-o-a6",
+    "image": "172.31.243.29:5000/live/busybox:stable",
+    "command": [
+     "sleep",
+     "3606"
+    ],
+    "env": {
+     "K": "6"
+    },
+    "reserved_cpu": 0.11,
+    "max_cpu": null,
+    "reserved_memory": 33554432,
+    "max_memory": null,
+    "files": {},
+    "stop_timeout": 30000,
+    "labels": {
+     "c207": "p2",
+     "i": "6"
+    },
+    "requires": {},
+    "connects_to": [],
+    "port": 8080,
+    "health": null,
+    "metrics_port": null,
+    "routes": [],
+    "volumes": {},
+    "scale": 0,
+    "max_runtime": null
+   },
+   "version": 1
+  },
+  "c207-o-a7": {
+   "spec": {
+    "id": "c207-o-a7",
+    "image": "172.31.243.29:5000/live/busybox:stable",
+    "command": [
+     "sleep",
+     "3607"
+    ],
+    "env": {
+     "K": "7"
+    },
+    "reserved_cpu": 0.12,
+    "max_cpu": null,
+    "reserved_memory": 33554432,
+    "max_memory": null,
+    "files": {},
+    "stop_timeout": 30000,
+    "labels": {
+     "c207": "p2",
+     "i": "7"
+    },
+    "requires": {},
+    "connects_to": [],
+    "port": 8080,
+    "health": null,
+    "metrics_port": null,
+    "routes": [],
+    "volumes": {},
+    "scale": 0,
+    "max_runtime": null
+   },
+   "version": 1
+  },
+  "c207-o-a8": {
+   "spec": {
+    "id": "c207-o-a8",
+    "image": "172.31.243.29:5000/live/busybox:stable",
+    "command": [
+     "sleep",
+     "3608"
+    ],
+    "env": {
+     "K": "8"
+    },
+    "reserved_cpu": 0.13,
+    "max_cpu": null,
+    "reserved_memory": 33554432,
+    "max_memory": null,
+    "files": {},
+    "stop_timeout": 30000,
+    "labels": {
+     "c207": "p2",
+     "i": "8"
+    },
+    "requires": {},
+    "connects_to": [],
+    "port": 8080,
+    "health": null,
+    "metrics_port": null,
+    "routes": [],
+    "volumes": {},
+    "scale": 0,
+    "max_runtime": null
+   },
+   "version": 1
+  },
+  "c207-o-a9": {
+   "spec": {
+    "id": "c207-o-a9",
+    "image": "172.31.243.29:5000/live/busybox:stable",
+    "command": [
+     "sleep",
+     "3609"
+    ],
+    "env": {
+     "K": "9"
+    },
+    "reserved_cpu": 0.14,
+    "max_cpu": null,
+    "reserved_memory": 33554432,
+    "max_memory": null,
+    "files": {},
+    "stop_timeout": 30000,
+    "labels": {
+     "c207": "p2",
+     "i": "9"
+    },
+    "requires": {},
+    "connects_to": [],
+    "port": 8080,
+    "health": null,
+    "metrics_port": null,
+    "routes": [],
+    "volumes": {},
+    "scale": 0,
+    "max_runtime": null
+   },
+   "version": 1
+  }
+ },
+ "raw": {
+  "c207-o-a0": {
+   "command": [
+    "sleep",
+    "3600"
+   ],
+   "connects_to": [],
+   "env": {
+    "K": "0"
+   },
+   "files": {},
+   "health": null,
+   "id": "c207-o-a0",
+   "image": "172.31.243.29:5000/live/busybox:stable",
+   "labels": {
+    "c207": "p2",
+    "i": "0"
+   },
+   "max_cpu": null,
+   "max_memory": null,
+   "max_runtime": null,
+   "metrics_port": null,
+   "port": 8080,
+   "requires": {},
+   "reserved_cpu": 0.05,
+   "reserved_memory": 33554432,
+   "routes": [],
+   "scale": 0,
+   "stop_timeout": 30000,
+   "version": 1,
+   "volumes": {}
+  },
+  "c207-o-a1": {
+   "command": [
+    "sleep",
+    "3601"
+   ],
+   "connects_to": [],
+   "env": {
+    "K": "1"
+   },
+   "files": {},
+   "health": null,
+   "id": "c207-o-a1",
+   "image": "172.31.243.29:5000/live/busybox:stable",
+   "labels": {
+    "c207": "p2",
+    "i": "1"
+   },
+   "max_cpu": null,
+   "max_memory": null,
+   "max_runtime": null,
+   "metrics_port": null,
+   "port": 8080,
+   "requires": {},
+   "reserved_cpu": 0.06,
+   "reserved_memory": 33554432,
+   "routes": [],
+   "scale": 0,
+   "stop_timeout": 30000,
+   "version": 1,
+   "volumes": {}
+  },
+  "c207-o-a2": {
+   "command": [
+    "sleep",
+    "3602"
+   ],
+   "connects_to": [],
+   "env": {
+    "K": "2"
+   },
+   "files": {},
+   "health": null,
+   "id": "c207-o-a2",
+   "image": "172.31.243.29:5000/live/busybox:stable",
+   "labels": {
+    "c207": "p2",
+    "i": "2"
+   },
+   "max_cpu": null,
+   "max_memory": null,
+   "max_runtime": null,
+   "metrics_port": null,
+   "port": 8080,
+   "requires": {},
+   "reserved_cpu": 0.07,
+   "reserved_memory": 33554432,
+   "routes": [],
+   "scale": 0,
+   "stop_timeout": 30000,
+   "version": 1,
+   "volumes": {}
+  },
+  "c207-o-a3": {
+   "command": [
+    "sleep",
+    "3603"
+   ],
+   "connects_to": [],
+   "env": {
+    "K": "3"
+   },
+   "files": {},
+   "health": null,
+   "id": "c207-o-a3",
+   "image": "172.31.243.29:5000/live/busybox:stable",
+   "labels": {
+    "c207": "p2",
+    "i": "3"
+   },
+   "max_cpu": null,
+   "max_memory": null,
+   "max_runtime": null,
+   "metrics_port": null,
+   "port": 8080,
+   "requires": {},
+   "reserved_cpu": 0.08,
+   "reserved_memory": 33554432,
+   "routes": [],
+   "scale": 0,
+   "stop_timeout": 30000,
+   "version": 1,
+   "volumes": {}
+  },
+  "c207-o-a4": {
+   "command": [
+    "sleep",
+    "3604"
+   ],
+   "connects_to": [],
+   "env": {
+    "K": "4"
+   },
+   "files": {},
+   "health": null,
+   "id": "c207-o-a4",
+   "image": "172.31.243.29:5000/live/busybox:stable",
+   "labels": {
+    "c207": "p2",
+    "i": "4"
+   },
+   "max_cpu": null,
+   "max_memory": null,
+   "max_runtime": null,
+   "metrics_port": null,
+   "port": 8080,
+   "requires": {},
+   "reserved_cpu": 0.09,
+   "reserved_memory": 33554432,
+   "routes": [],
+   "scale": 0,
+   "stop_timeout": 30000,
+   "version": 1,
+   "volumes": {}
+  },
+  "c207-o-a5": {
+   "command": [
+    "sleep",
+    "3605"
+   ],
+   "connects_to": [],
+   "env": {
+    "K": "5"
+   },
+   "files": {},
+   "health": null,
+   "id": "c207-o-a5",
+   "image": "172.31.243.29:5000/live/busybox:stable",
+   "labels": {
+    "c207": "p2",
+    "i": "5"
+   },
+   "max_cpu": null,
+   "max_memory": null,
+   "max_runtime": null,
+   "metrics_port": null,
+   "port": 8080,
+   "requires": {},
+   "reserved_cpu": 0.1,
+   "reserved_memory": 33554432,
+   "routes": [],
+   "scale": 0,
+   "stop_timeout": 30000,
+   "version": 1,
+   "volumes": {}
+  },
+  "c207-o-a6": {
+   "command": [
+    "sleep",
+    "3606"
+   ],
+   "connects_to": [],
+   "env": {
+    "K": "6"
+   },
+   "files": {},
+   "health": null,
+   "id": "c207-o-a6",
+   "image": "172.31.243.29:5000/live/busybox:stable",
+   "labels": {
+    "c207": "p2",
+    "i": "6"
+   },
+   "max_cpu": null,
+   "max_memory": null,
+   "max_runtime": null,
+   "metrics_port": null,
+   "port": 8080,
+   "requires": {},
+   "reserved_cpu": 0.11,
+   "reserved_memory": 33554432,
+   "routes": [],
+   "scale": 0,
+   "stop_timeout": 30000,
+   "version": 1,
+   "volumes": {}
+  },
+  "c207-o-a7": {
+   "command": [
+    "sleep",
+    "3607"
+   ],
+   "connects_to": [],
+   "env": {
+    "K": "7"
+   },
+   "files": {},
+   "health": null,
+   "id": "c207-o-a7",
+   "image": "172.31.243.29:5000/live/busybox:stable",
+   "labels": {
+    "c207": "p2",
+    "i": "7"
+   },
+   "max_cpu": null,
+   "max_memory": null,
+   "max_runtime": null,
+   "metrics_port": null,
+   "port": 8080,
+   "requires": {},
+   "reserved_cpu": 0.12,
+   "reserved_memory": 33554432,
+   "routes": [],
+   "scale": 0,
+   "stop_timeout": 30000,
+   "version": 1,
+   "volumes": {}
+  },
+  "c207-o-a8": {
+   "command": [
+    "sleep",
+    "3608"
+   ],
+   "connects_to": [],
+   "env": {
+    "K": "8"
+   },
+   "files": {},
+   "health": null,
+   "id": "c207-o-a8",
+   "image": "172.31.243.29:5000/live/busybox:stable",
+   "labels": {
+    "c207": "p2",
+    "i": "8"
+   },
+   "max_cpu": null,
+   "max_memory": null,
+   "max_runtime": null,
+   "metrics_port": null,
+   "port": 8080,
+   "requires": {},
+   "reserved_cpu": 0.13,
+   "reserved_memory": 33554432,
+   "routes": [],
+   "scale": 0,
+   "stop_timeout": 30000,
+   "version": 1,
+   "volumes": {}
+  },
+  "c207-o-a9": {
+   "command": [
+    "sleep",
+    "3609"
+   ],
+   "connects_to": [],
+   "env": {
+    "K": "9"
+   },
+   "files": {},
+   "health": null,
+   "id": "c207-o-a9",
+   "image": "172.31.243.29:5000/live/busybox:stable",
+   "labels": {
+    "c207": "p2",
+    "i": "9"
+   },
+   "max_cpu": null,
+   "max_memory": null,
+   "max_runtime": null,
+   "metrics_port": null,
+   "port": 8080,
+   "requires": {},
+   "reserved_cpu": 0.14,
+   "reserved_memory": 33554432,
+   "routes": [],
+   "scale": 0,
+   "stop_timeout": 30000,
+   "version": 1,
+   "volumes": {}
+  }
+ },
+ "uptime_end": "04:13:44 up 1 day,  4:57,  1 user,  load average: 6.97, 5.67, 3.94",
+ "checks": [
+  {
+   "e": "E2.0",
+   "ok": true,
+   "key": 2,
+   "text": "fresh cluster: {'revision': 0, 'apps': 0}"
+  },
+  {
+   "e": "E2.1",
+   "ok": true,
+   "key": 2,
+   "text": "order 2 via m2: kind batch, action created, revision 1, changes 10, revisions at the controllers {'m1': 1, 'm2': 1, 'm4': 1}"
+  }
+ ]
+}

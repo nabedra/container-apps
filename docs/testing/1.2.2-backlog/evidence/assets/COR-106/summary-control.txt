@@ -1,0 +1,18 @@
+seed	B	H	N	types	equal	with_dup	loop/err	bytes_eq(of 50)	pages	requests	CLI	watch	read_s	load_start	load_end
+1	10	510	500	16	140/250	110	15	50	2105	2105	3/5	5/5	4.4	4.02	4.14
+2	510	1010	500	16	130/250	120	10	50	2770	2770	3/5	5/5	19.2	6.94	9.85
+3	1010	1510	500	16	150/250	100	10	50	3030	3030	2/5	5/5	7.1	13.37	10.90
+TOTAL (seeds != 0): {'equal': 420, 'of': 750, 'dup': 330, 'err': 35, 'cli': 8, 'watch': 15, 'pages': 7905, 'req': 7905, 'bytes_eq': 150, 'empty': 42, 'events': 1500, 'seeds': 3}
+rows 12 of 24 pass
+FAIL 1 S3 oracle: one page at limit=1000, ids strictly increasing above B pages 1 items 501 oracle 500 contiguous True
+FAIL 1 S5 250 of 250 sequences equal the oracle 140 of 250; duplicates/at-or-below-cursor in 110; loop or error in 15; 2105 pages, 2105 requests; empty expected 13 of 50; read 4.4s
+FAIL 1 S6 every node equal on all 50 {'m1': 28, 'm2': 28, 'm3': 28, 'm4': 28, 'm5': 28}
+FAIL 1 S7 CLI equals the oracle for 5 combinations 3 of 5; sizes [(348, 344), (1, 1), (44, 44), (28, 27), (1, 1)]; nodes ['m1', 'm2', 'm4', 'm3', 'm5']; next_page_token [None, None, None, None, None]
+FAIL 2 S3 oracle: one page at limit=1000, ids strictly increasing above B pages 1 items 501 oracle 500 contiguous True
+FAIL 2 S5 250 of 250 sequences equal the oracle 130 of 250; duplicates/at-or-below-cursor in 120; loop or error in 10; 2770 pages, 2770 requests; empty expected 14 of 50; read 19.2s
+FAIL 2 S6 every node equal on all 50 {'m1': 26, 'm2': 26, 'm3': 26, 'm4': 26, 'm5': 26}
+FAIL 2 S7 CLI equals the oracle for 5 combinations 3 of 5; sizes [(134, 132), (2, 2), (30, 29), (89, 89), (45, 45)]; nodes ['m1', 'm5', 'm3', 'm4', 'm2']; next_page_token [None, None, None, None, None]
+FAIL 3 S3 oracle: one page at limit=1000, ids strictly increasing above B pages 1 items 501 oracle 500 contiguous True
+FAIL 3 S5 250 of 250 sequences equal the oracle 150 of 250; duplicates/at-or-below-cursor in 100; loop or error in 10; 3030 pages, 3030 requests; empty expected 15 of 50; read 7.1s
+FAIL 3 S6 every node equal on all 50 {'m1': 30, 'm2': 30, 'm3': 30, 'm4': 30, 'm5': 30}
+FAIL 3 S7 CLI equals the oracle for 5 combinations 2 of 5; sizes [(137, 135), (14, 14), (221, 218), (2, 2), (1, 0)]; nodes ['m5', 'm3', 'm1', 'm2', 'm4']; next_page_token [None, None, None, None, None]

@@ -1,0 +1,7 @@
+04:11:51 COR-207 parts 3 and 4; 04:11:51 up 1 day,  4:55,  1 user,  load average: 4.96, 4.90, 3.50
+04:11:52 part 3 done; load 4.96 4.90 3.50
+04:12:07 part 4 baseline: batch of 10 ready 15.19 s after the answer; 04:12:07 up 1 day,  4:55,  1 user,  load average: 4.54, 4.81, 3.49
+04:12:43 part 4 done: T0 15.19 s, T1 16.38 s; load 6.30 5.27 3.70
+04:12:43 ---- summary (passed, failed) per expectation: {"E3.1": [1, 0], "E3.2": [1, 0], "E3.3": [1, 0], "E4.1": [2, 0], "E4.2": [1, 0], "E4.3": [1, 0]}
+04:12:43 failed expectations: []
+04:12:43 exit 0

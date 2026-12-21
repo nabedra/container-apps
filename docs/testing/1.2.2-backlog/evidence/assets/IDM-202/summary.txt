@@ -1,0 +1,48 @@
+runs 120, expectation rows 1082, failed 1
+
+per expectation (held of rows):
+     1 of    1  preflight: 3 voters, quorum
+   120 of  120  pre the state before the write is the same on the 3 controllers
+   120 of  120  R1 the SDK call returned a result
+   119 of  120  R2 the daemon answered the first request, no byte of it reached the client, the client closed, the SDK retried once with the same key and body
+   120 of  120  R3 the commit was seen in the state (entry controller) before the retry was forwarded
+   120 of  120  R4 the retry's body equals the original response apart from the request ID
+   120 of  120  R5 the SDK's result has the same id, revision, action and changes (or run, secret version) as the original response
+   120 of  120  R6 exactly one effect, on each of the 3 controllers, when the commit was seen, after the retry and settled
+   105 of  105  R7 the events of the app (or job) are the same on the 3 controllers
+   120 of  120  R8 one receipt of the key on each controller, with the request's fingerprint
+    15 of   15  R7 the events of the app (or job) are the same on the 3 controllers and show one rollout
+     1 of    1  the leader did not change during the run
+
+per kind and entry (rows held of rows):
+  secret_rotate    m1 45/45  m2 45/45  m4 45/45
+  remove           m1 45/45  m2 45/45  m4 45/45
+  trigger          m1 45/45  m2 45/45  m4 45/45
+  restart          m1 45/45  m2 45/45  m4 45/45
+  rollback         m1 45/45  m2 45/45  m4 45/45
+  deploy_update    m1 45/45  m2 45/45  m4 45/45
+  cluster_deploy3  m1 45/45  m2 45/45  m4 45/45
+  deploy_create    m1 45/45  m2 45/45  m4 44/45
+
+entry controller role (leader of each run): {('m4', 'follower'): 40, ('m1', 'follower'): 40, ('m2', 'leader'): 40}
+leader values seen: ['m2']
+client per-attempt timeout (s), runs per value: {2.0: 16, 2.5: 26, 3.0: 23, 3.5: 30, 4.0: 25}
+
+effects settled seen, per kind (entries m1,m2,m4 order of CONTROLLERS):
+  secret_rotate    {'[1, 1, 1]': 15} at commit: {1: 15}
+  remove           {'[1, 1, 1]': 15} at commit: {1: 15}
+  trigger          {'[1, 1, 1]': 15} at commit: {1: 15}
+  restart          {'[1, 1, 1]': 15} at commit: {1: 15}
+  rollback         {'[1, 1, 1]': 15} at commit: {1: 15}
+  deploy_update    {'[1, 1, 1]': 15} at commit: {1: 15}
+  cluster_deploy3  {'[1, 1, 1]': 15} at commit: {1: 15}
+  deploy_create    {'[1, 1, 1]': 15} at commit: {1: 15}
+
+requests with the key per run: {2: 119, 3: 1}
+retry body JSON-equal to the original apart from request_id: 120 of 120 ; byte-identical: 120
+
+seconds from the first request's arrival to the daemon's answer: min 0.013 median 0.031 max 6.908 (n 120)
+seconds from the first request's arrival to the commit seen in the state: min 0.026 median 0.090 max 6.987 (n 120)
+seconds from the commit seen to the retry forwarded: min 0.001 median 3.488 max 4.530 (n 120)
+retries forwarded before the commit was seen: 0
+restart runs, Docker create events of the app: {2: 15}
