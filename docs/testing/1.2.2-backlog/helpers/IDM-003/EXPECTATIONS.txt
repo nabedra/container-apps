@@ -103,3 +103,8 @@ assets/IDM-003/first-attempt; the second attempt runs seeds 1 to 30 again on a f
 Second harness fault of the counted attempt: the display function of machine IDs read them as decimal, and machine 10 has the
 ID 000000000000000a, so seeds 4 and 5 stopped at once (seed 3 had ended cleanly and the cluster was steady). Repaired
 (hexadecimal), and seeds 4 to 30 run on that cluster, in a second output folder. Seeds 1 to 3 stay as run.
+
+Control seeds, fixed before the control run: seeds 1 to 10 of the 30, as announced above. In the counted product run, 2 of
+those 10 seeds (5 and 9) had a repeat sent while the leaving machine was still a voter (1.0 s and 1.7 s after the first
+call), which is the only moment a repeat of a leave is accepted (see evidence); the control can show a second promotion
+only there.
