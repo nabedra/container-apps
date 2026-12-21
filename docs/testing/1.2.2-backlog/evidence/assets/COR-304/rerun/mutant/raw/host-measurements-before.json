@@ -1,0 +1,78 @@
+{
+ "m1": {
+  "cgroup_files": {
+   "/sys/fs/cgroup/cpu.max": "max 100000",
+   "/sys/fs/cgroup/memory.max": "max",
+   "/sys/fs/cgroup/system.slice/nca.service/cpu.max": "max 100000",
+   "/sys/fs/cgroup/system.slice/nca.service/memory.max": "max"
+  },
+  "cpus_online_count": 16,
+  "daemon_cgroup": "0::/system.slice/nca.service",
+  "daemon_pid": "525",
+  "data_fs_bytes_df": 1081101176832,
+  "data_fs_bytes_stat": 1081101176832,
+  "docker_memory": 0,
+  "docker_memory_swap": 0,
+  "docker_nano_cpus": 0,
+  "memtotal_bytes": 25201336320,
+  "nproc": 16,
+  "uname_m": "x86_64"
+ },
+ "m2": {
+  "cgroup_files": {
+   "/sys/fs/cgroup/cpu.max": "200000 100000",
+   "/sys/fs/cgroup/memory.max": "2147483648",
+   "/sys/fs/cgroup/system.slice/nca.service/cpu.max": "max 100000",
+   "/sys/fs/cgroup/system.slice/nca.service/memory.max": "max"
+  },
+  "cpus_online_count": 16,
+  "daemon_cgroup": "0::/system.slice/nca.service",
+  "daemon_pid": "523",
+  "data_fs_bytes_df": 1081101176832,
+  "data_fs_bytes_stat": 1081101176832,
+  "docker_memory": 2147483648,
+  "docker_memory_swap": 4294967296,
+  "docker_nano_cpus": 2000000000,
+  "memtotal_bytes": 25201336320,
+  "nproc": 16,
+  "uname_m": "x86_64"
+ },
+ "m3": {
+  "cgroup_files": {
+   "/sys/fs/cgroup/cpu.max": "200000 100000",
+   "/sys/fs/cgroup/memory.max": "3221225472",
+   "/sys/fs/cgroup/system.slice/nca.service/cpu.max": "max 100000",
+   "/sys/fs/cgroup/system.slice/nca.service/memory.max": "max"
+  },
+  "cpus_online_count": 16,
+  "daemon_cgroup": "0::/system.slice/nca.service",
+  "daemon_pid": "524",
+  "data_fs_bytes_df": 1081101176832,
+  "data_fs_bytes_stat": 1081101176832,
+  "docker_memory": 3221225472,
+  "docker_memory_swap": 6442450944,
+  "docker_nano_cpus": 2000000000,
+  "memtotal_bytes": 25201336320,
+  "nproc": 16,
+  "uname_m": "x86_64"
+ },
+ "m4": {
+  "cgroup_files": {
+   "/sys/fs/cgroup/cpu.max": "200000 100000",
+   "/sys/fs/cgroup/memory.max": "3221225472",
+   "/sys/fs/cgroup/system.slice/nca.service/cpu.max": "max 100000",
+   "/sys/fs/cgroup/system.slice/nca.service/memory.max": "max"
+  },
+  "cpus_online_count": 16,
+  "daemon_cgroup": "0::/system.slice/nca.service",
+  "daemon_pid": "518",
+  "data_fs_bytes_df": 1081101176832,
+  "data_fs_bytes_stat": 1081101176832,
+  "docker_memory": 3221225472,
+  "docker_memory_swap": 6442450944,
+  "docker_nano_cpus": 2000000000,
+  "memtotal_bytes": 25201336320,
+  "nproc": 16,
+  "uname_m": "x86_64"
+ }
+}

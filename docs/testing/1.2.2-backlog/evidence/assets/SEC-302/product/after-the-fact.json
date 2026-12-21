@@ -1,0 +1,215 @@
+[
+ {
+  "scenario": "A",
+  "n": 1,
+  "how": "release",
+  "machine": "m1",
+  "container": "nca-_crons-sec302-cap.hr-4d38e294f0958039-1-g1",
+  "events": [
+   {
+    "status": "die",
+    "signal": null,
+    "ns": 1797832984100699604
+   }
+  ],
+  "die_ns": 1797832984100699604,
+  "first_kill_ns": null,
+  "first401_minus_die_s": {
+   "m1": 4.992,
+   "m2": 5.84,
+   "m3": 5.581
+  },
+  "first401_minus_first_kill_s": null
+ },
+ {
+  "scenario": "B",
+  "n": 2,
+  "how": "release",
+  "machine": "m1",
+  "container": "nca-_crons-sec302-cap.hr-f7e3bc564d9b2d14-1-g1",
+  "events": [
+   {
+    "status": "die",
+    "signal": null,
+    "ns": 1797833019024224837
+   }
+  ],
+  "die_ns": 1797833019024224837,
+  "first_kill_ns": null,
+  "first401_minus_die_s": {
+   "m1": 3.122,
+   "m2": 3.124,
+   "m3": 3.127
+  },
+  "first401_minus_first_kill_s": null
+ },
+ {
+  "scenario": "B",
+  "n": 3,
+  "how": "release",
+  "machine": "m1",
+  "container": "nca-_crons-sec302-cap.hr-f7e3bc564d9b2d14-2-g2",
+  "events": [
+   {
+    "status": "die",
+    "signal": null,
+    "ns": 1797833036226847216
+   }
+  ],
+  "die_ns": 1797833036226847216,
+  "first_kill_ns": null,
+  "first401_minus_die_s": {
+   "m1": 4.586,
+   "m2": 4.589,
+   "m3": 4.593
+  },
+  "first401_minus_first_kill_s": null
+ },
+ {
+  "scenario": "C",
+  "n": 4,
+  "how": "timeout",
+  "machine": "m1",
+  "container": "nca-_crons-sec302-cap.hr-866e1e25db615105-1-g1",
+  "events": [
+   {
+    "status": "kill",
+    "signal": "15",
+    "ns": 1797833096357633884
+   },
+   {
+    "status": "kill",
+    "signal": "9",
+    "ns": 1797833101380114183
+   },
+   {
+    "status": "die",
+    "signal": null,
+    "ns": 1797833103025182430
+   }
+  ],
+  "die_ns": 1797833103025182430,
+  "first_kill_ns": 1797833096357633884,
+  "first401_minus_die_s": {
+   "m1": -6.718,
+   "m2": -6.716,
+   "m3": -6.714
+  },
+  "first401_minus_first_kill_s": {
+   "m1": -0.051,
+   "m2": -0.048,
+   "m3": -0.046
+  }
+ },
+ {
+  "scenario": "C",
+  "n": 5,
+  "how": "release",
+  "machine": "m1",
+  "container": "nca-_crons-sec302-cap.hr-866e1e25db615105-2-g2",
+  "events": [
+   {
+    "status": "die",
+    "signal": null,
+    "ns": 1797833117437805529
+   }
+  ],
+  "die_ns": 1797833117437805529,
+  "first_kill_ns": null,
+  "first401_minus_die_s": {
+   "m1": 2.467,
+   "m2": 2.47,
+   "m3": 2.474
+  },
+  "first401_minus_first_kill_s": null
+ },
+ {
+  "scenario": "D",
+  "n": 6,
+  "how": "kill",
+  "machine": "m1",
+  "container": "nca-_crons-sec302-cap.hr-5d31b3e1d2b79a28-1-g1",
+  "events": [
+   {
+    "status": "kill",
+    "signal": "9",
+    "ns": 1797833143305418997
+   },
+   {
+    "status": "die",
+    "signal": null,
+    "ns": 1797833143593730516
+   }
+  ],
+  "die_ns": 1797833143593730516,
+  "first_kill_ns": 1797833143305418997,
+  "first401_minus_die_s": {
+   "m1": 1.041,
+   "m2": 1.043,
+   "m3": 1.048
+  },
+  "first401_minus_first_kill_s": {
+   "m1": 1.329,
+   "m2": 1.332,
+   "m3": 1.336
+  }
+ },
+ {
+  "scenario": "D",
+  "n": 7,
+  "how": "release",
+  "machine": "m1",
+  "container": "nca-_crons-sec302-cap.hr-5d31b3e1d2b79a28-2-g2",
+  "events": [
+   {
+    "status": "die",
+    "signal": null,
+    "ns": 1797833162313344605
+   }
+  ],
+  "die_ns": 1797833162313344605,
+  "first_kill_ns": null,
+  "first401_minus_die_s": {
+   "m1": 1.52,
+   "m2": 1.526,
+   "m3": 1.267
+  },
+  "first401_minus_first_kill_s": null
+ },
+ {
+  "scenario": "E",
+  "n": 8,
+  "how": "cancel",
+  "machine": "m1",
+  "container": "nca-_crons-sec302-cap.hr-c103058cbfbe8729-1-g1",
+  "events": [
+   {
+    "status": "kill",
+    "signal": "15",
+    "ns": 1797833190075825896
+   },
+   {
+    "status": "kill",
+    "signal": "9",
+    "ns": 1797833195090967474
+   },
+   {
+    "status": "die",
+    "signal": null,
+    "ns": 1797833195292867694
+   }
+  ],
+  "die_ns": 1797833195292867694,
+  "first_kill_ns": 1797833190075825896,
+  "first401_minus_die_s": {
+   "m1": -5.277,
+   "m2": -5.268,
+   "m3": -5.263
+  },
+  "first401_minus_first_kill_s": {
+   "m1": -0.06,
+   "m2": -0.05,
+   "m3": -0.045
+  }
+ }
+]
