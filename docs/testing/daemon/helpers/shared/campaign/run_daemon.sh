@@ -47,10 +47,10 @@ mkdir -p "$OUT/build"
 if [ "$REBUILD" = 0 ] && "$PY" "$HERE/daemon_campaign.py" plan-status --out "$OUT" --repo "$REPO" 2>/dev/null; then
 	echo "plan: reusing $OUT/plan-daemon.tsv (same commit, binaries unchanged); no cargo call"
 else
-	BUILD_CMD="cd daemon && $CG test --no-run --locked --features integration-faults,legacy-v1 --message-format=json"
+	BUILD_CMD="cd daemon && $CG test --no-run --locked --features integration-faults --message-format=json"
 	echo "build: $BUILD_CMD (may wait for a cargo slot)"
 	"$CG" --version >"$OUT/build/cargo-version.txt" 2>/dev/null || true
-	(cd "$REPO/daemon" && "$CG" test --no-run --locked --features integration-faults,legacy-v1 --message-format=json \
+	(cd "$REPO/daemon" && "$CG" test --no-run --locked --features integration-faults --message-format=json \
 		>"$OUT/build/build.json" 2>"$OUT/build/build.log") || {
 		tail -30 "$OUT/build/build.log" >&2
 		die "the build failed (see $OUT/build/build.log)"
