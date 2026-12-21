@@ -1,8 +1,8 @@
 # Working in this repository
 
 Nabedra Container Apps is the `nca` daemon and CLI (`daemon/`, Rust), the Python SDK (`sdk/python/`) and
-the AWS handler (`aws-handler/`). Plans are in `plans/`. Rubrics, verdicts and evidence are in
-`docs/testing/`.
+the AWS handler (`aws-handler/`). What the owner wants is in `docs/product/`. Plans are in `plans/`.
+Rubrics, verdicts and evidence are in `docs/testing/`.
 
 The first five sections are the owner's standing rules, so no task prompt has to repeat them. A task
 prompt can change one for that task. Nothing else does.
@@ -74,6 +74,17 @@ These come from the runs so far. Change them when they stop being true.
   is what the laptop carries. A timed check waits for a load below 8.
 - Merges, fixes to one component and timed measurements run one at a time.
 - A run left unattended keeps the laptop quiet.
+
+## Product docs
+
+`docs/product/` is the only documentation the owner has to read. Everything else is for agents.
+
+- `USE_CASES.md` belongs to the owner. Show any change to it as before, after and why.
+- A use case is one sentence about what a person wants, without code or internals. A journey is one
+  table that fits on a screen. `ARCHITECTURE.md` is one page.
+- 🟢 needs a PASS in the newest evidence of every record it links. A verdict that changes also changes the
+  mark, in the same PR.
+- Before writing rubrics for a new feature, name the use case it serves, or propose one.
 
 ## Skills
 
