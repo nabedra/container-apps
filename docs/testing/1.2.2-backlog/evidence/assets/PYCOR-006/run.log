@@ -1,0 +1,89 @@
+PYCOR-006 check; python 3.14.4; sdk /home/dev/nca123/t8/sdk/python/src tree sha256 aaf784e811fc4c06c047b43327b4e22705e3259e6f313726efb62fb55e9e310c
+commit 31896781223d1085322484a775062e840ad52e81
+load average at start ['10.99', '14.54', '12.50']; uptime 01:04:14 up 1 day,  1:47,  1 user,  load average: 10.99, 14.54, 12.50
+cluster: 4 machines, voters 3, leader id 0000000000000001; controllers ['m1', 'm2', 'm4'] at ['172.31.241.11', '172.31.241.12', '172.31.241.14']; daemon nca 1.2.2
+corpus: 60 cases (20 valid, 40 invalid); classes of the 40 invalid: {'App': 16, 'Route': 5, 'Volume': 4, 'Autoscale': 4, 'Metric': 2, 'Secret': 1, 'Login': 1, 'Job': 4, 'Webhook': 3}
+== local verdict: from_dict + Cluster.deploy against the scripted endpoint, under the audit hook ==
+twins (the 40 documents without their edit): accepted 40/40
+== daemon: the same documents as raw JSON, POST /v3/deploy ==
+  V01 app     minimal app, scale 0                             via m1: 200 ok  0.149s
+  V02 app     id of 63 characters                              via m2: 200 ok  0.035s
+  V03 app     id of 1 character                                via m4: 200 ok  0.034s
+  V04 app     route, https false                               via m1: 200 ok  0.027s
+  V05 app     two routes, one domain, paths /a and /a/b, https via m2: 200 ok  0.033s
+  V06 app     an ephemeral and a local volume with size 1 GiB  via m4: 200 ok  0.035s
+  V07 app     env names _A1 and a Secret reference, a file     via m1: 200 ok  0.029s
+  V08 app     label key of 63 characters, value of 255         via m2: 200 ok  0.032s
+  V09 app     command, health, metrics_port, stop_timeout      via m4: 200 ok  0.027s
+  V10 app     reserved_cpu 0.001, reserved_memory 6Mi, max abo via m1: 200 ok  0.029s
+  V11 app     connects_to another app                          via m2: 200 ok  0.032s
+  V12 app     Autoscale min 0 with a route                     via m4: 200 ok  0.031s
+  V13 app     Autoscale min 0 with an external total metric, n via m1: 200 ok  0.023s
+  V14 app     worker without a port                            via m2: 200 ok  0.032s
+  V15 job     manual job                                       via m4: 200 ok  0.029s
+  V16 job     cron schedule with a time zone                   via m1: 200 ok  0.025s
+  V17 job     event job                                        via m2: 200 ok  0.029s
+  V18 webhook webhook with a secret reference                  via m4: 200 ok  0.019s
+  V19 app     max_runtime 1h                                   via m1: 200 ok  0.031s
+  V20 app     empty label value, label key with . _ -, route / via m2: 200 ok  0.05s
+  I01 app     id with an upper-case letter                    : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].id
+  I02 app     id of 64 characters                             : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].id
+  I03 app     image with an upper-case repository             : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].image
+  I04 app     image with a space                              : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].image
+  I05 app     command is an empty list                        : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].command
+  I06 app     env name starts with a digit                    : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].env["1X"]
+  I07 app     files path is not absolute                      : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].files["etc/x"]
+  I08 app     reserved_cpu not a multiple of 0.001            : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].reserved_cpu
+  I09 app     max_cpu below reserved_cpu                      : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].max_cpu
+  I10 app     reserved_memory below 6Mi                       : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].reserved_memory
+  I11 app     max_memory below reserved_memory                : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].max_memory
+  I12 app     label key with an upper-case letter             : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].labels["Bad"]
+  I13 app     label value of 256 characters                   : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].labels["k"]
+  I14 app     connects_to names the app itself                : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].connects_to[0]
+  I15 app     port above 65535                                : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].port
+  I16 app     health without a leading slash                  : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].health
+  I17 app     route domain with a scheme                      : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].routes[0].domain
+  I18 app     route domain with a wildcard                    : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].routes[0].domain
+  I19 app     route path with a trailing slash                : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].routes[0].path
+  I20 app     route https is not a bool or internal           : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].routes[0].https
+  I21 app     two routes with one (domain, path)              : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].routes[1]
+  I22 app     volume key with a .. segment                    : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].volumes["/a/../b"]
+  I23 app     volume type not known                           : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].volumes["/data"].type
+  I24 app     local volume without size                       : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].volumes["/cache"].size
+  I25 app     two volumes with one name                       : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].volumes["/data"].name
+  I26 app     scale is negative                               : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].scale
+  I27 app     scale is a bool                                 : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].scale
+  I28 app     Autoscale min above max                         : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].scale.min
+  I29 app     Autoscale min 0 with no route and no external to: m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].scale.min
+  I30 app     cpu metric target 0                             : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].scale.rules[0].target
+  I31 app     custom metric name with a hyphen                : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].scale.rules[0].name
+  I32 app     Secret name that is not a DNS label             : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].env["TOKEN"].secret
+  I33 app     registry password given as a literal            : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].image.credentials.password
+  I34 job     schedule interval below 1m                      : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].schedule
+  I35 job     timezone with an interval schedule              : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].timezone
+  I36 job     timeout is 0                                    : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].timeout
+  I37 job     event pattern with an unknown prefix            : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].on[0]
+  I38 webhook url is not https                                : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].url
+  I39 webhook secret is a plain string                        : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].secret
+  I40 webhook events list is empty                            : m1 400 invalid | m2 400 invalid | m4 400 invalid; path resources[0].events
+== cleanup of the disposable resources ==
+deployed by the daemon and removed: 20; left after cleanup: apps/jobs/webhooks with a corpus id [], secret []
+== judgement ==
+  E5 valid hook: ['V01', 'V02', 'V03', 'V04', 'V05', 'V06', 'V07', 'V08', 'V09', 'V10', 'V11', 'V12', 'V13', 'V14', 'V15', 'V16', 'V17', 'V18', 'V19', 'V20']
+  E3 local path not at the defect: ['I25']
+MET     E1: 40 invalid: rejected locally 40/40; answered invalid by the daemon 40/40 on m1, 40/40 on all 3 controllers (120/120 answers); identical answers on the 3 controllers 40/40; twins accepted locally 40/40
+MET     E2: 20 valid: accepted locally 20/20 (deploy call reached the endpoint with one POST /v3/deploy: 20/20); not answered invalid by the daemon 20/20; answers {'200/None': 20}; removed afterwards, left []
+NOT MET E3: path: local names the defective field 39/40; equals the daemon's path (after 'resources[0].') 40/40; message form '<path>: <reason>' local 40/40, daemon 40/40
+MET     E4: cases where the local verdict differs from the daemon verdict: 0/60 []
+NOT MET E5: audit hook, 40 invalid cases: socket.connect 0, socket.getaddrinfo 0, requests logged by the endpoint 0; 20 valid cases: socket.connect in the deploy window 0 (>= 1 each: 0/20), in from_dict 0
+== E6: the declaration with 5 defects (id, image, port, scale, routes[0].domain) ==
+children: 20 runs, 20 answered; distinct (class, path, message): 1
+   ('ValidationError', 'id', "id: must be a lowercase DNS label: 1-63 characters of a-z, 0-9 and inner '-'")  x20
+children: 19 distinct key orders of the document among the 20 runs
+message of the first child: "id: must be a lowercase DNS label: 1-63 characters of a-z, 0-9 and inner '-'"; names of the other four found in a message: []
+chain (fixed -> next error, over the 20 runs): {'id': [('ValidationError', 'image')], 'image': [('ValidationError', 'port')], 'port': [('ValidationError', 'routes[0].domain')], 'routes[0].domain': [('ValidationError', 'scale')], 'scale': [(None, None)]}
+parent: 120 orders of the 5 keys, distinct (class, path, message): 1 [('ValidationError', 'id', "id: must be a lowercase DNS label: 1-63 characters of a-z, 0-9 and inner '-'")]
+MET     E6: 20 children: ValidationError 20/20, path 'id' 20/20, one (path, message) True, message starts 'id: ' True, other four named none; after fixing id the path is 'image' 20/20; parent 120 key orders -> 1 distinct result; connect/getaddrinfo events 0
+beyond the record: the daemon on the same 5-defect document: 400 invalid path 'resources[0].id'
+load average at end ['10.67', '14.42', '12.47']; 5 s
+expectations not met: ['E3', 'E5']
