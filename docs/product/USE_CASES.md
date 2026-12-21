@@ -29,7 +29,7 @@ I run my own apps on Linux machines I control.
 
 I use NCA to host apps for many customers.
 
-- 🟡 I can link a private cluster to my platform and control it from there. *Works if my platform can reach the cluster. If the cluster accepts no connections from outside, I have to write the link myself.*
+- 🟡 I can link a private cluster to my platform and control it from there. *Works if my platform can reach the cluster. If the cluster accepts no connections from outside, I have to write the link myself. The checks for a built-in link are written, and none has run.* [VLINK-001], [VLINK-002], [VLINK-003], [VLINK-004], [VLINK-005], [VLINK-006], [VLINK-007]
 - 🟢 I decide which apps can reach each other, even when they share a machine. [VNET-001 of 1.2.0][VNET-001]
 - 🟢 I can cap CPU, memory and pod count per customer across all their apps. [VQUO-001]
 - 🟢 I can bill each customer from signed usage reports. A report sent twice has the same ID, so I never charge twice. [VUSE-001], [VUSE-002]
@@ -57,6 +57,13 @@ I use NCA to host apps for many customers.
 [VVOL-001]: ../testing/1.2.0/daemon/evidence/storage/VVOL-001.md
 [REC-027]: ../testing/1.2.2-backlog/evidence/REC-027.md
 [REC-028]: ../testing/1.2.2-backlog/evidence/REC-028.md
+[VLINK-001]: ../testing/1.2.5/daemon/STATUS.md
+[VLINK-002]: ../testing/1.2.5/daemon/STATUS.md
+[VLINK-003]: ../testing/1.2.5/daemon/STATUS.md
+[VLINK-004]: ../testing/1.2.5/daemon/STATUS.md
+[VLINK-005]: ../testing/1.2.5/daemon/STATUS.md
+[VLINK-006]: ../testing/1.2.5/daemon/STATUS.md
+[VLINK-007]: ../testing/1.2.5/daemon/STATUS.md
 [VNET-001]: ../testing/1.2.0/daemon/evidence/networking/VNET-001.md
 [VQUO-001]: ../testing/1.2.3/daemon/evidence/quota/VQUO-001.md
 [VUSE-001]: ../testing/1.2.3/daemon/evidence/usage_webhook/VUSE-001.md
