@@ -12,11 +12,16 @@
 //!
 //! [`stream`] answers `GET /peer/v1/jobs/{app}/{pod}/{n}/logs`: from the container while it
 //! exists, else from the stored file; a follow waits for a container not started yet.
+//!
+//! [`until_attempt_ends`] lets the reconciler see the end of an attempt's container about a
+//! second after it, not at its next pass: the report of that end ends the attempt and
+//! revokes the run's API key.
 
 use super::MachineContext;
+use super::reconciler::AllocKey;
 use crate::types::*;
 use crate::{ContainerRuntime, Error, ErrorCode, Result};
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -28,6 +33,8 @@ pub const JOB_LOG_MAX_FILES: usize = 256;
 const PRUNE_INTERVAL: Duration = Duration::from_secs(30);
 /// Reading a finished container's log may take this long before removal goes on.
 const CAPTURE_TIMEOUT: Duration = Duration::from_secs(10);
+/// How often [`until_attempt_ends`] lists the containers while an attempt runs here.
+const ATTEMPT_END_LOOK: Duration = Duration::from_secs(1);
 
 /// Never persist or forward an API key accidentally printed by a responder.
 /// The metadata and secret are unpadded base64url separated by a period.
@@ -46,6 +53,79 @@ fn redact(mut line: LogLine) -> LogLine {
 /// A job attempt's instance: pod `"<job>.<run>"` (`state::alloc::job_instance`).
 pub fn is_job(instance: &InstanceId) -> bool {
     instance.pod.contains('.')
+}
+
+/// The job attempts the view lists active on this machine whose end it has not seen yet.
+pub fn open_attempts(
+    view: &View,
+    observed: &[ContainerStatus],
+    reported: &BTreeMap<AllocKey, InstanceStatus>,
+) -> BTreeSet<AllocKey> {
+    view.allocations
+        .iter()
+        .filter(|a| a.job.is_some() && a.record.state == AllocationState::Active)
+        .map(AllocKey::of)
+        .filter(|k| unended(k, observed, reported.get(k)))
+        .collect()
+}
+
+/// An attempt's container is up, or none is listed yet after the attempt was reported
+/// starting or running (its start came after the listing).
+fn unended(
+    key: &AllocKey,
+    observed: &[ContainerStatus],
+    reported: Option<&InstanceStatus>,
+) -> bool {
+    let mut containers = observed
+        .iter()
+        .filter(|c| AllocKey::of_container(c).as_ref() == Some(key))
+        .peekable();
+    if containers.peek().is_none() {
+        return matches!(
+            reported,
+            Some(InstanceStatus::Starting | InstanceStatus::Running)
+        );
+    }
+    containers.any(|c| {
+        matches!(
+            c.state,
+            ContainerState::Running | ContainerState::Paused | ContainerState::Restarting
+        )
+    })
+}
+
+/// A container of one of `open` has exited.
+fn ended(open: &BTreeSet<AllocKey>, observed: &[ContainerStatus]) -> bool {
+    observed.iter().any(|c| {
+        c.state == ContainerState::Exited
+            && AllocKey::of_container(c).is_some_and(|k| open.contains(&k))
+    })
+}
+
+/// Returns after `wait`, or sooner once a container of one of `open` ([`open_attempts`]) has
+/// exited: the containers are listed every [`ATTEMPT_END_LOOK`] meanwhile. A failed listing
+/// waits for the next.
+pub async fn until_attempt_ends(
+    runtime: &dyn ContainerRuntime,
+    open: &BTreeSet<AllocKey>,
+    wait: Duration,
+) {
+    let deadline = tokio::time::Instant::now() + wait;
+    loop {
+        let look = tokio::time::Instant::now() + ATTEMPT_END_LOOK;
+        if open.is_empty() || look >= deadline {
+            tokio::time::sleep_until(deadline).await;
+            return;
+        }
+        tokio::time::sleep_until(look).await;
+        if runtime
+            .list()
+            .await
+            .is_ok_and(|observed| ended(open, &observed))
+        {
+            return;
+        }
+    }
 }
 
 fn dir(cfg: &crate::NodeConfig) -> PathBuf {
@@ -327,5 +407,50 @@ mod tests {
         prune(&dir, 0, max_age).unwrap();
         assert!(!old.exists());
         assert!(fresh.exists());
+    }
+
+    #[test]
+    fn an_attempt_is_watched_until_its_container_exits() {
+        let key = AllocKey {
+            instance: InstanceId::new("a", "j.r-1", 1),
+            generation: 1,
+            allocated_at: 7,
+        };
+        let container = |state| ContainerStatus {
+            id: ContainerId("c1".into()),
+            name: "c1".into(),
+            labels: [
+                (labels::ALLOC, key.instance.to_string()),
+                (labels::GENERATION, "1".into()),
+                (labels::ALLOCATED_AT, "7".into()),
+            ]
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v))
+            .collect(),
+            state,
+            exit_code: None,
+            oom_killed: false,
+            started_at: None,
+            ip: None,
+            image_digest: None,
+        };
+        let (running, exited) = (
+            container(ContainerState::Running),
+            container(ContainerState::Exited),
+        );
+        // Started after the listing: watched once reported starting or running.
+        assert!(unended(&key, &[], Some(&InstanceStatus::Running)));
+        assert!(!unended(&key, &[], Some(&InstanceStatus::PullingImage)));
+        assert!(!unended(&key, &[], None));
+        assert!(unended(&key, &[running.clone()], None));
+        assert!(!unended(
+            &key,
+            &[exited.clone()],
+            Some(&InstanceStatus::Running)
+        ));
+        let open = BTreeSet::from([key.clone()]);
+        assert!(!ended(&open, &[running]));
+        assert!(ended(&open, &[exited.clone()]));
+        assert!(!ended(&BTreeSet::new(), &[exited]));
     }
 }
