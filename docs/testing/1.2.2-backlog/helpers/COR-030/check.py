@@ -554,11 +554,14 @@ def main() -> int:
             ths.append(th)
         for th in ths:
             th.join()
-        spans = sorted((RESULTS[i]["call"]["start"], RESULTS[i]["call"]["end"]) for i in wave if "call" in RESULTS[i])
+        # A rollback is in flight from its request until its pods have settled (or 180 s): the call itself takes about 0.05 s.
+        spans = sorted((RESULTS[i]["call"]["start"], RESULTS[i]["call"]["end"] + (RESULTS[i].get("t_pods") or BOUND)) for i in wave if "call" in RESULTS[i])
         inflight = max((sum(1 for a, b in spans if a <= s < b) for s, _ in spans), default=0)
-        info("G", f"wave {w + 1}: {len(spans)} rollback calls, request times span {spans[-1][0] - spans[0][0] if spans else 0:.2f} s, most in flight at once {inflight}")
+        info("G", f"wave {w + 1}: {len(spans)} rollback calls, request times span {spans[-1][0] - spans[0][0] if spans else 0:.2f} s, "
+                  f"answers {[round(RESULTS[i]['call']['end'] - RESULTS[i]['call']['start'], 3) for i in wave if 'call' in RESULTS[i]]} s, "
+                  f"rollouts ended after {[round(RESULTS[i].get('t_pods') or 0, 1) for i in wave]} s, most rollouts in flight at once {inflight}")
         expect("G", "G", len(spans) == len(wave) and inflight >= 2 if len(wave) >= 2 else len(spans) == len(wave),
-               f"the rollbacks of wave {w + 1} overlapped: {len(spans)} of {len(wave)} issued, the most in flight at once {inflight}")
+               f"the rollbacks of wave {w + 1} overlapped: {len(spans)} of {len(wave)} issued, the most rollouts (request until the pods settled) in flight at once {inflight}")
     # final sweep: every B still has its container ids
     sweep_ok = True
     for i in seeds:

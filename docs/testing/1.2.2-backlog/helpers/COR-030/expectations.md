@@ -71,8 +71,9 @@ Per seed (20 seeds), each line judged on its own:
   sha256 written before r2.
 - `B`: reading 8, at the end of the seed.
 
-Once: `G`: the rollbacks of a wave overlapped (the request and answer times of each are logged; the largest number in
-flight at once is reported and must be at least 2 in each wave of 5 that completed); each controller received at least 6
+Once: `G`: the rollbacks of a wave overlapped (the request and answer times of each are logged; a rollback counts as in flight
+from its request until its pods have settled, the call itself taking about 0.05 s; the largest number in flight at
+once is reported and must be at least 2 in each wave of 5 that completed); each controller received at least 6
 rollbacks; the final sweep of the 20 apps B holds; 0 failed lines.
 
 The 180 s is a bound in time as the record states it; the load average is recorded beside each timing (`check.log`).
