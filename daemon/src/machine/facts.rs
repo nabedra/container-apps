@@ -48,6 +48,56 @@ pub fn host_architecture() -> String {
     architecture(std::env::consts::ARCH)
 }
 
+/// An image platform as a machine reports it: `os/architecture`, each part 1 to 32 of
+/// `[a-z0-9_-]`.
+pub fn valid_platform(platform: &str) -> bool {
+    let part = |s: &str| {
+        (1..=32).contains(&s.len())
+            && s.bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
+    };
+    platform
+        .split_once('/')
+        .is_some_and(|(os, arch)| part(os) && part(arch))
+}
+
+/// A pod's image whose own platform (read from the pulled image, `ContainerRuntime::
+/// image_platform`) is not the machine's: no container is created from it. Its message goes to
+/// the voters in the pod's report, and `machine::status::ingest` records the image's platform
+/// from it (`RecordImagePlatform`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlatformMismatch {
+    /// The image's `os/architecture`.
+    pub image: String,
+    /// The machine's `linux/<architecture>`.
+    pub machine: String,
+}
+
+const PLATFORM_MISMATCH_PREFIX: &str = "image platform ";
+const PLATFORM_MISMATCH_INFIX: &str = " is not this machine's ";
+
+impl PlatformMismatch {
+    /// The report message: `image platform linux/arm64 is not this machine's linux/amd64;
+    /// no container was created`.
+    pub fn message(&self) -> String {
+        format!(
+            "{PLATFORM_MISMATCH_PREFIX}{}{PLATFORM_MISMATCH_INFIX}{}; no container was created",
+            self.image, self.machine
+        )
+    }
+
+    /// The image platform a report message names, if it is such a message (as the pod's
+    /// reason, or a run attempt's `start failed: ` one).
+    pub fn parse(message: &str) -> Option<String> {
+        let (image, _) = message
+            .strip_prefix("start failed: ")
+            .unwrap_or(message)
+            .strip_prefix(PLATFORM_MISMATCH_PREFIX)?
+            .split_once(PLATFORM_MISMATCH_INFIX)?;
+        valid_platform(image).then(|| image.to_string())
+    }
+}
+
 /// Cloud instance metadata; every field `None` off a cloud.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Cloud {
