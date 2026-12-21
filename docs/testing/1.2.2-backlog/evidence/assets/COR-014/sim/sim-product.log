@@ -1,0 +1,17 @@
+mode product; commit 73ec2a732f87a85a4fcd7b98fcff2e71a1a25bac; load 14.61 11.52 7.99; 2026-12-21T19:21:41Z
+?? daemon/tests/cor014_labels_sim.rs
+480 |     let mut pass = |a: &mut World, b: &mut World, label: &str, stats: &mut Stats| -> Result<(), String> {
+    Finished `test` profile [optimized] target(s) in 58.00s
+     Running tests/cor014_labels_sim.rs (target/debug/deps/cor014_labels_sim-26c714aaf6c986b2)
+running 1 test
+judged seeds 1..=2000; machines per seed 3 + ((seed - 1) mod 5)
+seeds identical: 2000 of 2000
+Allocate commands compared: 71292
+seeds that placed at least one pod: 2000
+label operations in the labelled world (key writes and deletes): 125567
+placements onto a machine labelled preferred=true: 26611; placements elsewhere while a preferred=true machine was eligible: 33904
+extra (not judged), pods with `requires`: seeds where labelled and unlabelled placements differ: 76 of 100
+test cor014_labels_are_no_input_of_the_scheduler_core ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.80s
+cargo test exit 0
+load 26.47 15.29 9.49
