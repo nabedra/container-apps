@@ -25,7 +25,9 @@
 //! | (a), (e) during the download | old binary, part of `.nca.new` | The old daemon. The cluster still names this machine as the one that moves: it downloads again. |
 //! | (b) after the download, before the swap | old binary, all of `.nca.new`; `pending.json` and a running guard when it stopped late | The old daemon. `pending.json` names another version than its own, so the swap never happened: it removes the file (the guard then ends) and moves again, with the download it has. |
 //! | (c) between the swap and the restart | new binary, `pending.json`, guard running | The new daemon (systemd starts the installed path). It confirms like after an ordinary restart. |
-//! | (d) during the new version's first start | as (c) | The same. The guard's time goes on, so a new daemon that is killed again and again is replaced. |
+//! | (d) during the new version's first start | as (c) | The same: one end is not enough to go back. The guard counts it, and its time goes on. |
+//! | the new daemon's third end before it confirmed (`MAX_ENDS`), whatever ended it: an exit at start, a crash, a `kill -9` by a person or a test | as (c) | The guard goes back at once. The old daemon starts and reports why. |
+//! | the new binary can't be executed at all | as (c) | The same, after the first try. |
 //! | after the new daemon confirmed | new binary, no `pending.json` | The new daemon. It reports its version again until a controller took it. |
 //! | the guard, while it goes back | `rollback.json`, old or new binary | The guard's unit starts again (by systemd, or at boot) and does all of it again: every step can be repeated. |
 //! | the whole machine, after the swap | as (c) | Both units start at boot; the guard counts its time from there. |
@@ -44,12 +46,20 @@ use std::time::{Duration, Instant};
 /// How long the new daemon has to become an active member before the guard puts the previous
 /// binary back, counted from the end of the previous daemon.
 pub const GUARD_TIMEOUT: Duration = Duration::from_secs(2 * 60);
+/// The guard doesn't wait that long for a new daemon that ended this often before it confirmed.
+/// One end is not enough: a daemon killed during its first start comes up at the next.
+const MAX_ENDS: u32 = 3;
+/// systemd's exit status for a program that it could not execute (`EXIT_EXEC`).
+const CANNOT_EXECUTE: i32 = 203;
 /// The guard's own systemd unit: it does not live or die with the daemon's.
 pub const GUARD_UNIT: &str = "nca-update-guard.service";
 pub const GUARD_UNIT_PATH: &str = "/etc/systemd/system/nca-update-guard.service";
 
 /// How often the agent looks again while it waits for something.
 const AGAIN: Duration = Duration::from_secs(1);
+/// How often the guard looks at the daemon's unit: several times within the unit's
+/// `RestartSec`, so that it sees the end of every run.
+const LOOK: Duration = Duration::from_millis(500);
 /// How long the leader that is about to restart tries to hand the lead over first.
 const HAND_OVER: Duration = Duration::from_secs(10);
 /// systemd ends the old daemon after `TimeoutStopSec` (90 s) at the latest.
@@ -205,7 +215,9 @@ struct Unit {
     /// 0: no process now.
     pid: u32,
     active: String,
-    /// `ExecMainCode`: 1 exited, 2 and 3 ended by a signal.
+    /// The latest process, also after its end: `ExecMainPID` and when it started. 0: none yet.
+    run: (u32, u64),
+    /// `ExecMainCode`: 0 still runs, 1 exited, 2 and 3 ended by a signal.
     code: i32,
     status: i32,
 }
@@ -216,13 +228,16 @@ impl Unit {
         let shown = systemctl(&[
             "show",
             crate::install::UNIT_NAME,
-            "--property=MainPID,ActiveState,ExecMainCode,ExecMainStatus",
+            "--property=MainPID,ActiveState,ExecMainPID,ExecMainStartTimestampMonotonic,\
+             ExecMainCode,ExecMainStatus",
         ])
         .unwrap_or_default();
         for (key, value) in shown.lines().filter_map(|l| l.split_once('=')) {
             match key {
                 "MainPID" => unit.pid = value.parse().unwrap_or(0),
                 "ActiveState" => unit.active = value.to_string(),
+                "ExecMainPID" => unit.run.0 = value.parse().unwrap_or(0),
+                "ExecMainStartTimestampMonotonic" => unit.run.1 = value.parse().unwrap_or(0),
                 "ExecMainCode" => unit.code = value.parse().unwrap_or(0),
                 "ExecMainStatus" => unit.status = value.parse().unwrap_or(0),
                 _ => {}
@@ -600,8 +615,8 @@ WantedBy=multi-user.target\n",
 }
 
 /// `nca update-guard`, run from `.nca.previous` by [`GUARD_UNIT`]: waits for the new daemon to
-/// remove `pending.json` and puts the previous binary back when it does not. It needs
-/// nothing from the new binary and nothing from the cluster.
+/// remove `pending.json` and puts the previous binary back when it does not, or as soon as it
+/// is clear that it can't. It needs nothing from the new binary and nothing from the cluster.
 pub fn guard(data_dir: &Path) -> Result<()> {
     let files = Files::new(data_dir);
     let fail = |swap: &Swap, reason: String| {
@@ -640,14 +655,18 @@ pub fn guard(data_dir: &Path) -> Result<()> {
     go_back(&files, &swap).map_err(Error::internal)
 }
 
-/// Waits until the swap is confirmed (`None`) or its time is up (the reason).
+/// Waits until the swap is confirmed (`None`), or the new daemon can't run or its time is up
+/// (the reason).
 fn watch(files: &Files, swap: &Swap) -> Option<String> {
     let mut deadline = Instant::now() + GUARD_TIMEOUT;
-    let mut last = Unit::default();
+    // The new daemon's latest run, and whether its end was counted.
+    let mut run = (0, 0);
+    let mut counted = true;
     let mut ends = 0u32;
-    let mut end = None;
-    loop {
-        std::thread::sleep(Duration::from_secs(1));
+    let unseen = "with a status that was not seen";
+    let mut how = unseen.to_string();
+    let what = loop {
+        std::thread::sleep(LOOK);
         match read::<Swap>(&files.pending()) {
             Some(now) if now.attempt == swap.attempt => {}
             _ => return None,
@@ -658,35 +677,46 @@ fn watch(files: &Files, swap: &Swap) -> Option<String> {
             deadline = Instant::now() + GUARD_TIMEOUT;
             continue;
         }
-        if last.pid != 0 && unit.pid != last.pid {
-            ends += 1;
+        // The end of the old daemon is not one of the new version's.
+        if unit.run.0 != 0 && unit.run.0 != swap.pid {
+            if unit.run != run {
+                if !counted {
+                    // The run before ended between two looks.
+                    ends += 1;
+                    how = unseen.to_string();
+                }
+                (run, counted) = (unit.run, false);
+            }
+            if unit.code != 0 && !counted {
+                ends += 1;
+                counted = true;
+                how = match unit.code {
+                    1 => format!("with status {}", unit.status),
+                    _ => format!("on signal {}", unit.status),
+                };
+                if (unit.code, unit.status) == (1, CANNOT_EXECUTE) {
+                    break "did not start: this machine cannot execute it".to_string();
+                }
+            }
+            if ends >= MAX_ENDS {
+                break format!("did not start: it exited {ends} times, the last time {how}");
+            }
         }
-        if unit.pid == 0 && unit.code != 0 {
-            end = Some((unit.code, unit.status));
-        }
-        last = unit;
         if Instant::now() >= deadline {
-            break;
+            let minutes = GUARD_TIMEOUT.as_secs() / 60;
+            break match (unit.pid, ends) {
+                (0, 0) => format!("did not start within {minutes} minutes"),
+                (0, _) => format!("did not start within {minutes} minutes: it exited {how}"),
+                _ => format!(
+                    "started but was not an active member of the cluster within {minutes} minutes"
+                ),
+            };
         }
-    }
-    let how = match end {
-        Some((1, status)) => format!("it exited with status {status}"),
-        Some((_, signal)) => format!("it was ended by signal {signal}"),
-        None => "it has no running process".into(),
     };
-    let minutes = GUARD_TIMEOUT.as_secs() / 60;
-    Some(if ends > 1 || last.pid == 0 {
-        format!(
-            "nca {} did not start ({how}); nca {} was put back",
-            swap.to, swap.from
-        )
-    } else {
-        format!(
-            "nca {} started but was not an active member of the cluster within {minutes} \
-             minutes; nca {} was put back",
-            swap.to, swap.from
-        )
-    })
+    Some(format!(
+        "nca {} {what}; nca {} was put back",
+        swap.to, swap.from
+    ))
 }
 
 /// Puts the previous binary back and runs it. Every step can be repeated.

@@ -18,7 +18,8 @@ pub const RUN_DIR: &str = "/run/nca";
 
 /// The unit file text (`ExecStart=<binary> daemon`).
 ///
-/// `Restart=always` is the restart of a crashed daemon (and of a crashed joiner, M10).
+/// `Restart=always` is the restart of a crashed daemon (and of a crashed joiner, M10), and
+/// `StartLimitIntervalSec=0` keeps systemd from giving up on it: an update counts on the restarts.
 /// systemd also recreates `/run/nca` (tmpfs) at every start through `RuntimeDirectory`.
 pub fn unit_file(binary: &std::path::Path) -> String {
     format!(
@@ -28,6 +29,7 @@ Description=Nabedra Container Apps daemon\n\
 Documentation=https://github.com/nabedra/container-apps\n\
 Wants=network-online.target docker.service\n\
 After=network-online.target docker.service\n\
+StartLimitIntervalSec=0\n\
 \n\
 [Service]\n\
 Type=simple\n\

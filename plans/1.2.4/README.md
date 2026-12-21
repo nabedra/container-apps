@@ -58,7 +58,7 @@ A daemon installs a release only when all of this holds: the signature verifies 
 2. Machines move one controller at a time: the followers first, the leader last, after it hands the lead to a controller that already runs the new version. Workers follow, a few at a time (at most 1 in 20, at least one).
 3. A machine downloads and checks the binary, puts it beside the old one, swaps it in with a rename and restarts its daemon. Pods are not touched: they already survive a daemon restart.
 4. The next machine starts only when the one before is back: active, on the new version and, for a controller, caught up with the log.
-5. A new binary that doesn't come back within 2 minutes is replaced by the old one on that machine, by a guard that doesn't depend on the new binary working. The machine keeps running the old version, the update stops there, and the status names the machine and the reason. The cluster keeps working with both versions. The next daily check, or `start`, tries again.
+5. A new binary that doesn't come back within 2 minutes is replaced by the old one on that machine, by a guard that doesn't depend on the new binary working; one that keeps exiting is undone sooner. The machine keeps running the old version, the update stops there, and the status names the machine and the reason. The cluster keeps working with both versions. The next daily check, or `start`, tries again.
 6. When every machine runs the new version the target is cleared and only that version is accepted again.
 
 A daemon killed at any point of step 3 comes back as an intact old or new binary, never half of one, and the update goes on.
