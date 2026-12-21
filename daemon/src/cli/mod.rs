@@ -1583,7 +1583,7 @@ pub async fn events(g: &Global, a: EventsArgs) -> Result<()> {
 }
 
 /// v2.md §13: a stream with no data at all (the server sends an empty keepalive line after
-/// 15 s of silence) for this long is a broken connection.
+/// 5 s of silence) for this long is a broken connection.
 const EVENT_SILENCE: Duration = Duration::from_secs(45);
 /// DECISIONS 41 (the SDK watch's budget too): `nca events --follow` gives up after this many
 /// consecutive failed attempts, waiting these delays (plus 0-20 % jitter) before each retry,
