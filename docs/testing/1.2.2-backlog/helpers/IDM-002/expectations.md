@@ -19,7 +19,7 @@ Record: "Join retry keeps one identity and charge". Product: `nca 1.2.2`, daemon
 
 A seed draws: the time to live of the token (10, 11, 12, 13 or 14 s), the controller that issues the invite, the controller of the first request, the 5 members of the retries (each of the 3 occurs), the 4 gaps between requests (0.05 to 0.5 s), the wait after expiry before retry 5 (1.0 to 2.0 s), the `install_id` (a UUID from the seed) and the joiner's advertised address (an address of the cluster's network that no machine holds).
 
-- P0: before the first request, on each of the 3 controllers: no machine row for the `install_id`; the token is `active`, role `join`, `uses_left` 1, `expires_at` within 1.5 s of the issue time plus the time to live; the 3 controllers hold the same number `n0` of machine rows.
+- P0: before the first request, on each of the 3 controllers: no machine row for the `install_id`; the token is `active`, role `join`, `uses_left` 1, `expires_at` within 1.5 s of the time of the invite call plus the time to live (the first version took the time after the confirm, which a slow confirm made too late: see the note); the 3 controllers hold the same number `n0` of machine rows.
 - J1: the relay of the first member saw exactly one request with this `install_id` before any retry, forwarded it, and the controller answered 200 with `machine`, `block` and `cert_pem`; the relay delivered 0 bytes of that answer; the joiner received 0 bytes and its connection ended with an error or with an empty close, no HTTP status (the check demands 0 bytes and no status).
 - J2: after that, within 10 s, the 3 controllers all hold the machine row of the `install_id` (`joined` 0, `token` = this token) and `uses_left` of the token is 0 on all 3.
 - J3: 5 retries were sent with the same body, each answered 200 by the relay of its member; the 5 members, with the first one, include m1, m2 and m4 (3 distinct members among the retries); retries 1 to 4 were sent before `expires_at` and retry 5 after it (at least 1.0 s after; the controller received it after `expires_at`, by the relay's clock); the relay logged 6 requests with this `install_id`, 1 not delivered and 5 delivered.
@@ -34,7 +34,7 @@ A seed draws: the time to live of the token (10, 11, 12, 13 or 14 s), the contro
 - G3: the leader is read at the start and the end (`nca cluster status`) and named; 3 voters and quorum at the start.
 - Any exception of the harness in a seed fails that seed's rows and is reported.
 
-Rows: 6 per seed (P0, J1 to J6) and 3 whole-run rows (G1, G2, G3): 303 rows for seeds 1 to 50.
+Rows: 7 per seed (P0, J1 to J6) and 3 whole-run rows (G1, G2, G3): 353 rows for seeds 1 to 50 (the first version of this file said 303, an error of arithmetic).
 
 ## Negative control
 

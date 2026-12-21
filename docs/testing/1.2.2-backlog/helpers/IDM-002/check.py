@@ -29,6 +29,8 @@ HERE = Path(__file__).resolve().parent
 ap = argparse.ArgumentParser()
 ap.add_argument("--seeds", type=int, default=50)
 ap.add_argument("--seed-list", default=None, help="comma separated seeds instead of 1..N (a harness smoke test)")
+ap.add_argument("--salt", default="", help="only for a rerun of a seed on a cluster that holds its install id already: another "
+                "install id for the same draws")
 ap.add_argument("--out", default=str(HERE.parent.parent / "evidence" / "assets" / "IDM-002"))
 ARGS = ap.parse_args()
 
@@ -136,15 +138,19 @@ def run_seed(seed, relays, issuer):
     rng.shuffle(seq)
     gaps = [rng.uniform(0.05, 0.5) for _ in range(4)]
     late = rng.uniform(1.0, 2.0)
-    install_id = uuid.UUID(int=rng.getrandbits(128), version=4)
+    bits = rng.getrandbits(128)
+    if ARGS.salt:
+        bits = random.Random(f"{seed}/{ARGS.salt}").getrandbits(128)
+    install_id = uuid.UUID(int=bits, version=4)
     adv = f"{live.SUBNET}.{100 + seed % 100}"
     rec = {"seed": seed, "ttl_s": ttl, "issuer": issuer_m, "first": first, "retry_members": seq,
            "gaps": [round(g, 3) for g in gaps], "late_wait": round(late, 3), "install_id": str(install_id), "advertise": adv,
            "uptime_start": uptime(), "errors": []}
     say("SEED", **{k: rec[k] for k in ("seed", "ttl_s", "issuer", "first", "retry_members", "gaps", "late_wait", "install_id")})
     try:
+        t_issue = time.time()  # taken before the invite call: the daemon counts the time to live from its arrival
         value, tok = lib.invite(issuer_m, ttl * 1000)
-        t_issue = time.time()
+        rec["invite_s"] = round(time.time() - t_issue, 3)
         bearer = lib.bearer_of(value)
         tid = tok["id"]
         rec.update(token_id=tid, issued_at=t_issue, expires_at_issue=tok["expires_at"])
@@ -161,7 +167,7 @@ def run_seed(seed, relays, issuer):
         expect(seed, "P0", all(not before[m]["machine"] for m in CONTROLLERS) and len(set(ns.values())) == 1
                and all(before[m]["token"] == tr for m in CONTROLLERS) and tr["state"] == "active" and tr["role"] == "join"
                and tr["uses_left"] == "1" and abs(exp_ms - (t_issue + ttl) * 1000) < 1500,
-               f"n0={n0} token={tr} expires_in_s={ttl}")
+               f"n0={n0} token={tr} expires_in_s={ttl} invite_and_confirm_s={rec['invite_s']}")
         # first request through the relay of `first`, answer dropped
         t_first = time.time()
         r1 = lib.post_join(GW, PORTS[first], bearer, body, cctx)
