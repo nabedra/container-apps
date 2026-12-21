@@ -110,6 +110,7 @@ A record can meet a rule that 1.2 changed and the table above does not list. The
 | COR-304 | "Values are visible through machines.get(), machines.resources() and nca machines get." | The 1.2 SDK has no `machines.resources()`: capacity and allocatable are the `resources` member of the `Machine` that `machines.get()` and `machines.list()` return, and the command is `nca machine get`. | [API v3](../../api/v3.md), `sdk/python/src/nabedra_container_apps/` |
 | SEC-302 | "capacity.needed run (infrastructure): invite worker 200". | A worker invite answers `201 Created`. | [API v2](../../api/v2.md), the invite route |
 | SEC-302 | The scope of a run's key is "read for all other events", with "An app.deployed run (read): list apps 200 and invite worker 403". | Only a job declared with `infrastructure=True` receives `NCA_API_KEY`; a job on any other event runs with no key. Judged as: the run of an ordinary job has no key in its environment, and its calls without one are `401`. | [plans/1.2.0/jobs.md](../../../plans/1.2.0/jobs.md) |
+| COR-103 | "`pod.draining` and `pod.stopped` on scale down" and "`app.stopped` on `apps.stop`", with a scenario that stops an app whose pods run. | The record names no pod event for a stop. A stop takes the pods of the app away as a scale down to zero does, and each pod that goes commits its one `pod.draining` and its one `pod.stopped`: they are expected. On 1.2 a scale down is a deploy and commits `app.updated` as well. | [COR-035](evidence/COR-035.md), [plans/1.2.0/cluster.md](../../../plans/1.2.0/cluster.md) |
 
 ## Order
 
