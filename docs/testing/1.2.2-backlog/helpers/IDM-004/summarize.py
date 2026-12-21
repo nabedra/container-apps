@@ -13,7 +13,7 @@ from pathlib import Path
 d = Path(sys.argv[1])
 cases = [json.loads(l) for l in gzip.open(d / "cases.jsonl.gz", "rt")]
 seeds = [json.loads(l) for l in open(d / "seeds.jsonl")]
-rows = [l.rstrip("\n").split("\t") for l in open(d / "cases.tsv")][1:]
+rows = [l.rstrip("\n").split("\t") for l in gzip.open(d / "cases.tsv.gz", "rt")][1:]
 print("cases", len(cases), "seeds", len(seeds), "expectations", len(rows), "failed expectations", sum(1 for r in rows if r[3] == "0"))
 by = collections.OrderedDict()
 for c in cases:
