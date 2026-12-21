@@ -7,10 +7,10 @@
 
 Environment: LIVE_PREFIX, LIVE_SUBNET_PREFIX, LIVE_CLONE, PYTHONPATH=<clone>/sdk/python/src. Needs sudo for bpftrace.
 
-Part A. A seed N is one app ``idm10-sNN`` of 2 pods, one on m4 and one on m5 (the two machines that are not voters:
-the apps ask for the label ``idm10``, which is put on both first), and ``random.Random(N)`` chooses everything that
-varies: for each of the three phases (ready, failed, stopped) how many times each machine's report is to arrive
-(2, 3 or 4), a pause before each reset, and which machine's container is killed. The answers of the voters are lost
+Part A. A seed N is one app ``idm10-sNN`` of one pod, on m4 for an odd N and on m5 for an even N (the two machines that
+are not voters; the app asks for a label that is put on its machine first). Two seeds run at a time, one on each
+machine. ``random.Random(N)`` chooses what varies: for each of the three phases (ready, failed, stopped) how many
+times the machine's report is to arrive (2, 3 or 4). The answers of the voters are lost
 by packet rules inside the machine's own container (lib.py): once a phase has begun, the answers that the voters give
 on the connections the machine holds at that moment are dropped, so a voter has committed the report when its answer
 does not arrive. The machine gives the call up after its timeout and sends the report again to the next voter, on a
@@ -46,7 +46,7 @@ TIMEOUT_TOTAL = 7.0    # seconds a machine waits for an answer: propose_timeout 
 
 def deadline_for(k):
     """Seconds a driver may take for one phase before it lifts the rules whatever it saw."""
-    return (k + 1) * (TIMEOUT_TOTAL + 1.5) + 12
+    return k * (TIMEOUT_TOTAL + 1.5) + 10
 
 SETTLE = 5             # seconds after a phase before it is read
 LOCK = threading.Lock()
@@ -214,35 +214,36 @@ class StopWatch(threading.Thread):
 
 
 def run_seed(cluster, poller, seed):
+    ms = ["m4" if seed % 2 == 1 else "m5"]   # the lane: odd seeds on m4, even seeds on m5, one pod each
     rng = random.Random(seed)
     app = f"idm10-s{seed:02d}"
-    plan = {"seed": seed, "machines": PODS, "app": app,
-            "k": {ph: {m: rng.choice([2, 3, 4]) for m in PODS} for ph in ("ready", "failed", "stopped")},
-            "delay": {m: round(rng.uniform(0.0, 0.2), 2) for m in PODS},
-            "victim": rng.choice(PODS)}
+    plan = {"seed": seed, "machines": ms, "app": app,
+            "k": {ph: {m: rng.choice([2, 3, 4]) for m in ms} for ph in ("ready", "failed", "stopped")},
+            "delay": {m: round(rng.uniform(0.0, 0.2), 2) for m in ms},
+            "victim": rng.choice(ms)}
     raw = {"plan": plan, "log": [], "phases": {}, "load_start": lib.loadavg(), "leader_start": lib.leader()}
     say(f"seed {seed} k={plan['k']} victim={plan['victim']} delay={plan['delay']}")
     c0 = int(lib.sql_rows("m1", "state.db", "select coalesce(max(seq),0) from event;")[0])
     raw["event_cursor_before"] = c0
     sampler = Sampler(cluster, app)
     log = raw["log"]
-    for m in PODS:
+    for m in ms:
         lib.nft_install(m)
 
     # ---- phase ready: the answers are lost from the first report of the machine on
     t0 = wall()
     raw["phases"]["ready"] = {"t0": t0}
-    decl = App(app, image=lib.IMAGE, command=lib.COMMAND, port=8080, health="/h", scale=2, reserved_cpu=0.1, reserved_memory="32Mi",
-               stop_timeout="2s", requires={LABEL: "1"})
+    decl = App(app, image=lib.IMAGE, command=lib.COMMAND, port=8080, health="/h", scale=1, reserved_cpu=0.1, reserved_memory="32Mi",
+               stop_timeout="2s", requires={LABEL + ms[0]: "1"})
     cluster.deploy(decl)
     sampler.start()
     drivers = [threading.Thread(target=drive, args=(poller, m, app, None, "status", {"Ready"}, plan["k"]["ready"][m], t0, deadline_for(plan["k"]["ready"][m]), plan["delay"][m], log,
-                                                    (lambda m=m: ready_trigger(poller, m, app, t0)))) for m in PODS]
+                                                    (lambda m=m: ready_trigger(poller, m, app, t0)))) for m in ms]
     for d in drivers:
         d.start()
     for d in drivers:
         d.join()
-    live.wait_until(f"{app} pods ready", lambda: all_ready(cluster, app, 2), 60, every=0.5)
+    live.wait_until(f"{app} pods ready", lambda: all_ready(cluster, app, 1), 60, every=0.5)
     raw["phases"]["ready"]["t_pods_ready"] = wall()
     time.sleep(SETTLE)
     raw["phases"]["ready"]["t1"] = wall()
@@ -265,7 +266,7 @@ def run_seed(cluster, poller, seed):
     r = lib.sh("docker", "exec", f"{lib.PREFIX}-{v}", "docker", "kill", cname)
     raw["phases"]["failed"]["kill"] = {"t": wall(), "rc": r.returncode}
     th.join()
-    live.wait_until(f"{app} pods ready again", lambda: all_ready(cluster, app, 2), 60, every=0.5)
+    live.wait_until(f"{app} pods ready again", lambda: all_ready(cluster, app, 1), 60, every=0.5)
     raw["phases"]["failed"]["t_pods_ready"] = wall()
     time.sleep(SETTLE)
     raw["phases"]["failed"]["t1"] = wall()
@@ -276,14 +277,14 @@ def run_seed(cluster, poller, seed):
 
     # ---- phase stopped: the app is removed; the answers are lost once a machine's container no longer runs
     pods_now = raw["phases"]["failed"]["pods"]
-    instances = {m: {instance_of(p[0]) for p in pods_now if p[1] == m[1:].zfill(2)} for m in PODS}
+    instances = {m: {instance_of(p[0]) for p in pods_now if p[1] == m[1:].zfill(2)} for m in ms}
     t0 = wall()
     raw["phases"]["stopped"] = {"t0": t0}
-    watches = {m: StopWatch(m, app) for m in PODS}
+    watches = {m: StopWatch(m, app) for m in ms}
     time.sleep(0.5)
     cluster.apps.remove(app)
     drivers = [threading.Thread(target=drive, args=(poller, m, app, instances[m], "release", None, plan["k"]["stopped"][m], t0, deadline_for(plan["k"]["stopped"][m]), plan["delay"][m], log,
-                                                    (lambda m=m: watches[m].hit.is_set()))) for m in PODS]
+                                                    (lambda m=m: watches[m].hit.is_set()))) for m in ms]
     for d in drivers:
         d.start()
     for d in drivers:
@@ -301,7 +302,7 @@ def run_seed(cluster, poller, seed):
     raw["phases"]["stopped"]["events"] = event_rows(app, c0)
     sampler.stop_flag.set()
     sampler.join(timeout=10)
-    for m in PODS:
+    for m in ms:
         raw.setdefault("dropped_total", {})[m] = lib.nft_counters(m)
         lib.nft_remove(m)
     raw["samples"] = sampler.samples
@@ -318,8 +319,8 @@ def run_seed(cluster, poller, seed):
 
 def label_machines():
     for m in PODS:
-        r = lib.sh("docker", "exec", f"{lib.PREFIX}-m1", "nca", "--json", "machine", "label", mid(m), f"{LABEL}=1")
-        say("label", m, LABEL, "rc", r.returncode)
+        r = lib.sh("docker", "exec", f"{lib.PREFIX}-m1", "nca", "--json", "machine", "label", mid(m), f"{LABEL}{m}=1")
+        say("label", m, LABEL + m, "rc", r.returncode)
         assert r.returncode == 0, r.stderr[:200]
 
 
@@ -342,31 +343,40 @@ def part_a(first, last):
         if a.id.startswith("idm10-") or a.id.startswith("probe"):
             cluster.apps.remove(a.id)
     label_machines()
-    # the two machines that run the pods give up a call to a voter after 2 + 5 s instead of 10 + 5 s
+    # the two machines that run the pods give up a call to a voter after 2 + 5 s instead of 10 + 5 s, and wait 20 s
+    # (instead of 1 s) before they start a container again: a killed pod stays failed long enough to be reported again
     cfg = {}
     for m in PODS:
-        cfg[m] = set_key(m, "propose_timeout", 2)
-        say("propose_timeout", m, json.dumps(cfg[m]))
-        live.wait_until("cluster ok", cluster_ok, 180, every=3)
+        for key, secs in (("propose_timeout", 2), ("start_backoff_min", 20)):
+            cfg[m + "." + key] = set_key(m, key, secs)
+            say(key, m, json.dumps(cfg[m + "." + key]))
+            live.wait_until("cluster ok", cluster_ok, 180, every=3)
     json.dump(cfg, open(os.path.join(OUT, "config-part-a.json"), "w"), indent=1)
     time.sleep(10)
     poller = lib.RaftPoller("m1", "idm10-")
     poller.start()
     traces = start_traces(os.path.join(live.WORK, "nca"))
     json.dump({m: {"t_wall": t.t_wall, "t_mono": t.t_mono} for m, t in traces.items()}, open(os.path.join(OUT, "trace-clocks.json"), "w"))
-    for s in range(first, last + 1):
-        try:
-            run_seed(cluster, poller, s)
-        except Exception as e:  # noqa: BLE001
-            say(f"seed {s} FAILED in the harness: {type(e).__name__}: {e}")
-            with open(os.path.join(OUT, f"seed-{s:02d}.error"), "w") as f:
-                f.write(f"{type(e).__name__}: {e}\n")
-            for m in PODS:
-                lib.nft_remove(m)
+    def lane(seeds):
+        for s in seeds:
             try:
-                cluster.apps.remove(f"idm10-s{s:02d}")
-            except Exception:  # noqa: BLE001
-                pass
+                run_seed(cluster, poller, s)
+            except Exception as e:  # noqa: BLE001
+                say(f"seed {s} FAILED in the harness: {type(e).__name__}: {e}")
+                with open(os.path.join(OUT, f"seed-{s:02d}.error"), "w") as f:
+                    f.write(f"{type(e).__name__}: {e}\n")
+                lib.nft_remove("m4" if s % 2 == 1 else "m5")
+                try:
+                    cluster.apps.remove(f"idm10-s{s:02d}")
+                except Exception:  # noqa: BLE001
+                    pass
+
+    seeds = list(range(first, last + 1))
+    ths = [threading.Thread(target=lane, args=([s for s in seeds if s % 2 == 1],)), threading.Thread(target=lane, args=([s for s in seeds if s % 2 == 0],))]
+    for t in ths:
+        t.start()
+    for t in ths:
+        t.join()
     poller.stop()
     for m, t in traces.items():
         t.stop()
