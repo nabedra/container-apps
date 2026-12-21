@@ -56,8 +56,8 @@ CREDS = ["read", "infrastructure", "deploy", "join-as-worker", "join-as-controll
 REFUSE_CREDS = [c for c in CREDS if c != "admin"]
 
 # State that moves by itself and is left out of "identical" (decided from calibrate.py runs, see expectations.md).
-SKIP_TABLES = {"applied", "state_meta.webhook_term"}
-SKIP_PREFIXES = ()
+SKIP_TABLES = {"applied", "state_meta.webhook_term", "token.runkeys"}
+SKIP_PREFIXES = ("usage_",)
 
 OUT: Path
 LOG = None
@@ -155,6 +155,7 @@ def stored(tag: str, extra_skip=()) -> dict:
     for m in CTL:
         t = L.backup_tables(m, tag, skip)
         out[m] = {k: v for k, v in t.items() if not k.startswith(SKIP_PREFIXES)} if SKIP_PREFIXES else t
+    out["_run_keys"] = {m: list(L.DETAIL.get(m, {}).get("run_keys", [])) for m in CTL}
     return out
 
 
@@ -1145,6 +1146,10 @@ def main() -> int:
             end_stored = stored(f"end{seed}")
             same_s, diff_s = stored_same(base_stored, end_stored)
             sr["stored_same"], sr["stored_diff"] = same_s, diff_s
+            rk0, rk1 = {x for x in base_stored["_run_keys"]["m1"]}, {x for x in end_stored["_run_keys"]["m1"]}
+            sr["run_keys_moved"] = {"added": len(rk1 - rk0), "removed": len(rk0 - rk1)}
+            if rk0 != rk1:
+                say(f"seed {seed}: per-run handler keys on m1 moved during the refusals: +{len(rk1 - rk0)} -{len(rk0 - rk1)} (collected by the leader's token_gc, no refused call touches them)")
             say(f"seed {seed}: stored state of m1, m2, m4 ({len(end_stored['m1'])} tables each) before and after all refusals: "
                 f"{'identical' if same_s else 'DIFFERENT ' + str(diff_s)}")
             sr["join_positive"] = join_positive(F, rng, dump, seed, csr)

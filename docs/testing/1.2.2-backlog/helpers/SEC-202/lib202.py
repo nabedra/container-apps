@@ -160,6 +160,24 @@ def canon(x) -> str:
     return json.dumps(x, sort_keys=True, separators=(",", ":"), default=str)
 
 
+def _ts(v):
+    """A time field of the API as seconds since the epoch (milliseconds, seconds or ISO text); None when there is none."""
+    if v is None or v == "":
+        return None
+    if isinstance(v, (int, float)):
+        return v / 1000.0 if v > 1e11 else float(v)
+    try:
+        import datetime
+        return datetime.datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def _expired(tok: dict, t: float) -> bool:
+    e = _ts(tok.get("expires_at"))
+    return e is not None and e <= t
+
+
 # Fields of a machine that move by themselves (decided from the idle calibration, see expectations.md).
 MACHINE_VOLATILE = ("last_seen", "idle_since", "raft_role")
 
@@ -208,21 +226,44 @@ class Dumper:
             "tokens": by_id(pages(self.conn, self.key, "/v3/tokens")),
             "machines": machines,
             "events": self.events_head(),
+            "_t": time.time(),
         }
 
     @staticmethod
     def same(a: dict, b: dict) -> tuple[bool, list[str]]:
-        diff = [k for k in a if canon(a[k]) != canon(b[k])]
+        """Equal dumps, key by key. A token that has expired by the time of the second dump is allowed to be gone from it: the
+        daemon drops an expired token by itself (a used-up join token of the enrolment lives 15 minutes), no call did it. A
+        difference is named with the ids that were added (+), removed (-) or changed (~), eight characters of each id."""
+        diff = []
+        tb = b.get("_t", 0.0)
+        for k in a:
+            if k.startswith("_") or canon(a[k]) == canon(b[k]):
+                continue
+            if k == "tokens":
+                ids_b = {x.get("id") for x in b[k]}
+                a2 = [x for x in a[k] if x.get("id") in ids_b or not _expired(x, tb + 1.0)]
+                if canon(a2) == canon(b[k]):
+                    continue
+            if isinstance(a[k], list) and a[k] and isinstance(a[k][0], dict):
+                ma = {str(x.get("id") or x.get("name")): canon(x) for x in a[k]}
+                mb = {str(x.get("id") or x.get("name")): canon(x) for x in b[k]}
+                add = [i[:8] for i in mb if i not in ma]
+                rem = [i[:8] for i in ma if i not in mb]
+                chg = [i[:8] for i in ma if i in mb and ma[i] != mb[i]]
+                diff.append(f"{k}(+{','.join(add)} -{','.join(rem)} ~{','.join(chg)})")
+            else:
+                diff.append(k)
         return (not diff, diff)
 
     @staticmethod
     def digest(d: dict) -> str:
-        return hashlib.sha256(canon(d).encode()).hexdigest()[:16]
+        return hashlib.sha256(canon({k: v for k, v in d.items() if not k.startswith("_")}).encode()).hexdigest()[:16]
 
 
 # ---- stored state of a controller (nca cluster backup) --------------------------------------------------------------
 
 WORK = Path(R.WORK)
+DETAIL: dict = {}   # per controller: the per-run handler keys (id prefix, expires_at) seen by the last backup, for the diagnosis
 
 
 def backup_tables(machine: str, tag: str, skip=()) -> dict[str, str]:
@@ -247,6 +288,25 @@ def backup_tables(machine: str, tag: str, skip=()) -> dict[str, str]:
                 for k, v in con.execute("select key, value from state_meta"):
                     if f"state_meta.{k}" not in skip:
                         res[f"state_meta.{k}"] = f"1:{v}"
+                continue
+            if t == "token":  # per-run handler keys are collected by the leader's token_gc every 15 s: a table of their own
+                cols = [c[1] for c in con.execute("pragma table_info(token)")]
+                ri, ei = cols.index("run"), cols.index("expires_at")
+                plain, runs = hashlib.sha256(), hashlib.sha256()
+                npl = nrun = 0
+                ids_run = []
+                for row in con.execute("select * from token order by id"):
+                    if row[ri] is None:
+                        plain.update(repr(row).encode())
+                        npl += 1
+                    else:
+                        runs.update(repr(row).encode())
+                        nrun += 1
+                        ids_run.append((row[0][:8], row[ei]))
+                res["token"] = f"{npl}:{plain.hexdigest()[:12]}"
+                if "token.runkeys" not in skip:
+                    res["token.runkeys"] = f"{nrun}:{runs.hexdigest()[:12]}"
+                DETAIL[machine] = {"run_keys": ids_run}
                 continue
             d = hashlib.sha256()
             n = 0
