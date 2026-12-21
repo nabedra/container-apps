@@ -16,4 +16,5 @@ uptime >"$OUT/uptime-run.txt"
 [ -f "$OUT/state.json" ] || python3 -u "$HERE/driver.py" "$OUT" setup 2>&1 | tee "$OUT/setup.log"
 python3 -u "$HERE/driver.py" "$OUT" trials "$@" 2>&1 | tee "$OUT/run.log"
 uptime >>"$OUT/uptime-run.txt"
-python3 "$HERE/analyse.py" "$OUT" 2>&1 | tee "$OUT/summary.txt"
+# FT205_BASELINE: the result directory whose attached trials give the bounds (the control uses the product run's)
+python3 "$HERE/analyse.py" "$OUT" ${FT205_BASELINE:+--baseline "$FT205_BASELINE"} 2>&1 | tee "$OUT/summary.txt"
