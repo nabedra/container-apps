@@ -1,51 +1,19 @@
-//! Client of the 1.1.0 admin API (`/v2`, `docs/api/v2.md`) for the in-process test clusters of
-//! [`super::cluster`]. Shared by every 1.1.0 integration test; read it once, then use it.
-//!
-//! # Shape
+//! Client of the `/v2` admin API wire format for the in-process test clusters of
+//! [`super::cluster`]. The `/v2` routes answer 410 since 1.2.0; what remains here is the
+//! transport and the response types the `v3` tests build on, plus the helpers other support
+//! modules and the helper scripts under `docs/testing` still name.
 //!
 //! - [`V2`] is a client of ONE node: over its TLS listener with an optional bearer
-//!   ([`V2::tls`]) or over its Unix socket ([`V2::local`], `Principal::Local`, scope admin).
-//!   [`V2::with_bearer`] gives the same endpoint with another credential.
-//! - [`V2::raw`] sends exactly what it is given (no version header, no idempotency key). It
-//!   is what the handshake and gate tests use.
-//! - [`V2::call`] starts a [`Call`]: the same request with `X-NCA-API-Version: 2` and, for
-//!   `POST`/`PUT`/`DELETE`, a fresh `Idempotency-Key`; override with [`Call::key`],
-//!   [`Call::no_key`], [`Call::if_match`], [`Call::version`], [`Call::header`].
-//!   [`V2::get`], [`V2::post`], [`V2::put`], [`V2::delete`] are one-liners over it.
+//!   ([`V2::tls`]) or over its Unix socket ([`V2::local`]). [`V2::with_bearer`] gives the same
+//!   endpoint with another credential.
+//! - [`V2::raw`] sends exactly what it is given (no version header, no idempotency key);
+//!   [`V2::call`] starts a [`Call`] with the version header and, for `POST`/`PUT`/`DELETE`, a
+//!   fresh `Idempotency-Key`.
 //! - Every call answers a [`Resp`]: status, headers, raw bytes and parsed JSON. It never
-//!   panics on an error status; [`Resp::ok`] (panic unless 2xx, return the JSON) and
-//!   [`Resp::expect_error`] (panic unless this status and `code`, return the [`ApiErr`]) are
-//!   the two usual ways to consume it.
-//! - Helpers for the work all testers do (`deploy`, `wait_ready`, `pods`, `events_after`, ...)
-//!   are written against v2.md; at a base commit where an endpoint is still a stub they answer
-//!   `503 unavailable` and say so in the panic message of `ok()`.
-//! - [`app_json`] builds an `App` declaration with defaults, so a test stays one line long.
-//!
-//! # Credentials
-//!
-//! [`admin_credential`] is the credential `nca init` returned: `api_key` (`nca_v1...`) when the
-//! init result has one, else the 1.0.0 `admin_token`. [`V2::create_token`] issues a token of a
-//! scope through `POST /v2/tokens` and confirms it. [`scoped_credential`] is the dependable way
-//! to get a credential of any scope: `/v2/tokens` when it works, else (only while that endpoint
-//! is still a stub) a 1.0.0 token written straight into the replicated state.
-//!
-//! # Cluster addresses
-//!
-//! `Cluster::new(test_id)` keeps address ranges apart per test (127.<test_id>.x.y). Tests of
-//! one file run in parallel, so give each test its own id. Taken so far (add yours here):
-//!
-//! | ids | owner |
-//! |---|---|
-//! | 1-7 | the T1-T7 files |
-//! | 40-43 | `v2_foundation.rs` |
-//! | 44-49 | `v2_auth.rs` (helpers in `support/v2_auth.rs`) |
-//! | 50-59 | `v2_deploy.rs`, `v2_deploy_history.rs`, `v2_deploy_validation.rs` (shared: see `support/v2_deploy.rs`) |
-//!
-//! # Adding helpers
-//!
-//! Each later tester adds its own area helpers in a delimited section at the END of this file
-//! (`// --- <area> ---`, as `impl V2 { ... }` or free functions). Do not edit the shared part
-//! above the sections; if it is wrong or missing something, say so in your report.
+//!   panics on an error status; [`Resp::ok`] and [`Resp::expect_error`] are the two usual ways
+//!   to consume it.
+//! - [`admin_credential`] is the credential `nca init` returned.
+//! - [`app_json`] builds an `App` declaration with defaults.
 
 use super::api::tls;
 use super::cluster::Cluster;
@@ -56,13 +24,11 @@ use hyper_util::rt::TokioIo;
 use serde_json::{Value, json};
 use std::net::SocketAddr;
 use std::path::PathBuf;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite};
 
 /// The request and response header naming the API version (v2.md §2).
 pub const VERSION_HEADER: &str = "X-NCA-API-Version";
-/// The response header naming the cluster (v2.md §2).
-pub const CLUSTER_ID_HEADER: &str = "X-NCA-Cluster-Id";
 /// The idempotency header (v2.md §6).
 pub const KEY_HEADER: &str = "Idempotency-Key";
 
@@ -130,11 +96,6 @@ impl V2 {
         }
     }
 
-    /// Whether this client speaks over the Unix socket.
-    pub fn is_local(&self) -> bool {
-        matches!(self.via, Via::Local(_))
-    }
-
     /// Sends exactly this request: no `X-NCA-API-Version`, no `Idempotency-Key`. `headers`
     /// replace any default of the same name (so `("authorization", "...")` overrides the
     /// bearer). `body` is sent as JSON. `query` values are percent-encoded.
@@ -176,44 +137,6 @@ impl V2 {
             headers: Vec::new(),
             version: Some("2".to_string()),
         }
-    }
-
-    /// `GET path`.
-    pub async fn get(&self, path: &str) -> Resp {
-        self.call("GET", path).send().await
-    }
-    /// `POST path` with a JSON body.
-    pub async fn post(&self, path: &str, body: Value) -> Resp {
-        self.call("POST", path).json(body).send().await
-    }
-    /// `PUT path` with a JSON body.
-    pub async fn put(&self, path: &str, body: Value) -> Resp {
-        self.call("PUT", path).json(body).send().await
-    }
-    /// `DELETE path`.
-    pub async fn delete(&self, path: &str) -> Resp {
-        self.call("DELETE", path).send().await
-    }
-
-    /// Every item of a list endpoint (v2.md §1 pagination), following `next_page_token`.
-    /// Panics (with the answer) on a non-2xx page.
-    pub async fn list_all(&self, path: &str, query: &[(&str, &str)]) -> Vec<Value> {
-        let mut out = Vec::new();
-        let mut token: Option<String> = None;
-        for _ in 0..10_000 {
-            let mut q: Vec<(&str, &str)> = query.to_vec();
-            q.push(("limit", "1000"));
-            if let Some(t) = &token {
-                q.push(("page_token", t));
-            }
-            let page = self.call("GET", path).queries(&q).send().await.ok();
-            out.extend(page["items"].as_array().cloned().unwrap_or_default());
-            match page["next_page_token"].as_str() {
-                Some(t) if !t.is_empty() => token = Some(t.to_string()),
-                _ => return out,
-            }
-        }
-        panic!("GET {path}: more than 10000 pages");
     }
 
     async fn exchange(
@@ -391,39 +314,9 @@ impl Call<'_> {
             .extend(q.iter().map(|(k, v)| (k.to_string(), v.to_string())));
         self
     }
-    /// An explicit `Idempotency-Key` (to test replays).
-    pub fn key(mut self, key: &str) -> Self {
-        self.key = KeyMode::Explicit(key.to_string());
-        self
-    }
-    /// No `Idempotency-Key` at all (the write is accepted and not deduplicated, v2.md §6.1).
-    pub fn no_key(mut self) -> Self {
-        self.key = KeyMode::Off;
-        self
-    }
-    /// `If-Match: <cluster revision>` (the SDK's `expected_revision`, v2.md §1 CAS).
-    pub fn if_match(mut self, revision: u64) -> Self {
-        self.if_match = Some(revision.to_string());
-        self
-    }
-    /// `If-Match` with a literal value (quotes, `W/`, garbage).
-    pub fn if_match_raw(mut self, value: &str) -> Self {
-        self.if_match = Some(value.to_string());
-        self
-    }
-    /// An extra header (replaces a default of the same name).
-    pub fn header(mut self, k: &str, v: &str) -> Self {
-        self.headers.push((k.to_string(), v.to_string()));
-        self
-    }
     /// A different `X-NCA-API-Version` value.
     pub fn version(mut self, v: &str) -> Self {
         self.version = Some(v.to_string());
-        self
-    }
-    /// No `X-NCA-API-Version` header (curl-friendly, v2.md §2).
-    pub fn no_version(mut self) -> Self {
-        self.version = None;
         self
     }
 
@@ -578,33 +471,6 @@ impl Resp {
         e
     }
 
-    /// Asserts the headers every `/v2` answer carries (v2.md §1, §2): `X-NCA-API-Version: 2`,
-    /// a well-formed `X-Request-Id`, and, when `cluster_id` is given, `X-NCA-Cluster-Id`
-    /// equal to it.
-    #[track_caller]
-    pub fn assert_v2_headers(&self, cluster_id: Option<&str>) {
-        assert_eq!(
-            self.header(VERSION_HEADER),
-            Some("2"),
-            "missing or wrong {VERSION_HEADER}: {}",
-            self.summary()
-        );
-        let rid = self.header("x-request-id");
-        assert!(
-            rid.is_some_and(is_request_id),
-            "missing or malformed X-Request-Id ({rid:?}): {}",
-            self.summary()
-        );
-        if let Some(id) = cluster_id {
-            assert_eq!(
-                self.header(CLUSTER_ID_HEADER),
-                Some(id),
-                "missing or wrong {CLUSTER_ID_HEADER}: {}",
-                self.summary()
-            );
-        }
-    }
-
     /// `items` of a list answer.
     pub fn items(&self) -> Vec<Value> {
         self.json["items"].as_array().cloned().unwrap_or_default()
@@ -633,14 +499,6 @@ pub fn is_request_id(s: &str) -> bool {
 
 // ───────────────────────────── credentials ─────────────────────────────
 
-/// A cluster of one initialised node (`Cluster::init(0)`), ready for `/v2` calls.
-pub async fn single_node(test_id: u8) -> Cluster {
-    let mut c = Cluster::new(test_id).await;
-    c.add_node(Default::default()).await;
-    c.init(0).await;
-    c
-}
-
 /// The credential `nca init` returned: `api_key` (`nca_v1...`) when the init result has one,
 /// else the 1.0.0 `admin_token`. Read through serde so this compiles before and after the
 /// credentials package renamed the field.
@@ -657,123 +515,7 @@ pub fn admin_credential(cluster: &Cluster) -> String {
         .to_string()
 }
 
-/// A token as `POST /v2/tokens` issues it (v2.md §9 `Token`).
-#[derive(Clone, Debug)]
-pub struct Issued {
-    pub id: String,
-    pub scope: String,
-    /// The credential: an `nca_v1...` key for `admin`/`read`/`infrastructure`, a join token
-    /// for the join scopes.
-    pub value: String,
-    /// The whole issuance answer (also `bootstrap`, `expires_at`, `uses_left`).
-    pub json: Value,
-}
-
-impl V2 {
-    /// `POST /v2/tokens` with the given body, no confirm (for validation tests).
-    pub async fn create_token_resp(&self, body: Value) -> Resp {
-        self.post("/v2/tokens", body).await
-    }
-
-    /// `POST /v2/tokens/{id}:confirm` (v2.md §11.6).
-    pub async fn confirm_token(&self, id: &str) -> Resp {
-        self.post(&format!("/v2/tokens/{}:confirm", enc(id)), json!({}))
-            .await
-    }
-
-    /// Issues a token of `scope` through `POST /v2/tokens`, then confirms it (v2.md §11.6
-    /// two-step issuance). `expires_in_ms` and `max_uses` are sent as given (`null` when
-    /// `None`). Panics unless both steps succeed. This client must be admin.
-    pub async fn create_token(
-        &self,
-        scope: &str,
-        expires_in_ms: Option<u64>,
-        max_uses: Option<u32>,
-    ) -> Issued {
-        let body = json!({"scope": scope, "expires_in": expires_in_ms, "max_uses": max_uses,
-                          "labels": null});
-        let t = self.create_token_resp(body).await.ok();
-        let id = t["id"].as_str().expect("token id").to_string();
-        let value = t["value"].as_str().expect("token value").to_string();
-        self.confirm_token(&id).await.ok();
-        Issued {
-            id,
-            scope: scope.to_string(),
-            value,
-            json: t,
-        }
-    }
-}
-
-/// A usable credential of `scope` (`admin`, `read`, `infrastructure`, `join-as-worker`,
-/// `join-as-controller`) for node `idx`: `admin` is [`admin_credential`]; others come from
-/// `POST /v2/tokens` + confirm; while that endpoint still answers `503 unavailable` (stub), a
-/// 1.0.0 `admin`, `read` or `join` token is written straight into the replicated state, so a
-/// test can run before the credentials package lands. Once `/v2/tokens` works the fallback is
-/// never reached.
-pub async fn scoped_credential(cluster: &Cluster, idx: usize, scope: &str) -> String {
-    let admin = admin_credential(cluster);
-    if scope == "admin" {
-        return admin;
-    }
-    let v2 = V2::node_tls(cluster, idx, Some(&admin));
-    let r = v2
-        .create_token_resp(json!({"scope": scope, "expires_in": null, "max_uses": null,
-                                  "labels": null}))
-        .await;
-    if r.status == 503 && r.error().is_some_and(|e| e.code == "unavailable") {
-        return mint_pre_v2_token(cluster, idx, scope).await;
-    }
-    let t = r.ok();
-    let id = t["id"].as_str().expect("token id").to_string();
-    v2.confirm_token(&id).await.ok();
-    t["value"].as_str().expect("token value").to_string()
-}
-
-/// Writes a 1.0.0 token row (`put_token` command) through Raft and returns its bearer.
-/// Only for the window before `/v2/tokens` exists; see [`scoped_credential`].
-async fn mint_pre_v2_token(cluster: &Cluster, idx: usize, scope: &str) -> String {
-    let role = match scope {
-        "read" => "read",
-        "join-as-worker" => "join",
-        "join-as-controller" => "join-control-plane",
-        other => panic!("no pre-v2 token role for scope {other:?}: /v2/tokens is not available"),
-    };
-    let t = nabedra_container_apps::auth::generate_token();
-    let command: nabedra_container_apps::types::Command = serde_json::from_value(json!({
-        "type": "put_token",
-        "id": serde_json::to_value(&t.id).expect("token id"),
-        "hash": t.hash,
-        "role": role,
-        "expires_at": null,
-        "uses_left": null,
-    }))
-    .expect("put_token command");
-    let raft = cluster.nodes[idx]
-        .cluster()
-        .raft
-        .as_ref()
-        .expect("node is a voter");
-    raft.propose(command, None)
-        .await
-        .unwrap_or_else(|e| panic!("propose put_token: {e}"))
-        .unwrap_or_else(|e| panic!("apply put_token: {e}"));
-    t.bearer
-}
-
 // ───────────────────────────── App declarations ─────────────────────────────
-
-/// An `App` declaration (v2.md §7.1) with defaults: image `fixture/web:1`, port 8080,
-/// cpu 0.1, memory 128 MiB, `scale` 1, no env, routes, volumes, labels or handlers.
-/// Build with the methods below, pass anywhere an `impl Into<Value>` is taken
-/// (`v2.deploy(app_json("web").scale(2))`), or call [`AppJson::build`].
-pub fn app_json(id: &str) -> AppJson {
-    AppJson(json!({
-        "id": id,
-        "pod_spec": {"image": "fixture/web:1", "port": 8080, "cpu": 0.1, "memory": 134_217_728u64},
-        "scale": 1,
-    }))
-}
 
 /// See [`app_json`].
 #[derive(Clone, Debug)]
@@ -865,116 +607,3 @@ impl From<AppJson> for Value {
         a.0
     }
 }
-
-// ───────────────────────────── shared helpers (v2.md §10, §11) ─────────────────────────────
-
-impl V2 {
-    /// `PUT /v2/apps/{id}`: deploys one app (the `id` is read from the declaration).
-    pub async fn deploy(&self, app: impl Into<Value>) -> Resp {
-        let app: Value = app.into();
-        let id = app["id"]
-            .as_str()
-            .expect("app declaration has an id")
-            .to_string();
-        self.put(&format!("/v2/apps/{}", enc(&id)), app).await
-    }
-
-    /// `POST /v2/apps:deploy`: one batch, one Raft entry.
-    pub async fn deploy_batch(&self, apps: Vec<Value>) -> Resp {
-        self.post("/v2/apps:deploy", json!({ "apps": apps })).await
-    }
-
-    /// `DELETE /v2/apps/{id}`.
-    pub async fn remove_app(&self, id: &str) -> Resp {
-        self.delete(&format!("/v2/apps/{}", enc(id))).await
-    }
-
-    /// `POST /v2/apps/{id}:{verb}` with `{}` (`start`, `stop`, `restart`).
-    pub async fn app_action(&self, id: &str, verb: &str) -> Resp {
-        self.post(&format!("/v2/apps/{}:{verb}", enc(id)), json!({}))
-            .await
-    }
-
-    /// `GET /v2/apps/{id}`.
-    pub async fn get_app(&self, id: &str) -> Resp {
-        self.get(&format!("/v2/apps/{}", enc(id))).await
-    }
-
-    /// Every app of `GET /v2/apps` (panics on a non-2xx page).
-    pub async fn list_apps(&self) -> Vec<Value> {
-        self.list_all("/v2/apps", &[]).await
-    }
-
-    /// `GET /v2/deployments/{id}` (v2.md §10.2).
-    pub async fn deployment_status(&self, deployment_id: &str) -> Resp {
-        self.get(&format!("/v2/deployments/{}", enc(deployment_id)))
-            .await
-    }
-
-    /// Polls the deployment status until `state` is `ready` and returns it. Fails (panics)
-    /// with the last status when `timeout` passes, at once when the state is `failed`,
-    /// `superseded` or `stopped` (use [`V2::deployment_status`] to look at those), and on any
-    /// answer other than 200 or 503 (a 503 is retried: no quorum yet, or a stub).
-    pub async fn wait_ready(&self, deployment_id: &str, timeout: Duration) -> Value {
-        let start = Instant::now();
-        loop {
-            let r = self.deployment_status(deployment_id).await;
-            match (r.status, r.json["state"].as_str()) {
-                (200, Some("ready")) => return r.json,
-                (200, Some(s @ ("failed" | "superseded" | "stopped"))) => {
-                    panic!("deployment {deployment_id} is {s}: {}", r.summary())
-                }
-                (200 | 503, _) => {}
-                _ => panic!("waiting for deployment {deployment_id}: {}", r.summary()),
-            }
-            if start.elapsed() > timeout {
-                panic!(
-                    "deployment {deployment_id} not ready after {timeout:?}; last status: {}",
-                    r.summary()
-                );
-            }
-            tokio::time::sleep(Duration::from_millis(200)).await;
-        }
-    }
-
-    /// `GET /v2/apps/{id}/status` (v2.md §9 `AppStatus`).
-    pub async fn app_status(&self, app_id: &str) -> Resp {
-        self.get(&format!("/v2/apps/{}/status", enc(app_id))).await
-    }
-
-    /// Every pod of `GET /v2/apps/{id}/pods` (panics on a non-2xx page).
-    pub async fn pods(&self, app_id: &str) -> Vec<Value> {
-        self.list_all(&format!("/v2/apps/{}/pods", enc(app_id)), &[])
-            .await
-    }
-
-    /// `GET /v2/cluster/status` (v2.md §9 `ClusterStatus`; `revision` is the cluster revision).
-    pub async fn cluster_status(&self) -> Resp {
-        self.get("/v2/cluster/status").await
-    }
-
-    /// The cluster revision now (panics unless `cluster_status` answers).
-    pub async fn revision(&self) -> u64 {
-        self.cluster_status().await.ok()["revision"]
-            .as_u64()
-            .expect("cluster status has a numeric revision")
-    }
-
-    /// Events with `id > cursor` (page mode, every page), optionally only `types` (exact types
-    /// or `prefix.*`). Ascending `id` (v2.md §12, §13.1). Panics on a non-2xx page.
-    pub async fn events_after(&self, cursor: u64, types: &[&str]) -> Vec<Value> {
-        let cursor = cursor.to_string();
-        let types = types.join(",");
-        let mut q: Vec<(&str, &str)> = vec![("cursor", &cursor)];
-        if !types.is_empty() {
-            q.push(("types", &types));
-        }
-        self.list_all("/v2/events", &q).await
-    }
-}
-
-// ───────────────────────────── per-area helpers ─────────────────────────────
-//
-// Each later tester adds its own area helpers BELOW, in a section opened by
-// `// --- <area> ---` (secrets, crons, volumes, machines, ...), as `impl V2 { ... }` or free
-// functions. Leave everything above as it is.

@@ -81,9 +81,6 @@ impl FakeContainer {
             .get(labels::GENERATION)
             .and_then(|g| g.parse().ok())
     }
-    pub fn op(&self) -> Option<String> {
-        self.spec.labels.get(labels::OP).cloned()
-    }
     pub fn running(&self) -> bool {
         !self.removed && self.state == ContainerState::Running
     }
@@ -256,18 +253,6 @@ impl FakeWorld {
         );
     }
 
-    /// Makes the registry answer `not_found` for `image` (the reference as the runtime receives
-    /// it, normalized: `docker.io/repo/name:tag`) while `missing`, as for a tag or a repository
-    /// that does not exist; `false` makes it resolve again. Nothing is missing by default.
-    pub fn set_image_missing(&self, image: &str, missing: bool) {
-        let mut st = self.st.lock().unwrap();
-        if missing {
-            st.missing_images.insert(image.to_string());
-        } else {
-            st.missing_images.remove(image);
-        }
-    }
-
     /// Every registry access made so far, in order.
     pub fn registry_uses(&self) -> Vec<RegistryUse> {
         self.st.lock().unwrap().registry_log.clone()
@@ -282,14 +267,6 @@ impl FakeWorld {
         st.images
             .retain(|(m, repo, _)| !(*m == machine && repo.contains(repository_substring)));
         before - st.images.len()
-    }
-
-    /// Registry accesses so far whose image contains `image_substring`.
-    pub fn registry_uses_of(&self, image_substring: &str) -> Vec<RegistryUse> {
-        self.registry_uses()
-            .into_iter()
-            .filter(|u| u.image.contains(image_substring))
-            .collect()
     }
 
     pub fn new() -> Arc<FakeWorld> {
@@ -322,42 +299,6 @@ impl FakeWorld {
             platforms.iter().map(|p| p.to_string()).collect(),
         );
     }
-    /// What `pull(image)` resolves to now.
-    pub fn resolve(&self, image: &str) -> String {
-        let st = self.st.lock().unwrap();
-        resolve_locked(&st, image)
-    }
-    pub fn fail_pulls(&self, image_substring: &str, times: u32) {
-        self.st
-            .lock()
-            .unwrap()
-            .pull_failures
-            .insert(image_substring.into(), times);
-    }
-    pub fn fail_starts(&self, image_substring: &str, times: u32) {
-        self.st
-            .lock()
-            .unwrap()
-            .start_failures
-            .insert(image_substring.into(), times);
-    }
-    pub fn clear_failures(&self) {
-        let mut st = self.st.lock().unwrap();
-        st.pull_failures.clear();
-        st.start_failures.clear();
-    }
-    /// Exit code of every exec in containers of `alloc` (an `app/pod/n` label).
-    pub fn set_exec_exit(&self, alloc: &str, code: i64) {
-        self.st.lock().unwrap().exec_exit.insert(alloc.into(), code);
-    }
-    /// Exit code of an exec of exactly `cmd` in any container (health checks, hooks).
-    pub fn set_cmd_exit(&self, cmd: &[&str], code: i64) {
-        self.st
-            .lock()
-            .unwrap()
-            .exec_cmd_exit
-            .insert(cmd.join(" "), code);
-    }
     /// Health probes of containers whose image or `nca.alloc` label contains `pattern`
     /// answer `health` from now on (the latest matching setting wins; default healthy).
     pub fn set_health(&self, pattern: &str, health: FakeHealth) {
@@ -375,17 +316,6 @@ impl FakeWorld {
             },
         );
     }
-    /// The `/metrics` endpoint (`ContainerRuntime::scrape_metrics`) of running containers whose
-    /// image or `nca.alloc` label contains `pattern` serves `text` (Prometheus text format)
-    /// from now on; `None` removes it (the latest matching setting wins; default: no endpoint,
-    /// the scrape gets no answer).
-    pub fn set_metrics(&self, pattern: &str, text: Option<&str>) {
-        let mut st = self.st.lock().unwrap();
-        st.metrics.retain(|(p, _)| p != pattern);
-        if let Some(text) = text {
-            st.metrics.push((pattern.into(), text.into()));
-        }
-    }
     pub fn set_cpu(&self, alloc: &str, milli: u64) {
         self.st.lock().unwrap().cpu.insert(alloc.into(), milli);
     }
@@ -399,16 +329,6 @@ impl FakeWorld {
     /// Memory bytes `stats` reports for every container without its own `set_memory`.
     pub fn set_memory_default(&self, bytes: u64) {
         self.st.lock().unwrap().mem_default = Some(bytes);
-    }
-    /// While `failing`, `stats` of containers whose `nca.alloc` label contains `pattern`
-    /// answers an error, so the machine reports no usage sample for them (pods that do not
-    /// report). `false` ends it.
-    pub fn set_stats_failing(&self, pattern: &str, failing: bool) {
-        let mut st = self.st.lock().unwrap();
-        st.stats_failing.retain(|p| p != pattern);
-        if failing {
-            st.stats_failing.push(pattern.into());
-        }
     }
     /// `stop` of a container whose image or `nca.alloc` label contains `pattern` takes `delay`
     /// before the container is gone (it stays `Running` meanwhile), as when its process traps
@@ -427,24 +347,11 @@ impl FakeWorld {
             .exits
             .insert(image_substring.into(), (code, after));
     }
-    /// Holds the next start whose container name contains `pattern`.
-    pub fn hold_start(&self, pattern: &str) -> Arc<CallHold> {
-        let hold = Self::new_hold(pattern);
-        self.st.lock().unwrap().start_holds.push(hold.clone());
-        hold
-    }
 
     /// Holds the response after creating the next matching container.
     pub fn hold_create(&self, pattern: &str) -> Arc<CallHold> {
         let hold = Self::new_hold(pattern);
         self.st.lock().unwrap().create_holds.push(hold.clone());
-        hold
-    }
-
-    /// Holds the next stats response for a matching container.
-    pub fn hold_stats(&self, pattern: &str) -> Arc<CallHold> {
-        let hold = Self::new_hold(pattern);
-        self.st.lock().unwrap().stats_holds.push(hold.clone());
         hold
     }
 
@@ -454,22 +361,6 @@ impl FakeWorld {
             reached: Arc::new(Notify::new()),
             release: Arc::new(Notify::new()),
         })
-    }
-    /// The runtime of container `id` recorded one more line written to `stream` at `timestamp`
-    /// (Unix ms). From the first such line on, `logs` of that container serves only the lines
-    /// appended this way (filtered by stream and tail like Docker does), not the default line.
-    pub fn append_log(&self, id: &str, stream: LogSource, timestamp: Millis, message: &str) {
-        self.st
-            .lock()
-            .unwrap()
-            .container_logs
-            .entry(id.to_string())
-            .or_default()
-            .push(LogLine {
-                timestamp,
-                stream,
-                message: message.to_string(),
-            });
     }
     /// The container of `alloc` on any machine dies (exit 137), as if the process crashed.
     pub fn crash(&self, alloc: &str) -> usize {
@@ -497,26 +388,6 @@ impl FakeWorld {
             }
         }
         n
-    }
-    /// The machine loses power: every container on it stops (they stay, exited, and are
-    /// not restarted: restart policy `no`).
-    pub fn power_off(&self, machine: usize) {
-        let mut st = self.st.lock().unwrap();
-        for c in st.containers.values_mut() {
-            if c.machine == machine && c.running() {
-                c.state = ContainerState::Exited;
-                c.exit_code = Some(137);
-            }
-        }
-    }
-    /// Every runtime call on `machine` fails while down (Docker unreachable).
-    pub fn set_down(&self, machine: usize, down: bool) {
-        let mut st = self.st.lock().unwrap();
-        if down {
-            st.down.insert(machine);
-        } else {
-            st.down.remove(&machine);
-        }
     }
 
     // ── observations ──
@@ -555,28 +426,12 @@ impl FakeWorld {
             .filter(|c| c.running())
             .collect()
     }
-    pub fn running_on(&self, machine: usize) -> Vec<FakeContainer> {
-        self.running()
-            .into_iter()
-            .filter(|c| c.machine == machine)
-            .collect()
-    }
     /// Running containers whose `nca.alloc` label starts with `prefix` (`"app/pod/"`).
     pub fn running_of(&self, prefix: &str) -> Vec<FakeContainer> {
         self.running()
             .into_iter()
             .filter(|c| c.alloc().is_some_and(|a| a.starts_with(prefix)))
             .collect()
-    }
-    /// Highest simultaneous running count ever seen for `alloc`, across all machines.
-    pub fn max_running(&self, alloc: &str) -> usize {
-        self.st
-            .lock()
-            .unwrap()
-            .max_running
-            .get(alloc)
-            .copied()
-            .unwrap_or(0)
     }
 
     /// Highest simultaneous running count ever seen for containers whose image reference
@@ -1082,12 +937,6 @@ impl FakeNet {
     pub fn new() -> Arc<FakeNet> {
         Arc::new(FakeNet::default())
     }
-    pub fn last_peers(&self) -> Option<(Ipv4Net, Vec<PeerRoute>)> {
-        self.ensures.lock().unwrap().last().cloned()
-    }
-    pub fn last_policy(&self) -> Option<PolicySet> {
-        self.policies.lock().unwrap().last().cloned()
-    }
 }
 
 #[async_trait]
@@ -1116,18 +965,6 @@ impl FakeProxy {
     }
     pub fn last_routes(&self) -> Vec<ResolvedRoute> {
         self.loads
-            .lock()
-            .unwrap()
-            .last()
-            .cloned()
-            .unwrap_or_default()
-    }
-    pub fn route(&self, name: &str) -> Option<ResolvedRoute> {
-        self.last_routes().into_iter().find(|r| r.name == name)
-    }
-    /// The stored certificates given with the last load.
-    pub fn last_certificates(&self) -> Vec<nabedra_container_apps::proxy::LoadedCertificate> {
-        self.certificate_loads
             .lock()
             .unwrap()
             .last()
