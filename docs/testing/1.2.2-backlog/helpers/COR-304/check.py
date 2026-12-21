@@ -25,8 +25,16 @@ EXPECTATIONS (fixed before the first run; "within 1 MiB" is 1,048,576 bytes; CPU
       capacity), within 1 MiB. allocatable == capacity - reservation, per part, from the REPORTED capacity.
   M3  m3: allocatable == capacity minus exactly 0.5 cores, 1 GiB (1,073,741,824) and 5 GiB (5,368,709,120): exact.
   M4  m4: cpu 0.25 and disk (10 %, within 1 MiB) as default, memory == capacity - 1 GiB exactly.
-  R   Restart of m2's daemon after `docker update --cpus 1 --memory 1g --memory-swap 2g` on its container: capacity cpu == 1.0 and
-      memory == 1 GiB (1,073,741,824) read through m1's API within 30 s of the restart command, allocatable follows A.
+  R   (second attempt, on the release with #500: 5 restarts in place of 1.) Restart of m2's daemon 5 times, in this order,
+      each after `docker update --cpus C --memory M --memory-swap 2M` on its container: (1.5 cpus, 1536m), (1, 1g),
+      (2, 2g), (1.5, 1536m), (1, 1g) -- each limit differs from the one before, so the old value is never the new one.
+      For each restart: the new capacity (cpu == C, memory == M exactly) is read on EACH OTHER controller (m1 and m4,
+      each through its own API, polled every 0.5 s by its own thread) within 30 s of the restart command (timed from
+      just before `systemctl restart nca` is started); allocatable follows A at the first sample showing the new value.
+      All 5 x 2 timings are expected <= 30 s. Before each counted restart: wait until the 1-minute load average is
+      below 8 (checked every 30 s, at most 30 min, then run anyway and say so); `uptime` before the limit change and
+      after the last controller saw the value, and the load beside each timing. A restart that misses the bound is
+      reported as it is and not repeated.
   S   cluster.resources() (SDK, through each of the three controllers) == the sums over the 4 machines of capacity and
       allocatable, exactly (decimal equality of the wire values, and equal integers in millicores and bytes), before and
       after the restart. The three controllers run no handlers (nothing declared): their allocatable is capacity minus
@@ -286,6 +294,111 @@ def judge_sums(tag, res, expect_m2=None):
     check(f"{tag}.S.count", "the cluster counts 4 machines", cs["machine_count"] == 4, f"machine_count {cs['machine_count']}, leader {cs['leader_id']}")
 
 
+RESTARTS = [(1.5, "1536m", 1536 * MIB), (1, "1g", 1 * GIB), (2, "2g", 2 * GIB), (1.5, "1536m", 1536 * MIB), (1, "1g", 1 * GIB)]
+LOAD_GATE = 8.0
+GATE_EVERY_S = 30
+GATE_MAX_S = 1800
+
+
+def load1():
+    return float(open("/proc/loadavg").read().split()[0])
+
+
+def wait_quiet(label):
+    """Wait until the 1-minute load average is below LOAD_GATE; check every 30 s for up to 30 min, then go on."""
+    t = time.monotonic()
+    while True:
+        l1 = load1()
+        if l1 < LOAD_GATE:
+            say(f"load gate {label}: load1 {l1} < {LOAD_GATE} after {time.monotonic() - t:.0f} s")
+            return {"gate": "open", "load1": l1, "waited_s": round(time.monotonic() - t)}
+        if time.monotonic() - t >= GATE_MAX_S:
+            say(f"load gate {label}: load1 {l1} still >= {LOAD_GATE} after {GATE_MAX_S} s, running anyway")
+            return {"gate": "timeout", "load1": l1, "waited_s": round(time.monotonic() - t)}
+        time.sleep(GATE_EVERY_S)
+
+
+def poll_controller(via, client, cpus_milli, mem_b, t0, stop, out, deadline_s=90.0):
+    """Every 0.5 s read m2 through `via` until its capacity is the new value (or `stop`/deadline)."""
+    samples = []
+    seen = None
+    first = None
+    nxt = time.monotonic()
+    while not stop.is_set():
+        t = time.monotonic() - t0
+        if t > deadline_s:
+            break
+        try:
+            w = machine_wire(client.machines.get(mid("m2")))
+            capq, alq = q_milli(w["capacity"]), q_milli(w["allocatable"])
+            samples.append({"t": round(t, 2), "cpu_milli": capq["cpu_milli"], "memory": capq["memory"], "state": w["state"]})
+            if capq["cpu_milli"] == cpus_milli and capq["memory"] == mem_b:
+                seen = round(t, 2)
+                first = {"capacity": capq, "allocatable": alq, "t": seen}
+                break
+        except Exception as e:  # noqa: BLE001
+            samples.append({"t": round(t, 2), "error": str(e)[:100]})
+        nxt += 0.5
+        time.sleep(max(0.0, nxt - time.monotonic()))
+    out[via] = {"seen_s": seen, "first_new": first, "n_samples": len(samples), "samples": samples}
+
+
+def restart_once(n, cpus, mem_s, mem_b, clients):
+    import threading
+    cpus_milli = int(round(cpus * 1000))
+    others = ["m1", "m4"]
+    gate = wait_quiet(f"restart {n}")
+    ctr2 = live.container("m2")
+    u0 = uptime()
+    # baseline: both controllers show the value of the former limit before the change
+    base = {v: q_milli(machine_wire(clients[v].machines.get(mid("m2")))["capacity"]) for v in others}
+    sh("docker", "update", "--cpus", str(cpus), "--memory", mem_s, "--memory-swap", f"{2 * mem_b // MIB}m", ctr2)
+    insp = json.loads(sh("docker", "inspect", ctr2))[0]["HostConfig"]
+    say(f"restart {n}: m2 container limits now nano_cpus {insp['NanoCpus']} memory {insp['Memory']}; baseline {base}; uptime {u0}")
+    stop = threading.Event()
+    out = {}
+    t0_wall = time.time()
+    t0 = time.monotonic()
+    threads = [threading.Thread(target=poll_controller, args=(v, clients[v], cpus_milli, mem_b, t0, stop, out)) for v in others]
+    for th in threads:
+        th.start()
+    live.mx("m2", "systemctl", "restart", "nca", timeout=120)
+    t_restarted = time.monotonic() - t0
+    say(f"restart {n}: systemctl restart nca returned after {t_restarted:.2f} s")
+    for th in threads:
+        th.join(timeout=120)
+    u1 = uptime()
+    l_end = load1()
+    for v in others:
+        r = out.get(v, {})
+        seen = r.get("seen_s")
+        check(f"restart{n}.R.{v}", f"restart {n} (cpus {cpus}, memory {mem_s}): m2's new capacity (cpu {cpus}, memory {mem_b}) is reported through {v} within {RESTART_BOUND_S:.0f} s of the restart command",
+              seen is not None and seen <= RESTART_BOUND_S,
+              f"seen after {seen} s; {r.get('n_samples')} samples; load1 at start {gate['load1']} (gate {gate['gate']}, waited {gate['waited_s']} s), at end {l_end}")
+        fn = r.get("first_new")
+        if fn:
+            cap, al = fn["capacity"], fn["allocatable"]
+            d = default_reserve(cap)
+            got = {k: cap[k] - al[k] for k in ("cpu_milli", "memory", "disk")}
+            check(f"restart{n}.A.{v}", f"restart {n}: at the first sample with the new capacity through {v}, m2's allocatable is capacity minus the default reservation",
+                  got["cpu_milli"] == d["cpu_milli"] and abs(got["memory"] - d["memory"]) <= MIB and abs(got["disk"] - d["disk"]) <= MIB,
+                  f"reserved cpu {got['cpu_milli']} m (expected {d['cpu_milli']}), memory {got['memory']} (expected {d['memory']}), disk {got['disk']} (expected {d['disk']})")
+    # settle: m2 active again, then 5 s
+    dl = time.monotonic() + 60
+    while time.monotonic() < dl:
+        try:
+            if all(m.state == "active" for m in clients["m1"].machines.list()):
+                break
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(2)
+    time.sleep(5)
+    hf = host_figures("m2")
+    return {"n": n, "cpus": cpus, "memory": mem_s, "gate": gate, "uptime_before": u0, "uptime_after_seen": u1, "load1_end": l_end,
+            "restart_command_started_epoch": t0_wall, "restart_returned_s": round(t_restarted, 2), "baseline": base,
+            "controllers": out, "m2_cgroup_files": hf["cgroup_files"], "m2_daemon_cgroup": hf["daemon_cgroup"]}
+
+
 def main():
     say("COR-304 start; uptime:", uptime())
     clients = sdk_clients()
@@ -320,34 +433,11 @@ def main():
     judge_sums("before", res)
     say("uptime after the first part:", uptime())
 
-    # ---- restart of m2's daemon with a smaller cgroup limit
-    ctr2 = live.container("m2")
-    sh("docker", "update", "--cpus", "1", "--memory", "1g", "--memory-swap", "2g", ctr2)
-    insp = json.loads(sh("docker", "inspect", ctr2))[0]["HostConfig"]
-    say("m2 container limits now: nano_cpus", insp["NanoCpus"], "memory", insp["Memory"], "uptime", uptime())
-    t0_wall = time.time()
-    t0 = time.monotonic()
-    live.mx("m2", "systemctl", "restart", "nca", timeout=120)
-    t_restarted = time.monotonic() - t0
-    say(f"systemctl restart nca returned after {t_restarted:.2f} s")
-    samples = []
-    seen = None
-    deadline = t0 + 90
-    while time.monotonic() < deadline:
-        t = time.monotonic() - t0
-        try:
-            w = machine_wire(clients["m1"].machines.get(mid("m2")))
-            capq = q_milli(w["capacity"])
-            samples.append({"t": round(t, 2), "cpu_milli": capq["cpu_milli"], "memory": capq["memory"], "state": w["state"]})
-            if capq["cpu_milli"] == 1000 and capq["memory"] == 1 * GIB:
-                seen = t
-                break
-        except Exception as e:  # noqa: BLE001
-            samples.append({"t": round(t, 2), "error": str(e)[:100]})
-        time.sleep(0.5)
-    dump("restart-samples.json", {"restart_command_started_epoch": t0_wall, "samples": samples, "uptime_after": uptime()})
-    check("restart.R", f"m2's new capacity (cpu 1.0, memory 1 GiB) is reported through m1 within {RESTART_BOUND_S:.0f} s of the restart",
-          seen is not None and seen <= RESTART_BOUND_S, f"seen after {seen if seen is None else round(seen, 2)} s (first sample of the new value); {len(samples)} samples; uptime {uptime()}")
+    # ---- 5 restarts of m2's daemon, each with a changed cgroup limit (second attempt)
+    restart_runs = []
+    for n, (cpus, mem_s, mem_b) in enumerate(RESTARTS, 1):
+        restart_runs.append(restart_once(n, cpus, mem_s, mem_b, clients))
+    dump("restart-samples.json", restart_runs)
     # let m2 settle, then read everything again
     live_deadline = time.monotonic() + 60
     while time.monotonic() < live_deadline:
