@@ -1,5 +1,21 @@
 # COR-104 expectations (fixed before any run)
 
+## Changes for the second attempt (on `nca-be1fcf99`, written before its runs)
+
+These are the only changes of the check since the first attempt. No row, bound, count, pause or setup else changed.
+
+1. The expectation of the `route` scope is reading A of point 7: the removal of the app commits `app.deleted` and no
+   route-scoped event, so `route.failed` of route `a` is expected once per seed. The reading B row and its second expectation
+   are removed. Reason: it was decided that the record's sentence on a removed app is the rule ("a route that a deploy adds or
+   drops, or that goes with a removed app, commits ... no route-scoped event"); `route.failed` stays for an app still declared
+   with the route that has no ready pod left. The product was changed accordingly (`fix/route-event-on-remove`, merged).
+2. The two ingress rows that were made informational before the first product run stay informational (`INFO`, not counted):
+   the other ingress machine right after the first 200, and route b right after its `route.ready`. Reason: they were never
+   part of these expectations.
+
+The data key of run events is `job_id` (the 1.2 name of `cron_id`), as point 2 read it; `docs/api/v2.md` says `job_id` too
+since the same merge.
+
 Record text (frozen): "Each cause commits exactly one event of its type naming its subject. Route: `route.ready` when an
 ingress machine first serves it with a ready pod; `route.failed` when its app has no ready pod after having had one; a route
 that a deploy adds or drops, or that goes with a removed app, commits the app's `app.created`, `app.updated` or `app.deleted`
@@ -31,11 +47,8 @@ multiset per type and per subject, 0 missing and 0 extra; the live route steps g
    route is served (its `route.ready`), and the next deploy drops it. It is read that the added route is also a route that an
    ingress machine "first serves with a ready pod", so it commits one `route.ready` besides the app's `app.updated`.
 7. "Goes with a removed app": the app (one pod, ready, route `a` still declared) is removed with `DELETE /v3/apps/{id}`.
-   Reading A (the record's removal sentence): `app.deleted` and no route-scoped event. Reading B (the record's `route.failed`
-   sentence, an app without a ready pod after having had one): reading A plus one `route.failed` of route `a`. The two
-   sentences disagree for this step. The judgement below uses reading A; the result for reading B is computed from the same
-   data and reported beside it. The orchestrator decides. (An exploration on the fixture before these expectations were
-   fixed showed `route.failed` between `pod.draining` and `app.deleted` on removal.)
+   It commits `app.deleted` and no route-scoped event (reading A of the first attempt, decided to be the rule; see the
+   changes above).
 
 ## Expected multiset for one seed (seed N, ids `c104-sNN-...`)
 
@@ -46,7 +59,7 @@ second deploy and dropped by the third. The pod's readiness fails once for 60 s 
 |---|---|---|
 | `route.ready` | web, domain a | 1 |
 | `route.ready` | web, domain b | 1 |
-| `route.failed` | web, domain a | 1 (reading A; 2 on reading B) |
+| `route.failed` | web, domain a | 1 |
 | `route.failed` | web, domain b | 0 |
 | `app.created` | web | 1 |
 | `app.updated` | web | 2 (the add of b, the drop of b) |
@@ -62,7 +75,7 @@ second deploy and dropped by the third. The pod's readiness fails once for 60 s 
 
 Jobs: `ok` (manual, `sleep 3; exit 0`), `retry` (manual, `retries=1`, `sleep 3; exit 3`), `cancel` (manual, runs until
 cancelled, cancelled after it is `running`), `sched` (schedule `* * * * *`, `sleep 3; exit 0`, paused as soon as its first run
-has ended; exactly one run is expected). Each job has exactly one run. Per seed: 12 route and run scope events on reading A
+has ended; exactly one run is expected). Each job has exactly one run. Per seed: 12 route and run scope events
 (2 route.ready, 1 route.failed, 5 run.started, 4 terminal) plus the 4 app-scope events of the web app.
 
 Further expectations, per seed, each a pass or fail row:

@@ -11,7 +11,7 @@ removed. The events of the ``route`` and ``run`` scopes (and the app's ``app.cre
 with the expected multiset per type and per subject.
 
 The admin key is read in memory from the live work directory and is never printed or written. Exit 0 when every
-expectation of every seed holds (rows named ``B:`` are informational and do not count).
+expectation of every seed holds (rows named ``INFO`` are informational and do not count).
 """
 
 from __future__ import annotations
@@ -364,12 +364,12 @@ def run_seed(n, c0):
 
 
 # ------------------------------------------------------------------------------------------------ expectations
-def expected_for(n, reading="A"):
+def expected_for(n):
     web, jobs, da, db = ids_of(n)
     exp = collections.Counter()
     exp[("route.ready", da)] += 1
     exp[("route.ready", db)] += 1
-    exp[("route.failed", da)] += 1 if reading == "A" else 2
+    exp[("route.failed", da)] += 1
     exp[("app.created", "web")] += 1
     exp[("app.updated", "web")] += 2
     exp[("app.deleted", "web")] += 1
@@ -424,21 +424,17 @@ def diff(exp, obs, scope=None):
 def evaluate(raw, events):
     n = raw["seed"]
     web, jobs, da, db = ids_of(n)
-    exp_a, exp_b = expected_for(n, "A"), expected_for(n, "B")
+    exp = expected_for(n)
     obs, picked = observed_for(n, events)
-    raw["expected"] = {f"{k[0]} {k[1]}": v for k, v in sorted(exp_a.items())}
+    raw["expected"] = {f"{k[0]} {k[1]}": v for k, v in sorted(exp.items())}
     raw["observed"] = {f"{k[0]} {k[1]}": v for k, v in sorted(obs.items())}
     raw["observed_events"] = [{k: e[k] for k in ("id", "type", "app_id", "machine_id", "timestamp", "data")} for e in picked]
     expect(n, "scenario completed without error", raw["error"] is None, raw["error"] or "")
     # the multiset, per scope
     for label, scopes in (("route", "route."), ("run", "run."), ("app", "app.")):
-        m, x = diff(exp_a, obs, scopes)
+        m, x = diff(exp, obs, scopes)
         expect(n, f"multiset {label}: 0 missing and 0 extra", not m and not x, f"missing={m} extra={x}")
-        if label == "route":
-            mb, xb = diff(exp_b, obs, scopes)
-            expect(n, "B: multiset route (reading B: removal also commits route.failed)", not mb and not xb,
-                   f"missing={mb} extra={xb}", info=True)
-    m, x = diff(exp_a, obs)
+    m, x = diff(exp, obs)
     raw["missing_total"], raw["extra_total"] = sum(m.values()), sum(x.values())
     expect(n, "multiset all: 0 missing and 0 extra", not m and not x, f"missing={m} extra={x}")
     # forbidden types
