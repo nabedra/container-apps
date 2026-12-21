@@ -260,7 +260,9 @@ fn cluster_tls(extra: &[std::path::PathBuf]) -> Result<Arc<rustls::ClientConfig>
 /// (DECISIONS 7). The host is resolved and the request goes to the first resolved address
 /// `targets` allows (`target::pick`); when it allows none, nothing is sent and the attempt
 /// fails saying why (SEC-040). Errors name the address, never the URL path or query (they can
-/// carry a receiver's token) and never the secret.
+/// carry a receiver's token) and never the secret. The request goes on `kept` when that
+/// connection leads to the same address with the same TLS, and `kept` is then the connection
+/// of this request, when its answer's body was read within the timeout.
 pub(crate) async fn deliver_event(
     cfg: &crate::NodeConfig,
     targets: &crate::v2::validate::webhook::TargetPolicy,
@@ -268,6 +270,7 @@ pub(crate) async fn deliver_event(
     secret: Option<&[u8]>,
     event: &crate::v2::wire::Event,
     delivery_id: &str,
+    kept: &mut Option<KeptConnection>,
 ) -> Result<u16> {
     let uri: axum::http::Uri = url
         .parse()
@@ -312,7 +315,8 @@ pub(crate) async fn deliver_event(
         .header("content-type", "application/json")
         .header("user-agent", format!("nca/{}", crate::VERSION))
         .header("x-nca-event-id", event.id.to_string())
-        .header("x-nca-delivery-id", delivery_id);
+        .header("x-nca-delivery-id", delivery_id)
+        .header(crate::v2::DAEMON_VERSION_HEADER, crate::VERSION);
     if let Some(s) = secret {
         b = b.header("x-nca-signature", sign(s, now_ms(), &body));
     }
@@ -320,13 +324,54 @@ pub(crate) async fn deliver_event(
         .body(http_body_util::Full::new(Bytes::from(body)))
         .map_err(|e| Error::invalid(format!("webhook request: {e}")))?;
     let left = timeout.saturating_sub(started.elapsed());
-    let response = tokio::time::timeout(
-        left,
-        crate::api::http::send(addr, Some((tls, name)), req, left),
-    )
-    .await
-    .map_err(|_| Error::unavailable(format!("{addr} did not answer within {timeout:?}")))??;
-    Ok(response.status().as_u16())
+    let (response, connection) =
+        tokio::time::timeout(left, send_kept(kept.take(), addr, (tls, name), req, left))
+            .await
+            .map_err(|_| {
+                Error::unavailable(format!("{addr} did not answer within {timeout:?}"))
+            })??;
+    let status = response.status().as_u16();
+    let left = timeout.saturating_sub(started.elapsed());
+    if crate::api::http::collect(response, left).await.is_ok() {
+        *kept = Some(connection);
+    }
+    Ok(status)
+}
+
+/// The connection of a cluster webhook's last request, kept by its delivery pass for the next
+/// one.
+pub(crate) struct KeptConnection {
+    addr: std::net::SocketAddr,
+    tls: crate::api::http::ClientTls,
+    sender: hyper::client::conn::http1::SendRequest<http_body_util::Full<Bytes>>,
+}
+
+/// Sends `req` on `kept` when it leads to `addr` with the same TLS and is open, else on a
+/// new connection (also when `kept` closed before it took the request). Answers the response
+/// head and the connection it came on.
+async fn send_kept(
+    kept: Option<KeptConnection>,
+    addr: std::net::SocketAddr,
+    tls: crate::api::http::ClientTls,
+    mut req: axum::http::Request<http_body_util::Full<Bytes>>,
+    timeout: Duration,
+) -> Result<(axum::http::Response<hyper::body::Incoming>, KeptConnection)> {
+    let same =
+        |k: &KeptConnection| k.addr == addr && k.tls.1 == tls.1 && Arc::ptr_eq(&k.tls.0, &tls.0);
+    if let Some(mut k) = kept.filter(same) {
+        if k.sender.ready().await.is_ok() {
+            match k.sender.try_send_request(req).await {
+                Ok(response) => return Ok((response, k)),
+                Err(mut e) => match e.take_message() {
+                    Some(unsent) => req = unsent,
+                    None => return Err(e.into_error().into()),
+                },
+            }
+        }
+    }
+    let mut sender = crate::api::http::connect(None, addr, Some(tls.clone()), timeout).await?;
+    let response = sender.send_request(req).await?;
+    Ok((response, KeptConnection { addr, tls, sender }))
 }
 
 /// The `webhook.test` event of `:test` (v2.md §12.2): never committed, so its `id` and
@@ -474,28 +519,141 @@ fn trim_attempts(c: &rusqlite::Connection, webhook: &str) {
     );
 }
 
+/// One delivery attempt for this daemon's `delivery` table.
+struct AttemptRow {
+    local: crate::local::LocalHandle,
+    webhook: String,
+    scope: &'static str,
+    seq: u64,
+    attempt: u32,
+    status: Option<u16>,
+    error: Option<String>,
+    at: Millis,
+}
+
+/// Attempts that may wait for [`attempt_writer`] before [`queue_attempt`] waits for room.
+const ATTEMPT_QUEUE: usize = 4_096;
+
+/// Records a delivery attempt now: the row and the trim of the webhook's history in one
+/// transaction.
 fn record_attempt(
     local: &crate::local::LocalHandle,
     webhook: &str,
-    scope: &str,
+    scope: &'static str,
     seq: u64,
     attempt: u32,
     status: Option<u16>,
     error: Option<&str>,
 ) {
-    let res = local.conn.lock().map_err(|_| ()).and_then(|c| {
-        c.execute(
-            "INSERT INTO delivery (webhook, scope, event_seq, attempt, status, error, at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-            rusqlite::params![webhook, scope, seq as i64, attempt, status, error, now_ms()],
-        )
-        .map_err(|_| ())
+    write_attempts(&[AttemptRow {
+        local: local.clone(),
+        webhook: webhook.to_string(),
+        scope,
+        seq,
+        attempt,
+        status,
+        error: error.map(str::to_string),
+        at: now_ms(),
+    }]);
+}
+
+/// [`record_attempt`] for the cluster webhook worker. The `delivery` table is this daemon's
+/// own history of its requests; what is sent next is decided by the replicated cursor and
+/// delivery log alone. So the webhook's next request does not wait for the disk sync of
+/// this row: one writer thread writes the queued rows in their order, all that wait in one
+/// transaction. A full queue makes the caller wait; no row is dropped.
+fn queue_attempt(
+    local: &crate::local::LocalHandle,
+    webhook: &str,
+    scope: &'static str,
+    seq: u64,
+    attempt: u32,
+    status: Option<u16>,
+    error: Option<&str>,
+) {
+    static QUEUE: OnceLock<Option<std::sync::mpsc::SyncSender<AttemptRow>>> = OnceLock::new();
+    let queue = QUEUE.get_or_init(|| {
+        let (tx, rx) = std::sync::mpsc::sync_channel(ATTEMPT_QUEUE);
+        std::thread::Builder::new()
+            .name("webhook-attempts".into())
+            .spawn(move || attempt_writer(rx))
+            .map_err(|e| tracing::warn!(error = %e, "webhook attempts are written in place"))
+            .ok()
+            .map(|_| tx)
     });
-    if res.is_err() {
-        tracing::warn!(webhook, "could not record a delivery attempt");
+    let row = AttemptRow {
+        local: local.clone(),
+        webhook: webhook.to_string(),
+        scope,
+        seq,
+        attempt,
+        status,
+        error: error.map(str::to_string),
+        at: now_ms(),
+    };
+    let row = match queue {
+        Some(tx) => match tx.send(row) {
+            Ok(()) => return,
+            Err(std::sync::mpsc::SendError(row)) => row,
+        },
+        None => row,
+    };
+    write_attempts(std::slice::from_ref(&row));
+}
+
+/// The writer behind [`queue_attempt`]: what waits, in queue order, one transaction per
+/// `local.db`.
+fn attempt_writer(rx: std::sync::mpsc::Receiver<AttemptRow>) {
+    while let Ok(first) = rx.recv() {
+        let mut rows = vec![first];
+        rows.extend(rx.try_iter().take(ATTEMPT_QUEUE));
+        for run in rows.chunk_by(|a, b| Arc::ptr_eq(&a.local.conn, &b.local.conn)) {
+            write_attempts(run);
+        }
     }
-    if let Ok(c) = local.conn.lock() {
-        trim_attempts(&c, webhook);
+}
+
+/// Writes attempts recorded in one `local.db` in one transaction, then trims the history
+/// of each webhook among them.
+fn write_attempts(rows: &[AttemptRow]) {
+    let Some(first) = rows.first() else {
+        return;
+    };
+    let written = first
+        .local
+        .conn
+        .lock()
+        .map_err(|_| Error::internal("local.db lock poisoned"))
+        .and_then(|mut c| {
+            let tx = c.transaction()?;
+            {
+                let mut insert = tx.prepare_cached(
+                    "INSERT INTO delivery (webhook, scope, event_seq, attempt, status, error, at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                )?;
+                for r in rows {
+                    insert.execute(rusqlite::params![
+                        r.webhook,
+                        r.scope,
+                        r.seq as i64,
+                        r.attempt,
+                        r.status,
+                        r.error,
+                        r.at
+                    ])?;
+                }
+            }
+            let mut trimmed = std::collections::HashSet::new();
+            for r in rows {
+                if trimmed.insert(r.webhook.as_str()) {
+                    trim_attempts(&tx, &r.webhook);
+                }
+            }
+            tx.commit()?;
+            Ok(())
+        });
+    if written.is_err() {
+        tracing::warn!(webhook = %first.webhook, rows = rows.len(), "could not record a delivery attempt");
     }
 }
 

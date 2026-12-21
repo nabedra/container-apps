@@ -1,0 +1,11 @@
+--- a/daemon/src/api/http.rs
++++ b/daemon/src/api/http.rs
+@@ -391,7 +391,7 @@
+     path: &str,
+     body: &[u8],
+ ) -> crate::Result<Option<IdempotencyKey>> {
+-    let Some(v) = headers.get("idempotency-key") else {
++    let Some(v) = headers.get("x-ignored-idempotency-key") else {
+         return Ok(None);
+     };
+     let key = v

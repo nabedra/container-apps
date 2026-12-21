@@ -135,13 +135,12 @@ enum Gone {
 /// the daemon's keepalive and user time-out cannot fire here, whatever the relay does with the
 /// bytes (dropping probes needs a packet filter, which needs root, or a real network). What the
 /// test shows instead: the daemon's accepted connection has a keepalive timer running, due within
-/// the 30 s idle time the daemon sets (`/proc/net/tcp` timer 02 on each of the 33 sockets; the
-/// streams' own keepalive line every 15 s is a different mechanism). What is left to the live run (cut the
+/// the 10 s idle time the daemon sets (`/proc/net/tcp` timer 02 on each of the 33 sockets; the
+/// streams' own keepalive line every 5 s is a different mechanism). What is left to the live run (cut the
 /// client's network with the stream open): the release of a peer that is really silent. Its
-/// bound by the daemon's settings is 30 s idle plus three probes 5 s apart (45 s), or 45 s of
-/// unacknowledged data (`TCP_USER_TIMEOUT`) after the first keepalive line it could not deliver
-/// (up to 15 s after the client went away: 60 s at most): longer than the record's 30 s, which
-/// the live run must therefore measure and not assume.
+/// bound by the daemon's settings is 20 s after the last segment received on an idle connection,
+/// or 20 s of unacknowledged data (`TCP_USER_TIMEOUT`) after the first keepalive line it could not
+/// deliver (up to 5 s after the client went away: 25 s at most), which the live run measures.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ft205_a_client_that_goes_away_after_the_commit_does_not_interrupt_the_rollout() {
     let f = Rt::start(0, 3, 0).await;
@@ -244,7 +243,7 @@ async fn ft205_a_client_that_goes_away_after_the_commit_does_not_interrupt_the_r
         "all established: {open_socks:?}"
     );
     // The silent client's protection that loopback can show: a keepalive timer runs on the
-    // daemon's side of every one of them, due within the 30 s idle time it sets (a socket that
+    // daemon's side of every one of them, due within the 10 s idle time it sets (a socket that
     // has just written is sampled again).
     let mut best = 0;
     let mut worst_due = 0;
@@ -270,8 +269,8 @@ async fn ft205_a_client_that_goes_away_after_the_commit_does_not_interrupt_the_r
     );
     assert_eq!(best, 33, "keepalive timers on the daemon's sockets");
     assert!(
-        worst_due <= 30_500,
-        "the keepalive is due after {worst_due} ms, not within the 30 s the daemon sets"
+        worst_due <= 10_500,
+        "the keepalive is due after {worst_due} ms, not within the 10 s the daemon sets"
     );
     println!(
         "FT-205: {} sockets of this test open (direct ports {:?}, relayed {:?})",

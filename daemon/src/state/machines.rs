@@ -330,6 +330,26 @@ pub(crate) fn set_state(
     Ok(Outcome::Done)
 }
 
+/// `machines.label`: the change of [`set_state`], answered with `answer` (the machine as the
+/// serving controller saw it when it took the request) holding the labels as this entry
+/// commits them. The answer is `Replayed` from the first time on, so `apply::run` keeps it as
+/// the answer of the key and a repeat answers it again.
+pub(crate) fn label(
+    ctx: &Ctx<'_>,
+    id: MachineId,
+    labels: &Labels,
+    answer: &serde_json::Value,
+) -> Response {
+    let mut answer = answer.clone();
+    let fields = answer
+        .as_object_mut()
+        .ok_or_else(|| Error::invalid("the answer of a label write is a machine"))?;
+    set_state(ctx, id, None, None, None, Some(labels))?;
+    let m = db::get_machine(ctx.c, id)?.ok_or_else(|| Error::not_found(format!("machine {id}")))?;
+    fields.insert("labels".into(), serde_json::to_value(&m.info.labels)?);
+    Ok(Outcome::Replayed { response: answer })
+}
+
 pub(crate) fn set_overlay(ctx: &Ctx<'_>, id: MachineId, identity: &OverlayIdentity) -> Response {
     identity.validate()?;
     let machine = id.to_string();
@@ -1007,4 +1027,54 @@ fn joined_data(id: MachineId, info: &MachineInfo, controller: bool) -> serde_jso
         "instance_type": info.facts.instance_type,
         "labels": info.labels,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A label write answers the labels it committed (merged with a write on another key that
+    /// committed first), and a repeat of its key answers that again after a later write.
+    #[test]
+    fn a_label_write_and_its_repeat_answer_what_it_committed() {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(super::super::schema::STATE_DB).unwrap();
+        let info = serde_json::json!({
+            "hostname": "m", "addresses": [], "advertise": "10.0.0.1:7400",
+            "architecture": "amd64", "operating_system": "linux", "daemon_version": "t",
+            "capacity": Quantity::default(), "allocatable": Quantity::default(),
+            "labels": {}, "cell": null, "ingress": false,
+        });
+        c.execute(
+            "INSERT INTO machine (id, install_id, info, state, reachable, joined, block, changed_at)
+             VALUES ('0000000000000002', ?1, ?2, 'active', 1, 1, '10.1.0.0/24', 0)",
+            params![uuid::Uuid::nil().to_string(), info.to_string()],
+        )
+        .unwrap();
+        let id = MachineId(2);
+        let write = |idx: LogIndex, key: &str, k: &str, v: &str, seen: i64| {
+            let entry = Entry {
+                at: 1_000,
+                idempotency: Some(IdempotencyKey {
+                    key: key.into(),
+                    token: TokenId("t".into()),
+                    request_hash: format!("{k}={v}").into_bytes(),
+                }),
+                command: Command::LabelMachine {
+                    id,
+                    labels: [(k.to_string(), v.to_string())].into(),
+                    answer: serde_json::json!({"labels": {}, "last_seen": seen}),
+                },
+            };
+            super::super::apply::run(&c, idx, 1, None, &entry).unwrap()
+        };
+        write(5, "b", "y", "one", 1);
+        let first = write(6, "a", "x", "one", 2);
+        let answer = serde_json::json!({"labels": {"x": "one", "y": "one"}, "last_seen": 2});
+        assert_eq!(first, Outcome::Replayed { response: answer });
+        write(7, "c", "x", "two", 3);
+        assert_eq!(write(8, "a", "x", "one", 4), first);
+        let m = db::get_machine(&c, id).unwrap().unwrap();
+        assert_eq!((m.info.labels["x"].as_str(), m.changed_at), ("two", 7));
+    }
 }

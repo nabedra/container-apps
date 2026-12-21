@@ -129,6 +129,8 @@ pub async fn start(
     tasks.push(tokio::spawn(usage::run(ctx.clone(), shutdown.clone())));
     // (1.2.2) Removal of the images this machine pulled and no longer uses.
     tasks.push(tokio::spawn(images::run(ctx.clone(), shutdown.clone())));
+    // Deletion of the stored job run logs past the age limit.
+    tasks.push(tokio::spawn(joblogs::run(ctx.clone(), shutdown.clone())));
     // (1.2.2) On ingress machines: the wake listener and the route activity reports.
     tasks.push(tokio::spawn(wake::serve(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(route_activity::run(
