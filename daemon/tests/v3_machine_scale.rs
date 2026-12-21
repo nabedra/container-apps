@@ -1150,6 +1150,31 @@ const REMOVED_EVENTS: [&str; 4] = [
     "capacity.failed",
 ];
 
+/// The names `event_type::LEGACY` held (`daemon/src/types.rs`), written out because the
+/// constant went with the `legacy-v1` build.
+const LEGACY_EVENTS: [&str; 20] = [
+    "machine.cordoned",
+    "cell.created",
+    "cell.degraded",
+    "cell.recovered",
+    "cell.drained",
+    "cell.deleted",
+    "volume.created",
+    "volume.attached",
+    "volume.detached",
+    "volume.failed",
+    "volume.deleted",
+    "job.started",
+    "job.completed",
+    "job.failed",
+    "job.cancelled",
+    "blueprint.applied",
+    "blueprint.reconciled",
+    "blueprint.failed",
+    "route.created",
+    "route.deleted",
+];
+
 /// The tables whose rows a refused command must leave as they were.
 const CONTENT_TABLES: [&str; 7] = [
     "resource",
@@ -1294,7 +1319,7 @@ async fn removed_machine_autoscaling_has_no_state_or_wire_path() {
         assert!(
             !event_type::ALL.contains(&name)
                 && !event_type::CURRENT.contains(&name)
-                && !event_type::LEGACY.contains(&name),
+                && !LEGACY_EVENTS.contains(&name),
             "[D3] the event type list holds {name}"
         );
     }

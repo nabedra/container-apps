@@ -1,14 +1,14 @@
-//! Owner: P0 (leave, backup, restore-authority: P11). `/v2/local/...` (Unix socket only,
+//! Owner: P0 (leave, backup, restore-authority: P11). `/v3/local/...` (Unix socket only,
 //! v2.md §11.13), and the cluster backup and restore-authority routes. Status, init and join
 //! are the 1.0.0 behaviour through `ApiContext::enrol`; leave, backup and the restore
-//! authority are the 1.0.0 actions moved under `/v2`.
+//! authority are the 1.0.0 actions moved under `/v3`.
 
 use super::Req;
 use crate::api::http::{ApiResult, ok};
 use crate::error::Error;
 use serde_json::json;
 
-/// `GET /v2/local/status`: answered from this daemon's memory only.
+/// `GET /v3/local/status`: answered from this daemon's memory only.
 /// (DECISIONS 36) A daemon whose machine left its cluster answers `initialised: false` plus
 /// `left` (the old cluster and machine ids, when) and a `message` with the way back.
 pub async fn status(r: Req) -> ApiResult {
@@ -142,7 +142,7 @@ pub(crate) fn join_refused(cluster: &str) -> Error {
     Error::conflict(format!("this machine is already enrolled in {cluster}"))
 }
 
-/// `POST /v2/local/init`.
+/// `POST /v3/local/init`.
 pub async fn init(r: Req) -> ApiResult {
     if let Some(c) = &r.ctx.cluster {
         return Err(init_refused(&enrolled_cluster(c)).into());
@@ -163,7 +163,7 @@ pub async fn init(r: Req) -> ApiResult {
     ok(&result)
 }
 
-/// `POST /v2/local/join`.
+/// `POST /v3/local/join`.
 pub async fn join(r: Req) -> ApiResult {
     if let Some(c) = &r.ctx.cluster {
         return Err(join_refused(&enrolled_cluster(c)).into());
@@ -189,7 +189,7 @@ pub(crate) fn left_message(left: &crate::cluster::LeftRecord) -> String {
     )
 }
 
-/// `POST /v2/local/leave` (`nca machine leave`): this machine asks to leave the cluster, the
+/// `POST /v3/local/leave` (`nca machine leave`): this machine asks to leave the cluster, the
 /// 1.0.0 graceful `leave` action on its own ID. The machine moves to `Leaving`; its pods are
 /// moved off, a voter gives up its Raft seat (a leader hands leadership over first, the
 /// leader's voter task), and the machine is removed once it holds nothing and no seat
@@ -338,7 +338,7 @@ struct BackupBody {
     path: std::path::PathBuf,
 }
 
-/// `POST /v2/local/backup` (`nca cluster backup` on the machine): the backup file of v2.md
+/// `POST /v3/local/backup` (`nca cluster backup` on the machine): the backup file of v2.md
 /// §11.14 (the state database and a trailer with its format and SHA-256, mode 0600).
 /// Body `{"path"}`, an absolute path the daemon writes; runs on a voter.
 pub async fn backup(r: Req) -> ApiResult {
@@ -365,7 +365,7 @@ pub async fn backup(r: Req) -> ApiResult {
     ok(&json!({"path": b.path}))
 }
 
-/// `GET /v2/backup` (`nca cluster backup` through a context): `cluster::backup` into a
+/// `GET /v3/backup` (`nca cluster backup` through a context): `cluster::backup` into a
 /// private temporary file, streamed back as `application/octet-stream`. The file is unlinked
 /// as soon as it is open. Admin only (router gate); a voter (the router relays otherwise).
 pub async fn backup_download(r: Req) -> ApiResult {
@@ -410,7 +410,7 @@ pub async fn backup_download(r: Req) -> ApiResult {
     Ok(resp)
 }
 
-/// `GET /v2/restore-authority` (`nca cluster restore-authority`): the 1.0.0 export of the
+/// `GET /v3/restore-authority` (`nca cluster restore-authority`): the 1.0.0 export of the
 /// current signed restore authority. Admin only (router gate); a voter.
 pub async fn restore_authority(r: Req) -> ApiResult {
     let (cluster, _) = super::voter(&r.ctx)?;

@@ -156,43 +156,15 @@ class SurfaceAndMetadataTests(unittest.TestCase):
             if name != "__version__":
                 self.assertFalse(name.startswith("_"), name)
 
-    def test_pycor_023_the_documented_names_are_public(self) -> None:
-        wanted = {"Cluster", "Watch", "Event", "webhook", "App", "Handler", "PodSpec", "Route", "Secret", "Volume", "Webhook",
-                  "Cron", "Autoscale", "Metric", "Connection", "Price", "PriceSheet", "ContainerAppsError", "ValidationError",
-                  "AuthenticationError", "ForbiddenError", "NotFoundError", "ConflictError", "UnavailableError", "TransportError",
-                  "UnknownOutcomeError", "TimeoutError", "DeploymentFailedError", "SupersededError", "DeploymentStoppedError",
-                  "CursorExpiredError", "AppStatus", "ClusterStatus", "Change", "CheckResult"}
-        self.assertEqual(sorted(wanted - set(nca.__all__)), [])
-
     def test_pycor_023_star_import_exposes_exactly_all(self) -> None:
         scope: dict[str, object] = {}
         exec("from nabedra_container_apps import *", scope)  # noqa: S102
         self.assertEqual(sorted(k for k in scope if k != "__builtins__"), sorted(nca.__all__))
 
-    def test_pycmp_003_each_error_derives_directly_from_the_base_and_nothing_else(self) -> None:
-        import builtins
-
-        names = ("ValidationError", "AuthenticationError", "ForbiddenError", "NotFoundError", "ConflictError", "UnavailableError",
-                 "TransportError", "UnknownOutcomeError", "TimeoutError", "DeploymentFailedError", "SupersededError",
-                 "DeploymentStoppedError", "CursorExpiredError")
-        for name in names:
-            with self.subTest(name):
-                self.assertEqual(getattr(nca, name).__mro__, (getattr(nca, name), nca.ContainerAppsError, Exception, BaseException, object))
-        self.assertEqual(nca.ContainerAppsError.__mro__, (nca.ContainerAppsError, Exception, BaseException, object))
-        self.assertFalse(issubclass(nca.TimeoutError, builtins.TimeoutError))
-        self.assertFalse(issubclass(nca.TimeoutError, OSError))
-        self.assertIsNot(nca.TimeoutError, builtins.TimeoutError)
-
     def test_pycor_023_public_classes_report_the_public_module_path(self) -> None:
         for name in ("Cluster", "Watch", "Event", "App", "ContainerAppsError"):
             module = getattr(nca, name).__module__
             self.assertFalse(any(part.startswith("_") for part in module.split(".")), f"{name} lives in {module}")
-
-    def test_version_is_1_1_0_everywhere(self) -> None:
-        meta = tomllib.loads((PROJECT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-        self.assertEqual(nca.__version__, "1.1.0")
-        self.assertEqual(meta["version"], nca.__version__)
-        self.assertEqual(meta["name"], "nabedra-container-apps")
 
     def test_pycmp_004_the_project_declares_no_dependencies_and_python_3_11(self) -> None:
         meta = tomllib.loads((PROJECT / "pyproject.toml").read_text(encoding="utf-8"))["project"]

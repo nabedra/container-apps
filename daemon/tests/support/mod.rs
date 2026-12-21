@@ -1,17 +1,15 @@
 //! Owner: TA. Plan: Tests ("Only Docker, host networking and Caddy are replaced by behavioural
 //! fakes in `daemon/tests/support/`").
 //!
-//! Shared by T1–T7. Each test file does `mod support;` and uses what it needs.
+//! Shared by the integration tests. Each test file does `mod support;` and uses what it needs.
 //! - [`fakes`]: `FakeRuntime` (Docker), `FakeNet` (bridge, overlay, nftables), `FakeProxy`
 //!   (Caddy), all recording every call into one shared [`fakes::FakeWorld`].
 //! - [`cluster`]: N real `Node`s in one process over loopback, each behind a harness proxy
-//!   so a node can be partitioned; init, join, kill, restart.
-//! - [`api`]: the admin API calls the tests make, in one place (request shapes the plan's
-//!   Contracts leave open are fixed here and nowhere else).
-//! - [`v2`]: the 1.1.0 `/v2` client (raw and typed calls, credentials, shared helpers), see its
+//!   so a node can be partitioned; add, start, kill, join.
+//! - [`api`]: the admin API transport the tests call through (`Admin`).
+//! - [`v2`]: the HTTP client the v3 tests use (raw and typed calls, credentials), see its
 //!   module docs. Not glob re-exported: `use support::v2::*;`.
-//! - [`invariants`]: checkers named exactly as the spec properties, reading committed state
-//!   through the admin API.
+//! - [`v3`]: cluster start-up and credentials on the v3 API.
 //! - [`wait_until`]: polling with a deadline and a message, never a fixed sleep.
 
 #![allow(dead_code, non_snake_case, unused_imports, clippy::all)]
@@ -21,18 +19,15 @@ pub mod backup_file;
 pub mod cluster;
 pub mod db;
 pub mod fakes;
-pub mod invariants;
 pub mod rng;
 pub mod v2;
 pub mod v2_auth;
-pub mod v2_deploy;
 pub mod v2_secrets_events;
 pub mod v3;
 
 pub use api::*;
 pub use cluster::*;
 pub use fakes::*;
-pub use invariants::*;
 pub use rng::Rng;
 
 use std::future::Future;
@@ -79,76 +74,4 @@ pub fn init_tracing() {
     use std::sync::Once;
     static ONCE: Once = Once::new();
     ONCE.call_once(v2_secrets_events::install_subscriber);
-}
-
-/// A small app: `pods` = (name, image, replicas, cpu cores, memory).
-pub fn app(
-    name: &str,
-    pods: &[(&str, &str, u32, f64, &str)],
-) -> nabedra_container_apps::types::App {
-    use nabedra_container_apps::types::*;
-    App {
-        name: name.into(),
-        pods: pods
-            .iter()
-            .map(|(p, image, replicas, cpu, mem)| Pod {
-                name: (*p).into(),
-                image: (*image).into(),
-                replicas: *replicas,
-                resources: Some(Resources {
-                    cpu: Some(*cpu),
-                    memory: Some((*mem).into()),
-                    ..Default::default()
-                }),
-                ..Default::default()
-            })
-            .collect(),
-        ..Default::default()
-    }
-}
-
-/// The one place tests build an `InstanceReport` by hand.
-///
-/// `allocated_at` names the allocation (log index of its `Allocate` entry).
-pub fn instance_report(
-    instance: &nabedra_container_apps::types::InstanceId,
-    generation: u64,
-    allocated_at: u64,
-    status: nabedra_container_apps::types::InstanceStatus,
-    removed: bool,
-) -> nabedra_container_apps::types::InstanceReport {
-    nabedra_container_apps::types::InstanceReport {
-        instance: instance.clone(),
-        generation,
-        allocated_at,
-        status,
-        message: Some("test report".into()),
-        removed,
-        usage: None,
-    }
-}
-
-/// A status report from `machine` carrying `instances`.
-pub fn status_report(
-    machine: nabedra_container_apps::types::MachineId,
-    instances: Vec<nabedra_container_apps::types::InstanceReport>,
-) -> nabedra_container_apps::types::StatusReport {
-    nabedra_container_apps::types::StatusReport {
-        machine,
-        resync: false,
-        instances,
-        machine_usage: None,
-        usage: Vec::new(),
-        facts: None,
-        scraped: Vec::new(),
-        route_activity: Vec::new(),
-    }
-}
-
-/// Asserts an invariant checker result, naming the property.
-#[track_caller]
-pub fn hold(name: &str, r: Result<(), String>) {
-    if let Err(e) = r {
-        panic!("{name} violated: {e}");
-    }
 }

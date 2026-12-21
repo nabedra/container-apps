@@ -1713,17 +1713,6 @@ pub(crate) fn measurable_by(
     Ok(runs_there.then_some((row.app, row.name)))
 }
 
-/// The external rows a test or the API can read by id.
-pub(crate) fn exists(c: &Connection, volume_id: &str) -> Result<bool> {
-    Ok(c.query_row(
-        "SELECT 1 FROM volume_v2 WHERE volume_id = ?1",
-        [volume_id],
-        |_| Ok(()),
-    )
-    .optional()?
-    .is_some())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

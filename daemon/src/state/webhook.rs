@@ -565,15 +565,6 @@ impl StateReader {
         self.read(|conn| delivery_progress(conn, webhook, event))
     }
 
-    pub(crate) fn webhook_filter_migrations(&self) -> Result<BTreeMap<String, Vec<String>>> {
-        self.read(|conn| {
-            Ok(migrations(conn)?
-                .into_iter()
-                .map(|(row, webhook)| (row.name, webhook.events))
-                .collect())
-        })
-    }
-
     pub(crate) fn cluster_webhook_work(
         &self,
         name: &str,

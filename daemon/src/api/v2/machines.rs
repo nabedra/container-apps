@@ -714,18 +714,6 @@ pub async fn remove(r: Req) -> ApiResult {
     http::ok(&serde_json::json!({"removed": true}))
 }
 
-/// `GET /v2/machines/{id}/resources`.
-pub async fn resources(r: Req) -> ApiResult {
-    let (_, state) = voter(&r.ctx)?;
-    super::deploy::read_barrier(&r).await?;
-    let id = machine_id(&r)?;
-    let reader = state.clone();
-    let (_, _, res) = blocking(move || reader.machine_resources(id))
-        .await?
-        .ok_or_else(|| not_found(id))?;
-    http::ok(&resources_dto(&res))
-}
-
 /// `GET /v2/machines/{id}/metrics` (P9: `scaling::api`).
 pub async fn metrics(r: Req) -> ApiResult {
     // Decision 64: the machine and its pods as committed (the samples themselves are memory).

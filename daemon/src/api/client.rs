@@ -306,27 +306,6 @@ impl Client {
         self.request("GET", &full, None, &[]).await
     }
 
-    /// Every item of a list, following `next_page_token` until it is absent.
-    pub async fn list_all<T: serde::de::DeserializeOwned>(&self, path: &str) -> Result<Vec<T>> {
-        let mut out = Vec::new();
-        let mut token: Option<String> = None;
-        loop {
-            let page: Page<T> = self.page(path, None, token.as_deref()).await?;
-            out.extend(page.items);
-            match page.next_page_token {
-                Some(next) if !next.is_empty() => {
-                    if token.as_deref() == Some(next.as_str()) {
-                        return Err(Error::unavailable(format!(
-                            "GET {path}: the server repeated a page token"
-                        )));
-                    }
-                    token = Some(next);
-                }
-                _ => return Ok(out),
-            }
-        }
-    }
-
     /// The keep-alive pool of the daemon this client speaks for, when it is a peer API client
     /// of a running daemon (its TLS config is that daemon's machine certificate config).
     /// The CLI, contexts, joins and tests use one connection per request as before.
@@ -632,28 +611,6 @@ pub fn with_query(path: &str, q: &[String]) -> String {
 
 fn provider() -> Arc<rustls::crypto::CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())
-}
-
-/// TLS that trusts only the PEM certificates given (the cluster CA).
-pub fn pinned_tls(ca_pem: &[u8]) -> Result<Arc<rustls::ClientConfig>> {
-    use rustls::pki_types::CertificateDer;
-    use rustls::pki_types::pem::PemObject;
-    let mut roots = rustls::RootCertStore::empty();
-    for cert in CertificateDer::pem_slice_iter(ca_pem) {
-        let cert = cert.map_err(|e| Error::invalid(format!("CA certificate: {e}")))?;
-        roots
-            .add(cert)
-            .map_err(|e| Error::invalid(format!("CA certificate: {e}")))?;
-    }
-    if roots.is_empty() {
-        return Err(Error::invalid("CA certificate: no certificate in PEM"));
-    }
-    let cfg = rustls::ClientConfig::builder_with_provider(provider())
-        .with_safe_default_protocol_versions()
-        .map_err(|e| Error::internal(format!("tls: {e}")))?
-        .with_root_certificates(roots)
-        .with_no_client_auth();
-    Ok(Arc::new(cfg))
 }
 
 /// TLS that trusts the operating system's roots.

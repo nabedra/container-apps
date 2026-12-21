@@ -4,7 +4,7 @@
 
 ## Upgrading from 1.1
 
-Update the CLI, Python package and all machines together. Admin API v3 retires v2, including calls over local sockets. Plan a maintenance window, preserve a complete backup and volume snapshots, and review the converter's read-only report. The [offline upgrade guide](upgrade-1.2.md) describes how to stage converted copies, resolve blockers and restore service. Mixed-minor rolling upgrades are unsupported.
+Update the CLI, Python package and all machines together. Admin API v3 retires v2, including calls over local sockets. Plan a maintenance window, preserve a complete backup and volume snapshots, and review the converter's read-only report. The offline upgrade guide describes how to stage converted copies, resolve blockers and restore service. Mixed-minor rolling upgrades are unsupported.
 
 ## What changes in application code
 

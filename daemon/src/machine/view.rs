@@ -934,12 +934,9 @@ fn build_sections(
                         .iter()
                         .find(|d| d.instance == rec.instance && d.name == v.name)
                 {
-                    let key = if disk.legacy_path {
-                        "converted_disk_id"
-                    } else {
-                        "local_disk_id"
-                    };
-                    v.driver.config.insert(key.into(), disk.id.clone());
+                    v.driver
+                        .config
+                        .insert("local_disk_id".into(), disk.id.clone());
                 }
             }
             if job.is_some() {
@@ -1571,24 +1568,16 @@ impl ViewCache {
                 Ok(mut v) => {
                     // A view stored by endpoint rows lists none in its body.
                     let mut unreadable = None;
-                    let inline_endpoints = !v.endpoints.is_empty();
-                    if !inline_endpoints {
-                        for r in &rows {
-                            match serde_json::from_str::<Endpoint>(r) {
-                                Ok(e) => v.endpoints.push(e),
-                                Err(e) => unreadable = Some(e),
-                            }
+                    for r in &rows {
+                        match serde_json::from_str::<Endpoint>(r) {
+                            Ok(e) => v.endpoints.push(e),
+                            Err(e) => unreadable = Some(e),
                         }
-                        v.endpoints.sort_by(cmp_ep);
                     }
+                    v.endpoints.sort_by(cmp_ep);
                     match unreadable {
                         None => {
                             let digest = endpoints_digest(&v.endpoints);
-                            // Old inline views could omit the digest. Normalized rows must match
-                            // the digest stored in the same transaction, even if none remain.
-                            if inline_endpoints && v.endpoints_digest == 0 {
-                                v.endpoints_digest = digest;
-                            }
                             if digest == v.endpoints_digest {
                                 Some(Arc::new(v))
                             } else {

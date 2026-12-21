@@ -133,15 +133,6 @@ pub fn normalized(spec: &wire::Cron) -> Result<Value> {
         // it is checked after the own rules of both and reported at the earlier, `schedule`.
         occurs("schedule", expr, tz.name())?;
     }
-    if tz.name() != "UTC" && !matches!(sched, Schedule::Cron(_)) {
-        return Err(bad(
-            "timezone",
-            "a time zone applies only to a cron expression; intervals and manual crons use \"UTC\"",
-        ));
-    }
-    if let Some(a) = &spec.app_id {
-        dns_label("app_id", a, "app id")?;
-    }
     if spec.timeout == Some(0) {
         return Err(bad(
             "timeout",

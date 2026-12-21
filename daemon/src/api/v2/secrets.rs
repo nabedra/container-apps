@@ -185,15 +185,3 @@ pub async fn remove(r: Req) -> ApiResult {
     check_label(&name, "secret name")?;
     remove_secret(&r, name).await
 }
-
-/// `POST /v2/secrets/{name}:rotate`: always a new version; `404` if absent.
-pub async fn action(r: Req) -> ApiResult {
-    match r.verb() {
-        Some("rotate") => write(&r, true).await,
-        other => Err(Error::not_found(format!(
-            "no action {:?} on /v2/secrets/{{name}}",
-            other.unwrap_or("")
-        ))
-        .into()),
-    }
-}

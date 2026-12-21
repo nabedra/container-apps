@@ -689,21 +689,6 @@ pub(crate) fn delete_alloc_copy(c: &Connection, a: &AllocationRecord) -> Result<
     Ok(())
 }
 
-/// (disk_bytes, gpu) reserved by an allocation.
-pub(crate) fn alloc_extra(c: &Connection, a: &AllocationRecord) -> Result<(u64, u32)> {
-    let v: Option<(i64, i64)> = c
-        .query_row(
-            "SELECT disk_bytes, gpu FROM allocation_extra WHERE instance = ?1 AND generation = ?2",
-            params![a.instance.to_string(), i(a.generation)],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
-        .optional()?;
-    Ok(
-        v.map(|(d, g)| (u(d), u32::try_from(g.max(0)).unwrap_or(u32::MAX)))
-            .unwrap_or((0, 0)),
-    )
-}
-
 // ───────────── tokens, secrets ─────────────
 
 pub(crate) fn token_from_row(r: &Row<'_>) -> rusqlite::Result<TokenRow> {

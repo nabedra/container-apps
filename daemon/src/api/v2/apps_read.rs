@@ -676,20 +676,6 @@ pub async fn logs(
     Ok(resp)
 }
 
-/// `GET /v2/apps/{app_id}/deliveries`.
-/// `GET /v2/apps/{app_id}/deliveries` (P8): the app's handler deliveries, newest first.
-pub async fn deliveries(Path(id): Path<String>, r: Req) -> ApiResult {
-    let page = super::events::cluster_pagination(&r, ("app_deliveries", &id))?;
-    read_barrier(&r).await?;
-    let (_, state) = voter(&r.ctx)?;
-    let (reader, app, request) = (state.clone(), id.clone(), page.request.clone());
-    let rows = blocking(move || reader.handler_deliveries(&app, &request))
-        .await?
-        .ok_or_else(|| not_found(&id))?;
-    let next = page.next_token(rows.next_page_token)?;
-    http::ok(&serde_json::json!({"items": rows.items, "next_page_token": next}))
-}
-
 /// `GET /v2/apps/{app_id}/metrics` (P9: `scaling::api`).
 pub async fn app_metrics(r: Req) -> ApiResult {
     // Decision 64: the app and its pods as committed (the samples themselves are memory).

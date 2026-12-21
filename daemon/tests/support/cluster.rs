@@ -9,8 +9,7 @@
 
 use super::api::Admin;
 use super::fakes::{FakeNet, FakeProxy, FakeRuntime, FakeWorld};
-use super::wait_until;
-use nabedra_container_apps::cluster::{InitOptions, InitResult, JoinOptions};
+use nabedra_container_apps::cluster::{InitResult, JoinOptions};
 use nabedra_container_apps::types::*;
 use nabedra_container_apps::{Node, NodeConfig};
 use std::collections::{BTreeSet, HashMap};
@@ -305,76 +304,6 @@ impl Cluster {
         }
     }
 
-    pub async fn restart(&mut self, idx: usize) {
-        self.kill(idx).await;
-        self.start(idx).await;
-        if self.nodes[idx].machine.is_some() {
-            self.wait_serving(idx).await;
-        }
-    }
-
-    /// Waits until the node's own `GET /v2/local/status` (Unix socket) says it is initialised
-    /// and, for a voter, that it knows a leader. Every node answers it, workers included
-    /// (`/v1/status` is a controller route: a worker never answers it, so a restarted worker
-    /// would be waited for forever).
-    pub async fn wait_serving(&self, idx: usize) {
-        let admin = self.nodes[idx].admin();
-        wait_until(LONG, &format!("node {idx} serves /v2/local/status"), || {
-            let admin = admin.clone();
-            async move {
-                let s = admin.get("/v2/local/status").await.ok()?;
-                let ready =
-                    s["initialised"] == true && (s["voter"] != true || !s["leader"].is_null());
-                ready.then_some(())
-            }
-        })
-        .await;
-    }
-
-    /// `nca init` on node `idx` (started first if needed). The node is restarted afterwards
-    /// so it comes up from its enrolled `data_dir`; see the report.
-    pub async fn init(&mut self, idx: usize) -> InitResult {
-        if !self.nodes[idx].up() {
-            self.start(idx).await;
-        }
-        let opts = InitOptions {
-            name: format!("t{}", self.test_id),
-            advertise: self.nodes[idx].advertise(),
-            pod_cidr: "100.64.0.0/10".parse().unwrap(),
-            machine_prefix: 24,
-            restore: None,
-            restore_authority: None,
-            admin_sans: Vec::new(),
-            reserve: Default::default(),
-        };
-        self.init_with(idx, opts).await
-    }
-
-    pub async fn init_with(&mut self, idx: usize, opts: InitOptions) -> InitResult {
-        if !self.nodes[idx].up() {
-            self.start(idx).await;
-        }
-        let res =
-            nabedra_container_apps::cluster::init(self.nodes[idx].node.as_ref().unwrap(), opts)
-                .await
-                .unwrap_or_else(|e| panic!("init on node {idx}: {e}"));
-        self.nodes[idx].machine = Some(res.machine);
-        self.admin_token = Some(res.api_key.clone());
-        self.init_result = Some(res.clone());
-        self.restart(idx).await;
-        res
-    }
-
-    /// A join token from any serving node.
-    pub async fn join_token(&self, expires_in: Option<&str>, max_uses: Option<u32>) -> String {
-        self.admin()
-            .await
-            .create_token("join", expires_in, max_uses)
-            .await
-            .expect("create join token")
-            .1
-    }
-
     /// `nca join` of node `idx` through `peer` with `token`. Returns the identity.
     pub async fn try_join(
         &mut self,
@@ -401,91 +330,6 @@ impl Cluster {
         Ok(id)
     }
 
-    /// Join with a fresh single-use token through node 0, then restart into the enrolled
-    /// state and wait until the machine is joined and serving.
-    pub async fn join(&mut self, idx: usize) -> MachineId {
-        // The first slots cover the three-voter group and two standby positions; later ones
-        // enrol as workers (1.1.0: they serve no admin API; see [`Cluster::join_as`] for a
-        // controller outside the Raft group, which relays admin calls).
-        let scope = if idx < 5 {
-            "join-control-plane"
-        } else {
-            "join"
-        };
-        self.join_as(idx, scope).await
-    }
-
-    /// Like [`Cluster::join`] with the legacy v1 token scope given: `join-control-plane` (a
-    /// controller: voter, standby, or a member outside the group that relays) or `join` (a
-    /// worker).
-    pub async fn join_as(&mut self, idx: usize, scope: &str) -> MachineId {
-        let token = self
-            .admin()
-            .await
-            .create_token(scope, Some("10m"), Some(1))
-            .await
-            .expect("create join token")
-            .1;
-        let peer = self.any_up_except(idx);
-        let id = self
-            .try_join(idx, peer, &token)
-            .await
-            .unwrap_or_else(|e| panic!("join node {idx}: {e}"));
-        self.restart(idx).await;
-        self.wait_joined(id).await;
-        // `wait_serving` no longer asks a controller route, so it does not prove that the
-        // member took part in membership: wait until the node that enrolled it sees it alive.
-        wait_until(
-            LONG,
-            &format!("node {peer} sees machine {id} alive"),
-            || async {
-                matches!(
-                    self.nodes[peer].cluster().swim.liveness(id),
-                    Some(nabedra_container_apps::swim::Liveness::Alive)
-                )
-                .then_some(())
-            },
-        )
-        .await;
-        id
-    }
-
-    pub async fn wait_joined(&self, id: MachineId) {
-        let admin = self.admin().await;
-        wait_until(LONG, &format!("machine {id} joined and reachable"), || {
-            let admin = admin.clone();
-            async move {
-                let m = admin.machine(id).await.ok()?;
-                (m.joined && m.reachable).then_some(())
-            }
-        })
-        .await;
-    }
-
-    pub fn any_up_except(&self, skip: usize) -> usize {
-        self.nodes
-            .iter()
-            .find(|n| n.idx != skip && n.up() && n.machine.is_some())
-            .map(|n| n.idx)
-            .expect("another enrolled node is up")
-    }
-
-    /// Admin client of the first enrolled node that answers.
-    pub async fn admin(&self) -> Admin {
-        wait_until(LONG, "some enrolled node serves the admin API", || async {
-            for n in &self.nodes {
-                if n.up() && n.machine.is_some() {
-                    let a = n.admin();
-                    if a.status().await.is_ok() {
-                        return Some(a);
-                    }
-                }
-            }
-            None
-        })
-        .await
-    }
-
     /// Admin client of node `idx`.
     pub fn admin_of(&self, idx: usize) -> Admin {
         self.nodes[idx].admin()
@@ -498,39 +342,6 @@ impl Cluster {
             .map(|n| n.idx)
     }
 
-    /// The node that leads, as the cluster reports it.
-    pub async fn leader(&self) -> usize {
-        let admin = self.admin().await;
-        wait_until(LONG, "a leader is known", || {
-            let admin = admin.clone();
-            async move {
-                let s = admin.status().await.ok()?;
-                let id = s.leader?;
-                let idx = self.idx_of(id)?;
-                self.nodes[idx].up().then_some(idx)
-            }
-        })
-        .await
-    }
-
-    pub async fn voters(&self) -> Vec<MachineId> {
-        let mut v = self.admin().await.status().await.expect("status").voters;
-        v.sort();
-        v
-    }
-
-    pub async fn wait_voters(&self, n: usize) -> Vec<MachineId> {
-        let admin = self.admin().await;
-        wait_until(LONG, &format!("{n} voters"), || {
-            let admin = admin.clone();
-            async move {
-                let s = admin.status().await.ok()?;
-                (s.voters.len() == n).then_some(s.voters)
-            }
-        })
-        .await
-    }
-
     /// Cuts node `idx` off from every other node, in both directions, TCP and UDP.
     pub fn partition(&self, idx: usize) {
         self.netctl.isolated.lock().unwrap().insert(idx);
@@ -538,36 +349,6 @@ impl Cluster {
     }
     pub fn heal(&self, idx: usize) {
         self.netctl.isolated.lock().unwrap().remove(&idx);
-        self.netctl.bump();
-    }
-
-    /// Partition only this pair; both nodes can still reach other members.
-    pub fn partition_pair(&self, a: usize, b: usize) {
-        self.netctl
-            .blocked_pairs
-            .lock()
-            .unwrap()
-            .insert((a.min(b), a.max(b)));
-        self.netctl.bump();
-    }
-
-    pub fn heal_pair(&self, a: usize, b: usize) {
-        self.netctl
-            .blocked_pairs
-            .lock()
-            .unwrap()
-            .remove(&(a.min(b), a.max(b)));
-        self.netctl.bump();
-    }
-
-    /// Blocks inbound advertised TCP while leaving SWIM and outbound TCP alone.
-    pub fn block_inbound_tcp(&self, idx: usize) {
-        self.netctl.inbound_tcp_blocked.lock().unwrap().insert(idx);
-        self.netctl.bump();
-    }
-
-    pub fn heal_inbound_tcp(&self, idx: usize) {
-        self.netctl.inbound_tcp_blocked.lock().unwrap().remove(&idx);
         self.netctl.bump();
     }
 
@@ -583,16 +364,6 @@ impl Cluster {
             let _ = t.await;
         }
     }
-}
-
-pub fn join_csr() -> String {
-    let key = rcgen::KeyPair::generate().unwrap();
-    rcgen::CertificateParams::new(Vec::<String>::new())
-        .unwrap()
-        .serialize_request(&key)
-        .unwrap()
-        .pem()
-        .unwrap()
 }
 
 pub async fn restore_authority(

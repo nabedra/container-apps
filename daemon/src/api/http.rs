@@ -3,7 +3,7 @@
 //! `Idempotency-Key`), the listeners, and the small outbound HTTP/1.1 client used to forward
 //! to voters, to reach the machine hosting an instance, and to deliver webhooks.
 
-use crate::error::{Error, ErrorCode};
+use crate::error::Error;
 use crate::types::*;
 use axum::body::{Body, Bytes};
 use axum::extract::FromRequestParts;
@@ -414,15 +414,6 @@ pub fn idempotency_key(
         token: token.clone(),
         request_hash: ctx.finish().as_ref().to_vec(),
     }))
-}
-
-/// A second command of one write gets a key derived from the first, so a retry replays both.
-pub fn derived_key(k: &Option<IdempotencyKey>, suffix: &str) -> Option<IdempotencyKey> {
-    k.as_ref().map(|k| IdempotencyKey {
-        key: format!("{}#{suffix}", k.key),
-        token: k.token.clone(),
-        request_hash: k.request_hash.clone(),
-    })
 }
 
 /// Body of a request, read with a limit.
@@ -888,8 +879,4 @@ impl<S: Send + Sync> FromRequestParts<S> for Caller {
             .cloned()
             .ok_or_else(|| ApiError(Error::unauthenticated("no caller")))
     }
-}
-
-pub fn code_status(code: ErrorCode) -> StatusCode {
-    StatusCode::from_u16(code.http_status()).unwrap_or(StatusCode::SERVICE_UNAVAILABLE)
 }

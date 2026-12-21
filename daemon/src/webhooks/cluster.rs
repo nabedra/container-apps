@@ -27,7 +27,6 @@ pub(super) struct ClusterDelivery {
 struct Retry {
     revision: u64,
     seq: u64,
-    attempts: u32,
     next_at: Instant,
 }
 
@@ -145,7 +144,6 @@ async fn deliver_webhook(
                     return Ok(Some(Retry {
                         revision: position.revision,
                         seq: work.seq,
-                        attempts: done,
                         next_at: Instant::now()
                             + std::time::Duration::from_millis(u64::try_from(wait).unwrap_or(0)),
                     }));
@@ -255,7 +253,6 @@ async fn deliver_webhook(
                 return Ok(Some(Retry {
                     revision: position.revision,
                     seq: grant.event.seq,
-                    attempts,
                     next_at: Instant::now() + backoff(&ctx.cfg, attempts),
                 }));
             }

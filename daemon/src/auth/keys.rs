@@ -35,9 +35,6 @@ pub const INVALID_CREDENTIAL: &str = "invalid or expired credential";
 
 /// Bound on a presented key (the CA certificate dominates its size).
 const MAX_KEY_LEN: usize = 16 * 1024;
-/// Secrets of converted 1.0.0 bearers are their ASCII bytes (about 63); 1.1.0 secrets are 32.
-const MIN_SECRET_LEN: usize = 16;
-const MAX_SECRET_LEN: usize = 512;
 /// Prefix of the 1.0.0 bearer inside a join token, and of the 1.0.0 token id.
 const LEGACY_BEARER_PREFIX: &str = "nca_tok_";
 const LEGACY_ID_PREFIX: &str = "tok_";
@@ -128,7 +125,7 @@ impl ApiKey {
             return Err(invalid());
         }
         let secret = URL_SAFE_LENIENT.decode(secret).map_err(|_| invalid())?;
-        if !(MIN_SECRET_LEN..=MAX_SECRET_LEN).contains(&secret.len()) {
+        if secret.len() != SECRET_LEN {
             return Err(invalid());
         }
         Ok(ApiKey { metadata, secret })
@@ -381,9 +378,10 @@ fn verify_key(
     })
 }
 
-/// A 1.1.0 API key presented to the `/v1` surface of a `legacy-v1` build: the row and the
-/// hash check of [`verify_v2_bearer`], without the cluster check the legacy path has no
-/// cluster for (it reads the same state, so a foreign key finds no row with its hash).
+/// A 1.1.0 API key presented to `auth::lookup_bearer` (the bearer of `POST /v3/join` or of a
+/// join envelope): the row and the hash check of [`verify_v2_bearer`], without the cluster
+/// check that lookup has no cluster for (it reads the same state, so a foreign key finds no
+/// row with its hash).
 pub(crate) fn lookup_key(
     state: &crate::state::StateReader,
     bearer: &str,

@@ -1,9 +1,12 @@
-//! T2 `membership_faults` (plan, Tests): five real nodes: partition one (suspected, then
-//! unreachable, voters unchanged), heal (refutes, alive). Then 2,000 members on the I/O-free
-//! SWIM core over a seeded lossy network: a crash is detected everywhere within a bounded
-//! number of periods, 20 % loss causes no false removal, and messages per member per period
-//! stay under a fixed bound that does not depend on size.
-//! Guarantee: G12. Prints benchmark P3 on `bench:` lines.
+//! In-process SWIM reviews on the simulated wire: `Sim` runs `n` real SWIM cores over a seeded
+//! lossy network (latency 1-3 ticks), and `support/swim_review.rs` drives it (SCA-001 to SCA-004,
+//! all `#[ignore]`d manual reviews, and the wire-format test `legacy_sync_wire`, which runs by
+//! default). The harness is the one that `t2_membership_faults.rs` carried until that file, whose
+//! five-node cluster test cannot start a cluster any more, was removed.
+//!
+//! Run: `cg test --locked --features integration-faults --test swim_review`.
+
+#![cfg(feature = "integration-faults")]
 
 mod support;
 #[cfg(feature = "integration-faults")]
@@ -210,149 +213,4 @@ impl Sim {
             })
             .count()
     }
-
-    fn any_false_removal(&self) -> Option<(usize, MachineId)> {
-        for (i, v) in self.views.iter().enumerate() {
-            if !self.alive[i] {
-                continue;
-            }
-            for (id, l) in v {
-                let j = (id.0 - 1) as usize;
-                if self.alive[j] && matches!(l, Liveness::Dead | Liveness::Left) {
-                    return Some((i, *id));
-                }
-            }
-        }
-        None
-    }
-}
-
-/// Messages per member per period over `p` periods of steady state.
-fn message_rate(n: usize, seed: u64, p: u64) -> f64 {
-    let mut s = Sim::new(n, seed);
-    s.periods(5);
-    let before = s.sent;
-    s.periods(p);
-    (s.sent - before) as f64 / n as f64 / p as f64
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn membership_faults() {
-    // ── five real nodes ──
-    let mut c = Cluster::new(2).await;
-    for _ in 0..5 {
-        c.add_node(NodeOpts::default()).await;
-    }
-    c.init(0).await;
-    for i in 1..5 {
-        c.join(i).await;
-    }
-    let voters = c.wait_voters(3).await;
-    let victim = (0..5)
-        .find(|i| !voters.contains(&c.nodes[*i].id()))
-        .expect("a member that is not a voter");
-    let vid = c.nodes[victim].id();
-    let observer = (0..5).find(|i| *i != victim).unwrap();
-
-    c.partition(victim);
-    wait_for(SHORT, "the partitioned member is suspected", || {
-        let l = c.nodes[observer].cluster().swim.liveness(vid);
-        async move { matches!(l, Some(Liveness::Suspect | Liveness::Dead)) }
-    })
-    .await;
-    let admin = c.admin_of(observer);
-    wait_for(
-        LONG,
-        "the partitioned member is committed unreachable",
-        || {
-            let a = admin.clone();
-            async move { a.machine(vid).await.map(|m| !m.reachable).unwrap_or(false) }
-        },
-    )
-    .await;
-    let mut now_voters = c.voters().await;
-    let mut was = voters.clone();
-    was.sort();
-    now_voters.sort();
-    assert_eq!(
-        now_voters, was,
-        "NoVoterChangeFromHintAlone: voters changed on a partition"
-    );
-
-    c.heal(victim);
-    wait_for(LONG, "the healed member refutes and is alive again", || {
-        let l = c.nodes[observer].cluster().swim.liveness(vid);
-        async move { l == Some(Liveness::Alive) }
-    })
-    .await;
-    wait_for(LONG, "the healed member is committed reachable", || {
-        let a = admin.clone();
-        async move { a.machine(vid).await.map(|m| m.reachable).unwrap_or(false) }
-    })
-    .await;
-    c.shutdown_all().await;
-
-    // ── 2,000 members on the I/O-free core ──
-    let n = 2_000;
-    let seed = 0x5713_2026;
-    let cfg = sim_cfg();
-    let mut s = Sim::new(n, seed);
-    s.periods(10);
-    assert_eq!(s.any_false_removal(), None, "false removal without loss");
-
-    // 20 % loss for 30 periods: suspicion and refutation, never a removal.
-    s.loss = 0.20;
-    s.periods(30);
-    assert_eq!(
-        s.any_false_removal(),
-        None,
-        "20 % loss caused a false removal"
-    );
-    s.loss = 0.0;
-    s.periods(cfg.suspicion_periods as u64 + 2);
-
-    // A crash is detected everywhere within a bound.
-    let crashed = 1_234usize;
-    let cid = MachineId(crashed as u64 + 1);
-    s.alive[crashed] = false;
-    let bound = cfg.suspicion_periods as u64 + 3 * (n as f64).log2().ceil() as u64 + 5;
-    let mut detected = None;
-    for p in 1..=bound {
-        s.periods(1);
-        if s.removed_by(cid) == n - 1 {
-            detected = Some(p);
-            break;
-        }
-    }
-    let detected = detected.unwrap_or_else(|| {
-        panic!(
-            "crash not detected everywhere within {bound} periods ({} of {})",
-            s.removed_by(cid),
-            n - 1
-        )
-    });
-    assert_eq!(
-        s.any_false_removal(),
-        None,
-        "a live member was removed with the crash"
-    );
-
-    // Messages per member per period: bounded, and independent of size.
-    let bound_rate = (2 + 4 * cfg.indirect_probes) as f64;
-    let rate_small = message_rate(200, seed, 20);
-    let rate_large = message_rate(n, seed, 20);
-    println!(
-        "bench: P3 swim members={n} crash_detected_everywhere_periods={detected} bound={bound}"
-    );
-    println!(
-        "bench: P3 swim messages_per_member_per_period n=200:{rate_small:.2} n={n}:{rate_large:.2} bound={bound_rate}"
-    );
-    assert!(
-        rate_large <= bound_rate,
-        "{rate_large} messages per member per period"
-    );
-    assert!(
-        rate_large <= rate_small * 1.5 + 0.5,
-        "messages per member grow with size: {rate_small} at 200, {rate_large} at {n}"
-    );
 }

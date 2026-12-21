@@ -519,7 +519,9 @@ class _Connection(socketserver.BaseRequestHandler):
 class FakeCluster:
     """The fake endpoint. Use as a context manager or call ``stop()``."""
 
-    def __init__(self, *, cert: str = "good", cluster_id: str = CLUSTER_ID, host: str = "127.0.0.1") -> None:
+    def __init__(
+        self, *, cert: str = "good", cluster_id: str = CLUSTER_ID, host: str = "127.0.0.1", api_version: int = 2,
+    ) -> None:
         authority = pki()
         self.cluster_id = cluster_id
         self.header_cluster_id = cluster_id  # what X-NCA-Cluster-Id says
@@ -527,8 +529,12 @@ class FakeCluster:
         self.api_key: MadeKey = make_key(authority.ca1.pem, cluster_id=cluster_id)
         self.accepted_keys: set[str] = {self.api_key.text}
         self.check_auth = True
+        # The handshake route is ``GET /v{api_version}/info``. The default (2) is what the aws-handler tests and
+        # the VVOL-004 replay were written against; the SDK tests ask for 3, the version the SDK speaks.
+        self.info_path = f"/v{api_version}/info"
         self.info_doc: dict[str, Any] = {
-            "api_version": 2, "cluster_id": cluster_id, "cluster_name": "fake", "daemon_version": "1.1.0",
+            "api_version": api_version, "cluster_id": cluster_id, "cluster_name": "fake",
+            "daemon_version": "1.1.0" if api_version == 2 else "1.2.3",
             "machine_id": "00000000000000a1", "scope": "admin",
         }
         self.close_info_connection = True  # the handshake does not leave a pooled connection behind
@@ -603,7 +609,7 @@ class FakeCluster:
         route = self._routes.get((request.method, request.path))
         if route is not None:
             return route.next(request)
-        if request.method == "GET" and request.path == "/v2/info":
+        if request.method == "GET" and request.path == self.info_path:
             return Reply(200, dict(self.info_doc), close=self.close_info_connection)
         if self.fallback is not None:
             # A stateful model of the daemon (``support/daemon.py``) or a catalogue of answers
@@ -624,7 +630,7 @@ class FakeCluster:
             found = list(self.requests)
         return [
             r for r in found
-            if r.path != "/v2/info" and (method is None or r.method == method) and (path is None or r.path == path)
+            if r.path != self.info_path and (method is None or r.method == method) and (path is None or r.path == path)
         ]
 
     def requests_to(self, path: str) -> list[Request]:

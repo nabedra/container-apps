@@ -1286,56 +1286,12 @@ async fn responder_attempt_key(cluster: &Cluster, api: &V2) -> String {
     .await
 }
 
-/// A token of a custom role, or `None` when no custom-role credential can be minted. Custom
-/// roles are created through the legacy-v1 role routes (no v3 route exists); right after
-/// start-up those answer `Conflict` ("Raft membership changed before activation"), so each
-/// attempt is retried for up to 20 s on that conflict.
-async fn custom_role_key(
-    cluster: &Cluster,
-    admin_key: &str,
-    name: &str,
-    permissions: &[&str],
-) -> Option<String> {
-    let admin = Admin::tls(cluster.nodes[0].listen(), Some(admin_key));
-    let deadline = std::time::Instant::now() + SHORT;
-    let mut last = String::new();
-    loop {
-        let role = admin
-            .post(
-                "/v1/roles",
-                json!({"name": name, "permissions": permissions}),
-            )
-            .await;
-        // A first attempt that answered the activation conflict may still have created the role
-        // ("role is at version N, not 0"): then the role exists and the token is next.
-        let token = match role {
-            Ok(_) => admin.post("/v1/tokens", json!({"role": name})).await,
-            Err(e) if e.code == ErrorCode::Conflict && e.to_string().contains("is at version") => {
-                admin.post("/v1/tokens", json!({"role": name})).await
-            }
-            Err(e) => Err(e),
-        };
-        match token {
-            Ok(token) => return token["token"].as_str().map(str::to_string),
-            Err(e) if e.code == ErrorCode::Conflict && std::time::Instant::now() < deadline => {
-                last = e.to_string();
-                tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-            }
-            Err(e) => {
-                println!("custom role {name}: not minted: {e} (earlier conflict: {last})");
-                return None;
-            }
-        }
-    }
-}
-
 /// The access table of the four routes, the peer key route, and the secrecy of the key and the
 /// password (VCERT-004).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn authorization_and_secrecy() {
     let pki = pki();
     let (cluster, api) = cluster_of(243, &[true, false]).await;
-    let admin_key = admin_credential(&cluster);
     let key_der = pem_der(EC_PKCS8, "PRIVATE KEY");
     let ec = key_of(EC_PKCS8);
     let served = leaf(&pki, &["portal.mapfre.es", "*.mapfre.es"], &ec);
@@ -1405,10 +1361,6 @@ async fn authorization_and_secrecy() {
         // used, so it now uses `events` (read only, `GET /v3/events`). The observable requirement
         // is that a `certificates.read` token gets on the two read routes the SAME status an
         // `events.read` token gets on `GET /v3/events`, and that add and remove are refused.
-        let custom =
-            custom_role_key(&cluster, &admin_key, "cert-reader", &["certificates.read"]).await;
-        let events_reader =
-            custom_role_key(&cluster, &admin_key, "events-reader", &["events.read"]).await;
         let responder = responder_attempt_key(&cluster, &api).await;
         // Control: the key is live. `GET /v3/machines` is a call a `capacity.needed` attempt may
         // make (`handlers::authorize`), so it must answer 200, not a refusal.
@@ -1433,38 +1385,16 @@ async fn authorization_and_secrecy() {
             ("infrastructure key", infrastructure, [403, 403, 403, 403]),
             ("join token", join, [403, 403, 403, 403]),
         ];
-        match (custom, events_reader) {
-            (Some(custom), Some(events_reader)) => {
-                let reference_status =
-                    v3(&api.with_bearer(Some(&events_reader)), "GET", "/v3/events")
-                        .send()
-                        .await
-                        .status;
-                // A custom-role token is refused on /v3 at authentication, so every route answers
-                // what the events.read token gets on GET /v3/events. The frozen record,
-                // as corrected (STATUS.md, "Rubric change after the freeze"), says "A custom-role
-                // token is refused on all four routes": each status is also asserted below to be
-                // a refusal (401 or 403).
-                table.push((
-                    "custom role certificates.read (same as events.read on /v3/events)",
-                    custom,
-                    [reference_status; 4],
-                ));
-            }
-            _ => {
-                // A custom-role credential cannot exist on this base: the legacy-v1 role routes
-                // do not mint one, and `/v3/tokens` refuses a custom-role scope. So VCERT-004's
-                // clause about a custom role `certificates.read` is not observable; the standing
-                // rule is asserted instead.
-                println!("custom role: not minted on this base");
-                let admin = cluster.admin_of(0);
-                let refused = admin
-                    .post("/v3/tokens", json!({"scope": "cert-reader"}))
-                    .await;
-                let err = refused.expect_err("a custom-role scope is refused when minting");
-                assert_eq!(err.code, ErrorCode::Invalid, "custom-role scope: {err}");
-            }
-        }
+        // A custom-role credential cannot exist on this base: no route mints one, and
+        // `/v3/tokens` refuses a custom-role scope. So VCERT-004's clause about a custom role
+        // `certificates.read` is not observable; the standing rule is asserted instead.
+        println!("custom role: not minted on this base");
+        let admin = cluster.admin_of(0);
+        let refused = admin
+            .post("/v3/tokens", json!({"scope": "cert-reader"}))
+            .await;
+        let err = refused.expect_err("a custom-role scope is refused when minting");
+        assert_eq!(err.code, ErrorCode::Invalid, "custom-role scope: {err}");
         table.push(("responder attempt", responder, [403, 403, 403, 403]));
         table
     };

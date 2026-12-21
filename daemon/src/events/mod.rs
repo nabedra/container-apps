@@ -334,16 +334,6 @@ fn scan_snapshot(
     })
 }
 
-fn page(
-    conn: &std::sync::Mutex<rusqlite::Connection>,
-    table: &str,
-    cursor: u64,
-    types: &[String],
-    limit: u32,
-) -> Result<Page<Event>> {
-    page_api(conn, table, Api::V1, cursor, types, limit)
-}
-
 fn page_api(
     conn: &std::sync::Mutex<rusqlite::Connection>,
     table: &str,
@@ -509,25 +499,6 @@ impl EventLog {
         scan(&self.state()?.conn, "event", cursor, types, limit)
     }
 
-    /// Daemon-scope events in `local.db`.
-    pub fn list_local(&self, cursor: u64, types: &[String], limit: u32) -> Result<Vec<Event>> {
-        Ok(scan(&self.local.conn, "local_event", cursor, types, limit)?.0)
-    }
-
-    pub(crate) fn page(
-        &self,
-        cursor: u64,
-        types: &[String],
-        limit: u32,
-        daemon: bool,
-    ) -> Result<Page<Event>> {
-        if daemon {
-            page(&self.local.conn, "local_event", cursor, types, limit)
-        } else {
-            page(&self.state()?.conn, "event", cursor, types, limit)
-        }
-    }
-
     pub fn scan_local(
         &self,
         cursor: u64,
@@ -609,16 +580,6 @@ impl EventLog {
         }
     }
 
-    /// Stream from `cursor`, waiting on `state.changes()` for more. In order, never skipping:
-    /// if the log is trimmed past the reader the stream ends with `not_found`.
-    pub fn watch(
-        &self,
-        cursor: u64,
-        types: Vec<String>,
-    ) -> tokio::sync::mpsc::Receiver<Result<Event>> {
-        self.watch_api(Api::V1, cursor, types)
-    }
-
     fn watch_api(
         &self,
         api: Api,
@@ -670,15 +631,6 @@ impl EventLog {
             }
         });
         rx
-    }
-
-    /// Daemon-scope watch (polls `local.db`).
-    pub fn watch_local(
-        &self,
-        cursor: u64,
-        types: Vec<String>,
-    ) -> tokio::sync::mpsc::Receiver<Result<Event>> {
-        self.watch_local_api(Api::V1, cursor, types)
     }
 
     fn watch_local_api(

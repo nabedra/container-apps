@@ -146,22 +146,6 @@ fn binary_path() -> Result<PathBuf> {
     Ok(std::fs::canonicalize(&exe).unwrap_or(exe))
 }
 
-/// Writes `/etc/systemd/system/nca.service`, `/etc/nca/config.json` if absent, the data
-/// directories, then `systemctl daemon-reload` and `enable --now nca`.
-pub fn install() -> Result<()> {
-    // Keep the blocking entry point callable from threads already running Tokio.
-    std::thread::Builder::new()
-        .name("nca-install".into())
-        .spawn(|| {
-            tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build()?
-                .block_on(install_async())
-        })?
-        .join()
-        .map_err(|_| Error::internal("installer thread panicked"))?
-}
-
 pub(crate) async fn install_async() -> Result<()> {
     require_root()?;
     let cfg_path = Path::new(CONFIG_DIR).join("config.json");
@@ -200,21 +184,6 @@ pub(crate) async fn install_async() -> Result<()> {
         systemctl(&["start", UNIT_NAME])?;
     }
     Ok(())
-}
-
-/// Stops and disables the unit and removes it. Leaves `/var/lib/nca`, `/etc/nca` and the
-/// workload containers unless `purge`; see [`uninstall_async`].
-pub fn uninstall(purge: bool) -> Result<Vec<String>> {
-    std::thread::Builder::new()
-        .name("nca-uninstall".into())
-        .spawn(move || {
-            tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build()?
-                .block_on(uninstall_async(purge))
-        })?
-        .join()
-        .map_err(|_| Error::internal("uninstaller thread panicked"))?
 }
 
 /// `nca uninstall [--purge]`. Without `purge`: the unit goes, `/run/nca` goes, the data, the
