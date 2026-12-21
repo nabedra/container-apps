@@ -1,0 +1,31 @@
+expectation rows (pass, fail): {'P0': [2, 0], 'J1': [2, 0], 'J2': [2, 0], 'J3': [2, 0], 'J4': [2, 0], 'J5': [2, 0], 'J6': [2, 0], 'G1': [1, 0], 'G2': [1, 0], 'G3': [1, 0]} total 17
+failing rows: []
+seeds: 2
+time to live of the token (s): {11: 1, 13: 1}
+controller of the first request: {'m1': 1, 'm2': 1}
+controller that issued the invite: {'m4': 2}
+members of the 250 retries: {'m1': 4, 'm4': 2, 'm2': 4}
+members of retry 5 (after expiry): {'m2': 2}
+seeds whose retries cover m1, m2 and m4: 2
+seeds whose retries do not use the first request's member: 0
+seeds in which retry 1 is through the first request's member: 2
+commit seen on a controller after the first request (s): min 0.106 median 0.118 max 0.131
+retry 5 sent after the token's expires_at (s): min 1.043 median 1.240 max 1.436
+retries 1 to 4 sent before expires_at, margin (s): min 9.661 median 10.888 max 12.252
+controller's time to answer a join request, as seen by the relay (s): min 0.005 median 0.006 max 0.045
+first request, answers not delivered: 2 ; client bytes received: 0
+relay entries per seed: {6: 2}
+statuses of the 6 requests of each seed: {(200, 200, 200, 200, 200, 200): 2}
+machine ids in the 6 answers (distinct per seed): {1: 2}
+blocks in the 6 answers (distinct per seed): {1: 2}
+certificate subjects (distinct per seed): {1: 2}
+certificate serials (distinct per seed): {6: 2}
+uses_left on 3 controllers, before / after first / after retries: {('1', '0', '0'): 2}
+API lists the token after expiry: {(False, False, False): 2}
+load average at the start / end of a seed: min 10.160 median 10.700 max 11.240 / min 9.690 median 9.925 max 10.160
+invite and confirm took (s; measured around the two calls, or for the first run from the token's expires_at minus its time to live to the end of the confirm), 4 longest (s, seed): [(0.056, 1), (0.042, 9)] median 0.042
+seeds with a harness exception: []
+
+seed first retries ttl machine block uses(before/first/final)
+1 m1 m1,m4,m2,m1,m2 11 000000000000003a 100.64.57.0/24 1
+9 m2 m2,m4,m1,m1,m2 13 000000000000003b 100.64.58.0/24 1

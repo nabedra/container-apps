@@ -1,0 +1,189 @@
+IDM-003 expectations, fixed before the first counted run (read with evidence/IDM-003.md).
+
+Reading of the record (names of 1.1 to 1.2, from the README table and from the product):
+  - `nca machine leave ID` is `nca machine leave`, which takes no ID and runs on the machine that leaves (local socket,
+    `POST /v3/local/leave`); the README row RES-004 says so. So the repeat of a leave cannot go "through a different
+    machine"; it goes to the same machine's socket (`docker exec <machine> nca machine leave`). Drain and label are sent
+    through other machines (the CLI of another container, which talks to that container's own daemon).
+  - `GET /v2/local/status` is `GET /v3/local/status` (`nca status`); `DELETE /v2/machines/{id}` is `DELETE /v3/machines/{id}`;
+    `machines.remove(id)` of the SDK returns None, so "answers removed: false" is read on the raw DELETE.
+  - `nca cluster status --json` of 1.2.2 lists `voter_ids` only; the standby list is the machines with `raft_role` `learner`
+    in `nca machines --json`.
+  - "the event log" is `GET /v3/events` (`nca events --types machine.*`): committed events. The audit line `machine.left`
+    (journal of the machine that took the request) is another log; its count is reported, not judged.
+  - "simulated cluster of 5 machines, 30 seeds" is run on a live cluster of 5 controllers (3 voters, 2 standbys), as decided
+    for records that name an in-process or simulated cluster (every case and every seed kept).
+  - "caught-up standby": there is no API field; it is the standby that the cluster promotes (Promote ok in the journal of
+    the leader, which the product allows only for a caught-up standby, raft/mod.rs `promote`), and a machine that was
+    `learner` in every sample of the 5 s before the case.
+
+Cluster: 5 controllers, all `active`, voters v1 v2 v3 (3), standbys s1 s2 (2), one app `idm3` with 4 pods (busybox, exits
+at once on SIGTERM, scale 4, all ready), restored before every seed (5 machines, 3 voters, 2 standbys, 4 ready pods).
+Seed n (1..30) drives `random.Random(n)`: the machine of each case, the machine that serves each call, the gaps.
+Per seed three cases in this order: LABEL on X (any machine), DRAIN on D (any machine but V), LEAVE on V (a voter, not D).
+In each case the same command is sent 3 times: call 1 at t0, call 2 at t0+g1 through another machine than call 1 (drain,
+label), call 3 at t0+g1+g2; g1, g2 uniform in [0, 10] s. Calls are CLI invocations (`docker exec <machine> nca ...`).
+
+Per case, all calls: exit 0 (J1). A series of samples every about 0.3 s through a voter that is none of X, D, V: cluster status
+(voters), machines (standbys, the record of the target apart from `last_seen`), the pods of `idm3`, the pods of the target
+(`GET /v3/machines/{id}/pods`). The events `machine.*` since the case start, the journal lines `voter management` and
+`audit action="machine.` of all 5 machines since the case start.
+
+J2 (voter and standby lists). Voter lists seen in the series are only V0 (before), V0+S, V0-T+S (T the target, S one standby
+of V0) for a voter target of drain or leave; V0 only for label and for the drain of a standby; standbys only L0, L0-S for a
+voter target, L0, L0-T for a standby target. Final voter list (after the quiet period): T a voter (drain, leave): 3 voters,
+V0-T+S, exactly 1 standby; T a standby (drain): V0, exactly 1 standby (L0-T); label: all as before. A second replacement
+or promotion would show as a list outside these.
+J3 (events). Events of type `machine.*` for the target since the case start: label 0; drain exactly 1 `machine.drained` and 0
+`machine.left`; leave exactly 1 `machine.left` and 0 `machine.drained`; no other `machine.*` event of the target in the case.
+J4 (membership actions in the journal). Count of `Promote ... ok=true`: label 0, drain of a voter 1, drain of a standby 0,
+leave 1. Count of `RemoveVoter ... ok=true`: label 0, drain of a voter 1, drain of a standby 0, leave 1.
+J5 (record, lists and pods equal to those after the first call). B is the first sample at which the first call's own
+consequences are complete: label, the first call has exited; drain, the first call has exited (drain `completed`), voters and
+standbys as in J2's final, 4 pods ready, none on D; leave, voters and standbys as in J2's final, V `left` or `left` with no
+pod on it, 4 pods ready elsewhere. Q_k (k = 2, 3) is the first sample at or after max(t_acc_k + 1.0 s, B) while the target
+exists, where t_acc_k is the exit of the call (label, drain) or the line "is leaving the cluster" (leave). Equality: the
+record of the target (`nca machine get ID --json`, all fields apart from `last_seen`), the voter list, the standby list and
+the pod lists (all `idm3` pods with machine, state and ready; the pods of the target) of Q_k equal those of B. Every sample
+from B to the end of the case (the removal of the target for a leave) has the same five values (the state "stays"). For each
+repeat it is recorded whether it was sent before B (the first call's consequences still running) or after.
+J6 (pods). No pod id is new on the target after the case start; the number of new pod ids of `idm3` (replacements) over the
+case equals the number of pods the target held at the start (label: 0).
+J7 (leave of a machine that left). In the case LEAVE, after V is gone from `nca machines`, `nca machine leave` on V's own
+daemon: exit 0 and the text "already left"; `nca --json status` on V: `local.left` with the old machine ID and cluster
+ID and `left_at`, `error.code` `gone`, `local.message` with the instruction to `nca join`; `DELETE /v3/machines/{V}`: 200
+`{"removed": false}`; `GET /v3/machines/{V}`: 404; no further `machine.left` event of V after that call (J3 holds at
+the end of the seed). Observed once per seed.
+J8 (precondition, leave). V is a voter and at least one standby exists at t0, both as seen in the first sample of the case
+and in the sample 5 s before.
+
+Live part ("3 VMs"): a fresh cluster of 3 controllers (no standby), the CLI commands `machine label`, `machine drain` and
+`machine leave` each twice (the repeat of label and drain through another machine, the repeat of leave 0 to 10 s after the
+first), then a further `nca machine leave` on the machine that left, and the same calls through the SDK
+(`machines.label`, `machines.drain`, `machines.remove`). Expected: every command exits 0 (SDK calls raise nothing); the second
+`machine get` equals the first apart from `last_seen`; the voter list and the pods as in J5; `nca machine leave` on the machine
+that left exits 0 and says "already left"; raw `DELETE /v3/machines/{id}` of it answers `{"removed": false}`.
+
+Negative control: `leave-always-replaces.patch` (built on commit f9505e7c with `~/nca123/bin/mutant`): every accepted leave
+command (the first and each repeat) makes the leader promote a caught-up standby. Expected: the check fails in J2 (a voter
+list outside the allowed ones, 4 voters at the end) and in J4 (more than 1 Promote) for the LEAVE case, in the seeds in which
+a repeat arrives while the machine is still leaving, and holds in the LABEL and DRAIN cases. The control runs seeds 1 to 10
+of the same 30 (a repetition cut, announced here before the run).
+
+Not covered (decided before the run): a leave repeated through a different machine (the 1.2.2 command has no machine
+argument); the leave of a machine with a local persistent volume (refused, other record); a repeat after the daemon of
+the target restarted.
+
+Corrections made after a rehearsal on seed 0 (a seed outside 1..30, on a cluster that was then removed), before any counted run.
+They are errors of this file or of the harness, none changes what a repeat has to leave unchanged:
+  - Callers (label, drain) are chosen among the Raft members (voters and standbys) that stay; the drained machine is no
+    member any more and answered `503 unavailable: read barrier: this node lags the leader` when a call went through
+    it (rehearsal: drain through the drained standby). That answer is reported as an observation, not judged.
+  - J4: a leaving leader logs its hand-over of leadership as `RemoveVoter ... ok=true` on its own machine, and the leader
+    that takes over logs the removal. The count of `RemoveVoter ok=true` is of the lines of the other machines (expected 1);
+    the lines of the leaving machine itself are counted apart.
+  - J5 for a leave: the machine disappears in the same moment its last pod is retired, so there is no sample with the machine
+    present, left and without pods. For a leave, B is the first sample with the final voters and standbys, the machine
+    `left` and the 4 pods elsewhere ready, and "equal" leaves out the target's `resources` and its own pods (they follow the
+    evacuation that the first call started and end with the removal), in B, in Q_k and in the samples from B on. Pods
+    elsewhere, the voters, the standbys and the rest of the record are compared as before. For label and drain nothing is
+    left out.
+  - J6: for label the number of new pod ids is 0 (the code compared it with the pods of the target).
+Time: one seed took 111 s in the rehearsal, so 30 seeds are about 56 minutes of cluster time, the control (10 seeds) about
+19 minutes and the live part about 5 minutes. Nothing is cut from the 30 seeds; the control runs seeds 1 to 10.
+
+Harness fault in the first counted attempt (commit eda9961a), found after seed 2 and repaired before the second attempt:
+the cleanup between seeds made the drained machine D leave with `nca machine leave`. For a drained voter that the drain
+had replaced (seed 2) that command answered `unavailable` and exit 1, the harness went on to uninstall D anyway, and the
+cluster kept a record of D as `unreachable`, so seeds 3 and 4 stopped at "cluster not steady before the seed" (six machine
+records). The cleanup now removes D with `nca machine remove D` (documented for a drained, empty machine) and waits until
+it is gone. Nothing of the counted cases changed. The first attempt (seeds 1 and 2 ran to the end) is kept as
+assets/IDM-003/first-attempt; the second attempt runs seeds 1 to 30 again on a fresh cluster.
+
+Second harness fault of the counted attempt: the display function of machine IDs read them as decimal, and machine 10 has the
+ID 000000000000000a, so seeds 4 and 5 stopped at once (seed 3 had ended cleanly and the cluster was steady). Repaired
+(hexadecimal), and seeds 4 to 30 run on that cluster, in a second output folder. Seeds 1 to 3 stay as run.
+
+Control seeds, fixed before the control run: seeds 1 to 10 of the 30, as announced above. In the counted product run, 2 of
+those 10 seeds (5 and 9) had a repeat sent while the leaving machine was still a voter (1.0 s and 1.7 s after the first
+call), which is the only moment a repeat of a leave is accepted (see evidence); the control can show a second promotion
+only there.
+
+==================================================================================================================================
+SECOND ATTEMPT (on commit 18e390aa of backlog/1.2.2, binary rel/nca-18e390aa, sha256 0bff2d56...), written before the run.
+Fresh cluster `nca-bl-idm003`, subnet 172.31.242, mutant `mut-IDM-003`. Everything above stands; the changes of the check are only these.
+
+What the first attempt showed (on f9505e7c): label and drain repeats held in 30 of 30; a repeated `nca machine leave` was refused
+(`error: unavailable`, exit 1) in 51 of 60 repeats, whenever it came after the machine had left the voter set. The product changed
+(#494: `daemon/src/api/v2/local.rs` `leave` and `leave_under_way`, `daemon/src/cli/mod.rs` `leave`): a local leave first asks what the
+machine itself holds; if its own record is `leaving` it answers `already_leaving`, proposes nothing and needs no leader, and the CLI
+waits for the leave under way and ends as "already left" with exit 0.
+
+No expectation of the record changes. All three leave calls are expected to exit 0, with exactly one `machine.left` event, exactly one
+promotion, the voter and standby lists as after the first call, in all 30 seeds (J1..J8 as above); each CLI command run twice on the
+cluster of 3 exits 0 both times (live part as above). A repeat that arrives while the leave is under way is expected to say
+"is leaving the cluster already" and end with "already left cluster ..." (exit 0); a repeat after the machine left says "already left".
+
+Changes of the check, the only ones, each with its reason:
+ 1. Journals: new counts reported apart, not judged: the number of audit lines `machine.left` in the journal of the leaving machine per
+    leave case (notes.audit_left_on_target, live part notes.audit_left_lines_on_target). Reason: the first attempt saw 2 lines in 8 cases
+    (each accepted repeat wrote its own line while only one event was committed). Expected now: 1 per leave case.
+ 2. J5, the CLI read `nca machine get ID --json` of a leave: a machine that is leaving disappears from the cluster when its leave ends,
+    so a CLI read that finds it gone (exit 1, error text `not_found`) is not a difference. A read that finds it there is compared with B
+    as before (record apart from last_seen and, for a leave, `resources`). The reads that found it gone are counted apart
+    (found_gone). Reason: in the first attempt two such reads (seeds 8 and 9) were counted as differences. Applies to a leave only; for
+    label and drain every read must find the machine and equal B, as before.
+ 3. Live part, E7 "no promotion in the journals during the leave": the journal window now starts at the leave command (its planned start
+    t0), not 120 s before it; lines before it are dropped. Reason: the first attempt's window contained the 2 Promote lines of the
+    cluster's setup. The same window is applied to the audit count of change 1.
+ 4. Corrections of the first attempt are kept: machine ids are hexadecimal; the cleanup of a seed removes the drained machine with
+    `nca machine remove`.
+ 5. Negative control, rebuilt (it must be able to fail): helpers/IDM-003/repeat-leave-proposes-again.patch, on 18e390aa:
+    (a) `daemon/src/api/v2/local.rs` `leave`: the product's own check of a leave under way (`leave_under_way`, the one that now answers
+    `already_leaving`) is taken out (`if false && leave_under_way(..)`), so a repeated leave that reaches the daemon is proposed again;
+    (b) `daemon/src/raft/mod.rs` `write_entry_at`: every accepted `SetMachineState{Leaving}` entry makes the leader promote the first
+    caught-up standby (as in the first attempt's patch). So a repeated leave that reaches the daemon while the machine is still a voter
+    proposes a second replacement.
+ 6. Negative control, gaps: in the control only, the two gaps of the LEAVE case are the same two draws scaled to 0.2 + 0.08 * g seconds
+    (0.2 to 1.0 s after the previous call), so that repeats arrive while the leaving machine is still a voter (in the first attempt it
+    left the voter set 0.7 to 6.0 s after the first call). Every other draw of a seed is unchanged; label and drain gaps are as before.
+    The control runs seeds 1 to 10, once.
+ 7. Journal window of the 5-machine cases is unchanged (it began at the case start in the first attempt as well).
+
+What I expect to fail in the control: the voter and standby list comparison (J2: a voter list or standby list outside the allowed ones,
+or not exactly 3 voters and 1 standby at the end) and the Promote count of J4 (more than 1), in the LEAVE case of the seeds in which
+a repeat reaches the daemon while the machine is a voter; J3 (one machine.left) is expected to hold. Label and drain cases are expected
+to hold in all 10 seeds. A repeat that arrives after the machine left the voter set may be refused (unavailable, exit 1) in the mutant as
+in the first attempt; that is the mutant, not the product. If no repeat reaches the daemon while a voter in any of the 10 seeds, the
+control did not fail the comparison, and that is reported as it is, not rerun.
+Not covered, as before: a leave repeated through a different machine (the command has no machine argument), a leave with a local
+persistent volume, a repeat after the daemon of the target restarted.
+
+----------------------------------------------------------------------------------------------------------------------------------
+Added after the first run of the negative control (the product run of 30 seeds and the live part are done and stand as run).
+
+What the control showed (assets/IDM-003/rerun/control): 10 seeds, repeats 0.2 to 1.0 s after the previous call. 13 of the 20 repeats
+were sent before the machine left the voter set and 12 of the 20 were accepted (exit 0; a second and a third audit line
+`machine.left` in the leaving machine's journal in 7 of 10 seeds), but the voter and standby comparison (J2) held in 10 of 10: no second promotion happened. Cause, from the data and the
+harness (a fault of the harness, not of the product or of the mutant): in each seed the cases run in the order LABEL, DRAIN, LEAVE, and
+the DRAIN case of the seed has already used one of the two standbys (a drained voter is replaced by a standby, a drained standby is
+gone), so at the LEAVE case the cluster has 4 machines, 3 voters and exactly 1 standby. The leave's first replacement takes that
+standby, and a repeat has no second standby to promote, so a second replacement is impossible in that setup, for the mutant and for
+any product: the control could not fail J2. The same limit holds for the product run of 30 seeds (J8 held with exactly one standby, not
+two): a second replacement could not have shown there either. This is reported in the note as a limit of that run.
+
+Change 8 (the harness, one repair, announced before the rerun): an environment switch IDM003_LEAVE_FIRST=1 runs the cases of a
+seed in the order LABEL, LEAVE, DRAIN, so that the leaving voter has two standbys at hand (a second replacement is possible). Nothing
+else changes: the same seeds, the same draws of X, D, V and the observer, the same judgments J1..J8 for each case, the same control
+gaps (0.2 to 1.0 s after the previous call), the same mutant binary. The DRAIN case then runs with one standby (a voter target is
+replaced by it, a standby target is gone), which its judgments already allow.
+Reruns, each once, seeds 1 to 10, fresh cluster of 5, in this order:
+  (a) control (the mutant), with IDM003_LEAVE_FIRST=1;
+  (b) product (rel/nca-18e390aa), with IDM003_LEAVE_FIRST=1, the same 10 seeds, as the pair of (a): it shows that the product passes the
+      same judgments in the same setup in which the control is run. It is an addition to the 30 seeds of the record, not a
+      replacement of them, and is reported apart.
+Expected: (a) the LEAVE case fails the voter and standby comparison (J2: voter list or standby list outside the allowed ones, or not
+3 voters and 1 standby at the end) in the seeds in which a repeat reaches the daemon while V is a voter and the second standby is
+caught up; label and drain hold. (b) every judgment holds in the 10 seeds except what the first product run showed (a repeat sent
+into the daemon's restart into the left state: exit 1 `cannot reach the local daemon`; a repeat after the machine is gone has no
+sample: J5 repeat 3 "sample after it exists").
