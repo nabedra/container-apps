@@ -643,7 +643,10 @@ mod tests {
         };
         add(1, "app.updated");
         add(2, "app.updated");
-        assert!(matches!(work(&c, &webhook, 0).unwrap(), Some(Work::Skip(2))));
+        assert!(matches!(
+            work(&c, &webhook, 0).unwrap(),
+            Some(Work::Skip(2))
+        ));
         // Committed after the leader's scan: a matching event and another one.
         add(3, "app.created");
         add(4, "app.updated");
