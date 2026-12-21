@@ -677,9 +677,11 @@ def collect_and_scan(admin, handler):
     # K7 backups
     OBS["backups"] = {}
     for m in CONTROLLERS:
-        rc, out = R.nca(m, "cluster", "backup", "--out", f"/root/sec301-{m}.db")
-        path = os.path.join(WORK, f"sec301-{m}.db")
-        subprocess.run(["docker", "cp", f"{R.ctr(m)}:/root/sec301-{m}.db", path], check=True, capture_output=True)
+        stamp = time.strftime("%H%M%S")  # `nca cluster backup --out` refuses a file that exists: one name per start of this check
+        rc, out = R.nca(m, "cluster", "backup", "--out", f"/root/sec301-{m}-{stamp}.db")
+        expect(f"S6 backup of {m} taken by `nca cluster backup` (exit 0)", rc == 0, rc=rc)
+        path = os.path.join(WORK, f"sec301-{m}-{stamp}.db")
+        subprocess.run(["docker", "cp", f"{R.ctr(m)}:/root/sec301-{m}-{stamp}.db", path], check=True, capture_output=True)
         os.chmod(path, 0o600)
         data = open(path, "rb").read()
         S.scan("K7 backup file (nca cluster backup)", f"{m}-raw", data)
