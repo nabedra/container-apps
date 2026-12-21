@@ -118,6 +118,7 @@ pub async fn action(r: Req) -> ApiResult {
         Some(&secret),
         &event,
         &delivery,
+        &mut None,
     )
     .await;
     drop(secret);
