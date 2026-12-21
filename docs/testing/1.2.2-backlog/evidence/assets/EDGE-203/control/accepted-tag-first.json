@@ -1,0 +1,64 @@
+{
+ "apps": {
+  "e203-tag-first-1": {
+   "state": "pending",
+   "ready": 0,
+   "pods": [
+    {
+     "state": "pending",
+     "message": "waiting to be placed on a machine"
+    }
+   ]
+  },
+  "e203-tag-first-2": {
+   "state": "ready",
+   "ready": 1,
+   "pods": [
+    {
+     "state": "ready",
+     "message": "None"
+    }
+   ]
+  },
+  "e203-tag-first-3": {
+   "state": "ready",
+   "ready": 1,
+   "pods": [
+    {
+     "state": "ready",
+     "message": "None"
+    }
+   ]
+  },
+  "e203-tag-first-4": {
+   "state": "ready",
+   "ready": 1,
+   "pods": [
+    {
+     "state": "ready",
+     "message": "None"
+    }
+   ]
+  },
+  "e203-tag-first-5": {
+   "state": "ready",
+   "ready": 1,
+   "pods": [
+    {
+     "state": "ready",
+     "message": "None"
+    }
+   ]
+  }
+ },
+ "recent_event_types": {
+  "app.deleted": 10,
+  "pod.draining": 8,
+  "pod.stopped": 8,
+  "app.created": 10,
+  "pod.scheduled": 8,
+  "pod.started": 8,
+  "pod.ready": 8,
+  "app.ready": 8
+ }
+}

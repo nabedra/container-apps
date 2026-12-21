@@ -1,0 +1,25 @@
+case	controller	leader	status	code	path	message	diffs	load	ms
+C1	m1	True	400	invalid	resources[0].routes[1]	resources[0].routes[1]: route a1.test/ is declared twice: routes[0] and routes[1]	0	8.76	3.2
+C1	m2	False	400	invalid	resources[0].routes[1]	resources[0].routes[1]: route a1.test/ is declared twice: routes[0] and routes[1]	0	8.76	6.2
+C1	m4	False	400	invalid	resources[0].routes[1]	resources[0].routes[1]: route a1.test/ is declared twice: routes[0] and routes[1]	0	9.02	451.3
+C1b	m2	False	400	invalid	resources[0].routes[1]	resources[0].routes[1]: route x1.test/ is declared twice: routes[0] and routes[1]	0	9.10	1047.3
+C1b	m4	False	400	invalid	resources[0].routes[1]	resources[0].routes[1]: route x1.test/ is declared twice: routes[0] and routes[1]	0	9.10	3.1
+C1b	m1	True	400	invalid	resources[0].routes[1]	resources[0].routes[1]: route x1.test/ is declared twice: routes[0] and routes[1]	0	9.10	3.7
+C2	m4	False	409	conflict	resources[1].routes[0]	resources[1].routes[0]: route c2.test/ is owned by app "c2a"	0	9.10	99.9
+C2	m1	True	409	conflict	resources[1].routes[0]	resources[1].routes[0]: route c2.test/ is owned by app "c2a"	0	9.09	896.2
+C2	m2	False	409	conflict	resources[1].routes[0]	resources[1].routes[0]: route c2.test/ is owned by app "c2a"	0	9.09	91.8
+C3	m1	True	409	conflict	resources[0].routes[0]	resources[0].routes[0]: route a.test/ is owned by app "owner"	0	9.09	90.8
+C3	m2	False	409	conflict	resources[0].routes[0]	resources[0].routes[0]: route a.test/ is owned by app "owner"	0	9.09	55.5
+C3	m4	False	409	conflict	resources[0].routes[0]	resources[0].routes[0]: route a.test/ is owned by app "owner"	0	8.92	57.1
+C4	m2	False	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "A.test" must be lowercase	0	8.92	3.3
+C4	m4	False	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "A.test" must be lowercase	0	8.92	3.2
+C4	m1	True	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "A.test" must be lowercase	0	8.92	4.8
+C4b	m4	False	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "Zz.example" must be lowercase	0	8.92	4.0
+C4b	m1	True	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "Zz.example" must be lowercase	0	8.92	3.0
+C4b	m2	False	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "Zz.example" must be lowercase	0	8.92	3.3
+C5	m1	True	400	invalid	resources[0].max_cpu	resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap	0	9.01	3.5
+C5	m2	False	400	invalid	resources[0].max_cpu	resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap	0	9.01	4.1
+C5	m4	False	400	invalid	resources[0].max_cpu	resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap	0	9.01	3.0
+C6	m2	False	400	invalid	resources[0].max_memory	resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap	0	9.01	3.1
+C6	m4	False	400	invalid	resources[0].max_memory	resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap	0	9.01	2.6
+C6	m1	True	400	invalid	resources[0].max_memory	resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap	0	9.01	3.8
