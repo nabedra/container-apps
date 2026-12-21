@@ -1,5 +1,41 @@
 # RES-019 expectations (written before the counted run)
 
+## Second attempt (written and committed before its runs): changes to the check, the only ones
+
+Product: `nca` 1.2.2, release binary `~/nca123/rel/nca-d5f7f1a8` (sha256 starts `db38ee04`), source at commit `d5f7f1a8` of `backlog/1.2.2`, merged into this branch (`89388b8b`). The product changed since the first attempt (#488): every machine deletes the stored job logs past the age limit every 30 s (`PRUNE_INTERVAL`, `daemon/src/machine/joblogs.rs`) and once at start, and the limit is `job_log_retention` in `/etc/nca/config.json` (`{"secs": 60, "nanos": 0}`), 7 days when absent (`daemon/src/lib.rs`, `docs/api/v3.md`). Everything else below that is not named here stays as written for the first attempt, including the rows of "Reading of the record" and sections A, L, B, S, S2, M.
+
+Changes, with their reason:
+
+1. **Part (c) (section C) is replaced.** It runs on the product binary itself (no patched build), on a fresh cluster of the same shape (m1 init, m2 controller and ingress, m3 worker, m4 controller), with `{"job_log_retention": {"secs": 60, "nanos": 0}}` written to `/etc/nca/config.json` on every machine before `nca install` starts its daemon for the first time. Reason: the record says "the age limit shortened through the daemon's configuration to 60 s" and "after 60 s plus one housekeeping interval", and the fixed product has both. The rows 15 and 16 of the reading table below ("there is no such configuration", "the code has no housekeeping interval") and the expectations C1 to C4 of the first attempt, `age-60s.patch` and its 70/130/190/310 s no-write listings are superseded and are not run. The housekeeping interval is the product's 30 s. The sampling step is stated below.
+2. **Sections A, L, B (and S, S2) run on a daemon with the default limit (7 days), as before**, on a separate cluster (not the one of section C), with the three jobs of 100 runs for B that the first attempt settled. The only addition is S1a below, an extra reported apart.
+3. **The negative control** is built from `d5f7f1a8` (`no-count-limit.patch` regenerated against that file: the same one line, `JOB_LOG_MAX_FILES` 256 to `usize::MAX`; the context lines moved). It runs sections A, L, B as before.
+4. The binary is `nca-d5f7f1a8` everywhere (`run.sh`), the debug-build mutant of the age limit is gone.
+
+### Section C (second attempt)
+
+Fixture: image and command as in the first attempt, N = 160 lines (10,240 bytes). Job `res019c` pinned to m2 (label `res019=m2`), plus one extra job on each other machine (`res019c1` on m1, `res019c3` on m3, `res019c4` on m4), same command. The config is read back from every machine (`docker exec cat /etc/nca/config.json`) before the first run.
+
+Timeline: t0 is when the first run is submitted. Runs of `res019c` are submitted through m1's SDK at t0, t0+13, t0+26, t0+39 and t0+52 s (five files on m2 whose ages pass 60 s at different phases of the 30 s tick); the three extra runs (m1, m3, m4) are submitted at t0. **No run is submitted on any machine after t0+52 s until the section ends.** Reason for the 13 s spacing: with a 30 s interval, five spaced files test several phases of the timer instead of one.
+
+Observation: one sampler thread per machine (m1, m2, m3, m4), a sample about every 0.5 s: one `docker exec` into the machine that runs `stat -c '%n %s %.9Y'` over the job-logs directory. The sample's time is the midpoint of the exec's start and end on the host clock (the machine containers share the host's clock); a file's age at a sample is that time minus the file's mtime, which is when the daemon stored it. The sampling step is the time between two consecutive samples of a machine; it is expected to be under 1 s and is reported (largest, and the one straddling each deletion). The allowance for the sampling step in C3 is fixed here as 2.0 s.
+
+Expectations:
+
+- C0: on all four machines `/etc/nca/config.json` holds `job_log_retention` equal to `{"secs": 60, "nanos": 0}`, and the four machines are active.
+- C1: the 5 runs on m2 and the 3 extra runs succeed; each run's file appears on its machine (seen by the sampler); `jobs.runs.logs(run_id)` read at once through a machine that is not the run's machine (m1 for runs on m2, m3, m4; m4 for the run on m1) returns 160 lines, numbers 1..160, last line 160, while the file exists and is younger than 60 s.
+- C2 (no file is deleted before it is 60 s old): for each of the 8 files, no sample finds the file absent when the file's age at that sample is below 60.0 s; that is, the age at the first sample that finds it absent is at least 60.0 s. The bracket of the deletion (age at the last sample that found it present, age at the first sample that found it absent) is reported for every file.
+- C3 (age bound): for each of the 8 files, the age at the first sample that finds it absent is at most 60 s + 30 s + 2.0 s = 92.0 s (the limit, one housekeeping interval, the sampling allowance), with no run submitted on the machine after the last submission at t0+52 s. Read as the record reads: "after 60 s plus one housekeeping interval, no file older than 60 s remains".
+- C4: after the last file is gone and 5 s more, the directory of each machine holds no entry at all (no `*.log`, no `*.tmp`), and `jobs.runs.logs` raises `NotFoundError` with code `not_found` for each of the 8 runs (through m1 for runs on m2, m3, m4 and through m4 for the run on m1); a raw `GET /v3/runs/{id}/logs` of one of them through m1 answers 404 with `not_found`. (The runs stay in the job's run history, 1 to 5 runs per job, far under the 100 kept, so a `not_found` can only come from the deleted file.)
+- The load average is recorded at the start and the end; if C3 is missed by little at a load above 14, that is said with the numbers. The bound is not changed.
+
+### S1a (extra, reported apart; section S of the first attempt, before its S1)
+
+On the default-limit cluster, after B: the three oldest files of m2 are set back to 8 days ago and the fourth to 6 days ago with `touch -d` (clock untouched). **Before** the extra run of S1 is made, the directory is polled every second for up to 40 s. Expected from the documentation (a file is deleted within 30 s after its age passes the limit, whether or not another log is stored): the three files of 8 days are absent within 30 s + 2.0 s of the set-back, with no run submitted, the file of 6 days is present, and the directory then holds 253 files. S1 as written follows unchanged (one more run: 254 files).
+
+---
+
+## First attempt (history)
+
 Record: "Cron run logs bounded in size and age", first attempt. Product: `nca` 1.2.2, release binary `nca-f9505e7c`, source at commit `f9505e7c`.
 Everything below is fixed before the counted run. A failed expectation is reported as it is; none is loosened afterwards.
 

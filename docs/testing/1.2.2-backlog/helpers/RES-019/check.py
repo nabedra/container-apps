@@ -4,9 +4,9 @@
 Runs on the WSL host against the cluster of ``live prepare`` + ``live enroll`` (prefix and subnet from LIVE_PREFIX and
 LIVE_SUBNET_PREFIX). Standard library and the SDK of this clone only. The admin key is read in memory and never printed.
 
-    check.py --out DIR [--part main|age60] [--control] [--runs 300] [--gap 3.0]
+    check.py --out DIR [--part main|age] [--control] [--runs 300] [--gap 3.0]
 
-``--part main``: sections A, L, B, S, S2 (``--control``: A, L, B only). ``--part age60``: section C (daemon built with the 60 s limit).
+``--part main``: sections A, L, B, S, S2 (``--control``: A, L, B only). ``--part age``: section C on a cluster whose configuration has job_log_retention 60 s (second attempt: the product binary itself).
 """
 
 from __future__ import annotations
@@ -407,7 +407,20 @@ def section_s(cl, ids: list[str]) -> None:
         live.mx("m2", "touch", "-d", "8 days ago", f"{DIR}/{n}")
     live.mx("m2", "touch", "-d", "6 days ago", f"{DIR}/{six}")
     before = ls("m2")
+    t_set = time.time()
     say(f"S: set back 3 files to 8 days ago and 1 to 6 days ago; directory holds {len(before)}")
+    # S1a (extra): with no run submitted, the housekeeping deletes the three files within 30 s + 2 s
+    gone_at = None
+    while time.time() - t_set < 40:
+        cur = ls("m2")
+        if not any(n in cur for n in old8):
+            gone_at = time.time() - t_set
+            break
+        time.sleep(1)
+    cur = ls("m2")
+    E("S1a", f"extra, no run submitted: the 3 files of 8 days absent {gone_at is not None} after {gone_at if gone_at is None else round(gone_at, 1)} s "
+      f"(expected within 32.0 s), the file of 6 days present {six in cur}, directory holds {len(cur)} (expected 253)",
+      gone_at is not None and gone_at <= 32.0 and six in cur and len(cur) == 253)
     r = cl.jobs.run("res019b1")
     cl.jobs.runs.wait(r.id, timeout="300s")
     name = settle("m2", r.id)
@@ -440,55 +453,192 @@ def section_s2(cl, run_l3: str) -> None:
     E("S2", f"m3 removed: {removed}; jobs.runs.logs of the run that was on it raised NotFoundError with a message about the removal", removed and ok, msg[:200])
 
 
+class AgeSampler(threading.Thread):
+    """One machine's job-logs directory every ~0.5 s: per file the first and last sample that found it, and the first that found it absent."""
+
+    def __init__(self, machine: str):
+        super().__init__(daemon=True)
+        self.machine = machine
+        self.stop = threading.Event()
+        self.mtime: dict[str, float] = {}
+        self.seen_first: dict[str, float] = {}
+        self.last_present: dict[str, float] = {}
+        self.first_absent: dict[str, float] = {}
+        self.present: set[str] = set()
+        self.other: set[str] = set()
+        self.times: list[float] = []
+        self.errors = 0
+        self.last_entries: list[str] = []
+
+    def sample(self) -> None:
+        cmd = f"cd {DIR} 2>/dev/null && {{ stat -c '%n %s %.9Y' * 2>/dev/null; }}; true"
+        t0 = time.time()
+        out = live.mx(self.machine, "sh", "-c", cmd, timeout=30)
+        now = (t0 + time.time()) / 2
+        cur = {}
+        self.last_entries = []
+        for line in out.splitlines():
+            parts = line.split()
+            if len(parts) != 3:
+                continue
+            self.last_entries.append(parts[0])
+            if not parts[0].endswith(".log"):
+                self.other.add(parts[0])
+                continue
+            cur[parts[0]] = float(parts[2])
+        for name, mt in cur.items():
+            self.mtime.setdefault(name, mt)
+            self.seen_first.setdefault(name, now)
+            self.last_present[name] = now
+        for name in self.present - set(cur):
+            self.first_absent.setdefault(name, now)
+        self.present = set(cur)
+        self.times.append(now)
+
+    def run(self) -> None:
+        while not self.stop.is_set():
+            try:
+                self.sample()
+            except Exception:  # noqa: BLE001
+                self.errors += 1
+            self.stop.wait(0.5)
+
+    def finish(self) -> None:
+        self.stop.set()
+        self.join(30)
+
+    def max_step(self) -> float:
+        return max((b - a for a, b in zip(self.times, self.times[1:])), default=0.0)
+
+
 def section_c(cl) -> None:
-    say(f"== C: age limit 60 s build, machine m2; load {load()}")
+    say(f"== C: age limit 60 s through /etc/nca/config.json on the product binary; load {load()}")
     N = 10 * 1024 // LINE
-    cl.deploy(job("res019c", "m2", N))
-    files = []
-    runs = []
-    for i in range(5):
-        r = cl.jobs.run("res019c")
-        cl.jobs.runs.wait(r.id, timeout="300s")
-        name = settle("m2", r.id)
-        files.append(name)
-        runs.append(r.id)
-        say(f"C: file {i + 1} {name}")
-    mt = lambda n: float(live.mx("m2", "stat", "-c", "%.9Y", f"{DIR}/{n}").strip())  # noqa: E731
-    now = lambda: float(live.mx("m2", "date", "+%s.%N").strip())  # noqa: E731
-    mts = [mt(n) for n in files]
-    ages = [now() - m for m in mts]
-    E("C1", f"5 files present {all(n in ls('m2') for n in files)}, ages now {[round(a, 1) for a in ages]} s (each under 60)",
-      all(n in ls("m2") for n in files) and max(ages) < 60)
-    last = mts[-1]
-    remain_all = True
-    for after in (70, 130, 190, 310):
-        while now() < last + after:
-            time.sleep(1)
-        cur = ls("m2")
-        ages = [round(now() - mt(n), 1) for n in files if n in cur]
-        present = [n for n in files if n in cur]
-        say(f"C2: {after} s after the 5th file (no write): {len(present)} of the 5 files present, ages {ages}, directory {len(cur)} files, load {load()}")
-        remain_all &= len(present) == 5
-    E("C2", "with no write, the 5 files stay present at 70, 130, 190 and 310 s (expected from the code: they stay, the files older than 60 s remain)",
-      remain_all)
-    r6 = cl.jobs.run("res019c")
-    cl.jobs.runs.wait(r6.id, timeout="300s")
-    n6 = settle("m2", r6.id)
-    r7 = cl.jobs.run("res019c")
-    cl.jobs.runs.wait(r7.id, timeout="300s")
-    n7 = settle("m2", r7.id)
-    cur = ls("m2")
-    ages = {n: round(now() - mt(n), 1) for n in cur}
-    E("C3", f"after the 6th run's file: none of the 5 old files present ({[n in cur for n in files]}), 6th present {n6 in cur}; ages {ages}",
-      not any(n in cur for n in files) and n6 in cur and max(ages.values()) <= 60)
-    E("C4", f"the 7th run, made at once: 6th and 7th present together {n6 in cur and n7 in cur}; directory {len(cur)} files", n6 in cur and n7 in cur and len(cur) == 2)
+    cfg_ok = True
+    for m in ("m1", "m2", "m3", "m4"):
+        c = json.loads(live.mx(m, "cat", "/etc/nca/config.json"))
+        v = c.get("job_log_retention")
+        say(f"C0: {m}: job_log_retention {v}")
+        cfg_ok &= v == {"secs": 60, "nanos": 0}
+    states = [x["state"] for x in live.cli("m1", "machines")["items"]]
+    E("C0", f"job_log_retention equals {{'secs': 60, 'nanos': 0}} on m1..m4: {cfg_ok}; machine states {states}",
+      cfg_ok and len(states) == 4 and all(s == "active" for s in states))
+    cl.deploy(job("res019c", "m2", N), job("res019c1", "m1", N), job("res019c3", "m3", N), job("res019c4", "m4", N))
+    samplers = {m: AgeSampler(m) for m in ("m1", "m2", "m3", "m4")}
+    for s_ in samplers.values():
+        s_.start()
+    time.sleep(2)
+    plan = [(0.0, "res019c", "m2"), (0.0, "res019c1", "m1"), (0.0, "res019c3", "m3"), (0.0, "res019c4", "m4"),
+            (13.0, "res019c", "m2"), (26.0, "res019c", "m2"), (39.0, "res019c", "m2"), (52.0, "res019c", "m2")]
+    reader = {"m1": "m4", "m2": "m1", "m3": "m1", "m4": "m1"}
+    t0 = time.time()
+    say(f"C: t0 (first submission) {t0:.3f}; submissions at +0 (4 runs), +13, +26, +39, +52 s; none after")
+    runs: list[dict] = []
+    pending = list(plan)
+    last_sub = None
+    deadline = None
+    while True:
+        now = time.time()
+        while pending and now - t0 >= pending[0][0]:
+            at, jid, m = pending.pop(0)
+            r = cl.jobs.run(jid)
+            runs.append({"id": r.id, "machine": m, "t_sub": time.time(), "read": None, "name": None})
+            last_sub = time.time()
+            say(f"C: run {r.id} of {jid} on {m} submitted at +{time.time() - t0:.1f} s")
+        for ru in runs:
+            if ru["name"] is None:
+                for n in list(samplers[ru["machine"]].seen_first):
+                    if ru["id"] in n:
+                        ru["name"] = n
+            if ru["name"] is not None and ru["read"] is None:
+                try:
+                    msgs = [x.message for x in sdk(reader[ru["machine"]]).jobs.runs.logs(ru["id"])]
+                    nums = [int(x[:8]) for x in msgs]
+                    age = time.time() - samplers[ru["machine"]].mtime[ru["name"]]
+                    ru["read"] = (len(msgs), nums == list(range(1, N + 1)), age)
+                except Exception as e:  # noqa: BLE001
+                    ru["read"] = (0, False, f"{type(e).__name__}: {e}")
+        if not pending and len(runs) == len(plan) and all(ru["name"] and ru["name"] in samplers[ru["machine"]].first_absent for ru in runs):
+            break
+        if last_sub is not None and not pending and time.time() - last_sub > 200:
+            say("C: stopped waiting: 200 s after the last submission some file was still present")
+            break
+        time.sleep(0.5)
+    time.sleep(5)
+    for s_ in samplers.values():
+        s_.finish()
+    # C1
+    okruns = 0
+    for ru in runs:
+        try:
+            rr = cl.jobs.runs.wait(ru["id"], timeout="120s")
+            ru["state"] = rr.state
+            ru["exit"] = rr.attempts[-1].get("exit_code")
+            okruns += rr.state == "succeeded" and rr.attempts[-1].get("exit_code") == 0
+        except Exception as e:  # noqa: BLE001
+            ru["state"] = f"{type(e).__name__}"
+    reads = [ru["read"] for ru in runs]
+    E("C1", f"{okruns} of {len(runs)} runs succeeded; files seen {sum(1 for r_ in runs if r_['name'])} of {len(runs)}; jobs.runs.logs at once returned "
+      f"160 lines 1..160 for {sum(1 for r_ in reads if r_ and r_[1] and r_[0] == N)} of {len(runs)} (ages at the read "
+      f"{[round(r_[2], 1) if r_ and isinstance(r_[2], float) else None for r_ in reads]} s)",
+      okruns == len(plan) and all(r_["name"] for r_ in runs) and all(r_ and r_[1] and r_[0] == N for r_ in reads))
+    # C2, C3
+    rows = []
+    early, late, never = [], [], []
+    for ru in runs:
+        sm = samplers[ru["machine"]]
+        n = ru["name"]
+        if n is None or n not in sm.first_absent:
+            never.append(ru["id"])
+            continue
+        mt = sm.mtime[n]
+        a_present, a_absent = sm.last_present[n] - mt, sm.first_absent[n] - mt
+        rows.append((ru["machine"], ru["id"], round(a_present, 2), round(a_absent, 2), round(sm.first_absent[n] - sm.last_present[n], 2)))
+        if a_absent < 60.0:
+            early.append((ru["id"], round(a_absent, 2)))
+        if a_absent > 92.0:
+            late.append((ru["id"], round(a_absent, 2)))
+    for r_ in rows:
+        say(f"C: file of run {r_[1]} on {r_[0]}: last present at age {r_[2]} s, first absent at age {r_[3]} s (step {r_[4]} s)")
+    say("C: sampler: " + "; ".join(f"{m}: {len(s_.times)} samples, {s_.errors} errors, largest step {s_.max_step():.2f} s" for m, s_ in samplers.items()))
+    E("C2", f"no file deleted before it is 60 s old: {len(early)} of {len(rows)} files found absent at an age below 60.0 s {early}; {len(never)} files never seen absent {never}",
+      not early and not never)
+    E("C3", f"every file absent at a sample no later than age 92.0 s (60 + 30 + 2.0): ages at the first absent sample {[r_[3] for r_ in rows]}; "
+      f"{len(late)} later than 92.0 {late}", not late and not never and len(rows) == len(plan))
+    # C4
+    tail = {m: live.mx(m, "sh", "-c", f"ls -A1 {DIR} 2>/dev/null; true").split() for m in ("m1", "m2", "m3", "m4")}
+    nf, other = 0, []
+    for ru in runs:
+        try:
+            list(sdk(reader[ru["machine"]]).jobs.runs.logs(ru["id"]))
+            other.append(f"{ru['id']}: answered")
+        except errors.NotFoundError as e:
+            nf += getattr(e, "code", "not_found") == "not_found"
+        except Exception as e:  # noqa: BLE001
+            other.append(f"{ru['id']}: {type(e).__name__} {e}")
+    st, body, _, _ = Raw("m1").get(f"/v3/runs/{runs[0]['id']}/logs")
+    E("C4", f"after the last file and 5 s: directory entries {{{', '.join(f'{m}: {len(v)}' for m, v in tail.items())}}}; not_found for {nf} of {len(runs)} runs; "
+      f"raw GET of the first: HTTP {st} {body[:120]!r}; other entries ever seen: {sorted(set().union(*[s_.other for s_ in samplers.values()]))[:3]}",
+      all(not v for v in tail.values()) and nf == len(runs) and st == 404, "; ".join(other[:3]))
+    with open(OUT / "files-c.tsv", "w") as f:
+        f.write("machine\trun\tfile\tmtime\tfirst_seen\tlast_present\tfirst_absent\tage_last_present\tage_first_absent\n")
+        for ru in runs:
+            sm = samplers[ru["machine"]]
+            n = ru["name"]
+            if n:
+                f.write(f"{ru['machine']}\t{ru['id']}\t{n}\t{sm.mtime[n]:.3f}\t{sm.seen_first[n]:.3f}\t{sm.last_present[n]:.3f}\t"
+                        f"{sm.first_absent.get(n, 0):.3f}\t{sm.last_present[n] - sm.mtime[n]:.2f}\t{sm.first_absent.get(n, 0) - sm.mtime[n]:.2f}\n")
+    with open(OUT / "submits-c.tsv", "w") as f:
+        f.write("run\tmachine\tsubmit_offset_s\n")
+        for ru in runs:
+            f.write(f"{ru['id']}\t{ru['machine']}\t{ru['t_sub'] - t0:.2f}\n")
 
 
 def main() -> int:
     global OUT, LOGF
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--part", default="main", choices=["main", "age60"])
+    ap.add_argument("--part", default="main", choices=["main", "age"])
     ap.add_argument("--control", action="store_true")
     ap.add_argument("--runs", type=int, default=300)
     ap.add_argument("--gap", type=float, default=3.0)
@@ -504,7 +654,7 @@ def main() -> int:
     only = set(a.only.split(",")) if a.only else None
     want = lambda s: only is None or s in only  # noqa: E731
     try:
-        if a.part == "age60":
+        if a.part == "age":
             section_c(cl)
         else:
             if want("A"):
