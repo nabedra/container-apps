@@ -1,0 +1,1823 @@
+{
+ "arm_reads": {
+  "1 deploy": {
+   "messages": [],
+   "pod_count_histogram": {
+    "2": 36
+   },
+   "pod_states": {
+    "pending": 2,
+    "pulling": 4,
+    "ready": 61,
+    "starting": 5
+   },
+   "read_errors": 0,
+   "reads": 36,
+   "reads_with_pods": 36,
+   "violations": 36
+  },
+  "2 scale up": {
+   "messages": [
+    "waiting to be placed on a machine"
+   ],
+   "pod_count_histogram": {
+    "4": 35
+   },
+   "pod_states": {
+    "pending": 4,
+    "pulling": 2,
+    "ready": 130,
+    "starting": 4
+   },
+   "read_errors": 0,
+   "reads": 35,
+   "reads_with_pods": 35,
+   "violations": 35
+  },
+  "3 rollout": {
+   "messages": [],
+   "pod_count_histogram": {
+    "4": 46,
+    "5": 49
+   },
+   "pod_states": {
+    "draining": 2,
+    "pending": 1,
+    "ready": 420,
+    "starting": 6
+   },
+   "read_errors": 0,
+   "reads": 95,
+   "reads_with_pods": 95,
+   "violations": 95
+  },
+  "4 restart": {
+   "messages": [],
+   "pod_count_histogram": {
+    "4": 46,
+    "5": 55
+   },
+   "pod_states": {
+    "draining": 5,
+    "pending": 1,
+    "ready": 446,
+    "starting": 7
+   },
+   "read_errors": 0,
+   "reads": 101,
+   "reads_with_pods": 101,
+   "violations": 101
+  },
+  "5 stop/start": {
+   "messages": [],
+   "pod_count_histogram": {
+    "0": 31,
+    "3": 1,
+    "4": 34
+   },
+   "pod_states": {
+    "pending": 5,
+    "ready": 120,
+    "starting": 7,
+    "stopped": 7
+   },
+   "read_errors": 0,
+   "reads": 66,
+   "reads_with_pods": 35,
+   "violations": 35
+  }
+ },
+ "checks": [
+  {
+   "check": "R1: the registry manifests say amd=[linux/amd64], arm=[linux/arm64], multi=[linux/amd64, linux/arm64]",
+   "digests": {
+    "amd": "sha256:4e118f9dcf579e374d988bee19289e71cc23da639badf6d979983578bb0a6f18",
+    "arm": "sha256:6ee23d1f496d9b28c705bde665ff545d8a44a940fcfb3f07fced49b1f76ced4b",
+    "multi": "sha256:2d738ca6563925f44b9d9100246f9fdf34ce34e0d1cf2926c2fa9ecbf48ec6fd"
+   },
+   "ok": true,
+   "required": true,
+   "seen": {
+    "amd": [
+     "linux/amd64"
+    ],
+    "arm": [
+     "linux/arm64"
+    ],
+    "multi": [
+     "linux/amd64",
+     "linux/arm64"
+    ]
+   }
+  },
+  {
+   "api": {
+    "0000000000000001": "amd64",
+    "0000000000000002": "amd64",
+    "0000000000000003": "amd64",
+    "0000000000000004": "amd64"
+   },
+   "check": "R2: 4 machines, all architecture amd64 in the API and x86_64 by uname",
+   "ok": true,
+   "required": true,
+   "uname": {
+    "m1": "x86_64",
+    "m2": "x86_64",
+    "m3": "x86_64",
+    "m4": "x86_64"
+   }
+  },
+  {
+   "check": "phase 1 deploy: amd reaches 3 ready pods of its current generation within 180 s",
+   "ok": true,
+   "pods": [
+    [
+     "amd:0:50",
+     "0000000000000001",
+     1
+    ],
+    [
+     "amd:1:50",
+     "0000000000000002",
+     1
+    ],
+    [
+     "amd:2:50",
+     "0000000000000003",
+     1
+    ]
+   ],
+   "required": true,
+   "seconds": 10.97,
+   "status": {
+    "desired_pods": 3,
+    "generation": 1,
+    "message": null,
+    "pending_pods": 0,
+    "ready_pods": 3,
+    "revision": 1,
+    "running_pods": 3,
+    "state": "rolling_out",
+    "stopped": false
+   }
+  },
+  {
+   "check": "phase 1 deploy: every pod of amd is on an amd64 machine",
+   "machines": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "phase 1 deploy: multi reaches 3 ready pods of its current generation within 180 s",
+   "ok": true,
+   "pods": [
+    [
+     "multi:0:50",
+     "0000000000000001",
+     1
+    ],
+    [
+     "multi:1:50",
+     "0000000000000002",
+     1
+    ],
+    [
+     "multi:2:50",
+     "0000000000000003",
+     1
+    ]
+   ],
+   "required": true,
+   "seconds": 10.98,
+   "status": {
+    "desired_pods": 3,
+    "generation": 1,
+    "message": null,
+    "pending_pods": 0,
+    "ready_pods": 3,
+    "revision": 1,
+    "running_pods": 3,
+    "state": "rolling_out",
+    "stopped": false
+   }
+  },
+  {
+   "check": "phase 1 deploy: every pod of multi is on an amd64 machine",
+   "machines": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "phase 2 scale up: amd reaches 5 ready pods of its current generation within 180 s",
+   "ok": true,
+   "pods": [
+    [
+     "amd:0:50",
+     "0000000000000001",
+     1
+    ],
+    [
+     "amd:1:50",
+     "0000000000000002",
+     1
+    ],
+    [
+     "amd:2:50",
+     "0000000000000003",
+     1
+    ],
+    [
+     "amd:3:72",
+     "0000000000000004",
+     1
+    ],
+    [
+     "amd:4:72",
+     "0000000000000001",
+     1
+    ]
+   ],
+   "required": true,
+   "seconds": 5.29,
+   "status": {
+    "desired_pods": 5,
+    "generation": 1,
+    "message": null,
+    "pending_pods": 0,
+    "ready_pods": 5,
+    "revision": 2,
+    "running_pods": 5,
+    "state": "rolling_out",
+    "stopped": false
+   }
+  },
+  {
+   "check": "phase 2 scale up: every pod of amd is on an amd64 machine",
+   "machines": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003",
+    "0000000000000004"
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "phase 2 scale up: multi reaches 5 ready pods of its current generation within 180 s",
+   "ok": true,
+   "pods": [
+    [
+     "multi:0:50",
+     "0000000000000001",
+     1
+    ],
+    [
+     "multi:1:50",
+     "0000000000000002",
+     1
+    ],
+    [
+     "multi:2:50",
+     "0000000000000003",
+     1
+    ],
+    [
+     "multi:3:72",
+     "0000000000000004",
+     1
+    ],
+    [
+     "multi:4:72",
+     "0000000000000001",
+     1
+    ]
+   ],
+   "required": true,
+   "seconds": 7.21,
+   "status": {
+    "desired_pods": 5,
+    "generation": 1,
+    "message": null,
+    "pending_pods": 0,
+    "ready_pods": 5,
+    "revision": 2,
+    "running_pods": 5,
+    "state": "rolling_out",
+    "stopped": false
+   }
+  },
+  {
+   "check": "phase 2 scale up: every pod of multi is on an amd64 machine",
+   "machines": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003",
+    "0000000000000004"
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "phase 3 rollout: amd reaches 5 ready pods of a newer generation within 180 s",
+   "ok": true,
+   "pods": [
+    [
+     "amd:0:101",
+     "0000000000000002",
+     2
+    ],
+    [
+     "amd:1:124",
+     "0000000000000001",
+     2
+    ],
+    [
+     "amd:2:136",
+     "0000000000000002",
+     2
+    ],
+    [
+     "amd:3:165",
+     "0000000000000003",
+     2
+    ],
+    [
+     "amd:4:189",
+     "0000000000000004",
+     2
+    ]
+   ],
+   "required": true,
+   "seconds": 71.98,
+   "status": {
+    "desired_pods": 5,
+    "generation": 2,
+    "message": null,
+    "pending_pods": 0,
+    "ready_pods": 5,
+    "revision": 3,
+    "running_pods": 5,
+    "state": "ready",
+    "stopped": false
+   }
+  },
+  {
+   "check": "phase 3 rollout: every pod of amd is on an amd64 machine",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "phase 3 rollout: multi reaches 5 ready pods of a newer generation within 180 s",
+   "ok": true,
+   "pods": [
+    [
+     "multi:0:101",
+     "0000000000000002",
+     2
+    ],
+    [
+     "multi:1:124",
+     "0000000000000001",
+     2
+    ],
+    [
+     "multi:2:136",
+     "0000000000000002",
+     2
+    ],
+    [
+     "multi:3:168",
+     "0000000000000003",
+     2
+    ],
+    [
+     "multi:4:200",
+     "0000000000000004",
+     2
+    ]
+   ],
+   "required": true,
+   "seconds": 71.99,
+   "status": {
+    "desired_pods": 5,
+    "generation": 2,
+    "message": null,
+    "pending_pods": 0,
+    "ready_pods": 5,
+    "revision": 3,
+    "running_pods": 5,
+    "state": "ready",
+    "stopped": false
+   }
+  },
+  {
+   "check": "phase 3 rollout: every pod of multi is on an amd64 machine",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "phase 4 restart: amd reaches 5 ready pods of a newer generation within 180 s",
+   "ok": true,
+   "pods": [
+    [
+     "amd:0:228",
+     "0000000000000001",
+     3
+    ],
+    [
+     "amd:1:256",
+     "0000000000000002",
+     3
+    ],
+    [
+     "amd:2:279",
+     "0000000000000001",
+     3
+    ],
+    [
+     "amd:3:294",
+     "0000000000000002",
+     3
+    ],
+    [
+     "amd:4:316",
+     "0000000000000003",
+     3
+    ]
+   ],
+   "required": true,
+   "seconds": 70.86,
+   "status": {
+    "desired_pods": 5,
+    "generation": 3,
+    "message": null,
+    "pending_pods": 0,
+    "ready_pods": 5,
+    "revision": 3,
+    "running_pods": 5,
+    "state": "ready",
+    "stopped": false
+   }
+  },
+  {
+   "check": "phase 4 restart: every pod of amd is on an amd64 machine",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "phase 4 restart: multi reaches 5 ready pods of a newer generation within 180 s",
+   "ok": true,
+   "pods": [
+    [
+     "multi:0:230",
+     "0000000000000001",
+     3
+    ],
+    [
+     "multi:1:256",
+     "0000000000000002",
+     3
+    ],
+    [
+     "multi:2:279",
+     "0000000000000001",
+     3
+    ],
+    [
+     "multi:3:292",
+     "0000000000000002",
+     3
+    ],
+    [
+     "multi:4:314",
+     "0000000000000003",
+     3
+    ]
+   ],
+   "required": true,
+   "seconds": 70.87,
+   "status": {
+    "desired_pods": 5,
+    "generation": 3,
+    "message": null,
+    "pending_pods": 0,
+    "ready_pods": 5,
+    "revision": 3,
+    "running_pods": 5,
+    "state": "ready",
+    "stopped": false
+   }
+  },
+  {
+   "check": "phase 4 restart: every pod of multi is on an amd64 machine",
+   "ok": true,
+   "required": true
+  },
+  {
+   "answers": {
+    "amd": {
+     "deployment": "d-4",
+     "ok": true
+    },
+    "arm": {
+     "deployment": "d-6",
+     "ok": true
+    },
+    "multi": {
+     "deployment": "d-5",
+     "ok": true
+    }
+   },
+   "check": "phase 4 restart: apps.restart of the pending app",
+   "ok": true,
+   "required": false
+  },
+  {
+   "check": "phase 5 stop: amd has no pod listed and reads stopped within 60 s",
+   "ok": true,
+   "required": true,
+   "seconds": 3.61
+  },
+  {
+   "check": "phase 5 stop: multi has no pod listed and reads stopped within 60 s",
+   "ok": true,
+   "required": true,
+   "seconds": 3.62
+  },
+  {
+   "check": "phase 5 start: amd reaches 5 ready pods within 180 s",
+   "ok": true,
+   "pods": [
+    [
+     "amd:0:357",
+     "0000000000000001",
+     3
+    ],
+    [
+     "amd:1:357",
+     "0000000000000002",
+     3
+    ],
+    [
+     "amd:2:357",
+     "0000000000000003",
+     3
+    ],
+    [
+     "amd:3:357",
+     "0000000000000004",
+     3
+    ],
+    [
+     "amd:4:357",
+     "0000000000000001",
+     3
+    ]
+   ],
+   "required": true,
+   "seconds": 3.13,
+   "status": {
+    "desired_pods": 5,
+    "generation": 3,
+    "message": null,
+    "pending_pods": 0,
+    "ready_pods": 5,
+    "revision": 3,
+    "running_pods": 5,
+    "state": "rolling_out",
+    "stopped": false
+   }
+  },
+  {
+   "check": "phase 5 start: every pod of amd is on an amd64 machine",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "phase 5 start: multi reaches 5 ready pods within 180 s",
+   "ok": true,
+   "pods": [
+    [
+     "multi:0:359",
+     "0000000000000001",
+     3
+    ],
+    [
+     "multi:1:359",
+     "0000000000000002",
+     3
+    ],
+    [
+     "multi:2:359",
+     "0000000000000003",
+     3
+    ],
+    [
+     "multi:3:359",
+     "0000000000000004",
+     3
+    ],
+    [
+     "multi:4:359",
+     "0000000000000001",
+     3
+    ]
+   ],
+   "required": true,
+   "seconds": 3.14,
+   "status": {
+    "desired_pods": 5,
+    "generation": 3,
+    "message": null,
+    "pending_pods": 0,
+    "ready_pods": 5,
+    "revision": 3,
+    "running_pods": 5,
+    "state": "rolling_out",
+    "stopped": false
+   }
+  },
+  {
+   "check": "phase 5 start: every pod of multi is on an amd64 machine",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "R4 1 deploy: arm: 36 reads, none shows a placed pod",
+   "ok": false,
+   "reads": 36,
+   "reads_with_pods": 36,
+   "required": true,
+   "violations": [
+    {
+     "pods": [
+      {
+       "generation": 1,
+       "id": "arm:0:50",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": false,
+       "state": "pending"
+      },
+      {
+       "generation": 1,
+       "id": "arm:1:50",
+       "machine": "0000000000000002",
+       "message": null,
+       "ready": false,
+       "state": "pending"
+      }
+     ],
+     "status": {
+      "desired_pods": 2,
+      "generation": 1,
+      "message": null,
+      "pending_pods": 0,
+      "ready_pods": 0,
+      "revision": 1,
+      "running_pods": 2,
+      "state": "rolling_out",
+      "stopped": false
+     },
+     "t": 1.0
+    },
+    {
+     "pods": [
+      {
+       "generation": 1,
+       "id": "arm:0:50",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": false,
+       "state": "starting"
+      },
+      {
+       "generation": 1,
+       "id": "arm:1:50",
+       "machine": "0000000000000002",
+       "message": null,
+       "ready": false,
+       "state": "pulling"
+      }
+     ],
+     "status": {
+      "desired_pods": 2,
+      "generation": 1,
+      "message": null,
+      "pending_pods": 0,
+      "ready_pods": 0,
+      "revision": 1,
+      "running_pods": 2,
+      "state": "rolling_out",
+      "stopped": false
+     },
+     "t": 2.0
+    },
+    {
+     "pods": [
+      {
+       "generation": 1,
+       "id": "arm:0:50",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": false,
+       "state": "starting"
+      },
+      {
+       "generation": 1,
+       "id": "arm:1:50",
+       "machine": "0000000000000002",
+       "message": null,
+       "ready": false,
+       "state": "pulling"
+      }
+     ],
+     "status": {
+      "desired_pods": 2,
+      "generation": 1,
+      "message": null,
+      "pending_pods": 0,
+      "ready_pods": 0,
+      "revision": 1,
+      "running_pods": 2,
+      "state": "rolling_out",
+      "stopped": false
+     },
+     "t": 3.0
+    }
+   ]
+  },
+  {
+   "check": "R4 1 deploy: arm pods say why (names arm64)",
+   "messages": [],
+   "ok": false,
+   "required": false
+  },
+  {
+   "check": "R4 2 scale up: arm: 35 reads, none shows a placed pod",
+   "ok": false,
+   "reads": 35,
+   "reads_with_pods": 35,
+   "required": true,
+   "violations": [
+    {
+     "pods": [
+      {
+       "generation": 1,
+       "id": "arm:0:50",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 1,
+       "id": "arm:1:50",
+       "machine": "0000000000000002",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 1,
+       "id": "arm:2:pending",
+       "machine": null,
+       "message": "waiting to be placed on a machine",
+       "ready": false,
+       "state": "pending"
+      },
+      {
+       "generation": 1,
+       "id": "arm:3:pending",
+       "machine": null,
+       "message": "waiting to be placed on a machine",
+       "ready": false,
+       "state": "pending"
+      }
+     ],
+     "status": {
+      "desired_pods": 2,
+      "generation": 1,
+      "message": null,
+      "pending_pods": 0,
+      "ready_pods": 2,
+      "revision": 1,
+      "running_pods": 2,
+      "state": "ready",
+      "stopped": false
+     },
+     "t": 0.0
+    },
+    {
+     "pods": [
+      {
+       "generation": 1,
+       "id": "arm:0:50",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 1,
+       "id": "arm:1:50",
+       "machine": "0000000000000002",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 1,
+       "id": "arm:2:72",
+       "machine": "0000000000000003",
+       "message": null,
+       "ready": false,
+       "state": "pending"
+      },
+      {
+       "generation": 1,
+       "id": "arm:3:72",
+       "machine": "0000000000000004",
+       "message": null,
+       "ready": false,
+       "state": "pending"
+      }
+     ],
+     "status": {
+      "desired_pods": 4,
+      "generation": 1,
+      "message": null,
+      "pending_pods": 0,
+      "ready_pods": 2,
+      "revision": 2,
+      "running_pods": 4,
+      "state": "rolling_out",
+      "stopped": false
+     },
+     "t": 1.0
+    },
+    {
+     "pods": [
+      {
+       "generation": 1,
+       "id": "arm:0:50",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 1,
+       "id": "arm:1:50",
+       "machine": "0000000000000002",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 1,
+       "id": "arm:2:72",
+       "machine": "0000000000000003",
+       "message": null,
+       "ready": false,
+       "state": "starting"
+      },
+      {
+       "generation": 1,
+       "id": "arm:3:72",
+       "machine": "0000000000000004",
+       "message": null,
+       "ready": false,
+       "state": "pulling"
+      }
+     ],
+     "status": {
+      "desired_pods": 4,
+      "generation": 1,
+      "message": null,
+      "pending_pods": 0,
+      "ready_pods": 2,
+      "revision": 2,
+      "running_pods": 4,
+      "state": "rolling_out",
+      "stopped": false
+     },
+     "t": 2.0
+    }
+   ]
+  },
+  {
+   "check": "R4 2 scale up: arm pods say why (names arm64)",
+   "messages": [
+    "waiting to be placed on a machine"
+   ],
+   "ok": false,
+   "required": false
+  },
+  {
+   "check": "R4 3 rollout: arm: 95 reads, none shows a placed pod",
+   "ok": false,
+   "reads": 95,
+   "reads_with_pods": 95,
+   "required": true,
+   "violations": [
+    {
+     "pods": [
+      {
+       "generation": 2,
+       "id": "arm:0:101",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": false,
+       "state": "starting"
+      },
+      {
+       "generation": 1,
+       "id": "arm:0:50",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 1,
+       "id": "arm:1:50",
+       "machine": "0000000000000002",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 1,
+       "id": "arm:2:72",
+       "machine": "0000000000000003",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 1,
+       "id": "arm:3:72",
+       "machine": "0000000000000004",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      }
+     ],
+     "status": {
+      "desired_pods": 4,
+      "generation": 2,
+      "message": null,
+      "pending_pods": 0,
+      "ready_pods": 4,
+      "revision": 3,
+      "running_pods": 5,
+      "state": "rolling_out",
+      "stopped": false
+     },
+     "t": 0.4
+    },
+    {
+     "pods": [
+      {
+       "generation": 2,
+       "id": "arm:0:101",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": false,
+       "state": "starting"
+      },
+      {
+       "generation": 1,
+       "id": "arm:0:50",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 1,
+       "id": "arm:1:50",
+       "machine": "0000000000000002",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 1,
+       "id": "arm:2:72",
+       "machine": "0000000000000003",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 1,
+       "id": "arm:3:72",
+       "machine": "0000000000000004",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      }
+     ],
+     "status": {
+      "desired_pods": 4,
+      "generation": 2,
+      "message": null,
+      "pending_pods": 0,
+      "ready_pods": 4,
+      "revision": 3,
+      "running_pods": 5,
+      "state": "rolling_out",
+      "stopped": false
+     },
+     "t": 1.4
+    },
+    {
+     "pods": [
+      {
+       "generation": 2,
+       "id": "arm:0:101",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": false,
+       "state": "starting"
+      },
+      {
+       "generation": 1,
+       "id": "arm:0:50",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 1,
+       "id": "arm:1:50",
+       "machine": "0000000000000002",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 1,
+       "id": "arm:2:72",
+       "machine": "0000000000000003",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 1,
+       "id": "arm:3:72",
+       "machine": "0000000000000004",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      }
+     ],
+     "status": {
+      "desired_pods": 4,
+      "generation": 2,
+      "message": null,
+      "pending_pods": 0,
+      "ready_pods": 4,
+      "revision": 3,
+      "running_pods": 5,
+      "state": "rolling_out",
+      "stopped": false
+     },
+     "t": 2.4
+    }
+   ]
+  },
+  {
+   "check": "R4 3 rollout: arm pods say why (names arm64)",
+   "messages": [],
+   "ok": false,
+   "required": false
+  },
+  {
+   "check": "R4 4 restart: arm: 101 reads, none shows a placed pod",
+   "ok": false,
+   "reads": 101,
+   "reads_with_pods": 101,
+   "required": true,
+   "violations": [
+    {
+     "pods": [
+      {
+       "generation": 2,
+       "id": "arm:0:101",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 2,
+       "id": "arm:1:120",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 2,
+       "id": "arm:2:134",
+       "machine": "0000000000000002",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 2,
+       "id": "arm:3:153",
+       "machine": "0000000000000003",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      }
+     ],
+     "status": {
+      "desired_pods": 4,
+      "generation": 2,
+      "message": null,
+      "pending_pods": 0,
+      "ready_pods": 4,
+      "revision": 3,
+      "running_pods": 4,
+      "state": "ready",
+      "stopped": false
+     },
+     "t": 0.0
+    },
+    {
+     "pods": [
+      {
+       "generation": 2,
+       "id": "arm:0:101",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 3,
+       "id": "arm:0:230",
+       "machine": "0000000000000004",
+       "message": null,
+       "ready": false,
+       "state": "starting"
+      },
+      {
+       "generation": 2,
+       "id": "arm:1:120",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 2,
+       "id": "arm:2:134",
+       "machine": "0000000000000002",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 2,
+       "id": "arm:3:153",
+       "machine": "0000000000000003",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      }
+     ],
+     "status": {
+      "desired_pods": 4,
+      "generation": 3,
+      "message": null,
+      "pending_pods": 0,
+      "ready_pods": 4,
+      "revision": 3,
+      "running_pods": 5,
+      "state": "rolling_out",
+      "stopped": false
+     },
+     "t": 1.0
+    },
+    {
+     "pods": [
+      {
+       "generation": 2,
+       "id": "arm:0:101",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 3,
+       "id": "arm:0:230",
+       "machine": "0000000000000004",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 2,
+       "id": "arm:1:120",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 2,
+       "id": "arm:2:134",
+       "machine": "0000000000000002",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      },
+      {
+       "generation": 2,
+       "id": "arm:3:153",
+       "machine": "0000000000000003",
+       "message": null,
+       "ready": true,
+       "state": "ready"
+      }
+     ],
+     "status": {
+      "desired_pods": 4,
+      "generation": 3,
+      "message": null,
+      "pending_pods": 0,
+      "ready_pods": 5,
+      "revision": 3,
+      "running_pods": 5,
+      "state": "rolling_out",
+      "stopped": false
+     },
+     "t": 2.0
+    }
+   ]
+  },
+  {
+   "check": "R4 4 restart: arm pods say why (names arm64)",
+   "messages": [],
+   "ok": false,
+   "required": false
+  },
+  {
+   "check": "R4 5 stop/start: arm: 66 reads, none shows a placed pod",
+   "ok": false,
+   "reads": 66,
+   "reads_with_pods": 35,
+   "required": true,
+   "violations": [
+    {
+     "pods": [
+      {
+       "generation": 3,
+       "id": "arm:0:230",
+       "machine": "0000000000000004",
+       "message": null,
+       "ready": false,
+       "state": "stopped"
+      },
+      {
+       "generation": 3,
+       "id": "arm:1:254",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": false,
+       "state": "stopped"
+      },
+      {
+       "generation": 3,
+       "id": "arm:2:271",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": false,
+       "state": "stopped"
+      },
+      {
+       "generation": 3,
+       "id": "arm:3:294",
+       "machine": "0000000000000002",
+       "message": null,
+       "ready": false,
+       "state": "stopped"
+      }
+     ],
+     "status": {
+      "desired_pods": 4,
+      "generation": 3,
+      "message": "app activation stopped",
+      "pending_pods": 0,
+      "ready_pods": 0,
+      "revision": 3,
+      "running_pods": 0,
+      "state": "stopped",
+      "stopped": true
+     },
+     "t": 1.0
+    },
+    {
+     "pods": [
+      {
+       "generation": 3,
+       "id": "arm:1:254",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": false,
+       "state": "stopped"
+      },
+      {
+       "generation": 3,
+       "id": "arm:2:271",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": false,
+       "state": "stopped"
+      },
+      {
+       "generation": 3,
+       "id": "arm:3:294",
+       "machine": "0000000000000002",
+       "message": null,
+       "ready": false,
+       "state": "stopped"
+      }
+     ],
+     "status": {
+      "desired_pods": 4,
+      "generation": 3,
+      "message": "app activation stopped",
+      "pending_pods": 0,
+      "ready_pods": 0,
+      "revision": 3,
+      "running_pods": 0,
+      "state": "stopped",
+      "stopped": true
+     },
+     "t": 2.0
+    },
+    {
+     "pods": [
+      {
+       "generation": 3,
+       "id": "arm:0:359",
+       "machine": "0000000000000001",
+       "message": null,
+       "ready": false,
+       "state": "pending"
+      },
+      {
+       "generation": 3,
+       "id": "arm:1:359",
+       "machine": "0000000000000002",
+       "message": null,
+       "ready": false,
+       "state": "pending"
+      },
+      {
+       "generation": 3,
+       "id": "arm:2:359",
+       "machine": "0000000000000003",
+       "message": null,
+       "ready": false,
+       "state": "pending"
+      },
+      {
+       "generation": 3,
+       "id": "arm:3:359",
+       "machine": "0000000000000004",
+       "message": null,
+       "ready": false,
+       "state": "pending"
+      }
+     ],
+     "status": {
+      "desired_pods": 4,
+      "generation": 3,
+      "message": null,
+      "pending_pods": 0,
+      "ready_pods": 0,
+      "revision": 3,
+      "running_pods": 4,
+      "state": "rolling_out",
+      "stopped": false
+     },
+     "t": 34.0
+    }
+   ]
+  },
+  {
+   "check": "R4 5 stop/start: arm pods say why (names arm64)",
+   "messages": [],
+   "ok": false,
+   "required": false
+  },
+  {
+   "check": "R5: no sample of any machine lists a container of arm and no docker event of any machine names one",
+   "ok": false,
+   "per_machine": {
+    "m1": {
+     "amd_listed": 375,
+     "amd_multi_events": 68,
+     "arm_containers_ever": [
+      "0ee44e8abc52",
+      "1fe36cc7ed61",
+      "563ecff59a0e",
+      "b864bd2247a6",
+      "c5856e70d546",
+      "ccc166497ef0"
+     ],
+     "arm_events": 32,
+     "arm_listed": 381,
+     "multi_listed": 376,
+     "samples": 429
+    },
+    "m2": {
+     "amd_listed": 383,
+     "amd_multi_events": 64,
+     "arm_containers_ever": [
+      "00388ff76054",
+      "1cad45bcbe85",
+      "a0be429958ae",
+      "dc2ee47f33cf"
+     ],
+     "arm_events": 20,
+     "arm_listed": 375,
+     "multi_listed": 377,
+     "samples": 429
+    },
+    "m3": {
+     "amd_listed": 382,
+     "amd_multi_events": 40,
+     "arm_containers_ever": [
+      "2ef45b8919b3",
+      "67ac599ecd43",
+      "972af455597d"
+     ],
+     "arm_events": 14,
+     "arm_listed": 276,
+     "multi_listed": 374,
+     "samples": 429
+    },
+    "m4": {
+     "amd_listed": 293,
+     "amd_multi_events": 28,
+     "arm_containers_ever": [
+      "3e2cf9ad74d0",
+      "a11ac96b9b4e",
+      "e7c60e480799"
+     ],
+     "arm_events": 14,
+     "arm_listed": 267,
+     "multi_listed": 291,
+     "samples": 429
+    }
+   },
+   "required": true
+  },
+  {
+   "check": "R5: the samplers do see containers and events of amd and multi (not vacuous)",
+   "ok": true,
+   "per_machine": {
+    "m1": [
+     375,
+     376,
+     68
+    ],
+    "m2": [
+     383,
+     377,
+     64
+    ],
+    "m3": [
+     382,
+     374,
+     40
+    ],
+    "m4": [
+     293,
+     291,
+     28
+    ]
+   },
+   "required": true
+  },
+  {
+   "amd_multi": {
+    "pod.ready": 20,
+    "pod.scheduled": 20,
+    "pod.started": 20
+   },
+   "arm": {
+    "pod.ready": 16,
+    "pod.scheduled": 16,
+    "pod.started": 16
+   },
+   "check": "R5: the cluster event log holds no pod.scheduled, pod.started or pod.ready of arm, and some of amd and multi",
+   "events": 270,
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "R6: every machine that held a container of amd or multi has architecture amd64",
+   "machines": {
+    "m1": [
+     "amd",
+     "multi"
+    ],
+    "m2": [
+     "amd",
+     "multi"
+    ],
+    "m3": [
+     "amd",
+     "multi"
+    ],
+    "m4": [
+     "amd",
+     "multi"
+    ]
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "INFO: largest number of pods of amd/multi listed in one read during the rollout (scale 5)",
+   "max_listed": {
+    "amd": 6,
+    "multi": 6
+   },
+   "ok": true,
+   "required": false
+  },
+  {
+   "arm_manifest": "sha256:6ee23d1f496d9b28c705bde665ff545d8a44a940fcfb3f07fced49b1f76ced4b",
+   "check": "INFO: no machine holds an image by the arm manifest digest",
+   "machines_holding": [
+    "m1",
+    "m2",
+    "m4",
+    "m3"
+   ],
+   "ok": false,
+   "required": false
+  }
+ ],
+ "cli_arm_pods": {
+  "exit": 0,
+  "stderr": "",
+  "stdout": "{\n  \"items\": [\n    {\n      \"addresses\": [\n        \"100.64.0.19\"\n      ],\n      \"app_id\": \"arm\",\n      \"cpu_usage\": 0.002,\n      \"created_at\": 1797871130980,\n      \"generation\": 3,\n      \"id\": \"arm:0:359\",\n      \"image\": \"172.31.237.29:5000/live/c47@sha256:6ee23d1f496d9b28c705bde665ff545d8a44a940fcfb3f07fced49b1f76ced4b\",\n      \"job_id\": null,\n      \"machine_id\": \"0000000000000001\",\n      \"max_cpu\": 0.1,\n      \"max_memory\": 33554432,\n      \"memory_usage\": 1093632,\n      \"message\": null,\n      \"ready\": true,\n      \"reserved_cpu\": 0.1,\n      \"reserved_memory\": 33554432,\n      \"run_id\": null,\n      \"slot\": 0,\n      \"state\": \"ready\"\n    },\n    {\n      \"addresses\": [\n        \"100.64.1.16\"\n      ],\n      \"app_id\": \"arm\",\n      \"cpu_usage\": 0.001,\n      \"created_at\": 1797871130980,\n      \"generation\": 3,\n      \"id\": \"arm:1:359\",\n      \"image\": \"172.31.237.29:5000/live/c47@sha256:6ee23d1f496d9b28c705bde665ff545d8a44a940fcfb3f07fced49b1f76ced4b\",\n      \"job_id\": null,\n      \"machine_id\": \"0000000000000002\",\n      \"max_cpu\": 0.1,\n      \"max_memory\": 33554432,\n      \"memory_usage\": 598016,\n      \"message\": null,\n      \"ready\": true,\n      \"reserved_cpu\": 0.1,\n      \"reserved_memory\": 33554432,\n      \"run_id\": null,\n      \"slot\": 1,\n      \"state\": \"ready\"\n    },\n    {\n      \"addresses\": [\n        \"100.64.2.11\"\n      ],\n      \"app_id\": \"arm\",\n      \"cpu_usage\": 0.001,\n      \"created_at\": 1797871130980,\n      \"generation\": 3,\n      \"id\": \"arm:2:359\",\n      \"image\": \"172.31.237.29:5000/live/"
+ },
+ "event_counts": {
+  "amd|app.created": 1,
+  "amd|app.ready": 2,
+  "amd|app.stopped": 1,
+  "amd|app.updated": 2,
+  "amd|pod.draining": 15,
+  "amd|pod.ready": 20,
+  "amd|pod.scheduled": 20,
+  "amd|pod.started": 20,
+  "amd|pod.stopped": 15,
+  "arm|app.created": 1,
+  "arm|app.ready": 2,
+  "arm|app.stopped": 1,
+  "arm|app.updated": 2,
+  "arm|pod.draining": 12,
+  "arm|pod.ready": 16,
+  "arm|pod.scheduled": 16,
+  "arm|pod.started": 16,
+  "arm|pod.stopped": 12,
+  "multi|app.created": 1,
+  "multi|app.ready": 2,
+  "multi|app.stopped": 1,
+  "multi|app.updated": 2,
+  "multi|pod.draining": 15,
+  "multi|pod.ready": 20,
+  "multi|pod.scheduled": 20,
+  "multi|pod.started": 20,
+  "multi|pod.stopped": 15
+ },
+ "meta": {
+  "images": {
+   "amd": "172.31.237.29:5000/live/c47:amd",
+   "arm": "172.31.237.29:5000/live/c47:arm",
+   "multi": "172.31.237.29:5000/live/c47:multi"
+  },
+  "load_end": "9.40 8.07 4.84 4/3437 202983",
+  "load_start": "15.16 6.09 2.90 14/2663 58466",
+  "nca_bin": "/home/dev/nca123/rel/nca-acee3f27",
+  "prefix": "nca-bl-cor047",
+  "registry": {
+   "amd_manifest": "sha256:4e118f9dcf579e374d988bee19289e71cc23da639badf6d979983578bb0a6f18",
+   "arm_manifest": "sha256:6ee23d1f496d9b28c705bde665ff545d8a44a940fcfb3f07fced49b1f76ced4b",
+   "images": {
+    "amd": {
+     "content_type": "application/vnd.oci.image.manifest.v1+json",
+     "digest": "sha256:4e118f9dcf579e374d988bee19289e71cc23da639badf6d979983578bb0a6f18",
+     "platforms": [
+      "linux/amd64"
+     ]
+    },
+    "arm": {
+     "content_type": "application/vnd.oci.image.manifest.v1+json",
+     "digest": "sha256:6ee23d1f496d9b28c705bde665ff545d8a44a940fcfb3f07fced49b1f76ced4b",
+     "platforms": [
+      "linux/arm64"
+     ]
+    },
+    "multi": {
+     "content_type": "application/vnd.oci.image.index.v1+json",
+     "digest": "sha256:2d738ca6563925f44b9d9100246f9fdf34ce34e0d1cf2926c2fa9ecbf48ec6fd",
+     "platforms": [
+      "linux/amd64",
+      "linux/arm64"
+     ]
+    }
+   },
+   "multi": "sha256:2d738ca6563925f44b9d9100246f9fdf34ce34e0d1cf2926c2fa9ecbf48ec6fd",
+   "registry_port": "127.0.0.1:32772"
+  },
+  "start_wall": 1797870810.730158
+ },
+ "per_machine": {
+  "m1": {
+   "amd_listed": 375,
+   "amd_multi_events": 68,
+   "arm_containers_ever": [
+    "0ee44e8abc52",
+    "1fe36cc7ed61",
+    "563ecff59a0e",
+    "b864bd2247a6",
+    "c5856e70d546",
+    "ccc166497ef0"
+   ],
+   "arm_events": 32,
+   "arm_listed": 381,
+   "multi_listed": 376,
+   "samples": 429
+  },
+  "m2": {
+   "amd_listed": 383,
+   "amd_multi_events": 64,
+   "arm_containers_ever": [
+    "00388ff76054",
+    "1cad45bcbe85",
+    "a0be429958ae",
+    "dc2ee47f33cf"
+   ],
+   "arm_events": 20,
+   "arm_listed": 375,
+   "multi_listed": 377,
+   "samples": 429
+  },
+  "m3": {
+   "amd_listed": 382,
+   "amd_multi_events": 40,
+   "arm_containers_ever": [
+    "2ef45b8919b3",
+    "67ac599ecd43",
+    "972af455597d"
+   ],
+   "arm_events": 14,
+   "arm_listed": 276,
+   "multi_listed": 374,
+   "samples": 429
+  },
+  "m4": {
+   "amd_listed": 293,
+   "amd_multi_events": 28,
+   "arm_containers_ever": [
+    "3e2cf9ad74d0",
+    "a11ac96b9b4e",
+    "e7c60e480799"
+   ],
+   "arm_events": 14,
+   "arm_listed": 267,
+   "multi_listed": 291,
+   "samples": 429
+  }
+ },
+ "phases": {
+  "1 deploy": {
+   "load_end": "13.95",
+   "t0": 1797870816.1382868,
+   "t1": 1797870857.123106
+  },
+  "2 scale up": {
+   "load_end": "11.97",
+   "t0": 1797870857.136762,
+   "t1": 1797870894.350301
+  },
+  "3 rollout": {
+   "load_end": "6.65",
+   "t0": 1797870894.3587499,
+   "t1": 1797870996.3475683
+  },
+  "4 restart": {
+   "load_end": "7.60",
+   "t0": 1797870996.3547175,
+   "t1": 1797871097.2237194
+  },
+  "5 stop/start": {
+   "load_end": "9.40",
+   "t0": 1797871097.2238965,
+   "t1": 1797871163.9783483,
+   "t_start_call": 1797871130.8391287
+  }
+ },
+ "summary": {
+  "failing_required": 7,
+  "required": 33
+ },
+ "timeline": [
+  {
+   "cursor": 8,
+   "event": "samplers and pollers running",
+   "load": "15.87",
+   "t": 5.5,
+   "wall": 1797870816.136
+  },
+  {
+   "deployment": "d-1",
+   "event": "phase 1 deployed",
+   "load": "15.87",
+   "t": 5.7,
+   "wall": 1797870816.351
+  },
+  {
+   "deployment": "d-2",
+   "event": "phase 2 deployed (scale up)",
+   "load": "13.95",
+   "t": 46.6,
+   "wall": 1797870857.188
+  },
+  {
+   "deployment": "d-3",
+   "event": "phase 3 deployed (rollout)",
+   "generation_before": {
+    "amd": 1,
+    "arm": 1,
+    "multi": 1
+   },
+   "load": "11.97",
+   "t": 83.8,
+   "wall": 1797870894.399
+  },
+  {
+   "answers": {
+    "amd": {
+     "deployment": "d-4",
+     "ok": true
+    },
+    "arm": {
+     "deployment": "d-6",
+     "ok": true
+    },
+    "multi": {
+     "deployment": "d-5",
+     "ok": true
+    }
+   },
+   "event": "phase 4 restart",
+   "generation_before": {
+    "amd": 2,
+    "arm": 2,
+    "multi": 2
+   },
+   "load": "6.65",
+   "t": 186.0,
+   "wall": 1797870996.642
+  },
+  {
+   "event": "phase 5 stopped all three",
+   "load": "7.60",
+   "t": 286.8,
+   "wall": 1797871097.424
+  },
+  {
+   "event": "phase 5 started all three",
+   "load": "7.66",
+   "t": 320.3,
+   "wall": 1797871130.936
+  }
+ ]
+}

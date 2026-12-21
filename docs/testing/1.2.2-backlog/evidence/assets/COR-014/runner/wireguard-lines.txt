@@ -1,0 +1,4 @@
+m1: 250 lines; first: Dec 21 19:31:22 m1 nca[482]: 2026-12-21T19:31:22.969781Z  WARN nabedra_container_apps: bridge setup failed; the machine reconciler retries error=unavailable: wg could not configure the local WireGuard identity and port
+m2: 238 lines; first: Dec 21 19:31:23 m2 nca[483]: 2026-12-21T19:31:23.794942Z  WARN nabedra_container_apps: bridge setup failed; the machine reconciler retries error=unavailable: wg could not configure the local WireGuard identity and port
+m3: 224 lines; first: Dec 21 19:31:24 m3 nca[483]: 2026-12-21T19:31:24.368809Z  WARN nabedra_container_apps: bridge setup failed; the machine reconciler retries error=unavailable: wg could not configure the local WireGuard identity and port
+m4: 222 lines; first: Dec 21 19:31:25 m4 nca[486]: 2026-12-21T19:31:25.037449Z  WARN nabedra_container_apps: bridge setup failed; the machine reconciler retries error=unavailable: wg could not configure the local WireGuard identity and port

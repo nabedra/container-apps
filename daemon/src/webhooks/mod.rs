@@ -431,10 +431,11 @@ fn backoff(cfg: &crate::NodeConfig, attempts: u32) -> Duration {
     let base = cfg.webhook_backoff_min.max(Duration::from_millis(1));
     let exp = base.saturating_mul(1u32 << attempts.saturating_sub(1).min(20));
     let d = exp.min(cfg.webhook_backoff_max.max(base));
-    // +-10 % jitter from a random uuid.
-    let r = (uuid::Uuid::new_v4().as_u128() % 201) as i64 - 100; // -100..=100
-    let ms = d.as_millis() as i64;
-    Duration::from_millis((ms + ms * r / 1000).max(1) as u64)
+    // 0 to +10 % jitter from a random uuid: it keeps the retries of many webhooks apart and
+    // never brings one before its nominal delay.
+    let r = (uuid::Uuid::new_v4().as_u128() % 101) as u64; // 0..=100
+    let ms = d.as_millis() as u64;
+    Duration::from_millis((ms + ms * r / 1000).max(1))
 }
 
 /// The cluster data key from the leader's `local.db` (`identity.data_key`: 32 raw bytes,
@@ -809,6 +810,12 @@ impl DeliveryTask {
     }
 }
 
+/// The period of the leader's delivery passes.
+fn tick_period(cfg: &crate::NodeConfig) -> Duration {
+    cfg.webhook_backoff_min
+        .clamp(Duration::from_millis(50), Duration::from_millis(100))
+}
+
 fn cluster_webhooks(state: &crate::state::StateReader) -> Result<Vec<Webhook>> {
     let mut out = Vec::new();
     let mut page = PageRequest {
@@ -839,8 +846,7 @@ impl crate::leader::LeaderTask for DeliveryTask {
     }
 
     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
-        cfg.webhook_backoff_min
-            .clamp(Duration::from_millis(50), Duration::from_millis(100))
+        tick_period(cfg)
     }
 
     async fn start_term(&mut self, _ctx: &crate::leader::LeaderContext) -> Result<()> {
