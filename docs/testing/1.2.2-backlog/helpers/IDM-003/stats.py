@@ -31,6 +31,16 @@ for kind in ("label", "drain", "leave"):
 leaves = [c for r in rows for c in r["cases"] if c["kind"] == "leave"]
 acc = sum(1 for c in leaves for x in c["calls"][1:] if x["rc"] == 0)
 print("leave repeats exit 0:", acc, "of", 2 * len(leaves), "; exit 1:", sum(1 for c in leaves for x in c["calls"][1:] if x["rc"] == 1))
+texts = collections.Counter()
+for c in leaves:
+    for x in c["calls"][1:]:
+        o = x["out"]
+        texts[(x["rc"], "is leaving the cluster already" if "is leaving the cluster already" in o else
+               "is leaving the cluster:" if "is leaving the cluster:" in o else "already left cluster" if "already left cluster" in o else
+               "left cluster" if "left cluster" in o else (x["err"] or o)[:60])] += 1
+print("leave repeats by (exit code, output):", dict(texts))
+print("first call of leave: exit codes", collections.Counter(c["calls"][0]["rc"] for c in leaves), "all three calls exit 0 in",
+      sum(1 for c in leaves if all(x["rc"] == 0 for x in c["calls"])), "of", len(leaves))
 kinds = collections.Counter()
 for c in leaves:
     for x in c["calls"][1:]:

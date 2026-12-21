@@ -69,9 +69,20 @@ for r in rows:
                 cnt[(c["kind"], "before B" if c["notes"][k] else "after B")] += 1
 print("repeats (label/drain/leave) sent before B / after B:", dict(cnt))
 aud = collections.Counter()
+aud_all = collections.Counter()
+gone = collections.Counter()
 for r in rows:
     for c in r.get("cases", []):
         if c["kind"] == "leave":
-            aud[len(c["notes"].get("audit_machine_lines", []))] += 1
-print("leave: number of audit lines machine.left per case (seeds):", dict(aud))
+            aud[c["notes"].get("audit_left_on_target", "n/a")] += 1
+            aud_all[len(c["notes"].get("audit_machine_lines", []))] += 1
+            for k in c["checks"]:
+                if "found_gone" in k:
+                    gone["reads"] += k.get("reads", 0)
+                    gone["compared"] += k.get("compared", 0)
+                    gone["found_gone"] += k["found_gone"]
+                    gone["differing"] += k.get("differing", 0)
+print("leave: audit lines `machine.left` in the leaving machine's own journal per case (cases):", dict(aud))
+print("leave: all audit machine.* lines of all five journals per case (cases):", dict(aud_all))
+print("leave: CLI `machine get` reads from B on:", dict(gone))
 print("seed seconds:", [r.get("seconds") for r in rows])

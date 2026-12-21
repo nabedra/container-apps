@@ -1,0 +1,46 @@
+diff --git a/daemon/src/api/v2/local.rs b/daemon/src/api/v2/local.rs
+index 08b8d20..a608707 100644
+--- a/daemon/src/api/v2/local.rs
++++ b/daemon/src/api/v2/local.rs
+@@ -231,7 +231,8 @@ pub async fn leave(r: Req) -> ApiResult {
+     };
+     let me = cluster.identity.machine;
+     let _one_at_a_time = cluster.leave.lock().await;
+-    if leave_under_way(cluster, me).await? {
++    // Negative control of IDM-003: the check of a leave under way is taken out, so a repeated leave is proposed again.
++    if false && leave_under_way(cluster, me).await? {
+         return ok(&json!({
+             "machine_id": me.to_string(),
+             "state": "leaving",
+diff --git a/daemon/src/raft/mod.rs b/daemon/src/raft/mod.rs
+index bb9405e..9ef3912 100644
+--- a/daemon/src/raft/mod.rs
++++ b/daemon/src/raft/mod.rs
+@@ -504,7 +504,26 @@ impl RaftHandle {
+ 
+     /// [`Self::write_entry`], with the log index of the entry. OpenRaft answers once the
+     /// leader applied it, so this node's state already shows it.
+-    async fn write_entry_at(&self, mut entry: Entry) -> Result<(Response, u64)> {
++    async fn write_entry_at(&self, entry: Entry) -> Result<(Response, u64)> {
++        // Negative control of IDM-003: every accepted leave proposes a replacement, even a repeated one.
++        let is_leave = matches!(
++            &entry.command,
++            Command::SetMachineState { state: Some(OperationalState::Leaving), .. }
++        );
++        let written = self.write_entry_at_inner(entry).await?;
++        if is_leave {
++            let standbys = membership_from(&self.metrics()).learners;
++            if let Some(standby) = standbys.into_iter().find(|l| self.is_caught_up(*l)) {
++                let me = self.clone();
++                tokio::spawn(async move {
++                    let _ = me.promote(standby).await;
++                });
++            }
++        }
++        Ok(written)
++    }
++
++    async fn write_entry_at_inner(&self, mut entry: Entry) -> Result<(Response, u64)> {
+         use std::sync::atomic::Ordering::Relaxed;
+         if matches!(entry.command, Command::ScalePodBounded { .. }) {
+             return Err(Error::invalid("guarded scale is selected by the leader"));

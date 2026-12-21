@@ -81,6 +81,12 @@ def journal(names, since):
     for n in names:
         r = dx(n, "sh", "-c", f"journalctl -u nca --no-pager -o short-unix --since @{int(since) - 1} 2>/dev/null | grep -E 'voter management|audit action=\"machine\\.'", timeout=60)
         for line in r.stdout.splitlines():
+            try:
+                ts = float(line.split(" ", 1)[0])
+            except ValueError:
+                continue
+            if ts < since:  # second attempt (EXPECTATIONS.txt, change 4): only lines from the leave command on
+                continue
             out.append((n, line.split("]: ", 1)[-1][:200]))
     return out
 
@@ -186,7 +192,8 @@ def main():
           sd == 200 and isinstance(bd, dict) and bd.get("removed") is False and sg == 404 and rc == 0, delete=[sd, bd], get=sg, sdk_rc=rc, sdk_out=out, err=err[-120:])
     ev = events(A, cursor, t_case)
     check("E6 exactly one machine.left of the target in the event log, no second machine.drained", ev.count(("machine.left", T)) == 1 and ev.count(("machine.drained", T)) == 1, events=ev)
-    jl = journal([names[i] for i in names], t0 - 120)
+    jl = journal([names[i] for i in names], t0)
+    RES["notes"]["audit_left_lines_on_target"] = len([x for x in jl if x[0] == names[T] and 'audit action="machine.left"' in x[1]])
     RES["notes"]["journal"] = jl
     prom = [x for x in jl if "action=Promote" in x[1] and "ok=true" in x[1]]
     check("E7 no promotion in the journals of the 3 machines during the leave", not prom, promotes=len(prom))

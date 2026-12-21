@@ -74,7 +74,7 @@ class Series:
                 g = jparse(r.stdout) if r.returncode == 0 else None
                 if isinstance(g, dict):
                     g.pop("last_seen", None)
-                s["cli_get"] = g if isinstance(g, dict) else {"rc": r.returncode}
+                s["cli_get"] = g if isinstance(g, dict) else {"rc": r.returncode, "err": (r.stderr or "").strip()[:160]}
             self.n += 1
             s["t2"] = time.time()
             if cs is None or items is None or pods is None:
@@ -207,6 +207,8 @@ def judge_case(kind, T, was_voter, v0, l0, series, calls, ev, jl, t0, p0_pods_on
         promotes=len(prom), remove_voters=len(remv), expected=exp_n, handover_lines_of_the_target=len(handover))
     aud = [x for x in jl if "audit action=" in x["line"]]
     notes["audit_machine_lines"] = [x["line"][:120] for x in aud]
+    # Second attempt (change 2), reported apart, not judged: audit lines `machine.left` in the journal of the leaving machine.
+    notes["audit_left_on_target"] = len([x for x in aud if x["machine"] == notes["target_name"] and 'action="machine.left"' in x["line"]])
     # J5
     t_first_end = calls[0].t_end
     i_b = None
@@ -258,12 +260,18 @@ def judge_case(kind, T, was_voter, v0, l0, series, calls, ev, jl, t0, p0_pods_on
     add("J5 every sample from B to the end of the case equals B (record apart from last_seen, voters, standbys, pods, target pods)",
         not deviating, samples=len(stable), deviating=len(deviating),
         first_deviation=(changepoints(deviating[:1]) if deviating else None))
-    cli = [s for s in series[i_b:] if "cli_get" in s and s["target"] is not None]
+    cli_all = [s for s in series[i_b:] if "cli_get" in s and s["target"] is not None]
     def rec(x):
         return {k: v for k, v in x.items() if not (loose and k == "resources")}
+    # Second attempt (EXPECTATIONS.txt, change 3): for a leave, a read that finds the machine gone (exit 1, `not_found`) is not a
+    # difference; a read that finds it there is compared with B. The reads found gone are counted apart.
+    def is_gone(x):
+        return loose and x.get("rc") not in (None, 0) and "not_found" in (x.get("err") or "")
+    cli_gone = [s for s in cli_all if is_gone(s["cli_get"])]
+    cli = [s for s in cli_all if not is_gone(s["cli_get"])]
     cli_bad = [s["cli_get"] for s in cli if rec(s["cli_get"]) != rec(B["target"])]
-    add("J5 `nca machine get ID --json` (apart from last_seen) equals the record of B in every CLI read from B on", cli and not cli_bad,
-        reads=len(cli), differing=len(cli_bad), first_differing=cli_bad[:1])
+    add("J5 `nca machine get ID --json` (apart from last_seen) equals the record of B in every CLI read from B on that finds the machine", cli and not cli_bad,
+        reads=len(cli_all), compared=len(cli), found_gone=len(cli_gone), differing=len(cli_bad), first_differing=cli_bad[:1])
     for k, c in enumerate(calls[1:], start=2):
         t_q = max(c.t_acc + 1.0, B["t"])
         q = next((s for s in series if s["t"] >= t_q and (s["target"] is not None or kind != "leave")), None)
@@ -292,6 +300,11 @@ def run_case(kind, T, rnd, names, members, observer, seed, ctx):
     info = {"kind": kind, "target": T, "target_name": names[T], "observer": names[observer]}
     present = sorted(names)
     gaps = [rnd.uniform(0, 10), rnd.uniform(0, 10)]
+    if MODE == "control" and kind == "leave":
+        # Second attempt (EXPECTATIONS.txt, change 6): the control draws the gaps of the leave repeats into the window in which the
+        # leaving machine is still a voter, 0.2 to 1 s after the previous call (the same two draws, scaled, so that every other
+        # draw of the seed stays as it was).
+        gaps = [0.2 + 0.08 * g for g in gaps]
     if kind == "leave":
         callers = [T, T, T]
     else:
