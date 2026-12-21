@@ -24,7 +24,7 @@ PLANS = {
 def debug_logging(m):
     script = ("mkdir -p /etc/systemd/system/nca.service.d && "
               "printf '[Service]\\nEnvironment=NCA_LOG=debug\\nLogRateLimitIntervalSec=0\\n"
-              "LogFilterPatterns=nabedra_container_apps::swim\\n' > /etc/systemd/system/nca.service.d/log.conf && "
+              "LogFilterPatterns=nabedra_container_apps::(swim|machine::authorization)\\n' > /etc/systemd/system/nca.service.d/log.conf && "
               "systemctl daemon-reload && systemctl restart nca")
     rc, _, err = R.mx(m, "sh", "-ec", script)
     if rc:
