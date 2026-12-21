@@ -155,7 +155,10 @@ impl DispatchChanges {
                 | Command::Release {
                     confirmed: true, ..
                 }
-                | Command::ReleaseUnacknowledged { .. },
+                | Command::ReleaseUnacknowledged { .. }
+                // An image's platform became known: copies elsewhere go, pods and runs wait
+                // for a machine of it.
+                | Command::RecordImagePlatform { .. },
                 _,
             ) => &DispatchWake::ALL,
             (
