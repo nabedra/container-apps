@@ -2355,15 +2355,8 @@ pub mod event_type {
             $(pub const $lc: &str = $ls;)*
             /// The 1.1.0 catalog (v2.md §12) plus the daemon-local `daemon.*` names.
             pub const CURRENT: &[&str] = &[$($s),*];
-            /// Names v2.md §12 removed. The 1.0.0 engine paths still emit some of them, so the
-            /// constants stay; they are valid filters only in a `legacy-v1` build.
-            pub const LEGACY: &[&str] = &[$($ls),*];
             /// Every event type, for validation of webhook and watch filters.
-            #[cfg(not(feature = "legacy-v1"))]
             pub const ALL: &[&str] = &[$($s),*];
-            /// Every event type, for validation of webhook and watch filters.
-            #[cfg(feature = "legacy-v1")]
-            pub const ALL: &[&str] = &[$($s,)* $($ls),*];
         };
     }
     names! {

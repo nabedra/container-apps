@@ -522,42 +522,6 @@ fn read_spec(path: &Path) -> Result<Value> {
     Ok(v)
 }
 
-/// Only work on staged copies. The parent script verifies every controller's boundary.
-pub fn convert_state(copy: &Path, at_ms: i64, resolutions: Option<&Path>) -> Result<()> {
-    let path = copy.canonicalize()?;
-    if !path
-        .parent()
-        .and_then(Path::parent)
-        .and_then(Path::file_name)
-        .and_then(|n| n.to_str())
-        .is_some_and(|s| s.starts_with(".nca-stage-"))
-    {
-        return Err(Error::invalid(
-            "use scripts/upgrade_1_2.py to create a private staging directory",
-        ));
-    }
-    let resolutions = resolutions
-        .map(read_spec)
-        .transpose()?
-        .unwrap_or_else(|| json!({}));
-    let mut c =
-        rusqlite::Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE)?;
-    if crate::state::foreign_state_format(&c, "main")? != Some(2) {
-        return Err(Error::invalid("expected a populated 1.1 database"));
-    }
-    c.pragma_update(None, "foreign_keys", true)?;
-    let tx = c.transaction()?;
-    tx.execute_batch(crate::state::schema::STATE_DB)?;
-    let report = crate::state::upgrade::convert(&tx, at_ms, &resolutions)?;
-    if report["blockers"].as_array().is_some_and(Vec::is_empty) {
-        tx.execute("UPDATE state_meta SET value=3 WHERE key='state_format'", [])?;
-        tx.commit()?;
-        c.execute_batch("PRAGMA wal_checkpoint(TRUNCATE)")?;
-    }
-    print_json(&report);
-    Ok(())
-}
-
 fn nonempty(s: &str, what: &str) -> Result<()> {
     if s.trim().is_empty() {
         Err(Error::invalid(format!("empty {what}")))

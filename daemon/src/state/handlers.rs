@@ -868,79 +868,6 @@ pub(crate) fn run_environment(
     Ok(env)
 }
 
-/// One page of an app's delivery log, newest first, below `before` (an `idx`).
-fn deliveries(
-    c: &Connection,
-    app: &str,
-    before: Option<u64>,
-    limit: u32,
-) -> Result<Vec<(u64, crate::v2::wire::Delivery)>> {
-    use crate::v2::wire::{Delivery, DeliveryState};
-    let mut st = c.prepare_cached(
-        "SELECT d.run, d.event_seq, d.idx, d.state, d.message, r.job,
-                (SELECT MAX(attempt) FROM job_run WHERE id = d.run),
-                (SELECT MAX(attempt) FROM job_attempt WHERE id = d.run AND machine IS NOT NULL),
-                (SELECT MAX(started_at) FROM job_attempt WHERE id = d.run)
-         FROM handler_delivery d LEFT JOIN run r ON r.id = d.run
-         WHERE d.app = ?1 AND d.idx < ?2 ORDER BY d.idx DESC LIMIT ?3",
-    )?;
-    let rows = st.query_map(
-        params![app, before.map(db::i).unwrap_or(i64::MAX), i64::from(limit)],
-        |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, i64>(1)?,
-                r.get::<_, i64>(2)?,
-                r.get::<_, String>(3)?,
-                r.get::<_, Option<String>>(4)?,
-                r.get::<_, Option<String>>(5)?,
-                r.get::<_, Option<i64>>(6)?,
-                r.get::<_, Option<i64>>(7)?,
-                r.get::<_, Option<i64>>(8)?,
-            ))
-        },
-    )?;
-    let mut out = Vec::new();
-    for row in rows {
-        let (run, seq, idx, state, mut message, job, attempts, placed, last_at) = row?;
-        let state = match state.as_str() {
-            "delivered" => DeliveryState::Delivered,
-            "failed" => DeliveryState::Failed,
-            _ => DeliveryState::Pending,
-        };
-        let attempts = attempts.and_then(|a| u32::try_from(a).ok()).unwrap_or(0);
-        if state == DeliveryState::Pending && message.is_none() && attempts > 0 {
-            let latest: Option<String> = c
-                .query_row(
-                    "SELECT state FROM job_run WHERE id = ?1 AND attempt = ?2",
-                    params![run, attempts],
-                    |r| r.get(0),
-                )
-                .optional()?;
-            if latest.as_deref() == Some("failed") {
-                message = Some(format!("attempt {attempts} failed; retrying"));
-            }
-        }
-        let pod_id = match (job, placed) {
-            (Some(job), Some(n)) => Some(format!("{app}:{job}.{run}:{n}")),
-            _ => None,
-        };
-        out.push((
-            db::u(idx),
-            Delivery {
-                id: run,
-                event_id: db::u(seq),
-                attempts,
-                state,
-                last_attempt_at: last_at,
-                pod_id,
-                message,
-            },
-        ));
-    }
-    Ok(out)
-}
-
 /// The run behind a handler-run pod id (`<app>:<job>.<run>:<attempt>`) of `app`: the attempt's
 /// instance and the machine it was placed on.
 pub(crate) fn handler_pod(
@@ -1041,36 +968,6 @@ impl StateReader {
             return self.read(|c| volume_applies(c, e)).map(Some);
         }
         self.event_applies(&e.event_type, &e.data)
-    }
-
-    /// `GET /v2/apps/{app}/deliveries`: `None` for an unknown app.
-    pub(crate) fn handler_deliveries(
-        &self,
-        app: &str,
-        page: &PageRequest,
-    ) -> Result<Option<Page<crate::v2::wire::Delivery>>> {
-        let limit = db::limit(page);
-        let after = db::after(page)?;
-        let before = if after.is_empty() {
-            None
-        } else {
-            Some(
-                after
-                    .parse::<u64>()
-                    .map_err(|_| Error::invalid_at("page_token", "bad page_token"))?,
-            )
-        };
-        self.read(|c| {
-            if super::deploy::load_decl(c, app)?.is_none() {
-                return Ok(None);
-            }
-            let rows = deliveries(c, app, before, limit + 1)?;
-            let p = db::page(rows, limit, |(idx, _)| idx.to_string());
-            Ok(Some(Page {
-                items: p.items.into_iter().map(|(_, d)| d).collect(),
-                next_page_token: p.next_page_token,
-            }))
-        })
     }
 
     /// Where the attempt behind a handler-run pod id of `app` ran (for its logs).

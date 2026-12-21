@@ -14,7 +14,7 @@ use super::{Req, voter};
 use crate::api::http::{self, ApiResult};
 use crate::error::Error;
 use crate::types::*;
-use crate::v2::{normalize, wire};
+use crate::v2::wire;
 use axum::extract::Path;
 use axum::http::Uri;
 use serde_json::{Value, json};
@@ -48,28 +48,6 @@ pub async fn get(r: Req) -> ApiResult {
         .decl_declared("webhook", &name)?
         .ok_or_else(|| not_found(&name))?;
     http::ok(&state.read(|c| crate::v3::read_decl(c, "webhook", decl))?)
-}
-
-/// `PUT /v2/webhooks/{name}`.
-pub async fn put(uri: Uri, r: Req) -> ApiResult {
-    let name = r.id()?.to_string();
-    let spec: wire::Webhook = r.json()?;
-    let n = normalize::webhook(&spec)?;
-    if spec.name != name {
-        return Err(Error::invalid_at("name", "must equal the webhook name in the path").into());
-    }
-    // Not this machine, not the daemon's own ports on a cluster machine (SEC-040).
-    let (_, state) = voter(&r.ctx)?;
-    crate::webhooks::target::check_declared(&r.ctx.cfg, state, &spec.url)?;
-    let cmd = Command::DeployDecl {
-        kind: DeclKind::Webhook,
-        id: name,
-        declared: n.declared,
-        normalized_hash: n.hash.to_vec(),
-        resolved_images: Default::default(),
-        expected_revision: http::if_match(&r.headers)?,
-    };
-    http::ok(&propose(&r, &uri, cmd).await?)
 }
 
 /// `DELETE /v2/webhooks/{name}`.

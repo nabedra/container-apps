@@ -93,15 +93,6 @@ pub fn host_path(
                 match volume.scope {
                     VolumeScope::Pod => match volume.driver.config.get("local_disk_id") {
                         Some(id) => base.join(pod).join(format!("{ordinal}.{}", component(id)?)),
-                        None if volume.driver.config.contains_key("converted_disk_id") => {
-                            let existing = base.join(pod).join(&ordinal);
-                            if !existing.symlink_metadata().is_ok_and(|m| m.is_dir()) {
-                                return Err(Error::conflict(
-                                    "converted local volume directory is unavailable",
-                                ));
-                            }
-                            return Ok(existing);
-                        }
                         None if volume
                             .driver
                             .config
@@ -318,11 +309,11 @@ pub(super) fn clean_local(
             .join(component(&disk.instance.app)?)
             .join(component(&disk.name)?)
             .join(component(&disk.instance.pod)?)
-            .join(if disk.legacy_path {
-                disk.instance.ordinal.to_string()
-            } else {
-                format!("{}.{}", disk.instance.ordinal, component(&disk.id)?)
-            });
+            .join(format!(
+                "{}.{}",
+                disk.instance.ordinal,
+                component(&disk.id)?
+            ));
         match std::fs::remove_dir_all(&path) {
             Ok(()) => cleaned.push(disk.id),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => cleaned.push(disk.id),

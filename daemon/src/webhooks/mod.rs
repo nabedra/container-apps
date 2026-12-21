@@ -81,19 +81,6 @@ pub async fn deliver(
     Ok(status.as_u16())
 }
 
-/// One-shot delivery reports the receiver's final headers. The receiver's body is
-/// unused, and this request uses its own connection.
-pub(crate) async fn deliver_test(
-    url: &str,
-    secret: Option<&[u8]>,
-    event: &Event,
-    timeout: Duration,
-) -> Result<u16> {
-    let response =
-        delivery_response(url, secret, std::slice::from_ref(event), timeout, None).await?;
-    Ok(response.status().as_u16())
-}
-
 /// [`deliver`] for a daemon-local webhook: the address the host resolves to must pass
 /// `targets` ([`target::local_policy`]), and the request goes to that very address.
 async fn deliver_local(
@@ -535,14 +522,6 @@ pub fn deliveries(
     limit: u32,
 ) -> Result<Vec<serde_json::Value>> {
     read_deliveries(local, webhook, None, limit, None)
-}
-
-pub(crate) fn delivery_page(
-    local: &crate::local::LocalHandle,
-    webhook: &str,
-    request: &PageRequest,
-) -> Result<Page<serde_json::Value>> {
-    scoped_delivery_page(local, webhook, None, request)
 }
 
 /// The delivery attempts of the daemon-local webhook `webhook` (`scope = daemon`), newest

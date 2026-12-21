@@ -846,39 +846,10 @@ async fn raft(
 static LEGACY_SCALE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
 
 #[cfg(feature = "integration-faults")]
-static LEGACY_CONDITIONAL_DELETE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
-
-#[cfg(feature = "integration-faults")]
-pub fn fixture_legacy_conditional_delete_peer(addr: Option<std::net::SocketAddr>) {
-    *LEGACY_CONDITIONAL_DELETE_PEER.lock().unwrap() = addr;
-}
-
-#[cfg(feature = "integration-faults")]
 static LEGACY_LIFECYCLE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
 
 #[cfg(feature = "integration-faults")]
 static LEGACY_SUSPICION_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
-
-#[cfg(feature = "integration-faults")]
-static LEGACY_SCOPED_ROLE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
-
-#[cfg(feature = "integration-faults")]
-pub fn fixture_legacy_scoped_role_peer(addr: Option<std::net::SocketAddr>) {
-    *LEGACY_SCOPED_ROLE_PEER.lock().unwrap() = addr;
-}
-
-#[cfg(feature = "integration-faults")]
-static LEGACY_CELL_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
-
-#[cfg(feature = "integration-faults")]
-pub fn fixture_legacy_cell_peer(addr: Option<std::net::SocketAddr>) {
-    *LEGACY_CELL_PEER.lock().unwrap() = addr;
-}
-
-#[cfg(feature = "integration-faults")]
-pub(crate) fn fixture_cell_activation_deferred() -> bool {
-    LEGACY_CELL_PEER.lock().unwrap().is_some()
-}
 
 #[cfg(feature = "integration-faults")]
 pub fn fixture_legacy_scale_peer(addr: Option<std::net::SocketAddr>) {
@@ -939,36 +910,18 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
         WORKER_RECEIPTS_HEADER,
         HeaderValue::from_static(WORKER_RECEIPTS_VERSION),
     );
-    #[cfg(feature = "integration-faults")]
-    let legacy_scope = LEGACY_SCOPED_ROLE_PEER
-        .lock()
-        .unwrap()
-        .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise);
-    #[cfg(not(feature = "integration-faults"))]
-    let legacy_scope = false;
-    if !legacy_scope {
-        response.headers_mut().insert(
-            SCOPED_ROLE_HEADER,
-            HeaderValue::from_static(SCOPED_ROLE_VERSION),
-        );
-    }
-    #[cfg(feature = "integration-faults")]
-    let legacy_cell = LEGACY_CELL_PEER
-        .lock()
-        .unwrap()
-        .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise);
-    #[cfg(not(feature = "integration-faults"))]
-    let legacy_cell = false;
-    if !legacy_cell {
-        response.headers_mut().insert(
-            CELL_DRAIN_HEADER,
-            HeaderValue::from_static(CELL_DRAIN_VERSION),
-        );
-        response.headers_mut().insert(
-            CELL_TRANSITIONS_HEADER,
-            HeaderValue::from_static(CELL_TRANSITIONS_VERSION),
-        );
-    }
+    response.headers_mut().insert(
+        SCOPED_ROLE_HEADER,
+        HeaderValue::from_static(SCOPED_ROLE_VERSION),
+    );
+    response.headers_mut().insert(
+        CELL_DRAIN_HEADER,
+        HeaderValue::from_static(CELL_DRAIN_VERSION),
+    );
+    response.headers_mut().insert(
+        CELL_TRANSITIONS_HEADER,
+        HeaderValue::from_static(CELL_TRANSITIONS_VERSION),
+    );
     #[cfg(feature = "integration-faults")]
     let legacy_suspicion = LEGACY_SUSPICION_PEER
         .lock()
@@ -990,19 +943,10 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
         WEBHOOK_PROTOCOL_HEADER,
         HeaderValue::from_static(WEBHOOK_PROTOCOL_VERSION),
     );
-    #[cfg(feature = "integration-faults")]
-    let legacy_delete = LEGACY_CONDITIONAL_DELETE_PEER
-        .lock()
-        .unwrap()
-        .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise);
-    #[cfg(not(feature = "integration-faults"))]
-    let legacy_delete = false;
-    if !legacy_delete {
-        response.headers_mut().insert(
-            CONDITIONAL_DELETE_HEADER,
-            HeaderValue::from_static(CONDITIONAL_DELETE_VERSION),
-        );
-    }
+    response.headers_mut().insert(
+        CONDITIONAL_DELETE_HEADER,
+        HeaderValue::from_static(CONDITIONAL_DELETE_VERSION),
+    );
     #[cfg(feature = "integration-faults")]
     let legacy_lifecycle = LEGACY_LIFECYCLE_PEER
         .lock()

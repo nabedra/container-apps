@@ -61,15 +61,7 @@ pub(crate) fn voter_addrs(ctx: &ApiContext) -> Vec<std::net::SocketAddr> {
 /// authenticated by the bearer.
 pub(crate) const LOCAL_OPERATOR_HEADER: &str = "x-nca-local-operator";
 
-pub(crate) async fn relay_to_voter(
-    ctx: &ApiContext,
-    cluster: &crate::NodeCluster,
-    req: Request<Body>,
-) -> crate::Result<Response<Body>> {
-    relay_to_voter_as(ctx, cluster, req, false).await
-}
-
-/// [`relay_to_voter`]; `local_operator`: the request came on this machine's Unix socket
+/// Relays `req` to a voter; `local_operator`: the request came on this machine's Unix socket
 /// without a key and is relayed as its local operator ([`LOCAL_OPERATOR_HEADER`]).
 pub(crate) async fn relay_to_voter_as(
     ctx: &ApiContext,
@@ -216,7 +208,6 @@ pub(crate) fn is_stream(path_and_query: &str) -> bool {
         .split_once('?')
         .unwrap_or((path_and_query, ""));
     path.ends_with("/logs")
-        || path.starts_with("/v1/backup")
         || path.starts_with("/v3/backup")
         || query
             .split('&')

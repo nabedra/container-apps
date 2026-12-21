@@ -1158,18 +1158,6 @@ async fn serve_dns(
     let _ = tokio::time::timeout(Duration::from_secs(5), task).await;
 }
 
-/// Nameservers from `/etc/resolv.conf` (port 53), for names outside `.internal`.
-fn host_resolvers() -> Vec<SocketAddr> {
-    std::fs::read_to_string("/etc/resolv.conf")
-        .unwrap_or_default()
-        .lines()
-        .filter_map(|l| l.trim().strip_prefix("nameserver"))
-        .filter_map(|ip| ip.trim().parse::<std::net::IpAddr>().ok())
-        .map(|ip| SocketAddr::new(ip, 53))
-        .take(3)
-        .collect()
-}
-
 /// Keeps `local.db`'s voter list current on machines in the Raft group.
 async fn refresh_voters(
     raft: raft::RaftHandle,

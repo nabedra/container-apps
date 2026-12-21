@@ -20,12 +20,10 @@ pub mod apps_read; // P3 (P8: deliveries, P9: app_metrics)
 pub mod apps_write; // P2 (P9: metrics_push)
 pub mod batch;
 pub mod certificates; // 1.2.1 P2
-pub mod connections; // P5
 pub mod crons; // P4
 pub mod deploy; // P2
 pub mod deployments; // P2
 pub mod events; // P5
-pub mod images; // P2
 pub mod info; // P1
 pub mod local; // P0 (unowned routes, see the file)
 pub mod machine_scale; // 1.2.2
@@ -266,7 +264,6 @@ const VERBS: &[(&str, &[&str])] = &[
     ("/v3/machines/{id}", &["label", "drain"]),
     ("/v3/volumes/{volume_id}", &["done", "failed"]),
     ("/v3/tokens/{id}", &["confirm"]),
-    ("/v3/secrets/{name}", &["rotate"]),
     ("/v3/jobs/{cron_id}", &["pause", "resume"]),
     ("/v3/runs/{run_id}", &["cancel"]),
     ("/v3/webhooks/{name}", &["test"]),

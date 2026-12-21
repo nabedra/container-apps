@@ -510,19 +510,8 @@ impl RaftHandle {
             return Err(Error::invalid("guarded scale is selected by the leader"));
         }
         let _scale_membership = self.prepare_guarded_scale(&mut entry).await?;
-        let _delete_membership = self.prepare_conditional_delete(&entry).await?;
         for command in proposal_commands(&entry.command)? {
             match command {
-                Command::PutToken {
-                    scoped_role: Some(_),
-                    ..
-                } if !self.scoped_roles_active()
-                    && !matches!(&entry.command, Command::PutToken { .. }) =>
-                {
-                    return Err(Error::invalid(
-                        "the first scoped token must be issued in its own entry",
-                    ));
-                }
                 Command::RecordNextCronOccurrence { .. }
                 | Command::RecoverCron { .. }
                 | Command::AdvanceCronSweep { .. }
@@ -552,14 +541,6 @@ impl RaftHandle {
             }
         }
         let activation = match &entry.command {
-            Command::PutToken {
-                scoped_role: Some(binding),
-                ..
-            } if !self.scoped_roles_active() => Some((
-                binding.membership_idx,
-                net::SCOPED_ROLE_HEADER,
-                net::SCOPED_ROLE_VERSION,
-            )),
             Command::DrainCell { membership_idx, .. }
             | Command::ActivateCellLifecycle { membership_idx }
                 if !self.cell_drain_active() =>
@@ -823,36 +804,6 @@ impl RaftHandle {
         true
     }
 
-    async fn prepare_conditional_delete(
-        &self,
-        entry: &Entry,
-    ) -> Result<Option<tokio::sync::MutexGuard<'_, ()>>> {
-        if !matches!(entry.command, Command::DeleteResourceIfMatch { .. })
-            || self.conditional_delete_active()
-        {
-            return Ok(None);
-        }
-        let guard = self.inner.membership_lock.lock().await;
-        if self.conditional_delete_active() {
-            return Ok(Some(guard));
-        }
-        use futures_util::stream::{FuturesUnordered, StreamExt};
-        let membership = membership_from(&self.require_leader()?);
-        let mut probes = FuturesUnordered::new();
-        for id in membership.voters.iter().chain(&membership.learners) {
-            if id.0 != self.inner.me {
-                let addr = self
-                    .node_addr(*id)
-                    .ok_or_else(|| Error::unavailable("conditional delete peer has no address"))?;
-                probes.push(self.require_conditional_delete_peer(addr));
-            }
-        }
-        while let Some(result) = probes.next().await {
-            result?;
-        }
-        Ok(Some(guard))
-    }
-
     /// Waits until this node's `state.db` has applied `index`, at most until `deadline`.
     /// Read-your-writes: a write forwarded to the leader is answered only once a read on
     /// this node sees it. Past the deadline the write is still reported (it is committed).
@@ -960,18 +911,6 @@ impl RaftHandle {
                 };
                 self.write_entry(entry).await
             } else {
-                if matches!(command, Command::DeleteResourceIfMatch { .. })
-                    && !self.conditional_delete_active()
-                {
-                    tokio::time::timeout_at(
-                        deadline,
-                        self.require_conditional_delete_peer(leader.addr),
-                    )
-                    .await
-                    .map_err(|_| {
-                        Error::unavailable("conditional delete leader is unavailable")
-                    })??;
-                }
                 match self
                     .forward(&leader, &mut leaders, command.clone(), idempotency.clone())
                     .await
@@ -1675,11 +1614,6 @@ impl RaftHandle {
         self.inner.store.scoped_roles_active()
     }
 
-    async fn require_scoped_role_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(addr, net::SCOPED_ROLE_HEADER, net::SCOPED_ROLE_VERSION)
-            .await
-    }
-
     async fn require_cell_drain_peer(&self, addr: SocketAddr) -> Result<()> {
         self.require_protocol_peer(addr, net::CELL_DRAIN_HEADER, net::CELL_DRAIN_VERSION)
             .await
@@ -1724,15 +1658,6 @@ impl RaftHandle {
     async fn require_guarded_scale_peer(&self, addr: SocketAddr) -> Result<()> {
         self.require_protocol_peer(addr, net::GUARDED_SCALE_HEADER, net::GUARDED_SCALE_VERSION)
             .await
-    }
-
-    async fn require_conditional_delete_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(
-            addr,
-            net::CONDITIONAL_DELETE_HEADER,
-            net::CONDITIONAL_DELETE_VERSION,
-        )
-        .await
     }
 
     async fn require_protocol_peer(
@@ -1834,9 +1759,6 @@ impl RaftHandle {
         if self.guarded_scale_active() {
             self.require_guarded_scale_peer(addr).await?;
         }
-        if self.conditional_delete_active() {
-            self.require_conditional_delete_peer(addr).await?;
-        }
         if self.lifecycle_events_active() {
             self.require_lifecycle_peer(addr).await?;
         }
@@ -1866,9 +1788,6 @@ impl RaftHandle {
         }
         if self.cell_transitions_active() {
             self.require_cell_transitions_peer(addr).await?;
-        }
-        if self.scoped_roles_active() {
-            self.require_scoped_role_peer(addr).await?;
         }
         let fut = self
             .inner
@@ -1976,9 +1895,6 @@ impl RaftHandle {
             if self.guarded_scale_active() {
                 self.require_guarded_scale_peer(addr).await?;
             }
-            if self.conditional_delete_active() {
-                self.require_conditional_delete_peer(addr).await?;
-            }
             if self.lifecycle_events_active() {
                 self.require_lifecycle_peer(addr).await?;
             }
@@ -2008,9 +1924,6 @@ impl RaftHandle {
             }
             if self.cell_transitions_active() {
                 self.require_cell_transitions_peer(addr).await?;
-            }
-            if self.scoped_roles_active() {
-                self.require_scoped_role_peer(addr).await?;
             }
         }
         self.change(ChangeMembers::AddVoterIds(BTreeSet::from([id.0])))

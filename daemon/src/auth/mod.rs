@@ -18,7 +18,6 @@ use std::sync::Arc;
 
 pub mod admin_cert; // P1
 pub mod keys; // P1
-pub(crate) mod roles;
 pub(crate) mod signed;
 
 /// TLS server name every machine certificate carries; diallers of the peer port use it.
@@ -114,14 +113,6 @@ pub enum Principal {
     Local,
     /// Peer API caller with a cluster certificate.
     Machine(MachineId),
-}
-
-/// What `RequiredAccess` the API asks of [`authorize`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Access {
-    Read,
-    Write,
-    Join,
 }
 
 /// A fresh token: `secret` is shown once (`nca_<id>_<secret>` as the bearer string),
@@ -250,25 +241,6 @@ fn check_bearer_lifetime(row: &crate::state::TokenRow, now: Millis) -> Result<()
     Ok(())
 }
 
-/// Parses `Authorization: Bearer ...`, looks the token up, checks hash (constant time),
-/// expiry against `now`, revocation, and returns the principal.
-///
-/// A join token is not checked for expiry or remaining uses here: rule "Join" lets a retry
-/// for a registered `install_id` succeed after either, and [`crate::cluster::handle_join`]
-/// (with `apply(RegisterMachine)`) enforces both for a first registration.
-pub fn verify_bearer(
-    state: &crate::state::StateReader,
-    bearer: &str,
-    now: Millis,
-) -> Result<Principal> {
-    let (id, row) = lookup_bearer(state, bearer)?;
-    let role = Role::parse(&row.role);
-    if !role.is_join() {
-        check_bearer_lifetime(&row, now)?;
-    }
-    Ok(Principal::Token { id, role })
-}
-
 /// Authenticate an ordinary admin request. A join envelope can establish only the
 /// restricted join principal, so authorization rejects it on non-enrollment routes.
 pub(crate) fn verify_admin_bearer(
@@ -294,56 +266,6 @@ pub(crate) fn verify_admin_bearer(
     }
     check_bearer_lifetime(&row, now)?;
     Ok(Principal::Token { id, role })
-}
-
-/// Verify a scoped token and its current grants from a single applied snapshot.
-pub(crate) fn verify_custom_bearer(
-    state: &crate::state::StateReader,
-    bearer: &str,
-    now: Millis,
-) -> Result<(Principal, roles::Grants)> {
-    let bearer = raw_bearer(bearer);
-    let id = token_id(bearer)?;
-    let (row, spec) = state
-        .token_with_role(&id)?
-        .ok_or_else(|| Error::unauthenticated("unknown or revoked token"))?;
-    check_bearer_hash(bearer, &row)?;
-    check_bearer_lifetime(&row, now)?;
-    let role = Role::parse(&row.role);
-    let Role::Custom(name) = &role else {
-        return Err(Error::forbidden("the custom role changed"));
-    };
-    let grants = spec
-        .filter(|spec| &spec.name == name)
-        .and_then(|spec| roles::Grants::parse(&spec.permissions).ok())
-        .ok_or_else(|| Error::forbidden("the custom role has no valid grants"))?;
-    Ok((Principal::Token { id, role }, grants))
-}
-
-/// `forbidden` unless the principal may do `access` (a join token only `Access::Join`).
-pub fn authorize(principal: &Principal, access: Access) -> Result<()> {
-    let ok = match principal {
-        Principal::Local => access != Access::Join,
-        Principal::Machine(_) => access != Access::Join,
-        Principal::Token { role, .. } => match role {
-            Role::Admin => access != Access::Join,
-            Role::Read => access == Access::Read,
-            Role::Join | Role::JoinControlPlane => access == Access::Join,
-            // Scoped grants are evaluated by each API's explicit route policy.
-            Role::Custom(_) => false,
-            // A 1.1.0 scope: the v2 route gates decide (`api::v2::scope`); never `/v1`.
-            Role::Infrastructure | Role::Deploy | Role::Billing => false,
-        },
-    };
-    if ok {
-        Ok(())
-    } else {
-        Err(Error::forbidden(match access {
-            Access::Join => "only a join token may enrol a machine",
-            Access::Write => "this token may not write",
-            Access::Read => "this token may not read",
-        }))
-    }
 }
 
 /// What a join token carries besides its secret: the CA fingerprint to pin and where to dial.

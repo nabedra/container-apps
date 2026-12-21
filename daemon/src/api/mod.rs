@@ -3,10 +3,10 @@
 //! Architecture ("api forwards to the Raft leader").
 //!
 //! One `axum` router per listener:
-//! - [`admin_router`]: `/v3/...` (1.1.0, [`v2`]) on TLS 7400 (bearer) and on
+//! - [`admin_routes`]: `/v3/...` (1.1.0, [`v2`]) on TLS 7400 (bearer) and on
 //!   `/run/nca/nca.sock` (local root, `Principal::Local`); `/v1/...` is the 1.0.0 API with
 //!   the `legacy-v1` feature and `410 incompatible_api` without it.
-//! - [`peer_router`]: `/peer/v1/...` on TLS 7400 with a cluster client certificate:
+//! - `peer::routes`: `/peer/v1/...` on TLS 7400 with a cluster client certificate:
 //!   `view` (D's `machine::view::build_delta`), `status` (D's `machine::status::ingest`),
 //!   `raft` and `propose` (A's `RaftHandle::handle_rpc` / `handle_forward`), and the
 //!   instance-local paths `logs` / `exec` proxied to the hosting machine.
@@ -18,20 +18,12 @@
 //! member, which holds no state, relays the whole request to a voter over the peer API
 //! (`/peer/v1/admin/...`, authenticated by its machine certificate, bearer passed through).
 
-// The 1.0.0 admin API and the admission and custom-role routing only it uses: compiled for
-// the engine regression tests only (feature `legacy-v1`).
-#[cfg(feature = "legacy-v1")]
-pub mod admin;
-#[cfg(feature = "legacy-v1")]
-pub(crate) mod admission;
 pub(crate) mod audit;
 pub mod client;
 pub mod http;
 mod pagination;
 pub mod peer;
 pub(crate) mod relay;
-#[cfg(feature = "legacy-v1")]
-mod role_route;
 pub mod v2;
 
 use crate::Result;
@@ -76,30 +68,13 @@ pub struct ForwardRequest {
 /// `410 incompatible_api` for every `/v1` path). Also nested under `/peer/v1/admin` for
 /// relays.
 pub fn admin_routes(ctx: ApiContext) -> axum::Router {
-    let routes = v2::router(ctx.clone());
-    #[cfg(feature = "legacy-v1")]
-    let routes = routes.merge(admin::routes(ctx));
-    #[cfg(not(feature = "legacy-v1"))]
-    let routes = routes.merge(v2::v1_removed());
-    routes
-}
-
-/// `/v3/...` and `/v1/...` on the Unix socket.
-pub fn admin_router(ctx: ApiContext) -> axum::Router {
-    outer_layers(admin_routes(ctx.clone()).fallback(http::fallback), ctx)
+    v2::router(ctx.clone()).merge(v2::v1_removed())
 }
 
 /// The layers around every router this daemon serves: the `/v2` handshake, then (outermost)
 /// the request id and the error envelope (v2.md §5).
 fn outer_layers(app: axum::Router, ctx: ApiContext) -> axum::Router {
     app.layer(axum::middleware::from_fn_with_state(ctx, v2::handshake))
-        .layer(axum::middleware::from_fn(http::request_id))
-}
-
-/// `/peer/v1/...`
-pub fn peer_router(ctx: ApiContext) -> axum::Router {
-    peer::routes(ctx)
-        .fallback(http::fallback)
         .layer(axum::middleware::from_fn(http::request_id))
 }
 
@@ -123,11 +98,8 @@ pub async fn serve(
         if control_plane {
             app = app.merge(admin_routes(ctx.clone()));
         } else {
-            // Workers serve no admin API; `/v1` still answers 410 in a release build.
-            #[cfg(not(feature = "legacy-v1"))]
-            {
-                app = app.merge(v2::v1_removed());
-            }
+            // Workers serve no admin API; `/v1` still answers 410.
+            app = app.merge(v2::v1_removed());
         }
         let app = if control_plane {
             app.fallback(http::fallback)
@@ -322,26 +294,4 @@ impl hyper::body::Body for UntilStop {
     fn size_hint(&self) -> hyper::body::SizeHint {
         self.body.size_hint()
     }
-}
-
-/// `GET /v1/status` body.
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-pub struct ClusterStatus {
-    pub id: uuid::Uuid,
-    pub name: String,
-    pub revision: u64,
-    pub leader: Option<MachineId>,
-    pub voters: Vec<MachineId>,
-    pub machines: u64,
-    pub pods: u64,
-    pub instances: u64,
-}
-
-/// `GET /v1/resources` body.
-#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
-pub struct ClusterResources {
-    pub capacity: Quantity,
-    pub allocatable: Quantity,
-    pub allocated: Quantity,
-    pub available: Quantity,
 }

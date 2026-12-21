@@ -572,15 +572,6 @@ impl QuotaBook {
                 .add(need);
         }
     }
-
-    /// [`QuotaBook::blocked`], else [`QuotaBook::add`]: `Err` holds the reason.
-    pub(crate) fn admit(&mut self, i: &InstanceId, need: &Held) -> std::result::Result<(), String> {
-        if let Some(why) = self.blocked(i, need) {
-            return Err(why);
-        }
-        self.add(i, need);
-        Ok(())
-    }
 }
 
 /// A quota the API answers with: the limits in force for `(key, value)` and what it holds.

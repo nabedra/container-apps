@@ -663,13 +663,6 @@ impl fmt::Debug for SecretValue {
     }
 }
 
-/// `POST /v2/apps:deploy`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DeployBatch {
-    pub apps: Vec<App>,
-}
-
 /// `POST /v2/apps/{app_id}:rollback`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -687,20 +680,6 @@ pub struct MetricsPush {
     pub pod_id: Option<String>,
     #[serde(default)]
     pub timestamp: Option<Millis>,
-}
-
-/// `POST /v2/images:resolve`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ImageResolveRequest {
-    pub image: String,
-}
-
-/// `POST /v2/images:resolve` answer.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ImageResolved {
-    pub image: String,
-    pub architectures: Vec<String>,
 }
 
 /// `POST /v2/machines:invite`.
@@ -762,18 +741,6 @@ pub enum DrainState {
     Running,
     Completed,
     Failed,
-}
-
-/// `POST /v2/volumes/{volume_id}:ready`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct VolumeReady {
-    #[serde(default)]
-    pub external_id: Option<String>,
-    #[serde(default)]
-    pub nfs: Option<String>,
-    #[serde(default)]
-    pub device: Option<String>,
 }
 
 /// `POST /v2/volumes/{volume_id}:failed`.
@@ -1225,12 +1192,6 @@ pub struct Removed {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RemovedOnly {
     pub removed: bool,
-}
-
-/// `DELETE /v2/tokens/{id}`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Revoked {
-    pub revoked: bool,
 }
 
 // ───────────────────────────── §10 deployments ─────────────────────────────
