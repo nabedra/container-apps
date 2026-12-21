@@ -68,7 +68,14 @@ try:
             connection.request(method, path, body=data, headers=headers)
             answer = connection.getresponse()
             text = answer.read().decode("utf-8", "replace")
-            return {"method": method, "path": path, "status": answer.status, "body": text[:200]}
+            if answer.status >= 300:
+                shown = text[:200]
+            else:  # a 2xx answer of an invite carries the join token: only the names of its fields are reported
+                try:
+                    shown = "fields: " + ",".join(sorted(json.loads(text)))
+                except (ValueError, TypeError):
+                    shown = "(not JSON)"
+            return {"method": method, "path": path, "status": answer.status, "body": shown}
         finally:
             connection.close()
 

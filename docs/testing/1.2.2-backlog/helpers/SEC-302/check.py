@@ -180,11 +180,15 @@ SEEN_CONTAINERS = set()
 
 
 def find_container(host):
-    """The container of the attempt: its hostname (reported by the pod) is the first 12 characters of its ID."""
+    """The container of the attempt: the one of the handler image whose hostname is the one the pod reported
+    (the daemon names it ``<job>.<run>-<attempt>``)."""
     for m in CTRL:
         rc, out, _ = R.mx(m, "docker", "ps", "--no-trunc", "--filter", f"ancestor={IMG}", "--format", "{{.ID}}")
         for cid in out.decode().split():
-            if cid.startswith(host) and cid not in SEEN_CONTAINERS:
+            if cid in SEEN_CONTAINERS:
+                continue
+            rc, h, _ = R.mx(m, "docker", "inspect", "-f", "{{.Config.Hostname}}", cid)
+            if h.decode().strip() == host:
                 SEEN_CONTAINERS.add(cid)
                 return m, cid
     return None
@@ -231,6 +235,7 @@ def run_attempt(label, last_n, how, admin, run_ref, timeout_s=150):
     rec["machine"], rec["container"] = found if found else (None, None)
     rec["container"] = (rec["container"] or "")[:12]
     cid_full = found[1] if found else None
+    expect(f"{label} attempt n={n}: its container was found on one of the 3 machines by hostname", bool(found), host=hdr(row, "x-host"))
     st = wait(f"{label}: status of attempt {n}", lambda: next((json.loads(r["value"]) for r in capture_rows() if r["path"] == "/status" and json.loads(r["value"]).get("n") == n), None), 60, 0.5)
     rec["calls"] = st["calls"] if st else None
     ok, got = statuses_ok(st["calls"]) if st else (False, None)
@@ -248,7 +253,7 @@ def run_attempt(label, last_n, how, admin, run_ref, timeout_s=150):
     rec["uptime_at_action"] = subprocess.run(["uptime"], capture_output=True, text=True).stdout.strip()
     if how == "release":
         cap_post(f"/control/release?n={n}")
-    elif how == "kill":
+    elif how == "kill" and cid_full:
         R.mx(rec["machine"], "docker", "kill", cid_full)
     elif how == "cancel":
         admin.jobs.runs.cancel(run_ref["id"])
