@@ -512,8 +512,13 @@ fn read_spec(path: &Path) -> Result<Value> {
     if bytes.len() as u64 > MAX_SPEC {
         return Err(Error::invalid(format!("{name}: larger than 4 MiB")));
     }
-    let v: Value =
-        serde_json::from_slice(&bytes).map_err(|e| Error::invalid(format!("{name}: {e}")))?;
+    // A number out of range in well-formed JSON is refused at its field, as the daemon does.
+    let v: Value = serde_json::from_slice(&bytes).map_err(|e| {
+        match crate::v2::wire::parse::<Value>(&bytes) {
+            Err(at) if at.path.is_some() => at,
+            _ => Error::invalid(format!("{name}: {e}")),
+        }
+    })?;
     if !v.is_object() {
         return Err(Error::invalid(format!("{name}: expected a JSON object")));
     }
@@ -2868,7 +2873,7 @@ pub async fn deploy(g: &Global, args: DeployArgs) -> Result<()> {
     if let Some(wait) = &args.wait {
         parse_duration_ms(wait)?;
     }
-    let mut body = read_spec(&args.file)?;
+    let mut body = read_spec(&args.file).map_err(crate::state::batch::in_body)?;
     if body.get("resources").is_none_or(|v| !v.is_array()) || body.as_object().unwrap().len() != 1 {
         return Err(Error::invalid(
             "expected a JSON object with a resources array of {kind, spec} entries",
