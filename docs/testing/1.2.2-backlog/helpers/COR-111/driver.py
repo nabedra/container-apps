@@ -34,7 +34,7 @@ CLIENT_IP = f"{SUBNET}.30"
 SECRET_ID = "cor111-key"
 SETTLE_S = 4.0
 DEADLINE_S = 180
-POLL_PAUSE_S = 0.0           # one pass over the webhooks, then the next at once; a pass takes about 1 s
+POLL_EVERY_S = 1.0           # each webhook is read once in this time; the reads of one pass are spread evenly over it
 
 
 def ep(machine):
@@ -87,6 +87,8 @@ def step_phase(mode, path):
 
         actions, stop = [], threading.Event()
         samples = {s: [] for s in P.SEEDS}
+        latest = {}              # seed -> the delivered event ids of the poller's last read of its webhook
+        reads = []               # send time of every read of the poller
         lock = threading.Lock()
         t_start = time.time_ns()
         barrier = threading.Barrier(len(P.SEEDS))
@@ -114,9 +116,16 @@ def step_phase(mode, path):
         def poller():
             cs = {m: cluster(m) for m in P.CONTROLLERS}
             k = 0
+            step = POLL_EVERY_S / len(P.SEEDS)
+            due = time.monotonic()
             try:
                 while not stop.is_set():
                     for s in P.SEEDS:
+                        due += step
+                        time.sleep(max(0.0, due - time.monotonic()))
+                        if stop.is_set():
+                            break
+                        reads.append(time.time_ns())
                         m = P.CONTROLLERS[k % 3]
                         k += 1
                         t0 = time.time_ns()
@@ -126,10 +135,10 @@ def step_phase(mode, path):
                             samples[s].append({"t_send_ns": t0, "t_answer_ns": time.time_ns(), "controller": m, "error": str(e)[:200]})
                             continue
                         t1 = time.time_ns()
+                        latest[s] = sorted(d.event_id for d in rows if d.state == "delivered")
                         low = min((d.event_id for d in rows), default=None)
                         keep = [delivery_row(d) for d in rows if d.state != "delivered" or d.event_id == low]
                         samples[s].append({"t_send_ns": t0, "t_answer_ns": t1, "controller": m, "n_rows": len(rows), "rows": keep})
-                    time.sleep(POLL_PAUSE_S)
             finally:
                 for x in cs.values():
                     x.close()
@@ -143,7 +152,7 @@ def step_phase(mode, path):
             t.join()
         marks["events_made_done_ns"] = time.time_ns()
 
-        # wait until every webhook delivered every event that matches its filter
+        # wait until every webhook delivered every event that matches its filter, as the poller's reads show it
         deadline = time.time() + DEADLINE_S
         done = False
         while time.time() < deadline:
@@ -151,8 +160,7 @@ def step_phase(mode, path):
             bad = []
             for s in P.SEEDS:
                 want = sorted(e["id"] for e in events if P.matches(plans[s]["events"], e["type"]))
-                got = sorted(d.event_id for d in c0.webhooks.deliveries(ids[s], limit=500) if d.state == "delivered")
-                if got != want:
+                if latest.get(s) != want:
                     bad.append(s)
             if not bad:
                 done = True
@@ -168,6 +176,10 @@ def step_phase(mode, path):
         for s in P.SEEDS:
             final[s] = {m: [delivery_row(d) for d in cs_rows] for m, cs_rows in
                         {mm: _rows(mm, ids[s]) for mm in P.CONTROLLERS}.items()}
+        marks["poll_reads"] = len(reads)
+        marks["poll_span_s"] = round((reads[-1] - reads[0]) / 1e9, 3) if reads else None
+        marks["poll_reads_per_webhook_per_s"] = (round((len(reads) - 1) / len(P.SEEDS) / marks["poll_span_s"], 3)
+                                                 if len(reads) > 1 else None)
         marks["ended_ns"] = time.time_ns()
         marks["started_ns"] = t_start
         doc = {"marks": marks, "actions": actions, "samples": {str(s): v for s, v in samples.items()},

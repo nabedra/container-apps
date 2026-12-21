@@ -66,3 +66,26 @@ controllers) about once a second; the run ends when every webhook has delivered 
 
 `retry-without-delay.patch`: `backoff()` returns 1 ms (`0 * (1u32 << ...)` in place of the doubling). The same `run.sh` on a cluster
 running that build must fail G1 (the gaps are about the 50 to 100 ms tick of the delivery worker, ratio far below 1.0).
+
+## Second attempt (written before its run)
+
+The product changed (`fix/webhook-backoff`, in `be1fcf99`): the jitter only adds (nominal times 1.0 to 1.1, `daemon/src/webhooks/mod.rs:430`,
+`docs/api/v2.md` section 14), the delay counts from the end of the failed attempt, and a retry due before the next pass is sent when due.
+The words above about "+-10 % jitter" describe the build of the first attempt.
+
+No expectation changes. 6 requests; gaps of 1, 2, 4, 8 and 16 s, each between 1.0 and 1.25 times nominal on the receiver's clock, with
+no tolerance; the checks G1 to G5 and H and `check.py` are as they were; the same seeds, plan and control. Changes of the check, the only
+ones:
+
+1. The poller reads each webhook about once a second, the reads of a second spread evenly, and the wait for the end of a phase judges from
+   the poller's own reads instead of reading every webhook a second time. Reason: the text above already says "about once a second"; the
+   first run's poller read the cluster about 140 times a second, and the wait loop read each webhook again.
+2. The receiver sets `TCP_NODELAY` on every accepted connection. Reason: without it its 500 answer waits about 40 ms for the sender's delayed
+   acknowledgement after the TLS session tickets, so the answer leaves later than the time the receiver takes as the failure.
+3. A refused attempt is stamped with the kernel's receive time of its SYN (`SO_TIMESTAMPNS`), and a refused port is opened by a thread of
+   its own. Reason: the sniffer slept 50 ms in its own loop for each port it opened, one after another, and stamped packets that waited
+   meanwhile too late. `tcpdump` on the cluster network's bridge records the same traffic as a second clock reading (`stamps.py`,
+   information only).
+4. `retry-without-delay.patch`: the same one-line change, its context lines follow the fixed `backoff()` so that it applies.
+
+`outside.py` and `stamps.py` print tables; neither judges a check.

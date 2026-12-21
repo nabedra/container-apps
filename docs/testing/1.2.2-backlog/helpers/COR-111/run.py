@@ -9,6 +9,7 @@ localdb-<machine>.json, uptime.txt, run.log. No key, token or secret value is re
 """
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -75,6 +76,30 @@ def client_env():
     return env
 
 
+def clock_offset_ms():
+    """Realtime minus monotonic clock of the host, in ms: a step of the realtime clock shows as a change."""
+    return round((time.clock_gettime(time.CLOCK_REALTIME) - time.clock_gettime(time.CLOCK_MONOTONIC)) * 1000, 3)
+
+
+def start_capture():
+    """A second, independent record of the receiver's traffic: tcpdump on the cluster network's bridge (headers only)."""
+    netid = sh("docker", "network", "inspect", f"{PREFIX}-net", "--format", "{{.Id}}").strip()
+    pcap = (OUT / "capture.pcap").open("wb")
+    proc = subprocess.Popen(["sudo", "-n", "tcpdump", "-i", f"br-{netid[:12]}", "-s", "96", "-B", "8192", "-U", "-w", "-",
+                             "--time-stamp-precision=nano",
+                             f"tcp and host {CLIENT_IP} and (port {P.ERR_PORT} or portrange {P.REFUSE_PORT_BASE + 1}-{P.REFUSE_PORT_BASE + 20})"],
+                            stdout=pcap, stderr=(OUT / "capture.log").open("wb"), start_new_session=True)
+    time.sleep(2)
+    if proc.poll() is not None:
+        raise RuntimeError("tcpdump did not start")
+    return proc
+
+
+def stop_capture(proc):
+    proc.send_signal(signal.SIGINT)      # sudo passes it on to tcpdump, which writes its counters and ends
+    proc.wait(timeout=30)
+
+
 def drive(step, *args, log_name=None):
     cmd = ["docker", "exec", "-e", "NCA_API_KEY", "-e", "PYTHONPATH=/sdk/src", "-e", f"NCA_FIXTURE_IMAGE={SUBNET}.29:5000/live/busybox:stable",
            "-e", f"COR111_SEEDS={','.join(str(s) for s in P.SEEDS)}", CLIENT, "python3", "/tmp/c111/driver.py", SUBNET, step, *args]
@@ -116,14 +141,17 @@ openssl x509 -req -in srv.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out srv.
     drive("secret")
 
     # 2. the two runs, one after the other, each behind the load gate
+    capture = start_capture()
     gates = {}
     for mode in P.MODES:
         gates[mode] = gate(mode)
-        log(f"{mode} run start", uptime=uptime(f"{mode}-start"), load1=load1())
+        log(f"{mode} run start", uptime=uptime(f"{mode}-start"), load1=load1(), realtime_minus_monotonic_ms=clock_offset_ms())
         res = drive("phase", mode, f"/tmp/c111/phase-{mode}.json", log_name=f"phase-{mode}")
-        log(f"{mode} run end", uptime=uptime(f"{mode}-end"), result=res)
+        log(f"{mode} run end", uptime=uptime(f"{mode}-end"), result=res, realtime_minus_monotonic_ms=clock_offset_ms())
         sh("docker", "cp", f"{CLIENT}:/tmp/c111/phase-{mode}.json", str(OUT / f"phase-{mode}.json"))
         sh("docker", "cp", f"{CLIENT}:/tmp/hooks/rx.jsonl", str(OUT / "receiver.jsonl"))
+
+    stop_capture(capture)
 
     # 3. the stored per-attempt rows of every controller (the leader's are the ones that count)
     time.sleep(3)

@@ -10,10 +10,14 @@ Runs in the client container (root, CAP_NET_RAW), certificate /tmp/pki/srv.{crt,
                 answered 200 at once.
   refuse runs   port 9700+NN for seed NN has no listener. A packet socket (AF_PACKET) logs every TCP SYN to those
                 ports (arrival time, source); the kernel answers each with a reset, which is the refusal. After the
-                5th SYN on a port the receiver binds and listens on it and answers 200 to everything.
+                5th SYN on a port the receiver binds and listens on it and answers 200 to everything. The arrival time of
+                a SYN is the kernel's receive stamp of that packet (SO_TIMESTAMPNS), not the time this script read it;
+                the port is opened by a thread of its own, so the sniffer loop never sleeps.
+
+Every accepted connection has TCP_NODELAY set, so an answer leaves when it is written.
 
 One JSON line per observation: {"kind": "request", t_in_ns, t_out_ns, path, port, event_id, event_type, n_for_event,
-status, signed} for a request, {"kind": "syn", t_ns, port, src} for a refused connection, {"kind": "listen", t_ns,
+status, signed} for a request, {"kind": "syn", t_ns, port, src, sport, t_read_ns} for a refused connection, {"kind": "listen", t_ns,
 port} when a refuse port opens. Times are time.time_ns() of this container, which shares the host's clock. No body
 and no signature are written.
 """
@@ -32,6 +36,7 @@ SEEDS = [int(x) for x in sys.argv[3].split(",")]
 ERR_PORT = 9500
 REFUSE_BASE = 9700
 FAIL_FIRST = 5
+SO_TIMESTAMPNS = 35      # linux/socket.h (SO_TIMESTAMPNS_OLD); the control message has the same number
 
 LOCK = threading.Lock()
 EVENT_STATE = {}          # path -> {"first": event id, "n": requests seen for it}
@@ -48,6 +53,7 @@ def write(row):
 class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     fail_first = False
+    disable_nagle_algorithm = True      # TCP_NODELAY on each accepted connection
 
     def do_POST(self):  # noqa: N802
         t0 = time.time_ns()
@@ -74,7 +80,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         write({"kind": "request", "t_in_ns": t0, "t_out_ns": time.time_ns(), "path": self.path,
                "port": self.server.server_address[1], "event_id": eid, "event_type": etype,
                "n_for_event": n, "status": status, "signed": bool(self.headers.get("X-NCA-Signature")),
-               "source": self.client_address[0]})
+               "source": self.client_address[0], "sport": self.client_address[1]})
 
     def log_message(self, *args):  # noqa: ANN002
         pass
@@ -94,13 +100,29 @@ def serve(port, handler):
     return server
 
 
+def open_port(port):
+    # the 5th refusal is answered by the kernel's reset (no listener yet); listen right after it
+    time.sleep(0.05)
+    serve(port, Handler)
+    with LOCK:
+        OPEN.add(port)
+    write({"kind": "listen", "t_ns": time.time_ns(), "port": port})
+
+
 def sniff():
     ports = {REFUSE_BASE + s for s in SEEDS}
     sock = socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.htons(0x0800))
+    sock.setsockopt(socket.SOL_SOCKET, SO_TIMESTAMPNS, 1)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4 * 1024 * 1024)
     open(OUT + ".sniffer", "w").write("ready")
     while True:
-        frame, addr = sock.recvfrom(65535)
-        t = time.time_ns()
+        frame, ancillary, _flags, addr = sock.recvmsg(65535, socket.CMSG_SPACE(16))
+        t_read = time.time_ns()
+        t = None
+        for level, kind, data in ancillary:
+            if level == socket.SOL_SOCKET and kind == SO_TIMESTAMPNS:
+                sec, nsec = struct.unpack("qq", data[:16])
+                t = sec * 1_000_000_000 + nsec
         if addr[2] != 0:                                  # PACKET_HOST only: frames addressed to this host
             continue
         if len(frame) < 14 + 20 + 20 or frame[23] != 6:   # IPv4, TCP
@@ -119,14 +141,11 @@ def sniff():
                 continue
             SYN_COUNT[dport] = SYN_COUNT.get(dport, 0) + 1
             count = SYN_COUNT[dport]
-        write({"kind": "syn", "t_ns": t, "port": dport, "src": src_ip, "n": count})
+        if t is None:
+            raise RuntimeError("a packet came without the kernel's receive stamp")
+        write({"kind": "syn", "t_ns": t, "port": dport, "src": src_ip, "n": count, "sport": sport, "t_read_ns": t_read})
         if count == FAIL_FIRST:
-            # the 5th refusal is answered by the kernel's reset (no listener yet); listen right after it
-            time.sleep(0.05)
-            serve(dport, Handler)
-            with LOCK:
-                OPEN.add(dport)
-            write({"kind": "listen", "t_ns": time.time_ns(), "port": dport})
+            threading.Thread(target=open_port, args=(dport,), daemon=True).start()
 
 
 serve(ERR_PORT, ErrHandler)

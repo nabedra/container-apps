@@ -7,5 +7,5 @@
 -    let exp = base.saturating_mul(1u32 << attempts.saturating_sub(1).min(20));
 +    let exp = base.saturating_mul(0 * (1u32 << attempts.saturating_sub(1).min(20)));
      let d = exp.min(cfg.webhook_backoff_max.max(base));
-     // +-10 % jitter from a random uuid.
-     let r = (uuid::Uuid::new_v4().as_u128() % 201) as i64 - 100; // -100..=100
+     // 0 to +10 % jitter from a random uuid: it keeps the retries of many webhooks apart and
+     // never brings one before its nominal delay.

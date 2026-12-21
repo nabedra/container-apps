@@ -14,4 +14,7 @@ sha256sum "$HOME/nca123/live-$LIVE_PREFIX/nca" | cut -d' ' -f1 >"$OUT/binary.sha
 python3 "$HERE/run.py" "$OUT" 2>&1 | tee "$OUT/run.log"
 [ "${PIPESTATUS[0]}" = 0 ] || { echo "run.py failed"; exit 2; }
 python3 "$HERE/check.py" "$OUT" 2>&1 | tee "$OUT/check.log"
-exit "${PIPESTATUS[0]}"
+judged=${PIPESTATUS[0]}
+python3 "$HERE/stamps.py" "$OUT" "$LIVE_SUBNET_PREFIX.30" >"$OUT/stamps.log" 2>&1
+python3 "$HERE/outside.py" "$OUT" >"$OUT/outside.log" 2>&1
+exit "$judged"
