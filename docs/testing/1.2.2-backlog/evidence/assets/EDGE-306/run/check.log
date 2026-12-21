@@ -1,0 +1,75 @@
+19:35:24 uptime 19:35:24 up 20:18,  1 user,  load average: 13.67, 10.96, 5.83
+19:35:24 cluster status (m1): {"app_count":0,"id":"4818064c-b96c-4b24-9cbe-2f60545c39cd","leader_id":"0000000000000001","machine_count":4,"name":"nca-bl-edge306","pod_count":0,"quorum_available":true,"revision":0,"voter_ids":["0000000000000001","0000000000000002","0000000000000004"]}
+19:35:30 row  1 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].on[1] rev 1->1 OK
+19:35:37 row  1 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].on[1] rev 1->1 OK
+19:35:49 row  1 sdk alone expect reject -> refused  stage sdk-construct None invalid on[1] rev 1->1 OK
+19:36:01 row  1 sdk batch expect reject -> refused  stage sdk-construct None invalid on[1] rev 1->1 OK
+19:36:01 uptime 19:36:01 up 20:19,  1 user,  load average: 18.57, 12.37, 6.48
+19:36:13 row  2 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].on[1] rev 2->2 OK
+19:36:26 row  2 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].on[1] rev 2->2 OK
+19:36:34 row  2 sdk alone expect reject -> refused  stage sdk-construct None invalid on[1] rev 2->2 OK
+19:36:45 row  2 sdk batch expect reject -> refused  stage sdk-construct None invalid on[1] rev 2->2 OK
+19:36:45 uptime 19:36:45 up 20:20,  1 user,  load average: 26.53, 15.64, 7.89
+19:37:00 row  3 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].timeout rev 3->3 OK
+19:37:06 row  3 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].timeout rev 3->3 OK
+19:37:13 row  3 sdk alone expect reject -> refused  stage sdk-construct None invalid timeout rev 3->3 OK
+19:37:20 row  3 sdk batch expect reject -> refused  stage sdk-construct None invalid timeout rev 3->3 OK
+19:37:20 uptime 19:37:20 up 20:20,  1 user,  load average: 24.38, 16.36, 8.42
+19:37:27 row  4 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].image rev 4->4 OK
+19:37:33 row  4 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].image rev 4->4 OK
+19:37:40 row  4 sdk alone expect reject -> refused  stage sdk-construct None invalid image rev 4->4 OK
+19:37:47 row  4 sdk batch expect reject -> refused  stage sdk-construct None invalid image rev 4->4 OK
+19:37:47 uptime 19:37:47 up 20:21,  1 user,  load average: 22.62, 16.68, 8.78
+19:37:53 row  5 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].image rev 5->5 OK
+19:37:59 row  5 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].image rev 5->5 OK
+19:38:06 row  5 sdk alone expect reject -> refused  stage sdk-construct None invalid image rev 5->5 OK
+19:38:12 row  5 sdk batch expect reject -> refused  stage sdk-construct None invalid image rev 5->5 OK
+19:38:12 uptime 19:38:12 up 20:21,  1 user,  load average: 20.18, 16.58, 8.95
+19:38:19 row  6 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].scale rev 6->6 OK
+19:38:26 row  6 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].scale rev 6->6 OK
+19:38:33 row  6 sdk alone expect reject -> refused  stage sdk-construct None invalid scale rev 6->6 OK
+19:38:40 row  6 sdk batch expect reject -> refused  stage sdk-construct None invalid scale rev 6->6 OK
+19:38:40 uptime 19:38:40 up 20:22,  1 user,  load average: 20.31, 16.88, 9.25
+19:38:47 row  7 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].routes rev 7->7 OK
+19:38:54 row  7 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].routes rev 7->7 OK
+19:39:01 row  7 sdk alone expect reject -> refused  stage sdk-construct None invalid routes rev 7->7 OK
+19:39:08 row  7 sdk batch expect reject -> refused  stage sdk-construct None invalid routes rev 7->7 OK
+19:39:08 uptime 19:39:08 up 20:22,  1 user,  load average: 18.11, 16.70, 9.44
+19:39:15 row  8 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].volumes rev 8->8 OK
+19:39:22 row  8 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].volumes rev 8->8 OK
+19:39:30 row  8 sdk alone expect reject -> refused  stage sdk-construct None invalid volumes rev 8->8 OK
+19:39:37 row  8 sdk batch expect reject -> refused  stage sdk-construct None invalid volumes rev 8->8 OK
+19:39:37 uptime 19:39:37 up 20:22,  1 user,  load average: 18.39, 16.85, 9.72
+19:39:44 row  9 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].on[1] rev 9->9 OK
+19:39:53 row  9 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].on[1] rev 9->9 OK
+19:40:15 row  9 sdk alone expect reject -> refused  stage sdk-construct None invalid on[1] rev 9->9 FAIL stored state changed: {'m1': ['state_meta'], 'm2': ['state_meta'], 'm4': ['state_meta']}
+19:40:28 row  9 sdk batch expect reject -> refused  stage sdk-construct None invalid on[1] rev 9->9 OK
+19:40:28 uptime 19:40:28 up 20:23,  1 user,  load average: 24.76, 18.47, 10.62
+19:40:46 row 10 raw alone expect accept -> accepted  rev 10->11 OK
+19:41:05 row 10 raw batch expect accept -> accepted  rev 12->13 OK
+19:41:25 row 10 sdk alone expect accept -> accepted  rev 14->15 OK
+19:41:41 row 10 sdk batch expect accept -> accepted  rev 16->17 OK
+19:41:41 uptime 19:41:41 up 20:25,  1 user,  load average: 31.86, 21.89, 12.38
+19:41:53 row 11 raw alone expect accept -> accepted  rev 18->19 OK
+19:42:09 row 11 raw batch expect accept -> accepted  rev 20->21 OK
+19:42:22 row 11 sdk alone expect accept -> accepted  rev 22->23 OK
+19:42:33 row 11 sdk batch expect accept -> accepted  rev 24->25 OK
+19:42:33 uptime 19:42:33 up 20:25,  1 user,  load average: 22.72, 21.05, 12.64
+19:42:43 row 12 raw alone expect accept -> accepted  rev 26->27 OK
+19:42:55 row 12 raw batch expect accept -> accepted  rev 28->29 OK
+19:43:06 row 12 sdk alone expect accept -> accepted  rev 30->31 OK
+19:43:18 row 12 sdk batch expect accept -> accepted  rev 32->33 OK
+19:43:18 uptime 19:43:18 up 20:26,  1 user,  load average: 20.18, 20.58, 12.88
+19:43:31 row 13 raw alone expect accept -> accepted  rev 34->35 OK
+19:43:44 row 13 raw batch expect accept -> accepted  rev 36->37 OK
+19:43:58 row 13 sdk alone expect accept -> accepted  rev 38->39 OK
+19:44:14 row 13 sdk batch expect accept -> accepted  rev 40->41 OK
+19:44:14 uptime 19:44:14 up 20:27,  1 user,  load average: 26.42, 22.22, 13.89
+19:44:24 row 14 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].handlers rev 42->42 OK
+19:44:40 row 14 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].handlers rev 42->42 OK
+19:44:50 row 14 sdk alone expect reject -> refused  stage sdk-construct None invalid handlers rev 42->42 OK
+19:45:01 row 14 sdk batch expect reject -> refused  stage sdk-construct None invalid handlers rev 42->42 OK
+19:45:01 uptime 19:45:01 up 20:28,  1 user,  load average: 31.03, 24.11, 14.97
+19:45:01 invocations 56, meeting the expectation 55, not 1; 577 s
+19:45:01   not met: row 9 sdk alone: stored state changed: {'m1': ['state_meta'], 'm2': ['state_meta'], 'm4': ['state_meta']}
+19:45:01 uptime 19:45:01 up 20:28,  1 user,  load average: 31.03, 24.11, 14.97

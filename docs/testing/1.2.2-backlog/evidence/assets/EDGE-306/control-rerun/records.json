@@ -1,0 +1,554 @@
+[
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-2",
+   "kind": "accepted",
+   "revision": 2,
+   "seconds": 0.206,
+   "status": 200
+  },
+  "api_changed": null,
+  "api_state_unreadable_by_sdk": "TransportError: invalid_response: the cluster sent a malformed Job (items[0]): on[1]: overlapping event patterns",
+  "apps_list_unchanged": false,
+  "changed_again_after_3s": null,
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": null,
+  "layer": "raw",
+  "mode": "alone",
+  "name": "duplicate exact type",
+  "ok": false,
+  "problems": [
+   "expected a validation error, got {\"action\":\"updated\",\"id\":\"d-2\",\"kind\":\"accepted\",\"revision\":2,\"seconds\":0.206,\"status\":200}",
+   "state after the deploy unreadable by the SDK: TransportError: invalid_response: the cluster sent a malformed Job (items[0]): on[1]: overlapping event patterns",
+   "cluster revision 1 -> 2",
+   "versions {'r1': 1, 's1': 1} -> {'r1': 2, 's1': 1}",
+   "apps or jobs list changed"
+  ],
+  "revision_after": 2,
+  "revision_before": 1,
+  "row": 1,
+  "settled_before": true,
+  "stored_changed": null,
+  "stored_on_by_raw_route": {
+   "r1": [
+    "volume.create",
+    "volume.create"
+   ],
+   "s1": null
+  },
+  "versions_after": {
+   "r1": 2,
+   "s1": 1
+  },
+  "versions_before": {
+   "r1": 1,
+   "s1": 1
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-4",
+   "kind": "accepted",
+   "revision": 4,
+   "seconds": 0.136,
+   "status": 200
+  },
+  "api_changed": null,
+  "api_state_unreadable_by_sdk": "TransportError: invalid_response: the cluster sent a malformed Job (items[0]): on[1]: overlapping event patterns",
+  "apps_list_unchanged": false,
+  "changed_again_after_3s": null,
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": null,
+  "layer": "raw",
+  "mode": "batch",
+  "name": "duplicate exact type",
+  "ok": false,
+  "problems": [
+   "expected a validation error, got {\"action\":\"updated\",\"id\":\"d-4\",\"kind\":\"accepted\",\"revision\":4,\"seconds\":0.136,\"status\":200}",
+   "state after the deploy unreadable by the SDK: TransportError: invalid_response: the cluster sent a malformed Job (items[0]): on[1]: overlapping event patterns",
+   "cluster revision 3 -> 4",
+   "versions {'r1': 3, 's1': 1} -> {'r1': 4, 's1': 4}",
+   "apps or jobs list changed"
+  ],
+  "revision_after": 4,
+  "revision_before": 3,
+  "row": 1,
+  "settled_before": true,
+  "stored_changed": null,
+  "stored_on_by_raw_route": {
+   "r1": [
+    "volume.create",
+    "volume.create"
+   ],
+   "s1": null
+  },
+  "versions_after": {
+   "r1": 4,
+   "s1": 4
+  },
+  "versions_before": {
+   "r1": 3,
+   "s1": 1
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "on[1]: overlapping event patterns",
+   "path": "on[1]",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "api_state_unreadable_by_sdk": null,
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "duplicate exact type",
+  "ok": true,
+  "problems": [],
+  "revision_after": 5,
+  "revision_before": 5,
+  "row": 1,
+  "settled_before": true,
+  "stored_changed": {},
+  "stored_on_by_raw_route": null,
+  "versions_after": {
+   "r1": 5,
+   "s1": 5
+  },
+  "versions_before": {
+   "r1": 5,
+   "s1": 5
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "on[1]: overlapping event patterns",
+   "path": "on[1]",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "api_state_unreadable_by_sdk": null,
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "duplicate exact type",
+  "ok": true,
+  "problems": [],
+  "revision_after": 5,
+  "revision_before": 5,
+  "row": 1,
+  "settled_before": true,
+  "stored_changed": {},
+  "stored_on_by_raw_route": null,
+  "versions_after": {
+   "r1": 5,
+   "s1": 5
+  },
+  "versions_before": {
+   "r1": 5,
+   "s1": 5
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-8",
+   "kind": "accepted",
+   "revision": 7,
+   "seconds": 0.093,
+   "status": 200
+  },
+  "api_changed": null,
+  "api_state_unreadable_by_sdk": "TransportError: invalid_response: the cluster sent a malformed Job (items[1]): on[1]: overlapping event patterns",
+  "apps_list_unchanged": false,
+  "changed_again_after_3s": null,
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": null,
+  "layer": "raw",
+  "mode": "alone",
+  "name": "duplicate volume.*",
+  "ok": false,
+  "problems": [
+   "expected a validation error, got {\"action\":\"updated\",\"id\":\"d-8\",\"kind\":\"accepted\",\"revision\":7,\"seconds\":0.093,\"status\":200}",
+   "state after the deploy unreadable by the SDK: TransportError: invalid_response: the cluster sent a malformed Job (items[1]): on[1]: overlapping event patterns",
+   "cluster revision 6 -> 7",
+   "versions {'r2': 6, 's2': 6} -> {'r2': 7, 's2': 6}",
+   "apps or jobs list changed"
+  ],
+  "revision_after": 7,
+  "revision_before": 6,
+  "row": 2,
+  "settled_before": true,
+  "stored_changed": null,
+  "stored_on_by_raw_route": {
+   "r2": [
+    "volume.*",
+    "volume.*"
+   ],
+   "s2": null
+  },
+  "versions_after": {
+   "r2": 7,
+   "s2": 6
+  },
+  "versions_before": {
+   "r2": 6,
+   "s2": 6
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-10",
+   "kind": "accepted",
+   "revision": 9,
+   "seconds": 0.201,
+   "status": 200
+  },
+  "api_changed": null,
+  "api_state_unreadable_by_sdk": "TransportError: invalid_response: the cluster sent a malformed Job (items[1]): on[1]: overlapping event patterns",
+  "apps_list_unchanged": false,
+  "changed_again_after_3s": null,
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": null,
+  "layer": "raw",
+  "mode": "batch",
+  "name": "duplicate volume.*",
+  "ok": false,
+  "problems": [
+   "expected a validation error, got {\"action\":\"updated\",\"id\":\"d-10\",\"kind\":\"accepted\",\"revision\":9,\"seconds\":0.201,\"status\":200}",
+   "state after the deploy unreadable by the SDK: TransportError: invalid_response: the cluster sent a malformed Job (items[1]): on[1]: overlapping event patterns",
+   "cluster revision 8 -> 9",
+   "versions {'r2': 8, 's2': 6} -> {'r2': 9, 's2': 9}",
+   "apps or jobs list changed"
+  ],
+  "revision_after": 9,
+  "revision_before": 8,
+  "row": 2,
+  "settled_before": true,
+  "stored_changed": null,
+  "stored_on_by_raw_route": {
+   "r2": [
+    "volume.*",
+    "volume.*"
+   ],
+   "s2": null
+  },
+  "versions_after": {
+   "r2": 9,
+   "s2": 9
+  },
+  "versions_before": {
+   "r2": 8,
+   "s2": 6
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "on[1]: overlapping event patterns",
+   "path": "on[1]",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "api_state_unreadable_by_sdk": null,
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "duplicate volume.*",
+  "ok": true,
+  "problems": [],
+  "revision_after": 10,
+  "revision_before": 10,
+  "row": 2,
+  "settled_before": true,
+  "stored_changed": {},
+  "stored_on_by_raw_route": null,
+  "versions_after": {
+   "r2": 10,
+   "s2": 10
+  },
+  "versions_before": {
+   "r2": 10,
+   "s2": 10
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "on[1]: overlapping event patterns",
+   "path": "on[1]",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "api_state_unreadable_by_sdk": null,
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "duplicate volume.*",
+  "ok": true,
+  "problems": [],
+  "revision_after": 10,
+  "revision_before": 10,
+  "row": 2,
+  "settled_before": true,
+  "stored_changed": {},
+  "stored_on_by_raw_route": null,
+  "versions_after": {
+   "r2": 10,
+   "s2": 10
+  },
+  "versions_before": {
+   "r2": 10,
+   "s2": 10
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-14",
+   "kind": "accepted",
+   "revision": 12,
+   "seconds": 0.255,
+   "status": 200
+  },
+  "api_changed": null,
+  "api_state_unreadable_by_sdk": "TransportError: invalid_response: the cluster sent a malformed Job (items[2]): on[1]: overlapping event patterns",
+  "apps_list_unchanged": false,
+  "changed_again_after_3s": null,
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": null,
+  "layer": "raw",
+  "mode": "alone",
+  "name": "exact type plus covering pattern in one job",
+  "ok": false,
+  "problems": [
+   "expected a validation error, got {\"action\":\"updated\",\"id\":\"d-14\",\"kind\":\"accepted\",\"revision\":12,\"seconds\":0.255,\"status\":200}",
+   "state after the deploy unreadable by the SDK: TransportError: invalid_response: the cluster sent a malformed Job (items[2]): on[1]: overlapping event patterns",
+   "cluster revision 11 -> 12",
+   "versions {'r9': 11, 's9': 11} -> {'r9': 12, 's9': 11}",
+   "apps or jobs list changed"
+  ],
+  "revision_after": 12,
+  "revision_before": 11,
+  "row": 9,
+  "settled_before": true,
+  "stored_changed": null,
+  "stored_on_by_raw_route": {
+   "r9": [
+    "volume.*",
+    "volume.create"
+   ],
+   "s9": null
+  },
+  "versions_after": {
+   "r9": 12,
+   "s9": 11
+  },
+  "versions_before": {
+   "r9": 11,
+   "s9": 11
+  }
+ },
+ {
+  "answer": {
+   "action": "updated",
+   "id": "d-16",
+   "kind": "accepted",
+   "revision": 14,
+   "seconds": 0.327,
+   "status": 200
+  },
+  "api_changed": null,
+  "api_state_unreadable_by_sdk": "TransportError: invalid_response: the cluster sent a malformed Job (items[2]): on[1]: overlapping event patterns",
+  "apps_list_unchanged": false,
+  "changed_again_after_3s": null,
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": null,
+  "layer": "raw",
+  "mode": "batch",
+  "name": "exact type plus covering pattern in one job",
+  "ok": false,
+  "problems": [
+   "expected a validation error, got {\"action\":\"updated\",\"id\":\"d-16\",\"kind\":\"accepted\",\"revision\":14,\"seconds\":0.327,\"status\":200}",
+   "state after the deploy unreadable by the SDK: TransportError: invalid_response: the cluster sent a malformed Job (items[2]): on[1]: overlapping event patterns",
+   "cluster revision 13 -> 14",
+   "versions {'r9': 13, 's9': 11} -> {'r9': 14, 's9': 14}",
+   "apps or jobs list changed"
+  ],
+  "revision_after": 14,
+  "revision_before": 13,
+  "row": 9,
+  "settled_before": true,
+  "stored_changed": null,
+  "stored_on_by_raw_route": {
+   "r9": [
+    "volume.*",
+    "volume.create"
+   ],
+   "s9": null
+  },
+  "versions_after": {
+   "r9": 14,
+   "s9": 14
+  },
+  "versions_before": {
+   "r9": 13,
+   "s9": 11
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "on[1]: overlapping event patterns",
+   "path": "on[1]",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "api_state_unreadable_by_sdk": null,
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "alone",
+  "name": "exact type plus covering pattern in one job",
+  "ok": true,
+  "problems": [],
+  "revision_after": 15,
+  "revision_before": 15,
+  "row": 9,
+  "settled_before": true,
+  "stored_changed": {},
+  "stored_on_by_raw_route": null,
+  "versions_after": {
+   "r9": 15,
+   "s9": 15
+  },
+  "versions_before": {
+   "r9": 15,
+   "s9": 15
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "on[1]: overlapping event patterns",
+   "path": "on[1]",
+   "seconds": 0.0,
+   "stage": "sdk-construct",
+   "status": null
+  },
+  "api_changed": [],
+  "api_state_unreadable_by_sdk": null,
+  "apps_list_unchanged": true,
+  "changed_again_after_3s": [
+   [],
+   {}
+  ],
+  "controllers_equal_before": true,
+  "expect": "reject",
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "layer": "sdk",
+  "mode": "batch",
+  "name": "exact type plus covering pattern in one job",
+  "ok": true,
+  "problems": [],
+  "revision_after": 15,
+  "revision_before": 15,
+  "row": 9,
+  "settled_before": true,
+  "stored_changed": {},
+  "stored_on_by_raw_route": null,
+  "versions_after": {
+   "r9": 15,
+   "s9": 15
+  },
+  "versions_before": {
+   "r9": 15,
+   "s9": 15
+  }
+ }
+]

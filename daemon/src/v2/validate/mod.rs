@@ -206,7 +206,7 @@ pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
                 return Err(bad(
                     at("max_cpu"),
                     format!(
-                        "must be at least cpu ({}); omit it to make cpu the hard cap",
+                        "must be at least reserved_cpu ({}); omit it to make reserved_cpu the hard cap",
                         units::milli_to_cpu(cpu)
                     ),
                 ));
@@ -220,7 +220,7 @@ pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
         return Err(bad(
             at("max_memory"),
             format!(
-                "must be at least memory ({}); omit it to make memory the hard cap",
+                "must be at least reserved_memory ({}); omit it to make reserved_memory the hard cap",
                 units::canonical_size(p.memory)
             ),
         ));

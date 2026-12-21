@@ -1,0 +1,10 @@
+{
+ "product_calls": 24,
+ "product_ok": 24,
+ "product_failed": [],
+ "control_rows": 22,
+ "control_failed_rows": 22,
+ "control_failed": 24,
+ "checks": 28,
+ "fatal": null
+}

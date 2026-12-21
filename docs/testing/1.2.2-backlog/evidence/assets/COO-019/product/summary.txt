@@ -1,0 +1,84 @@
+== per run
+seed  1 init m1 leader   ccc  was_leader True  restarts 0 leave rc 0 35.5 s  leader_ok 0.1 s  write 200 x1 rev 0->1  fifth m3 worker     join rc 0 3.8 s  load 20.46->24.26 68.9 s  PASS
+seed  2 init m2 leader   ccc  was_leader True  restarts 0 leave rc 0 42.3 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m1 controller join rc 0 2.5 s  load 23.43->16.14 68.3 s  PASS
+seed  3 init m3 follower ccc  was_leader False restarts 1 leave rc 0 8.5 s  leader_ok 0.13 s  write 200 x1 rev 0->1  fifth m2 worker     join rc 0 1.8 s  load 16.14->16.46 38.3 s  PASS
+seed  4 init m4 follower ccc  was_leader False restarts 1 leave rc 0 6.5 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m2 worker     join rc 0 1.8 s  load 16.27->22.42 38.4 s  PASS
+seed  5 init m5 follower ccw  was_leader False restarts 1 leave rc 0 6.2 s  leader_ok 0.08 s  write 200 x1 rev 0->1  fifth m3 worker     join rc 0 2.4 s  load 22.83->17.76 41.8 s  PASS
+seed  6 init m1 leader   ccw  was_leader True  restarts 0 leave rc 0 6.2 s  leader_ok 0.16 s  write 200 x1 rev 0->1  fifth m2 controller join rc 0 1.9 s  load 18.66->16.33 31.0 s  PASS
+seed  7 init m2 leader   ccw  was_leader True  restarts 0 leave rc 0 13.3 s  leader_ok 0.11 s  write 200 x1 rev 0->1  fifth m4 controller join rc 0 5.1 s  load 15.82->21.27 43.6 s  PASS
+seed  8 init m3 follower ccw  was_leader False restarts 1 leave rc 0 14.2 s  leader_ok 0.11 s  write 200 x1 rev 0->1  fifth m2 controller join rc 0 2.6 s  load 26.85->19.29 71.8 s  PASS
+seed  9 init m4 leader   ccc  was_leader True  restarts 0 leave rc 0 38.3 s  leader_ok 0.12 s  write 200 x1 rev 0->1  fifth m5 worker     join rc 0 7.9 s  load 19.29->21.58 69.2 s  PASS
+seed 10 init m5 follower ccw  was_leader False restarts 1 leave rc 0 6.3 s  leader_ok 0.12 s  write 200 x1 rev 0->1  fifth m1 controller join rc 0 1.4 s  load 21.86->17.73 61.5 s  PASS
+seed 11 init m1 leader   ccc  was_leader True  restarts 0 leave rc 0 8.4 s  leader_ok 0.13 s  write 200 x1 rev 0->1  fifth m5 controller join rc 0 1.5 s  load 17.43->14.79 33.5 s  PASS
+seed 12 init m2 leader   ccw  was_leader True  restarts 0 leave rc 0 8.3 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m5 worker     join rc 0 3.0 s  load 14.79->15.93 40.9 s  PASS
+seed 13 init m3 follower ccw  was_leader False restarts 1 leave rc 0 6.2 s  leader_ok 0.11 s  write 200 x1 rev 0->1  fifth m4 controller join rc 0 3.4 s  load 24.71->22.23 48.7 s  PASS
+seed 14 init m4 follower ccc  was_leader False restarts 1 leave rc 0 6.4 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m1 worker     join rc 0 1.5 s  load 22.37->16.23 37.4 s  PASS
+seed 15 init m5 leader   ccw  was_leader True  restarts 0 leave rc 0 44.9 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m2 controller join rc 0 1.8 s  load 15.49->22.63 67.6 s  PASS
+seed 16 init m1 leader   ccc  was_leader True  restarts 0 leave rc 0 42.4 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m4 worker     join rc 0 2.3 s  load 22.74->18.19 70.9 s  PASS
+seed 17 init m2 follower ccc  was_leader False restarts 1 leave rc 0 8.3 s  leader_ok 0.12 s  write 200 x1 rev 0->1  fifth m5 worker     join rc 0 2.2 s  load 18.98->14.1 42.9 s  PASS
+seed 18 init m3 leader   ccc  was_leader True  restarts 0 leave rc 0 38.7 s  leader_ok 0.11 s  write 200 x1 rev 0->1  fifth m2 worker     join rc 0 2.6 s  load 13.85->12.42 66.5 s  PASS
+seed 19 init m4 leader   ccw  was_leader True  restarts 0 leave rc 0 36.2 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m1 controller join rc 0 1.5 s  load 12.23->8.28 59.9 s  PASS
+seed 20 init m5 leader   ccc  was_leader True  restarts 0 leave rc 0 42.5 s  leader_ok 0.11 s  write 200 x1 rev 0->1  fifth m2 controller join rc 0 1.4 s  load 12.74->10.95 67.1 s  PASS
+seed 21 init m1 follower ccc  was_leader False restarts 1 leave rc 0 6.1 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m3 controller join rc 0 2.6 s  load 10.63->6.15 39.4 s  PASS
+seed 22 init m2 follower ccc  was_leader False restarts 1 leave rc 0 6.3 s  leader_ok 0.16 s  write 200 x1 rev 0->1  fifth m3 worker     join rc 0 2.1 s  load 6.15->10.46 37.2 s  PASS
+seed 23 init m3 leader   ccc  was_leader True  restarts 0 leave rc 0 36.2 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m4 controller join rc 0 2.2 s  load 10.46->6.19 58.0 s  PASS
+seed 24 init m4 leader   ccw  was_leader True  restarts 0 leave rc 0 6.3 s  leader_ok 0.1 s  write 200 x1 rev 0->1  fifth m5 worker     join rc 0 2.4 s  load 6.19->7.15 32.9 s  PASS
+seed 25 init m5 leader   ccc  was_leader True  restarts 0 leave rc 0 36.4 s  leader_ok 0.1 s  write 200 x1 rev 0->1  fifth m4 worker     join rc 0 1.7 s  load 7.46->5.41 65.3 s  PASS
+seed 26 init m1 leader   ccc  was_leader True  restarts 0 leave rc 0 38.2 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m3 controller join rc 0 1.7 s  load 5.41->5.4 58.6 s  PASS
+seed 27 init m2 follower ccc  was_leader False restarts 1 leave rc 0 6.2 s  leader_ok 0.11 s  write 200 x1 rev 0->1  fifth m5 worker     join rc 0 2.0 s  load 5.13->5.27 37.3 s  PASS
+seed 28 init m3 follower ccw  was_leader False restarts 1 leave rc 0 6.2 s  leader_ok 0.1 s  write 200 x1 rev 0->1  fifth m1 controller join rc 0 1.5 s  load 5.25->6.53 43.9 s  PASS
+seed 29 init m4 follower ccw  was_leader False restarts 1 leave rc 0 6.2 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m1 controller join rc 0 2.1 s  load 7.13->6.97 36.6 s  PASS
+seed 30 init m5 follower ccw  was_leader False restarts 1 leave rc 0 6.4 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m3 controller join rc 0 1.4 s  load 7.13->6.56 37.3 s  PASS
+seed 31 init m1 leader   ccc  was_leader True  restarts 0 leave rc 0 38.5 s  leader_ok 0.07 s  write 200 x1 rev 0->1  fifth m2 controller join rc 0 1.7 s  load 7.07->4.81 60.2 s  PASS
+seed 32 init m2 follower ccc  was_leader False restarts 1 leave rc 0 8.2 s  leader_ok 0.1 s  write 200 x1 rev 0->1  fifth m1 controller join rc 0 1.8 s  load 6.02->8.55 46.2 s  PASS
+seed 33 init m3 leader   ccc  was_leader True  restarts 0 leave rc 0 38.2 s  leader_ok 0.1 s  write 200 x1 rev 0->1  fifth m2 worker     join rc 0 2.1 s  load 8.66->8.04 60.1 s  PASS
+seed 34 init m4 follower ccw  was_leader False restarts 1 leave rc 0 6.3 s  leader_ok 0.1 s  write 200 x1 rev 0->1  fifth m3 worker     join rc 0 1.5 s  load 8.04->6.93 35.0 s  PASS
+seed 35 init m5 leader   ccw  was_leader True  restarts 0 leave rc 0 36.3 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m3 worker     join rc 0 1.8 s  load 7.42->6.32 57.8 s  PASS
+seed 36 init m1 leader   ccc  was_leader True  restarts 0 leave rc 0 44.3 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m4 worker     join rc 0 2.0 s  load 9.18->16.24 68.4 s  PASS
+seed 37 init m2 leader   ccc  was_leader True  restarts 0 leave rc 0 38.2 s  leader_ok 0.1 s  write 200 x1 rev 0->1  fifth m1 worker     join rc 0 4.0 s  load 26.23->16.04 62.5 s  PASS
+seed 38 init m3 follower ccw  was_leader False restarts 1 leave rc 0 8.2 s  leader_ok 0.08 s  write 200 x1 rev 0->1  fifth m5 worker     join rc 0 2.0 s  load 16.04->15.11 39.2 s  PASS
+seed 39 init m4 leader   ccw  was_leader True  restarts 0 leave rc 0 36.6 s  leader_ok 0.08 s  write 200 x1 rev 0->1  fifth m2 worker     join rc 0 1.4 s  load 14.78->7.53 59.9 s  PASS
+seed 40 init m5 follower ccw  was_leader False restarts 1 leave rc 0 6.1 s  leader_ok 0.1 s  write 200 x1 rev 0->1  fifth m4 worker     join rc 0 1.6 s  load 7.53->6.06 36.4 s  PASS
+seed 41 init m1 follower ccw  was_leader False restarts 1 leave rc 0 8.2 s  leader_ok 0.07 s  write 200 x1 rev 0->1  fifth m5 controller join rc 0 1.4 s  load 6.06->5.67 38.7 s  PASS
+seed 42 init m2 follower ccw  was_leader False restarts 1 leave rc 0 6.1 s  leader_ok 0.08 s  write 200 x1 rev 0->1  fifth m1 controller join rc 0 1.7 s  load 5.67->4.37 35.2 s  PASS
+seed 43 init m3 follower ccc  was_leader False restarts 1 leave rc 0 8.3 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m1 controller join rc 0 1.4 s  load 4.37->4.22 39.5 s  PASS
+seed 44 init m4 follower ccw  was_leader False restarts 1 leave rc 0 8.3 s  leader_ok 0.08 s  write 200 x1 rev 0->1  fifth m5 controller join rc 0 1.4 s  load 4.22->6.75 39.0 s  PASS
+seed 45 init m5 follower ccc  was_leader False restarts 1 leave rc 0 6.2 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m3 worker     join rc 0 1.5 s  load 8.29->5.52 35.4 s  PASS
+seed 46 init m1 leader   ccw  was_leader True  restarts 0 leave rc 0 36.3 s  leader_ok 0.08 s  write 200 x1 rev 0->1  fifth m2 worker     join rc 0 1.5 s  load 5.52->10.34 55.1 s  PASS
+seed 47 init m2 follower ccc  was_leader False restarts 1 leave rc 0 6.2 s  leader_ok 0.08 s  write 200 x1 rev 0->1  fifth m4 controller join rc 0 2.3 s  load 9.75->7.95 38.8 s  PASS
+seed 48 init m3 leader   ccw  was_leader True  restarts 0 leave rc 0 36.2 s  leader_ok 0.08 s  write 200 x1 rev 0->1  fifth m4 controller join rc 0 1.7 s  load 7.95->6.79 55.8 s  PASS
+seed 49 init m4 follower ccw  was_leader False restarts 1 leave rc 0 34.3 s  leader_ok 0.15 s  write 200 x1 rev 0->1  fifth m1 worker     join rc 0 3.0 s  load 8.41->20.14 77.4 s  PASS
+seed 50 init m5 leader   ccw  was_leader True  restarts 0 leave rc 0 36.3 s  leader_ok 0.08 s  write 200 x1 rev 0->1  fifth m4 worker     join rc 0 2.5 s  load 22.29->12.33 59.4 s  PASS
+seed  0 init m1 natural  live was_leader True  restarts 0 leave rc 0 36.2 s  leader_ok 0.07 s  write 200 x1 rev 0->1  fifth m5 controller join rc 0 1.7 s  load 12.39->8.68 58.8 s  PASS
+== counts
+seeds run: 50  passed all expectations: 50
+leader: 25 seeds, R1 holds 25, init_was_leader true 25, all pass 25
+follower: 25 seeds, R1 holds 25, init_was_leader true 0, all pass 25
+S1: holds 50, fails 0
+E0: holds 50, fails 0
+E1: holds 50, fails 0
+E2: holds 50, fails 0
+E3: holds 50, fails 0
+E4: holds 50, fails 0
+E5: holds 50, fails 0
+E6: holds 50, fails 0
+E7: holds 50, fails 0
+E8: holds 50, fails 0
+E9: holds 50, fails 0
+E10: holds 24, fails 0
+E11: holds 50, fails 0
+topology: {'ccc': 25, 'ccw': 25}  fifth role: {'worker': 26, 'controller': 24}  init machine: {'m1': 10, 'm2': 10, 'm3': 10, 'm4': 10, 'm5': 10}
+leave seconds: n 50 min 6.1 median 8.350000000000001 max 44.9
+leader ok after leave end (s): n 50 min 0.07 median 0.09 max 0.16
+first write at after leave end (s): n 50 min 0.22 median 0.28500000000000003 max 2.02
+write attempts: n 50 min 1 median 1.0 max 1
+fifth listed after join (s, max over controllers): n 50 min 1.4 median 2.5 max 8.6
+longest bad stretch from leave start (s, max over controllers): n 50 min 0.0 median 0.0 max 1.95
+longest bad stretch after leave end (s): n 50 min 0.0 median 0.0 max 0.0
+failed status answers in the sampler: n 50 min 0 median 0.0 max 0
+seed seconds: n 50 min 31.0 median 45.05 max 77.4
+load at start: n 50 min 4.22 median 10.545000000000002 max 26.85
+first write attempt not 200: []
+role restarts: {3: [['m3', 15.1, 'new leader after 3.5 s']], 4: [['m4', 16.6, 'new leader after 4.6 s']], 5: [['m5', 19.1, 'new leader after 3.9 s']], 8: [['m3', 39.4, 'new leader after 4.4 s']], 10: [['m5', 38.4, 'new leader after 3.8 s']], 13: [['m3', 22.6, 'new leader after 4.5 s']], 14: [['m4', 16.5, 'new leader after 4.3 s']], 17: [['m2', 17.5, 'new leader after 3.7 s']], 21: [['m1', 15.0, 'new leader after 4.2 s']], 22: [['m2', 13.7, 'new leader after 3.8 s']], 27: [['m2', 16.9, 'new leader after 3.2 s']], 28: [['m3', 21.3, 'new leader after 3.9 s']], 29: [['m4', 13.6, 'new leader after 3.8 s']], 30: [['m5', 15.4, 'new leader after 3.2 s']], 32: [['m2', 21.1, 'new leader after 3.8 s']], 34: [['m4', 15.1, 'new leader after 3.3 s']], 38: [['m3', 15.7, 'new leader after 3.7 s']], 40: [['m5', 15.5, 'new leader after 4.2 s']], 41: [['m1', 14.4, 'new leader after 3.7 s']], 42: [['m2', 12.8, 'new leader after 3.7 s']], 43: [['m3', 14.5, 'new leader after 4.3 s']], 44: [['m4', 15.1, 'new leader after 4.3 s']], 45: [['m5', 15.0, 'new leader after 3.7 s']], 47: [['m2', 15.4, 'new leader after 3.7 s']], 49: [['m4', 26.5, 'new leader after 3.8 s']]}
+token fingerprint equals the cluster CA: 50 of 50
+token lists the init address: []

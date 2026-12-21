@@ -131,6 +131,11 @@ pub fn router(ctx: ApiContext) -> Router {
             "/v3/secrets/{name}",
             get(secrets::get).put(secrets::put).delete(secrets::remove),
         )
+        // The empty name, which `{name}` does not match: refused by the handler's name check.
+        .route(
+            "/v3/secrets/",
+            get(secrets::get).put(secrets::put).delete(secrets::remove),
+        )
         // 1.2.1 certificates
         .route(
             "/v3/certificates",
@@ -323,9 +328,10 @@ fn strip_relay(p: &str) -> &str {
     p.strip_prefix(RELAY_PREFIX).unwrap_or(p)
 }
 
-/// Splits `POST {item}:{verb}` for routes with actions; an unknown verb is `404`.
+/// Splits `POST {item}:{verb}` for routes with actions; an unknown verb is `404`. A route
+/// ending in `/` names the empty item.
 fn target(method: &Method, template: &str, path: &str) -> crate::Result<Target> {
-    if !template.ends_with('}') {
+    if !template.ends_with('}') && !template.ends_with('/') {
         return Ok(Target::default());
     }
     let raw = path.rsplit('/').next().unwrap_or("");

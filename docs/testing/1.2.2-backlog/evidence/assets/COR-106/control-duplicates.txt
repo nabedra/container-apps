@@ -1,0 +1,6 @@
+[{'seed': 1, 'seqs': 250, 'with_dup': 65, 'dup_ids': 1855, 'with_cursor_event': 75, 'repeated_token': 15, 'unequal': 110}, {'seed': 2, 'seqs': 250, 'with_dup': 70, 'dup_ids': 2520, 'with_cursor_event': 85, 'repeated_token': 10, 'unequal': 120}, {'seed': 3, 'seqs': 250, 'with_dup': 55, 'dup_ids': 2780, 'with_cursor_event': 70, 'repeated_token': 10, 'unequal': 100}]
+{'seqs': 750, 'with_dup': 190, 'dup_ids': 7155, 'with_cursor_event': 230, 'repeated_token': 35, 'only_cursor_event': 0, 'unequal': 330, 'multi_page_unequal': 190, 'multi_page': 190}
+m1 combo 0 cursor 10 types ['pod.ready'] limit 1 -> {'n': 2, 'expected_n': 84, 'pages': 2, 'dups': 1, 'at_or_below_cursor': 0, 'error': 'page token pc1.[page-token] repeated after 2 pages'}
+m1 combo 12 cursor 186 types ['pod.stopped', 'pod.failed', 'app.stopped', 'pod.started'] limit 6 -> {'n': 154, 'expected_n': 129, 'pages': 26, 'dups': 25, 'at_or_below_cursor': 0, 'error': None}
+m1 combo 17 cursor 10 types [] limit 250 -> {'n': 503, 'expected_n': 500, 'pages': 3, 'dups': 2, 'at_or_below_cursor': 1, 'error': None}
+m1 combo 21 cursor 269 types ['pod.failed', 'pod.started', 'run.cancelled', 'pod.stopped'] limit 1 -> {'n': 2, 'expected_n': 92, 'pages': 2, 'dups': 1, 'at_or_below_cursor': 2, 'error': 'page token pc1.[page-token] repeated after 2 pages'}

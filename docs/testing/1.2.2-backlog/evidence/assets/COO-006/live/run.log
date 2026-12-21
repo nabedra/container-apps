@@ -1,0 +1,3 @@
+[    0.1s] topology {"voters": ["m1", "m2", "m3"], "leader": "m3", "standbys": ["m4", "m5"], "workers": ["m6", "m7", "m8"], "revision": 2205}; load 21.06
+[   18.9s] seed 99: 40 standby writes, 20 worker requests, overlap 15/16, revision 2205->2218, 18.8 s, load 21.06->18.65, failures so far 0
+[   18.9s] done: 408 checks, 0 failed

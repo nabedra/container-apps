@@ -1,0 +1,845 @@
+{
+ "mode": "mutant",
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20
+ ],
+ "A": "d1a77bb45cba",
+ "B": "4a28483f3c23",
+ "checks": [
+  {
+   "name": "X0 the cluster has 3 voters, 2 standbys, 2 members and a leader that is a voter",
+   "ok": true,
+   "detail": "{\"m1\": \"voter\", \"m2\": \"voter\", \"m3\": \"voter\", \"m4\": \"standby\", \"m5\": \"standby\", \"m6\": \"member\", \"m7\": \"member\"}"
+  },
+  {
+   "name": "X1 seed 1: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 1 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 1 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 1 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 1: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 1: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 1, 'secrets': 1, 'tokens_listed': 10, 'revision': 1, 'rows': {'idempotency': 20, 'token': 11, 'secret_meta': 1, 'resource': 3, 'deployment': 1}}"
+  },
+  {
+   "name": "X1 seed 2: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 2 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 2 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 2 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 2: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 2: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 2, 'secrets': 2, 'tokens_listed': 11, 'revision': 2, 'rows': {'idempotency': 24, 'token': 12, 'secret_meta': 2, 'resource': 5, 'deployment': 2}}"
+  },
+  {
+   "name": "X1 seed 3: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 3 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 3 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 3 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 3: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 3: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 3, 'secrets': 3, 'tokens_listed': 12, 'revision': 3, 'rows': {'idempotency': 28, 'token': 13, 'secret_meta': 3, 'resource': 7, 'deployment': 3}}"
+  },
+  {
+   "name": "X1 seed 4: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 4 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 4 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 4 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 4: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 4: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 4, 'secrets': 4, 'tokens_listed': 13, 'revision': 4, 'rows': {'idempotency': 32, 'token': 14, 'secret_meta': 4, 'resource': 9, 'deployment': 4}}"
+  },
+  {
+   "name": "X1 seed 5: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 5 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 5 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 5 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 5: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 5: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 5, 'secrets': 5, 'tokens_listed': 14, 'revision': 5, 'rows': {'idempotency': 36, 'token': 15, 'secret_meta': 5, 'resource': 11, 'deployment': 5}}"
+  },
+  {
+   "name": "X1 seed 6: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 6 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 6 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 6 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 6: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 6: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 6, 'secrets': 6, 'tokens_listed': 15, 'revision': 6, 'rows': {'idempotency': 40, 'token': 16, 'secret_meta': 6, 'resource': 13, 'deployment': 6}}"
+  },
+  {
+   "name": "X1 seed 7: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 7 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 7 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 7 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 7: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 7: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 7, 'secrets': 7, 'tokens_listed': 16, 'revision': 7, 'rows': {'idempotency': 44, 'token': 17, 'secret_meta': 7, 'resource': 15, 'deployment': 7}}"
+  },
+  {
+   "name": "X1 seed 8: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 8 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 8 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 8 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 8: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 8: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 8, 'secrets': 8, 'tokens_listed': 17, 'revision': 8, 'rows': {'idempotency': 48, 'token': 18, 'secret_meta': 8, 'resource': 17, 'deployment': 8}}"
+  },
+  {
+   "name": "X1 seed 9: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 9 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 9 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 9 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 9: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 9: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 9, 'secrets': 9, 'tokens_listed': 18, 'revision': 9, 'rows': {'idempotency': 52, 'token': 19, 'secret_meta': 9, 'resource': 19, 'deployment': 9}}"
+  },
+  {
+   "name": "X1 seed 10: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 10 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 10 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 10 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 10: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 10: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 10, 'secrets': 10, 'tokens_listed': 19, 'revision': 10, 'rows': {'idempotency': 56, 'token': 20, 'secret_meta': 10, 'resource': 21, 'deployment': 10}}"
+  },
+  {
+   "name": "X1 seed 11: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 11 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 11 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 11 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 11: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 11: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 11, 'secrets': 11, 'tokens_listed': 20, 'revision': 11, 'rows': {'idempotency': 60, 'token': 21, 'secret_meta': 11, 'resource': 23, 'deployment': 11}}"
+  },
+  {
+   "name": "X1 seed 12: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 12 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 12 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 12 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 12: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 12: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 12, 'secrets': 12, 'tokens_listed': 21, 'revision': 12, 'rows': {'idempotency': 64, 'token': 22, 'secret_meta': 12, 'resource': 25, 'deployment': 12}}"
+  },
+  {
+   "name": "X1 seed 13: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 13 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 13 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 13 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 13: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 13: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 13, 'secrets': 13, 'tokens_listed': 22, 'revision': 13, 'rows': {'idempotency': 68, 'token': 23, 'secret_meta': 13, 'resource': 27, 'deployment': 13}}"
+  },
+  {
+   "name": "X1 seed 14: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 14 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 14 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 14 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 14: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 14: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 14, 'secrets': 14, 'tokens_listed': 23, 'revision': 14, 'rows': {'idempotency': 72, 'token': 24, 'secret_meta': 14, 'resource': 29, 'deployment': 14}}"
+  },
+  {
+   "name": "X1 seed 15: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 15 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 15 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 15 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 15: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 15: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 15, 'secrets': 15, 'tokens_listed': 24, 'revision': 15, 'rows': {'idempotency': 76, 'token': 25, 'secret_meta': 15, 'resource': 31, 'deployment': 15}}"
+  },
+  {
+   "name": "X1 seed 16: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 16 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 16 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 16 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 16: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 16: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 16, 'secrets': 16, 'tokens_listed': 25, 'revision': 16, 'rows': {'idempotency': 80, 'token': 26, 'secret_meta': 16, 'resource': 33, 'deployment': 16}}"
+  },
+  {
+   "name": "X1 seed 17: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 17 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 17 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 17 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 17: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 17: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 17, 'secrets': 17, 'tokens_listed': 26, 'revision': 17, 'rows': {'idempotency': 84, 'token': 27, 'secret_meta': 17, 'resource': 35, 'deployment': 17}}"
+  },
+  {
+   "name": "X1 seed 18: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 18 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 18 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 18 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 18: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 18: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 18, 'secrets': 18, 'tokens_listed': 27, 'revision': 18, 'rows': {'idempotency': 88, 'token': 28, 'secret_meta': 18, 'resource': 37, 'deployment': 18}}"
+  },
+  {
+   "name": "X1 seed 19: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 19 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 19 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 19 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 19: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 19: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 19, 'secrets': 19, 'tokens_listed': 28, 'revision': 19, 'rows': {'idempotency': 92, 'token': 29, 'secret_meta': 19, 'resource': 39, 'deployment': 19}}"
+  },
+  {
+   "name": "X1 seed 20: A's 4 writes (token create and confirm, deploy, secret) answered 2xx, one key header each",
+   "ok": true,
+   "detail": "apps.deploy 200, secrets.set 200, tokens.confirm 200, tokens.create 201"
+  },
+  {
+   "name": "X-baseline seed 20 tokens.create: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 20 apps.deploy: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X-baseline seed 20 secrets.set: A's key with another body is 409 conflict",
+   "ok": true,
+   "detail": "status 409 code conflict"
+  },
+  {
+   "name": "X3c seed 20: the leak test finds A's response when A's response is the answer",
+   "ok": true,
+   "detail": "apps.deploy 30 fields 15 values, secrets.set 3 fields 2 values, tokens.confirm 2 fields 1 values, tokens.create 6 fields 3 values"
+  },
+  {
+   "name": "X4 seed 20: B's block changed nothing (API: apps, secrets, tokens, revision; stored state of 5 machines, 12 tables)",
+   "ok": true,
+   "detail": "diffs []; converged True/True; counts {'apps': 20, 'secrets': 20, 'tokens_listed': 29, 'revision': 20, 'rows': {'idempotency': 96, 'token': 30, 'secret_meta': 20, 'resource': 41, 'deployment': 20}}"
+  },
+  {
+   "name": "X2 (record) B's byte-identical resends of the 3 writes through the leader, a follower and a member: 20x3x3 = 180 answers, all 409 conflict",
+   "ok": false,
+   "detail": "0 of 180 conflict; statuses ['200', '201']; equal to A's response in 180"
+  },
+  {
+   "name": "X2b (extra) the same through a standby: 60",
+   "ok": false,
+   "detail": "0 of 60"
+  },
+  {
+   "name": "X2b (extra) B's resend of A's confirm through leader, follower, member, standby: 80",
+   "ok": false,
+   "detail": "0 of 80"
+  },
+  {
+   "name": "X2b (extra) B with the same key and another body: 60",
+   "ok": true,
+   "detail": "60 of 60"
+  },
+  {
+   "name": "X3 no answer of B holds an id or field of A's response",
+   "ok": false,
+   "detail": "320 of 380 answers leak (180 of the record's 180)"
+  },
+  {
+   "name": "X5 (control) A's own replays of the 3 writes through the leader, a follower and a member return the stored responses: 180",
+   "ok": true,
+   "detail": "180 of 180 equal (status and JSON); bytes equal 180"
+  },
+  {
+   "name": "X5b (extra) A's replays through a standby (60) and of the confirm through the 4 machines (80)",
+   "ok": true,
+   "detail": "140 of 140 equal (status and JSON); bytes equal 140"
+  },
+  {
+   "name": "X4b (extra) A's replays changed nothing either",
+   "ok": true,
+   "detail": "20 of 20 seeds"
+  },
+  {
+   "name": "X6 every idempotency row of A's 80 keys is bound to A's token id on each machine that holds state; no row holds B's id",
+   "ok": true,
+   "detail": "bound {'m1': 80, 'm2': 80, 'm3': 80, 'm4': 80, 'm5': 80}; rows of B {'m1': 0, 'm2': 0, 'm3': 0, 'm4': 0, 'm5': 0}; keys distinct True"
+  }
+ ],
+ "failed": [
+  "X2 (record) B's byte-identical resends of the 3 writes through the leader, a follower and a member: 20x3x3 = 180 answers, all 409 conflict",
+  "X2b (extra) the same through a standby: 60",
+  "X2b (extra) B's resend of A's confirm through leader, follower, member, standby: 80",
+  "X3 no answer of B holds an id or field of A's response"
+ ],
+ "final_tables_equal": {
+  "idempotency": true,
+  "token": true,
+  "secret": true,
+  "secret_meta": true,
+  "secret_version": true,
+  "resource": true,
+  "decl": true,
+  "app_decl": true,
+  "revision": true,
+  "revision_v2": true,
+  "deployment": true,
+  "certificate": true
+ },
+ "bound_rows": {
+  "m1": 80,
+  "m2": 80,
+  "m3": 80,
+  "m4": 80,
+  "m5": 80
+ },
+ "seconds": [
+  10.6,
+  10.5,
+  11.6,
+  9.3,
+  11.2,
+  10.4,
+  10.9,
+  10.8,
+  11.2,
+  10.3,
+  11.3,
+  11.5,
+  11.1,
+  9.6,
+  9.9,
+  11.0,
+  10.3,
+  11.4,
+  9.0,
+  10.8
+ ],
+ "load": [
+  [
+   "20.13 16.70 22.61",
+   "17.90 16.38 22.41"
+  ],
+  [
+   "17.90 16.38 22.41",
+   "15.93 16.01 22.23"
+  ],
+  [
+   "15.93 16.01 22.23",
+   "15.17 15.84 22.11"
+  ],
+  [
+   "15.17 15.84 22.11",
+   "16.29 16.05 22.11"
+  ],
+  [
+   "16.29 16.05 22.11",
+   "16.46 16.08 22.05"
+  ],
+  [
+   "16.46 16.08 22.05",
+   "14.47 15.67 21.85"
+  ],
+  [
+   "14.47 15.67 21.85",
+   "14.09 15.54 21.75"
+  ],
+  [
+   "14.09 15.54 21.75",
+   "16.42 15.96 21.78"
+  ],
+  [
+   "16.42 15.96 21.78",
+   "16.05 15.89 21.69"
+  ],
+  [
+   "16.05 15.89 21.69",
+   "16.64 16.01 21.67"
+  ],
+  [
+   "16.64 16.01 21.67",
+   "17.94 16.32 21.71"
+  ],
+  [
+   "17.94 16.32 21.71",
+   "17.05 16.19 21.61"
+  ],
+  [
+   "17.05 16.19 21.61",
+   "15.19 15.83 21.41"
+  ],
+  [
+   "15.19 15.83 21.41",
+   "14.43 15.66 21.29"
+  ],
+  [
+   "14.43 15.66 21.29",
+   "14.04 15.53 21.19"
+  ],
+  [
+   "14.04 15.53 21.19",
+   "12.04 15.06 20.97"
+  ],
+  [
+   "12.04 15.06 20.97",
+   "10.65 14.66 20.78"
+  ],
+  [
+   "10.65 14.66 20.78",
+   "9.92 14.37 20.62"
+  ],
+  [
+   "9.92 14.37 20.62",
+   "9.58 14.15 20.48"
+  ],
+  [
+   "9.58 14.15 20.48",
+   "8.40 13.75 20.28"
+  ]
+ ],
+ "classes_used": {
+  "leader": 60,
+  "follower": 60,
+  "member": 60
+ },
+ "machines_used": [
+  [
+   "follower",
+   "m2"
+  ],
+  [
+   "follower",
+   "m3"
+  ],
+  [
+   "leader",
+   "m1"
+  ],
+  [
+   "member",
+   "m6"
+  ],
+  [
+   "member",
+   "m7"
+  ],
+  [
+   "standby",
+   "m4"
+  ],
+  [
+   "standby",
+   "m5"
+  ]
+ ]
+}

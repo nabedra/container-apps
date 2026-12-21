@@ -1,0 +1,43 @@
+[    0.0s load 2.03] start; 23:30:27 up 1 day, 13 min,  1 user,  load average: 2.03, 4.53, 7.47; free on C: 46G
+[   10.0s load 2.26] join m2: rc 0 in 1.5s 
+[   11.5s load 2.24] join m3: rc 0 in 1.5s 
+[   13.1s load 2.24] join m4: rc 0 in 1.5s 
+[   15.5s load 2.06] join m5: rc 0 in 2.2s 
+[   16.1s load 2.06] cluster: roles {'m1': 'voter', 'm2': 'voter', 'm3': 'voter', 'm4': 'standby', 'm5': 'standby'}, voters ['0000000000000001', '0000000000000002', '0000000000000003'], leader 0000000000000001, id ad45d385-44d0-496c-b834-9342a249edb7
+[   22.3s load 2.21] seed 1: start B=10; uptime 23:30:49 up 1 day, 14 min,  1 user,  load average: 2.21, 4.38, 7.34
+[  121.1s load 4.02] seed 1: events made in 99s; steps pre: 9; g0 up [6, 6, 8, 6, 10]: 127; kill m5 nca-c106s1g0a4-main-9-g1 rc 0: 132; g0 down: 173; g1 up [7, 8, 5, 10, 7]: 330; g1 down: 372; g2 up [10]: 441; g2 down: 452; settled: 462; top-up 38: 500; final: 500
+[  121.2s load 4.02] PASS seed 1 S1 500 events made, same newest id on 5 nodes: B 10 H 510 N 500 heads {'m1': 510, 'm2': 510, 'm3': 510, 'm4': 510, 'm5': 510}
+[  121.2s load 4.02] PASS seed 1 S2 at least 12 types: 16 types: {'app.created': 12, 'app.degraded': 1, 'app.deleted': 1, 'app.ready': 12, 'app.stopped': 1, 'app.updated': 49, 'pod.draining': 83, 'pod.failed': 1, 'pod.ready': 84, 'pod.scheduled': 83, 'pod.started': 84, 'pod.stopped': 83, 'run.cancelled': 1, 'run.failed': 1, 'run.started': 3, 'run.succeeded': 1}
+[  121.2s load 4.02] FAIL seed 1 S3 oracle: one page at limit=1000, ids strictly increasing above B: pages 1 items 501 oracle 500 contiguous True
+[  121.2s load 4.02] PASS seed 1 S4 every event has id, cursor, type, timestamp (int ms), cluster_id, data; null app/machine as the table: 500 events, 0 problems [], cluster ids 1
+[  125.6s load 4.34] FAIL seed 1 S5 250 of 250 sequences equal the oracle: 140 of 250; duplicates/at-or-below-cursor in 110; loop or error in 15; 2105 pages, 2105 requests; empty expected 13 of 50; read 4.4s
+[  125.6s load 4.34] FAIL seed 1 S6 every node equal on all 50: {'m1': 28, 'm2': 28, 'm3': 28, 'm4': 28, 'm5': 28}
+[  125.6s load 4.34] seed 1: extra, page bytes equal on all 5 nodes for 50 of 50 combinations
+[  136.9s load 4.14] FAIL seed 1 S7 CLI equals the oracle for 5 combinations: 3 of 5; sizes [(348, 344), (1, 1), (44, 44), (28, 27), (1, 1)]; nodes ['m1', 'm2', 'm4', 'm3', 'm5']; next_page_token [None, None, None, None, None]
+[  136.9s load 4.14] PASS seed 1 S8 cluster.watch equals the oracle for the same 5 combinations: 5 of 5; sizes [(344, 344), (1, 1), (44, 44), (27, 27), (1, 1)]; reached in [0.06, 0.06, 0.06, 0.06, 0.06] s; errors []
+[  137.0s load 4.14] seed 1: end; 23:32:44 up 1 day, 16 min,  1 user,  load average: 4.14, 4.54, 7.05
+[  143.2s load 4.21] seed 2: start B=510; uptime 23:32:50 up 1 day, 16 min,  1 user,  load average: 4.21, 4.55, 7.04
+[  255.9s load 6.94] seed 2: events made in 113s; steps pre: 20; g0 up [8, 6, 8, 9, 8]: 147; kill m2 nca-c106s2g0a4-main-1-g1 rc 0: 152; g0 down: 196; g1 up [6, 5, 5, 5, 7]: 329; g1 down: 362; g2 up [8, 9]: 445; g2 down: 464; settled: 481; top-up 19: 500; final: 500
+[  256.1s load 6.94] PASS seed 2 S1 500 events made, same newest id on 5 nodes: B 510 H 1010 N 500 heads {'m1': 1010, 'm2': 1010, 'm3': 1010, 'm4': 1010, 'm5': 1010}
+[  256.1s load 6.94] PASS seed 2 S2 at least 12 types: 16 types: {'app.created': 13, 'app.degraded': 1, 'app.deleted': 12, 'app.ready': 13, 'app.stopped': 1, 'app.updated': 31, 'pod.draining': 84, 'pod.failed': 1, 'pod.ready': 85, 'pod.scheduled': 84, 'pod.started': 85, 'pod.stopped': 84, 'run.cancelled': 1, 'run.failed': 1, 'run.started': 3, 'run.succeeded': 1}
+[  256.1s load 6.94] FAIL seed 2 S3 oracle: one page at limit=1000, ids strictly increasing above B: pages 1 items 501 oracle 500 contiguous True
+[  256.1s load 6.94] PASS seed 2 S4 every event has id, cursor, type, timestamp (int ms), cluster_id, data; null app/machine as the table: 500 events, 0 problems [], cluster ids 1
+[  275.2s load 9.76] FAIL seed 2 S5 250 of 250 sequences equal the oracle: 130 of 250; duplicates/at-or-below-cursor in 120; loop or error in 10; 2770 pages, 2770 requests; empty expected 14 of 50; read 19.2s
+[  275.2s load 9.76] FAIL seed 2 S6 every node equal on all 50: {'m1': 26, 'm2': 26, 'm3': 26, 'm4': 26, 'm5': 26}
+[  275.2s load 9.76] seed 2: extra, page bytes equal on all 5 nodes for 50 of 50 combinations
+[  287.6s load 9.85] FAIL seed 2 S7 CLI equals the oracle for 5 combinations: 3 of 5; sizes [(134, 132), (2, 2), (30, 29), (89, 89), (45, 45)]; nodes ['m1', 'm5', 'm3', 'm4', 'm2']; next_page_token [None, None, None, None, None]
+[  287.6s load 9.85] PASS seed 2 S8 cluster.watch equals the oracle for the same 5 combinations: 5 of 5; sizes [(132, 132), (2, 2), (29, 29), (89, 89), (45, 45)]; reached in [0.09, 0.07, 0.06, 0.06, 0.06] s; errors []
+[  287.7s load 9.85] seed 2: end; 23:35:14 up 1 day, 18 min,  1 user,  load average: 9.85, 6.27, 7.29
+[  294.4s load 10.34] seed 3: start B=1010; uptime 23:35:21 up 1 day, 18 min,  1 user,  load average: 10.34, 6.43, 7.34
+[  411.3s load 13.37] seed 3: events made in 117s; steps pre: 21; g0 up [5, 8, 5, 5, 5]: 115; kill m4 nca-c106s3g0a1-main-3-g1 rc 0: 120; g0 down: 153; g1 up [9, 6, 8, 8, 10]: 314; g1 down: 360; g2 up [6, 8]: 447; g2 down: 463; settled: 477; top-up 23: 500; final: 500
+[  411.4s load 13.37] PASS seed 3 S1 500 events made, same newest id on 5 nodes: B 1010 H 1510 N 500 heads {'m1': 1510, 'm2': 1510, 'm3': 1510, 'm4': 1510, 'm5': 1510}
+[  411.4s load 13.37] PASS seed 3 S2 at least 12 types: 16 types: {'app.created': 13, 'app.degraded': 1, 'app.deleted': 13, 'app.ready': 13, 'app.stopped': 1, 'app.updated': 35, 'pod.draining': 83, 'pod.failed': 1, 'pod.ready': 84, 'pod.scheduled': 83, 'pod.started': 84, 'pod.stopped': 83, 'run.cancelled': 1, 'run.failed': 1, 'run.started': 3, 'run.succeeded': 1}
+[  411.4s load 13.37] FAIL seed 3 S3 oracle: one page at limit=1000, ids strictly increasing above B: pages 1 items 501 oracle 500 contiguous True
+[  411.4s load 13.37] PASS seed 3 S4 every event has id, cursor, type, timestamp (int ms), cluster_id, data; null app/machine as the table: 500 events, 0 problems [], cluster ids 1
+[  418.5s load 12.70] FAIL seed 3 S5 250 of 250 sequences equal the oracle: 150 of 250; duplicates/at-or-below-cursor in 100; loop or error in 10; 3030 pages, 3030 requests; empty expected 15 of 50; read 7.1s
+[  418.5s load 12.70] FAIL seed 3 S6 every node equal on all 50: {'m1': 30, 'm2': 30, 'm3': 30, 'm4': 30, 'm5': 30}
+[  418.5s load 12.70] seed 3: extra, page bytes equal on all 5 nodes for 50 of 50 combinations
+[  429.8s load 10.90] FAIL seed 3 S7 CLI equals the oracle for 5 combinations: 2 of 5; sizes [(137, 135), (14, 14), (221, 218), (2, 2), (1, 0)]; nodes ['m5', 'm3', 'm1', 'm2', 'm4']; next_page_token [None, None, None, None, None]
+[  429.8s load 10.90] PASS seed 3 S8 cluster.watch equals the oracle for the same 5 combinations: 5 of 5; sizes [(135, 135), (14, 14), (218, 218), (2, 2), (0, 0)]; reached in [0.07, 0.06, 0.06, 0.06, 0.01] s; errors []
+[  429.8s load 10.90] seed 3: end; 23:37:36 up 1 day, 20 min,  1 user,  load average: 10.90, 9.31, 8.35
+[  429.8s load 10.90] done: 12 of 24 rows pass; end 23:37:36 up 1 day, 20 min,  1 user,  load average: 10.90, 9.31, 8.35

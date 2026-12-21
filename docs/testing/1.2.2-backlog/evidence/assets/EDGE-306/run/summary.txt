@@ -1,0 +1,20 @@
+invocations 56 meeting the expectation 55
+
+reject: 40 invocations, rows [1, 2, 3, 4, 5, 6, 7, 8, 9, 14]
+  answer ('raw', 'refused', 'daemon', 400, 'invalid') 20
+  answer ('sdk', 'refused', 'sdk-construct', None, 'invalid') 20
+  revision unchanged: 40
+  every watched version unchanged: 40
+  apps and jobs list unchanged: 40
+  API state keys changed (none): 40
+  stored tables changed (none): 39
+  idempotency rows added, total over invocations: 0
+
+accept: 16 invocations, rows [10, 11, 12, 13]
+  answer ('raw', 'accepted', '', 200, None) 8
+  answer ('sdk', 'accepted', '', 200, None) 8
+  revision +1: 16
+  every declared id at version == revision: 16
+
+settled dump before: 56  three controllers equal before: 56
+not met: 9 sdk alone stored state changed: {'m1': ['state_meta'], 'm2': ['state_meta'], 'm4': ['state_meta']}
