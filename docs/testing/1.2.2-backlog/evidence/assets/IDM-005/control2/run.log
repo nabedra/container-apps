@@ -1,0 +1,604 @@
+commit 7db8d5c5b4002f20510dde1aa514ade76b858759  python Python 3.14.4
+mode control binary /home/dev/nca123/rel/mut-IDM-005b sha256 c9cb1c8a778a6a630d65a3cb89154ac91738ad809a29f7e8a7cb9eb72865bbdf
+uptime  20:53:07 up 21:36,  1 user,  load average: 3.06, 4.79, 7.40
+[    0.0s] IDM-005 check, tag c2, parts ['1', '2'], seeds 30
+[    0.0s] uptime start: 20:53:07 up 21:36,  1 user,  load average: 3.06, 4.79, 7.40
+[    0.0s] cluster: leader m1, voters ['m1', 'm2', 'm4'], revision 0
+[    0.0s] --- part 1 seed 1 leader m1 A via m1, refusals [('remove_a', 'm2'), ('stop_a', 'm2'), ('deploy_b', 'm4')], retry via m4, load 3.06 4.79 7.40
+[    3.2s] ok   E1.1 seed 1: deploy A with K via m1: 200 action created
+[    8.4s] ok   P1.0 seed 1: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[    8.5s] FAIL E1.2 seed 1: remove_a with K via m2 -> 200 None 'None'
+[    8.6s] ok   E1.3 seed 1: after refused remove_a: state as after A
+[    8.6s] FAIL E1.2 seed 1: stop_a with K via m2 -> 200 None 'None'
+[    8.7s] ok   E1.3 seed 1: after refused stop_a: state as after A
+[    8.7s] FAIL E1.2 seed 1: deploy_b with K via m4 -> 200 None 'None'
+[    8.8s] ok   E1.3 seed 1: after refused deploy_b: state as after A
+[    8.9s] ok   E1.4 seed 1: exact retry of A via m4: 200, body identical to the first answer True (889 bytes)
+[    9.0s] ok   E1.5 seed 1: after the retry of A: state as after A
+[    9.0s] ok   E1.6 seed 1: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[    9.0s] --- part 1 seed 2 leader m1 A via m1, refusals [('remove_a', 'm1'), ('stop_a', 'm4'), ('deploy_b', 'm4')], retry via m2, load 2.67 4.64 7.33
+[   14.3s] ok   E1.1 seed 2: deploy A with K via m1: 200 action created
+[   19.5s] ok   P1.0 seed 2: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[   19.6s] FAIL E1.2 seed 2: remove_a with K via m1 -> 200 None 'None'
+[   19.7s] ok   E1.3 seed 2: after refused remove_a: state as after A
+[   19.7s] FAIL E1.2 seed 2: stop_a with K via m4 -> 200 None 'None'
+[   19.8s] ok   E1.3 seed 2: after refused stop_a: state as after A
+[   19.8s] FAIL E1.2 seed 2: deploy_b with K via m4 -> 200 None 'None'
+[   20.0s] ok   E1.3 seed 2: after refused deploy_b: state as after A
+[   20.0s] ok   E1.4 seed 2: exact retry of A via m2: 200, body identical to the first answer True (889 bytes)
+[   20.1s] ok   E1.5 seed 2: after the retry of A: state as after A
+[   20.1s] ok   E1.6 seed 2: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[   20.1s] --- part 1 seed 3 leader m1 A via m4, refusals [('deploy_b', 'm4'), ('remove_a', 'm4'), ('stop_a', 'm1')], retry via m1, load 2.26 4.49 7.25
+[   25.5s] ok   E1.1 seed 3: deploy A with K via m4: 200 action created
+[   30.7s] ok   P1.0 seed 3: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[   30.7s] FAIL E1.2 seed 3: deploy_b with K via m4 -> 200 None 'None'
+[   30.8s] ok   E1.3 seed 3: after refused deploy_b: state as after A
+[   30.9s] FAIL E1.2 seed 3: remove_a with K via m4 -> 200 None 'None'
+[   31.0s] ok   E1.3 seed 3: after refused remove_a: state as after A
+[   31.1s] FAIL E1.2 seed 3: stop_a with K via m1 -> 200 None 'None'
+[   31.2s] ok   E1.3 seed 3: after refused stop_a: state as after A
+[   31.2s] ok   E1.4 seed 3: exact retry of A via m1: 200, body identical to the first answer True (889 bytes)
+[   31.3s] ok   E1.5 seed 3: after the retry of A: state as after A
+[   31.3s] ok   E1.6 seed 3: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[   31.4s] --- part 1 seed 4 leader m1 A via m1, refusals [('remove_a', 'm1'), ('deploy_b', 'm1'), ('stop_a', 'm1')], retry via m4, load 1.91 4.34 7.17
+[   36.7s] ok   E1.1 seed 4: deploy A with K via m1: 200 action created
+[   43.9s] ok   P1.0 seed 4: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[   43.9s] FAIL E1.2 seed 4: remove_a with K via m1 -> 200 None 'None'
+[   44.1s] ok   E1.3 seed 4: after refused remove_a: state as after A
+[   44.1s] FAIL E1.2 seed 4: deploy_b with K via m1 -> 200 None 'None'
+[   44.2s] ok   E1.3 seed 4: after refused deploy_b: state as after A
+[   44.2s] FAIL E1.2 seed 4: stop_a with K via m1 -> 200 None 'None'
+[   44.3s] ok   E1.3 seed 4: after refused stop_a: state as after A
+[   44.3s] ok   E1.4 seed 4: exact retry of A via m4: 200, body identical to the first answer True (889 bytes)
+[   44.5s] ok   E1.5 seed 4: after the retry of A: state as after A
+[   44.5s] ok   E1.6 seed 4: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[   44.5s] --- part 1 seed 5 leader m1 A via m4, refusals [('stop_a', 'm2'), ('deploy_b', 'm1'), ('remove_a', 'm4')], retry via m2, load 1.49 4.13 7.06
+[   49.9s] ok   E1.1 seed 5: deploy A with K via m4: 200 action created
+[   56.1s] ok   P1.0 seed 5: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[   56.1s] FAIL E1.2 seed 5: stop_a with K via m2 -> 200 None 'None'
+[   56.3s] ok   E1.3 seed 5: after refused stop_a: state as after A
+[   56.3s] FAIL E1.2 seed 5: deploy_b with K via m1 -> 200 None 'None'
+[   56.4s] ok   E1.3 seed 5: after refused deploy_b: state as after A
+[   56.4s] FAIL E1.2 seed 5: remove_a with K via m4 -> 200 None 'None'
+[   56.5s] ok   E1.3 seed 5: after refused remove_a: state as after A
+[   56.5s] ok   E1.4 seed 5: exact retry of A via m2: 200, body identical to the first answer True (889 bytes)
+[   56.6s] ok   E1.5 seed 5: after the retry of A: state as after A
+[   56.7s] ok   E1.6 seed 5: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[   56.7s] --- part 1 seed 6 leader m1 A via m1, refusals [('remove_a', 'm1'), ('deploy_b', 'm1'), ('stop_a', 'm4')], retry via m4, load 1.34 4.01 6.99
+[   62.0s] ok   E1.1 seed 6: deploy A with K via m1: 200 action created
+[   69.2s] ok   P1.0 seed 6: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[   69.3s] FAIL E1.2 seed 6: remove_a with K via m1 -> 200 None 'None'
+[   69.4s] ok   E1.3 seed 6: after refused remove_a: state as after A
+[   69.4s] FAIL E1.2 seed 6: deploy_b with K via m1 -> 200 None 'None'
+[   69.5s] ok   E1.3 seed 6: after refused deploy_b: state as after A
+[   69.5s] FAIL E1.2 seed 6: stop_a with K via m4 -> 200 None 'None'
+[   69.7s] ok   E1.3 seed 6: after refused stop_a: state as after A
+[   69.7s] ok   E1.4 seed 6: exact retry of A via m4: 200, body identical to the first answer True (890 bytes)
+[   69.8s] ok   E1.5 seed 6: after the retry of A: state as after A
+[   69.8s] ok   E1.6 seed 6: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[   69.8s] --- part 1 seed 7 leader m1 A via m1, refusals [('stop_a', 'm1'), ('deploy_b', 'm4'), ('remove_a', 'm1')], retry via m4, load 1.33 3.88 6.89
+[   75.1s] ok   E1.1 seed 7: deploy A with K via m1: 200 action created
+[   81.4s] ok   P1.0 seed 7: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[   81.4s] FAIL E1.2 seed 7: stop_a with K via m1 -> 200 None 'None'
+[   81.5s] ok   E1.3 seed 7: after refused stop_a: state as after A
+[   81.5s] FAIL E1.2 seed 7: deploy_b with K via m4 -> 200 None 'None'
+[   81.6s] ok   E1.3 seed 7: after refused deploy_b: state as after A
+[   81.6s] FAIL E1.2 seed 7: remove_a with K via m1 -> 200 None 'None'
+[   81.7s] ok   E1.3 seed 7: after refused remove_a: state as after A
+[   81.8s] ok   E1.4 seed 7: exact retry of A via m4: 200, body identical to the first answer True (890 bytes)
+[   81.9s] ok   E1.5 seed 7: after the retry of A: state as after A
+[   81.9s] ok   E1.6 seed 7: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[   81.9s] --- part 1 seed 8 leader m1 A via m2, refusals [('stop_a', 'm1'), ('remove_a', 'm1'), ('deploy_b', 'm1')], retry via m1, load 1.13 3.75 6.82
+[   87.3s] ok   E1.1 seed 8: deploy A with K via m2: 200 action created
+[   93.5s] ok   P1.0 seed 8: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[   93.5s] FAIL E1.2 seed 8: stop_a with K via m1 -> 200 None 'None'
+[   93.6s] ok   E1.3 seed 8: after refused stop_a: state as after A
+[   93.7s] FAIL E1.2 seed 8: remove_a with K via m1 -> 200 None 'None'
+[   93.8s] ok   E1.3 seed 8: after refused remove_a: state as after A
+[   93.8s] FAIL E1.2 seed 8: deploy_b with K via m1 -> 200 None 'None'
+[   93.9s] ok   E1.3 seed 8: after refused deploy_b: state as after A
+[   93.9s] ok   E1.4 seed 8: exact retry of A via m1: 200, body identical to the first answer True (890 bytes)
+[   94.0s] ok   E1.5 seed 8: after the retry of A: state as after A
+[   94.1s] ok   E1.6 seed 8: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[   94.1s] --- part 1 seed 9 leader m1 A via m2, refusals [('stop_a', 'm4'), ('remove_a', 'm1'), ('deploy_b', 'm2')], retry via m4, load 0.88 3.56 6.71
+[   99.4s] ok   E1.1 seed 9: deploy A with K via m2: 200 action created
+[  105.7s] ok   P1.0 seed 9: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  105.7s] FAIL E1.2 seed 9: stop_a with K via m4 -> 200 None 'None'
+[  105.8s] ok   E1.3 seed 9: after refused stop_a: state as after A
+[  105.8s] FAIL E1.2 seed 9: remove_a with K via m1 -> 200 None 'None'
+[  106.0s] ok   E1.3 seed 9: after refused remove_a: state as after A
+[  106.0s] FAIL E1.2 seed 9: deploy_b with K via m2 -> 200 None 'None'
+[  106.1s] ok   E1.3 seed 9: after refused deploy_b: state as after A
+[  106.1s] ok   E1.4 seed 9: exact retry of A via m4: 200, body identical to the first answer True (890 bytes)
+[  106.2s] ok   E1.5 seed 9: after the retry of A: state as after A
+[  106.3s] ok   E1.6 seed 9: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  106.3s] --- part 1 seed 10 leader m1 A via m2, refusals [('stop_a', 'm1'), ('deploy_b', 'm2'), ('remove_a', 'm2')], retry via m4, load 0.97 3.50 6.65
+[  111.6s] ok   E1.1 seed 10: deploy A with K via m2: 200 action created
+[  116.9s] ok   P1.0 seed 10: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  116.9s] FAIL E1.2 seed 10: stop_a with K via m1 -> 200 None 'None'
+[  117.0s] ok   E1.3 seed 10: after refused stop_a: state as after A
+[  117.0s] FAIL E1.2 seed 10: deploy_b with K via m2 -> 200 None 'None'
+[  117.1s] ok   E1.3 seed 10: after refused deploy_b: state as after A
+[  117.2s] FAIL E1.2 seed 10: remove_a with K via m2 -> 200 None 'None'
+[  117.3s] ok   E1.3 seed 10: after refused remove_a: state as after A
+[  117.3s] ok   E1.4 seed 10: exact retry of A via m4: 200, body identical to the first answer True (891 bytes)
+[  117.4s] ok   E1.5 seed 10: after the retry of A: state as after A
+[  117.5s] ok   E1.6 seed 10: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  117.5s] --- part 1 seed 11 leader m1 A via m4, refusals [('remove_a', 'm1'), ('deploy_b', 'm4'), ('stop_a', 'm2')], retry via m2, load 2.26 3.64 6.65
+[  122.8s] ok   E1.1 seed 11: deploy A with K via m4: 200 action created
+[  129.0s] ok   P1.0 seed 11: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  129.1s] FAIL E1.2 seed 11: remove_a with K via m1 -> 200 None 'None'
+[  129.2s] ok   E1.3 seed 11: after refused remove_a: state as after A
+[  129.2s] FAIL E1.2 seed 11: deploy_b with K via m4 -> 200 None 'None'
+[  129.3s] ok   E1.3 seed 11: after refused deploy_b: state as after A
+[  129.3s] FAIL E1.2 seed 11: stop_a with K via m2 -> 200 None 'None'
+[  129.5s] ok   E1.3 seed 11: after refused stop_a: state as after A
+[  129.5s] ok   E1.4 seed 11: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  129.6s] ok   E1.5 seed 11: after the retry of A: state as after A
+[  129.6s] ok   E1.6 seed 11: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  129.6s] --- part 1 seed 12 leader m1 A via m4, refusals [('remove_a', 'm1'), ('stop_a', 'm2'), ('deploy_b', 'm2')], retry via m2, load 2.06 3.55 6.59
+[  135.0s] ok   E1.1 seed 12: deploy A with K via m4: 200 action created
+[  141.2s] ok   P1.0 seed 12: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  141.3s] FAIL E1.2 seed 12: remove_a with K via m1 -> 200 None 'None'
+[  141.4s] ok   E1.3 seed 12: after refused remove_a: state as after A
+[  141.4s] FAIL E1.2 seed 12: stop_a with K via m2 -> 200 None 'None'
+[  141.5s] ok   E1.3 seed 12: after refused stop_a: state as after A
+[  141.5s] FAIL E1.2 seed 12: deploy_b with K via m2 -> 200 None 'None'
+[  141.7s] ok   E1.3 seed 12: after refused deploy_b: state as after A
+[  141.7s] ok   E1.4 seed 12: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  141.8s] ok   E1.5 seed 12: after the retry of A: state as after A
+[  141.9s] ok   E1.6 seed 12: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  141.9s] --- part 1 seed 13 leader m1 A via m4, refusals [('stop_a', 'm4'), ('deploy_b', 'm1'), ('remove_a', 'm1')], retry via m1, load 2.06 3.50 6.54
+[  147.2s] ok   E1.1 seed 13: deploy A with K via m4: 200 action created
+[  152.5s] ok   P1.0 seed 13: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  152.5s] FAIL E1.2 seed 13: stop_a with K via m4 -> 200 None 'None'
+[  152.6s] ok   E1.3 seed 13: after refused stop_a: state as after A
+[  152.6s] FAIL E1.2 seed 13: deploy_b with K via m1 -> 200 None 'None'
+[  152.7s] ok   E1.3 seed 13: after refused deploy_b: state as after A
+[  152.8s] FAIL E1.2 seed 13: remove_a with K via m1 -> 200 None 'None'
+[  152.9s] ok   E1.3 seed 13: after refused remove_a: state as after A
+[  152.9s] ok   E1.4 seed 13: exact retry of A via m1: 200, body identical to the first answer True (891 bytes)
+[  153.0s] ok   E1.5 seed 13: after the retry of A: state as after A
+[  153.0s] ok   E1.6 seed 13: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  153.0s] --- part 1 seed 14 leader m1 A via m4, refusals [('deploy_b', 'm2'), ('remove_a', 'm4'), ('stop_a', 'm1')], retry via m1, load 2.95 3.61 6.52
+[  158.4s] ok   E1.1 seed 14: deploy A with K via m4: 200 action created
+[  164.6s] ok   P1.0 seed 14: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  164.6s] FAIL E1.2 seed 14: deploy_b with K via m2 -> 200 None 'None'
+[  164.7s] ok   E1.3 seed 14: after refused deploy_b: state as after A
+[  164.8s] FAIL E1.2 seed 14: remove_a with K via m4 -> 200 None 'None'
+[  164.9s] ok   E1.3 seed 14: after refused remove_a: state as after A
+[  164.9s] FAIL E1.2 seed 14: stop_a with K via m1 -> 200 None 'None'
+[  165.0s] ok   E1.3 seed 14: after refused stop_a: state as after A
+[  165.0s] ok   E1.4 seed 14: exact retry of A via m1: 200, body identical to the first answer True (891 bytes)
+[  165.2s] ok   E1.5 seed 14: after the retry of A: state as after A
+[  165.2s] ok   E1.6 seed 14: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  165.2s] --- part 1 seed 15 leader m1 A via m1, refusals [('stop_a', 'm1'), ('remove_a', 'm1'), ('deploy_b', 'm4')], retry via m2, load 2.73 3.54 6.47
+[  173.2s] ok   E1.1 seed 15: deploy A with K via m1: 200 action created
+[  178.4s] ok   P1.0 seed 15: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  178.5s] FAIL E1.2 seed 15: stop_a with K via m1 -> 200 None 'None'
+[  178.6s] ok   E1.3 seed 15: after refused stop_a: state as after A
+[  178.6s] FAIL E1.2 seed 15: remove_a with K via m1 -> 200 None 'None'
+[  178.7s] ok   E1.3 seed 15: after refused remove_a: state as after A
+[  178.8s] FAIL E1.2 seed 15: deploy_b with K via m4 -> 200 None 'None'
+[  178.9s] ok   E1.3 seed 15: after refused deploy_b: state as after A
+[  178.9s] ok   E1.4 seed 15: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  179.0s] ok   E1.5 seed 15: after the retry of A: state as after A
+[  179.0s] ok   E1.6 seed 15: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  179.0s] --- part 1 seed 16 leader m1 A via m2, refusals [('remove_a', 'm2'), ('deploy_b', 'm1'), ('stop_a', 'm2')], retry via m4, load 3.09 3.59 6.44
+[  184.4s] ok   E1.1 seed 16: deploy A with K via m2: 200 action created
+[  191.7s] ok   P1.0 seed 16: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  191.8s] FAIL E1.2 seed 16: remove_a with K via m2 -> 200 None 'None'
+[  191.9s] ok   E1.3 seed 16: after refused remove_a: state as after A
+[  192.0s] FAIL E1.2 seed 16: deploy_b with K via m1 -> 200 None 'None'
+[  192.1s] ok   E1.3 seed 16: after refused deploy_b: state as after A
+[  192.2s] FAIL E1.2 seed 16: stop_a with K via m2 -> 200 None 'None'
+[  192.3s] ok   E1.3 seed 16: after refused stop_a: state as after A
+[  192.4s] ok   E1.4 seed 16: exact retry of A via m4: 200, body identical to the first answer True (891 bytes)
+[  192.5s] ok   E1.5 seed 16: after the retry of A: state as after A
+[  192.6s] ok   E1.6 seed 16: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  192.6s] --- part 1 seed 17 leader m1 A via m2, refusals [('remove_a', 'm4'), ('deploy_b', 'm4'), ('stop_a', 'm4')], retry via m4, load 4.45 3.85 6.48
+[  198.2s] ok   E1.1 seed 17: deploy A with K via m2: 200 action created
+[  204.7s] ok   P1.0 seed 17: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  204.8s] FAIL E1.2 seed 17: remove_a with K via m4 -> 200 None 'None'
+[  205.0s] ok   E1.3 seed 17: after refused remove_a: state as after A
+[  205.1s] FAIL E1.2 seed 17: deploy_b with K via m4 -> 200 None 'None'
+[  205.3s] ok   E1.3 seed 17: after refused deploy_b: state as after A
+[  205.4s] FAIL E1.2 seed 17: stop_a with K via m4 -> 200 None 'None'
+[  205.6s] ok   E1.3 seed 17: after refused stop_a: state as after A
+[  205.6s] ok   E1.4 seed 17: exact retry of A via m4: 200, body identical to the first answer True (891 bytes)
+[  205.8s] ok   E1.5 seed 17: after the retry of A: state as after A
+[  205.9s] ok   E1.6 seed 17: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  205.9s] --- part 1 seed 18 leader m1 A via m4, refusals [('remove_a', 'm1'), ('deploy_b', 'm2'), ('stop_a', 'm4')], retry via m2, load 6.38 4.28 6.59
+[  211.4s] ok   E1.1 seed 18: deploy A with K via m4: 200 action created
+[  218.7s] ok   P1.0 seed 18: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  218.7s] FAIL E1.2 seed 18: remove_a with K via m1 -> 200 None 'None'
+[  218.8s] ok   E1.3 seed 18: after refused remove_a: state as after A
+[  218.9s] FAIL E1.2 seed 18: deploy_b with K via m2 -> 200 None 'None'
+[  219.0s] ok   E1.3 seed 18: after refused deploy_b: state as after A
+[  219.0s] FAIL E1.2 seed 18: stop_a with K via m4 -> 200 None 'None'
+[  219.3s] ok   E1.3 seed 18: after refused stop_a: state as after A
+[  219.3s] ok   E1.4 seed 18: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  219.6s] ok   E1.5 seed 18: after the retry of A: state as after A
+[  219.7s] ok   E1.6 seed 18: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  219.7s] --- part 1 seed 19 leader m1 A via m4, refusals [('stop_a', 'm2'), ('deploy_b', 'm2'), ('remove_a', 'm4')], retry via m1, load 6.25 4.36 6.58
+[  225.6s] ok   E1.1 seed 19: deploy A with K via m4: 200 action created
+[  233.4s] ok   P1.0 seed 19: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  233.5s] FAIL E1.2 seed 19: stop_a with K via m2 -> 200 None 'None'
+[  233.8s] ok   E1.3 seed 19: after refused stop_a: state as after A
+[  233.8s] FAIL E1.2 seed 19: deploy_b with K via m2 -> 200 None 'None'
+[  234.1s] ok   E1.3 seed 19: after refused deploy_b: state as after A
+[  234.2s] FAIL E1.2 seed 19: remove_a with K via m4 -> 200 None 'None'
+[  234.5s] ok   E1.3 seed 19: after refused remove_a: state as after A
+[  234.5s] ok   E1.4 seed 19: exact retry of A via m1: 200, body identical to the first answer True (891 bytes)
+[  234.8s] ok   E1.5 seed 19: after the retry of A: state as after A
+[  234.9s] ok   E1.6 seed 19: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  235.0s] --- part 1 seed 20 leader m1 A via m4, refusals [('remove_a', 'm2'), ('deploy_b', 'm4'), ('stop_a', 'm1')], retry via m1, load 8.68 5.00 6.75
+[  240.7s] ok   E1.1 seed 20: deploy A with K via m4: 200 action created
+[  247.0s] ok   P1.0 seed 20: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  247.0s] FAIL E1.2 seed 20: remove_a with K via m2 -> 200 None 'None'
+[  247.1s] ok   E1.3 seed 20: after refused remove_a: state as after A
+[  247.1s] FAIL E1.2 seed 20: deploy_b with K via m4 -> 200 None 'None'
+[  247.2s] ok   E1.3 seed 20: after refused deploy_b: state as after A
+[  247.3s] FAIL E1.2 seed 20: stop_a with K via m1 -> 200 None 'None'
+[  247.4s] ok   E1.3 seed 20: after refused stop_a: state as after A
+[  247.4s] ok   E1.4 seed 20: exact retry of A via m1: 200, body identical to the first answer True (891 bytes)
+[  247.5s] ok   E1.5 seed 20: after the retry of A: state as after A
+[  247.6s] ok   E1.6 seed 20: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  247.6s] --- part 1 seed 21 leader m1 A via m4, refusals [('deploy_b', 'm2'), ('stop_a', 'm1'), ('remove_a', 'm2')], retry via m2, load 9.74 5.42 6.86
+[  252.9s] ok   E1.1 seed 21: deploy A with K via m4: 200 action created
+[  259.4s] ok   P1.0 seed 21: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  259.4s] FAIL E1.2 seed 21: deploy_b with K via m2 -> 200 None 'None'
+[  259.6s] ok   E1.3 seed 21: after refused deploy_b: state as after A
+[  259.6s] FAIL E1.2 seed 21: stop_a with K via m1 -> 200 None 'None'
+[  259.8s] ok   E1.3 seed 21: after refused stop_a: state as after A
+[  259.9s] FAIL E1.2 seed 21: remove_a with K via m2 -> 200 None 'None'
+[  260.0s] ok   E1.3 seed 21: after refused remove_a: state as after A
+[  260.0s] ok   E1.4 seed 21: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  260.2s] ok   E1.5 seed 21: after the retry of A: state as after A
+[  260.2s] ok   E1.6 seed 21: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  260.2s] --- part 1 seed 22 leader m1 A via m1, refusals [('remove_a', 'm1'), ('stop_a', 'm4'), ('deploy_b', 'm1')], retry via m2, load 9.75 5.56 6.89
+[  265.7s] ok   E1.1 seed 22: deploy A with K via m1: 200 action created
+[  272.4s] ok   P1.0 seed 22: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  272.5s] FAIL E1.2 seed 22: remove_a with K via m1 -> 200 None 'None'
+[  272.8s] ok   E1.3 seed 22: after refused remove_a: state as after A
+[  272.8s] FAIL E1.2 seed 22: stop_a with K via m4 -> 200 None 'None'
+[  273.2s] ok   E1.3 seed 22: after refused stop_a: state as after A
+[  273.2s] FAIL E1.2 seed 22: deploy_b with K via m1 -> 200 None 'None'
+[  273.6s] ok   E1.3 seed 22: after refused deploy_b: state as after A
+[  273.6s] ok   E1.4 seed 22: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  273.9s] ok   E1.5 seed 22: after the retry of A: state as after A
+[  274.0s] ok   E1.6 seed 22: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  274.0s] --- part 1 seed 23 leader m1 A via m2, refusals [('remove_a', 'm2'), ('stop_a', 'm2'), ('deploy_b', 'm4')], retry via m1, load 13.27 6.52 7.18
+[  279.8s] ok   E1.1 seed 23: deploy A with K via m2: 200 action created
+[  286.3s] ok   P1.0 seed 23: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  286.5s] FAIL E1.2 seed 23: remove_a with K via m2 -> 200 None 'None'
+[  286.8s] ok   E1.3 seed 23: after refused remove_a: state as after A
+[  286.8s] FAIL E1.2 seed 23: stop_a with K via m2 -> 200 None 'None'
+[  287.1s] ok   E1.3 seed 23: after refused stop_a: state as after A
+[  287.1s] FAIL E1.2 seed 23: deploy_b with K via m4 -> 200 None 'None'
+[  287.4s] ok   E1.3 seed 23: after refused deploy_b: state as after A
+[  287.4s] ok   E1.4 seed 23: exact retry of A via m1: 200, body identical to the first answer True (891 bytes)
+[  287.7s] ok   E1.5 seed 23: after the retry of A: state as after A
+[  287.8s] ok   E1.6 seed 23: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  287.8s] --- part 1 seed 24 leader m1 A via m4, refusals [('stop_a', 'm1'), ('remove_a', 'm1'), ('deploy_b', 'm4')], retry via m1, load 13.56 6.89 7.29
+[  293.5s] ok   E1.1 seed 24: deploy A with K via m4: 200 action created
+[  299.8s] ok   P1.0 seed 24: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  299.8s] FAIL E1.2 seed 24: stop_a with K via m1 -> 200 None 'None'
+[  299.9s] ok   E1.3 seed 24: after refused stop_a: state as after A
+[  299.9s] FAIL E1.2 seed 24: remove_a with K via m1 -> 200 None 'None'
+[  300.1s] ok   E1.3 seed 24: after refused remove_a: state as after A
+[  300.1s] FAIL E1.2 seed 24: deploy_b with K via m4 -> 200 None 'None'
+[  300.2s] ok   E1.3 seed 24: after refused deploy_b: state as after A
+[  300.2s] ok   E1.4 seed 24: exact retry of A via m1: 200, body identical to the first answer True (891 bytes)
+[  300.4s] ok   E1.5 seed 24: after the retry of A: state as after A
+[  300.4s] ok   E1.6 seed 24: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  300.4s] --- part 1 seed 25 leader m1 A via m1, refusals [('deploy_b', 'm1'), ('remove_a', 'm2'), ('stop_a', 'm1')], retry via m2, load 11.85 6.74 7.24
+[  305.8s] ok   E1.1 seed 25: deploy A with K via m1: 200 action created
+[  312.0s] ok   P1.0 seed 25: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  312.0s] FAIL E1.2 seed 25: deploy_b with K via m1 -> 200 None 'None'
+[  312.1s] ok   E1.3 seed 25: after refused deploy_b: state as after A
+[  312.2s] FAIL E1.2 seed 25: remove_a with K via m2 -> 200 None 'None'
+[  312.3s] ok   E1.3 seed 25: after refused remove_a: state as after A
+[  312.3s] FAIL E1.2 seed 25: stop_a with K via m1 -> 200 None 'None'
+[  312.4s] ok   E1.3 seed 25: after refused stop_a: state as after A
+[  312.4s] ok   E1.4 seed 25: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  312.6s] ok   E1.5 seed 25: after the retry of A: state as after A
+[  312.6s] ok   E1.6 seed 25: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  312.6s] --- part 1 seed 26 leader m1 A via m1, refusals [('remove_a', 'm1'), ('deploy_b', 'm2'), ('stop_a', 'm1')], retry via m2, load 11.05 6.79 7.25
+[  317.9s] ok   E1.1 seed 26: deploy A with K via m1: 200 action created
+[  324.2s] ok   P1.0 seed 26: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  324.2s] FAIL E1.2 seed 26: remove_a with K via m1 -> 200 None 'None'
+[  324.3s] ok   E1.3 seed 26: after refused remove_a: state as after A
+[  324.4s] FAIL E1.2 seed 26: deploy_b with K via m2 -> 200 None 'None'
+[  324.5s] ok   E1.3 seed 26: after refused deploy_b: state as after A
+[  324.5s] FAIL E1.2 seed 26: stop_a with K via m1 -> 200 None 'None'
+[  324.6s] ok   E1.3 seed 26: after refused stop_a: state as after A
+[  324.6s] ok   E1.4 seed 26: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  324.8s] ok   E1.5 seed 26: after the retry of A: state as after A
+[  324.8s] ok   E1.6 seed 26: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  324.8s] --- part 1 seed 27 leader m1 A via m4, refusals [('remove_a', 'm1'), ('deploy_b', 'm1'), ('stop_a', 'm2')], retry via m2, load 9.35 6.57 7.17
+[  330.2s] ok   E1.1 seed 27: deploy A with K via m4: 200 action created
+[  336.4s] ok   P1.0 seed 27: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  336.4s] FAIL E1.2 seed 27: remove_a with K via m1 -> 200 None 'None'
+[  336.6s] ok   E1.3 seed 27: after refused remove_a: state as after A
+[  336.6s] FAIL E1.2 seed 27: deploy_b with K via m1 -> 200 None 'None'
+[  336.7s] ok   E1.3 seed 27: after refused deploy_b: state as after A
+[  336.7s] FAIL E1.2 seed 27: stop_a with K via m2 -> 200 None 'None'
+[  336.9s] ok   E1.3 seed 27: after refused stop_a: state as after A
+[  336.9s] ok   E1.4 seed 27: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  337.0s] ok   E1.5 seed 27: after the retry of A: state as after A
+[  337.0s] ok   E1.6 seed 27: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  337.0s] --- part 1 seed 28 leader m1 A via m1, refusals [('stop_a', 'm4'), ('remove_a', 'm2'), ('deploy_b', 'm2')], retry via m2, load 8.15 6.40 7.11
+[  342.4s] ok   E1.1 seed 28: deploy A with K via m1: 200 action created
+[  348.6s] ok   P1.0 seed 28: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  348.7s] FAIL E1.2 seed 28: stop_a with K via m4 -> 200 None 'None'
+[  348.8s] ok   E1.3 seed 28: after refused stop_a: state as after A
+[  348.8s] FAIL E1.2 seed 28: remove_a with K via m2 -> 200 None 'None'
+[  348.9s] ok   E1.3 seed 28: after refused remove_a: state as after A
+[  349.0s] FAIL E1.2 seed 28: deploy_b with K via m2 -> 200 None 'None'
+[  349.1s] ok   E1.3 seed 28: after refused deploy_b: state as after A
+[  349.1s] ok   E1.4 seed 28: exact retry of A via m2: 200, body identical to the first answer True (891 bytes)
+[  349.2s] ok   E1.5 seed 28: after the retry of A: state as after A
+[  349.3s] ok   E1.6 seed 28: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  349.3s] --- part 1 seed 29 leader m1 A via m2, refusals [('remove_a', 'm2'), ('stop_a', 'm2'), ('deploy_b', 'm1')], retry via m4, load 6.42 6.10 7.00
+[  354.6s] ok   E1.1 seed 29: deploy A with K via m2: 200 action created
+[  360.9s] ok   P1.0 seed 29: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  360.9s] FAIL E1.2 seed 29: remove_a with K via m2 -> 200 None 'None'
+[  361.1s] ok   E1.3 seed 29: after refused remove_a: state as after A
+[  361.1s] FAIL E1.2 seed 29: stop_a with K via m2 -> 200 None 'None'
+[  361.2s] ok   E1.3 seed 29: after refused stop_a: state as after A
+[  361.2s] FAIL E1.2 seed 29: deploy_b with K via m1 -> 200 None 'None'
+[  361.4s] ok   E1.3 seed 29: after refused deploy_b: state as after A
+[  361.4s] ok   E1.4 seed 29: exact retry of A via m4: 200, body identical to the first answer True (891 bytes)
+[  361.5s] ok   E1.5 seed 29: after the retry of A: state as after A
+[  361.5s] ok   E1.6 seed 29: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  361.5s] --- part 1 seed 30 leader m1 A via m2, refusals [('stop_a', 'm2'), ('deploy_b', 'm1'), ('remove_a', 'm2')], retry via m1, load 5.50 5.92 6.93
+[  366.9s] ok   E1.1 seed 30: deploy A with K via m2: 200 action created
+[  373.2s] ok   P1.0 seed 30: precondition after A: ready with 1 pod True, receipt of K on 3 controllers with A's request hash True and identical True, controllers agree [], B absent
+[  373.2s] FAIL E1.2 seed 30: stop_a with K via m2 -> 200 None 'None'
+[  373.3s] ok   E1.3 seed 30: after refused stop_a: state as after A
+[  373.3s] FAIL E1.2 seed 30: deploy_b with K via m1 -> 200 None 'None'
+[  373.5s] ok   E1.3 seed 30: after refused deploy_b: state as after A
+[  373.5s] FAIL E1.2 seed 30: remove_a with K via m2 -> 200 None 'None'
+[  373.6s] ok   E1.3 seed 30: after refused remove_a: state as after A
+[  373.6s] ok   E1.4 seed 30: exact retry of A via m1: 200, body identical to the first answer True (891 bytes)
+[  373.7s] ok   E1.5 seed 30: after the retry of A: state as after A
+[  373.8s] ok   E1.6 seed 30: A removed with a fresh key: 200 (its container is waited for before the next seed)
+[  373.8s] --- part 2 seed 1 leader m1: i5c01 via m1 (+12.7 ms) and i5d01 via m2 (+11.5 ms), load 4.28 5.63 6.82
+[  379.3s] ok   E2.1 seed 1: both requests in flight together: sent/answered at ms {'i5c01': [1.23, 41.96], 'i5d01': [0.0, 54.8]} (load 3.94 5.53 6.78)
+[  379.3s] FAIL E2.2 seed 1: answers {'i5c01': (200, None), 'i5d01': (200, None)}: one 200 and one conflict
+[  385.5s] ok   E2.3 seed 1: one commit: revision 60 -> 61, winner i5c01, 5 new events, loser absent
+[  385.6s] FAIL E2.4 seed 1: retry of the winner via m2: 200, identical True; retry of the loser via m1: 200 None
+[  385.7s] ok   E2.5 seed 1: after both retries: state as after the race
+[  385.8s] --- part 2 seed 2 leader m1: i5c02 via m1 (+14.2 ms) and i5d02 via m4 (+0.8 ms), load 3.62 5.44 6.74
+[  391.3s] ok   E2.1 seed 2: both requests in flight together: sent/answered at ms {'i5d02': [0.0, 74.69], 'i5c02': [13.41, 79.31]} (load 3.33 5.35 6.71)
+[  391.3s] FAIL E2.2 seed 2: answers {'i5d02': (200, None), 'i5c02': (200, None)}: one 200 and one conflict
+[  514.5s] FAIL E2.3 seed 2: one commit: revision 62 -> 63, winner i5c02, 5 new events, loser absent: apps gained ['i5d02'] lost []; loser i5d02 exists or has containers; winner i5c02 has no app or no container; new events 5: [(257, 'app.created', 'i5d02'), (258, 'pod.scheduled', 'i5d02'), (259, 'pod.scheduled', 'i5d02')]; receipt of K differs between controllers or does not carry the winner's request hash
+[  514.6s] FAIL E2.4 seed 2: retry of the winner via m1: 200, identical True; retry of the loser via m2: 200 None
+[  514.7s] ok   E2.5 seed 2: after both retries: state as after the race
+[  514.7s] --- part 2 seed 3 leader m1: i5c03 via m2 (+8.2 ms) and i5d03 via m1 (+5.5 ms), load 0.60 3.64 5.91
+[  522.4s] ok   E2.1 seed 3: both requests in flight together: sent/answered at ms {'i5d03': [0.0, 35.82], 'i5c03': [2.61, 47.8]} (load 0.55 3.58 5.87)
+[  522.4s] FAIL E2.2 seed 3: answers {'i5d03': (200, None), 'i5c03': (200, None)}: one 200 and one conflict
+[  645.8s] FAIL E2.3 seed 3: one commit: revision 64 -> 65, winner i5c03, 5 new events, loser absent: apps gained ['i5d03'] lost []; loser i5d03 exists or has containers; winner i5c03 has no app or no container; new events 5: [(267, 'app.created', 'i5d03'), (268, 'pod.scheduled', 'i5d03'), (269, 'pod.scheduled', 'i5d03')]; receipt of K differs between controllers or does not carry the winner's request hash
+[  645.8s] FAIL E2.4 seed 3: retry of the winner via m4: 200, identical True; retry of the loser via m2: 200 None
+[  645.9s] ok   E2.5 seed 3: after both retries: state as after the race
+[  646.0s] --- part 2 seed 4 leader m1: i5c04 via m2 (+1.5 ms) and i5d04 via m4 (+5.9 ms), load 0.35 2.50 5.19
+[  653.6s] ok   E2.1 seed 4: both requests in flight together: sent/answered at ms {'i5c04': [0.0, 41.45], 'i5d04': [4.44, 50.97]} (load 0.30 2.42 5.13)
+[  653.6s] FAIL E2.2 seed 4: answers {'i5c04': (200, None), 'i5d04': (200, None)}: one 200 and one conflict
+[  659.8s] ok   E2.3 seed 4: one commit: revision 66 -> 67, winner i5c04, 5 new events, loser absent
+[  659.8s] FAIL E2.4 seed 4: retry of the winner via m1: 200, identical True; retry of the loser via m1: 200 None
+[  660.0s] ok   E2.5 seed 4: after both retries: state as after the race
+[  660.0s] --- part 2 seed 5 leader m1: i5c05 via m4 (+11.1 ms) and i5d05 via m1 (+11.9 ms), load 0.27 2.38 5.10
+[  665.5s] ok   E2.1 seed 5: both requests in flight together: sent/answered at ms {'i5d05': [0.82, 37.54], 'i5c05': [0.0, 49.66]} (load 0.25 2.34 5.08)
+[  665.5s] FAIL E2.2 seed 5: answers {'i5d05': (200, None), 'i5c05': (200, None)}: one 200 and one conflict
+[  789.2s] FAIL E2.3 seed 5: one commit: revision 68 -> 69, winner i5c05, 5 new events, loser absent: apps gained ['i5d05'] lost []; loser i5d05 exists or has containers; winner i5c05 has no app or no container; new events 5: [(285, 'app.created', 'i5d05'), (286, 'pod.scheduled', 'i5d05'), (287, 'pod.scheduled', 'i5d05')]; receipt of K differs between controllers or does not carry the winner's request hash
+[  789.2s] FAIL E2.4 seed 5: retry of the winner via m4: 200, identical True; retry of the loser via m4: 200 None
+[  789.3s] ok   E2.5 seed 5: after both retries: state as after the race
+[  789.4s] --- part 2 seed 6 leader m1: i5c06 via m4 (+12.3 ms) and i5d06 via m2 (+7.3 ms), load 2.34 2.86 4.94
+[  797.1s] ok   E2.1 seed 6: both requests in flight together: sent/answered at ms {'i5d06': [0.0, 49.34], 'i5c06': [5.05, 59.3]} (load 2.15 2.81 4.91)
+[  797.1s] FAIL E2.2 seed 6: answers {'i5d06': (200, None), 'i5c06': (200, None)}: one 200 and one conflict
+[  920.8s] FAIL E2.3 seed 6: one commit: revision 70 -> 71, winner i5c06, 5 new events, loser absent: apps gained ['i5d06'] lost []; loser i5d06 exists or has containers; winner i5c06 has no app or no container; new events 5: [(295, 'app.created', 'i5d06'), (296, 'pod.scheduled', 'i5d06'), (297, 'pod.scheduled', 'i5d06')]; receipt of K differs between controllers or does not carry the winner's request hash
+[  920.8s] FAIL E2.4 seed 6: retry of the winner via m2: 200, identical True; retry of the loser via m1: 200 None
+[  920.9s] ok   E2.5 seed 6: after both retries: state as after the race
+[  921.0s] --- part 2 seed 7 leader m1: i5c07 via m1 (+2.3 ms) and i5d07 via m2 (+9.8 ms), load 2.61 2.57 4.55
+[  928.6s] ok   E2.1 seed 7: both requests in flight together: sent/answered at ms {'i5c07': [0.0, 37.89], 'i5d07': [7.56, 50.84]} (load 2.21 2.49 4.50)
+[  928.6s] FAIL E2.2 seed 7: answers {'i5c07': (200, None), 'i5d07': (200, None)}: one 200 and one conflict
+[  934.8s] ok   E2.3 seed 7: one commit: revision 72 -> 73, winner i5c07, 5 new events, loser absent
+[  934.9s] FAIL E2.4 seed 7: retry of the winner via m1: 200, identical True; retry of the loser via m4: 200 None
+[  935.0s] ok   E2.5 seed 7: after both retries: state as after the race
+[  935.0s] --- part 2 seed 8 leader m1: i5c08 via m1 (+14.4 ms) and i5d08 via m4 (+1.9 ms), load 2.03 2.45 4.47
+[  940.5s] ok   E2.1 seed 8: both requests in flight together: sent/answered at ms {'i5d08': [0.0, 52.16], 'i5c08': [12.57, 62.27]} (load 1.87 2.40 4.45)
+[  940.5s] FAIL E2.2 seed 8: answers {'i5d08': (200, None), 'i5c08': (200, None)}: one 200 and one conflict
+[ 1063.8s] FAIL E2.3 seed 8: one commit: revision 74 -> 75, winner i5c08, 5 new events, loser absent: apps gained ['i5d08'] lost []; loser i5d08 exists or has containers; winner i5c08 has no app or no container; new events 5: [(313, 'app.created', 'i5d08'), (314, 'pod.scheduled', 'i5d08'), (315, 'pod.scheduled', 'i5d08')]; receipt of K differs between controllers or does not carry the winner's request hash
+[ 1063.8s] FAIL E2.4 seed 8: retry of the winner via m4: 200, identical True; retry of the loser via m1: 200 None
+[ 1063.9s] ok   E2.5 seed 8: after both retries: state as after the race
+[ 1064.0s] --- part 2 seed 9 leader m1: i5c09 via m2 (+5.6 ms) and i5d09 via m1 (+2.1 ms), load 0.31 1.59 3.89
+[ 1069.4s] ok   E2.1 seed 9: both requests in flight together: sent/answered at ms {'i5d09': [0.0, 36.91], 'i5c09': [3.56, 46.08]} (load 0.28 1.57 3.87)
+[ 1069.4s] FAIL E2.2 seed 9: answers {'i5d09': (200, None), 'i5c09': (200, None)}: one 200 and one conflict
+[ 1193.0s] FAIL E2.3 seed 9: one commit: revision 76 -> 77, winner i5c09, 5 new events, loser absent: apps gained ['i5d09'] lost []; loser i5d09 exists or has containers; winner i5c09 has no app or no container; new events 5: [(323, 'app.created', 'i5d09'), (324, 'pod.scheduled', 'i5d09'), (325, 'pod.scheduled', 'i5d09')]; receipt of K differs between controllers or does not carry the winner's request hash
+[ 1193.0s] FAIL E2.4 seed 9: retry of the winner via m4: 200, identical True; retry of the loser via m1: 200 None
+[ 1193.2s] ok   E2.5 seed 9: after both retries: state as after the race
+[ 1193.2s] --- part 2 seed 10 leader m1: i5c10 via m2 (+6.4 ms) and i5d10 via m4 (+8.7 ms), load 0.10 1.10 3.42
+[ 1200.8s] ok   E2.1 seed 10: both requests in flight together: sent/answered at ms {'i5c10': [0.0, 54.02], 'i5d10': [2.2, 55.37]} (load 0.16 1.08 3.38)
+[ 1200.8s] FAIL E2.2 seed 10: answers {'i5c10': (200, None), 'i5d10': (200, None)}: one 200 and one conflict
+[ 1207.0s] ok   E2.3 seed 10: one commit: revision 78 -> 79, winner i5c10, 5 new events, loser absent
+[ 1207.1s] FAIL E2.4 seed 10: retry of the winner via m1: 200, identical True; retry of the loser via m2: 200 None
+[ 1207.2s] ok   E2.5 seed 10: after both retries: state as after the race
+[ 1207.2s] --- part 2 seed 11 leader m1: i5c11 via m4 (+8.4 ms) and i5d11 via m1 (+13.9 ms), load 0.15 1.06 3.37
+[ 1212.7s] ok   E2.1 seed 11: both requests in flight together: sent/answered at ms {'i5d11': [5.44, 44.33], 'i5c11': [0.0, 55.22]} (load 0.14 1.05 3.35)
+[ 1212.7s] FAIL E2.2 seed 11: answers {'i5d11': (200, None), 'i5c11': (200, None)}: one 200 and one conflict
+[ 1336.2s] FAIL E2.3 seed 11: one commit: revision 80 -> 81, winner i5c11, 5 new events, loser absent: apps gained ['i5d11'] lost []; loser i5d11 exists or has containers; winner i5c11 has no app or no container; new events 5: [(341, 'app.created', 'i5d11'), (342, 'pod.scheduled', 'i5d11'), (343, 'pod.scheduled', 'i5d11')]; receipt of K differs between controllers or does not carry the winner's request hash
+[ 1336.3s] FAIL E2.4 seed 11: retry of the winner via m2: 200, identical True; retry of the loser via m2: 200 None
+[ 1336.4s] ok   E2.5 seed 11: after both retries: state as after the race
+[ 1336.4s] --- part 2 seed 12 leader m1: i5c12 via m4 (+9.9 ms) and i5d12 via m2 (+10.0 ms), load 0.34 0.79 2.96
+[ 1344.0s] ok   E2.1 seed 12: both requests in flight together: sent/answered at ms {'i5d12': [0.14, 44.69], 'i5c12': [0.0, 45.05]} (load 0.37 0.78 2.93)
+[ 1344.0s] FAIL E2.2 seed 12: answers {'i5d12': (200, None), 'i5c12': (200, None)}: one 200 and one conflict
+[ 1467.5s] FAIL E2.3 seed 12: one commit: revision 82 -> 83, winner i5c12, 5 new events, loser absent: apps gained ['i5d12'] lost []; loser i5d12 exists or has containers; winner i5c12 has no app or no container; new events 5: [(351, 'app.created', 'i5d12'), (352, 'pod.scheduled', 'i5d12'), (353, 'pod.scheduled', 'i5d12')]; receipt of K differs between controllers or does not carry the winner's request hash
+[ 1467.6s] FAIL E2.4 seed 12: retry of the winner via m1: 200, identical True; retry of the loser via m2: 200 None
+[ 1467.7s] ok   E2.5 seed 12: after both retries: state as after the race
+[ 1467.7s] --- part 2 seed 13 leader m1: i5c13 via m1 (+10.3 ms) and i5d13 via m2 (+10.3 ms), load 0.13 0.55 2.58
+[ 1475.4s] ok   E2.1 seed 13: both requests in flight together: sent/answered at ms {'i5c13': [0.14, 40.28], 'i5d13': [0.0, 48.32]} (load 0.11 0.53 2.55)
+[ 1475.4s] FAIL E2.2 seed 13: answers {'i5c13': (200, None), 'i5d13': (200, None)}: one 200 and one conflict
+[ 1480.6s] ok   E2.3 seed 13: one commit: revision 84 -> 85, winner i5c13, 5 new events, loser absent
+[ 1480.6s] FAIL E2.4 seed 13: retry of the winner via m1: 200, identical True; retry of the loser via m4: 200 None
+[ 1480.8s] ok   E2.5 seed 13: after both retries: state as after the race
+[ 1480.8s] --- part 2 seed 14 leader m1: i5c14 via m1 (+10.5 ms) and i5d14 via m4 (+9.8 ms), load 0.18 0.54 2.54
+[ 1486.3s] ok   E2.1 seed 14: both requests in flight together: sent/answered at ms {'i5c14': [0.73, 42.77], 'i5d14': [0.0, 49.47]} (load 0.17 0.53 2.53)
+[ 1486.3s] FAIL E2.2 seed 14: answers {'i5c14': (200, None), 'i5d14': (200, None)}: one 200 and one conflict
+[ 1491.5s] ok   E2.3 seed 14: one commit: revision 86 -> 87, winner i5c14, 5 new events, loser absent
+[ 1491.5s] FAIL E2.4 seed 14: retry of the winner via m1: 200, identical True; retry of the loser via m2: 200 None
+[ 1491.7s] ok   E2.5 seed 14: after both retries: state as after the race
+[ 1491.7s] --- part 2 seed 15 leader m1: i5c15 via m2 (+0.2 ms) and i5d15 via m1 (+11.0 ms), load 0.15 0.52 2.51
+[ 1497.2s] ok   E2.1 seed 15: both requests in flight together: sent/answered at ms {'i5c15': [0.0, 48.29], 'i5d15': [10.88, 56.82]} (load 0.14 0.51 2.50)
+[ 1497.2s] FAIL E2.2 seed 15: answers {'i5c15': (200, None), 'i5d15': (200, None)}: one 200 and one conflict
+[ 1503.5s] ok   E2.3 seed 15: one commit: revision 88 -> 89, winner i5c15, 5 new events, loser absent
+[ 1503.5s] FAIL E2.4 seed 15: retry of the winner via m1: 200, identical True; retry of the loser via m1: 200 None
+[ 1503.6s] ok   E2.5 seed 15: after both retries: state as after the race
+[ 1503.7s] --- part 2 seed 16 leader m1: i5c16 via m2 (+7.2 ms) and i5d16 via m4 (+6.3 ms), load 0.67 0.61 2.51
+[ 1509.1s] ok   E2.1 seed 16: both requests in flight together: sent/answered at ms {'i5c16': [0.93, 47.24], 'i5d16': [0.0, 47.49]} (load 0.62 0.60 2.50)
+[ 1509.1s] FAIL E2.2 seed 16: answers {'i5c16': (200, None), 'i5d16': (200, None)}: one 200 and one conflict
+[ 1515.4s] ok   E2.3 seed 16: one commit: revision 90 -> 91, winner i5c16, 5 new events, loser absent
+[ 1515.4s] FAIL E2.4 seed 16: retry of the winner via m2: 200, identical True; retry of the loser via m1: 200 None
+[ 1515.5s] ok   E2.5 seed 16: after both retries: state as after the race
+[ 1515.6s] --- part 2 seed 17 leader m1: i5c17 via m4 (+12.1 ms) and i5d17 via m1 (+14.4 ms), load 0.57 0.59 2.48
+[ 1521.1s] ok   E2.1 seed 17: both requests in flight together: sent/answered at ms {'i5d17': [2.28, 42.42], 'i5c17': [0.0, 59.87]} (load 0.52 0.58 2.47)
+[ 1521.1s] FAIL E2.2 seed 17: answers {'i5d17': (200, None), 'i5c17': (200, None)}: one 200 and one conflict
+[ 1644.6s] FAIL E2.3 seed 17: one commit: revision 92 -> 93, winner i5c17, 5 new events, loser absent: apps gained ['i5d17'] lost []; loser i5d17 exists or has containers; winner i5c17 has no app or no container; new events 5: [(393, 'app.created', 'i5d17'), (394, 'pod.scheduled', 'i5d17'), (395, 'pod.scheduled', 'i5d17')]; receipt of K differs between controllers or does not carry the winner's request hash
+[ 1644.6s] FAIL E2.4 seed 17: retry of the winner via m2: 200, identical True; retry of the loser via m1: 200 None
+[ 1644.8s] ok   E2.5 seed 17: after both retries: state as after the race
+[ 1644.8s] --- part 2 seed 18 leader m1: i5c18 via m4 (+9.9 ms) and i5d18 via m2 (+5.0 ms), load 0.29 0.45 2.18
+[ 1652.4s] ok   E2.1 seed 18: both requests in flight together: sent/answered at ms {'i5d18': [0.0, 47.09], 'i5c18': [4.95, 59.21]} (load 0.35 0.46 2.17)
+[ 1652.4s] FAIL E2.2 seed 18: answers {'i5d18': (200, None), 'i5c18': (200, None)}: one 200 and one conflict
+[ 1776.0s] FAIL E2.3 seed 18: one commit: revision 94 -> 95, winner i5c18, 5 new events, loser absent: apps gained ['i5d18'] lost []; loser i5d18 exists or has containers; winner i5c18 has no app or no container; new events 5: [(403, 'app.created', 'i5d18'), (404, 'pod.scheduled', 'i5d18'), (405, 'pod.scheduled', 'i5d18')]; receipt of K differs between controllers or does not carry the winner's request hash
+[ 1776.0s] FAIL E2.4 seed 18: retry of the winner via m1: 200, identical True; retry of the loser via m2: 200 None
+[ 1776.1s] ok   E2.5 seed 18: after both retries: state as after the race
+[ 1776.2s] --- part 2 seed 19 leader m1: i5c19 via m1 (+11.8 ms) and i5d19 via m2 (+7.8 ms), load 0.77 0.64 2.02
+[ 1783.9s] ok   E2.1 seed 19: both requests in flight together: sent/answered at ms {'i5c19': [3.96, 44.04], 'i5d19': [0.0, 52.55]} (load 1.12 0.72 2.03)
+[ 1783.9s] FAIL E2.2 seed 19: answers {'i5c19': (200, None), 'i5d19': (200, None)}: one 200 and one conflict
+[ 1789.1s] ok   E2.3 seed 19: one commit: revision 96 -> 97, winner i5c19, 5 new events, loser absent
+[ 1789.1s] FAIL E2.4 seed 19: retry of the winner via m4: 200, identical True; retry of the loser via m1: 200 None
+[ 1789.3s] ok   E2.5 seed 19: after both retries: state as after the race
+[ 1789.3s] --- part 2 seed 20 leader m1: i5c20 via m1 (+10.3 ms) and i5d20 via m4 (+11.5 ms), load 1.19 0.74 2.03
+[ 1794.8s] ok   E2.1 seed 20: both requests in flight together: sent/answered at ms {'i5c20': [0.0, 45.71], 'i5d20': [1.25, 59.65]} (load 1.25 0.76 2.03)
+[ 1794.8s] FAIL E2.2 seed 20: answers {'i5c20': (200, None), 'i5d20': (200, None)}: one 200 and one conflict
+[ 1800.1s] ok   E2.3 seed 20: one commit: revision 98 -> 99, winner i5c20, 5 new events, loser absent
+[ 1800.1s] FAIL E2.4 seed 20: retry of the winner via m1: 200, identical True; retry of the loser via m2: 200 None
+[ 1800.2s] ok   E2.5 seed 20: after both retries: state as after the race
+[ 1800.3s] --- part 2 seed 21 leader m1: i5c21 via m2 (+10.3 ms) and i5d21 via m1 (+9.5 ms), load 1.31 0.78 2.03
+[ 1805.8s] ok   E2.1 seed 21: both requests in flight together: sent/answered at ms {'i5d21': [0.0, 40.14], 'i5c21': [0.79, 48.47]} (load 1.45 0.82 2.04)
+[ 1805.8s] FAIL E2.2 seed 21: answers {'i5d21': (200, None), 'i5c21': (200, None)}: one 200 and one conflict
+[ 1929.4s] FAIL E2.3 seed 21: one commit: revision 100 -> 101, winner i5c21, 5 new events, loser absent: apps gained ['i5d21'] lost []; loser i5d21 exists or has containers; winner i5c21 has no app or no container; new events 5: [(429, 'app.created', 'i5d21'), (430, 'pod.scheduled', 'i5d21'), (431, 'pod.scheduled', 'i5d21')]; receipt of K differs between controllers or does not carry the winner's request hash
+[ 1929.4s] FAIL E2.4 seed 21: retry of the winner via m2: 200, identical True; retry of the loser via m1: 200 None
+[ 1929.5s] ok   E2.5 seed 21: after both retries: state as after the race
+[ 1929.6s] --- part 2 seed 22 leader m1: i5c22 via m2 (+2.1 ms) and i5d22 via m4 (+0.4 ms), load 1.20 1.15 2.02
+[ 1937.2s] ok   E2.1 seed 22: both requests in flight together: sent/answered at ms {'i5d22': [0.0, 48.91], 'i5c22': [1.79, 49.21]} (load 1.10 1.13 2.01)
+[ 1937.2s] FAIL E2.2 seed 22: answers {'i5d22': (200, None), 'i5c22': (200, None)}: one 200 and one conflict
+[ 2060.7s] FAIL E2.3 seed 22: one commit: revision 102 -> 103, winner i5c22, 5 new events, loser absent: apps gained ['i5d22'] lost []; loser i5d22 exists or has containers; winner i5c22 has no app or no container; new events 5: [(439, 'app.created', 'i5d22'), (440, 'pod.scheduled', 'i5d22'), (441, 'pod.scheduled', 'i5d22')]; receipt of K differs between controllers or does not carry the winner's request hash
+[ 2060.7s] FAIL E2.4 seed 22: retry of the winner via m2: 200, identical True; retry of the loser via m1: 200 None
+[ 2060.9s] ok   E2.5 seed 22: after both retries: state as after the race
+[ 2060.9s] --- part 2 seed 23 leader m1: i5c23 via m4 (+14.2 ms) and i5d23 via m1 (+13.4 ms), load 0.46 0.83 1.78
+[ 2068.6s] ok   E2.1 seed 23: both requests in flight together: sent/answered at ms {'i5d23': [0.0, 39.38], 'i5c23': [0.83, 47.7]} (load 0.50 0.84 1.78)
+[ 2068.6s] FAIL E2.2 seed 23: answers {'i5d23': (200, None), 'i5c23': (200, None)}: one 200 and one conflict
+[ 2192.4s] FAIL E2.3 seed 23: one commit: revision 104 -> 105, winner i5c23, 5 new events, loser absent: apps gained ['i5d23'] lost []; loser i5d23 exists or has containers; winner i5c23 has no app or no container; new events 5: [(449, 'app.created', 'i5d23'), (450, 'pod.scheduled', 'i5d23'), (451, 'pod.scheduled', 'i5d23')]; receipt of K differs between controllers or does not carry the winner's request hash
+[ 2192.5s] FAIL E2.4 seed 23: retry of the winner via m1: 200, identical True; retry of the loser via m1: 200 None
+[ 2192.6s] ok   E2.5 seed 23: after both retries: state as after the race
+[ 2192.6s] --- part 2 seed 24 leader m1: i5c24 via m4 (+12.6 ms) and i5d24 via m2 (+2.7 ms), load 3.72 1.97 2.06
+[ 2200.3s] ok   E2.1 seed 24: both requests in flight together: sent/answered at ms {'i5d24': [0.0, 44.61], 'i5c24': [9.88, 51.89]} (load 3.15 1.91 2.04)
+[ 2200.3s] FAIL E2.2 seed 24: answers {'i5d24': (200, None), 'i5c24': (200, None)}: one 200 and one conflict
+[ 2323.8s] FAIL E2.3 seed 24: one commit: revision 106 -> 107, winner i5c24, 5 new events, loser absent: apps gained ['i5d24'] lost []; loser i5d24 exists or has containers; winner i5c24 has no app or no container; new events 5: [(459, 'app.created', 'i5d24'), (460, 'pod.scheduled', 'i5d24'), (461, 'pod.scheduled', 'i5d24')]; receipt of K differs between controllers or does not carry the winner's request hash
+[ 2323.8s] FAIL E2.4 seed 24: retry of the winner via m1: 200, identical True; retry of the loser via m1: 200 None
+[ 2323.9s] ok   E2.5 seed 24: after both retries: state as after the race
+[ 2324.0s] --- part 2 seed 25 leader m1: i5c25 via m1 (+13.9 ms) and i5d25 via m2 (+12.7 ms), load 0.42 1.27 1.79
+[ 2331.6s] ok   E2.1 seed 25: both requests in flight together: sent/answered at ms {'i5c25': [1.26, 39.68], 'i5d25': [0.0, 49.89]} (load 0.36 1.23 1.77)
+[ 2331.6s] FAIL E2.2 seed 25: answers {'i5c25': (200, None), 'i5d25': (200, None)}: one 200 and one conflict
+[ 2337.8s] ok   E2.3 seed 25: one commit: revision 108 -> 109, winner i5c25, 5 new events, loser absent
+[ 2337.8s] FAIL E2.4 seed 25: retry of the winner via m1: 200, identical True; retry of the loser via m2: 200 None
+[ 2338.0s] ok   E2.5 seed 25: after both retries: state as after the race
+[ 2338.0s] --- part 2 seed 26 leader m1: i5c26 via m1 (+3.0 ms) and i5d26 via m4 (+3.1 ms), load 0.33 1.21 1.76
+[ 2343.5s] ok   E2.1 seed 26: both requests in flight together: sent/answered at ms {'i5c26': [0.12, 46.55], 'i5d26': [0.0, 53.15]} (load 0.30 1.19 1.75)
+[ 2343.5s] FAIL E2.2 seed 26: answers {'i5c26': (200, None), 'i5d26': (200, None)}: one 200 and one conflict
+[ 2349.7s] ok   E2.3 seed 26: one commit: revision 110 -> 111, winner i5c26, 5 new events, loser absent
+[ 2349.8s] FAIL E2.4 seed 26: retry of the winner via m4: 200, identical True; retry of the loser via m4: 200 None
+[ 2349.9s] ok   E2.5 seed 26: after both retries: state as after the race
+[ 2350.0s] --- part 2 seed 27 leader m1: i5c27 via m2 (+10.5 ms) and i5d27 via m1 (+14.4 ms), load 0.56 1.21 1.75
+[ 2355.5s] ok   E2.1 seed 27: both requests in flight together: sent/answered at ms {'i5d27': [3.89, 50.35], 'i5c27': [0.0, 52.65]} (load 0.67 1.23 1.75)
+[ 2355.5s] FAIL E2.2 seed 27: answers {'i5d27': (200, None), 'i5c27': (200, None)}: one 200 and one conflict
+[ 2479.6s] FAIL E2.3 seed 27: one commit: revision 112 -> 113, winner i5c27, 5 new events, loser absent: apps gained ['i5d27'] lost []; loser i5d27 exists or has containers; winner i5c27 has no app or no container; new events 5: [(485, 'app.created', 'i5d27'), (486, 'pod.scheduled', 'i5d27'), (487, 'pod.scheduled', 'i5d27')]; receipt of K differs between controllers or does not carry the winner's request hash
+[ 2479.6s] FAIL E2.4 seed 27: retry of the winner via m1: 200, identical True; retry of the loser via m1: 200 None
+[ 2479.9s] ok   E2.5 seed 27: after both retries: state as after the race
+[ 2480.0s] --- part 2 seed 28 leader m1: i5c28 via m2 (+2.0 ms) and i5d28 via m4 (+9.0 ms), load 6.81 2.92 2.27
+[ 2488.6s] ok   E2.1 seed 28: both requests in flight together: sent/answered at ms {'i5c28': [0.0, 96.68], 'i5d28': [6.97, 108.57]} (load 6.74 2.97 2.29)
+[ 2488.6s] FAIL E2.2 seed 28: answers {'i5c28': (200, None), 'i5d28': (200, None)}: one 200 and one conflict
+[ 2495.4s] ok   E2.3 seed 28: one commit: revision 114 -> 115, winner i5c28, 5 new events, loser absent
+[ 2495.4s] FAIL E2.4 seed 28: retry of the winner via m1: 200, identical True; retry of the loser via m1: 200 None
+[ 2495.8s] ok   E2.5 seed 28: after both retries: state as after the race
+[ 2496.0s] --- part 2 seed 29 leader m1: i5c29 via m4 (+5.2 ms) and i5d29 via m1 (+12.7 ms), load 10.25 3.84 2.58
+[ 2502.2s] ok   E2.1 seed 29: both requests in flight together: sent/answered at ms {'i5d29': [7.57, 85.72], 'i5c29': [0.0, 86.03]} (load 11.03 4.11 2.68)
+[ 2502.2s] FAIL E2.2 seed 29: answers {'i5d29': (200, None), 'i5c29': (200, None)}: one 200 and one conflict
+[ 2508.8s] ok   E2.3 seed 29: one commit: revision 116 -> 117, winner i5c29, 5 new events, loser absent
+[ 2508.8s] FAIL E2.4 seed 29: retry of the winner via m2: 200, identical True; retry of the loser via m1: 200 None
+[ 2509.1s] ok   E2.5 seed 29: after both retries: state as after the race
+[ 2509.4s] --- part 2 seed 30 leader m1: i5c30 via m4 (+4.3 ms) and i5d30 via m2 (+0.5 ms), load 11.79 4.49 2.82
+[ 2515.4s] ok   E2.1 seed 30: both requests in flight together: sent/answered at ms {'i5d30': [0.0, 89.98], 'i5c30': [3.91, 94.59]} (load 12.05 4.67 2.88)
+[ 2515.4s] FAIL E2.2 seed 30: answers {'i5d30': (200, None), 'i5c30': (200, None)}: one 200 and one conflict
+[ 2638.9s] FAIL E2.3 seed 30: one commit: revision 118 -> 119, winner i5c30, 5 new events, loser absent: apps gained ['i5d30'] lost []; loser i5d30 exists or has containers; winner i5c30 has no app or no container; new events 5: [(511, 'app.created', 'i5d30'), (512, 'pod.scheduled', 'i5d30'), (513, 'pod.scheduled', 'i5d30')]; receipt of K differs between controllers or does not carry the winner's request hash
+[ 2638.9s] FAIL E2.4 seed 30: retry of the winner via m4: 200, identical True; retry of the loser via m1: 200 None
+[ 2639.1s] ok   E2.5 seed 30: after both retries: state as after the race
+[ 2639.1s] uptime end: 21:37:06 up 22:20,  1 user,  load average: 2.28, 3.40, 2.63
+[ 2639.1s] tally (sentence: checks, held):
+[ 2639.1s]   E1.1: 30 checks, 30 held
+[ 2639.1s]   E1.2: 90 checks, 0 held
+[ 2639.1s]   E1.3: 90 checks, 90 held
+[ 2639.1s]   E1.4: 30 checks, 30 held
+[ 2639.1s]   E1.5: 30 checks, 30 held
+[ 2639.1s]   E1.6: 30 checks, 30 held
+[ 2639.1s]   E2.1: 30 checks, 30 held
+[ 2639.1s]   E2.2: 30 checks, 0 held
+[ 2639.1s]   E2.3: 30 checks, 14 held
+[ 2639.1s]   E2.4: 30 checks, 0 held
+[ 2639.1s]   E2.5: 30 checks, 30 held
+[ 2639.1s]   P1.0: 30 checks, 30 held
+[ 2639.1s] failed checks: 166
+[ 2639.1s]   E1.2 seed 1: remove_a with K via m2 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 1: stop_a with K via m2 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 1: deploy_b with K via m4 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 2: remove_a with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 2: stop_a with K via m4 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 2: deploy_b with K via m4 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 3: deploy_b with K via m4 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 3: remove_a with K via m4 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 3: stop_a with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 4: remove_a with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 4: deploy_b with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 4: stop_a with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 5: stop_a with K via m2 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 5: deploy_b with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 5: remove_a with K via m4 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 6: remove_a with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 6: deploy_b with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 6: stop_a with K via m4 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 7: stop_a with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 7: deploy_b with K via m4 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 7: remove_a with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 8: stop_a with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 8: remove_a with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 8: deploy_b with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 9: stop_a with K via m4 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 9: remove_a with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 9: deploy_b with K via m2 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 10: stop_a with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 10: deploy_b with K via m2 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 10: remove_a with K via m2 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 11: remove_a with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 11: deploy_b with K via m4 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 11: stop_a with K via m2 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 12: remove_a with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 12: stop_a with K via m2 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 12: deploy_b with K via m2 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 13: stop_a with K via m4 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 13: deploy_b with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 13: remove_a with K via m1 -> 200 None 'None'
+[ 2639.1s]   E1.2 seed 14: deploy_b with K via m2 -> 200 None 'None'
+exit code 1
+uptime  21:37:06 up 22:20,  1 user,  load average: 2.28, 3.40, 2.63
+(an empty list above: the product tree is unchanged)

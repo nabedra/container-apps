@@ -1,0 +1,11 @@
+--- a/daemon/src/events/mod.rs
++++ b/daemon/src/events/mod.rs
+@@ -277,7 +277,7 @@
+     let mut out = Vec::new();
+     let mut scanned = cursor;
+     let mut stmt = snapshot.prepare_cached(&format!(
+-        "SELECT seq, type, ts, data FROM {table} WHERE seq > ?1 ORDER BY seq LIMIT ?2"
++        "SELECT seq, type, ts, data FROM {table} WHERE seq >= ?1 ORDER BY seq LIMIT ?2"
+     ))?;
+     // Bounded work per call: a few batches, then the caller continues from `scanned`.
+     for _ in 0..8 {

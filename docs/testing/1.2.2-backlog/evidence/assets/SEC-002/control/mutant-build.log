@@ -1,0 +1,14 @@
+Checking patch daemon/src/cluster/mod.rs...
+Checking patch daemon/src/state/machines.rs...
+Checking patch daemon/src/state/tokens.rs...
+Applied patch daemon/src/cluster/mod.rs cleanly.
+Applied patch daemon/src/state/machines.rs cleanly.
+Applied patch daemon/src/state/tokens.rs cleanly.
+ daemon/src/cluster/mod.rs    | 4 ++--
+ daemon/src/state/machines.rs | 6 +++---
+ daemon/src/state/tokens.rs   | 2 +-
+ 3 files changed, 6 insertions(+), 6 deletions(-)
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.2 (/home/dev/nca123/mut/daemon)
+    Finished `dev` profile [unoptimized] target(s) in 5m 09s
+c7a124a60902b70efc72b3e1dce9bbd3d6237d7d10b03a90aa47c53d6597f223  /home/dev/nca123/rel/mut-SEC-002
