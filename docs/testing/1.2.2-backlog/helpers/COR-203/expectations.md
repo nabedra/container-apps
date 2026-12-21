@@ -1,4 +1,4 @@
-# COR-203 expectations (fixed before any run, not edited after it)
+# COR-203 expectations (fixed before the counted run; edited after the two uncounted shake-outs as the note says)
 
 Record text: `python3 ~/nca123/bin/show.py COR-203` (frozen). This file says how each sentence of the pass criteria is
 read and judged on the 1.2.2 / 1.2.3 product with API v3, before the first run. Nothing here changes a number, count or

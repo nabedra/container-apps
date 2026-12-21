@@ -1,0 +1,197 @@
+{
+ "seed_base": 203000,
+ "main": {
+  "registry_digests": {
+   "A": "sha256:8850e3dd4da6bef923f65d8d0acd89d1aff314a766c1ee318447d3ab49c2e12b",
+   "B": "sha256:41c062a04e7a1ddb10e4182873845bf99c88e31740d348876b8e82a7223199bb",
+   "cfgA": "sha256:a99a1af30e16f67aec21a87779f5ff1aca0fd5b95c92ce53a6567c4ea176e3b0",
+   "cfgB": "sha256:081d4a697c1ea448f2126e2188dfa246ece016fbfd9bdc0241686046f6383d62"
+  },
+  "rollout_seconds_refresh": 34.28079104423523,
+  "load_after_refresh": "1.44 1.95 1.09",
+  "digest_deploy": {
+   "by_tag": 0,
+   "by_digest": [
+    [
+     "172.31.241.14",
+     "GET",
+     "/v2/live/c203d/manifests/sha256:8850e3dd4da6bef923f65d8d0acd89d1aff314a766c1ee318447d3ab49c2e12b",
+     200
+    ],
+    [
+     "172.31.241.11",
+     "HEAD",
+     "/v2/live/c203d/manifests/sha256:8850e3dd4da6bef923f65d8d0acd89d1aff314a766c1ee318447d3ab49c2e12b",
+     404
+    ],
+    [
+     "172.31.241.13",
+     "HEAD",
+     "/v2/live/c203d/manifests/sha256:8850e3dd4da6bef923f65d8d0acd89d1aff314a766c1ee318447d3ab49c2e12b",
+     404
+    ],
+    [
+     "172.31.241.11",
+     "GET",
+     "/v2/live/c203d/manifests/sha256:8850e3dd4da6bef923f65d8d0acd89d1aff314a766c1ee318447d3ab49c2e12b",
+     200
+    ],
+    [
+     "172.31.241.13",
+     "GET",
+     "/v2/live/c203d/manifests/sha256:8850e3dd4da6bef923f65d8d0acd89d1aff314a766c1ee318447d3ab49c2e12b",
+     200
+    ],
+    [
+     "172.31.241.11",
+     "HEAD",
+     "/v2/live/c203d/manifests/sha256:1cbc292907afa273d9394fcde5b3d05a2e7d5ebafa55520bec010a2f12901a7f",
+     404
+    ],
+    [
+     "172.31.241.13",
+     "HEAD",
+     "/v2/live/c203d/manifests/sha256:1cbc292907afa273d9394fcde5b3d05a2e7d5ebafa55520bec010a2f12901a7f",
+     404
+    ],
+    [
+     "172.31.241.11",
+     "GET",
+     "/v2/live/c203d/manifests/sha256:1cbc292907afa273d9394fcde5b3d05a2e7d5ebafa55520bec010a2f12901a7f",
+     200
+    ],
+    [
+     "172.31.241.13",
+     "GET",
+     "/v2/live/c203d/manifests/sha256:1cbc292907afa273d9394fcde5b3d05a2e7d5ebafa55520bec010a2f12901a7f",
+     200
+    ]
+   ]
+  }
+ },
+ "live": {
+  "containers_per_machine": {
+   "m1": 2,
+   "m2": 2,
+   "m3": 1,
+   "m4": 1
+  },
+  "P": "m1",
+  "Q": "m4",
+  "removed": "5d104fc831bb",
+  "pods": [
+   [
+    "c203-l:0:180",
+    "0000000000000001",
+    "sha256:c546f5c065ed"
+   ],
+   [
+    "c203-l:1:180",
+    "0000000000000003",
+    "sha256:c546f5c065ed"
+   ],
+   [
+    "c203-l:2:180",
+    "0000000000000004",
+    "sha256:c546f5c065ed"
+   ],
+   [
+    "c203-l:3:209",
+    "0000000000000002",
+    "sha256:c546f5c065ed"
+   ],
+   [
+    "c203-l:4:209",
+    "0000000000000001",
+    "sha256:c546f5c065ed"
+   ],
+   [
+    "c203-l:5:209",
+    "0000000000000002",
+    "sha256:c546f5c065ed"
+   ]
+  ]
+ },
+ "seeds": {
+  "seeds": 50,
+  "steps": 400,
+  "moves": 252,
+  "overlapped_moves": 7,
+  "moves_inside_operation_window": 158,
+  "max_seeds_with_call_in_flight": 4,
+  "generations_seen": 212,
+  "violations": {},
+  "leader": "m1"
+ },
+ "tags": {
+  "SETUP": [
+   13,
+   0
+  ],
+  "M0": [
+   6,
+   0
+  ],
+  "M4": [
+   4,
+   0
+  ],
+  "M1": [
+   6,
+   0
+  ],
+  "M2": [
+   4,
+   0
+  ],
+  "M3": [
+   5,
+   0
+  ],
+  "M5": [
+   5,
+   0
+  ],
+  "M6": [
+   2,
+   0
+  ],
+  "L1": [
+   2,
+   0
+  ],
+  "L2": [
+   1,
+   0
+  ],
+  "L3": [
+   1,
+   0
+  ],
+  "L4": [
+   2,
+   0
+  ],
+  "L5": [
+   5,
+   0
+  ],
+  "L6": [
+   3,
+   0
+  ],
+  "S1": [
+   50,
+   0
+  ],
+  "S2": [
+   1,
+   0
+  ],
+  "S3": [
+   1,
+   0
+  ]
+ },
+ "fails": []
+}
