@@ -103,10 +103,10 @@ class FakeDaemon:
         add("POST", r"/v2/crons/([^/:]+)/runs", self._trigger)
         add("GET", r"/v2/runs", self._list_runs)
         add("GET", r"/v2/runs/([^/:]+)", self._get_run)
-        add("POST", r"/v2/tokens", self._token_create)
-        add("POST", r"/v2/machines:invite", self._invite)
-        add("POST", r"/v2/tokens/([^/:]+):confirm", self._token_confirm)
-        add("GET", r"/v2/tokens", self._token_list)
+        add("POST", r"/v3/tokens", self._token_create)
+        add("POST", r"/v3/machines:invite", self._invite)
+        add("POST", r"/v3/tokens/([^/:]+):confirm", self._token_confirm)
+        add("GET", r"/v3/tokens", self._token_list)
 
     def handle(self, request: Request) -> Any:
         for method, pattern, fn in self._routes:

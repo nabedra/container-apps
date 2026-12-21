@@ -132,12 +132,14 @@ class FakeCase(unittest.TestCase):
     """A test case with a fresh ``FakeCluster`` and helpers to build clients for it."""
 
     fake: FakeCluster
+    api_version = 3  # the admin API version the fake's handshake answers (``GET /v3/info``)
 
     def setUp(self) -> None:
         super().setUp()
         self.fake = self.new_fake()
 
     def new_fake(self, **kw: Any) -> FakeCluster:
+        kw.setdefault("api_version", self.api_version)
         fake = FakeCluster(**kw)
         self.addCleanup(fake.stop)
         return fake
@@ -155,4 +157,4 @@ class FakeCase(unittest.TestCase):
         """Does the handshake with a harmless read, so the next call starts from a known state."""
         self.fake.on("GET", "/v2/warm", {})
         call(cluster, "GET", "/v2/warm")
-        self.assertEqual(len(self.fake.requests_to("/v2/info")), 1)
+        self.assertEqual(len(self.fake.requests_to(self.fake.info_path)), 1)
