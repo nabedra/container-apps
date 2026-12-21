@@ -1,0 +1,65 @@
+# Use cases
+
+What I want from NCA. One sentence each.
+
+🟢 seen working · 🟡 partly, and the note says what is missing · ⚪ not built · no mark: just written, not checked yet
+
+The IDs link to the proof. You don't need to open them.
+
+## Self-hosted operator
+
+I run my own apps on Linux machines I control.
+
+- 🟢 I start with one machine and add more. The control plane runs on my machines. [COR-007], [COR-010]
+- 🟢 I deploy with one call and wait until the app is ready. [PYV-005]
+- 🟢 If an update fails, the last healthy version keeps serving requests. [VNET-003]
+- 🟢 If a machine dies, its pods start again on the others. An app with several pods keeps answering meanwhile. [FT-022], [FT-028]
+- 🟢 My app grows and shrinks with demand, between a minimum and a maximum I set. [COR-301]
+- 🟢 My idle app can scale to zero. The first request wakes it and gets a response. [VZERO-001], [VZERO-002]
+- 🟡 My app is ready within 1 second of the deploy when a machine has room and already holds the image. *On 1.2.0, 95% of pods were ready within 3.6 s.* [VPERF-001], [PERF-011]
+- 🟡 I point my domain at the cluster once. NCA gets and renews my Let's Encrypt certificate. *Seen once, in an AWS pilot. A renewal has never been observed, nor a domain served by several ingress machines.*
+- 🟢 I can bring my own certificate. I add it once, every matching domain uses it, and I renew it the same way. [VCERT-001], [VCERT-002], [VCERT-003]
+- 🟢 I can use private images and secrets without writing a password in my code. [VIMG-001], [COR-215]
+- 🟢 I can run a job on a schedule or by hand, and see every run. [VRUN-001], [VRUN-002]
+- 🟡 My app's files survive restarts and updates. An external disk follows the app to another machine. *Local disks are proven. External disks only partly.* [REC-020], [VVOL-001]
+- 🟢 If I lose the cluster, a backup brings back my apps and secrets. It doesn't hold my apps' files. [REC-027], [REC-028]
+- ⚪ NCA updates itself. It checks every day, and my apps and deploys never stop. I can also start an update by hand.
+
+## Platform builder
+
+I use NCA to host apps for many customers.
+
+- 🟢 I decide which apps can reach each other, even when they share a machine. [VNET-001 of 1.2.0][VNET-001]
+- 🟢 I can cap CPU, memory and pod count per customer across all their apps. [VQUO-001]
+- 🟢 I can bill each customer from signed usage reports. A report sent twice has the same ID, so I never charge twice. [VUSE-001], [VUSE-002]
+- 🟡 I set a minimum and a maximum number of machines. The cluster asks for more when apps don't fit and gives idle ones back. My own job or webhook starts and stops them. *Tried only against a simulated AWS.* [VMS-001], [VMS-002], [VRUN-004]
+
+[COR-007]: ../testing/1.2.2-backlog/evidence/COR-007.md
+[COR-010]: ../testing/daemon/evidence/correctness/COR-010.md
+[PYV-005]: ../testing/1.2.0/sdk/python/evidence/correctness/PYV-005.md
+[VNET-003]: ../testing/1.2.0/daemon/evidence/networking/VNET-003.md
+[FT-022]: ../testing/1.2.2-backlog/evidence/FT-022.md
+[FT-028]: ../testing/1.2.2-backlog/evidence/FT-028.md
+[COR-301]: ../testing/daemon/evidence/correctness/COR-301.md
+[VZERO-001]: ../testing/1.2.2/daemon/evidence/sleep_and_wake/VZERO-001.md
+[VZERO-002]: ../testing/1.2.2/daemon/evidence/sleep_and_wake/VZERO-002.md
+[VPERF-001]: ../testing/1.2.0/daemon/evidence/performance/assets/VPERF-001/final/README.md
+[PERF-011]: ../testing/daemon/evidence/performance/PERF-011.md
+[VCERT-001]: ../testing/1.2.1/daemon/evidence/certificates/VCERT-001.md
+[VCERT-002]: ../testing/1.2.1/daemon/evidence/certificates/VCERT-002.md
+[VCERT-003]: ../testing/1.2.1/daemon/evidence/certificates/VCERT-003.md
+[VIMG-001]: ../testing/1.2.2/daemon/evidence/private_images/VIMG-001.md
+[COR-215]: ../testing/daemon/evidence/correctness/COR-215.md
+[VRUN-001]: ../testing/1.2.0/daemon/evidence/jobs/VRUN-001.md
+[VRUN-002]: ../testing/1.2.0/daemon/evidence/jobs/VRUN-002.md
+[REC-020]: ../testing/1.2.2-backlog/evidence/REC-020.md
+[VVOL-001]: ../testing/1.2.0/daemon/evidence/storage/VVOL-001.md
+[REC-027]: ../testing/1.2.2-backlog/evidence/REC-027.md
+[REC-028]: ../testing/1.2.2-backlog/evidence/REC-028.md
+[VNET-001]: ../testing/1.2.0/daemon/evidence/networking/VNET-001.md
+[VQUO-001]: ../testing/1.2.3/daemon/evidence/quota/VQUO-001.md
+[VUSE-001]: ../testing/1.2.3/daemon/evidence/usage_webhook/VUSE-001.md
+[VUSE-002]: ../testing/1.2.3/daemon/evidence/usage_webhook/VUSE-002.md
+[VMS-001]: ../testing/1.2.2/daemon/evidence/machine_scale/VMS-001.md
+[VMS-002]: ../testing/1.2.2/daemon/evidence/machine_scale/VMS-002.md
+[VRUN-004]: ../testing/1.2.0/daemon/evidence/jobs/VRUN-004.md

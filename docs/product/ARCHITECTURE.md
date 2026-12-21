@@ -1,0 +1,56 @@
+# Architecture
+
+One program, `nca`, runs on every machine. There is no separate control plane to host.
+
+```text
+ me: Python or CLI                         my users
+        │ HTTPS :7400                         │ HTTP/HTTPS :80 :443
+        ▼                                     ▼
+ ┌─ controllers ───────────┐         ┌─ ingress machines ─┐
+ │ keep the cluster state  │         │ Caddy              │
+ │ one of them leads       │         └─────────┬──────────┘
+ └───────────┬─────────────┘                   │
+             │ each machine asks for its part  │ encrypted private network
+             ▼                                 ▼
+ ┌─ every machine ───────────────────────────────────────┐
+ │ nca ──► Docker ──► pods                               │
+ └───────────────────────────────────────────────────────┘
+```
+
+One machine can play all three roles. That is how a cluster starts.
+
+## What happens when I deploy
+
+1. Any controller takes the request and passes it to the leader.
+2. A majority of controllers stores it. From here it can't be lost, and I get my answer.
+3. The leader picks a machine for each pod.
+4. That machine sees the new pod, pulls the image and starts it.
+5. Once the pod is ready, ingress sends it traffic. Only then does an old pod stop. If the app has a disk, the old pod stops first.
+
+## Who decides what
+
+| Question | Who answers |
+| --- | --- |
+| Is this change accepted? | A majority of controllers |
+| Where does a pod run, and how many are there? | The leader |
+| Is a pod healthy? Should it restart? | The machine it runs on |
+| Is another machine needed? | The leader asks. My job or webhook starts it |
+| What does it cost? | Not NCA. It reports usage and I set the prices |
+
+## What breaks, and what keeps working
+
+| I lose | Still works | Stops |
+| --- | --- | --- |
+| A worker | Apps with pods elsewhere | Its own pods, for about a minute. Pods with a local disk wait for the machine |
+| The leader, out of three controllers | Every app | New changes, for about 3 to 4 s |
+| Most controllers | Every app that is running | All changes, new pods on other machines and scaling |
+| An ingress machine | Domains that also point at another one | Domains that only point at it |
+| My usage receiver | Everything | Nothing. Reports wait and are sent again |
+
+## Rules that never bend
+
+- Deploying never removes an app. One I take out of my code keeps running until I remove it.
+- A pod with a disk never runs in two places at once. NCA would rather wait.
+- NCA never writes a secret to a log, an event or an export.
+
+Details for agents are in the [API](../api/v3.md), the [plans](../../plans/) and the [testing records](../testing/).
