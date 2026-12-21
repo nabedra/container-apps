@@ -266,6 +266,17 @@ def join_node(S, k, role, ingress, peer_node, jitter=0.0):
     check(scope, "E8 test pod ready on the new machine within 60 s after the join returned, container up there",
           ready is not None and last.get("machine_id") == new["id"] and len(rows) == 1 and rows[0]["status"].startswith("Up"),
           f"placed {placed and round(placed, 2)} s ready {ready and round(ready, 2)} s after return, load {R.load()}; containers {rec['pod']['container']}")
+    # not judged (added after the live run of 3 machines showed last_seen null for a worker at the first read):
+    # when does last_seen first read non-null, in seconds after the join returned
+    seen = None
+    while time.time() - t_ret < 30:
+        cur = by_addr(machines(api), me["address"])
+        if cur and cur.get("last_seen"):
+            seen = round(time.time() - t_ret, 2)
+            break
+        time.sleep(0.5)
+    rec["last_seen_first_non_null_s_after_return"] = seen
+    rec["last_seen_null_at_first_read"] = new.get("last_seen") is None
     after = by_addr(machines(api), me["address"])
     st_after = R.nca(m, "status")[1]
     rec["after"] = {"state": after and after["state"], "raft_role": after and after.get("raft_role"),
