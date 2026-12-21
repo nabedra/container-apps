@@ -207,15 +207,15 @@ pub async fn stream(
 /// (the view can trail the placement the caller read) before it ends.
 const UNLISTED_WAIT: Duration = Duration::from_secs(30);
 
-/// Waits for [`open`] to find the attempt's lines: on each container start of a job attempt
-/// (`MachineContext::job_started`) and each new view. `None` once the view no longer lists
+/// Waits for [`open`] to find the attempt's lines: on each container start here
+/// (`MachineContext::started`) and each new view. `None` once the view no longer lists
 /// the attempt here and it left neither a container nor a stored log.
 async fn wait(
     ctx: &MachineContext,
     instance: &InstanceId,
     query: &LogQuery,
 ) -> Result<Option<LogLines>> {
-    let mut started = ctx.job_started.subscribe();
+    let mut started = ctx.started.subscribe();
     let mut views = ctx.view.subscribe();
     let unlisted = tokio::time::sleep(UNLISTED_WAIT);
     tokio::pin!(unlisted);

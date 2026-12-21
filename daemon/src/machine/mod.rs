@@ -63,9 +63,10 @@ pub struct MachineContext {
     /// Amazon ECR tokens: instance-role logins this machine signs, and (on a voter) logins
     /// signed with keys from secrets for the machines it serves.
     pub ecr: Arc<crate::ecr::EcrTokens>,
-    /// Bumped after this machine started a job attempt's container: a log follow waiting for
-    /// it looks again (`joblogs::stream`).
-    pub job_started: Arc<tokio::sync::watch::Sender<u64>>,
+    /// Bumped after this machine started a container: the health checks of a pod begin at once
+    /// (`health::run`), and a log follow waiting for a job attempt looks again
+    /// (`joblogs::stream`).
+    pub started: Arc<tokio::sync::watch::Sender<u64>>,
     /// (1.2.2) Keeps a start and the removal of its image apart (`images`).
     pub images: images::ImageLocks,
 }

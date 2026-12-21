@@ -127,10 +127,16 @@ fn row_key(r: &InstanceReport) -> String {
     format!("{}#{}#{}", r.instance, r.generation, r.allocated_at)
 }
 
+/// A `pending_report` row: key, generation and body.
+type ReportRow = (String, u64, String);
+
 #[derive(Default)]
 struct Pending {
     /// Not yet acknowledged by a voter.
     queue: BTreeMap<Key, InstanceReport>,
+    /// The rows of `pending_report` as last written by [`StatusSender::persist`]; `None`
+    /// before the first write and after a failed one.
+    stored: Option<Vec<ReportRow>>,
     /// The last status reported per allocation, resent on the resync.
     latest: BTreeMap<Key, InstanceReport>,
     starts: BTreeMap<PodStartReceipt, Option<Millis>>,
@@ -482,9 +488,19 @@ impl StatusSender {
         }
     }
 
-    fn persist(&self, local: &crate::local::LocalHandle) {
-        let rows: Vec<(String, u64, String)> = match self.inner.lock() {
-            Ok(p) => p
+    /// Writes the queue to `local.db` and, in the same transaction, adds `starts` to the
+    /// receipts it keeps or, once `acknowledged`, removes them. Each transaction waits for
+    /// the disk, so one that would change nothing is skipped.
+    fn persist(
+        &self,
+        local: &crate::local::LocalHandle,
+        starts: &[TimedStart],
+        acknowledged: bool,
+    ) -> Result<()> {
+        let poisoned = || Error::internal("local state lock poisoned");
+        let (rows, unchanged) = {
+            let p = self.inner.lock().map_err(|_| poisoned())?;
+            let rows: Vec<ReportRow> = p
                 .queue
                 .values()
                 .filter_map(|r| {
@@ -492,70 +508,33 @@ impl StatusSender {
                         .ok()
                         .map(|b| (row_key(r), r.generation, b))
                 })
-                .collect(),
-            Err(_) => return,
+                .collect();
+            let unchanged = p.stored.as_ref() == Some(&rows);
+            (rows, unchanged)
         };
-        let Ok(mut conn) = local.conn.lock() else {
-            return;
-        };
-        let res = (|| -> rusqlite::Result<()> {
-            let tx = conn.transaction()?;
-            tx.execute("DELETE FROM pending_report", [])?;
-            for (i, g, b) in &rows {
-                tx.execute(
-                    "INSERT INTO pending_report (instance, generation, body) VALUES (?1, ?2, ?3)",
-                    rusqlite::params![i, *g as i64, b],
-                )?;
-            }
-            tx.commit()
-        })();
-        if let Err(e) = res {
-            tracing::warn!("persisting status reports failed: {e}");
-        }
-    }
-
-    fn persist_starts(
-        &self,
-        local: &crate::local::LocalHandle,
-        starts: &[TimedStart],
-        acknowledged: bool,
-    ) -> Result<()> {
-        if starts.is_empty() {
+        if unchanged && starts.is_empty() {
             return Ok(());
         }
-        let mut conn = local
-            .conn
-            .lock()
-            .map_err(|_| Error::internal("local state lock poisoned"))?;
-        let tx = conn.transaction()?;
-        let sql = if acknowledged {
-            "DELETE FROM pending_pod_start WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3"
-        } else {
-            "INSERT OR IGNORE INTO pending_pod_start (instance, generation, allocated_at, started_at) VALUES (?1, ?2, ?3, ?4)"
-        };
-        {
-            let mut statement = tx.prepare_cached(sql)?;
-            for TimedStart {
-                allocation: start,
-                started_at,
-            } in starts
-            {
-                let generation = i64::try_from(start.generation)
-                    .map_err(|_| Error::invalid("invalid receipt generation"))?;
-                let allocated = i64::try_from(start.allocated_at)
-                    .map_err(|_| Error::invalid("invalid receipt allocation index"))?;
-                let instance = start.instance.to_string();
-                if acknowledged {
-                    statement.execute(rusqlite::params![instance, generation, allocated])?;
-                } else {
-                    statement.execute(rusqlite::params![
-                        instance, generation, allocated, started_at
-                    ])?;
+        let written = (|| -> Result<()> {
+            let mut conn = local.conn.lock().map_err(|_| poisoned())?;
+            let tx = conn.transaction()?;
+            if !unchanged {
+                tx.execute("DELETE FROM pending_report", [])?;
+                for (i, g, b) in &rows {
+                    tx.execute(
+                        "INSERT INTO pending_report (instance, generation, body) VALUES (?1, ?2, ?3)",
+                        rusqlite::params![i, *g as i64, b],
+                    )?;
                 }
             }
+            write_starts(&tx, starts, acknowledged)?;
+            tx.commit()?;
+            Ok(())
+        })();
+        if let Ok(mut p) = self.inner.lock() {
+            p.stored = written.is_ok().then_some(rows);
         }
-        tx.commit()?;
-        Ok(())
+        written
     }
 
     fn persist_routes(
@@ -588,6 +567,41 @@ impl StatusSender {
         tx.commit()?;
         Ok(())
     }
+}
+
+fn write_starts(
+    tx: &rusqlite::Transaction<'_>,
+    starts: &[TimedStart],
+    acknowledged: bool,
+) -> Result<()> {
+    if starts.is_empty() {
+        return Ok(());
+    }
+    let sql = if acknowledged {
+        "DELETE FROM pending_pod_start WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3"
+    } else {
+        "INSERT OR IGNORE INTO pending_pod_start (instance, generation, allocated_at, started_at) VALUES (?1, ?2, ?3, ?4)"
+    };
+    let mut statement = tx.prepare_cached(sql)?;
+    for TimedStart {
+        allocation: start,
+        started_at,
+    } in starts
+    {
+        let generation = i64::try_from(start.generation)
+            .map_err(|_| Error::invalid("invalid receipt generation"))?;
+        let allocated = i64::try_from(start.allocated_at)
+            .map_err(|_| Error::invalid("invalid receipt allocation index"))?;
+        let instance = start.instance.to_string();
+        if acknowledged {
+            statement.execute(rusqlite::params![instance, generation, allocated])?;
+        } else {
+            statement.execute(rusqlite::params![
+                instance, generation, allocated, started_at
+            ])?;
+        }
+    }
+    Ok(())
 }
 
 /// `resync_interval` +-10 %.
@@ -681,7 +695,6 @@ async fn send_reports(
             resync.notify_one();
         }
 
-        sender.persist(&ctx.local);
         let view = ctx.view.current();
         let active = view.as_deref().is_some_and(observes_starts);
         let (batch, starts, restarts, routes, volumes, deleted_disks, resync, view_loaded) =
@@ -759,6 +772,13 @@ async fn send_reports(
                 }
                 Err(_) => return,
             };
+        // Reports and start receipts are kept in `local.db` so that a restart sends them again.
+        // One that cannot be stored (a full disk) is sent from memory all the same: no step
+        // waits for it to be stored, holding it would hold every report of this machine, and
+        // after a restart a start is recovered from its container (`recover_starts`).
+        if let Err(e) = sender.persist(&ctx.local, &starts, false) {
+            tracing::warn!("persisting status reports and pod-start receipts failed: {e}");
+        }
         let facts = pending_facts(ctx);
         if batch.is_empty()
             && starts.is_empty()
@@ -771,14 +791,7 @@ async fn send_reports(
         {
             continue;
         }
-        // Start and route receipts are kept in `local.db` so that a restart sends them again.
-        // One that cannot be stored (a full disk) is sent from memory all the same: no step
-        // waits for it to be stored, holding it would hold every report of this machine, and
-        // after a restart a start is recovered from its container (`recover_starts`) and a
-        // route from the next proxy load.
-        if let Err(e) = sender.persist_starts(&ctx.local, &starts, false) {
-            tracing::warn!("persisting pod-start receipts failed: {e}");
-        }
+        // Route receipts likewise: after a restart the next proxy load reports the route.
         if let Err(e) = sender.persist_routes(&ctx.local, &routes, false) {
             tracing::warn!("persisting route receipts failed: {e}");
         }
@@ -850,10 +863,6 @@ async fn send_reports(
                             .is_ok()
                     })
                     .collect();
-                let start_ack = sender.persist_starts(&ctx.local, &acknowledged, true);
-                if let Err(e) = &start_ack {
-                    tracing::warn!("acknowledging pod-start receipts failed: {e}");
-                }
                 let acknowledged_restarts: Vec<_> = ack
                     .restarts
                     .into_iter()
@@ -886,11 +895,6 @@ async fn send_reports(
                 if let Ok(mut p) = sender.inner.lock() {
                     if let Some(index) = view_loaded {
                         p.gate_sent = p.gate_sent.max(index);
-                    }
-                    if start_ack.is_ok() {
-                        for receipt in acknowledged {
-                            p.starts.remove(&receipt.allocation);
-                        }
                     }
                     if restart_ack.is_ok() {
                         for receipt in acknowledged_restarts {
@@ -934,7 +938,20 @@ async fn send_reports(
                         p.resync = false;
                     }
                 }
-                sender.persist(&ctx.local);
+                match sender.persist(&ctx.local, &acknowledged, true) {
+                    Ok(()) => {
+                        if let Ok(mut p) = sender.inner.lock() {
+                            for receipt in acknowledged {
+                                p.starts.remove(&receipt.allocation);
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        tracing::warn!(
+                            "acknowledging status reports and pod-start receipts failed: {e}"
+                        );
+                    }
+                }
             }
             Ok(Err(e)) => {
                 next_voter += 1;
@@ -1148,9 +1165,14 @@ fn job_attempt_state(status: InstanceStatus) -> Option<JobRunState> {
 /// (instance, generation, machine, `allocated_at`) is not the current row, and repeats.
 /// The caller (the peer API) has checked that `report.machine` is the machine on the
 /// client certificate.
-pub async fn ingest(
+///
+/// `starts` (only when [`shares_entry`]) go into the same log entry just before the
+/// statuses, so that a new pod's start and status take one commit instead of two. They need
+/// the leader, as in [`ingest_starts`]: any failure fails the whole report.
+pub(crate) async fn ingest(
     raft: &crate::raft::RaftHandle,
     metrics: &std::sync::Mutex<crate::scaling::Metrics>,
+    starts: &[TimedStart],
     report: impl Into<MachineReport>,
 ) -> Result<StatusAck> {
     let MachineReport {
@@ -1313,6 +1335,21 @@ pub async fn ingest(
         };
         pending.push((pair, command));
     }
+    if !starts.is_empty() {
+        starts_accepted(raft, starts)?;
+        let (pairs, statuses): (Vec<_>, Vec<_>) = std::mem::take(&mut pending).into_iter().unzip();
+        let commands = starts
+            .iter()
+            .map(|start| record_start(report.machine, start))
+            .chain(statuses)
+            .collect();
+        let results = propose_receipts(raft, commands).await?;
+        // A status is final whether applied or rejected (stale or repeated), as below.
+        for result in results.into_iter().take(starts.len()) {
+            receipt_done(result)?;
+        }
+        settled.extend(pairs);
+    }
     // One log entry per `MAX_BATCH` reports (each command still checked on its own by
     // `apply`, in report order), proposed one after the other: a report of hundreds of
     // instances is a few entries, not hundreds of transactions on every voter.
@@ -1369,21 +1406,40 @@ pub(crate) async fn ingest_starts(
     machine: MachineId,
     starts: &[TimedStart],
 ) -> Result<Vec<TimedStart>> {
-    if starts.len() > BATCH {
-        return Err(Error::invalid("too many worker receipts in one report"));
-    }
     if starts.is_empty() {
         return Ok(Vec::new());
+    }
+    starts_accepted(raft, starts)?;
+    submit_receipts(raft, starts, |start| record_start(machine, start)).await
+}
+
+/// Whether the request's start receipts can go in one log entry with its statuses
+/// ([`ingest`]): it carries nothing that is recorded between the two, and all of it fits (a
+/// status is at most two commands).
+pub(crate) fn shares_entry(request: &WorkerStatus) -> bool {
+    request.restarts.is_empty()
+        && request.routes.is_empty()
+        && request.volumes.is_empty()
+        && request.deleted_disks.is_empty()
+        && request.starts.len() + 2 * request.report.instances.len() <= MAX_BATCH
+}
+
+fn starts_accepted(raft: &crate::raft::RaftHandle, starts: &[TimedStart]) -> Result<()> {
+    if starts.len() > BATCH {
+        return Err(Error::invalid("too many worker receipts in one report"));
     }
     if !raft.worker_receipts_active() {
         return Err(Error::unavailable("worker receipts are inactive here"));
     }
-    submit_receipts(raft, starts, |start| Command::RecordPodStart {
+    Ok(())
+}
+
+fn record_start(machine: MachineId, start: &TimedStart) -> Command {
+    Command::RecordPodStart {
         machine,
         start: start.allocation.clone(),
         started_at: start.started_at,
-    })
-    .await
+    }
 }
 
 pub(crate) async fn ingest_restarts(
@@ -1474,31 +1530,46 @@ async fn submit_receipts<T: Clone>(
     receipts: &[T],
     command: impl Fn(&T) -> Command,
 ) -> Result<Vec<T>> {
+    let mut accepted = Vec::new();
+    for batch in receipts.chunks(MAX_BATCH) {
+        let results = propose_receipts(raft, batch.iter().map(&command).collect()).await?;
+        for (receipt, result) in batch.iter().zip(results) {
+            receipt_done(result)?;
+            accepted.push(receipt.clone());
+        }
+    }
+    Ok(accepted)
+}
+
+/// One log entry of worker receipts, proposed only by this node as the leader: the result of
+/// each command.
+async fn propose_receipts(
+    raft: &crate::raft::RaftHandle,
+    commands: Vec<Command>,
+) -> Result<Vec<Response>> {
     let leader = raft
         .leader()
         .filter(|info| info.is_self)
         .ok_or_else(|| Error::unavailable("worker receipts require the leader"))?;
-    let mut accepted = Vec::new();
-    for batch in receipts.chunks(MAX_BATCH) {
-        let commands = batch.iter().map(&command).collect();
-        let entry = Entry {
-            at: now_ms(),
-            idempotency: None,
-            command: Command::Batch { commands },
-        };
-        let result = raft.propose_as_leader(leader.term, entry).await??;
-        let Outcome::Batch { results } = result else {
-            return Err(Error::internal("unexpected worker receipt outcome"));
-        };
-        if results.len() != batch.len() {
-            return Err(Error::internal("incomplete worker receipt outcome"));
-        }
-        for (receipt, result) in batch.iter().zip(results) {
-            match result? {
-                Outcome::Done | Outcome::Ignored => accepted.push(receipt.clone()),
-                _ => return Err(Error::internal("unexpected worker receipt result")),
-            }
-        }
+    let sent = commands.len();
+    let entry = Entry {
+        at: now_ms(),
+        idempotency: None,
+        command: Command::Batch { commands },
+    };
+    let result = raft.propose_as_leader(leader.term, entry).await??;
+    let Outcome::Batch { results } = result else {
+        return Err(Error::internal("unexpected worker receipt outcome"));
+    };
+    if results.len() != sent {
+        return Err(Error::internal("incomplete worker receipt outcome"));
     }
-    Ok(accepted)
+    Ok(results)
+}
+
+fn receipt_done(result: Response) -> Result<()> {
+    match result? {
+        Outcome::Done | Outcome::Ignored => Ok(()),
+        _ => Err(Error::internal("unexpected worker receipt result")),
+    }
 }

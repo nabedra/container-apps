@@ -1141,9 +1141,6 @@ async fn create_and_start(
     ctx.net
         .guard_pods(&[(id.clone(), alloc.record.ip)], true)
         .await;
-    if super::joblogs::is_job(&key.instance) {
-        ctx.job_started.send_modify(|n| *n = n.wrapping_add(1));
-    }
     if receipt_enabled {
         let observed_at = now_ms();
         let started_at = ctx
@@ -1156,6 +1153,8 @@ async fn create_and_start(
             .unwrap_or(observed_at);
         queue_start(ctx, key, started_at);
     }
+    // After the start receipt is queued: a pod's `Ready` never reaches a voter before it.
+    ctx.started.send_modify(|n| *n = n.wrapping_add(1));
     Ok(Some(id))
 }
 
