@@ -590,7 +590,7 @@ pub(crate) fn state_format_refusal(what: &str, found: i64, remedy: &str) -> Stri
     )
 }
 
-/// Refuses a database of another format, then marks this one as format 3.
+/// Refuses a database of another format, then marks this one as format 4.
 fn mark_state_format(conn: &rusqlite::Connection) -> Result<()> {
     if let Some(found) = foreign_state_format(conn, "main")? {
         return Err(Error::invalid(state_format_refusal(

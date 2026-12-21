@@ -4,8 +4,8 @@
 //!
 //! One `axum` router per listener:
 //! - [`admin_routes`]: `/v3/...` (1.1.0, [`v2`]) on TLS 7400 (bearer) and on
-//!   `/run/nca/nca.sock` (local root, `Principal::Local`); `/v1/...` is the 1.0.0 API with
-//!   the `legacy-v1` feature and `410 incompatible_api` without it.
+//!   `/run/nca/nca.sock` (local root, `Principal::Local`); `/v1/...` answers
+//!   `410 incompatible_api`.
 //! - `peer::routes`: `/peer/v1/...` on TLS 7400 with a cluster client certificate:
 //!   `view` (D's `machine::view::build_delta`), `status` (D's `machine::status::ingest`),
 //!   `raft` and `propose` (A's `RaftHandle::handle_rpc` / `handle_forward`), and the
@@ -64,9 +64,8 @@ pub struct ForwardRequest {
     pub idempotency: Option<IdempotencyKey>,
 }
 
-/// The admin routes: `/v3/...`, plus `/v1/...` (the 1.0.0 API with `legacy-v1`, else a
-/// `410 incompatible_api` for every `/v1` path). Also nested under `/peer/v1/admin` for
-/// relays.
+/// The admin routes: `/v3/...`, plus `/v1/...` (a `410 incompatible_api` for every `/v1`
+/// path). Also nested under `/peer/v1/admin` for relays.
 pub fn admin_routes(ctx: ApiContext) -> axum::Router {
     v2::router(ctx.clone()).merge(v2::v1_removed())
 }

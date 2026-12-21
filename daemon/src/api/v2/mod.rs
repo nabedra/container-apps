@@ -1,7 +1,7 @@
 //! Owner: P0 (foundation). Admin API v2 (`docs/api/v2.md`): the router with every route of
 //! §11 mapped to a handler in its package's file, the scope gate per route (§4), the
-//! `X-NCA-API-Version` / `X-NCA-Cluster-Id` handshake (§2), and the `/v1` answer of a build
-//! without `legacy-v1`. Request ids and the error envelope (§5) are `http::request_id`.
+//! `X-NCA-API-Version` / `X-NCA-Cluster-Id` handshake (§2), and the `/v1` answer. Request
+//! ids and the error envelope (§5) are `http::request_id`.
 //!
 //! Packages add handlers only inside their own file; a route whose package has not landed
 //! answers `unavailable` naming the feature (RULES: never silently ignored).
@@ -207,8 +207,7 @@ pub fn router(ctx: ApiContext) -> Router {
         .with_state(ctx)
 }
 
-/// `/v1` and everything under it in a build without `legacy-v1`: `410 incompatible_api`,
-/// before authentication (v2.md §2).
+/// `/v1` and everything under it: `410 incompatible_api`, before authentication (v2.md §2).
 pub fn v1_removed() -> Router {
     Router::new()
         .route("/v1", any(v1_gone))
