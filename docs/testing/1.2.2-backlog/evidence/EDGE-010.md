@@ -75,3 +75,11 @@ Raw data in `assets/EDGE-010/first-attempt/`. 57 defective documents, each refus
     python3 docs/testing/1.2.2-backlog/helpers/EDGE-010/summary.py assets/EDGE-010/rerun/run assets/EDGE-010/rerun/run   # table.tsv, summary.txt (same for control)
 
 Assets: `assets/EDGE-010/rerun/{run,control,idle-meta}`, `assets/EDGE-010/first-attempt/`.
+
+## Verdict
+
+PASS on the second attempt. The first attempt, on `nca-dc345086`, held for 56 of 57 defective documents: `reserved_cpu: 1e999` was answered "invalid JSON: number out of range" with no path, raw and through the CLI. #472 names the field.
+
+On `nca-f9505e7c`, on a live cluster of three controllers and a worker in place of the simulated one: 57 defective documents of ten classes (unknown field, wrong type, bad name, duplicate, missing reference, non-finite or negative number, and the others the record lists) and a valid twin of each. Through the raw API and through `nca deploy -f`, 57 of 57 each: refused `invalid`, with the exact path `resources[n].<field>`, the CLI's message and path equal to the raw ones, the document with `1e999` among them. Around each of the 171 refusals (the SDK transport as a third way) the revision, the apps, jobs and webhooks, the event count, every stored table and every key of `state_meta` on the three controllers were the same, and no container was started. Each of the 57 twins was accepted with one revision. The control that ignores unknown fields accepts 9 of 11 unknown-field documents and fails at the first.
+
+Named: through the SDK's transport, a way the record does not name, the document with a non-finite number is refused locally as "the request body is not valid JSON" with no path and no request sent (`sdk/python/src/nabedra_container_apps/_transport.py:1181`); the other 56 name the path. The difference in `state_meta` of the first attempt did not come again: in a 10 minute idle dump only `event_seq` moved.
