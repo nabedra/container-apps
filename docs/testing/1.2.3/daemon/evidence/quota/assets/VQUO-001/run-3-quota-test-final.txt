@@ -1,0 +1,49 @@
+start 2026-12-20 17:01:27 UTC
+dbdc20dcfc947fc086a40b747923905448104f2b
+running 1 test
+OBS  PUT /v3/quotas/account/a answered {"cpu_milli":4000,"explicit":true,"held":{"disk":0,"max_cpu":0.0,"max_memory":0,"pods":0,"reserved_cpu":0.0,"reserved_memory":0},"key":"account","memory_bytes":8589934592,"pods":10,"value":"a"}
+OK   quotas.set answers the limits it was given and explicit true
+OK   step 1: 4 pods run and 2 are pending within 60 s of the deploy
+OBS  step 1: running containers over 10 s: min 4, max 4; most ever running at once 4
+OK   step 1: exactly 4 pods run (min 4, max 4, peak ever 4)
+OBS  step 1: pending reasons ["waiting to be placed on a machine; account=a holds 4 of its quota of 4 cores and this pod needs 1", "waiting to be placed on a machine; account=a holds 4 of its quota of 4 cores and this pod needs 1"]
+OK   step 1: 2 pods are pending and each reason contains `account=a` and `quota`
+OK   step 1: the reason names the pair, what the group holds (4), the quota (4 cores) and what the pod needs (1)
+OBS  step 1: quotas.get answered {"cpu_milli":4000,"explicit":true,"held":{"disk":0,"max_cpu":4.0,"max_memory":4294967296,"pods":4,"reserved_cpu":2.0,"reserved_memory":536870912},"key":"account","memory_bytes":8589934592,"pods":10,"value":"a"}
+OK   step 1: quotas.get reports 4 pods and 4.0 cores of max_cpu held
+OBS  step 2: quota raised to cpu=6; placed after 944.157184ms (limit 30 s): true
+OK   step 2: after cpu=6 the 2 pending pods are placed within 30 s
+OBS  step 3: before the rollout quotas.get answered {"cpu_milli":6000,"explicit":true,"held":{"disk":0,"max_cpu":6.0,"max_memory":6442450944,"pods":6,"reserved_cpu":3.0,"reserved_memory":805306368},"key":"account","memory_bytes":8589934592,"pods":10,"value":"a"}
+OK   step 3: the app holds its whole quota (6 pods, 6.0 cores) before the rollout
+OBS  step 3: containers created for alpha: 6 before the deploy, 6 10 s after; violations []; the pending pod's reason Some("waiting to be placed on a machine; account=a holds 6 of its quota of 6 cores and this pod needs 1"); status Some(String("pod alpha:0:pending: waiting to be placed on a machine; account=a holds 6 of its quota of 6 cores and this pod needs 1"))
+OK   step 3: while the app holds its whole quota the changed environment variable places no new pod
+OK   step 3: the pending pod's reason names the quota (`account=a` and `quota`)
+OBS  step 3: rollout at 5.102232046s: running 7 (V=2: 1), status "rolling_out" desired 6 ready 7 pending 0
+OBS  step 3: rollout at 10.173252457s: running 7 (V=2: 1), status "rolling_out" desired 6 ready 7 pending 0
+OBS  step 3: rollout at 15.261116022s: running 7 (V=2: 2), status "rolling_out" desired 6 ready 7 pending 0
+OBS  step 3: rollout at 20.334633629s: running 7 (V=2: 2), status "rolling_out" desired 6 ready 7 pending 0
+OBS  step 3: rollout at 25.437223594s: running 7 (V=2: 3), status "rolling_out" desired 6 ready 7 pending 0
+OBS  step 3: rollout at 30.520121039s: running 7 (V=2: 3), status "rolling_out" desired 6 ready 7 pending 0
+test quota_bounds_what_a_group_holds has been running for over 60 seconds
+OBS  step 3: rollout at 35.530127746s: running 7 (V=2: 4), status "rolling_out" desired 6 ready 7 pending 0
+OBS  step 3: rollout at 40.615210317s: running 7 (V=2: 4), status "rolling_out" desired 6 ready 7 pending 0
+OBS  step 3: rollout at 45.649071912s: running 7 (V=2: 5), status "rolling_out" desired 6 ready 7 pending 0
+OBS  step 3: rollout at 50.743295529s: running 7 (V=2: 5), status "rolling_out" desired 6 ready 7 pending 0
+OBS  step 3: rollout at 55.832088478s: running 7 (V=2: 6), status "rolling_out" desired 6 ready 7 pending 0
+OBS  step 3: rollout at 60.916649418s: running 7 (V=2: 6), status "rolling_out" desired 6 ready 7 pending 0
+OBS  step 3: quota raised to cpu=7; rollout complete after 63.627312972s: Some(Object {"app_id": String("alpha"), "desired_pods": Number(6), "expires_at": Null, "generation": Number(2), "max_runtime": Null, "message": Null, "pending_pods": Number(0), "ready_pods": Number(6), "reason": Null, "revision": Number(2), "running_pods": Number(6), "started_at": Number(1797786182700), "state": String("ready"), "stopped": Bool(false)}); most pods ever running at once 7
+OK   step 3: after cpu=7 the rollout completes (6 pods with V=2, none pending)
+OBS  step 4: quota lowered to cpu=2; 60 samples over 60 s, changes []; quotas.get {"cpu_milli":2000,"explicit":true,"held":{"disk":0,"max_cpu":6.0,"max_memory":6442450944,"pods":6,"reserved_cpu":3.0,"reserved_memory":805306368},"key":"account","memory_bytes":8589934592,"pods":10,"value":"a"}
+OK   step 4: the 6 pods keep running for 60 s with the same pod ids and containers
+OK   step 4: quotas.get shows cpu_milli 2000 and the 6 pods held above it
+OBS  step 4: scale 7 at cpu=2: changes []; containers created 12 -> 12; the 7th pod's reason Some("waiting to be placed on a machine; account=a holds 6 of its quota of 2 cores and this pod needs 1"); status desired 7 ready 6 pending 1
+OK   step 4: a scale to 7 places nothing (still the 6 pods, no container created, 7 wanted)
+OBS  step 5: run triggered at cpu=2 with 6 pods held: {"attempt":1,"attempts":[{"attempt":1,"created_at":1797786343905,"exit_code":null,"finished_at":null,"machine_id":null,"message":null,"pending_ms":null,"pod_id":null,"started_at":null,"state":"pending"}],"created_at":1797786343905,"event_id":null,"exit_code":null,"finished_at":null,"id":"r-b265b68e8d93ac4b","image":"docker.io/fixtures/quota-job@sha256:d34df28f4b7a8c98c4b8c3b2f601edff6abdc0fc04ca2918aabdf8a0c791c6bb","job_id":"quota-job","job_incarnation":5,"message":null,"reason":null,"revision":5,"scheduled_at":null,"started_at":null,"state":"pending","trigger":"manual","usage":null}
+OBS  step 5: over 10 s the run's states {"pending"}, containers created for the job []; quotas.get {"cpu_milli":2000,"explicit":true,"held":{"disk":0,"max_cpu":6.0,"max_memory":6442450944,"pods":6,"reserved_cpu":3.0,"reserved_memory":805306368},"key":"account","memory_bytes":8589934592,"pods":10,"value":"a"}
+OK   step 5: the job run stays pending and starts no run pod while the quota is full
+OBS  step 5: quota raised to cpu=7; the run after 378.170668ms: Some(Object {"attempt": Number(1), "attempts": Array [Object {"attempt": Number(1), "created_at": Number(1797786343905), "exit_code": Null, "finished_at": Null, "machine_id": String("0000000000000005"), "message": Null, "pending_ms": Number(10440), "pod_id": String("_crons:quota-job.r-b265b68e8d93ac4b:1"), "started_at": Number(1797786354345), "state": String("running")}], "created_at": Number(1797786343905), "event_id": Null, "exit_code": Null, "finished_at": Null, "id": String("r-b265b68e8d93ac4b"), "image": String("docker.io/fixtures/quota-job@sha256:d34df28f4b7a8c98c4b8c3b2f601edff6abdc0fc04ca2918aabdf8a0c791c6bb"), "job_id": String("quota-job"), "job_incarnation": Number(5), "message": Null, "reason": Null, "revision": Number(5), "scheduled_at": Null, "started_at": Number(1797786354345), "state": String("running"), "trigger": String("manual"), "usage": Null})
+OK   step 5: after the quota is raised the run pod starts (a container is created, the run leaves pending)
+test quota_bounds_what_a_group_holds ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 177.24s
+exit 0
+end 2026-12-20 17:05:54 UTC

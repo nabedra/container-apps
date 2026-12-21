@@ -3796,10 +3796,6 @@ const SEC_ROUTES: &[(&str, &str, SecClass)] = &{
         ("PUT", "/v2/webhooks/gate-x", Admin),
         ("POST", "/v2/webhooks/gate-x:test", Admin),
         ("GET", "/v2/webhooks/gate-x/deliveries", Read),
-        ("GET", "/v2/usage", Read),
-        ("POST", "/v2/usage:costs", Read),
-        ("GET", "/v2/prices", Read),
-        ("PUT", "/v2/prices", Admin),
         ("GET", "/v2/local/status", Local),
         ("POST", "/v2/local/init", Local),
         ("POST", "/v2/local/join", Local),
@@ -3820,7 +3816,6 @@ const SEC_ROUTES: &[(&str, &str, SecClass)] = &{
         ("DELETE", "/v2/connections/a-%3Eb%2Ftcp", Admin),
         ("DELETE", "/v2/crons/gate-x", Admin),
         ("DELETE", "/v2/webhooks/gate-x", Admin),
-        ("DELETE", "/v2/prices", Admin),
     ]
 };
 
@@ -3970,7 +3965,7 @@ impl SecFix {
 /// 2 members: app `gate-x` (one ready pod), apps `a` and `b` with the connection `a->b/tcp`,
 /// secret `gate-x` (value `secret_value`), registry `gate.example.com`, webhook `gate-x` (to
 /// `webhook_url`, signed with the secret), cron `gate-x` with one run, two read tokens,
-/// a shared volume with a committed ID and a price sheet.
+/// a shared volume with a committed ID.
 async fn sec_fixtures(f: &Rt, secret_value: &str, webhook_url: &str) -> (SecFix, String) {
     let api = f.api();
     let d = f.deploy(svc("gate-x", "fixture/gatex:1", 1)).await;
@@ -4012,7 +4007,6 @@ async fn sec_fixtures(f: &Rt, secret_value: &str, webhook_url: &str) -> (SecFix,
         },
     )
     .await;
-    api.put("/v2/prices", json!({"rules": [{}]})).await.ok();
     api.put("/v2/crons/gate-x", cron_decl("gate-x")).await.ok();
     let run = api.post("/v2/crons/gate-x/runs", json!({})).await.ok();
     let run_id = run["id"].as_str().expect("run id").to_string();

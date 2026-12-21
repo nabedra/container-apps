@@ -566,8 +566,6 @@ async fn keys_secrets_never_appear_in_outputs_or_stores() {
         "/v2/webhooks",
         "/v2/runs",
         "/v2/volumes",
-        "/v2/prices",
-        "/v2/usage",
     ] {
         seen.push(admin.get(path).await);
     }
@@ -875,11 +873,6 @@ const ROUTES: &[(&str, &str, Class)] = &[
     ("DELETE", "/v2/webhooks/gate-x", Admin),
     ("POST", "/v2/webhooks/gate-x:test", Admin),
     ("GET", "/v2/webhooks/gate-x/deliveries", Read),
-    ("GET", "/v2/usage", Read),
-    ("POST", "/v2/usage:costs", Read),
-    ("GET", "/v2/prices", Read),
-    ("PUT", "/v2/prices", Admin),
-    ("DELETE", "/v2/prices", Admin),
     ("GET", "/v2/local/status", Local),
     ("POST", "/v2/local/init", Local),
     ("POST", "/v2/local/join", Local),

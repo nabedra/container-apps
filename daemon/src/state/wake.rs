@@ -110,6 +110,12 @@ fn decide(ctx: &Ctx<'_>, app: &str) -> Result<WakeResult> {
     if pod.replicas > 0 {
         return Ok(WakeResult::Running);
     }
+    // 1.2.3: a label group of the app at its quota starts no pod (`state::quota`).
+    let first = InstanceId::new(app, deploy::MAIN_POD, 0);
+    let need = super::quota::need(pod.resources.as_ref());
+    if super::quota::blocked(ctx.c, &first, &need)?.is_some() {
+        return Ok(WakeResult::OverQuota);
+    }
     Ok(WakeResult::Started)
 }
 

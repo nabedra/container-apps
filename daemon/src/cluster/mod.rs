@@ -1875,8 +1875,7 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 /// `generation_digest`, `pinned_secret`, `pod_scale_clock`, `handler`), secrets and their
 /// versions (`secret`, `secret_version`, `secret_version_floor`,
 /// `secret_meta`; the data key comes with the backup), `cluster_config` (the cluster-wide
-/// admin SANs among it), `price_sheet`, usage (`usage_days`, `usage_run`, `usage_report`,
-/// `usage_volume`), the event log and every counter in `state_meta` (event, machine,
+/// admin SANs among it), usage (`usage_run`, `usage_report`, `usage_volume`), the event log and every counter in `state_meta` (event, machine,
 /// shortage and revision sequences never go back), cron runs and occurrences (`run`,
 /// `job_run`, `cron_run`, `cron_occurrence`), handler cursors and deliveries, webhook cursors,
 /// delivery log and dead letters (webhooks and handlers deliver at least once, so events after
@@ -1914,8 +1913,9 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 /// with new ids, for what is pending in the restored cluster), running drain episodes
 /// (failed: the machine is leaving), the open usage meters of the old machines (closed at
 /// their last settled report: nothing is invented for the time between the backup and the
-/// restore), and the resume cursor of every cron of the API (moved to now, so missed
-/// occurrences are skipped, never replayed).
+/// restore), the resume cursor of every cron of the API (moved to now, so missed
+/// occurrences are skipped, never replayed), and (1.2.3) the usage accumulator and outbox of a
+/// `UsageWebhook` (discarded; the batch id series grows by one and metering starts at now).
 fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()> {
     tx.execute_batch(
         "DELETE FROM idempotency;
@@ -1946,6 +1946,8 @@ fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Res
          ON CONFLICT(cron) DO UPDATE SET cursor = MAX(cursor, excluded.cursor)",
         [now],
     )?;
+    // (1.2.3) The backup's usage rows and outbox go; the batch id series grows by one.
+    crate::state::usage::reset_for_restore(tx, now)?;
     Ok(())
 }
 

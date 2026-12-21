@@ -80,6 +80,11 @@ pub fn normalized(spec: &wire::Webhook) -> Result<Value> {
     Ok(Value::Object(m))
 }
 
+/// (1.2.3) A `UsageWebhook` URL under the same rules as a `Webhook` URL: the normalized form.
+pub(crate) fn https_url(path: &str, u: &str) -> Result<String> {
+    url(path, u).map(|u| u.normalized)
+}
+
 /// A checked webhook URL.
 struct Url {
     /// Scheme and host lowercased.

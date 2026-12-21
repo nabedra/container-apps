@@ -1,0 +1,54 @@
+{
+ "status": "AppStatus(id='quota-app', max_runtime=None, started_at=datetime.datetime(2026, 12, 20, 22, 3, 4, 185000, tzinfo=datetime.timezone.utc), expires_at=None, reason=None, revision=5, generation=1, desired_pods=6, ready_pods=4, running_pods=4, pending_pods=2, stopped=False, state='rolling_out', message=None)",
+ "pods": [
+  {
+   "id": "quota-app:0:185",
+   "state": "ready",
+   "ready": true,
+   "machine_id": "0000000000000001",
+   "message": null
+  },
+  {
+   "id": "quota-app:1:185",
+   "state": "ready",
+   "ready": true,
+   "machine_id": "0000000000000002",
+   "message": null
+  },
+  {
+   "id": "quota-app:2:185",
+   "state": "ready",
+   "ready": true,
+   "machine_id": "0000000000000003",
+   "message": null
+  },
+  {
+   "id": "quota-app:3:185",
+   "state": "ready",
+   "ready": true,
+   "machine_id": "0000000000000001",
+   "message": null
+  },
+  {
+   "id": "quota-app:4:pending",
+   "state": "pending",
+   "ready": false,
+   "machine_id": null,
+   "message": "waiting to be placed on a machine; account=a holds 4 of its quota of 4 cores and this pod needs 1"
+  },
+  {
+   "id": "quota-app:5:pending",
+   "state": "pending",
+   "ready": false,
+   "machine_id": null,
+   "message": "waiting to be placed on a machine; account=a holds 4 of its quota of 4 cores and this pod needs 1"
+  }
+ ],
+ "held": {
+  "pods": 4,
+  "reserved_cpu": 2.0,
+  "max_cpu": 4.0,
+  "reserved_memory": 1073741824,
+  "max_memory": 2147483648
+ }
+}

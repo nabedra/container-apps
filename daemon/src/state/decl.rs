@@ -1,6 +1,6 @@
 //! Owner: shared by kind. `DeployDecl` and `RemoveDecl` for the non-app declarations
-//! (`decl` table, change-map 2.2): connections and webhooks (P5), crons (P4), the price
-//! sheet (P10). App removal goes to P2's `deploy.rs`. Each package edits only its own arm
+//! (`decl` table, change-map 2.2): connections and webhooks (P5), crons (P4), the machine
+//! scale. App removal goes to P2's `deploy.rs`. Each package edits only its own arm
 //! and its own function below.
 
 use super::apply::Ctx;
@@ -35,10 +35,11 @@ pub(crate) fn deploy_decl(
         ),
         // extend here: P5
         DeclKind::Webhook => deploy_webhook(ctx, id, declared, expected_revision),
-        // extend here: P10
-        DeclKind::Prices => deploy_prices(ctx, id, declared, expected_revision),
         DeclKind::MachineScale => {
             super::decl_machine_scale::deploy(ctx, id, declared, expected_revision)
+        }
+        DeclKind::UsageWebhook => {
+            super::decl_usage_webhook::deploy(ctx, id, declared, expected_revision)
         }
     }
 }
@@ -61,9 +62,8 @@ pub(crate) fn remove_decl(
         DeclKind::Cron => super::decl_cron::remove(ctx, id, expected_revision),
         // extend here: P5
         DeclKind::Webhook => super::decl_webhook::remove(ctx, id, expected_revision),
-        // extend here: P10
-        DeclKind::Prices => remove_prices(ctx, id, expected_revision),
         DeclKind::MachineScale => super::decl_machine_scale::remove(ctx, id, expected_revision),
+        DeclKind::UsageWebhook => super::decl_usage_webhook::remove(ctx, id, expected_revision),
     }
 }
 
@@ -104,24 +104,4 @@ fn deploy_webhook(
     expected_revision: Option<u64>,
 ) -> Response {
     super::decl_webhook::deploy(ctx, id, declared, expected_revision)
-}
-
-// ── P10: price sheet
-fn deploy_prices(
-    ctx: &Ctx<'_>,
-    id: &str,
-    declared: &Value,
-    expected_revision: Option<u64>,
-) -> Response {
-    if id != super::decl_prices::ID {
-        return Err(crate::Error::invalid("the price sheet's id is \"prices\""));
-    }
-    super::decl_prices::deploy(ctx, declared, expected_revision)
-}
-
-fn remove_prices(ctx: &Ctx<'_>, id: &str, expected_revision: Option<u64>) -> Response {
-    if id != super::decl_prices::ID {
-        return Err(crate::Error::invalid("the price sheet's id is \"prices\""));
-    }
-    super::decl_prices::remove(ctx, expected_revision)
 }

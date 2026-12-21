@@ -38,6 +38,8 @@ pub enum Role {
     Custom(String),
     /// (1.1.0) Scope `infrastructure` (v2.md §4): machines, worker invites, volume answers.
     Infrastructure,
+    /// (1.2.3) Scope `billing`: quotas, the usage webhook's status, the app list, stop, start.
+    Billing,
 }
 
 impl Role {
@@ -53,6 +55,7 @@ impl Role {
             Role::Custom(s) => s,
             Role::Deploy => "deploy",
             Role::Infrastructure => "infrastructure",
+            Role::Billing => "billing",
         }
     }
     pub fn parse(s: &str) -> Role {
@@ -63,6 +66,7 @@ impl Role {
             "join-control-plane" => Role::JoinControlPlane,
             "deploy" => Role::Deploy,
             "infrastructure" => Role::Infrastructure,
+            "billing" => Role::Billing,
             other => Role::Custom(other.to_string()),
         }
     }
@@ -77,6 +81,7 @@ impl Role {
             Scope::Infrastructure => Role::Infrastructure,
             Scope::JoinAsWorker => Role::Join,
             Scope::JoinAsController => Role::JoinControlPlane,
+            Scope::Billing => Role::Billing,
         }
     }
 
@@ -90,6 +95,7 @@ impl Role {
             Role::Infrastructure => Some(Scope::Infrastructure),
             Role::Join => Some(Scope::JoinAsWorker),
             Role::JoinControlPlane => Some(Scope::JoinAsController),
+            Role::Billing => Some(Scope::Billing),
             Role::Custom(_) => None,
         }
     }
@@ -326,7 +332,7 @@ pub fn authorize(principal: &Principal, access: Access) -> Result<()> {
             // Scoped grants are evaluated by each API's explicit route policy.
             Role::Custom(_) => false,
             // A 1.1.0 scope: the v2 route gates decide (`api::v2::scope`); never `/v1`.
-            Role::Infrastructure | Role::Deploy => false,
+            Role::Infrastructure | Role::Deploy | Role::Billing => false,
         },
     };
     if ok {

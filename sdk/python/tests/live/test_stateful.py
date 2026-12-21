@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from nabedra_container_apps import (
-    App, Autoscale, Cron, Metric, NotFoundError, PodSpec, Price, PriceSheet, Route, Volume,
+    App, Autoscale, Cron, Metric, NotFoundError, PodSpec, Route, Volume,
 )
 
 from .support import IMAGE, LiveCase, http_get, serve_spec, wait_until, ROUTE_HOSTS
@@ -102,43 +102,6 @@ class TestUsage(LiveCase):
         done = wait_until(lambda: (lambda r: r if r.usage is not None else None)(self.cluster.crons.runs.get(run.id)),
                           480, "the run's usage to reach the controllers (workers report every settle, at most 5 min)", every=10.0)
         return done, cron_id
-
-    def test_sdk_17_and_19_reserved_usage_matches_the_pod_lifetime_and_costs_follow_the_sheet(self) -> None:
-        label = f"case-{int(time.time())}"
-        done, _ = self.run_cron(label)
-        usage = done.usage
-        self.assertGreaterEqual(usage.pod_ms, 30_000)
-        self.assertLessEqual(usage.pod_ms, 30_000 + 60_000, "placement-to-stop includes the pull and start, not minutes")
-        self.assertAlmostEqual(usage.cpu_reserved_core_ms / usage.pod_ms, 0.5, delta=0.01)
-        self.assertAlmostEqual(usage.memory_reserved_mib_ms / usage.pod_ms, 128.0, delta=1.0)
-        self.assertTrue(usage.complete)
-
-        day = datetime.now(timezone.utc).date()
-        rows = self.cluster.usage.query(day, day, labels={"live-case": label})
-        self.assertEqual(sum(r.pod_ms for r in rows), usage.pod_ms, "the day's rows equal the run's own usage")
-        self.assertEqual(sum(r.cpu_reserved_core_ms for r in rows), usage.cpu_reserved_core_ms)
-
-        try:
-            previous = self.cluster.prices.get()
-        except NotFoundError:
-            previous = None
-        sheet = PriceSheet(currency="USD", basis="reserved", rules=[
-            Price(match={"live-no-such-label": "x"}, cpu_core_hour="100000"),
-            Price(cpu_core_hour="3600", memory_gib_hour="0", disk_gib_month="0")])
-        self.cluster.prices.deploy(sheet)
-        if previous is None:
-            self.addCleanup(self.cluster.prices.remove)
-        else:
-            self.addCleanup(self.cluster.prices.deploy, previous)
-        costs = self.cluster.usage.costs(day, day, labels={"live-case": label})
-        cpu = sum((c.cpu for c in costs), Decimal(0))
-        # 3600 per core-hour is 1 per core-second; money is rounded once per row to the minor unit (v2.md CostRow)
-        expected = Decimal(usage.cpu_reserved_core_ms) / Decimal(1000)
-        self.assertLessEqual(abs(cpu - expected), Decimal("0.01"), "first matching rule: only the default rule matches")
-        doubled = PriceSheet(currency="USD", basis="reserved", rules=[Price(cpu_core_hour="7200")])
-        trial = self.cluster.usage.costs(day, day, labels={"live-case": label}, prices=doubled)
-        self.assertLessEqual(abs(sum((c.cpu for c in trial), Decimal(0)) - 2 * expected), Decimal("0.01"))
-        self.assertEqual(self.cluster.prices.get().rules[-1].cpu_core_hour, "3600", "prices= is never stored")
 
 
 if __name__ == "__main__":

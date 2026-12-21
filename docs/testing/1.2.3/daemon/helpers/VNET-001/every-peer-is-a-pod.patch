@@ -1,0 +1,13 @@
+diff --git a/daemon/src/net/meter.rs b/daemon/src/net/meter.rs
+index 8415765d..a67f52ea 100644
+--- a/daemon/src/net/meter.rs
++++ b/daemon/src/net/meter.rs
+@@ -87,7 +87,7 @@ pub fn render(block: Ipv4Net, pod_cidr: Ipv4Net) -> (String, String) {
+         let _ = writeln!(out, "flush chain {t} {chain}");
+     }
+     // The other end is a pod: in the pod CIDR and not a machine's gateway (host part 1).
+-    let pod = |field: &str| format!("ip {field} {cidr} ip {field} & {hostmask} != 0.0.0.1");
++    let pod = |field: &str| format!("ip {field} 0.0.0.0/0");
+     let _ = writeln!(
+         out,
+         "add rule {t} sent {} update @{TX_PODS} {{ ip saddr counter }} return",

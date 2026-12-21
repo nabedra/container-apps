@@ -1,0 +1,17 @@
+warning: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.3 (/home/dev/nca124/a4/daemon)
+    Finished `test` profile [optimized] target(s) in 50.85s
+     Running tests/v3_usage_removed.rs (target/debug/deps/v3_usage_removed-c79b249500465c46)
+
+running 1 test
+[S8] apps.metrics: {"cpu_usage":0.3,"custom":{},"memory_usage":67108864,"timestamp":1797785771893}
+[S8] usage of the finished run, not yet complete: {"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":1424,"cpu_used_core_ms":0,"day":null,"disk_mib_ms":0,"group":{"job_id":"usage-job"},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":729344,"memory_used_mib_ms":45536,"pod_ms":2849}
+[S8] the finished run: {"attempt":1,"attempts":[{"attempt":1,"created_at":1797785771914,"exit_code":0,"finished_at":1797785775023,"machine_id":"0000000000000001","message":null,"pending_ms":76,"pod_id":"_crons:usage-job.r-59f994b4d07b16db:1","started_at":1797785771990,"state":"succeeded"}],"created_at":1797785771914,"event_id":null,"exit_code":0,"finished_at":1797785775023,"id":"r-59f994b4d07b16db","image":"docker.io/fixture/usage-job@sha256:7131a36ef3e43da03889fd002731bfe2dd4ede982a1ee2a7350b04d1c9ea2020","job_id":"usage-job","job_incarnation":1,"message":null,"reason":null,"revision":1,"scheduled_at":null,"started_at":1797785771990,"state":"succeeded","trigger":"manual","usage":{"complete":true,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":2007,"cpu_used_core_ms":0,"day":null,"disk_mib_ms":0,"group":{"job_id":"usage-job"},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":1027840,"memory_used_mib_ms":45536,"pod_ms":4015}}
+test finished_job_run_usage_and_app_metrics_still_answer ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 9.06s
+
+run exit 0
