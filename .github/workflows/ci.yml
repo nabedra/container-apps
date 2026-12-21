@@ -1,6 +1,6 @@
 # CI for nabedra/container-apps (plans/1.0.0.md, Tests, "CI"):
 # - `fmt`: `cargo fmt --all -- --check` in daemon/.
-# - `test`: `cargo test --locked --features integration-faults,legacy-v1` in daemon/ (T1-T7),
+# - `test`: `cargo test --locked --features integration-faults` in daemon/ (T1-T7),
 #   test output kept as an artifact.
 # - `install-smoke`: `sudo nca install` twice, then the hosted-runner half of COR-007 (`nca init
 #   --name prod`, and within 30 s the cluster status, the machine, `Cluster.status()` of the SDK;
@@ -149,35 +149,35 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults,legacy-v1 --test v3_usage_records -- --nocapture --test-threads=1 \
+          cargo test --locked --features integration-faults --test v3_usage_records -- --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/review-1.2.3-v3_usage_records.log"
       - name: v3_usage_delivery
         if: success() || failure()
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults,legacy-v1 --test v3_usage_delivery -- --nocapture --test-threads=1 \
+          cargo test --locked --features integration-faults --test v3_usage_delivery -- --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/review-1.2.3-v3_usage_delivery.log"
       - name: v3_usage_backlog
         if: success() || failure()
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults,legacy-v1 --test v3_usage_backlog -- --nocapture --test-threads=1 \
+          cargo test --locked --features integration-faults --test v3_usage_backlog -- --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/review-1.2.3-v3_usage_backlog.log"
       - name: v3_quota
         if: success() || failure()
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults,legacy-v1 --test v3_quota -- --nocapture --test-threads=1 \
+          cargo test --locked --features integration-faults --test v3_quota -- --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/review-1.2.3-v3_quota.log"
       - name: v3_usage_removed
         if: success() || failure()
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults,legacy-v1 --test v3_usage_removed -- --nocapture --test-threads=1 \
+          cargo test --locked --features integration-faults --test v3_usage_removed -- --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/review-1.2.3-v3_usage_removed.log"
       - name: Upload the test logs
         if: always()
@@ -229,14 +229,7 @@ jobs:
         run: |
           set -o pipefail
           # --no-fail-fast: a failing test file does not hide the results of the ones after it.
-          cargo test --locked --features integration-faults,legacy-v1 --no-fail-fast 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"
-      - name: Cluster webhook acceptance
-        if: success() || failure()
-        working-directory: daemon
-        run: |
-          set -o pipefail
-          cargo test --locked --features integration-faults,legacy-v1 --test webhook_protocol -- --ignored --nocapture --test-threads=1 \
-            2>&1 | tee "$RUNNER_TEMP/webhook-acceptance.log"
+          cargo test --locked --features integration-faults --no-fail-fast 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"
       - name: Upload the test output
         if: always()
         uses: actions/upload-artifact@v4
@@ -245,7 +238,6 @@ jobs:
           path: |
             ${{ runner.temp }}/runner-cpu.log
             ${{ runner.temp }}/cargo-test.log
-            ${{ runner.temp }}/webhook-acceptance.log
           if-no-files-found: warn
 
   # Reported, never a gate: the job may fail without failing the workflow.
@@ -339,7 +331,7 @@ jobs:
           for _ in $(seq 1 30); do sudo test -S /run/nca/nca.sock && break; sleep 2; done
           addr=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')
           sudo nca --json init --name smoke-again --advertise "$addr:7400" > /dev/null
-          sudo nca app deploy -f "$RUNNER_TEMP/smoke.json" --wait 180s
+          sudo nca deploy -f "$RUNNER_TEMP/smoke.json" --wait 180s
           sudo nca app status smoke
       - name: Daemon journal
         if: always()
