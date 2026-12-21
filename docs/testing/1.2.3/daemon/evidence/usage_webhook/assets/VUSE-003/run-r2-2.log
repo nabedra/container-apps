@@ -1,0 +1,37 @@
+warning: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/v3_usage_backlog.rs (target/debug/deps/v3_usage_backlog-31424b685fca7eb2)
+
+running 1 test
+test a_backup_with_undelivered_batches_restores_empty_and_remove_discards_them ... 2026-12-20T23:58:10.936547Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+OBS  the receiver answers 503
+OBS  1 row(s) in usage_outbox once a batch was refused
+OBS  two undelivered batches: GET /v3/usage-webhook {"every":10000,"last_error":"503 Service Unavailable","oldest_undelivered":1797811112432,"secret":{"secret":"usage-key"},"split_by":null,"undelivered":2,"url":"https://127.0.0.1:39523/nca/usage","version":1}; usage tables on controllers [Counts { outbox: 2, outbox_seqs: [3, 4], days: 9, keys: 6, webhook: 1, series: Some((1, 5)), sealed_at: Some(1797811122428) }, Counts { outbox: 2, outbox_seqs: [3, 4], days: 9, keys: 6, webhook: 1, series: Some((1, 5)), sealed_at: Some(1797811122428) }, Counts { outbox: 2, outbox_seqs: [3, 4], days: 9, keys: 6, webhook: 1, series: Some((1, 5)), sealed_at: Some(1797811122428) }]
+OK   two batches are undelivered (usage.get() reports 2, usage_outbox has 2 rows on every controller)
+OBS  the two undelivered batches: {"db6f3034-f514-4978-8d72-e43f803c83e3.1.3", "db6f3034-f514-4978-8d72-e43f803c83e3.1.4"}; every batch id the receiver heard of before the backup: {"db6f3034-f514-4978-8d72-e43f803c83e3.1.1", "db6f3034-f514-4978-8d72-e43f803c83e3.1.2", "db6f3034-f514-4978-8d72-e43f803c83e3.1.3", "db6f3034-f514-4978-8d72-e43f803c83e3.1.4"}
+OBS  the backup file (901184 bytes) holds: Counts { outbox: 2, outbox_seqs: [3, 4], days: 9, keys: 6, webhook: 1, series: Some((1, 5)), sealed_at: Some(1797811122428) }
+OK   the backup was taken while two batches were undelivered (usage_outbox 2 rows [3, 4], usage_days 9 rows, series Some((1, 5)))
+OBS  DELETE /v3/usage-webhook: Ok(Object {"removed": Bool(true), "revision": Number(3)})
+OK   DELETE /v3/usage-webhook answers removed true Ok(Object {"removed": Bool(true), "revision": Number(3)})
+OBS  after the removal: usage tables on controllers [Counts { outbox: 0, outbox_seqs: [], days: 0, keys: 0, webhook: 0, series: Some((1, 5)), sealed_at: None }, Counts { outbox: 0, outbox_seqs: [], days: 0, keys: 0, webhook: 0, series: Some((1, 5)), sealed_at: None }, Counts { outbox: 0, outbox_seqs: [], days: 0, keys: 0, webhook: 0, series: Some((1, 5)), sealed_at: None }]
+OK   after cluster.usage.remove() usage_outbox is empty on every controller (outbox [0, 0, 0], usage_days [0, 0, 0], usage_key [0, 0, 0], usage_webhook [0, 0, 0])
+OK   GET /v3/usage-webhook after the removal is refused Err(Error { code: NotFound, message: "no usage webhook is deployed (request req_f9ec09daa33547bdb21bdfda2b600cec)", path: None, details: None })
+OK   nothing more is sent after the removal: 0 request(s) in the 45 s after the first 3 s (baseline 7); tables still empty: [Some((0, 0, 0)), Some((0, 0, 0)), Some((0, 0, 0))]
+OBS  right after the restore (before the node restarts): usage tables Some(Counts { outbox: 0, outbox_seqs: [], days: 0, keys: 1, webhook: 1, series: Some((2, 5)), sealed_at: None })
+OBS  restored node serving 46 ms after the restore: usage tables Some(Counts { outbox: 0, outbox_seqs: [], days: 1, keys: 1, webhook: 1, series: Some((2, 5)), sealed_at: Some(1797811171186) })
+OBS  restored cluster: GET /v3/usage-webhook Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": Null, "undelivered": Number(0), "url": String("https://127.0.0.1:39523/nca/usage"), "version": Number(1)})
+OK   the restored cluster's usage_outbox and usage_days are empty after the restore, and none of the backup's rows is there once it serves (right after: Some((0, 0, 1)); serving: Some((0, 1, 1)), first seal at Some(1797811171186); usage_days rows at serving (kind, resource, updated_at minus the restore's start): Some([("machine", "0000000000000007", 470)]))
+OK   the batch id series of the restored cluster is one above the earlier cluster's (source (series, next seq) Some((1, 5)), restored Some((2, 5)))
+OBS  the restored cluster's first request (8): batch db6f3034-f514-4978-8d72-e43f803c83e3.2.5, answered Some(Status(200)), 1.239 s after the restore
+OK   the restored cluster sends neither undelivered batch: 5 requests, batch ids {"db6f3034-f514-4978-8d72-e43f803c83e3.2.5", "db6f3034-f514-4978-8d72-e43f803c83e3.2.6", "db6f3034-f514-4978-8d72-e43f803c83e3.2.7", "db6f3034-f514-4978-8d72-e43f803c83e3.2.8", "db6f3034-f514-4978-8d72-e43f803c83e3.2.9"}; undelivered ids ["db6f3034-f514-4978-8d72-e43f803c83e3.1.3", "db6f3034-f514-4978-8d72-e43f803c83e3.1.4"]; resent ids []; requests with an old body []
+OK   the first batch the restored cluster sends has an id the earlier cluster never sent: db6f3034-f514-4978-8d72-e43f803c83e3.2.5; none of the 5 ids it sent is among the 4 the receiver heard of before ([])
+OK   no record of the restored cluster covers time before the restore (metering starts at the restore): 21 records, []
+OBS  restored cluster's requests whose signature does not verify under the original secret: []
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 123.51s
+
+rc=0

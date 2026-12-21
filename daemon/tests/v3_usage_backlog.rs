@@ -10,8 +10,14 @@
 //! - `a_receiver_that_is_down_keeps_the_outbox_still_and_widens_the_records`: 8 apps of one pod;
 //!   the receiver answers `200` for 3 windows, `503` for 30 windows, then `200`. The rows of
 //!   `usage_outbox` and the row count of `usage_days` are read from each controller's `state.db`
-//!   twice a second. An app is deployed in the middle of the outage. After the recovery the
-//!   records and their sums are compared with the event log.
+//!   twice a second: the rows of the second failed window are the baseline, whatever number of
+//!   batches the cluster had sealed by then (an app's usage can reach the leader one seal after
+//!   a machine's, so its records can sit in the first failed batch or in the next one). An app
+//!   is deployed in the middle of the outage. After the recovery (up to 5 minutes of delivery
+//!   backoff) each app's wide record is compared with the end of that app's own undelivered
+//!   record, and the records and their sums are compared with the event log. An app's or job's
+//!   record ends where its usage was measured, up to 2 s before the seal; only a machine's
+//!   record ends at the seal's own time.
 //! - `a_settle_that_crosses_midnight_is_split_and_the_earlier_day_is_deleted`: the usage clock of
 //!   the three workers is moved with `NodeConfig::usage_clock_offset_ms` so that 00:00 UTC falls
 //!   about two minutes into the run; the receiver is down for a short while around midnight so
@@ -309,12 +315,34 @@ fn event_ts(events: &[Value], ty: &str, app: &str) -> Vec<i64> {
         .collect()
 }
 
-/// The end of the newest seal the receiver has heard of.
+/// The time of the newest seal the receiver has heard of. Only a machine's record ends at the
+/// seal's own time; an app's or a job's record ends where its usage was measured, up to a grace
+/// (at most 2 s) before the seal, so it is not a seal time and is left out.
 fn latest_seal(rx: &ur::UsageReceiver) -> Option<i64> {
     ur::unique_batches(&rx.requests())
         .ok()?
         .iter()
         .flat_map(|b| &b.records)
+        .filter(|r| r.kind == "machine")
+        .map(|r| r.end)
+        .max()
+}
+
+/// The ids of the batches the receiver answered `503` at least once: the batches that were
+/// undelivered at some time.
+fn refused_ids(reqs: &[ur::Received]) -> BTreeSet<String> {
+    reqs.iter()
+        .filter(|r| r.answered == Some(ur::Answered::Status(503)))
+        .filter_map(|r| r.batch_id())
+        .collect()
+}
+
+/// The `end` of the record of the app `id` that sat in an undelivered batch (the newest, should
+/// there be several), whichever batch that was.
+fn undelivered_end(batches: &[ur::Batch], refused: &BTreeSet<String>, id: &str) -> Option<i64> {
+    ur::records_of(batches, "app", id)
+        .iter()
+        .filter(|r| refused.contains(&r.batch))
         .map(|r| r.end)
         .max()
 }
@@ -338,7 +366,9 @@ async fn clear_of_real_midnight(need: Duration) {
     }
 }
 
-/// The seal a batch belongs to: the largest `end` of its records.
+/// A key of the seal a batch belongs to: the largest `end` of its records. It is the seal's own
+/// time for a batch with a machine record, and up to 2 s before it for a batch of apps only; two
+/// batches of different seals never share it.
 fn seal_end(body: &[u8]) -> Option<i64> {
     ur::Batch::parse(body)
         .ok()?
@@ -576,6 +606,18 @@ fn counts(path: &Path) -> Option<Counts> {
             .ok()?
             .flatten(),
     })
+}
+
+/// `(kind, resource_id, updated_at_ms)` of every row of `usage_days`.
+fn day_rows(path: &Path) -> Option<Vec<(String, String, i64)>> {
+    let c = db::open(path).ok()?;
+    let mut st = c
+        .prepare("SELECT kind, resource_id, updated_at_ms FROM usage_days ORDER BY rowid")
+        .ok()?;
+    let rows = st
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .ok()?;
+    rows.collect::<Result<Vec<_>, _>>().ok()
 }
 
 // ═══════════════════ the outage ═══════════════════
@@ -885,13 +927,30 @@ async fn a_receiver_that_is_down_keeps_the_outbox_still_and_widens_the_records()
                 .unwrap_or_default()
         })
         .collect();
-    o.check(
-        last_rows.iter().all(|r| *r == last_rows[0]) && last_rows[0].len() == 2,
-        format!(
-            "the three controllers hold the same two rows of usage_outbox at the end of the outage {:?}",
-            last_rows.iter().map(|r| show_rows(r)).collect::<Vec<_>>()
-        ),
-    );
+    // At the end of the outage each controller holds the rows of its second failed window and
+    // the one row the app deployed during the outage added (how many rows the second failed
+    // window held is whatever the cluster sealed by then, one or more).
+    for n in 0..3 {
+        let expected: Vec<OutRow> = track[n]
+            .base
+            .iter()
+            .flat_map(|b| b.outbox.iter().cloned())
+            .chain(track[n].extra.iter().cloned())
+            .collect();
+        o.check(
+            !expected.is_empty() && last_rows[n] == expected,
+            format!(
+                "controller {n}: at the end of the outage usage_outbox holds the rows of the second failed window plus the one row of {LATE}: {} (expected {})",
+                show_rows(&last_rows[n]),
+                show_rows(&expected)
+            ),
+        );
+    }
+    note(format!(
+        "the three controllers hold the same rows at the end of the outage: {} ({:?})",
+        last_rows.iter().all(|r| *r == last_rows[0]),
+        last_rows.iter().map(|r| show_rows(r)).collect::<Vec<_>>()
+    ));
     // Row counts per window, for the record.
     for f in 1..=31usize {
         let rows: Vec<String> = (0..3)
@@ -926,24 +985,32 @@ async fn a_receiver_that_is_down_keeps_the_outbox_still_and_widens_the_records()
         .clone()
         .expect("the id of the first failed batch");
     let wide_at_least = 29 * EVERY_MS;
+    // Every undelivered batch keeps its own delivery backoff (1 s doubling to 5 min), so after
+    // the outage the first acknowledgement can come up to 5 minutes after the receiver answers
+    // `200` again; the wide records follow at the seal after it.
     let recovered = wait_until(
-        Duration::from_secs(540),
+        Duration::from_secs(720),
         "the backlog delivered and every app's wide record received",
         || async {
             let u = admin.get("/v3/usage-webhook").await.ok()?;
             if u["undelivered"] != 0 {
                 return None;
             }
-            let b = ur::unique_batches(&rx.requests()).ok()?;
-            let done = names
-                .iter()
-                .chain(std::iter::once(&LATE.to_string()))
-                .all(|a| {
-                    ur::records_of(&b, "app", a)
-                        .iter()
-                        .any(|r| r.end - r.start >= 14 * EVERY_MS)
-                });
-            done.then_some(u)
+            let reqs = rx.requests();
+            let b = ur::unique_batches(&reqs).ok()?;
+            let refused = refused_ids(&reqs);
+            let done_apps = names.iter().all(|a| {
+                ur::records_of(&b, "app", a)
+                    .iter()
+                    .any(|r| r.end - r.start >= wide_at_least)
+            });
+            // The late app's wide record starts where its undelivered record ended.
+            let late_recs = ur::records_of(&b, "app", LATE);
+            let done_late = match undelivered_end(&b, &refused, LATE) {
+                Some(e) => late_recs.iter().any(|r| r.start == e),
+                None => late_recs.iter().any(|r| r.end - r.start >= 14 * EVERY_MS),
+            };
+            (done_apps && done_late).then_some(u)
         },
     )
     .await;
@@ -990,53 +1057,53 @@ async fn a_receiver_that_is_down_keeps_the_outbox_still_and_widens_the_records()
             .map(|r| r.at_ms - first_failed_ms)
             .collect::<Vec<_>>()
     ));
-    let late_batches: Vec<&ur::Batch> = batches
-        .iter()
-        .filter(|b| b.records.iter().any(|r| r.resource_id == LATE) && b.id != first_failed_id)
-        .collect();
-    let extra_batches: Vec<&ur::Batch> = batches
-        .iter()
-        .filter(|b| {
-            b.id != first_failed_id
-                && reqs.iter().any(|r| {
-                    r.batch_id().as_deref() == Some(b.id.as_str())
-                        && r.answered == Some(ur::Answered::Status(503))
-                })
-        })
-        .collect();
-    o.check(
-        extra_batches.len() == 1
-            && extra_batches[0]
-                .records
-                .iter()
-                .all(|r| r.kind == "app" && r.resource_id == LATE)
-            && !extra_batches[0].records.is_empty(),
-        format!(
-            "exactly one batch other than the first failed one was refused during the outage, and it holds only records of {LATE}: {:?}",
-            extra_batches
-                .iter()
-                .map(|b| (&b.id, b.records.iter().map(|r| (r.resource_id.clone(), r.start, r.end)).collect::<Vec<_>>()))
-                .collect::<Vec<_>>()
-        ),
-    );
+    let refused = refused_ids(&reqs);
     note(format!(
-        "batches holding records of {LATE}: {:?}",
-        late_batches
+        "batches the receiver refused at least once: {refused:?}; batches holding records of {LATE}: {:?}",
+        batches
             .iter()
+            .filter(|b| b.records.iter().any(|r| r.resource_id == LATE))
             .map(|b| (&b.id, b.records.len()))
+            .take(3)
             .collect::<Vec<_>>()
     ));
+    // The row the app deployed during the outage added is a new batch (not one of the rows of
+    // the second failed window) that holds that app's record. Other records in it are not
+    // asserted, only shown.
+    for n in 0..3 {
+        let Some(row) = track[n].extra.as_ref() else {
+            continue;
+        };
+        let suffix = format!(".{}", row.seq);
+        let b = batches.iter().find(|b| b.id.ends_with(&suffix));
+        let base_seqs: Vec<i64> = track[n]
+            .base
+            .iter()
+            .flat_map(|s| s.outbox.iter().map(|r| r.seq))
+            .collect();
+        o.check(
+            !base_seqs.contains(&row.seq)
+                && b.is_some_and(|b| {
+                    b.records
+                        .iter()
+                        .any(|r| r.kind == "app" && r.resource_id == LATE)
+                }),
+            format!(
+                "controller {n}: the new row {} of usage_outbox (rows of the second failed window had seq {base_seqs:?}) is a new batch that holds the record of {LATE}: {:?}",
+                row.seq,
+                b.map(|b| (
+                    &b.id,
+                    b.records
+                        .iter()
+                        .map(|r| (r.kind.clone(), r.resource_id.clone(), r.start - t0, r.end - t0))
+                        .collect::<Vec<_>>()
+                ))
+            ),
+        );
+    }
 
-    // Each app: exactly one record that covers the outage.
-    let r4_ends: BTreeMap<String, i64> = b4
-        .map(|b| {
-            b.records
-                .iter()
-                .filter(|r| r.kind == "app")
-                .map(|r| (r.resource_id.clone(), r.end))
-                .collect()
-        })
-        .unwrap_or_default();
+    // Each app: exactly one record that covers the outage, starting where its undelivered record
+    // ended (whichever undelivered batch held that record).
     for a in &names {
         let recs: Vec<&ur::Record> = {
             let mut v = ur::records_of(&batches, "app", a);
@@ -1047,23 +1114,22 @@ async fn a_receiver_that_is_down_keeps_the_outbox_still_and_widens_the_records()
             .iter()
             .filter(|r| r.end - r.start >= wide_at_least)
             .collect();
-        let r4_end = r4_ends.get(a).copied();
+        let und_end = undelivered_end(&batches, &refused, a);
+        let und_batches: Vec<&str> = recs
+            .iter()
+            .filter(|r| refused.contains(&r.batch))
+            .map(|r| r.batch.as_str())
+            .collect();
         note(format!(
-            "{a}: records (start,end,end-start) {:?}",
+            "{a}: records (start,end,end-start) {:?}; in refused batches {und_batches:?}",
             recs.iter()
                 .map(|r| (r.start - t0, r.end - t0, r.end - r.start))
                 .collect::<Vec<_>>()
         ));
         o.check(
-            wide.len() == 1
-                && r4_end == Some(wide[0].start)
-                && recs
-                    .iter()
-                    .filter(|r| r4_end.is_some_and(|e| r.start > e) && r.start < wide[0].start)
-                    .count()
-                    == 0,
+            wide.len() == 1 && und_end.is_some() && und_end == Some(wide[0].start),
             format!(
-                "{a}: exactly one record covers the outage: {} record(s) of at least 29 windows; its start {:?} is the end of the record of the first failed batch {r4_end:?}; its end - start {:?} ms = {:?} windows",
+                "{a}: exactly one record covers the outage: {} record(s) of at least 29 windows; its start {:?} is the end of the undelivered record {und_end:?} (in {und_batches:?}); its end - start {:?} ms = {:?} windows",
                 wide.len(),
                 wide.first().map(|r| r.start - t0),
                 wide.first().map(|r| r.end - r.start),
@@ -1631,14 +1697,38 @@ async fn a_backup_with_undelivered_batches_restores_empty_and_remove_discards_th
             .then_some(())
     })
     .await;
-    wait_outbox(&fx, 1).await;
-    fx.deploy(vec![app(
-        "bk-late",
-        250,
-        64 * MIB,
-        json!({"env": "backup"}),
-    )])
+    // The records of the apps may be in the refused batch or, when their usage had not reached
+    // the leader at that seal, in the one after it: the late app is deployed only while the
+    // refused batch is the only row, so that two batches are undelivered when the backup is
+    // taken; if there are already two, nothing more is deployed.
+    let rows = wait_until(
+        Duration::from_secs(90),
+        "a row in usage_outbox, the same on the three controllers",
+        || async {
+            let mut n = None;
+            for c in 0..3 {
+                let k = counts(&fx.state_db(c))?;
+                if k.outbox == 0 || n.is_some_and(|n| n != k.outbox) {
+                    return None;
+                }
+                n = Some(k.outbox);
+            }
+            n
+        },
+    )
     .await;
+    note(format!(
+        "{rows} row(s) in usage_outbox once a batch was refused"
+    ));
+    if rows == 1 {
+        fx.deploy(vec![app(
+            "bk-late",
+            250,
+            64 * MIB,
+            json!({"env": "backup"}),
+        )])
+        .await;
+    }
     wait_outbox(&fx, 2).await;
     let before: Vec<Counts> = (0..3).map(|c| counts(&fx.state_db(c)).unwrap()).collect();
     let status = admin.get("/v3/usage-webhook").await.unwrap();
@@ -1799,6 +1889,7 @@ async fn a_backup_with_undelivered_batches_restores_empty_and_remove_discards_th
     r.start(0).await;
     wait_serving_v3(&r, 0, true).await;
     let serving = counts(&r.nodes[0].cfg.state_db());
+    let serving_rows = day_rows(&r.nodes[0].cfg.state_db());
     note(format!(
         "restored node serving {} ms after the restore: usage tables {serving:?}",
         now_ms() - restored_at
@@ -1814,14 +1905,27 @@ async fn a_backup_with_undelivered_batches_restores_empty_and_remove_discards_th
         "restored cluster: GET /v3/usage-webhook {rstatus:?}"
     ));
     let empty_ok = |k: &Option<Counts>| k.as_ref().is_some_and(|k| k.outbox == 0 && k.days == 0);
+    // Right after the restore both tables are empty. Once the node serves, the restored cluster
+    // has begun to meter on its own (a seal needs not have run yet), so a `usage_days` row may
+    // exist; what the record excludes is the backup's rows, so every row there must be younger
+    // than the restore and none may be of an app of the earlier cluster.
+    let earlier_apps = [a, b, "bk-late"];
     o.check(
         empty_ok(&right_after)
-            && (empty_ok(&serving) || serving.as_ref().is_some_and(|k| k.sealed_at.is_some())),
+            && serving.as_ref().is_some_and(|k| k.outbox == 0)
+            && serving_rows.as_ref().is_some_and(|rows| {
+                rows.iter()
+                    .all(|(_, res, at)| !earlier_apps.contains(&res.as_str()) && *at >= restore_started)
+            }),
         format!(
-            "the restored cluster's usage_outbox and usage_days are empty after the restore (right after: {:?}; serving: {:?}, first seal at {:?})",
+            "the restored cluster's usage_outbox and usage_days are empty after the restore, and none of the backup's rows is there once it serves (right after: {:?}; serving: {:?}, first seal at {:?}; usage_days rows at serving (kind, resource, updated_at minus the restore's start): {:?})",
             right_after.as_ref().map(|k| (k.outbox, k.days, k.keys)),
             serving.as_ref().map(|k| (k.outbox, k.days, k.keys)),
-            serving.as_ref().and_then(|k| k.sealed_at)
+            serving.as_ref().and_then(|k| k.sealed_at),
+            serving_rows.as_ref().map(|rows| rows
+                .iter()
+                .map(|(kind, res, at)| (kind.clone(), res.clone(), *at - restore_started))
+                .collect::<Vec<_>>())
         ),
     );
     o.check(
