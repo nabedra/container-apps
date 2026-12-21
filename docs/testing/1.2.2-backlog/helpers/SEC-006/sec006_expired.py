@@ -440,10 +440,28 @@ def run_pass(label, binary=None):
     log(f"saved expired-{label}.json")
 
 
+def lines(label):
+    """After a pass: the membership lines (suspect, dead, gossip, new member) of every machine's journal from the cut to 30 s
+    after the rule was removed, and the committed machine.* events, with times in seconds relative to the lease deadline."""
+    d = json.load(open(os.path.join(S.OUT, f"expired-{label}.json")))
+    t_cut, dl, t_rm = d["cut"]["t_epoch"], d["lease"]["deadline_epoch"], d["restore"]["t_rm"]
+    out = {"seconds_relative_to": "lease deadline", "membership_lines": {}, "events": []}
+    for m in S.CL["A"]["machines"]:
+        jr = S.journal("A", m, t_cut - 5) or []
+        out["membership_lines"][m] = [{"t": round(ts - dl, 1), "kind": k, "member": a[0], **({"liveness": a[1]} if len(a) > 1 else {})}
+                                      for ts, k, a in jr if k not in ("accepted", "dropped") and ts <= t_rm + 30]
+    rc, ev = S.nca("A", "m1", "events", "--types", "machine.*", "--limit", "1000")
+    out["events"] = [{"cursor": e["cursor"], "type": e["type"], "machine": e["machine_id"],
+                      "t": round(e["timestamp"] / 1000 - dl, 1)} for e in ev["items"]]
+    S.save(f"expired-{label}-lines", out)
+
+
 def main():
     cmd = sys.argv[1]
     if cmd == "product":
         run_pass("product")
+    elif cmd == "lines":
+        lines(sys.argv[2])
     elif cmd == "mutant":
         run_pass("mutant", binary=sys.argv[2])
     else:
