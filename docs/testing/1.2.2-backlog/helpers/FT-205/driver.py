@@ -42,7 +42,7 @@ MACHINES = ["m1", "m2", "m3", "m4"]
 MASTER_SEED = 205
 TAGS = 40
 LOAD_LIMIT = 8.0
-ROLLOUT_TIMEOUT = 240
+ROLLOUT_TIMEOUT = int(os.environ.get("FT205_ROLLOUT_TIMEOUT", "240"))   # how long a trial waits for the rollouts (the control uses 120)
 RELEASE_WINDOW = 150
 WATCHES = [None, None, ["app.*"], ["pod.*"], ["app.*", "pod.*"]]
 REPO = fx.REPO
@@ -187,9 +187,8 @@ def release_time(samples, ip, t_ref):
             return None, before
         if after[-1][1]:
             return None, before
-        last_nonzero = max((ts for ts, n in after if n), default=None)
-        if last_nonzero is not None:
-            release = max(release, min(ts for ts, n in after if ts > last_nonzero))
+        anchor = max((ts for ts, n in after if n), default=t_ref)
+        release = max(release, min(ts for ts, n in after if ts > anchor))
     return round(release - t_ref, 2), before
 
 
@@ -517,6 +516,8 @@ def trial(name, kind, seed, state, sampler):
                 time.sleep(0.2)
             if "a4" not in observer.t_commit or "batch" not in observer.t_commit:
                 res["issues"].append("harness: the CLI deploys were not committed within 90 s")
+            cli_pids = cliset.pids()               # the ten stream processes and the two deploys
+            res["cli_pids"] = cli_pids
         else:
             client = SdkClient(live.ip_of(ep_name), tag, run.id)
             ready = client.wait_for("ready", 90)
