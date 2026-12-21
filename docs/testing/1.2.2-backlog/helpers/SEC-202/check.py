@@ -156,6 +156,7 @@ def stored(tag: str, extra_skip=()) -> dict:
         t = L.backup_tables(m, tag, skip)
         out[m] = {k: v for k, v in t.items() if not k.startswith(SKIP_PREFIXES)} if SKIP_PREFIXES else t
     out["_run_keys"] = {m: list(L.DETAIL.get(m, {}).get("run_keys", [])) for m in CTL}
+    out["_plain"] = {m: dict(L.DETAIL.get(m, {}).get("plain", {})) for m in CTL}
     return out
 
 
@@ -1146,6 +1147,11 @@ def main() -> int:
             end_stored = stored(f"end{seed}")
             same_s, diff_s = stored_same(base_stored, end_stored)
             sr["stored_same"], sr["stored_diff"] = same_s, diff_s
+            for m in CTL:
+                p0, p1 = base_stored["_plain"][m], end_stored["_plain"][m]
+                if p0 != p1:
+                    ch = {i: [k for k in p0[i] if p1[i].get(k) != p0[i][k]] for i in p0 if i in p1 and p0[i] != p1[i]}
+                    say(f"seed {seed}: token rows (run IS NULL) on {m} moved: +{sorted(set(p1) - set(p0))} -{sorted(set(p0) - set(p1))} changed columns {ch}")
             rk0, rk1 = {x for x in base_stored["_run_keys"]["m1"]}, {x for x in end_stored["_run_keys"]["m1"]}
             sr["run_keys_moved"] = {"added": len(rk1 - rk0), "removed": len(rk0 - rk1)}
             if rk0 != rk1:

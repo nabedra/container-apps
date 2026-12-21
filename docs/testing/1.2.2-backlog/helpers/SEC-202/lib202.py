@@ -295,10 +295,13 @@ def backup_tables(machine: str, tag: str, skip=()) -> dict[str, str]:
                 plain, runs = hashlib.sha256(), hashlib.sha256()
                 npl = nrun = 0
                 ids_run = []
+                plain_cols = {}
                 for row in con.execute("select * from token order by id"):
                     if row[ri] is None:
                         plain.update(repr(row).encode())
                         npl += 1
+                        # for the diagnosis only: which columns of which row moved (a short digest of each value, never the value)
+                        plain_cols[row[0][:8]] = {c: hashlib.sha256(repr(v).encode()).hexdigest()[:6] for c, v in zip(cols, row)}
                     else:
                         runs.update(repr(row).encode())
                         nrun += 1
@@ -306,7 +309,7 @@ def backup_tables(machine: str, tag: str, skip=()) -> dict[str, str]:
                 res["token"] = f"{npl}:{plain.hexdigest()[:12]}"
                 if "token.runkeys" not in skip:
                     res["token.runkeys"] = f"{nrun}:{runs.hexdigest()[:12]}"
-                DETAIL[machine] = {"run_keys": ids_run}
+                DETAIL[machine] = {"run_keys": ids_run, "plain": plain_cols}
                 continue
             d = hashlib.sha256()
             n = 0
