@@ -29,6 +29,7 @@ I run my own apps on Linux machines I control.
 
 I use NCA to host apps for many customers.
 
+- 🟡 I can link a private cluster to my platform and control it from there. *Works if my platform can reach the cluster. If the cluster accepts no connections from outside, I have to write the link myself.*
 - 🟢 I decide which apps can reach each other, even when they share a machine. [VNET-001 of 1.2.0][VNET-001]
 - 🟢 I can cap CPU, memory and pod count per customer across all their apps. [VQUO-001]
 - 🟢 I can bill each customer from signed usage reports. A report sent twice has the same ID, so I never charge twice. [VUSE-001], [VUSE-002]
