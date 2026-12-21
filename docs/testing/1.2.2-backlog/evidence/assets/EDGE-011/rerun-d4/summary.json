@@ -1,0 +1,13 @@
+{
+ "checks": 15,
+ "failures": 0,
+ "control": false,
+ "sends": 1,
+ "leader": "m1",
+ "order": [
+  "m1",
+  "m2",
+  "m4"
+ ],
+ "seconds": 16
+}
