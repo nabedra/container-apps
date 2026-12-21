@@ -133,7 +133,7 @@ def topology():
     ms = api.items("/v3/machines")
     return {"voters": sorted(st["voter_ids"]), "leader": st["leader_id"], "quorum": st["quorum_available"],
             "learners": sorted(x["id"] for x in ms if x.get("raft_role") == "learner"),
-            "active": sorted(x["id"] for x in ms if x["state"] == "active"), "count": len(ms)}
+            "active": sorted(x["id"] for x in ms if x["state"] == "active" and x["id"] in {mid(m) for m in CTRL}), "count": len(ms)}
 
 
 def machine_of(mid_):
@@ -426,8 +426,8 @@ def run_main_or_control(phase, seed):
         f"delays {pl['delay_before_revoke']} / {pl['delay_before_retry']} s")
     topo0 = topology()
     check(phase, seed, "S0", "5 controllers: 3 voters (m1-m3), 2 learners (m4, m5), all 5 active, quorum", topo0["voters"] == [mid(m) for m in CTRL[:3]]
-          and topo0["learners"] == [mid(m) for m in CTRL[3:]] and topo0["count"] == 5 and len(topo0["active"]) == 5 and topo0["quorum"],
-          {"leader": machine_of(topo0["leader"])})
+          and topo0["learners"] == [mid(m) for m in CTRL[3:]] and len(topo0["active"]) == 5 and topo0["quorum"],
+          {"leader": machine_of(topo0["leader"]), "machine_records": topo0["count"]})
     rec["leader_start"] = machine_of(topo0["leader"])
     disk0 = reset_joiner(j)
     rec["disk_fresh"] = disk0
@@ -510,8 +510,8 @@ def run_main_or_control(phase, seed):
     rec.update({"retry_released_at": iso(t_rel), "retry_flavor": flavor, "retry_exit": retry.rc, "retry_seconds": round(t_end - t_rel, 2),
                 "retry_output": out[:400], "iptables_counters": cnt, "relay_log_tail": open(os.path.join(STORE, "proxy.log")).read().splitlines()[-4:]})
     del token
-    if not revoke and retry.rc == 0:
-        sh(j, "iptables -F OUTPUT")  # the enrolled daemon makes its first peer call to the voters
+    if retry.rc == 0:
+        sh(j, "iptables -F OUTPUT")  # an enrolled daemon makes its first peer call to the voters
     reached_b = cnt.get(R.ip(pl["retry_via"]), {}).get("ACCEPT", 0) > 0
     if revoke:
         check(phase, seed, "M4", f"the joiner's retry ({'its own retry loop' if flavor == 'auto' else 'a new `nca join --peer`'}) reached {pl['retry_via']} "

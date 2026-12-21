@@ -44,7 +44,7 @@ after 60 s. Control: the same sequence without the revocation enrols. Second con
 
 Phase `main` (revocation), per seed:
 
-- S0 the cluster is 5 active controllers, voters m1-m3, learners m4-m5, quorum.
+- S0 the cluster is 5 active controllers, voters m1-m3, learners m4-m5, quorum. (Amended after the first counted run: S0 counts the records of the five controllers, m1 to m5. The first draft required the whole machine list to be 5, which failed in 18 of 20 seeds of that run because the second control's host, which runs at the same time, was joined then; see the note.)
 - M1 the relay read a 200 answer in full from A, delivered 0 bytes of it, and the answer carries cluster keys iff the role is controller; right after the cut the
   joiner holds no certificate.
 - M2 the registration is on all 5 controllers with `joined = 0`, the id and block of the dropped answer, and the token row is on all 5 (charged, not yet revoked).
