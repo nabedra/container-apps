@@ -47,6 +47,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("out")
 ap.add_argument("--smoke", action="store_true", help="2 seeds; part B with the fixture's busybox instead of the public images")
 ap.add_argument("--part", default="AB", help="A, B or AB")
+ap.add_argument("--rejudge", metavar="DIR", help="judge the seeds of an earlier run again from DIR/results.json and DIR/raw (no cluster is touched)")
 ARGS = ap.parse_args()
 OUT = ARGS.out
 os.makedirs(os.path.join(OUT, "raw"), exist_ok=True)
@@ -415,7 +416,7 @@ def judge_seed(row, ps_by_machine, ev_all):
           len(pods) == 5 and sum(p["app"].endswith("web") for p in pods) == 2 and sum(p["app"].endswith("wk") for p in pods) == 3
           and all(p["machine"] in MACH and isinstance(p["generation"], int) and p["generation"] >= 1 and digest_of(p["image"]) for p in pods)
           and sorted((p["app"], p["slot"]) for p in pods) == sorted([(a, i) for a, n in ((row["apps"][0], 2), (row["apps"][1], 3)) for i in range(n)]),
-          machines=sorted(p["machine"] for p in pods), generations=sorted({p["generation"] for p in pods}))
+          machines=sorted(str(p["machine"]) for p in pods), generations=sorted({p["generation"] for p in pods}))
     c1, c2 = row["compare_at_ready"], row["compare_after_5s"]
     check(pre + "on each machine docker lists exactly the containers the pods are assigned to, each running, one per pod (at ready)",
           c1["equal"] and not c1["not_running"] and not c1["duplicates"], want=c1["want"], have=c1["have"], not_running=c1["not_running"])
@@ -549,7 +550,7 @@ def part_b():
           len(cmp1["digests"]) == 5 and all(v["config_image_equals_pod_image"] and v["digest_in_repo_digests"] for v in cmp1["digests"].values()), digests=cmp1["digests"])
     check("B: 2 web and 3 worker pods, each with a machine, a generation and a digest-pinned image",
           len(allp) == 5 and len(pods["web"]) == 2 and len(pods["worker"]) == 3 and all(p["machine"] in MACH and p["generation"] >= 1 and digest_of(p["image"]) for p in B["pods"]),
-          machines=sorted(p["machine"] for p in B["pods"]), images=sorted({p["image"] for p in B["pods"]}))
+          machines=sorted(str(p["machine"]) for p in B["pods"]), images=sorted({p["image"] for p in B["pods"]}))
     # the CLI
     cli = {}
     for app in ("web", "worker"):
@@ -686,6 +687,23 @@ def part_b_samples(ps, ev):
           and len(creates) == 5 and not B["sampler"]["stops_before_cleanup"], **B["sampler"])
 
 
+def rejudge(src):
+    """The seeds of a run whose own judging was cut short are judged from the data it saved; nothing is run."""
+    old = json.load(open(os.path.join(src, "results.json")))
+    RESULTS["meta"] = dict(old["meta"], rejudged_from=os.path.basename(src.rstrip("/")))
+    RESULTS["seeds"] = old["seeds"]
+    ps, ev = {}, []
+    for m in MACH:
+        ps[m] = parse_ps(gzip.open(os.path.join(src, "raw", f"{m}-ps.log.gz"), "rt").read())
+        ev += parse_events(gzip.open(os.path.join(src, "raw", f"{m}-events.log.gz"), "rt").read())
+    for row in RESULTS["seeds"]:
+        judge_seed(row, ps, ev)
+    save()
+    bad = [c for c in RESULTS["checks"] if not c["ok"] and c["required"]]
+    say(f"rejudged {len(RESULTS['seeds'])} seeds: {len(RESULTS['checks'])} checks, {len(bad)} required failed")
+    return 1 if bad else 0
+
+
 if __name__ == "__main__":
-    rc = main()
+    rc = rejudge(ARGS.rejudge) if ARGS.rejudge else main()
     sys.exit(rc)
