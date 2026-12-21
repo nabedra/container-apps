@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# EDGE-010: the full run on the product binary, then the control on the mutant, each on a new cluster of 4 Docker machines
-# (controllers m1, m2, m4, worker m3). Usage: bash run.sh [full|control|both]   (default both)
+# EDGE-010, second attempt on f9505e7c: an idle diagnosis of state_meta, the full run on the product binary, then the control on the mutant, each
+# on a new cluster of 4 Docker machines (controllers m1, m2, m4, worker m3). Usage: bash run.sh [idle|full|control]   (one part per call)
 # The control binary is built first when it does not exist:
-#   ~/nca123/bin/mutant docs/testing/1.2.2-backlog/helpers/EDGE-010/ignore-unknown-fields.patch ~/nca123/rel/mut-EDGE-010 dc345086
+#   ~/nca123/bin/mutant docs/testing/1.2.2-backlog/helpers/EDGE-010/ignore-unknown-fields.patch ~/nca123/rel/mut-EDGE-010 f9505e7c
 # Leaves nothing behind except the mutant binary, which is deleted by hand at the end.
 set -uo pipefail
 export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-edge010} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.251} LIVE_CLONE=${LIVE_CLONE:-t14}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ROOT=$(cd "$HERE/../../../../.." && pwd)
-ASSETS=$HERE/../../evidence/assets/EDGE-010
-PRODUCT=$HOME/nca123/rel/nca-dc345086
+ASSETS=$HERE/../../evidence/assets/EDGE-010/rerun
+PRODUCT=$HOME/nca123/rel/nca-f9505e7c
 MUT=$HOME/nca123/rel/mut-EDGE-010
 PY=${PY:-python3}
-which=${1:-both}
+which=${1:?idle, full or control}
 mkdir -p "$ASSETS"
 
 cluster_up() {  # $1 = output dir, $2 = binary
@@ -33,7 +33,16 @@ cluster_down() {  # $1 = output dir
     rm -rf "$HOME/nca123/live-$LIVE_PREFIX"
 }
 
-if [ "$which" = full ] || [ "$which" = both ]; then
+if [ "$which" = idle ]; then
+    OUT=$ASSETS/idle-meta
+    cluster_up "$OUT" "$PRODUCT" || exit 2
+    "$PY" "$HERE/idle_meta.py" --out "$OUT/idle-meta.log" --seconds 600 >"$OUT/run.log" 2>&1
+    echo "idle exit $?" | tee -a "$OUT/uptime.txt"
+    cut -c1-400 "$OUT/idle-meta.log" | head -30
+    cluster_down "$OUT"
+fi
+
+if [ "$which" = full ]; then
     OUT=$ASSETS/run
     cluster_up "$OUT" "$PRODUCT" || exit 2
     "$PY" "$HERE/check.py" --out "$OUT" >"$OUT/run.log" 2>&1
@@ -42,34 +51,12 @@ if [ "$which" = full ] || [ "$which" = both ]; then
     cluster_down "$OUT"
 fi
 
-if [ "$which" = control ] || [ "$which" = both ]; then
+if [ "$which" = control ]; then
     OUT=$ASSETS/control
-    [ -x "$MUT" ] || ~/nca123/bin/mutant "$HERE/ignore-unknown-fields.patch" "$MUT" dc345086 || exit 2
+    [ -x "$MUT" ] || ~/nca123/bin/mutant "$HERE/ignore-unknown-fields.patch" "$MUT" f9505e7c || exit 2
     cluster_up "$OUT" "$MUT" || exit 2
     "$PY" "$HERE/check.py" --out "$OUT" --control >"$OUT/run.log" 2>&1
     echo "control exit $?" | tee -a "$OUT/uptime.txt"
     tail -12 "$OUT/run.log" | cut -c1-300
-    cluster_down "$OUT"
-fi
-
-# Rerun of the cases that failed in the counted run for a fault of the harness (the pods of the case before were still being stopped; check.py
-# then waits for `quiet`), each once, on a new cluster: cases 9, 28 and 43.
-if [ "$which" = rerun ]; then
-    OUT=$ASSETS/rerun
-    cluster_up "$OUT" "$PRODUCT" || exit 2
-    "$PY" "$HERE/check.py" --out "$OUT" --cases 9,28,43 >"$OUT/run.log" 2>&1
-    echo "rerun exit $?" | tee -a "$OUT/uptime.txt"
-    tail -8 "$OUT/run.log" | cut -c1-300
-    cluster_down "$OUT"
-fi
-
-# Diagnosis of the one stored-state difference of the rerun of case 9 (`state_meta`, all three controllers, no event, no API change): a new
-# cluster that receives no write, and every change of a `state_meta` key by key. Not a rerun of the check.
-if [ "$which" = diagnose ]; then
-    OUT=$ASSETS/idle-meta
-    cluster_up "$OUT" "$PRODUCT" || exit 2
-    "$PY" "$HERE/idle_meta.py" --out "$OUT/idle-meta.log" --seconds 420 >"$OUT/run.log" 2>&1
-    echo "diagnosis exit $?" | tee -a "$OUT/uptime.txt"
-    cut -c1-300 "$OUT/idle-meta.log" | head -30
     cluster_down "$OUT"
 fi

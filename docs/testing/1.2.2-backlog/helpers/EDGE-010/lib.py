@@ -40,12 +40,16 @@ KW = dict(image=IMAGE, reserved_cpu=0.05, reserved_memory="16Mi", stop_timeout="
 #    all three controllers for the SDK, the route and the CLI); its row count change is written next to each comparison;
 #  - ``usage_*``: metering that machines report on their own schedule; ``shortage`` and ``machine_idle_episode``: kept by the
 #    leader's capacity task over time (``capacity.needed`` and ``machine.idle`` come only from it);
-#  - ``event`` is compared without the rows of type ``capacity.needed`` and ``machine.idle``, ``state_meta`` without the counters
-#    ``event_seq`` and ``shortage_seq``, which every event moves.
+#  - ``event`` is compared without the rows of type ``capacity.needed`` and ``machine.idle``;
+#  - ``state_meta`` is compared by key (``stored_meta``, every key, no key left out): see ``meta_diff``. The second attempt of the
+#    record changed this from a hash of the table without the two counters.
 EXCLUDED_TABLES = ("applied", "idempotency", "usage_days", "usage_meter", "usage_report", "usage_run", "usage_volume", "usage_volume_bytes",
-                   "shortage", "machine_idle_episode")
+                   "shortage", "machine_idle_episode", "state_meta")
 BACKGROUND_EVENTS = ("capacity.needed", "machine.idle")
-BACKGROUND_META = ("event_seq", "shortage_seq")
+# The two counters of ``state_meta`` that the daemon moves without a request: ``event_seq`` with every appended event (``db::append_event``),
+# ``shortage_seq`` with a shortage that the leader's capacity task opens (``state/shortage.rs``). A change of one of them is accepted only
+# when an event came above the previous dump; every other key is a counter of a declaration or a lifecycle and must not change.
+COUNTER_KEYS = ("event_seq", "shortage_seq")
 STATE_DB = "/var/lib/nca/state.db"
 
 _CTX = None
@@ -124,7 +128,7 @@ _STORED = (
     f"S='sqlite3 -readonly {STATE_DB}'; for t in $($S '.tables'); do "
     "case \"$t\" in "
     "event) w=\"where type not in ('capacity.needed','machine.idle')\" ;; "
-    "state_meta) w=\"where key not in ('event_seq','shortage_seq')\" ;; "
+    "state_meta) continue ;; "
     "*) w='' ;; esac; "
     "h=$($S -cmd '.mode quote' \"select * from $t $w\" | sha256sum | cut -c1-16); n=$($S \"select count(*) from $t $w\"); "
     "echo \"$t $h $n\"; done"
@@ -303,25 +307,50 @@ def idem_delta(before, after):
     return {m: after[m].get("idempotency", (None, 0))[1] - before[m].get("idempotency", (None, 0))[1] for m in CONTROLLERS}
 
 
+def stored_meta(machine):
+    """``{key: value}`` of every row of ``state_meta`` of one controller (all values are integers, shown as text)."""
+    d = {}
+    for row in stored_rows(machine, "select key, value from state_meta order by key"):
+        k, _, v = row.partition("\x1f")
+        d[k] = v
+    return d
+
+
+def meta_all():
+    with ThreadPoolExecutor(3) as ex:
+        return dict(zip(CONTROLLERS, ex.map(stored_meta, CONTROLLERS)))
+
+
+def meta_changes(before, after):
+    """``{machine: {key: [before, after]}}`` of the keys of ``state_meta`` that differ (a key that is absent shows as ``None``)."""
+    return {m: {k: [before[m].get(k), after[m].get(k)] for k in sorted(set(before[m]) | set(after[m])) if before[m].get(k) != after[m].get(k)}
+            for m in CONTROLLERS if before[m] != after[m]}
+
+
 class Snap:
-    """One state dump: the API through ``client`` and the stored state of the three controllers."""
+    """One state dump: the API through ``client``, the stored state of the three controllers by table, and ``state_meta`` by key."""
 
     def __init__(self, client):
         self.api = api_state(client)
         self.stored = stored_all()
+        self.meta = meta_all()
 
     def diff(self, other):
         return changed(self.api, other.api), table_changes(self.stored, other.stored)
 
+    def meta_diff(self, other):
+        """``state_meta`` keys that differ from ``other`` (an earlier dump), per controller, with the key name and both values."""
+        return meta_changes(other.meta, self.meta)
+
 
 def settled(client, limit=60, every=3):
-    """The first of two dumps ``every`` seconds apart that are equal, or the last one after ``limit`` seconds (flag ``ok``)."""
+    """The first of two dumps ``every`` seconds apart that are equal (state_meta too), or the last one after ``limit`` seconds (flag ``ok``)."""
     t0 = time.monotonic()
     prev = Snap(client)
     while True:
         time.sleep(every)
         cur = Snap(client)
-        if cur.diff(prev) == ([], {}):
+        if cur.diff(prev) == ([], {}) and not cur.meta_diff(prev):
             cur.ok = True
             return cur
         if time.monotonic() - t0 > limit:
@@ -346,25 +375,3 @@ def wait_until(description, predicate, timeout=120, every=1.0):
 
 def sha12(text):
     return hashlib.sha256(text.encode()).hexdigest()[:12]
-
-
-# ---------------------------------------------------------------------------------------------------------------- diagnosis (EDGE-010)
-def meta_dump(machine):
-    """``{key: value}`` of ``state_meta`` on one controller: an integer is shown, anything else only as the first 8 hex digits of its
-    SHA-256 (the value stays in memory)."""
-    rows = stored_rows(machine, "select key, typeof(value), case when typeof(value)='integer' then value else hex(value) end from state_meta")
-    d = {}
-    for row in rows:
-        k, t, v = row.split("\x1f", 2)
-        d[k] = v if t == "integer" else "sha256:" + hashlib.sha256(v.encode()).hexdigest()[:8]
-    return d
-
-
-def meta_all():
-    with ThreadPoolExecutor(3) as ex:
-        return dict(zip(CONTROLLERS, ex.map(meta_dump, CONTROLLERS)))
-
-
-def meta_changes(before, after):
-    return {m: {k: [before[m].get(k), after[m].get(k)] for k in sorted(set(before[m]) | set(after[m])) if before[m].get(k) != after[m].get(k)}
-            for m in CONTROLLERS if before[m] != after[m]}

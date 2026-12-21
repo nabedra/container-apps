@@ -241,6 +241,7 @@ def run_case(cs, env, log):
     env["last"] = cursor
     t_start_ns = time.time_ns()
     prev = before
+    seen_max = last  # the newest event seen before the settled dump (events that came during it count as "above the previous dump")
     recs = []
     for k, layer in enumerate(LAYERS):
         ctl = CTL[(n + k) % 3]
@@ -287,6 +288,16 @@ def run_case(cs, env, log):
         fg = foreground(new_events)
         if fg:
             problems.append(f"events after the cursor {cursor}: {[e['type'] for e in fg][:8]}")
+        # state_meta by key: every key that differs from the dump before this refusal is named. The counters the daemon moves without a
+        # request (lib.COUNTER_KEYS) are accepted only when an event came above the previous dump; any other key is a problem.
+        meta_diff = after.meta_diff(prev)
+        window = events_after(raws["m1"], seen_max)
+        moved = sorted({k for ch in meta_diff.values() for k in ch})
+        bad_keys = [k for k in moved if k not in lib.COUNTER_KEYS or not window]
+        if bad_keys:
+            problems.append(f"state_meta keys changed: { {m: {k: v for k, v in ch.items() if k in bad_keys} for m, ch in meta_diff.items()} }"
+                            f" (events above the previous dump: {len(window)})")
+        seen_max = max([seen_max] + [e["id"] for e in window])
         time.sleep(0.5)
         st = starts.count(t_start_ns, t_end_ns)
         n_starts = sum(len(v) for v in st.values())
@@ -296,6 +307,7 @@ def run_case(cs, env, log):
         rec = dict(case=n, cls=cs["cls"], label=cs["label"], layer=layer, controller=ctl, position=p, expected_path=f"resources[{p}].{cs['f']}",
                    answer=a, path_named=named, path_exact=a.get("path") == f"resources[{p}].{cs['f']}", revision_before=rev_b,
                    revision_after=rev_a, lists_equal=lists == lists_before, api_changed=api_diff, stored_changed=stored_diff,
+                   state_meta_changed=meta_diff, state_meta_events_in_window=len(window),
                    idempotency_rows_added=idem, events_after_cursor=len(new_events), foreground_events=len(fg), container_starts=n_starts,
                    settled_before=before.ok, quiet_seconds=quiet_s, quiet_reached=quiet_ok, controllers_equal_before=len({jdump(after.stored[m]) for m in CTL}) == 1, load_1m=load0,
                    problems=problems, ok=not problems)
