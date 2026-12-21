@@ -42,7 +42,8 @@ def sid(n):
 
 
 def short(i):
-    return "m" + str(int(i[-2:]))
+    """Machine ID (16 hex digits) -> `m<number>`; the number is the machine ID, not the container it runs in."""
+    return "m" + str(int(i, 16))
 
 
 # --------------------------------------------------------------------------------------------- the observer series

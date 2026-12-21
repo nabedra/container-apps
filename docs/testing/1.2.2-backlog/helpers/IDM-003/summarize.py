@@ -43,15 +43,14 @@ for r in rows:
         if c["kind"] != "leave":
             continue
         t0 = c["calls"][0]["t_start"]
-        out_v = next((cp["t"] - t0 for cp in c["changepoints"] if cp["t"] > t0 and c["target"] not in [] and not any(v == f"m{c['target_name'][1:]}" for v in [])), None)
         # time the target left the voter set: first change point after the start whose voters lack the target machine number
-        tn = c["target_name"]
+        tn = "m" + str(int(c["target"], 16))
         leave_v = None
         for cp in c["changepoints"]:
             if cp["t"] > t0 and tn not in cp["voters"] and leave_v is None and c["target_was_voter"]:
                 leave_v = cp["t"] - t0
         rep = [(round(x["t_start"] - t0, 1), x["rc"], (x["err"] or x["out"])[:70].replace("\n", " ")) for x in c["calls"][1:]]
-        print(f"  seed {r['seed']:2} V={tn} leader_before={c.get('leader')} voter_set_left_at={None if leave_v is None else round(leave_v, 1)} gaps={c['gaps']} repeats={rep}")
+        print(f"  seed {r['seed']:2} V={tn} ({c['target_name']}) leader_before={c.get('leader')} voter_set_left_at={None if leave_v is None else round(leave_v, 1)} gaps={c['gaps']} repeats={rep}")
         for x in c["calls"][1:]:
             inside = leave_v is not None and (x["t_start"] - t0) < leave_v
             if inside:
