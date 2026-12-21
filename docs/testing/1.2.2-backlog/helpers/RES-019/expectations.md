@@ -76,6 +76,12 @@ The limit cannot be waited out without moving the clock, which is not done. The 
 
 - S2: after `machines.drain` and `machines.remove` of m3 (the worker that holds the 3 MiB log of L1), `jobs.runs.logs` of that run through m1 raises `NotFoundError` whose message says the machine was removed.
 
+## Change after the first attempt of section B (a fault of the harness; written before the rerun)
+
+The first run of section B (one job, `res019b`) stopped at the end of the submissions: `jobs.runs.wait` of run 1 raised `NotFoundError` for the run itself. The daemon keeps only the newest 100 finished runs of a job in its run history (`RUNS_KEPT = 100`, `daemon/src/state/decl_cron.rs` line 20, `trim_runs` when a run ends), and `GET /v3/runs/{id}/logs` answers `not_found` for a run that left the history whatever its file. With one job, `not_found` for the 44 oldest runs could not tell a deleted file from a trimmed run. Its log (sections A and L true, 20 of 20; B up to the submission of run 300, 256 files present at the sample after submission 276) is kept in `assets/RES-019/run-attempt1/`.
+
+The rerun changes only this: the 300 runs are spread over 3 jobs (`res019b1`, `res019b2`, `res019b3`, 100 runs each, the run of index k goes to job k mod 3 + 1), all pinned to m2, so every run stays in the history (100 per job) and a `not_found` can only come from a deleted file. Every expectation of B stays as written. Section S's extra run goes to `res019b1`. Nothing else changes. Because the history keeps 100 runs per job, a record run through one job can read the logs of at most 100 runs through the API, whatever the files hold.
+
 ## Not tested and why
 
 - Anything about `usage.query`, `usage.costs`, prices, price sheets: not in this record's sentences.

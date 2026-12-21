@@ -286,7 +286,9 @@ class Sampler(threading.Thread):
 def section_b(cl, runs: int, gap: float, control: bool) -> list[str]:
     say(f"== B: {runs} runs of 10 KiB on m2, one every {gap} s; load {load()}")
     N = 10 * 1024 // LINE
-    cl.deploy(job("res019b", "m2", N))
+    # a job keeps only its newest 100 finished runs in the history (RUNS_KEPT, daemon/src/state/decl_cron.rs), and a run that left the
+    # history answers not_found for its logs whatever its file: the 300 runs are spread over 3 jobs (100 each), all pinned to m2
+    cl.deploy(job("res019b1", "m2", N), job("res019b2", "m2", N), job("res019b3", "m2", N))
     ctrl = {m: sdk(m) for m in ("m1", "m2", "m4")}
     rot = ["m1", "m2", "m4"]
     sampler = Sampler("m2", OUT / "files-b.tsv")
@@ -300,7 +302,7 @@ def section_b(cl, runs: int, gap: float, control: bool) -> list[str]:
             time.sleep(wait)
         via = rot[k % 3]
         t0 = time.time()
-        r = ctrl[via].jobs.run("res019b")
+        r = ctrl[via].jobs.run(f"res019b{k % 3 + 1}")
         ids.append(r.id)
         submits.append((r.id, t0, via))
         if k % 25 == 0:
@@ -312,8 +314,11 @@ def section_b(cl, runs: int, gap: float, control: bool) -> list[str]:
     say(f"B: all submitted in {time.time() - t_start:.0f} s; waiting for the runs")
     states = collections.Counter()
     for rid in ids:
-        rr = cl.jobs.runs.wait(rid, timeout="600s")
-        states[rr.state] += 1
+        try:
+            rr = cl.jobs.runs.wait(rid, timeout="600s")
+            states[rr.state] += 1
+        except errors.NotFoundError:
+            states["run record gone"] += 1
     E("B1", f"all {runs} runs succeeded: {dict(states)}", states.get("succeeded", 0) == runs)
     # the last file, then 15 s without a change
     try:
@@ -403,7 +408,7 @@ def section_s(cl, ids: list[str]) -> None:
     live.mx("m2", "touch", "-d", "6 days ago", f"{DIR}/{six}")
     before = ls("m2")
     say(f"S: set back 3 files to 8 days ago and 1 to 6 days ago; directory holds {len(before)}")
-    r = cl.jobs.run("res019b")
+    r = cl.jobs.run("res019b1")
     cl.jobs.runs.wait(r.id, timeout="300s")
     name = settle("m2", r.id)
     after = ls("m2")
