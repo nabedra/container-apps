@@ -1820,7 +1820,8 @@ pub(crate) async fn prepull(
     }
 }
 
-/// The reconciler loop: on every view change and every `machine_reconcile_interval`.
+/// The reconciler loop: on every view change and every `machine_reconcile_interval`, and
+/// about a second after a job attempt's container exits (`joblogs::until_attempt_ends`).
 pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
     let mut memory = LocalMemory::default();
     let mut pulls = Pulls::default();
@@ -1850,6 +1851,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             finish_stop(&ctx, &mut memory, &mut volumes, &mut stops, outcome).await;
         }
         let mut again = false;
+        let mut attempts = BTreeSet::new();
         // NoStopWithoutCommit: without a view nothing is removed or started.
         if let Some(view) = ctx.view.current() {
             pulls.retain_current(&view);
@@ -1936,6 +1938,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                         actions,
                     )
                     .await;
+                    attempts = super::joblogs::open_attempts(&view, &observed, &memory.reported);
                     if !again {
                         // The newest view: a start in this pass may have used a newer one
                         // than the pass began with, and its directories must not be taken
@@ -1985,7 +1988,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             r = views.changed() => if r.is_err() { return },
             // A held container is stopped as soon as this machine loads its withdrawal.
             r = loaded.changed(), if gated => if r.is_err() { return },
-            _ = tokio::time::sleep(wait) => {}
+            _ = super::joblogs::until_attempt_ends(ctx.runtime.as_ref(), &attempts, wait) => {}
             _ = shutdown.changed() => {}
             Some(outcome) = pulls.workers.join_next_with_id() => pulls.complete(&ctx, &mut memory, outcome),
             Some(outcome) = stops.tasks.join_next_with_id() => {
