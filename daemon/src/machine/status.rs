@@ -323,6 +323,12 @@ impl StatusSender {
         self.notify.notify_one();
     }
 
+    /// The facts measured at this start are in `local.db`: the send loop compares them with
+    /// the view now, not at its next resync. The wake is kept if the loop is not waiting yet.
+    pub(crate) fn facts_measured(&self) {
+        self.notify.notify_one();
+    }
+
     pub(crate) fn has_start_room(&self) -> bool {
         self.inner
             .lock()
@@ -619,6 +625,7 @@ async fn send_reports(
     let sender = ctx.status.clone();
     let mut next_voter = 0usize;
     let mut resync_at = tokio::time::Instant::now() + jittered(ctx.cfg.resync_interval);
+    let mut views = ctx.view.subscribe();
     loop {
         if *shutdown.borrow() || *ctx.gone.borrow() {
             return;
@@ -648,6 +655,8 @@ async fn send_reports(
                 // Let a burst of changes collect into one request.
                 tokio::time::sleep(Duration::from_millis(20)).await;
             }
+            // Facts are compared with a view: a start without one looks again at the first.
+            _ = views.changed(), if ctx.view.current().is_none() => {}
             _ = tokio::time::sleep(wait) => {}
             _ = shutdown.changed() => return,
         }
@@ -1501,4 +1510,22 @@ async fn submit_receipts<T: Clone>(
         }
     }
     Ok(accepted)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Facts stored before the send loop waits still wake it: a start does not leave them to
+    /// the resync.
+    #[tokio::test]
+    async fn facts_measured_before_the_loop_waits_still_wake_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let local = crate::local::LocalHandle::open(&dir.path().join("local.db")).unwrap();
+        let sender = StatusSender::new(local);
+        sender.facts_measured();
+        tokio::time::timeout(Duration::from_millis(100), sender.notify.notified())
+            .await
+            .expect("the send loop is woken");
+    }
 }

@@ -1,0 +1,150 @@
+phase	kind	variant	role	calls	ok	statuses	unclean
+block	K1	with	member	156	156	{"401": 156}	0
+block	K1	with	standby	156	156	{"401": 156}	0
+block	K1	with	voter	234	234	{"401": 234}	0
+block	K1	without	member	156	156	{"401": 156}	0
+block	K1	without	standby	156	156	{"401": 156}	0
+block	K1	without	voter	234	234	{"401": 234}	0
+block	K2	with	member	156	156	{"401": 156}	0
+block	K2	with	standby	156	156	{"401": 156}	0
+block	K2	with	voter	234	234	{"401": 234}	0
+block	K2	without	member	156	156	{"401": 156}	0
+block	K2	without	standby	156	156	{"401": 156}	0
+block	K2	without	voter	234	234	{"401": 234}	0
+block	K3	with	member	4	0	{"200": 3, "201": 1}	4
+block	K3	with	standby	156	156	{"401": 156}	0
+block	K3	with	voter	234	234	{"401": 234}	0
+block	K3	without	member	1	0	{"200": 1}	1
+block	K3	without	standby	156	156	{"401": 156}	0
+block	K3	without	voter	234	234	{"401": 234}	0
+block	K4	with	member	2	0	{"200": 2}	2
+block	K4	with	standby	156	156	{"401": 156}	0
+block	K4	with	voter	234	234	{"401": 234}	0
+block	K4	without	member	1	0	{"200": 1}	1
+block	K4	without	standby	156	156	{"401": 156}	0
+block	K4	without	voter	234	234	{"401": 234}	0
+block	K5	with	standby	156	156	{"401": 156}	0
+block	K5	with	voter	234	234	{"401": 234}	0
+block	K5	without	member	3	0	{"200": 3}	3
+block	K5	without	standby	156	156	{"401": 156}	0
+block	K5	without	voter	234	234	{"401": 234}	0
+block	K6	with	member	1	0	{"200": 1}	1
+block	K6	with	standby	156	156	{"401": 156}	0
+block	K6	with	voter	234	234	{"401": 234}	0
+block	K6	without	member	1	0	{"200": 1}	1
+block	K6	without	standby	156	156	{"401": 156}	0
+block	K6	without	voter	234	234	{"401": 234}	0
+block	K7	with	member	3	0	{"200": 3}	3
+block	K7	with	standby	156	156	{"401": 156}	0
+block	K7	with	voter	234	234	{"401": 234}	0
+block	K7	without	member	1	0	{"202": 1}	1
+block	K7	without	standby	156	156	{"401": 156}	0
+block	K7	without	voter	234	234	{"401": 234}	0
+block	X1	with	member	1	0	{"200": 1}	1
+block	X1	with	standby	156	156	{"401": 156}	0
+block	X1	with	voter	234	234	{"401": 234}	0
+block	X1	without	member	5	0	{"200": 5}	5
+block	X1	without	standby	156	156	{"401": 156}	0
+block	X1	without	voter	234	234	{"401": 234}	0
+block	X2	with	member	156	156	{"401": 156}	0
+block	X2	with	standby	156	156	{"401": 156}	0
+block	X2	with	voter	234	234	{"401": 234}	0
+block	X2	without	member	156	156	{"401": 156}	0
+block	X2	without	standby	156	156	{"401": 156}	0
+block	X2	without	voter	234	234	{"401": 234}	0
+block	X3	with	member	156	156	{"401": 156}	0
+block	X3	with	standby	156	156	{"401": 156}	0
+block	X3	with	voter	234	234	{"401": 234}	0
+block	X3	without	member	156	156	{"401": 156}	0
+block	X3	without	standby	156	156	{"401": 156}	0
+block	X3	without	voter	234	234	{"401": 234}	0
+block	X4	with	member	156	156	{"401": 156}	0
+block	X4	with	standby	156	156	{"401": 156}	0
+block	X4	with	voter	234	234	{"401": 234}	0
+block	X4	without	member	156	156	{"401": 156}	0
+block	X4	without	standby	156	156	{"401": 156}	0
+block	X4	without	voter	234	234	{"401": 234}	0
+join-no-version-header	K1	-	member	2	2	{"401": 2}	0
+join-no-version-header	K1	-	standby	2	1	{"0": 1, "401": 1}	1
+join-no-version-header	K1	-	voter	3	3	{"401": 3}	0
+join-no-version-header	K2	-	member	2	2	{"401": 2}	0
+join-no-version-header	K2	-	standby	2	1	{"0": 1, "401": 1}	1
+join-no-version-header	K2	-	voter	3	3	{"401": 3}	0
+join-no-version-header	K3	-	member	2	1	{"401": 1, "410": 1}	0
+join-no-version-header	K3	-	standby	2	0	{"0": 1, "410": 1}	1
+join-no-version-header	K3	-	voter	3	0	{"410": 3}	0
+join-no-version-header	K4	-	member	2	1	{"401": 1, "410": 1}	0
+join-no-version-header	K4	-	standby	2	0	{"0": 1, "410": 1}	1
+join-no-version-header	K4	-	voter	3	0	{"410": 3}	0
+join-no-version-header	K5	-	member	2	1	{"401": 1, "410": 1}	0
+join-no-version-header	K5	-	standby	2	0	{"0": 1, "410": 1}	1
+join-no-version-header	K5	-	voter	3	0	{"410": 3}	0
+join-no-version-header	K6	-	member	2	1	{"401": 1, "410": 1}	0
+join-no-version-header	K6	-	standby	2	0	{"0": 1, "410": 1}	1
+join-no-version-header	K6	-	voter	3	0	{"410": 3}	0
+join-no-version-header	K7	-	member	2	1	{"401": 1, "410": 1}	0
+join-no-version-header	K7	-	standby	2	0	{"0": 1, "410": 1}	1
+join-no-version-header	K7	-	voter	3	0	{"410": 3}	0
+peer	K1	with	member	6	6	{"401": 6}	0
+peer	K1	with	standby	6	3	{"0": 3, "401": 3}	3
+peer	K1	with	voter	9	9	{"401": 9}	0
+peer	K1	without	member	6	6	{"401": 6}	0
+peer	K1	without	standby	6	3	{"0": 3, "401": 3}	3
+peer	K1	without	voter	9	9	{"401": 9}	0
+peer	K2	with	member	6	6	{"401": 6}	0
+peer	K2	with	standby	6	3	{"0": 3, "401": 3}	3
+peer	K2	with	voter	9	9	{"401": 9}	0
+peer	K2	without	member	6	6	{"401": 6}	0
+peer	K2	without	standby	6	3	{"0": 3, "401": 3}	3
+peer	K2	without	voter	9	9	{"401": 9}	0
+peer	K3	with	member	6	6	{"401": 6}	0
+peer	K3	with	standby	6	3	{"0": 3, "401": 3}	3
+peer	K3	with	voter	9	9	{"401": 9}	0
+peer	K3	without	member	6	6	{"401": 6}	0
+peer	K3	without	standby	6	3	{"0": 3, "401": 3}	3
+peer	K3	without	voter	9	9	{"401": 9}	0
+peer	K4	with	member	6	6	{"401": 6}	0
+peer	K4	with	standby	6	3	{"0": 3, "401": 3}	3
+peer	K4	with	voter	9	9	{"401": 9}	0
+peer	K4	without	member	6	6	{"401": 6}	0
+peer	K4	without	standby	6	3	{"0": 3, "401": 3}	3
+peer	K4	without	voter	9	9	{"401": 9}	0
+peer	K5	with	member	6	6	{"401": 6}	0
+peer	K5	with	standby	6	3	{"0": 3, "401": 3}	3
+peer	K5	with	voter	9	9	{"401": 9}	0
+peer	K5	without	member	6	6	{"401": 6}	0
+peer	K5	without	standby	6	3	{"0": 3, "401": 3}	3
+peer	K5	without	voter	9	9	{"401": 9}	0
+peer	K6	with	member	6	6	{"401": 6}	0
+peer	K6	with	standby	6	3	{"0": 3, "401": 3}	3
+peer	K6	with	voter	9	9	{"401": 9}	0
+peer	K6	without	member	6	6	{"401": 6}	0
+peer	K6	without	standby	6	3	{"0": 3, "401": 3}	3
+peer	K6	without	voter	9	9	{"401": 9}	0
+peer	K7	with	member	6	6	{"401": 6}	0
+peer	K7	with	standby	6	3	{"0": 3, "401": 3}	3
+peer	K7	with	voter	9	9	{"401": 9}	0
+peer	K7	without	member	6	6	{"401": 6}	0
+peer	K7	without	standby	6	3	{"0": 3, "401": 3}	3
+peer	K7	without	voter	9	9	{"401": 9}	0
+socket	K1	-	member	18	18	{"403": 18}	0
+socket	K1	-	standby	18	18	{"403": 18}	0
+socket	K1	-	voter	27	27	{"403": 27}	0
+socket	K2	-	member	18	18	{"401": 18}	0
+socket	K2	-	standby	18	18	{"401": 18}	0
+socket	K2	-	voter	27	27	{"401": 27}	0
+socket	K3	-	member	18	18	{"403": 18}	0
+socket	K3	-	standby	18	9	{"0": 9, "403": 9}	9
+socket	K3	-	voter	27	27	{"403": 27}	0
+socket	K4	-	member	18	18	{"403": 18}	0
+socket	K4	-	standby	18	9	{"0": 9, "403": 9}	9
+socket	K4	-	voter	27	27	{"403": 27}	0
+socket	K5	-	member	18	18	{"403": 18}	0
+socket	K5	-	standby	18	9	{"0": 9, "403": 9}	9
+socket	K5	-	voter	27	27	{"403": 27}	0
+socket	K6	-	member	18	18	{"403": 18}	0
+socket	K6	-	standby	18	9	{"0": 9, "403": 9}	9
+socket	K6	-	voter	27	27	{"403": 27}	0
+socket	K7	-	member	18	18	{"403": 18}	0
+socket	K7	-	standby	18	9	{"0": 9, "403": 9}	9
+socket	K7	-	voter	27	27	{"403": 27}	0

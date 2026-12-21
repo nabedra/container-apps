@@ -179,7 +179,7 @@ fn child_kind(seg: &str) -> crate::Result<Kind> {
 
 // ───────────────────────────── auth middleware ─────────────────────────────
 
-const KEEPALIVE: std::time::Duration = std::time::Duration::from_secs(15);
+const KEEPALIVE: std::time::Duration = super::http::STREAM_KEEPALIVE;
 
 use super::relay::relay_to_voter;
 
@@ -3485,7 +3485,7 @@ async fn events(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let stream = futures_util::stream::unfold(rx, move |mut rx| {
         let render = render.clone();
         async move {
-            // An empty line every 15 s keeps idle connections and proxies open.
+            // An empty line every 5 s keeps idle connections and proxies open.
             let item = match tokio::time::timeout(KEEPALIVE, rx.recv()).await {
                 Err(_) => return Some((Ok::<_, std::io::Error>(Bytes::from_static(b"\n")), rx)),
                 Ok(item) => item?,

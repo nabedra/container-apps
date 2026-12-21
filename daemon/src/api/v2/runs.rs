@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use std::time::Duration;
 
 /// An empty line after this much silence keeps idle connections and proxies open (§13).
-const KEEPALIVE: Duration = Duration::from_secs(15);
+const KEEPALIVE: Duration = http::STREAM_KEEPALIVE;
 
 fn not_found(id: &str) -> Error {
     Error::not_found(format!("run {id:?} not found"))
