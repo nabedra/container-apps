@@ -1,3 +1,35 @@
+SECOND ATTEMPT (binary nca-f9505e7c, sha256 bc55bdb1..., built from f9505e7c of backlog/1.2.2; the first attempt is kept in the
+note as history). Changes of the check, written before the run; everything below this block that mentions the first
+binary, the smoke seed 999 or machine ID 5 for seed 1 describes the first attempt only.
+  1. No expectation of the record changes. Every leave is expected to exit 0 with the machine gone within 120 s in all 50
+     seeds (25 with machine 4 as a worker, 25 as a standby controller; the same plans, seeds 1..50 of random.Random).
+     The first attempt's two refused leaves (seeds 17 and 32, standby, "read barrier: this node lags the leader") are the
+     defect that the fixed product (#471, daemon/src/api/v2/local.rs) answers; a refused leave is a failed seed.
+  2. The recovery step stays (forced removal of the dead record after a seed whose leave failed, run after the seed's
+     checks are judged), so one failure does not stop the run. A seed where it runs is a failed seed.
+  3. Machine IDs are hexadecimal (short(), as in the first attempt). The cluster is fresh and no smoke seed is run, so
+     seed 1's machine 4 has machine ID 4; its block is 100.64.3.0/24 as before.
+  4. Quiet gate (briefs/QUIET.md): before each counted leave (after the seed's pods are ready and before the labels and the
+     pause that precede the command) the run waits until the 1-minute load average is below 8, checking every 30 s for up
+     to 30 minutes, then goes on and says so (`gate` in the raw data). `uptime` is stored at the command and at the end
+     of each seed (`uptime_at_command`, `uptime_at_end`). Nothing is built during the counted parts; the mutant was
+     built before the cluster started. A seed that misses a bound in time is reported as it is and is not run again for
+     that reason.
+  5. The pods of the check (S5, "pods exit within 2 s of SIGTERM"): before the run a diagnosis of the 6 slow seeds of
+     the first attempt was made with plain docker in the idle host m5 (not enrolled), the check's own pod command, 8
+     containers stopped at once with `docker stop -t 20`, 6 rounds on an idle machine container and 6 rounds with its two
+     CPUs busy, then 1 container at a time: for each container the `kill` event, the `die` event and the container's own
+     FinishedAt (the time the process ended). Result (assets/COR-018/rerun/pod-exit-diagnosis*.jsonl): the pod's process
+     ends 0.001 s (median; range -0.08 to 0.09 s) after the kill event, with exit code 0, in 96 of 96 containers; the `die`
+     event comes 0.15 to 0.19 s after it for a single container and 0.44 to 1.59 s after it with 8 stopped together. The
+     pod therefore exits at once on SIGTERM; the delay is Docker's own, between the end of the process and the `die` event.
+     The cause is not in the pod, so the pod and S5 stay as they are (S5 measures `kill` to `die` of docker events, bound
+     2.0 s, exit code 0, no SIGKILL) and the times are reported as they are.
+  6. The negative control is the same patch (leave-never-removes.patch) built from f9505e7c, binary mut-COR-018 (sha256
+     c0ede726...), run on seed 1 and the final stage on a fresh cluster. Expectation as declared below (S3, S4a, S4b, S4,
+     S7 and F1 fail; S1, S2, S4c, S4d, S4f, S5 hold). S4e (0 nca containers on machine 4) held on the mutant in the first
+     attempt although the declaration had not excluded it, so it is not expected to fail.
+
 COR-018 Leave removes a machine for good: expectations, fixed before the counted run.
 
 Reading (README "How a 1.1 record is read on 1.2.2", rows RES-004 and EDGE-006, docs/api/v3.md "Command line",

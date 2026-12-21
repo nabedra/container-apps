@@ -72,6 +72,23 @@ def load():
     return open("/proc/loadavg").read().split()[0]
 
 
+def uptime_text():
+    return subprocess.run(["uptime"], capture_output=True, text=True).stdout.strip()
+
+
+def quiet_gate(limit_s=1800, step_s=30, below=8.0):
+    """QUIET rule: before the counted leave wait until the 1-minute load average is below `below`, checking every
+    `step_s` seconds for up to `limit_s`; then go on anyway (and say so). Returns a dict for the raw data."""
+    t0 = time.time()
+    while True:
+        cur = float(load())
+        if cur < below:
+            return {"waited_s": round(time.time() - t0, 1), "load": cur, "gave_up": False}
+        if time.time() - t0 >= limit_s:
+            return {"waited_s": round(time.time() - t0, 1), "load": cur, "gave_up": True}
+        time.sleep(step_s)
+
+
 def say(text):
     line = f"[{time.time() - T0:8.1f}s load {load()}] {text}"
     print(line, flush=True)
@@ -428,6 +445,9 @@ def run_seed(seed, plan, prev):
     if not wait_all_ready(scales):
         check(seed, "all pods ready before the command (setup)", False)
         return rec, leaver
+    # QUIET rule (briefs/QUIET.md): the counted part starts at a 1-minute load below 8, or after 30 minutes of waiting
+    rec["gate"] = quiet_gate()
+    say(f"quiet gate: {json.dumps(rec['gate'])}")
     # labels on machines 1..3 so the pinned pods can move, in seeded order
     for m in plan["label_order"]:
         CLUSTERS["m1"].machines.label(mid(m), {"c18s": str(seed)})
@@ -473,6 +493,7 @@ def run_seed(seed, plan, prev):
     time.sleep(1.5)
     # ---- the command
     load_cmd = open("/proc/loadavg").read().strip()
+    uptime_cmd = uptime_text()
     t_cmd = time.time()
     proc = subprocess.Popen(["docker", "exec", "-i", live.container(HOST), "timeout", str(CMD_CUT), "nca", "machine", "leave"],
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -525,6 +546,7 @@ def run_seed(seed, plan, prev):
     except Exception:  # noqa: BLE001
         pass
     load_end = open("/proc/loadavg").read().strip()
+    uptime_end = uptime_text()
     # ---- sampler summary (voter set)
     allsm = [s for sp in samplers for s in sp.samples if s["t"] >= t_cmd - 1.0]
     vs = [s for s in allsm if "v" in s]
@@ -541,7 +563,8 @@ def run_seed(seed, plan, prev):
     states_seen = sorted({s.get("leaver") for s in allsm if s["t"] >= t_cmd and s.get("leaver")})
     rec["samples"] = allsm
     rec["leave"] = {"rc": rc, "seconds": round(t_end_cmd, 2), "t_all_s": t_all, "first_true_s": first_true,
-                    "cycles": cycles, "load_at_command": load_cmd, "load_end": load_end,
+                    "cycles": cycles, "load_at_command": load_cmd, "load_end": load_end, "uptime_at_command": uptime_cmd,
+                    "uptime_at_end": uptime_end,
                     "stdout": secretless(out)[:400], "stderr": secretless(err)[:300], "states_seen": states_seen,
                     "absent_first_per_endpoint_s": absent_first, "leader": f"m{leader['m1']}"}
     # ---- S3..S5 judged
