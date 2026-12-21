@@ -41,6 +41,7 @@ pub mod scheduler;
 pub mod state;
 pub mod swim;
 pub mod types;
+pub mod update; // 1.2.4
 pub mod usage;
 pub mod v2;
 pub mod v3;
