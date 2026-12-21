@@ -1,6 +1,6 @@
 # Nabedra Container Apps Python SDK
 
-Release 1.2.3 uses admin API v3. It requires Python 3.11 or newer and uses the standard library. Install from the repository root with `python -m pip install ./sdk/python`.
+Release 1.2.4 uses admin API v3. It requires Python 3.11 or newer and uses the standard library. Install from the repository root with `python -m pip install ./sdk/python`.
 
 ## Connect and deploy
 
