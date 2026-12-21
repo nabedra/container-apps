@@ -1,0 +1,35 @@
+expectations judged: 88, failing: 18
+  A1: 8 ok, 0 failing
+  A2: 7 ok, 2 failing
+  A3: 2 ok, 0 failing
+  A4: 2 ok, 10 failing
+  A5: 4 ok, 1 failing
+  A6: 1 ok, 0 failing
+  B1: 8 ok, 0 failing
+  B2: 6 ok, 1 failing
+  B3: 12 ok, 3 failing
+  B4: 2 ok, 0 failing
+  B5: 4 ok, 1 failing
+  B6: 5 ok, 0 failing
+  B7: 3 ok, 0 failing
+  SETUP: 6 ok, 0 failing
+failing:
+  A2 A2 rollback pin to r1: within 120s exactly 3 pods are ready at one generation above every earlier one (2), all on 172.31.252.29:5000/live/pin-c204@sha256:99d9a668a8f6b4ea9525619f926dd73f9a6362447f420c7553fcf6962f3f27f2
+  A2 every pod's image is 172.31.252.29:5000/live/pin-c204@sha256:99d9a668a8f6b4ea9525619f926dd73f9a6362447f420c7553fcf6962f3f27f2 (['sha256:169bc0f9', 'sha256:99d9a668', 'sha256:169bc0f9', 'sha256:169bc0f9'])
+  A4 quiet before the refusals (90.5s)
+  A4 A4 other-app-revision (revision 1) through m1: NotFoundError not_found; state dump (API and stored, 3 controllers) ['m1:pods', 'm2:pods', 'm4:pods'], equal across controllers
+  A4 A4 stale-if-version (revision 3) through m2: ConflictError conflict; state dump (API and stored, 3 controllers) ['m1:pods', 'm2:pods', 'm4:pods'], equal across controllers
+  A4 A4 stale-if-version (revision 3) through m1: ConflictError conflict; state dump (API and stored, 3 controllers) ['m1:pods', 'm2:pods', 'm4:pods'], equal across controllers
+  A4 A4 above-newest (revision 5) through m1: NotFoundError not_found; state dump (API and stored, 3 controllers) ['m1:pods', 'm2:pods', 'm4:pods'], equal across controllers
+  A4 A4 above-newest (revision 5) through m4: NotFoundError not_found; state dump (API and stored, 3 controllers) ['m1:pods', 'm2:pods', 'm4:pods'], equal across controllers
+  A4 A4 above-newest (revision 5) through m2: NotFoundError not_found; state dump (API and stored, 3 controllers) ['m1:pods', 'm2:pods', 'm4:pods'], equal across controllers
+  A4 A4 other-app-revision (revision 1) through m4: NotFoundError not_found; state dump (API and stored, 3 controllers) ['m1:pods', 'm2:pods', 'm4:pods'], equal across controllers
+  A4 A4 stale-if-version (revision 3) through m4: ConflictError conflict; state dump (API and stored, 3 controllers) ['m1:pods', 'm2:pods', 'm4:pods'], equal across controllers
+  A4 A4 other-app-revision (revision 1) through m2: NotFoundError not_found; state dump (API and stored, 3 controllers) ['m1:pods', 'm2:pods', 'm4:pods'], equal across controllers
+  A5 A5 stopped pin: after apps.start, within 180s 3 pods are ready on the rolled-back declaration (172.31.252.29:5000/live/pin-c204@sha256:169bc0f97f89d8c1ce5e5ea406cda9dc7d66e806227d2026bc88d563ba084d71) at a generation above every earlier one (2)
+  B2 B2 rollback web to r1: within 180s exactly 4 pods are ready at one generation above every earlier one (3), all on 172.31.252.29:5000/live/web-c204@sha256:140dacbe227c0acbc4bbb50069b2bd54bf4e0d8ffa445b90f963038472ba94ac
+  B3 B3a rollback web to r2: within 180s exactly 4 pods are ready at one generation above every earlier one (3), all on 172.31.252.29:5000/live/web-c204@sha256:a46de87c363daac4c390da215d53b20379c3d16381610dcebe84751ac2d638c8
+  B3 B3b rollback web to r1 again: within 180s exactly 4 pods are ready at one generation above every earlier one (3), all on 172.31.252.29:5000/live/web-c204@sha256:140dacbe227c0acbc4bbb50069b2bd54bf4e0d8ffa445b90f963038472ba94ac
+  B3 the three rollouts run at strictly rising generations: 3 (before) -> [None, None, None]
+  B5 B5 stopped web: after apps.start, within 180s 4 pods are ready on the rolled-back declaration (172.31.252.29:5000/live/web-c204@sha256:a46de87c363daac4c390da215d53b20379c3d16381610dcebe84751ac2d638c8) at a generation above every earlier one (3)
+uptime 4.97 4.07 5.13 19/2335 3689051

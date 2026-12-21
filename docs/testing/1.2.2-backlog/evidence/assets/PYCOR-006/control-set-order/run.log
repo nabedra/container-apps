@@ -1,0 +1,16 @@
+PYCOR-006 check; python 3.14.4; sdk /tmp/nca-bl-pycor006.TJa8TO/set-order/src tree sha256 a55d1834a94bf56a641736170e9d7c590a471646cd46fde95a1e05a99b1bdbe3
+commit 31896781223d1085322484a775062e840ad52e81
+load average at start ['10.04', '14.15', '12.41']; uptime 01:04:27 up 1 day,  1:47,  1 user,  load average: 10.04, 14.15, 12.41
+== E6: the declaration with 5 defects (id, image, port, scale, routes[0].domain) ==
+children: 20 runs, 20 answered; distinct (class, path, message): 5
+   ('ValidationError', 'id', "id: must be a lowercase DNS label: 1-63 characters of a-z, 0-9 and inner '-'")  x6
+   ('ValidationError', 'image', 'image: must be an OCI image reference [registry[:port]/]repository[:tag][@sha256:<64 hex>] with a lowercase repository')  x3
+   ('ValidationError', 'port', 'port: must be at most 65535')  x4
+   ('ValidationError', 'routes[0].domain', 'routes[0].domain: must be a lowercase host name with at least two labels, without scheme, port, wildcard or trailing dot')  x3
+   ('ValidationError', 'scale', 'scale: must be at least 0')  x4
+children: 19 distinct key orders of the document among the 20 runs
+message of the first child: "id: must be a lowercase DNS label: 1-63 characters of a-z, 0-9 and inner '-'"; names of the other four found in a message: ['image', 'port', 'scale', 'routes[0].domain']
+chain (fixed -> next error, over the 20 runs): {'id': [('ValidationError', 'image'), ('ValidationError', 'port'), ('ValidationError', 'routes[0].domain'), ('ValidationError', 'scale')], 'image': [('ValidationError', 'port'), ('ValidationError', 'routes[0].domain'), ('ValidationError', 'scale')], 'port': [('ValidationError', 'routes[0].domain'), ('ValidationError', 'scale')], 'routes[0].domain': [('ValidationError', 'scale')], 'scale': [(None, None)]}
+parent: 120 orders of the 5 keys, distinct (class, path, message): 1 [('ValidationError', 'port', 'port: must be at most 65535')]
+NOT MET E6: 20 children: ValidationError 20/20, path 'id' 6/20, one (path, message) False, message starts 'id: ' False, other four named ['image', 'port', 'scale', 'routes[0].domain']; after fixing id the path is 'image' not in all 20; parent 120 key orders -> 1 distinct result; connect/getaddrinfo events 0
+load average at end ['10.28', '14.14', '12.41']

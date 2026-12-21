@@ -1,0 +1,2 @@
+registries up: {"a": "reg-a:5000", "b": "reg-b:5000", "ghcr": "ghcr.io", "dhub": "registry-1.docker.io"}
+registries removed

@@ -1,0 +1,1475 @@
+[
+ {
+  "id": "V01",
+  "valid": true,
+  "kind": "app",
+  "doc": {
+   "id": "p6-v01",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  },
+  "rule": "minimal app, scale 0",
+  "klass": "App"
+ },
+ {
+  "id": "V02",
+  "valid": true,
+  "kind": "app",
+  "doc": {
+   "id": "p6-v02-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0
+  },
+  "rule": "id of 63 characters",
+  "klass": "App"
+ },
+ {
+  "id": "V03",
+  "valid": true,
+  "kind": "app",
+  "doc": {
+   "id": "q",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0
+  },
+  "rule": "id of 1 character",
+  "klass": "App"
+ },
+ {
+  "id": "V04",
+  "valid": true,
+  "kind": "app",
+  "doc": {
+   "id": "p6-v04",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "routes": [
+    {
+     "domain": "p6-v04.example.com",
+     "path": "/",
+     "https": false
+    }
+   ]
+  },
+  "rule": "route, https false",
+  "klass": "Route"
+ },
+ {
+  "id": "V05",
+  "valid": true,
+  "kind": "app",
+  "doc": {
+   "id": "p6-v05",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "routes": [
+    {
+     "domain": "p6-v05.example.com",
+     "path": "/a",
+     "https": "internal"
+    },
+    {
+     "domain": "p6-v05.example.com",
+     "path": "/a/b",
+     "https": false
+    }
+   ]
+  },
+  "rule": "two routes, one domain, paths /a and /a/b, https internal",
+  "klass": "Route"
+ },
+ {
+  "id": "V06",
+  "valid": true,
+  "kind": "app",
+  "doc": {
+   "id": "p6-v06",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0,
+   "volumes": {
+    "/data": {
+     "name": "data",
+     "type": "ephemeral"
+    },
+    "/cache": {
+     "name": "cache",
+     "type": "local",
+     "size": 1073741824,
+     "retain": false
+    }
+   }
+  },
+  "rule": "an ephemeral and a local volume with size 1 GiB",
+  "klass": "Volume"
+ },
+ {
+  "id": "V07",
+  "valid": true,
+  "kind": "app",
+  "doc": {
+   "id": "p6-v07",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0,
+   "env": {
+    "_A1": "x",
+    "TOKEN": {
+     "secret": "p6-sec"
+    }
+   },
+   "files": {
+    "/etc/p6/app.conf": "key=value"
+   }
+  },
+  "rule": "env names _A1 and a Secret reference, a file",
+  "klass": "Secret"
+ },
+ {
+  "id": "V08",
+  "valid": true,
+  "kind": "app",
+  "doc": {
+   "id": "p6-v08",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0,
+   "labels": {
+    "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+    "team": "x"
+   },
+   "requires": {
+    "zone": "a"
+   }
+  },
+  "rule": "label key of 63 characters, value of 255",
+  "klass": "App"
+ },
+ {
+  "id": "V09",
+  "valid": true,
+  "kind": "app",
+  "doc": {
+   "id": "p6-v09",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0,
+   "command": [
+    "sleep",
+    "3600"
+   ],
+   "port": 8080,
+   "health": "/healthz",
+   "metrics_port": 9090,
+   "stop_timeout": 5000
+  },
+  "rule": "command, health, metrics_port, stop_timeout",
+  "klass": "App"
+ },
+ {
+  "id": "V10",
+  "valid": true,
+  "kind": "app",
+  "doc": {
+   "id": "p6-v10",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0,
+   "reserved_cpu": 0.001,
+   "max_cpu": 0.5,
+   "reserved_memory": 6291456,
+   "max_memory": 12582912
+  },
+  "rule": "reserved_cpu 0.001, reserved_memory 6Mi, max above reserved",
+  "klass": "App"
+ },
+ {
+  "id": "V11",
+  "valid": true,
+  "kind": "app",
+  "doc": {
+   "id": "p6-v11",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0,
+   "connects_to": [
+    "p6-v01"
+   ]
+  },
+  "rule": "connects_to another app",
+  "klass": "App"
+ },
+ {
+  "id": "V12",
+  "valid": true,
+  "kind": "app",
+  "doc": {
+   "id": "p6-v12",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": {
+    "min": 0,
+    "max": 2
+   },
+   "routes": [
+    {
+     "domain": "p6-v12.example.com",
+     "path": "/",
+     "https": false
+    }
+   ]
+  },
+  "rule": "Autoscale min 0 with a route",
+  "klass": "Autoscale"
+ },
+ {
+  "id": "V13",
+  "valid": true,
+  "kind": "app",
+  "doc": {
+   "id": "p6-v13",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": {
+    "min": 0,
+    "max": 3,
+    "rules": [
+     {
+      "type": "custom",
+      "name": "queue_depth",
+      "target": 10,
+      "aggregation": "total",
+      "source": "external",
+      "max_age": 60000
+     }
+    ]
+   }
+  },
+  "rule": "Autoscale min 0 with an external total metric, no route",
+  "klass": "Metric"
+ },
+ {
+  "id": "V14",
+  "valid": true,
+  "kind": "app",
+  "doc": {
+   "id": "p6-v14",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": null,
+   "scale": 0
+  },
+  "rule": "worker without a port",
+  "klass": "App"
+ },
+ {
+  "id": "V15",
+  "valid": true,
+  "kind": "job",
+  "doc": {
+   "id": "p6-v15",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "command": [
+    "true"
+   ]
+  },
+  "rule": "manual job",
+  "klass": "Job"
+ },
+ {
+  "id": "V16",
+  "valid": true,
+  "kind": "job",
+  "doc": {
+   "id": "p6-v16",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "command": [
+    "true"
+   ],
+   "schedule": "0 3 * * *",
+   "timezone": "Europe/Madrid"
+  },
+  "rule": "cron schedule with a time zone",
+  "klass": "Job"
+ },
+ {
+  "id": "V17",
+  "valid": true,
+  "kind": "job",
+  "doc": {
+   "id": "p6-v17",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "command": [
+    "true"
+   ],
+   "on": [
+    "certificate.added"
+   ]
+  },
+  "rule": "event job",
+  "klass": "Job"
+ },
+ {
+  "id": "V18",
+  "valid": true,
+  "kind": "webhook",
+  "doc": {
+   "id": "p6-v18",
+   "url": "https://hook.example.test/p6",
+   "events": [
+    "certificate.added"
+   ],
+   "secret": {
+    "secret": "p6-sec"
+   }
+  },
+  "rule": "webhook with a secret reference",
+  "klass": "Webhook"
+ },
+ {
+  "id": "V19",
+  "valid": true,
+  "kind": "app",
+  "doc": {
+   "id": "p6-v19",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0,
+   "max_runtime": 3600000,
+   "stop_timeout": 1000
+  },
+  "rule": "max_runtime 1h",
+  "klass": "App"
+ },
+ {
+  "id": "V20",
+  "valid": true,
+  "kind": "app",
+  "doc": {
+   "id": "p6-v20",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "labels": {
+    "a.b_c-d": ""
+   },
+   "routes": [
+    {
+     "domain": "p6-v20.example.com",
+     "path": "/",
+     "https": "internal"
+    }
+   ]
+  },
+  "rule": "empty label value, label key with . _ -, route / internal",
+  "klass": "Route"
+ },
+ {
+  "id": "I01",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "P6-I01",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  },
+  "rule": "id with an upper-case letter",
+  "klass": "App",
+  "base": "V01",
+  "defect": "id",
+  "twin": {
+   "id": "p6-i01",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I02",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i02-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  },
+  "rule": "id of 64 characters",
+  "klass": "App",
+  "base": "V01",
+  "defect": "id",
+  "twin": {
+   "id": "p6-i02",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I03",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i03",
+   "image": "Busybox:latest",
+   "port": 8080,
+   "scale": 0
+  },
+  "rule": "image with an upper-case repository",
+  "klass": "App",
+  "base": "V01",
+  "defect": "image",
+  "twin": {
+   "id": "p6-i03",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I04",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i04",
+   "image": "busybox latest",
+   "port": 8080,
+   "scale": 0
+  },
+  "rule": "image with a space",
+  "klass": "App",
+  "base": "V01",
+  "defect": "image",
+  "twin": {
+   "id": "p6-i04",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I05",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i05",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "command": []
+  },
+  "rule": "command is an empty list",
+  "klass": "App",
+  "base": "V01",
+  "defect": "command",
+  "twin": {
+   "id": "p6-i05",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I06",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i06",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "env": {
+    "1X": "v"
+   }
+  },
+  "rule": "env name starts with a digit",
+  "klass": "App",
+  "base": "V01",
+  "defect": "env",
+  "twin": {
+   "id": "p6-i06",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I07",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i07",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "files": {
+    "etc/x": "v"
+   }
+  },
+  "rule": "files path is not absolute",
+  "klass": "App",
+  "base": "V01",
+  "defect": "files",
+  "twin": {
+   "id": "p6-i07",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I08",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i08",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "reserved_cpu": 0.0005
+  },
+  "rule": "reserved_cpu not a multiple of 0.001",
+  "klass": "App",
+  "base": "V01",
+  "defect": "reserved_cpu",
+  "twin": {
+   "id": "p6-i08",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I09",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i09",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "reserved_cpu": 0.25,
+   "max_cpu": 0.1
+  },
+  "rule": "max_cpu below reserved_cpu",
+  "klass": "App",
+  "base": "V01",
+  "defect": "max_cpu",
+  "twin": {
+   "id": "p6-i09",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I10",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i10",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "reserved_memory": 1048576
+  },
+  "rule": "reserved_memory below 6Mi",
+  "klass": "App",
+  "base": "V01",
+  "defect": "reserved_memory",
+  "twin": {
+   "id": "p6-i10",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I11",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i11",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "reserved_memory": 16777216,
+   "max_memory": 8388608
+  },
+  "rule": "max_memory below reserved_memory",
+  "klass": "App",
+  "base": "V01",
+  "defect": "max_memory",
+  "twin": {
+   "id": "p6-i11",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I12",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i12",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "labels": {
+    "Bad": "v"
+   }
+  },
+  "rule": "label key with an upper-case letter",
+  "klass": "App",
+  "base": "V01",
+  "defect": "labels",
+  "twin": {
+   "id": "p6-i12",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I13",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i13",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "labels": {
+    "k": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+   }
+  },
+  "rule": "label value of 256 characters",
+  "klass": "App",
+  "base": "V01",
+  "defect": "labels",
+  "twin": {
+   "id": "p6-i13",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I14",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i14",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "connects_to": [
+    "p6-i14"
+   ]
+  },
+  "rule": "connects_to names the app itself",
+  "klass": "App",
+  "base": "V01",
+  "defect": "connects_to",
+  "twin": {
+   "id": "p6-i14",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I15",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i15",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 65536,
+   "scale": 0
+  },
+  "rule": "port above 65535",
+  "klass": "App",
+  "base": "V01",
+  "defect": "port",
+  "twin": {
+   "id": "p6-i15",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I16",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i16",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "health": "healthz"
+  },
+  "rule": "health without a leading slash",
+  "klass": "App",
+  "base": "V01",
+  "defect": "health",
+  "twin": {
+   "id": "p6-i16",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I17",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i17",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "routes": [
+    {
+     "domain": "https://a.example.com",
+     "path": "/",
+     "https": false
+    }
+   ]
+  },
+  "rule": "route domain with a scheme",
+  "klass": "Route",
+  "base": "V04",
+  "defect": "routes[0].domain",
+  "twin": {
+   "id": "p6-i17",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "routes": [
+    {
+     "domain": "p6-v04.example.com",
+     "path": "/",
+     "https": false
+    }
+   ]
+  }
+ },
+ {
+  "id": "I18",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i18",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "routes": [
+    {
+     "domain": "*.example.com",
+     "path": "/",
+     "https": false
+    }
+   ]
+  },
+  "rule": "route domain with a wildcard",
+  "klass": "Route",
+  "base": "V04",
+  "defect": "routes[0].domain",
+  "twin": {
+   "id": "p6-i18",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "routes": [
+    {
+     "domain": "p6-v04.example.com",
+     "path": "/",
+     "https": false
+    }
+   ]
+  }
+ },
+ {
+  "id": "I19",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i19",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "routes": [
+    {
+     "domain": "p6-v04.example.com",
+     "path": "/a/",
+     "https": false
+    }
+   ]
+  },
+  "rule": "route path with a trailing slash",
+  "klass": "Route",
+  "base": "V04",
+  "defect": "routes[0].path",
+  "twin": {
+   "id": "p6-i19",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "routes": [
+    {
+     "domain": "p6-v04.example.com",
+     "path": "/",
+     "https": false
+    }
+   ]
+  }
+ },
+ {
+  "id": "I20",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i20",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "routes": [
+    {
+     "domain": "p6-v04.example.com",
+     "path": "/",
+     "https": "yes"
+    }
+   ]
+  },
+  "rule": "route https is not a bool or internal",
+  "klass": "Route",
+  "base": "V04",
+  "defect": "routes[0].https",
+  "twin": {
+   "id": "p6-i20",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "routes": [
+    {
+     "domain": "p6-v04.example.com",
+     "path": "/",
+     "https": false
+    }
+   ]
+  }
+ },
+ {
+  "id": "I21",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i21",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "routes": [
+    {
+     "domain": "p6-v04.example.com",
+     "path": "/",
+     "https": false
+    },
+    {
+     "domain": "p6-v04.example.com",
+     "path": "/",
+     "https": false
+    }
+   ]
+  },
+  "rule": "two routes with one (domain, path)",
+  "klass": "Route",
+  "base": "V04",
+  "defect": "routes[1]",
+  "twin": {
+   "id": "p6-i21",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0,
+   "routes": [
+    {
+     "domain": "p6-v04.example.com",
+     "path": "/",
+     "https": false
+    }
+   ]
+  }
+ },
+ {
+  "id": "I22",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i22",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0,
+   "volumes": {
+    "/cache": {
+     "name": "cache",
+     "type": "local",
+     "size": 1073741824,
+     "retain": false
+    },
+    "/a/../b": {
+     "name": "data",
+     "type": "ephemeral"
+    }
+   }
+  },
+  "rule": "volume key with a .. segment",
+  "klass": "Volume",
+  "base": "V06",
+  "defect": "volumes",
+  "twin": {
+   "id": "p6-i22",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0,
+   "volumes": {
+    "/data": {
+     "name": "data",
+     "type": "ephemeral"
+    },
+    "/cache": {
+     "name": "cache",
+     "type": "local",
+     "size": 1073741824,
+     "retain": false
+    }
+   }
+  }
+ },
+ {
+  "id": "I23",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i23",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0,
+   "volumes": {
+    "/data": {
+     "name": "data",
+     "type": "ssd"
+    },
+    "/cache": {
+     "name": "cache",
+     "type": "local",
+     "size": 1073741824,
+     "retain": false
+    }
+   }
+  },
+  "rule": "volume type not known",
+  "klass": "Volume",
+  "base": "V06",
+  "defect": "volumes[\"/data\"].type",
+  "twin": {
+   "id": "p6-i23",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0,
+   "volumes": {
+    "/data": {
+     "name": "data",
+     "type": "ephemeral"
+    },
+    "/cache": {
+     "name": "cache",
+     "type": "local",
+     "size": 1073741824,
+     "retain": false
+    }
+   }
+  }
+ },
+ {
+  "id": "I24",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i24",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0,
+   "volumes": {
+    "/data": {
+     "name": "data",
+     "type": "ephemeral"
+    },
+    "/cache": {
+     "name": "cache",
+     "type": "local",
+     "retain": false
+    }
+   }
+  },
+  "rule": "local volume without size",
+  "klass": "Volume",
+  "base": "V06",
+  "defect": "volumes[\"/cache\"].size",
+  "twin": {
+   "id": "p6-i24",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0,
+   "volumes": {
+    "/data": {
+     "name": "data",
+     "type": "ephemeral"
+    },
+    "/cache": {
+     "name": "cache",
+     "type": "local",
+     "size": 1073741824,
+     "retain": false
+    }
+   }
+  }
+ },
+ {
+  "id": "I25",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i25",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0,
+   "volumes": {
+    "/data": {
+     "name": "data",
+     "type": "ephemeral"
+    },
+    "/cache": {
+     "name": "data",
+     "type": "local",
+     "size": 1073741824,
+     "retain": false
+    }
+   }
+  },
+  "rule": "two volumes with one name",
+  "klass": "Volume",
+  "base": "V06",
+  "defect": "volumes[\"/cache\"].name",
+  "twin": {
+   "id": "p6-i25",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0,
+   "volumes": {
+    "/data": {
+     "name": "data",
+     "type": "ephemeral"
+    },
+    "/cache": {
+     "name": "cache",
+     "type": "local",
+     "size": 1073741824,
+     "retain": false
+    }
+   }
+  }
+ },
+ {
+  "id": "I26",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i26",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": -1
+  },
+  "rule": "scale is negative",
+  "klass": "Autoscale",
+  "base": "V01",
+  "defect": "scale",
+  "twin": {
+   "id": "p6-i26",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I27",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i27",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": true
+  },
+  "rule": "scale is a bool",
+  "klass": "Autoscale",
+  "base": "V01",
+  "defect": "scale",
+  "twin": {
+   "id": "p6-i27",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I28",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i28",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": {
+    "min": 3,
+    "max": 2
+   }
+  },
+  "rule": "Autoscale min above max",
+  "klass": "Autoscale",
+  "base": "V01",
+  "defect": "scale.min",
+  "twin": {
+   "id": "p6-i28",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I29",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i29",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": {
+    "min": 0,
+    "max": 2
+   }
+  },
+  "rule": "Autoscale min 0 with no route and no external total rule",
+  "klass": "Autoscale",
+  "base": "V01",
+  "defect": "scale.min",
+  "twin": {
+   "id": "p6-i29",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I30",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i30",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": {
+    "min": 1,
+    "max": 2,
+    "rules": [
+     {
+      "type": "cpu",
+      "target": 0
+     }
+    ]
+   }
+  },
+  "rule": "cpu metric target 0",
+  "klass": "Metric",
+  "base": "V01",
+  "defect": "scale.rules[0].target",
+  "twin": {
+   "id": "p6-i30",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I31",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i31",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": {
+    "min": 1,
+    "max": 2,
+    "rules": [
+     {
+      "type": "custom",
+      "name": "queue-depth",
+      "target": 5,
+      "aggregation": "total",
+      "source": "external",
+      "max_age": 60000
+     }
+    ]
+   }
+  },
+  "rule": "custom metric name with a hyphen",
+  "klass": "Metric",
+  "base": "V01",
+  "defect": "scale.rules[0].name",
+  "twin": {
+   "id": "p6-i31",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I32",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i32",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0,
+   "env": {
+    "_A1": "x",
+    "TOKEN": {
+     "secret": "Bad_Name"
+    }
+   },
+   "files": {
+    "/etc/p6/app.conf": "key=value"
+   }
+  },
+  "rule": "Secret name that is not a DNS label",
+  "klass": "Secret",
+  "base": "V07",
+  "defect": "env[\"TOKEN\"]",
+  "twin": {
+   "id": "p6-i32",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "scale": 0,
+   "env": {
+    "_A1": "x",
+    "TOKEN": {
+     "secret": "p6-sec"
+    }
+   },
+   "files": {
+    "/etc/p6/app.conf": "key=value"
+   }
+  }
+ },
+ {
+  "id": "I33",
+  "valid": false,
+  "kind": "app",
+  "doc": {
+   "id": "p6-i33",
+   "image": {
+    "ref": "172.31.241.29:5000/live/busybox:stable",
+    "credentials": {
+     "type": "login",
+     "username": "u",
+     "password": "not-a-reference"
+    }
+   },
+   "port": 8080,
+   "scale": 0
+  },
+  "rule": "registry password given as a literal",
+  "klass": "Login",
+  "base": "V01",
+  "defect": "image.credentials.password",
+  "twin": {
+   "id": "p6-i33",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "port": 8080,
+   "scale": 0
+  }
+ },
+ {
+  "id": "I34",
+  "valid": false,
+  "kind": "job",
+  "doc": {
+   "id": "p6-i34",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "command": [
+    "true"
+   ],
+   "schedule": "30s"
+  },
+  "rule": "schedule interval below 1m",
+  "klass": "Job",
+  "base": "V15",
+  "defect": "schedule",
+  "twin": {
+   "id": "p6-i34",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "command": [
+    "true"
+   ]
+  }
+ },
+ {
+  "id": "I35",
+  "valid": false,
+  "kind": "job",
+  "doc": {
+   "id": "p6-i35",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "command": [
+    "true"
+   ],
+   "schedule": "5m",
+   "timezone": "Europe/Madrid"
+  },
+  "rule": "timezone with an interval schedule",
+  "klass": "Job",
+  "base": "V15",
+  "defect": "timezone",
+  "twin": {
+   "id": "p6-i35",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "command": [
+    "true"
+   ]
+  }
+ },
+ {
+  "id": "I36",
+  "valid": false,
+  "kind": "job",
+  "doc": {
+   "id": "p6-i36",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "command": [
+    "true"
+   ],
+   "timeout": 0
+  },
+  "rule": "timeout is 0",
+  "klass": "Job",
+  "base": "V15",
+  "defect": "timeout",
+  "twin": {
+   "id": "p6-i36",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "command": [
+    "true"
+   ]
+  }
+ },
+ {
+  "id": "I37",
+  "valid": false,
+  "kind": "job",
+  "doc": {
+   "id": "p6-i37",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "command": [
+    "true"
+   ],
+   "on": [
+    "nope.*"
+   ]
+  },
+  "rule": "event pattern with an unknown prefix",
+  "klass": "Job",
+  "base": "V17",
+  "defect": "on[0]",
+  "twin": {
+   "id": "p6-i37",
+   "image": "172.31.241.29:5000/live/busybox:stable",
+   "command": [
+    "true"
+   ],
+   "on": [
+    "certificate.added"
+   ]
+  }
+ },
+ {
+  "id": "I38",
+  "valid": false,
+  "kind": "webhook",
+  "doc": {
+   "id": "p6-i38",
+   "url": "http://hook.example.test/p6",
+   "events": [
+    "certificate.added"
+   ],
+   "secret": {
+    "secret": "p6-sec"
+   }
+  },
+  "rule": "url is not https",
+  "klass": "Webhook",
+  "base": "V18",
+  "defect": "url",
+  "twin": {
+   "id": "p6-i38",
+   "url": "https://hook.example.test/p6",
+   "events": [
+    "certificate.added"
+   ],
+   "secret": {
+    "secret": "p6-sec"
+   }
+  }
+ },
+ {
+  "id": "I39",
+  "valid": false,
+  "kind": "webhook",
+  "doc": {
+   "id": "p6-i39",
+   "url": "https://hook.example.test/p6",
+   "events": [
+    "certificate.added"
+   ],
+   "secret": "plain"
+  },
+  "rule": "secret is a plain string",
+  "klass": "Webhook",
+  "base": "V18",
+  "defect": "secret",
+  "twin": {
+   "id": "p6-i39",
+   "url": "https://hook.example.test/p6",
+   "events": [
+    "certificate.added"
+   ],
+   "secret": {
+    "secret": "p6-sec"
+   }
+  }
+ },
+ {
+  "id": "I40",
+  "valid": false,
+  "kind": "webhook",
+  "doc": {
+   "id": "p6-i40",
+   "url": "https://hook.example.test/p6",
+   "events": [],
+   "secret": {
+    "secret": "p6-sec"
+   }
+  },
+  "rule": "events list is empty",
+  "klass": "Webhook",
+  "base": "V18",
+  "defect": "events",
+  "twin": {
+   "id": "p6-i40",
+   "url": "https://hook.example.test/p6",
+   "events": [
+    "certificate.added"
+   ],
+   "secret": {
+    "secret": "p6-sec"
+   }
+  }
+ }
+]

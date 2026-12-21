@@ -1,0 +1,405 @@
+04:15:04 uptime 04:15:04 up 1 day,  4:58,  1 user,  load average: 7.33, 6.10, 4.23
+04:15:04 cluster status (m1): {"app_count":0,"id":"9a181062-9a64-4ac2-bbe0-2a99d43227fb","leader_id":"0000000000000001","machine_count":4,"name":"nca-bl-edge010","pod_count":0,"quorum_available":true,"revision":0,"voter_ids":["0000000000000001","0000000000000002","0000000000000004"]}
+04:15:20 case  1 U raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].bogus: unknown field","path":"resources[0].bogus","seconds":0.012,"status":400}
+04:15:21 case  1 U raw rev 0->0 named True exact True events 0(0) starts 0 load 7.01 OK
+04:15:21 case  1 U cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].bogus: unknown field","path":"resources[0].bogus","seconds":0.074,"status":null,"stdout_empty":true}
+04:15:23 case  1 U cli rev 0->0 named True exact True events 0(0) starts 0 load 7.65 OK
+04:15:23 case  1 U sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].bogus: unknown field","path":"resources[0].bogus","seconds":0.005,"status":400}
+04:15:25 case  1 U sdk rev 0->0 named True exact True events 0(0) starts 0 load 7.65 OK
+04:15:26 case  1 U twin via m2 answer {"action":"created","kind":"accepted","revision":1,"seconds":0.035,"status":200} rev 0->1 starts 3 OK
+04:15:45 case  2 U raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].scale.bogus: unknown field","path":"resources[1].scale.bogus","seconds":0.001,"status":400}
+04:15:46 case  2 U raw rev 4->4 named True exact True events 0(0) starts 0 load 7.56 OK
+04:15:46 case  2 U cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].scale.bogus: unknown field","path":"resources[1].scale.bogus","seconds":0.047,"status":null,"stdout_empty":true}
+04:15:48 case  2 U cli rev 4->4 named True exact True events 0(0) starts 0 load 7.36 OK
+04:15:48 case  2 U sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].scale.bogus: unknown field","path":"resources[1].scale.bogus","seconds":0.005,"status":400}
+04:15:49 case  2 U sdk rev 4->4 named True exact True events 0(0) starts 0 load 7.36 OK
+04:15:52 case  2 U twin via m4 answer {"action":"created","kind":"accepted","revision":5,"seconds":0.746,"status":200} rev 4->5 starts 0 OK
+04:16:09 case  3 U raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].scale.rules[0].bogus: unknown field","path":"resources[2].scale.rules[0].bogus","seconds":0.001,"status":400}
+04:16:10 case  3 U raw rev 8->8 named True exact True events 0(0) starts 0 load 8.35 OK
+04:16:11 case  3 U cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].scale.rules[0].bogus: unknown field","path":"resources[2].scale.rules[0].bogus","seconds":0.081,"status":null,"stdout_empty":true}
+04:16:12 case  3 U cli rev 8->8 named True exact True events 0(0) starts 0 load 8.35 OK
+04:16:12 case  3 U sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].scale.rules[0].bogus: unknown field","path":"resources[2].scale.rules[0].bogus","seconds":0.004,"status":400}
+04:16:13 case  3 U sdk rev 8->8 named True exact True events 0(0) starts 0 load 11.05 OK
+04:16:15 case  3 U twin via m1 answer {"action":"created","kind":"accepted","revision":9,"seconds":0.026,"status":200} rev 8->9 starts 3 OK
+04:16:32 case  4 U raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].routes[0].bogus: unknown field","path":"resources[0].routes[0].bogus","seconds":0.001,"status":400}
+04:16:33 case  4 U raw rev 12->12 named True exact True events 0(0) starts 0 load 12.47 OK
+04:16:33 case  4 U cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].routes[0].bogus: unknown field","path":"resources[0].routes[0].bogus","seconds":0.056,"status":null,"stdout_empty":true}
+04:16:35 case  4 U cli rev 12->12 named True exact True events 0(0) starts 0 load 12.47 OK
+04:16:35 case  4 U sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].routes[0].bogus: unknown field","path":"resources[0].routes[0].bogus","seconds":0.007,"status":400}
+04:16:36 case  4 U sdk rev 12->12 named True exact True events 0(0) starts 0 load 12.47 OK
+04:16:38 case  4 U twin via m2 answer {"action":"created","kind":"accepted","revision":13,"seconds":0.354,"status":200} rev 12->13 starts 0 OK
+04:16:58 case  5 U raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].volumes[\"/data\"].bogus: unknown field","path":"resources[1].volumes[\"/data\"].bogus","seconds":0.001,"status":400}
+04:17:00 case  5 U raw rev 16->16 named True exact True events 0(0) starts 0 load 12.91 OK
+04:17:00 case  5 U cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].volumes[\"/data\"].bogus: unknown field","path":"resources[1].volumes[\"/data\"].bogus","seconds":0.068,"status":null,"stdout_empty":true}
+04:17:01 case  5 U cli rev 16->16 named True exact True events 0(0) starts 0 load 12.91 OK
+04:17:01 case  5 U sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].volumes[\"/data\"].bogus: unknown field","path":"resources[1].volumes[\"/data\"].bogus","seconds":0.005,"status":400}
+04:17:03 case  5 U sdk rev 16->16 named True exact True events 0(0) starts 0 load 12.83 OK
+04:17:04 case  5 U twin via m4 answer {"action":"created","kind":"accepted","revision":17,"seconds":0.213,"status":200} rev 16->17 starts 0 OK
+04:17:22 case  6 U raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].image.bogus: unknown field","path":"resources[2].image.bogus","seconds":0.001,"status":400}
+04:17:24 case  6 U raw rev 20->20 named True exact True events 0(0) starts 0 load 11.75 OK
+04:17:24 case  6 U cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].image.bogus: unknown field","path":"resources[2].image.bogus","seconds":0.066,"status":null,"stdout_empty":true}
+04:17:25 case  6 U cli rev 20->20 named True exact True events 0(0) starts 0 load 11.75 OK
+04:17:25 case  6 U sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].image.bogus: unknown field","path":"resources[2].image.bogus","seconds":0.004,"status":400}
+04:17:27 case  6 U sdk rev 20->20 named True exact True events 0(0) starts 0 load 11.75 OK
+04:17:29 case  6 U twin via m1 answer {"action":"created","kind":"accepted","revision":21,"seconds":0.699,"status":200} rev 20->21 starts 0 OK
+04:17:46 case  7 U raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].env[\"X\"].bogus: unknown field","path":"resources[0].env[\"X\"].bogus","seconds":0.001,"status":400}
+04:17:48 case  7 U raw rev 24->24 named True exact True events 0(0) starts 0 load 11.00 OK
+04:17:48 case  7 U cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].env[\"X\"].bogus: unknown field","path":"resources[0].env[\"X\"].bogus","seconds":0.069,"status":null,"stdout_empty":true}
+04:17:49 case  7 U cli rev 24->24 named True exact True events 0(0) starts 0 load 11.00 OK
+04:17:49 case  7 U sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].env[\"X\"].bogus: unknown field","path":"resources[0].env[\"X\"].bogus","seconds":0.006,"status":400}
+04:17:51 case  7 U sdk rev 24->24 named True exact True events 0(0) starts 0 load 11.00 OK
+04:17:52 case  7 U twin via m2 answer {"action":"created","kind":"accepted","revision":25,"seconds":0.024,"status":200} rev 24->25 starts 3 OK
+04:18:09 case  8 U raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].bogus: unknown field","path":"resources[1].bogus","seconds":0.002,"status":400}
+04:18:11 case  8 U raw rev 28->28 named True exact True events 0(0) starts 0 load 10.44 OK
+04:18:11 case  8 U cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].bogus: unknown field","path":"resources[1].bogus","seconds":0.065,"status":null,"stdout_empty":true}
+04:18:12 case  8 U cli rev 28->28 named True exact True events 0(0) starts 0 load 10.44 OK
+04:18:12 case  8 U sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].bogus: unknown field","path":"resources[1].bogus","seconds":0.005,"status":400}
+04:18:13 case  8 U sdk rev 28->28 named True exact True events 0(0) starts 0 load 10.24 OK
+04:18:15 case  8 U twin via m4 answer {"action":"created","kind":"accepted","revision":29,"seconds":0.027,"status":200} rev 28->29 starts 2 OK
+04:18:32 case  9 U raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].bogus: unknown field","path":"resources[2].bogus","seconds":0.002,"status":400}
+04:18:34 case  9 U raw rev 32->32 named True exact True events 0(0) starts 0 load 9.66 OK
+04:18:34 case  9 U cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].bogus: unknown field","path":"resources[2].bogus","seconds":0.051,"status":null,"stdout_empty":true}
+04:18:36 case  9 U cli rev 32->32 named True exact True events 0(0) starts 0 load 9.66 OK
+04:18:36 case  9 U sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].bogus: unknown field","path":"resources[2].bogus","seconds":0.006,"status":400}
+04:18:37 case  9 U sdk rev 32->32 named True exact True events 0(0) starts 0 load 9.66 OK
+04:18:39 case  9 U twin via m1 answer {"action":"created","kind":"accepted","revision":33,"seconds":0.087,"status":200} rev 32->33 starts 0 OK
+04:18:59 case 10 U raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].secret.bogus: unknown field","path":"resources[0].secret.bogus","seconds":0.003,"status":400}
+04:19:00 case 10 U raw rev 36->36 named True exact True events 0(0) starts 0 load 11.76 OK
+04:19:00 case 10 U cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].secret.bogus: unknown field","path":"resources[0].secret.bogus","seconds":0.07,"status":null,"stdout_empty":true}
+04:19:02 case 10 U cli rev 36->36 named True exact True events 0(0) starts 0 load 11.76 OK
+04:19:02 case 10 U sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].secret.bogus: unknown field","path":"resources[0].secret.bogus","seconds":0.005,"status":400}
+04:19:04 case 10 U sdk rev 36->36 named True exact True events 0(0) starts 0 load 13.14 OK
+04:19:05 case 10 U twin via m2 answer {"action":"created","kind":"accepted","revision":37,"seconds":0.044,"status":200} rev 36->37 starts 0 OK
+04:19:28 case 11 U raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].bogus: unknown field","path":"resources[1].bogus","seconds":0.002,"status":400}
+04:19:29 case 11 U raw rev 40->40 named True exact True events 0(0) starts 0 load 15.51 OK
+04:19:30 case 11 U cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].bogus: unknown field","path":"resources[1].bogus","seconds":0.078,"status":null,"stdout_empty":true}
+04:19:31 case 11 U cli rev 40->40 named True exact True events 0(0) starts 0 load 15.51 OK
+04:19:31 case 11 U sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].bogus: unknown field","path":"resources[1].bogus","seconds":0.005,"status":400}
+04:19:32 case 11 U sdk rev 40->40 named True exact True events 0(0) starts 0 load 15.07 OK
+04:19:34 case 11 U twin via m4 answer {"action":"created","kind":"accepted","revision":41,"seconds":0.041,"status":200} rev 40->41 starts 0 OK
+04:19:52 case 12 T raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].port: invalid type: string, expected u16","path":"resources[2].port","seconds":0.001,"status":400}
+04:19:54 case 12 T raw rev 44->44 named True exact True events 0(0) starts 0 load 14.48 OK
+04:19:54 case 12 T cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].port: invalid type: string, expected u16","path":"resources[2].port","seconds":0.086,"status":null,"stdout_empty":true}
+04:19:55 case 12 T cli rev 44->44 named True exact True events 0(0) starts 0 load 14.48 OK
+04:19:55 case 12 T sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].port: invalid type: string, expected u16","path":"resources[2].port","seconds":0.006,"status":400}
+04:19:57 case 12 T sdk rev 44->44 named True exact True events 0(0) starts 0 load 14.48 OK
+04:19:58 case 12 T twin via m1 answer {"action":"created","kind":"accepted","revision":45,"seconds":0.034,"status":200} rev 44->45 starts 0 OK
+04:20:16 case 13 T raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].scale: invalid type: string, expected an integer pod count or an Autoscale object","path":"resources[0].scale","seconds":0.001,"status":400}
+04:20:18 case 13 T raw rev 48->48 named True exact True events 0(0) starts 0 load 13.58 OK
+04:20:18 case 13 T cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].scale: invalid type: string, expected an integer pod count or an Autoscale object","path":"resources[0].scale","seconds":0.08,"status":null,"stdout_empty":true}
+04:20:19 case 13 T cli rev 48->48 named True exact True events 0(0) starts 0 load 13.58 OK
+04:20:19 case 13 T sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].scale: invalid type: string, expected an integer pod count or an Autoscale object","path":"resources[0].scale","seconds":0.004,"status":400}
+04:20:21 case 13 T sdk rev 48->48 named True exact True events 0(0) starts 0 load 13.58 OK
+04:20:22 case 13 T twin via m2 answer {"action":"created","kind":"accepted","revision":49,"seconds":0.044,"status":200} rev 48->49 starts 0 OK
+04:20:40 case 14 T raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].reserved_cpu: invalid type: string, expected f64","path":"resources[1].reserved_cpu","seconds":0.001,"status":400}
+04:20:42 case 14 T raw rev 52->52 named True exact True events 0(0) starts 0 load 12.66 OK
+04:20:42 case 14 T cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].reserved_cpu: invalid type: string, expected f64","path":"resources[1].reserved_cpu","seconds":0.082,"status":null,"stdout_empty":true}
+04:20:43 case 14 T cli rev 52->52 named True exact True events 0(0) starts 0 load 13.17 OK
+04:20:43 case 14 T sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].reserved_cpu: invalid type: string, expected f64","path":"resources[1].reserved_cpu","seconds":0.005,"status":400}
+04:20:45 case 14 T sdk rev 52->52 named True exact True events 0(0) starts 0 load 13.17 OK
+04:20:46 case 14 T twin via m4 answer {"action":"created","kind":"accepted","revision":53,"seconds":0.038,"status":200} rev 52->53 starts 0 OK
+04:21:04 case 15 T raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].labels: invalid type: sequence, expected a map","path":"resources[2].labels","seconds":0.001,"status":400}
+04:21:05 case 15 T raw rev 56->56 named True exact True events 0(0) starts 0 load 10.54 OK
+04:21:06 case 15 T cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].labels: invalid type: sequence, expected a map","path":"resources[2].labels","seconds":0.056,"status":null,"stdout_empty":true}
+04:21:07 case 15 T cli rev 56->56 named True exact True events 0(0) starts 0 load 10.54 OK
+04:21:07 case 15 T sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].labels: invalid type: sequence, expected a map","path":"resources[2].labels","seconds":0.005,"status":400}
+04:21:09 case 15 T sdk rev 56->56 named True exact True events 0(0) starts 0 load 10.49 OK
+04:21:10 case 15 T twin via m1 answer {"action":"created","kind":"accepted","revision":57,"seconds":0.05,"status":200} rev 56->57 starts 0 OK
+04:21:27 case 16 T raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].routes: invalid type: map, expected a sequence","path":"resources[0].routes","seconds":0.001,"status":400}
+04:21:29 case 16 T raw rev 60->60 named True exact True events 0(0) starts 0 load 9.60 OK
+04:21:29 case 16 T cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].routes: invalid type: map, expected a sequence","path":"resources[0].routes","seconds":0.085,"status":null,"stdout_empty":true}
+04:21:30 case 16 T cli rev 60->60 named True exact True events 0(0) starts 0 load 9.60 OK
+04:21:30 case 16 T sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].routes: invalid type: map, expected a sequence","path":"resources[0].routes","seconds":0.004,"status":400}
+04:21:32 case 16 T sdk rev 60->60 named True exact True events 0(0) starts 0 load 9.60 OK
+04:21:34 case 16 T twin via m2 answer {"action":"created","kind":"accepted","revision":61,"seconds":0.039,"status":200} rev 60->61 starts 0 OK
+04:21:51 case 17 T raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].command: invalid type: string, expected a sequence","path":"resources[1].command","seconds":0.001,"status":400}
+04:21:53 case 17 T raw rev 64->64 named True exact True events 0(0) starts 0 load 10.49 OK
+04:21:53 case 17 T cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].command: invalid type: string, expected a sequence","path":"resources[1].command","seconds":0.078,"status":null,"stdout_empty":true}
+04:21:55 case 17 T cli rev 64->64 named True exact True events 0(0) starts 0 load 10.49 OK
+04:21:55 case 17 T sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].command: invalid type: string, expected a sequence","path":"resources[1].command","seconds":0.005,"status":400}
+04:21:56 case 17 T sdk rev 64->64 named True exact True events 0(0) starts 0 load 10.49 OK
+04:21:58 case 17 T twin via m4 answer {"action":"created","kind":"accepted","revision":65,"seconds":0.04,"status":200} rev 64->65 starts 3 OK
+04:22:16 case 18 T raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].env[\"X\"]: invalid type: integer `5`, expected a string or {\"secret\": name}","path":"resources[2].env[\"X\"]","seconds":0.001,"status":400}
+04:22:18 case 18 T raw rev 68->68 named True exact True events 0(0) starts 0 load 9.98 OK
+04:22:18 case 18 T cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].env[\"X\"]: invalid type: integer `5`, expected a string or {\"secret\": name}","path":"resources[2].env[\"X\"]","seconds":0.07,"status":null,"stdout_empty":true}
+04:22:20 case 18 T cli rev 68->68 named True exact True events 0(0) starts 0 load 11.03 OK
+04:22:20 case 18 T sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].env[\"X\"]: invalid type: integer `5`, expected a string or {\"secret\": name}","path":"resources[2].env[\"X\"]","seconds":0.004,"status":400}
+04:22:21 case 18 T sdk rev 68->68 named True exact True events 0(0) starts 0 load 11.03 OK
+04:22:23 case 18 T twin via m1 answer {"action":"created","kind":"accepted","revision":69,"seconds":0.029,"status":200} rev 68->69 starts 0 OK
+04:22:41 case 19 T raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].connects_to: invalid type: string, expected a sequence","path":"resources[0].connects_to","seconds":0.001,"status":400}
+04:22:42 case 19 T raw rev 72->72 named True exact True events 0(0) starts 0 load 9.83 OK
+04:22:42 case 19 T cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].connects_to: invalid type: string, expected a sequence","path":"resources[0].connects_to","seconds":0.07,"status":null,"stdout_empty":true}
+04:22:44 case 19 T cli rev 72->72 named True exact True events 0(0) starts 0 load 10.32 OK
+04:22:44 case 19 T sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].connects_to: invalid type: string, expected a sequence","path":"resources[0].connects_to","seconds":0.004,"status":400}
+04:22:45 case 19 T sdk rev 72->72 named True exact True events 0(0) starts 0 load 10.32 OK
+04:22:47 case 19 T twin via m2 answer {"action":"created","kind":"accepted","revision":73,"seconds":0.101,"status":200} rev 72->73 starts 0 OK
+04:23:06 case 20 T raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].id: expected a DNS label","path":"resources[1].id","seconds":0.001,"status":400}
+04:23:07 case 20 T raw rev 76->76 named True exact True events 0(0) starts 0 load 9.81 OK
+04:23:07 case 20 T cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].id: expected a DNS label","path":"resources[1].id","seconds":0.073,"status":null,"stdout_empty":true}
+04:23:09 case 20 T cli rev 76->76 named True exact True events 0(0) starts 0 load 11.58 OK
+04:23:09 case 20 T sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].id: expected a DNS label","path":"resources[1].id","seconds":0.004,"status":400}
+04:23:10 case 20 T sdk rev 76->76 named True exact True events 0(0) starts 0 load 11.58 OK
+04:23:12 case 20 T twin via m4 answer {"action":"created","kind":"accepted","revision":77,"seconds":0.038,"status":200} rev 76->77 starts 0 OK
+04:23:29 case 21 T raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].retries: invalid type: string, expected u32","path":"resources[2].retries","seconds":0.002,"status":400}
+04:23:31 case 21 T raw rev 80->80 named True exact True events 0(0) starts 0 load 12.09 OK
+04:23:31 case 21 T cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].retries: invalid type: string, expected u32","path":"resources[2].retries","seconds":0.084,"status":null,"stdout_empty":true}
+04:23:32 case 21 T cli rev 80->80 named True exact True events 0(0) starts 0 load 12.09 OK
+04:23:32 case 21 T sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].retries: invalid type: string, expected u32","path":"resources[2].retries","seconds":0.009,"status":400}
+04:23:34 case 21 T sdk rev 80->80 named True exact True events 0(0) starts 0 load 12.08 OK
+04:23:35 case 21 T twin via m1 answer {"action":"created","kind":"accepted","revision":81,"seconds":0.042,"status":200} rev 80->81 starts 0 OK
+04:23:53 case 22 T raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].schedule: invalid type: integer `5`, expected a string","path":"resources[0].schedule","seconds":0.003,"status":400}
+04:23:54 case 22 T raw rev 84->84 named True exact True events 0(0) starts 0 load 11.58 OK
+04:23:55 case 22 T cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].schedule: invalid type: integer `5`, expected a string","path":"resources[0].schedule","seconds":0.069,"status":null,"stdout_empty":true}
+04:23:56 case 22 T cli rev 84->84 named True exact True events 0(0) starts 0 load 11.58 OK
+04:23:56 case 22 T sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].schedule: invalid type: integer `5`, expected a string","path":"resources[0].schedule","seconds":0.005,"status":400}
+04:23:57 case 22 T sdk rev 84->84 named True exact True events 0(0) starts 0 load 11.58 OK
+04:23:59 case 22 T twin via m2 answer {"action":"created","kind":"accepted","revision":85,"seconds":0.028,"status":200} rev 84->85 starts 2 OK
+04:24:16 case 23 T raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].events: invalid type: string, expected a sequence","path":"resources[1].events","seconds":0.002,"status":400}
+04:24:18 case 23 T raw rev 88->88 named True exact True events 0(0) starts 0 load 11.21 OK
+04:24:18 case 23 T cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].events: invalid type: string, expected a sequence","path":"resources[1].events","seconds":0.059,"status":null,"stdout_empty":true}
+04:24:20 case 23 T cli rev 88->88 named True exact True events 0(0) starts 0 load 11.21 OK
+04:24:20 case 23 T sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].events: invalid type: string, expected a sequence","path":"resources[1].events","seconds":0.008,"status":400}
+04:24:21 case 23 T sdk rev 88->88 named True exact True events 0(0) starts 0 load 11.21 OK
+04:24:23 case 23 T twin via m4 answer {"action":"created","kind":"accepted","revision":89,"seconds":0.11,"status":200} rev 88->89 starts 0 OK
+04:24:41 case 24 T raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].secret: invalid type: string, expected struct SecretRef","path":"resources[2].secret","seconds":0.002,"status":400}
+04:24:43 case 24 T raw rev 92->92 named True exact True events 0(0) starts 0 load 10.28 OK
+04:24:43 case 24 T cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].secret: invalid type: string, expected struct SecretRef","path":"resources[2].secret","seconds":0.077,"status":null,"stdout_empty":true}
+04:24:44 case 24 T cli rev 92->92 named True exact True events 0(0) starts 0 load 11.14 OK
+04:24:44 case 24 T sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].secret: invalid type: string, expected struct SecretRef","path":"resources[2].secret","seconds":0.008,"status":400}
+04:24:45 case 24 T sdk rev 92->92 named True exact True events 0(0) starts 0 load 11.14 OK
+04:24:47 case 24 T twin via m1 answer {"action":"created","kind":"accepted","revision":93,"seconds":0.057,"status":200} rev 92->93 starts 0 OK
+04:25:04 case 25 T raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].url: invalid type: integer `5`, expected a string","path":"resources[0].url","seconds":0.002,"status":400}
+04:25:05 case 25 T raw rev 96->96 named True exact True events 0(0) starts 0 load 9.14 OK
+04:25:05 case 25 T cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].url: invalid type: integer `5`, expected a string","path":"resources[0].url","seconds":0.071,"status":null,"stdout_empty":true}
+04:25:06 case 25 T cli rev 96->96 named True exact True events 0(0) starts 0 load 9.14 OK
+04:25:06 case 25 T sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].url: invalid type: integer `5`, expected a string","path":"resources[0].url","seconds":0.005,"status":400}
+04:25:07 case 25 T sdk rev 96->96 named True exact True events 0(0) starts 0 load 8.49 OK
+04:25:09 case 25 T twin via m2 answer {"action":"created","kind":"accepted","revision":97,"seconds":0.02,"status":200} rev 96->97 starts 2 OK
+04:25:25 case 26 N raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].connects_to[0]: expected a distinct destination or destination/udp","path":"resources[1].connects_to[0]","seconds":0.001,"status":400}
+04:25:26 case 26 N raw rev 100->100 named True exact True events 0(0) starts 0 load 7.24 OK
+04:25:27 case 26 N cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].connects_to[0]: expected a distinct destination or destination/udp","path":"resources[1].connects_to[0]","seconds":0.058,"status":null,"stdout_empty":true}
+04:25:28 case 26 N cli rev 100->100 named True exact True events 0(0) starts 0 load 6.66 OK
+04:25:28 case 26 N sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].connects_to[0]: expected a distinct destination or destination/udp","path":"resources[1].connects_to[0]","seconds":0.004,"status":400}
+04:25:29 case 26 N sdk rev 100->100 named True exact True events 0(0) starts 0 load 6.66 OK
+04:25:31 case 26 N twin via m4 answer {"action":"created","kind":"accepted","revision":101,"seconds":0.052,"status":200} rev 100->101 starts 3 OK
+04:25:47 case 27 N raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].connects_to[1]: expected a distinct destination or destination/udp","path":"resources[2].connects_to[1]","seconds":0.001,"status":400}
+04:25:48 case 27 N raw rev 104->104 named True exact True events 0(0) starts 0 load 5.61 OK
+04:25:48 case 27 N cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].connects_to[1]: expected a distinct destination or destination/udp","path":"resources[2].connects_to[1]","seconds":0.068,"status":null,"stdout_empty":true}
+04:25:49 case 27 N cli rev 104->104 named True exact True events 0(0) starts 0 load 5.61 OK
+04:25:49 case 27 N sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].connects_to[1]: expected a distinct destination or destination/udp","path":"resources[2].connects_to[1]","seconds":0.004,"status":400}
+04:25:51 case 27 N sdk rev 104->104 named True exact True events 0(0) starts 0 load 5.61 OK
+04:25:52 case 27 N twin via m1 answer {"action":"created","kind":"accepted","revision":105,"seconds":0.023,"status":200} rev 104->105 starts 3 OK
+04:26:08 case 28 N raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].connects_to[0]: expected a distinct destination or destination/udp","path":"resources[0].connects_to[0]","seconds":0.001,"status":400}
+04:26:09 case 28 N raw rev 108->108 named True exact True events 0(0) starts 0 load 4.17 OK
+04:26:10 case 28 N cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].connects_to[0]: expected a distinct destination or destination/udp","path":"resources[0].connects_to[0]","seconds":0.066,"status":null,"stdout_empty":true}
+04:26:11 case 28 N cli rev 108->108 named True exact True events 0(0) starts 0 load 4.17 OK
+04:26:11 case 28 N sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].connects_to[0]: expected a distinct destination or destination/udp","path":"resources[0].connects_to[0]","seconds":0.005,"status":400}
+04:26:12 case 28 N sdk rev 108->108 named True exact True events 0(0) starts 0 load 4.17 OK
+04:26:13 case 28 N twin via m2 answer {"action":"created","kind":"accepted","revision":109,"seconds":0.065,"status":200} rev 108->109 starts 3 OK
+04:26:30 case 29 N raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].connects_to[0]: expected a distinct destination or destination/udp","path":"resources[1].connects_to[0]","seconds":0.001,"status":400}
+04:26:31 case 29 N raw rev 112->112 named True exact True events 0(0) starts 0 load 3.36 OK
+04:26:31 case 29 N cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].connects_to[0]: expected a distinct destination or destination/udp","path":"resources[1].connects_to[0]","seconds":0.041,"status":null,"stdout_empty":true}
+04:26:32 case 29 N cli rev 112->112 named True exact True events 0(0) starts 0 load 3.36 OK
+04:26:32 case 29 N sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].connects_to[0]: expected a distinct destination or destination/udp","path":"resources[1].connects_to[0]","seconds":0.004,"status":400}
+04:26:33 case 29 N sdk rev 112->112 named True exact True events 0(0) starts 0 load 3.65 OK
+04:26:35 case 29 N twin via m4 answer {"action":"created","kind":"accepted","revision":113,"seconds":0.035,"status":200} rev 112->113 starts 3 OK
+04:26:51 case 30 D raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].scale.scale_up_cooldown: must be greater than 0","path":"resources[2].scale.scale_up_cooldown","seconds":0.001,"status":400}
+04:26:53 case 30 D raw rev 116->116 named True exact True events 0(0) starts 0 load 3.05 OK
+04:26:53 case 30 D cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].scale.scale_up_cooldown: must be greater than 0","path":"resources[2].scale.scale_up_cooldown","seconds":0.063,"status":null,"stdout_empty":true}
+04:26:54 case 30 D cli rev 116->116 named True exact True events 0(0) starts 0 load 3.44 OK
+04:26:54 case 30 D sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].scale.scale_up_cooldown: must be greater than 0","path":"resources[2].scale.scale_up_cooldown","seconds":0.004,"status":400}
+04:26:55 case 30 D sdk rev 116->116 named True exact True events 0(0) starts 0 load 3.44 OK
+04:26:57 case 30 D twin via m1 answer {"action":"created","kind":"accepted","revision":117,"seconds":0.033,"status":200} rev 116->117 starts 0 OK
+04:27:14 case 31 D raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].scale.scale_down_cooldown: bad duration \"-5s\"","path":"resources[0].scale.scale_down_cooldown","seconds":0.001,"status":400}
+04:27:15 case 31 D raw rev 120->120 named True exact True events 0(0) starts 0 load 2.91 OK
+04:27:15 case 31 D cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].scale.scale_down_cooldown: bad duration \"-5s\"","path":"resources[0].scale.scale_down_cooldown","seconds":0.074,"status":null,"stdout_empty":true}
+04:27:16 case 31 D cli rev 120->120 named True exact True events 0(0) starts 0 load 2.91 OK
+04:27:16 case 31 D sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].scale.scale_down_cooldown: bad duration \"-5s\"","path":"resources[0].scale.scale_down_cooldown","seconds":0.004,"status":400}
+04:27:17 case 31 D sdk rev 120->120 named True exact True events 0(0) starts 0 load 2.91 OK
+04:27:19 case 31 D twin via m2 answer {"action":"created","kind":"accepted","revision":121,"seconds":0.027,"status":200} rev 120->121 starts 3 OK
+04:27:36 case 32 D raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].scale.scale_up_cooldown: bad duration \"10x\"","path":"resources[1].scale.scale_up_cooldown","seconds":0.001,"status":400}
+04:27:37 case 32 D raw rev 124->124 named True exact True events 0(0) starts 0 load 3.15 OK
+04:27:37 case 32 D cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].scale.scale_up_cooldown: bad duration \"10x\"","path":"resources[1].scale.scale_up_cooldown","seconds":0.045,"status":null,"stdout_empty":true}
+04:27:39 case 32 D cli rev 124->124 named True exact True events 0(0) starts 0 load 3.46 OK
+04:27:39 case 32 D sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].scale.scale_up_cooldown: bad duration \"10x\"","path":"resources[1].scale.scale_up_cooldown","seconds":0.004,"status":400}
+04:27:40 case 32 D sdk rev 124->124 named True exact True events 0(0) starts 0 load 3.46 OK
+04:27:41 case 32 D twin via m4 answer {"action":"created","kind":"accepted","revision":125,"seconds":0.027,"status":200} rev 124->125 starts 3 OK
+04:27:58 case 33 D raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].stop_timeout: bad duration \"10x\"","path":"resources[2].stop_timeout","seconds":0.001,"status":400}
+04:28:00 case 33 D raw rev 128->128 named True exact True events 0(0) starts 0 load 3.44 OK
+04:28:00 case 33 D cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].stop_timeout: bad duration \"10x\"","path":"resources[2].stop_timeout","seconds":0.072,"status":null,"stdout_empty":true}
+04:28:01 case 33 D cli rev 128->128 named True exact True events 0(0) starts 0 load 3.44 OK
+04:28:01 case 33 D sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].stop_timeout: bad duration \"10x\"","path":"resources[2].stop_timeout","seconds":0.006,"status":400}
+04:28:02 case 33 D sdk rev 128->128 named True exact True events 0(0) starts 0 load 3.44 OK
+04:28:04 case 33 D twin via m1 answer {"action":"created","kind":"accepted","revision":129,"seconds":0.034,"status":200} rev 128->129 starts 0 OK
+04:28:20 case 34 D raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].stop_timeout: expected a positive duration","path":"resources[0].stop_timeout","seconds":0.001,"status":400}
+04:28:21 case 34 D raw rev 132->132 named True exact True events 0(0) starts 0 load 3.83 OK
+04:28:21 case 34 D cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].stop_timeout: expected a positive duration","path":"resources[0].stop_timeout","seconds":0.047,"status":null,"stdout_empty":true}
+04:28:23 case 34 D cli rev 132->132 named True exact True events 0(0) starts 0 load 4.01 OK
+04:28:23 case 34 D sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].stop_timeout: expected a positive duration","path":"resources[0].stop_timeout","seconds":0.004,"status":400}
+04:28:24 case 34 D sdk rev 132->132 named True exact True events 0(0) starts 0 load 4.01 OK
+04:28:26 case 34 D twin via m2 answer {"action":"created","kind":"accepted","revision":133,"seconds":0.022,"status":200} rev 132->133 starts 3 OK
+04:28:43 case 35 D raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].max_runtime: must be greater than 0","path":"resources[1].max_runtime","seconds":0.001,"status":400}
+04:28:44 case 35 D raw rev 136->136 named True exact True events 0(0) starts 0 load 4.18 OK
+04:28:44 case 35 D cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].max_runtime: must be greater than 0","path":"resources[1].max_runtime","seconds":0.058,"status":null,"stdout_empty":true}
+04:28:45 case 35 D cli rev 136->136 named True exact True events 0(0) starts 0 load 4.18 OK
+04:28:45 case 35 D sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].max_runtime: must be greater than 0","path":"resources[1].max_runtime","seconds":0.004,"status":400}
+04:28:47 case 35 D sdk rev 136->136 named True exact True events 0(0) starts 0 load 4.18 OK
+04:28:48 case 35 D twin via m4 answer {"action":"created","kind":"accepted","revision":137,"seconds":0.054,"status":200} rev 136->137 starts 0 OK
+04:29:06 case 36 D raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].schedule: \"10x\" is neither an interval (a whole number with unit s, m, h or d, e.g. \"5m\") nor a five-field cron expression","path":"resources[2].schedule","seconds":0.003,"status":400}
+04:29:08 case 36 D raw rev 140->140 named True exact True events 0(0) starts 0 load 6.04 OK
+04:29:08 case 36 D cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].schedule: \"10x\" is neither an interval (a whole number with unit s, m, h or d, e.g. \"5m\") nor a five-field cron expression","path":"resources[2].schedule","seconds":0.071,"status":null,"stdout_empty":true}
+04:29:09 case 36 D cli rev 140->140 named True exact True events 0(0) starts 0 load 7.08 OK
+04:29:09 case 36 D sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].schedule: \"10x\" is neither an interval (a whole number with unit s, m, h or d, e.g. \"5m\") nor a five-field cron expression","path":"resources[2].schedule","seconds":0.005,"status":400}
+04:29:10 case 36 D sdk rev 140->140 named True exact True events 0(0) starts 0 load 7.08 OK
+04:29:12 case 36 D twin via m1 answer {"action":"created","kind":"accepted","revision":141,"seconds":0.119,"status":200} rev 140->141 starts 2 OK
+04:29:29 case 37 D raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].schedule: \"-5s\" is neither an interval (a whole number with unit s, m, h or d, e.g. \"5m\") nor a five-field cron expression","path":"resources[0].schedule","seconds":0.002,"status":400}
+04:29:30 case 37 D raw rev 144->144 named True exact True events 0(0) starts 0 load 5.81 OK
+04:29:30 case 37 D cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].schedule: \"-5s\" is neither an interval (a whole number with unit s, m, h or d, e.g. \"5m\") nor a five-field cron expression","path":"resources[0].schedule","seconds":0.079,"status":null,"stdout_empty":true}
+04:29:31 case 37 D cli rev 144->144 named True exact True events 0(0) starts 0 load 5.81 OK
+04:29:31 case 37 D sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].schedule: \"-5s\" is neither an interval (a whole number with unit s, m, h or d, e.g. \"5m\") nor a five-field cron expression","path":"resources[0].schedule","seconds":0.004,"status":400}
+04:29:33 case 37 D sdk rev 144->144 named True exact True events 0(0) starts 0 load 5.81 OK
+04:29:34 case 37 D twin via m2 answer {"action":"created","kind":"accepted","revision":145,"seconds":0.051,"status":200} rev 144->145 starts 0 OK
+04:29:51 case 38 D raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].schedule: \"0s\" is neither an interval (a whole number with unit s, m, h or d, e.g. \"5m\") nor a five-field cron expression","path":"resources[1].schedule","seconds":0.002,"status":400}
+04:29:52 case 38 D raw rev 148->148 named True exact True events 0(0) starts 0 load 5.70 OK
+04:29:52 case 38 D cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].schedule: \"0s\" is neither an interval (a whole number with unit s, m, h or d, e.g. \"5m\") nor a five-field cron expression","path":"resources[1].schedule","seconds":0.064,"status":null,"stdout_empty":true}
+04:29:53 case 38 D cli rev 148->148 named True exact True events 0(0) starts 0 load 6.05 OK
+04:29:53 case 38 D sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].schedule: \"0s\" is neither an interval (a whole number with unit s, m, h or d, e.g. \"5m\") nor a five-field cron expression","path":"resources[1].schedule","seconds":0.005,"status":400}
+04:29:55 case 38 D sdk rev 148->148 named True exact True events 0(0) starts 0 load 6.05 OK
+04:29:56 case 38 D twin via m4 answer {"action":"created","kind":"accepted","revision":149,"seconds":0.032,"status":200} rev 148->149 starts 2 OK
+04:30:13 case 39 C raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].timeout: must be greater than 0, or null for no timeout","path":"resources[2].timeout","seconds":0.002,"status":400}
+04:30:14 case 39 C raw rev 152->152 named True exact True events 0(0) starts 0 load 5.38 OK
+04:30:14 case 39 C cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].timeout: must be greater than 0, or null for no timeout","path":"resources[2].timeout","seconds":0.077,"status":null,"stdout_empty":true}
+04:30:15 case 39 C cli rev 152->152 named True exact True events 0(0) starts 0 load 5.38 OK
+04:30:15 case 39 C sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].timeout: must be greater than 0, or null for no timeout","path":"resources[2].timeout","seconds":0.005,"status":400}
+04:30:17 case 39 C sdk rev 152->152 named True exact True events 0(0) starts 0 load 5.38 OK
+04:30:18 case 39 C twin via m1 answer {"action":"created","kind":"accepted","revision":153,"seconds":0.074,"status":200} rev 152->153 starts 0 OK
+04:30:35 case 40 C raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].timeout: a duration cannot be negative","path":"resources[0].timeout","seconds":0.004,"status":400}
+04:30:36 case 40 C raw rev 156->156 named True exact True events 0(0) starts 0 load 4.48 OK
+04:30:36 case 40 C cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].timeout: a duration cannot be negative","path":"resources[0].timeout","seconds":0.068,"status":null,"stdout_empty":true}
+04:30:38 case 40 C cli rev 156->156 named True exact True events 0(0) starts 0 load 4.48 OK
+04:30:38 case 40 C sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].timeout: a duration cannot be negative","path":"resources[0].timeout","seconds":0.005,"status":400}
+04:30:39 case 40 C sdk rev 156->156 named True exact True events 0(0) starts 0 load 4.44 OK
+04:30:40 case 40 C twin via m2 answer {"action":"created","kind":"accepted","revision":157,"seconds":0.023,"status":200} rev 156->157 starts 2 OK
+04:30:57 case 41 C raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].timeout: bad duration \"-5s\"","path":"resources[1].timeout","seconds":0.002,"status":400}
+04:30:58 case 41 C raw rev 160->160 named True exact True events 0(0) starts 0 load 4.80 OK
+04:30:58 case 41 C cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].timeout: bad duration \"-5s\"","path":"resources[1].timeout","seconds":0.06,"status":null,"stdout_empty":true}
+04:30:59 case 41 C cli rev 160->160 named True exact True events 0(0) starts 0 load 4.80 OK
+04:30:59 case 41 C sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].timeout: bad duration \"-5s\"","path":"resources[1].timeout","seconds":0.005,"status":400}
+04:31:01 case 41 C sdk rev 160->160 named True exact True events 0(0) starts 0 load 4.80 OK
+04:31:02 case 41 C twin via m4 answer {"action":"created","kind":"accepted","revision":161,"seconds":0.027,"status":200} rev 160->161 starts 2 OK
+04:31:19 case 42 C raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].timeout: bad duration \"10x\"","path":"resources[2].timeout","seconds":0.003,"status":400}
+04:31:20 case 42 C raw rev 164->164 named True exact True events 0(0) starts 0 load 4.27 OK
+04:31:20 case 42 C cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].timeout: bad duration \"10x\"","path":"resources[2].timeout","seconds":0.08,"status":null,"stdout_empty":true}
+04:31:21 case 42 C cli rev 164->164 named True exact True events 0(0) starts 0 load 4.27 OK
+04:31:21 case 42 C sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].timeout: bad duration \"10x\"","path":"resources[2].timeout","seconds":0.006,"status":400}
+04:31:23 case 42 C sdk rev 164->164 named True exact True events 0(0) starts 0 load 4.27 OK
+04:31:24 case 42 C twin via m1 answer {"action":"created","kind":"accepted","revision":165,"seconds":0.028,"status":200} rev 164->165 starts 2 OK
+04:31:41 case 43 S raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].reserved_memory: bad size \"8GB2\"","path":"resources[0].reserved_memory","seconds":0.001,"status":400}
+04:31:42 case 43 S raw rev 168->168 named True exact True events 0(0) starts 0 load 4.39 OK
+04:31:42 case 43 S cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].reserved_memory: bad size \"8GB2\"","path":"resources[0].reserved_memory","seconds":0.062,"status":null,"stdout_empty":true}
+04:31:43 case 43 S cli rev 168->168 named True exact True events 0(0) starts 0 load 4.44 OK
+04:31:43 case 43 S sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].reserved_memory: bad size \"8GB2\"","path":"resources[0].reserved_memory","seconds":0.004,"status":400}
+04:31:44 case 43 S sdk rev 168->168 named True exact True events 0(0) starts 0 load 4.44 OK
+04:31:46 case 43 S twin via m2 answer {"action":"created","kind":"accepted","revision":169,"seconds":0.17,"status":200} rev 168->169 starts 0 OK
+04:32:04 case 44 S raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].reserved_memory: bad size \"-1Mi\"","path":"resources[1].reserved_memory","seconds":0.001,"status":400}
+04:32:06 case 44 S raw rev 172->172 named True exact True events 0(0) starts 0 load 4.21 OK
+04:32:06 case 44 S cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].reserved_memory: bad size \"-1Mi\"","path":"resources[1].reserved_memory","seconds":0.04,"status":null,"stdout_empty":true}
+04:32:07 case 44 S cli rev 172->172 named True exact True events 0(0) starts 0 load 4.21 OK
+04:32:07 case 44 S sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].reserved_memory: bad size \"-1Mi\"","path":"resources[1].reserved_memory","seconds":0.004,"status":400}
+04:32:08 case 44 S sdk rev 172->172 named True exact True events 0(0) starts 0 load 4.12 OK
+04:32:10 case 44 S twin via m4 answer {"action":"created","kind":"accepted","revision":173,"seconds":0.03,"status":200} rev 172->173 starts 3 OK
+04:32:26 case 45 S raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].max_memory: bad size \"8GB2\"","path":"resources[2].max_memory","seconds":0.001,"status":400}
+04:32:27 case 45 S raw rev 176->176 named True exact True events 0(0) starts 0 load 4.47 OK
+04:32:28 case 45 S cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].max_memory: bad size \"8GB2\"","path":"resources[2].max_memory","seconds":0.074,"status":null,"stdout_empty":true}
+04:32:29 case 45 S cli rev 176->176 named True exact True events 0(0) starts 0 load 4.43 OK
+04:32:29 case 45 S sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].max_memory: bad size \"8GB2\"","path":"resources[2].max_memory","seconds":0.004,"status":400}
+04:32:30 case 45 S sdk rev 176->176 named True exact True events 0(0) starts 0 load 4.43 OK
+04:32:31 case 45 S twin via m1 answer {"action":"created","kind":"accepted","revision":177,"seconds":0.019,"status":200} rev 176->177 starts 3 OK
+04:32:48 case 46 S raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].volumes[\"/data\"].size: bad size \"-1Mi\"","path":"resources[0].volumes[\"/data\"].size","seconds":0.001,"status":400}
+04:32:49 case 46 S raw rev 180->180 named True exact True events 0(0) starts 0 load 5.10 OK
+04:32:49 case 46 S cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].volumes[\"/data\"].size: bad size \"-1Mi\"","path":"resources[0].volumes[\"/data\"].size","seconds":0.074,"status":null,"stdout_empty":true}
+04:32:50 case 46 S cli rev 180->180 named True exact True events 0(0) starts 0 load 5.10 OK
+04:32:50 case 46 S sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].volumes[\"/data\"].size: bad size \"-1Mi\"","path":"resources[0].volumes[\"/data\"].size","seconds":0.004,"status":400}
+04:32:52 case 46 S sdk rev 180->180 named True exact True events 0(0) starts 0 load 5.10 OK
+04:32:53 case 46 S twin via m2 answer {"action":"created","kind":"accepted","revision":181,"seconds":0.073,"status":200} rev 180->181 starts 0 OK
+04:33:10 case 47 P raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].reserved_cpu: must be greater than 0 (cores, e.g. 0.25 or 2)","path":"resources[1].reserved_cpu","seconds":0.001,"status":400}
+04:33:11 case 47 P raw rev 184->184 named True exact True events 0(0) starts 0 load 4.29 OK
+04:33:11 case 47 P cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].reserved_cpu: must be greater than 0 (cores, e.g. 0.25 or 2)","path":"resources[1].reserved_cpu","seconds":0.063,"status":null,"stdout_empty":true}
+04:33:12 case 47 P cli rev 184->184 named True exact True events 0(0) starts 0 load 4.29 OK
+04:33:12 case 47 P sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].reserved_cpu: must be greater than 0 (cores, e.g. 0.25 or 2)","path":"resources[1].reserved_cpu","seconds":0.004,"status":400}
+04:33:13 case 47 P sdk rev 184->184 named True exact True events 0(0) starts 0 load 4.27 OK
+04:33:15 case 47 P twin via m4 answer {"action":"created","kind":"accepted","revision":185,"seconds":0.028,"status":200} rev 184->185 starts 3 OK
+04:33:31 case 48 P raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].reserved_cpu: invalid type: string, expected f64","path":"resources[2].reserved_cpu","seconds":0.001,"status":400}
+04:33:33 case 48 P raw rev 188->188 named True exact True events 0(0) starts 0 load 4.46 OK
+04:33:33 case 48 P cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].reserved_cpu: invalid type: string, expected f64","path":"resources[2].reserved_cpu","seconds":0.043,"status":null,"stdout_empty":true}
+04:33:34 case 48 P cli rev 188->188 named True exact True events 0(0) starts 0 load 4.26 OK
+04:33:34 case 48 P sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].reserved_cpu: invalid type: string, expected f64","path":"resources[2].reserved_cpu","seconds":0.004,"status":400}
+04:33:35 case 48 P sdk rev 188->188 named True exact True events 0(0) starts 0 load 4.26 OK
+04:33:37 case 48 P twin via m1 answer {"action":"created","kind":"accepted","revision":189,"seconds":0.025,"status":200} rev 188->189 starts 3 OK
+04:33:53 case 49 P raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].reserved_cpu: number out of range","path":"resources[0].reserved_cpu","seconds":0.001,"status":400}
+04:33:54 case 49 P raw rev 192->192 named True exact True events 0(0) starts 0 load 3.33 OK
+04:33:54 case 49 P cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].reserved_cpu: number out of range","path":"resources[0].reserved_cpu","seconds":0.066,"status":null,"stdout_empty":true}
+04:33:55 case 49 P cli rev 192->192 named True exact True events 0(0) starts 0 load 3.33 OK
+04:33:55 case 49 P sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"the request body is not valid JSON","path":null,"seconds":0.0,"status":null}
+04:33:57 case 49 P sdk rev 192->192 named False exact False events 0(0) starts 0 load 3.33 FAIL expected ValidationError 400, got {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"the request body is not valid JSON","path":null,"seconds":0.0,"status":null}; path not named: got None, expected resources[0].reserved_cpu or below it
+04:33:58 case 49 P twin via m2 answer {"action":"created","kind":"accepted","revision":193,"seconds":0.027,"status":200} rev 192->193 starts 3 OK
+04:34:15 case 50 P raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].max_cpu: must be greater than 0 (cores, e.g. 0.25 or 2)","path":"resources[1].max_cpu","seconds":0.001,"status":400}
+04:34:16 case 50 P raw rev 196->196 named True exact True events 0(0) starts 0 load 2.67 OK
+04:34:16 case 50 P cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].max_cpu: must be greater than 0 (cores, e.g. 0.25 or 2)","path":"resources[1].max_cpu","seconds":0.079,"status":null,"stdout_empty":true}
+04:34:17 case 50 P cli rev 196->196 named True exact True events 0(0) starts 0 load 2.67 OK
+04:34:17 case 50 P sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].max_cpu: must be greater than 0 (cores, e.g. 0.25 or 2)","path":"resources[1].max_cpu","seconds":0.004,"status":400}
+04:34:18 case 50 P sdk rev 196->196 named True exact True events 0(0) starts 0 load 2.46 OK
+04:34:20 case 50 P twin via m4 answer {"action":"created","kind":"accepted","revision":197,"seconds":0.025,"status":200} rev 196->197 starts 3 OK
+04:34:36 case 51 P raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].reserved_cpu: must be greater than 0 (cores, e.g. 0.25 or 2)","path":"resources[2].reserved_cpu","seconds":0.002,"status":400}
+04:34:38 case 51 P raw rev 200->200 named True exact True events 0(0) starts 0 load 2.35 OK
+04:34:38 case 51 P cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].reserved_cpu: must be greater than 0 (cores, e.g. 0.25 or 2)","path":"resources[2].reserved_cpu","seconds":0.071,"status":null,"stdout_empty":true}
+04:34:39 case 51 P cli rev 200->200 named True exact True events 0(0) starts 0 load 2.40 OK
+04:34:39 case 51 P sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].reserved_cpu: must be greater than 0 (cores, e.g. 0.25 or 2)","path":"resources[2].reserved_cpu","seconds":0.005,"status":400}
+04:34:41 case 51 P sdk rev 200->200 named True exact True events 0(0) starts 0 load 2.40 OK
+04:34:42 case 51 P twin via m1 answer {"action":"created","kind":"accepted","revision":201,"seconds":0.033,"status":200} rev 200->201 starts 0 OK
+04:34:59 case 52 K raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].schedule: \"0 0 30 2 *\" never occurs: no date and time matches it","path":"resources[0].schedule","seconds":0.003,"status":400}
+04:35:00 case 52 K raw rev 204->204 named True exact True events 0(0) starts 0 load 3.31 OK
+04:35:01 case 52 K cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].schedule: \"0 0 30 2 *\" never occurs: no date and time matches it","path":"resources[0].schedule","seconds":0.309,"status":null,"stdout_empty":true}
+04:35:02 case 52 K cli rev 204->204 named True exact True events 0(0) starts 0 load 3.31 OK
+04:35:02 case 52 K sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].schedule: \"0 0 30 2 *\" never occurs: no date and time matches it","path":"resources[0].schedule","seconds":0.005,"status":400}
+04:35:03 case 52 K sdk rev 204->204 named True exact True events 0(0) starts 0 load 3.60 OK
+04:35:05 case 52 K twin via m2 answer {"action":"created","kind":"accepted","revision":205,"seconds":0.054,"status":200} rev 204->205 starts 0 OK
+04:35:23 case 53 K raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].schedule: \"61 * * * *\" is not a valid cron expression (minute hour day-of-month month day-of-week): the minute field \"61\": 61 is out of range 0-59","path":"resources[1].schedule","seconds":0.002,"status":400}
+04:35:24 case 53 K raw rev 208->208 named True exact True events 0(0) starts 0 load 4.09 OK
+04:35:24 case 53 K cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].schedule: \"61 * * * *\" is not a valid cron expression (minute hour day-of-month month day-of-week): the minute field \"61\": 61 is out of range 0-59","path":"resources[1].schedule","seconds":0.078,"status":null,"stdout_empty":true...
+04:35:26 case 53 K cli rev 208->208 named True exact True events 0(0) starts 0 load 4.09 OK
+04:35:26 case 53 K sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].schedule: \"61 * * * *\" is not a valid cron expression (minute hour day-of-month month day-of-week): the minute field \"61\": 61 is out of range 0-59","path":"resources[1].schedule","seconds":0.007,"status":4...
+04:35:27 case 53 K sdk rev 208->208 named True exact True events 0(0) starts 0 load 4.09 OK
+04:35:29 case 53 K twin via m4 answer {"action":"created","kind":"accepted","revision":209,"seconds":0.026,"status":200} rev 208->209 starts 2 OK
+04:35:45 case 54 K raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].schedule: \"* * * *\" is not a five-field cron expression (minute hour day-of-month month day-of-week), e.g. \"0 3 * * *\"","path":"resources[2].schedule","seconds":0.001,"status":400}
+04:35:47 case 54 K raw rev 212->212 named True exact True events 0(0) starts 0 load 3.80 OK
+04:35:47 case 54 K cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].schedule: \"* * * *\" is not a five-field cron expression (minute hour day-of-month month day-of-week), e.g. \"0 3 * * *\"","path":"resources[2].schedule","seconds":0.067,"status":null,"stdout_empty":true}
+04:35:48 case 54 K cli rev 212->212 named True exact True events 0(0) starts 0 load 3.80 OK
+04:35:48 case 54 K sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].schedule: \"* * * *\" is not a five-field cron expression (minute hour day-of-month month day-of-week), e.g. \"0 3 * * *\"","path":"resources[2].schedule","seconds":0.005,"status":400}
+04:35:49 case 54 K sdk rev 212->212 named True exact True events 0(0) starts 0 load 4.77 OK
+04:35:51 case 54 K twin via m1 answer {"action":"created","kind":"accepted","revision":213,"seconds":0.026,"status":200} rev 212->213 starts 2 OK
+04:36:08 case 55 K raw via m2 answer {"code":"invalid","kind":"refused","message":"resources[0].schedule: \"0 0 31 4 *\" never occurs: no date and time matches it","path":"resources[0].schedule","seconds":0.003,"status":400}
+04:36:10 case 55 K raw rev 216->216 named True exact True events 0(0) starts 0 load 7.51 OK
+04:36:10 case 55 K cli via m4 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[0].schedule: \"0 0 31 4 *\" never occurs: no date and time matches it","path":"resources[0].schedule","seconds":0.066,"status":null,"stdout_empty":true}
+04:36:11 case 55 K cli rev 216->216 named True exact True events 0(0) starts 0 load 7.51 OK
+04:36:11 case 55 K sdk via m1 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[0].schedule: \"0 0 31 4 *\" never occurs: no date and time matches it","path":"resources[0].schedule","seconds":0.004,"status":400}
+04:36:13 case 55 K sdk rev 216->216 named True exact True events 0(0) starts 0 load 7.51 OK
+04:36:14 case 55 K twin via m2 answer {"action":"created","kind":"accepted","revision":217,"seconds":0.08,"status":200} rev 216->217 starts 0 OK
+04:36:32 case 56 Z raw via m4 answer {"code":"invalid","kind":"refused","message":"resources[1].timezone: unknown time zone \"Mars/Olympus\": use an IANA name such as \"Europe/Madrid\" or \"UTC\"","path":"resources[1].timezone","seconds":0.003,"status":400}
+04:36:33 case 56 Z raw rev 220->220 named True exact True events 0(0) starts 0 load 9.40 OK
+04:36:33 case 56 Z cli via m1 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[1].timezone: unknown time zone \"Mars/Olympus\": use an IANA name such as \"Europe/Madrid\" or \"UTC\"","path":"resources[1].timezone","seconds":0.079,"status":null,"stdout_empty":true}
+04:36:35 case 56 Z cli rev 220->220 named True exact True events 0(0) starts 0 load 9.40 OK
+04:36:35 case 56 Z sdk via m2 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[1].timezone: unknown time zone \"Mars/Olympus\": use an IANA name such as \"Europe/Madrid\" or \"UTC\"","path":"resources[1].timezone","seconds":0.007,"status":400}
+04:36:36 case 56 Z sdk rev 220->220 named True exact True events 0(0) starts 0 load 9.40 OK
+04:36:38 case 56 Z twin via m4 answer {"action":"created","kind":"accepted","revision":221,"seconds":0.063,"status":200} rev 220->221 starts 2 OK
+04:36:55 case 57 R raw via m1 answer {"code":"invalid","kind":"refused","message":"resources[2].retries: invalid value: integer `-1`, expected u32","path":"resources[2].retries","seconds":0.002,"status":400}
+04:36:57 case 57 R raw rev 224->224 named True exact True events 0(0) starts 0 load 9.24 OK
+04:36:57 case 57 R cli via m2 answer {"code":"invalid","exit":1,"kind":"refused","message":"resources[2].retries: invalid value: integer `-1`, expected u32","path":"resources[2].retries","seconds":0.075,"status":null,"stdout_empty":true}
+04:36:58 case 57 R cli rev 224->224 named True exact True events 0(0) starts 0 load 9.24 OK
+04:36:58 case 57 R sdk via m4 answer {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"resources[2].retries: invalid value: integer `-1`, expected u32","path":"resources[2].retries","seconds":0.006,"status":400}
+04:36:59 case 57 R sdk rev 224->224 named True exact True events 0(0) starts 0 load 9.30 OK
+04:37:02 case 57 R twin via m1 answer {"action":"created","kind":"accepted","revision":225,"seconds":1.086,"status":200} rev 224->225 starts 0 OK
+04:37:03 docker start events seen in the whole run, by machine: {'m1': 147, 'm2': 1, 'm3': 0, 'm4': 0}; listeners still running at the end: {'m1': True, 'm2': True, 'm3': True, 'm4': True}
+04:37:03 invocations 228, meeting the expectation 227, not 1; 1318 s
+04:37:03   not met: case 49 sdk: expected ValidationError 400, got {"code":"invalid","error_class":"ValidationError","kind":"refused","message":"the request body is not valid JSON","path":null,"seconds":0.0,"status":null}; path not named: got None, expected resources[0].reserved_cpu or below it
+04:37:03 uptime 04:37:03 up 1 day,  5:20,  1 user,  load average: 9.28, 6.37, 6.26
