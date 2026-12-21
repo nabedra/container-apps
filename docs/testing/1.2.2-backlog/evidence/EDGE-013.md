@@ -108,3 +108,13 @@ None that fails a sentence of the record. The two remarks of the first attempt a
     bash docs/testing/1.2.2-backlog/helpers/EDGE-013/run.sh mutant OUT_DIR2
 
 Files: `helpers/EDGE-013/` (`EXPECTATIONS.txt`, `check.py`, `run.sh`, `later-route-wins.patch`, `raftindex.py`), `evidence/assets/EDGE-013/rerun/{product,mutant}/` (`raw.json` with every call, status, body head, load and snapshot values, `check.log`, `answers.tsv`, `env.txt`, `bringup.log`).
+
+## Verdict
+
+PASS on the second attempt. The first attempt, on `nca-2d68f36e`, held every refusal, code and unchanged state and failed one sentence: for a route declared twice in one app the message named the route once and gave the position of the second entry only (6 of 6 calls). #445 changed the message, and the messages of `max_cpu` and `max_memory` now name `reserved_cpu` and `reserved_memory`.
+
+On `nca-dc345086`, on a live cluster of three voters with its real ingress proxy, in place of the simulated one: 159 of 159 expectations. The 8 conflict cases were refused in 24 of 24 calls through the three controllers with the stated code: `invalid` for the route twice in one app, for a domain with capital letters (`must be lowercase` at `routes[0].domain`, never `conflict`, with and without the lowercase name owned) and for `max_cpu` and `max_memory` below the reservation; `conflict` for the same route in two apps of one call and against a committed route, naming the other app. Every message names both entries: `route a1.test/ is declared twice: routes[0] and routes[1]`, the owner and the route, `max_cpu` and `reserved_cpu`. After each refused call the revision, 10 lists, 5 stored tables and the proxy's loaded configuration on both ingress machines were unchanged, and the proxy's configuration did change after the accepted neighbours. `a.test/api` beside `a.test/`, `b.test/` beside `a.test/`, `max_cpu` equal to the reservation and the owner's redeploy of its own route were accepted. The control where the later route wins accepts the three route cases in 12 of 12 calls and fails 64 expectations.
+
+Changes of the check for the second attempt, written down before the run: both positions must be in the message; the other field is looked for under its 1.2 name; a `max_cpu` equal to the reservation may read back as `null`, which is what `docs/api/v3.md` says and what was seen.
+
+Seen and not judged: a `conflict` refusal is decided when the entry is applied, so it leaves an entry in the log and a stored answer for the key.
