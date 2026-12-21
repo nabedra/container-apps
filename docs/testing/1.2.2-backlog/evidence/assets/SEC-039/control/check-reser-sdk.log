@@ -1,0 +1,16 @@
+SEC-039 check reser-sdk: webhook sec039-reser, 221 requests of 442 in the capture, SDK /home/dev/nca123/t3/sdk/python/src
+package file /home/dev/nca123/t3/sdk/python/src/nabedra_container_apps/__init__.py; seed 20261221
+info: leader 0000000000000001, voters ['0000000000000001', '0000000000000002', '0000000000000004'], event calls per controller {'m1': 60, 'm2': 57, 'm4': 83}
+PASS N counts: 1 of 1
+FAIL I independent HMAC over t.body: 0 of 221  first failures: ['sec039-reser:10#1: v1 differs from the independent HMAC', 'sec039-reser:11#1: v1 differs from the independent HMAC', 'sec039-reser:12#1: v1 differs from the independent HMAC']
+FAIL A verify accepts (offline, max_skew 3650d): 0 of 221  first failures: ['sec039-reser:10#1: AuthenticationError', 'sec039-reser:11#1: AuthenticationError', 'sec039-reser:12#1: AuthenticationError']
+FAIL A verify accepts (at receipt, default max_skew): 0 of 221  first failures: ['sec039-reser:10#1: {\'ok\': False, \'error\': \'AuthenticationError\', \'message\': "unauthenticated: the delivery\'s signature does not match"}', 'sec039-reser:11#1: {\'ok\': False, \'error\': \'AuthenticationError\', \'message\': "unauthenticated: the delivery\'s signature does not match"}', 'sec039-reser:12#1: {\'ok\': False, \'error\': \'AuthenticationError\', \'message\': "unauthenticated: the delivery\'s signature does not match"}']
+PASS W wrong secret raises AuthenticationError: 221 of 221
+PASS T changed body byte raises AuthenticationError: 663 of 663
+PASS S changed timestamp raises AuthenticationError: 663 of 663
+info: replay at age 301.3 s since the newest capture, 347.1 s since the oldest
+FAIL P1 replay after max_skew raises AuthenticationError: 221 of 221  first failures: ['only 0 captures verify with max_skew 3650d']
+PASS P2 replay with renewed timestamp raises AuthenticationError: 221 of 221
+FAIL D redelivery signed again, later timestamp, same body: 0 of 20  first failures: ['event 22: attempt 1 does not verify; attempt 2 does not verify; redelivery refused at receipt: {\'ok\': False, \'error\': \'AuthenticationError\', \'message\': "unauthenticated: the delivery\'s signature does not match"}', 'event 23: attempt 1 does not verify; attempt 2 does not verify; redelivery refused at receipt: {\'ok\': False, \'error\': \'AuthenticationError\', \'message\': "unauthenticated: the delivery\'s signature does not match"}', 'event 27: attempt 1 does not verify; attempt 2 does not verify; redelivery refused at receipt: {\'ok\': False, \'error\': \'AuthenticationError\', \'message\': "unauthenticated: the delivery\'s signature does not match"}']
+info: distance between a request's t and its receive time: max 9 ms, median 3 ms
+RESULT reser-sdk: FAIL; groups failed: ['I independent HMAC over t.body', 'A verify accepts (offline, max_skew 3650d)', 'A verify accepts (at receipt, default max_skew)', 'P1 replay after max_skew raises AuthenticationError', 'D redelivery signed again, later timestamp, same body']
