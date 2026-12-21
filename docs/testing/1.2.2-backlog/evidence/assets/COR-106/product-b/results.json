@@ -1,0 +1,386 @@
+[
+{
+"seed": 13,
+"name": "S1 500 events made, same newest id on 5 nodes",
+"ok": true,
+"detail": "B 6679 H 7179 N 500 heads {'m1': 7179, 'm2': 7179, 'm3': 7179, 'm4': 7179, 'm5': 7179}"
+},
+{
+"seed": 13,
+"name": "S2 at least 12 types",
+"ok": true,
+"detail": "16 types: {'app.created': 10, 'app.degraded': 1, 'app.deleted': 6, 'app.ready': 10, 'app.stopped': 1, 'app.updated': 26, 'pod.draining': 112, 'pod.failed': 1, 'pod.ready': 72, 'pod.scheduled': 71, 'pod.started': 72, 'pod.stopped': 112, 'run.cancelled': 1, 'run.failed': 1, 'run.started': 3, 'run.succeeded': 1}"
+},
+{
+"seed": 13,
+"name": "S3 oracle: one page at limit=1000, ids strictly increasing above B",
+"ok": true,
+"detail": "pages 1 items 500 oracle 500 contiguous True"
+},
+{
+"seed": 13,
+"name": "S4 every event has id, cursor, type, timestamp (int ms), cluster_id, data; null app/machine as the table",
+"ok": true,
+"detail": "500 events, 0 problems [], cluster ids 1"
+},
+{
+"seed": 13,
+"name": "S5 250 of 250 sequences equal the oracle",
+"ok": true,
+"detail": "250 of 250; duplicates/at-or-below-cursor in 0; loop or error in 0; 1570 pages, 1570 requests; empty expected 19 of 50; read 1.0s"
+},
+{
+"seed": 13,
+"name": "S6 every node equal on all 50",
+"ok": true,
+"detail": "{'m1': 50, 'm2': 50, 'm3': 50, 'm4': 50, 'm5': 50}"
+},
+{
+"seed": 13,
+"name": "S7 CLI equals the oracle for 5 combinations",
+"ok": true,
+"detail": "5 of 5; sizes [(17, 17), (1, 1), (190, 190), (6, 6), (0, 0)]; nodes ['m1', 'm5', 'm2', 'm3', 'm4']; next_page_token [None, None, None, None, None]"
+},
+{
+"seed": 13,
+"name": "S8 cluster.watch equals the oracle for the same 5 combinations",
+"ok": true,
+"detail": "5 of 5; sizes [(17, 17), (1, 1), (190, 190), (6, 6), (0, 0)]; reached in [0.06, 0.06, 0.06, 0.06, 0.01] s; errors []"
+},
+{
+"seed": 14,
+"name": "S1 500 events made, same newest id on 5 nodes",
+"ok": true,
+"detail": "B 7179 H 7679 N 500 heads {'m1': 7679, 'm2': 7679, 'm3': 7679, 'm4': 7679, 'm5': 7679}"
+},
+{
+"seed": 14,
+"name": "S2 at least 12 types",
+"ok": true,
+"detail": "16 types: {'app.created': 12, 'app.degraded': 1, 'app.deleted': 10, 'app.ready': 12, 'app.stopped': 1, 'app.updated': 55, 'pod.draining': 80, 'pod.failed': 1, 'pod.ready': 81, 'pod.scheduled': 80, 'pod.started': 81, 'pod.stopped': 80, 'run.cancelled': 1, 'run.failed': 1, 'run.started': 3, 'run.succeeded': 1}"
+},
+{
+"seed": 14,
+"name": "S3 oracle: one page at limit=1000, ids strictly increasing above B",
+"ok": true,
+"detail": "pages 1 items 500 oracle 500 contiguous True"
+},
+{
+"seed": 14,
+"name": "S4 every event has id, cursor, type, timestamp (int ms), cluster_id, data; null app/machine as the table",
+"ok": true,
+"detail": "500 events, 0 problems [], cluster ids 1"
+},
+{
+"seed": 14,
+"name": "S5 250 of 250 sequences equal the oracle",
+"ok": true,
+"detail": "250 of 250; duplicates/at-or-below-cursor in 0; loop or error in 0; 1065 pages, 1065 requests; empty expected 16 of 50; read 0.6s"
+},
+{
+"seed": 14,
+"name": "S6 every node equal on all 50",
+"ok": true,
+"detail": "{'m1': 50, 'm2': 50, 'm3': 50, 'm4': 50, 'm5': 50}"
+},
+{
+"seed": 14,
+"name": "S7 CLI equals the oracle for 5 combinations",
+"ok": true,
+"detail": "5 of 5; sizes [(334, 334), (6, 6), (87, 87), (71, 71), (55, 55)]; nodes ['m5', 'm4', 'm2', 'm1', 'm3']; next_page_token [None, None, None, None, None]"
+},
+{
+"seed": 14,
+"name": "S8 cluster.watch equals the oracle for the same 5 combinations",
+"ok": true,
+"detail": "5 of 5; sizes [(334, 334), (6, 6), (87, 87), (71, 71), (55, 55)]; reached in [0.06, 0.05, 0.05, 0.06, 0.05] s; errors []"
+},
+{
+"seed": 15,
+"name": "S1 500 events made, same newest id on 5 nodes",
+"ok": true,
+"detail": "B 7679 H 8179 N 500 heads {'m1': 8179, 'm2': 8179, 'm3': 8179, 'm4': 8179, 'm5': 8179}"
+},
+{
+"seed": 15,
+"name": "S2 at least 12 types",
+"ok": true,
+"detail": "16 types: {'app.created': 13, 'app.degraded': 1, 'app.deleted': 12, 'app.ready': 13, 'app.stopped': 1, 'app.updated': 16, 'pod.draining': 87, 'pod.failed': 1, 'pod.ready': 88, 'pod.scheduled': 87, 'pod.started': 88, 'pod.stopped': 87, 'run.cancelled': 1, 'run.failed': 1, 'run.started': 3, 'run.succeeded': 1}"
+},
+{
+"seed": 15,
+"name": "S3 oracle: one page at limit=1000, ids strictly increasing above B",
+"ok": true,
+"detail": "pages 1 items 500 oracle 500 contiguous True"
+},
+{
+"seed": 15,
+"name": "S4 every event has id, cursor, type, timestamp (int ms), cluster_id, data; null app/machine as the table",
+"ok": true,
+"detail": "500 events, 0 problems [], cluster ids 1"
+},
+{
+"seed": 15,
+"name": "S5 250 of 250 sequences equal the oracle",
+"ok": true,
+"detail": "250 of 250; duplicates/at-or-below-cursor in 0; loop or error in 0; 830 pages, 830 requests; empty expected 11 of 50; read 0.4s"
+},
+{
+"seed": 15,
+"name": "S6 every node equal on all 50",
+"ok": true,
+"detail": "{'m1': 50, 'm2': 50, 'm3': 50, 'm4': 50, 'm5': 50}"
+},
+{
+"seed": 15,
+"name": "S7 CLI equals the oracle for 5 combinations",
+"ok": true,
+"detail": "5 of 5; sizes [(117, 117), (122, 122), (61, 61), (293, 293), (90, 90)]; nodes ['m2', 'm3', 'm1', 'm4', 'm5']; next_page_token [None, None, None, None, None]"
+},
+{
+"seed": 15,
+"name": "S8 cluster.watch equals the oracle for the same 5 combinations",
+"ok": true,
+"detail": "5 of 5; sizes [(117, 117), (122, 122), (61, 61), (293, 293), (90, 90)]; reached in [0.06, 0.06, 0.06, 0.05, 0.06] s; errors []"
+},
+{
+"seed": 16,
+"name": "S1 500 events made, same newest id on 5 nodes",
+"ok": true,
+"detail": "B 8179 H 8679 N 500 heads {'m1': 8679, 'm2': 8679, 'm3': 8679, 'm4': 8679, 'm5': 8679}"
+},
+{
+"seed": 16,
+"name": "S2 at least 12 types",
+"ok": true,
+"detail": "16 types: {'app.created': 11, 'app.degraded': 1, 'app.deleted': 13, 'app.ready': 11, 'app.stopped': 1, 'app.updated': 49, 'pod.draining': 81, 'pod.failed': 1, 'pod.ready': 82, 'pod.scheduled': 81, 'pod.started': 82, 'pod.stopped': 81, 'run.cancelled': 1, 'run.failed': 1, 'run.started': 3, 'run.succeeded': 1}"
+},
+{
+"seed": 16,
+"name": "S3 oracle: one page at limit=1000, ids strictly increasing above B",
+"ok": true,
+"detail": "pages 1 items 500 oracle 500 contiguous True"
+},
+{
+"seed": 16,
+"name": "S4 every event has id, cursor, type, timestamp (int ms), cluster_id, data; null app/machine as the table",
+"ok": true,
+"detail": "500 events, 0 problems [], cluster ids 1"
+},
+{
+"seed": 16,
+"name": "S5 250 of 250 sequences equal the oracle",
+"ok": true,
+"detail": "250 of 250; duplicates/at-or-below-cursor in 0; loop or error in 0; 1340 pages, 1340 requests; empty expected 20 of 50; read 0.6s"
+},
+{
+"seed": 16,
+"name": "S6 every node equal on all 50",
+"ok": true,
+"detail": "{'m1': 50, 'm2': 50, 'm3': 50, 'm4': 50, 'm5': 50}"
+},
+{
+"seed": 16,
+"name": "S7 CLI equals the oracle for 5 combinations",
+"ok": true,
+"detail": "5 of 5; sizes [(5, 5), (1, 1), (3, 3), (5, 5), (1, 1)]; nodes ['m5', 'm2', 'm1', 'm4', 'm3']; next_page_token [None, None, None, None, None]"
+},
+{
+"seed": 16,
+"name": "S8 cluster.watch equals the oracle for the same 5 combinations",
+"ok": true,
+"detail": "5 of 5; sizes [(5, 5), (1, 1), (3, 3), (5, 5), (1, 1)]; reached in [0.06, 0.05, 0.06, 0.06, 0.06] s; errors []"
+},
+{
+"seed": 17,
+"name": "S1 500 events made, same newest id on 5 nodes",
+"ok": true,
+"detail": "B 8679 H 9179 N 500 heads {'m1': 9179, 'm2': 9179, 'm3': 9179, 'm4': 9179, 'm5': 9179}"
+},
+{
+"seed": 17,
+"name": "S2 at least 12 types",
+"ok": true,
+"detail": "16 types: {'app.created': 12, 'app.degraded': 1, 'app.deleted': 11, 'app.ready': 12, 'app.stopped': 1, 'app.updated': 34, 'pod.draining': 84, 'pod.failed': 1, 'pod.ready': 85, 'pod.scheduled': 84, 'pod.started': 85, 'pod.stopped': 84, 'run.cancelled': 1, 'run.failed': 1, 'run.started': 3, 'run.succeeded': 1}"
+},
+{
+"seed": 17,
+"name": "S3 oracle: one page at limit=1000, ids strictly increasing above B",
+"ok": true,
+"detail": "pages 1 items 500 oracle 500 contiguous True"
+},
+{
+"seed": 17,
+"name": "S4 every event has id, cursor, type, timestamp (int ms), cluster_id, data; null app/machine as the table",
+"ok": true,
+"detail": "500 events, 0 problems [], cluster ids 1"
+},
+{
+"seed": 17,
+"name": "S5 250 of 250 sequences equal the oracle",
+"ok": true,
+"detail": "250 of 250; duplicates/at-or-below-cursor in 0; loop or error in 0; 855 pages, 855 requests; empty expected 16 of 50; read 0.4s"
+},
+{
+"seed": 17,
+"name": "S6 every node equal on all 50",
+"ok": true,
+"detail": "{'m1': 50, 'm2': 50, 'm3': 50, 'm4': 50, 'm5': 50}"
+},
+{
+"seed": 17,
+"name": "S7 CLI equals the oracle for 5 combinations",
+"ok": true,
+"detail": "5 of 5; sizes [(6, 6), (85, 85), (257, 257), (127, 127), (86, 86)]; nodes ['m3', 'm5', 'm1', 'm4', 'm2']; next_page_token [None, None, None, None, None]"
+},
+{
+"seed": 17,
+"name": "S8 cluster.watch equals the oracle for the same 5 combinations",
+"ok": true,
+"detail": "5 of 5; sizes [(6, 6), (85, 85), (257, 257), (127, 127), (86, 86)]; reached in [0.06, 0.06, 0.06, 0.06, 0.06] s; errors []"
+},
+{
+"seed": 18,
+"name": "S1 500 events made, same newest id on 5 nodes",
+"ok": false,
+"detail": "B 9179 H 9685 N 506 heads {'m1': 9685, 'm2': 9685, 'm3': 9685, 'm4': 9685, 'm5': 9685}"
+},
+{
+"seed": 18,
+"name": "S2 at least 12 types",
+"ok": true,
+"detail": "16 types: {'app.created': 13, 'app.degraded': 1, 'app.deleted': 12, 'app.ready': 13, 'app.stopped': 1, 'app.updated': 12, 'pod.draining': 89, 'pod.failed': 1, 'pod.ready': 90, 'pod.scheduled': 89, 'pod.started': 90, 'pod.stopped': 89, 'run.cancelled': 1, 'run.failed': 1, 'run.started': 3, 'run.succeeded': 1}"
+},
+{
+"seed": 18,
+"name": "S3 oracle: one page at limit=1000, ids strictly increasing above B",
+"ok": true,
+"detail": "pages 1 items 506 oracle 506 contiguous True"
+},
+{
+"seed": 18,
+"name": "S4 every event has id, cursor, type, timestamp (int ms), cluster_id, data; null app/machine as the table",
+"ok": true,
+"detail": "506 events, 0 problems [], cluster ids 1"
+},
+{
+"seed": 18,
+"name": "S5 250 of 250 sequences equal the oracle",
+"ok": true,
+"detail": "250 of 250; duplicates/at-or-below-cursor in 0; loop or error in 0; 885 pages, 885 requests; empty expected 13 of 50; read 1.2s"
+},
+{
+"seed": 18,
+"name": "S6 every node equal on all 50",
+"ok": true,
+"detail": "{'m1': 50, 'm2': 50, 'm3': 50, 'm4': 50, 'm5': 50}"
+},
+{
+"seed": 18,
+"name": "S7 CLI equals the oracle for 5 combinations",
+"ok": true,
+"detail": "5 of 5; sizes [(12, 12), (89, 89), (183, 183), (14, 14), (0, 0)]; nodes ['m5', 'm1', 'm4', 'm3', 'm2']; next_page_token [None, None, None, None, None]"
+},
+{
+"seed": 18,
+"name": "S8 cluster.watch equals the oracle for the same 5 combinations",
+"ok": true,
+"detail": "5 of 5; sizes [(12, 12), (89, 89), (183, 183), (14, 14), (0, 0)]; reached in [0.07, 0.06, 0.03, 0.01, 0.02] s; errors []"
+},
+{
+"seed": 19,
+"name": "S1 500 events made, same newest id on 5 nodes",
+"ok": true,
+"detail": "B 9685 H 10185 N 500 heads {'m1': 10185, 'm2': 10185, 'm3': 10185, 'm4': 10185, 'm5': 10185}"
+},
+{
+"seed": 19,
+"name": "S2 at least 12 types",
+"ok": true,
+"detail": "16 types: {'app.created': 12, 'app.degraded': 1, 'app.deleted': 13, 'app.ready': 12, 'app.stopped': 1, 'app.updated': 62, 'pod.draining': 78, 'pod.failed': 1, 'pod.ready': 79, 'pod.scheduled': 78, 'pod.started': 79, 'pod.stopped': 78, 'run.cancelled': 1, 'run.failed': 1, 'run.started': 3, 'run.succeeded': 1}"
+},
+{
+"seed": 19,
+"name": "S3 oracle: one page at limit=1000, ids strictly increasing above B",
+"ok": true,
+"detail": "pages 1 items 500 oracle 500 contiguous True"
+},
+{
+"seed": 19,
+"name": "S4 every event has id, cursor, type, timestamp (int ms), cluster_id, data; null app/machine as the table",
+"ok": true,
+"detail": "500 events, 0 problems [], cluster ids 1"
+},
+{
+"seed": 19,
+"name": "S5 250 of 250 sequences equal the oracle",
+"ok": true,
+"detail": "250 of 250; duplicates/at-or-below-cursor in 0; loop or error in 0; 4130 pages, 4130 requests; empty expected 15 of 50; read 1.9s"
+},
+{
+"seed": 19,
+"name": "S6 every node equal on all 50",
+"ok": true,
+"detail": "{'m1': 50, 'm2': 50, 'm3': 50, 'm4': 50, 'm5': 50}"
+},
+{
+"seed": 19,
+"name": "S7 CLI equals the oracle for 5 combinations",
+"ok": true,
+"detail": "5 of 5; sizes [(87, 87), (7, 7), (141, 141), (90, 90), (2, 2)]; nodes ['m4', 'm1', 'm5', 'm2', 'm3']; next_page_token [None, None, None, None, None]"
+},
+{
+"seed": 19,
+"name": "S8 cluster.watch equals the oracle for the same 5 combinations",
+"ok": true,
+"detail": "5 of 5; sizes [(87, 87), (7, 7), (141, 141), (90, 90), (2, 2)]; reached in [0.06, 0.05, 0.06, 0.05, 0.05] s; errors []"
+},
+{
+"seed": 20,
+"name": "S1 500 events made, same newest id on 5 nodes",
+"ok": true,
+"detail": "B 10185 H 10685 N 500 heads {'m1': 10685, 'm2': 10685, 'm3': 10685, 'm4': 10685, 'm5': 10685}"
+},
+{
+"seed": 20,
+"name": "S2 at least 12 types",
+"ok": true,
+"detail": "16 types: {'app.created': 12, 'app.degraded': 1, 'app.deleted': 12, 'app.ready': 12, 'app.stopped': 1, 'app.updated': 13, 'pod.draining': 88, 'pod.failed': 1, 'pod.ready': 89, 'pod.scheduled': 88, 'pod.started': 89, 'pod.stopped': 88, 'run.cancelled': 1, 'run.failed': 1, 'run.started': 3, 'run.succeeded': 1}"
+},
+{
+"seed": 20,
+"name": "S3 oracle: one page at limit=1000, ids strictly increasing above B",
+"ok": true,
+"detail": "pages 1 items 500 oracle 500 contiguous True"
+},
+{
+"seed": 20,
+"name": "S4 every event has id, cursor, type, timestamp (int ms), cluster_id, data; null app/machine as the table",
+"ok": true,
+"detail": "500 events, 0 problems [], cluster ids 1"
+},
+{
+"seed": 20,
+"name": "S5 250 of 250 sequences equal the oracle",
+"ok": true,
+"detail": "250 of 250; duplicates/at-or-below-cursor in 0; loop or error in 0; 2415 pages, 2415 requests; empty expected 14 of 50; read 1.3s"
+},
+{
+"seed": 20,
+"name": "S6 every node equal on all 50",
+"ok": true,
+"detail": "{'m1': 50, 'm2': 50, 'm3': 50, 'm4': 50, 'm5': 50}"
+},
+{
+"seed": 20,
+"name": "S7 CLI equals the oracle for 5 combinations",
+"ok": true,
+"detail": "5 of 5; sizes [(500, 500), (90, 90), (135, 135), (500, 500), (79, 79)]; nodes ['m3', 'm1', 'm4', 'm5', 'm2']; next_page_token [None, None, None, None, None]"
+},
+{
+"seed": 20,
+"name": "S8 cluster.watch equals the oracle for the same 5 combinations",
+"ok": true,
+"detail": "5 of 5; sizes [(500, 500), (90, 90), (135, 135), (500, 500), (79, 79)]; reached in [0.06, 0.06, 5.21, 0.12, 0.05] s; errors []"
+}
+]

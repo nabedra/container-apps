@@ -1,0 +1,29 @@
+{
+ "roles": {
+  "m1": "voter",
+  "m2": "voter",
+  "m3": "voter",
+  "m4": "standby",
+  "m5": "standby"
+ },
+ "cluster_status_keys": [
+  "app_count",
+  "id",
+  "leader_id",
+  "machine_count",
+  "name",
+  "pod_count",
+  "quorum_available",
+  "revision",
+  "voter_ids"
+ ],
+ "voter_ids": [
+  "0000000000000001",
+  "0000000000000002",
+  "0000000000000003"
+ ],
+ "leader_id": "0000000000000003",
+ "cluster_id": "16039e9d-82b3-4892-94e7-4c23d909c495",
+ "took_s": 0.5,
+ "uptime": "22:14:01 up 22:57,  1 user,  load average: 11.73, 17.01, 14.05"
+}

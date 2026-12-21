@@ -1,0 +1,4 @@
+{'seeds': 3, 'events': 1500, 'contiguous': 3, 'strict': 3, 'reconnects': 0, 'requests': 7905, 'combos': 150, 'types_empty': 23, 'cursor_B': 37, 'cursor_H': 16, 'empty_expected': 42, 'sequences': 750, 'equal': 420, 'multi_page': 190, 'max_pages': 500, 'items_read': 59130, 'dup_or_below': 330, 'not_increasing': 190, 'errors': 35}
+limits {'1': 8, '1000': 6, '2..999': 136}
+types per list {0: 23, 1: 40, 2: 25, 3: 25, 4: 18, 6: 19}
+seeds [(1, 10, 500), (2, 510, 500), (3, 1010, 500)]
