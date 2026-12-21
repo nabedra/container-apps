@@ -1,0 +1,81 @@
+[    0.0s load 36.05 35.26 25.02] info start {"mode": "control", "uptime": "19:55:48 up 20:39,  1 user,  load average: 36.05, 35.26, 25.02"}
+[    0.2s load 36.05 35.26 25.02] info cluster {"voters": ["0000000000000001"], "leader": "0000000000000001"}
+[    0.2s load 36.05 35.26 25.02] ok   [S] setup: the cluster has exactly 1 voter  [['0000000000000001']]
+[    4.3s load 36.37 35.34 25.10] info baseline {"waited": 4.1, "tokens_listed": 1, "events": [2, 2], "token_rows": ["'token','5e4b79c87e45','admin','admin','active',NULL,NULL", "'token','tok_320a06d79a66','join-control-plane',NULL,'active',1797797140644,1"], "audit": {"created": 0, "confirmed": 0, "revoked": 0, "rc": 0}}
+[    5.6s load 36.37 35.34 25.10] ok   [L1] L1 [socket] nca token create --scope join-as-worker --max-uses 0: exits non-zero  [rc=2 in 0.36 s]
+[    5.6s load 36.37 35.34 25.10] ok   [L1] L1 [socket] nca token create --scope join-as-worker --max-uses 0: stdout empty  [stdout length 0]
+[    5.6s load 36.37 35.34 25.10] ok   [L1] L1 [socket] nca token create --scope join-as-worker --max-uses 0: parser refusal, exit 2 and a usage text on stderr  [rc=2 stderr="error: unexpected argument '--max-uses' found\n\nUsage: nca token create --scope <SCOPE>\n\nFor more information, try '--help'.\n"]
+[    5.6s load 36.37 35.34 25.10] ok   [L1] L1 [socket] nca token create --scope join-as-worker --max-uses 0: tokens.list(), stored token rows, event log and token audit lines unchanged on m1  [list 1 tokens, events [2, 2]]
+[    6.0s load 36.37 35.34 25.10] ok   [L1] L1 [remote] nca token create --scope join-as-worker --max-uses 0: exits non-zero  [rc=2 in 0.03 s]
+[    6.0s load 36.37 35.34 25.10] ok   [L1] L1 [remote] nca token create --scope join-as-worker --max-uses 0: stdout empty  [stdout length 0]
+[    6.0s load 36.37 35.34 25.10] ok   [L1] L1 [remote] nca token create --scope join-as-worker --max-uses 0: parser refusal, exit 2 and a usage text on stderr  [rc=2 stderr="error: unexpected argument '--max-uses' found\n\nUsage: nca token create --scope <SCOPE>\n\nFor more information, try '--help'.\n"]
+[    6.0s load 36.37 35.34 25.10] ok   [L1] L1 [remote] nca token create --scope join-as-worker --max-uses 0: tokens.list(), stored token rows, event log and token audit lines unchanged on m1  [list 1 tokens, events [2, 2]]
+[    6.7s load 36.37 35.34 25.10] ok   [L2] L2 [socket] nca machine invite --max-uses 0: exits non-zero  [rc=1 in 0.31 s]
+[    6.7s load 36.37 35.34 25.10] ok   [L2] L2 [socket] nca machine invite --max-uses 0: stdout empty  [stdout length 0]
+[    6.7s load 36.37 35.34 25.10] FAIL [L2] L2 [socket] nca machine invite --max-uses 0: stderr names max-uses  [stderr='error: invalid: max_uses must be at least 1 (request req_fb17fa32ebeb4a01a13a03cee590e5c2)\n']
+[    6.7s load 36.37 35.34 25.10] ok   [L2] L2 [socket] nca machine invite --max-uses 0: tokens.list(), stored token rows, event log and token audit lines unchanged on m1  [list 1 tokens, events [2, 2]]
+[    7.2s load 36.37 35.34 25.10] ok   [L2] L2 [remote] nca machine invite --max-uses 0: exits non-zero  [rc=1 in 0.07 s]
+[    7.2s load 36.37 35.34 25.10] ok   [L2] L2 [remote] nca machine invite --max-uses 0: stdout empty  [stdout length 0]
+[    7.2s load 36.37 35.34 25.10] FAIL [L2] L2 [remote] nca machine invite --max-uses 0: stderr names max-uses  [stderr='error: invalid: max_uses must be at least 1 (request req_db094b9dad4a4474b286a004da49aad5)\n']
+[    7.2s load 36.37 35.34 25.10] ok   [L2] L2 [remote] nca machine invite --max-uses 0: tokens.list(), stored token rows, event log and token audit lines unchanged on m1  [list 1 tokens, events [2, 2]]
+[    7.8s load 36.37 35.34 25.10] ok   [L3] L3 [socket] nca machine invite --max-uses=-1: exits non-zero  [rc=2 in 0.17 s]
+[    7.8s load 36.37 35.34 25.10] ok   [L3] L3 [socket] nca machine invite --max-uses=-1: stdout empty  [stdout length 0]
+[    7.8s load 36.37 35.34 25.10] ok   [L3] L3 [socket] nca machine invite --max-uses=-1: parser refusal, exit 2 and a usage text on stderr  [rc=2 stderr="error: invalid value '-1' for '--max-uses <MAX_USES>': -1 is not in 0..=4294967295\n\nUsage: nca machine invite [OPTIONS]\n\nFor more information, try '--help'.\n"]
+[    7.8s load 36.37 35.34 25.10] ok   [L3] L3 [socket] nca machine invite --max-uses=-1: tokens.list(), stored token rows, event log and token audit lines unchanged on m1  [list 1 tokens, events [2, 2]]
+[    8.4s load 36.37 35.34 25.10] ok   [L3] L3 [socket] nca machine invite --max-uses x: exits non-zero  [rc=2 in 0.17 s]
+[    8.4s load 36.37 35.34 25.10] ok   [L3] L3 [socket] nca machine invite --max-uses x: stdout empty  [stdout length 0]
+[    8.4s load 36.37 35.34 25.10] ok   [L3] L3 [socket] nca machine invite --max-uses x: parser refusal, exit 2 and a usage text on stderr  [rc=2 stderr="error: invalid value 'x' for '--max-uses <MAX_USES>': invalid digit found in string\n\nUsage: nca machine invite [OPTIONS]\n\nFor more information, try '--help'.\n"]
+[    8.4s load 36.37 35.34 25.10] ok   [L3] L3 [socket] nca machine invite --max-uses x: tokens.list(), stored token rows, event log and token audit lines unchanged on m1  [list 1 tokens, events [2, 2]]
+[    9.2s load 35.94 35.27 25.13] ok   [L3] L3 [socket] nca machine invite --role controller --max-uses 0: exits non-zero  [rc=1 in 0.25 s]
+[    9.2s load 35.94 35.27 25.13] ok   [L3] L3 [socket] nca machine invite --role controller --max-uses 0: stdout empty  [stdout length 0]
+[    9.2s load 35.94 35.27 25.13] FAIL [L3] L3 [socket] nca machine invite --role controller --max-uses 0: stderr names max-uses  [stderr='error: invalid: max_uses must be at least 1 (request req_3a6fbccf936145ee8efacdfc2b18324d)\n']
+[    9.2s load 35.94 35.27 25.13] ok   [L3] L3 [socket] nca machine invite --role controller --max-uses 0: tokens.list(), stored token rows, event log and token audit lines unchanged on m1  [list 1 tokens, events [2, 2]]
+[   10.0s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca machine invite --expires-in=0s: exits non-zero  [rc=1 in 0.23 s]
+[   10.0s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca machine invite --expires-in=0s: stdout empty  [stdout length 0]
+[   10.0s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca machine invite --expires-in=0s: tokens.list(), stored token rows, event log and token audit lines unchanged on m1  [list 1 tokens, events [2, 2]]
+[   10.9s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca token create --scope read --expires-in=0s: exits non-zero  [rc=1 in 0.29 s]
+[   10.9s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca token create --scope read --expires-in=0s: stdout empty  [stdout length 0]
+[   10.9s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca token create --scope read --expires-in=0s: tokens.list(), stored token rows, event log and token audit lines unchanged on m1  [list 1 tokens, events [2, 2]]
+[   11.8s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca machine invite --expires-in=-5m: exits non-zero  [rc=1 in 0.23 s]
+[   11.8s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca machine invite --expires-in=-5m: stdout empty  [stdout length 0]
+[   11.8s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca machine invite --expires-in=-5m: tokens.list(), stored token rows, event log and token audit lines unchanged on m1  [list 1 tokens, events [2, 2]]
+[   12.4s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca token create --scope read --expires-in=-5m: exits non-zero  [rc=1 in 0.24 s]
+[   12.4s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca token create --scope read --expires-in=-5m: stdout empty  [stdout length 0]
+[   12.4s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca token create --scope read --expires-in=-5m: tokens.list(), stored token rows, event log and token audit lines unchanged on m1  [list 1 tokens, events [2, 2]]
+[   13.0s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca machine invite --expires-in=15q: exits non-zero  [rc=1 in 0.17 s]
+[   13.0s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca machine invite --expires-in=15q: stdout empty  [stdout length 0]
+[   13.0s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca machine invite --expires-in=15q: tokens.list(), stored token rows, event log and token audit lines unchanged on m1  [list 1 tokens, events [2, 2]]
+[   13.6s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca token create --scope read --expires-in=15q: exits non-zero  [rc=1 in 0.18 s]
+[   13.6s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca token create --scope read --expires-in=15q: stdout empty  [stdout length 0]
+[   13.6s load 35.94 35.27 25.13] ok   [L4] L4 [socket] nca token create --scope read --expires-in=15q: tokens.list(), stored token rows, event log and token audit lines unchanged on m1  [list 1 tokens, events [2, 2]]
+[   13.6s load 35.94 35.27 25.13] ok   [L2] whole refusal window: state equals the baseline  [list 1 tokens]
+[   14.4s load 35.38 35.16 25.15] FAIL [L4] L4 (R5) [socket] nca machine invite --expires-in=15: exits non-zero  [rc=0 in 0.33 s]
+[   14.4s load 35.38 35.16 25.15] FAIL [L4] L4 (R5) [socket] nca machine invite --expires-in=15: stdout empty  [stdout length 262]
+[   14.4s load 35.38 35.16 25.15] FAIL [L4] L4 (R5) [socket] nca machine invite --expires-in=15: tokens.list(), stored token rows, event log and token audit lines unchanged on m1  [differs: ['m1:db', 'm1:audit', 'm1:list_n', 'm1:list']]
+[   15.2s load 35.38 35.16 25.15] FAIL [L4] L4 (R5) [socket] nca token create --scope read --expires-in=15: exits non-zero  [rc=0 in 0.38 s]
+[   15.2s load 35.38 35.16 25.15] FAIL [L4] L4 (R5) [socket] nca token create --scope read --expires-in=15: stdout empty  [stdout length 1144]
+[   15.2s load 35.38 35.16 25.15] FAIL [L4] L4 (R5) [socket] nca token create --scope read --expires-in=15: tokens.list(), stored token rows, event log and token audit lines unchanged on m1  [differs: ['m1:db', 'm1:audit', 'm1:list_n', 'm1:list']]
+[   15.2s load 35.38 35.16 25.15] info waiting for the 15 s tokens of the two accepted calls (if any) to expire {}
+[   33.5s load 32.01 34.43 25.07] ok   [L5] nca machine invite --max-uses 1 --expires-in 1s exits 0  [rc=0 stdout length 262 stderr='']
+[   33.5s load 32.01 34.43 25.07] ok   [L5] stored: one new token row, active, join-as-worker, uses_left 1  [new rows ["'token','95e2692fdf1c','join','join-as-worker','active',1797796581981,1"]]
+[   33.5s load 32.01 34.43 25.07] ok   [L5] readers see the accepted call: audit token.created +1 and token.confirmed +1  [created 2 -> 3, confirmed 2 -> 3; events [2, 2] -> [2, 2]]
+[   33.5s load 32.01 34.43 25.07] info end {"uptime": "19:56:21 up 20:39,  1 user,  load average: 32.01, 34.43, 25.07"}
+[   33.5s load 32.01 34.43 25.07] 
+expectations judged: 57, failing: 9
+  L1: 8 ok, 0 failing
+  L2: 7 ok, 2 failing
+  L3: 11 ok, 1 failing
+  L4: 18 ok, 6 failing
+  L5: 3 ok, 0 failing
+  S: 1 ok, 0 failing
+failing:
+  L2 L2 [socket] nca machine invite --max-uses 0: stderr names max-uses
+  L2 L2 [remote] nca machine invite --max-uses 0: stderr names max-uses
+  L3 L3 [socket] nca machine invite --role controller --max-uses 0: stderr names max-uses
+  L4 L4 (R5) [socket] nca machine invite --expires-in=15: exits non-zero
+  L4 L4 (R5) [socket] nca machine invite --expires-in=15: stdout empty
+  L4 L4 (R5) [socket] nca machine invite --expires-in=15: tokens.list(), stored token rows, event log and token audit lines unchanged on m1
+  L4 L4 (R5) [socket] nca token create --scope read --expires-in=15: exits non-zero
+  L4 L4 (R5) [socket] nca token create --scope read --expires-in=15: stdout empty
+  L4 L4 (R5) [socket] nca token create --scope read --expires-in=15: tokens.list(), stored token rows, event log and token audit lines unchanged on m1
+exit 1

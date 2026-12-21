@@ -1,0 +1,11 @@
+{
+ "control": true,
+ "seed": 203001,
+ "checks": 457,
+ "failures": 193,
+ "sends": 30,
+ "accepted": 21,
+ "refused": 9,
+ "fixed_batches": 12,
+ "fixed_accepted": 12
+}

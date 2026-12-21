@@ -1,0 +1,18 @@
+walk instances 273
+pages fetched with a token (page>0) in the A/B/N walks: 5448
+consecutive same-controller: 0
+machines {'1': {'pages': 24, 'walks': 6}, '10': {'pages': 6, 'walks': 6}, '100': {'pages': 6, 'walks': 6}, 'none': {'pages': 3, 'walks': 3}}
+apps {'100': {'pages': 6, 'walks': 6}, '10': {'pages': 24, 'walks': 6}, '1': {'pages': 222, 'walks': 6}, 'none': {'pages': 3, 'walks': 3}}
+events {'100': {'pages': 30, 'walks': 6}, '1': {'pages': 2766, 'walks': 6}, '10': {'pages': 282, 'walks': 6}, 'none': {'pages': 15, 'walks': 3}}
+pods {'1': {'pages': 114, 'walks': 6}, '100': {'pages': 6, 'walks': 6}, '10': {'pages': 24, 'walks': 6}, 'none': {'pages': 3, 'walks': 3}}
+pages in A/B/N walks: 5721
+{'100': 102, '10': 552, '1': 5016, 'none': 51}
+duration ms median/p99/max 13 74 2230
+events no-limit walks 3 page sizes of first [100, 100, 100, 100, 61]
+every walk: last token null, others present: True
+every non-last page holds exactly the limit: False
+X rows 144
+retries 0 quiet True
+events before/after per seed: {(497, 497)}
+seeds: [1, 2, 3] route order seed1: ['tokens', 'certificates', 'machines', 'events', 'jobs', 'history', 'runs', 'secrets', 'deliveries', 'volumes', 'apps', 'webhooks', 'pods']
+started/ended seed 1 22:22:57 22:23:34

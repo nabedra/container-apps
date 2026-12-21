@@ -1,0 +1,25 @@
+case	controller	leader	status	code	path	message	diffs	load	ms
+C1	m1	True	200	None			28	24.87	218.0
+C1	m2	False	200	None			3	24.87	90.7
+C1	m4	False	200	None			3	24.64	517.1
+C1b	m2	False	200	None			28	24.64	483.6
+C1b	m4	False	200	None			3	27.47	524.6
+C1b	m1	True	200	None			3	27.47	2892.4
+C2	m4	False	200	None			28	27.43	665.2
+C2	m1	True	200	None			3	27.43	105.5
+C2	m2	False	200	None			3	27.43	153.9
+C3	m1	True	200	None			28	27.32	1017.5
+C3	m2	False	200	None			3	27.32	199.8
+C3	m4	False	200	None			3	28.41	121.3
+C4	m2	False	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "A.test" must be lowercase	0	28.41	10.3
+C4	m4	False	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "A.test" must be lowercase	0	28.41	6.6
+C4	m1	True	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "A.test" must be lowercase	0	28.41	5.7
+C4b	m4	False	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "Zz.example" must be lowercase	0	28.06	15.9
+C4b	m1	True	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "Zz.example" must be lowercase	0	28.06	6.3
+C4b	m2	False	400	invalid	resources[0].routes[0].domain	resources[0].routes[0].domain: domain "Zz.example" must be lowercase	0	28.06	8.1
+C5	m1	True	400	invalid	resources[0].max_cpu	resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap	0	28.05	5.7
+C5	m2	False	400	invalid	resources[0].max_cpu	resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap	0	28.05	6.2
+C5	m4	False	400	invalid	resources[0].max_cpu	resources[0].max_cpu: must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap	0	28.05	5.8
+C6	m2	False	400	invalid	resources[0].max_memory	resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap	0	28.37	6.4
+C6	m4	False	400	invalid	resources[0].max_memory	resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap	0	28.37	5.2
+C6	m1	True	400	invalid	resources[0].max_memory	resources[0].max_memory: must be at least reserved_memory (64Mi); omit it to make reserved_memory the hard cap	0	28.37	318.3

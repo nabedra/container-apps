@@ -1,0 +1,31 @@
+cell	cause	position	index	transport	controller	leader	phase	accepted	status	code	exc	rc	path	secs	load1	revision_before	revision_after	api_keys_changed	tables_changed	containers_changed	runtime_create	runtime_start	batch_pod_rows	events_before	events_after	suspected_events_in_window	bits	message
+dup-first	dup	first	0	cli	m2	m1		False		invalid		1		0.075	18.44	0	0	0	{}	0	0	0	0	8	8	0	111111111	resources[1]: duplicate resource
+dup-first	dup	first	0	raw	m4	m1		False	400	invalid			resources[1]	0.021	18.44	0	0	0	{}	0	0	0	0	8	8	0	111111111	resources[1]: duplicate resource
+dup-first	dup	first	0	sdk	m1	m1		False		invalid	ValidationError		resources[1]	0.001	17.68	0	0	0	{}	0	0	0	0	8	8	0	11111111111	resources[1]: duplicate resource
+dup-mid	dup	mid	2	sdk	m2	m1		False		invalid	ValidationError		resources[3]	0.002	18.20	6	6	0	{}	0	0	0	0	48	48	0	11111111111	resources[3]: duplicate resource
+dup-mid	dup	mid	2	cli	m4	m1		False		invalid		1		0.062	17.31	6	6	0	{}	0	0	0	0	48	48	0	111111111	resources[3]: duplicate resource
+dup-mid	dup	mid	2	raw	m1	m1		False	400	invalid			resources[3]	0.004	16.24	6	6	0	{}	0	0	0	0	48	48	0	111111111	resources[3]: duplicate resource
+dup-last	dup	last	4	sdk	m1	m1		False		invalid	ValidationError		resources[4]	0.001	19.94	12	12	0	{}	0	0	0	0	88	88	0	11111111111	resources[4]: duplicate resource
+dup-last	dup	last	4	cli	m2	m1		False		invalid		1		0.076	20.66	12	12	0	{}	0	0	0	0	88	88	0	111111111	resources[4]: duplicate resource
+dup-last	dup	last	4	raw	m4	m1		False	400	invalid			resources[4]	0.007	20.21	12	12	0	{}	0	0	0	0	88	88	0	111111111	resources[4]: duplicate resource
+tag-first	tag	first	0	sdk	m1	m1		False	400	invalid	ValidationError		resources[0].image	0.016	19.01	18	18	0	{}	0	0	0	0	128	128	0	11111111111	"resources[0].image: image ""172.31.252.29:5000/live/busybox:absent-first"" was not found"
+tag-first	tag	first	0	cli	m2	m1		False		invalid		1		0.09	19.01	18	18	0	{}	0	0	0	0	128	128	0	111111111	"resources[0].image: image ""172.31.252.29:5000/live/busybox:absent-first"" was not found"
+tag-first	tag	first	0	raw	m4	m1		False	400	invalid			resources[0].image	0.014	17.73	18	18	0	{}	0	0	0	0	128	128	0	111111111	"resources[0].image: image ""172.31.252.29:5000/live/busybox:absent-first"" was not found"
+tag-mid	tag	mid	2	sdk	m2	m1		False	400	invalid	ValidationError		resources[2].image	0.035	15.84	24	24	0	{}	0	0	0	0	168	168	0	11111111111	"resources[2].image: image ""172.31.252.29:5000/live/busybox:absent-mid"" was not found"
+tag-mid	tag	mid	2	raw	m1	m1		False	400	invalid			resources[2].image	0.034	15.45	24	24	0	{}	0	0	0	0	168	168	0	111111111	"resources[2].image: image ""172.31.252.29:5000/live/busybox:absent-mid"" was not found"
+tag-mid	tag	mid	2	cli	m4	m1		False		invalid		1		0.105	15.81	24	24	0	{}	0	0	0	0	168	168	0	111111111	"resources[2].image: image ""172.31.252.29:5000/live/busybox:absent-mid"" was not found"
+tag-last	tag	last	4	cli	m4	m1		False		invalid		1		0.091	17.43	30	30	0	{}	0	0	0	0	208	208	0	111111111	"resources[4].image: image ""172.31.252.29:5000/live/busybox:absent-last"" was not found"
+tag-last	tag	last	4	raw	m1	m1		False	400	invalid			resources[4].image	0.023	17.43	30	30	0	{}	0	0	0	0	208	208	0	111111111	"resources[4].image: image ""172.31.252.29:5000/live/busybox:absent-last"" was not found"
+tag-last	tag	last	4	sdk	m2	m1		False	400	invalid	ValidationError		resources[4].image	0.035	16.36	30	30	0	{}	0	0	0	0	208	208	0	11111111111	"resources[4].image: image ""172.31.252.29:5000/live/busybox:absent-last"" was not found"
+repo-first	repo	first	0	raw	m1	m1		False	400	invalid			resources[0].image	0.022	26.97	36	36	0	{}	0	0	0	0	248	248	0	111111111	"resources[0].image: image ""172.31.252.29:5000/live/norepo-first:stable"" was not found"
+repo-mid	repo	mid	2	raw	m2	m1		False	400	invalid			resources[2].image	0.022	22.83	42	42	0	{}	0	0	0	0	288	288	0	111111111	"resources[2].image: image ""172.31.252.29:5000/live/norepo-mid:stable"" was not found"
+repo-last	repo	last	4	raw	m4	m1		False	400	invalid			resources[4].image	0.026	20.33	48	48	0	{}	0	0	0	0	328	328	0	111111111	"resources[4].image: image ""172.31.252.29:5000/live/norepo-last:stable"" was not found"
+unreach-first	unreach	first	0	raw	m1	m1		False	503	unavailable				6.141	23.44	54	54	0	{}	0	0	0	0	368	368	0	11111111	"could not resolve image ""172.31.252.29:5000/live/busybox:unreach-first"": the registry is unreachable"
+unreach-first	unreach	first	0	cli	m4	m1		False		unavailable		1		6.337	23.64	54	54	0	{}	0	0	0	0	368	368	0	11111111	"could not resolve image ""172.31.252.29:5000/live/busybox:unreach-first"": the registry is unreachable"
+unreach-first	unreach	first	0	sdk	m2	m1		False	503	unavailable	UnavailableError			38.879	19.87	54	54	0	{}	0	0	0	0	368	368	0	1111111111	"could not resolve image ""172.31.252.29:5000/live/busybox:unreach-first"": the registry is unreachable"
+unreach-mid	unreach	mid	2	cli	m2	m1		False		unavailable		1		12.395	21.29	54	54	0	{}	0	0	0	0	368	368	0	11111111	"could not resolve image ""172.31.252.29:5000/live/busybox:unreach-mid"": the registry is unreachable"
+unreach-mid	unreach	mid	2	raw	m1	m1		False	503	unavailable				12.279	18.19	54	54	0	{}	0	0	0	0	368	368	0	11111111	"could not resolve image ""172.31.252.29:5000/live/busybox:unreach-mid"": the registry is unreachable"
+unreach-mid	unreach	mid	2	sdk	m4	m1		False	503	unavailable	UnavailableError			69.495	13.93	54	54	0	{}	0	0	0	0	368	368	0	1111111111	"could not resolve image ""172.31.252.29:5000/live/busybox:unreach-mid"": the registry is unreachable"
+unreach-last	unreach	last	4	sdk	m4	m1		False	503	unavailable	UnavailableError			69.476	9.38	54	54	0	{}	0	0	0	0	368	368	0	1111111111	"could not resolve image ""172.31.252.29:5000/live/busybox:unreach-last"": the registry is unreachable"
+unreach-last	unreach	last	4	raw	m1	m1		False	503	unavailable				12.288	10.34	54	54	0	{}	0	0	0	0	368	368	0	11111111	"could not resolve image ""172.31.252.29:5000/live/busybox:unreach-last"": the registry is unreachable"
+unreach-last	unreach	last	4	cli	m2	m1		False		unavailable		1		12.351	8.28	54	54	0	{}	0	0	0	0	368	368	0	11111111	"could not resolve image ""172.31.252.29:5000/live/busybox:unreach-last"": the registry is unreachable"

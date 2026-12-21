@@ -1,0 +1,5 @@
+row	name	layer	mode	expected	answer	stage	http	code	path	revision_before	revision_after	target_version_before	target_version_after	second_version_before	second_version_after	api_keys_changed	stored_tables_changed	apps_list_same	met
+9	exact type plus covering pattern in one job	raw	alone	reject	refused	daemon	400	invalid	resources[0].on[1]	1	1	1	1	1	1	0	0	True	yes
+9	exact type plus covering pattern in one job	raw	batch	reject	refused	daemon	400	invalid	resources[0].on[1]	1	1	1	1	1	1	0	0	True	yes
+9	exact type plus covering pattern in one job	sdk	alone	reject	refused	sdk-construct	None	invalid	on[1]	1	1	1	1	1	1	0	0	True	yes
+9	exact type plus covering pattern in one job	sdk	batch	reject	refused	sdk-construct	None	invalid	on[1]	1	1	1	1	1	1	0	0	True	yes

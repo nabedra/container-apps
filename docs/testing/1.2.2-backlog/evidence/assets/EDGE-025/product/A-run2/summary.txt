@@ -1,0 +1,6 @@
+expectations judged: 258, failing: 0
+  E1: 19 ok, 0 failing
+  E2: 66 ok, 0 failing
+  E3: 171 ok, 0 failing
+  S: 2 ok, 0 failing
+failing:

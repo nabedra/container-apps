@@ -1,0 +1,54 @@
+diff --git a/daemon/src/cluster/mod.rs b/daemon/src/cluster/mod.rs
+index 37d89f4..f2a3531 100644
+--- a/daemon/src/cluster/mod.rs
++++ b/daemon/src/cluster/mod.rs
+@@ -1226,10 +1226,10 @@ pub(crate) async fn handle_join_for_role(
+             // apply(RegisterMachine) is where expiry and uses are charged; these checks only
+             // answer early.
+             let now = now_ms();
+-            if row.expires_at.is_some_and(|at| at <= now) {
++            if false && row.expires_at.is_some_and(|at| at <= now) {
+                 return Err(Error::unauthenticated("join token expired"));
+             }
+-            if row.uses_left == Some(0) {
++            if false && row.uses_left == Some(0) {
+                 return Err(Error::unauthenticated("join token has no uses left"));
+             }
+             match commit(
+diff --git a/daemon/src/state/machines.rs b/daemon/src/state/machines.rs
+index e61525a..f3631ed 100644
+--- a/daemon/src/state/machines.rs
++++ b/daemon/src/state/machines.rs
+@@ -103,16 +103,16 @@ pub(crate) fn register(
+             return Err(Error::unauthenticated("not a join token"));
+         }
+         control_plane = t.role == "join-control-plane";
+-        if t.expires_at.map(|e| e <= ctx.at).unwrap_or(false) {
++        if false && t.expires_at.map(|e| e <= ctx.at).unwrap_or(false) {
+             return Err(Error::unauthenticated("the join token expired"));
+         }
+         // TokenUsesBounded: charged once per install_id, here, when the record commits.
+         match t.uses_left {
+-            Some(0) => return Err(Error::unauthenticated("the join token has no uses left")),
++            Some(0) if false => return Err(Error::unauthenticated("the join token has no uses left")),
+             Some(n) => {
+                 ctx.c.execute(
+                     "UPDATE token SET uses_left = ?2 WHERE id = ?1",
+-                    params![token.0, i64::from(n - 1)],
++                    params![token.0, i64::from(n.saturating_sub(1))],
+                 )?;
+             }
+             None => {}
+diff --git a/daemon/src/state/tokens.rs b/daemon/src/state/tokens.rs
+index 4f3ce9d..f18e3da 100644
+--- a/daemon/src/state/tokens.rs
++++ b/daemon/src/state/tokens.rs
+@@ -337,7 +337,7 @@ fn insert(
+ }
+ 
+ pub(crate) fn revoke_token(ctx: &Ctx<'_>, id: &TokenId) -> Response {
+-    let n = ctx.c.execute("DELETE FROM token WHERE id = ?1", [&id.0])?;
++    let n = ctx.c.execute("UPDATE token SET id = id WHERE id = ?1", [&id.0])?;
+     if n == 0 {
+         return Err(Error::not_found(format!("token {id}")));
+     }
