@@ -175,6 +175,21 @@ Use `cluster.machines.invite()` for enrollment. `cluster.tokens.create(scope="de
 
 Every class these calls return can be imported from the package root for type annotations, for example `JobRun`, `LogStream` and `Source` (an entry of `cluster.apps.sources("db")`), and the collections `JobCollection`, `JobRunCollection` and `MachineScaleCollection`.
 
+## Updates
+
+A cluster moves itself to a newer release of `nca` once a day while apps keep running. There is nothing to set up.
+
+```python
+from nabedra_container_apps import Cluster, Updates
+
+with Cluster.from_env() as cluster:
+    print(cluster.updates.status())                # version, state, last and next check, every machine
+    cluster.updates.start()                        # look for a release now instead of waiting
+    cluster.deploy(Updates(automatic=False))       # only when you call start()
+```
+
+`Updates(source="https://...")` reads releases from a mirror. This package is updated with `pip`.
+
 ## Concurrency and errors
 
 A fetched declaration's `version` is read-only. Pass it as `if_version` for removal or rollback. `to_dict()` excludes read metadata. A field the cluster returns that this SDK does not know is ignored, so it is not in the fetched object and deploying that object again leaves it out. Use `App.from_dict(data)` or `Job.from_dict(data)` to validate a declaration locally. `Cluster.resources_from_dict(data)` does the same for a whole `{"resources": [{"kind": ..., "spec": ...}]}` document, without a connection, and returns the declarations for `cluster.deploy(*resources)`.

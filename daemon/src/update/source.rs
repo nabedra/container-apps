@@ -157,10 +157,10 @@ impl Source {
         let response = self
             .open(&self.asset_url(version, name), name)
             .await
-            .map_err(Problem::message)?;
+            .map_err(|p| format!("the download of {name} failed: {}", p.message()))?;
         if response.status() != StatusCode::OK {
             return Err(format!(
-                "the source answered {} for {name}",
+                "the download of {name} failed: the source answered {}",
                 response.status().as_u16()
             ));
         }

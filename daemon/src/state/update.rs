@@ -223,7 +223,7 @@ fn checked(ctx: &Ctx<'_>, by_hand: bool, found: &UpdateFound) -> Result<()> {
             _ => (
                 "update",
                 Some(version.clone()),
-                format!("nca {version} is available and is being installed"),
+                format!("nca {version} is a newer release; the cluster moves to it"),
             ),
         },
         UpdateFound::UpToDate { version } => (
