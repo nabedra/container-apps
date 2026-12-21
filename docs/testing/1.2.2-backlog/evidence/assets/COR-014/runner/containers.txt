@@ -1,0 +1,6 @@
+nca-bl-cor014-registry registry:2.8.3 Up 10 minutes
+nca-bl-cor014-client python:3.11-slim-bookworm Up 10 minutes
+nca-bl-cor014-m4 nca-live-machine:1 Up 10 minutes
+nca-bl-cor014-m3 nca-live-machine:1 Up 10 minutes
+nca-bl-cor014-m2 nca-live-machine:1 Up 10 minutes
+nca-bl-cor014-m1 nca-live-machine:1 Up 10 minutes
