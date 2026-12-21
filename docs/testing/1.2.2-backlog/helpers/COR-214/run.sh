@@ -30,6 +30,16 @@ python3 "$HERE/up.py" down "$OUT" 2>&1 | tee -a "$OUT/up.log"
 python3 - "$OUT" "$WORK/cor214/creds.json" <<'PY'
 import json, os, sys
 out, creds = sys.argv[1], json.load(open(sys.argv[2]))
+# the registries' logs name the random user names: written as labels in the files that are kept
+labels = {creds["a"]["user"]: "<user-a>", creds["a"]["user2"]: "<user-a2>", creds["b"]["user"]: "<user-b>",
+          creds["ghcr"]["user"]: "<user-ghcr>", creds["dhub"]["user"]: "<user-dhub>"}
+for name in os.listdir(out):
+    if name.startswith("registry-") and name.endswith(".log"):
+        path = os.path.join(out, name)
+        text = open(path).read()
+        for user, label in labels.items():
+            text = text.replace(user, label)
+        open(path, "w").write(text)
 values = [creds["a"]["pw1"], creds["a"]["pw2"], creds["a"]["pw_user2"], creds["b"]["pw"], creds["ghcr"]["pw"], creds["dhub"]["pw"], creds["wrong"]]
 users = [creds["a"]["user"], creds["a"]["user2"], creds["b"]["user"], creds["ghcr"]["user"], creds["dhub"]["user"]]
 hits = []

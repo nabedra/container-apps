@@ -156,7 +156,13 @@ def reg_rows(k):
             q["user"] = m[1]
         if j.get("msg") == "response completed":
             q["status"], q["time"] = j.get("http.response.status"), j.get("time")
-            order.append(rid)
+            if rid not in order:
+                order.append(rid)
+        elif j.get("msg", "").startswith("error authorizing context"):
+            # a refused request (401) has no `response completed` line in this registry's JSON log; its refusal is logged here
+            q["status"], q["time"] = 401, j.get("time")
+            if rid not in order:
+                order.append(rid)
     rows = []
     for rid in order:
         q = reqs[rid]
@@ -277,8 +283,18 @@ def describe(exc):
             "path": getattr(exc, "path", None), "message": getattr(exc, "message", str(exc))}
 
 
+MACHINE_NAME = {}
+
+
 def machine_of(pod):
-    return f"m{int(pod.machine_id)}" if pod.machine_id else None
+    """The name (m1..m4) of the pod's machine. Machine ids are given in the order of joining, and m4 joins before m3 here,
+    so the name is read from the machine's address."""
+    if not pod.machine_id:
+        return None
+    if pod.machine_id not in MACHINE_NAME:
+        for m in cluster.machines.list():
+            MACHINE_NAME[m.id] = M_OF_IP.get(m.address.rsplit(":", 1)[0], m.address)
+    return MACHINE_NAME[pod.machine_id]
 
 
 def pods_of(app_id):
