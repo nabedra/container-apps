@@ -580,15 +580,18 @@ def cell_scan(db_path: Path) -> dict:
                         for r in con.execute("SELECT id, hash, state, sealed_response, run FROM token")}
     if "idempotency" in names:
         shapes = Counter()
+        others = []
         n = 0
         for key, token, resp in con.execute("SELECT key, token, response FROM idempotency"):
             n += 1
             try:
                 body = json.loads(resp)
                 shapes[_done_keys(body)] += 1
+                if _done_keys(body) == ("other",):
+                    others.append(resp[:100].decode(errors="replace"))
             except Exception:  # noqa: BLE001
                 shapes[("unparsed",)] += 1
-        res["idem"] = dict(rows=n, shapes=shapes)
+        res["idem"] = dict(rows=n, shapes=shapes, others=others)
     con.close()
     return res
 
@@ -638,7 +641,7 @@ def phase_stored(rng: random.Random, mode: str) -> dict:
     # files
     scan_rows = []
     for m in CTRL:
-        info: dict = dict(files=0, bytes=0, hits=Counter(), hits_creds=set(), hits_files=Counter(), dbs={}, hash_found={}, tar_stderr="")
+        info: dict = dict(files=0, bytes=0, hits=Counter(), hits_creds=set(), hits_files=Counter(), hits_dirs=Counter(), hits_detail={}, dbs={}, hash_found={}, hash_sets={}, tar_stderr="")
         dbblobs: dict[str, bytes] = {}
         for name, data in tar_stream(m):
             if name == "!tar-stderr":
@@ -652,11 +655,18 @@ def phase_stored(rng: random.Random, mode: str) -> dict:
                 info["hits"][k[1].split(".")[0]] += v
                 info["hits_creds"].add(k[0])
                 info["hits_files"][name] += v
+                info["hits_dirs"][name.split("/")[0] + ("/" + name.split("/")[1] if name.startswith("var/") else "")] += v
+                info["hits_detail"].setdefault(name, Counter())[f"{CREDS[k[0]]['kind']} ({CREDS[k[0]]['via']})"] += v
             base = name.rsplit("/", 1)[-1]
             if name.startswith("var/lib/nca") and (".db" in base):
                 dbblobs[name.replace("/", "__")] = data
                 info["dbs"][name] = dict(bytes=len(data), hash_found=len({k[0] for k in hh}), hash_forms=Counter(k[1] for k in hh.elements()))
+                info["hash_sets"][name] = {k[0] for k in hh if k[1] == "hash.raw"}
             scan_rows.append((m, name, len(data), hashlib.sha256(data).hexdigest(), sum(h.values()), len({k[0] for k in hh})))
+        info["file_modes"] = {}
+        for fn in info["hits_detail"]:
+            rcm, om, _ = R.mx(m, "stat", "-c", "%a %U", "/" + fn)
+            info["file_modes"][fn] = om.decode().strip()
         # cell scan of the databases
         if dbblobs:
             # one directory per machine; the databases keep their names (state.db, raft.db, local.db and their -wal / -shm)
@@ -694,8 +704,11 @@ def judge_stored(res: dict, mode: str) -> None:
     cell_dbs = {m: sorted(res["machines"][m]["cell"]) for m in CTRL}
     expect("S2-raw", all(v == 0 for v in raw_hits.values()),
            f"hits of any form of {n} credentials in the files of /var/lib/nca, /etc/nca, /run/nca and /root: {raw_hits}"
+           + f"; hits by directory {({m: dict(res['machines'][m]['hits_dirs']) for m in CTRL})}"
            + ("" if all(v == 0 for v in raw_hits.values()) else "; by form " + str({m: dict(res['machines'][m]['hits']) for m in CTRL})
-              + "; files " + str({m: dict(res['machines'][m]['hits_files'].most_common(6)) for m in CTRL})))
+              + "; files " + str({m: {f: (dict(c), res['machines'][m]['file_modes'].get(f)) for f, c in res['machines'][m]['hits_detail'].items()} for m in CTRL})))
+    var_lib = {m: sum(v for f, v in res["machines"][m]["hits_files"].items() if f.startswith("var/lib/nca")) for m in CTRL}
+    say(f"INFO hits in /var/lib/nca alone (the record's own scope): {var_lib}")
     expect("S2-cells", all(v == 0 for v in cell_hits.values()) and all({"state.db", "raft.db", "local.db"} <= set(cell_dbs[m]) for m in CTRL),
            f"hits in the cells of every table of {cell_dbs['m1']}: {cell_hits}")
     # S3
@@ -713,6 +726,7 @@ def judge_stored(res: dict, mode: str) -> None:
         raftlog[m] = (sum(sum(t["hits"].values()) for t in rt["tables"].values()) if rt else None,
                       rt["tables"].get("log", {}).get("rows") if rt else None)
     shapes = {m: dict(res["machines"][m]["cell"]["state.db"]["idem"]["shapes"]) for m in CTRL}
+    say(f"INFO retained answers that are not a PutToken answer (first 100 characters): {res['machines']['m1']['cell']['state.db']['idem']['others']}")
     bad_fields = {m: sorted({f for shape in shapes[m] for f in shape if f in ("value", "bootstrap", "response", "sealed_response")}) for m in CTRL}
     expect("S4", all(v[0] == 0 and (v[1] or 0) >= 1007 for v in idem.values()) and all(v[0] == 0 for v in raftlog.values()) and not any(bad_fields.values()),
            f"idempotency table (hits, rows): {idem}; Raft log tables (hits, entries): {raftlog}; shapes of the retained answers {shapes['m1']}; fields named value, bootstrap or response in a retained answer: {bad_fields}")
@@ -751,6 +765,17 @@ def judge_stored(res: dict, mode: str) -> None:
                      f"column equal to a secret {eq_secret}; join rows equal to SHA-256 of the bare secret bytes {bare_secret}, of the bare secret text {bare_text}; "
                      f"raw hash found in state.db {sf.get('hash_forms', {}).get('hash.raw', 0)} credentials; decimal-list hash found in raft.db {rf.get('hash_forms', {}).get('hash.list', 0)}")
     expect("S6", s6_ok, "positive control: " + " | ".join(parts))
+    union = {}
+    for m in CTRL:
+        sets = res["machines"][m]["hash_sets"]
+        union[m] = (len(set().union(*[v for k, v in sets.items() if k.startswith("var/lib/nca/state.db")])), {k.rsplit("/", 1)[-1]: len(v) for k, v in sets.items()})
+    expect("S6b", all(union[m][0] == n for m in CTRL), f"the raw 32-byte SHA-256 of each credential is found in the bytes of state.db and state.db-wal together: {({m: union[m] for m in CTRL})} of {n}")
+    extra = {}
+    for m in CTRL:
+        tok = res["machines"][m]["cell"]["state.db"]["token"]
+        known = {c["id"] for c in CREDS}
+        extra[m] = {i: dict(state=r["state"], sealed=r["sealed"], run=r["run"]) for i, r in tok.items() if i not in known}
+    say(f"INFO rows of the token table that are none of the {n} credentials: {extra}")
     # S7
     bparts = {}
     s7 = True
