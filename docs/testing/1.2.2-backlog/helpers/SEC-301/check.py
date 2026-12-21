@@ -31,6 +31,9 @@ from nabedra_container_apps import App, Cluster, Job, MachineScale, Secret, Volu
 from nabedra_container_apps.errors import ContainerAppsError  # noqa: E402
 
 CONTROL = MODE == "control"
+RESUME = bool(os.environ.get("SEC301_RESUME"))  # a later part on the cluster the first part left up: no init, sentinels read back
+INFRA_KEY = None
+S5_FROM = 0
 STAGES = set((os.environ.get("SEC301_STAGES") or ("S0,S1,S2,S3,S6" if CONTROL else "S0,S1,S2,S3,S4,S5,S6")).split(","))
 SUBNET, WORK = R.SUBNET, R.WORK
 CAP = f"http://{SUBNET}.30:9080"
@@ -219,43 +222,69 @@ def wait_event(pred, timeout, types, every=3):
 # ------------------------------------------------------------------------------------------------ the volume handler (host side)
 
 class VolumeHandler(threading.Thread):
-    """Answers volume requests with the infrastructure key (REC-009's handler, for one machine, m3)."""
+    """Answers volume requests with the infrastructure key (REC-009's handler). A request is answered only after the run of
+    the volume job for its event has ended (at most 90 s), so that the job's pod sees every volume event; a run that is
+    still open after 90 s is not waited for. Loop devices are made on the machine a row names (``names``: machine id -> m1 or m3)."""
 
-    def __init__(self, clients, machine, machine_id):
+    OPS = {"creating": "volume.create", "attaching": "volume.attach", "detaching": "volume.detach", "deleting": "volume.delete"}
+
+    def __init__(self, clients, names, admin):
         super().__init__(daemon=True)
-        self.clients, self.machine, self.machine_id = clients, machine, machine_id
+        self.clients, self.names, self.admin = clients, names, admin
         self.stop = threading.Event()
-        self.answered, self.log, self.errors, self.device, self.images, self.n = set(), [], [], {}, set(), 0
+        self.answered, self.log, self.errors, self.device, self.images, self.where, self.n = set(), [], [], {}, set(), {}, 0
+
+    def event_of(self, row):
+        st, raw = RawApi(R.ip(LEADER), KEY).raw("/v3/events", {"types": self.OPS[row.state], "limit": 1000})
+        mine = [e for e in json.loads(raw)["items"] if e["data"].get("volume_id") == row.id]
+        return max((e["id"] for e in mine), default=None)
+
+    def wait_run(self, event_id):
+        end = time.time() + 90
+        while event_id is not None and time.time() < end:
+            runs = [r for r in self.admin.jobs.runs.list("sec301-vol") if r.event_id == event_id]
+            if runs and runs[0].state in ("succeeded", "failed", "cancelled", "skipped"):
+                return runs[0].state
+            time.sleep(1)
+        return None
 
     def answer(self, row):
+        waited = time.time()
+        event_id = self.event_of(row)
+        run_state = self.wait_run(event_id)
+        waited = round(time.time() - waited, 1)
+        name = self.names.get(row.machine_id) or self.where.get(row.id) or "m3"
+        done = self.clients[self.n % 3].volumes.done
         if row.state in ("creating", "attaching"):
-            if row.id not in self.device:
+            if (name, row.id) not in self.device:
                 img = f"/var/lib/nca/sec301-{row.id}.img"
-                rc, out, err = R.mx(self.machine, "sh", "-ec", f"test -f {img} || truncate -s 64M {img}; losetup --find --show {img}")
+                rc, out, err = R.mx(name, "sh", "-ec", f"test -f {img} || truncate -s 64M {img}; losetup --find --show {img}")
                 node = out.decode().strip()
                 if rc or not node.startswith("/dev/loop"):
-                    raise RuntimeError(f"loop device: rc {rc} {err[:100]!r}")
-                self.device[row.id] = (img, node)
-                self.images.add(img)
-            self.clients[self.n % 3].volumes.done(row.request_id, external_id=f"sec301-{row.id}", device=self.device[row.id][1])
+                    raise RuntimeError(f"loop device on {name}: rc {rc} {err[:100]!r}")
+                self.device[(name, row.id)] = node
+                self.images.add((name, img))
+            self.where[row.id] = name
+            done(row.request_id, external_id=f"sec301-{row.id}", device=self.device[(name, row.id)])
         elif row.state == "detaching":
-            if row.id in self.device:
-                R.mx(self.machine, "losetup", "-d", self.device[row.id][1])
-                self.device.pop(row.id)
-            self.clients[self.n % 3].volumes.done(row.request_id)
+            node = self.device.pop((self.where.get(row.id, name), row.id), None)
+            if node:
+                R.mx(self.where.get(row.id, name), "losetup", "-d", node)
+            done(row.request_id)
         elif row.state == "deleting":
-            for img in [i for i in self.images if i.endswith(f"sec301-{row.id}.img")]:
-                R.mx(self.machine, "rm", "-f", img)
-                self.images.discard(img)
-            self.clients[self.n % 3].volumes.done(row.request_id)
-        self.log.append({"t": time.time(), "op": row.state, "volume": row.id, "app_id": row.app_id, "request_id": row.request_id})
+            for m, img in [x for x in self.images if x[1].endswith(f"sec301-{row.id}.img")] or [(mm, f"/var/lib/nca/sec301-{row.id}.img") for mm in ("m3", "m1")]:
+                R.mx(m, "rm", "-f", img)
+                self.images.discard((m, img))
+            done(row.request_id)
+        self.log.append({"t": time.time(), "op": row.state, "volume": row.id, "app_id": row.app_id, "request_id": row.request_id,
+                         "event_id": event_id, "job_run_state_before_answer": run_state, "waited_s": waited, "machine": name})
 
     def run(self):
         while not self.stop.is_set():
             try:
                 self.n += 1
                 for row in self.clients[self.n % 3].volumes.list():
-                    if row.state in ("creating", "attaching", "detaching", "deleting") and row.request_id and row.request_id not in self.answered:
+                    if row.state in self.OPS and row.request_id and row.request_id not in self.answered:
                         self.answered.add(row.request_id)
                         try:
                             self.answer(row)
@@ -267,10 +296,10 @@ class VolumeHandler(threading.Thread):
             time.sleep(0.4)
 
     def cleanup(self):
-        for vid, (img, node) in list(self.device.items()):
-            R.mx(self.machine, "losetup", "-d", node)
-        for img in list(self.images):
-            R.mx(self.machine, "rm", "-f", img)
+        for (m, vid), node in list(self.device.items()):
+            R.mx(m, "losetup", "-d", node)
+        for m, img in list(self.images):
+            R.mx(m, "rm", "-f", img)
 
 
 # ------------------------------------------------------------------------------------------------ the run
@@ -292,9 +321,9 @@ WATCHED, WATCH_STOP = [], threading.Event()
 WATCH_CLUSTER = []
 
 
-def start_watch(cluster):
+def start_watch(cluster, cursor=None):
     WATCH_CLUSTER.append(cluster)  # keeps the transport alive for the run
-    watch = cluster.watch()
+    watch = cluster.watch(cursor=cursor)
 
     def pump():
         try:
@@ -321,41 +350,59 @@ def enrol_with_invite(m, peer, role):
 
 
 def main():
-    global KEY, LEADER
+    global KEY, LEADER, INFRA_KEY, S5_FROM
     say(f"SEC-301 {MODE}, stages {sorted(STAGES)}, uptime: {subprocess.run(['uptime'], capture_output=True, text=True).stdout.strip()}")
     OBS["uptime_start"] = subprocess.run(["uptime"], capture_output=True, text=True).stdout.strip()
     OBS["binary_sha256_m1"] = R.mx("m1", "sh", "-c", "sha256sum /usr/local/bin/nca | cut -c1-64")[1].decode().strip()
-    # ---------------------------------------------------------------- S0
-    say("S0: init m1, join m2 and m4 as controllers with invites whose values this script holds")
-    KEY = R.init_cluster("m1", R.P, "main")
-    sent("key:admin-init", KEY, "key")
-    for m, peer in (("m2", "m1"), ("m4", "m2")):
-        rc, took = enrol_with_invite(m, peer, "controller")
-        expect(f"S0 {m} joined as controller", rc == 0, rc=rc, seconds=round(took, 1))
-    ok = R.wait_until("3 active", lambda: len(RawApi(R.ip("m1"), KEY).items("/v3/machines")) == 3 and all(x["state"] == "active" for x in RawApi(R.ip("m1"), KEY).items("/v3/machines")), 120)
-    expect("S0 three controllers active", bool(ok))
-    status = R.nca("m1", "cluster", "status")[1]
-    LEADER = "m" + str(int(status["leader_id"]))
-    OBS["leader"] = LEADER
-    OBS["voters"] = status.get("voter_ids")
-    say(f"leader {LEADER}, voters {status.get('voter_ids')}")
-    admin = cl(LEADER)
-    watch = start_watch(cl(LEADER))
-    time.sleep(1)
-    tok_admin = admin.tokens.create(scope="admin", expires_in="6h")
-    tok_read = admin.tokens.create(scope="read", expires_in="6h")
-    tok_infra = admin.tokens.create(scope="infrastructure", expires_in="6h")
-    tok_deploy = admin.tokens.create(scope="deploy", expires_in="6h", workloads=["app/sec301-x"])
-    for label, t in (("admin", tok_admin), ("read", tok_read), ("infra", tok_infra), ("deploy", tok_deploy)):
-        sent(f"key:{label}", t.value, "key")
-        ISSUED.append(t.id)
-    secrets = {}
-    for name in ("sec301-hook", "sec301-env", "sec301-file", "sec301-volenv"):
-        value = f"SEC301-{name[7:]}-" + os.urandom(12).hex()
-        admin.secrets.set(name, value)
-        sent(f"secret:{name[7:]}", value, "secret")
-        secrets[name] = value
-    say(f"sentinels: {S.counts()} ({len(S.needles)} strings incl. derived)")
+    if RESUME:
+        say("resume: the cluster of the first part is up; sentinels read back from the work folder")
+        KEY = R.read_key("main")
+        for label, value in json.load(open(os.path.join(WORK, "sentinels.json"))).items():
+            VALUES[label] = value
+            S.add(label, value, label.split(":")[0])
+        status = R.nca("m1", "cluster", "status")[1]
+        LEADER = "m" + str(int(status["leader_id"]))
+        OBS["leader"] = LEADER
+        admin = cl(LEADER)
+        watch = start_watch(cl(LEADER), cursor=0)
+        time.sleep(2)
+        tok_infra = None
+        INFRA_KEY = VALUES["key:infra"]
+        say(f"leader {LEADER}; sentinels: {S.counts()} ({len(S.needles)} strings incl. derived)")
+    else:
+        # ---------------------------------------------------------------- S0
+        say("S0: init m1, join m2 and m4 as controllers with invites whose values this script holds")
+        KEY = R.init_cluster("m1", R.P, "main")
+        sent("key:admin-init", KEY, "key")
+        for m, peer in (("m2", "m1"), ("m4", "m2")):
+            rc, took = enrol_with_invite(m, peer, "controller")
+            expect(f"S0 {m} joined as controller", rc == 0, rc=rc, seconds=round(took, 1))
+        ok = R.wait_until("3 active", lambda: len(RawApi(R.ip("m1"), KEY).items("/v3/machines")) == 3 and all(x["state"] == "active" for x in RawApi(R.ip("m1"), KEY).items("/v3/machines")), 120)
+        expect("S0 three controllers active", bool(ok))
+        status = R.nca("m1", "cluster", "status")[1]
+        LEADER = "m" + str(int(status["leader_id"]))
+        OBS["leader"] = LEADER
+        OBS["voters"] = status.get("voter_ids")
+        say(f"leader {LEADER}, voters {status.get('voter_ids')}")
+        admin = cl(LEADER)
+        watch = start_watch(cl(LEADER))
+        time.sleep(1)
+        tok_admin = admin.tokens.create(scope="admin", expires_in="6h")
+        tok_read = admin.tokens.create(scope="read", expires_in="6h")
+        tok_infra = admin.tokens.create(scope="infrastructure", expires_in="6h")
+        # a deploy key names an existing workload (the first run stopped here: harness fault, see the note)
+        admin.deploy(App("sec301-x", image=BUSY, command=["sleep", "3600"], port=None, scale=0, reserved_cpu=0.05, reserved_memory="16Mi"))
+        tok_deploy = admin.tokens.create(scope="deploy", expires_in="6h", workloads=["app/sec301-x"])
+        for label, t in (("admin", tok_admin), ("read", tok_read), ("infra", tok_infra), ("deploy", tok_deploy)):
+            sent(f"key:{label}", t.value, "key")
+            ISSUED.append(t.id)
+        secrets = {}
+        for name in ("sec301-hook", "sec301-env", "sec301-file", "sec301-volenv"):
+            value = f"SEC301-{name[7:]}-" + os.urandom(12).hex()
+            admin.secrets.set(name, value)
+            sent(f"secret:{name[7:]}", value, "secret")
+            secrets[name] = value
+        say(f"sentinels: {S.counts()} ({len(S.needles)} strings incl. derived)")
 
     # ---------------------------------------------------------------- S1
     if "S1" in STAGES:
@@ -393,7 +440,7 @@ def main():
             kinds = collections.Counter(r["path"] for r in rows)
             expect("S1 the pod reported its run key and the join token its own invite() call returned", kinds["/key"] >= 1 and kinds["/invite"] >= 1, reports=dict(kinds))
             hooked = wait("webhook body of the event", lambda: [b for b in bodies() if json.loads(b["body"]).get("id") == e1["id"]], 60, 3)
-            expect("S1 the webhook receiver got the event, signed", bool(hooked) and bool(hooked[0]["headers"].get("X-NCA-Signature")), n=len(hooked or []))
+            expect("S1 the webhook receiver got the event, signed", bool(hooked) and any(k.lower() == "x-nca-signature" for k in hooked[0]["headers"]), n=len(hooked or []))
             ms = json.loads(api(LEADER).raw("/v3/machine-scale")[1])
             OBS["machine_scale_after_S1"] = ms
             expect("S1 machine-scale joining is now 3 (I1 two uses, the handler's invite one use)", ms.get("joining") == 3, machine_scale=ms)
@@ -487,45 +534,76 @@ def main():
     # ---------------------------------------------------------------- S5
     handler = None
     if "S5" in STAGES:
-        say("S5: persistent volume on m3, host-side handler with the infrastructure key")
-        m3id = OBS["m3_id"]
-        handler = VolumeHandler([cl(m, tok_infra.value) for m in CONTROLLERS], "m3", m3id)
+        say("S5: persistent volume on m3 (create), then a drain of m3 moves the pod to m1 (detach, attach); host-side handler with the infrastructure key")
+        refresh_events()
+        S5_FROM = max(EV) if EV else 0
+        OBS["S5_from_event"] = S5_FROM
+        ms = admin.machines.list()
+        by_name = {n: [x for x in ms if x.address.startswith(R.ip(n))][0] for n in ("m1", "m3")}
+        names = {x.id: n for n, x in by_name.items()}
+        OBS["m3_id"] = by_name["m3"].id
+        admin.machines.label(by_name["m3"].id, {"sec301": "vol"})
+        handler = VolumeHandler([cl(m, VALUES["key:infra"]) for m in CONTROLLERS], names, cl(LEADER))
         handler.start()
-        known = {e["id"] for e in events_of("volume.*")}
-        admin.deploy(App("sec301-vol", image=BUSY, command=["sleep", "3600"], port=None, scale=1, reserved_cpu=0.05, reserved_memory="16Mi", requires={"sec301": "vol"},
+        old = [v for v in admin.volumes.list() if v.state == "retained"]
+        for v in old:
+            admin.volumes.remove(v.id)
+        if old:
+            got_x0 = wait_event(lambda e: e["type"] == "volume.delete" and e["id"] > S5_FROM, 150, ("volume.delete",), 3)
+            expect("S5 retained disposal of the disk left by the first part: a volume.delete event", bool(got_x0), retained_volumes=len(old))
+        admin.deploy(App("sec301-vol2", image=BUSY, command=["sleep", "3600"], port=None, scale=1, reserved_cpu=0.05, reserved_memory="16Mi", requires={"sec301": "vol"},
                          env={"SEC301_SECRET": Secret("sec301-volenv")}, files={"/etc/sec301": Secret("sec301-file")},
                          volumes={"/data": Volume("data", type="persistent", size="64Mi")}))
-        got_c = wait_event(lambda e: e["type"] == "volume.create" and e["id"] not in known, 120, ("volume.create",), 3)
-        got_a = wait_event(lambda e: e["type"] == "volume.attach" and e["id"] not in known, 120, ("volume.attach",), 3)
-        expect("S5 volume.create and volume.attach events", bool(got_c) and bool(got_a))
-        pod = wait("pod of sec301-vol ready", lambda: [p for p in admin.apps.pods("sec301-vol") if p.state == "ready"], 180, 3)
-        expect("S5 the pod of sec301-vol is ready on the volume", bool(pod))
-        drain = threading.Thread(target=lambda: admin.machines.drain(m3id, timeout="3m"), daemon=True)
+        got_c = wait_event(lambda e: e["type"] == "volume.create" and e["id"] > S5_FROM, 150, ("volume.create",), 3)
+        expect("S5 volume.create event", bool(got_c))
+        pod = wait("pod of sec301-vol2 ready on m3", lambda: [p for p in admin.apps.pods("sec301-vol2") if p.state == "ready" and p.machine_id == by_name["m3"].id], 240, 3)
+        expect("S5 the pod of sec301-vol2 is ready on m3 with the volume", bool(pod))
+        admin.machines.label(by_name["m1"].id, {"sec301": "vol"})
+        t_drain = time.time()
+        drain_result = {}
+
+        def do_drain():
+            try:
+                admin.machines.drain(by_name["m3"].id, timeout="4m")
+                drain_result["ok"] = True
+            except Exception as err:  # noqa: BLE001
+                drain_result["error"] = f"{type(err).__name__}: {str(err)[:200]}"
+        drain = threading.Thread(target=do_drain, daemon=True)
         drain.start()
-        got_d = wait_event(lambda e: e["type"] == "volume.detach" and e["id"] not in known, 150, ("volume.detach",), 3)
-        expect("S5 volume.detach event after the drain of m3", bool(got_d))
-        drain.join(200)
-        admin.apps.remove("sec301-vol")
-        vols = wait("retained volume", lambda: [v for v in admin.volumes.list() if v.app_id == "sec301-vol"], 60, 3)
+        got_d = wait_event(lambda e: e["type"] == "volume.detach" and e["id"] > S5_FROM, 240, ("volume.detach",), 3)
+        got_a = wait_event(lambda e: e["type"] == "volume.attach" and e["id"] > S5_FROM, 240, ("volume.attach",), 3)
+        expect("S5 volume.detach and volume.attach events after the drain of m3", bool(got_d) and bool(got_a), seconds=round(time.time() - t_drain, 1), drain=drain_result)
+        pod2 = wait("pod of sec301-vol2 ready on m1", lambda: [p for p in admin.apps.pods("sec301-vol2") if p.state == "ready" and p.machine_id == by_name["m1"].id], 240, 3)
+        expect("S5 the pod of sec301-vol2 is ready on m1 with the volume", bool(pod2))
+        drain.join(240)
+        OBS["drain"] = drain_result
+        admin.apps.remove("sec301-vol2")
+        vols = wait("retained volume", lambda: [v for v in admin.volumes.list() if v.app_id == "sec301-vol2" and v.state == "retained"], 120, 3)
+        mark = max(EV) if EV else 0
+        refresh_events()
+        mark = max(EV)
         if vols:
-            wait("volume detached or retained", lambda: all(v.state in ("detached", "retained", "available") for v in admin.volumes.list() if v.app_id == "sec301-vol"), 90, 3)
             try:
                 admin.volumes.remove(vols[0].id)
             except ContainerAppsError as err:
                 OBS["volume_remove_error"] = f"{type(err).__name__} {str(err)[:200]}"
-        got_x = wait_event(lambda e: e["type"] == "volume.delete" and e["id"] not in known, 120, ("volume.delete",), 3)
-        OBS["volume_delete_observed"] = bool(got_x)
-        say(f"volume.delete event observed: {bool(got_x)}")
+            got_x = wait_event(lambda e: e["type"] == "volume.delete" and e["id"] > mark, 150, ("volume.delete",), 3)
+        else:
+            got_x = None
+        OBS["volume_delete_after_removal_observed"] = bool(got_x)
+        say(f"volume.delete after the removal observed: {bool(got_x)}")
         time.sleep(15)  # the handler's last answers and the jobs' runs
         capture()
         for e in events_of("volume.*"):
-            if e["id"] in known:
+            if e["id"] <= S5_FROM:
                 continue
-            run = wait(f"run for {e['type']} {e['id']}", lambda: [r for r in admin.jobs.runs.list("sec301-vol") if r.event_id == e["id"] and r.state in ("succeeded", "failed", "cancelled")], 240, 4)
+            run = wait(f"run for {e['type']} {e['id']}", lambda: [r for r in admin.jobs.runs.list("sec301-vol") if r.event_id == e["id"] and r.state in ("succeeded", "failed", "cancelled", "skipped")], 240, 4)
             hooked = wait("webhook body", lambda: [b for b in bodies() if json.loads(b["body"]).get("id") == e["id"]], 60, 3)
             expect(f"S5 {e['type']} {e['id']}: a succeeded run of the volume job and a webhook delivery", bool(run) and run[0].state == "succeeded" and bool(hooked),
                    run=run[0].state if run else None, delivered=bool(hooked))
         handler.stop.set()
+        OBS["volume_handler_log"] = handler.log
+        OBS["volume_handler_errors"] = handler.errors[-10:]
 
     # ---------------------------------------------------------------- S6
     say("S6: collect and scan")
@@ -656,6 +734,7 @@ def collect_and_scan(admin, handler):
     OBS["runs"] = {job: dict(collections.Counter(r.state for r in runs)) for job, runs in runs_all.items()}
     OBS["handler_env_lines"] = sorted({line for t in logs.values() for line in t.splitlines() if line.startswith("SEC301-ENV ")})
     OBS["handler_failed_lines"] = sum(1 for t in logs.values() for line in t.splitlines() if line.startswith("SEC301-FAILED"))
+    OBS["webhook_bodies"] = {"count": len(got), "with_signature_header": sum(1 for b in got if any(k.lower() == "x-nca-signature" for k in b["headers"]))}
     # ---- scanner self-test (P5): one planted join token and one planted key per kind
     planted = {}
     for kind, st in list(S.stats.items()):
@@ -679,6 +758,7 @@ def collect_and_scan(admin, handler):
     expect("S6 hits (sentinels, derived strings, prefixes) in all artifacts: 0", total_hits == 0, total_hits=total_hits, flagged_kinds=flagged,
            detail=[(k, i, l, n) for k, i, l, n in S.detail[:12]])
     expect("S6 scanner self-test: a planted join token and a planted key are flagged in each kind", planted and all(planted.values()), flagged=sum(planted.values()), of=len(planted))
+    expect("S6 every webhook body carries an x-nca-signature header (lower case on the wire)", OBS["webhook_bodies"]["count"] > 0 and OBS["webhook_bodies"]["count"] == OBS["webhook_bodies"]["with_signature_header"], **OBS["webhook_bodies"])
     extra = [t for t in OBS["target_events"] if t["extra_keys"]]
     say(f"informational: {len(extra)} target events with fields beyond the documented list: {sorted({k for t in extra for k in t['extra_keys']})}")
     if CONTROL:
@@ -693,7 +773,15 @@ def collect_and_scan(admin, handler):
         expect("P1 machine.idle, volume.create, volume.attach, volume.detach observed", all(cnt.get(t, 0) >= 1 for t in ("machine.idle", "volume.create", "volume.attach", "volume.detach")), counts=cnt)
         bad = [i for i, d in delivered.items() if not (d["webhook"] and d["ncaevent_dump_in_log"] and any(s == "succeeded" for _, s in d["runs"]))]
         expect("P1 every target event: webhook delivery, a succeeded run, and its NCA_EVENT in the run log", not bad and len(delivered) >= 6, events=len(delivered), failing=bad[:10])
-        key_types = {r["headers"].get("X-Type") for r in cap_rows if r["path"] == "/key"}
+        per_type = {}
+        for i, d in delivered.items():
+            good = d["webhook"] and d["ncaevent_dump_in_log"] and any(s == "succeeded" for _, s in d["runs"])
+            per_type.setdefault(d["type"], []).append(bool(good))
+        expect("P1 for each of capacity.needed, machine.idle, volume.create, volume.attach, volume.detach: at least one event has a webhook delivery, a succeeded run and its NCA_EVENT in the run log",
+               all(any(per_type.get(t, [])) for t in ("capacity.needed", "machine.idle", "volume.create", "volume.attach", "volume.detach")), per_type={t: [sum(v), len(v)] for t, v in per_type.items()})
+        new_bad = [i for i, d in delivered.items() if i > S5_FROM and not (d["webhook"] and d["ncaevent_dump_in_log"] and any(s == "succeeded" for _, s in d["runs"]))]
+        expect("P1 every target event after the start of this part has a webhook delivery, a succeeded run and its NCA_EVENT in the run log", not new_bad, failing=new_bad[:10], from_event=S5_FROM)
+        key_types = {(r["headers"].get("x-type") or r["headers"].get("X-Type")) for r in cap_rows if r["path"] == "/key"}
         expect("P1 at least 3 join tokens issued, I1 used for a join, a run key captured for each of the 3 infrastructure jobs",
                OBS["sentinels"]["join_tokens_issued"] >= 3 and {"capacity.needed", "machine.idle"} <= key_types and any((x or "").startswith("volume.") for x in key_types),
                tokens=OBS["sentinels"]["join_tokens_issued"], capture=OBS["capture"], key_event_types=sorted(x for x in key_types if x), runs=OBS["runs"])

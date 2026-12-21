@@ -72,13 +72,14 @@ up() {
 }
 
 run() {
-    mkdir -p "$ASSETS/$label"
+    out=${SEC301_OUT:-$ASSETS/$label}
+    mkdir -p "$out"
     {
         echo "uptime start $(uptime)"
-        python3 "$HERE/check.py" "$label" "$ASSETS/$label"
+        python3 "$HERE/check.py" "$label" "$out"
         echo "exit code $?"
         echo "uptime end $(uptime)"
-    } 2>&1 | tee "$ASSETS/$label/run.log"
+    } 2>&1 | tee "$out/run.log"
 }
 
 clean() {

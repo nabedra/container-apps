@@ -59,12 +59,14 @@ class Scanner:
                 doc = json.loads(_b64url_decode(value[len("ncaj_"):]))
             except (ValueError, binascii.Error):
                 doc = None
-            for i, s in enumerate(s for s in _strings(doc) if len(s) >= 12):
-                self.needles[f"{label}/part{i}"] = s.encode()
-                if s.startswith("nca_tok_"):
-                    rest = s[len("nca_tok_"):]
-                    if "_" in rest:
-                        self.needles[f"{label}/part{i}-secret"] = rest.split("_", 1)[1].encode()
+            # the secret material of the envelope: the bearer and the CA fingerprint (the peer addresses it also holds are not secret)
+            if isinstance(doc, dict):
+                for field in ("bearer", "ca_fingerprint"):
+                    part = doc.get(field)
+                    if isinstance(part, str) and len(part) >= 12:
+                        self.needles[f"{label}/{field}"] = part.encode()
+                        if part.startswith("nca_tok_") and "_" in part[len("nca_tok_"):]:
+                            self.needles[f"{label}/{field}-secret"] = part[len("nca_tok_"):].split("_", 1)[1].encode()
         elif cls == "key" and value.startswith("nca_v1."):
             parts = value.split(".")
             for i, s in enumerate(parts[1:]):
@@ -148,7 +150,7 @@ class Scanner:
 def selftest():
     import os
 
-    tok = "ncaj_" + base64.urlsafe_b64encode(json.dumps({"bearer": "nca_tok_" + "ab12cd34" + "_" + "S" * 22, "fp": "F" * 30}).encode()).decode().rstrip("=")
+    tok = "ncaj_" + base64.urlsafe_b64encode(json.dumps({"bearer": "nca_tok_" + "ab12cd34" + "_" + "S" * 22, "ca_fingerprint": "F" * 30, "peers": ["172.31.241.11:7400"]}).encode()).decode().rstrip("=")
     key = "nca_v1." + base64.urlsafe_b64encode(os.urandom(40)).decode().rstrip("=") + "." + base64.urlsafe_b64encode(os.urandom(30)).decode().rstrip("=")
     sec = "SEC301-SELFTEST-" + os.urandom(6).hex()
     s = Scanner()
@@ -161,6 +163,7 @@ def selftest():
         assert s.find(clean + b" " + planted.encode()), f"{name} not found raw"
     inner = json.loads(base64.urlsafe_b64decode(tok[5:] + "=" * (-len(tok[5:]) % 4)))["bearer"]
     assert s.find(json.dumps({"x": inner}).encode()), "bearer inside the token not found"
+    assert not s.find(b"172.31.241.11:7400"), "a peer address is not a secret"
     escaped = ('{"x":"\\u%04x' % ord(sec[0]) + sec[1:] + '"}').encode()
     assert sec.encode() not in escaped and s.find(escaped), "escaped value not found"
     assert s.find(b"xx ncaj_ yy") and s.find(b"nca_v1.zz") and s.find(b"nca_tok_q"), "prefix not found"
