@@ -2,7 +2,7 @@
 //! `/v2` auth suite when that suite was removed: it needs no `/v2` route and no cluster start, only
 //! the product's `cluster::init` on one started node (test id 49, `docs/api/v2.md` §3.4).
 //!
-//! Run: `cg test --locked --features integration-faults,legacy-v1 --test admin_cert_sans`.
+//! Run: `cg test --locked --features integration-faults --test admin_cert_sans`.
 
 mod support;
 
