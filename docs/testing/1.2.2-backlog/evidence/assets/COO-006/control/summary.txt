@@ -1,0 +1,116 @@
+seeds [101, 102, 103] live-pass False; topology voters ['m1', 'm2', 'm3'] standbys ['m4', 'm5'] workers ['m6', 'm7', 'm8']; load average at start ['6.34', '7.56', '12.52'] at end ['12.64', '11.33', '12.46']
+
+Standbys: requests answered like the leader (same status; same error code for a failing request; same body for it)
+node  kind           built to  requests same status same code same error no-error
+m4    secret.set     fail             3           3         3          3        -
+m4    secret.set     succeed         27           0         0          -        0
+m4    secret.remove  fail             3           0         0          0        -
+m4    secret.remove  succeed         27           0         0          -        0
+m4    app.deploy     fail             3           3         3          3        -
+m4    app.deploy     succeed         27           0         0          -        0
+m4    job.deploy     fail             3           3         3          3        -
+m4    job.deploy     succeed         27           0         0          -        0
+m4    app.stop       fail             3           3         3          3        -
+m4    app.stop       succeed         27           0         0          -        0
+m4    job.pause      fail             3           2         2          2        -
+m4    job.pause      succeed         27           0         0          -        0
+m4    job.run        fail             3           3         3          3        -
+m4    job.run        succeed         27           0         0          -        0
+m4    app.restart    fail             3           0         0          0        -
+m4    app.restart    succeed         27           0         0          -        0
+m4    app.remove     fail             3           0         0          0        -
+m4    app.remove     succeed         27           0         0          -        0
+m4    token.create   fail             3           3         3          3        -
+m4    token.create   succeed         27           0         0          -        0
+m5    secret.set     fail             3           3         3          3        -
+m5    secret.set     succeed         27           0         0          -        0
+m5    secret.remove  fail             3           0         0          0        -
+m5    secret.remove  succeed         27           0         0          -        0
+m5    app.deploy     fail             3           3         3          3        -
+m5    app.deploy     succeed         27           0         0          -        0
+m5    job.deploy     fail             3           3         3          3        -
+m5    job.deploy     succeed         27           0         0          -        0
+m5    app.stop       fail             3           3         3          3        -
+m5    app.stop       succeed         27           0         0          -        0
+m5    job.pause      fail             3           3         3          3        -
+m5    job.pause      succeed         27           0         0          -        0
+m5    job.run        fail             3           2         2          2        -
+m5    job.run        succeed         27           0         0          -        0
+m5    app.restart    fail             3           0         0          0        -
+m5    app.restart    succeed         27           0         0          -        0
+m5    app.remove     fail             3           0         0          0        -
+m5    app.remove     succeed         27           0         0          -        0
+m5    token.create   fail             3           3         3          3        -
+m5    token.create   succeed         27           0         0          -        0
+
+standby   writes  succeed  fail  same status as leader  same code as leader
+m4           300      270    30                     20                   20
+m5           300      270    30                     20                   20
+
+worker   requests  with key  no key  403 forbidden
+m6             60        30      30             60
+m7             60        30      30             60
+m8             60        30      30             60
+
+Per seed: standby writes, worker requests, overlapping requests (a over b, b over a), revision at start -> end, seconds, load average (start -> end)
+seed 101:  200   60 overlap  57/ 55 revision 2327->2382  109.7 s load 6.34->8.12 leader m3 order ['b', 'a']
+seed 102:  200   60 overlap  53/ 41 revision 2382->2437  126.3 s load 8.12->10.10 leader m3 order ['b', 'a']
+seed 103:  200   60 overlap  54/ 62 revision 2437->2492  126.8 s load 10.10->12.64 leader m3 order ['a', 'b']
+
+checks: 5818; failed: 2394
+  app-generation-2                                        108   failed 54
+  app-history-one-revision                                108   failed 54
+  app-removed                                             108   failed 54
+  app-stopped                                             108   failed 54
+  app-version-equals-revision                             108   failed 54
+  audit-failed-writes-silent                                6   failed 0
+  audit-secret-removed-once                               108   failed 54
+  audit-secret-set-once                                   108   failed 54
+  audit-token-created-once                                108   failed 54
+  audit-token-created-total                                 3   failed 3
+  error-envelope                                           60   failed 0
+  failed-writes-changed-nothing                             6   failed 0
+  job-paused                                              108   failed 54
+  job-run-exactly-one                                     108   failed 54
+  job-version-equals-revision                             108   failed 54
+  leader-answer-as-declared                               600   failed 0
+  leader-unchanged-during-seed                              3   failed 0
+  no-redirect-no-retry-hint                               600   failed 0
+  no-transport-error                                      600   failed 0
+  revision-delta-equals-commits                             3   failed 3
+  revisions-distinct-and-complete                           3   failed 3
+  secret-removed                                          108   failed 54
+  secret-version-1                                        108   failed 54
+  setup                                                    12   failed 0
+  setup-one-revision                                        3   failed 0
+  standby-body-shape-equals-leader                        540   failed 540
+  standby-error-body-equals-leader                         60   failed 20
+  standby-error-code-equals-leader                         60   failed 20
+  standby-no-error                                        540   failed 540
+  standby-status-equals-leader                            600   failed 560
+  the-two-standbys-overlapped                               3   failed 0
+  token-ids-distinct                                        3   failed 3
+  topology-3-voters-2-standbys-3-workers                    1   failed 0
+  worker-403-forbidden                                    180   failed 0
+  worker-no-redirect                                      180   failed 0
+  worker-nothing-committed-audit                            3   failed 0
+  worker-nothing-committed-new-names-absent                54   failed 0
+  worker-nothing-committed-revision                         3   failed 0
+  worker-nothing-committed-targets-untouched              108   failed 0
+  worker-standard-error-body-with-request-id              180   failed 0
+first failures:
+  seed 101 standby-status-equals-leader: m4 secret.set ok: 503 vs 200
+  seed 101 standby-no-error: m4 secret.set ok: 503 unavailable
+  seed 101 standby-body-shape-equals-leader: m4 secret.set ok: (('error',), None) vs (('name', 'updated_at', 'version'), 1)
+  seed 101 standby-status-equals-leader: m4 token.create ok: 503 vs 201
+  seed 101 standby-no-error: m4 token.create ok: 503 unavailable
+  seed 101 standby-body-shape-equals-leader: m4 token.create ok: (('error',), None) vs (('bootstrap', 'expires_at', 'id', 'scope', 'uses_left', 'value'), 'read')
+  seed 101 standby-status-equals-leader: m4 app.deploy ok: 503 vs 200
+  seed 101 standby-no-error: m4 app.deploy ok: 503 unavailable
+  seed 101 standby-body-shape-equals-leader: m4 app.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))
+  seed 101 standby-status-equals-leader: m4 app.remove bad: 503 vs 409
+  seed 101 standby-error-code-equals-leader: m4 app.remove bad: unavailable vs conflict
+  seed 101 standby-error-body-equals-leader: m4 app.remove bad: (('error',), 'unavailable', None, 'forwarding disabled', ('code', 'message', 'request_id')) vs (('error',), 'conflict', None, 'app "s101-a-k9-tg" is still referenced by app "s101-a-k9-src"', ('code', 'message', 'request_id'))
+  seed 101 standby-status-equals-leader: m4 secret.remove ok: 503 vs 200
+  seed 101 standby-no-error: m4 secret.remove ok: 503 unavailable
+  seed 101 standby-body-shape-equals-leader: m4 secret.remove ok: (('error',), None) vs (('removed',), True)

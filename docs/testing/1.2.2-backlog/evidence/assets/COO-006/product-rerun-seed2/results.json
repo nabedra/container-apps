@@ -1,0 +1,138 @@
+{
+ "seeds": [
+  2
+ ],
+ "live": false,
+ "topology": {
+  "voters": [
+   "m1",
+   "m2",
+   "m3"
+  ],
+  "leader": "m3",
+  "standbys": [
+   "m4",
+   "m5"
+  ],
+  "workers": [
+   "m6",
+   "m7",
+   "m8"
+  ],
+  "revision": 2218,
+  "raft_roles": {
+   "m1": "follower",
+   "m2": "follower",
+   "m3": "leader",
+   "m4": "learner",
+   "m5": "learner",
+   "m6": null,
+   "m7": null,
+   "m8": null
+  },
+  "states": {
+   "m1": "active",
+   "m2": "active",
+   "m3": "active",
+   "m4": "active",
+   "m5": "active",
+   "m6": "active",
+   "m7": "active",
+   "m8": "active"
+  }
+ },
+ "load_start": [
+  "15.55",
+  "18.75",
+  "19.37"
+ ],
+ "per_seed": [
+  {
+   "seed": 202,
+   "rng_seed": 2,
+   "order": [
+    "b",
+    "a"
+   ],
+   "setup_resources": 218,
+   "leader": "m3",
+   "standby_requests": 200,
+   "r_start": 2218,
+   "r_setup_end": 2219,
+   "r_end": 2327,
+   "overlap": [
+    82,
+    80
+   ],
+   "phase_b_s": 85.5,
+   "seconds": 114.7,
+   "load_start": "15.55",
+   "load_end": "17.86",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  }
+ ],
+ "load_end": [
+  "17.86",
+  "19.62",
+  "19.70"
+ ],
+ "checks": {
+  "topology-3-voters-2-standbys-3-workers": 1,
+  "setup": 4,
+  "setup-one-revision": 1,
+  "no-transport-error": 200,
+  "no-redirect-no-retry-hint": 200,
+  "leader-answer-as-declared": 200,
+  "standby-status-equals-leader": 200,
+  "standby-no-error": 180,
+  "standby-body-shape-equals-leader": 180,
+  "standby-error-code-equals-leader": 20,
+  "standby-error-body-equals-leader": 20,
+  "error-envelope": 20,
+  "the-two-standbys-overlapped": 1,
+  "leader-unchanged-during-seed": 1,
+  "secret-removed": 36,
+  "job-run-exactly-one": 36,
+  "app-stopped": 36,
+  "job-paused": 36,
+  "secret-version-1": 36,
+  "job-version-equals-revision": 36,
+  "app-generation-2": 36,
+  "app-version-equals-revision": 36,
+  "app-history-one-revision": 36,
+  "app-removed": 36,
+  "revision-delta-equals-commits": 1,
+  "revisions-distinct-and-complete": 1,
+  "failed-writes-changed-nothing": 2,
+  "token-ids-distinct": 1,
+  "audit-token-created-once": 36,
+  "audit-token-created-total": 1,
+  "audit-secret-removed-once": 36,
+  "audit-secret-set-once": 36,
+  "audit-failed-writes-silent": 2,
+  "worker-403-forbidden": 60,
+  "worker-standard-error-body-with-request-id": 60,
+  "worker-no-redirect": 60,
+  "worker-nothing-committed-revision": 1,
+  "worker-nothing-committed-new-names-absent": 18,
+  "worker-nothing-committed-targets-untouched": 36,
+  "worker-nothing-committed-audit": 1
+ },
+ "failed": {},
+ "failures": [],
+ "failure_total": 0
+}
