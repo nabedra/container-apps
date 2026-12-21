@@ -73,3 +73,35 @@ About 50 to 60 minutes of cluster time per run (a development smoke of one seed 
 about 110 minutes for the product run and the control together: more than the 60 minutes the run notes call for. No repetition can be
 cut here (each seed is a count of the record, and the seeds run one after the other so that each has its own 500 events); stated
 before the run.
+
+## Second attempt (binary `nca-acee3f27`, written before the run)
+
+The first attempt (binary `nca-f9505e7c`, branch head `89cb4acc`) is kept in the evidence note as history. This second attempt runs the same
+check on the release built from `acee3f27` of `backlog/1.2.2` (sha256 starts `70f0b1ce`), which carries the fix of #498 (a delivery pass
+goes on to the next waiting event at once; a completion that was accepted and failed to commit is committed again and the event is not sent
+again for it; a pass keeps the connection of its last request; the daemon's own history row of an attempt is written off the delivery path).
+
+No expectation changes: the same 20 seeds, the same plan, receiver, delays and event generator, 500 events of 10 types, 4 subscribed, every
+receipt within 5 s of its commit, 0 duplicates, 0 missing, cursor order, and S1 to S8 and L1 to L6 as above. The changes of the check, the
+only ones:
+
+1. Load gate (`~/nca123/briefs/QUIET.md`, fixed before any run; the first attempt ran without it). `run.py` waits before each seed and before
+   the live part until the 1-minute load average (`/proc/loadavg`) is below 8, checking every 30 s for up to 30 minutes; if it has not dropped
+   by then the part runs anyway and the timeline says so (`gate open` or `gate timed out, running anyway`, with the load and the seconds
+   waited). `uptime` is recorded at the start and the end of each seed (`uptime.txt`, as before). Nothing is built during a counted part: the
+   control's binary is built before the product run, with `nice -n 19` (the build script's own setting). A seed that misses the 5 s bound is
+   reported as it is with the load beside it and is not run again for that reason. The gate applies to the control run in the same way.
+2. The control's patch (`eight-in-parallel.patch`) is made again against `acee3f27`, because the code it patched changed: `deliver_event` now
+   takes the connection kept for the pass's next request, the delivery pass no longer ends after each event, and an accepted completion is
+   committed again. The variant is the same in kind: after the claim of an event the leader reads up to 7 more matching events and sends all
+   up to 8 requests at the same time (each of the parallel ones on a connection of its own, the first on the pass's kept connection); the
+   events sent ahead are claimed and completed when their turn comes, with no second request. Same `run.sh`, same seeds, same seeded
+   receiver pauses.
+3. Reading aid `journal.py` (not a check): for each receipt later than 5 s, the queue it stood in (receipts of the same path between the event's
+   commit and this receipt, with the receiver's pauses), the load at the start and the end of the seed, and the journal lines of the three
+   controllers that name the webhook or are about raft health, from 1 s before the commit to 1 s after the receipt; for each event received
+   twice, both receipts and the journal lines of the controller the requests came from, from 5 s before the first to 5 s after the second
+   receipt. `analyze.py` (the first attempt's reading aid) is run as before. Both are readings of raw data; no verdict depends on them.
+
+Reading as in the first attempt: no table row covers the simulated cluster and the loopback receiver; they run on the live cluster with an
+HTTPS receiver outside the machines. No Actions run was dispatched.

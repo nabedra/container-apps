@@ -1,8 +1,8 @@
 diff --git a/daemon/src/state/webhook.rs b/daemon/src/state/webhook.rs
-index cddb23e..0085718 100644
+index a0afd34..6a627f9 100644
 --- a/daemon/src/state/webhook.rs
 +++ b/daemon/src/state/webhook.rs
-@@ -574,6 +574,28 @@ impl StateReader {
+@@ -590,6 +590,28 @@ impl StateReader {
          })
      }
  
@@ -32,18 +32,18 @@ index cddb23e..0085718 100644
          &self,
          name: &str,
 diff --git a/daemon/src/webhooks/cluster.rs b/daemon/src/webhooks/cluster.rs
-index 5c4df7e..224fabc 100644
+index 5c4b3c0..3632b73 100644
 --- a/daemon/src/webhooks/cluster.rs
 +++ b/daemon/src/webhooks/cluster.rs
-@@ -110,6 +110,7 @@ async fn deliver_webhook(
-         .unwrap_or_default();
-     // Where this pass may send (SEC-040): read once per pass, and only when an event is due.
+@@ -127,6 +127,7 @@ async fn deliver_webhook(
+     // Where this pass may send (SEC-040): read when an event is due, and again every
+     // `EVENTS_PER_TICK` steps of a long pass.
      let mut targets = None;
 +    let mut sent_ahead: HashSet<u64> = HashSet::new();
-     for _ in 0..EVENTS_PER_TICK {
-         let Some((position, work)) = ctx.state.cluster_webhook_work(name, ctx.term)? else {
-             return Ok(None);
-@@ -201,15 +202,42 @@ async fn deliver_webhook(
+     // The connection of the pass's last request, for its next one.
+     let mut connection = None;
+     for step in 0usize.. {
+@@ -241,16 +242,40 @@ async fn deliver_webhook(
          let policy = targets
              .as_ref()
              .ok_or_else(|| Error::internal("no webhook target policy"))?;
@@ -54,6 +54,7 @@ index 5c4df7e..224fabc 100644
 -            secret.as_deref(),
 -            &envelope,
 -            &delivery_id(name, grant.event.seq),
+-            &mut connection,
 -        )
 -        .await;
 +        // Variant: read ahead up to 7 more matching events and send all 8 at the same time. The
@@ -66,24 +67,22 @@ index 5c4df7e..224fabc 100644
 +                .iter()
 +                .map(|e| (e.seq, crate::events::envelope(&cluster_id, e), delivery_id(name, e.seq)))
 +                .collect();
++            let cfg = &ctx.cfg;
++            let url = grant.webhook.url.as_str();
++            let sec = secret.as_deref();
 +            let (first, _rest) = futures_util::future::join(
 +                deliver_event(
-+                    &ctx.cfg,
++                    cfg,
 +                    policy,
-+                    &grant.webhook.url,
-+                    secret.as_deref(),
++                    url,
++                    sec,
 +                    &envelope,
 +                    &delivery_id(name, grant.event.seq),
++                    &mut connection,
 +                ),
-+                futures_util::future::join_all(extra.iter().map(|(_, env, id)| {
-+                    deliver_event(
-+                        &ctx.cfg,
-+                        policy,
-+                        &grant.webhook.url,
-+                        secret.as_deref(),
-+                        env,
-+                        id,
-+                    )
++                futures_util::future::join_all(extra.iter().map(|(_, env, id)| async move {
++                    let mut other = None;
++                    deliver_event(cfg, policy, url, sec, env, id, &mut other).await
 +                })),
 +            )
 +            .await;

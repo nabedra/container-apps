@@ -50,6 +50,26 @@ def uptime(tag):
     return u
 
 
+GATE_LOAD = 8.0          # QUIET.md: start a counted part when the 1-minute load average is below 8
+GATE_STEP_S = 30         # checked every 30 s
+GATE_MAX_S = 1800        # for up to 30 minutes; then the part runs anyway and the timeline says so
+
+
+def wait_quiet(tag):
+    """The load gate of QUIET.md before a counted part with a bound in time."""
+    t0 = time.time()
+    while True:
+        load1 = float(open("/proc/loadavg").read().split()[0])
+        waited = round(time.time() - t0)
+        if load1 < GATE_LOAD:
+            log("gate open", part=tag, load1=load1, waited_s=waited)
+            return
+        if waited >= GATE_MAX_S:
+            log("gate timed out, running anyway", part=tag, load1=load1, waited_s=waited)
+            return
+        time.sleep(GATE_STEP_S)
+
+
 def client_env():
     env = dict(os.environ)
     env["NCA_API_KEY"] = (WORK / "api_key").read_text().strip()      # passed by name, never printed
@@ -116,6 +136,7 @@ openssl x509 -req -in srv.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out srv.
     log("setup", **drive("setup"))
 
     for seed in P.SEEDS:
+        wait_quiet(f"seed {seed}")
         t0 = time.time()
         log("seed start", seed=seed, uptime=uptime(f"seed {seed} start"))
         r = drive("round", str(seed), f"/tmp/c109/round-{seed:02d}.json")
@@ -126,6 +147,7 @@ openssl x509 -req -in srv.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out srv.
         log("seed done", seed=seed, seconds=round(time.time() - t0, 1), uptime=uptime(f"seed {seed} end"), **{k: v for k, v in r.items() if k not in ("step", "seed")})
         sh("docker", "cp", f"{CLIENT}:/tmp/hooks/rx.jsonl", str(OUT / "rx.jsonl"))
 
+    wait_quiet("live")
     log("live", uptime=uptime("live start"))
     log("live done", **drive("live", "/tmp/c109/live.json"))
     sh("docker", "cp", f"{CLIENT}:/tmp/c109/live.json", str(OUT / "live.json"))
