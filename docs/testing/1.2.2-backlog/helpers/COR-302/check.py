@@ -711,7 +711,7 @@ def run_A(seed, only):
         rec["scrape_windows"] = per
         rec["min_scrapes_of_a_pod_in_one_L"] = min(win) if win else None
         raw("scrape-stats", seed=seed, app=ctx.app_id, per=per, read=custom, values=vals)
-        if only == "a":
+        if only in ("a", "a1"):          # a1: the scraped episode alone (the rerun of the part, see the note)
             return ctx
         # A2 (c): add an external rule `qe`; pods serve qe=100000 (invisible: it is not scraped for an external rule);
         # a value pushed under `qa`, the name of the app rule, is invisible to that rule.
@@ -810,7 +810,7 @@ def main():
         ext.append(("M", lambda s: run_M(s, only)))
     if only == "":
         ext.append(("I", run_I))
-    scr = [("A", lambda s: run_A(s, only))] if only in ("", "a", "c") else []
+    scr = [("A", lambda s: run_A(s, only))] if only in ("", "a", "c", "a1") else []
     th = []
     if ext:
         th.append(threading.Thread(target=run_wave, args=(ext, seeds, a.wave), name="ext"))
