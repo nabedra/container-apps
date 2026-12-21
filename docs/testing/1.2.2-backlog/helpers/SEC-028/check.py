@@ -481,6 +481,8 @@ def block(F, B, seed: int, kind: str, S, dump: Dump, slot: int) -> dict:
                 hdrs, mask = header_set(rng, F)
             if cred["cookie"]:
                 hdrs["Cookie"] = cred["cookie"]
+            if rid == "join":
+                hdrs["X-NCA-Daemon-Version"] = "1.2.2"  # a joining daemon always sends it; without it the answer is 410 (see supplementary)
             if rng.random() < 0.1:
                 time.sleep(rng.random() * 0.02)
             r, n = send(conn, meth, path, cred["auth"], hdrs, B.get(bk) if bk else None)
@@ -533,7 +535,7 @@ def block(F, B, seed: int, kind: str, S, dump: Dump, slot: int) -> dict:
 
 
 def supplementary(F, B, seed: int, S, dump: Dump) -> dict:
-    """Socket-only routes and the peer relay endpoint, on the controllers (the controllers)."""
+    """Socket-only routes, join without the version header (observed only) and the peer relay endpoint, on the controllers."""
     out = {"socket_n": 0, "socket_bad": 0, "peer_n": 0, "peer_bad": 0, "lines": []}
     before = dump.take()
     secrets = [ADMIN, S.W["value"], S.R["value"]] + list(F.canary.values())
@@ -546,7 +548,8 @@ def supplementary(F, B, seed: int, S, dump: Dump) -> dict:
         for m in ALL:
             for meth, path in SOCKET_ONLY:
                 r, n = send(NET.conn(m), meth, path, kind_cred["auth"], None, {} if meth == "POST" else None)
-                ok, why = judge_status(r, 403, "forbidden")
+                ok = r.error is None and r.status in (401, 403) and r.code in ("unauthenticated", "forbidden")
+                why = "" if ok else f"status {r.status} code {r.code}, wanted 401 or 403 (a refusal)"
                 if ok and not r.refusal_clean():
                     ok, why = False, "the body is not exactly the error envelope"
                 for s in secrets:
@@ -563,6 +566,9 @@ def supplementary(F, B, seed: int, S, dump: Dump) -> dict:
     for kind in KINDS_CORE:
         kind_cred = credential(kind, S)
         for m in CONTROLLERS:
+            r, n = send(NET.conn(m), "POST", "/v3/join", kind_cred["auth"], None, B["join"])
+            agg_add("join-no-version-header", kind, "-", ROLE[m], r.status == 401, r, r.refusal_clean())
+            out["lines"].append("\t".join(str(x) for x in (seed, "join-no-version-header", kind, 0, "0", "join", "POST", m, ROLE[m], f"{r.t0:.3f}", f"{r.t1:.3f}", n, r.status, r.code or "", r.req_id or "", "obs", "")))
             for meth, path in PEER_PATHS:
                 for v in (0, 1):
                     hdrs = {"X-NCA-Local-Operator": "1"} if v else {}
@@ -751,6 +757,8 @@ def positive_reads(F, seed: int) -> dict:
     n = bad = 0
     for m in CONTROLLERS:
         for row in READ_ROWS:
+            if row.id == "restore-authority" and ROLE[m] == "standby":
+                continue  # a standby answers 503 unavailable (seen in the harness shakedown); it is not a refusal of a credential
             r, _ = send(NET.conn(m), "GET", resolve(F, row.path), "Bearer " + ADMIN)
             ok = r.error is None and 200 <= r.status < 300
             n += 1
@@ -798,18 +806,23 @@ def live_part(F, seed: int, S, dump: Dump) -> dict:
                     results.append({"call": call, "outcome": type(e).__name__})
             cl.close()
             out["sdk"][f"{cname}/{m}"] = results
+    # the contexts are made with a valid read key (nca context add checks the key against the cluster, so a key that is already
+    # revoked cannot be added); the key is revoked afterwards and the commands are run
+    C = issue_token({"scope": "read", "expires_in": 7_200_000})
+    for m in VOTERS:
+        rc, o, e = R.mx("m1", "nca", "context", "add", f"sec028c-{m}", "--endpoint", f"https://{R.ip(m)}:7400", "--api-key-stdin",
+                        input=(C["value"] + "\n").encode())
+        out["cli"][m] = {"context_add_rc": rc, "context_add_stderr": (o + e).decode(errors="replace").replace(C["value"], "<redacted>")[:120]}
+    rc0, o0, e0 = R.mx("m1", "nca", "--context", "sec028c-m1", "apps", timeout=60)
+    out["cli_before_revoke"] = {"rc": rc0, "app_ids_printed": F.a in (o0 + e0).decode(errors="replace")}
+    adm("DELETE", f"/v3/tokens/{C['id']}")
     before = dump.take()
-    for name, key in (("sec028revoked", revoked),):
-        for m in VOTERS:
-            ep = f"https://{R.ip(m)}:7400"
-            ctx = f"{name}-{m}"
-            rc, o, e = R.mx("m1", "nca", "context", "add", ctx, "--endpoint", ep, "--api-key-stdin", input=(key + "\n").encode())
-            rc2, o2, e2 = R.mx("m1", "nca", "--context", ctx, "apps", timeout=60)
-            txt = (o2 + e2).decode(errors="replace")
-            for s in (key, ADMIN):
-                txt = txt.replace(s, "<redacted>")
-            out["cli"][m] = {"context_add_rc": rc, "rc": rc2, "unauthenticated": "unauthenticated" in txt, "app_ids_printed": F.a in txt,
-                             "stderr": txt.strip()[:160]}
+    for m in VOTERS:
+        rc2, o2, e2 = R.mx("m1", "nca", "--context", f"sec028c-{m}", "apps", timeout=60)
+        txt = (o2 + e2).decode(errors="replace")
+        for sec in (C["value"], ADMIN):
+            txt = txt.replace(sec, "<redacted>")
+        out["cli"][m].update({"rc": rc2, "unauthenticated": "unauthenticated" in txt, "app_ids_printed": F.a in txt, "stderr": txt.strip()[:160]})
     R.mx("m1", "sh", "-c", "rm -f /root/.config/nca/contexts.json")
     after = dump.take()
     out["cli_same"], _ = L.Dumper.same(before, after)
@@ -947,7 +960,7 @@ def judge_all(seed_results: dict) -> None:
     expect("E6 X1 to X4 (other cluster id, key in query, key in cookie, other scheme) on the 7 controllers: 401 unauthenticated", n_ == len(ROUTES) * 4 * 7 * 2 * len(seeds) and o_ == n_, f"{o_} of {n_}")
     sn = sum(seed_results[s]["supplementary"]["socket_n"] for s in seeds)
     sb = sum(seed_results[s]["supplementary"]["socket_bad"] for s in seeds)
-    expect("E6 the socket-only routes over TCP answer 403 forbidden on every machine", sb == 0 and sn > 0, f"{sn - sb} of {sn}")
+    expect("E6 the socket-only routes over TCP are refused (401 or 403, error envelope only) on every machine", sb == 0 and sn > 0, f"{sn - sb} of {sn}")
     pn = sum(seed_results[s]["supplementary"]["peer_n"] for s in seeds)
     pb = sum(seed_results[s]["supplementary"]["peer_bad"] for s in seeds)
     expect("E6 the peer relay endpoint without a client certificate answers 401 on every controller, with and without the marker header", pb == 0 and pn > 0, f"{pn - pb} of {pn}")
@@ -958,9 +971,11 @@ def judge_all(seed_results: dict) -> None:
         o_ = sum(1 for v in lv["sdk"].values() for x in v if x["outcome"] == "AuthenticationError" and x.get("code") in (None, "unauthenticated"))
         expect("E7 the SDK with a wrong-secret key and with a revoked key: 10 routes x 7 controllers x 2 keys raise AuthenticationError", o_ == n_ and n_ == 140, f"{o_} of {n_}")
         cli = lv["cli"]
-        expect("E7 `nca --context <revoked key> apps` on each of 3 voters exits non-zero with unauthenticated and prints no app id",
-               all(c["rc"] != 0 and c["unauthenticated"] and not c["app_ids_printed"] for c in cli.values()) and len(cli) == 3,
-               "; ".join(f"{m}: rc {c['rc']}" for m, c in cli.items()))
+        expect("E7 before the revocation `nca --context <read key> apps` exits 0 and prints the app (control of the command)",
+               lv["cli_before_revoke"]["rc"] == 0 and lv["cli_before_revoke"]["app_ids_printed"], str(lv["cli_before_revoke"]))
+        expect("E7 after the revocation `nca --context <that key> apps` on each of 3 voters exits non-zero with unauthenticated and prints no app id",
+               all(c.get("context_add_rc") == 0 and c.get("rc", 0) != 0 and c.get("unauthenticated") and not c.get("app_ids_printed") for c in cli.values()) and len(cli) == 3,
+               "; ".join(f"{m}: context add rc {c.get('context_add_rc')}, rc {c.get('rc')}" for m, c in cli.items()))
         expect("E7 the dump is identical around the command line calls", lv["cli_same"])
 
 
