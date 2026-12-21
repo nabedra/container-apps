@@ -1,0 +1,93 @@
+IDM-003 expectations, fixed before the first counted run (read with evidence/IDM-003.md).
+
+Reading of the record (names of 1.1 to 1.2, from the README table and from the product):
+  - `nca machine leave ID` is `nca machine leave`, which takes no ID and runs on the machine that leaves (local socket,
+    `POST /v3/local/leave`); the README row RES-004 says so. So the repeat of a leave cannot go "through a different
+    machine"; it goes to the same machine's socket (`docker exec <machine> nca machine leave`). Drain and label are sent
+    through other machines (the CLI of another container, which talks to that container's own daemon).
+  - `GET /v2/local/status` is `GET /v3/local/status` (`nca status`); `DELETE /v2/machines/{id}` is `DELETE /v3/machines/{id}`;
+    `machines.remove(id)` of the SDK returns None, so "answers removed: false" is read on the raw DELETE.
+  - `nca cluster status --json` of 1.2.2 lists `voter_ids` only; the standby list is the machines with `raft_role` `learner`
+    in `nca machines --json`.
+  - "the event log" is `GET /v3/events` (`nca events --types machine.*`): committed events. The audit line `machine.left`
+    (journal of the machine that took the request) is another log; its count is reported, not judged.
+  - "simulated cluster of 5 machines, 30 seeds" is run on a live cluster of 5 controllers (3 voters, 2 standbys), as decided
+    for records that name an in-process or simulated cluster (every case and every seed kept).
+  - "caught-up standby": there is no API field; it is the standby that the cluster promotes (Promote ok in the journal of
+    the leader, which the product allows only for a caught-up standby, raft/mod.rs `promote`), and a machine that was
+    `learner` in every sample of the 5 s before the case.
+
+Cluster: 5 controllers, all `active`, voters v1 v2 v3 (3), standbys s1 s2 (2), one app `idm3` with 4 pods (busybox, exits
+at once on SIGTERM, scale 4, all ready), restored before every seed (5 machines, 3 voters, 2 standbys, 4 ready pods).
+Seed n (1..30) drives `random.Random(n)`: the machine of each case, the machine that serves each call, the gaps.
+Per seed three cases in this order: LABEL on X (any machine), DRAIN on D (any machine but V), LEAVE on V (a voter, not D).
+In each case the same command is sent 3 times: call 1 at t0, call 2 at t0+g1 through another machine than call 1 (drain,
+label), call 3 at t0+g1+g2; g1, g2 uniform in [0, 10] s. Calls are CLI invocations (`docker exec <machine> nca ...`).
+
+Per case, all calls: exit 0 (J1). A series of samples every about 0.3 s through a voter that is none of X, D, V: cluster status
+(voters), machines (standbys, the record of the target apart from `last_seen`), the pods of `idm3`, the pods of the target
+(`GET /v3/machines/{id}/pods`). The events `machine.*` since the case start, the journal lines `voter management` and
+`audit action="machine.` of all 5 machines since the case start.
+
+J2 (voter and standby lists). Voter lists seen in the series are only V0 (before), V0+S, V0-T+S (T the target, S one standby
+of V0) for a voter target of drain or leave; V0 only for label and for the drain of a standby; standbys only L0, L0-S for a
+voter target, L0, L0-T for a standby target. Final voter list (after the quiet period): T a voter (drain, leave): 3 voters,
+V0-T+S, exactly 1 standby; T a standby (drain): V0, exactly 1 standby (L0-T); label: all as before. A second replacement
+or promotion would show as a list outside these.
+J3 (events). Events of type `machine.*` for the target since the case start: label 0; drain exactly 1 `machine.drained` and 0
+`machine.left`; leave exactly 1 `machine.left` and 0 `machine.drained`; no other `machine.*` event of the target in the case.
+J4 (membership actions in the journal). Count of `Promote ... ok=true`: label 0, drain of a voter 1, drain of a standby 0,
+leave 1. Count of `RemoveVoter ... ok=true`: label 0, drain of a voter 1, drain of a standby 0, leave 1.
+J5 (record, lists and pods equal to those after the first call). B is the first sample at which the first call's own
+consequences are complete: label, the first call has exited; drain, the first call has exited (drain `completed`), voters and
+standbys as in J2's final, 4 pods ready, none on D; leave, voters and standbys as in J2's final, V `left` or `left` with no
+pod on it, 4 pods ready elsewhere. Q_k (k = 2, 3) is the first sample at or after max(t_acc_k + 1.0 s, B) while the target
+exists, where t_acc_k is the exit of the call (label, drain) or the line "is leaving the cluster" (leave). Equality: the
+record of the target (`nca machine get ID --json`, all fields apart from `last_seen`), the voter list, the standby list and
+the pod lists (all `idm3` pods with machine, state and ready; the pods of the target) of Q_k equal those of B. Every sample
+from B to the end of the case (the removal of the target for a leave) has the same five values (the state "stays"). For each
+repeat it is recorded whether it was sent before B (the first call's consequences still running) or after.
+J6 (pods). No pod id is new on the target after the case start; the number of new pod ids of `idm3` (replacements) over the
+case equals the number of pods the target held at the start (label: 0).
+J7 (leave of a machine that left). In the case LEAVE, after V is gone from `nca machines`, `nca machine leave` on V's own
+daemon: exit 0 and the text "already left"; `nca --json status` on V: `local.left` with the old machine ID and cluster
+ID and `left_at`, `error.code` `gone`, `local.message` with the instruction to `nca join`; `DELETE /v3/machines/{V}`: 200
+`{"removed": false}`; `GET /v3/machines/{V}`: 404; no further `machine.left` event of V after that call (J3 holds at
+the end of the seed). Observed once per seed.
+J8 (precondition, leave). V is a voter and at least one standby exists at t0, both as seen in the first sample of the case
+and in the sample 5 s before.
+
+Live part ("3 VMs"): a fresh cluster of 3 controllers (no standby), the CLI commands `machine label`, `machine drain` and
+`machine leave` each twice (the repeat of label and drain through another machine, the repeat of leave 0 to 10 s after the
+first), then a further `nca machine leave` on the machine that left, and the same calls through the SDK
+(`machines.label`, `machines.drain`, `machines.remove`). Expected: every command exits 0 (SDK calls raise nothing); the second
+`machine get` equals the first apart from `last_seen`; the voter list and the pods as in J5; `nca machine leave` on the machine
+that left exits 0 and says "already left"; raw `DELETE /v3/machines/{id}` of it answers `{"removed": false}`.
+
+Negative control: `leave-always-replaces.patch` (built on commit f9505e7c with `~/nca123/bin/mutant`): every accepted leave
+command (the first and each repeat) makes the leader promote a caught-up standby. Expected: the check fails in J2 (a voter
+list outside the allowed ones, 4 voters at the end) and in J4 (more than 1 Promote) for the LEAVE case, in the seeds in which
+a repeat arrives while the machine is still leaving, and holds in the LABEL and DRAIN cases. The control runs seeds 1 to 10
+of the same 30 (a repetition cut, announced here before the run).
+
+Not covered (decided before the run): a leave repeated through a different machine (the 1.2.2 command has no machine
+argument); the leave of a machine with a local persistent volume (refused, other record); a repeat after the daemon of
+the target restarted.
+
+Corrections made after a rehearsal on seed 0 (a seed outside 1..30, on a cluster that was then removed), before any counted run.
+They are errors of this file or of the harness, none changes what a repeat has to leave unchanged:
+  - Callers (label, drain) are chosen among the Raft members (voters and standbys) that stay; the drained machine is no
+    member any more and answered `503 unavailable: read barrier: this node lags the leader` when a call went through
+    it (rehearsal: drain through the drained standby). That answer is reported as an observation, not judged.
+  - J4: a leaving leader logs its hand-over of leadership as `RemoveVoter ... ok=true` on its own machine, and the leader
+    that takes over logs the removal. The count of `RemoveVoter ok=true` is of the lines of the other machines (expected 1);
+    the lines of the leaving machine itself are counted apart.
+  - J5 for a leave: the machine disappears in the same moment its last pod is retired, so there is no sample with the machine
+    present, left and without pods. For a leave, B is the first sample with the final voters and standbys, the machine
+    `left` and the 4 pods elsewhere ready, and "equal" leaves out the target's `resources` and its own pods (they follow the
+    evacuation that the first call started and end with the removal), in B, in Q_k and in the samples from B on. Pods
+    elsewhere, the voters, the standbys and the rest of the record are compared as before. For label and drain nothing is
+    left out.
+  - J6: for label the number of new pod ids is 0 (the code compared it with the pods of the target).
+Time: one seed took 111 s in the rehearsal, so 30 seeds are about 56 minutes of cluster time, the control (10 seeds) about
+19 minutes and the live part about 5 minutes. Nothing is cut from the 30 seeds; the control runs seeds 1 to 10.
