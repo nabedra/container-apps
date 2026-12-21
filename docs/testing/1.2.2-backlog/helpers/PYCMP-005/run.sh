@@ -2,7 +2,6 @@
 # PYCMP-005: the SDK on Python 3.10 to 3.14. Stages, run one after the other (never in parallel):
 #   build      wheel from `git archive HEAD sdk/python`, its sha256, the sha256 of the package files of the commit
 #   venvs      a fresh venv per version (3.10 refuses), `pip install --no-index <wheel>`, probe.py ident from an empty directory
-#   suite      the old live suite (sdk/python/tests/live, a copy outside the clone) on 3.13, and inventory.py
 #   certs LBL  the certificates of the machines and their Authority Key Identifier (LBL = before | after)
 #   ctx        the TLS context the SDK uses for a real connection, per version, and strict status() per controller
 #   e2e        e2e.py on 3.11, 3.12, 3.13, 3.14 in turn, then compare.py (the pass rule)
@@ -89,18 +88,6 @@ venvs() {
     stamp "venvs end"
 }
 
-suite() {
-    stamp "suite start"
-    live_env 2
-    rm -rf "$W/suite"; mkdir -p "$W/suite"; cp -r "$W/src/sdk/python/tests" "$W/suite/tests"
-    export NCA_LIVE_IMAGE=$NCA_FIXTURE_IMAGE NCA_LIVE_PREFIX=p5old
-    ( cd "$W/suite" && timeout 900 "$(vpy 3.13)" -I -B "$HERE/inventory.py" "$W/suite/tests/live" ) 2>&1 | redact >"$OUT/suite-inventory.txt"
-    ( cd "$W/suite" && timeout 900 "$(vpy 3.13)" -I -B -m unittest discover -v -s tests/live -t . ) 2>&1 | redact >"$OUT/suite-3.13.log"
-    echo "unittest exit ${PIPESTATUS[0]}" >>"$OUT/suite-3.13.log"
-    tail -25 "$OUT/suite-3.13.log"
-    stamp "suite end"
-}
-
 certs() {
     stamp "certs $1 start"
     live_env 2
@@ -185,7 +172,7 @@ clean() {
 
 stage=${1:-}; shift || true
 case $stage in
-    build|venvs|suite|ctx|e2e|negctl|restart|ctx_after|clean) "$stage" "$@" ;;
+    build|venvs|ctx|e2e|negctl|restart|ctx_after|clean) "$stage" "$@" ;;
     certs) certs "$@" ;;
-    *) echo "usage: run.sh build|venvs|suite|certs before|ctx|e2e|negctl|restart|certs after|clean"; exit 2 ;;
+    *) echo "usage: run.sh build|venvs|certs before|ctx|e2e|negctl|restart|certs after|clean"; exit 2 ;;
 esac

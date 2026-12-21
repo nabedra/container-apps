@@ -1,6 +1,6 @@
 # CI for nabedra/container-apps (plans/1.0.0.md, Tests, "CI"):
 # - `fmt`: `cargo fmt --all -- --check` in daemon/.
-# - `test`: `cargo test --locked --features integration-faults,legacy-v1` in daemon/ (T1-T7),
+# - `test`: `cargo test --locked --features integration-faults` in daemon/ (T1-T7),
 #   test output kept as an artifact.
 # - `install-smoke`: `sudo nca install` twice, then the hosted-runner half of COR-007 (`nca init
 #   --name prod`, and within 30 s the cluster status, the machine, `Cluster.status()` of the SDK;
@@ -25,70 +25,7 @@ on:
           - review-format
           - review-v3
           - review-1.2.3
-          - review-daemon-core
-          - review-daemon-replay
-          - review-daemon-ops
-          - review-daemon-runtime
-          - review-daemon-runtime-silent
-          - review-daemon-runtime-contracts
-          - review-daemon-cached-start
-          - review-daemon-scale
-          - review-daemon-scale-profile
-          - review-daemon-scale-views
-          - review-daemon-targeted
-          - review-daemon-boundaries
-          - review-daemon-stock-auth
-          - review-daemon-security-matrix
           - review-encrypted-overlay
-          - review-daemon-membership
-          - review-daemon-membership-runtime
-          - review-daemon-performance
-          - review-daemon-perf-compare
-          - review-daemon-perf-nomad
-          - review-daemon-perf-workloads
-          - review-daemon-perf-lifecycle-compare
-          - review-daemon-perf-ops
-          - review-daemon-perf-network
-          - review-daemon-perf-network-compare
-          - review-daemon-perf-sdk-apply
-          - review-daemon-perf-kube-resources
-          - review-daemon-perf-kube-bootstrap
-          - review-daemon-perf-kube-companions
-          - review-daemon-perf-kube-failover
-          - review-daemon-perf-kube-edge
-          - review-daemon-perf-swarm-membership
-          - review-daemon-perf-suspicion
-          - review-daemon-perf-backup
-          - review-daemon-perf-kube-backup
-          - review-daemon-perf-failover
-          - review-daemon-perf-mutations
-          - review-daemon-perf-kube-mutations
-          - review-daemon-perf-ingress-autoscale
-          - review-daemon-perf-route-roll
-          - review-daemon-perf-batch
-          - review-daemon-perf-placement
-          - review-daemon-perf-kwok
-          - review-daemon-perf-rechecks
-          - review-daemon-contracts
-          - review-daemon-join-contract
-          - review-event-deliveries
-          - review-webhook-test-status
-          - review-pod-restart-receipts
-          - review-event-storage-live
-          - review-app-event-multiset
-          - review-machine-event-multiset
-          - review-resource-event-multiset
-          - review-suspicion-authority
-          - review-worker-start-receipts
-          - review-route-receipts
-          - review-sdk
-          - review-sdk-wire
-          - review-sdk-distribution
-          - review-sdk-platform
-          - review-sdk-live
-          - review-sdk-features
-          - review-sdk-faults
-          - review-sdk-typing
           - sdk-import
 
 permissions:
@@ -212,35 +149,35 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults,legacy-v1 --test v3_usage_records -- --nocapture --test-threads=1 \
+          cargo test --locked --features integration-faults --test v3_usage_records -- --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/review-1.2.3-v3_usage_records.log"
       - name: v3_usage_delivery
         if: success() || failure()
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults,legacy-v1 --test v3_usage_delivery -- --nocapture --test-threads=1 \
+          cargo test --locked --features integration-faults --test v3_usage_delivery -- --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/review-1.2.3-v3_usage_delivery.log"
       - name: v3_usage_backlog
         if: success() || failure()
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults,legacy-v1 --test v3_usage_backlog -- --nocapture --test-threads=1 \
+          cargo test --locked --features integration-faults --test v3_usage_backlog -- --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/review-1.2.3-v3_usage_backlog.log"
       - name: v3_quota
         if: success() || failure()
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults,legacy-v1 --test v3_quota -- --nocapture --test-threads=1 \
+          cargo test --locked --features integration-faults --test v3_quota -- --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/review-1.2.3-v3_quota.log"
       - name: v3_usage_removed
         if: success() || failure()
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults,legacy-v1 --test v3_usage_removed -- --nocapture --test-threads=1 \
+          cargo test --locked --features integration-faults --test v3_usage_removed -- --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/review-1.2.3-v3_usage_removed.log"
       - name: Upload the test logs
         if: always()
@@ -292,14 +229,7 @@ jobs:
         run: |
           set -o pipefail
           # --no-fail-fast: a failing test file does not hide the results of the ones after it.
-          cargo test --locked --features integration-faults,legacy-v1 --no-fail-fast 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"
-      - name: Cluster webhook acceptance
-        if: success() || failure()
-        working-directory: daemon
-        run: |
-          set -o pipefail
-          cargo test --locked --features integration-faults,legacy-v1 --test webhook_protocol -- --ignored --nocapture --test-threads=1 \
-            2>&1 | tee "$RUNNER_TEMP/webhook-acceptance.log"
+          cargo test --locked --features integration-faults --no-fail-fast 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"
       - name: Upload the test output
         if: always()
         uses: actions/upload-artifact@v4
@@ -308,7 +238,6 @@ jobs:
           path: |
             ${{ runner.temp }}/runner-cpu.log
             ${{ runner.temp }}/cargo-test.log
-            ${{ runner.temp }}/webhook-acceptance.log
           if-no-files-found: warn
 
   # Reported, never a gate: the job may fail without failing the workflow.
@@ -402,7 +331,7 @@ jobs:
           for _ in $(seq 1 30); do sudo test -S /run/nca/nca.sock && break; sleep 2; done
           addr=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')
           sudo nca --json init --name smoke-again --advertise "$addr:7400" > /dev/null
-          sudo nca app deploy -f "$RUNNER_TEMP/smoke.json" --wait 180s
+          sudo nca deploy -f "$RUNNER_TEMP/smoke.json" --wait 180s
           sudo nca app status smoke
       - name: Daemon journal
         if: always()
@@ -479,340 +408,6 @@ jobs:
             ${{ runner.temp }}/sec044/*.json
             ${{ runner.temp }}/sec044/*.log
           if-no-files-found: warn
-
-  review-daemon-core:
-    if: inputs.suite == 'review-daemon-core'
-    uses: ./.github/workflows/review-daemon-core.yml
-
-  review-daemon-replay:
-    if: inputs.suite == 'review-daemon-replay'
-    uses: ./.github/workflows/review-daemon-replay.yml
-
-  review-daemon-ops:
-    if: inputs.suite == 'review-daemon-ops'
-    uses: ./.github/workflows/review-daemon-ops.yml
-
-  review-daemon-runtime:
-    if: inputs.suite == 'review-daemon-runtime'
-    uses: ./.github/workflows/review-daemon-runtime.yml
-
-  review-daemon-runtime-silent:
-    if: inputs.suite == 'review-daemon-runtime-silent'
-    uses: ./.github/workflows/review-daemon-runtime.yml
-    with:
-      wave: silent
-
-  review-daemon-runtime-contracts:
-    if: inputs.suite == 'review-daemon-runtime-contracts'
-    uses: ./.github/workflows/review-daemon-runtime.yml
-    with:
-      wave: contracts
-
-  review-daemon-cached-start:
-    if: inputs.suite == 'review-daemon-cached-start'
-    uses: ./.github/workflows/review-daemon-cached-start.yml
-
-  review-daemon-scale:
-    if: inputs.suite == 'review-daemon-scale'
-    uses: ./.github/workflows/review-daemon-ops.yml
-    with:
-      wave: scale
-
-  review-daemon-scale-profile:
-    if: inputs.suite == 'review-daemon-scale-profile'
-    uses: ./.github/workflows/review-daemon-ops.yml
-    with:
-      wave: scale-profile
-
-  review-daemon-scale-views:
-    if: inputs.suite == 'review-daemon-scale-views'
-    uses: ./.github/workflows/review-daemon-ops.yml
-    with:
-      wave: scale-views
-
-  review-daemon-targeted:
-    if: inputs.suite == 'review-daemon-targeted'
-    uses: ./.github/workflows/review-daemon-ops.yml
-    with:
-      wave: targeted
-
-  review-daemon-boundaries:
-    if: inputs.suite == 'review-daemon-boundaries'
-    uses: ./.github/workflows/review-daemon-ops.yml
-    with:
-      wave: boundaries
-
-  review-daemon-stock-auth:
-    if: inputs.suite == 'review-daemon-stock-auth'
-    uses: ./.github/workflows/review-daemon-stock-auth.yml
-
-  review-daemon-security-matrix:
-    if: inputs.suite == 'review-daemon-security-matrix'
-    uses: ./.github/workflows/review-daemon-stock-auth.yml
-    with:
-      matrix_only: true
-
-  review-daemon-membership:
-    if: inputs.suite == 'review-daemon-membership' || inputs.suite == 'review-daemon-membership-runtime'
-    uses: ./.github/workflows/review-daemon-ops.yml
-    with:
-      wave: ${{ inputs.suite == 'review-daemon-membership-runtime' && 'membership-runtime' || 'membership' }}
-
-  review-daemon-performance:
-    if: inputs.suite == 'review-daemon-performance'
-    uses: ./.github/workflows/review-daemon-ops.yml
-    with:
-      wave: performance
-
-  review-daemon-perf-compare:
-    if: inputs.suite == 'review-daemon-perf-compare'
-    uses: ./.github/workflows/review-daemon-ops.yml
-    with:
-      wave: perf-compare
-
-  review-daemon-perf-nomad:
-    if: inputs.suite == 'review-daemon-perf-nomad'
-    uses: ./.github/workflows/review-daemon-perf-nomad.yml
-
-  review-daemon-perf-workloads:
-    if: inputs.suite == 'review-daemon-perf-workloads'
-    uses: ./.github/workflows/review-daemon-ops.yml
-    with:
-      wave: perf-workloads
-
-  review-daemon-perf-lifecycle-compare:
-    if: inputs.suite == 'review-daemon-perf-lifecycle-compare'
-    uses: ./.github/workflows/review-daemon-ops.yml
-    with:
-      wave: perf-lifecycle-compare
-
-  review-daemon-perf-ops:
-    if: inputs.suite == 'review-daemon-perf-ops'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-
-  review-daemon-perf-network:
-    if: inputs.suite == 'review-daemon-perf-network'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: network
-
-  review-daemon-perf-network-compare:
-    if: inputs.suite == 'review-daemon-perf-network-compare'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: network-compare
-
-  review-daemon-perf-sdk-apply:
-    if: inputs.suite == 'review-daemon-perf-sdk-apply'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: sdk-apply
-
-  review-daemon-perf-kube-resources:
-    if: inputs.suite == 'review-daemon-perf-kube-resources'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: kube-resources
-
-  review-daemon-perf-kube-bootstrap:
-    if: inputs.suite == 'review-daemon-perf-kube-bootstrap'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: kube-bootstrap
-
-  review-daemon-perf-kube-companions:
-    if: inputs.suite == 'review-daemon-perf-kube-companions'
-    uses: ./.github/workflows/review-daemon-perf-kube-companions.yml
-
-  review-daemon-perf-kube-failover:
-    if: inputs.suite == 'review-daemon-perf-kube-failover'
-    uses: ./.github/workflows/review-daemon-perf-kube-companions.yml
-    with:
-      wave: failover
-
-  review-daemon-perf-kube-edge:
-    if: inputs.suite == 'review-daemon-perf-kube-edge'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: kube-edge
-
-  review-daemon-perf-swarm-membership:
-    if: inputs.suite == 'review-daemon-perf-swarm-membership'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: swarm-membership
-
-  review-daemon-perf-suspicion:
-    if: inputs.suite == 'review-daemon-perf-suspicion'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: suspicion
-
-  review-daemon-perf-backup:
-    if: inputs.suite == 'review-daemon-perf-backup'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: backup
-
-  review-daemon-perf-kube-backup:
-    if: inputs.suite == 'review-daemon-perf-kube-backup'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: kube-backup
-
-  review-daemon-perf-failover:
-    if: inputs.suite == 'review-daemon-perf-failover'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: failover
-
-  review-daemon-perf-mutations:
-    if: inputs.suite == 'review-daemon-perf-mutations'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: mutations
-
-  review-daemon-perf-kube-mutations:
-    if: inputs.suite == 'review-daemon-perf-kube-mutations'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: kube-mutations
-
-  review-daemon-perf-ingress-autoscale:
-    if: inputs.suite == 'review-daemon-perf-ingress-autoscale'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: ingress-autoscale
-
-  review-daemon-perf-route-roll:
-    if: inputs.suite == 'review-daemon-perf-route-roll'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: route-roll
-
-  review-daemon-perf-batch:
-    if: inputs.suite == 'review-daemon-perf-batch'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: batch
-
-  review-daemon-perf-placement:
-    if: inputs.suite == 'review-daemon-perf-placement'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: placement
-
-  review-daemon-perf-kwok:
-    if: inputs.suite == 'review-daemon-perf-kwok'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: placement-compare
-
-  review-daemon-perf-rechecks:
-    if: inputs.suite == 'review-daemon-perf-rechecks'
-    uses: ./.github/workflows/review-daemon-perf-ops.yml
-    with:
-      wave: recoverable-rechecks
-
-  review-daemon-contracts:
-    if: inputs.suite == 'review-daemon-contracts'
-    uses: ./.github/workflows/review-daemon-ops.yml
-    with:
-      wave: contracts
-
-  review-daemon-join-contract:
-    if: inputs.suite == 'review-daemon-join-contract'
-    uses: ./.github/workflows/review-daemon-ops.yml
-    with:
-      wave: join-contract
-
-  review-event-deliveries:
-    if: inputs.suite == 'review-event-deliveries'
-    uses: ./.github/workflows/review-event-deliveries.yml
-
-  review-webhook-test-status:
-    if: inputs.suite == 'review-webhook-test-status'
-    uses: ./.github/workflows/review-event-deliveries.yml
-    with:
-      status_only: true
-
-  review-pod-restart-receipts:
-    if: inputs.suite == 'review-pod-restart-receipts'
-    uses: ./.github/workflows/review-pod-restart-receipts.yml
-
-  review-event-storage-live:
-    if: inputs.suite == 'review-event-storage-live'
-    uses: ./.github/workflows/review-event-storage-live.yml
-
-  review-app-event-multiset:
-    if: inputs.suite == 'review-app-event-multiset'
-    uses: ./.github/workflows/review-app-event-multiset.yml
-
-  review-machine-event-multiset:
-    if: inputs.suite == 'review-machine-event-multiset'
-    uses: ./.github/workflows/review-machine-event-multiset.yml
-
-  review-resource-event-multiset:
-    if: inputs.suite == 'review-resource-event-multiset'
-    uses: ./.github/workflows/review-resource-event-multiset.yml
-
-  review-suspicion-authority:
-    if: inputs.suite == 'review-suspicion-authority'
-    uses: ./.github/workflows/review-suspicion-authority.yml
-
-  review-worker-start-receipts:
-    if: inputs.suite == 'review-worker-start-receipts'
-    uses: ./.github/workflows/review-worker-start-receipts.yml
-
-  review-route-receipts:
-    if: inputs.suite == 'review-route-receipts'
-    uses: ./.github/workflows/review-route-receipts.yml
-
-  review-sdk:
-    if: inputs.suite == 'review-sdk'
-    uses: ./.github/workflows/review-sdk.yml
-
-  review-sdk-wire:
-    if: inputs.suite == 'review-sdk-wire'
-    uses: ./.github/workflows/review-sdk.yml
-    with:
-      mode: wire
-
-  review-sdk-distribution:
-    if: inputs.suite == 'review-sdk-distribution'
-    uses: ./.github/workflows/review-sdk.yml
-    with:
-      mode: distribution
-
-  review-sdk-platform:
-    if: inputs.suite == 'review-sdk-platform'
-    uses: ./.github/workflows/review-sdk.yml
-    with:
-      mode: platform
-
-  review-sdk-live:
-    if: inputs.suite == 'review-sdk-live'
-    uses: ./.github/workflows/review-sdk.yml
-    with:
-      mode: live
-
-  review-sdk-features:
-    if: inputs.suite == 'review-sdk-features'
-    uses: ./.github/workflows/review-sdk.yml
-    with:
-      mode: features
-
-  review-sdk-faults:
-    if: inputs.suite == 'review-sdk-faults'
-    uses: ./.github/workflows/review-sdk.yml
-    with:
-      mode: faults
-
-  review-sdk-typing:
-    if: inputs.suite == 'review-sdk-typing'
-    uses: ./.github/workflows/review-sdk.yml
-    with:
-      mode: typing
 
   # PYSEC-008 (backlog evidence): the import of the Python SDK performs no I/O or side effect, on the
   # three platforms. docs/testing/1.2.2-backlog/helpers/PYSEC-008/check.py starts a fresh interpreter

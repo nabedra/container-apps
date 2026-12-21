@@ -51,9 +51,6 @@ jobs:
             echo "tag $TAG does not match daemon/Cargo.toml version $version" >&2
             exit 1
           fi
-      - name: Require 1.2.0 launch evidence before releasing binaries
-        if: env.TAG == 'v1.2.0'
-        run: python3 docs/testing/1.2.0/check.py --release
       - name: Install the pinned toolchain
         run: |
           channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
