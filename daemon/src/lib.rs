@@ -579,6 +579,8 @@ pub struct NodeCluster {
     pub view: machine::view::ViewCache,
     pub(crate) signer: Arc<auth::signed::Signer>,
     pub(crate) authorization_issuer: Arc<machine::authorization::Issuer>,
+    /// `nca machine leave` of this machine, one at a time (`api::v2::local::leave`).
+    pub(crate) leave: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl NodeCluster {
@@ -864,6 +866,7 @@ impl Node {
             view: view.clone(),
             signer,
             authorization_issuer: Arc::new(Default::default()),
+            leave: Default::default(),
         };
 
         // Network: the bridge for this machine's block, then DNS on its gateway. A machine
