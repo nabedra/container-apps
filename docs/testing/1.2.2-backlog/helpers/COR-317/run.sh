@@ -16,7 +16,7 @@ if [ "${NCA_FULL:-0}" = 1 ]; then N=20; else N=${C317_N:-2}; fi
     uptime
     echo "N $N label ${C317_LABEL:-product} kernel $(uname -r) cpus $(nproc) mem_mib $(awk '/^MemTotal/ {print int($2 / 1024)}' /proc/meminfo)"
     echo "docker $(docker version --format '{{.Server.Version}}') python $(python3 --version 2>&1)"
-    echo "binary sha256 $(sha256sum "$(cat "$HOME/nca123/rel/CURRENT")" | cut -c1-64) $(cat "$HOME/nca123/rel/CURRENT" | sed 's#.*/##')"
+    echo "binary sha256 (the copy the machines run) $(cut -c1-64 "$HOME/nca123/live-$LIVE_PREFIX/candidate.sha256")"
     echo "commit $(git -C "$HERE" rev-parse HEAD 2>/dev/null)"
 } >"$OUT/uptime.txt" 2>&1
 if docker exec "$LIVE_PREFIX-m1" sh -c 'journalctl -u nca --no-pager 2>/dev/null | grep -q "wg could not configure the local WireGuard identity"'; then
