@@ -14,7 +14,7 @@ pub async fn resolve(r: Req) -> ApiResult {
     let pin = Pinner::new(&r)?.pin(&image, "image", None).await?;
     http::ok(&wire::ImageResolved {
         image: pin.reference,
-        architectures: pin.platforms,
+        architectures: pin.platforms.unwrap_or_default(),
     })
 }
 
