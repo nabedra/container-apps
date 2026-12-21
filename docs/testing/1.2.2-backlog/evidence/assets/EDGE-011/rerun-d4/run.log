@@ -1,0 +1,19 @@
+START {"at": "19:45:24", "control": false, "load1": "30.28"}
+CHECK {"detail": "ClusterStatus(id='92d1d7a1-ac68-4597-8ac4-1bbec8f79816', name='nca-bl-edge011', revision=0, leader_id='0000000000000001', voter_ids=['0000000000000001', '0000000000000002', '0000000000000004'], quorum_available=True, machine_count=4, app_count=0, pod_count=0)", "id": "E1", "name": "3 voters (['0000000000000001', '0000000000000002', '0000000000000004']), quorum, leader m1", "ok": true}
+CHECK {"detail": "{'app': 'e011app-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi', 'job': 'e011job-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi', 'webhook': 'e011hook-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefgh', 'volume': 'e011vol-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi', 'secret': 'e011sec-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi', 'secret-ref': 'e011sec-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi', 'connects-to': 'e011app-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi'}", "id": "E2", "name": "the six 63-character names are 63 characters and match the alphabet", "ok": true}
+CHECK {"detail": "", "id": "E2", "name": "the 64-character forms are 64 characters", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "the first dump of the series is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D4", "load1": "29.06", "title": "two volumes of one app with one name"}
+CHECK {"detail": "status=400", "id": "D4", "name": "two volumes of one app with one name@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].volumes[\"/b\"].name: volume name \"e011same\" is already used by volumes[\"/a\"]", "id": "D4", "name": "two volumes of one app with one name@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "D4", "name": "two volumes of one app with one name@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D4", "name": "two volumes of one app with one name@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D4", "name": "two volumes of one app with one name@m1: none of ['e011d4'] exists afterwards", "ok": true}
+CHECK {"detail": "path=resources[0].volumes[\"/b\"].name msg=resources[0].volumes[\"/b\"].name: volume name \"e011same\" is already used by volumes[\"/a\"]", "id": "D4", "name": "the refusal is for the repeated name ('already used by' in the message or the path)", "ok": true}
+CHECK {"detail": "[]", "id": "D4", "name": "the id e011d4 exists in no collection afterwards", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D4 before its twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D4", "name": "twin (one copy)@m2: accepted", "ok": true}
+CHECK {"detail": "0 1", "id": "D4", "name": "twin: the cluster revision rose by exactly 1 (0 to 1)", "ok": true}
+CHECK {"detail": "", "id": "D4", "name": "twin: e011d4 exists", "ok": true}
+DONE {"checks": 15, "failures": 0, "load1": "30.30"}
+secret-value scan of the output files: none found
