@@ -1,0 +1,13 @@
+diff --git a/daemon/src/state/quota.rs b/daemon/src/state/quota.rs
+index 83577f1f..693c3260 100644
+--- a/daemon/src/state/quota.rs
++++ b/daemon/src/state/quota.rs
+@@ -103,7 +103,7 @@ pub(crate) fn over_reason(
+     need: &Held,
+ ) -> Option<String> {
+     if let Some(l) = limits.cpu_milli
+-        && held.max_cpu_milli.saturating_add(need.max_cpu_milli) > l
++        && held.reserved_cpu_milli.saturating_add(need.reserved_cpu_milli) > l
+     {
+         return Some(format!(
+             "{key}={value} holds {} of its quota of {} cores and this pod needs {}",

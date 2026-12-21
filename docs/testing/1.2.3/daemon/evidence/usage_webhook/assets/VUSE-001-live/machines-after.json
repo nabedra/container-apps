@@ -1,0 +1,155 @@
+{
+ "0000000000000001": {
+  "id": "0000000000000001",
+  "address": "172.31.240.11:7400",
+  "role": "controller",
+  "raft_role": "leader",
+  "ingress": true,
+  "zone": null,
+  "cloud": null,
+  "instance_id": null,
+  "instance_type": null,
+  "labels": {
+   "ingress": "true"
+  },
+  "architecture": "amd64",
+  "daemon_version": "1.2.3",
+  "state": "active",
+  "idle_since": null,
+  "last_seen": 1797804005918,
+  "resources": {
+   "capacity": {
+    "cpu": 2.0,
+    "memory": 3221225472,
+    "disk": 1081101176832
+   },
+   "allocatable": {
+    "cpu": 1.75,
+    "memory": 2523293287,
+    "disk": 972991059148
+   },
+   "allocated": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   },
+   "available": {
+    "cpu": 1.75,
+    "memory": 2523293287,
+    "disk": 972991059148
+   },
+   "responder_reserved": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   },
+   "responder_allocated": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   }
+  }
+ },
+ "0000000000000002": {
+  "id": "0000000000000002",
+  "address": "172.31.240.12:7400",
+  "role": "worker",
+  "raft_role": null,
+  "ingress": false,
+  "zone": null,
+  "cloud": null,
+  "instance_id": null,
+  "instance_type": null,
+  "labels": {
+   "live": "a"
+  },
+  "architecture": "amd64",
+  "daemon_version": "1.2.3",
+  "state": "active",
+  "idle_since": 1797803885476,
+  "last_seen": 1797804005918,
+  "resources": {
+   "capacity": {
+    "cpu": 2.0,
+    "memory": 3221225472,
+    "disk": 1081101176832
+   },
+   "allocatable": {
+    "cpu": 1.75,
+    "memory": 2523293287,
+    "disk": 972991059148
+   },
+   "allocated": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   },
+   "available": {
+    "cpu": 1.75,
+    "memory": 2523293287,
+    "disk": 972991059148
+   },
+   "responder_reserved": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   },
+   "responder_allocated": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   }
+  }
+ },
+ "0000000000000003": {
+  "id": "0000000000000003",
+  "address": "172.31.240.13:7400",
+  "role": "worker",
+  "raft_role": null,
+  "ingress": false,
+  "zone": null,
+  "cloud": null,
+  "instance_id": null,
+  "instance_type": null,
+  "labels": {
+   "live": "b"
+  },
+  "architecture": "amd64",
+  "daemon_version": "1.2.3",
+  "state": "active",
+  "idle_since": 1797803960162,
+  "last_seen": 1797804005918,
+  "resources": {
+   "capacity": {
+    "cpu": 2.0,
+    "memory": 3221225472,
+    "disk": 1081101176832
+   },
+   "allocatable": {
+    "cpu": 1.75,
+    "memory": 2523293287,
+    "disk": 972991059148
+   },
+   "allocated": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   },
+   "available": {
+    "cpu": 1.75,
+    "memory": 2523293287,
+    "disk": 972991059148
+   },
+   "responder_reserved": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   },
+   "responder_allocated": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   }
+  }
+ }
+}

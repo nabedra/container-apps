@@ -1,0 +1,12 @@
+{
+ "every": 10000,
+ "last_error": null,
+ "oldest_undelivered": null,
+ "secret": {
+  "secret": "usage-signing-key"
+ },
+ "split_by": "account",
+ "undelivered": 0,
+ "url": "https://172.31.240.30:8443/",
+ "version": 1
+}

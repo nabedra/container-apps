@@ -1,6 +1,6 @@
 //! Owner: P10 (usage). Usage metering shared by the worker side (`machine/usage.rs`), apply
-//! (`state/usage.rs`) and the API (`api/v2/usage.rs`): UTC day arithmetic, the query and
-//! price types, the leader's report inbox and the leader's [`UsageTask`] (plan
+//! (`state/usage.rs`): UTC day arithmetic, the leader's report inbox and the leader's
+//! [`UsageTask`] (plan
 //! `cluster/usage.md`, change-map 2.7).
 //!
 //! Report protocol as built:
@@ -20,6 +20,18 @@
 //! 4. The same entry meters volumes (from the replicated volume rows) and fills the reserved
 //!    usage of machines that were removed for good, from their last committed meters up to the
 //!    release of each allocation, then fences the machine's reports.
+//!
+//! (1.2.3) While a `UsageWebhook` is deployed, machines settle at every whole multiple of
+//! `every` on their usage clock (the view's usage section carries it and `since`, where
+//! metering for delivery starts), report through when they settled (`UsageReport::settled_ms`)
+//! and keep day rows only for time from `since`; without one they settle every `usage_settle`
+//! and keep no rows (the meters and the run totals of `CronRun.usage` still work). The leader
+//! proposes `RecordUsage` then `SealUsage` just after each multiple of `every`
+//! ([`UsageTask`]; [`seal`]: records and batches into the outbox) and delivers the outbox
+//! ([`deliver`]).
+
+pub mod deliver;
+pub mod seal;
 
 use crate::Result;
 use crate::leader::{LeaderContext, LeaderTask};
@@ -74,186 +86,6 @@ pub fn split_days(from: Millis, to: Millis) -> Vec<(String, u64)> {
     out
 }
 
-// ───────────────────────────── queries ─────────────────────────────
-
-/// One `group_by` key (v2.md §11.12).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum GroupKey {
-    Kind,
-    AppId,
-    Cron,
-    Volume,
-    MachineId,
-    InstanceType,
-    Label(String),
-    MachineLabel(String),
-}
-
-impl GroupKey {
-    pub fn parse(s: &str) -> Option<GroupKey> {
-        let label_key = |k: &str| {
-            let ok = !k.is_empty()
-                && k.len() <= 63
-                && k.bytes().all(|b| {
-                    b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')
-                })
-                && k.as_bytes()[0].is_ascii_alphanumeric()
-                && k.as_bytes()[k.len() - 1].is_ascii_alphanumeric();
-            ok.then(|| k.to_string())
-        };
-        Some(match s {
-            "kind" => GroupKey::Kind,
-            "app_id" => GroupKey::AppId,
-            "job_id" => GroupKey::Cron,
-            "volume" => GroupKey::Volume,
-            "machine_id" => GroupKey::MachineId,
-            "instance_type" => GroupKey::InstanceType,
-            _ => {
-                if let Some(k) = s.strip_prefix("label:") {
-                    GroupKey::Label(label_key(k)?)
-                } else if let Some(k) = s.strip_prefix("machine_label:") {
-                    GroupKey::MachineLabel(label_key(k)?)
-                } else {
-                    return None;
-                }
-            }
-        })
-    }
-
-    /// The name in a result's `group`.
-    pub fn name(&self) -> String {
-        match self {
-            GroupKey::Kind => "kind".into(),
-            GroupKey::AppId => "app_id".into(),
-            GroupKey::Cron => "job_id".into(),
-            GroupKey::Volume => "volume".into(),
-            GroupKey::MachineId => "machine_id".into(),
-            GroupKey::InstanceType => "instance_type".into(),
-            GroupKey::Label(k) => format!("label:{k}"),
-            GroupKey::MachineLabel(k) => format!("machine_label:{k}"),
-        }
-    }
-}
-
-/// A validated `usage.query` / `usage.costs` request.
-#[derive(Clone, Debug)]
-pub struct UsageQuery {
-    pub start: String,
-    pub end: String,
-    pub group_by: Vec<GroupKey>,
-    /// Workload label filter: every pair must match.
-    pub labels: Vec<(String, String)>,
-    pub daily: bool,
-    /// Today (UTC): a range or day that includes it is not `complete`.
-    pub today: String,
-}
-
-/// Summed quantities of one result row.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Quantities {
-    pub pod_ms: u128,
-    pub cpu_reserved_core_ms: u128,
-    pub cpu_used_core_ms: u128,
-    pub cpu_burst_core_ms: u128,
-    pub memory_reserved_mib_ms: u128,
-    pub memory_used_mib_ms: u128,
-    pub memory_burst_mib_ms: u128,
-    pub disk_mib_ms: u128,
-}
-
-impl Quantities {
-    pub fn add(&mut self, o: &Quantities) {
-        self.pod_ms += o.pod_ms;
-        self.cpu_reserved_core_ms += o.cpu_reserved_core_ms;
-        self.cpu_used_core_ms += o.cpu_used_core_ms;
-        self.cpu_burst_core_ms += o.cpu_burst_core_ms;
-        self.memory_reserved_mib_ms += o.memory_reserved_mib_ms;
-        self.memory_used_mib_ms += o.memory_used_mib_ms;
-        self.memory_burst_mib_ms += o.memory_burst_mib_ms;
-        self.disk_mib_ms += o.disk_mib_ms;
-    }
-
-    pub fn wire(
-        &self,
-        day: Option<String>,
-        group: BTreeMap<String, Option<String>>,
-        complete: bool,
-    ) -> crate::v2::wire::UsageRow {
-        let c = |v: u128| u64::try_from(v).unwrap_or(u64::MAX);
-        crate::v2::wire::UsageRow {
-            day,
-            group,
-            pod_ms: c(self.pod_ms),
-            cpu_reserved_core_ms: c(self.cpu_reserved_core_ms),
-            cpu_used_core_ms: c(self.cpu_used_core_ms),
-            cpu_burst_core_ms: c(self.cpu_burst_core_ms),
-            memory_reserved_mib_ms: c(self.memory_reserved_mib_ms),
-            memory_used_mib_ms: c(self.memory_used_mib_ms),
-            memory_burst_mib_ms: c(self.memory_burst_mib_ms),
-            disk_mib_ms: c(self.disk_mib_ms),
-            complete,
-        }
-    }
-}
-
-/// One rule of a parsed price sheet.
-#[derive(Clone, Debug)]
-pub struct PriceRule {
-    pub match_labels: Labels,
-    pub cpu_core_hour: crate::v2::decimal::Price,
-    pub memory_gib_hour: crate::v2::decimal::Price,
-    pub disk_gib_month: crate::v2::decimal::Price,
-}
-
-/// A price sheet ready for pricing (from its normalized declaration).
-#[derive(Clone, Debug)]
-pub struct Prices {
-    pub currency: String,
-    pub basis: crate::v2::wire::PriceBasis,
-    pub rules: Vec<PriceRule>,
-}
-
-impl Prices {
-    /// From a normalized `PriceSheet` declaration (`normalize::prices`).
-    pub fn from_declared(v: &serde_json::Value) -> Result<Prices> {
-        let sheet: crate::v2::wire::PriceSheet = crate::v2::wire::from_value(v)?;
-        let mut rules = Vec::with_capacity(sheet.rules.len());
-        for r in &sheet.rules {
-            rules.push(PriceRule {
-                match_labels: r.match_labels.clone().unwrap_or_default(),
-                cpu_core_hour: crate::v2::decimal::Price::parse(&r.cpu_core_hour)?,
-                memory_gib_hour: crate::v2::decimal::Price::parse(&r.memory_gib_hour)?,
-                disk_gib_month: crate::v2::decimal::Price::parse(&r.disk_gib_month)?,
-            });
-        }
-        Ok(Prices {
-            currency: sheet.currency,
-            basis: sheet.basis,
-            rules,
-        })
-    }
-
-    /// The first rule whose `match` labels are all present on the machine; the last rule is
-    /// the default, so every row has one.
-    pub fn rule_for(&self, machine_labels: &Labels) -> Option<&PriceRule> {
-        self.rules.iter().find(|r| {
-            r.match_labels
-                .iter()
-                .all(|(k, v)| machine_labels.get(k) == Some(v))
-        })
-    }
-}
-
-/// One result row of a query, with its exact cost when priced.
-#[derive(Clone, Debug)]
-pub struct Grouped {
-    pub day: Option<String>,
-    pub group: BTreeMap<String, Option<String>>,
-    pub sums: Quantities,
-    pub cost: [crate::v2::decimal::Money; 3],
-    pub complete: bool,
-}
-
 // ───────────────────────────── the leader's inbox ─────────────────────────────
 
 /// The newest report per machine one node took while it led.
@@ -288,8 +120,7 @@ fn with_inbox<R>(state: &crate::state::StateReader, f: impl FnOnce(&mut Inbox) -
 }
 
 /// The answer to a usage report: the sequence the cluster has committed for the machine, and
-/// the committed stops of its allocations the cluster released without the machine
-/// confirming it.
+/// the committed stops of its released allocations the machine has not reconciled yet.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ReportAck {
     pub committed_seq: u64,
@@ -297,12 +128,13 @@ pub struct ReportAck {
     pub stops: Vec<UsageStop>,
 }
 
-/// An allocation of the reporting machine that the cluster released while the machine was
-/// unreachable (or before it acknowledged the placement): its reserved time ends at `stop_ms`
-/// (leader wall clock). The cluster takes no report of the machine until the report carries
-/// that meter closed with `UsageMeter::stop == Some(stop_ms)`, so time the machine metered
-/// after the committed stop (it was cut off, or restarted and settled across its outage) is
-/// never committed. Used usage stays what the machine measured.
+/// An allocation of the reporting machine that the cluster released: its reserved time ends at
+/// `stop_ms` (leader wall clock), the commit that marked it stopped, whether or not the machine
+/// confirmed it. The cluster takes no report of the machine until the report carries that
+/// meter closed with `UsageMeter::stop == Some(stop_ms)`, so time the machine metered after
+/// the committed stop (it saw the release late, was cut off, or restarted and settled across
+/// its outage) is never committed, and time up to it is. Used usage stays what the machine
+/// measured.
 ///
 /// A machine that has no such meter (it never saw the placement, died before it opened or
 /// persisted the meter, or lost its `usage.db`) charges the reserved time from `from_ms` (where
@@ -399,11 +231,32 @@ fn put_back(state: &crate::state::StateReader, reports: Vec<UsageReport>) {
 
 // ───────────────────────────── the leader's task ─────────────────────────────
 
-/// Each `usage_settle`: one `RecordUsage` with every report taken since the last tick (it
-/// also meters volumes and fills removed machines), and `TrimUsage` once rows are older than
-/// the retention (`usage_retention_days`, cluster setting over node configuration).
+/// One `RecordUsage` with every report taken since the last pass (it also meters volumes and
+/// fills removed machines) every `usage_settle`, or (1.2.3) while a `UsageWebhook` is
+/// deployed, at every whole multiple of its `every` on the leader's clock plus
+/// [`seal_grace_ms`], followed then by one `SealUsage` (`state::usage::seal`). The machines
+/// settle at those multiples (`machine::usage`), so the seal finds the reports of that instant
+/// in. A seal at another time (the first of a term, a late tick) distorts no window: an app's
+/// or job's record ends where its machines' reports were settled, not at the seal.
 #[derive(Default)]
-pub struct UsageTask;
+pub struct UsageTask {
+    next: Option<std::time::Instant>,
+    /// (1.2.3) With a `UsageWebhook`: the leader wall-clock time of the next seal.
+    next_seal: Option<Millis>,
+}
+
+/// (1.2.3) How long after a boundary of `every` the leader seals: the smaller of 2 s and a fifth
+/// of `every`.
+pub fn seal_grace_ms(every_ms: i64) -> i64 {
+    (every_ms / 5).clamp(0, 2_000)
+}
+
+/// (1.2.3) The first seal time after `now`: a whole multiple of `every_ms` plus its grace.
+fn next_seal_after(now: Millis, every_ms: i64) -> Millis {
+    let every = every_ms.max(1);
+    let grace = seal_grace_ms(every);
+    ((now - grace).div_euclid(every) + 1) * every + grace
+}
 
 #[async_trait::async_trait]
 impl LeaderTask for UsageTask {
@@ -411,58 +264,87 @@ impl LeaderTask for UsageTask {
         "usage"
     }
     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
+        // The period follows the deployed `UsageWebhook`: tick often and keep the deadline here.
         cfg.usage_settle
+            .min(Duration::from_millis(500))
+            .max(Duration::from_millis(10))
     }
     async fn start_term(&mut self, ctx: &LeaderContext) -> Result<()> {
         // Reports taken in an earlier term of this node are stale: every machine resends
         // whatever has not been committed.
         take_inbox(&ctx.state);
+        self.next = None;
+        self.next_seal = None;
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
-        let mut reports = take_inbox(&ctx.state);
-        let state = ctx.state.clone();
-        let cfg = ctx.cfg.clone();
-        let now = now_ms();
-        let (committed, pending, oldest, retention) = tokio::task::spawn_blocking(move || {
-            let mut committed = BTreeMap::new();
-            for m in state.usage_report_seqs()? {
-                committed.insert(m.0, m.1);
+        let webhook = ctx.state.usage_webhook()?;
+        let Some(w) = webhook else {
+            self.next_seal = None;
+            let period = ctx.cfg.usage_settle;
+            let now = std::time::Instant::now();
+            match self.next {
+                Some(at) if at > now && at <= now + period => return Ok(()),
+                _ => {}
             }
-            let pending = state.usage_leader_work()?;
-            let oldest = state.usage_oldest_day()?;
-            let retention = state.usage_retention_days(cfg.usage_retention_days)?;
-            Ok::<_, crate::Error>((committed, pending, oldest, retention))
-        })
-        .await
-        .map_err(crate::Error::internal)??;
-        reports.retain(|r| committed.get(&r.machine).is_none_or(|c| r.seq > *c));
-        reports.sort_by_key(|r| r.machine);
-        if !reports.is_empty() || pending {
-            for chunk in chunks(reports) {
-                let held = chunk.clone();
-                match ctx.propose(Command::RecordUsage { reports: chunk }).await {
-                    Ok(Ok(_)) => {}
-                    Ok(Err(e)) => tracing::warn!(error = %e, "usage reports rejected"),
-                    Err(e) => {
-                        put_back(&ctx.state, held);
-                        return Err(e);
-                    }
+            self.next = Some(now + period);
+            return record(ctx).await;
+        };
+        // (1.2.3) At the boundaries of `every`, plus the grace; the first tick of a term (or of
+        // a deploy) seals at once, and a new, shorter `every` takes effect at once. A wall clock
+        // that stands still or steps back delays a seal by at most one period of the
+        // monotonic clock (`next`, the time of the last seal plus `every` and the grace).
+        let every = w.every_ms.max(1);
+        let span = Duration::from_millis(u64::try_from(every + seal_grace_ms(every)).unwrap_or(0));
+        let now = now_ms();
+        let mono = std::time::Instant::now();
+        match (self.next_seal, self.next) {
+            (Some(at), Some(by))
+                if at > now && at <= now + every + seal_grace_ms(every) && by > mono =>
+            {
+                return Ok(());
+            }
+            _ => {}
+        }
+        self.next_seal = Some(next_seal_after(now, every));
+        self.next = Some(mono + span);
+        record(ctx).await?;
+        let batch_records = ctx.cfg.usage_batch_records.max(1);
+        ctx.propose(Command::SealUsage { batch_records }).await??;
+        Ok(())
+    }
+}
+
+/// One `RecordUsage` with every report taken since the last pass, when there is anything.
+async fn record(ctx: &LeaderContext) -> Result<()> {
+    let mut reports = take_inbox(&ctx.state);
+    let state = ctx.state.clone();
+    let (committed, pending) = tokio::task::spawn_blocking(move || {
+        let mut committed = BTreeMap::new();
+        for m in state.usage_report_seqs()? {
+            committed.insert(m.0, m.1);
+        }
+        let pending = state.usage_leader_work()?;
+        Ok::<_, crate::Error>((committed, pending))
+    })
+    .await
+    .map_err(crate::Error::internal)??;
+    reports.retain(|r| committed.get(&r.machine).is_none_or(|c| r.seq > *c));
+    reports.sort_by_key(|r| r.machine);
+    if !reports.is_empty() || pending {
+        for chunk in chunks(reports) {
+            let held = chunk.clone();
+            match ctx.propose(Command::RecordUsage { reports: chunk }).await {
+                Ok(Ok(_)) => {}
+                Ok(Err(e)) => tracing::warn!(error = %e, "usage reports rejected"),
+                Err(e) => {
+                    put_back(&ctx.state, held);
+                    return Err(e);
                 }
             }
         }
-        let cutoff = day_of(now - i64::from(retention) * DAY_MS);
-        if oldest.is_some_and(|d| d < cutoff) {
-            match ctx
-                .propose(Command::TrimUsage { before_day: cutoff })
-                .await?
-            {
-                Ok(_) => {}
-                Err(e) => tracing::warn!(error = %e, "usage trim rejected"),
-            }
-        }
-        Ok(())
     }
+    Ok(())
 }
 
 /// Reports in entries of at most [`ROWS_PER_ENTRY`] rows (a report is never split).

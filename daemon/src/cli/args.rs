@@ -101,6 +101,12 @@ pub enum Command {
     Apps(LabelArgs),
     #[command(subcommand)]
     App(AppCmd),
+    // ── Quotas ──
+    /// The label quota of one label pair: what its apps and jobs may hold.
+    #[command(subcommand)]
+    Quota(QuotaCmd),
+    /// List label quotas.
+    Quotas,
     /// Apply a v3 JSON batch with a resources array.
     Deploy(DeployArgs),
     /// List jobs.
@@ -120,16 +126,12 @@ pub enum Command {
     Volumes(VolumesArgs),
     #[command(subcommand)]
     Volume(VolumeCmd),
-    // ── Usage and costs ──
-    /// Measured usage rows.
-    Usage(UsageArgs),
-    /// Costs of the usage under the deployed (or a given) price sheet.
-    Costs(CostsArgs),
-    #[command(subcommand)]
-    Prices(PricesCmd),
     /// The cluster's bounds on its workers (declared with `nca deploy`, kind machine_scale).
     #[command(subcommand)]
     MachineScale(MachineScaleCmd),
+    /// The cluster's usage webhook (declared with `nca deploy`, kind usage_webhook).
+    #[command(subcommand)]
+    Usage(UsageCmd),
 }
 
 /// `--reserve-*`: resources kept for the system on this machine (both init and join).
@@ -308,6 +310,36 @@ pub struct LabelArgs {
     /// k=v (repeatable; all must match).
     #[arg(long = "label", value_name = "K=V")]
     pub labels: Vec<String>,
+}
+
+/// `nca quota`: one label pair `KEY=VALUE`; the value `*` is every value of the key without a
+/// quota of its own.
+#[derive(Subcommand, Debug)]
+pub enum QuotaCmd {
+    /// Replace the quota of a label pair; a limit left out is unlimited.
+    Set {
+        #[arg(value_name = "KEY=VALUE")]
+        selector: String,
+        /// CPU cores, counted at each pod's max_cpu, e.g. 8 or 0.5.
+        #[arg(long)]
+        cpu: Option<f64>,
+        /// Memory, counted at each pod's max_memory, e.g. 32Gi.
+        #[arg(long)]
+        memory: Option<String>,
+        /// Number of pods.
+        #[arg(long)]
+        pods: Option<u64>,
+    },
+    /// The limits in force for a label pair and what its apps and jobs hold now.
+    Get {
+        #[arg(value_name = "KEY=VALUE")]
+        selector: String,
+    },
+    /// Remove the quota of a label pair.
+    Remove {
+        #[arg(value_name = "KEY=VALUE")]
+        selector: String,
+    },
 }
 
 #[derive(Args, Debug)]
@@ -499,6 +531,8 @@ pub enum TokenScope {
     Read,
     Infrastructure,
     Deploy,
+    /// Quotas, usage webhook status, app list, stop and start: for a billing receiver.
+    Billing,
 }
 
 impl TokenScope {
@@ -508,6 +542,7 @@ impl TokenScope {
             TokenScope::Read => "read",
             TokenScope::Infrastructure => "infrastructure",
             TokenScope::Deploy => "deploy",
+            TokenScope::Billing => "billing",
         }
     }
 }
@@ -603,42 +638,12 @@ pub enum VolumeCmd {
     },
 }
 
-#[derive(Args, Debug)]
-pub struct UsageArgs {
-    /// First day, YYYY-MM-DD (inclusive).
-    #[arg(long)]
-    pub start: String,
-    /// Last day, YYYY-MM-DD (inclusive).
-    #[arg(long)]
-    pub end: String,
-    /// kind, app_id, job_id, volume, machine_id, instance_type, label:<key>,
-    /// machine_label:<key> (repeatable or comma-separated; default app_id).
-    #[arg(long, value_delimiter = ',')]
-    pub group_by: Vec<String>,
-    #[command(flatten)]
-    pub labels: LabelArgs,
-    /// One row per day.
-    #[arg(long)]
-    pub daily: bool,
-}
-
-#[derive(Args, Debug)]
-pub struct CostsArgs {
-    #[command(flatten)]
-    pub usage: UsageArgs,
-    /// Price with this sheet (a PriceSheet's to_dict()) instead of the deployed one; it is
-    /// not stored.
-    #[arg(long = "prices", short = 'f', value_name = "SHEET_JSON")]
-    pub prices: Option<PathBuf>,
-}
-
 #[derive(Subcommand, Debug)]
-pub enum PricesCmd {
-    Get,
-    Remove {
-        #[arg(long)]
-        if_version: Option<u64>,
-    },
+pub enum UsageCmd {
+    /// The usage webhook and its delivery: undelivered batches, the oldest, the last error.
+    Status,
+    /// Post one signed batch with no records to the usage webhook's URL.
+    Test,
 }
 
 #[derive(Subcommand, Debug)]

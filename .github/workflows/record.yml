@@ -1,0 +1,121 @@
+# One record's committed live check on a GitHub-hosted runner, by hand.
+#
+# The check and the product come from one ref (default backlog/1.2.2); the scripts that run it come from
+# this workflow's own commit (scripts/run). The job builds the release binary of the ref once, recreates
+# under ~/nca123 the layout the checks were written for (bin/live, rel/nca-<sha8>, rel/CURRENT, the clone
+# as a link to the checkout), runs the product half of the record's rerun command, and uploads the logs.
+#
+#   gh workflow run record.yml -f record=COR-072
+#   gh workflow run record.yml -f record=COR-065 -f ref=backlog/1.2.2 -f command='export LIVE_PREFIX=nca-bl-cor065
+#     LIVE_SUBNET_PREFIX=172.31.252 LIVE_CLONE=t14; ~/nca123/bin/live prepare && ~/nca123/bin/live enroll;
+#     bash docs/testing/1.2.2-backlog/helpers/COR-065/run.sh "$RECORD_OUT"'          (all on one line)
+#
+# Without `command`, the command is derived from the indented block of the last Rerun section of
+# docs/testing/1.2.2-backlog/evidence/<record>.md (scripts/run/command.py says how). A given command runs
+# with `bash -e` from the root of the ref's checkout, with RECORD_OUT set to the directory to write to.
+# The job fails when the command exits non-zero or the check wrote a "<step> exit <n>" line with n other
+# than 0 into a .txt file of RECORD_OUT (scripts/run/check.sh). Mutant controls are not run.
+name: record
+run-name: record ${{ inputs.record }} on ${{ inputs.ref }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      record:
+        description: Record ID (docs/testing/1.2.2-backlog/evidence/<ID>.md), for example COR-072
+        required: true
+        type: string
+      ref:
+        description: Branch, tag or commit that holds the product and the check
+        required: false
+        default: backlog/1.2.2
+        type: string
+      command:
+        description: Command to run instead of the one derived from the record's note (empty to derive)
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      RECORD_ID: ${{ inputs.record }}
+      RECORD_REF: ${{ inputs.ref }}
+      RECORD_COMMAND: ${{ inputs.command }}
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - name: Check out the harness
+        uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - name: Check out the product and the check
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          path: product
+          persist-credentials: false
+      - name: Resolve the command
+        run: |
+          mkdir -p "$RUNNER_TEMP/record"
+          python3 harness/scripts/run/command.py product "$RECORD_ID" "$RUNNER_TEMP/record/command.sh"
+          {
+            printf '## Record %s on %s (`%s`)\n\n' "$RECORD_ID" "$RECORD_REF" "$(git -C product rev-parse --short=8 HEAD)"
+            printf 'Command, run from the root of the checkout:\n\n```bash\n'
+            cat "$RUNNER_TEMP/record/command.sh"
+            printf '```\n\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Install the pinned toolchain
+        working-directory: product
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: product/daemon
+          shared-key: record-release
+          cache-on-failure: true
+      - name: Build the release binary
+        working-directory: product/daemon
+        run: |
+          start=$(date +%s)
+          cargo build --release --locked
+          seconds=$(($(date +%s) - start))
+          printf 'build_seconds=%s\n' "$seconds" >> "$RUNNER_TEMP/record/timings.txt"
+          printf 'Build time (`cargo build --release --locked`, cargo cache restored when present): %d min %02d s\n\n' \
+            $((seconds / 60)) $((seconds % 60)) >> "$GITHUB_STEP_SUMMARY"
+      - name: Prepare the host
+        run: bash harness/scripts/run/host.sh
+      - name: Recreate the workspace layout
+        run: |
+          bash harness/scripts/run/layout.sh product product/daemon/target/release/nca "$RECORD_ID" \
+            "$RUNNER_TEMP/record/command.sh"
+      - name: Load the images
+        run: |
+          start=$(date +%s)
+          bash harness/scripts/run/images.sh product
+          seconds=$(($(date +%s) - start))
+          printf 'images_seconds=%s\n' "$seconds" >> "$RUNNER_TEMP/record/timings.txt"
+          printf 'Image build and pulls: %d min %02d s\n\n' $((seconds / 60)) $((seconds % 60)) >> "$GITHUB_STEP_SUMMARY"
+      - name: Run the check
+        timeout-minutes: 45
+        run: bash harness/scripts/run/check.sh product "$RUNNER_TEMP/record"
+      - name: Collect the logs
+        if: always()
+        run: bash harness/scripts/run/collect.sh "$RUNNER_TEMP/record"
+      - name: Scan the logs for keys
+        id: scan
+        if: always()
+        run: python3 harness/scripts/run/scan.py "$RUNNER_TEMP/record/upload"
+      - name: Upload the logs
+        if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: record-${{ inputs.record }}
+          path: ${{ runner.temp }}/record/upload/
+          if-no-files-found: warn

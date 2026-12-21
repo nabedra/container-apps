@@ -63,7 +63,12 @@ fn with_usage(state: &crate::state::StateReader, mut run: wire::CronRun) -> Resu
             [&run.id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?)))?;
         dto["job_incarnation"]=json!(incarnation);
         dto["image"]=json!(image);
-        dto["reason"]=json!(run.message);
+        // 1.2.3: a pending run a label quota holds back says so, as a pending pod does.
+        let reason = match (&run.message, run.state) {
+            (None, wire::CronRunState::Pending) => crate::state::quota::run_reason(c, &run.id)?,
+            (m, _) => m.clone(),
+        };
+        dto["reason"]=json!(reason);
         dto["trigger"]=json!(if event.is_some(){"event"}else if scheduled.is_some(){"schedule"}else{"manual"});
         dto["event_id"]=json!(event);
         dto["scheduled_at"]=json!(scheduled);

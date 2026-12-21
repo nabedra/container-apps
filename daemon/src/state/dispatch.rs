@@ -183,6 +183,8 @@ impl DispatchChanges {
             (Command::RecordStatus { .. } | Command::PromoteRolloutPod { .. }, _) => {
                 &[Reconciliation]
             }
+            // 1.2.3: a raised or removed quota may let pending pods and runs be placed.
+            (Command::SetQuota { .. } | Command::RemoveQuota { .. }, _) => &[Placement, Jobs],
             (
                 Command::RecordJobAttempt {
                     machine: None,

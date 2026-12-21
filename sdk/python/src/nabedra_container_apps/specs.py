@@ -35,8 +35,7 @@ __all__ = [
     "App",
     "Job",
     "Webhook",
-    "Price",
-    "PriceSheet",
+    "UsageWebhook",
     "MachineScale",
 ]
 
@@ -49,8 +48,6 @@ _DNS_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?")
 _LABEL_KEY = re.compile(r"[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?")
 _ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _METRIC_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_:]{0,127}")
-_CURRENCY = re.compile(r"[A-Z]{3}")
-_PRICE = re.compile(r"[0-9]+(?:\.[0-9]{1,18})?")
 _INTERVAL = re.compile(r"([1-9][0-9]*)(s|m|h|d)")
 _INTERVAL_MS = {"s": 1_000, "m": 60_000, "h": 3_600_000, "d": 86_400_000}
 _TIMEZONE = re.compile(r"[A-Za-z][A-Za-z0-9_+-]*(?:/[A-Za-z0-9_+-]+)*")
@@ -82,9 +79,10 @@ _EVENT_TYPES = frozenset(
         "route.ready", "route.failed",
         "run.started", "run.succeeded", "run.failed", "run.cancelled",
         "certificate.added", "certificate.removed", "certificate.expiring", "certificate.expired",
+        "usage.delivery_failing", "usage.delivery_recovered",
     }
 )  # fmt: skip
-_EVENT_PREFIXES = ("app", "pod", "machine", "capacity", "volume", "route", "run", "certificate")
+_EVENT_PREFIXES = ("app", "pod", "machine", "capacity", "volume", "route", "run", "certificate", "usage")
 
 _MONTH_DAYS = (0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)  # by month number; February 29 apart
 # The five fields of a cron expression (admin API v3), as the daemon has them (``jobs::CRONTAB_FIELDS``):
@@ -245,6 +243,13 @@ def _string_keys(entries: Mapping[Any, Any], path: str, reason: str) -> list[str
     return sorted(entries)
 
 
+def _check_label_key(value: object, path: str) -> str:
+    """A label key (admin API v3): 1-63 characters of ``[a-z0-9]([a-z0-9._-]*[a-z0-9])?``."""
+    if not isinstance(value, str) or not 1 <= len(value) <= 63 or _LABEL_KEY.fullmatch(value) is None:
+        raise invalid(path, "a label key is 1-63 characters of a-z, 0-9 and inner '.', '_' or '-'")
+    return value
+
+
 def _check_labels(value: object, path: str) -> dict[str, str]:
     """Labels (admin API v3): keys 1-63 of ``[a-z0-9]([a-z0-9._-]*[a-z0-9])?``, values at most 255
     characters without control characters. Checked by key; returned in the caller's order."""
@@ -252,8 +257,7 @@ def _check_labels(value: object, path: str) -> dict[str, str]:
     for key in _string_keys(given, path, "label keys must be strings"):
         item = given[key]
         at = _key(path, key)
-        if not 1 <= len(key) <= 63 or _LABEL_KEY.fullmatch(key) is None:
-            raise invalid(at, "a label key is 1-63 characters of a-z, 0-9 and inner '.', '_' or '-'")
+        _check_label_key(key, at)
         if not isinstance(item, str):
             raise invalid(at, "must be a string")
         if len(item) > 255:
@@ -372,17 +376,6 @@ def _passes(check: Callable[[object, str], object], value: object) -> bool:
     except ValidationError:
         return False
     return True
-
-
-def _check_price(value: object, path: str) -> str:
-    if not isinstance(value, str) or _PRICE.fullmatch(value) is None:
-        raise invalid(path, "must be a decimal string such as \"0.040\" (at most 18 decimals)")
-    return value
-
-
-def _canonical_price(value: str) -> str:
-    """``"0.040"`` and ``"0.04"`` are the same price (admin API v3)."""
-    return format(Decimal(value).normalize(), "f")
 
 
 def _check_schedule(value: object, path: str) -> int | str:
@@ -1873,125 +1866,62 @@ class Webhook(_Resource):
         return f"Webhook({self.id!r}, events={list(self.events)!r})"
 
 
-# ── prices ─────────────────────────────────────────────────────────────────────────────────
+# ── usage webhook ──────────────────────────────────────────────────────────────────────────
+
+_EVERY_MIN_MS = 10_000
+_EVERY_MAX_MS = 3_600_000
 
 
-class Price(_Spec):
-    """One rule of a :class:`PriceSheet` (plan: ``usage.md``). ``match``: machine labels that must
-    all be present (empty: the default rule). Prices are decimal strings per core-hour, GiB-hour
-    and GiB-month."""
+class UsageWebhook(_Resource):
+    """The cluster's one receiver of usage records; deployed in a batch like any declaration and
+    read with ``cluster.usage.get()``.
 
-    match: Mapping[str, str]
-    cpu_core_hour: str
-    memory_gib_hour: str
-    disk_gib_month: str
+    Every ``every`` (``"10s"`` to ``"1h"``) the cluster posts the usage measured since the last
+    report to ``url`` as signed batches of records, retried until the receiver answers ``2xx``
+    (``webhook.verify_usage`` checks and reads one). ``url`` follows the rules of a
+    :class:`Webhook` URL and ``secret`` names the signing key. ``split_by`` is a label key: no
+    request mixes two values of it. Wire form:
+    ``{"url": "https://...", "secret": {"secret": "<name>"}, "every": 60000, "split_by": null}``.
+    """
 
-    def __init__(
-        self,
-        *,
-        match: Mapping[str, str] | None = None,
-        cpu_core_hour: str = "0",
-        memory_gib_hour: str = "0",
-        disk_gib_month: str = "0",
-    ) -> None:
-        labels = _check_labels(match, "match")
-        self._set(
-            match=MappingProxyType(labels),
-            cpu_core_hour=_check_price(cpu_core_hour, "cpu_core_hour"),
-            memory_gib_hour=_check_price(memory_gib_hour, "memory_gib_hour"),
-            disk_gib_month=_check_price(disk_gib_month, "disk_gib_month"),
-        )
+    url: str
+    secret: Secret
+    every: Duration
+    split_by: str | None
+
+    def __init__(self, *, url: str, secret: Secret, every: Duration = "60s", split_by: str | None = None) -> None:
+        url = _check_https_url(_now(url), "url")
+        secret = _now(secret)
+        if not isinstance(secret, Secret):
+            raise invalid("secret", "must be a Secret reference")
+        ms = _check_duration(_now(every), "every")
+        if not _EVERY_MIN_MS <= ms <= _EVERY_MAX_MS:
+            raise invalid("every", "must be from 10s to 1h")
+        key = None if split_by is None else _check_label_key(split_by, "split_by")
+        self._set(url=url, secret=secret, every=format_duration(ms), split_by=key)
 
     def to_dict(self) -> JSON:
-        return {
-            "match": dict(self.match),
-            "cpu_core_hour": self.cpu_core_hour,
-            "memory_gib_hour": self.memory_gib_hour,
-            "disk_gib_month": self.disk_gib_month,
-        }
-
-    def _canonical(self) -> Any:
-        data = self.to_dict()
-        for name in ("cpu_core_hour", "memory_gib_hour", "disk_gib_month"):
-            data[name] = _canonical_price(data[name])
-        return data
+        return {"url": self.url, "secret": self.secret.to_dict(), "every": parse_duration_ms(self.every),
+                "split_by": self.split_by}
 
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
-        fields = _Fields(data, path, ("match", "cpu_core_hour", "memory_gib_hour", "disk_gib_month"))
-        match = fields.get("match")  # admin API v2 section 7.5: null is the empty match
-        cpu = fields.get("cpu_core_hour", "0")
-        memory = fields.get("memory_gib_hour", "0")
-        disk = fields.get("disk_gib_month", "0")
-        return fields.build(
-            path, lambda: cls(match=match, cpu_core_hour=cpu, memory_gib_hour=memory, disk_gib_month=disk)
-        )
+        fields = _Fields(data, path, ("url", "secret", "every", "split_by"))
+        return fields.build(path, lambda: cls(
+            url=fields.need("url"), secret=fields.spec("secret", Secret._read),
+            every=_duration_in(fields.get("every", 60_000), "every"), split_by=fields.get("split_by"),
+        ))
 
     def __repr__(self) -> str:
         return _call(
-            "Price",
+            "UsageWebhook",
             [],
             [
-                ("match", self.match, {}),
-                ("cpu_core_hour", self.cpu_core_hour, "0"),
-                ("memory_gib_hour", self.memory_gib_hour, "0"),
-                ("disk_gib_month", self.disk_gib_month, "0"),
+                ("url", self.url, object()),
+                ("secret", self.secret, object()),
+                ("every", self.every, "1m"),
+                ("split_by", self.split_by, None),
             ],
-        )
-
-
-class PriceSheet(_Resource):
-    """The cluster's prices (plan: ``usage.md``). ``rules`` are tried in order and the first whose
-    ``match`` labels are all on the row's machine applies; the last rule must have an empty
-    ``match``. ``basis``: ``"reserved"``, ``"used"`` or ``"reserved+burst"``."""
-
-    currency: str
-    rules: tuple[Price, ...]
-    basis: Literal["reserved", "used", "reserved+burst"]
-
-    def __init__(
-        self,
-        *,
-        currency: str = "USD",
-        rules: Sequence[Price],
-        basis: Literal["reserved", "used", "reserved+burst"] = "reserved+burst",
-    ) -> None:
-        # Document order (admin API v3): currency, basis, rules.
-        if not isinstance(currency, str) or _CURRENCY.fullmatch(currency) is None:
-            raise invalid("currency", "must be an ISO 4217 code of three uppercase letters such as \"USD\"")
-        kind = _check_choice(basis, "basis", ("reserved", "used", "reserved+burst"))
-        items = _sequence(_now(rules), "rules", "Price rules")
-        if not items:
-            raise invalid("rules", "must not be empty")
-        for index, item in enumerate(items):
-            rule = items[index] = _now(item)
-            if not isinstance(rule, Price):
-                raise invalid(_index("rules", index), "must be a Price")
-        if items[-1].match:
-            raise invalid(_field(_index("rules", len(items) - 1), "match"), "the last rule must match every machine (empty match)")
-        self._set(currency=currency, rules=tuple(items), basis=kind)
-
-    def to_dict(self) -> JSON:
-        return {"currency": self.currency, "basis": self.basis, "rules": [rule.to_dict() for rule in self.rules]}
-
-    def _canonical(self) -> Any:
-        data = self.to_dict()
-        data["rules"] = [rule._canonical() for rule in self.rules]
-        return data
-
-    @classmethod
-    def _read(cls, data: object, path: str) -> Self:
-        fields = _Fields(data, path, ("currency", "basis", "rules"))
-        currency = fields.get("currency", "USD")
-        basis = fields.get("basis", "reserved+burst")
-        rules = _read_list(fields.need("rules"), "rules", Price._read)
-        return fields.build(path, lambda: cls(currency=currency, rules=rules, basis=basis))
-
-    def __repr__(self) -> str:
-        return _call(
-            "PriceSheet",
-            [],
-            [("currency", self.currency, "USD"), ("rules", self.rules, None), ("basis", self.basis, "reserved+burst")],
         )
 
 

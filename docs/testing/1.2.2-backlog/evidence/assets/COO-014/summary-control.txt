@@ -1,0 +1,24 @@
+seed kind     leaver   load  cmd_s   prom voters   left absent   goal  local  rc pre  new
+   1 leader        1   0.26  34.31      -      -   0.28   3.29      -  33.04   0 ok  None
+   2 follower      2   1.33   6.17      -      -   0.24   1.41      -   4.85   0 ok  None
+
+--- leader: 1 seeds
+  command seconds    n= 1 (missing 0) min  34.31 median  34.31 max  34.31; above 30 s: 1
+  promoted           none seen (1 missing)
+  3 voters           none seen (1 missing)
+  record left        n= 1 (missing 0) min   0.28 median   0.28 max   0.28; above 30 s: 0
+  record absent      n= 1 (missing 0) min   3.29 median   3.29 max   3.29; above 30 s: 0
+  goal (G5)          none seen (1 missing)
+  local left (X2)    n= 1 (missing 0) min  33.04 median  33.04 max  33.04; above 30 s: 1
+  load at the command: min 0.26 median 0.26 max 0.26
+--- follower: 1 seeds
+  command seconds    n= 1 (missing 0) min   6.17 median   6.17 max   6.17; above 30 s: 0
+  promoted           none seen (1 missing)
+  3 voters           none seen (1 missing)
+  record left        n= 1 (missing 0) min   0.24 median   0.24 max   0.24; above 30 s: 0
+  record absent      n= 1 (missing 0) min   1.41 median   1.41 max   1.41; above 30 s: 0
+  goal (G5)          none seen (1 missing)
+  local left (X2)    n= 1 (missing 0) min   4.85 median   4.85 max   4.85; above 30 s: 0
+  load at the command: min 1.33 median 1.33 max 1.33
+
+checks (ok/total): {'G1': '2/2', 'G2': '0/2', 'G3': '2/2', 'G4': '0/2', 'G5': '0/2', 'G6': '0/2', 'P1': '2/2', 'P2': '2/2', 'P3': '2/2', 'P4': '2/2', 'P5': '2/2', 'P6': '2/2', 'X1': '0/2', 'X2': '2/2'}

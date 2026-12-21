@@ -1,0 +1,18 @@
+{
+ "placed_after_put_ms": [
+  -44606,
+  -44606,
+  -44606,
+  -44606,
+  -573,
+  -573
+ ],
+ "status": "AppStatus(id='quota-app', max_runtime=None, started_at=datetime.datetime(2026, 12, 20, 22, 3, 4, 185000, tzinfo=datetime.timezone.utc), expires_at=None, reason=None, revision=5, generation=1, desired_pods=6, ready_pods=4, running_pods=6, pending_pods=0, stopped=False, state='rolling_out', message=None)",
+ "held": {
+  "pods": 6,
+  "reserved_cpu": 3.0,
+  "max_cpu": 6.0,
+  "reserved_memory": 1610612736,
+  "max_memory": 3221225472
+ }
+}

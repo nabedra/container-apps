@@ -30,10 +30,7 @@
 //!
 //! - Secret *values* (the plan: "Secret versions are not part of a revision"): each attempt takes
 //!   the value current when it is placed; which secret a variable names is the revision's.
-//! - Labels (plan `cluster/usage.md`: "Each usage row stores a copy of the labels that applied
-//!   while it accumulated. Changing a label starts a new row"): a relabel applies to the rest of
-//!   a run in progress. `labels_*` records that, through the usage rows.
-//! - `NCA_API_KEY`: only handler attempts get one (the plan and v2.md §15; DECISIONS 84).
+//! //! - `NCA_API_KEY`: only handler attempts get one (the plan and v2.md §15; DECISIONS 84).
 //!
 //! Helpers: `support/v2_crons.rs` (test ids 84-89: at most six clusters run at a time).
 
@@ -1234,82 +1231,5 @@ async fn a_secret_named_only_by_an_active_runs_pinned_revision_cannot_be_removed
     // Nothing active pins it any more.
     let removed = api.secret_remove("sec-a").await;
     assert_eq!(removed.status, 200, "{}", removed.summary());
-    f.shutdown().await;
-}
-
-// ═════════════════════════════════ labels ═════════════════════════════════
-
-fn today_utc(offset_days: i64) -> String {
-    (chrono::Utc::now() + chrono::Duration::days(offset_days))
-        .format("%Y-%m-%d")
-        .to_string()
-}
-
-/// Labels are not part of a run's pinned spec (plan `cluster/usage.md`: "Each usage row stores
-/// a copy of the labels that applied while it accumulated. Changing a label starts a new row
-/// for the rest of the day, so relabeling never changes past costs"; "Changing labels never
-/// restarts pods"). A cron with `team=one` has a run whose attempt 1 runs 6 s; the cron is
-/// redeployed with `team=two`; attempt 1 fails, attempt 2 runs 6 s and succeeds. The usage rows
-/// grouped by `label:team` show time under both `one` (before the relabel) and `two` (after it,
-/// attempt 2 included): at least 3 s each (the relabel reaches the machine through the view and
-/// the next settle). Records what happens: this is not the "creation revision's value" the
-/// other fields have.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn labels_follow_the_cron_as_the_plan_says_and_split_the_usage_rows() {
-    let f = Fleet::exact_settling(vec![Spec::exact(4.0, 4096, 50)], 1, Some(secs(1))).await;
-    let api = f.api();
-    let w = f.world();
-    put_secrets(&api).await;
-    api.cron_deploy(declared("lb", 1, 1, None)).await;
-    let (run, _) = trigger_id(&api, "lb").await;
-    wait_containers(&w, &run, 1, 30).await;
-    tokio::time::sleep(secs(6)).await;
-    api.cron_deploy(declared("lb", 2, 1, None)).await;
-    tokio::time::sleep(secs(5)).await;
-    end_attempt(&w, &run, 1, 1).await;
-    wait_containers(&w, &run, 2, 30).await;
-    tokio::time::sleep(secs(6)).await;
-    end_attempt(&w, &run, 2, 0).await;
-    api.wait_terminal(&run, 30).await;
-    let (start, end) = (today_utc(-1), today_utc(1));
-    let pod_ms = |rows: &[Value], team: &str| -> i64 {
-        rows.iter()
-            .filter(|r| r["group"]["label:team"] == json!(team))
-            .map(|r| r["pod_ms"].as_i64().unwrap_or(0))
-            .sum()
-    };
-    let rows = wait_until(secs(40), "usage rows under both labels", || {
-        let api = api.clone();
-        let (start, end) = (start.clone(), end.clone());
-        async move {
-            let rows = api
-                .list_all(
-                    "/v2/usage",
-                    &[
-                        ("start", start.as_str()),
-                        ("end", end.as_str()),
-                        ("group_by", "label:team"),
-                    ],
-                )
-                .await;
-            let one = rows
-                .iter()
-                .filter(|r| r["group"]["label:team"] == json!("one"))
-                .map(|r| r["pod_ms"].as_i64().unwrap_or(0))
-                .sum::<i64>();
-            let two = rows
-                .iter()
-                .filter(|r| r["group"]["label:team"] == json!("two"))
-                .map(|r| r["pod_ms"].as_i64().unwrap_or(0))
-                .sum::<i64>();
-            (one >= 3_000 && two >= 3_000).then_some(rows)
-        }
-    })
-    .await;
-    println!(
-        "labels: team=one {} ms, team=two {} ms",
-        pod_ms(&rows, "one"),
-        pod_ms(&rows, "two")
-    );
     f.shutdown().await;
 }

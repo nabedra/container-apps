@@ -69,7 +69,7 @@ def worker(machine_id: str, instance_id: str, state: str = "active") -> dict[str
     return {
         "id": machine_id, "address": "10.0.1.5:7400", "role": "worker", "raft_role": None, "ingress": False,
         "zone": "us-east-1b", "cloud": "aws", "instance_id": instance_id, "instance_type": "m5.xlarge",
-        "labels": {}, "architecture": "amd64", "daemon_version": "1.2.2", "state": state, "idle_since": None,
+        "labels": {}, "architecture": "amd64", "daemon_version": "1.2.3", "state": state, "idle_since": None,
         "last_seen": 1765275243000,
         "resources": {key: dict(quantity) for key in ("capacity", "allocatable", "allocated", "available")},
     }
@@ -84,7 +84,7 @@ class V3Api(FakeApi):
         self.machines: list[dict[str, Any]] = []
         self.fake.on("GET", "/v3/info", ok({
             "api_version": 3, "cluster_id": self.fake.cluster_id, "cluster_name": "fake",
-            "daemon_version": "1.2.2", "machine_id": "00000000000000a1", "scope": "infrastructure"}))
+            "daemon_version": "1.2.3", "machine_id": "00000000000000a1", "scope": "infrastructure"}))
         self._routes = [
             ("GET", re.compile(r"/v3/machines"), lambda r: {"items": list(self.machines)}),
             ("POST", re.compile(r"/v3/machines:invite"), self._invite),
@@ -460,7 +460,7 @@ class Vms002WithBoundsInTheEnvironment(Vms002Observations, V3Case):
 
 class AwsInfraHasNoBounds(unittest.TestCase):
     ARGS: dict[str, Any] = {
-        "image": "ghcr.io/acme/nca-aws-handler:1.2.2", "subnets": {"us-east-1a": "subnet-0a1b2c3d"},
+        "image": "ghcr.io/acme/nca-aws-handler:1.2.3", "subnets": {"us-east-1a": "subnet-0a1b2c3d"},
         "launch_template": "nca-worker",
     }
 
