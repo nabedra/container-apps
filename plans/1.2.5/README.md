@@ -19,7 +19,7 @@ Left alone by the owner's decision of 2026-12-21: `.github/`, `scripts/ci/`, the
 `nca setup`, in order:
 
 1. Decode the token. Check the host (the check `nca install` does today).
-2. With a token: one `check` call to the website (section 3). It uses up nothing. A failure ends here, with the machine untouched.
+2. With a token, on a machine in no cluster: one `check` call to the website (section 3). It uses up nothing. A failure ends here, with the machine untouched.
 3. If the local socket doesn't answer: `install_async`, then wait for the socket as `cli::install` does.
 4. If the machine is in no cluster: `POST /v3/local/init`. `name` is `--name`, else the website's `name`, else the host name. `advertise` is `--advertise`, else the source address of the default route with the port of `listen`; no such address is an error that asks for `--advertise`. Print the admin key once.
 5. With a token: `POST /v3/links`, then read `GET /v3/links` until it is `connected`, at most 30 s.
@@ -29,7 +29,7 @@ On a machine already in a cluster:
 | Given | Result |
 |---|---|
 | nothing | Exit 0, "this machine is in cluster NAME". The unit is written and started if it was missing |
-| a token, on a controller | Steps 1, 2 and 5 |
+| a token, on a controller | Steps 1 and 5 |
 | a token, on a worker | Refused: run it on a controller |
 | any option of step 4 | Refused as `init_refused` does today |
 
@@ -58,6 +58,8 @@ Command::SetLinkState { id, state, reason, last_answer_at, connected: bool } // 
 Command::RemoveLink { id }
 ```
 
+`POST /v3/links` first looks for `code_hash`. A known one answers with its link and calls nobody, so running `nca setup` again with a token that was already used finishes the work (VLINK-001). For a new one the daemon makes the `check` call itself, and a refusal adds no link.
+
 `PutLink` also writes a `token` row with the same id, the link's scope and workloads, and the hash of random bytes nobody keeps. That row is never a usable key and is left out of `GET /v3/tokens`. It is what makes the scope checks, the workload binding of `deploy` keys and the idempotency receipts work for a link with no new code. `RemoveLink` deletes both rows.
 
 `code` and `key` are sealed with the cluster's data key (`webhooks::local_data_key`). `reset_restored_state` deletes `link`, as it deletes `token`.
@@ -74,7 +76,7 @@ The token is `ncal_` plus base64url of `{"url", "code", "scope", "workloads"?}`,
 
 ```http
 POST <url>
-Authorization: Bearer <key>          (absent in a check call)
+Authorization: Bearer <key>          (43 characters of base64url; absent in a check call)
 Content-Type: application/json
 
 { "check": true, "code": "…" }                                              step 2 of setup
@@ -92,7 +94,7 @@ Content-Type: application/json
 ```
 
 - `now` and `before` are the website's clock. A request may start for `before - now` ms, counted on the cluster's monotonic clock from the arrival of the answer.
-- `running` lists the requests the cluster still works on. The website gives again every request that has no answer and isn't in `running`. That is the only redelivery rule: there are no leases and no timers.
+- `running` lists the requests the cluster still works on. The website gives again every request that has no answer and isn't in `running`. Two calls can cross, so the loop ignores a request it already runs and repeats the answer of one it has finished. That is the only redelivery rule: there are no leases and no timers.
 - An answer counts as delivered when its call gets `200`.
 - `wait` is how long the website may hold the call. A website may ignore it. A call that only brings answers sends `0`.
 - Any status but `200` is a failure. `401` means the key or the code was refused. `413` means the answers were too large: the largest one is replaced by the "ask for less" error and the call is sent again.
