@@ -713,6 +713,16 @@ pub enum Command {
         key: String,
         value: String,
     },
+    /// Machine `machine` read the platform (`os/architecture`) of the image of its allocation
+    /// from the image itself and did not start it: the image is recorded as that platform's
+    /// by the allocation's digest (`state/alloc.rs`, `image_platform`), the first answer wins.
+    RecordImagePlatform {
+        instance: InstanceId,
+        generation: u64,
+        machine: MachineId,
+        allocated_at: LogIndex,
+        platform: String,
+    },
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in
     /// order, and a rejected one changes nothing while the others still apply. Answers
@@ -918,23 +928,26 @@ pub struct AppDecl {
 pub enum ImagePin {
     Resolved {
         reference: String,
+        /// `None`: the registry did not say (see [`StoredPin::platforms`]).
         #[serde(default)]
-        architectures: Vec<String>,
+        architectures: Option<Vec<String>>,
     },
     Reuse,
 }
 
 /// One pinned image as stored in the `resolved_images` columns of `app_decl` and
 /// `revision_v2` (change-map 2.5): `{"<image string>": {"ref": "<repo@sha256:..>",
-/// "platforms": ["amd64", "arm64"]}}`. An empty `platforms` list means unknown (runs on any
-/// architecture). The scheduler reads the platforms from here; the API's
+/// "platforms": ["amd64", "arm64"]}}`. The scheduler reads the platforms from here; the API's
 /// `Revision.resolved_images` shows only `ref`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StoredPin {
     #[serde(rename = "ref")]
     pub reference: String,
-    #[serde(default)]
-    pub platforms: Vec<String>,
+    /// `None` (no `platforms` key): the registry did not say. Such an image is placed by the
+    /// platform a machine read from it once one pulled it (`state::read::image_platforms_of`),
+    /// and before that anywhere, where a machine of another platform refuses to start it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platforms: Option<Vec<String>>,
 }
 
 /// The `resolved_images` map of one declaration: image string as declared -> pin.
@@ -945,7 +958,7 @@ pub type StoredPins = BTreeMap<String, StoredPin>;
 pub struct ResolvedImage {
     pub digest: ImageDigest,
     /// Architectures of the image's Linux platforms (`amd64`, `arm64`, ...), sorted; empty
-    /// when the registry did not say.
+    /// when the registry named none: not known, never "any".
     pub platforms: Vec<String>,
 }
 

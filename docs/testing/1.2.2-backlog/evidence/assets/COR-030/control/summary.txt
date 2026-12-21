@@ -1,0 +1,6 @@
+seed  app           scale  via  r1  r2  t_pods_s  t_w_gone_s  events_of_A
+30001  c030-s01-a        3   m4    2    3       8.7           -  63
+
+expectations judged: 13, failed 2; by tag (held, failed): {'B': (1, 0), 'G': (3, 0), 'call': (1, 0), 'file': (1, 0), 'pods': (1, 0), 'r1': (2, 0), 'r2': (2, 0), 'v': (0, 1), 'w': (0, 1)}
+FAIL S01 w within 180 s volume w is gone: not in volumes.list, not retained, no directory w on any machine
+FAIL S01 v volume v exists: 3 slots, same ids and machines, available; its file has the sha256 written before r2 in each new container and on each machine disk

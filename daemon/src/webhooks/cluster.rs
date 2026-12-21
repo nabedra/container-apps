@@ -129,6 +129,14 @@ async fn deliver_webhook(
     let mut targets = None;
     // The connection of the pass's last request, for its next one.
     let mut connection = None;
+    // A retry due before the next pass waits out its deadline here, so it is sent when due
+    // and not on the first pass after it.
+    if let Some(p) = &retry {
+        let wait = p.next_at.saturating_duration_since(Instant::now());
+        if !wait.is_zero() && wait <= super::tick_period(&ctx.cfg) {
+            tokio::time::sleep(wait).await;
+        }
+    }
     for step in 0usize.. {
         if step > 0 && step % EVENTS_PER_TICK == 0 {
             if crowded.load(Ordering::Relaxed) {
@@ -251,6 +259,8 @@ async fn deliver_webhook(
             &mut connection,
         )
         .await;
+        // The backoff of a failure counts from here, not from when its reason is committed.
+        let ended = Instant::now();
         drop(secret);
         let failure = match &result {
             Ok(status) if (200..300).contains(status) => None,
@@ -297,7 +307,7 @@ async fn deliver_webhook(
                     revision: position.revision,
                     seq: grant.event.seq,
                     attempts,
-                    next_at: Instant::now() + backoff(&ctx.cfg, attempts),
+                    next_at: ended + backoff(&ctx.cfg, attempts),
                     accepted: None,
                 }));
             }
