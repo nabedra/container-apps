@@ -53,6 +53,7 @@ pub mod quota; // 1.2.3 label quotas
 pub mod rollout; // P3
 pub mod shortage; // P6
 pub mod tokens; // P1
+pub(crate) mod update; // 1.2.4
 pub(crate) mod usage; // P10
 pub mod volumes_v2; // P7
 

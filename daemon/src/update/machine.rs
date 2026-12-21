@@ -434,11 +434,29 @@ fn granted(ctx: &MachineContext) -> Option<u64> {
 pub async fn agent(
     ctx: MachineContext,
     raft: crate::raft::RaftHandle,
+    state: crate::state::StateReader,
     mut shutdown: tokio::sync::watch::Receiver<bool>,
 ) {
     tokio::select! {
         _ = shutdown.changed() => {}
         _ = run(&ctx, &raft) => {}
+        _ = accept(&ctx, &raft, &state) => {}
+    }
+}
+
+/// Keeps the accepted peer versions those of the update, for as long as the daemon runs.
+async fn accept(
+    ctx: &MachineContext,
+    raft: &crate::raft::RaftHandle,
+    state: &crate::state::StateReader,
+) {
+    let mut views = ctx.view.subscribe();
+    loop {
+        views.borrow_and_update();
+        let m = raft.membership();
+        let member = m.voters.contains(&ctx.me) || m.learners.contains(&ctx.me);
+        super::accept(&ctx.view, member.then_some(state));
+        let _ = tokio::time::timeout(AGAIN, views.changed()).await;
     }
 }
 
@@ -470,11 +488,11 @@ async fn run(ctx: &MachineContext, raft: &crate::raft::RaftHandle) {
                 let _ = remove(&new_binary(&swap.binary));
             }
             // The guard was faster and is about to stop this daemon.
-            Ok(false) => return,
+            Ok(false) => return std::future::pending().await,
             Err(e) => {
                 // Nothing may claim the new version while the guard could still undo it.
                 tracing::error!(error = %e, "cannot remove the update journal; the guard puts the old version back");
-                return;
+                return std::future::pending().await;
             }
         }
     }

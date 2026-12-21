@@ -541,6 +541,10 @@ pub enum Command {
         key: String,
         value: Value,
     },
+    /// (1.2.4) `state/update.rs`.
+    Update {
+        op: UpdateOp,
+    },
     // extend here: P6 (machines, `state/drain.rs`, `state/shortage.rs`, `state/machines.rs`)
     UpdateMachineFacts {
         machine: MachineId,
@@ -988,6 +992,8 @@ pub enum DeclKind {
     MachineScale,
     /// (1.2.3) Where usage records are posted (one per cluster).
     UsageWebhook,
+    /// (1.2.4) Whether the cluster updates itself, and from where (one per cluster).
+    Updates,
 }
 
 impl DeclKind {
@@ -999,8 +1005,58 @@ impl DeclKind {
             DeclKind::Webhook => "webhook",
             DeclKind::MachineScale => "machine_scale",
             DeclKind::UsageWebhook => "usage_webhook",
+            DeclKind::Updates => "updates",
         }
     }
+}
+
+/// (1.2.4) What `Command::Update` does (`state/update.rs`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "do", rename_all = "snake_case")]
+pub enum UpdateOp {
+    /// Starts the check schedule of a new cluster.
+    Schedule,
+    /// A check of the source; it starts the update when it found one.
+    Checked { by_hand: bool, found: UpdateFound },
+    /// `machine` moves now, if a controller moves alone and at most `limit` workers move.
+    Go {
+        machine: MachineId,
+        version: String,
+        limit: u64,
+    },
+    /// `machine` is an active member on `version`.
+    Runs { machine: MachineId, version: String },
+    /// The try `attempt` of `machine` failed.
+    Failed {
+        machine: MachineId,
+        attempt: u64,
+        reason: String,
+    },
+    /// Ends the update when every joined machine runs the target.
+    Settle,
+}
+
+/// (1.2.4) What a check of the release source found.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "result", rename_all = "snake_case")]
+pub enum UpdateFound {
+    Offer {
+        version: String,
+        updates_from: Vec<String>,
+        release: crate::update::SignedRelease,
+        /// The leader at the time: it moves last.
+        leader: Option<MachineId>,
+    },
+    UpToDate {
+        version: String,
+    },
+    Refused {
+        version: Option<String>,
+        message: String,
+    },
+    Unreachable {
+        message: String,
+    },
 }
 
 // extend here: P6
@@ -2383,6 +2439,10 @@ pub mod event_type {
             CERTIFICATE_EXPIRING = "certificate.expiring", CERTIFICATE_EXPIRED = "certificate.expired",
             USAGE_DELIVERY_FAILING = "usage.delivery_failing",
             USAGE_DELIVERY_RECOVERED = "usage.delivery_recovered",
+            UPDATE_AVAILABLE = "update.available", UPDATE_STARTED = "update.started",
+            UPDATE_MACHINE_UPDATED = "update.machine_updated",
+            UPDATE_MACHINE_FAILED = "update.machine_failed",
+            UPDATE_FINISHED = "update.finished", UPDATE_STOPPED = "update.stopped",
         }
         legacy {
             MACHINE_CORDONED = "machine.cordoned",

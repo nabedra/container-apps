@@ -814,6 +814,9 @@ impl Node {
         // Raft runs on every enrolled machine; it is idle unless this machine is a member of
         // the group (see `raft`), and `state` is exposed only on voters and standbys.
         let store = state::StateStore::open(&cfg.state_db())?;
+        // (1.2.4) In the middle of an update the peers may run its other version: known before
+        // the first of them is answered.
+        update::accept(&view, Some(&store.reader()));
         let raft =
             raft::RaftHandle::start(cfg.clone(), me, tls.clone(), store.clone(), false).await?;
         let reader = store.reader();
@@ -932,6 +935,7 @@ impl Node {
         tasks.push(tokio::spawn(update::machine::agent(
             mctx.clone(),
             raft.clone(),
+            reader.clone(),
             shutdown_rx.clone(),
         )));
         {

@@ -205,7 +205,7 @@ CREATE TABLE IF NOT EXISTS app_activation (
 );
 CREATE INDEX IF NOT EXISTS app_expiries ON app_activation(expires_at)
     WHERE stopped = 0 AND expires_at IS NOT NULL;
--- kind: connection | cron | webhook | machine_scale | usage_webhook
+-- kind: connection | cron | webhook | machine_scale | usage_webhook | updates
 CREATE TABLE IF NOT EXISTS decl (kind TEXT, id TEXT, declared TEXT NOT NULL, normalized_hash BLOB NOT NULL,
                          resolved_images TEXT NOT NULL DEFAULT '{}', revision INTEGER NOT NULL, PRIMARY KEY (kind, id));
 CREATE TABLE IF NOT EXISTS job_identity (id TEXT PRIMARY KEY, incarnation INTEGER NOT NULL);
@@ -342,6 +342,18 @@ CREATE INDEX IF NOT EXISTS local_disk_by_machine ON local_disk(machine,deleting)
 -- Deleted volumes, so a late answer is `applied: false` rather than `404` (kept 7 days).
 CREATE TABLE IF NOT EXISTS volume_gone (volume_id TEXT PRIMARY KEY, at INTEGER NOT NULL);
 -- extend here: P10 (usage, plan cluster/usage.md)
+-- (1.2.4) Updates of nca itself (`state/update.rs`). The release the cluster moves to: `versions` are
+-- those the machines ran when it started (JSON), `manifest` the exact text of its release.json.
+CREATE TABLE IF NOT EXISTS update_target (id INTEGER PRIMARY KEY CHECK (id = 1), version TEXT NOT NULL,
+                         versions TEXT NOT NULL, source TEXT NOT NULL, manifest TEXT NOT NULL,
+                         signature TEXT NOT NULL, state TEXT NOT NULL, reason TEXT, leader TEXT);
+-- The machines that move now (`updating`) or failed (`failed`). `attempt`: the log index of the grant.
+CREATE TABLE IF NOT EXISTS update_machine (machine TEXT PRIMARY KEY, state TEXT NOT NULL,
+                         attempt INTEGER NOT NULL, since INTEGER NOT NULL, reason TEXT);
+-- The last check, and `base`, from which the next one is counted. `announced`: the last version
+-- `update.available` named.
+CREATE TABLE IF NOT EXISTS update_check (id INTEGER PRIMARY KEY CHECK (id = 1), base INTEGER NOT NULL,
+                         at INTEGER, result TEXT, version TEXT, message TEXT, announced TEXT);
 -- (1.2.3) The accumulator of what a UsageWebhook delivers, kept only while one is deployed: one
 -- running total per resource, machine and day. The quantity columns are `types::USAGE_COLUMNS`
 -- (checked at compile time). `sealed`: the part of each column already in a batch (JSON, column ->

@@ -32,6 +32,7 @@ pub mod runs; // P4 (P10: run usage)
 pub mod scope; // P1
 pub mod secrets; // P5
 pub mod tokens; // P1
+pub mod update; // 1.2.4
 pub mod usage_webhook; // 1.2.3
 pub mod volumes; // P7
 pub mod webhooks; // P5
@@ -177,6 +178,8 @@ pub fn router(ctx: ApiContext) -> Router {
             get(usage_webhook::get).delete(usage_webhook::remove),
         )
         .route("/v3/usage-webhook:test", post(usage_webhook::test))
+        .route("/v3/update", get(update::get))
+        .route("/v3/update:start", post(update::start))
         // §11.13 local socket only
         .route("/v3/local/status", get(local::status))
         .route("/v3/local/init", post(local::init))
@@ -288,7 +291,7 @@ pub fn gate(
     }
     if *method == Method::GET || *method == Method::HEAD {
         return match t {
-            "/v3/tokens" | "/v3/backup" | "/v3/restore-authority" => Admin,
+            "/v3/tokens" | "/v3/backup" | "/v3/restore-authority" | "/v3/update" => Admin,
             "/v3/info"
             | "/v3/cluster/status"
             | "/v3/cluster/resources"

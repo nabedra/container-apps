@@ -6,6 +6,7 @@
 //! - `cluster`: the daily check and the order of the machines (leader only).
 //! - `state/update.rs`: the target and each machine's progress in the replicated state.
 
+pub mod cluster;
 pub mod machine;
 pub mod release;
 pub mod source;
@@ -49,6 +50,26 @@ pub struct Go {
     /// Names this try: a machine never makes the same one twice.
     pub attempt: u64,
     pub release: SignedRelease,
+}
+
+/// Accepts peers of the versions the running update moves between, as this machine's view and,
+/// on a member of the Raft group, the applied state name them; only this daemon's own version
+/// without an update (v3.md "Daemon versions").
+pub fn accept(view: &crate::machine::view::ViewCache, state: Option<&crate::state::StateReader>) {
+    let mut versions = view
+        .current()
+        .and_then(|v| ViewUpdate::of(&v))
+        .map(|u| u.versions)
+        .unwrap_or_default();
+    for v in state
+        .and_then(|s| s.update_versions().ok())
+        .unwrap_or_default()
+    {
+        if !versions.contains(&v) {
+            versions.push(v);
+        }
+    }
+    crate::v2::accept_versions(versions);
 }
 
 impl ViewUpdate {

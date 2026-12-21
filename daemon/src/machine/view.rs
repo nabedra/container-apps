@@ -1151,6 +1151,7 @@ fn build_sections(
     }
     // (1.1.0, P10) How the usage of each pod here is attributed (kind, resource, labels now).
     crate::machine::usage::view_section(state, &allocations, &mut extra)?;
+    crate::state::update::view_section(state, machine, &mut extra)?;
     if ingress && !route_rows.is_empty() {
         let versions: BTreeMap<_, _> = route_rows
             .iter()

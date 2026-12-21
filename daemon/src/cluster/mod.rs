@@ -1883,7 +1883,8 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 /// their last settled report: nothing is invented for the time between the backup and the
 /// restore), the resume cursor of every cron of the API (moved to now, so missed
 /// occurrences are skipped, never replayed), and (1.2.3) the usage accumulator and outbox of a
-/// `UsageWebhook` (discarded; the batch id series grows by one and metering starts at now).
+/// `UsageWebhook` (discarded; the batch id series grows by one and metering starts at now),
+/// and (1.2.4) an update of `nca` that was running or stopped.
 fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()> {
     tx.execute_batch(
         "DELETE FROM idempotency;
@@ -1916,6 +1917,8 @@ fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Res
     )?;
     // (1.2.3) The backup's usage rows and outbox go; the batch id series grows by one.
     crate::state::usage::reset_for_restore(tx, now)?;
+    // (1.2.4) An update of the old machines, and its check schedule.
+    crate::state::update::reset_for_restore(tx)?;
     Ok(())
 }
 
