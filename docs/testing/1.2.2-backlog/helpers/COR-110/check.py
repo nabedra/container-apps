@@ -25,12 +25,20 @@ def rec(check, seed, ok, detail=""):
     results[check][seed] = (bool(ok), detail)
 
 
+def read_json(stem):
+    """OUT/<stem> as plain JSON, or OUT/<stem>.gz."""
+    import gzip
+    p = OUT / stem
+    return json.loads(p.read_text()) if p.exists() else json.loads(gzip.open(OUT / (stem + ".gz"), "rt").read())
+
+
 def load():
     seeds = {}
-    for p in sorted(OUT.glob("seed-*.json")):
-        d = json.loads(p.read_text())
+    names = sorted({p.name[:-3] if p.name.endswith(".gz") else p.name for p in OUT.glob("seed-*.json*")})
+    for name in names:
+        d = read_json(name)
         seeds[d["seed"]] = d
-    return seeds, json.loads((OUT / "final.json").read_text())
+    return seeds, read_json("final.json")
 
 
 # ---- helpers on raw facts
@@ -113,6 +121,13 @@ def res_version(st, name):
     """The stored version of the subscription row (the fencing revision a claim carries), equal on the 3 controllers or None."""
     v = {m: next((r["version"] for r in st["raw"][m].get("resource", []) if r["name"] == name), None) for m in CTRL}
     return v[CTRL[0]] if len(set(v.values())) == 1 else None
+
+
+def agree_for(st, name):
+    """The 3 controllers hold the same cursor, claim and resource rows of this webhook (the rows of the seed's other webhooks move on their own)."""
+    sig = {m: json.dumps({k: sorted((r for r in st["raw"][m].get(k, []) if r.get("webhook", r.get("name")) == name), key=json.dumps)
+                          for k in ("cursor", "claim", "resource")}, sort_keys=True) for m in CTRL}
+    return len(set(sig.values())) == 1
 
 
 def step_rev(sd, step):
@@ -227,7 +242,7 @@ def check_seed(n, sd, E):
         rec("B0", n, row is not None and row["state"] == "pending" and row["attempts"] >= 1 and "500" in (row["message"] or ""),
             f"e*={estar} row={row and (row['state'], row['attempts'], row['message'])}")
         ok, d = unchanged(b["state_after_edit"], name, cs, pl["fb2"], E)
-        rec("B1", n, ok and b["state_after_edit"]["agree"], d)
+        rec("B1", n, ok and agree_for(b["state_after_edit"], name), d)
         a1, a2 = step_rev(sd, "b.deployed"), b["edit"]["version"]            # the API's version (the cluster revision of the commit)
         v1, v2 = res_version(b["stuck_state"]["s2"], name), res_version(b["state_after_edit"], name)     # the stored revision a claim carries
         ok, d = settings_ok(b["observe_after_edit"], b["edit"]["url"], pl["fb2"], version=a2)
@@ -279,12 +294,12 @@ def check_seed(n, sd, E):
         v1, v2 = res_version(u["state_held"], name), res_version(u["state_after_edit"], name)
         cl = claim_rows(u["state_held"], name)
         ok = all(len(cl[m]) == 1 and cl[m][0]["revision"] == v1 and cl[m][0]["event"] == e and cl[m][0]["cursor"] == c0 for m in CTRL)
-        ok = ok and u["state_held"]["agree"] and set(cursor_values(u["state_held"], name).values()) == {c0}
+        ok = ok and agree_for(u["state_held"], name) and set(cursor_values(u["state_held"], name).values()) == {c0}
         rec("U1", n, ok, f"claims {[(m, [(r['revision'], r['event'], r['cursor']) for r in cl[m]]) for m in CTRL]}")
         ok1, d1 = unchanged(u["state_after_edit"], name, c0, u["fu2"], E)
         ok2, d2 = unchanged(u["state_after_release"], name, c0, u["fu2"], E)
         ok3, d3 = settings_ok(u["observe_after_release"], u["edit"]["url"], u["fu2"], version=a2)
-        rec("U2", n, ok1 and ok3 and a2 > a1 and v1 is not None and v2 is not None and v2 > v1 and u["state_after_edit"]["agree"],
+        rec("U2", n, ok1 and ok3 and a2 > a1 and v1 is not None and v2 is not None and v2 > v1 and agree_for(u["state_after_edit"], name),
             f"{d1}; {d3}; API version {a1} -> {a2}; stored revision {v1} -> {v2}")
         dl = delivery_rows(u["state_after_release"], name)
         delivered_e = [m for m in CTRL for r in dl[m] if r["event_seq"] == e and r["state"] == "delivered"]
@@ -293,7 +308,7 @@ def check_seed(n, sd, E):
         hmin = min(u["state_after_release"]["raw"][m]["head"] for m in CTRL)
         first_new = min((i for i, ev in E.items() if c0 < i <= hmin and ev["type"] in u["fu2"]), default=None)   # the event re-authorized under the new filter
         ok4 = first_new is None or all(len(cl3[m]) == 1 and cl3[m][0]["revision"] == v2 and cl3[m][0]["event"] == first_new for m in CTRL)
-        rec("U3", n, ok2 and not delivered_e and ok4 and u["state_after_release"]["agree"],
+        rec("U3", n, ok2 and not delivered_e and ok4 and agree_for(u["state_after_release"], name),
             f"{d2}; delivered-by-stale-ack {delivered_e}; claims after release {[(m, [(r['revision'], r['event']) for r in cl3[m]]) for m in CTRL]}, expected: revision {v2}, event {first_new}")
         # U4
         t_commit = u["edit"]["t_commit_ns"]
@@ -337,18 +352,18 @@ def check_seed(n, sd, E):
         l1, l2 = reqs(sd, "d", 1), reqs(sd, "d", 2)
         cl = claim_rows(dd["state_held"], name)
         vd1 = res_version(dd["state_held"], name)
-        rec("D1", n, all(len(cl[m]) == 1 and cl[m][0]["revision"] == vd1 and cl[m][0]["event"] == e for m in CTRL) and dd["state_held"]["agree"],
+        rec("D1", n, all(len(cl[m]) == 1 and cl[m][0]["revision"] == vd1 and cl[m][0]["event"] == e for m in CTRL) and agree_for(dd["state_held"], name),
             f"{[(m, [(r['revision'], r['event']) for r in cl[m]]) for m in CTRL]}, version {vd1}")
         o = dd["observe_after_remove"]
         st2 = dd["state_after_remove"]
         left = [(m, t) for m in CTRL for t, rows in (("cursor", cursor_rows(st2, name)[m]), ("claim", claim_rows(st2, name)[m]), ("delivery", delivery_rows(st2, name)[m])) if rows]
-        rec("D2", n, all(not o[m]["listed"] and o[m]["get"] is None for m in CTRL) and dd["deliveries_after_remove"] is None and not left and st2["agree"],
+        rec("D2", n, all(not o[m]["listed"] and o[m]["get"] is None for m in CTRL) and dd["deliveries_after_remove"] is None and not left and agree_for(st2, name),
             f"listed {[o[m]['listed'] for m in CTRL]}, get {[o[m]['get'] is None for m in CTRL]}, deliveries NotFound {dd['deliveries_after_remove'] is None}, rows left {left}")
         st3 = dd["state_after_recreate"]
         vd2 = res_version(st3, name)
         hn = dd["h_new"]
         cl3 = claim_rows(st3, name)
-        rec("D3", n, hn is not None and hn >= e and st3["agree"] and not any(cl3[m] for m in CTRL) and vd2 is not None and vd1 is not None and vd2 > vd1,
+        rec("D3", n, hn is not None and hn >= e and agree_for(st3, name) and not any(cl3[m] for m in CTRL) and vd2 is not None and vd1 is not None and vd2 > vd1,
             f"h_new {hn} (held event {e}), claims {[len(cl3[m]) for m in CTRL]}, stored revision {vd1} -> deleted -> {vd2} (never reused)")
         st4 = dd["state_after_release"]
         okc, dc = unchanged(st4, name, hn, pl["fd2"], E) if hn is not None else (False, "no h_new")
@@ -364,7 +379,7 @@ def check_seed(n, sd, E):
         else:
             when_ok = len(l1) == 1 and l1[0]["t_in"] < dd["remove"]["t_send_ns"] and l1[0]["t_ans"] > dd["recreate"]["t_commit_ns"]
             when = f"answer: read before the delete, answered {(l1[0]['t_ans'] - dd['recreate']['t_commit_ns']) / 1e6:.0f} ms after the recreate's commit" if l1 else "no request"
-        parts = {"cursor": okc, "no stale delivered": not stale, "claims": claim_ok, "settings": okset, "timing": when_ok, "agree": st4["agree"],
+        parts = {"cursor": okc, "no stale delivered": not stale, "claims": claim_ok, "settings": okset, "timing": when_ok, "agree": agree_for(st4, name),
                  "R1 one request signed A for the held event": bool(l1) and l1[0]["sig_labels"] == ["A"] and l1[0]["body"]["id"] == e}
         rec("D4", n, all(parts.values()), f"{dc}; stale-delivered {stale}; {when}; {ds}; failed parts {[k for k, v in parts.items() if not v]}")
         ok, d = stream_check(l2, E, pl["fd2"], hn or 0, hn or 0, name, ["B"], must_reach=dd["target"])

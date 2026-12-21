@@ -79,8 +79,10 @@ def http_json(url):
     return json.loads(urllib.request.urlopen(url, timeout=30).read())
 
 
-def agree(raw):
-    sig = [json.dumps({k: raw[m].get(k) for k in ("cursor", "claim", "resource")}, sort_keys=True) for m in ("m1", "m2", "m4")]
+def agree(raw, name):
+    """The 3 controllers hold the same cursor, claim and resource rows of the webhook `name`."""
+    sig = [json.dumps({k: sorted((r for r in raw[m].get(k, []) if r.get("webhook", r.get("name")) == name), key=json.dumps)
+                       for k in ("cursor", "claim", "resource")}, sort_keys=True) for m in ("m1", "m2", "m4")]
     return len(set(sig)) == 1
 
 
@@ -124,11 +126,12 @@ class Seed:
         self.step("timeout", what=what, seconds=timeout)
         return None
 
-    def read_state(self):
+    def read_state(self, name=None):
+        """The webhook tables of the 3 controllers; with `name`, a read in which they differ on that webhook is repeated (3 times, 0.3 s apart)."""
         t0 = time.time_ns()
-        for i in range(3):
+        for i in range(3 if name else 1):
             raw = http_json(f"{STATE_URL}/state?prefix={self.pre}")
-            ok = all("error" not in raw[m] for m in raw) and agree(raw)
+            ok = all("error" not in raw[m] for m in raw) and (agree(raw, name) if name else True)
             if ok:
                 break
             time.sleep(0.3)
@@ -220,7 +223,7 @@ class Seed:
         time.sleep(0.5)
         self.step("a.target", target=target, got=target in self.received_ids(l1))
         self.result["a"] = {"h_lo": h_lo, "h_hi": h_hi, "target": target, "deliveries": self.deliveries("a"), "get": self.raw_get(self.c["m1"], name),
-                            "state": self.read_state()}
+                            "state": self.read_state(name)}
 
     def phase_x(self):
         name = P.wid(self.n, "a")
@@ -252,9 +255,9 @@ class Seed:
         def pred():
             if not any(r["status"] == 500 and r["t_in"] > since_ns for r in l1.snapshot() if r["t_in"]):
                 return None
-            s1 = self.read_state()
+            s1 = self.read_state(name)
             time.sleep(0.7)
-            s2 = self.read_state()
+            s2 = self.read_state(name)
             v1, v2 = self.cursor_value(s1, name), self.cursor_value(s2, name)
             return {"cursor": v1, "s1": s1, "s2": s2} if v1 is not None and v1 == v2 and s1["agree"] and s2["agree"] else None
         return self.wait("b.stuck", pred, timeout=30, step=0.3)
@@ -269,7 +272,7 @@ class Seed:
         self.step("b.deployed", h_lo=h_lo, h_hi=h_hi, **d)
         self.cycle(1, "b")
         t1 = max(self.own_ids(pl["fb1"], h_hi))
-        self.wait("b.first batch delivered", lambda: t1 in self.received_ids(l1) and (self.cursor_value(self.read_state(), name) or 0) >= t1)
+        self.wait("b.first batch delivered", lambda: t1 in self.received_ids(l1) and (self.cursor_value(self.read_state(name), name) or 0) >= t1)
         l1.mode = "fail"
         t_fail = time.time_ns()
         self.step("b.fail-mode", t1=t1)
@@ -284,7 +287,7 @@ class Seed:
         self.step("b.stuck", c_stuck=c_stuck)
         l2.close_gate()
         e = self.deploy(pl["ctrl"]["edit"], "b", 2, pl["fb2"], "B")
-        st_after = self.read_state()
+        st_after = self.read_state(name)
         l2.open_gate()
         self.step("b.edited", **e)
         obs = self.observe("b")
@@ -296,7 +299,7 @@ class Seed:
         time.sleep(1.0)
         self.result["b"] = {"h_lo": h_lo, "h_hi": h_hi, "c_stuck": c_stuck, "stuck_state": {"s1": s["s1"], "s2": s["s2"]},
                             "deliveries_before_edit": delivs_before, "edit": e, "state_after_edit": st_after, "observe_after_edit": obs,
-                            "target": target, "deliveries_end": self.deliveries("b"), "state_end": self.read_state()}
+                            "target": target, "deliveries_end": self.deliveries("b"), "state_end": self.read_state(name)}
 
     def phase_u(self):
         pl = self.pl
@@ -318,7 +321,7 @@ class Seed:
             self.result["u"] = {"held": False}
             return
         t_held = time.time_ns()
-        st1 = self.read_state()
+        st1 = self.read_state(name)
         cl = {m: v for m, v in self.claims(st1, name).items()}
         e_id = next((r["event"] for v in cl.values() for r in v), None)
         c0 = self.cursor_value(st1, name)
@@ -331,7 +334,7 @@ class Seed:
         self.step("u.held", e_id=e_id, e_type=e_type, c0=c0, fu2=fu2)
         l2.close_gate()
         ed = self.deploy(pl["ctrl"]["edit"], "u", 2, fu2, "B")
-        st2 = self.read_state()
+        st2 = self.read_state(name)
         t_release = time.time_ns()
         if answer:
             l1.release_hold()
@@ -339,7 +342,14 @@ class Seed:
             l1.open_gate()
         self.step("u.released", t_ns=t_release)
         time.sleep(1.5)
-        st3 = self.read_state()
+        v2 = next((r["version"] for r in st2["raw"]["m1"]["resource"] if r["name"] == name), None)
+        st3 = self.read_state(name)
+        t_poll = time.time()
+        while time.time() - t_poll < 20 and not all(any(r["revision"] == v2 for r in st3["raw"][m]["claim"] if r["webhook"] == name) for m in P.CONTROLLERS):
+            time.sleep(0.3)
+            st3 = self.read_state(name)
+        t_renewed = st3["t_end_ns"] if all(any(r["revision"] == v2 for r in st3["raw"][m]["claim"] if r["webhook"] == name) for m in P.CONTROLLERS) else None
+        self.step("u.reauthorized", t_renewed_ns=t_renewed, ms_after_release=(t_renewed - t_release) // 1_000_000 if t_renewed else None)
         obs = self.observe("u")
         l2.open_gate()
         targets = {e_id} if e_type in fu2 else set()
@@ -352,7 +362,7 @@ class Seed:
         self.result["u"] = {"held": True, "mode": pl["u_mode"], "h_lo": h_lo, "h_hi": h_hi, "e_id": e_id, "e_type": e_type, "c0": c0, "fu2": fu2,
                             "t_held_ns": t_held, "t_release_ns": t_release, "state_held": st1, "edit": ed, "state_after_edit": st2,
                             "state_after_release": st3, "observe_after_release": obs, "targets": sorted(targets),
-                            "deliveries_end": self.deliveries("u"), "state_end": self.read_state()}
+                            "deliveries_end": self.deliveries("u"), "state_end": self.read_state(name)}
 
     def phase_d(self):
         pl = self.pl
@@ -372,16 +382,16 @@ class Seed:
             self.result["d"] = {"held": False}
             return
         t_held = time.time_ns()
-        st1 = self.read_state()
+        st1 = self.read_state(name)
         e_id = next((r["event"] for v in self.claims(st1, name).values() for r in v), None)
         v1 = self.raw_get(self.c["m1"], name)
         rm = self.remove(pl["ctrl"]["remove"], "d")
         obs_rm = self.observe("d")
         deliv_after_rm = self.deliveries("d")
-        st2 = self.read_state()
+        st2 = self.read_state(name)
         l2.close_gate()
         rc = self.deploy(pl["ctrl"]["recreate"], "d", 2, pl["fd2"], "B")
-        st3 = self.read_state()
+        st3 = self.read_state(name)
         t_release = time.time_ns()
         if answer:
             l1.release_hold()
@@ -389,7 +399,7 @@ class Seed:
             l1.open_gate()
         self.step("d.released", t_ns=t_release, e_id=e_id)
         time.sleep(1.5)
-        st4 = self.read_state()
+        st4 = self.read_state(name)
         obs_rc = self.observe("d")
         h_new = self.cursor_value(st3, name)
         self.cycle(2, "d")
@@ -404,7 +414,7 @@ class Seed:
                             "observe_after_remove": obs_rm, "deliveries_after_remove": deliv_after_rm, "state_after_remove": st2,
                             "recreate": rc, "state_after_recreate": st3, "h_new": h_new, "state_after_release": st4,
                             "observe_after_release": obs_rc, "target": target, "deliveries_end": self.deliveries("d"),
-                            "state_end": self.read_state()}
+                            "state_end": self.read_state(name)}
 
     def phase_z(self):
         out = {"late": {case: {"t_ns": time.time_ns(), "deliveries": self.deliveries(case)} for case in P.CASES}}
