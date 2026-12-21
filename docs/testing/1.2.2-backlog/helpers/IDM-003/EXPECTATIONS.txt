@@ -91,3 +91,11 @@ They are errors of this file or of the harness, none changes what a repeat has t
   - J6: for label the number of new pod ids is 0 (the code compared it with the pods of the target).
 Time: one seed took 111 s in the rehearsal, so 30 seeds are about 56 minutes of cluster time, the control (10 seeds) about
 19 minutes and the live part about 5 minutes. Nothing is cut from the 30 seeds; the control runs seeds 1 to 10.
+
+Harness fault in the first counted attempt (commit eda9961a), found after seed 2 and repaired before the second attempt:
+the cleanup between seeds made the drained machine D leave with `nca machine leave`. For a drained voter that the drain
+had replaced (seed 2) that command answered `unavailable` and exit 1, the harness went on to uninstall D anyway, and the
+cluster kept a record of D as `unreachable`, so seeds 3 and 4 stopped at "cluster not steady before the seed" (six machine
+records). The cleanup now removes D with `nca machine remove D` (documented for a drained, empty machine) and waits until
+it is gone. Nothing of the counted cases changed. The first attempt (seeds 1 and 2 ran to the end) is kept as
+assets/IDM-003/first-attempt; the second attempt runs seeds 1 to 30 again on a fresh cluster.

@@ -426,10 +426,19 @@ def run_seed(seed, ctx):
     leave["checks"].append({"check": "J7 leave of a machine that left, status, DELETE and GET of it", "ok": leave["J7"]["ok"], **leave["J7"]})
     leave["ok"] = all(c["ok"] for c in leave["checks"])
     ev, ctx["cursor"] = events_since(names[observer], ctx["cursor"], int(time.time() * 1000) - 5000)
-    # cleanup (not a counted case): D leaves, then D and V join again as controllers
-    d_leave = dx(names[D], "nca", "machine", "leave", timeout=200)
-    res["cleanup_d_leave_rc"] = d_leave.returncode
+    # cleanup (not a counted case): D, drained and empty, is removed (`nca machine remove`; its own `nca machine leave` answers
+    # `unavailable` when it was a voter that the drain replaced, see evidence), then D and V join again as controllers
     peer = names[observer]
+    d_rm = dx(peer, "nca", "--json", "machine", "remove", D, timeout=120)
+    res["cleanup_d_remove_rc"] = d_rm.returncode
+    res["cleanup_d_remove_out"] = (d_rm.stdout or d_rm.stderr).strip()[:160].replace("\n", " ")
+    if d_rm.returncode:
+        raise RuntimeError(f"removal of the drained machine failed: {res['cleanup_d_remove_out']}")
+    for _ in range(60):
+        left = lib.machines_of(ctx["api_o"](peer))
+        if left is not None and all(m["id"] != D for m in left):
+            break
+        time.sleep(1)
     res["rejoin_seconds"] = {}
     for m in (V, D):
         try:
