@@ -31,16 +31,6 @@ pub struct Cli {
 
 #[derive(Subcommand, Debug)]
 pub enum Command {
-    /// Internal offline conversion step for scripts/upgrade_1_2.py.
-    #[command(hide = true)]
-    ConvertState {
-        #[arg(long)]
-        copy: PathBuf,
-        #[arg(long)]
-        at_ms: i64,
-        #[arg(long)]
-        resolutions: Option<PathBuf>,
-    },
     // ── Daemon (this machine) ──
     /// Write the systemd unit and start the daemon, uninitialised.
     Install,

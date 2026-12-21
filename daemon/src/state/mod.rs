@@ -10,7 +10,6 @@
 //! [`ClusterSnapshot`] for the I/O-free cores (scheduler, reconciler, jobs, scaling).
 
 pub mod schema;
-pub(crate) mod upgrade;
 
 pub(crate) mod activation;
 mod alloc;

@@ -21,11 +21,6 @@ async fn main() {
         context: parsed.context,
     };
     let result = match parsed.command {
-        Command::ConvertState {
-            copy,
-            at_ms,
-            resolutions,
-        } => cli::convert_state(&copy, at_ms, resolutions.as_deref()),
         Command::Install => cli::install(&g).await,
         Command::Uninstall { purge } => cli::uninstall(&g, purge).await,
         Command::Status => cli::status(&g).await,

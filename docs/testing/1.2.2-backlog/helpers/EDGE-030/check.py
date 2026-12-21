@@ -435,7 +435,7 @@ def main():
         helps[" ".join(args)] = mx("m5", "nca", *args).stdout
     words = {k: sorted(set(re.findall(r"--?(?:force|yes|overwrite|replace|wipe|reset)\w*", v))) for k, v in helps.items()}
     docs_hits = []
-    for f in ("README.md", "docs/api/v3.md", "docs/api/v2.md", "docs/release-1.2.md", "docs/upgrade-1.2.md"):
+    for f in ("README.md", "docs/api/v3.md", "docs/api/v2.md", "docs/release-1.2.md"):
         for i, line in enumerate(open(os.path.join(REPO, f), errors="replace"), 1):
             if re.search(r"force|overwrite", line, re.I) and re.search(r"init|restore|join", line, re.I):
                 docs_hits.append(f"{f}:{i}")
