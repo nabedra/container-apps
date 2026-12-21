@@ -2056,29 +2056,45 @@ const LEAVE_WAIT: Duration = Duration::from_secs(15 * 60);
 /// context. Waits until the daemon reports that the machine left (its pods moved, its seat
 /// handed over, it is gone from `nca machines`) and ends with that, never with the connection
 /// error of the daemon's restart into the left state. A machine that already left answers so
-/// again. After [`LEAVE_WAIT`] it returns, saying the leave goes on.
+/// again. A repeat while the leave is under way starts nothing: it waits for that leave the
+/// same way and ends as a leave of a machine that already left. After [`LEAVE_WAIT`] it
+/// returns, saying the leave goes on.
 async fn leave(g: &Global) -> Result<()> {
     let cl = local_client();
     let v = write(&cl, "POST", "/v3/local/leave", Some(&json!({})), &[]).await?;
     let id = col(&v, "/machine_id");
-    if str_of(&v, "/state") == Some("left") {
+    let already_left = |cluster_id: String, body: &Value| {
         done(
             g,
             format!(
-                "machine {id} already left cluster {}; nca status shows how to join again",
-                col(&v, "/cluster_id")
+                "machine {id} already left cluster {cluster_id}; nca status shows how to join again"
             ),
-            &v,
+            body,
         );
+    };
+    if str_of(&v, "/state") == Some("left") {
+        already_left(col(&v, "/cluster_id"), &v);
         return Ok(());
     }
-    note(
-        g,
-        format!(
-            "machine {id} is leaving the cluster: its pods move to other machines, a controller \
-             gives up its Raft seat, then the machine is removed from nca machines; waiting..."
-        ),
-    );
+    let repeat = v.get("already_leaving").and_then(Value::as_bool) == Some(true);
+    if repeat {
+        note(
+            g,
+            format!(
+                "machine {id} is leaving the cluster already: this call starts nothing new and \
+                 waits for that leave to finish..."
+            ),
+        );
+    } else {
+        note(
+            g,
+            format!(
+                "machine {id} is leaving the cluster: its pods move to other machines, a \
+                 controller gives up its Raft seat, then the machine is removed from nca \
+                 machines; waiting..."
+            ),
+        );
+    }
     let deadline = std::time::Instant::now() + LEAVE_WAIT;
     while std::time::Instant::now() < deadline {
         tokio::time::sleep(Duration::from_secs(2)).await;
@@ -2094,6 +2110,10 @@ async fn leave(g: &Global) -> Result<()> {
             "state": "left",
             "cluster_id": left.get("cluster_id"),
         });
+        if repeat {
+            already_left(col(left, "/cluster_id"), &body);
+            return Ok(());
+        }
         done(
             g,
             format!(
