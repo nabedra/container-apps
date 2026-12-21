@@ -1,0 +1,5 @@
+load 11.10 13.90 12.40
+Prepared nca-bl-cor202 at 172.31.236.29:5000; log /home/dev/nca123/live-nca-bl-cor202/fixture.log
+nca 1.2.2
+Enrolled nca-bl-cor202, controllers m1/m2/m4 and worker m3
+foreign cluster on m5 initialised
