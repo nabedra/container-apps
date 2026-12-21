@@ -202,10 +202,10 @@ pub(crate) fn left_message(left: &crate::cluster::LeftRecord) -> String {
 /// trying each until the leader takes it; a worker identity may forward this one command
 /// only. A machine holding a local persistent volume is refused as its drain is, with the one
 /// message of `state::drain` that names each app and volume (decision 46): checked from
-/// committed state by the machine itself when it holds that state (a voter or a standby), and
-/// by the voter that takes a forwarded leave in every case (`api::peer::propose`), where a
-/// worker's leave is decided. Body `{}`; answer `{"machine_id", "state": "leaving"}`, and
-/// `{"machine_id", "state": "left"}` again on a machine that has already left.
+/// committed state by a voter for its own leave, and by the voter that takes a forwarded leave
+/// (`api::peer::propose`), where the leave of a worker or a standby is decided. Body `{}`;
+/// answer `{"machine_id", "state": "leaving"}`, and `{"machine_id", "state": "left"}` again on
+/// a machine that has already left.
 pub async fn leave(r: Req) -> ApiResult {
     if !r.body.iter().all(u8::is_ascii_whitespace) {
         let _: serde_json::Map<String, serde_json::Value> = r.json()?;
@@ -235,10 +235,12 @@ pub async fn leave(r: Req) -> ApiResult {
         .filter(|raft| raft.membership().voters.contains(&me));
     // Decision 46, EDGE-302: a machine that stores a local persistent volume cannot leave, as
     // it cannot be drained; the refusal names each app and volume (`state::drain`'s check).
-    // A voter or a standby holds the committed state that check reads (the volume rows and
-    // the local volume homes) and checks it after a read barrier; a worker holds none (its
-    // view lists no local volume home), so the voter that takes its leave decides.
-    if let (Some(raft), Some(state)) = (cluster.raft.as_ref(), cluster.group_state()) {
+    // A voter checks the committed state that check reads (the volume rows and the local
+    // volume homes) after a read barrier. Any other machine forwards its leave and the voter
+    // that takes it decides: a worker holds no such state (its view lists no local volume
+    // home), and a standby's copy may still be catching up with the log after its join, so
+    // its own barrier could refuse the leave of a cluster that has a leader and a quorum.
+    if let (Some(raft), Some(state)) = (voter, cluster.group_state()) {
         raft.read_barrier().await?;
         let reader = state.clone();
         let vacate = crate::state::drain::Vacate::Leave;
