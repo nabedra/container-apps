@@ -593,6 +593,15 @@ def trial(name, kind, seed, state, sampler):
         res["observer_errors"] = observer.errors
         res["min_ready"] = observer.min_ready
         res["deployment_states_seen"] = {g: sorted(s) for g, s in observer.dep_states.items()}
+        if client and kind == "c" and t_issue:
+            # second attempt: where the cut fell, counted from the last line or event of each stream
+            client.send(cmd="lasts")
+            got = client.wait_for("lasts", 10)
+            if got:
+                res["stream_last_item"] = got["last"]
+                res["cut_after_last_item_s"] = {k: round(t_issue - v, 2) for k, v in got["last"].items()}
+            else:
+                res["issues"].append("harness: the client did not answer the `lasts` command after the cut")
         if client:
             res["last_ids"] = client.last_ids()
             res["client_events"] = client.events

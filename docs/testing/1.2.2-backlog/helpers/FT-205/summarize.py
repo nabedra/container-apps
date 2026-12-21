@@ -52,6 +52,15 @@ def main():
               f"{load1(r.get('uptime_start'))}/{load1(r.get('uptime_end'))} |")
         if r["kind"] == "c" and r.get("t_issue"):
             profiles.append((n, conns(os.path.join(d, n + "-conns.json.gz"), r["client_ip"], r["t_issue"])))
+    cuts = []
+    for n in names:
+        r = json.load(gzip.open(os.path.join(d, n + ".json.gz"), "rt"))
+        if r["kind"] == "c" and r.get("cut_after_last_item_s"):
+            cuts.append((n, r["cut_after_last_item_s"], load1(r.get("uptime_start")), load1(r.get("uptime_end"))))
+    if cuts:
+        print("\nThe cut of (c): seconds from the last log line or event of each stream to the cut, and the load (1 min) at the start and the end:\n")
+        for n, v, l0, l1 in cuts:
+            print(f"- {n}: min {min(v.values())} max {max(v.values())}; " + " ".join(f"{k}={x}" for k, x in sorted(v.items())) + f"; load {l0}/{l1}")
     if profiles:
         print("\nConnections from the client's address after the cut (summed over the four machines; second offsets from the cut):\n")
         for n, p in profiles:

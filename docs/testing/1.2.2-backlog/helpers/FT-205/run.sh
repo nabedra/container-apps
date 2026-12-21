@@ -6,7 +6,7 @@
 # Steps: setup (images t0..t40, the apps at t0, the job, the CLI container), the trials, the judgement.
 set -uo pipefail
 export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-ft205} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.237} LIVE_CLONE=${LIVE_CLONE:-t5}
-export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-d5f7f1a8}
+export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-acee3f27}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 OUT=$(realpath -m "${1:?out dir}")
 shift

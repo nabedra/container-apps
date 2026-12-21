@@ -8,7 +8,8 @@ It opens 5 log follows and 5 watches, prints {"ev": "ready"}, and then obeys:
   {"cmd": "deploy"}                   deploy the 4-pod app, then the batch, to ``tag``; start wait_ready on both receipts
   {"cmd": "close", "how": "close"}    cluster.close()
   {"cmd": "close", "how": "exc"}      leave a ``with cluster:`` block with an exception
-  {"cmd": "finish"}                   (attached baseline) wait for both wait_ready, then cluster.close()
+  {"cmd": "lasts"}                    print the time of the last line or event of each stream (variant c)
+  {"cmd": "finish"}                 (attached baseline) wait for both wait_ready, then cluster.close()
 Every line it prints is one JSON object with the wall clock time ``t`` (seconds since the epoch).
 """
 import json
@@ -34,6 +35,7 @@ def emit(**kw):
 cfg = json.loads(sys.argv[1])
 cluster = Cluster(cfg["endpoint"], api_key=os.environ["NCA_API_KEY"])
 counts = {}
+last_item = {}   # stream key -> wall clock time of the last log line or event the client received
 streams = []
 threads = []
 
@@ -51,6 +53,7 @@ def follow_logs(k, kind, target):
         try:
             for _ in s:
                 counts[k] += 1
+                last_item[k] = time.time()
         except Exception as e:  # noqa: BLE001
             emit(ev="stream_error", k=k, kind="log", err=type(e).__name__, msg=str(e)[:200], lines=counts[k])
         else:
@@ -73,6 +76,7 @@ def follow_watch(k, types):
     def run():
         try:
             for e in w:
+                last_item[k] = time.time()
                 emit(ev="w", k=k, id=e.id, type=e.type)
         except Exception as e:  # noqa: BLE001
             emit(ev="stream_error", k=k, kind="watch", err=type(e).__name__, msg=str(e)[:200])
@@ -145,6 +149,8 @@ for line in sys.stdin:
             th.join(10)
         emit(ev="exit", alive=[th.name for th in threads + list(waiters.values()) if th.is_alive()])
         break
+    elif cmd["cmd"] == "lasts":
+        emit(ev="lasts", last=dict(last_item))
     elif cmd["cmd"] == "finish":
         for th in waiters.values():
             th.join(600)
