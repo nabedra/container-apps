@@ -322,7 +322,7 @@ pub fn all_details(c: &Connection) -> crate::Result<BTreeMap<DetailKey, PodDetai
 }
 
 /// Capture the ports and resource limits of the template that owns this copy.
-/// Offline conversion only calls this for a verified current app generation.
+/// [`allocated`] (the hook of `alloc::insert_alloc`) calls this when a pod is placed.
 pub(super) fn pin_allocation(
     c: &Connection,
     instance: &InstanceId,

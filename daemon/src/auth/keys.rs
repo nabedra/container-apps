@@ -378,9 +378,10 @@ fn verify_key(
     })
 }
 
-/// A 1.1.0 API key presented to the `/v1` surface of a `legacy-v1` build: the row and the
-/// hash check of [`verify_v2_bearer`], without the cluster check the legacy path has no
-/// cluster for (it reads the same state, so a foreign key finds no row with its hash).
+/// A 1.1.0 API key presented to `auth::lookup_bearer` (the bearer of `POST /v3/join` or of a
+/// join envelope): the row and the hash check of [`verify_v2_bearer`], without the cluster
+/// check that lookup has no cluster for (it reads the same state, so a foreign key finds no
+/// row with its hash).
 pub(crate) fn lookup_key(
     state: &crate::state::StateReader,
     bearer: &str,
