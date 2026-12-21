@@ -7,7 +7,8 @@ machines trust). Every POST is checked two ways and answered 200:
 
 Each request is appended to /data/batches.ndjson as one line
 
-  {"recv_ms", "signature_ok", "signature_t", "sdk_verify", "sdk_error", "sha256", "headers_sig", "body": "<raw text>"}
+  {"recv_ms", "signature_ok", "signature_t", "sdk_verify", "sdk_error", "sha256", "headers_sig",
+   "method", "path", "client", "headers": [[name, value], ...] (every request header), "body": "<raw text>"}
 
 Nothing is dropped or deduplicated: a retry of a batch is a second line with the same batch id. The raw body is kept
 so that it can be verified again, and tampered with, later.
@@ -49,6 +50,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             sdk_error = f"{type(e).__name__}: {e}"[:300]
         row = {"recv_ms": int(time.time() * 1000), "signature_ok": ok, "signature_t": t, "sdk_verify": sdk_ok,
                "sdk_error": sdk_error, "sha256": hashlib.sha256(body).hexdigest(), "headers_sig": header,
+               "method": self.command, "path": self.path, "client": self.client_address[0],
+               "headers": [[k, v] for k, v in self.headers.items()],
                "body": body.decode("utf-8", "replace")}
         with LOCK, open("/data/batches.ndjson", "a") as f:
             f.write(json.dumps(row) + "\n")
