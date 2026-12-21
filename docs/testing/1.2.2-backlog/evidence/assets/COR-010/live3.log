@@ -1,0 +1,29 @@
+16:35:49 load 8.50 START live3 
+16:36:19 load 7.22 load wait: 30 s, load now 7.22
+16:36:19 load 7.22 live3 start: 16:36:19 up 1 day, 17:19,  1 user,  load average: 7.22, 7.13, 3.90
+16:36:25 load 7.04 reset of m1 m2 m3 m4 m5: 6.1 s
+16:36:28 load 6.80 live3: init on m1: {'machine': '0000000000000001', 'count': 1, 'state': 'active', 'raft_role': 'leader'}
+16:36:30 load 6.80 filler f-n1 on node 1: ready after 1.6235013008117676
+16:36:32 load 6.65 ok   [live3 node2] E1 absent from nca machines (api and cli) before the join, count k-1, joiner not initialised api 1 cli 1 initialised False
+16:36:32 load 6.65 ok   [live3 node2] E2 every enrolled machine is full (available cpu < 1.0) and the test pod is pending with no machine available cpu [0.75] pod {'state': 'pending', 'machine_id': None, 'message': 'no machine has room: needs 1 CPU, 256Mi memory, 0 disk'}
+16:36:33 load 6.65 live3 node2: controller --ingress through node 1 (m1), a leader (local role voter), leader 0000000000000001
+16:36:34 load 6.65 ok   [live3 node2] E3 join exits 0 within 30 s rc 0 1.54 s load 6.65->6.65
+16:36:34 load 6.65 ok   [live3 node2] E4 active and reachable right after the return state active last_seen age 0.0 s tcp True (first read 0.01 s after the return)
+16:36:34 load 6.65 ok   [live3 node2] E5 address, architecture and daemon version equal what the machine reports api 172.31.236.12:7400 amd64 1.2.2 | ip addr 172.31.236.12:7400, uname -m x86_64, nca version 1.2.2
+16:36:34 load 6.65 ok   [live3 node2] E6 role controller, ingress True role controller ingress True
+16:36:34 load 6.65 ok   [live3 node2] E7 measured resources present, allocatable <= capacity, available = allocatable - allocated, allocated 0 or the test pod {"capacity": {"cpu": 2.0, "memory": 3221225472, "disk": 1081101176832}, "allocatable": {"cpu": 1.75, "memory": 2523293287, "disk": 972991059148}, "allocated": {"cpu": 1.0, "memory": 268435456, "disk": 0}, "available": {"cpu": 0.75, "memory": 2254857831, "disk": 972991059148}, "responder_reserved": {"cpu": 0.0, "memory": 0, "disk": 0}, "responder_allocated": {"cpu": 0.0, "memory": 0, "disk": 0}}
+16:36:36 load 8.04 ok   [live3 node2] E8 test pod ready on the new machine within 60 s after the join returned, container up there placed 0.01 s ready 2.04 s after return, load 8.04; containers [{'name': 'nca-t-2-main-0-g1', 'status': 'Up Less than a second'}]
+16:36:37 load 8.04 ok   [live3] node 3 joins through a controller that is not the leader leader 0000000000000001, candidates [2]
+16:36:39 load 8.04 ok   [live3 node3] E1 absent from nca machines (api and cli) before the join, count k-1, joiner not initialised api 2 cli 2 initialised False
+16:36:39 load 8.04 ok   [live3 node3] E2 every enrolled machine is full (available cpu < 1.0) and the test pod is pending with no machine available cpu [0.75, 0.75] pod {'state': 'pending', 'machine_id': None, 'message': 'no machine has room: needs 1 CPU, 256Mi memory, 0 disk'}
+16:36:39 load 8.04 live3 node3: worker through node 2 (m2), a standby (local role standby), leader 0000000000000001
+16:36:50 load 8.90 ok   [live3 node3] E3 join exits 0 within 30 s rc 0 10.61 s load 8.04->8.90
+16:36:50 load 8.90 FAIL [live3 node3] E4 active and reachable right after the return state active last_seen age None s tcp True (first read 0.03 s after the return)
+16:36:50 load 8.90 ok   [live3 node3] E5 address, architecture and daemon version equal what the machine reports api 172.31.236.13:7400 amd64 1.2.2 | ip addr 172.31.236.13:7400, uname -m x86_64, nca version 1.2.2
+16:36:50 load 8.90 ok   [live3 node3] E6 role worker, ingress False role worker ingress False
+16:36:50 load 8.90 ok   [live3 node3] E7 measured resources present, allocatable <= capacity, available = allocatable - allocated, allocated 0 or the test pod {"capacity": {"cpu": 2.0, "memory": 3221225472, "disk": 1081101176832}, "allocatable": {"cpu": 1.75, "memory": 2523293287, "disk": 972991059148}, "allocated": {"cpu": 0.0, "memory": 0, "disk": 0}, "available": {"cpu": 1.75, "memory": 2523293287, "disk": 972991059148}, "responder_reserved": {"cpu": 0.0, "memory": 0, "disk": 0}, "responder_allocated": {"cpu": 0.0, "memory": 0, "disk": 0}}
+16:36:54 load 9.79 ok   [live3 node3] E8 test pod ready on the new machine within 60 s after the join returned, container up there placed 1.26 s ready 3.28 s after return, load 9.79; containers [{'name': 'nca-t-3-main-0-g1', 'status': 'Up 1 second'}]
+16:36:54 load 9.79 ok   [live3] cluster ends with 3 machines, all active {"count": 3, "states": ["active", "active", "active"], "roles": {"0000000000000001": ["controller", "leader", true], "0000000000000002": ["controller", "learner", true], "0000000000000003": ["worker", null, false]}, "voter_ids": ["0000000000000001"], "leader_id": "0000000000000001"}
+16:36:55 load 9.79 ok   [live3] extra: a join through a worker is refused and adds no machine rc 1 machines 3 '{"error":{"code":"forbidden","message":"the join token does not belong to this cluster or is no longer valid: the peer 172.31.236.13:7400 presented a certificate from another cluster CA (a token issue'
+16:36:55 load 9.79 live3 end: 16:36:55 up 1 day, 17:20,  1 user,  load average: 9.79, 7.71, 4.21; 18 of 19 checks ok
+16:36:55 load 9.79 DONE live3: 18 of 19 checks ok
