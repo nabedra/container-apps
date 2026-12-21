@@ -1,0 +1,27 @@
+{"t": "22:18:36", "ns": 1797805116909261301, "event": "start", "uptime": "22:18:36 up 23:01,  1 user,  load average: 18.33, 19.46, 16.00", "prefix": "nca-bl-sec040", "binary_sha256": "473f6b1c51507930ebfe75361f391fdac5d067e9aadc7c7d297a1dfb2525be99"}
+{"t": "22:18:57", "ns": 1797805137981898520, "event": "reach", "m1->203.0.113.10": true, "m1->169.254.169.254": true, "m2->203.0.113.10": true, "m2->169.254.169.254": true, "m4->203.0.113.10": true, "m4->169.254.169.254": true}
+{"t": "22:18:58", "ns": 1797805138344143699, "event": "hosts", "name": "rebind.sec040.test", "address": "203.0.113.10"}
+{"t": "22:19:01", "ns": 1797805141012858849, "event": "tcpdump", "machine": "m1", "processes": "2"}
+{"t": "22:19:01", "ns": 1797805141089440614, "event": "tcpdump", "machine": "m2", "processes": "2"}
+{"t": "22:19:01", "ns": 1797805141173464593, "event": "tcpdump", "machine": "m4", "processes": "2"}
+{"t": "22:19:06", "ns": 1797805146298049683, "event": "setup", "step": "setup", "leader": "0000000000000004", "voters": 3}
+{"t": "22:19:10", "ns": 1797805150925880484, "event": "matrix-a", "step": "matrix", "phase": "a", "calls": 108, "invalid_400": 108, "rev0": 1, "rev1": 1, "leader": "0000000000000004", "uptime": "22:19:10 up 23:02,  1 user,  load average: 21.26, 20.11, 16.35"}
+{"t": "22:19:13", "ns": 1797805153711057332, "event": "extras-a", "step": "extras", "phase": "a", "refused_invalid": 14, "refused_total": 14, "private_accepted": 5, "loopback_accepted": 0}
+{"t": "22:19:15", "ns": 1797805155265833513, "event": "mkpub", "step": "mkpub", "ok": true, "t_ns": 1797805154144834410, "ms": 897.4}
+{"t": "22:19:16", "ns": 1797805156703539532, "event": "event-e1", "step": "event", "name": "sec040-e1", "event_ids": [9]}
+{"t": "22:19:17", "ns": 1797805157624742183, "event": "wait-pub-e1", "step": "wait", "mode": "terminal", "done": true, "attempted": 1, "failed": 0, "delivered": 1, "of": 1}
+{"t": "22:19:20", "ns": 1797805160168210949, "event": "mkrb", "step": "mkrb", "accepted": 21, "total": 21}
+{"t": "22:19:20", "ns": 1797805160623699629, "event": "hosts", "name": "rebind.sec040.test", "address": "169.254.169.254"}
+{"t": "22:19:25", "ns": 1797805165084847171, "event": "event-e2", "step": "event", "name": "sec040-e2", "event_ids": [10], "uptime": "22:19:25 up 23:02,  1 user,  load average: 24.34, 20.88, 16.66"}
+{"t": "22:19:25", "ns": 1797805165965042280, "event": "wait-attempted", "step": "wait", "mode": "attempted", "done": true, "attempted": 22, "failed": 0, "delivered": 0, "of": 22, "uptime": "22:19:25 up 23:02,  1 user,  load average: 24.34, 20.88, 16.66"}
+{"t": "22:28:38", "ns": 1797805718195401064, "event": "wait-terminal", "step": "wait", "mode": "terminal", "done": true, "attempted": 22, "failed": 22, "delivered": 0, "of": 22, "uptime": "22:28:38 up 23:12,  1 user,  load average: 19.61, 22.60, 19.93"}
+{"t": "22:28:39", "ns": 1797805719571261862, "event": "rm", "step": "rm", "removed": 22}
+{"t": "22:28:43", "ns": 1797805723184883314, "event": "config", "machine": "m4", "allow_loopback_webhooks": true, "keys": 65}
+{"t": "22:28:47", "ns": 1797805727737253978, "event": "config", "machine": "m2", "allow_loopback_webhooks": true, "keys": 65}
+{"t": "22:28:57", "ns": 1797805737884416364, "event": "config", "machine": "m1", "allow_loopback_webhooks": true, "keys": 65}
+{"t": "22:28:59", "ns": 1797805739939544664, "event": "matrix-b", "step": "matrix", "phase": "b", "calls": 108, "invalid_400": 108, "rev0": 53, "rev1": 53, "leader": "0000000000000004", "uptime": "22:28:59 up 23:12,  1 user,  load average: 20.34, 22.54, 19.98"}
+{"t": "22:29:01", "ns": 1797805741645562142, "event": "extras-b", "step": "extras", "phase": "b", "refused_invalid": 14, "refused_total": 14, "private_accepted": 5, "loopback_accepted": 3}
+{"t": "22:29:02", "ns": 1797805742344365620, "event": "mkloop", "step": "mkloop", "ok": true, "ctl": "m1", "code": null}
+{"t": "22:29:03", "ns": 1797805743605239744, "event": "event-e3", "step": "event", "name": "sec040-e3", "event_ids": [13]}
+{"t": "22:29:09", "ns": 1797805749420458283, "event": "wait-loop", "step": "wait", "mode": "terminal", "done": true, "attempted": 1, "failed": 0, "delivered": 1, "of": 1}
+{"t": "22:29:12", "ns": 1797805752425197763, "event": "done", "uptime": "22:29:12 up 23:12,  1 user,  load average: 18.82, 22.14, 19.88"}
