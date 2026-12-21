@@ -526,10 +526,18 @@ async fn label(r: Req) -> ApiResult {
     for (k, v) in &body.labels {
         check_label(k, v.as_deref())?;
     }
-    let reader = state.clone();
-    if blocking(move || reader.machine(id)).await?.is_none() {
-        return Err(not_found(id).into());
+    // A repeat answers the first answer, kept with its key, also once the machine is gone.
+    let key = key(&r)?;
+    if let Some(saved) = super::deploy::receipt_of(&r, key.as_ref())? {
+        return labelled(
+            serde_json::from_value::<crate::types::Response>(saved).map_err(Error::internal)??,
+        );
     }
+    // The answer is the machine as this controller sees it now; apply puts in the labels as
+    // this write commits them and keeps it as the answer of the key.
+    let (m, controller, res, idle_since) = machine_with_idle(state, id).await?;
+    let answer = serde_json::to_value(machine_dto(&r, cluster, &m, controller, &res, idle_since))
+        .map_err(Error::internal)?;
     // COR-013: the change only (set these keys, remove those), merged into the labels the
     // state machine holds when it applies it, so two concurrent label calls on different keys
     // both take effect (a whole set read here would undo the other call's keys).
@@ -541,20 +549,15 @@ async fn label(r: Req) -> ApiResult {
             (k, v)
         })
         .collect();
-    propose(
-        cluster,
-        Command::SetMachineState {
-            id,
-            state: None,
-            reachable: None,
-            joined: None,
-            labels: Some(labels),
-        },
-        key(&r)?,
-    )
-    .await?;
-    let (m, controller, res, idle_since) = machine_with_idle(state, id).await?;
-    http::ok(&machine_dto(&r, cluster, &m, controller, &res, idle_since))
+    labelled(propose(cluster, Command::LabelMachine { id, labels, answer }, key).await?)
+}
+
+/// The answer of a label write: the machine its entry kept (`state::machines::label`).
+fn labelled(outcome: Outcome) -> ApiResult {
+    let Outcome::Replayed { response } = outcome else {
+        return Err(Error::internal("a label write committed without its answer").into());
+    };
+    http::ok(&serde_json::from_value::<wire::Machine>(response).map_err(Error::internal)?)
 }
 
 /// `:drain`: starts (or joins) the drain episode and answers `202` with it. The SDK polls
@@ -652,6 +655,12 @@ pub async fn remove(r: Req) -> ApiResult {
             );
         }
     };
+    // A repeat answers what the first request did (the machine it removed is gone by then).
+    let key = key(&r)?;
+    if let Some(saved) = super::deploy::receipt_of(&r, key.as_ref())? {
+        serde_json::from_value::<crate::types::Response>(saved).map_err(Error::internal)??;
+        return http::ok(&serde_json::json!({"removed": true}));
+    }
     let reader = state.clone();
     let (machines, allocations) = blocking(move || {
         Ok((
@@ -705,7 +714,7 @@ pub async fn remove(r: Req) -> ApiResult {
     let outcome = propose(
         cluster,
         super::tokens::guard_infrastructure(&r, command),
-        key(&r)?,
+        key,
     )
     .await?;
     if !matches!(outcome, Outcome::Replayed { .. }) {

@@ -326,6 +326,14 @@ pub enum Command {
         joined: Option<bool>,
         labels: Option<Labels>,
     },
+    /// `machines.label`: the label change of `SetMachineState`, with the answer the serving
+    /// controller built; `apply` puts in the labels this entry commits and keeps it as the
+    /// answer of the key (`Outcome::Replayed`, the first time too).
+    LabelMachine {
+        id: MachineId,
+        labels: Labels,
+        answer: Value,
+    },
     SetMachineOverlay {
         id: MachineId,
         identity: OverlayIdentity,

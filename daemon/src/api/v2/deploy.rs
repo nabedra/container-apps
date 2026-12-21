@@ -84,17 +84,22 @@ pub(super) fn outcome_value(o: Outcome) -> Result<Value> {
 /// Look up a committed request after the read barrier, before resolving a tag
 /// or creating a fresh run. The caller must still check resource-level rights.
 pub(super) fn receipt(r: &Req, uri: &Uri) -> Result<Option<Value>> {
-    let actor = r.caller.token_id();
-    let Some(key) = http::idempotency_key(
+    let key = http::idempotency_key(
         &r.headers,
-        &actor,
+        &r.caller.token_id(),
         &r.method,
         &path_and_query(r, uri),
         &r.body,
-    )?
-    else {
+    )?;
+    receipt_of(r, key.as_ref())
+}
+
+/// [`receipt`] for the key a route fingerprints itself.
+pub(super) fn receipt_of(r: &Req, key: Option<&IdempotencyKey>) -> Result<Option<Value>> {
+    let Some(key) = key else {
         return Ok(None);
     };
+    let actor = r.caller.token_id();
     let (_, state) = voter(&r.ctx)?;
     let Some(saved) = state.idempotency(&key.key)? else {
         return Ok(None);
