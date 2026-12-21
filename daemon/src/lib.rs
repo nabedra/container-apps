@@ -759,9 +759,11 @@ impl Node {
         let me = identity.machine;
         let advertise = cfg.advertise.unwrap_or(cfg.listen);
         // 1.1.0 (P6): measure this machine's facts at every start (CPU, memory, disk, cloud
-        // metadata); the status sender reports them while they differ from the cluster's.
+        // metadata); the status sender reports them while they differ from the cluster's, from
+        // the moment they are stored (the send loop would otherwise see them at its resync).
+        let status = machine::status::StatusSender::new(local.clone());
         {
-            let (cfg, local) = (cfg.clone(), local.clone());
+            let (cfg, local, status) = (cfg.clone(), local.clone(), status.clone());
             tasks.push(tokio::spawn(async move {
                 let facts =
                     machine::facts::measure(&cfg.data_dir, cfg.metadata_url.as_deref()).await;
@@ -775,6 +777,7 @@ impl Node {
                     }
                     Err(e) => tracing::warn!("cannot encode this machine's facts: {e}"),
                 }
+                status.facts_measured();
             }));
         }
         let tls = auth::PeerTls::new(&identity)?;
@@ -900,7 +903,7 @@ impl Node {
             proxy,
             local: local.clone(),
             view,
-            status: machine::status::StatusSender::new(local.clone()),
+            status,
             wake: machine::wake::Wake::default(),
             secret_cache_key: machine::secrets::local_key(&local)?,
             authorization,
