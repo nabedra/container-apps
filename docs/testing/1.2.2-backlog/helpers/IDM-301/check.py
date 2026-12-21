@@ -422,7 +422,7 @@ class Seed:
                 if wait > 0:
                     time.sleep(wait)
             order3 = self.rng.sample(CONTROLLERS, 3)
-            offsets = {m: self.rng.uniform(0.0, 0.010) for m in order3}
+            offsets = {m: self.rng.uniform(0.0, 0.010) / 10 for m in order3}   # 0 to 1 ms: under a deploy's own duration
             gate, result = threading.Barrier(3), {}
 
             def one(m):
