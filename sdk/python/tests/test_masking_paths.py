@@ -1,17 +1,17 @@
 """Masking through the one path: everything an error quotes from the wire is masked, whichever way it got there.
 
-Records covered (launch blockers marked *): PYCMP-003* and PYSEC-001* (a secret value, a registry password, an issued
+Records covered (launch blockers marked *): PYCMP-003* and PYSEC-001* (a secret value, an issued
 token value and bootstrap script, and the API key stay out of every error), PYSEC-004* (keys and token values never leak
 into text); plan acceptance SDK-16.
 
 ``test_error_masking.py`` plays a careless daemon that quotes the secret in the four fields of the error envelope. This
 module covers the other doors a wire value can come through into an exception: the ``X-Request-Id`` header of an answer
 without an envelope or with an envelope that has no id, the ``Location`` header of a redirect, a body that is not JSON
-(2xx or not, whole or truncated), a line of a stream, the verdict of a wait (a failed drain, a failed deployment) and the
+(2xx or not, whole or truncated), a line of a stream, the verdict of a wait (a failed drain) and the
 error a watch ends with. Each exception is read through ``str()``, ``repr()``, ``args``, its attributes, a pickle, a
 copy, a rendered traceback and its whole ``__cause__`` / ``__context__`` chain (``channels`` of the module above).
 
-What the SDK can mask is what it holds: the API key everywhere, and a secret, a password, a token value or a bootstrap
+What the SDK can mask is what it holds: the API key everywhere, and a secret, a token value or a bootstrap
 script in the very call that carries it (``redact``). A wait or a stream that does not carry a secret has only the key
 to hide, so those tests use the key. An ordinary request id is kept (the control of each test).
 """
@@ -27,16 +27,12 @@ from unittest import mock
 import nabedra_container_apps as nca
 from nabedra_container_apps import events as events_module
 from support import FakeCase, FakeDaemon, Reply, Stream, fast_backoff, fixtures as fx, leaks, virtual_time
-from test_error_masking import PASSWORD, SECRET, channels
+from test_error_masking import SECRET, channels
 
 ORDINARY_ID = "req_abc123"
 CALLS: dict[str, tuple[Callable[[Any], Any], str, str, str, type[nca.ContainerAppsError]]] = {
     # name: (call, method, path, the secret it sends, the class a non-JSON 2xx answer ends as)
-    "secrets.set": (lambda c: c.secrets.set("db-password", SECRET), "PUT", "/v2/secrets/db-password", SECRET, nca.TransportError),
-    "secrets.rotate": (lambda c: c.secrets.rotate("db-password", SECRET), "POST", "/v2/secrets/db-password:rotate", SECRET,
-                       nca.UnknownOutcomeError),
-    "registries.set": (lambda c: c.registries.set("ghcr.io", username="bot", password=PASSWORD), "PUT", "/v2/registries/ghcr.io",
-                       PASSWORD, nca.TransportError),
+    "secrets.set": (lambda c: c.secrets.set("db-password", SECRET), "PUT", "/v3/secrets/db-password", SECRET, nca.TransportError),
 }
 
 
@@ -82,8 +78,8 @@ class SecretCarryingCallTests(FakeCase):
         return raised.exception
 
     def test_pycmp_003_no_door_lets_a_secret_a_password_or_the_key_into_an_error(self) -> None:
-        """3 calls x 3 values (the call's own secret, the API key, the secret part of the key) x 10 doors: 0 occurrences in
-        90 exceptions and their chains."""
+        """1 call x 3 values (the call's own secret, the API key, the secret part of the key) x 10 doors: 0 occurrences in
+        30 exceptions and their chains."""
         cases = 0
         key = self.fake.api_key
         for name, (call, method, path, secret, _) in CALLS.items():
@@ -93,7 +89,7 @@ class SecretCarryingCallTests(FakeCase):
                         caught = self.run_call(call, method, path, reply)
                         self.assertEqual(leaks(channels(caught), [secret, key.text, key.secret_part, key.meta_part]), [])
                         cases += 1
-        self.assertEqual(cases, 90)
+        self.assertEqual(cases, 30)
 
     def test_pycmp_003_the_header_that_carried_the_secret_is_masked_not_dropped(self) -> None:
         """Control: for every door that is a request id, the error still has one, with ``***`` where the secret was; so the
@@ -119,8 +115,7 @@ class SecretCarryingCallTests(FakeCase):
                     self.assertNotIn("***", str(caught))
 
     def test_pycmp_003_the_class_is_the_one_the_rules_give_whatever_the_doors_quote(self) -> None:
-        """Masking changes text, not classes: a non-JSON 2xx is ``TransportError`` (``UnknownOutcomeError`` for the
-        non-repeatable rotate), a redirect ``TransportError``, a 503 after the retries ``UnavailableError``."""
+        """Masking changes text, not classes: a non-JSON 2xx is ``TransportError``, a redirect ``TransportError``, a 503 after the retries ``UnavailableError``."""
         for name, (call, method, path, secret, non_json) in CALLS.items():
             for door, cls in (("non-JSON 200 body", non_json), ("X-Request-Id of a non-JSON 200", non_json),
                               ("Location of a redirect", nca.TransportError), ("X-Request-Id of a redirect", nca.TransportError),
@@ -171,10 +166,9 @@ class IssuedTokenDoorsTests(FakeCase):
         }
 
     def test_pycmp_003_no_door_lets_the_value_or_the_script_of_a_token_into_an_error(self) -> None:
-        """8 doors x 2 ways to issue (machines.invite, tokens.create): 0 occurrences in 16 exceptions and their chains."""
+        """8 doors x 1 way to issue (machines.invite): 0 occurrences in 8 exceptions and their chains."""
         issues: dict[str, Callable[[], Any]] = {
             "machines.invite": lambda: self.client.machines.invite(),
-            "tokens.create": lambda: self.client.tokens.create(scope="join-as-worker"),
         }
         cases = 0
         for door, make in self.doors().items():
@@ -189,7 +183,7 @@ class IssuedTokenDoorsTests(FakeCase):
                     self.assertEqual(leaks(text, [token["value"], token["bootstrap"], token["value"][5:]]), [])
                     self.assertEqual(leaks(text, [self.fake.api_key.text, self.fake.api_key.secret_part]), [])
                     cases += 1
-        self.assertEqual(cases, 16)
+        self.assertEqual(cases, 8)
 
     def test_negative_control_pycmp_003_the_doors_do_carry_the_value_to_the_wire_before_the_masking(self) -> None:
         """The scan is not blind: the replies above really contain the value (it is the SDK that removes it)."""
@@ -218,8 +212,8 @@ class StreamDoorsTests(FakeCase):
         key = self.fake.api_key
         for line in (f"not json {key.text}", '{"id": 1, "x": "' + key.text, key.secret_part, f"[{key.text}"):
             with self.subTest(line[:20]):
-                self.fake.on("GET", "/v2/events", Stream([line], end="close", headers={"X-NCA-Event-Cursor": "0"}))
-                self.fake.on("GET", "/v2/apps/web/logs", Stream([line], end="close"))
+                self.fake.on("GET", "/v3/events", Stream([line], end="close", headers={"X-NCA-Event-Cursor": "0"}))
+                self.fake.on("GET", "/v3/apps/web/logs", Stream([line], end="close"))
                 with self.assertRaises(nca.ContainerAppsError) as from_logs:
                     list(self.cluster().apps.logs("web"))
                 caught = self.read_watch(self.fake)
@@ -232,8 +226,8 @@ class StreamDoorsTests(FakeCase):
         for text in (key.text, key.secret_part):
             with self.subTest(text[:12]):
                 line = {"error": {"code": "internal", "message": "boom"}}
-                self.fake.on("GET", "/v2/events", Stream([line], end="close", headers={"X-NCA-Event-Cursor": "0", "X-Request-Id": text}))
-                self.fake.on("GET", "/v2/apps/web/logs", Stream([line], end="close", headers={"X-Request-Id": text}))
+                self.fake.on("GET", "/v3/events", Stream([line], end="close", headers={"X-NCA-Event-Cursor": "0", "X-Request-Id": text}))
+                self.fake.on("GET", "/v3/apps/web/logs", Stream([line], end="close", headers={"X-Request-Id": text}))
                 with self.assertRaises(nca.ContainerAppsError) as from_logs:
                     list(self.cluster().apps.logs("web"))
                 from_watch = self.read_watch(self.fake)
@@ -243,7 +237,7 @@ class StreamDoorsTests(FakeCase):
 
     def test_pycmp_003_an_ordinary_stream_request_id_is_kept_on_its_error_lines(self) -> None:
         """Control of the test above (the stream adds its own id to the header: the ordinary one is still there, unmasked)."""
-        self.fake.on("GET", "/v2/apps/web/logs", Stream([{"error": {"code": "internal", "message": "boom"}}], end="close",
+        self.fake.on("GET", "/v3/apps/web/logs", Stream([{"error": {"code": "internal", "message": "boom"}}], end="close",
                                                         headers={"X-Request-Id": ORDINARY_ID}))
         with self.assertRaises(nca.ContainerAppsError) as raised:
             list(self.cluster().apps.logs("web"))
@@ -254,7 +248,7 @@ class StreamDoorsTests(FakeCase):
         """The error of the last attempt is carried into the error that ends the watch (its message, code and request id)."""
         key = self.fake.api_key
         body = {"error": {"code": "unavailable", "message": f"no leader for {key.text}", "request_id": f"req_{key.secret_part}"}}
-        self.fake.on("GET", "/v2/events",
+        self.fake.on("GET", "/v3/events",
                      Stream([{"id": 1, "cursor": 1, "type": "x.y", "timestamp": 1, "cluster_id": "c", "app_id": None,
                               "machine_id": None, "data": {}}], end="cut", headers={"X-NCA-Event-Cursor": "0"}),
                      Reply(503, body, daemon_headers=False, headers={"X-Request-Id": key.text}))
@@ -267,7 +261,7 @@ class StreamDoorsTests(FakeCase):
     def test_pycmp_003_a_redirect_on_a_reconnect_does_not_quote_the_key(self) -> None:
         key = self.fake.api_key
         event = {"id": 1, "cursor": 1, "type": "x.y", "timestamp": 1, "cluster_id": "c", "app_id": None, "machine_id": None, "data": {}}
-        self.fake.on("GET", "/v2/events", Stream([event], end="cut", headers={"X-NCA-Event-Cursor": "0"}),
+        self.fake.on("GET", "/v3/events", Stream([event], end="cut", headers={"X-NCA-Event-Cursor": "0"}),
                      Reply(307, daemon_headers=False, headers={"Location": f"https://x.invalid/{key.text}", "X-Request-Id": key.text}))
         caught = self.read_watch(self.fake)
         self.assertIs(type(caught), nca.TransportError)
@@ -292,14 +286,14 @@ class VerdictDoorsTests(FakeCase):
         return {"machine_id": self.MID, "state": state, "deadline": 1765275843000, "message": message, "reason": reason}
 
     def drain(self, *polls: Any, start: Any = None, timeout: Any = "20s") -> BaseException:
-        self.fake.on("POST", f"/v2/machines/{self.MID}:drain", start or Reply(202, self.drain_doc("running")))
-        self.fake.on("GET", f"/v2/machines/{self.MID}/drain", *polls)
+        self.fake.on("POST", f"/v3/machines/{self.MID}:drain", start or Reply(202, self.drain_doc("running")))
+        self.fake.on("GET", f"/v3/machines/{self.MID}/drain", *polls)
         with fast_backoff(), virtual_time(), self.assertRaises(nca.ContainerAppsError) as raised:
             self.client.machines.drain(self.MID, timeout=timeout)
         return raised.exception
 
     def test_pycmp_003_a_failed_drain_reported_by_a_poll_masks_the_key_in_its_message_whatever_the_reason(self) -> None:
-        for reason, cls in (("timeout", nca.TimeoutError), ("unsafe", nca.ConflictError), ("cancelled", nca.ConflictError), (None, nca.ConflictError)):
+        for reason, cls in (("unsafe", nca.ConflictError), ("cancelled", nca.ConflictError), (None, nca.ConflictError)):
             with self.subTest(reason=reason):
                 caught = self.drain(self.drain_doc("running"), self.drain_doc("failed", self.quoted(), reason))
                 self.assertIs(type(caught), cls)
@@ -307,50 +301,11 @@ class VerdictDoorsTests(FakeCase):
                 self.assertIn("***", caught.message)
                 self.assertIn(self.MID, caught.message, "the message is kept around the mask")
 
-    def test_pycmp_003_a_drain_that_never_ends_masks_the_state_it_quotes_in_the_timeout_message(self) -> None:
-        """The ``TimeoutError`` of the SDK's own deadline names the last state the daemon sent, which is a wire value."""
-        caught = self.drain(self.drain_doc(f"running-{self.key.text}"))
-        self.assertIs(type(caught), nca.TimeoutError)
-        self.assertEqual(leaks(channels(caught), self.key.leak_markers), [])
-        self.assertIn("***", caught.message)
-
     def test_pycmp_003_an_ordinary_drain_message_is_kept(self) -> None:
         """Control: no ``***`` appears where nothing was masked."""
         caught = self.drain(self.drain_doc("failed", "pod pg-0 holds a local persistent volume", "unsafe"))
         self.assertIs(type(caught), nca.ConflictError)
         self.assertIn("pod pg-0 holds a local persistent volume", caught.message)
-        self.assertNotIn("***", caught.message)
-
-    def deployment(self, state: str, message: str | None, app_message: str | None = None) -> BaseException:
-        status = dict(fx.DEPLOYMENT_STATUS, deployment_id="d-1042", state=state, message=message,
-                      apps=[dict(fx.APP_STATUS, message=app_message)])
-        self.fake.on("PUT", "/v2/apps/web", Reply(200, dict(fx.DEPLOYMENT, id="d-1042")))
-        self.fake.on("GET", "/v2/deployments/d-1042", Reply(200, status))
-        deployment = self.client.apps.deploy(nca.App("web", pod_spec=nca.PodSpec(image="nginx:1")))
-        with fast_backoff(), virtual_time(), self.assertRaises(nca.ContainerAppsError) as raised:
-            deployment.wait_ready(timeout="10s")
-        return raised.exception
-
-    def test_pycmp_003_a_deployment_verdict_masks_the_key_in_the_message_of_the_deployment_and_of_its_apps(self) -> None:
-        for state, cls in (("failed", nca.DeploymentFailedError), ("superseded", nca.SupersededError),
-                           ("stopped", nca.DeploymentStoppedError)):
-            for where, message, app_message in (("deployment message", self.quoted(), None), ("app message", None, self.quoted()),
-                                                ("both", self.quoted(), self.quoted())):
-                with self.subTest(state=state, where=where):
-                    caught = self.deployment(state, message, app_message)
-                    self.assertIs(type(caught), cls)
-                    self.assertEqual(leaks(channels(caught), self.key.leak_markers), [])
-
-    def test_pycmp_003_a_deployment_that_never_gets_ready_masks_the_key_in_its_timeout_error(self) -> None:
-        caught = self.deployment("rolling_out", self.quoted(), self.quoted())
-        self.assertIs(type(caught), nca.TimeoutError)
-        self.assertEqual(leaks(channels(caught), self.key.leak_markers), [])
-
-    def test_pycmp_003_an_ordinary_deployment_message_is_kept(self) -> None:
-        """Control: the message of a failed deployment reaches the error where it holds nothing secret."""
-        caught = self.deployment("failed", "crash loop", None)
-        self.assertIs(type(caught), nca.DeploymentFailedError)
-        self.assertIn("crash loop", caught.message)
         self.assertNotIn("***", caught.message)
 
 

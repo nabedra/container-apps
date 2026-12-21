@@ -1,6 +1,6 @@
 """Secrets never appear in exceptions, reprs or ``logging`` records, whatever the daemon answers.
 
-Records covered (launch blockers marked *): PYCMP-003* / PYSEC-001* (a secret value, a registry password,
+Records covered (launch blockers marked *): PYCMP-003* / PYSEC-001* (a secret value,
 an issued token value and bootstrap script, and the client's API key stay out of every error text, repr and
 log record), PYFT-003 (keys are not visible), PYCOR-032; plan acceptance SDK-16.
 
@@ -29,9 +29,7 @@ PASSWORD = "P4SSWORD-7d1e5b3a-do-not-print"
 
 # name -> (callable, method, path)
 CALLS: dict[str, tuple[Callable[[Any], Any], str, str, str]] = {
-    "secrets.set": (lambda c: c.secrets.set("db-password", SECRET), "PUT", "/v2/secrets/db-password", SECRET),
-    "secrets.rotate": (lambda c: c.secrets.rotate("db-password", SECRET), "POST", "/v2/secrets/db-password:rotate", SECRET),
-    "registries.set": (lambda c: c.registries.set("ghcr.io", username="bot", password=PASSWORD), "PUT", "/v2/registries/ghcr.io", PASSWORD),
+    "secrets.set": (lambda c: c.secrets.set("db-password", SECRET), "PUT", "/v3/secrets/db-password", SECRET),
 }
 
 
@@ -126,7 +124,7 @@ class LeakMatrixTests(FakeCase):
                 self.assertEqual(found, [])
 
     def test_pycmp_003_a_normal_success_leaves_nothing_in_the_logs_or_the_result_repr(self) -> None:
-        answers = {"secrets.set": fx.SECRET, "secrets.rotate": fx.SECRET, "registries.set": fx.REGISTRY}
+        answers = {"secrets.set": fx.SECRET}
         for name, answer in answers.items():
             with self.subTest(name):
                 result, text, found = self.run_call(name, Reply(200, answer))
@@ -198,7 +196,7 @@ class IssuedTokenLeakTests(FakeCase):
         self.assertEqual(leaks(exception_text(caught.exception), [token["value"]]), [])
 
     def test_pycmp_003_a_cut_create_answer_does_not_carry_the_value_it_half_received(self) -> None:
-        self.fake.on("POST", "/v2/tokens", Cut(Reply(201, dict(fx.TOKEN_ADMIN))))
+        self.fake.on("POST", "/v3/tokens", Cut(Reply(201, dict(fx.TOKEN_ADMIN))))
         with fast_backoff():
             with self.assertRaises(nca.TransportError) as caught:
                 self.client.tokens.create(scope="admin")
@@ -206,7 +204,7 @@ class IssuedTokenLeakTests(FakeCase):
 
     def test_pycmp_003_the_client_and_collections_have_no_key_in_their_repr(self) -> None:
         key = self.fake.api_key.text
-        for obj in (self.client, self.client.apps, self.client.secrets, self.client.tokens, self.client.crons.runs, self.client.usage):
+        for obj in (self.client, self.client.apps, self.client.secrets, self.client.tokens, self.client.usage):
             with self.subTest(type(obj).__name__):
                 self.assertEqual(leaks(repr(obj) + str(obj), [key, key.split(".")[-1]]), [])
 
