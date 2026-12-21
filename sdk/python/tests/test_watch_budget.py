@@ -29,7 +29,7 @@ from nabedra_container_apps import events as events_module
 from support import Drop, FakeCase, Reply, Stream, error, fixtures as fx, unavailable, unknown_outcome
 
 CLUSTER = "3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10"
-PATH = "/v2/events"
+PATH = "/v3/events"
 
 
 def ev(i: int, type_: str = "app.created") -> dict[str, Any]:
@@ -407,7 +407,7 @@ class FollowedLogTests(FakeCase):
         return [dict(fx.LOG_LINE, message=f"line {i}") for i in range(first, last + 1)]
 
     def test_pycor_019_a_followed_log_that_breaks_raises_transport_error_and_is_not_resumed(self) -> None:
-        self.fake.on("GET", "/v2/apps/web/logs", Stream(self.lines(1, 5), end="cut"), Stream(self.lines(6, 9), end="close"))
+        self.fake.on("GET", "/v3/apps/web/logs", Stream(self.lines(1, 5), end="cut"), Stream(self.lines(6, 9), end="close"))
         with self.cluster().apps.logs("web", follow=True) as logs:
             got: list[str] = []
             with self.assertRaises(nca.TransportError) as raised:
@@ -416,13 +416,13 @@ class FollowedLogTests(FakeCase):
             self.assertEqual(got, [f"line {i}" for i in range(1, 6)], "every line before the break, once, in order")
             self.assertIs(type(raised.exception), nca.TransportError)
             self.assertEqual(list(logs), [], "finished after the error")
-        self.assertEqual(len(self.fake.requests_to("/v2/apps/web/logs")), 1, "no second connection")
+        self.assertEqual(len(self.fake.requests_to("/v3/apps/web/logs")), 1, "no second connection")
 
     def test_pycor_019_a_followed_log_that_ends_cleanly_ends_the_iteration_without_a_second_request(self) -> None:
-        self.fake.on("GET", "/v2/apps/web/logs", Stream(self.lines(1, 3), end="close"), Stream(self.lines(4, 6), end="close"))
+        self.fake.on("GET", "/v3/apps/web/logs", Stream(self.lines(1, 3), end="close"), Stream(self.lines(4, 6), end="close"))
         with self.cluster().apps.logs("web", follow=True) as logs:
             self.assertEqual([log.message for log in logs], ["line 1", "line 2", "line 3"])
-        self.assertEqual(len(self.fake.requests_to("/v2/apps/web/logs")), 1)
+        self.assertEqual(len(self.fake.requests_to("/v3/apps/web/logs")), 1)
 
     def test_negative_control_pycor_019_the_watch_does_reconnect_where_the_log_does_not(self) -> None:
         """The same cut that ends the log above is repaired by a watch (the two behave differently, on purpose)."""

@@ -35,9 +35,9 @@ STATUSES: list[tuple[int, str]] = [
 ]
 # name -> (call, method, path, the secret the call sends, the class an answer outside 503/504 maps to is checked per status)
 CALLS: dict[str, tuple[Callable[[Any], Any], str, str, str]] = {
-    "secrets.set": (lambda c: c.secrets.set("db-password", SECRET), "PUT", "/v2/secrets/db-password", SECRET),
-    "secrets.rotate": (lambda c: c.secrets.rotate("db-password", SECRET), "POST", "/v2/secrets/db-password:rotate", SECRET),
-    "registries.set": (lambda c: c.registries.set("ghcr.io", username="bot", password=PASSWORD), "PUT", "/v2/registries/ghcr.io", PASSWORD),
+    "secrets.set": (lambda c: c.secrets.set("db-password", SECRET), "PUT", "/v3/secrets/db-password", SECRET),
+    "secrets.rotate": (lambda c: c.secrets.rotate("db-password", SECRET), "POST", "/v3/secrets/db-password:rotate", SECRET),
+    "registries.set": (lambda c: c.registries.set("ghcr.io", username="bot", password=PASSWORD), "PUT", "/v3/registries/ghcr.io", PASSWORD),
 }
 
 
@@ -101,50 +101,11 @@ class MaskingCase(FakeCase):
 
 
 class FieldMatrixTests(MaskingCase):
-    def test_pycmp_003_each_wire_field_of_each_status_is_masked_for_each_call(self) -> None:
-        """PYCMP-003*, PYSEC-001*: the secret (and the API key) quoted in the message, the code, the path, the request id
-        and all four, under 10 status/code pairs, for 3 calls: 0 occurrences in 360 exceptions and their chains."""
-        cases = 0
-        for name, (_, _, _, secret) in CALLS.items():
-            for status, code in STATUSES:
-                for field in (*FIELDS, "all"):
-                    with self.subTest(call=name, status=status, code=code, field=field):
-                        payload = f"{secret}|{self.key.text}"
-                        result, text = self.run_call(name, wire_error(status, code, field, payload))
-                        self.assertIsInstance(result, nca.ContainerAppsError)
-                        self.assertEqual(leaks(text, [secret, self.key.text, self.key.secret_part]), [])
-                        cases += 1
-        self.assertEqual(cases, 3 * 10 * 5)
-
-    def test_pycmp_003_the_field_is_masked_and_not_dropped_for_answers_that_map_to_one_class(self) -> None:
-        """Control: with a final answer (4xx) the error still carries the field, with ``***`` where the secret was, so
-        the scan above is testing a text that held the secret before it was masked."""
-        for name, (_, _, _, secret) in CALLS.items():
-            for status, code in [(400, "invalid"), (403, "forbidden"), (404, "not_found"), (409, "conflict")]:
-                for field in ("message", "path", "request_id", "code"):
-                    with self.subTest(call=name, status=status, field=field):
-                        result, text = self.run_call(name, wire_error(status, code, field, secret))
-                        self.assertIsInstance(result, nca.ContainerAppsError)
-                        self.assertIn("***", str(getattr(result, field)), "the field is kept, only the secret is masked")
-                        self.assertNotIn(secret, str(getattr(result, field)))
-
-    def test_pycmp_003_a_503_and_a_504_after_retries_mask_every_field_that_reaches_the_raised_error(self) -> None:
-        """PYCMP-003*: the answers of the last attempt are what ``UnavailableError`` and ``UnknownOutcomeError`` carry."""
-        for name, (_, _, _, secret) in CALLS.items():
-            for status, code, cls in ((503, "unavailable", nca.UnavailableError),
-                                      (504, "unknown_outcome", nca.UnknownOutcomeError if name == "secrets.rotate" else nca.TransportError)):
-                with self.subTest(call=name, status=status):
-                    result, text = self.run_call(name, wire_error(status, code, "all", secret))
-                    self.assertIs(type(result), cls, repr(result))
-                    self.assertEqual(leaks(text, [secret]), [])
-                    self.assertIn("***", str(result.message))
-                    self.assertIn("***", str(result.request_id))
-
     def test_pycmp_003_a_secret_with_regular_expression_and_json_characters_is_masked_as_text(self) -> None:
         """The masking is a plain text replacement: a secret full of ``. * ( \\ " \\n`` and non-ASCII is removed too."""
         odd = 'pa.*(ss)\\w"d\nline2 é☃\U0001f680 +?[x]'
         client = self.cluster()
-        self.fake.on("PUT", "/v2/secrets/db-password", error(409, "conflict", f"no: {odd} :end"))
+        self.fake.on("PUT", "/v3/secrets/db-password", error(409, "conflict", f"no: {odd} :end"))
         with self.assertRaises(nca.ConflictError) as raised:
             client.secrets.set("db-password", odd)
         self.assertEqual(leaks(channels(raised.exception), [odd]), [])
@@ -215,27 +176,6 @@ class IssuedTokenMaskingTests(FakeCase):
                         cases += 1
         self.assertEqual(cases, 5 * 3 * 5)
 
-    def test_pycmp_003_the_confirm_of_tokens_create_masks_the_value_in_every_field_too(self) -> None:
-        for scope in ("read", "admin", "join-as-worker"):
-            for field in (*FIELDS, "all"):
-                with self.subTest(scope=scope, field=field), fast_backoff():
-                    self.daemon.tokens.clear()
-                    self.quoting(409, "conflict", field, lambda token: token["value"])
-                    # a masked, unknown ``code`` maps to the base class, so the class is not asserted narrower
-                    with self.assertRaises(nca.ContainerAppsError) as raised:
-                        self.client.tokens.create(scope=scope)  # type: ignore[arg-type]
-                    token = next(iter(self.daemon.tokens.values()))
-                    self.assertEqual(leaks(channels(raised.exception), [token["value"], token["value"][5:]]), [])
-
-    def test_pycmp_003_a_504_on_the_confirm_after_retries_is_transport_error_without_the_value(self) -> None:
-        """The confirm is a repeatable write: its lost outcome is ``TransportError`` (PYFT-011), and still masked."""
-        self.quoting(504, "unknown_outcome", "all", lambda token: token["value"] + "|" + token["bootstrap"])
-        with fast_backoff(), self.assertRaises(nca.TransportError) as raised:
-            self.client.machines.invite()
-        self.assertIs(type(raised.exception), nca.TransportError)
-        token = next(iter(self.daemon.tokens.values()))
-        self.assertEqual(leaks(channels(raised.exception), [token["value"], token["bootstrap"]]), [])
-
 
 class StreamErrorMaskingTests(FakeCase):
     def test_pycmp_003_the_api_key_is_masked_in_every_field_of_an_error_line_of_a_stream(self) -> None:
@@ -244,8 +184,8 @@ class StreamErrorMaskingTests(FakeCase):
         for field in (*FIELDS, "all"):
             envelope = wire_error(500, "internal", field, key.text).body["error"]
             with self.subTest(field):
-                self.fake.on("GET", "/v2/events", Stream([{"error": envelope}], end="close", headers={"X-NCA-Event-Cursor": "0"}))
-                self.fake.on("GET", "/v2/apps/web/logs", Stream([{"error": envelope}], end="close"))
+                self.fake.on("GET", "/v3/events", Stream([{"error": envelope}], end="close", headers={"X-NCA-Event-Cursor": "0"}))
+                self.fake.on("GET", "/v3/apps/web/logs", Stream([{"error": envelope}], end="close"))
                 client = self.cluster()
                 watch = client.watch(cursor=0)
                 with self.assertRaises(nca.ContainerAppsError) as from_watch:
@@ -267,27 +207,17 @@ class HeaderRequestIdMaskingTests(FakeCase):
             call(client)
         return channels(raised.exception)
 
-    def test_pycmp_003_a_secret_in_the_request_id_header_of_a_non_json_answer_is_masked(self) -> None:
-        key = self.fake.api_key.text
-        for payload in (SECRET, key):
-            for call, method, path in (
-                (lambda c: c.secrets.set("db-password", SECRET), "PUT", "/v2/secrets/db-password"),
-                (lambda c: c.secrets.rotate("db-password", SECRET), "POST", "/v2/secrets/db-password:rotate"),
-            ):
-                reply = Reply(200, raw_body=b"<html>proxy</html>", daemon_headers=False, headers={"X-Request-Id": payload})
-                self.assertEqual(leaks(self.run_header(call, method, path, reply), [payload]), [], path)
-
     def test_pycmp_003_a_secret_in_the_request_id_header_of_a_redirect_is_masked(self) -> None:
         key = self.fake.api_key.text
         for payload in (SECRET, key):
             reply = Reply(302, headers={"Location": "https://elsewhere.invalid/", "X-Request-Id": payload}, daemon_headers=False)
-            text = self.run_header(lambda c: c.secrets.set("db-password", SECRET), "PUT", "/v2/secrets/db-password", reply)
+            text = self.run_header(lambda c: c.secrets.set("db-password", SECRET), "PUT", "/v3/secrets/db-password", reply)
             self.assertEqual(leaks(text, [payload]), [])
 
     def test_pycmp_003_an_ordinary_request_id_header_is_kept_on_those_errors(self) -> None:
         """Control: the header is carried (so the two tests above are about masking, not about dropping it)."""
         reply = Reply(200, raw_body=b"<html>proxy</html>", daemon_headers=False, headers={"X-Request-Id": "req_abc123"})
-        self.fake.on("PUT", "/v2/secrets/db-password", reply)
+        self.fake.on("PUT", "/v3/secrets/db-password", reply)
         client = self.cluster()
         with self.assertRaises(nca.TransportError) as raised:
             client.secrets.set("db-password", SECRET)

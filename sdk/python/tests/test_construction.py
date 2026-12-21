@@ -165,13 +165,13 @@ class OneUrlOneKeyTests(FakeCase):
     def test_pycor_024_sdk_01_url_and_key_are_enough(self) -> None:
         """SDK-01: no CA file, no environment variable, no home directory; the private CA is not in
         any system store; the answer carries the cluster id the key names."""
-        self.fake.on("GET", "/v2/cluster/status", {"id": self.fake.cluster_id})
+        self.fake.on("GET", "/v3/cluster/status", {"id": self.fake.cluster_id})
         with mock.patch.dict(os.environ, {}, clear=True):
             cluster = Cluster(self.fake.endpoint, api_key=self.fake.api_key.text)
             self.addCleanup(cluster.close)
-            self.assertEqual(call(cluster, "GET", "/v2/cluster/status")["id"], self.fake.cluster_id)
+            self.assertEqual(call(cluster, "GET", "/v3/cluster/status")["id"], self.fake.cluster_id)
         first = self.fake.requests[0]
-        self.assertEqual((first.method, first.path), ("GET", "/v2/info"))
+        self.assertEqual((first.method, first.path), ("GET", "/v3/info"))
 
     def test_pycor_024_a_key_the_server_rejects_fails_at_the_first_call_not_at_construction(self) -> None:
         stranger = make_key(CA)  # right CA and cluster, but the server does not know this token
@@ -179,7 +179,7 @@ class OneUrlOneKeyTests(FakeCase):
         self.addCleanup(cluster.close)
         self.assertEqual(self.fake.requests, [])
         with self.assertRaises(nca.AuthenticationError) as raised:
-            call(cluster, "GET", "/v2/cluster/status")
+            call(cluster, "GET", "/v3/cluster/status")
         self.assertEqual(raised.exception.code, "unauthenticated")
         self.assertEqual(leaks(exception_text(raised.exception), stranger.leak_markers), [])
         self.assertEqual(len(self.fake.requests), 1, "a 401 is final: one request, no retry")
@@ -200,40 +200,40 @@ class OneUrlOneKeyTests(FakeCase):
         self.assertEqual(self.fake.requests, [])
 
     def test_pyedge_014_the_first_request_is_the_handshake_and_it_is_made_once(self) -> None:
-        self.fake.on("GET", "/v2/things", {"items": []})
+        self.fake.on("GET", "/v3/things", {"items": []})
         cluster = self.cluster()
         for _ in range(3):
-            call(cluster, "GET", "/v2/things")
+            call(cluster, "GET", "/v3/things")
         paths = [r.path for r in self.fake.requests]
-        self.assertEqual(paths, ["/v2/info", "/v2/things", "/v2/things", "/v2/things"])
+        self.assertEqual(paths, ["/v3/info", "/v3/things", "/v3/things", "/v3/things"])
         info = self.fake.requests[0]
         self.assertEqual(info.headers["authorization"], f"Bearer {self.fake.api_key.text}")
-        self.assertEqual(info.headers["x-nca-api-version"], "2")
+        self.assertEqual(info.headers["x-nca-api-version"], "3")
         for request in self.fake.requests:
-            self.assertEqual(request.headers["x-nca-api-version"], "2", "v2.md section 2: every request")
+            self.assertEqual(request.headers["x-nca-api-version"], "3", "v2.md section 2: every request")
 
     def test_pyedge_014_with_block_binds_the_same_cluster_and_propagates(self) -> None:
         cluster = Cluster(self.fake.endpoint, api_key=self.fake.api_key.text)
         with cluster as bound:
             self.assertIs(bound, cluster)
         with self.assertRaises(nca.TransportError):
-            call(cluster, "GET", "/v2/things")
+            call(cluster, "GET", "/v3/things")
         cluster = Cluster(self.fake.endpoint, api_key=self.fake.api_key.text)
         with self.assertRaises(KeyError) as raised:
             with cluster:
                 raise KeyError("from the block")
         self.assertEqual(raised.exception.args, ("from the block",))
         with self.assertRaises(nca.TransportError):
-            call(cluster, "GET", "/v2/things")
+            call(cluster, "GET", "/v3/things")
 
     def test_pyedge_014_close_from_another_thread_ends_a_blocked_call_within_two_seconds(self) -> None:
-        self.fake.on("GET", "/v2/silent", Hang())
+        self.fake.on("GET", "/v3/silent", Hang())
         cluster = self.cluster(timeout="30s")
         outcome: list[BaseException | None] = []
 
         def blocked() -> None:
             try:
-                call(cluster, "GET", "/v2/silent")
+                call(cluster, "GET", "/v3/silent")
                 outcome.append(None)
             except BaseException as error_:  # noqa: BLE001
                 outcome.append(error_)
@@ -241,9 +241,9 @@ class OneUrlOneKeyTests(FakeCase):
         worker = threading.Thread(target=blocked)
         worker.start()
         deadline = time.monotonic() + 5
-        while not self.fake.requests_to("/v2/silent") and time.monotonic() < deadline:
+        while not self.fake.requests_to("/v3/silent") and time.monotonic() < deadline:
             time.sleep(0.02)
-        self.assertTrue(self.fake.requests_to("/v2/silent"), "the call must be blocked on the server")
+        self.assertTrue(self.fake.requests_to("/v3/silent"), "the call must be blocked on the server")
         started = time.monotonic()
         cluster.close()
         worker.join(5)
@@ -252,19 +252,19 @@ class OneUrlOneKeyTests(FakeCase):
         self.assertIsInstance(outcome[0], nca.TransportError)
 
     def test_pyedge_001_calls_after_close_fail_without_io(self) -> None:
-        self.fake.on("GET", "/v2/things", {"items": []})
-        self.fake.on("PUT", "/v2/things/x", {})
+        self.fake.on("GET", "/v3/things", {"items": []})
+        self.fake.on("PUT", "/v3/things/x", {})
         cluster = self.cluster()
-        call(cluster, "GET", "/v2/things")
+        call(cluster, "GET", "/v3/things")
         before = len(self.fake.requests)
         cluster.close()
         cluster.close()  # a second close does nothing and raises nothing
         calls = {
-            "read": lambda: call(cluster, "GET", "/v2/things"),
-            "repeatable write": lambda: call(cluster, "PUT", "/v2/things/x", {}, write="repeatable"),
-            "non-repeatable write": lambda: call(cluster, "POST", "/v2/things/x:go", {}, write="non_repeatable"),
-            "paginate": lambda: cluster._transport.paginate("/v2/things"),
-            "stream": lambda: cluster._transport.stream("/v2/things"),
+            "read": lambda: call(cluster, "GET", "/v3/things"),
+            "repeatable write": lambda: call(cluster, "PUT", "/v3/things/x", {}, write="repeatable"),
+            "non-repeatable write": lambda: call(cluster, "POST", "/v3/things/x:go", {}, write="non_repeatable"),
+            "paginate": lambda: cluster._transport.paginate("/v3/things"),
+            "stream": lambda: cluster._transport.stream("/v3/things"),
             "watch": lambda: cluster.watch(),
         }
         with AuditRecorder("socket.") as recorder:
@@ -293,52 +293,52 @@ class HandshakeTests(FakeCase):
         cluster = Cluster(other.endpoint, api_key=key.text)
         self.addCleanup(cluster.close)
         with self.assertRaises(nca.AuthenticationError) as raised:
-            call(cluster, "GET", "/v2/cluster/status")
+            call(cluster, "GET", "/v3/cluster/status")
         message = raised.exception.message
         self.assertIn(self.fake.cluster_id, message)
         self.assertIn("aaaaaaaa-0000-4000-8000-000000000000", message)
         self.assertEqual(leaks(exception_text(raised.exception), key.leak_markers), [])
-        self.assertEqual([r.path for r in other.requests], ["/v2/info"], "no request beyond the identity check")
+        self.assertEqual([r.path for r in other.requests], ["/v3/info"], "no request beyond the identity check")
         # The client refuses every later call with the same error and sends nothing.
-        for run in (lambda: call(cluster, "PUT", "/v2/apps/a", {}, write="repeatable"), lambda: cluster.watch()):
+        for run in (lambda: call(cluster, "PUT", "/v3/apps/a", {}, write="repeatable"), lambda: cluster.watch()):
             with self.assertRaises(nca.AuthenticationError) as again:
                 run()
             self.assertEqual(again.exception.message, message)
         self.assertEqual(len(other.requests), 1)
         # Control: the same server with the matching key proceeds.
-        other.on("GET", "/v2/cluster/status", {"ok": True})
+        other.on("GET", "/v3/cluster/status", {"ok": True})
         good_key = other.make_key()
         good = Cluster(other.endpoint, api_key=good_key.text)
         self.addCleanup(good.close)
-        self.assertEqual(call(good, "GET", "/v2/cluster/status"), {"ok": True})
+        self.assertEqual(call(good, "GET", "/v3/cluster/status"), {"ok": True})
 
     def test_pysec_009_a_foreign_cluster_header_after_a_reconnect_is_refused(self) -> None:
         """v2.md section 2: after every reconnect the cluster id is re-checked through the
         X-NCA-Cluster-Id header (no extra round trip)."""
-        self.fake.on("GET", "/v2/things", {"items": []})
+        self.fake.on("GET", "/v3/things", {"items": []})
         self.fake.close_info_connection = False
         cluster = self.cluster()
-        call(cluster, "GET", "/v2/things")
+        call(cluster, "GET", "/v3/things")
         self.fake.header_cluster_id = "bbbbbbbb-0000-4000-8000-000000000000"
         self.fake.drop_connections()
         time.sleep(0.2)
         with self.assertRaises(nca.AuthenticationError):
-            call(cluster, "GET", "/v2/things")
+            call(cluster, "GET", "/v3/things")
         with self.assertRaises(nca.AuthenticationError):
-            call(cluster, "GET", "/v2/things")
+            call(cluster, "GET", "/v3/things")
 
     def test_pycmp_001_versions_this_sdk_speaks_and_refuses(self) -> None:
         """PYCMP-001 table: an SDK 1.1.0 meets daemons 1.1.0, 1.1.7, 1.4.0 (served) and 1.0.0,
         0.9.0, 2.0.0, 3.1.0 (refused: exact UnavailableError, code incompatible_api, both
         versions named, nothing sent after the compatibility read, same error again)."""
-        served = [("1.1.0", 2), ("1.1.7", 2), ("1.4.0", 2)]
+        served = [("1.1.0", 3), ("1.1.7", 3), ("1.4.0", 3)]
         for daemon_version, api_version in served:
             with self.subTest(daemon=daemon_version):
                 fake = self.new_fake()
                 fake.info_doc.update(daemon_version=daemon_version, api_version=api_version)
-                fake.on("GET", "/v2/things", {"items": []})
+                fake.on("GET", "/v3/things", {"items": []})
                 cluster = self.cluster(fake)
-                self.assertEqual(call(cluster, "GET", "/v2/things"), {"items": []})
+                self.assertEqual(call(cluster, "GET", "/v3/things"), {"items": []})
         refused = [("0.9.0", 1), ("2.0.0", 3), ("3.1.0", 4)]
         for daemon_version, api_version in refused:
             with self.subTest(daemon=daemon_version):
@@ -348,21 +348,21 @@ class HandshakeTests(FakeCase):
 
     def test_pycmp_001_a_1_0_0_daemon_answers_info_404(self) -> None:
         fake = self.new_fake()
-        fake.on("GET", "/v2/info", error(404, "not_found", "no route"))
+        fake.on("GET", "/v3/info", error(404, "not_found", "no route"))
         self._assert_incompatible(fake, None)
 
     def test_pycmp_001_410_incompatible_api_on_a_later_call_poisons_the_client(self) -> None:
-        self.fake.on("GET", "/v2/things", {"items": []})
-        self.fake.on("PUT", "/v2/apps/a", error(410, "incompatible_api", "admin API v1 was removed in nca 1.1.0"))
+        self.fake.on("GET", "/v3/things", {"items": []})
+        self.fake.on("PUT", "/v3/apps/a", error(410, "incompatible_api", "admin API v1 was removed in nca 1.1.0"))
         cluster = self.cluster()
-        call(cluster, "GET", "/v2/things")
+        call(cluster, "GET", "/v3/things")
         with self.assertRaises(nca.UnavailableError) as raised:
-            call(cluster, "PUT", "/v2/apps/a", {}, write="repeatable")
+            call(cluster, "PUT", "/v3/apps/a", {}, write="repeatable")
         self.assertIs(type(raised.exception), nca.UnavailableError)
         self.assertEqual(raised.exception.code, "incompatible_api")
         self.assertIn("1.1.0", raised.exception.message)
         sent = len(self.fake.requests)
-        for run in (lambda: call(cluster, "GET", "/v2/things"), lambda: cluster.watch()):
+        for run in (lambda: call(cluster, "GET", "/v3/things"), lambda: cluster.watch()):
             with self.assertRaises(nca.UnavailableError) as again:
                 run()
             self.assertEqual(again.exception.code, "incompatible_api")
@@ -371,28 +371,28 @@ class HandshakeTests(FakeCase):
     def _assert_incompatible(self, fake: FakeCluster, daemon_version: str | None) -> None:
         cluster = self.cluster(fake)
         with self.assertRaises(nca.UnavailableError) as raised:
-            call(cluster, "GET", "/v2/things")
+            call(cluster, "GET", "/v3/things")
         exc = raised.exception
         self.assertIs(type(exc), nca.UnavailableError, "the exact type, not a subclass (PYCMP-001; v2.md 2 and 5)")
         self.assertEqual(exc.code, "incompatible_api")
-        self.assertIn("1.1.0", exc.message, "names the SDK version")
+        self.assertIn(nca.__version__, exc.message, "names the SDK version")
         if daemon_version is not None:
             self.assertIn(daemon_version, exc.message, "names the daemon version")
         sent = len(fake.requests)
-        self.assertEqual([r.path for r in fake.requests], ["/v2/info"])
+        self.assertEqual([r.path for r in fake.requests], ["/v3/info"])
         with self.assertRaises(nca.UnavailableError) as again:
-            call(cluster, "PUT", "/v2/apps/a", {}, write="repeatable")
+            call(cluster, "PUT", "/v3/apps/a", {}, write="repeatable")
         self.assertEqual(again.exception.code, "incompatible_api")
         self.assertEqual(len(fake.requests), sent)
 
     def test_pycmp_001_an_unreadable_handshake_is_a_transport_error_not_a_crash(self) -> None:
-        for label, body in (("not an object", ["x"]), ("no cluster id", {"api_version": 2, "daemon_version": "1.1.0"})):
+        for label, body in (("not an object", ["x"]), ("no cluster id", {"api_version": 3, "daemon_version": "1.1.0"})):
             with self.subTest(label):
                 fake = self.new_fake()
-                fake.on("GET", "/v2/info", ok(body))
+                fake.on("GET", "/v3/info", ok(body))
                 cluster = self.cluster(fake)
                 with self.assertRaises(nca.ContainerAppsError):
-                    call(cluster, "GET", "/v2/things")
+                    call(cluster, "GET", "/v3/things")
 
 
 # ── nothing but the Authorization header carries the key ────────────────────────────────────
@@ -400,16 +400,16 @@ class HandshakeTests(FakeCase):
 
 class KeySecrecyTests(FakeCase):
     def test_pysec_004_the_key_travels_only_in_the_authorization_header(self) -> None:
-        self.fake.on("GET", "/v2/things", {"items": []})
-        self.fake.on("PUT", "/v2/things/a", {"ok": True})
-        self.fake.on("DELETE", "/v2/things/a", {"ok": True})
-        self.fake.on("GET", "/v2/events", lambda r: Reply(200, close=True, raw_body=b""))
+        self.fake.on("GET", "/v3/things", {"items": []})
+        self.fake.on("PUT", "/v3/things/a", {"ok": True})
+        self.fake.on("DELETE", "/v3/things/a", {"ok": True})
+        self.fake.on("GET", "/v3/events", lambda r: Reply(200, close=True, raw_body=b""))
         cluster = self.cluster()
-        call(cluster, "GET", "/v2/things", query={"label": ["a=b", "c=d"], "limit": 5})
-        call(cluster, "PUT", "/v2/things/a", {"name": "a", "env": {"X": "1"}}, write="repeatable", if_match=4)
-        call(cluster, "DELETE", "/v2/things/a", write="repeatable")
+        call(cluster, "GET", "/v3/things", query={"label": ["a=b", "c=d"], "limit": 5})
+        call(cluster, "PUT", "/v3/things/a", {"name": "a", "env": {"X": "1"}}, write="repeatable", if_match=4)
+        call(cluster, "DELETE", "/v3/things/a", write="repeatable")
         with self.assertRaises(nca.NotFoundError):
-            call(cluster, "GET", "/v2/missing")
+            call(cluster, "GET", "/v3/missing")
         self.assertGreaterEqual(len(self.fake.requests), 5)
         for request in self.fake.requests:
             self.assertEqual(request.headers["authorization"], f"Bearer {self.fake.api_key.text}")
@@ -428,10 +428,10 @@ class KeySecrecyTests(FakeCase):
             text = json.dumps(request.headers) + request.body.decode()
             return error(409, "conflict", "rejected: " + text)
 
-        self.fake.on("PUT", "/v2/things/a", echo)
+        self.fake.on("PUT", "/v3/things/a", echo)
         cluster = self.cluster()
         with self.assertRaises(nca.ConflictError) as raised:
-            call(cluster, "PUT", "/v2/things/a", {"value": passed}, write="repeatable", redact=[passed])
+            call(cluster, "PUT", "/v3/things/a", {"value": passed}, write="repeatable", redact=[passed])
         text = exception_text(raised.exception)
         self.assertEqual(leaks(text, [*self.fake.api_key.leak_markers, passed]), [])
         self.assertIn("rejected", raised.exception.message)
@@ -439,19 +439,19 @@ class KeySecrecyTests(FakeCase):
         # Control: without redact the caller's value is not known to the SDK, so it is the
         # redaction list that removes it (proves the assertion above can fail).
         with self.assertRaises(nca.ConflictError) as unredacted:
-            call(cluster, "PUT", "/v2/things/a", {"value": passed}, write="repeatable")
+            call(cluster, "PUT", "/v3/things/a", {"value": passed}, write="repeatable")
         self.assertIn(passed, unredacted.exception.message)
 
     def test_pysec_004_no_exception_path_leaks_the_key(self) -> None:
         key = self.fake.api_key
         silent = Hang()
-        self.fake.on("GET", "/v2/silent", silent)
-        self.fake.on("GET", "/v2/garbage", Reply(200, raw_body=b"{not json"))
-        self.fake.on("GET", "/v2/drop", Drop())
+        self.fake.on("GET", "/v3/silent", silent)
+        self.fake.on("GET", "/v3/garbage", Reply(200, raw_body=b"{not json"))
+        self.fake.on("GET", "/v3/drop", Drop())
         for label, setup, run in (
             ("tls failure", lambda: self.new_fake(cert="other_ca"), None),
-            ("timeout", None, lambda c: call(c, "GET", "/v2/silent")),
-            ("malformed json", None, lambda c: call(c, "GET", "/v2/garbage")),
+            ("timeout", None, lambda c: call(c, "GET", "/v3/silent")),
+            ("malformed json", None, lambda c: call(c, "GET", "/v3/garbage")),
             ("every error code", None, lambda c: [self._provoke(c, status, code) for status, code in (
                 (400, "invalid"), (401, "unauthenticated"), (403, "forbidden"), (404, "not_found"),
                 (409, "conflict"), (500, "internal"), (410, "cursor_expired"))]),
@@ -462,7 +462,7 @@ class KeySecrecyTests(FakeCase):
                 self.addCleanup(cluster.close)
                 try:
                     if run is None:
-                        call(cluster, "GET", "/v2/anything")
+                        call(cluster, "GET", "/v3/anything")
                     else:
                         run(cluster)
                 except nca.ContainerAppsError as raised:
@@ -471,9 +471,9 @@ class KeySecrecyTests(FakeCase):
                     self.assertEqual(leaks(repr(cluster), markers), [])
 
     def _provoke(self, cluster, status: int, code: str) -> None:  # noqa: ANN001
-        self.fake.on("GET", f"/v2/e{status}", error(status, code, f"Authorization: Bearer {self.fake.api_key.text}"))
+        self.fake.on("GET", f"/v3/e{status}", error(status, code, f"Authorization: Bearer {self.fake.api_key.text}"))
         try:
-            call(cluster, "GET", f"/v2/e{status}")
+            call(cluster, "GET", f"/v3/e{status}")
         except nca.ContainerAppsError as raised:
             self.assertEqual(leaks(exception_text(raised), self.fake.api_key.leak_markers), [])
             raise
@@ -494,13 +494,13 @@ class KeySecrecyTests(FakeCase):
         root.setLevel(logging.DEBUG)
         self.addCleanup(root.removeHandler, handler)
         self.addCleanup(root.setLevel, old_level)
-        self.fake.on("GET", "/v2/things", {"items": []})
+        self.fake.on("GET", "/v3/things", {"items": []})
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
             cluster = self.cluster()
-            call(cluster, "GET", "/v2/things")
+            call(cluster, "GET", "/v3/things")
             with self.assertRaises(nca.NotFoundError):
-                call(cluster, "GET", "/v2/nothing")
+                call(cluster, "GET", "/v3/nothing")
         text = "\n".join(r.getMessage() for r in records) + "\n".join(str(w.message) for w in caught)
         self.assertEqual(leaks(text, self.fake.api_key.leak_markers), [])
         sdk_records = [r for r in records if r.name.startswith("nabedra")]
@@ -508,9 +508,9 @@ class KeySecrecyTests(FakeCase):
 
     def test_pysec_004_no_object_reachable_from_the_cluster_holds_the_key(self) -> None:
         """The key is kept masked: scan every str, bytes and bytearray reachable from the Cluster."""
-        self.fake.on("GET", "/v2/things", {"items": []})
+        self.fake.on("GET", "/v3/things", {"items": []})
         cluster = self.cluster()
-        call(cluster, "GET", "/v2/things")
+        call(cluster, "GET", "/v3/things")
         markers = [m for m in self.fake.api_key.leak_markers]
         found: list[str] = []
         seen: set[int] = set()
@@ -543,7 +543,7 @@ class TlsTrustTests(FakeCase):
         cluster = Cluster(fake.endpoint, api_key=fake.api_key.text, timeout=2, **cluster_kw)  # type: ignore[arg-type]
         self.addCleanup(cluster.close)
         with self.assertRaises(nca.TransportError) as raised:
-            call(cluster, "GET", "/v2/info")
+            call(cluster, "GET", "/v3/info")
         self.assertEqual(leaks(exception_text(raised.exception), fake.api_key.leak_markers), [])
         self.assertEqual(fake.requests, [], "verification fails before any byte of a request: no secret sent")
         return cluster
@@ -557,13 +557,13 @@ class TlsTrustTests(FakeCase):
         # Controls: the same client against the right certificates succeeds, and a rotated leaf
         # of the same CA is accepted on the next connection without configuration.
         good = self.new_fake(cert="good")
-        good.on("GET", "/v2/things", {"items": []})
+        good.on("GET", "/v3/things", {"items": []})
         good.close_info_connection = True
         cluster = self.cluster(good)
-        self.assertEqual(call(cluster, "GET", "/v2/things"), {"items": []})
+        self.assertEqual(call(cluster, "GET", "/v3/things"), {"items": []})
         good.set_cert("rotated")
         good.drop_connections()
-        self.assertEqual(call(cluster, "GET", "/v2/things"), {"items": []})
+        self.assertEqual(call(cluster, "GET", "/v3/things"), {"items": []})
         self.assertGreaterEqual(good.connections, 2)
 
     def test_pysec_001_environment_and_process_settings_cannot_widen_trust(self) -> None:
@@ -585,8 +585,8 @@ class TlsTrustTests(FakeCase):
             other.accepted_keys.add(wrong_key.text)
             cluster = Cluster(other.endpoint, api_key=wrong_key.text, timeout=2)
             self.addCleanup(cluster.close)
-            other.on("GET", "/v2/things", {"items": []})
-            self.assertEqual(call(cluster, "GET", "/v2/things"), {"items": []})
+            other.on("GET", "/v3/things", {"items": []})
+            self.assertEqual(call(cluster, "GET", "/v3/things"), {"items": []})
             # Control: with the key naming ca2, the very same server is accepted; so the refusals
             # above were caused by the key's CA alone.
 
@@ -595,7 +595,7 @@ class TlsTrustTests(FakeCase):
         cluster = self._refused(other)
         for _ in range(2):
             with self.assertRaises(nca.TransportError):
-                call(cluster, "GET", "/v2/info")
+                call(cluster, "GET", "/v3/info")
         with self.assertRaises(nca.TransportError):
             next(iter(cluster.watch()))
         self.assertEqual(other.requests, [])
@@ -606,7 +606,7 @@ class TlsTrustTests(FakeCase):
             cluster = Cluster(plain.endpoint, api_key=key.text, timeout=2)
             self.addCleanup(cluster.close)
             with self.assertRaises(nca.TransportError):
-                call(cluster, "GET", "/v2/info")
+                call(cluster, "GET", "/v3/info")
             captured = bytes(plain.received)
             self.assertGreater(len(captured), 0, "the client opened a connection and spoke TLS")
             self.assertNotIn(b"Authorization", captured)
@@ -624,8 +624,8 @@ class TlsTrustTests(FakeCase):
         """Control for the test above: below 3.13 the same certificate is accepted, so the 3.13
         refusal really comes from strict verification."""
         fake = self.new_fake(cert="no_aki")
-        fake.on("GET", "/v2/things", {"items": []})
-        self.assertEqual(call(self.cluster(fake), "GET", "/v2/things"), {"items": []})
+        fake.on("GET", "/v3/things", {"items": []})
+        self.assertEqual(call(self.cluster(fake), "GET", "/v3/things"), {"items": []})
 
     def test_pycor_024_a_silent_listener_is_a_transport_error_and_sends_nothing(self) -> None:
         with BlackholeServer() as hole:
@@ -633,7 +633,7 @@ class TlsTrustTests(FakeCase):
             self.addCleanup(cluster.close)
             started = time.monotonic()
             with self.assertRaises(nca.TransportError):
-                call(cluster, "GET", "/v2/info")
+                call(cluster, "GET", "/v3/info")
             self.assertLess(time.monotonic() - started, 30)
 
 
@@ -692,7 +692,7 @@ class EndpointTests(FakeCase):
         self.assertGreaterEqual(len(REFUSED_ENDPOINTS), 22)
 
     def test_pyedge_013_the_sdk_connects_to_exactly_the_stated_host_and_port(self) -> None:
-        self.fake.on("GET", "/v2/things", {"items": []})
+        self.fake.on("GET", "/v3/things", {"items": []})
         for given in (
             f"127.0.0.1:{self.fake.port}",
             f"https://127.0.0.1:{self.fake.port}",
@@ -701,19 +701,19 @@ class EndpointTests(FakeCase):
             f"https://LocalHost:{self.fake.port}/",
         ):
             with self.subTest(given):
-                before = len(self.fake.requests_to("/v2/things"))
+                before = len(self.fake.requests_to("/v3/things"))
                 cluster = Cluster(given, api_key=self.fake.api_key.text)
                 self.addCleanup(cluster.close)
                 self.assertIn(f":{self.fake.port}", cluster.endpoint)
-                call(cluster, "GET", "/v2/things")
-                self.assertEqual(len(self.fake.requests_to("/v2/things")), before + 1)
+                call(cluster, "GET", "/v3/things")
+                self.assertEqual(len(self.fake.requests_to("/v3/things")), before + 1)
                 host = self.fake.requests[-1].headers["host"]
                 self.assertEqual(host, cluster.endpoint.removeprefix("https://"))
         # Control: a refused port is a different endpoint and is not served by this fake.
         nowhere = Cluster("127.0.0.1:1", api_key=self.fake.api_key.text, timeout=1)
         self.addCleanup(nowhere.close)
         with self.assertRaises(nca.TransportError):
-            call(nowhere, "GET", "/v2/things")
+            call(nowhere, "GET", "/v3/things")
 
 
 # ── redirects ───────────────────────────────────────────────────────────────────────────────
@@ -725,16 +725,16 @@ class RedirectTests(FakeCase):
         ContainerAppsError naming the status; the second listener sees no connection."""
         second = self.new_fake()
         for status in (301, 302, 303, 307, 308):
-            location = f"{second.endpoint}/v2/info"
-            self.fake.on("GET", "/v2/things", Reply(status, headers={"Location": location}))
-            self.fake.on("PUT", "/v2/things/a", Reply(status, headers={"Location": location}))
-            self.fake.on("GET", "/v2/events", Reply(status, headers={"Location": location}))
+            location = f"{second.endpoint}/v3/info"
+            self.fake.on("GET", "/v3/things", Reply(status, headers={"Location": location}))
+            self.fake.on("PUT", "/v3/things/a", Reply(status, headers={"Location": location}))
+            self.fake.on("GET", "/v3/events", Reply(status, headers={"Location": location}))
             with self.subTest(status):
                 cluster = self.cluster()
                 for label, run in (
-                    ("read", lambda: call(cluster, "GET", "/v2/things")),
-                    ("write", lambda: call(cluster, "PUT", "/v2/things/a", {}, write="repeatable")),
-                    ("stream", lambda: cluster._transport.stream("/v2/events", query={"follow": True})),
+                    ("read", lambda: call(cluster, "GET", "/v3/things")),
+                    ("write", lambda: call(cluster, "PUT", "/v3/things/a", {}, write="repeatable")),
+                    ("stream", lambda: cluster._transport.stream("/v3/events", query={"follow": True})),
                     ("watch", lambda: next(iter(cluster.watch()))),
                 ):
                     with self.assertRaises(nca.ContainerAppsError) as raised:
@@ -745,17 +745,17 @@ class RedirectTests(FakeCase):
         self.assertEqual(second.accepted, 0, "no connection ever reached the redirect target")
         self.assertEqual(second.requests, [])
         for request in self.fake.requests:
-            self.assertEqual(request.path.split("/")[1], "v2")
+            self.assertEqual(request.path.split("/")[1], "v3")
 
     def test_pysec_003_addresses_in_answers_are_data_never_request_targets(self) -> None:
         second = self.new_fake()
         self.fake.on(
-            "GET", "/v2/cluster/status",
+            "GET", "/v3/cluster/status",
             {"leader_id": second.endpoint, "machines": [{"address": second.endpoint.removeprefix("https://")}]},
         )
         cluster = self.cluster()
-        call(cluster, "GET", "/v2/cluster/status")
-        call(cluster, "GET", "/v2/cluster/status")
+        call(cluster, "GET", "/v3/cluster/status")
+        call(cluster, "GET", "/v3/cluster/status")
         self.assertEqual(second.accepted, 0)
 
 

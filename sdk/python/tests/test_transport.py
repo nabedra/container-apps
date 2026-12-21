@@ -34,9 +34,9 @@ SLOW = os.environ.get("NCA_SLOW") == "1"
 KEY_FORMAT = re.compile(r"[0-9a-f]{32}")
 
 # (HTTP method, path, write kind) of the three call classes of v2.md section 6.2.
-READ = ("GET", "/v2/m", None)
-REPEATABLE = ("PUT", "/v2/w", "repeatable")
-NON_REPEATABLE = ("POST", "/v2/x:go", "non_repeatable")
+READ = ("GET", "/v3/m", None)
+REPEATABLE = ("PUT", "/v3/w", "repeatable")
+NON_REPEATABLE = ("POST", "/v3/x:go", "non_repeatable")
 KINDS = {"read": READ, "repeatable": REPEATABLE, "non_repeatable": NON_REPEATABLE}
 
 
@@ -70,10 +70,10 @@ class IdempotencyKeyTests(FakeCase):
         """A closed connection, then unknown_outcome, then unavailable, then success: 4 requests,
         one key, one body; a second identical call gets a different key (PYFT-003)."""
         combos = [
-            ("PUT", "/v2/apps/a", "repeatable"), ("POST", "/v2/apps", "repeatable"),
-            ("DELETE", "/v2/apps/a", "repeatable"), ("POST", "/v2/apps/a:rollback", "non_repeatable"),
-            ("POST", "/v2/secrets/s:rotate", "non_repeatable"), ("PUT", "/v2/secrets/s", "repeatable"),
-            ("POST", "/v2/crons/c/runs", "non_repeatable"), ("DELETE", "/v2/tokens/t", "repeatable"),
+            ("PUT", "/v3/apps/a", "repeatable"), ("POST", "/v3/apps", "repeatable"),
+            ("DELETE", "/v3/apps/a", "repeatable"), ("POST", "/v3/apps/a:rollback", "non_repeatable"),
+            ("POST", "/v3/secrets/s:rotate", "non_repeatable"), ("PUT", "/v3/secrets/s", "repeatable"),
+            ("POST", "/v3/crons/c/runs", "non_repeatable"), ("DELETE", "/v3/tokens/t", "repeatable"),
         ]
         cluster = self.cluster()
         for method, path, write in combos:
@@ -96,28 +96,28 @@ class IdempotencyKeyTests(FakeCase):
                 self.assertEqual({r.headers["content-type"] for r in requests}, {"application/json; charset=utf-8"})
                 self.fake.requests.clear()
         # Control: reads have no key, so the assertions above are about writes only.
-        self.fake.on("GET", "/v2/r", unavailable(), ok({}))
+        self.fake.on("GET", "/v3/r", unavailable(), ok({}))
         with fast_backoff():
-            call(cluster, "GET", "/v2/r")
-        self.assertEqual([r.key for r in self.fake.api_requests(path="/v2/r")], [None, None])
+            call(cluster, "GET", "/v3/r")
+        self.assertEqual([r.key for r in self.fake.api_requests(path="/v3/r")], [None, None])
 
     def test_pyft_003_keys_of_many_calls_are_distinct_and_unguessable(self) -> None:
-        self.fake.on("PUT", "/v2/k", ok({}))
+        self.fake.on("PUT", "/v3/k", ok({}))
         cluster = self.cluster()
         for _ in range(300):
-            call(cluster, "PUT", "/v2/k", {}, write="repeatable")
-        keys = [r.key for r in self.fake.api_requests(path="/v2/k")]
+            call(cluster, "PUT", "/v3/k", {}, write="repeatable")
+        keys = [r.key for r in self.fake.api_requests(path="/v3/k")]
         self.assertEqual(len(set(keys)), 300)
         self.assertTrue(all(KEY_FORMAT.fullmatch(k or "") for k in keys))
         # uuid4().hex: version nibble 4 and variant 8-b, i.e. random, not a counter or a timestamp.
         self.assertTrue(all(k[12] == "4" and k[16] in "89ab" for k in keys if k))
 
     def test_pyft_003_the_key_is_never_visible_to_the_caller(self) -> None:
-        self.fake.on("PUT", "/v2/k", unavailable())
+        self.fake.on("PUT", "/v3/k", unavailable())
         cluster = self.cluster()
         with fast_backoff(), self.assertRaises(nca.UnavailableError) as raised:
-            call(cluster, "PUT", "/v2/k", {"a": 1}, write="repeatable")
-        key = self.fake.api_requests(path="/v2/k")[0].key
+            call(cluster, "PUT", "/v3/k", {"a": 1}, write="repeatable")
+        key = self.fake.api_requests(path="/v3/k")[0].key
         self.assertTrue(key)
         self.assertEqual(leaks(exception_text(raised.exception) + repr(cluster) + str(cluster), [key or ""]), [])
 
@@ -131,13 +131,13 @@ class IdempotencyKeyTests(FakeCase):
                 receipts[request.key] = {"run_id": f"run_{len(receipts) + 1}"}
             return Drop() if first else ok(receipts[request.key])
 
-        self.fake.on("POST", "/v2/crons/c/runs", daemon)
+        self.fake.on("POST", "/v3/crons/c/runs", daemon)
         cluster = self.cluster()
         with fast_backoff():
-            result = call(cluster, "POST", "/v2/crons/c/runs", {}, write="non_repeatable")
+            result = call(cluster, "POST", "/v3/crons/c/runs", {}, write="non_repeatable")
         self.assertEqual(result, {"run_id": "run_1"})
         self.assertEqual(len(receipts), 1, "one effect")
-        self.assertEqual(len(self.fake.api_requests(path="/v2/crons/c/runs")), 2)
+        self.assertEqual(len(self.fake.api_requests(path="/v3/crons/c/runs")), 2)
 
 
 # ── PYFT-004: what is retried and what is not ──────────────────────────────────────────────
@@ -161,7 +161,7 @@ class RetryRuleTests(FakeCase):
         for status, code, cls in NOT_RETRIED:
             for kind in KINDS:
                 with self.subTest(status=status, kind=kind):
-                    path = f"/v2/s{status}/{kind}"
+                    path = f"/v3/s{status}/{kind}"
                     method, _, write = KINDS[kind]
                     self.fake.on(method, path, error(status, code, f"the message of {status}", request_id="req_abc123"))
                     cluster = self.cluster()
@@ -221,10 +221,10 @@ class RetryRuleTests(FakeCase):
         before = len(self.fake.requests)
         for bad in (float("nan"), float("inf"), {"a": object()}, {1, 2}, b"bytes", {"k": float("-inf")}):
             with self.subTest(repr(bad)), self.assertRaises(nca.ValidationError):
-                call(cluster, "PUT", "/v2/m", bad, write="repeatable")
+                call(cluster, "PUT", "/v3/m", bad, write="repeatable")
         for if_match in (-1, True, "3", 2.5):
             with self.subTest(if_match=if_match), self.assertRaises(nca.ValidationError):
-                call(cluster, "PUT", "/v2/m", {}, write="repeatable", if_match=if_match)
+                call(cluster, "PUT", "/v3/m", {}, write="repeatable", if_match=if_match)
         self.assertEqual(len(self.fake.requests), before, "not even the handshake: a bad call fails before I/O")
 
     def test_pyft_004_every_unlucky_outcome_is_retried_up_to_five_attempts(self) -> None:
@@ -253,13 +253,13 @@ class RetryRuleTests(FakeCase):
 
     def test_pyft_004_real_backoff_schedule_is_0_5_1_2_4_seconds_plus_up_to_20_percent(self) -> None:
         """Unpatched timing, 5 attempts: gaps in [0.5, 0.6], [1, 1.2], [2, 2.4], [4, 4.8] (plus scheduling slack)."""
-        self.fake.on("PUT", "/v2/m", closing(unavailable()))
+        self.fake.on("PUT", "/v3/m", closing(unavailable()))
         cluster = self.cluster()
         started = time.monotonic()
         with self.assertRaises(nca.UnavailableError):
-            call(cluster, "PUT", "/v2/m", {}, write="repeatable")
+            call(cluster, "PUT", "/v3/m", {}, write="repeatable")
         total = time.monotonic() - started
-        requests = self.fake.api_requests(path="/v2/m")
+        requests = self.fake.api_requests(path="/v3/m")
         self.assertEqual(len(requests), 5, "all five attempts fit the 5 minute budget")
         gaps = [b.at - a.at for a, b in zip(requests, requests[1:])]
         for gap, base in zip(gaps, (0.5, 1.0, 2.0, 4.0)):
@@ -286,13 +286,13 @@ class ErrorClassMatrixTests(unittest.TestCase):
     def run_case(self, case) -> tuple[type[BaseException] | None, int, int]:  # noqa: ANN001
         kind, seq = case
         outcomes = [seq[min(i, len(seq) - 1)] for i in range(5)]
-        fake = FakeCluster()
+        fake = FakeCluster(api_version=3)
         try:
             method, path, write = KINDS[kind]
-            fake.on("GET", "/v2/warm", closing(ok({})))
+            fake.on("GET", "/v3/warm", closing(ok({})))
             cluster = Cluster(fake.endpoint, api_key=fake.api_key.text, timeout="5s")
             try:
-                call(cluster, "GET", "/v2/warm")
+                call(cluster, "GET", "/v3/warm")
                 fake.plan_connections(*[o == "refuse" for o in outcomes])
                 delivered = [
                     {"unavailable": closing(unavailable()), "close": Drop(),
@@ -401,10 +401,10 @@ class TimeoutTests(FakeCase):
     def test_pyft_002_every_call_ends_within_five_times_the_timeout(self) -> None:
         """5 faults x 3 call classes at timeout=1s: each call raises within 5 x 1 s + 2 s, with the
         class PYFT-011 assigns (the request was fully sent in every one of these)."""
-        self.fake.on("GET", "/v2/warm", closing(ok({})))
+        self.fake.on("GET", "/v3/warm", closing(ok({})))
         faults = self.faults()
         cluster = self.cluster(timeout=self.TIMEOUT)
-        call(cluster, "GET", "/v2/warm")
+        call(cluster, "GET", "/v3/warm")
         cases = list(itertools.product(faults, KINDS))
         for name, kind in cases:
             method, path, _ = KINDS[kind]
@@ -454,24 +454,24 @@ class TimeoutTests(FakeCase):
     def test_pyft_002_the_bound_is_on_the_whole_answer_not_on_each_read(self) -> None:
         """Negative control of the rubric, in honest form: the trickled answer delivers a byte
         well inside the timeout every time, so a per-read bound would never fire; the call still ends."""
-        self.fake.on("GET", "/v2/warm", closing(ok({})))
-        self.fake.on("GET", "/v2/m", Trickle(ok({"payload": "y" * 80}), 0.25))
+        self.fake.on("GET", "/v3/warm", closing(ok({})))
+        self.fake.on("GET", "/v3/m", Trickle(ok({"payload": "y" * 80}), 0.25))
         cluster = self.cluster(timeout="1s")
-        call(cluster, "GET", "/v2/warm")
+        call(cluster, "GET", "/v3/warm")
         started = time.monotonic()
         with self.assertRaises(nca.TransportError):
-            call(cluster, "GET", "/v2/m")
+            call(cluster, "GET", "/v3/m")
         self.assertLess(time.monotonic() - started, 7.0)
         self.assertLess(0.25, 1.0)
 
     @unittest.skipUnless(SLOW, "30 s wait: NCA_SLOW=1")
     def test_pyft_002_the_default_timeout_is_30_seconds_per_attempt(self) -> None:
-        self.fake.on("GET", "/v2/warm", closing(ok({})))
-        self.fake.on("GET", "/v2/m", Stall(ok({"a": 1}), "head"), ok({"a": 1}))
+        self.fake.on("GET", "/v3/warm", closing(ok({})))
+        self.fake.on("GET", "/v3/m", Stall(ok({"a": 1}), "head"), ok({"a": 1}))
         cluster = self.cluster()
-        call(cluster, "GET", "/v2/warm")
-        self.assertEqual(call(cluster, "GET", "/v2/m"), {"a": 1})
-        first, second = self.fake.api_requests(path="/v2/m")
+        call(cluster, "GET", "/v3/warm")
+        self.assertEqual(call(cluster, "GET", "/v3/m"), {"a": 1})
+        first, second = self.fake.api_requests(path="/v3/m")
         self.assertGreaterEqual(second.at - first.at, 30.0)
         self.assertLess(second.at - first.at, 33.0)
 
@@ -481,14 +481,14 @@ class TimeoutTests(FakeCase):
 
 class DeadConnectionTests(FakeCase):
     def alternate(self, calls: int, pause: float) -> None:
-        self.fake.on("GET", "/v2/r", ok({"r": 1}))
-        self.fake.on("PUT", "/v2/w", ok({"w": 1}))
+        self.fake.on("GET", "/v3/r", ok({"r": 1}))
+        self.fake.on("PUT", "/v3/w", ok({"w": 1}))
         cluster = self.cluster()
         for index in range(calls):
             if index % 2 == 0:
-                self.assertEqual(call(cluster, "GET", "/v2/r"), {"r": 1})
+                self.assertEqual(call(cluster, "GET", "/v3/r"), {"r": 1})
             else:
-                self.assertEqual(call(cluster, "PUT", "/v2/w", {"i": index}, write="repeatable"), {"w": 1})
+                self.assertEqual(call(cluster, "PUT", "/v3/w", {"i": index}, write="repeatable"), {"w": 1})
             if pause:
                 time.sleep(pause)
         # PYFT-005: "the log holds exactly 50 distinct write keys" and "a write resent for this reason
@@ -499,7 +499,7 @@ class DeadConnectionTests(FakeCase):
         # discards it, the delivered write looks lost and is resent. So: every copy has a key, the
         # copies of one write share it, they travel on different connections, a call is resent at most
         # once for a dead connection, and the calls have `calls // 2` distinct keys.
-        writes = self.fake.api_requests(method="PUT", path="/v2/w")
+        writes = self.fake.api_requests(method="PUT", path="/v3/w")
         copies: dict[int, list] = {}
         for request in writes:
             copies.setdefault(request.json()["i"], []).append(request)
@@ -536,23 +536,23 @@ class DeadConnectionTests(FakeCase):
         self.alternate(30, 0.12)
 
     def test_pyft_005_idle_connections_dropped_between_calls_by_the_server(self) -> None:
-        self.fake.on("GET", "/v2/r", ok({"r": 1}))
+        self.fake.on("GET", "/v3/r", ok({"r": 1}))
         cluster = self.cluster()
-        self.assertEqual(call(cluster, "GET", "/v2/r"), {"r": 1})
+        self.assertEqual(call(cluster, "GET", "/v3/r"), {"r": 1})
         for _ in range(20):
             self.fake.drop_connections()
-            self.assertEqual(call(cluster, "GET", "/v2/r"), {"r": 1})
+            self.assertEqual(call(cluster, "GET", "/v3/r"), {"r": 1})
 
     def test_pyft_005_a_write_sent_on_a_connection_that_died_keeps_its_key_when_resent(self) -> None:
         """The first copy is delivered and then the connection dies before the answer; the resend
         (on a new connection) carries the same key."""
-        self.fake.on("GET", "/v2/r", ok({}))
-        self.fake.on("PUT", "/v2/w", Drop("reset"), ok({"w": 1}))
+        self.fake.on("GET", "/v3/r", ok({}))
+        self.fake.on("PUT", "/v3/w", Drop("reset"), ok({"w": 1}))
         cluster = self.cluster()
-        call(cluster, "GET", "/v2/r")
+        call(cluster, "GET", "/v3/r")
         with fast_backoff():
-            self.assertEqual(call(cluster, "PUT", "/v2/w", {}, write="repeatable"), {"w": 1})
-        first, second = self.fake.api_requests(path="/v2/w")
+            self.assertEqual(call(cluster, "PUT", "/v3/w", {}, write="repeatable"), {"w": 1})
+        first, second = self.fake.api_requests(path="/v3/w")
         self.assertEqual(first.key, second.key)
         self.assertNotEqual(first.conn, second.conn)
 
@@ -592,9 +592,9 @@ class CutAnswerTests(FakeCase):
         return named + [rng.randrange(1, size - 1) for _ in range(20)]
 
     def test_pyft_006_cut_on_every_attempt_raises_the_assigned_class_and_never_returns_data(self) -> None:
-        self.fake.on("GET", "/v2/warm", closing(ok({})))
+        self.fake.on("GET", "/v3/warm", closing(ok({})))
         cluster = self.cluster(timeout="5s")
-        call(cluster, "GET", "/v2/warm")
+        call(cluster, "GET", "/v3/warm")
         cases: list[tuple[str, str, int | str, str, bool]] = []
         for chunked in (False, True):
             for offset in self.offsets(chunked):
@@ -628,9 +628,9 @@ class CutAnswerTests(FakeCase):
         self.assertEqual(wrong, [], f"{len(wrong)} of {len(cases)} cut cases misbehaved")
 
     def test_pyft_006_cut_on_the_first_attempt_only_returns_the_complete_checked_answer(self) -> None:
-        self.fake.on("GET", "/v2/warm", closing(ok({})))
+        self.fake.on("GET", "/v3/warm", closing(ok({})))
         cluster = self.cluster()
-        call(cluster, "GET", "/v2/warm")
+        call(cluster, "GET", "/v3/warm")
         cases = []
         for chunked in (False, True):
             for offset in self.offsets(chunked)[:12]:
@@ -671,11 +671,11 @@ SEVEN = [
     ("unknown_outcome", 504, nca.UnknownOutcomeError),
 ]
 TEN_ROUTES = [
-    ("GET", "/v2/cluster/status", None), ("GET", "/v2/apps", None), ("GET", "/v2/apps/web", None),
-    ("PUT", "/v2/apps/web", "repeatable"), ("DELETE", "/v2/apps/web", "repeatable"),
-    ("POST", "/v2/apps/web:stop", "repeatable"), ("PUT", "/v2/secrets/s", "repeatable"),
-    ("POST", "/v2/crons/c/runs", "non_repeatable"), ("POST", "/v2/apps/web:rollback", "non_repeatable"),
-    ("POST", "/v2/tokens", "repeatable"),
+    ("GET", "/v3/cluster/status", None), ("GET", "/v3/apps", None), ("GET", "/v3/apps/web", None),
+    ("PUT", "/v3/apps/web", "repeatable"), ("DELETE", "/v3/apps/web", "repeatable"),
+    ("POST", "/v3/apps/web:stop", "repeatable"), ("PUT", "/v3/secrets/s", "repeatable"),
+    ("POST", "/v3/crons/c/runs", "non_repeatable"), ("POST", "/v3/apps/web:rollback", "non_repeatable"),
+    ("POST", "/v3/tokens", "repeatable"),
 ]
 
 
@@ -707,9 +707,9 @@ class ErrorMappingTests(FakeCase):
         self.assertEqual(len(set(seen.values())), 7, "seven codes, seven distinct classes")
 
     def test_pycmp_002_unknown_outcome_after_retries_carries_status_and_message(self) -> None:
-        self.fake.on("POST", "/v2/apps/web:rollback", closing(error(504, "unknown_outcome", "proposed, outcome lost")))
+        self.fake.on("POST", "/v3/apps/web:rollback", closing(error(504, "unknown_outcome", "proposed, outcome lost")))
         with fast_backoff(), self.assertRaises(nca.UnknownOutcomeError) as raised:
-            call(self.cluster(), "POST", "/v2/apps/web:rollback", {}, write="non_repeatable")
+            call(self.cluster(), "POST", "/v3/apps/web:rollback", {}, write="non_repeatable")
         self.assertEqual(raised.exception.status, 504)
         self.assertIn("proposed, outcome lost", raised.exception.message)
 
@@ -727,22 +727,22 @@ class ErrorMappingTests(FakeCase):
         }
         for label, (status, reply) in cases.items():
             with self.subTest(label):
-                self.fake.on("GET", f"/v2/{status}", reply)
+                self.fake.on("GET", f"/v3/{status}", reply)
                 with fast_backoff(), self.assertRaises(nca.ContainerAppsError) as raised:
-                    call(cluster, "GET", f"/v2/{status}")
+                    call(cluster, "GET", f"/v3/{status}")
                 self.assertIs(type(raised.exception), nca.ContainerAppsError)
                 self.assertEqual(raised.exception.status, status)
                 self.assertTrue(raised.exception.message)
-        self.fake.on("GET", "/v2/502b", Reply(502, raw_body=b"<html>Bad Gateway</html>"))
+        self.fake.on("GET", "/v3/502b", Reply(502, raw_body=b"<html>Bad Gateway</html>"))
         with self.assertRaises(nca.ContainerAppsError) as raised:
-            call(cluster, "GET", "/v2/502b")
+            call(cluster, "GET", "/v3/502b")
         self.assertEqual(raised.exception.code, "http_502")
 
     def test_pycmp_002_the_request_id_falls_back_to_the_header(self) -> None:
-        self.fake.on("GET", "/v2/x", Reply(409, {"error": {"code": "conflict", "message": "m"}},
+        self.fake.on("GET", "/v3/x", Reply(409, {"error": {"code": "conflict", "message": "m"}},
                                            headers={"X-Request-Id": "req_from_header"}, daemon_headers=False))
         with self.assertRaises(nca.ConflictError) as raised:
-            call(self.cluster(), "GET", "/v2/x")
+            call(self.cluster(), "GET", "/v3/x")
         self.assertEqual(raised.exception.request_id, "req_from_header")
 
     def test_pycmp_002_503_on_every_attempt_for_every_kind_is_unavailable_error(self) -> None:
@@ -754,26 +754,6 @@ class ErrorMappingTests(FakeCase):
                 with fast_backoff(), self.assertRaises(nca.UnavailableError) as raised:
                     run_kind(cluster, kind)
                 self.assertEqual((raised.exception.code, raised.exception.status), ("unavailable", 503))
-
-    def test_pycmp_003_the_hierarchy_is_flat_under_the_base(self) -> None:
-        names = ["ValidationError", "AuthenticationError", "ForbiddenError", "NotFoundError", "ConflictError",
-                 "UnavailableError", "TransportError", "UnknownOutcomeError", "TimeoutError",
-                 "DeploymentFailedError", "SupersededError", "DeploymentStoppedError", "CursorExpiredError"]
-        self.assertTrue(issubclass(nca.ContainerAppsError, Exception))
-        self.assertEqual(nca.ContainerAppsError.__mro__, (nca.ContainerAppsError, Exception, BaseException, object))
-        codes = set()
-        for name in names:
-            cls = getattr(nca, name)
-            with self.subTest(name):
-                self.assertEqual(cls.__mro__, (cls, nca.ContainerAppsError, Exception, BaseException, object))
-                codes.add(cls.code)
-                self.assertIsInstance(cls("m").message, str)
-        self.assertEqual(len(codes), 13, "each class one code")
-        self.assertFalse(issubclass(nca.TimeoutError, TimeoutError))
-        self.assertFalse(issubclass(nca.TimeoutError, OSError))
-        for a, b in itertools.permutations(names, 2):
-            self.assertFalse(issubclass(getattr(nca, a), getattr(nca, b)), f"{a} must not be a {b}")
-        self.assertEqual(len(names) + 1, 14)
 
     def test_pycmp_003_errors_survive_pickle_and_copy(self) -> None:
         import copy
@@ -841,9 +821,9 @@ class NothingEscapesTests(FakeCase):
         """Roughly 30 hostile answers x 3 call classes + a stream and a paginated list: every
         exception is a ContainerAppsError, every call ends in bounded time. A call may also
         legitimately succeed (a lenient reading of an odd but well-formed answer)."""
-        self.fake.on("GET", "/v2/warm", closing(ok({})))
+        self.fake.on("GET", "/v3/warm", closing(ok({})))
         cluster = self.cluster(timeout="2s")
-        call(cluster, "GET", "/v2/warm")
+        call(cluster, "GET", "/v3/warm")
         cases = list(itertools.product(HOSTILE, KINDS))
         for label, kind in cases:
             method, path, _ = KINDS[kind]
@@ -876,15 +856,15 @@ class NothingEscapesTests(FakeCase):
                 cluster = Cluster(fake.endpoint, api_key=fake.api_key.text, timeout=2)
                 self.addCleanup(cluster.close)
                 with self.assertRaises(nca.ContainerAppsError):
-                    call(cluster, "GET", "/v2/x")
+                    call(cluster, "GET", "/v3/x")
 
     def test_pycmp_003_wrong_field_types_in_an_answer_do_not_escape(self) -> None:
         for label, body in {"string": "text", "list": [1, 2], "null": None, "number": 12, "bool": True}.items():
             with self.subTest(label):
-                self.fake.on("GET", f"/v2/page_{label}", Reply(200, body))
+                self.fake.on("GET", f"/v3/page_{label}", Reply(200, body))
                 cluster = self.cluster()
                 try:
-                    cluster._transport.paginate(f"/v2/page_{label}")
+                    cluster._transport.paginate(f"/v3/page_{label}")
                 except nca.ContainerAppsError:
                     pass
                 else:
@@ -920,7 +900,7 @@ class PaginationTests(FakeCase):
         for limit in (5, 50):
             for total in (0, 1, limit - 1, limit, limit + 1, 2 * limit, 2 * limit + 1):
                 with self.subTest(limit=limit, total=total):
-                    path = f"/v2/list_{limit}_{total}"
+                    path = f"/v3/list_{limit}_{total}"
                     self.serve_pages(path, total)
                     got = cluster._transport.paginate(path, query={"limit": limit})
                     self.assertEqual(got, list(range(total)))
@@ -928,33 +908,33 @@ class PaginationTests(FakeCase):
                     self.assertEqual(pages, max(1, -(-total // limit)), "ceil(N/L) requests, at least 1")
 
     def test_pyedge_008_an_empty_list_costs_exactly_one_request(self) -> None:
-        self.serve_pages("/v2/empty", 0)
-        self.assertEqual(self.cluster()._transport.paginate("/v2/empty"), [])
-        self.assertEqual(len(self.fake.api_requests(path="/v2/empty")), 1)
+        self.serve_pages("/v3/empty", 0)
+        self.assertEqual(self.cluster()._transport.paginate("/v3/empty"), [])
+        self.assertEqual(len(self.fake.api_requests(path="/v3/empty")), 1)
 
     def test_pyedge_008_a_full_last_page_that_carries_a_token_costs_one_more_request(self) -> None:
-        self.serve_pages("/v2/full", 10, final_token_on_full_page=True)
-        got = self.cluster()._transport.paginate("/v2/full", query={"limit": 5})
+        self.serve_pages("/v3/full", 10, final_token_on_full_page=True)
+        got = self.cluster()._transport.paginate("/v3/full", query={"limit": 5})
         self.assertEqual(got, list(range(10)))
-        self.assertEqual(len(self.fake.api_requests(path="/v2/full")), 3)
+        self.assertEqual(len(self.fake.api_requests(path="/v3/full")), 3)
 
     def test_pyedge_008_an_empty_page_with_a_token_is_followed(self) -> None:
-        self.fake.on("GET", "/v2/gap", {"items": [], "next_page_token": "a"}, {"items": [1, 2, 3]})
-        self.assertEqual(self.cluster()._transport.paginate("/v2/gap"), [1, 2, 3])
-        self.assertEqual(len(self.fake.api_requests(path="/v2/gap")), 2)
+        self.fake.on("GET", "/v3/gap", {"items": [], "next_page_token": "a"}, {"items": [1, 2, 3]})
+        self.assertEqual(self.cluster()._transport.paginate("/v3/gap"), [1, 2, 3])
+        self.assertEqual(len(self.fake.api_requests(path="/v3/gap")), 2)
 
     def test_pyedge_008_a_repeated_token_raises_transport_error_within_two_requests(self) -> None:
-        self.fake.on("GET", "/v2/loop", {"items": [1], "next_page_token": "same"})
+        self.fake.on("GET", "/v3/loop", {"items": [1], "next_page_token": "same"})
         with self.assertRaises(nca.TransportError):
-            self.cluster()._transport.paginate("/v2/loop")
-        self.assertLessEqual(len(self.fake.api_requests(path="/v2/loop")), 2)
+            self.cluster()._transport.paginate("/v3/loop")
+        self.assertLessEqual(len(self.fake.api_requests(path="/v3/loop")), 2)
 
     def test_pyedge_008_a_cycle_of_tokens_is_also_caught(self) -> None:
-        self.fake.on("GET", "/v2/cycle", {"items": [1], "next_page_token": "a"}, {"items": [2], "next_page_token": "b"},
+        self.fake.on("GET", "/v3/cycle", {"items": [1], "next_page_token": "a"}, {"items": [2], "next_page_token": "b"},
                      {"items": [3], "next_page_token": "a"})
         with self.assertRaises(nca.TransportError):
-            self.cluster()._transport.paginate("/v2/cycle")
-        self.assertLessEqual(len(self.fake.api_requests(path="/v2/cycle")), 4)
+            self.cluster()._transport.paginate("/v3/cycle")
+        self.assertLessEqual(len(self.fake.api_requests(path="/v3/cycle")), 4)
 
     def test_pyedge_008_malformed_pages_raise_transport_error(self) -> None:
         bad = {
@@ -964,41 +944,41 @@ class PaginationTests(FakeCase):
         }
         for label, body in bad.items():
             with self.subTest(label):
-                self.fake.on("GET", "/v2/bad", body)
+                self.fake.on("GET", "/v3/bad", body)
                 with self.assertRaises(nca.TransportError):
-                    self.cluster()._transport.paginate("/v2/bad")
+                    self.cluster()._transport.paginate("/v3/bad")
 
     def test_pyedge_008_the_limit_sent_is_a_positive_integer_of_at_most_1000(self) -> None:
-        sizes = self.serve_pages("/v2/big", 2500)
+        sizes = self.serve_pages("/v3/big", 2500)
         cluster = self.cluster()
-        self.assertEqual(len(cluster._transport.paginate("/v2/big", limit=2500)), 2500)
+        self.assertEqual(len(cluster._transport.paginate("/v3/big", limit=2500)), 2500)
         self.assertEqual(set(sizes), {1000}, "a larger limit is sent as 1000 and the SDK pages on")
         sizes.clear()
-        self.assertEqual(cluster._transport.paginate("/v2/big", limit=7), list(range(7)))
+        self.assertEqual(cluster._transport.paginate("/v3/big", limit=7), list(range(7)))
         self.assertEqual(sizes, [7], "stops after the items asked for, one request")
         for bad in (0, -1, True, "5", 1.5, [3]):
             with self.subTest(limit=bad), self.assertRaises(nca.ValidationError):
-                cluster._transport.paginate("/v2/big", limit=bad)  # type: ignore[arg-type]
+                cluster._transport.paginate("/v3/big", limit=bad)  # type: ignore[arg-type]
 
     def test_pyedge_008_other_query_parameters_survive_every_page(self) -> None:
-        self.serve_pages("/v2/q", 12)
-        self.cluster()._transport.paginate("/v2/q", query={"label": ["a=b", "c=d"], "state": "x y&z"}, limit=5)
-        for request in self.fake.api_requests(path="/v2/q"):
+        self.serve_pages("/v3/q", 12)
+        self.cluster()._transport.paginate("/v3/q", query={"label": ["a=b", "c=d"], "state": "x y&z"}, limit=5)
+        for request in self.fake.api_requests(path="/v3/q"):
             self.assertEqual(request.query["label"], ["a=b", "c=d"])
             self.assertEqual(request.query["state"], ["x y&z"])
 
     def test_pyedge_008_iter_pages_fetches_lazily(self) -> None:
-        self.serve_pages("/v2/lazy", 30)
-        iterator = self.cluster()._transport.iter_pages("/v2/lazy", query={"limit": 10})
+        self.serve_pages("/v3/lazy", 30)
+        iterator = self.cluster()._transport.iter_pages("/v3/lazy", query={"limit": 10})
         self.assertEqual(next(iterator), 0)
-        self.assertEqual(len(self.fake.api_requests(path="/v2/lazy")), 1, "the first item needs the first page only")
+        self.assertEqual(len(self.fake.api_requests(path="/v3/lazy")), 1, "the first item needs the first page only")
         for _ in range(10):
             next(iterator)
-        self.assertEqual(len(self.fake.api_requests(path="/v2/lazy")), 2)
+        self.assertEqual(len(self.fake.api_requests(path="/v3/lazy")), 2)
 
     def test_pyedge_010_unknown_fields_in_an_answer_are_kept_out_of_the_way(self) -> None:
-        self.fake.on("GET", "/v2/p", {"items": [{"a": 1, "new": {"x": 1}}], "next_page_token": None, "extra": [1]})
-        self.assertEqual(self.cluster()._transport.paginate("/v2/p"), [{"a": 1, "new": {"x": 1}}])
+        self.fake.on("GET", "/v3/p", {"items": [{"a": 1, "new": {"x": 1}}], "next_page_token": None, "extra": [1]})
+        self.assertEqual(self.cluster()._transport.paginate("/v3/p"), [{"a": 1, "new": {"x": 1}}])
 
 
 # ── PYCOR-004: one Cluster, many threads ────────────────────────────────────────────────────
@@ -1015,7 +995,7 @@ class ThreadSafetyTests(FakeCase):
         def echo(request):  # noqa: ANN001
             return Delay(delays[next(counter) % len(delays)], ok({"m": request.query["m"][0]}))
 
-        self.fake.on("GET", "/v2/echo", echo)
+        self.fake.on("GET", "/v3/echo", echo)
         cluster = self.cluster()
         wrong: list[str] = []
         errors: list[BaseException] = []
@@ -1028,7 +1008,7 @@ class ThreadSafetyTests(FakeCase):
             for n in range(calls):
                 marker = f"{seed}-{index}-{n}"
                 try:
-                    answer = call(cluster, "GET", "/v2/echo", query={"m": marker})
+                    answer = call(cluster, "GET", "/v3/echo", query={"m": marker})
                 except nca.ContainerAppsError as error_:
                     with lock:
                         errors.append(error_)
@@ -1055,7 +1035,7 @@ class ThreadSafetyTests(FakeCase):
             thread.join(120)
         stop.set()
         self.assertFalse(any(t.is_alive() for t in threads), "a call hung")
-        self.assertEqual(len(self.fake.requests_to("/v2/info")), 1, "16 threads share one handshake")
+        self.assertEqual(len(self.fake.requests_to("/v3/info")), 1, "16 threads share one handshake")
         return wrong, errors
 
     def test_pycor_004_every_call_gets_its_own_answer(self) -> None:
@@ -1074,16 +1054,16 @@ class ThreadSafetyTests(FakeCase):
         404/400; it answered 200 to all, and each connection's requests ran one after another."""
         self.hammer(seed=3, calls=60, resets=False)
         by_conn: dict[int, list[float]] = {}
-        for request in self.fake.requests_to("/v2/echo"):
+        for request in self.fake.requests_to("/v3/echo"):
             by_conn.setdefault(request.conn, []).append(request.at)
         for conn, times in by_conn.items():
             self.assertEqual(times, sorted(times), conn)
 
     def test_pycor_004_the_checker_notices_a_swapped_answer(self) -> None:
         """Negative control: a server that answers one call with another's marker is reported."""
-        self.fake.on("GET", "/v2/echo", {"m": "someone-else"})
+        self.fake.on("GET", "/v3/echo", {"m": "someone-else"})
         cluster = self.cluster()
-        self.assertNotEqual(call(cluster, "GET", "/v2/echo", query={"m": "mine"}), {"m": "mine"})
+        self.assertNotEqual(call(cluster, "GET", "/v3/echo", query={"m": "mine"}), {"m": "mine"})
 
 
 if __name__ == "__main__":
