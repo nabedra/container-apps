@@ -41,6 +41,7 @@ ap.add_argument("--seeds", type=int, default=5)
 ap.add_argument("--seed-list", default=None, help="comma separated seeds instead of 1..N (a harness smoke test)")
 ap.add_argument("--kinds", default=None, help="comma separated write kinds instead of all 8 (a harness smoke test)")
 ap.add_argument("--entries", default=None, help="comma separated entry controllers instead of m1,m2,m4 (a smoke test)")
+ap.add_argument("--only", default=None, help="seed:kind:entry, runs only that case of the full plan (a rerun of one case)")
 ap.add_argument("--out", default=str(HERE.parent.parent / "evidence" / "assets" / "IDM-202"))
 ARGS = ap.parse_args()
 
@@ -654,6 +655,9 @@ def main():
             combos = [(k, e) for k in KINDS for e in CONTROLLERS]
             rng.shuffle(combos)
             plan = [(k, e, rng.choice(TIMEOUTS), rng.uniform(0, 0.5)) for k, e in combos]
+            if ARGS.only:
+                osd, okd, oen = ARGS.only.split(":")
+                plan = [p for p in plan if (str(seed), p[0], p[1]) == (osd, okd, oen)]
             say("SEED", seed=seed, order=[(k, e, t, round(d, 3)) for k, e, t, d in plan], leader=LEADER, uptime=uptime())
             admin = nca.Cluster(f"https://{live.ip_of(CONTROLLERS[rng.randrange(len(CONTROLLERS))])}:{live.ADMIN_PORT}", api_key=KEY)
             try:
