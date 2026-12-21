@@ -1,0 +1,127 @@
+{
+ "seeds": [
+  99
+ ],
+ "live": true,
+ "topology": {
+  "voters": [
+   "m1",
+   "m2",
+   "m3"
+  ],
+  "leader": "m3",
+  "standbys": [
+   "m4",
+   "m5"
+  ],
+  "workers": [
+   "m6"
+  ],
+  "revision": 2205,
+  "raft_roles": {
+   "m1": "follower",
+   "m2": "follower",
+   "m3": "leader",
+   "m4": "learner",
+   "m5": "learner",
+   "m6": null,
+   "m7": null,
+   "m8": null
+  },
+  "states": {
+   "m1": "active",
+   "m2": "active",
+   "m3": "active",
+   "m4": "active",
+   "m5": "active",
+   "m6": "active",
+   "m7": "active",
+   "m8": "active"
+  }
+ },
+ "load_start": [
+  "21.06",
+  "20.39",
+  "19.91"
+ ],
+ "per_seed": [
+  {
+   "seed": 99,
+   "order": [
+    "a",
+    "b"
+   ],
+   "setup_resources": 38,
+   "leader": "m3",
+   "standby_requests": 40,
+   "r_start": 2205,
+   "r_setup_end": 2206,
+   "r_end": 2218,
+   "overlap": [
+    15,
+    16
+   ],
+   "phase_b_s": 8.9,
+   "seconds": 18.8,
+   "load_start": "21.06",
+   "load_end": "18.65",
+   "worker_requests": 20,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  }
+ ],
+ "load_end": [
+  "18.65",
+  "19.89",
+  "19.76"
+ ],
+ "checks": {
+  "topology-3-voters-2-standbys-3-workers": 1,
+  "setup": 4,
+  "setup-one-revision": 1,
+  "no-transport-error": 40,
+  "no-redirect-no-retry-hint": 40,
+  "leader-answer-as-declared": 40,
+  "standby-status-equals-leader": 40,
+  "standby-error-code-equals-leader": 20,
+  "standby-error-body-equals-leader": 20,
+  "error-envelope": 20,
+  "standby-no-error": 20,
+  "standby-body-shape-equals-leader": 20,
+  "the-two-standbys-overlapped": 1,
+  "leader-unchanged-during-seed": 1,
+  "job-version-equals-revision": 4,
+  "app-removed": 4,
+  "secret-removed": 4,
+  "app-generation-2": 4,
+  "job-paused": 4,
+  "job-run-exactly-one": 4,
+  "secret-version-1": 4,
+  "app-version-equals-revision": 4,
+  "app-history-one-revision": 4,
+  "app-stopped": 4,
+  "revision-delta-equals-commits": 1,
+  "revisions-distinct-and-complete": 1,
+  "failed-writes-changed-nothing": 2,
+  "token-ids-distinct": 1,
+  "audit-token-created-once": 4,
+  "audit-token-created-total": 1,
+  "audit-secret-removed-once": 4,
+  "audit-secret-set-once": 4,
+  "audit-failed-writes-silent": 2,
+  "worker-403-forbidden": 20,
+  "worker-standard-error-body-with-request-id": 20,
+  "worker-no-redirect": 20,
+  "worker-nothing-committed-revision": 1,
+  "worker-nothing-committed-new-names-absent": 6,
+  "worker-nothing-committed-targets-untouched": 12,
+  "worker-nothing-committed-audit": 1
+ },
+ "failed": {},
+ "failures": [],
+ "failure_total": 0
+}
