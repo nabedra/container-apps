@@ -2,7 +2,7 @@
 """COR-047, live part: a pod only runs on a machine whose architecture its image supports.
 
 Runs on the WSL host against a cluster made by ``~/nca123/bin/live`` (see run.sh). Every machine of the fixture is amd64.
-``images.py`` has put three images into the fixture registry (repository ``live/c47``): ``amd`` (config linux/amd64),
+``images.py`` has put three images into the fixture registry (repository ``live/c47r2``): ``amd`` (config linux/amd64),
 ``arm`` (the same layers, config linux/arm64) and ``multi`` (a manifest list of both). Three apps, all port-less
 workers on ``sh -c`` loops that exit 0 on SIGTERM, 0.1 CPU and 32 Mi per pod, one per image:
 ``amd`` (image ``amd``), ``multi`` (image ``multi``), ``arm`` (image ``arm``).
@@ -25,7 +25,7 @@ Expectations, fixed before the first run (REQUIRED ones decide the exit status; 
       no ``machine_id`` and ``ready`` false, ``ready_pods`` and ``running_pods`` are 0; and
       the number of successful reads with at least one pod is at least 10 in each phase (not vacuous), also in
       the phases where the action is a stop (the reads then see the stopped state).
-  R5  no sample of ``docker ps -a`` (every 0.8 s, on each of the 4 machines, from before the first deploy to the end) lists
+  R5  no sample of ``docker ps -a`` (every 0.3 s + its own run time, on each of the 4 machines, from before the first deploy to the end) lists
       a container of ``arm``, no ``docker events`` of any machine names one (create, start, die, ... of a container
       labelled with app ``arm``), and the event log of the cluster (``nca events``) holds no ``pod.scheduled``,
       ``pod.started`` or ``pod.ready`` of ``arm``. The same sources do show containers and these events for amd and
@@ -36,6 +36,23 @@ Expectations, fixed before the first run (REQUIRED ones decide the exit status; 
       what ``apps.restart`` of the pending app answered, the deployment states.
   Negative control: the same check on a build of the daemon that ignores the architecture
   (``ignore-architecture.patch``): R4 and R5 must fail (arm pods get a machine, a container of ``arm`` appears).
+
+Changes of the second attempt (on 73ec2a73, after the fix of the image platform), each made before the run, with its
+reason; R1 to R6 and the INFO items above stand as they were written for the first attempt, also where the fixer's
+observation says they will not hold on the first deploy (R4 and R5 of the arm app: its pods are placed for about 1.5 s
+on a first deploy of an image nobody pulled):
+  C1  repository ``live/c47r2`` (was ``live/c47``) and another layer text: reason, the brief: "a fresh registry name
+      or tag so that no machine has seen the arm64 digest before the first deploy". New check R0 (required): before the
+      first deploy no machine's Docker holds an image of the arm manifest digest, and none holds the repository.
+  C2  the sampler sleeps 0.3 s between ``docker ps -a`` samples (was 0.8 s): reason, the brief: "sample every machine at
+      least once a second". The largest gap between the starts of two samples of each machine, and the number of gaps
+      over 1 s, are reported (INFO, not required: the samplers share a loaded laptop).
+  C3  separate facts about the arm app, reported and judged by nothing (INFO ``FACT`` lines and ``results.json``
+      ``arm_facts``): for how long and in how many reads of how many a pod of arm showed a machine (per phase and in
+      all), the events committed for arm (type, count, time after the call, with its pod), whether any container of
+      arm existed in any sample of any machine (also by the labels of the container, and by the image of the
+      container), Docker's own events about arm (container and image events) per machine, the state and message of the
+      arm pods once settled, and the time of the first deploy to that settled state.
 
 Usage: check.py OUT_DIR IMAGES_JSON   (PYTHONPATH=<clone>/sdk/python/src, LIVE_PREFIX, LIVE_SUBNET_PREFIX)
 Writes OUT_DIR/results.json and OUT_DIR/raw/*.log.gz, prints one CHECK line per judged fact. Exit status 1 when a
@@ -61,7 +78,7 @@ IMAGES = json.load(open(sys.argv[2]))
 MACHINES = ["m1", "m2", "m4", "m3"]
 ENDPOINTS = ["m2", "m4", "m1"]
 REG = f"{live.SUBNET}.29:5000"
-IMG = {"amd": f"{REG}/live/c47:amd", "arm": f"{REG}/live/c47:arm", "multi": f"{REG}/live/c47:multi"}
+IMG = {"amd": f"{REG}/live/c47r2:amd", "arm": f"{REG}/live/c47r2:arm", "multi": f"{REG}/live/c47r2:multi"}
 APPS = ["amd", "multi", "arm"]
 EXPECT_PLATFORMS = {"amd": ["linux/amd64"], "arm": ["linux/arm64"], "multi": ["linux/amd64", "linux/arm64"]}
 LOOP = 'trap "exit 0" TERM; while :; do sleep 1 & wait $!; done'
@@ -169,8 +186,8 @@ def parse_ps(text):
             except ValueError:
                 pass
             continue
-        alloc = parts[3].strip() if len(parts) > 3 else ""
-        rows.setdefault(t, []).append((parts[1], parts[2], alloc.split("/")[0] if alloc else None))
+        alloc, _, image = (parts[3].strip() if len(parts) > 3 else "").partition("|")
+        rows.setdefault(t, []).append((parts[1], parts[2], alloc.split("/")[0] if alloc else None, image))
     return sorted(blocks)
 
 
@@ -183,12 +200,17 @@ def parse_events(text):
             e = json.loads(line)
         except ValueError:
             continue
+        if e.get("Type") == "image":
+            out.append({"t": e.get("timeNano", 0) / 1e9, "action": e.get("Action", "").split(":")[0], "id": e["Actor"]["ID"],
+                        "app": None, "name": e.get("Actor", {}).get("Attributes", {}).get("name"), "kind": "image"})
+            continue
         if e.get("Type") != "container":
             continue
         a = e.get("Actor", {}).get("Attributes", {})
         alloc = a.get("nca.alloc", "")
         out.append({"t": e.get("timeNano", 0) / 1e9, "action": e.get("Action", "").split(":")[0], "id": e["Actor"]["ID"],
-                    "app": alloc.split("/")[0] if alloc else None, "name": a.get("name")})
+                    "app": alloc.split("/")[0] if alloc else None, "name": a.get("name"), "kind": "container",
+                    "image": a.get("image")})
     return sorted(out, key=lambda x: x["t"])
 
 
@@ -244,6 +266,7 @@ def declare(scales, v):
 
 
 MACHINE_ARCH = {}
+PH1_END_EVENT = 0
 
 
 def wait_ready(app, scale, t_from, limit=READY_WITHIN, generation_above=None):
@@ -317,6 +340,11 @@ def main():
           and all(v == "amd64" for v in MACHINE_ARCH.values()) and all(v == "x86_64" for v in uname.values()),
           api={k: v for k, v in MACHINE_ARCH.items()}, uname=uname)
 
+    # C1, R0: before the first deploy no machine holds the arm manifest digest or the repository
+    held = parallel(lambda m: live.mx(m, "docker", "images", "--digests", "--no-trunc", "--format", "{{.Repository}}:{{.Tag}}@{{.Digest}}", check=False), MACHINES)
+    check("R0: before the first deploy no machine's Docker holds the arm manifest digest or any image of the repository",
+          all(IMAGES["arm_manifest"] not in v and "live/c47r2" not in v for v in held.values()),
+          holding=[m for m, v in held.items() if IMAGES["arm_manifest"] in v or "live/c47r2" in v])
     head_ev = events_after(0)
     cursor = head_ev[-1]["id"] if head_ev else 0
     start_samplers()
@@ -336,6 +364,9 @@ def main():
     judge_ready("1 deploy", {"amd": 3, "multi": 3}, t_phase[1])
     time.sleep(OBSERVE)
     phase_end("1 deploy", t_phase[1])
+    global PH1_END_EVENT
+    _e = events_after(cursor)
+    PH1_END_EVENT = _e[-1]["id"] if _e else cursor
     gen = {a: api(lambda cl: cl.apps.status(a)).generation for a in APPS}
 
     # phase 2: scale up
@@ -493,6 +524,72 @@ def main():
     check("R6: every machine that held a container of amd or multi has architecture amd64",
           bool(seen_machines) and all(MACHINE_ARCH.get(f"{int(m[1:]):016d}") == "amd64" for m in seen_machines),
           machines={m: sorted(v) for m, v in seen_machines.items()})
+
+    # C3: separate facts about the arm app (INFO)
+    ph1 = RESULTS["phases"]["1 deploy"]
+    arm_facts = {"phases": {}}
+    for name, ph in RESULTS["phases"].items():
+        rd = [s for s in pollers["arm"].samples if "error" not in s and s["t0"] >= ph["t0"] and s["t1"] <= ph["t1"]]
+        with_m = [s for s in rd if any(p["machine"] for p in s["pods"])]
+        podreads = sum(len(s["pods"]) for s in rd)
+        podreads_m = sum(1 for s in rd for p in s["pods"] if p["machine"])
+        arm_facts["phases"][name] = {
+            "reads": len(rd), "reads_with_a_pod_with_machine": len(with_m), "pod_reads": podreads, "pod_reads_with_machine": podreads_m,
+            "first_read_with_machine_s": round(with_m[0]["t0"] - ph["t0"], 2) if with_m else None,
+            "last_read_with_machine_s": round(with_m[-1]["t1"] - ph["t0"], 2) if with_m else None,
+            "machines_shown": sorted({p["machine"] for s in with_m for p in s["pods"] if p["machine"]}),
+            "states_seen_with_machine": sorted({p["state"] for s in with_m for p in s["pods"] if p["machine"]}),
+            "max_pods_with_machine_in_one_read": max((sum(1 for p in s["pods"] if p["machine"]) for s in rd), default=0)}
+    allr = [s for s in pollers["arm"].samples if "error" not in s]
+    allm = [s for s in allr if any(p["machine"] for p in s["pods"])]
+    arm_facts["all"] = {"reads": len(allr), "reads_with_machine": len(allm), "pod_reads": sum(len(s["pods"]) for s in allr),
+                        "pod_reads_with_machine": sum(1 for s in allr for p in s["pods"] if p["machine"]),
+                        "read_errors": sum(1 for s in pollers["arm"].samples if "error" in s)}
+    # the settled state: the last read of phase 1 and the first read from which no later read of phase 1 shows a machine
+    r1 = [s for s in allr if ph1["t0"] <= s["t0"] <= ph1["t1"]]
+    settled_at = None
+    for k in range(len(r1) - 1, -1, -1):
+        if any(p["machine"] or p["state"] != "pending" for p in r1[k]["pods"]):
+            settled_at = r1[k + 1] if k + 1 < len(r1) else None
+            break
+    else:
+        settled_at = r1[0] if r1 else None
+    arm_facts["first_deploy"] = {
+        "call_wall": ph1["t0"],
+        "settled_first_read_s": round(settled_at["t0"] - ph1["t0"], 2) if settled_at else None,
+        "settled_read": settled_at,
+        "last_read_of_phase": r1[-1] if r1 else None}
+    arm_facts["last_read_overall"] = allr[-1] if allr else None
+    arm_ev = [e for e in evs if e.get("app_id") == "arm"]
+    arm_facts["events"] = {"count": len(arm_ev),
+                           "by_type": {t: sum(1 for e in arm_ev if e.get("type") == t) for t in sorted({e.get("type") for e in arm_ev})},
+                           "phase1_by_type": {t: sum(1 for e in arm_ev if e.get("type") == t and e["id"] <= PH1_END_EVENT) for t in sorted({e.get("type") for e in arm_ev if e["id"] <= PH1_END_EVENT})},
+                           "all": arm_ev[:300]}
+    docker_arm = {}
+    sampler_gaps = {}
+    for m in MACHINES:
+        blocks = parse_ps(ps_logs[m])
+        evs_m = parse_events(ev_logs[m])
+        by_image = sorted({r[0][:12] for b in blocks for r in b[2] if r[2] == "arm" or IMAGES["arm_manifest"] in (r[3] or "") or "c47r2:arm" in (r[3] or "")})
+        arm_container_events = [e for e in evs_m if e.get("kind") == "container" and (e["app"] == "arm" or IMAGES["arm_manifest"] in (e.get("image") or "") or "c47r2:arm" in (e.get("image") or ""))]
+        arm_image_events = [e for e in evs_m if e.get("kind") == "image" and (IMAGES["arm_manifest"] in (e["id"] or "") or "c47r2:arm" in (e["id"] or "") or IMAGES["arm_manifest"] in (e.get("name") or ""))]
+        docker_arm[m] = {"containers_in_samples_by_label_or_image": by_image,
+                         "container_events_by_label_or_image": len(arm_container_events),
+                         "image_events_of_the_arm_image": [(round(e["t"] - ph1["t0"], 2), e["action"]) for e in arm_image_events][:20],
+                         "container_events_of_any_image": len([e for e in evs_m if e.get("kind") == "container"])}
+        starts = [b[0] for b in blocks]
+        gaps = [b - a for a, b in zip(starts, starts[1:])]
+        sampler_gaps[m] = {"samples": len(blocks), "max_gap_s": round(max(gaps), 3) if gaps else None, "gaps_over_1s": sum(1 for g in gaps if g > 1.0),
+                           "first_sample_before_first_deploy_s": round(ph1["t0"] - starts[0], 1) if starts else None,
+                           "last_sample_after_last_phase_s": round(starts[-1] - RESULTS["phases"]["5 stop/start"]["t1"], 1) if starts else None}
+    arm_facts["docker"] = docker_arm
+    RESULTS["arm_facts"] = arm_facts
+    RESULTS["sampler_gaps"] = sampler_gaps
+    for k, v in (("FACT arm reads and machines, all phases", arm_facts["all"]), ("FACT arm first deploy", {kk: vv for kk, vv in arm_facts["first_deploy"].items() if kk not in ("settled_read", "last_read_of_phase")}),
+                 ("FACT arm events", {kk: vv for kk, vv in arm_facts["events"].items() if kk != "all"}), ("FACT arm docker", docker_arm), ("FACT sampler gaps", sampler_gaps)):
+        check(k, True, required=False, **{"data": v})
+    for name, v in arm_facts["phases"].items():
+        check(f"FACT arm phase {name}", True, required=False, data=v)
 
     # INFO
     surge = {}

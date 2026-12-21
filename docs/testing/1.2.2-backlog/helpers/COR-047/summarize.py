@@ -37,3 +37,17 @@ print("per machine:")
 for m, v in r.get("per_machine", {}).items():
     print(" ", m, v)
 print("events counts:", {k: v for k, v in r.get("event_counts", {}).items() if "pod." in k and k.split("|")[0] in ("arm", "amd", "multi")})
+f = r.get("arm_facts")
+if f:
+    print("arm facts (all phases):", f["all"])
+    for name, v in f["phases"].items():
+        print("  arm phase", name, v)
+    fd = f["first_deploy"]
+    print("arm first deploy: settled from the read", fd["settled_first_read_s"], "s after the call; settled read:",
+          {k: fd["settled_read"][k] for k in ("status", "pods")} if fd.get("settled_read") else None)
+    print("arm events:", {k: v for k, v in f["events"].items() if k != "all"})
+    for e in f["events"]["all"]:
+        print("   ", {k: e.get(k) for k in ("id", "type", "ts", "time", "app_id", "pod_id", "pod", "machine_id", "message", "data") if k in e})
+    print("arm docker per machine:", f["docker"])
+    print("last read overall:", f["last_read_overall"])
+print("sampler gaps:", r.get("sampler_gaps"))

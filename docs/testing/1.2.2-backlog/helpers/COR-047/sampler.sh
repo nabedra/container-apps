@@ -8,7 +8,7 @@ docker events --format '{{json .}}' > /tmp/c47-events.log 2>&1 &
 echo $! > /tmp/c47-ev.pid
 while :; do
   t=$(date +%s.%N)
-  docker ps -a --no-trunc --format '{{.ID}} {{.State}} {{.Label "nca.alloc"}}' | sed "s/^/$t /"
+  docker ps -a --no-trunc --format '{{.ID}} {{.State}} {{.Label "nca.alloc"}}|{{.Image}}' | sed "s/^/$t /"
   echo "$t END $(date +%s.%N)"
-  sleep 0.8
+  sleep 0.3
 done > /tmp/c47-ps.log 2>&1

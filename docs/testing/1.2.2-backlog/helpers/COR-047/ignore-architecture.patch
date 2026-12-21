@@ -1,3 +1,16 @@
+diff --git a/daemon/src/machine/reconciler.rs b/daemon/src/machine/reconciler.rs
+--- a/daemon/src/machine/reconciler.rs
++++ b/daemon/src/machine/reconciler.rs
+@@ -1089,7 +1089,7 @@
+                     "linux/{}",
+                     crate::scheduler::model::machine_architecture(&view.record.info)
+                 );
+-                if platform != machine {
++                if platform != machine && false {
+                     let mismatch = super::facts::PlatformMismatch {
+                         image: platform,
+                         machine,
+diff --git a/daemon/src/scheduler/model.rs b/daemon/src/scheduler/model.rs
 --- a/daemon/src/scheduler/model.rs
 +++ b/daemon/src/scheduler/model.rs
 @@ -36,7 +36,7 @@
@@ -9,9 +22,10 @@
                  let arch = machine_architecture(&m.info);
                  p.iter().any(|a| *a == arch)
              }
+diff --git a/daemon/src/state/alloc.rs b/daemon/src/state/alloc.rs
 --- a/daemon/src/state/alloc.rs
 +++ b/daemon/src/state/alloc.rs
-@@ -789,7 +789,7 @@
+@@ -791,7 +791,7 @@
      qty.disk_bytes = qty.disk_bytes.saturating_add(volume_disk);
      // 1.1.0 (P6), rule 2: the image must support the machine's architecture.
      let platforms = super::read::image_platforms_of(ctx.c, &instance.app)?;

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""COR-047: three images in the fixture registry of the cluster, one repository ``live/c47``.
+"""COR-047: three images in the fixture registry of the cluster, one repository ``live/c47r2``.
 
-  ``c47:amd``    an image whose config says ``linux/amd64`` (busybox plus one layer, built here).
-  ``c47:arm``    the same layers, the config rewritten to ``linux/arm64`` (variant v8): an image "for arm64 only".
+  ``c47r2:amd``    an image whose config says ``linux/amd64`` (busybox plus one layer, built here).
+  ``c47r2:arm``    the same layers, the config rewritten to ``linux/arm64`` (variant v8): an image "for arm64 only".
                  No arm64 machine needs to exist, because the pod must never start; the registry manifest is what the
                  daemon reads.
-  ``c47:multi``  a manifest list with two entries: the ``amd`` manifest as ``linux/amd64`` and the ``arm`` manifest as
+  ``c47r2:multi``  a manifest list with two entries: the ``amd`` manifest as ``linux/amd64`` and the ``arm`` manifest as
                  ``linux/arm64/v8``.
 
 Usage: images.py OUT_JSON      (LIVE_PREFIX names the cluster, whose registry container must run)
@@ -22,7 +22,7 @@ import urllib.error
 import urllib.request
 
 PREFIX = os.environ.get("LIVE_PREFIX", "nca-bl")
-REPO = "live/c47"
+REPO = "live/c47r2"
 ACCEPT = ", ".join([
     "application/vnd.docker.distribution.manifest.v2+json",
     "application/vnd.docker.distribution.manifest.list.v2+json",
@@ -79,7 +79,7 @@ def main():
     base = f"http://{port}"
     local = f"{port}/{REPO}:amd"
     sh("docker", "build", "-q", "-t", local, "-",
-       input='FROM busybox:stable\nRUN echo "COR-047 amd64 layer" > /c47-layer\n')
+       input='FROM busybox:stable\nRUN echo "COR-047 second attempt amd64 layer" > /c47-layer\n')
     sh("docker", "push", local)
     data, ctype, d_top = get_manifest(base, "amd")
     top = json.loads(data)
@@ -123,7 +123,7 @@ def main():
             c = json.loads(cfg)
             plats = [f"{c['os']}/{c['architecture']}"]
         seen[tag] = {"digest": dig, "content_type": ct, "platforms": plats}
-        print(f"c47:{tag} {dig} {ct} {plats}", flush=True)
+        print(f"c47r2:{tag} {dig} {ct} {plats}", flush=True)
     sh("docker", "image", "rm", local)
     with open(out, "w") as f:
         json.dump({"registry_port": port, "images": seen, "amd_manifest": d_amd, "arm_manifest": d_arm, "multi": d_multi}, f, indent=1)
