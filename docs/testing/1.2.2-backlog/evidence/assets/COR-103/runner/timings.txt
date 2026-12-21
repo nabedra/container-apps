@@ -1,0 +1,3 @@
+build_seconds=346
+images_seconds=29
+check_seconds=146

@@ -241,6 +241,20 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             alloc::record_view_loaded(ctx, *machine, *index)
         }
         Command::PassStopGates { allocations } => alloc::pass_stop_gates(ctx, allocations),
+        Command::RecordImagePlatform {
+            instance,
+            generation,
+            machine,
+            allocated_at,
+            platform,
+        } => alloc::record_image_platform(
+            ctx,
+            instance,
+            *generation,
+            *machine,
+            *allocated_at,
+            platform,
+        ),
         Command::DrainCell {
             name,
             membership_idx,

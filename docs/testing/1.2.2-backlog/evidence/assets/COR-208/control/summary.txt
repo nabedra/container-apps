@@ -1,0 +1,76 @@
+quick False leader 0000000000000001
+== 1 labels took-window 15.2 rev 1 -> 2 hist 1 -> 2 ver 1 -> 2
+   judged {'generation_unchanged': False, 'ids_unchanged': False, 'ready_3_all_samples': False, 'starts_unchanged': False} starts 1 4 stops 0 gen 1 2 containers 4
+   samples 137 errors 0 min_ready 3 max_gap 1.553
+   change {'action': 'update', 'diff_keys': ['labels["team"]', 'labels["tier"]'], 'id': 'web', 'kind': 'app', 'requires_rollout': True}
+== 2 handler added took-window 15.1 rev 2 -> 3 hist 2 -> 2 ver 2 -> 2
+   judged {'generation_unchanged': False, 'ids_unchanged': False, 'ready_3_all_samples': False, 'starts_unchanged': False} starts 1 5 stops 1 gen 1 2 containers 4
+   samples 147 errors 0 min_ready 3 max_gap 0.861
+   change {'action': 'create', 'diff_keys': ['app_id', 'connects_to', 'id', 'infrastructure', 'labels', 'on', 'overlap', 'pod_spec', 'resolved_images["172.31.241.29:5000/live/busybox:stable"]', 'retries', 'schedule', 'timeout', 'timezone'], 'id': 'h208', 'kind': 'job', 'requires_rollout': False}
+== 3 handler changed took-window 15.1 rev 3 -> 4 hist 2 -> 2 ver 2 -> 2
+   judged {'generation_unchanged': False, 'ids_unchanged': False, 'ready_3_all_samples': False, 'starts_unchanged': False} starts 0 5 stops 0 gen 1 2 containers 4
+   samples 141 errors 0 min_ready 3 max_gap 1.603
+   change {'action': 'update', 'diff_keys': ['command', 'env["STEP"]'], 'id': 'h208', 'kind': 'job', 'requires_rollout': False}
+== 4 route added took-window 15.2 rev 4 -> 5 hist 2 -> 3 ver 2 -> 5
+   judged {'generation_unchanged': False, 'ids_unchanged': False, 'ready_3_all_samples': False, 'starts_unchanged': False} starts 1 6 stops 0 gen 1 2 containers 4
+   samples 156 errors 0 min_ready 3 max_gap 0.173
+   change {'action': 'create', 'diff_keys': ['routes[1]'], 'id': 'web208.test/c', 'kind': 'route', 'requires_rollout': False}
+   probe add /c m1 {'first_answer_s': 0.357, 'first_answer_sent_s': 0.35, 'later_failures': 0, 'requests': 305, 'served_before_call': 0, 'statuses_before': {'404': 7}}
+   probe add /c m2 {'first_answer_s': 0.307, 'first_answer_sent_s': 0.3, 'later_failures': 0, 'requests': 305, 'served_before_call': 0, 'statuses_before': {'404': 6}}
+== 5 route path changed took-window 15.1 rev 5 -> 6 hist 3 -> 4 ver 5 -> 6
+   judged {'generation_unchanged': False, 'ids_unchanged': False, 'ready_3_all_samples': False, 'starts_unchanged': False} starts 0 6 stops 1 gen 1 2 containers 3
+   samples 155 errors 0 min_ready 3 max_gap 0.147
+   change {'action': 'remove', 'diff_keys': ['routes[0]'], 'id': 'web208.test/b', 'kind': 'route', 'requires_rollout': False}
+   change {'action': 'create', 'diff_keys': ['routes[1]'], 'id': 'web208.test/d', 'kind': 'route', 'requires_rollout': False}
+   probe add /d m1 {'first_answer_s': 0.259, 'first_answer_sent_s': 0.246, 'later_failures': 0, 'requests': 302, 'served_before_call': 0, 'statuses_before': {'404': 5}}
+   probe add /d m2 {'first_answer_s': 0.201, 'first_answer_sent_s': 0.196, 'later_failures': 0, 'requests': 302, 'served_before_call': 0, 'statuses_before': {'404': 4}}
+   probe remove /b m1 {'answered_before': 5, 'last_answer_sent_s': 0.197, 'requests': 302, 'requests_after_stop': 297, 'statuses_after': {'404': 297}, 'stop_s': 0.247}
+   probe remove /b m2 {'answered_before': 4, 'last_answer_sent_s': 0.147, 'requests': 302, 'requests_after_stop': 298, 'statuses_after': {'404': 298}, 'stop_s': 0.197}
+== 6 route removed took-window 15.3 rev 6 -> 7 hist 4 -> 5 ver 6 -> 7
+   judged {'generation_unchanged': False, 'ids_unchanged': False, 'ready_3_all_samples': False, 'starts_unchanged': False} starts 0 6 stops 0 gen 1 2 containers 3
+   samples 157 errors 0 min_ready 3 max_gap 0.155
+   change {'action': 'remove', 'diff_keys': ['routes[0]'], 'id': 'web208.test/c', 'kind': 'route', 'requires_rollout': False}
+   probe remove /c m1 {'answered_before': 10, 'last_answer_sent_s': 0.448, 'requests': 306, 'requests_after_stop': 296, 'statuses_after': {'404': 296}, 'stop_s': 0.498}
+   probe remove /c m2 {'answered_before': 9, 'last_answer_sent_s': 0.401, 'requests': 306, 'requests_after_stop': 297, 'statuses_after': {'404': 297}, 'stop_s': 0.45}
+== 7 connection deployed took-window 15.1 rev 7 -> 8 hist 5 -> 6 ver 7 -> 8
+   judged {'generation_unchanged': False, 'ids_unchanged': False, 'ready_3_all_samples': False, 'starts_unchanged': False} starts 0 6 stops 0 gen 1 2 containers 3
+   samples 156 errors 0 min_ready 3 max_gap 0.104
+   change {'action': 'update', 'diff_keys': ['connects_to'], 'id': 'web', 'kind': 'app', 'requires_rollout': False}
+    flow_before_open [0, 0]
+    flow_before_named [0, 0]
+    flow_all_changed_after_s 0.64
+    flow_name_changed_after_s 0.64
+    flow_after_open_final 3
+== 8 connection removed took-window 15.3 rev 8 -> 9 hist 6 -> 7 ver 8 -> 9
+   judged {'generation_unchanged': False, 'ids_unchanged': False, 'ready_3_all_samples': False, 'starts_unchanged': False} starts 0 6 stops 0 gen 1 2 containers 3
+   samples 158 errors 0 min_ready 3 max_gap 0.102
+   change {'action': 'update', 'diff_keys': ['connects_to'], 'id': 'web', 'kind': 'app', 'requires_rollout': False}
+    flow_before_open [3, 3]
+    flow_before_named [3, 3]
+    flow_all_changed_after_s 0.62
+    flow_name_changed_after_s 0.62
+    flow_after_open_final 0
+== 9 image change took-window 76.9 rev None -> None hist None -> None ver None -> None
+   judged {'generation_unchanged': False, 'ids_unchanged': False, 'ready_3_all_samples': False, 'starts_unchanged': False} starts 3 9 stops 3 gen 1 3 containers 3
+   samples 721 errors 0 min_ready 3 max_gap 2.411
+   change {'action': 'update', 'diff_keys': ['image', 'resolved_images["172.31.241.29:5000/live/py:3.11"]', 'resolved_images["172.31.241.29:5000/live/py:3.11b"]'], 'id': 'web', 'kind': 'app', 'requires_rollout': True}
+{"m1": 1418, "m2": 1418} 2836 0 141.8 20.0
+b {'sent': 757, 'failed': 0}
+c {'sent': 161, 'failed': 0}
+d {'sent': 506, 'failed': 0}
+{'errors': 0, 'samples': 2112} 9
+0.0 8.77 start {'uptime': '18:32:03 up 1 day, 19:15,  1 user,  load average: 8.77, 12.90, 11.01'}
+0.0 8.77 cluster {'leader': '0000000000000001', 'revision': 0, 'voters': ['0000000000000001', '0000000000000002', '0000000000000004']}
+20.1 10.66 deployed and ready {'seconds': 18.7}
+32.7 9.71 baseline {'containers': ['740cf75a04a9', '991e52cba6c8', 'fc7e0f9f5ba6'], 'generation': 1, 'pods': [['web:0:48', '0000000000000001'], ['web:1:48', '0000000000000002'], ['web:2:48', '0000000000000003']], 'ready
+33.2 9.71 1 labels: deploy returned {'action': 'updated', 'id': 'd-2', 'revision': 2, 'took_s': 0.208}
+49.0 10.75 2 handler added: deploy returned {'action': 'updated', 'id': 'd-3', 'revision': 3, 'took_s': 0.083}
+65.0 13.95 3 handler changed: deploy returned {'action': 'updated', 'id': 'd-4', 'revision': 4, 'took_s': 0.129}
+82.3 14.25 4 route added: deploy returned {'action': 'updated', 'id': 'd-5', 'revision': 5, 'took_s': 0.114}
+98.0 13.23 5 route path changed: deploy returned {'action': 'updated', 'id': 'd-6', 'revision': 6, 'took_s': 0.081}
+114.0 15.82 6 route removed: deploy returned {'action': 'updated', 'id': 'd-7', 'revision': 7, 'took_s': 0.24}
+131.3 15.77 7 connection deployed: deploy returned {'action': 'updated', 'id': 'd-8', 'revision': 8, 'took_s': 0.077}
+148.5 13.53 8 connection removed: deploy returned {'action': 'updated', 'id': 'd-9', 'revision': 9, 'took_s': 0.053}
+164.1 12.21 stay per step {'1 labels': {'failed': 0, 'sent': 315}, '2 handler added': {'failed': 0, 'sent': 312}, '3 handler changed': {'failed': 0, 'sent': 313}, '4 route added': {'failed': 0, 'sent': 315}, '5 route path chan
+226.2 22.32 positive control: rollout over {'seconds_after_call': 61.9, 'surge': {'max_web_containers': 4, 'poll_errors': 0, 'polls': 65}}
+242.0 18.40 end {'sampler': {'errors': 0, 'samples': 2112}, 'uptime': '18:36:05 up 1 day, 19:19,  1 user,  load average: 18.40, 15.09, 12.25'}

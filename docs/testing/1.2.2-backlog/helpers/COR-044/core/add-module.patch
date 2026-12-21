@@ -1,0 +1,9 @@
+--- a/daemon/src/scheduler/mod.rs
++++ b/daemon/src/scheduler/mod.rs
+@@ -1218,3 +1218,6 @@
+         }
+     }
+ }
++
++#[cfg(test)]
++mod cor044_placement;
