@@ -281,6 +281,24 @@ fn work(conn: &Connection, webhook: &Webhook, cursor: u64) -> Result<Option<Work
     Ok((end > cursor).then_some(Work::Skip(end)))
 }
 
+/// Whether the cursor may pass from `cursor` to `through`: the events between are those of
+/// one scan and none of them matches. Events committed after the leader's scan lie past
+/// `through` and leave the answer as it is.
+fn skippable(conn: &Connection, webhook: &Webhook, cursor: u64, through: u64) -> Result<bool> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT seq, type FROM event WHERE seq > ?1 AND seq <= ?2 ORDER BY seq LIMIT ?3",
+    )?;
+    let mut rows = stmt.query(params![db::i(cursor), db::i(through), SCAN_LIMIT])?;
+    let mut end = cursor;
+    while let Some(row) = rows.next()? {
+        end = db::u(row.get(0)?);
+        if subscribed(&webhook.events, &row.get::<_, String>(1)?) {
+            return Ok(false);
+        }
+    }
+    Ok(end > cursor && end == through)
+}
+
 fn claim(ctx: &Ctx<'_>, position: &WebhookPosition, event: u64) -> Response {
     let webhook = validate_position(ctx, position)?;
     let Some(Work::Deliver(selected)) = work(ctx.c, &webhook, position.cursor)? else {
@@ -459,13 +477,11 @@ pub(super) fn apply(ctx: &Ctx<'_>, action: &WebhookCommand) -> Response {
         WebhookCommand::Claim { position, event } => claim(ctx, position, *event),
         WebhookCommand::Skip { position, through } => {
             let webhook = validate_position(ctx, position)?;
-            match work(ctx.c, &webhook, position.cursor)? {
-                Some(Work::Skip(end)) if end == *through => {
-                    set_cursor(ctx.c, &position.webhook, end)?;
-                    Ok(Outcome::Done)
-                }
-                _ => Err(Error::conflict("cluster webhook skip range changed")),
+            if !skippable(ctx.c, &webhook, position.cursor, *through)? {
+                return Err(Error::conflict("cluster webhook skip range changed"));
             }
+            set_cursor(ctx.c, &position.webhook, *through)?;
+            Ok(Outcome::Done)
         }
         WebhookCommand::Complete {
             position,
@@ -597,5 +613,44 @@ impl StateReader {
                 )
             }))
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_skip_holds_when_events_follow_its_scan() {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(
+            "CREATE TABLE event (seq INTEGER PRIMARY KEY, type TEXT NOT NULL, ts INTEGER NOT NULL, data TEXT NOT NULL)",
+        )
+        .unwrap();
+        let add = |seq: i64, kind: &str| {
+            c.execute(
+                "INSERT INTO event (seq, type, ts, data) VALUES (?1, ?2, 0, '{}')",
+                params![seq, kind],
+            )
+            .unwrap();
+        };
+        let webhook = Webhook {
+            name: "hook".into(),
+            url: "https://192.0.2.1/".into(),
+            events: vec!["app.created".into()],
+            secret: None,
+            scope: WebhookScope::Cluster,
+        };
+        add(1, "app.updated");
+        add(2, "app.updated");
+        assert!(matches!(work(&c, &webhook, 0).unwrap(), Some(Work::Skip(2))));
+        // Committed after the leader's scan: a matching event and another one.
+        add(3, "app.created");
+        add(4, "app.updated");
+        assert!(skippable(&c, &webhook, 0, 2).unwrap());
+        assert!(!skippable(&c, &webhook, 0, 3).unwrap());
+        assert!(skippable(&c, &webhook, 3, 4).unwrap());
+        assert!(!skippable(&c, &webhook, 3, 5).unwrap());
+        assert!(!skippable(&c, &webhook, 2, 2).unwrap());
     }
 }
