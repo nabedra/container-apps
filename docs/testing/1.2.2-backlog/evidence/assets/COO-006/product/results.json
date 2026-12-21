@@ -1,0 +1,899 @@
+{
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20
+ ],
+ "live": false,
+ "topology": {
+  "voters": [
+   "m1",
+   "m2",
+   "m3"
+  ],
+  "leader": "m2",
+  "standbys": [
+   "m4",
+   "m5"
+  ],
+  "workers": [
+   "m6",
+   "m7",
+   "m8"
+  ],
+  "revision": 26,
+  "raft_roles": {
+   "m1": "follower",
+   "m2": "leader",
+   "m3": "follower",
+   "m4": "learner",
+   "m5": "learner",
+   "m6": null,
+   "m7": null,
+   "m8": null
+  },
+  "states": {
+   "m1": "active",
+   "m2": "active",
+   "m3": "active",
+   "m4": "active",
+   "m5": "active",
+   "m6": "active",
+   "m7": "active",
+   "m8": "active"
+  }
+ },
+ "load_start": [
+  "8.70",
+  "15.89",
+  "13.75"
+ ],
+ "per_seed": [
+  {
+   "seed": 1,
+   "order": [
+    "b",
+    "a"
+   ],
+   "setup_resources": 218,
+   "leader": "m2",
+   "standby_requests": 200,
+   "r_start": 26,
+   "r_setup_end": 27,
+   "r_end": 135,
+   "overlap": [
+    90,
+    85
+   ],
+   "phase_b_s": 31.2,
+   "seconds": 36.3,
+   "load_start": "8.70",
+   "load_end": "18.56",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 2,
+   "order": [
+    "b",
+    "a"
+   ],
+   "setup_resources": 218,
+   "leader": "m2",
+   "standby_requests": 200,
+   "r_start": 135,
+   "r_setup_end": 136,
+   "r_end": 243,
+   "overlap": [
+    87,
+    79
+   ],
+   "phase_b_s": 58.9,
+   "seconds": 65.5,
+   "load_start": "18.56",
+   "load_end": "25.04",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 3,
+   "order": [
+    "b",
+    "a"
+   ],
+   "setup_resources": 218,
+   "leader": "m2",
+   "standby_requests": 200,
+   "r_start": 243,
+   "r_setup_end": 244,
+   "r_end": 352,
+   "overlap": [
+    83,
+    86
+   ],
+   "phase_b_s": 28.6,
+   "seconds": 34.5,
+   "load_start": "25.04",
+   "load_end": "22.35",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 4,
+   "order": [
+    "b",
+    "a"
+   ],
+   "setup_resources": 218,
+   "leader": "m2",
+   "standby_requests": 200,
+   "r_start": 352,
+   "r_setup_end": 353,
+   "r_end": 461,
+   "overlap": [
+    85,
+    86
+   ],
+   "phase_b_s": 27.2,
+   "seconds": 34.8,
+   "load_start": "22.35",
+   "load_end": "18.18",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 5,
+   "order": [
+    "a",
+    "b"
+   ],
+   "setup_resources": 218,
+   "leader": "m2",
+   "standby_requests": 200,
+   "r_start": 461,
+   "r_setup_end": 462,
+   "r_end": 570,
+   "overlap": [
+    85,
+    87
+   ],
+   "phase_b_s": 56.9,
+   "seconds": 64.6,
+   "load_start": "18.18",
+   "load_end": "19.13",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 6,
+   "order": [
+    "b",
+    "a"
+   ],
+   "setup_resources": 218,
+   "leader": "m2",
+   "standby_requests": 200,
+   "r_start": 570,
+   "r_setup_end": 571,
+   "r_end": 679,
+   "overlap": [
+    89,
+    89
+   ],
+   "phase_b_s": 62.9,
+   "seconds": 75.1,
+   "load_start": "19.13",
+   "load_end": "22.98",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 7,
+   "order": [
+    "a",
+    "b"
+   ],
+   "setup_resources": 218,
+   "leader": "m2",
+   "standby_requests": 200,
+   "r_start": 679,
+   "r_setup_end": 680,
+   "r_end": 788,
+   "overlap": [
+    82,
+    81
+   ],
+   "phase_b_s": 50.6,
+   "seconds": 61.1,
+   "load_start": "22.98",
+   "load_end": "22.94",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 8,
+   "order": [
+    "b",
+    "a"
+   ],
+   "setup_resources": 218,
+   "leader": "m2",
+   "standby_requests": 200,
+   "r_start": 788,
+   "r_setup_end": 789,
+   "r_end": 897,
+   "overlap": [
+    86,
+    89
+   ],
+   "phase_b_s": 52.2,
+   "seconds": 65.5,
+   "load_start": "22.94",
+   "load_end": "29.40",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 9,
+   "order": [
+    "a",
+    "b"
+   ],
+   "setup_resources": 218,
+   "leader": "m2",
+   "standby_requests": 200,
+   "r_start": 897,
+   "r_setup_end": 898,
+   "r_end": 1006,
+   "overlap": [
+    85,
+    83
+   ],
+   "phase_b_s": 57.7,
+   "seconds": 70.6,
+   "load_start": "29.40",
+   "load_end": "31.81",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 10,
+   "order": [
+    "b",
+    "a"
+   ],
+   "setup_resources": 218,
+   "leader": "m2",
+   "standby_requests": 200,
+   "r_start": 1006,
+   "r_setup_end": 1007,
+   "r_end": 1115,
+   "overlap": [
+    86,
+    86
+   ],
+   "phase_b_s": 97.1,
+   "seconds": 117.2,
+   "load_start": "31.81",
+   "load_end": "23.84",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 11,
+   "order": [
+    "a",
+    "b"
+   ],
+   "setup_resources": 218,
+   "leader": "m2",
+   "standby_requests": 200,
+   "r_start": 1115,
+   "r_setup_end": 1116,
+   "r_end": 1224,
+   "overlap": [
+    76,
+    76
+   ],
+   "phase_b_s": 51.9,
+   "seconds": 72.6,
+   "load_start": "23.84",
+   "load_end": "24.47",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 12,
+   "order": [
+    "a",
+    "b"
+   ],
+   "setup_resources": 218,
+   "leader": "m2",
+   "standby_requests": 200,
+   "r_start": 1224,
+   "r_setup_end": 1225,
+   "r_end": 1333,
+   "overlap": [
+    85,
+    80
+   ],
+   "phase_b_s": 48.3,
+   "seconds": 62.9,
+   "load_start": "24.47",
+   "load_end": "18.65",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 13,
+   "order": [
+    "a",
+    "b"
+   ],
+   "setup_resources": 218,
+   "leader": "m2",
+   "standby_requests": 200,
+   "r_start": 1333,
+   "r_setup_end": 1334,
+   "r_end": 1442,
+   "overlap": [
+    81,
+    84
+   ],
+   "phase_b_s": 60.3,
+   "seconds": 78.6,
+   "load_start": "18.65",
+   "load_end": "21.16",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 14,
+   "order": [
+    "b",
+    "a"
+   ],
+   "setup_resources": 218,
+   "leader": "m2",
+   "standby_requests": 200,
+   "r_start": 1442,
+   "r_setup_end": 1443,
+   "r_end": 1551,
+   "overlap": [
+    90,
+    85
+   ],
+   "phase_b_s": 68.3,
+   "seconds": 94.9,
+   "load_start": "21.16",
+   "load_end": "18.43",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 15,
+   "order": [
+    "b",
+    "a"
+   ],
+   "setup_resources": 218,
+   "leader": "m3",
+   "standby_requests": 200,
+   "r_start": 1551,
+   "r_setup_end": 1552,
+   "r_end": 1660,
+   "overlap": [
+    78,
+    80
+   ],
+   "phase_b_s": 67.1,
+   "seconds": 89.9,
+   "load_start": "18.43",
+   "load_end": "16.37",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 16,
+   "order": [
+    "a",
+    "b"
+   ],
+   "setup_resources": 218,
+   "leader": "m3",
+   "standby_requests": 200,
+   "r_start": 1660,
+   "r_setup_end": 1661,
+   "r_end": 1769,
+   "overlap": [
+    76,
+    79
+   ],
+   "phase_b_s": 78.2,
+   "seconds": 96.3,
+   "load_start": "16.37",
+   "load_end": "21.36",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 17,
+   "order": [
+    "a",
+    "b"
+   ],
+   "setup_resources": 218,
+   "leader": "m3",
+   "standby_requests": 200,
+   "r_start": 1769,
+   "r_setup_end": 1770,
+   "r_end": 1878,
+   "overlap": [
+    82,
+    80
+   ],
+   "phase_b_s": 54.7,
+   "seconds": 73.7,
+   "load_start": "21.36",
+   "load_end": "15.43",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 18,
+   "order": [
+    "b",
+    "a"
+   ],
+   "setup_resources": 218,
+   "leader": "m3",
+   "standby_requests": 200,
+   "r_start": 1878,
+   "r_setup_end": 1879,
+   "r_end": 1987,
+   "overlap": [
+    83,
+    85
+   ],
+   "phase_b_s": 121.4,
+   "seconds": 149.3,
+   "load_start": "15.43",
+   "load_end": "18.65",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 19,
+   "order": [
+    "b",
+    "a"
+   ],
+   "setup_resources": 218,
+   "leader": "m3",
+   "standby_requests": 200,
+   "r_start": 1987,
+   "r_setup_end": 1988,
+   "r_end": 2096,
+   "overlap": [
+    90,
+    85
+   ],
+   "phase_b_s": 102.1,
+   "seconds": 122.3,
+   "load_start": "18.65",
+   "load_end": "15.84",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  },
+  {
+   "seed": 20,
+   "order": [
+    "b",
+    "a"
+   ],
+   "setup_resources": 218,
+   "leader": "m3",
+   "standby_requests": 200,
+   "r_start": 2096,
+   "r_setup_end": 2097,
+   "r_end": 2205,
+   "overlap": [
+    85,
+    88
+   ],
+   "phase_b_s": 111.6,
+   "seconds": 133.3,
+   "load_start": "15.84",
+   "load_end": "21.06",
+   "worker_requests": 60,
+   "v2_on_workers": {
+    "m6": [
+     410,
+     "incompatible_api"
+    ],
+    "m7": [
+     410,
+     "incompatible_api"
+    ],
+    "m8": [
+     410,
+     "incompatible_api"
+    ]
+   }
+  }
+ ],
+ "load_end": [
+  "21.06",
+  "20.39",
+  "19.91"
+ ],
+ "checks": {
+  "topology-3-voters-2-standbys-3-workers": 1,
+  "setup": 80,
+  "setup-one-revision": 20,
+  "no-transport-error": 4000,
+  "no-redirect-no-retry-hint": 4000,
+  "leader-answer-as-declared": 4000,
+  "standby-status-equals-leader": 4000,
+  "standby-no-error": 3600,
+  "standby-body-shape-equals-leader": 3600,
+  "standby-error-code-equals-leader": 400,
+  "standby-error-body-equals-leader": 400,
+  "error-envelope": 400,
+  "the-two-standbys-overlapped": 20,
+  "leader-unchanged-during-seed": 20,
+  "app-generation-2": 720,
+  "job-version-equals-revision": 720,
+  "secret-removed": 720,
+  "app-stopped": 720,
+  "job-run-exactly-one": 720,
+  "app-removed": 720,
+  "app-version-equals-revision": 720,
+  "app-history-one-revision": 720,
+  "job-paused": 720,
+  "secret-version-1": 720,
+  "revision-delta-equals-commits": 20,
+  "revisions-distinct-and-complete": 20,
+  "failed-writes-changed-nothing": 40,
+  "token-ids-distinct": 20,
+  "audit-token-created-once": 720,
+  "audit-token-created-total": 20,
+  "audit-secret-removed-once": 720,
+  "audit-secret-set-once": 720,
+  "audit-failed-writes-silent": 40,
+  "worker-403-forbidden": 1200,
+  "worker-standard-error-body-with-request-id": 1200,
+  "worker-no-redirect": 1200,
+  "worker-nothing-committed-revision": 20,
+  "worker-nothing-committed-new-names-absent": 360,
+  "worker-nothing-committed-targets-untouched": 720,
+  "worker-nothing-committed-audit": 20
+ },
+ "failed": {
+  "standby-status-equals-leader": 2,
+  "standby-no-error": 2,
+  "standby-body-shape-equals-leader": 2,
+  "job-version-equals-revision": 1,
+  "revision-delta-equals-commits": 1,
+  "revisions-distinct-and-complete": 1,
+  "leader-unchanged-during-seed": 1
+ },
+ "failures": [
+  {
+   "seed": 2,
+   "check": "standby-status-equals-leader",
+   "detail": "m4 job.deploy ok: 503 vs 200"
+  },
+  {
+   "seed": 2,
+   "check": "standby-no-error",
+   "detail": "m4 job.deploy ok: 503 unavailable"
+  },
+  {
+   "seed": 2,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m4 job.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))"
+  },
+  {
+   "seed": 2,
+   "check": "standby-status-equals-leader",
+   "detail": "m5 app.remove ok: 504 vs 200"
+  },
+  {
+   "seed": 2,
+   "check": "standby-no-error",
+   "detail": "m5 app.remove ok: 504 unknown_outcome"
+  },
+  {
+   "seed": 2,
+   "check": "standby-body-shape-equals-leader",
+   "detail": "m5 app.remove ok: (('error',), None) vs (('removed', 'revision'), True)"
+  },
+  {
+   "seed": 2,
+   "check": "job-version-equals-revision",
+   "detail": "standby job.deploy s02-a-k4-0: None vs None"
+  },
+  {
+   "seed": 2,
+   "check": "revision-delta-equals-commits",
+   "detail": "136 + 108 commits vs 243"
+  },
+  {
+   "seed": 2,
+   "check": "revisions-distinct-and-complete",
+   "detail": "106 revisions, distinct 106, range 137..243"
+  },
+  {
+   "seed": 14,
+   "check": "leader-unchanged-during-seed",
+   "detail": "m2 -> m3"
+  }
+ ],
+ "failure_total": 10
+}

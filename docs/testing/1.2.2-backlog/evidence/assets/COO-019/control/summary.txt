@@ -1,0 +1,37 @@
+== per run
+seed  5 init m5 follower ccw  was_leader False restarts 1 leave rc 0 6.2 s  leader_ok 0.1 s  write 200 x1 rev 0->1  fifth m3 worker     join rc no exit within 300 s 300.1 s  load 0.2->2.07 422.8 s  FAIL E0 every controller holds the cluster CA key and the worker CA key; a worker holds neither: {"m5": {"ca.key": 306, "worker_ca.key": 306}, "m1": {}, "m2": {"ca.key": 0, "worker_ca.key": 0}, "m4": {"ca.key": 0, "worker_ca.key": 0}} | E7 `nca join` of the fifth machine through a remaining controller ex
+seed  7 init m2 leader   ccw  was_leader True  restarts 0 leave rc 0 6.1 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m4 controller join rc no exit within 300 s 300.1 s  load 3.18->0.08 445.2 s  FAIL E0 every controller holds the cluster CA key and the worker CA key; a worker holds neither: {"m2": {"ca.key": 306, "worker_ca.key": 306}, "m5": {"ca.key": 0, "worker_ca.key": 0}, "m3": {}, "m1": {"ca.key": 0, "worker_ca.key": 0}} | E7 `nca join` of the fifth machine through a remaining controller ex
+seed  8 init m3 follower ccw  was_leader False restarts 1 leave rc 0 6.2 s  leader_ok 0.1 s  write 200 x1 rev 0->1  fifth m2 controller join rc no exit within 300 s 300.1 s  load 0.22->0.2 453.8 s  FAIL E0 every controller holds the cluster CA key and the worker CA key; a worker holds neither: {"m3": {"ca.key": 306, "worker_ca.key": 306}, "m1": {"ca.key": 0, "worker_ca.key": 0}, "m4": {}, "m5": {"ca.key": 0, "worker_ca.key": 0}} | E7 `nca join` of the fifth machine through a remaining controller ex
+seed 24 init m4 leader   ccw  was_leader True  restarts 0 leave rc 0 36.2 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m5 worker     join rc no exit within 300 s 300.0 s  load 0.24->0.04 443.8 s  FAIL E0 every controller holds the cluster CA key and the worker CA key; a worker holds neither: {"m4": {"ca.key": 306, "worker_ca.key": 306}, "m2": {"ca.key": 0, "worker_ca.key": 0}, "m1": {}, "m3": {"ca.key": 0, "worker_ca.key": 0}} | E7 `nca join` of the fifth machine through a remaining controller ex
+seed  0 init m1 natural  live was_leader True  restarts 0 leave rc 0 36.2 s  leader_ok 0.09 s  write 200 x1 rev 0->1  fifth m5 controller join rc no exit within 300 s 300.1 s  load 0.03->0.11 474.5 s  FAIL E0 every controller holds the cluster CA key and the worker CA key; a worker holds neither: {"m1": {"ca.key": 306, "worker_ca.key": 306}, "m2": {"ca.key": 0, "worker_ca.key": 0}, "m3": {}, "m4": {"ca.key": 0, "worker_ca.key": 0}} | E7 `nca join` of the fifth machine through a remaining controller ex
+== counts
+seeds run: 4  passed all expectations: 0
+leader: 2 seeds, R1 holds 2, init_was_leader true 2, all pass 0
+follower: 2 seeds, R1 holds 2, init_was_leader true 0, all pass 0
+S1: holds 4, fails 0
+E0: holds 0, fails 4
+E1: holds 4, fails 0
+E2: holds 4, fails 0
+E3: holds 4, fails 0
+E4: holds 4, fails 0
+E5: holds 4, fails 0
+E6: holds 4, fails 0
+E7: holds 0, fails 4
+E8: holds 0, fails 4
+E9: holds 0, fails 4
+E10: holds 0, fails 2
+E11: holds 4, fails 0
+topology: {'ccw': 4}  fifth role: {'worker': 2, 'controller': 2}  init machine: {'m5': 1, 'm2': 1, 'm3': 1, 'm4': 1}
+leave seconds: n 4 min 6.1 median 6.2 max 36.2
+leader ok after leave end (s): n 4 min 0.09 median 0.095 max 0.1
+first write at after leave end (s): n 4 min 0.24 median 0.26 max 0.31
+write attempts: n 4 min 1 median 1.0 max 1
+longest bad stretch from leave start (s, max over controllers): n 4 min 0.0 median 0.0 max 0.0
+longest bad stretch after leave end (s): n 4 min 0.0 median 0.0 max 0.0
+failed status answers in the sampler: n 4 min 0 median 0.0 max 0
+seed seconds: n 4 min 422.8 median 444.5 max 453.8
+load at start: n 4 min 0.2 median 0.22999999999999998 max 3.18
+first write attempt not 200: []
+role restarts: {5: [['m5', 14.7, 'new leader after 3.7 s']], 8: [['m3', 14.7, 'new leader after 3.7 s']]}
+token fingerprint equals the cluster CA: 4 of 4
+token lists the init address: []

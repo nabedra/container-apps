@@ -1,0 +1,7 @@
+start: 22:38:22 up 23:21,  1 user,  load average: 19.01, 20.10, 19.81
+matrix-a: 22:38:39 up 23:22,  1 user,  load average: 16.83, 19.56, 19.63
+e2: 22:38:50 up 23:22,  1 user,  load average: 15.84, 19.21, 19.51
+attempted: 22:38:51 up 23:22,  1 user,  load average: 15.84, 19.21, 19.51
+terminal: 22:47:24 up 23:30,  1 user,  load average: 10.58, 15.27, 17.98
+matrix-b: 22:47:43 up 23:31,  1 user,  load average: 13.03, 15.58, 18.03
+end: 22:47:50 up 23:31,  1 user,  load average: 11.88, 15.25, 17.89

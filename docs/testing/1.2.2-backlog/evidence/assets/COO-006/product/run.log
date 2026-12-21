@@ -1,0 +1,32 @@
+[    0.0s] topology {"voters": ["m1", "m2", "m3"], "leader": "m2", "standbys": ["m4", "m5"], "workers": ["m6", "m7", "m8"], "revision": 26}; load 8.70
+[   36.3s] seed 1: 200 standby writes, 60 worker requests, overlap 90/85, revision 26->135, 36.3 s, load 8.70->18.56, failures so far 0
+[   99.0s] FAIL seed 2 standby-status-equals-leader: m4 job.deploy ok: 503 vs 200
+[   99.0s] FAIL seed 2 standby-no-error: m4 job.deploy ok: 503 unavailable
+[   99.0s] FAIL seed 2 standby-body-shape-equals-leader: m4 job.deploy ok: (('error',), None, None, ()) vs (('action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision'), 'created', 'batch', ('create',))
+[   99.0s] FAIL seed 2 standby-status-equals-leader: m5 app.remove ok: 504 vs 200
+[   99.0s] FAIL seed 2 standby-no-error: m5 app.remove ok: 504 unknown_outcome
+[   99.0s] FAIL seed 2 standby-body-shape-equals-leader: m5 app.remove ok: (('error',), None) vs (('removed', 'revision'), True)
+[   99.1s] FAIL seed 2 job-version-equals-revision: standby job.deploy s02-a-k4-0: None vs None
+[   99.6s] FAIL seed 2 revision-delta-equals-commits: 136 + 108 commits vs 243
+[   99.6s] FAIL seed 2 revisions-distinct-and-complete: 106 revisions, distinct 106, range 137..243
+[  101.8s] seed 2: 200 standby writes, 60 worker requests, overlap 87/79, revision 135->243, 65.5 s, load 18.56->25.04, failures so far 9
+[  136.3s] seed 3: 200 standby writes, 60 worker requests, overlap 83/86, revision 243->352, 34.5 s, load 25.04->22.35, failures so far 9
+[  171.1s] seed 4: 200 standby writes, 60 worker requests, overlap 85/86, revision 352->461, 34.8 s, load 22.35->18.18, failures so far 9
+[  235.7s] seed 5: 200 standby writes, 60 worker requests, overlap 85/87, revision 461->570, 64.6 s, load 18.18->19.13, failures so far 9
+[  310.9s] seed 6: 200 standby writes, 60 worker requests, overlap 89/89, revision 570->679, 75.1 s, load 19.13->22.98, failures so far 9
+[  372.0s] seed 7: 200 standby writes, 60 worker requests, overlap 82/81, revision 679->788, 61.1 s, load 22.98->22.94, failures so far 9
+[  437.5s] seed 8: 200 standby writes, 60 worker requests, overlap 86/89, revision 788->897, 65.5 s, load 22.94->29.40, failures so far 9
+[  508.1s] seed 9: 200 standby writes, 60 worker requests, overlap 85/83, revision 897->1006, 70.6 s, load 29.40->31.81, failures so far 9
+[  625.3s] seed 10: 200 standby writes, 60 worker requests, overlap 86/86, revision 1006->1115, 117.2 s, load 31.81->23.84, failures so far 9
+[  698.0s] seed 11: 200 standby writes, 60 worker requests, overlap 76/76, revision 1115->1224, 72.6 s, load 23.84->24.47, failures so far 9
+[  760.9s] seed 12: 200 standby writes, 60 worker requests, overlap 85/80, revision 1224->1333, 62.9 s, load 24.47->18.65, failures so far 9
+[  839.5s] seed 13: 200 standby writes, 60 worker requests, overlap 81/84, revision 1333->1442, 78.6 s, load 18.65->21.16, failures so far 9
+[  929.6s] FAIL seed 14 leader-unchanged-during-seed: m2 -> m3
+[  934.4s] seed 14: 200 standby writes, 60 worker requests, overlap 90/85, revision 1442->1551, 94.9 s, load 21.16->18.43, failures so far 10
+[ 1024.2s] seed 15: 200 standby writes, 60 worker requests, overlap 78/80, revision 1551->1660, 89.9 s, load 18.43->16.37, failures so far 10
+[ 1120.5s] seed 16: 200 standby writes, 60 worker requests, overlap 76/79, revision 1660->1769, 96.3 s, load 16.37->21.36, failures so far 10
+[ 1194.3s] seed 17: 200 standby writes, 60 worker requests, overlap 82/80, revision 1769->1878, 73.7 s, load 21.36->15.43, failures so far 10
+[ 1343.5s] seed 18: 200 standby writes, 60 worker requests, overlap 83/85, revision 1878->1987, 149.3 s, load 15.43->18.65, failures so far 10
+[ 1465.8s] seed 19: 200 standby writes, 60 worker requests, overlap 90/85, revision 1987->2096, 122.3 s, load 18.65->15.84, failures so far 10
+[ 1599.1s] seed 20: 200 standby writes, 60 worker requests, overlap 85/88, revision 2096->2205, 133.3 s, load 15.84->21.06, failures so far 10
+[ 1599.1s] done: 38781 checks, 10 failed

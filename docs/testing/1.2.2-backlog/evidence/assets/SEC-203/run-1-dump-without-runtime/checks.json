@@ -1,0 +1,170 @@
+[
+ {
+  "phase": "product",
+  "name": "setup: the voter set is the 3 controllers before the first refused call",
+  "ok": true,
+  "detail": "['0000000000000001', '0000000000000002', '0000000000000004']; quorum True"
+ },
+ {
+  "phase": "product",
+  "name": "infrastructure: the first call (cluster.status) succeeds and writes the handshake and its own request",
+  "ok": true,
+  "detail": "ok; ['GET /v3/info', 'GET /v3/cluster/status']"
+ },
+ {
+  "phase": "product",
+  "name": "E2 every refused call raised exactly ForbiddenError (forbidden, 403, a request id) after 1 request",
+  "ok": true,
+  "detail": "24 of 24"
+ },
+ {
+  "phase": "product",
+  "name": "E3 after every refused call the state dump, the voter set and the revision were unchanged",
+  "ok": true,
+  "detail": "24 of 24 dumps equal; revision 2 throughout"
+ },
+ {
+  "phase": "product",
+  "name": "E4 stored state of m1: no table outside the self-changing ones differs before and after the refused calls",
+  "ok": true,
+  "detail": "88 of 89 tables compared, changed []"
+ },
+ {
+  "phase": "product",
+  "name": "E4 stored state of m2: no table outside the self-changing ones differs before and after the refused calls",
+  "ok": true,
+  "detail": "88 of 89 tables compared, changed []"
+ },
+ {
+  "phase": "product",
+  "name": "E4 stored state of m4: no table outside the self-changing ones differs before and after the refused calls",
+  "ok": true,
+  "detail": "88 of 89 tables compared, changed []"
+ },
+ {
+  "phase": "product",
+  "name": "E6 after the refused calls the voter set is still the 3 controllers, quorum available",
+  "ok": true,
+  "detail": "voters 3, leader 0000000000000001"
+ },
+ {
+  "phase": "product",
+  "name": "E1 machines.list returns the 5 machines of the admin list",
+  "ok": true,
+  "detail": "5 machines; controllers 3, workers 2"
+ },
+ {
+  "phase": "product",
+  "name": "E1 machines.get(worker) returns that machine",
+  "ok": true,
+  "detail": "0000000000000003 worker active"
+ },
+ {
+  "phase": "product",
+  "name": "E1 volumes.list shows the 2 pending volumes (creating, with a request id)",
+  "ok": true,
+  "detail": "2 volumes, 2 pending"
+ },
+ {
+  "phase": "product",
+  "name": "E1 volumes.get returns each pending volume",
+  "ok": true,
+  "detail": "v1:creating, v2:creating"
+ },
+ {
+  "phase": "product",
+  "name": "E1 invite is a join-as-worker token with a value of the ncaj_ form",
+  "ok": true,
+  "detail": "scope join-as-worker"
+ },
+ {
+  "phase": "product",
+  "name": "E1 invite has uses_left == 1",
+  "ok": true,
+  "detail": "uses_left 1"
+ },
+ {
+  "phase": "product",
+  "name": "E1 invite expires 15 minutes after issue (within the call's start and end, 2 s slack)",
+  "ok": true,
+  "detail": "expires_at - 900 s lies 0.000 s after the call started and 0.276 s before it ended"
+ },
+ {
+  "phase": "product",
+  "name": "E1 the admin token list shows the invite with the same scope, uses_left and expires_at",
+  "ok": true,
+  "detail": "join-as-worker uses_left 1"
+ },
+ {
+  "phase": "product",
+  "name": "E1 machines.drain of the worker completes (state draining afterwards)",
+  "ok": true,
+  "detail": "state draining, 2.1 s"
+ },
+ {
+  "phase": "product",
+  "name": "E1 machines.remove of the worker: gone from the admin list (4 machines left), voter set unchanged",
+  "ok": true,
+  "detail": "4 machines, voters 3"
+ },
+ {
+  "phase": "product",
+  "name": "E1 volumes.done: volume a is available and keeps the external id",
+  "ok": true,
+  "detail": "state available, external id sec203-ext-a"
+ },
+ {
+  "phase": "product",
+  "name": "E1 volumes.failed: volume b is failed",
+  "ok": true,
+  "detail": "state failed, message provider reported a permanent create failure (reference 166e"
+ },
+ {
+  "phase": "product",
+  "name": "E6 after the allowed calls the voter set is still the 3 controllers, quorum available",
+  "ok": true,
+  "detail": "voters 3"
+ },
+ {
+  "phase": "product",
+  "name": "E5 POST /v3/join with the infrastructure key is answered 403 forbidden",
+  "ok": true,
+  "detail": "403 forbidden: only a join token may enrol a machine"
+ },
+ {
+  "phase": "product",
+  "name": "E5 after it the machines list and the token list are unchanged (infrastructure)",
+  "ok": true,
+  "detail": "changed: []"
+ },
+ {
+  "phase": "control",
+  "name": "admin: the first call (cluster.status) succeeds and writes the handshake and its own request",
+  "ok": true,
+  "detail": "ok; ['GET /v3/info', 'GET /v3/cluster/status']"
+ },
+ {
+  "phase": "control",
+  "name": "E4 stored state of m1: no table differs before and after the same calls with the admin key",
+  "ok": false,
+  "detail": "41 of 89 tables differ: ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'allocation_secret_pins', 'app_activation', 'app_decl', 'applied', 'cron_state', 'decl', 'deployment', 'drain_episode']"
+ },
+ {
+  "phase": "control",
+  "name": "E4 stored state of m2: no table differs before and after the same calls with the admin key",
+  "ok": false,
+  "detail": "39 of 89 tables differ: ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'allocation_secret_pins', 'app_activation', 'app_decl', 'applied', 'cron_state', 'decl', 'deployment', 'event']"
+ },
+ {
+  "phase": "extra",
+  "name": "E5 POST /v3/join with the admin key is answered 403 forbidden",
+  "ok": true,
+  "detail": "403 forbidden: only a join token may enrol a machine"
+ },
+ {
+  "phase": "extra",
+  "name": "E5 after it the machines list and the token list are unchanged (admin)",
+  "ok": true,
+  "detail": "changed: []"
+ }
+]

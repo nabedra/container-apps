@@ -1,0 +1,4 @@
+commit dc345086e24ecc782592837fa00b40599bfdae89; binary /home/dev/nca123/rel/nca-dc345086 sha256 473f6b1c51507930ebfe75361f391fdac5d067e9aadc7c7d297a1dfb2525be99; machines m1 m2 m3 m4 m5
+load 8.94 5.90 3.49
+Prepared nca-bl-coo019 at 172.31.241.29:5000; log /home/dev/nca123/live-nca-bl-coo019/fixture.log
+fleet up: m1 m2 m3 m4 m5 idle; load 18.93 11.79 6.22
