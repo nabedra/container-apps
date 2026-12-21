@@ -43,6 +43,10 @@ first run (`helpers/SEC-302/check.py`): the infrastructure job `sec302-cap` (`on
 (`handler.py`, unchanged); each run gets a new `capacity.needed` event by `MachineScale(min=0)` then `MachineScale(min=12)`. The handler of an infrastructure job is
 placed on a controller only (`daemon/src/scheduler/handler_rule.rs:1-5`), never on the worker; the machine on which each container ran is recorded.
 
+The harness (`timing.py`, `timing.sh`) was tried once on a separate cluster, one run of each case, before the counted run (`timing.sh up dry`, `run dry`, no load gate, load 11 to 22).
+That showed three faults of the harness, corrected before the counted run: the T5 interval of a timeout kill (empty as first written: now as in T5 below), the timestamps of the events
+API (epoch milliseconds, not text), and the run record's own end time was not collected. No expectation was changed after seeing a value; the numbers of that trial are not used.
+
 Cases, a new run each:
 
 | Case | Runs | Plan of attempts | End of attempt 1 | Keys measured |
@@ -73,9 +77,9 @@ Load: before each case and before each run the 1-minute load average is waited d
   reported, not a status).
 - T3. Before the end of its run each key answers 200 on all 3 controllers (at least 1 probe each); after the window all 3 controllers answer 401 to the last probe.
 - T4. `voter_ids` has 3 members before the first case and at the end.
-- T5. The largest spacing of consecutive send times per key and controller, from 3 s before the `die` event to the first 401, is reported; the run counts as measured at 100 ms when it is at most 0.25 s.
+- T5. The largest spacing of consecutive send times per key and controller, from 3 s before the earlier of the `die` event and the first 401 to 0.2 s after the later of them (for a timeout kill the 401 comes first), is reported; the run counts as measured at 100 ms when it is at most 0.25 s.
   A larger spacing is a fault of the harness or the load and is reported as such, not as a result of the product.
 
-Reported, not expected: per case and controller the largest `first 401 - die` and the largest `last 200 - die` with the load at that moment; the timeline of every run with a value above 5 s
+Reported, not expected: for each attempt the end time the run record gives (`attempts[].finished_at`, epoch ms, the leader's clock at the commit that ends the attempt and revokes the key) minus the `die` event; per case and controller the largest `first 401 - die` and the largest `last 200 - die` with the load at that moment; the timeline of every run with a value above 5 s
 (machine's end report, commit, each controller's refusal) from the journals of the four machines, `docker events` and the run's events; the placement of each container.
 No verdict is written. The negative control of the first run stands and is not repeated.

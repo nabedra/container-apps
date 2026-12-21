@@ -302,7 +302,9 @@ def analyze(rows, die_ns, window_from_ns):
         flips = [x for x in r if f401 is not None and x[1] > f401 and x[3] == 200]
         errs = [x for x in r if x[3] == -1]
         others = collections.Counter(x[3] for x in r if x[3] not in (200, 401, -1))
-        lo, hi = die_ns - 3_000_000_000, (f401 if f401 is not None else die_ns + 15_000_000_000) + 200_000_000
+        # from 3 s before the earlier of die and the first 401 to 0.2 s after the later of them (a timeout kill refuses the key before the container dies)
+        lo = min(die_ns, f401 if f401 is not None else die_ns) - 3_000_000_000
+        hi = max(die_ns, f401 if f401 is not None else die_ns + 15_000_000_000) + 200_000_000
         win = [x[1] for x in r if lo <= x[1] <= hi]
         gap = max((b - a for a, b in zip(win, win[1:])), default=None)
         before = [x for x in s200 if x[1] < die_ns]
@@ -480,14 +482,10 @@ def timeline(rec, ev, events, admin, leader):
         tok = body.get("next_page_token")
         if not tok:
             break
-    from datetime import datetime
     out = []
     for e in items:
-        try:
-            t = datetime.fromisoformat(e["timestamp"].replace("Z", "+00:00")).timestamp()
-        except Exception:  # noqa: BLE001
-            continue
-        if w0 / 1e9 <= t <= w1 / 1e9:
+        t = e["timestamp"] / 1000  # epoch milliseconds
+        if w0 / 1e9 - 1 <= t <= w1 / 1e9 + 1:
             out.append({"id": e["id"], "type": e["type"], "t_rel_die_s": round(t - die_ns / 1e9, 3), "run_id": e.get("run_id"), "machine_id": e.get("machine_id"),
                         "data": json.dumps(e.get("data"))[:240]})
     tl["events_api"] = out
@@ -530,6 +528,14 @@ def one_run(case, idx, plan, hows, admin, leader, events):
     # the run ends (the retry of a timeout or a kill exits 0 at once)
     wait(f"{case}#{idx}: the run ended", lambda: run_record(admin, run["id"])["state"] in ("succeeded", "failed", "cancelled", "skipped"), 90, 1)
     rec["final"] = run_record(admin, run["id"])
+    # the run record's own time of each attempt's end (epoch ms, the leader's clock at the commit) beside the container's die event
+    for a in ATTEMPTS:
+        if a["case"] == case and a["run"] == idx:
+            done = next((x for x in rec["final"]["attempts"] if x.get("attempt") == a["attempt"]), None)
+            a["record_finished_at_ms"] = done.get("finished_at") if done else None
+            a["record_state"] = done.get("state") if done else None
+            a["record_exit_code"] = done.get("exit_code") if done else None
+            a["commit_minus_die_s"] = round(done["finished_at"] / 1000 - a["die_ns"] / 1e9, 3) if done and done.get("finished_at") else None
     rec["uptime_end"] = uptime()
     rec["load_end"] = float(load())
     RUNS.append(rec)
