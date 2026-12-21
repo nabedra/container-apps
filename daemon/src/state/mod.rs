@@ -59,15 +59,10 @@ pub mod volumes_v2; // P7
 
 pub(crate) use alloc::quota_limits;
 pub(crate) use alloc::{STOP_GATE_MS, StopGateTask};
-pub use blueprint::{PlanChange, plan_blueprint};
-pub(crate) use blueprint::{flatten as flatten_blueprint, put_rows};
 pub(crate) use decl_cron::NO_APP_SCOPE;
 pub use dispatch::DispatchWake;
 use dispatch::{AllocationViewWake, DispatchChanges, DispatchWatches};
 pub(crate) use jobs::LATE_OCCURRENCE_MS;
-pub use jobs::{manual_run_id, manual_run_prefix};
-pub(crate) use read::CellView;
-pub use read::DeadLetterRow;
 
 use crate::Result;
 use crate::error::{Error, ErrorCode};
@@ -86,7 +81,7 @@ use tokio::sync::watch;
 /// response is stored with the key.
 ///
 /// An `Err` with code `unavailable` is a local storage fault, never a rejection: the caller
-/// ([`StateStore::apply_entries`]) rolls the transaction back and fails the batch.
+/// (`StateStore::apply_batch`) rolls the transaction back and fails the batch.
 pub fn apply(tx: &rusqlite::Transaction<'_>, log_idx: LogIndex, entry: &Entry) -> Response {
     apply_with_raft_position(tx, log_idx, 0, None, entry)
 }
@@ -240,14 +235,6 @@ impl StateStore {
         })
     }
 
-    /// Applies a batch of committed entries, one transaction each, and publishes the new
-    /// applied index to every [`StateReader::changes`] receiver. An entry at or below the
-    /// applied index is skipped (answered `Ignored`). A storage fault stops the batch with
-    /// `Err`: the entries before it stay applied, the failing one is rolled back.
-    pub fn apply_entries(&self, entries: &[(LogIndex, Entry)]) -> Result<Vec<Response>> {
-        self.apply_batch(entries.iter().map(|(idx, entry)| (*idx, 0, None, entry)))
-    }
-
     /// Apply committed entries using their original Raft positions.
     pub fn apply_raft_entries(&self, entries: &[RaftApplyEntry]) -> Result<Vec<Response>> {
         self.apply_batch(
@@ -297,46 +284,6 @@ impl StateStore {
         self.publish()?;
         self.dispatch.notify(changes);
         result.map(|_| out)
-    }
-
-    /// For the Raft state machine: applies `entry` (None for a blank or membership entry) and
-    /// writes `meta` (for example `last_applied`, `membership`) into `raft_meta` in the same
-    /// transaction as `applied.log_idx`, then publishes. Returns the entry's response.
-    pub fn apply_raft_entry(
-        &self,
-        log_idx: LogIndex,
-        entry: Option<&Entry>,
-        meta: &[(&str, Vec<u8>)],
-    ) -> Result<Option<Response>> {
-        let mut changes = DispatchChanges::default();
-        let r = {
-            let mut conn = lock(&self.conn)?;
-            let r = apply_one(&mut conn, log_idx, 0, None, entry, meta)?;
-            if let (Some(entry), Some(response)) = (entry, &r) {
-                changes.include(&conn, log_idx, &entry.command, response);
-            }
-            r
-        };
-        self.publish()?;
-        self.dispatch.notify(changes);
-        Ok(r)
-    }
-
-    /// Records the Raft voter set (machine ids) and OpenRaft's membership blob at `log_idx`.
-    /// The capacity rule reads the voters (a voter is never a scale-down candidate).
-    pub fn record_membership(
-        &self,
-        log_idx: LogIndex,
-        voters: &[MachineId],
-        blob: &[u8],
-    ) -> Result<()> {
-        let voters = serde_json::to_vec(voters)?;
-        self.apply_raft_entry(
-            log_idx,
-            None,
-            &[("voters", voters), ("membership", blob.to_vec())],
-        )?;
-        Ok(())
     }
 
     fn publish(&self) -> Result<()> {
@@ -810,22 +757,6 @@ pub struct StateReader {
     dispatch: Arc<DispatchWatches>,
 }
 
-/// One keyset page of inputs for the leader's ordered cron sweep.
-#[derive(Clone, Debug)]
-pub struct CronSweepPage {
-    pub after: Option<CronSweepKey>,
-    pub next_after: Option<CronSweepKey>,
-    pub crons: Vec<CronSweepItem>,
-}
-
-#[derive(Clone, Debug)]
-pub struct CronSweepItem {
-    pub key: CronSweepKey,
-    pub cron: Cron,
-    pub fence: CronFence,
-    pub eligible: bool,
-}
-
 /// A stored resource row.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct ResourceRow {
@@ -838,13 +769,6 @@ pub struct ResourceRow {
     /// Bumps on every committed change of the row, a scale or a pause included; the value an
     /// `If-Match` on the resource is checked against (rule "Imperative changes").
     pub version: u64,
-}
-
-#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct RevisionRow {
-    pub id: u64,
-    pub blueprint: Blueprint,
-    pub created_at: Millis,
 }
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -868,13 +792,6 @@ pub struct JobRunRow {
     pub id: JobRunId,
     pub attempt: u32,
     pub state: JobRunState,
-}
-
-#[derive(serde::Serialize)]
-pub(crate) struct LatestJobRun {
-    #[serde(flatten)]
-    pub run: JobRunRow,
-    pub job: String,
 }
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]

@@ -21,10 +21,6 @@ impl LeaderTask for ActivationTask {
     }
 
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
-        #[cfg(feature = "integration-faults")]
-        if crate::api::peer::fixture_cell_activation_deferred() {
-            return Ok(());
-        }
         if ctx.raft.cell_drain_active() {
             return Ok(());
         }

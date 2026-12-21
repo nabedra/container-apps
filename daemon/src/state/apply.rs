@@ -40,15 +40,6 @@ impl Ctx<'_> {
 
 const DAY_MS: i64 = 86_400_000;
 
-/// (1.1.0, P0) The answer of a command whose package has not landed yet. It is `invalid`,
-/// never `unavailable`: `apply` treats `unavailable` as a storage fault, and a rejected
-/// command must commit deterministically and change nothing.
-pub(crate) fn not_in_this_build(feature: &str) -> Response {
-    Err(Error::invalid(format!(
-        "{feature} is not supported by this build"
-    )))
-}
-
 pub(crate) fn run(
     c: &Connection,
     log_idx: LogIndex,

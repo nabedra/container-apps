@@ -420,39 +420,12 @@ fn store_identity(
 
 // ───────────────────────────── machine facts ─────────────────────────────
 
-fn read_meminfo_total() -> u64 {
-    std::fs::read_to_string("/proc/meminfo")
-        .ok()
-        .and_then(|s| {
-            s.lines()
-                .find(|l| l.starts_with("MemTotal:"))
-                .and_then(|l| l.split_whitespace().nth(1))
-                .and_then(|kb| kb.parse::<u64>().ok())
-        })
-        .map(|kb| kb.saturating_mul(1024))
-        .unwrap_or(0)
-}
-
 fn hostname() -> String {
     std::fs::read_to_string("/etc/hostname")
         .ok()
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty() && s.len() <= 253)
         .unwrap_or_else(|| "unknown".to_string())
-}
-
-fn filesystem_size(path: &Path) -> std::io::Result<u64> {
-    use std::os::unix::ffi::OsStrExt;
-    let c_path = std::ffi::CString::new(path.as_os_str().as_bytes())?;
-    let mut buffer = std::mem::MaybeUninit::<libc::statvfs>::uninit();
-    // SAFETY: the path is NUL-terminated and the buffer has space for one statvfs.
-    if unsafe { libc::statvfs(c_path.as_ptr(), buffer.as_mut_ptr()) } != 0 {
-        return Err(std::io::Error::last_os_error());
-    }
-    // SAFETY: statvfs succeeded and initialized the buffer.
-    let stat = unsafe { buffer.assume_init() };
-    let size = u128::from(stat.f_blocks) * u128::from(stat.f_frsize);
-    Ok(u64::try_from(size).unwrap_or(u64::MAX))
 }
 
 /// Bytes an unprivileged writer can still use on the filesystem holding `path` (EDGE-024).

@@ -1,6 +1,6 @@
 //! Owner: P2 (P9: metrics_push). Apps: list, get, put, remove, actions and history (v2.md §11.2).
 
-use super::deploy::{prepare, propose, read_barrier};
+use super::deploy::{propose, read_barrier};
 use super::{Req, unavailable, voter};
 use crate::api::http::{self, ApiResult};
 use crate::api::pagination::Pagination;
@@ -96,24 +96,6 @@ pub async fn get(r: Req) -> ApiResult {
         decl.declared,
         Some(decl.revision),
     ))
-}
-
-/// `PUT /v2/apps/{app_id}`.
-pub async fn put(uri: Uri, r: Req) -> ApiResult {
-    let id = r.id()?.to_string();
-    let app: wire::App = r.json()?;
-    if app.id != id {
-        return Err(Error::invalid_at("id", "must equal the app ID in the path").into());
-    }
-    let refresh = http::flag(&r.query, "refresh_images");
-    let decls = prepare(&r, std::slice::from_ref(&app), false, refresh).await?;
-    let cmd = Command::DeployApps {
-        apps: decls,
-        expected_revision: http::if_match(&r.headers)?,
-        refresh,
-        batch: false,
-    };
-    http::ok(&propose(&r, &uri, cmd).await?)
 }
 
 /// `DELETE /v2/apps/{app_id}`.

@@ -511,61 +511,6 @@ pub const CRON_SWEEP_PAGE_SIZE: usize = 15;
 pub const CRON_OCCURRENCES_PER_PAGE_ITEM: usize = 4;
 const _: () = assert!(CRON_SWEEP_PAGE_SIZE * CRON_OCCURRENCES_PER_PAGE_ITEM < MAX_BATCH);
 
-fn due_prefix(cron: &Cron, floor: Millis, now: Millis) -> Result<Vec<Millis>> {
-    let mut out = Vec::new();
-    if interval_ms(&cron.schedule).is_some() {
-        let mut t = floor;
-        while out.len() < CRON_OCCURRENCES_PER_PAGE_ITEM {
-            match next_after(&cron.schedule, &cron.timezone, t)? {
-                Some(next) if next <= now => {
-                    out.push(next);
-                    t = next;
-                }
-                _ => break,
-            }
-        }
-        return Ok(out);
-    }
-    Calendar::new(&cron.schedule, &cron.timezone)?.forward(floor, |tick| {
-        if tick > now {
-            return false;
-        }
-        out.push(tick);
-        out.len() < CRON_OCCURRENCES_PER_PAGE_ITEM
-    })?;
-    Ok(out)
-}
-
-/// Builds the entry for one committed sweep page. Repeated passes use the committed
-/// floor, and each cron may contribute only a bounded prefix.
-pub fn cron_sweep(page: crate::state::CronSweepPage, now: Millis) -> Option<Command> {
-    let mut commands = Vec::new();
-    for item in page.crons.into_iter().filter(|item| item.eligible) {
-        let key = cron_key(&item.key.app, &item.key.name);
-        match due_prefix(&item.cron, item.fence.floor, now) {
-            Ok(times) => {
-                let mut fence = item.fence;
-                for scheduled_at in times {
-                    commands.push(Command::RecordNextCronOccurrence {
-                        cron: key.clone(),
-                        scheduled_at,
-                        fence,
-                    });
-                    fence.floor = scheduled_at;
-                }
-            }
-            Err(error) => tracing::warn!(cron = %key, %error, "cron schedule cannot be evaluated"),
-        }
-    }
-    if page.after != page.next_after {
-        commands.push(Command::AdvanceCronSweep {
-            expected_after: page.after,
-            after: page.next_after,
-        });
-    }
-    (!commands.is_empty()).then_some(Command::Batch { commands })
-}
-
 /// Rule "Cron pass": for each cron that is not paused, the latest scheduled time at or
 /// before `now` (the leader's clock) and after both the cron's newest recorded occurrence
 /// and its resume cursor, proposed as `RecordCronOccurrence { skipped: false }`. Earlier
@@ -761,7 +706,7 @@ pub fn next_attempt_delay(failed: u32) -> Duration {
     Duration::from_secs(1u64 << exp).min(Duration::from_secs(300))
 }
 
-/// What [`best_machine`] needs of each machine's allocations, read from a snapshot once:
+/// What [`best_machine_with`] needs of each machine's allocations, read from a snapshot once:
 /// the shortage pass asks about every pending instance, and a scan of every allocation per
 /// machine per instance is quadratic in the cluster size (seconds on the leader's runtime
 /// with 5,000 pending instances on 200 machines).
@@ -806,30 +751,8 @@ impl<'a> MachineUsage<'a> {
 }
 
 /// The eligible machine with the most free CPU that has room for `cpu`/`mem` under
-/// `placement` (cells, selector, isolation, pod addresses). Shared with the shortage pass.
-pub(crate) fn best_machine(
-    snap: &ClusterSnapshot,
-    app: &str,
-    placement: &Placement,
-    cpu: u64,
-    mem: u64,
-) -> Option<MachineId> {
-    best_machine_in(snap, &MachineUsage::of(snap), app, placement, cpu, mem)
-}
-
-/// [`best_machine`] over a [`MachineUsage`] of the same snapshot.
-pub(crate) fn best_machine_in(
-    snap: &ClusterSnapshot,
-    usage: &MachineUsage<'_>,
-    app: &str,
-    placement: &Placement,
-    cpu: u64,
-    mem: u64,
-) -> Option<MachineId> {
-    best_machine_with(snap, usage, app, placement, (cpu, mem), &[], false)
-}
-
-/// [`best_machine_in`] limited to machines of one of `archs` (`[]`: any), and with
+/// `placement` (cells, selector, isolation, pod addresses), limited to machines of one of
+/// `archs` (`[]`: any), and with
 /// `alive_only` to those the leader knows alive (`ClusterSnapshot::placeable`).
 pub(crate) fn best_machine_with(
     snap: &ClusterSnapshot,
@@ -1113,7 +1036,7 @@ impl LeaderTask for CronTask {
     }
     /// (1.1.0, P4) Always the cron pass: the latest due occurrence of each cron, never a
     /// replay of the ones a leader change or a pause missed (v2.md §11.10). The 1.0.0 replay
-    /// sweep ([`cron_sweep`]) is no longer driven.
+    /// sweep is no longer driven.
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
         let reader = ctx.state.clone();
         let snap = crate::probe::blocking(move || reader.cron_inputs())

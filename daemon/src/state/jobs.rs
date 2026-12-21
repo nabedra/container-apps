@@ -56,28 +56,6 @@ pub fn occurrence_run_id(cron: &str, scheduled_at: Millis) -> JobRunId {
     JobRunId(format!("cron-{}", hex::encode(&d.as_ref()[..16])))
 }
 
-/// The id prefix shared by every manual run (`app.crons.run(name)`) of one cron:
-/// `cm-<16 hex of SHA-256 of "app/name">-`. A manual run is an ordinary run of the cron's job
-/// (no occurrence, no cursor move); this prefix is its only link to the cron, so history can
-/// list it without a new command field or column. Same length as a UUID once completed.
-pub fn manual_run_prefix(cron: &str) -> String {
-    let d = ring::digest::digest(&ring::digest::SHA256, cron.as_bytes());
-    format!("cm-{}-", hex::encode(&d.as_ref()[..8]))
-}
-
-/// A fresh manual run id of `cron` (see [`manual_run_prefix`]).
-pub fn manual_run_id(cron: &str) -> JobRunId {
-    let mut random = [0u8; 8];
-    if ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut random).is_err() {
-        random.copy_from_slice(&uuid::Uuid::new_v4().as_bytes()[8..]);
-    }
-    JobRunId(format!(
-        "{}{}",
-        manual_run_prefix(cron),
-        hex::encode(random)
-    ))
-}
-
 fn cron_state(c: &Connection, cron: &str) -> Result<(bool, Millis)> {
     Ok(c.query_row(
         "SELECT paused, MAX(cursor, COALESCE((SELECT value FROM state_meta WHERE key='upgrade_ms'),0))

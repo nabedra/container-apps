@@ -241,7 +241,6 @@ enum ProbeKind {
 struct Probe {
     seq: u64,
     target: MachineId,
-    addr: SocketAddr,
     sent_at: u64,
     /// Indirect probes were sent (once, at the probe timeout).
     indirect: bool,
@@ -611,7 +610,6 @@ impl Swim {
         self.probes.push(Probe {
             seq,
             target,
-            addr,
             sent_at: now,
             indirect: false,
             acked: false,

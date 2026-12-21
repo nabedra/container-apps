@@ -185,33 +185,14 @@ pub(crate) fn put_token(
     if id.0.is_empty() || id.0.len() > 64 || hash.is_empty() {
         return Err(Error::invalid("bad token"));
     }
-    let builtin = matches!(role, "admin" | "read" | "join" | "join-control-plane");
-    let role_row = if builtin {
-        None
-    } else {
-        Some(
-            db::get_resource(ctx.c, Kind::Role, "", role)?
-                .ok_or_else(|| Error::invalid(format!("unknown role {role:?}")))?,
-        )
-    };
+    if !matches!(role, "admin" | "read" | "join" | "join-control-plane") {
+        return Err(Error::invalid(format!("unknown role {role:?}")));
+    }
     if db::get_token(ctx.c, id)?.is_some() {
         return Err(Error::conflict(format!("token {id} exists")));
     }
-    if let Some(binding) = scoped_role {
-        let current =
-            role_row.ok_or_else(|| Error::invalid("scoped binding requires a custom role"))?;
-        if ctx.membership_idx != Some(binding.membership_idx)
-            || current.version != binding.role_version
-        {
-            return Err(Error::conflict(
-                "Raft membership or role changed before token binding",
-            ));
-        }
-        let spec: crate::types::Role = db::typed(&current)?;
-        crate::auth::roles::Grants::parse(&spec.permissions)?;
-        let epoch = db::track_role_version(ctx.c, role, Some(current.version), current.version)?;
-        db::meta_set(ctx.c, &db::role_token_key(id), epoch)?;
-        db::meta_set(ctx.c, db::SCOPED_ROLE_PROTOCOL, 1)?;
+    if scoped_role.is_some() {
+        return Err(Error::invalid("scoped binding requires a custom role"));
     }
     ctx.c.execute(
         "INSERT INTO token (id, hash, role, expires_at, uses_left) VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -342,12 +323,6 @@ pub(crate) fn revoke_token(ctx: &Ctx<'_>, id: &TokenId) -> Response {
     if n == 0 {
         return Err(Error::not_found(format!("token {id}")));
     }
-    if db::scoped_roles_active(ctx.c)? {
-        ctx.c.execute(
-            "DELETE FROM state_meta WHERE key = ?1",
-            [db::role_token_key(id)],
-        )?;
-    }
     Ok(Outcome::Done)
 }
 
@@ -471,20 +446,6 @@ impl StateReader {
         })
     }
 
-    /// Per-run handler key, step 3 (module docs): the key id and the sealed complete key of
-    /// `run`, while the run holds one.
-    pub fn run_key_sealed(&self, run: &str) -> Result<Option<(TokenId, Vec<u8>)>> {
-        self.read(|c| {
-            Ok(c.query_row(
-                "SELECT id, sealed_response FROM token WHERE run = ?1 AND sealed_response IS NOT NULL
-                 ORDER BY id LIMIT 1",
-                [run],
-                |r| Ok((TokenId(r.get(0)?), r.get(1)?)),
-            )
-            .optional()?)
-        })
-    }
-
     /// `GET /v2/tokens`: active, unexpired tokens with a v2 scope, without handler-run keys,
     /// by id. `page_token` is the last id served. A token without a v2 scope was not created
     /// by a user (the join token `nca init` enrols its own machine with): never listed.
@@ -552,10 +513,6 @@ impl StateReader {
                 .ok_or_else(|| Error::unavailable("the cluster settings are not committed yet"))?;
             Ok((settings, counts(c)?))
         })
-    }
-
-    pub fn cluster_counts(&self) -> Result<ClusterCounts> {
-        self.read(counts)
     }
 }
 

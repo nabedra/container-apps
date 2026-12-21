@@ -402,19 +402,6 @@ impl Pool {
         Ok(sender)
     }
 
-    /// `POST path` with a JSON body; the answer's bytes on success. Not bounded in time: the
-    /// caller wraps it (an abandoned call drops its connection, never reuses it).
-    pub(crate) async fn post(
-        self: &Arc<Self>,
-        addr: SocketAddr,
-        path: &'static str,
-        body: Bytes,
-    ) -> Result<Bytes, CallError> {
-        let json = [(hyper::header::CONTENT_TYPE.as_str(), "application/json")];
-        self.request(addr, hyper::Method::POST, path, &json, body)
-            .await
-    }
-
     /// One request on a pooled connection (any method; `headers` beyond `Host` and `Accept`).
     /// The answer's bytes on success; an error status is decoded into `Answered`. Not
     /// bounded in time: the caller wraps it.
