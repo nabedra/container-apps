@@ -1,0 +1,13 @@
+--- a/daemon/src/cluster/mod.rs
++++ b/daemon/src/cluster/mod.rs
+@@ -1283,8 +1283,8 @@
+         cert_pem,
+         control_plane: if control {
+             Some(ControlPlaneJoinKeys {
+-                ca_key_pem: keys.ca.key_pem.clone(),
+-                worker_ca_key_pem: keys.worker_ca.key_pem.clone(),
++                ca_key_pem: String::new(),
++                worker_ca_key_pem: String::new(),
+                 data_key: auth::b64(&keys.vault_key()?.0),
+                 admin_sans: state.admin_sans()?,
+             })

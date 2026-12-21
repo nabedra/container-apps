@@ -1,0 +1,234 @@
+checks per expectation (held, failed): {"E1": [34, 0], "E2": [99, 0], "E3": [300, 0], "E4": [77, 0], "E5": [75, 24], "E6": [77, 0], "E7": [88, 55], "E8": [19, 0]}
+failed checks:
+  E7 seed 0: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s00-rk-m2-sec'], statuses [200]
+  E7 seed 0: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s00-m2-job/runs'], statuses [201]
+  E7 seed 0: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s00-rk-m4-sec'], statuses [200]
+  E7 seed 0: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s00-m4-job/runs'], statuses [201]
+  E7 seed 0: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+  E5 seed 0: m1: runs ['r-b836bbf7a05205d2'], run.started 0, run.succeeded 1, other end 0, final succeeded
+  E5 seed 0: m2: runs ['r-14751512be5b83d4', 'r-574208b0bdeaa08b'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E5 seed 0: m4: runs ['r-032d39810dda4194', 'r-c7360f15786c6f88'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E7 seed 1: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s01-rk-m2-sec'], statuses [200]
+  E7 seed 1: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s01-m2-job/runs'], statuses [201]
+  E7 seed 1: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s01-rk-m4-sec'], statuses [200]
+  E7 seed 1: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s01-m4-job/runs'], statuses [201]
+  E7 seed 1: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+  E5 seed 1: m2: runs ['r-1699024b6297c2dc', 'r-bdd008baa05ad925'], run.started 0, run.succeeded 1, other end 0, final succeeded
+  E5 seed 1: m4: runs ['r-45cd7bec772f38e8', 'r-794f5c85715da450'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E7 seed 2: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s02-rk-m4-sec'], statuses [200]
+  E7 seed 2: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s02-m4-job/runs'], statuses [201]
+  E7 seed 2: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s02-rk-m2-sec'], statuses [200]
+  E7 seed 2: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s02-m2-job/runs'], statuses [201]
+  E7 seed 2: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+  E5 seed 2: m4: runs ['r-c139c4008a5d9069', 'r-be22dcd70b90b9e6'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E5 seed 2: m1: runs ['r-5f3c4edd06fe3dd6'], run.started 0, run.succeeded 1, other end 0, final succeeded
+  E5 seed 2: m2: runs ['r-03aa56f2323ef853', 'r-6863b3ff1a31ec79'], run.started 0, run.succeeded 1, other end 0, final succeeded
+  E7 seed 3: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s03-rk-m4-sec'], statuses [200]
+  E7 seed 3: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s03-m4-job/runs'], statuses [201]
+  E7 seed 3: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s03-rk-m2-sec'], statuses [200]
+  E7 seed 3: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s03-m2-job/runs'], statuses [201]
+  E7 seed 3: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+  E5 seed 3: m4: runs ['r-c60b96aec923a380', 'r-66193a893d61739d'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E5 seed 3: m2: runs ['r-3d3e6c5823598a33', 'r-933c3e5773f77ba5'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E7 seed 4: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s04-rk-m4-sec'], statuses [200]
+  E7 seed 4: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s04-m4-job/runs'], statuses [201]
+  E7 seed 4: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s04-rk-m2-sec'], statuses [200]
+  E7 seed 4: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s04-m2-job/runs'], statuses [201]
+  E7 seed 4: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+  E5 seed 4: m4: runs ['r-a86409e00a5952ea', 'r-55d24581914a7eb6'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E5 seed 4: m2: runs ['r-383fa4e61d6e4948', 'r-c981c005ebe55264'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E7 seed 5: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s05-rk-m2-sec'], statuses [200]
+  E7 seed 5: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s05-m2-job/runs'], statuses [201]
+  E7 seed 5: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s05-rk-m4-sec'], statuses [200]
+  E7 seed 5: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s05-m4-job/runs'], statuses [201]
+  E7 seed 5: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+  E5 seed 5: m2: runs ['r-c99a606cab1d73d5', 'r-2238105c9b630766'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E5 seed 5: m4: runs ['r-53c77dfbcd296d20', 'r-1d9de1adbf14a334'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E7 seed 6: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s06-rk-m2-sec'], statuses [200]
+  E7 seed 6: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s06-m2-job/runs'], statuses [201]
+  E7 seed 6: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s06-rk-m4-sec'], statuses [200]
+  E7 seed 6: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s06-m4-job/runs'], statuses [201]
+  E7 seed 6: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+  E5 seed 6: m2: runs ['r-2e493e29f193c584', 'r-6efae10bb63ffdee'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E5 seed 6: m4: runs ['r-7275630ae6872c34', 'r-bdfb1d66e111f3aa'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E7 seed 7: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s07-rk-m2-sec'], statuses [200]
+  E7 seed 7: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s07-m2-job/runs'], statuses [201]
+  E7 seed 7: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s07-rk-m4-sec'], statuses [200]
+  E7 seed 7: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s07-m4-job/runs'], statuses [201]
+  E7 seed 7: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+  E5 seed 7: m2: runs ['r-6944a9d6ee3d91ab', 'r-74fdab56065a0302'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E5 seed 7: m4: runs ['r-9ad81ace28a39ae9', 'r-480e586be84c7287'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E7 seed 8: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s08-rk-m4-sec'], statuses [200]
+  E7 seed 8: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s08-m4-job/runs'], statuses [201]
+  E7 seed 8: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s08-rk-m2-sec'], statuses [200]
+  E7 seed 8: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s08-m2-job/runs'], statuses [201]
+  E7 seed 8: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+  E5 seed 8: m4: runs ['r-96c546241eac27a7', 'r-17691952e0a744c8'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E5 seed 8: m2: runs ['r-d7822bc09118ecc1', 'r-3ccbc5753f69a725'], run.started 0, run.succeeded 1, other end 0, final succeeded
+  E7 seed 9: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s09-rk-m4-sec'], statuses [200]
+  E7 seed 9: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s09-m4-job/runs'], statuses [201]
+  E7 seed 9: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s09-rk-m2-sec'], statuses [200]
+  E7 seed 9: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s09-m2-job/runs'], statuses [201]
+  E7 seed 9: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+  E5 seed 9: m4: runs ['r-cd51f35a5aa31dc0', 'r-96e9d02f2c807644'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E5 seed 9: m2: runs ['r-732242a8a7ae2d41', 'r-c101c6f485d9f5ac'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E7 seed 10: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s10-rk-m4-sec'], statuses [200]
+  E7 seed 10: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s10-m4-job/runs'], statuses [201]
+  E7 seed 10: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s10-rk-m2-sec'], statuses [200]
+  E7 seed 10: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s10-m2-job/runs'], statuses [201]
+  E7 seed 10: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+  E5 seed 10: m4: runs ['r-92929a75abf3d558', 'r-952ca4790db28402'], run.started 1, run.succeeded 1, other end 0, final succeeded
+  E5 seed 10: m2: runs ['r-18244c54ae29861e', 'r-a3542e2345495082'], run.started 0, run.succeeded 1, other end 0, final succeeded
+
+scenario runs: 11 (seed 0 live with pods, seeds 1..10 with scale=0)
+leader of each run: Counter({'m1': 11})
+entry orders: {'0': '124', '1': '241', '2': '412', '3': '421', '4': '142', '5': '214', '6': '124', '7': '241', '8': '412', '9': '421', '10': '142'}
+durations (s): [7.7, 13.3, 6.1, 7.5, 7.5, 8.9, 7.3, 9.3, 6.5, 5.7, 5.8]
+load at the start of each run: ['9.37', '8.53', '8.42', '9.30', '8.96', '8.81', '9.63', '8.37', '7.98', '7.98', '7.90'] end of each: ['8.53', '8.42', '9.30', '8.96', '8.81', '9.63', '8.37', '7.98', '7.98', '7.90', '7.35']
+
+writes: 99; by role Counter({'follower': 66, 'leader': 33}); by kind Counter({'deploy': 33, 'run': 33, 'secret': 33})
+HTTP statuses of the writes: Counter({(200,): 66, (201,): 33})
+request lines per write (without the handshake): Counter({1: 99})
+addresses per write: [(('172.31.236.11',), 33), (('172.31.236.12',), 33), (('172.31.236.14',), 33)]
+time of the write calls (ms): median 53.1, max 833.9; followers median 53.5, leader median 51.7
+read-backs: 297; first hit delay (s) median 0.053, max 0.616; reads needed more than 1 attempt: 0; not within 5 s: 0
+  at the entry endpoint itself, writes via the leader: 33 reads, max 0.191 s
+  at the entry endpoint itself, writes via the follower: 66 reads, max 0.588 s
+  at another controller: 198 reads, max 0.616 s
+
+revisions: setup B, after the 9 writes (read at each controller), expected B+3
+  seed 0: B 2 -> {'m1': 5, 'm2': 5, 'm4': 5} (expected 5); literal 9 writes would give 11
+  seed 1: B 7 -> {'m1': 10, 'm2': 10, 'm4': 10} (expected 10); literal 9 writes would give 16
+  seed 2: B 12 -> {'m1': 15, 'm2': 15, 'm4': 15} (expected 15); literal 9 writes would give 21
+  seed 3: B 17 -> {'m1': 20, 'm2': 20, 'm4': 20} (expected 20); literal 9 writes would give 26
+  seed 4: B 22 -> {'m1': 25, 'm2': 25, 'm4': 25} (expected 25); literal 9 writes would give 31
+  seed 5: B 27 -> {'m1': 30, 'm2': 30, 'm4': 30} (expected 30); literal 9 writes would give 36
+  seed 6: B 32 -> {'m1': 35, 'm2': 35, 'm4': 35} (expected 35); literal 9 writes would give 41
+  seed 7: B 37 -> {'m1': 40, 'm2': 40, 'm4': 40} (expected 40); literal 9 writes would give 46
+  seed 8: B 42 -> {'m1': 45, 'm2': 45, 'm4': 45} (expected 45); literal 9 writes would give 51
+  seed 9: B 47 -> {'m1': 50, 'm2': 50, 'm4': 50} (expected 50); literal 9 writes would give 56
+  seed 10: B 52 -> {'m1': 55, 'm2': 55, 'm4': 55} (expected 55); literal 9 writes would give 61
+
+invalid writes (answer at the leader; the answers of the three controllers were equal):
+  invalid-app-id: status 400  {"error": {"code": "invalid", "message": "resources[0].id: expected a DNS label", "path": "resources[0].id", "request_id": "REQ"}}
+  missing-secret: status 400  {"error": {"code": "invalid", "message": "resources[0].env[\"X\"]: secret \"c202-s00-no-such-secret\" does not exist", "path": "resources[0].env[\"X\"]", "reque
+  stale-if-match: status 409  {"error": {"code": "conflict", "message": "stale app version for c202-s00-vic", "request_id": "REQ"}}
+  missing-secret (sdk): {"m1": {"cls": "ValidationError", "status": 400, "code": "invalid"}, "m2": {"cls": "ValidationError", "status": 400, "code": "invalid"}, "m4": {"cls": "ValidationError", "status": 400, "code": "invalid"}}
+  stale-if-match (sdk): {"m1": {"cls": "ConflictError", "status": 409, "code": "conflict"}, "m2": {"cls": "ConflictError", "status": 409, "code": "conflict"}, "m4": {"cls": "ConflictError", "status": 409, "code": "conflict"}}
+  invalid-app-id (sdk): ValidationError (local, id)
+
+read key: 99 refused-write attempts; classes Counter({'ForbiddenError': 55, 'none': 44}); statuses Counter({403: 55, None: 44}); codes Counter({'forbidden': 55, None: 44}); by controller and kind (refused): Counter({('m1', 'deploy'): 11, ('m1', 'secret'): 11, ('m1', 'run'): 11, ('m2', 'deploy'): 11, ('m4', 'deploy'): 11})
+accepted by the key (class none): Counter({('m2', 'secret'): 11, ('m2', 'run'): 11, ('m4', 'secret'): 11, ('m4', 'run'): 11})
+
+foreign key:
+{
+ "raw": {
+  "m1": {
+   "status": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "apps.list": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "deploy": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "secrets.set": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "jobs.run": {
+    "status": 401,
+    "code": "unauthenticated"
+   }
+  },
+  "m2": {
+   "status": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "apps.list": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "deploy": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "secrets.set": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "jobs.run": {
+    "status": 401,
+    "code": "unauthenticated"
+   }
+  },
+  "m4": {
+   "status": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "apps.list": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "deploy": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "secrets.set": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "jobs.run": {
+    "status": 401,
+    "code": "unauthenticated"
+   }
+  }
+ },
+ "sdk": {
+  "m1": {
+   "view": {
+    "cls": "TransportError",
+    "code": "transport",
+    "status": null,
+    "path": null
+   },
+   "message_head": "transport: TLS verification of https://172.31.236.11:7400 failed: self-signed certificate in certificate chain",
+   "lines": []
+  },
+  "m2": {
+   "view": {
+    "cls": "TransportError",
+    "code": "transport",
+    "status": null,
+    "path": null
+   },
+   "message_head": "transport: TLS verification of https://172.31.236.12:7400 failed: self-signed certificate in certificate chain",
+   "lines": []
+  },
+  "m4": {
+   "view": {
+    "cls": "TransportError",
+    "code": "transport",
+    "status": null,
+    "path": null
+   },
+   "message_head": "transport: TLS verification of https://172.31.236.14:7400 failed: self-signed certificate in certificate chain",
+   "lines": []
+  }
+ },
+ "unchanged": true
+}
+
+once, none lost (per run and entry):
+  (history entries, app.created, runs in list, run.started, run.succeeded, secret version, audit lines sorted) -> count
+    (1, 1, 1, 0, 1, 1, (0, 0, 1)) 2
+    (1, 1, 1, 1, 1, 1, (0, 0, 1)) 9
+    (1, 1, 2, 0, 1, 1, (0, 0, 1)) 4
+    (1, 1, 2, 1, 1, 1, (0, 0, 1)) 18
+run.started absent for a run that succeeded: 6 of 33

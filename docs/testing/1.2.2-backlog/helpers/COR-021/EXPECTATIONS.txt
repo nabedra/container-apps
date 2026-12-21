@@ -1,0 +1,60 @@
+COR-021 expectations, written before the run (fixed; nothing here is loosened after a result).
+
+Reading of the record on 1.2.2 (README table of the backlog plus what no table covers)
+  /v2 -> /v3.  Cron -> Job, "cron runs" -> runs (GET /v3/runs), crons -> jobs (GET /v3/jobs).
+  "app revisions (apps.history)" -> GET /v3/apps/{id}/history.  "pods" -> GET /v3/apps/{id}/pods.
+  "connects_to" replaces connections: every app but one declares connects_to=["target"].
+  NOT COVERED BY ANY TABLE (my reading, written here before the run):
+   - registries: the collection and GET /v3/registries are gone (release 1.2.2): no list route; the registries part of the record is left out.
+   - connections: GET /v3/connections is gone. The nearest read, GET /v3/apps/{id}/sources, is not paginated (COR-025 observed that it answers
+     all items in one answer with no token). The connections part of the record is left out; /sources is read once as information.
+   - machines: the record says "3 machines" and walks them with limit 1; the fixture of this run has 4 machines (3 controllers and 1 worker).
+     The machines list is walked with limit 1 (4 pages) and every other limit; the 3 controllers serve it.
+   - events: the SDK has no events list() (only Watch), so "each SDK list() returns all 37" does not apply to events.
+   - volumes "across apps": 37 volumes of type local on 35 apps (target 3, v01..v34 one each).
+   - the record's "usage" parts: none in the record (nothing left out for release 1.2.3).
+   - the record names "3 machines/simulated cluster of 3 nodes": run on the live cluster of the fixture (INPROCESS.md), 3 controllers.
+  Added route (not named by the record): GET /v3/certificates (documented "Read, paginated"), 37 certificates.
+
+Routes walked and expected item counts (all exact)
+  machines /v3/machines 4 | apps /v3/apps 37 | pods /v3/apps/pods37/pods 37 | history /v3/apps/hist37/history 37
+  volumes /v3/volumes 37 | jobs /v3/jobs 37 | runs /v3/runs 37 | secrets /v3/secrets 37 | tokens /v3/tokens 37
+  webhooks /v3/webhooks 37 | deliveries /v3/webhooks/wh01/deliveries 37 | events /v3/events >= 37 (expected more than 100)
+  certificates /v3/certificates 37 (extra)
+
+Definitions
+  Item identity: the field named in walk.py ROUTES (id, volume_id, name, revision ...). The reference set of a route is the set of
+  identities of one walk with limit 1000 from machine m1 taken at the start of the seed; it must equal the set built from the fixture
+  (the ids the fixture made) where the fixture knows them (apps, jobs, secrets, webhooks, volumes' app, machines) and have the count above.
+  "No write during a walk": the newest event id is read before and after each seed; a seed in which it moved is reported (the events
+  walk is compared with the reference by event id <= the newest id of the seed start).
+  Seeds: 20 seeds, 1..20. random.Random(seed) draws, in this order: the order of the routes, the order of the limits, and for each page
+  fetch the machine (the first page from a random controller of m1/m2/m4; every next page from a controller different from the one that
+  served the page before). The seed, the machine of every request and the times are in the raw log.
+  Per seed and route: for each limit in (1, 10, 100) two walks (A and B) and one walk without limit.
+
+Pass conditions per walk (every one is counted; a failure is a failure, there is no tolerance)
+  W1 every request answers 200 with a JSON object holding "items" (list) and "next_page_token" (string or null).
+  W2 the identities of all pages, in order, equal the reference set exactly: same count, no duplicate, none missing, none extra.
+  W3 every page but the last holds exactly `limit` items (without limit: exactly 100, the default page size, when more than 100 exist);
+     no page holds more than `limit`; no page is empty (an empty page is a failure).
+  W4 the last page carries next_page_token null and every earlier page a non-empty string; tokens of one walk are all different.
+  W5 walk A and walk B with the same limit give the same sequence of identities (same order).
+  W6 the walk without limit returns the full set (same set as the reference; order equal to the order of the limit walks is reported, not judged).
+  W7 every next page after the first is fetched through a controller other than the one that served the page before; counts per controller
+     are reported.
+  X1 (cross machine): for one page_token of limit 10 of each route (taken at a seed's start), the same token sent to each of the 3 controllers
+     answers an equal body (items identities and next_page_token set equal).
+  X2 order across limits (limit 1, 10, 100, none) is equal: reported, not a pass condition.
+  X3 sizes: 100 is the default page size and 1000 the maximum: a request with limit=1000 holds all items; reported.
+  SDK: each SDK list() (apps.list, machines.list, volumes.list, jobs.list, jobs.runs.list, secrets.list, tokens.list, webhooks.list,
+  apps.pods("pods37"), apps.history("hist37"), webhooks.deliveries("wh01"), certificates.list) returns exactly the expected number of items
+  with no duplicate identity: 37 (4 for machines), once against each of the 3 controllers; and the same again with a wrapper that adds
+  limit=10 to every list request of the real SDK paging loop (4 pages), against each controller.
+
+Negative controls (each fails the real check):
+  C1 daemon mutant mut-COR-021: in api/v2/apps_read.rs page_by, `items.truncate(limit)` becomes `items.truncate(limit + 1)`. Expected: W3 fails
+     on the routes pods and volumes (pages hold limit+1), and not on the other routes; the check exits non-zero. Run on the same fixture
+     (3 of the 20 seeds: 1, 2, 3).
+  C2 SDK copy in which the paging loop returns after the first page (`token = None` after the first page). Expected: the SDK part with the
+     limit=10 wrapper returns 10 of 37 items for every list and fails.

@@ -1,0 +1,7 @@
+[    0.0s load 11.73] start; 22:14:01 up 22:57,  1 user,  load average: 11.73, 17.01, 14.05; free on C: 39G
+[    0.5s load 11.73] cluster: roles {'m1': 'voter', 'm2': 'voter', 'm3': 'voter', 'm4': 'standby', 'm5': 'standby'}, voters ['0000000000000001', '0000000000000002', '0000000000000003'], leader 0000000000000003, id 16039e9d-82b3-4892-94e7-4c23d909c495
+[    6.6s load 10.87] seed 0: start B=19; uptime 22:14:07 up 22:57,  1 user,  load average: 10.87, 16.75, 13.98
+[  155.3s load 23.51] seed 0: events made in 149s; steps pre: 9; g0 up [6, 9, 5, 7, 5]: 115; kill m1 nca-c106s0g0a2-main-0-g1 rc 0: 120; g0 down: 157; g1 up [5, 8, 5, 8, 8]: 301; g1 down: 340; g2 up [9, 5]: 420; g2 down: 436; settled: 450; top-up 50: 500; final: 500
+[  156.5s load 23.51] seed 0 (rehearsal): 250 of 250 equal, 0 with duplicates, 0 errors
+[  168.1s load 20.87] seed 0: end; 22:16:49 up 23:00,  1 user,  load average: 20.87, 20.02, 15.74
+[  168.1s load 20.87] done: 0 of 0 rows pass; end 22:16:49 up 23:00,  1 user,  load average: 20.87, 20.02, 15.74

@@ -1,0 +1,102 @@
+22:28:51 seed 1 start: init m1 mode leader topology ccc fifth m3 as worker; load 19.63
+22:30:08 seed 1 done in 68.9 s, load 20.46 -> 24.26: PASS all
+22:30:08 seed 2 start: init m2 mode leader topology ccc fifth m1 as controller; load 24.26
+22:31:20 seed 2 done in 68.3 s, load 23.43 -> 16.14: PASS all
+22:31:20 seed 3 start: init m3 mode follower topology ccc fifth m2 as worker; load 16.14
+22:32:01 seed 3 done in 38.3 s, load 16.14 -> 16.46: PASS all
+22:32:01 seed 4 start: init m4 mode follower topology ccc fifth m2 as worker; load 16.46
+22:32:44 seed 4 done in 38.4 s, load 16.27 -> 22.42: PASS all
+22:32:44 seed 5 start: init m5 mode follower topology ccw fifth m3 as worker; load 22.42
+22:33:33 seed 5 done in 41.8 s, load 22.83 -> 17.76: PASS all
+22:33:33 seed 6 start: init m1 mode leader topology ccw fifth m2 as controller; load 17.76
+22:34:08 seed 6 done in 31.0 s, load 18.66 -> 16.33: PASS all
+22:34:08 seed 7 start: init m2 mode leader topology ccw fifth m4 as controller; load 16.33
+22:34:55 seed 7 done in 43.6 s, load 15.82 -> 21.27: PASS all
+22:34:55 seed 8 start: init m3 mode follower topology ccw fifth m2 as controller; load 21.27
+22:36:11 seed 8 done in 71.8 s, load 26.85 -> 19.29: PASS all
+22:36:11 seed 9 start: init m4 mode leader topology ccc fifth m5 as worker; load 19.29
+22:37:24 seed 9 done in 69.2 s, load 19.29 -> 21.58: PASS all
+22:37:24 seed 10 start: init m5 mode follower topology ccw fifth m1 as controller; load 21.58
+22:38:29 seed 10 done in 61.5 s, load 21.86 -> 17.73: PASS all
+22:38:29 seed 11 start: init m1 mode leader topology ccc fifth m5 as controller; load 17.73
+22:39:06 seed 11 done in 33.5 s, load 17.43 -> 14.79: PASS all
+22:39:06 seed 12 start: init m2 mode leader topology ccw fifth m5 as worker; load 14.79
+22:39:50 seed 12 done in 40.9 s, load 14.79 -> 15.93: PASS all
+22:39:50 seed 13 start: init m3 mode follower topology ccw fifth m4 as controller; load 15.93
+22:40:52 seed 13 done in 48.7 s, load 24.71 -> 22.23: PASS all
+22:40:52 seed 14 start: init m4 mode follower topology ccc fifth m1 as worker; load 22.23
+22:41:34 seed 14 done in 37.4 s, load 22.37 -> 16.23: PASS all
+22:41:34 seed 15 start: init m5 mode leader topology ccw fifth m2 as controller; load 16.23
+22:42:44 seed 15 done in 67.6 s, load 15.49 -> 22.63: PASS all
+22:42:44 seed 16 start: init m1 mode leader topology ccc fifth m4 as worker; load 22.63
+22:43:58 seed 16 done in 70.9 s, load 22.74 -> 18.19: PASS all
+22:43:58 seed 17 start: init m2 mode follower topology ccc fifth m5 as worker; load 18.19
+22:44:44 seed 17 done in 42.9 s, load 18.98 -> 14.1: PASS all
+22:44:44 seed 18 start: init m3 mode leader topology ccc fifth m2 as worker; load 14.1
+22:45:54 seed 18 done in 66.5 s, load 13.85 -> 12.42: PASS all
+22:45:54 seed 19 start: init m4 mode leader topology ccw fifth m1 as controller; load 12.42
+22:46:57 seed 19 done in 59.9 s, load 12.23 -> 8.28: PASS all
+22:46:57 seed 20 start: init m5 mode leader topology ccc fifth m2 as controller; load 8.28
+22:48:16 seed 20 done in 67.1 s, load 12.74 -> 10.95: PASS all
+22:48:16 seed 21 start: init m1 mode follower topology ccc fifth m3 as controller; load 10.95
+22:49:00 seed 21 done in 39.4 s, load 10.63 -> 6.15: PASS all
+22:49:00 seed 22 start: init m2 mode follower topology ccc fifth m3 as worker; load 6.15
+22:49:40 seed 22 done in 37.2 s, load 6.15 -> 10.46: PASS all
+22:49:40 seed 23 start: init m3 mode leader topology ccc fifth m4 as controller; load 10.46
+22:50:41 seed 23 done in 58.0 s, load 10.46 -> 6.19: PASS all
+22:50:41 seed 24 start: init m4 mode leader topology ccw fifth m5 as worker; load 6.19
+22:51:17 seed 24 done in 32.9 s, load 6.19 -> 7.15: PASS all
+22:51:17 seed 25 start: init m5 mode leader topology ccc fifth m4 as worker; load 7.15
+22:52:26 seed 25 done in 65.3 s, load 7.46 -> 5.41: PASS all
+22:52:26 seed 26 start: init m1 mode leader topology ccc fifth m3 as controller; load 5.41
+22:53:28 seed 26 done in 58.6 s, load 5.41 -> 5.4: PASS all
+22:53:28 seed 27 start: init m2 mode follower topology ccc fifth m5 as worker; load 5.4
+22:54:08 seed 27 done in 37.3 s, load 5.13 -> 5.27: PASS all
+22:54:08 seed 28 start: init m3 mode follower topology ccw fifth m1 as controller; load 5.27
+22:54:55 seed 28 done in 43.9 s, load 5.25 -> 6.53: PASS all
+22:54:55 seed 29 start: init m4 mode follower topology ccw fifth m1 as controller; load 6.53
+22:55:34 seed 29 done in 36.6 s, load 7.13 -> 6.97: PASS all
+22:55:34 seed 30 start: init m5 mode follower topology ccw fifth m3 as controller; load 6.97
+22:56:14 seed 30 done in 37.3 s, load 7.13 -> 6.56: PASS all
+22:56:14 seed 31 start: init m1 mode leader topology ccc fifth m2 as controller; load 6.56
+22:57:17 seed 31 done in 60.2 s, load 7.07 -> 4.81: PASS all
+22:57:17 seed 32 start: init m2 mode follower topology ccc fifth m1 as controller; load 4.81
+22:58:08 seed 32 done in 46.2 s, load 6.02 -> 8.55: PASS all
+22:58:08 seed 33 start: init m3 mode leader topology ccc fifth m2 as worker; load 8.55
+22:59:11 seed 33 done in 60.1 s, load 8.66 -> 8.04: PASS all
+22:59:11 seed 34 start: init m4 mode follower topology ccw fifth m3 as worker; load 8.04
+22:59:49 seed 34 done in 35.0 s, load 8.04 -> 6.93: PASS all
+22:59:49 seed 35 start: init m5 mode leader topology ccw fifth m3 as worker; load 6.93
+23:00:50 seed 35 done in 57.8 s, load 7.42 -> 6.32: PASS all
+23:00:50 seed 36 start: init m1 mode leader topology ccc fifth m4 as worker; load 6.32
+23:02:03 seed 36 done in 68.4 s, load 9.18 -> 16.24: PASS all
+23:02:03 seed 37 start: init m2 mode leader topology ccc fifth m1 as worker; load 16.24
+23:03:12 seed 37 done in 62.5 s, load 26.23 -> 16.04: PASS all
+23:03:12 seed 38 start: init m3 mode follower topology ccw fifth m5 as worker; load 16.04
+23:03:54 seed 38 done in 39.2 s, load 16.04 -> 15.11: PASS all
+23:03:54 seed 39 start: init m4 mode leader topology ccw fifth m2 as worker; load 15.11
+23:04:57 seed 39 done in 59.9 s, load 14.78 -> 7.53: PASS all
+23:04:57 seed 40 start: init m5 mode follower topology ccw fifth m4 as worker; load 7.53
+23:05:36 seed 40 done in 36.4 s, load 7.53 -> 6.06: PASS all
+23:05:36 seed 41 start: init m1 mode follower topology ccw fifth m5 as controller; load 6.06
+23:06:18 seed 41 done in 38.7 s, load 6.06 -> 5.67: PASS all
+23:06:18 seed 42 start: init m2 mode follower topology ccw fifth m1 as controller; load 5.67
+23:06:56 seed 42 done in 35.2 s, load 5.67 -> 4.37: PASS all
+23:06:56 seed 43 start: init m3 mode follower topology ccc fifth m1 as controller; load 4.37
+23:07:38 seed 43 done in 39.5 s, load 4.37 -> 4.22: PASS all
+23:07:38 seed 44 start: init m4 mode follower topology ccw fifth m5 as controller; load 4.22
+23:08:20 seed 44 done in 39.0 s, load 4.22 -> 6.75: PASS all
+23:08:20 seed 45 start: init m5 mode follower topology ccc fifth m3 as worker; load 6.75
+23:08:58 seed 45 done in 35.4 s, load 8.29 -> 5.52: PASS all
+23:08:58 seed 46 start: init m1 mode leader topology ccw fifth m2 as worker; load 5.52
+23:09:56 seed 46 done in 55.1 s, load 5.52 -> 10.34: PASS all
+23:09:56 seed 47 start: init m2 mode follower topology ccc fifth m4 as controller; load 10.34
+23:10:37 seed 47 done in 38.8 s, load 9.75 -> 7.95: PASS all
+23:10:37 seed 48 start: init m3 mode leader topology ccw fifth m4 as controller; load 7.95
+23:11:35 seed 48 done in 55.8 s, load 7.95 -> 6.79: PASS all
+23:11:35 seed 49 start: init m4 mode follower topology ccw fifth m1 as worker; load 6.79
+23:12:57 seed 49 done in 77.4 s, load 8.41 -> 20.14: PASS all
+23:12:57 seed 50 start: init m5 mode leader topology ccw fifth m4 as worker; load 20.14
+23:14:01 seed 50 done in 59.4 s, load 22.29 -> 12.33: PASS all
+23:14:05 seed 0 start: init m1 mode natural topology live fifth m5 as controller; load 12.95
+23:15:06 seed 0 done in 58.8 s, load 12.39 -> 8.68: PASS all
