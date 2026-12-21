@@ -1,0 +1,381 @@
+{
+ "admission": {
+  "m1": {
+   "accepted": 681,
+   "accepted_by_sender": {
+    "0000000000000002": 187,
+    "0000000000000003": 168,
+    "0000000000000004": 166,
+    "0000000000000005": 160
+   },
+   "accepted_minus_expected": 0,
+   "copies_seen_on_bridge_to_it": 0,
+   "copies_sent_to_it": 0,
+   "dropped": 0,
+   "dropped_by_src_and_code": {},
+   "dropped_minus_expected": 0,
+   "expected_accepted": 681,
+   "expected_dropped": 0,
+   "membership_lines": [
+    {
+     "args": [
+      "0000000000000005"
+     ],
+     "kind": "suspect",
+     "t": 14.1
+    },
+    {
+     "args": [
+      "0000000000000003"
+     ],
+     "kind": "suspect",
+     "t": 15.2
+    },
+    {
+     "args": [
+      "0000000000000004"
+     ],
+     "kind": "suspect",
+     "t": 121.5
+    },
+    {
+     "args": [
+      "0000000000000005"
+     ],
+     "kind": "suspect",
+     "t": 123.6
+    },
+    {
+     "args": [
+      "0000000000000003"
+     ],
+     "kind": "suspect",
+     "t": 124.6
+    },
+    {
+     "args": [
+      "0000000000000004",
+      "Dead"
+     ],
+     "kind": "gossip",
+     "t": 125.18
+    }
+   ],
+   "of_which_expected_dropped_copies": 0,
+   "own_datagrams_to_it": 681
+  },
+  "m2": {
+   "accepted": 670,
+   "accepted_by_sender": {
+    "0000000000000001": 182,
+    "0000000000000003": 158,
+    "0000000000000004": 161,
+    "0000000000000005": 169
+   },
+   "accepted_minus_expected": 0,
+   "copies_seen_on_bridge_to_it": 0,
+   "copies_sent_to_it": 0,
+   "dropped": 0,
+   "dropped_by_src_and_code": {},
+   "dropped_minus_expected": 0,
+   "expected_accepted": 670,
+   "expected_dropped": 0,
+   "membership_lines": [
+    {
+     "args": [
+      "0000000000000003"
+     ],
+     "kind": "suspect",
+     "t": 13.4
+    },
+    {
+     "args": [
+      "0000000000000004"
+     ],
+     "kind": "suspect",
+     "t": 14.4
+    },
+    {
+     "args": [
+      "0000000000000004"
+     ],
+     "kind": "suspect",
+     "t": 119.7
+    },
+    {
+     "args": [
+      "0000000000000003"
+     ],
+     "kind": "suspect",
+     "t": 121.9
+    },
+    {
+     "args": [
+      "0000000000000005"
+     ],
+     "kind": "suspect",
+     "t": 122.9
+    },
+    {
+     "args": [
+      "0000000000000004"
+     ],
+     "kind": "dead",
+     "t": 124.8
+    }
+   ],
+   "of_which_expected_dropped_copies": 0,
+   "own_datagrams_to_it": 670
+  },
+  "m3": {
+   "accepted": 639,
+   "accepted_by_sender": {
+    "0000000000000001": 168,
+    "0000000000000002": 158,
+    "0000000000000004": 157,
+    "0000000000000005": 156
+   },
+   "accepted_minus_expected": 0,
+   "copies_seen_on_bridge_to_it": 0,
+   "copies_sent_to_it": 0,
+   "dropped": 0,
+   "dropped_by_src_and_code": {},
+   "dropped_minus_expected": 0,
+   "expected_accepted": 639,
+   "expected_dropped": 0,
+   "membership_lines": [
+    {
+     "args": [
+      "0000000000000004",
+      "Dead"
+     ],
+     "kind": "gossip",
+     "t": 125.17
+    }
+   ],
+   "of_which_expected_dropped_copies": 0,
+   "own_datagrams_to_it": 639
+  },
+  "m4": {
+   "accepted": 645,
+   "accepted_by_sender": {
+    "0000000000000001": 166,
+    "0000000000000002": 161,
+    "0000000000000003": 157,
+    "0000000000000005": 161
+   },
+   "accepted_minus_expected": 0,
+   "copies_seen_on_bridge_to_it": 0,
+   "copies_sent_to_it": 0,
+   "dropped": 0,
+   "dropped_by_src_and_code": {},
+   "dropped_minus_expected": 0,
+   "expected_accepted": 645,
+   "expected_dropped": 0,
+   "membership_lines": [],
+   "of_which_expected_dropped_copies": 0,
+   "own_datagrams_to_it": 645
+  },
+  "m5": {
+   "accepted": 645,
+   "accepted_by_sender": {
+    "0000000000000001": 159,
+    "0000000000000002": 169,
+    "0000000000000003": 156,
+    "0000000000000004": 161
+   },
+   "accepted_minus_expected": 0,
+   "copies_seen_on_bridge_to_it": 0,
+   "copies_sent_to_it": 0,
+   "dropped": 0,
+   "dropped_by_src_and_code": {},
+   "dropped_minus_expected": 0,
+   "expected_accepted": 645,
+   "expected_dropped": 0,
+   "membership_lines": [
+    {
+     "args": [
+      "0000000000000004"
+     ],
+     "kind": "suspect",
+     "t": 125.17
+    },
+    {
+     "args": [
+      "0000000000000004",
+      "Dead"
+     ],
+     "kind": "gossip",
+     "t": 125.17
+    }
+   ],
+   "of_which_expected_dropped_copies": 0,
+   "own_datagrams_to_it": 645
+  }
+ },
+ "committed_diffs": [],
+ "datagrams": 3280,
+ "events_after": {
+  "by_type": {
+   "machine.idle": 2,
+   "machine.joined": 5,
+   "machine.ready": 5,
+   "machine.suspected": 2
+  },
+  "last_cursor": 14,
+  "n": 14,
+  "suspected": [
+   [
+    "0000000000000002",
+    11
+   ],
+   [
+    "0000000000000005",
+    14
+   ]
+  ]
+ },
+ "events_before": {
+  "by_type": {
+   "machine.idle": 2,
+   "machine.joined": 5,
+   "machine.ready": 5,
+   "machine.suspected": 1
+  },
+  "last_cursor": 13,
+  "n": 13,
+  "suspected": [
+   [
+    "0000000000000002",
+    11
+   ]
+  ]
+ },
+ "incarnation": {
+  "m1": {
+   "distinct": 1,
+   "max": 1797814334641,
+   "min": 1797814334641,
+   "n": 671,
+   "nondecreasing": true,
+   "steps": []
+  },
+  "m2": {
+   "distinct": 1,
+   "max": 1797814342242,
+   "min": 1797814342242,
+   "n": 670,
+   "nondecreasing": true,
+   "steps": []
+  },
+  "m3": {
+   "distinct": 3,
+   "max": 1797814346083,
+   "min": 1797814346081,
+   "n": 634,
+   "nondecreasing": true,
+   "steps": [
+    [
+     14.04,
+     1797814346082
+    ],
+    [
+     123.01,
+     1797814346083
+    ]
+   ]
+  },
+  "m4": {
+   "distinct": 3,
+   "max": 1797814349656,
+   "min": 1797814349654,
+   "n": 641,
+   "nondecreasing": true,
+   "steps": [
+    [
+     14.04,
+     1797814349655
+    ],
+    [
+     123.02,
+     1797814349656
+    ]
+   ]
+  },
+  "m5": {
+   "distinct": 3,
+   "max": 1797814353142,
+   "min": 1797814353140,
+   "n": 640,
+   "nondecreasing": true,
+   "steps": [
+    [
+     14.04,
+     1797814353141
+    ],
+    [
+     123.01,
+     1797814353142
+    ]
+   ]
+  }
+ },
+ "load_end": "3.46",
+ "load_start": "11.60",
+ "min_ack_per_ordered_pair": 68,
+ "min_ping_per_ordered_pair": 68,
+ "non_active_observations": [],
+ "ordered_pairs": 20,
+ "pairs_ack": {
+  "m1>m2": 90,
+  "m1>m3": 72,
+  "m1>m4": 72,
+  "m1>m5": 72,
+  "m2>m1": 88,
+  "m2>m3": 68,
+  "m2>m4": 72,
+  "m2>m5": 70,
+  "m3>m1": 94,
+  "m3>m2": 89,
+  "m3>m4": 76,
+  "m3>m5": 80,
+  "m4>m1": 94,
+  "m4>m2": 88,
+  "m4>m3": 80,
+  "m4>m5": 83,
+  "m5>m1": 86,
+  "m5>m2": 96,
+  "m5>m3": 75,
+  "m5>m4": 76
+ },
+ "pairs_ping": {
+  "m1>m2": 75,
+  "m1>m3": 83,
+  "m1>m4": 85,
+  "m1>m5": 80,
+  "m2>m1": 76,
+  "m2>m3": 83,
+  "m2>m4": 84,
+  "m2>m5": 82,
+  "m3>m1": 72,
+  "m3>m2": 68,
+  "m3>m4": 80,
+  "m3>m5": 75,
+  "m4>m1": 72,
+  "m4>m2": 71,
+  "m4>m3": 75,
+  "m4>m5": 75,
+  "m5>m1": 72,
+  "m5>m2": 69,
+  "m5>m3": 78,
+  "m5>m4": 82
+ },
+ "tally_note": "tallied again from the journals and the capture with the corrected pattern",
+ "uptime": "01:10:32 up 1 day,  1:53,  1 user,  load average: 3.34, 8.61, 10.72",
+ "view_samples": 11,
+ "window": [
+  1797815129.440755,
+  1797815431.942295
+ ],
+ "window_s": 300.4
+}

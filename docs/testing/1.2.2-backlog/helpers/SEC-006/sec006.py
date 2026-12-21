@@ -222,7 +222,7 @@ def views_of(snap):
 # ---------------------------------------------------------------------------------------------------- journal
 RE = {
     "accepted": re.compile(r"swim: authenticated packet accepted sender=(\w+)"),
-    "dropped": re.compile(r"swim: packet dropped src=(\S+) code=(\w+)"),
+    "dropped": re.compile(r'swim: packet dropped src=(\S+) code="?(\w+)"?'),
     "suspect": re.compile(r"swim: suspect member=(\w+)"),
     "new": re.compile(r"swim: new member member=(\w+)"),
     "gossip": re.compile(r"swim: gossip member=(\w+) liveness=(\w+)"),
@@ -308,21 +308,57 @@ def to_machine_counts(ds, t0, t1):
     return out
 
 
-def admission_table(cl_machines, jr, t0, t1, ds_own, copies_sent, admitted_copies):
-    """For each machine: datagrams captured to it from A's own machines + admissible copies sent to it, against the
-    accepted lines of its journal; the copies of senders that are not admitted against its dropped lines."""
+def target_id(payload):
+    """The id a PingReq asks the receiver to probe, else None."""
+    m = G.message(payload)
+    if isinstance(m, dict) and "PingReq" in m:
+        try:
+            return m["PingReq"]["target"]["id"]
+        except (KeyError, TypeError):
+            return None
+    return None
+
+
+def outcome(d, admitted_ips, removed_ids):
+    """What Transport::decode is expected to do with datagram ``d`` (read from daemon/src/swim/mod.rs): refuse it when
+    its sender is not in the committed roster (the original source address stands for the sender), or when it is a
+    PingReq whose target is no longer in the roster; else accept it."""
+    k = G.describe(d.payload)
+    if k is None or d.src not in admitted_ips or k[1] in removed_ids:
+        return "drop"
+    if k[0] == "PingReq" and target_id(d.payload) in removed_ids:
+        return "drop"
+    return "accept"
+
+
+def evaluate(ds, jr, machines, w0, w1, sel, repeat, admitted_ips, removed_ids):
+    """Per machine, in the window [w0, w1]: what the capture shows A's machines sent it (own) and what was sent as
+    copies (``sel`` x ``repeat``), the accept/drop each is expected to get, and what the journal says."""
+    ips = own_ips()
+    c_acc = sum(1 for d in sel if outcome(d, admitted_ips, removed_ids) == "accept") * repeat
+    c_drop = len(sel) * repeat - c_acc
     rows = {}
-    for m in cl_machines:
+    for m in machines:
         if jr.get(m) is None:
             rows[m] = {"journal": None}
             continue
-        acc, drop, ev = tally(jr[m], t0 + 0.05, t1 + 0.05)
-        want_acc = sum(ds_own.get(m, {}).values()) + admitted_copies.get(m, 0)
-        got_acc = sum(acc.values())
-        dropped = sum(drop.values())
-        rows[m] = {"accepted": got_acc, "expected_accepted": want_acc, "accepted_minus_expected": got_acc - want_acc,
-                   "dropped": dropped, "copies_not_admitted_sent": copies_sent.get(m, 0) - admitted_copies.get(m, 0),
-                   "dropped_by_code": {f"{a}|{c}": n for (a, c), n in drop.items()},
+        o_acc = o_drop = 0
+        for d in ds:
+            if w0 <= d.ts <= w1 and d.src in ips and d.dst == ip("A", m):
+                if outcome(d, admitted_ips, removed_ids) == "accept":
+                    o_acc += 1
+                else:
+                    o_drop += 1
+        copies_seen = sum(1 for d in ds if w0 <= d.ts <= w1 and d.src == host_ip("A") and d.dst == ip("A", m))
+        acc, drop, ev = tally(jr[m], w0, w1 + 0.05)
+        rows[m] = {"own_datagrams_to_it": o_acc + o_drop, "copies_sent_to_it": len(sel) * repeat,
+                   "copies_seen_on_bridge_to_it": copies_seen,
+                   "expected_accepted": o_acc + c_acc, "accepted": sum(acc.values()),
+                   "accepted_minus_expected": sum(acc.values()) - (o_acc + c_acc),
+                   "expected_dropped": o_drop + c_drop, "dropped": sum(drop.values()),
+                   "dropped_minus_expected": sum(drop.values()) - (o_drop + c_drop),
+                   "of_which_expected_dropped_copies": c_drop,
+                   "dropped_by_src_and_code": {f"{a}|{c}": n for (a, c), n in drop.items()},
                    "accepted_by_sender": dict(acc), "membership_lines": ev}
     return rows
 
@@ -361,8 +397,7 @@ def case_ordinary():
     ds = cap.read()
     an = analyse_capture(ds, t0, t1)
     jr = journals(t0 - 5)
-    own = to_machine_counts(ds, t0, t1)
-    adm = admission_table(CL["A"]["machines"], jr, t0, t1, own, {}, {})
+    adm = evaluate(ds, jr, CL["A"]["machines"], t0, t1, [], 0, set(own_ips()), set())
     after = samples[-1]
     ords = [(a, b) for a in CL["A"]["machines"] for b in CL["A"]["machines"] if a != b]
     ping = {f"{a}>{b}": an["pairs"].get(f"{a}>{b}:Ping", 0) for a, b in ords}
@@ -370,7 +405,7 @@ def case_ordinary():
     all_views = [views_of(x) for x in [base] + samples]
     non_active = [(i, c, m, st) for i, v in enumerate(all_views) for c, vv in v.items() for m, st in vv.items()
                   if st != "active"]
-    res = {"window_s": round(t1 - t0, 1), "datagrams": len(ds), "pairs_ping": ping, "pairs_ack": ack,
+    res = {"window": [t0, t1], "window_s": round(t1 - t0, 1), "datagrams": len(ds), "pairs_ping": ping, "pairs_ack": ack,
            "min_ping_per_ordered_pair": min(ping.values()), "min_ack_per_ordered_pair": min(ack.values()),
            "ordered_pairs": len(ords), "incarnation": an["incarnations"], "admission": adm,
            "view_samples": len(all_views), "non_active_observations": non_active,
@@ -388,7 +423,7 @@ def running_machines():
             if run(["docker", "inspect", "-f", "{{.State.Running}}", ctr("A", m)]).stdout.strip() == "true"]
 
 
-def do_burst(name, sel, dests, repeat, admitted_srcs, watch_s, up_ctrls, pace=0.002):
+def do_burst(name, sel, dests, repeat, admitted_srcs, watch_s, up_ctrls, removed_ids=frozenset(), pace=0.002):
     """Send the captured datagrams ``sel`` unchanged to every address in ``dests`` ``repeat`` times, with a capture of
     A's bridge running, and compare each machine's journal with what the capture shows it was sent. ``admitted_srcs``:
     the source addresses (of the original datagrams) whose senders the product is expected to admit."""
@@ -405,33 +440,13 @@ def do_burst(name, sel, dests, repeat, admitted_srcs, watch_s, up_ctrls, pace=0.
     ds = cap.read()
     jr = {m: journal("A", m, t_r0 - 2) for m in machines}
     w0, w1 = t_r0, t_r1 + 3
-    ips = own_ips()
-    n_adm = sum(1 for d in sel if d.src in admitted_srcs)
-    n_not = len(sel) - n_adm
-    kinds = collections.Counter((G.describe(d.payload) or ["?"])[0] for d in sel)
-    rows = {}
+    rows = evaluate(ds, jr, machines, w0, w1, sel, repeat, admitted_srcs, removed_ids)
     for m in machines:
-        if jr[m] is None:
-            rows[m] = {"journal": None}
-            continue
-        own_fresh = sum(1 for d in ds if w0 <= d.ts <= w1 and d.src in ips and d.dst == ip("A", m))
-        copies_seen = sum(1 for d in ds if w0 <= d.ts <= w1 and d.src == host_ip("A") and d.dst == ip("A", m))
-        acc, drop, ev = tally(jr[m], w0, w1 + 0.05)
-        acc_all, drop_all, ev_all = tally(jr[m], w0, t_end)
-        rows[m] = {"copies_sent_to_it": len(sel) * repeat, "copies_seen_on_bridge_to_it": copies_seen,
-                   "own_fresh_datagrams_to_it_in_window": own_fresh,
-                   "copies_from_senders_expected_admitted": n_adm * repeat,
-                   "copies_from_senders_expected_refused": n_not * repeat,
-                   "accepted_in_window": sum(acc.values()),
-                   "expected_accepted": own_fresh + n_adm * repeat,
-                   "accepted_minus_expected": sum(acc.values()) - (own_fresh + n_adm * repeat),
-                   "dropped_in_window": sum(drop.values()),
-                   "expected_dropped": n_not * repeat,
-                   "dropped_minus_expected": sum(drop.values()) - n_not * repeat,
-                   "dropped_by_src_and_code": {f"{a}|{c}": n for (a, c), n in drop.items()},
-                   "membership_lines_to_end_of_watch": ev_all}
-    return {"copies_selected": len(sel), "copies_by_kind": dict(kinds), "copies_sent": sent, "repeat": repeat,
-            "burst_s": round(t_r1 - t_r0, 1), "watch_s": watch_s, "targets": machines,
+        if jr[m] is not None:
+            rows[m]["membership_lines_to_end_of_watch"] = tally(jr[m], w0, t_end)[2]
+    kinds = collections.Counter((G.describe(d.payload) or ["?"])[0] for d in sel)
+    return {"window": [w0, w1], "copies_selected": len(sel), "copies_by_kind": dict(kinds), "copies_sent": sent,
+            "repeat": repeat, "burst_s": round(t_r1 - t_r0, 1), "watch_s": watch_s, "targets": machines,
             "views_before": views_of(before), "views_after": views_of(after),
             "events_before": before["events"], "events_after": after["events"],
             "committed_diffs": committed_equal(before, after), "per_machine": rows,
@@ -504,9 +519,10 @@ def replay_again(tag, removed=None, restarted=None):
     ds = G.read_pcap(os.path.join(REPO, s["replay_set"]["pcap"]))
     ips = own_ips()
     sel = [d for d in ds if d.src in ips and d.dst in ips and d.ts < s["replay_set"]["t_resume"]]
-    running = running_machines()
+    running = [m for m in running_machines() if m != removed]  # a removed machine runs no SWIM any more
     dests = [ip("A", m) for m in running]
-    burst, _ = do_burst(tag, sel, dests, 3, expected_roster_srcs(removed), 60, [c for c in CONTROLLERS if c in running])
+    burst, _ = do_burst(tag, sel, dests, 3, expected_roster_srcs(removed), 60, [c for c in CONTROLLERS if c in running],
+                        removed_ids={mid(removed)} if removed else set())
     burst.update({"removed_sender": removed, "restarted_receiver": restarted})
     save(tag, burst)
     say(f"{tag} done: sent {burst['copies_sent']}")
@@ -523,9 +539,11 @@ def bcopies():
     ds = [d for d in cap.read()]
     bips = {ip("B", m) for m in CL["B"]["machines"]}
     sel = [d for d in ds if d.src in bips and d.dst in bips]
-    running = running_machines()
+    running = [m for m in running_machines() if m != s.get("removed_worker")]
     dests = [ip("A", m) for m in running]
-    burst, _ = do_burst("bcopies", sel, dests, 3, set(), 90, [c for c in CONTROLLERS if c in running])
+    removed = s.get("removed_worker")
+    burst, _ = do_burst("bcopies", sel, dests, 3, expected_roster_srcs(removed), 90,
+                        [c for c in CONTROLLERS if c in running], removed_ids={mid(removed)} if removed else set())
     burst.update({"cluster_B_datagrams_captured": len(ds),
                   "B_sender_ids": sorted({(G.describe(d.payload) or [0, "?"])[1] for d in sel}),
                   "removed_worker_at_the_time": s.get("removed_worker")})
@@ -557,20 +575,15 @@ def retire():
     ips = own_ips()
     from_w = collections.Counter(d.dst for d in ds if d.src == ip("A", w) and t0 <= d.ts <= t1)
     to_w = collections.Counter(d.src for d in ds if d.dst == ip("A", w) and t0 <= d.ts <= t1)
-    own_other = to_machine_counts([d for d in ds], t0, t1)
-    rows = {}
-    for m in CL["A"]["machines"]:
-        if m == w or jr[m] is None:
-            continue
-        acc, drop, ev = tally(jr[m], t0 + 0.05, t1 + 0.05)
-        rows[m] = {"datagrams_from_retired_to_it": from_w.get(ip("A", m), 0),
-                   "accepted_from_retired_sender": acc.get(mid(w), 0), "dropped": sum(drop.values()),
-                   "dropped_by_code": {f"{a}|{c}": n for (a, c), n in drop.items()},
-                   "accepted_total": sum(acc.values()),
-                   "captured_from_remaining_members_to_it": sum(v for k, v in own_other.get(m, {}).items() if k != mid(w)),
-                   "membership_lines": ev}
+    others = [m for m in CL["A"]["machines"] if m != w]
+    rows = evaluate(ds, jr, others, t0, t1, [], 0, expected_roster_srcs(w), {mid(w)})
+    for m in others:
+        rows[m]["datagrams_from_retired_to_it"] = from_w.get(ip("A", m), 0)
+        rows[m]["accepted_from_retired_sender"] = rows[m]["accepted_by_sender"].get(mid(w), 0)
+        rows[m]["pingreq_about_retired_target_sent_to_it"] = sum(
+            1 for d in ds if t0 <= d.ts <= t1 and d.dst == ip("A", m) and d.src in ips and target_id(d.payload) == mid(w))
     sw = tally(jr[w], t0, t1) if jr[w] else None
-    res = {"removal_rc": rc, "removed": w, "removed_daemon_active_after_removal": running_w,
+    res = {"window": [t0, t1], "removal_rc": rc, "removed": w, "removed_daemon_active_after_removal": running_w,
            "datagrams_from_retired_daemon": sum(from_w.values()), "datagrams_to_retired_daemon": sum(to_w.values()),
            "per_receiver": rows, "views_baseline": views_of(base), "views_samples": [views_of(x) for x in samples],
            "committed_before_removal": before_removal["views"].get("m1", {}).get("committed"),
@@ -612,16 +625,15 @@ def restart():
     ds = cap.read()
     jr = journals(t_r - 5)
     from_w = collections.Counter(d.dst for d in ds if d.src == ip("A", w) and t0 <= d.ts <= t1)
-    rows = {}
-    for m in CL["A"]["machines"]:
-        if m == w or jr[m] is None:
-            continue
-        acc, drop, ev = tally(jr[m], t0 + 0.05, t1 + 0.05)
-        rows[m] = {"datagrams_from_retired_to_it": from_w.get(ip("A", m), 0), "accepted_from_retired_sender": acc.get(mid(w), 0),
-                   "dropped": sum(drop.values()), "dropped_by_code": {f"{a}|{c}": n for (a, c), n in drop.items()},
-                   "membership_lines_since_restart": [(round(x[0] - t_r, 1), x[1], x[2]) for x in jr[m]
-                                                      if x[0] >= t_r and x[1] != "accepted" and x[1] != "dropped"]}
-    res = {"restarted": r, "window_s": round(t1 - t0, 1), "per_receiver": rows,
+    others = [m for m in CL["A"]["machines"] if m != w]
+    ips = own_ips()
+    rows = evaluate(ds, jr, others, t0, t1, [], 0, expected_roster_srcs(w), {mid(w)})
+    for m in others:
+        rows[m]["datagrams_from_retired_to_it"] = from_w.get(ip("A", m), 0)
+        rows[m]["accepted_from_retired_sender"] = rows[m]["accepted_by_sender"].get(mid(w), 0)
+        rows[m]["membership_lines_since_restart"] = [(round(x[0] - t_r, 1), x[1], x[2]) for x in (jr[m] or [])
+                                                      if x[0] >= t_r and x[1] not in ("accepted", "dropped")]
+    res = {"window": [t0, t1], "restarted": r, "window_s": round(t1 - t0, 1), "per_receiver": rows,
            "views_before": views_of(before), "views_after": views_of(after),
            "removed_in_any_view_after": [(c, m) for c, v in views_of(after).items() for m in v if m == mid(w)],
            "committed_diffs": committed_equal(before, after), "events_before": before["events"], "events_after": after["events"],
@@ -648,7 +660,18 @@ def mutant(binary):
             time.sleep(2)
         say(f"mutant daemon on {m}")
     time.sleep(60)
-    bds = G.read_pcap(os.path.join(CAP, "cB-gossip.pcap"))
+    # A's daemons were just restarted, so each states an incarnation of the present time. B's daemons are restarted
+    # now too (later than A's), so that what they send states a higher incarnation than A holds for the same ids; a
+    # copy of such a datagram is the strongest one cluster B can provide (a lower incarnation changes nothing in any
+    # build). B's gossip is captured afresh.
+    for m in CL["B"]["machines"]:
+        run(["docker", "exec", ctr("B", m), "systemctl", "restart", "nca"], timeout=120)
+    time.sleep(45)
+    capb = Capture("B", "cB-gossip-mut")
+    capb.start()
+    time.sleep(45)
+    capb.stop()
+    bds = capb.read()
     bips = {ip("B", m) for m in CL["B"]["machines"]}
     bsel = [d for d in bds if d.src in bips and d.dst in bips]
     ds1 = G.read_pcap(os.path.join(REPO, s["replay_set"]["pcap"]))
@@ -658,17 +681,70 @@ def mutant(binary):
     dests = [ip("A", m) for m in machines]
     say(f"mutant: {len(bsel)} copies of B x {len(dests)} x 3, then {len(wsel)} copies of retired {w}")
     # the product is expected to refuse both sets: the expected-admitted set is empty
-    burst_b, _ = do_burst("mutant-bcopies", bsel, dests, 3, set(), 90, CONTROLLERS)
-    burst_w, _ = do_burst("mutant-retired-copies", wsel, dests, 3, set(), 60, CONTROLLERS)
+    burst_b, _ = do_burst("mutant-bcopies", bsel, dests, 3, expected_roster_srcs(w), 90, CONTROLLERS, removed_ids={mid(w)})
+    burst_w, _ = do_burst("mutant-retired-copies", wsel, dests, 3, expected_roster_srcs(w), 60, CONTROLLERS,
+                          removed_ids={mid(w)})
     res = {"binary_sha256_prefix": run(["sha256sum", binary]).stdout[:8], "targets": machines,
            "copies_of_B": burst_b, "copies_of_retired_worker": burst_w, "uptime": run(["uptime"]).stdout.strip()}
     save("control-mutant", res)
     say("mutant done")
 
 
+def reanalyse():
+    """The first three cases were run with a journal pattern that did not match the quoted ``code="forbidden"`` of a
+    ``packet dropped`` line (every ``dropped`` count was 0). The captures and the journals are still there: tally them
+    again with the corrected pattern over the same windows (ordinary and retire: the capture's first to last datagram;
+    the replay burst: its first copy to its last copy plus 3 s) and replace the tally fields of the three results."""
+    s = state_load()
+    ips = own_ips()
+    machines = CL["A"]["machines"]
+    ds = G.read_pcap(os.path.join(CAP, "c0-ordinary.pcap"))
+    w0, w1 = ds[0].ts, ds[-1].ts
+    doc = json.load(open(os.path.join(OUT, "case1-ordinary.json")))
+    doc["admission"] = evaluate(ds, journals(w0 - 5), machines, w0, w1, [], 0, set(ips), set())
+    doc["window"] = [w0, w1]
+    doc["tally_note"] = "tallied again from the journals and the capture with the corrected pattern"
+    save("case1-ordinary", doc)
+    ds = G.read_pcap(os.path.join(CAP, "replay1-burst.pcap"))
+    host = [d for d in ds if d.src == host_ip("A")]
+    b0, b1 = host[0].ts - 0.01, host[-1].ts + 3
+    c1 = G.read_pcap(os.path.join(REPO, s["replay_set"]["pcap"]))
+    sel = [d for d in c1 if d.src in ips and d.dst in ips and d.ts < s["replay_set"]["t_resume"]]
+    doc = json.load(open(os.path.join(OUT, "case4-replay1.json")))
+    jr = {m: journal("A", m, b0 - 2) for m in machines}
+    doc["burst"]["per_machine"] = evaluate(ds, jr, machines, b0, b1, sel, 3, set(ips), set())
+    for m in machines:
+        doc["burst"]["per_machine"][m]["membership_lines_to_end_of_watch"] = tally(jr[m], b0, ds[-1].ts)[2]
+    doc["burst"]["window"] = [b0, b1]
+    doc["burst"]["tally_note"] = "tallied again from the journals and the capture with the corrected pattern"
+    save("case4-replay1", doc)
+    ds = G.read_pcap(os.path.join(CAP, "c2-retire.pcap"))
+    w0, w1 = ds[0].ts, ds[-1].ts
+    w = s["removed_worker"]
+    doc = json.load(open(os.path.join(OUT, "case2-retire.json")))
+    others = [m for m in machines if m != w]
+    jr = journals(w0 - 5)
+    rows = evaluate(ds, jr, others, w0, w1, [], 0, expected_roster_srcs(w), {mid(w)})
+    for m in others:
+        rows[m]["datagrams_from_retired_to_it"] = sum(1 for d in ds if d.src == ip("A", w) and d.dst == ip("A", m))
+        rows[m]["accepted_from_retired_sender"] = rows[m]["accepted_by_sender"].get(mid(w), 0)
+        rows[m]["pingreq_about_retired_target_sent_to_it"] = sum(
+            1 for d in ds if d.dst == ip("A", m) and d.src in ips and target_id(d.payload) == mid(w))
+    doc["per_receiver"] = rows
+    sw = tally(jr[w], w0, w1)
+    doc["retired_daemon_own_journal"] = {"accepted": sum(sw[0].values()), "dropped": sum(sw[1].values()),
+                                         "dropped_by_src_and_code": {f"{a}|{c}": n for (a, c), n in sw[1].items()}}
+    doc["window"] = [w0, w1]
+    doc["tally_note"] = "tallied again from the journals and the capture with the corrected pattern"
+    save("case2-retire", doc)
+    say("reanalysed cases 1, 4 (first replay) and 2")
+
+
 def main():
     cmd = sys.argv[1]
-    if cmd == "plan":
+    if cmd == "reanalyse":
+        reanalyse()
+    elif cmd == "plan":
         plan()
     elif cmd == "ordinary":
         case_ordinary()
