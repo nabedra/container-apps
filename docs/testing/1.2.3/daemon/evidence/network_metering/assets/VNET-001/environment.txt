@@ -1,0 +1,81 @@
+date (UTC): 2026-12-20T17:47:03Z
+commit: 1f412d0f3deecd761971c73c23bd0de6b3c9acbb
+host kernel: 6.18.58.1-microsoft-standard-WSL2
+host nft: nftables v1.1.6 (Commodore Bullmoose #7)
+host docker: 29.1.3
+python (orchestrator): Python 3.14.4
+clean nca binary sha256: 8a27a79109f1b48946ff284d718d8b1848afeb4d1abae03c19c9a8689ff7e222
+mutant nca binary sha256: 9e70d9be142b81873f2322a22ef5a8c272d624b65a52dc3177d0169be0fc485d
+m1: kernel 6.18.58.1-microsoft-standard-WSL2; nft nftables v1.1.3 (Commodore Bullmoose #4); inner docker 26.1.5+dfsg1; wg wireguard-tools v1.0.20210914
+m1 addr: lo               UNKNOWN        127.0.0.1/8 
+m1 addr: eth0@if6688      UP             172.31.236.11/24 
+m1 addr: docker0          DOWN           10.210.0.1/24 
+m1 addr: nca0             DOWN           100.64.0.1/24 
+m1 route: default via 172.31.236.1 dev eth0 
+m1 route: 10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1 linkdown 
+m1 route: 100.64.0.0/24 dev nca0 proto kernel scope link src 100.64.0.1 linkdown 
+m1 route: 100.64.1.0/24 dev nca-wg scope link src 100.64.0.1 
+m1 route: 172.31.236.0/24 dev eth0 proto kernel scope link src 172.31.236.11 
+m1 wg: interface: nca-wg
+m1 wg:   public key: FOzo0Wpe8R4/Mpb04/y+uUj7Kaqv0R8Ua8XPTq6QB3k=
+m1 wg:   private key: (hidden)
+m1 wg:   listening port: 51820
+m1 wg: 
+m1 wg: peer: OVNHbJkOOLDSLnCHtIb6QKZXl70syGUNDr+IvHvsJEo=
+m1 wg:   endpoint: 172.31.236.12:51820
+m1 wg:   allowed ips: 100.64.1.0/24
+m1 wg:   latest handshake: 26 seconds ago
+m1 wg:   transfer: 107.15 MiB received, 54.99 MiB sent
+m1 wg:   persistent keepalive: every 25 seconds
+m2: kernel 6.18.58.1-microsoft-standard-WSL2; nft nftables v1.1.3 (Commodore Bullmoose #4); inner docker 26.1.5+dfsg1; wg wireguard-tools v1.0.20210914
+m2 addr: lo               UNKNOWN        127.0.0.1/8 
+m2 addr: eth0@if6689      UP             172.31.236.12/24 
+m2 addr: docker0          DOWN           10.210.0.1/24 
+m2 addr: nca0             UP             100.64.1.1/24 
+m2 route: default via 172.31.236.1 dev eth0 
+m2 route: 10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1 linkdown 
+m2 route: 100.64.0.0/24 dev nca-wg scope link src 100.64.1.1 
+m2 route: 100.64.1.0/24 dev nca0 proto kernel scope link src 100.64.1.1 
+m2 route: 100.64.2.0/24 dev nca-wg scope link src 100.64.1.1 
+m2 route: 172.31.236.0/24 dev eth0 proto kernel scope link src 172.31.236.12 
+m2 wg: interface: nca-wg
+m2 wg:   public key: OVNHbJkOOLDSLnCHtIb6QKZXl70syGUNDr+IvHvsJEo=
+m2 wg:   private key: (hidden)
+m2 wg:   listening port: 51820
+m2 wg: 
+m2 wg: peer: FOzo0Wpe8R4/Mpb04/y+uUj7Kaqv0R8Ua8XPTq6QB3k=
+m2 wg:   endpoint: 172.31.236.11:51820
+m2 wg:   allowed ips: 100.64.0.0/24
+m2 wg:   latest handshake: 26 seconds ago
+m2 wg:   transfer: 54.99 MiB received, 107.15 MiB sent
+m2 wg:   persistent keepalive: every 25 seconds
+m2 wg: 
+m2 wg: peer: YS3P8ykOO4cORvncyXG6kRVzxpA+9S7SPkWW0EGGq2w=
+m2 wg:   endpoint: 172.31.236.13:51820
+m2 wg:   allowed ips: 100.64.2.0/24
+m2 wg:   latest handshake: 1 minute, 6 seconds ago
+m2 wg:   transfer: 106.15 MiB received, 1.84 MiB sent
+m2 wg:   persistent keepalive: every 25 seconds
+m3: kernel 6.18.58.1-microsoft-standard-WSL2; nft nftables v1.1.3 (Commodore Bullmoose #4); inner docker 26.1.5+dfsg1; wg wireguard-tools v1.0.20210914
+m3 addr: lo               UNKNOWN        127.0.0.1/8 
+m3 addr: eth0@if6690      UP             172.31.236.13/24 
+m3 addr: docker0          DOWN           10.210.0.1/24 
+m3 addr: nca0             UP             100.64.2.1/24 
+m3 route: default via 172.31.236.1 dev eth0 
+m3 route: 10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1 linkdown 
+m3 route: 100.64.1.0/24 dev nca-wg scope link src 100.64.2.1 
+m3 route: 100.64.2.0/24 dev nca0 proto kernel scope link src 100.64.2.1 
+m3 route: 172.31.236.0/24 dev eth0 proto kernel scope link src 172.31.236.13 
+m3 wg: interface: nca-wg
+m3 wg:   public key: YS3P8ykOO4cORvncyXG6kRVzxpA+9S7SPkWW0EGGq2w=
+m3 wg:   private key: (hidden)
+m3 wg:   listening port: 51820
+m3 wg: 
+m3 wg: peer: OVNHbJkOOLDSLnCHtIb6QKZXl70syGUNDr+IvHvsJEo=
+m3 wg:   endpoint: 172.31.236.12:51820
+m3 wg:   allowed ips: 100.64.1.0/24
+m3 wg:   latest handshake: 1 minute, 6 seconds ago
+m3 wg:   transfer: 1.84 MiB received, 106.15 MiB sent
+m3 wg:   persistent keepalive: every 25 seconds
+nca 1.2.3
+subnet 172.31.236.0/24 gateway 172.31.236.1 mtu 

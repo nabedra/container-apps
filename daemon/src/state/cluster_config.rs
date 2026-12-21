@@ -1,6 +1,6 @@
 //! Owner: P0 (foundation; P6 and P10 add their keys in the marked region). Cluster-wide
 //! settings committed through Raft (`cluster_config` table, change-map 2.2): `admin_sans`
-//! (v2.md §3.4), the capacity and idle timings (P6) and the usage retention (P10).
+//! (v2.md §3.4) and the capacity and idle timings (P6).
 
 use super::apply::Ctx;
 use crate::error::{Error, Result};
@@ -13,8 +13,6 @@ pub const ADMIN_SANS: &str = "admin_sans";
 pub const CAPACITY_GRACE: &str = "capacity_grace";
 pub const CAPACITY_REPEAT: &str = "capacity_repeat";
 pub const IDLE_AFTER: &str = "idle_after";
-// extend here: P10
-pub const USAGE_RETENTION_DAYS: &str = "usage_retention_days";
 
 /// `SetClusterConfig`: replaces one key. `null` deletes it (the node default applies again).
 pub(crate) fn set(ctx: &Ctx<'_>, key: &str, value: &Value) -> Response {
@@ -35,9 +33,7 @@ pub(crate) fn set(ctx: &Ctx<'_>, key: &str, value: &Value) -> Response {
 fn check(key: &str, value: &Value) -> Result<()> {
     if value.is_null() {
         return match key {
-            ADMIN_SANS | CAPACITY_GRACE | CAPACITY_REPEAT | IDLE_AFTER | USAGE_RETENTION_DAYS => {
-                Ok(())
-            }
+            ADMIN_SANS | CAPACITY_GRACE | CAPACITY_REPEAT | IDLE_AFTER => Ok(()),
             _ => Err(Error::invalid(format!("unknown cluster setting {key:?}"))),
         };
     }
@@ -50,7 +46,7 @@ fn check(key: &str, value: &Value) -> Result<()> {
                 return Err(Error::invalid("admin_sans must be a list of names"));
             }
         }
-        CAPACITY_GRACE | CAPACITY_REPEAT | IDLE_AFTER | USAGE_RETENTION_DAYS => {
+        CAPACITY_GRACE | CAPACITY_REPEAT | IDLE_AFTER => {
             if !value.as_u64().is_some_and(|n| n > 0) {
                 return Err(Error::invalid(format!("{key} must be a positive integer")));
             }

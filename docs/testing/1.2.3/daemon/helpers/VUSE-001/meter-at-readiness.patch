@@ -1,0 +1,22 @@
+diff --git a/daemon/src/machine/usage.rs b/daemon/src/machine/usage.rs
+index c2ba05fd..8eaba349 100644
+--- a/daemon/src/machine/usage.rs
++++ b/daemon/src/machine/usage.rs
+@@ -788,7 +788,7 @@ impl Recorder {
+         for a in view
+             .allocations
+             .iter()
+-            .filter(|a| a.record.machine == self.me)
++            .filter(|a| a.record.machine == self.me && (a.job.is_some() || a.record.status == CommittedStatus::Ready))
+         {
+             let instance = a.record.instance.to_string();
+             let (kind, resource_id, labels) = match attribution.get(&instance) {
+@@ -874,7 +874,7 @@ impl Recorder {
+                 }
+                 None => {
+                     // Time starts at placement, not when this machine first saw the pod.
+-                    let back = backdate.get(&w.id).copied().unwrap_or(0);
++                    let back = 0;
+                     let start = now
+                         .checked_sub(Duration::from_millis(back as u64))
+                         .unwrap_or(now);

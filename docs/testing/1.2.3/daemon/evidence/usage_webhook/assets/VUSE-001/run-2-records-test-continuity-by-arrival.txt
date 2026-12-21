@@ -1,0 +1,106 @@
+start 17:47:59 UTC
+warning: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.3 (/home/dev/nca124/a2/daemon)
+    Finished `test` profile [optimized] target(s) in 32.70s
+     Running tests/v3_usage_records.rs (target/debug/deps/v3_usage_records-15f7ba779db3f05c)
+
+running 1 test
+2026-12-20T17:48:34.368289Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+OBS  workers [(3, "0000000000000004"), (4, "0000000000000005"), (5, "0000000000000006")]: machine labels {{"capacity_type": "spot"}}, allocatable (cpu milli, memory bytes) {"0000000000000004": (16000, 34359738368), "0000000000000005": (16000, 25769803776), "0000000000000006": (8000, 17179869184)}
+OBS  the batch deploy answered {"action":"created","app_id":null,"changes":[{"action":"create","diff":{"connects_to":{"after":[],"before":null},"id":{"after":"usage-a","before":null},"labels":{"after":{"account":"a","env":"prod"},"before":null},"max_runtime":{"after":null,"before":null},"pod_spec":{"after":{"command":null,"cpu":0.5,"env":{},"files":"[redacted]","health":"/ready","image":"docker.io/fixtures/usage-a:1","max_cpu":1.0,"max_memory":536870912,"memory":268435456,"metrics_port":null,"port":8080,"requires":{},"stop_timeout":1000},"before":null},"resolved_images[\"docker.io/fixtures/usage-a:1\"]":{"after":"docker.io/fixtures/usage-a@sha256:336bdd3e9b1146850023efdeaa612c70d5682c6a81b4570342f5d7d83177b16b","before":null},"scale":{"after":3,"before":null}},"kind":"app","requires_rollout":true,"resource_id":"usage-a"},{"action":"create","diff":{"connects_to":{"after":[],"before":null},"id":{"after":"usage-pend","before":null},"labels":{"after":{"account":"p"},"before":null},"max_runtime":{"after":null,"before":null},"pod_spec":{"after":{"command":null,"cpu":64.0,"env":{},"files":"[redacted]","health":null,"image":"docker.io/fixtures/usage-pend:1","max_cpu":128.0,"max_memory":2147483648,"memory":1073741824,"metrics_port":null,"port":0,"requires":{},"stop_timeout":1000},"before":null},"resolved_images[\"docker.io/fixtures/usage-pend:1\"]":{"after":"docker.io/fixtures/usage-pend@sha256:7a93a0b0c4252bc11650e44713901fbff305b68052d2b0ccc02089b1a9901794","before":null},"scale":{"after":1,"before":null}},"kind":"app","requires_rollout":true,"resource_id":"usage-pend"},{"action":"create","diff":{"connects_to":{"after":[],"before":null},"id":{"after":"usage-vol","before":null},"labels":{"after":{"account":"v"},"before":null},"max_runtime":{"after":null,"before":null},"pod_spec":{"after":{"command":null,"cpu":0.1,"env":{},"files":"[redacted]","health":null,"image":"docker.io/fixtures/usage-vol:1","max_cpu":0.2,"max_memory":134217728,"memory":67108864,"metrics_port":null,"port":0,"requires":{},"stop_timeout":1000},"before":null},"resolved_images[\"docker.io/fixtures/usage-vol:1\"]":{"after":"docker.io/fixtures/usage-vol@sha256:489d3482c3c4dfc77401348c14bd5f8af891bd703ed8696e89749a41d8bd42ed","before":null},"scale":{"after":1,"before":null}},"kind":"app","requires_rollout":true,"resource_id":"usage-vol"},{"action":"create","diff":{"volumes[\"/data\"]":{"after":{"name":"disk","retain":true,"size":10737418240,"type":"local"},"before":null}},"kind":"volume","requires_rollout":true,"resource_id":"usage-vol/disk"},{"action":"create","diff":{"app_id":{"after":null,"before":null},"connects_to":{"after":[],"before":null},"id":{"after":"usage-job","before":null},"infrastructure":{"after":false,"before":null},"labels":{"after":{"account":"j","team":"batch"},"before":null},"on":{"after":[],"before":null},"overlap":{"after":"skip","before":null},"pod_spec":{"after":{"command":null,"cpu":1.0,"env":{},"files":"[redacted]","health":null,"image":"docker.io/fixtures/usage-job:1","max_cpu":null,"max_memory":1073741824,"memory":134217728,"metrics_port":null,"port":8080,"requires":{},"stop_timeout":30000},"before":null},"resolved_images[\"docker.io/fixtures/usage-job:1\"]":{"after":"docker.io/fixtures/usage-job@sha256:0912e472b5d4aa544e6203534e63ed01a33ff8c072015879867d30a534720364","before":null},"retries":{"after":0,"before":null},"schedule":{"after":null,"before":null},"timeout":{"after":3600000,"before":null},"timezone":{"after":"UTC","before":null}},"kind":"job","requires_rollout":false,"resource_id":"usage-job"},{"action":"create","diff":{"every":{"after":10000,"before":null},"secret":{"after":{"secret":"usage-key"},"before":null},"split_by":{"after":"account","before":null},"url":{"after":"https://127.0.0.1:44119/nca/usage","before":null}},"kind":"usage_webhook","requires_rollout":false,"resource_id":"usage_webhook"}],"id":"d-2","kind":"batch","resource_id":"app/usage-a,app/usage-pend,app/usage-vol,job/usage-job,usage_webhook/usage_webhook","revision":2}
+OBS  the deploy entry: app.created timestamps {1797788920979} (before the call 1797788920976 (t0-3 ms), after it 1797788920987 (t0+8 ms)); t0 = 1797788920979
+OBS  job run triggered: {"attempt":1,"attempts":[{"attempt":1,"created_at":1797788920990,"exit_code":null,"finished_at":null,"machine_id":null,"message":null,"pending_ms":null,"pod_id":null,"started_at":null,"state":"pending"}],"created_at":1797788920990,"event_id":null,"exit_code":null,"finished_at":null,"id":"r-8497ebeb915c395c","image":"docker.io/fixtures/usage-job@sha256:0912e472b5d4aa544e6203534e63ed01a33ff8c072015879867d30a534720364","job_id":"usage-job","job_incarnation":2,"message":null,"reason":null,"revision":2,"scheduled_at":null,"started_at":null,"state":"pending","trigger":"manual","usage":null}
+OBS  usage-a pods placed at [13, 13, 13] (t0 offsets), on 3 machine(s): {"0000000000000004", "0000000000000005", "0000000000000006"}
+OBS  readiness granted 17034 ms after the last placement; usage-a status {"app_id":"usage-a","desired_pods":3,"expires_at":null,"generation":1,"max_runtime":null,"message":null,"pending_pods":0,"ready_pods":3,"reason":null,"revision":2,"running_pods":3,"started_at":1797788921069,"state":"ready","stopped":false}
+OBS  usage-vol stopped: requested 6.676 s after a seal, app.stopped at 1797788938026 (t0+17047 ms)
+OBS  usage-pend 30.008 s after the deploy: status {"app_id":"usage-pend","desired_pods":1,"expires_at":null,"generation":1,"max_runtime":null,"message":"pod usage-pend:0:pending: no machine has room: needs 64 CPU, 1Gi memory, 0 disk","pending_pods":1,"ready_pods":0,"reason":null,"revision":2,"running_pods":0,"started_at":null,"state":"pending","stopped":false}; pods [Object {"addresses": Array [], "app_id": String("usage-pend"), "cpu_usage": Null, "created_at": Number(1797788950986), "generation": Number(1), "id": String("usage-pend:0:pending"), "image": String("docker.io/fixtures/usage-pend@sha256:7a93a0b0c4252bc11650e44713901fbff305b68052d2b0ccc02089b1a9901794"), "job_id": Null, "machine_id": Null, "max_cpu": Number(128.0), "max_memory": Number(2147483648), "memory_usage": Null, "message": String("no machine has room: needs 64 CPU, 1Gi memory, 0 disk"), "ready": Bool(false), "reserved_cpu": Number(64.0), "reserved_memory": Number(1073741824), "run_id": Null, "slot": Number(0), "state": String("pending")}]
+OK   an unschedulable pod is pending 30 s after the deploy and runs nowhere
+OBS  job run finished: {"attempt":1,"attempts":[{"attempt":1,"created_at":1797788920990,"exit_code":0,"finished_at":1797788941084,"machine_id":"0000000000000004","message":null,"pending_ms":83,"pod_id":"_crons:usage-job.r-8497ebeb915c395c:1","started_at":1797788921073,"state":"succeeded"}],"created_at":1797788920990,"event_id":null,"exit_code":0,"finished_at":1797788941084,"id":"r-8497ebeb915c395c","image":"docker.io/fixtures/usage-job@sha256:0912e472b5d4aa544e6203534e63ed01a33ff8c072015879867d30a534720364","job_id":"usage-job","job_incarnation":2,"message":null,"reason":null,"revision":2,"scheduled_at":null,"started_at":1797788921073,"state":"succeeded","trigger":"manual","usage":{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":9946,"cpu_used_core_ms":0,"day":null,"disk_mib_ms":0,"group":{"job_id":"usage-job"},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":1273088,"memory_used_mib_ms":159056,"pod_ms":9946}}
+OBS  usage_days rows on controllers 0, 1 and 2 with a UsageWebhook deployed: [13, 13, 13]
+OBS  relabel: requested 3.506 s after the seal at 1797788951846 (t0+30867 ms), deployed as {"action":"updated","app_id":null,"changes":[{"action":"update","diff":{"labels[\"account\"]":{"after":"b","before":"a"}},"kind":"app","requires_rollout":false,"resource_id":"usage-a"}],"id":"d-3","kind":"batch","resource_id":"app/usage-a","revision":3}; app.updated at 1797788955353 (t0+34374 ms) (cut)
+OBS  relabel: pods before [("usage-a:0:125", Number(1), String("0000000000000006"), Bool(true)), ("usage-a:1:125", Number(1), String("0000000000000005"), Bool(true)), ("usage-a:2:125", Number(1), String("0000000000000004"), Bool(true))], after [("usage-a:0:125", Number(1), String("0000000000000006"), Bool(true)), ("usage-a:1:125", Number(1), String("0000000000000005"), Bool(true)), ("usage-a:2:125", Number(1), String("0000000000000004"), Bool(true))]; containers created before 3, after 3
+OK   relabel: the pod ids, generations, machines and readiness are unchanged
+OK   relabel: no container was created for usage-a (3 before, 3 after): no pod restarted
+OK   relabel: the deploy requires no rollout
+test records_carry_exact_usage_and_every_label has been running for over 60 seconds
+OBS  usage-a stop requested 3.507 s after the seal at 1797788972345 (t0+51366 ms)
+OBS  usage-vol started again 72.002 s after app.stopped
+OBS  GET /v3/usage-webhook at the end: {"every":10000,"last_error":null,"oldest_undelivered":null,"secret":{"secret":"usage-key"},"split_by":"account","undelivered":0,"url":"https://127.0.0.1:44119/nca/usage","version":2}
+OBS  the receiver got 47 requests: 47 batches, 77 records
+OK   every request was answered 200 and no batch was sent twice (47 requests, 47 batches)
+OK   every request's X-NCA-Signature verifies in Rust under the declared secret []
+OK   the `t` of each signature is within 5 s of its arrival []
+OBS  app.stopped of usage-a: [1797788975853]
+OBS  usage-a: 3 pod intervals, oracle pod_ms 165429, cpu_reserved_core_ms 82714.5, memory_reserved_mib_ms 42349824.0; records sum {"cpu_reserved_core_ms": 82713, "memory_reserved_mib_ms": 42349824, "memory_used_mib_ms": 2670544, "pod_ms": 165429}
+OBS  usage-a pod usage-a:0:125 on 0000000000000006: placed 1797788920992 (t0+13 ms), stopped Some("1797788976135 (t0+55156 ms)")
+OBS  usage-a pod usage-a:1:125 on 0000000000000005: placed 1797788920992 (t0+13 ms), stopped Some("1797788976135 (t0+55156 ms)")
+OBS  usage-a pod usage-a:2:125 on 0000000000000004: placed 1797788920992 (t0+13 ms), stopped Some("1797788976135 (t0+55156 ms)")
+OK   usage-a, whole interval, both label sets: pod_ms: got 165429, oracle 165429.0, diff +0.0, allowed +-75.0 -> ok
+OK   usage-a, whole interval, both label sets: cpu_reserved_core_ms: got 82713, oracle 82714.5, diff -1.5, allowed +-37.5 -> ok
+OK   usage-a, whole interval, both label sets: memory_reserved_mib_ms: got 42349824, oracle 42349824.0, diff +0.0, allowed +-19200.0 -> ok
+OK   usage-a has 3 pod intervals in the event log (3)
+OBS  usage-a sums per label set: {{"account": "a", "env": "prod"}: {"cpu_reserved_core_ms": 52343, "memory_reserved_mib_ms": 26800128, "memory_used_mib_ms": 1651840, "pod_ms": 104688}, {"account": "b", "env": "prod"}: {"cpu_reserved_core_ms": 30370, "memory_reserved_mib_ms": 15549696, "memory_used_mib_ms": 1018704, "pod_ms": 60741}}
+OK   usage-a's records carry exactly two label sets, account=a and account=b, both with env=prod (found [{"account": "a", "env": "prod"}, {"account": "b", "env": "prod"}])
+OBS  usage-a pod_ms under account=a Some(104688), under account=b Some(60741); oracle for a if cut at the deploy entry: 103083 (the worker may see a relabel up to about 1 s later)
+OBS  usage-a records: 8 (5 ending at or before the cut, 3 starting at or after it)
+OK   every record of usage-a that ended before the relabel carries account=a, every one that started after it account=b, both carry env=prod and the machines' labels, none straddles the cut []
+OK   the app's pods sit on 3 machines with the same machine labels and each window has one record []
+OBS  usage-a: first pod stopped at 1797788976135 (t0+55156 ms); last record before the stop Some(("b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.25.0", 1797788972345, Held { pods: 3, reserved_cpu: 1.5, max_cpu: 3.0, reserved_memory: 805306368, max_memory: 1610612736, disk: 0 }))
+OK   the held of usage-a's last record before the stop reports 3 pods, 1.5 reserved cores and 805306368 bytes of reserved memory
+OK   the pending pod adds nothing: usage-pend has 0 records and no placement
+OBS  job run r-8497ebeb915c395c: JobRun.usage {"complete":true,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":20042,"cpu_used_core_ms":0,"day":null,"disk_mib_ms":0,"group":{"job_id":"usage-job"},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":2565376,"memory_used_mib_ms":336144,"pod_ms":20042}; job records 3 summing {"cpu_reserved_core_ms": 20042, "memory_reserved_mib_ms": 2565376, "memory_used_mib_ms": 336144, "pod_ms": 20042}
+OK   the job run is in records of kind `job`
+OK   the job run's records sum to JobRun.usage (nonzero) []
+OBS  job run: pod_ms 20042, cpu_reserved_core_ms 20042 for a 20 s run of 1 core
+OK   every job record carries the job's labels and its machine labels
+FAIL for each resource the start of a record equals the end of the one before ["app usage-a {\"capacity_type\": \"spot\"}: record b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.21.0 starts 1797788955353 but the one before (b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.15.0) ended 1797788951846 (gap 3507 ms)", "app usage-a {\"capacity_type\": \"spot\"}: record b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.20.0 starts 1797788951846 but the one before (b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.21.0) ended 1797788961849 (gap -10003 ms)", "app usage-a {\"capacity_type\": \"spot\"}: record b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.25.0 starts 1797788961849 but the one before (b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.20.0) ended 1797788955353 (gap 6496 ms)"]
+OK   no usage holds a zero []
+OK   one body per batch id []
+OBS  usage-vol/disk: 13 records; app stopped at 1797788938026 (t0+17047 ms), started again after a request at 1797789010028 (t0+89049 ms)
+OBS  volume record b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.18.0 [1797788941349 (t0+20370 ms), 1797788951846 (t0+30867 ms)] 10497 ms: disk_mib_ms 107489280 (10240 x ms = 107489280, diff +0)
+OBS  volume record b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.23.0 [1797788951846 (t0+30867 ms), 1797788961849 (t0+40870 ms)] 10003 ms: disk_mib_ms 102400000 (10240 x ms = 102430720, diff -30720)
+OBS  volume record b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.27.0 [1797788961849 (t0+40870 ms), 1797788972345 (t0+51366 ms)] 10496 ms: disk_mib_ms 107509760 (10240 x ms = 107479040, diff +30720)
+OBS  volume record b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.31.0 [1797788972345 (t0+51366 ms), 1797788982347 (t0+61368 ms)] 10002 ms: disk_mib_ms 102410240 (10240 x ms = 102420480, diff -10240)
+OBS  volume record b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.34.0 [1797788982347 (t0+61368 ms), 1797788992850 (t0+71871 ms)] 10503 ms: disk_mib_ms 107540480 (10240 x ms = 107550720, diff -10240)
+OBS  volume record b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.37.0 [1797788992850 (t0+71871 ms), 1797789002846 (t0+81867 ms)] 9996 ms: disk_mib_ms 102379520 (10240 x ms = 102359040, diff +20480)
+OBS  volume records inside the stopped time: 6 records over 61497 ms of the 72002 ms the app was stopped; disk_mib_ms 629729280 against 629729280
+OK   the volume's records for the 60 s the app was stopped hold disk_mib_ms of 10240 times their milliseconds within 25 ms (6 records) []
+OK   every volume record carries the app's labels
+OBS  machine 0000000000000004: 13 records, allocatable 16 cores / 32768 MiB, labels Some({"capacity_type": "spot"})
+OK   machine 0000000000000004: every record holds cpu_capacity_core_ms and memory_capacity_mib_ms equal to its allocatable times end - start (13 records) []
+OBS  machine 0000000000000005: 13 records, allocatable 16 cores / 24576 MiB, labels Some({"capacity_type": "spot"})
+OK   machine 0000000000000005: every record holds cpu_capacity_core_ms and memory_capacity_mib_ms equal to its allocatable times end - start (13 records) []
+OBS  machine 0000000000000006: 13 records, allocatable 8 cores / 16384 MiB, labels Some({"capacity_type": "spot"})
+OK   machine 0000000000000006: every record holds cpu_capacity_core_ms and memory_capacity_mib_ms equal to its allocatable times end - start (13 records) []
+OBS  records of the three controllers (allocatable 0): [0, 0, 0]
+OBS  usage-early placed [-3885] (before the deploy entry at t0), first record starts Some(365)
+OK   no record of the app that ran before the UsageWebhook starts before the deploy
+OK   usage-early counts only from the deploy of the UsageWebhook: pod_ms: got 101846, oracle 101846.0, diff +0.0, allowed +-25.0 -> ok
+OK   usage-early counts only from the deploy of the UsageWebhook: cpu_reserved_core_ms: got 25461, oracle 25461.5, diff -0.5, allowed +-6.2 -> ok
+OK   usage-early counts only from the deploy of the UsageWebhook: memory_reserved_mib_ms: got 6518144, oracle 6518144.0, diff +0.0, allowed +-1600.0 -> ok
+OK   no record of any resource covers time before the deploy []
+OK   control: usage_days has rows on every controller with a UsageWebhook deployed [13, 13, 13]
+OBS  Python verify_usage over 47 bodies: first Some(Object {"id_matches": Bool(true), "mutated": String("AuthenticationError"), "n": String("0001"), "records_match": Bool(true), "type": String("UsageBatch"), "verified": Bool(true)})
+OK   each of the 47 batches verifies with nabedra_container_apps.webhook.verify_usage and the declared secret and returns a UsageBatch with its id and records [] []
+OK   after one byte of the body is changed every batch raises AuthenticationError []
+OBS  `usage_webhook` status at the end {"every":10000,"last_error":null,"oldest_undelivered":null,"secret":{"secret":"usage-key"},"split_by":"account","undelivered":0,"url":"https://127.0.0.1:44119/nca/usage","version":2}; latest seal Some(1797789043846)
+
+thread 'records_carry_exact_usage_and_every_label' (3179094) panicked at tests/v3_usage_records.rs:317:9:
+VUSE-001: 1 observation(s) were false:
+for each resource the start of a record equals the end of the one before ["app usage-a {\"capacity_type\": \"spot\"}: record b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.21.0 starts 1797788955353 but the one before (b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.15.0) ended 1797788951846 (gap 3507 ms)", "app usage-a {\"capacity_type\": \"spot\"}: record b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.20.0 starts 1797788951846 but the one before (b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.21.0) ended 1797788961849 (gap -10003 ms)", "app usage-a {\"capacity_type\": \"spot\"}: record b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.25.0 starts 1797788961849 but the one before (b2c4f891-1ede-4b69-92e9-0984cbd129cd.1.20.0) ended 1797788955353 (gap 6496 ms)"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test records_carry_exact_usage_and_every_label ... FAILED
+
+failures:
+
+failures:
+    records_carry_exact_usage_and_every_label
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 132.15s
+
+error: test failed, to rerun pass `--test v3_usage_records`
+exit 0
+end 17:50:44 UTC

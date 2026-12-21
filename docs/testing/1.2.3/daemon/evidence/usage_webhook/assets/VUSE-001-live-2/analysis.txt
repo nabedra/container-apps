@@ -1,0 +1,120 @@
+(events read from events-all.json: 28 events)
+
+=== the scenario as it fell from the event log
+t0 = 1797838742619 (the app.created events of the deploy entry); times below are ms after t0
+requests 22, distinct batch ids 22, records 42; by kind {'app': 7, 'job': 5, 'machine': 30}
+machine m1 0000000000000001 role controller labels {'ingress': 'true'}
+machine m2 0000000000000002 role worker labels {'live': 'a'}
+machine m3 0000000000000003 role worker labels {'live': 'a'}
+  event app.created      t0+      0 {"app_id": "usage-a", "generation": 1, "revision": 1}
+  event app.created      t0+      0 {"app_id": "usage-pend", "generation": 1, "revision": 1}
+  event run.started      t0+   6129 {"attempt": 1, "exit_code": null, "job_id": "usage-job", "message": null, "run_id": "r-70b7ac3bd5130fae"}
+  event app.ready        t0+   8457 {"app_id": "usage-a", "generation": 1, "ready_pods": 3}
+  event run.succeeded    t0+  31201 {"attempt": 1, "exit_code": 0, "job_id": "usage-job", "message": null, "run_id": "r-70b7ac3bd5130fae"}
+  event app.stopped      t0+  62001 {"app_id": "usage-a"}
+  pod usage-a:0:44 on m2: placed t0+19, draining t0+62001, stopped t0+64674, 64655 ms
+  pod usage-a:1:44 on m3: placed t0+19, draining t0+62001, stopped t0+64625, 64606 ms
+  pod usage-a:2:44 on m2: placed t0+19, draining t0+62001, stopped t0+64547, 64528 ms
+  job run r-70b7ac3bd5130fae: state succeeded, attempt created t0+19, started t0+6129, finished t0+31201 on m1, pending_ms 6110, started to finished 25072 ms
+  driver deploy_call_ms: [-1676, 17]
+  driver ready_t_ms: 30005
+  driver stop_request_t_ms: 62000
+  driver job_terminal_t_ms: 32010
+  driver job_complete_t_ms: 40025
+
+=== the first scenario, sentence by sentence
+in bounds: an unschedulable pod is pending and runs nowhere at the look 't30' (t0+30004 ms): pending_pods 1, running_pods 0, message 'pod usage-pend:0:pending: no machine has room: needs 64 CPU, 1Gi memory, 0 disk on 386 or amd64 or arm or arm64 or ppc64le or riscv64 or s390x'
+in bounds: an unschedulable pod is pending and runs nowhere at the look 'end' (t0+93225 ms): pending_pods 1, running_pods 0, message 'pod usage-pend:0:pending: no machine has room: needs 64 CPU, 1Gi memory, 0 disk on 386 or amd64 or arm or arm64 or ppc64le or riscv64 or s390x'
+in bounds: the pending pod adds nothing: 0 records of usage-pend, 0 pod.scheduled events of it
+in bounds: usage-a has 3 pod intervals in the event log: 3 intervals on machines ['m2', 'm2', 'm3']
+in bounds: the 3 pods of usage-a ran only on machines labelled live=a (m2, m3): pods per machine {'m2': 2, 'm3': 1}
+in bounds: usage-a is one record series (one set of machine labels, {live: a}): 7 records of usage-a in 1 series: ['{"live": "a"}']
+in bounds: sum of pod_ms over usage-a's records equals the sum of the pod intervals of the event log within 25 ms per pod interval: got 193789, event log 193789.0, diff +0.0, allowed +-75.0 (3 intervals: [64655, 64606, 64528])
+in bounds: sum of cpu_reserved_core_ms over usage-a's records equals the sum of the pod intervals of the event log within 25 ms per pod interval: got 96894, event log 96894.5, diff -0.5, allowed +-37.5 (3 intervals: [64655, 64606, 64528])
+in bounds: sum of memory_reserved_mib_ms over usage-a's records equals the sum of the pod intervals of the event log within 25 ms per pod interval: got 49609984, event log 49609984.0, diff +0.0, allowed +-19200.0 (3 intervals: [64655, 64606, 64528])
+in bounds: the job run is in records of kind job: 5 records, kinds ['job'], labels ['{"account": "j", "team": "batch"}'], machine labels ['{"ingress": "true"}']
+in bounds: the job run's records equal JobRun.usage (read after complete: true): records sum {'pod_ms': 31131, 'cpu_reserved_core_ms': 31131, 'cpu_used_core_ms': 31, 'cpu_burst_core_ms': 0, 'memory_reserved_mib_ms': 3984768, 'memory_used_mib_ms': 6203, 'memory_burst_mib_ms': 0, 'disk_mib_ms': 0}; JobRun.usage {'pod_ms': 31131, 'cpu_reserved_core_ms': 31131, 'cpu_used_core_ms': 31, 'cpu_burst_core_ms': 0, 'memory_reserved_mib_ms': 3984768, 'memory_used_mib_ms': 6203, 'memory_burst_mib_ms': 0, 'disk_mib_ms': 0} complete=True; differing (records, JobRun) {}
+  (information) the first read of the run in a terminal state: state succeeded, usage complete=False, pod_ms 27319
+in bounds: every record of the app carries both labels and its machine labels: 7 records; with other labels: []; machine-label sets in records ['{"live": "a"}']; of the machines its pods ran on ['{"live": "a"}']
+in bounds: for each series (kind, resource id, machine labels) the start of a record equals the end of the one before (order of time): 5 series, 42 records; breaks []
+  (information) breaks in order of arrival: 0
+  series ('app', 'usage-a', '{"live": "a"}'): 7 records, first start t0+0, last end t0+67423
+  series ('job', 'usage-job', '{"ingress": "true"}'): 5 records, first start t0+0, last end t0+37387
+  series ('machine', '0000000000000001', '{"ingress": "true"}'): 10 records, first start t0+0, last end t0+89488
+  series ('machine', '0000000000000002', '{"live": "a"}'): 10 records, first start t0+0, last end t0+89488
+  series ('machine', '0000000000000003', '{"live": "a"}'): 10 records, first start t0+0, last end t0+89488
+in bounds: no usage holds a zero: 42 records checked, 0 with an empty usage, a zero or end <= start []
+in bounds: each batch verifies by hand with the declared secret: 22 requests, failures []
+in bounds: each batch verified with webhook.verify_usage as it arrived (default max_skew 5m, in the receiver): 22 requests, failures []
+in bounds: each batch verifies again on the host with verify_usage and the secret (max_skew: the signature's age plus 10 minutes): 22 requests, failures []
+in bounds: one changed byte of the body raises AuthenticationError (extra, a sentence of the in-process scenario): 22 requests, failures []
+in bounds: delivery: every batch once, nothing waiting at the end: 22 requests, 22 distinct ids, usage webhook undelivered 0, last_error None, version 1
+  batches whose records hold two values of account: []
+
+=== windows
+pods metered in a record's window = pods of the record's resource and machine labels whose interval in the event log overlaps the window (job: the run's attempts (created_at to finished_at); the event log holds no pod event of the job's pod).
+within = |pod_ms - pods x (end - start)| <= 25 ms per pod. The second measure (info) is pod_ms against the summed overlap of the pod intervals with the window, same tolerance.
+
+distinct record `end` values: ms after t0, gap to the one before, the end modulo 10000 ms (absolute time), kinds that end there
+  t0+     127  gap      -  mod 10000  2746  job
+  t0+     449  gap    322  mod 10000  3068  machine
+  t0+    7396  gap   6947  mod 10000    15  job
+  t0+    7432  gap     36  mod 10000    51  app
+  t0+    9450  gap   2018  mod 10000  2069  machine
+  t0+   17392  gap   7942  mod 10000    11  job
+  t0+   17395  gap      3  mod 10000    14  app
+  t0+   19451  gap   2056  mod 10000  2070  machine
+  t0+   27387  gap   7936  mod 10000     6  job
+  t0+   27392  gap      5  mod 10000    11  app
+  t0+   29459  gap   2067  mod 10000  2078  machine
+  t0+   37387  gap   7928  mod 10000     6  job
+  t0+   37394  gap      7  mod 10000    13  app
+  t0+   39452  gap   2058  mod 10000  2071  machine
+  t0+   47394  gap   7942  mod 10000    13  app
+  t0+   49451  gap   2057  mod 10000  2070  machine
+  t0+   57394  gap   7943  mod 10000    13  app
+  t0+   59447  gap   2053  mod 10000  2066  machine
+  t0+   67423  gap   7976  mod 10000    42  app
+  t0+   69447  gap   2024  mod 10000  2066  machine
+  t0+   79464  gap  10017  mod 10000  2083  machine
+  t0+   89488  gap  10024  mod 10000  2107  machine
+  ends of kind app+job: 12, gaps [7269, 36, 9960, 3, 9992, 5, 9995, 7, 10000, 10000, 10029], mod 10000 [2746, 15, 51, 11, 14, 6, 11, 6, 13, 13, 13, 42]
+  ends of kind machine: 10, gaps [9001, 10001, 10008, 9993, 9999, 9996, 10000, 10017, 10024], mod 10000 [3068, 2069, 2070, 2078, 2071, 2070, 2066, 2066, 2083, 2107]
+
+app and job records
+  app usage-a    {"live": "a"}    4.0   start t0+      0 end t0+   7432 (mod    51) window   7432 pod_ms  22221 held.pods 3 pods in window 3 ->  22296  excess     -75  within  | overlap-expected  22239 diff     -18 within
+  app usage-a    {"live": "a"}    7.0   start t0+   7432 end t0+  17395 (mod    14) window   9963 pod_ms  29910 held.pods 3 pods in window 3 ->  29889  excess     +21  within  | overlap-expected  29889 diff     +21 within
+  app usage-a    {"live": "a"}    10.0   start t0+  17395 end t0+  27392 (mod    11) window   9997 pod_ms  29991 held.pods 3 pods in window 3 ->  29991  excess      +0  within  | overlap-expected  29991 diff      +0 within
+  app usage-a    {"live": "a"}    13.0   start t0+  27392 end t0+  37394 (mod    13) window  10002 pod_ms  30006 held.pods 3 pods in window 3 ->  30006  excess      +0  within  | overlap-expected  30006 diff      +0 within
+  app usage-a    {"live": "a"}    16.0   start t0+  37394 end t0+  47394 (mod    13) window  10000 pod_ms  30000 held.pods 3 pods in window 3 ->  30000  excess      +0  within  | overlap-expected  30000 diff      +0 within
+  app usage-a    {"live": "a"}    18.0   start t0+  47394 end t0+  57394 (mod    13) window  10000 pod_ms  29999 held.pods 3 pods in window 3 ->  30000  excess      -1  within  | overlap-expected  30000 diff      -1 within
+  app usage-a    {"live": "a"}    20.0   start t0+  57394 end t0+  67423 (mod    42) window  10029 pod_ms  21662 held.pods 0 pods in window 3 ->  30087  excess   -8425  OUTSIDE | overlap-expected  21664 diff      -2 within
+  job usage-job  {"ingress": "true"} 2.0   start t0+      0 end t0+    127 (mod  2746) window    127 pod_ms     59 held.pods 1 pods in window 1 ->    127  excess     -68  OUTSIDE | overlap-expected    108 diff     -49 OUTSIDE
+  job usage-job  {"ingress": "true"} 5.0   start t0+    127 end t0+   7396 (mod    15) window   7269 pod_ms   7269 held.pods 1 pods in window 1 ->   7269  excess      +0  within  | overlap-expected   7269 diff      +0 within
+  job usage-job  {"ingress": "true"} 8.0   start t0+   7396 end t0+  17392 (mod    11) window   9996 pod_ms   9996 held.pods 1 pods in window 1 ->   9996  excess      +0  within  | overlap-expected   9996 diff      +0 within
+  job usage-job  {"ingress": "true"} 11.0   start t0+  17392 end t0+  27387 (mod     6) window   9995 pod_ms   9995 held.pods 1 pods in window 1 ->   9995  excess      +0  within  | overlap-expected   9995 diff      +0 within
+  job usage-job  {"ingress": "true"} 14.0   start t0+  27387 end t0+  37387 (mod     6) window  10000 pod_ms   3812 held.pods 0 pods in window 1 ->  10000  excess   -6188  OUTSIDE | overlap-expected   3814 diff      -2 within
+
+app and job records: 12; outside by the measure pods x (end - start): 3; outside by the overlap measure (information): 1
+largest excess (pod_ms above pods x window): 21 ms, record 2a9e280a-2c1f-4212-8e42-e839c2420e83.1.7.0 (usage-a, window 9963 ms, pod_ms 29910, pods 3)
+largest shortfall (pod_ms below pods x window): 8425 ms, record 2a9e280a-2c1f-4212-8e42-e839c2420e83.1.20.0 (usage-a, window 10029 ms, pod_ms 21662, pods 3)
+records outside by the first measure:
+  2a9e280a-2c1f-4212-8e42-e839c2420e83.1.20.0 usage-a start t0+57394 end t0+67423 window 10029 pod_ms 21662 pods 3 excess -8425 (overlap diff -2)
+  2a9e280a-2c1f-4212-8e42-e839c2420e83.1.2.0 usage-job start t0+0 end t0+127 window 127 pod_ms 59 pods 1 excess -68 (overlap diff -49)
+  2a9e280a-2c1f-4212-8e42-e839c2420e83.1.14.0 usage-job start t0+27387 end t0+37387 window 10000 pod_ms 3812 pods 1 excess -6188 (overlap diff -2)
+OUT OF BOUNDS: windows: every app and job record's pod_ms within 25 ms per pod of pods x (end - start): 9 of 12 within; largest excess (pod_ms above pods x window): 21 ms, record 2a9e280a-2c1f-4212-8e42-e839c2420e83.1.7.0 (usage-a, window 9963 ms, pod_ms 29910, pods 3); largest shortfall (pod_ms below pods x window): 8425 ms, record 2a9e280a-2c1f-4212-8e42-e839c2420e83.1.20.0 (usage-a, window 10029 ms, pod_ms 21662, pods 3)
+(information) machine records whose cpu_capacity_core_ms differs from allocatable x (end - start) by more than 1: 0 of 30
+
+=== held around the stop
+app.stopped t0+62001; pod.stopped t0+[64547, 64625, 64674]; last pod.stopped t0+64674
+in bounds: held of the app's last record ending at or before the stop reports 3 pods, 1.5 reserved cores and 805306368 bytes of reserved memory: record 2a9e280a-2c1f-4212-8e42-e839c2420e83.1.18.0 (machine labels {'live': 'a'}) end t0+57394: held pods 3, reserved_cpu 1.5, reserved_memory 805306368; pods placed at its end per the event log: 3
+records of usage-a ending after the stop request, up to and including the last pod.stopped, and the first one after it:
+  2a9e280a-2c1f-4212-8e42-e839c2420e83.1.20.0 end t0+67423 (first record ending after the last pod.stopped (information)): held pods 0, reserved_cpu 0.0, reserved_memory 0; pods placed at its end per the event log: 0 ([]), pod_ms 21662, window 10029
+
+=== how long the stop took
+declared stop_timeout of usage-a: 2000 ms; stop request of the driver: 62000 ms after t0
+app.stopped at t0+62001
+  usage-a:0:44 on m2: pod.stopped 2673 ms after app.stopped; pod.draining at app.stopped +0 ms
+  usage-a:1:44 on m3: pod.stopped 2624 ms after app.stopped; pod.draining at app.stopped +0 ms
+  usage-a:2:44 on m2: pod.stopped 2546 ms after app.stopped; pod.draining at app.stopped +0 ms
+  first 2546 ms, last 2673 ms after app.stopped

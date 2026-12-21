@@ -936,6 +936,7 @@ fn fence(ctx: &Ctx<'_>, row: &VolumeRow) -> Result<()> {
     for a in db::allocs_of_instance(ctx.c, &instance)? {
         if a.machine == m {
             db::delete_alloc(ctx.c, &a.instance, a.generation)?;
+            super::usage::stop_mark(ctx, &a)?;
             super::rollout::pod_event(ctx, event_type::POD_STOPPED, &a)?;
         }
     }

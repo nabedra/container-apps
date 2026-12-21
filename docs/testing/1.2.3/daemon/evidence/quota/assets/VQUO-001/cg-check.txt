@@ -1,0 +1,16 @@
+warning: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+    Checking nabedra-container-apps v1.2.3 (/home/dev/nca124/a2/daemon)
+warning: unused variable: `prefix`
+   --> tests/v3_quota.rs:457:9
+    |
+457 |     let prefix = "alpha/main/";
+    |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_prefix`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nabedra-container-apps` (test "v3_quota") generated 1 warning (run `cargo fix --test "v3_quota" -p nabedra-container-apps` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 1m 37s
+exit 0

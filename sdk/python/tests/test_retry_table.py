@@ -1,14 +1,14 @@
 """The retry table of ``docs/api/v2.md`` section 6.2, played against real SDK methods of every request kind.
 
 Records covered (launch blockers marked *): PYFT-003* (a key on writes marked W or N only: one per call,
-the same on every resend, none on any read, including the four reads that are POSTs), PYFT-004* (what is
+the same on every resend, none on any read, including the three reads that are POSTs), PYFT-004* (what is
 retried, what is not, at most 5 attempts), PYFT-011* (the class raised when the budget runs out), PYFT-002
 (the call ends within the 5 minute budget), PYCMP-002 (the mapped classes); plan acceptance SDK-05, SDK-06.
 
 The request kinds (the Kind column of section 11):
 
-- GET read: ``apps.get``, ``usage.query``;
-- read POST: ``images.resolve``, ``usage.costs``, ``registries.test``, ``webhooks.test``;
+- GET read: ``apps.get``;
+- read POST: ``images.resolve``, ``registries.test``, ``webhooks.test``;
 - repeatable write: ``apps.stop`` (POST), ``apps.deploy`` (PUT), ``apps.remove`` (DELETE), ``secrets.set`` (PUT);
 - non-repeatable write: ``apps.restart``, ``apps.rollback``, ``secrets.rotate``, ``crons.runs.trigger``.
 
@@ -31,8 +31,8 @@ from nabedra_container_apps import _transport
 from support import Cut, Drop, FakeCase, Hang, Reply, call, error, fast_backoff, ok, run_parallel, unavailable, unknown_outcome
 from support.wire_table import ROWS, Row
 
-GET_READS = ["apps.get", "usage.query"]
-POST_READS = ["images.resolve", "usage.costs", "registries.test", "webhooks.test"]
+GET_READS = ["apps.get"]
+POST_READS = ["images.resolve", "registries.test", "webhooks.test"]
 REPEATABLE = ["apps.stop", "apps.deploy", "apps.remove", "secrets.set"]
 NON_REPEATABLE = ["apps.restart", "apps.rollback", "secrets.rotate", "crons.runs.trigger"]
 BY_ID = {row.id: row for row in ROWS}
@@ -90,14 +90,14 @@ class TableCase(FakeCase):
 
 
 class SampleTests(unittest.TestCase):
-    def test_the_sample_has_every_request_kind_including_the_four_reads_that_are_posts(self) -> None:
+    def test_the_sample_has_every_request_kind_including_the_three_reads_that_are_posts(self) -> None:
         self.assertEqual({r.kind for r in SAMPLE if r.id in GET_READS + POST_READS}, {"read"})
         self.assertEqual({r.method for r in SAMPLE if r.id in POST_READS}, {"POST"})
         self.assertEqual({r.method for r in SAMPLE if r.id in GET_READS}, {"GET"})
         self.assertEqual({r.kind for r in SAMPLE if r.id in REPEATABLE}, {"W"})
         self.assertEqual({r.method for r in SAMPLE if r.id in REPEATABLE}, {"POST", "PUT", "DELETE"})
         self.assertEqual({r.kind for r in SAMPLE if r.id in NON_REPEATABLE}, {"N"})
-        self.assertEqual(len(SAMPLE), 14)
+        self.assertEqual(len(SAMPLE), 12)
 
 
 # ── what is retried ─────────────────────────────────────────────────────────────────────────
@@ -115,7 +115,7 @@ class RetriedFailureTests(TableCase):
 
     def test_pyft_004_each_retried_failure_is_repaired_by_the_next_attempt_in_every_kind(self) -> None:
         """PYFT-004*, PYFT-003*: one lost attempt, then the answer: the call returns it after exactly 2 requests; a write's
-        two copies carry one key, a read's carry none (the four read POSTs included)."""
+        two copies carry one key, a read's carry none (the three read POSTs included)."""
         for row in SAMPLE:
             for name, make in self.FAILURES.items():
                 with self.subTest(row.id, failure=name), fast_backoff():
@@ -165,7 +165,7 @@ class RetriedFailureTests(TableCase):
             return result, self.fake.api_requests(method=row.method, path=row.path), time.monotonic() - started
 
         with fast_backoff():
-            outcomes = run_parallel(one, SAMPLE, workers=14)
+            outcomes = run_parallel(one, SAMPLE, workers=12)
         for row, outcome in zip(SAMPLE, outcomes):
             with self.subTest(row.id):
                 self.assertNotIsInstance(outcome, BaseException, outcome)
@@ -371,7 +371,7 @@ class ExhaustedBudgetTests(TableCase):
             return result, len(self.fake.api_requests(method=row.method, path=row.path)), time.monotonic() - started
 
         with fast_backoff():
-            outcomes = run_parallel(one, SAMPLE, workers=14)
+            outcomes = run_parallel(one, SAMPLE, workers=12)
         for row, outcome in zip(SAMPLE, outcomes):
             with self.subTest(row.id):
                 self.assertNotIsInstance(outcome, BaseException, outcome)

@@ -222,6 +222,16 @@ pub(crate) fn deploy(
     }
 
     let revision = deploy::bump_cluster_revision(ctx)?;
+    // (1.2.3) A relabel cuts the cron's usage records here.
+    if let Some(s) = &stored {
+        super::usage::relabeled(
+            ctx,
+            "cron",
+            id,
+            &super::usage::declared_labels(&s.declared),
+            &super::usage::declared_labels(declared),
+        )?;
+    }
     ctx.c.execute(
         "INSERT INTO decl (kind, id, declared, normalized_hash, resolved_images, revision)
          VALUES ('cron', ?1, ?2, ?3, ?4, ?5)

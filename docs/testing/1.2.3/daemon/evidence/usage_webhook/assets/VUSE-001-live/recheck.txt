@@ -1,0 +1,43 @@
+22:01:55.413 JobRun r-510de38ea77b6274 re-read: state succeeded, usage complete=True
+22:01:55.413 job records: 8, kinds ['job']
+22:01:55.413 records sum {'pod_ms': 82344, 'cpu_reserved_core_ms': 82344, 'cpu_used_core_ms': 34, 'cpu_burst_core_ms': 0, 'memory_reserved_mib_ms': 10540032, 'memory_used_mib_ms': 10780, 'memory_burst_mib_ms': 0, 'disk_mib_ms': 0}
+22:01:55.413 JobRun.usage {k: ju.get(k) for k in keys} = {'pod_ms': 82344, 'cpu_reserved_core_ms': 82344, 'cpu_used_core_ms': 34, 'cpu_burst_core_ms': 0, 'memory_reserved_mib_ms': 10540032, 'memory_used_mib_ms': 10780, 'memory_burst_mib_ms': 0, 'disk_mib_ms': 0}
+22:01:55.413 in bounds: the job run's records equal JobRun.usage; differing (records, JobRun): {}
+22:01:55.413 attempt: {"attempt": 1, "created_at": 1797803877191, "exit_code": 0, "finished_at": 1797803959979, "machine_id": "0000000000000001", "message": null, "pending_ms": 48790, "pod_id": "_crons:usage-job.r-510de38ea77b6274:1", "started_at": 1797803925981, "state": "succeeded"}
+22:01:55.416 event types seen: ['app.created', 'app.stopped', 'pod.scheduled', 'pod.stopped']
+22:01:55.416 t0 1797803871864; app.stopped of usage-a at t0+[90126]; pod.stopped at t0+[100231, 100257, 100326]
+22:01:55.419 usage-a records on m1, in order of time: (id suffix, start t0+, end t0+, pod_ms, held pods / reserved_cpu / reserved_memory)
+22:01:55.419    3.0         3529   16840   5302  1 / 0.5 / 268435456  (batch received t0+17079)
+22:01:55.419    5.0        16840   26116   6733  1 / 0.5 / 268435456  (batch received t0+26288)
+22:01:55.419    8.0        26116   36463   9998  1 / 0.5 / 268435456  (batch received t0+38283)
+22:01:55.420    11.0       36463   51505  10004  1 / 0.5 / 268435456  (batch received t0+51731)
+22:01:55.420    14.0       51505   55275  10001  1 / 0.5 / 268435456  (batch received t0+55334)
+22:01:55.420    17.0       55275   66570  10015  1 / 0.5 / 268435456  (batch received t0+66751)
+22:01:55.420    20.0       66570   81675   9989  1 / 0.5 / 268435456  (batch received t0+81991)
+22:01:55.420    23.0       81675   88221  16269  1 / 0.5 / 268435456  (batch received t0+88525)
+22:01:55.420    26.0       88221   99940   7622  0 / 0.0 / 0  (batch received t0+100015)
+22:01:55.420    29.0       99940  109763  10999  0 / 0.0 / 0  (batch received t0+110014)
+22:01:55.420 usage-a records on m2, in order of time: (id suffix, start t0+, end t0+, pod_ms, held pods / reserved_cpu / reserved_memory)
+22:01:55.420    3.1         3529   16840   5284  1 / 0.5 / 268435456  (batch received t0+17079)
+22:01:55.420    5.1        16840   26116   6750  1 / 0.5 / 268435456  (batch received t0+26288)
+22:01:55.420    8.1        26116   36463   9999  1 / 0.5 / 268435456  (batch received t0+38283)
+22:01:55.420    11.1       36463   51505  10004  1 / 0.5 / 268435456  (batch received t0+51731)
+22:01:55.420    14.1       51505   55275  10259  1 / 0.5 / 268435456  (batch received t0+55334)
+22:01:55.420    17.1       55275   66570   9998  1 / 0.5 / 268435456  (batch received t0+66751)
+22:01:55.420    20.1       66570   81675   9999  1 / 0.5 / 268435456  (batch received t0+81991)
+22:01:55.420    23.1       81675   88221  10001  1 / 0.5 / 268435456  (batch received t0+88525)
+22:01:55.420    26.1       88221   99940  10002  0 / 0.0 / 0  (batch received t0+100015)
+22:01:55.420    29.1       99940  109763  14541  0 / 0.0 / 0  (batch received t0+110014)
+22:01:55.420 usage-a records on m3, in order of time: (id suffix, start t0+, end t0+, pod_ms, held pods / reserved_cpu / reserved_memory)
+22:01:55.420    3.2         3529   16840   5248  1 / 0.5 / 268435456  (batch received t0+17079)
+22:01:55.420    5.2        16840   26116   6785  1 / 0.5 / 268435456  (batch received t0+26288)
+22:01:55.420    8.2        26116   36463   9997  1 / 0.5 / 268435456  (batch received t0+38283)
+22:01:55.420    11.2       36463   51505  10004  1 / 0.5 / 268435456  (batch received t0+51731)
+22:01:55.420    14.2       51505   55275  10004  1 / 0.5 / 268435456  (batch received t0+55334)
+22:01:55.420    17.2       55275   66570  10003  1 / 0.5 / 268435456  (batch received t0+66751)
+22:01:55.420    20.2       66570   81675   9998  1 / 0.5 / 268435456  (batch received t0+81991)
+22:01:55.420    23.2       81675   88221  10001  1 / 0.5 / 268435456  (batch received t0+88525)
+22:01:55.420    26.2       88221   99940  10001  0 / 0.0 / 0  (batch received t0+100015)
+22:01:55.420    29.2       99940  109763  14822  0 / 0.0 / 0  (batch received t0+110014)
+22:01:55.420 in bounds: last record of each series ending at or before the app.stopped event (t0+90126): [('m1', '23.0', 88221, 1, 0.5, 268435456), ('m2', '23.1', 88221, 1, 0.5, 268435456), ('m3', '23.2', 88221, 1, 0.5, 268435456)]; summed over the series {'pods': 3, 'reserved_cpu': 1.5, 'reserved_memory': 805306368} (the record: 3 pods, 1.5, 805306368)
+22:01:55.420 OUT OF BOUNDS: last record of each series ending at or before the first pod.stopped (t0+100231): [('m1', '26.0', 99940, 0, 0.0, 0), ('m2', '26.1', 99940, 0, 0.0, 0), ('m3', '26.2', 99940, 0, 0.0, 0)]; summed over the series {'pods': 0, 'reserved_cpu': 0.0, 'reserved_memory': 0} (the record: 3 pods, 1.5, 805306368)

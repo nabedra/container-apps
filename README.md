@@ -14,7 +14,7 @@ It comes in two parts:
   declares apps and administers a cluster from any computer. It runs nothing itself and keeps no
   state file.
 
-**[1.2.2](docs/release-1.2.2.md).** The daemon, CLI and Python client use [admin API v3](docs/api/v3.md). 1.2.2 bounds the number of machines with `MachineScale`, wakes a web app from zero pods on a request, and pulls private images with credentials declared on the image. It reads no state written by an earlier version: start a new cluster. The [release review](docs/testing/1.2.2/daemon/STATUS.md) tracks outstanding release checks. Earlier notes: [1.2.0](docs/release-1.2.md), [1.2.1](docs/release-1.2.1.md) (your own certificates).
+**[1.2.3](docs/release-1.2.3.md).** The daemon, CLI and Python client use [admin API v3](docs/api/v3.md). 1.2.3 takes prices out of the cluster: it posts usage, with each workload's labels, to a signed webhook and keeps no usage history; your receiver applies the prices. Label quotas bound what an account can start between two reports, and network bytes are metered per pod. It reads no state written by an earlier version: start a new cluster. The [release review](docs/testing/1.2.3/daemon/STATUS.md) tracks outstanding release checks. Earlier notes: [1.2.0](docs/release-1.2.md), [1.2.1](docs/release-1.2.1.md) (your own certificates), [1.2.2](docs/release-1.2.2.md) (machine bounds, sleep and wake, private images).
 
 ## Quickstart
 
@@ -179,14 +179,108 @@ nca cert list
 
 See [release 1.2.1](docs/release-1.2.1.md) and the [certificates API](docs/api/v3.md#certificates).
 
+### Usage, prices and quotas
+
+The cluster measures usage and posts it to one HTTPS URL. It keeps no prices and, once a report is delivered, no usage: your receiver prices what it gets and keeps what it needs.
+
+```python
+from nabedra_container_apps import App, Cluster, Secret, UsageWebhook
+
+with Cluster.from_env() as cluster:
+    cluster.secrets.set("usage-signing-key", signing_key)       # the key your receiver checks with
+    cluster.deploy(
+        UsageWebhook(url="https://billing.example.com/nca/usage", secret=Secret("usage-signing-key"),
+                     every="60s", split_by="account"),
+        App("api", image="ghcr.io/acme/api:2", scale=3, reserved_cpu=0.5, max_cpu=2,
+            reserved_memory="512Mi", max_memory="1Gi", labels={"account": "acct_42", "env": "prod"}),
+    )
+```
+
+Every 60 seconds the cluster posts signed batches of at most 100 records. A record is one app, job, volume or machine under one set of labels, with `start`, `end`, the non-zero quantities used in between (`pod_ms`, `cpu_reserved_core_ms`, `cpu_used_core_ms`, `memory_reserved_mib_ms`, `ingress_bytes`, `egress_bytes`, `private_bytes`, `disk_mib_ms`, ...) and what it `held` at `end`. With `split_by="account"`, one batch never mixes two accounts, and its `split` names the account. A batch is sent again with the same `id` and the same bytes until the receiver answers `2xx`, so the receiver deduplicates on that `id`. The [usage webhook API](docs/api/v3.md#usage-webhook) lists every field.
+
+A receiver as an AWS Lambda function behind a function URL, with a DynamoDB table `usage_batches` (key `id`) and a table `balances` (key `account`):
+
+```python
+import base64
+import os
+from decimal import Decimal
+
+import boto3
+from nabedra_container_apps import AuthenticationError, ValidationError, webhook
+
+SIGNING_KEY = os.environ["NCA_USAGE_SIGNING_KEY"]            # the value of the secret "usage-signing-key"
+HOUR = Decimal(3_600_000)                                    # quantities are per millisecond
+PRICES = {                                                   # your prices, per unit of the record
+    "cpu_reserved_core_ms":   Decimal("0.040") / HOUR,        # 0.040 per core-hour
+    "memory_reserved_mib_ms": Decimal("0.005") / HOUR / 1024, # 0.005 per GiB-hour
+    "egress_bytes":           Decimal("0.09") / 2**30,        # 0.09 per GiB
+}
+dynamodb = boto3.client("dynamodb")
+
+
+def handler(event, context):
+    body = base64.b64decode(event["body"]) if event.get("isBase64Encoded") else event["body"]
+    try:
+        batch = webhook.verify_usage(body, event["headers"], secret=SIGNING_KEY)
+    except (AuthenticationError, ValidationError):
+        return {"statusCode": 401}
+    if batch.split is None:                                  # machines, workloads without an account, tests
+        return {"statusCode": 200}
+    cost = sum(PRICES.get(name, 0) * amount                  # keys without a price cost nothing
+               for record in batch.records for name, amount in record.usage.items())
+    try:
+        dynamodb.transact_write_items(TransactItems=[
+            {"Put": {"TableName": "usage_batches", "Item": {"id": {"S": batch.id}},
+                     "ConditionExpression": "attribute_not_exists(id)"}},
+            {"Update": {"TableName": "balances", "Key": {"account": {"S": batch.split}},
+                        "UpdateExpression": "ADD spent :cost",
+                        "ExpressionAttributeValues": {":cost": {"N": f"{cost:f}"}}}},
+        ])
+    except dynamodb.exceptions.TransactionCanceledException as error:
+        if error.response["CancellationReasons"][0]["Code"] != "ConditionalCheckFailed":
+            raise                                            # not a repeat: answer 5xx, the cluster retries
+    return {"statusCode": 200}                               # a repeat of a recorded batch is acknowledged too
+```
+
+The batch id and the charge commit together, so a batch the cluster sends twice is charged once. A key the receiver has no price for, such as `cpu_used_core_ms` here, is ignored; new keys may appear in later versions.
+
+The cluster reports after the fact. What bounds an account between two reports is a quota on its label: the apps and jobs with that label may hold at most this much, counted at each pod's `max_cpu` and `max_memory`.
+
+```python
+with Cluster.from_env() as cluster:
+    cluster.quotas.set({"account": "*"}, cpu=2, memory="4Gi", pods=4)        # every account without its own
+    cluster.quotas.set({"account": "acct_42"}, cpu=8, memory="32Gi", pods=50)
+    quota = cluster.quotas.get({"account": "acct_42"})
+    print(quota.cpu, quota.held.max_cpu, quota.held.pods)
+```
+
+```sh
+nca quota set 'account=*' --cpu 2 --memory 4Gi --pods 4
+nca quota set account=acct_42 --cpu 8 --memory 32Gi --pods 50
+nca quotas
+```
+
+A pod that would take the account over its quota stays pending, and its reason says so: `account=acct_42 holds 7.5 of its quota of 8 cores and this pod needs 1`. Lowering a quota does not stop a running pod; `cluster.apps.stop(id)` does. The most an account can run up between reports is the cost per second of its full quota × (`every` + the time your receiver takes to act): 8 cores at 0.04 per core-hour, 60 s and 5 s to act, is 8 × 0.04 / 3600 × 65 ≈ 0.006.
+
+Give the receiver its own key, `nca token create --scope billing`: it may set and read quotas, read the usage webhook's status, list apps, and stop and start them, and nothing else.
+
+```python
+def stop_account(cluster, account):                          # called by the receiver with a billing key
+    cluster.quotas.set({"account": account}, pods=0)         # nothing new starts
+    for app in cluster.apps.list(labels={"account": account}):
+        cluster.apps.stop(app.id)                            # what runs, stops
+```
+
 ### Automation
 
 Ordinary event jobs receive `NCA_EVENT`. Explicit infrastructure jobs can receive a short-lived credential for the request. Configure only trusted images as responders. The [AWS responder](aws-handler/README.md) requires its own cloud permissions and a verified image. Webhooks deliver signed notifications independently.
 
 ### Backup and restore
 
-A backup holds the cluster state: declarations and their history, secrets, usage, events and
-run history. It does not hold the data in volumes.
+A backup holds the cluster state: declarations and their history, secrets, quotas, events and
+run history. It does not hold the data in volumes. A restored cluster does not send the usage
+the backup held: it discards it, starts a new series of batch ids and meters again from the
+restore.
 
 ```sh
 sudo nca cluster backup --out cluster.db
@@ -218,6 +312,8 @@ nca app set-max-runtime worker 3h
 nca app set-max-runtime worker none
 nca jobs
 nca volumes --state retained
+nca usage status
+nca quotas
 ```
 
 ## Requirements and limits
@@ -227,8 +323,9 @@ nca volumes --state retained
   (`wireguard-tools`), `nft` (`nftables`) and `ip` (`iproute2`); x86_64 or arm64. `nca install`,
   `nca init` and `nca join` check these first and refuse, naming what is missing. The release
   binaries need glibc 2.35 or later. Every machine runs the identical `nca` version: a daemon
-  refuses peers of any other version, so there are no rolling upgrades. 1.2.2 reads no state
-  of an earlier version: start a new cluster.
+  refuses peers of any other version, so there are no rolling upgrades. 1.2.3 reads no state
+  of an earlier version: start a new cluster. Network bytes per pod are counted with nftables
+  dynamic sets in the `inet` family.
 - **Network**: between machines, TCP and UDP 7400 (API, calls between machines, membership)
   and UDP 51820 (WireGuard). Ingress machines take TCP 80 and, while a route uses HTTPS, TCP and
   UDP 443 ([all listening ports](docs/api/v3.md#listening-ports)). Clients reach a controller
@@ -244,8 +341,9 @@ nca volumes --state retained
 - **Requests**: nothing queues them. A request is held only while its app wakes from zero pods,
   for at most 30 seconds; with pods running there is no per-pod request limit.
 - **Not supported**: interactive `exec` into a container, GPU scheduling, several containers in
-  one pod, custom roles (scopes are `admin`, `read`, `infrastructure`, `deploy`, `join-as-worker`,
-  `join-as-controller`), refreshing short-lived registry tokens other than ECR (use `Login` with a
+  one pod, custom roles (scopes are `admin`, `read`, `infrastructure`, `deploy`, `billing`,
+  `join-as-worker`, `join-as-controller`), prices or usage history in the cluster (a usage
+  webhook receiver keeps them), quotas on disk or network bytes, refreshing short-lived registry tokens other than ECR (use `Login` with a
   long-lived token for ACR or GAR), several machine pools, changing the admin certificate names
   after `nca init`, and managing external DNS or load balancers. ECR pulls were verified against
   a stand-in endpoint, not against AWS.

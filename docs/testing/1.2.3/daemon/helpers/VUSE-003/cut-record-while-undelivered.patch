@@ -1,0 +1,13 @@
+diff --git a/daemon/src/state/usage.rs b/daemon/src/state/usage.rs
+index 876a0690..f3c04e38 100644
+--- a/daemon/src/state/usage.rs
++++ b/daemon/src/state/usage.rs
+@@ -1401,7 +1401,7 @@ pub(crate) fn seal(ctx: &Ctx<'_>, batch_records: u32) -> Response {
+             let key: Key = (r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?);
+             if resources
+                 .get(&(key.0.clone(), key.1.clone()))
+-                .is_some_and(|(_, busy)| *busy)
++                .is_some_and(|(_, busy)| *busy && false)
+             {
+                 continue;
+             }

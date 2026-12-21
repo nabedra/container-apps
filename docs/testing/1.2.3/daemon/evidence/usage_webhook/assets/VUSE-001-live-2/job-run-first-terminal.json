@@ -1,0 +1,47 @@
+{
+ "attempt": 1,
+ "attempts": [
+  {
+   "attempt": 1,
+   "created_at": 1797838742638,
+   "exit_code": 0,
+   "finished_at": 1797838773820,
+   "machine_id": "0000000000000001",
+   "message": null,
+   "pending_ms": 6110,
+   "pod_id": "_crons:usage-job.r-70b7ac3bd5130fae:1",
+   "started_at": 1797838748748,
+   "state": "succeeded"
+  }
+ ],
+ "created_at": 1797838742638,
+ "event_id": null,
+ "exit_code": 0,
+ "finished_at": 1797838773820,
+ "id": "r-70b7ac3bd5130fae",
+ "image": "docker.io/library/python@sha256:66efe2080936ef8bc36355278e0df15159d1287a020af34176d0079e9b8d4586",
+ "job_id": "usage-job",
+ "job_incarnation": 1,
+ "message": null,
+ "reason": null,
+ "revision": 1,
+ "scheduled_at": null,
+ "started_at": 1797838748748,
+ "state": "succeeded",
+ "trigger": "manual",
+ "usage": {
+  "complete": false,
+  "cpu_burst_core_ms": 0,
+  "cpu_reserved_core_ms": 27319,
+  "cpu_used_core_ms": 31,
+  "day": null,
+  "disk_mib_ms": 0,
+  "group": {
+   "job_id": "usage-job"
+  },
+  "memory_burst_mib_ms": 0,
+  "memory_reserved_mib_ms": 3496832,
+  "memory_used_mib_ms": 6203,
+  "pod_ms": 27319
+ }
+}
