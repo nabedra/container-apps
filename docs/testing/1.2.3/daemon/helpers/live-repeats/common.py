@@ -44,7 +44,9 @@ def say(text):
 
 
 def save(name, text):
-    with open(os.path.join(OUT, name), "w") as f:
+    path = os.path.join(OUT, name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
         f.write(text)
 
 

@@ -5,14 +5,15 @@
 # The machine image nca-rel-vnet-machine:1 (built by the VNET-001 run) is reused: nothing is built.
 #
 #   run.sh up       bring up the three machines and the client host, leave them
-#   run.sh vuse     the first scenario of VUSE-001 against machines that are up
+#   run.sh vuse     the first scenario of VUSE-001 (second live repeat) against machines that are up; assets go to
+#                   usage_webhook/assets/VUSE-001-live-2 (override with LIVE_ASSETS); the first repeat's are never touched
 #   run.sh vquo     the first two steps of VQUO-001 against machines that are up (after vuse)
 #   run.sh down     remove the containers, volumes and network of the prefix (images stay)
 #
 # The machines (Docker network nca-rel-live-net, 172.31.240.0/24):
 #   m1 .11  `nca init`, controller, ingress
 #   m2 .12  worker, machine label live=a
-#   m3 .13  worker, machine label live=b
+#   m3 .13  worker, machine label live=a  (the first repeat had live=b here, so its app made three series)
 #   client .30  python:3.11-slim-bookworm, NOT a cluster member: the usage receiver (https :8443, a test CA that the
 #               machines trust). It checks every body with the SDK's webhook.verify_usage as it arrives.
 # The admin key is written to $WORK/api_key (never committed; $WORK is under .run/, which git ignores).
@@ -106,7 +107,7 @@ up() {
 	key=$(printf '%s' "$out" | python3 "$HERE/lj.py" get api_key) || { echo "no api_key in the init output" >&2; return 1; }
 	(umask 077 && printf '%s\n' "$key" >"$WORK/api_key") || return 1
 	join_machine m2 live=a || return 1
-	join_machine m3 live=b || return 1
+	join_machine m3 live=a || return 1
 	wait_until 180 "3 machines active" machines_ready 3 || { echo "machines did not show 3 active in 180 s" >&2; return 1; }
 	start_client_host || { echo "the client host did not start" >&2; return 1; }
 	echo "up: machines m1 m2 m3 on $LIVE_NET ($LIVE_SUBNET_PREFIX.0/24), client host $CLIENT_IP, key in $WORK/api_key"
@@ -140,8 +141,12 @@ drive() { # SCRIPT ASSETS_DIR
 
 case $MODE in
 up) up; rc=$?; [ "$rc" = 0 ] || { [ "$rc" = 2 ] || down_all; }; exit "$rc" ;;
-vuse) drive vuse001.py "$EVID/usage_webhook/assets/VUSE-001-live" ;;
-vuse-recheck) drive vuse001_recheck.py "$EVID/usage_webhook/assets/VUSE-001-live" ;;
+vuse)
+	ASSETS=${LIVE_ASSETS:-$EVID/usage_webhook/assets/VUSE-001-live-2}
+	drive vuse001.py "$ASSETS"
+	rc=$?
+	cp "$LOG" "$ASSETS/up-log.txt" 2>/dev/null
+	exit "$rc" ;;
 vquo) drive vquo001.py "$EVID/quota/assets/VQUO-001-live" ;;
 down) down_all ;;
 *) echo "usage: run.sh up|vuse|vquo|down" >&2; exit 2 ;;
