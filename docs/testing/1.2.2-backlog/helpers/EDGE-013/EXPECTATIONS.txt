@@ -1,0 +1,123 @@
+EDGE-013 Conflicting declarations refused: expectations, fixed before the first run of the check.
+
+Binary: ~/nca123/rel/nca-2d68f36e (sha256 starts a7b7366b), by path. Product source quoted at 2d68f36e.
+Control: mut-EDGE-013 = 2d68f36e + helpers/EDGE-013/later-route-wins.patch (3 hunks: the duplicate inside one app, the
+duplicate inside one batch, the duplicate against a committed app are no longer refused; the later declaration is kept).
+
+Reading of the record (written before the run)
+- "Simulated cluster, 3 voters, fake ingress proxy" (INPROCESS rule): the live fixture with its 3 controllers m1 (the leader
+  at the start), m2 and m4, and worker m3. The ingress proxy is the real Caddy of the two ingress machines m1 and m2. Its
+  "loaded config" is the answer of GET http://127.0.0.1:2019/config/ (Caddy admin) read inside the machine's container,
+  compared by sha256 of the bytes, together with caddy_config_last_reload_success_timestamp_seconds from its /metrics.
+  An instrument that cannot see a change is useless, so the check also reads both after each accepted neighbour:
+  the hash must change after the neighbours that add a route.
+- Reading table (README of the backlog): `cpu` is `reserved_cpu`, `memory` is `reserved_memory`; `PodSpec` fields are flat in
+  `App`; `max_cpu`, `max_memory` unchanged; `cluster.deploy(a, b)` is one `POST /v3/deploy` with a `resources` array.
+  Not covered by any table: (1) how a record's `routes[i].domain` is spelled by the daemon for a resource in a batch: the daemon
+  puts the position of the resource in front (e.g. `resources[1]...`). The check judges the path by its END (`routes[0].domain`,
+  `max_cpu`, ...). (2) The record says the message names both conflicting entries; for each scope this is fixed below.
+  (3) "fake ingress proxy" and "simulated cluster" (INPROCESS rule, above).
+- The SDK refuses most of these declarations itself before sending (an upper case domain, max_cpu below reserved_cpu, a
+  duplicate route). The record is about the daemon's refusal, so every case is a raw `POST /v3/deploy` with the admin key to
+  `https://<controller>:7400`. Legal declarations are built with the SDK's `App.to_dict()` and then altered as a plain dict.
+- "Through each of the 3 controllers": every conflict case is sent three times, once through each of m1, m2 and m4 (the leader
+  and both followers), in an order that starts with a different controller for each case (case k starts with controller k mod 3).
+  The three answers must be the same (status, code, path, message without request id). The state is compared before and
+  after EVERY single call, so 3 x 8 = 24 refused calls are 24 comparisons.
+- No seed: the record names no random choice. The corpus is fixed.
+
+Baseline: one app `owner` (busybox, `httpd -f -p 8080`, scale 1, port 8080, route a.test/ https=false) committed through the
+leader, ready, and its route present in the config of the proxy on m1 and on m2.
+
+Corpus of conflicts (8 cases; the record asks for at least 6). Every app of the corpus uses scale 0 (no pod matters).
+ case  declares                                                                code      suffix of path        names both entries (message+path text must contain)
+ C1    one app c1: routes a1.test/ and a1.test/ (the same pair twice)           invalid   routes[1]             `routes[0]` and `routes[1]` (both positions)
+ C1b   one app c1b: routes "x1.test" (string form) and {x1.test, "/", https:false}   invalid   routes[1]       `routes[0]` and `routes[1]`
+ C2    one call, two apps c2a and c2b, both route c2.test/                      conflict  routes[0]             the owner `c2a` and `c2.test/` (the refused entry is the one of c2b: path holds the position of resource 1)
+ C3    app c3, route a.test/ (committed by `owner`)                             conflict  routes[0]             the owner `owner` and `a.test/`
+ C4    app c4, route `A.test` (a.test is owned by `owner`)                       invalid   routes[0].domain      `must be lowercase`; code is NOT conflict
+ C4b   app c4b, route `Zz.example` (no lowercase twin exists)                    invalid   routes[0].domain      `must be lowercase`; code is NOT conflict
+ C5    app c5, reserved_cpu 0.5, max_cpu 0.25                                     invalid   max_cpu               `max_cpu` and a reservation field name (`reserved_cpu`, or the 1.1 name `cpu`)
+ C6    app c6, reserved_memory 64Mi, max_memory 32Mi                              invalid   max_memory            `max_memory` and a reservation field name (`reserved_memory`, or the 1.1 name `memory`)
+HTTP status: 400 for invalid, 409 for conflict. The error body is {"error": {"code", "message", "request_id", "path"?}};
+"text" below is path + " " + message. Which spelling of the reservation field the message uses is recorded; the 1.1
+spelling counts as naming the field, and the note says which spelling was observed.
+
+Legal neighbours (the record asks for 3; a fourth covers "an app that redeploys its own route is not in conflict"). Each is
+accepted: HTTP 200, the revision of the cluster rises by exactly 1, the app appears in `GET /v3/apps` with the declared route
+or limits, on all three controllers.
+ N1  app n1 (scale 1, port 8080) route a.test/api   beside a.test/     (the proxy config of m1 and m2 changes)
+ N2  app n2 (scale 1, port 8080) route b.test/      beside a.test/     (the proxy config of m1 and m2 changes)
+ N3  app n3 (scale 1, no port) reserved_cpu 0.25 and max_cpu 0.25        (equal)
+ N4  app owner redeployed with the same route a.test/ and one env variable changed (its own route: no conflict)
+
+Checks for every refused call (a call that is not refused fails them; judged on the answer of the call itself)
+ R1 HTTP status 400 (invalid) or 409 (conflict) as the table says, and the error code equals the one in the table
+ R2 the path ends as the table says
+ R3 the text names both entries as the table says
+ R4 C4 and C4b: code is invalid and not conflict (also, the answer for C4 is the same whether `owner` holds a.test or not,
+    which the two cases show: C4 has a lowercase twin owned, C4b has none)
+ R5 the three controllers gave the same answer to the same case
+ R6 after the call, on EACH of the 3 controllers: cluster revision, app_count and pod_count of GET /v3/cluster/status are the same as
+    before; the lists GET /v3/apps, /v3/jobs, /v3/webhooks, /v3/volumes, /v3/secrets, /v3/certificates, /v3/apps/owner/pods,
+    /v3/events (all pages), /v3/prices and /v3/machine-scale are equal to those before (deep equality after dropping the fields that
+    differ between two idle reads taken before the first case: named in the note); GET /v3/apps/<id of each app of the case>
+    is 404 not_found; the stored state of the controller (state.db tables resource, app_decl, deployment, revision_v2, event,
+    read with sqlite3 -readonly, rows sorted) is equal by sha256 to the one before
+ R7 the proxy config of m1 and of m2 is equal by sha256 to the one before, and the reload timestamp is the same
+After the corpus: the three controllers hold the same stored tables (sorted rows) and the same lists (R8).
+
+Checks for every neighbour: N-a status 200; N-b revision +1 on each controller; N-c app present with the declared route or
+limits on all 3 controllers; N-d (N1, N2) the proxy config hash of m1 and m2 changed and contains the new domain/path.
+
+Control (mutant): the same script on a cluster of the mutant. It must fail R1 for the three route cases of the corpus that are
+route uniqueness cases (C1, C1b, C2, C3): they get accepted (HTTP 200) instead of refused. C4, C4b, C5, C6 are not about
+route uniqueness and are expected to stay refused. The control passes as a control only if the failing checks are those and the
+run exits 1.
+
+Timing: no latency is asserted. The load average of the host is stored beside every call and `uptime` at start and end.
+Not tested (release 1.2.3 replaces them): nothing in this record is about usage.query, usage.costs, prices or price sheets.
+
+Changes made after a shakedown on a throwaway cluster (before any counted run; no expectation about the product changed)
+- The shakedown (the same script against a cluster that was thrown away, results not kept as evidence) showed two harness
+  faults: (a) `cpu_usage` and `memory_usage` of a pod differ between any two reads, so they are live measurements and are
+  dropped from every comparison of lists; (b) the baseline was read while the owner's pod events were still arriving, so the
+  idle reads now begin only after the event list has had no new entry for 30 s. The stored-table hashes are now computed
+  inside the machine because the event table holds bytes that are not UTF-8. Nothing else moved.
+- The shakedown also showed what R3 will say for C1 and C1b: the product's message is `route a1.test/ is declared twice in this
+  app` at `routes[1]`, which holds no position 0. R3 stays as written above (both positions); the note reports the text.
+
+================================================================================================================
+SECOND ATTEMPT (written before the run; the first attempt's text above is kept as it was)
+================================================================================================================
+Binary: ~/nca123/rel/nca-dc345086 (sha256 starts 473f6b1c), by path. Product source quoted at dc345086.
+Control: mut-EDGE-013 = dc345086 + helpers/EDGE-013/later-route-wins.patch (same three places; the hunk in
+daemon/src/v2/validate/app.rs is rewritten because the product's duplicate-route code changed: the refusal is replaced by
+dropping the earlier declaration, so the later one wins). Cluster prefix nca-bl-edge013, subnet 172.31.237, clone t5.
+Same corpus, same 8 conflict cases, same 4 neighbours, same comparisons of state, same control. Raw data in
+evidence/assets/EDGE-013/rerun/{product,mutant}/.
+
+What the first attempt showed on nca-2d68f36e: 152 of 159 expectations held; the 7 that failed were (1) six, C1 and C1b: the
+text of a route declared twice named only the second position; (2) one, N3: max_cpu read back as null, not 0.25.
+What changed in the product (#445): the duplicate route message is now `route a1.test/ is declared twice: routes[0] and routes[1]`
+(status, code and path unchanged); the messages of max_cpu / max_memory below the reservation now name the other field as the
+API spells it (`must be at least reserved_cpu (0.5); omit it to make reserved_cpu the hard cap`, same with reserved_memory).
+
+The only changes of the check, each with its reason:
+ 1. N3 read-back. docs/api/v3.md: "Each missing or null maximum uses that resource's reservation", so a maximum equal to the
+    reservation reads back as null. The record's sentence is that max_cpu equal to cpu is ACCEPTED. Expectation now: the deploy
+    is accepted (200), the revision rises by 1 on every controller, the app is listed on all three controllers with
+    reserved_cpu 0.25 and max_cpu either null or 0.25 (the same value on all three); the value seen is reported in the note.
+    A max_cpu of any other value, or a different value on one controller, fails the check.
+ 2. C5 and C6, the other field's name. The check now requires `reserved_cpu` (C5) and `reserved_memory` (C6) in the text, together
+    with `max_cpu` / `max_memory`: these are the 1.2 names (reading table: cpu is reserved_cpu, memory is reserved_memory).
+    The first attempt's check accepted either the 1.2 name or the bare 1.1 name (`cpu`, `memory`) and the product said the 1.1
+    name there; this is now stricter, not looser.
+ 3. C1 and C1b, both entries. The expectation (the message names both entries) is kept and made exact: the MESSAGE must hold the
+    position of the first entry (`routes[0]`) and of the second (`routes[1]`); the first attempt's check looked for the two
+    strings in path + message, and the path already held `routes[1]`, so the new check reads the message alone. Expected message:
+    `route a1.test/ is declared twice: routes[0] and routes[1]` (C1) and `route x1.test/ is declared twice: routes[0] and routes[1]` (C1b).
+ 4. run.sh: the default binary and the build command name dc345086 instead of 2d68f36e; the output goes to a `rerun` folder
+    chosen by the caller. check.py also stores the max_cpu read-back of N3 in raw.json notes (item 1). Nothing else.
+Everything else (R1-R8, N-a to N-d, the idle reads, the 3-controller order, the unchanged-state comparisons, the control's
+expected failures: R1 and its dependants for C1, C1b, C2, C3; C4, C4b, C5, C6 stay refused) is as written above.
