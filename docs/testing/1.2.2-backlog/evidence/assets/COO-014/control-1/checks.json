@@ -1,0 +1,213 @@
+[
+ {
+  "check": "P1 3 voters, standbys, members as the seed says",
+  "host": "m1",
+  "leader": "1",
+  "leaver": "1",
+  "members": [
+   "6",
+   "7"
+  ],
+  "ok": true,
+  "seed": 1,
+  "standbys": [
+   "4",
+   "5"
+  ],
+  "voters": [
+   "1",
+   "2",
+   "3"
+  ]
+ },
+ {
+  "check": "P2 a quorum exists: quorum_available true, a voter is leader",
+  "host": "m1",
+  "leader": "1",
+  "leaver": "1",
+  "members": [
+   "6",
+   "7"
+  ],
+  "ok": true,
+  "seed": 1,
+  "standbys": [
+   "4",
+   "5"
+  ],
+  "voters": [
+   "1",
+   "2",
+   "3"
+  ]
+ },
+ {
+  "check": "P3 at least one standby is Active (a learner for 5 s or more)",
+  "host": "m1",
+  "leader": "1",
+  "leaver": "1",
+  "members": [
+   "6",
+   "7"
+  ],
+  "ok": true,
+  "seed": 1,
+  "standbys": [
+   "4",
+   "5"
+  ],
+  "voters": [
+   "1",
+   "2",
+   "3"
+  ]
+ },
+ {
+  "check": "P4 the leaver holds no allocation: no pod on it, no app in the cluster",
+  "host": "m1",
+  "leader": "1",
+  "leaver": "1",
+  "members": [
+   "6",
+   "7"
+  ],
+  "ok": true,
+  "seed": 1,
+  "standbys": [
+   "4",
+   "5"
+  ],
+  "voters": [
+   "1",
+   "2",
+   "3"
+  ]
+ },
+ {
+  "check": "P5 no fault active: none injected, every machine active and reachable",
+  "host": "m1",
+  "leader": "1",
+  "leaver": "1",
+  "members": [
+   "6",
+   "7"
+  ],
+  "ok": true,
+  "seed": 1,
+  "standbys": [
+   "4",
+   "5"
+  ],
+  "voters": [
+   "1",
+   "2",
+   "3"
+  ]
+ },
+ {
+  "check": "P6 the leaver is the leader (leader seeds) / a voter that is not the leader (follower seeds)",
+  "host": "m1",
+  "leader": "1",
+  "leaver": "1",
+  "members": [
+   "6",
+   "7"
+  ],
+  "ok": true,
+  "seed": 1,
+  "standbys": [
+   "4",
+   "5"
+  ],
+  "voters": [
+   "1",
+   "2",
+   "3"
+  ]
+ },
+ {
+  "check": "G1 `nca machine leave` exits 0",
+  "load": "0.26 1.56 4.03 1/886 2379919",
+  "ok": true,
+  "rc": 0,
+  "seconds": 34.31,
+  "seed": 1,
+  "stderr": "",
+  "stdout": "cd-85a6-ed0101652a3d: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join\n"
+ },
+ {
+  "check": "G2 within 30 s a standby has been promoted: the voter set is V0 - leaver + one standby of L0, on both remaining voters",
+  "first_true_s": null,
+  "load": "0.26 1.56 4.03 1/886 2379919",
+  "new_voter": null,
+  "ok": false,
+  "seed": 1
+ },
+ {
+  "check": "G3 within 30 s the leaving machine's status is `left` (machine record, read through a remaining voter)",
+  "cli_nca_machines": {
+   "state_in_nca_machines": "left",
+   "t": 0.32
+  },
+  "first_true_s": 0.28,
+  "load": "0.26 1.56 4.03 1/886 2379919",
+  "ok": true,
+  "seed": 1,
+  "states_first_seen_s": {
+   "absent": 3.29,
+   "active": 0.15,
+   "left": 0.28
+  }
+ },
+ {
+  "check": "G4 within 30 s `cluster status` lists 3 voters, none of them the leaver, with a quorum, on both remaining voters",
+  "first_true_s": null,
+  "load": "0.26 1.56 4.03 1/886 2379919",
+  "ok": false,
+  "seed": 1
+ },
+ {
+  "check": "G5 the whole goal within 30 s: G2, G3, G4 and `nca cluster status` (CLI) on both remaining voters lists the same 3 voters (time = the last of the four)",
+  "cli": [],
+  "cli_confirm_s": null,
+  "cycles": 467,
+  "load_at_command": "0.26 1.56 4.03 1/886 2379919",
+  "load_end": "1.51 1.71 3.94 2/1035 2397277",
+  "ok": false,
+  "seed": 1,
+  "t_goal_s": null
+ },
+ {
+  "check": "X2 (extra, reported) the leaver's own `nca status` shows the left record (`local.left`)",
+  "command_seconds": 34.31,
+  "first_true_s": 33.04,
+  "load_at_command": "0.26 1.56 4.03 1/886 2379919",
+  "ok": true,
+  "record_absent_s": 3.29,
+  "seed": 1,
+  "within_30s": false
+ },
+ {
+  "check": "G6 the state holds 3 s after the command ended: both remaining voters list the same 3 voters, none the leaver",
+  "final": [
+   [
+    "2",
+    "3"
+   ],
+   [
+    "2",
+    "3"
+   ]
+  ],
+  "ok": false,
+  "seed": 1
+ },
+ {
+  "check": "X1 (extra) exactly one machine.left event of the leaver and one Promote ok in the journals",
+  "machine_left_events": 1,
+  "machine_record_http": 404,
+  "ok": false,
+  "promote_ok_lines": 0,
+  "seed": 1
+ }
+]

@@ -1,0 +1,84 @@
+COO-014 A leaving voter is replaced by a standby. Expectations, fixed before the counted run (nothing below is changed after a result).
+
+Product: ~/nca123/rel/nca-acee3f27 (sha256 70f0b1ce...), commit acee3f27 of backlog/1.2.2; `daemon/src` of the branch is that tree's.
+Control binary: mut-COO-014 = acee3f27 + no-promotion-above-four-machines.patch (one line of daemon/src/cluster/mod.rs `decide_after`: the voter
+loop finds no promotable standby while the cluster has more than 4 machines). The record names no negative control; this one is added
+(see "Control").
+
+READING (written before the run)
+ 1. Record text (show.py COO-014): "within 30 s a standby has been promoted, the leaving machine's `status` is `left`, and `nca cluster status`
+    lists 3 voters, none of them the leaving machine; when the leaving voter is the leader and when it is a follower. Simulated cluster: 3 voters,
+    2 standbys, 2 members, 50 seeds, the leader leaving in 25 and a follower in 25. Live cluster: 5 machines, a voter leaves."
+ 2. "Simulated cluster ... 7 nodes": INPROCESS.md decides: run on the live fleet. 7 machine containers m1..m7, all controllers (up.sh):
+    m1 init, m2..m7 joined one at a time; the daemon makes m1..m3 the 3 voters, m4 and m5 the 2 standbys (learners; MAX_LEARNERS = 2),
+    m6 and m7 controllers outside the Raft group, whose `nca status` role is `member` (the same reading as SEC-009; the tables do not say what a
+    "member" is). Every seed, count and case of the record is kept.
+ 3. `nca machine leave` takes no ID and acts on the machine it runs on (README RES-004; EDGE-006: the command waits for the end). So it is run as
+    `docker exec <leaver's container> nca machine leave`.
+ 4. "the leaving machine's `status`": docs/api/v2.md `Machine.status` = `joining active suspect unreachable draining left` (`left`: leave or removal
+    in progress; a removed machine is 404). On v3 the field is `state` of `GET /v3/machines` (kept, with `status` as a fallback). JUDGED: the
+    leaver's machine record, read through a remaining voter every poll cycle, has state `left` at some sample within 30 s of the command.
+    REPORTED, NOT JUDGED (X2): the leaver's own `nca --json status` shows `local.left` (the daemon restarted into the left state), and the time
+    the record is first absent (404). A first rehearsal (seed 0, outside the 50, not counted) read "status" as that local `nca status`; it
+    showed the record `left` 0.1 s and gone 2.9 s after the command and the local left record 34 s after it. The reading was changed to the
+    documented one BEFORE any counted seed. Both times are in the data of every seed and in the note.
+ 5. "a standby has been promoted": the voter set read on the 2 remaining original voters (A, B, `GET /v3/cluster/status`, `voter_ids`) equals
+    (V0 minus the leaver) plus exactly one machine of the standbys L0 of the start, and A and B agree. Also: one `voter management action=Promote(S)
+    ok=true` line in the journals of the 7 machines (X1).
+ 6. "`nca cluster status` lists 3 voters, none of them the leaving machine": on A and B, `voter_ids` has 3 entries, none the leaver, and
+    `quorum_available` is true (API, every poll cycle); and the CLI `nca --json cluster status` run on A and on B (docker exec) lists the same 3
+    voters, equal to the promoted set (one confirmation, at the first cycle where the API conditions hold; repeated in later cycles if it
+    disagrees, up to 20 times).
+ 7. "caught up and Active" standby: no API field. Read as: the standby is `active` and has been a learner in every sample of the 5 s before the
+    command (steady hold 5 s), and the product's own promote refuses a standby that is not caught up (raft/mod.rs `promote`: `conflict`), so
+    one `Promote ok=true` line shows it was.
+ 8. "holds no allocation": no app exists in the cluster and `GET /v3/machines/{id}/pods` of the leaver is empty. "no fault is active": the harness
+    injects none, every machine is `active` and `reachable`.
+ 9. "within 30 s" is counted from the start of the `docker exec ... nca machine leave` process (taken just before it is spawned) to the poll cycle
+    (about every 0.1-0.4 s: 2 API calls on A, 1 on B, 1 `nca status` on the leaver and one machine list per cycle) in which the condition is first seen
+    true. G5's time is the last of G2, G3, G4 and the CLI confirmation. The load average is recorded at the command and at the end (QUIET.md).
+    Each first-true time is the time at which the read that showed the condition had finished (so it is later than the start of the cycle).
+10. 30 s is a bound in time: before each seed wait until the 1-minute load average is below 8 (check every 30 s, up to 30 minutes, then go on and
+    say so); no build runs during a counted part.
+11. Release 1.2.3 replaces usage rows, prices and costs: the record has no sentence about `usage.query`, `usage.costs`, prices or price sheets;
+    nothing is left out for that reason.
+12. Which seeds are leader seeds: sorted(random.Random(20261221).sample(range(1, 51), 25)) =
+    1 4 5 7 9 10 13 14 15 16 17 21 28 29 33 34 36 38 39 41 44 46 48 49 50; the other 25 are follower seeds. The leaver of a follower seed is
+    random.Random(f"COO-014/{seed}").choice(sorted followers at the start). The leader of a leader seed is read within 1 s before the command
+    (P6); no daemon is restarted to make a machine leader.
+13. Restore between seeds: the machine that left runs `nca uninstall --purge`, its CLI context is removed, `nca install`, `nca join` as a controller
+    through a remaining voter (a new machine ID). The next seed starts when 7 machines are `active` and reachable, 3 voters, 2 standbys, 2
+    members, a quorum and a voter as leader, for 5 s.
+
+LIVE PART (record: "Live cluster: 5 machines, a voter leaves"): a fresh fleet of 5 machines (m1..m5: 3 voters, 2 standbys, no member), one leave,
+ its kind chosen before the run by random.Random("COO-014/live").choice(["leader","follower"]); the same checks as a seed (P1..P6, G1..G6, X1, X2).
+
+PER SEED (judged; `check.py` names them)
+ P1..P6  preconditions as in readings 2, 7, 8 and 12, read just before the command. A seed whose preconditions fail is reported as such.
+ G1  `nca machine leave` exits 0.
+ G2  within 30 s the voter set is V0 - leaver + one standby (reading 5), on A and B.
+ G3  within 30 s the leaver's machine record state is `left` (reading 4).
+ G4  within 30 s A and B list 3 voters, none the leaver, quorum_available (reading 6).
+ G5  the four of G2, G3, G4 and the CLI confirmation within 30 s (the last of them).
+ G6  3 s after the command ended, A and B still list the same 3 voters without the leaver.
+ X1 (extra)  exactly one `machine.left` event of the leaver and one `Promote ... ok=true` journal line.
+ X2 (extra, reported)  the leaver's own `nca status` left record and the time the record is gone (reading 4).
+
+CONTROL (not named by the record; added so that the check is shown able to fail)
+ `mut-COO-014` on a fresh fleet of 7 (all daemons the control binary): a follower seed and a leader seed (the first follower seed, 2, and the
+ first leader seed, 1, each on its own fresh fleet), the unchanged check.py in mode `control` (no restore). Expected: P1..P6 hold; the leave is
+ accepted; G2 fails (no standby is promoted), G4 fails (2 voters), G5 fails; G6 fails (2 voters). G1 and G3 hold. X1 fails (0 Promote lines).
+ The cluster set-up itself needs the promotions of m2 and m3 (done while the fleet has at most 4 machines), so up.sh waits for 3 voters
+ before the fourth machine joins.
+
+NOT COVERED (decided before the run): a leave of a machine that holds an allocation (the record's condition excludes it); a lagging standby;
+ a leave with a fault active; a leave of a standby or a member; the in-process simulation itself (run on the live fleet).
+
+TIME: one seed takes about 2 to 3 minutes of cluster time (gate, steady 5 s, leave 6 to 45 s, restore), so 50 seeds are about 2 hours, more than
+ the 60 minutes of INPROCESS.md. Nothing is cut: a seed is not repeated, a count is not lowered; the only thing I would cut under pressure is the
+ control to one seed.
+
+REHEARSALS (seed 0, outside the 50, on the same fleet, not counted): three runs of the harness to find faults of the harness before the first counted
+ seed: (1) a follower leaves; the harness read the leaver's "status" as the local `nca status`; (2) a leader leaves; (3) a follower leaves with the
+ final reading (record state). Faults found and repaired: the reading of "status" (reading 4). The three data sets are kept in
+ evidence/assets/COO-014/rehearsal*/.
