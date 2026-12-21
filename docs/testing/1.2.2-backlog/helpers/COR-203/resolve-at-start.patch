@@ -1,0 +1,13 @@
+diff --git a/daemon/src/machine/reconciler.rs b/daemon/src/machine/reconciler.rs
+--- a/daemon/src/machine/reconciler.rs
++++ b/daemon/src/machine/reconciler.rs
+@@ -260,7 +260,8 @@ pub fn pinned_image(alloc: &ViewAllocation) -> ImageRef {
+             .image
+             .split_once('@')
+             .map_or(alloc.pod.image.as_str(), |(named, _)| named);
+-        ImageRef(format!("{named}@{digest}"))
++        let _ = digest;
++        ImageRef(format!("{named}:1"))
+     } else {
+         ImageRef(alloc.pod.image.clone())
+     }
