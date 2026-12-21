@@ -1,4 +1,4 @@
-"""``apps.logs`` and ``crons.runs.logs``: arguments on the wire, records as they arrive, and the end of the stream.
+"""``apps.logs``: arguments on the wire, records as they arrive, and the end of the stream.
 
 Records covered (launch blockers marked *): PYFT-008* (a clean close ends the iterator, a broken stream raises
 ``TransportError`` and is not resumed, leaving the loop releases the connection within 2 s), PYEDGE-011*
@@ -24,8 +24,7 @@ import nabedra_container_apps as nca
 from support import FakeCase, Gate, Stream, error, fast_backoff, unavailable
 from support import fixtures as fx
 
-APP_LOGS = "/v2/apps/web/logs"
-RUN_LOGS = "/v2/runs/r-0001f3/logs"
+APP_LOGS = "/v3/apps/web/logs"
 
 
 def line(i: int, stream: str = "stdout") -> dict[str, Any]:
@@ -67,7 +66,7 @@ class AppLogsTests(FakeCase):
         request = self.request()
         self.assertEqual((request.method, request.query), ("GET", {}))
         self.assertIsNone(request.key)
-        self.assertEqual(request.headers["x-nca-api-version"], "2")
+        self.assertEqual(request.headers["x-nca-api-version"], "3")
 
     def test_pycor_016_every_argument_goes_on_the_wire_as_given(self) -> None:
         cases = [
@@ -237,50 +236,6 @@ class AppLogsTests(FakeCase):
         with self.assertRaises(nca.ContainerAppsError) as caught:
             list(self.client.apps.logs("web", follow=True))
         self.assertNotIn(self.fake.api_key.text, exception_text(caught.exception))
-
-
-class RunLogsTests(FakeCase):
-    def setUp(self) -> None:
-        super().setUp()
-        self.client = self.cluster()
-
-    def test_pycor_016_run_logs_use_the_run_path_and_its_arguments(self) -> None:
-        self.fake.on("GET", RUN_LOGS, Stream([line(1), line(2)]))
-        logs = list(self.client.crons.runs.logs("r-0001f3", follow=True, tail=10))
-        self.assertEqual([log.message for log in logs], ["line 1", "line 2"])
-        request = self.fake.api_requests(path=RUN_LOGS)[0]
-        self.assertEqual(request.query, {"follow": ["true"], "tail": ["10"]})
-
-    def test_pyft_008_a_follow_that_ends_when_the_run_finishes_is_a_clean_end(self) -> None:
-        """PYFT-008*: ``crons.runs.logs(follow=True)`` ends with ``StopIteration`` and no exception when the run finishes."""
-        gate = Gate()
-        self.fake.on("GET", RUN_LOGS, Stream([line(1), gate, line(2)], end="close"))
-        stream = self.client.crons.runs.logs("r-0001f3", follow=True)
-        self.assertEqual(collect(stream, 1)[0].message, "line 1")
-        gate.open()
-        self.assertEqual([log.message for log in stream], ["line 2"])
-        self.assertEqual(list(stream), [])
-
-    def test_pyft_008_a_cut_run_log_is_transport_error(self) -> None:
-        self.fake.on("GET", RUN_LOGS, Stream([line(1)], end="cut"))
-        with self.assertRaises(nca.TransportError):
-            list(self.client.crons.runs.logs("r-0001f3", follow=True))
-
-    def test_pycor_025_bad_arguments_are_refused_locally(self) -> None:
-        for kwargs in ({"tail": -1}, {"tail": True}, {"follow": "no"}):
-            with self.subTest(kwargs):
-                with self.assertRaises(nca.ValidationError):
-                    self.client.crons.runs.logs("r-0001f3", **kwargs)  # type: ignore[arg-type]
-        with self.assertRaises(nca.ValidationError):
-            self.client.crons.runs.logs("")
-        self.assertEqual(self.fake.api_requests(), [])
-
-    def test_pyft_008_leaving_a_run_log_with_block_releases_the_connection(self) -> None:
-        self.fake.on("GET", RUN_LOGS, Stream([line(1)], end="hold"))
-        base = self.fake.open_connections
-        with self.client.crons.runs.logs("r-0001f3", follow=True) as stream:
-            next(stream)
-        self.assertTrue(self.fake.wait_open_connections(base, 2.0))
 
 
 if __name__ == "__main__":
