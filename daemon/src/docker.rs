@@ -1358,6 +1358,30 @@ impl ContainerRuntime for Docker {
             .map_err(|_| Error::unavailable(format!("pull {} timed out", image.0)))?
     }
 
+    /// `GET /images/{image}/json`: `Os` and `Architecture` of the image's config. An image
+    /// whose config names neither is `None`.
+    async fn image_platform(&self, image: &ImageRef) -> Result<Option<String>> {
+        if !valid_image(&image.0) {
+            return Err(Error::invalid(format!("invalid image {:?}", image.0)));
+        }
+        let v = self
+            .call_json("GET", &format!("/images/{}/json", encode(&image.0)), None)
+            .await?;
+        let field = |key: &str| {
+            v.get(key)
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                .map(str::to_ascii_lowercase)
+        };
+        Ok(match (field("Os"), field("Architecture")) {
+            (Some(os), Some(arch)) => Some(format!(
+                "{os}/{}",
+                crate::machine::facts::architecture(&arch)
+            )),
+            _ => None,
+        })
+    }
+
     async fn image_names(
         &self,
         reference: &str,
