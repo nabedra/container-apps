@@ -72,6 +72,13 @@ declaration equal history entry R exactly; every concurrent deploy succeeds; no 
 
 ## The control
 
+Added after the product run and the first control run, before the second control run started: the first control
+(`backup-not-one-index-v1-resource-table.patch`, written for the text below) copied the app rows of the `resource` table.
+`GET /v3/apps` does not read them: it reads `app_decl` (`daemon/src/state/deploy.rs`, `DECL_COLS`). That run changed no
+byte of what the check reads: 360 of 360 checks held. That is a fault of the control (the wrong table), not a result about the
+product. The second control, `backup-not-one-index.patch`, copies `app_decl` instead and is run once with the same script and
+seeds. Both runs are kept in the evidence.
+
 `backup-not-one-index.patch` (daemon, `cluster::backup`): after the `VACUUM INTO`, 400 ms later, the app rows of the `resource`
 table (the current declarations) are copied again from the live state into the copy; the history (`revision_v2`) stays at
 the first instant. This is the failure the record names: a copy that mixes two points of the log. The same script, the same

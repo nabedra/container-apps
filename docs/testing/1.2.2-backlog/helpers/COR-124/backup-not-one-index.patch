@@ -5,16 +5,16 @@
              c.execute("VACUUM INTO ?1", [stage.0.to_string_lossy().as_ref()])?;
          }
 +        // COR-124 control: the copy is not one state at one log index. The current declarations
-+        // of the apps are copied again from the live state after a pause, so they run ahead of
-+        // the revision history of the same copy.
++        // of the apps (`app_decl`, what `GET /v3/apps` reads) are copied again from the live state
++        // after a pause, so they run ahead of the revision history (`revision_v2`) of the same copy.
 +        std::thread::sleep(std::time::Duration::from_millis(400));
 +        {
 +            let c = conn
 +                .lock()
 +                .map_err(|_| Error::internal("state.db lock poisoned"))?;
 +            c.execute("ATTACH DATABASE ?1 AS bk", [stage.0.to_string_lossy().as_ref()])?;
-+            c.execute("DELETE FROM bk.resource WHERE kind = 'app'", [])?;
-+            c.execute("INSERT INTO bk.resource SELECT * FROM main.resource WHERE kind = 'app'", [])?;
++            c.execute("DELETE FROM bk.app_decl", [])?;
++            c.execute("INSERT INTO bk.app_decl SELECT * FROM main.app_decl", [])?;
 +            c.execute("DETACH DATABASE bk", [])?;
 +        }
          let b = rusqlite::Connection::open(&stage.0)?;
