@@ -1011,8 +1011,8 @@ fn attempt_status(
 ) {
     // PullingImage and Starting commit as Scheduled. Keep a failed allocation Failed while
     // retrying so a continued failure does not create another pod.failed event, and a pod
-    // waiting for a volume to mount pending with its reason. Health or the job runner reports
-    // a successful start independently.
+    // waiting for a volume to mount, or refused for its image's platform, pending with its
+    // reason. Health or the job runner reports a successful start independently.
     if alloc.record.status != CommittedStatus::Failed
         && ctx
             .status
@@ -1020,10 +1020,10 @@ fn attempt_status(
             .is_none_or(|last| {
                 last.status != InstanceStatus::Failed
                     && !(last.status == InstanceStatus::Scheduled
-                        && last
-                            .message
-                            .as_deref()
-                            .is_some_and(super::volumes::mount_failed))
+                        && last.message.as_deref().is_some_and(|m| {
+                            super::volumes::mount_failed(m)
+                                || super::facts::PlatformMismatch::parse(m).is_some()
+                        }))
             })
     {
         send(ctx, memory, report(key, status));
@@ -1082,6 +1082,21 @@ async fn create_and_start(
     let (id, adopting) = match existing {
         Some(id) => (id, true),
         None => {
+            // Never a container from an image of another platform than this machine's,
+            // whatever the cluster believes (its registry may not have named one).
+            if let Some(platform) = ctx.runtime.image_platform(image).await? {
+                let machine = format!(
+                    "linux/{}",
+                    crate::scheduler::model::machine_architecture(&view.record.info)
+                );
+                if platform != machine {
+                    let mismatch = super::facts::PlatformMismatch {
+                        image: platform,
+                        machine,
+                    };
+                    return Err(Error::conflict(mismatch.message()));
+                }
+            }
             // P8: a handler attempt always asks a voter, for its NCA_* variables; its secret
             // env is the handler's own, not the app's.
             let handler_run = alloc
@@ -1225,7 +1240,12 @@ fn record_start_error(
     // the reason, tried again under backoff, so it starts once the disk appears or mounts.
     // A rollout that never mounts still fails at its 10-minute deadline with this message
     // (`crate::reconciler::rollout::plan`). A run's attempt fails as before.
-    if super::volumes::mount_failed(&e.message) && !super::joblogs::is_job(&key.instance) {
+    // An image of another platform than this machine's waits the same way, with the platform
+    // in its reason: the voters record it, and the pod leaves this machine.
+    if (super::volumes::mount_failed(&e.message)
+        || super::facts::PlatformMismatch::parse(&e.message).is_some())
+        && !super::joblogs::is_job(&key.instance)
+    {
         set_backoff(ctx, memory, key);
         let said = memory.reported.get(key) == Some(&InstanceStatus::Scheduled)
             && memory
@@ -1280,7 +1300,6 @@ async fn start_cached_wave(
 /// the guard that keeps a restart from racing the removal.
 struct Stopping {
     task: Id,
-    key: Option<AllocKey>,
     listed_stopping: Option<AllocKey>,
     /// The pod address, for dropping its neighbour entry once the container is gone.
     ip: Option<std::net::Ipv4Addr>,
@@ -1495,7 +1514,7 @@ async fn begin_removals(
             .and_then(|c| c.ip)
             .or(alloc.as_ref().map(|a| a.record.ip));
         let task = {
-            let (ctx, id, key) = (ctx.clone(), id.clone(), key.clone());
+            let (ctx, id) = (ctx.clone(), id.clone());
             stops.tasks.spawn(async move {
                 let result =
                     stop_container(&ctx, &id, key.as_ref(), graceful, running, &lifecycle).await;
@@ -1507,7 +1526,6 @@ async fn begin_removals(
             id,
             Stopping {
                 task: task.id(),
-                key,
                 listed_stopping,
                 ip,
                 _guard: guard,
@@ -1552,10 +1570,6 @@ async fn finish_stop(
     match result {
         Ok(unreleased) => {
             volumes.removed(ctx, &id.0);
-            // (1.1.0, P10) The pod stopped: its usage meter ends now.
-            if let Some(k) = &stop.key {
-                super::usage::pod_removed(ctx, k);
-            }
             if let Some(k) = &stop.listed_stopping {
                 match unreleased {
                     // Not confirmed while its disk is mounted: the allocation stays

@@ -5,11 +5,13 @@
 //! peer and one routed prefix per peer in the view ([`overlay`]), and the
 //! nftables ruleset in the `inet` forward hook with `br_netfilter` ([`policy`]). [`dns`] is
 //! the pod resolver on the bridge gateway. Also the pure functions that turn a view into
-//! peers, policy and DNS records, so the machine side only feeds them.
+//! peers, policy and DNS records, so the machine side only feeds them. (1.2.3) [`meter`]:
+//! the per-pod network byte counters, in a table of their own beside the policy.
 //!
 //! Every name or address that reaches `ip` or `nft` is validated or typed first (R7).
 
 pub mod dns;
+pub mod meter;
 pub mod overlay;
 pub mod policy;
 mod ports;
@@ -53,6 +55,9 @@ pub struct LinuxNet {
     ports_supported: tokio::sync::OnceCell<bool>,
     /// The pod interfaces this run guarded ([`ports`]).
     port_memory: std::sync::Mutex<ports::Memory>,
+    /// (1.2.3) This machine's block and the pod CIDR of the last policy applied: what the
+    /// metering table is rendered from when a read finds it missing.
+    meter_inputs: std::sync::Mutex<Option<(Ipv4Net, Ipv4Net)>>,
 }
 
 impl LinuxNet {
@@ -63,7 +68,24 @@ impl LinuxNet {
             overlay_memory: std::sync::Mutex::new(overlay::Memory::default()),
             ports_supported: tokio::sync::OnceCell::new(),
             port_memory: std::sync::Mutex::new(ports::Memory::default()),
+            meter_inputs: std::sync::Mutex::new(None),
         }
+    }
+
+    /// (1.2.3) Installs the metering table for `block` in `pod_cidr` where it is missing or
+    /// was rendered from other inputs. Never removes a set element: counters survive.
+    async fn ensure_meter(&self, block: Ipv4Net, pod_cidr: Ipv4Net) -> Result<()> {
+        *self
+            .meter_inputs
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some((block, pod_cidr));
+        let _guard = METER_LOCK.lock().await;
+        let (text, fingerprint) = meter::render(block, pod_cidr);
+        if installed_as(meter::TABLE, &fingerprint, None).await {
+            return Ok(());
+        }
+        run("nft", &argv(&["-f", "-"]), Some(text.as_bytes())).await?;
+        Ok(())
     }
 
     /// This machine's UDP listeners that pods must not reach: gossip (SWIM, on the `listen`
@@ -131,6 +153,15 @@ async fn installed_as(table: &str, fingerprint: &str, absent: Option<&str>) -> b
 static HOST_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 /// Authorization changes must not wait for Docker, Caddy or the full route reconciliation.
 static OVERLAY_AUTH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+/// (1.2.3) Serialises writes to the metering table; reads take no lock.
+static METER_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// (1.2.3) Whether `nft` answers and lists no `inet nca_meter` table.
+async fn meter_missing() -> bool {
+    run("nft", &argv(&["list", "tables", "inet"]), None)
+        .await
+        .is_ok_and(|tables| !policy::lists_table(&tables, meter::TABLE))
+}
 
 #[async_trait]
 impl HostNet for LinuxNet {
@@ -292,6 +323,12 @@ impl HostNet for LinuxNet {
         ensure_br_netfilter().await?;
         valid_ifname(&self.cfg.bridge_device)?;
         valid_ifname(&self.cfg.wireguard_device)?;
+        // (1.2.3) The metering table sits beside the policy and is never replaced with it.
+        // The policy does not depend on it, so its failure is only logged (and retried by
+        // the next view and by the next read of the counters).
+        if let Err(e) = self.ensure_meter(rules.block, rules.pod_cidr).await {
+            tracing::warn!("network metering table not installed: {e}");
+        }
         let (text, fingerprint) =
             policy::render_linux(rules, &self.cfg.bridge_device, &self.cfg.wireguard_device);
         // DECISIONS 50: a ruleset the kernel already holds (after a restart, or a view that
@@ -339,6 +376,38 @@ impl HostNet for LinuxNet {
         }
         let result = ports::guard(&self.cfg, &self.port_memory, pods, started).await;
         ports::report(&self.port_memory, result);
+    }
+
+    /// One `nft -j list table`. A table found missing (deleted by hand) is put back from the
+    /// last policy's inputs and reads as no counters.
+    async fn read_meter(&self) -> Result<HashMap<Ipv4Addr, crate::machine::netmeter::NetCounters>> {
+        let listing = argv(&["-j", "list", "table", "inet", meter::TABLE]);
+        match run("nft", &listing, None).await {
+            Ok(text) => meter::parse(&text),
+            Err(e) if meter_missing().await => {
+                let inputs = *self
+                    .meter_inputs
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if let Some((block, pod_cidr)) = inputs {
+                    tracing::warn!("network metering table was missing ({e}); installed again");
+                    self.ensure_meter(block, pod_cidr).await?;
+                }
+                Ok(HashMap::new())
+            }
+            Err(e) => Err(e),
+        }
+    }
+
+    async fn forget_meter(&self, addr: Ipv4Addr) -> Result<()> {
+        let _guard = METER_LOCK.lock().await;
+        let text = meter::render_forget(addr);
+        match run("nft", &argv(&["-f", "-"]), Some(text.as_bytes())).await {
+            Ok(_) => Ok(()),
+            // No table, no counters to end.
+            Err(_) if meter_missing().await => Ok(()),
+            Err(e) => Err(e),
+        }
     }
 }
 

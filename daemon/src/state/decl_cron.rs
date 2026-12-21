@@ -222,6 +222,16 @@ pub(crate) fn deploy(
     }
 
     let revision = deploy::bump_cluster_revision(ctx)?;
+    // (1.2.3) A relabel cuts the cron's usage records here.
+    if let Some(s) = &stored {
+        super::usage::relabeled(
+            ctx,
+            "cron",
+            id,
+            &super::usage::declared_labels(&s.declared),
+            &super::usage::declared_labels(declared),
+        )?;
+    }
     ctx.c.execute(
         "INSERT INTO decl (kind, id, declared, normalized_hash, resolved_images, revision)
          VALUES ('cron', ?1, ?2, ?3, ?4, ?5)
@@ -524,7 +534,7 @@ pub(crate) fn run_created(ctx: &Ctx<'_>, run: &JobRunId, decl: &CronDecl) -> Res
         infrastructure: spec.infrastructure,
         family: None,
         job: job_of(&decl.id, &spec, &decl.pins),
-        architectures: image_architectures(decl),
+        architectures: image_architectures(ctx.c, decl)?,
         secrets: secret_env(&spec.pod_spec),
     };
     let written = ctx.c.execute(
@@ -589,26 +599,27 @@ pub(crate) fn secrets_app(scope: &str, run: &super::RunSpec) -> App {
     }
 }
 
-/// The architectures the cron's image supports, `[]` for any.
-pub(crate) fn image_architectures(decl: &CronDecl) -> Vec<String> {
+/// The architectures the cron's image supports, `[]` for any: as the registry named them,
+/// else as a machine read them from the image (`read::learned_architectures`).
+pub(crate) fn image_architectures(c: &Connection, decl: &CronDecl) -> Result<Vec<String>> {
     let image = decl
         .declared
         .pointer("/pod_spec/image")
         .and_then(Value::as_str)
         .unwrap_or_default();
-    let mut v: Vec<String> = decl
-        .pins
-        .get(image)
-        .map(|p| {
-            p.platforms
-                .iter()
-                .map(|x| crate::machine::facts::platform_architecture(x))
-                .collect()
-        })
-        .unwrap_or_default();
+    let Some(pin) = decl.pins.get(image) else {
+        return Ok(Vec::new());
+    };
+    let mut v: Vec<String> = match &pin.platforms {
+        Some(platforms) => platforms
+            .iter()
+            .map(|x| crate::machine::facts::platform_architecture(x))
+            .collect(),
+        None => super::read::learned_architectures(c, &pin.reference)?.unwrap_or_default(),
+    };
     v.sort();
     v.dedup();
-    v
+    Ok(v)
 }
 
 /// The scope -> image (as declared and pinned) -> architectures of every v2 cron, merged into
@@ -625,7 +636,7 @@ pub(crate) fn image_platforms(
         };
         after = last.id.clone();
         for d in &page {
-            let archs = image_architectures(d);
+            let archs = image_architectures(c, d)?;
             if archs.is_empty() {
                 continue;
             }

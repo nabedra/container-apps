@@ -5,8 +5,8 @@
 //!
 //! Most restore tests need the same rich source cluster: three small controllers, a worker with
 //! the room, a worker with no room at all (it idles), apps with several revisions, secrets, a
-//! registry login, a price sheet, crons (one run held in flight, one interval cron), handlers
-//! (one delivery held in flight), an externally provisioned volume, usage rows, tokens of
+//! registry login, crons (one run held in flight, one interval cron), handlers
+//! (one delivery held in flight), an externally provisioned volume, tokens of
 //! every scope, a running drain and a shortage. [`zoo`] builds it ONCE for the whole test
 //! binary (a `OnceCell`), takes a backup and a restore authority from it, writes down what the
 //! live cluster said just before ([`Expect`]) and what the backup file itself holds, then shuts
@@ -15,16 +15,14 @@
 //! episodes, the idempotency receipts, the in-flight runs) are read from the backup file, not
 //! from the live cluster, so nothing races the clock.
 //!
-//! Steps that depend on timing the product owns (a drain staying open, an idle episode, usage
-//! reaching the leader, a volume request) are best effort: the fixture records what it got and
+//! Steps that depend on timing the product owns (a drain staying open, an idle episode, a
+//! volume request) are best effort: the fixture records what it got and
 //! a test whose subject is missing fails with a message that says the fixture lacked it,
 //! never silently passes.
 //!
 //! # Limits
 //!
-//! At most four clusters of this file run at once (DECISIONS 23). The usage inbox of the daemon
-//! is process-wide and keyed by the leader's machine id; two restored clusters share machine
-//! ids, so the tests only ever compare usage rows as lower bounds.
+//! At most four clusters of this file run at once (DECISIONS 23).
 
 #![allow(dead_code)]
 
@@ -268,50 +266,6 @@ pub async fn wait_status(api: &V2, id: &str, status: &str, limit: Duration) {
     );
 }
 
-/// `YYYY-MM-DD` (UTC) of a wall-clock time.
-pub fn day_of(ms: i64) -> String {
-    chrono::DateTime::from_timestamp_millis(ms)
-        .expect("a representable time")
-        .format("%Y-%m-%d")
-        .to_string()
-}
-
-/// A usage query range that holds today whatever the clock does meanwhile.
-pub fn usage_range() -> (String, String) {
-    (day_of(now_ms() - 86_400_000), day_of(now_ms() + 86_400_000))
-}
-
-pub async fn usage_rows(api: &V2) -> Vec<Value> {
-    let (s, e) = usage_range();
-    let r = api
-        .call("GET", "/v2/usage")
-        .queries(&[
-            ("start", s.as_str()),
-            ("end", e.as_str()),
-            ("group_by", "app_id"),
-            ("limit", "1000"),
-        ])
-        .send()
-        .await;
-    if r.is_success() {
-        r.items()
-    } else {
-        Vec::new()
-    }
-}
-
-/// `pod_ms` of every usage row by app id.
-pub fn pod_ms_by_app(rows: &[Value]) -> BTreeMap<String, i64> {
-    rows.iter()
-        .filter_map(|r| {
-            Some((
-                r["group"]["app_id"].as_str()?.to_string(),
-                r["pod_ms"].as_i64()?,
-            ))
-        })
-        .collect()
-}
-
 /// The containers whose image contains `needle`, oldest first: id, running, environment.
 pub fn container_envs(
     w: &FakeWorld,
@@ -393,10 +347,8 @@ pub struct Expect {
     pub histories: BTreeMap<String, Vec<Value>>,
     pub crons: Vec<Value>,
     pub secrets: Vec<Value>,
-    pub prices: Value,
     /// Every deployment id the zoo was given and its revision.
     pub deployments: Vec<(String, u64)>,
-    pub usage: BTreeMap<String, i64>,
     pub admin_key: String,
     pub read_key: String,
     pub infra_key: String,
@@ -620,7 +572,7 @@ async fn build_zoo() -> Zoo {
         cj.id.clone(),
     ];
 
-    // ── secrets, a registry login and a price sheet ──
+    // ── secrets and a registry login ──
     api.put(
         &format!("/v2/secrets/{SECRET}"),
         json!({ "value": SECRET_V1 }),
@@ -630,14 +582,6 @@ async fn build_zoo() -> Zoo {
     api.put("/v2/secrets/api-token", json!({"value": SECRET_OTHER}))
         .await
         .ok();
-    api.put(
-        "/v2/prices",
-        json!({"currency": "USD", "basis": "reserved", "rules": [
-            {"match": {}, "cpu_core_hour": "0.04", "memory_gib_hour": "0.005",
-             "disk_gib_month": "0.10"}]}),
-    )
-    .await
-    .ok();
 
     // ── handlers first, so their deliveries have history ──
     let mut deploys: Vec<Value> = Vec::new();
@@ -807,13 +751,6 @@ async fn build_zoo() -> Zoo {
         }
     }
 
-    // ── usage: wait until the leader holds rows of `web` ──
-    try_until(secs(30), || async {
-        let rows = usage_rows(&api).await;
-        (pod_ms_by_app(&rows).get("web").copied().unwrap_or(0) > 0).then_some(())
-    })
-    .await;
-
     // ── a delivery held in flight ──
     api.deploy(handler_app("hh", "app.updated", "fixture/hnd-held:1"))
         .await
@@ -881,8 +818,6 @@ async fn build_zoo() -> Zoo {
     }
     e.crons = list_soft(&api, "/v2/crons").await;
     e.secrets = list_soft(&api, "/v2/secrets").await;
-    e.prices = api.get("/v2/prices").await.json;
-    e.usage = pod_ms_by_app(&usage_rows(&api).await);
 
     // ── the backup, through the local endpoint of the leader, and the restore authority ──
     let lead = leader(&c, &api).await;

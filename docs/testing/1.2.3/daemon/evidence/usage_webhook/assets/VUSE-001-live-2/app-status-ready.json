@@ -1,0 +1,16 @@
+{
+ "app_id": "usage-a",
+ "max_runtime": null,
+ "started_at": 1797838750016,
+ "expires_at": null,
+ "reason": null,
+ "revision": 1,
+ "generation": 1,
+ "desired_pods": 3,
+ "ready_pods": 3,
+ "running_pods": 3,
+ "pending_pods": 0,
+ "stopped": false,
+ "state": "ready",
+ "message": null
+}

@@ -1,0 +1,207 @@
+Diff in /home/dev/nca124/a4/daemon/tests/v3_usage_removed.rs:51:
+     api.call(method, path).version("3")
+ }
+ 
+[31m-async fn send(api: &V2, method: &str, path: &str, body: Option<Value>, query: &[(&str, &str)]) -> Resp {
+(B[m[32m+async fn send(
+(B[m[32m+    api: &V2,
+(B[m[32m+    method: &str,
+(B[m[32m+    path: &str,
+(B[m[32m+    body: Option<Value>,
+(B[m[32m+    query: &[(&str, &str)],
+(B[m[32m+) -> Resp {
+(B[m     let mut call = v3(api, method, path).queries(query);
+     if let Some(body) = body {
+         call = call.json(body);
+Diff in /home/dev/nca124/a4/daemon/tests/v3_usage_removed.rs:64:
+ fn expect_404(resp: &Resp) -> String {
+     assert_eq!(resp.status, 404, "[S3] {}", resp.summary());
+     assert_eq!(
+[31m-        resp.json["error"]["code"], "not_found",
+(B[m[32m+        resp.json["error"]["code"],
+(B[m[32m+        "not_found",
+(B[m         "[S3] the 404 has no `not_found` envelope: {}",
+         resp.summary()
+     );
+Diff in /home/dev/nca124/a4/daemon/tests/v3_usage_removed.rs:219:
+     // The search itself is shown to find what it looks for: a directory seeded with every name
+     // yields one hit per name, and the real tree yields hits for names that are there.
+     let seeded = tempfile::tempdir().expect("tempdir");
+[31m-    let seed: String = REMOVED_NAMES
+(B[m[31m-        .iter()
+(B[m[31m-        .map(|n| format!("// {n}\n"))
+(B[m[31m-        .collect();
+(B[m[32m+    let seed: String = REMOVED_NAMES.iter().map(|n| format!("// {n}\n")).collect();
+(B[m     std::fs::write(seeded.path().join("seed.rs"), seed).unwrap();
+     for name in REMOVED_NAMES {
+         let (_, hits) = search(&[seeded.path().to_path_buf()], name, false);
+Diff in /home/dev/nca124/a4/daemon/tests/v3_usage_removed.rs:288:
+     // Not asserted: every other mention of a price, printed so the evidence note can list them.
+     for needle in ["price", "usage_retention", "usage.query", "usage.costs"] {
+         let (_, hits) = search(&roots, needle, true);
+[31m-        println!("[S2] (printed, not asserted) {needle}: {} hit(s)", hits.len());
+(B[m[32m+        println!(
+(B[m[32m+            "[S2] (printed, not asserted) {needle}: {} hit(s)",
+(B[m[32m+            hits.len()
+(B[m[32m+        );
+(B[m         for h in hits {
+             println!("[S2]   {h}");
+         }
+Diff in /home/dev/nca124/a4/daemon/tests/v3_usage_removed.rs:384:
+     let revision = |api: V2| async move {
+         v3(&api, "GET", "/v3/cluster/status").send().await.ok()["revision"].clone()
+     };
+[31m-    let apps = |api: V2| async move {
+(B[m[31m-        v3(&api, "GET", "/v3/apps").send().await.items()
+(B[m[31m-    };
+(B[m[32m+    let apps = |api: V2| async move { v3(&api, "GET", "/v3/apps").send().await.items() };
+(B[m 
+     let before_rows = content(&leader_db);
+     let before_revision = revision(api.clone()).await;
+Diff in /home/dev/nca124/a4/daemon/tests/v3_usage_removed.rs:711:
+     let baseline = nca(&["no-such-command"], &nowhere, home.path()).await;
+     assert_eq!(baseline.code, 2, "[S5] baseline: {}", baseline.err);
+     assert!(
+[31m-        baseline.err.contains("unrecognized subcommand 'no-such-command'"),
+(B[m[32m+        baseline
+(B[m[32m+            .err
+(B[m[32m+            .contains("unrecognized subcommand 'no-such-command'"),
+(B[m         "[S5] baseline: {}",
+         baseline.err
+     );
+Diff in /home/dev/nca124/a4/daemon/tests/v3_usage_removed.rs:725:
+         let run = nca(&args, &nowhere, home.path()).await;
+         assert_ne!(run.code, 0, "[S5] nca {} exited 0", args.join(" "));
+         assert_eq!(
+[31m-            run.code, baseline.code,
+(B[m[32m+            run.code,
+(B[m[32m+            baseline.code,
+(B[m             "[S5] nca {} exits like an unknown command only when it is one: {}",
+             args.join(" "),
+             run.err
+Diff in /home/dev/nca124/a4/daemon/tests/v3_usage_removed.rs:918:
+     let seen: Value = serde_json::from_slice(&out.stdout).expect("the probe prints JSON");
+     println!("[S6] {}", serde_json::to_string_pretty(&seen).unwrap());
+ 
+[31m-    for name in ["UsageWebhook", "UsageBatch", "UsageRecord", "UsageStatus", "Quota", "Held"] {
+(B[m[31m-        assert_eq!(seen["new_present"][name], true, "[S6] {name} is not exported");
+(B[m[31m-        assert_eq!(seen["new_in_all"][name], true, "[S6] {name} is not in __all__");
+(B[m[32m+    for name in [
+(B[m[32m+        "UsageWebhook",
+(B[m[32m+        "UsageBatch",
+(B[m[32m+        "UsageRecord",
+(B[m[32m+        "UsageStatus",
+(B[m[32m+        "Quota",
+(B[m[32m+        "Held",
+(B[m[32m+    ] {
+(B[m[32m+        assert_eq!(
+(B[m[32m+            seen["new_present"][name], true,
+(B[m[32m+            "[S6] {name} is not exported"
+(B[m[32m+        );
+(B[m[32m+        assert_eq!(
+(B[m[32m+            seen["new_in_all"][name], true,
+(B[m[32m+            "[S6] {name} is not in __all__"
+(B[m[32m+        );
+(B[m     }
+[31m-    for name in ["PriceSheet", "Price", "CostRow", "PriceRule", "PriceBasis", "Prices"] {
+(B[m[32m+    for name in [
+(B[m[32m+        "PriceSheet",
+(B[m[32m+        "Price",
+(B[m[32m+        "CostRow",
+(B[m[32m+        "PriceRule",
+(B[m[32m+        "PriceBasis",
+(B[m[32m+        "Prices",
+(B[m[32m+    ] {
+(B[m         assert_eq!(seen["old_present"][name], false, "[S6] {name} is exported");
+         assert_eq!(seen["old_in_all"][name], false, "[S6] {name} is in __all__");
+     }
+Diff in /home/dev/nca124/a4/daemon/tests/v3_usage_removed.rs:929:
+     for name in ["PriceSheet", "Price", "CostRow"] {
+         assert_eq!(
+[31m-            seen["import_from"][name],
+(B[m[31m-            "ImportError",
+(B[m[32m+            seen["import_from"][name], "ImportError",
+(B[m             "[S6] `from nabedra_container_apps import {name}` did not fail with ImportError"
+         );
+     }
+Diff in /home/dev/nca124/a4/daemon/tests/v3_usage_removed.rs:936:
+[31m-    assert_eq!(seen["prices_module"], "ModuleNotFoundError", "[S6] the _prices module");
+(B[m     assert_eq!(
+[32m+        seen["prices_module"], "ModuleNotFoundError",
+(B[m[32m+        "[S6] the _prices module"
+(B[m[32m+    );
+(B[m[32m+    assert_eq!(
+(B[m         seen["leaks"],
+         json!([]),
+         "[S6] a module of the package has a name for prices or cost rows"
+Diff in /home/dev/nca124/a4/daemon/tests/v3_usage_removed.rs:949:
+         json!(["get", "remove", "test"]),
+         "[S6] the public attributes of cluster.usage"
+     );
+[31m-    assert_eq!(seen["verify_usage"], true, "[S6] webhook.verify_usage is missing");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        seen["verify_usage"], true,
+(B[m[32m+        "[S6] webhook.verify_usage is missing"
+(B[m[32m+    );
+(B[m     // The two collections work against a running daemon.
+[31m-    assert_eq!(seen["usage_get"], "NotFoundError", "[S6] cluster.usage.get()");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        seen["usage_get"], "NotFoundError",
+(B[m[32m+        "[S6] cluster.usage.get()"
+(B[m[32m+    );
+(B[m     assert_eq!(seen["quotas_list"], json!([]), "[S6] cluster.quotas.list()");
+ 
+     cluster.shutdown_all().await;
+Diff in /home/dev/nca124/a4/daemon/tests/v3_usage_removed.rs:988:
+     assert!(deployed.is_success(), "[S8] {}", deployed.summary());
+ 
+     // apps.metrics answers, with the usage the pod reports.
+[31m-    let metrics = wait_until(LONG, "[S8] apps.metrics reports the pod's usage", || async {
+(B[m[31m-        let resp = v3(&api, "GET", "/v3/apps/usage-app/metrics").send().await;
+(B[m[31m-        if !resp.is_success() {
+(B[m[31m-            return None;
+(B[m[31m-        }
+(B[m[31m-        let m = resp.json;
+(B[m[31m-        (m["cpu_usage"].as_f64()? > 0.2 && m["memory_usage"].as_u64()? >= 32 * MIB).then_some(m)
+(B[m[31m-    })
+(B[m[32m+    let metrics = wait_until(
+(B[m[32m+        LONG,
+(B[m[32m+        "[S8] apps.metrics reports the pod's usage",
+(B[m[32m+        || async {
+(B[m[32m+            let resp = v3(&api, "GET", "/v3/apps/usage-app/metrics").send().await;
+(B[m[32m+            if !resp.is_success() {
+(B[m[32m+                return None;
+(B[m[32m+            }
+(B[m[32m+            let m = resp.json;
+(B[m[32m+            (m["cpu_usage"].as_f64()? > 0.2 && m["memory_usage"].as_u64()? >= 32 * MIB).then_some(m)
+(B[m[32m+        },
+(B[m[32m+    )
+(B[m     .await;
+     println!("[S8] apps.metrics: {metrics}");
+     assert!(
+Diff in /home/dev/nca124/a4/daemon/tests/v3_usage_removed.rs:1029:
+     println!("[S8] the finished run: {run}");
+     assert_eq!(run["state"], "succeeded", "[S8] the run: {run}");
+     let usage = &run["usage"];
+[31m-    let amount = |k: &str| usage[k].as_u64().unwrap_or_else(|| panic!("[S8] usage.{k}: {usage}"));
+(B[m[32m+    let amount = |k: &str| {
+(B[m[32m+        usage[k]
+(B[m[32m+            .as_u64()
+(B[m[32m+            .unwrap_or_else(|| panic!("[S8] usage.{k}: {usage}"))
+(B[m[32m+    };
+(B[m     assert!(
+         amount("pod_ms") >= 2_000,
+         "[S8] usage.pod_ms is {}: the pod ran for 3 s",
+Diff in /home/dev/nca124/a4/daemon/tests/v3_usage_removed.rs:1054:
+     // The usage is a ledger of the run, not a history query: the app has none of its own on
+     // the wire.
+     let again = v3(&api, "GET", &path).send().await.ok();
+[31m-    assert_eq!(again["usage"], run["usage"], "[S8] the totals changed on a second read");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        again["usage"], run["usage"],
+(B[m[32m+        "[S8] the totals changed on a second read"
+(B[m[32m+    );
+(B[m 
+     cluster.shutdown_all().await;
+ }
+fmt exit 1

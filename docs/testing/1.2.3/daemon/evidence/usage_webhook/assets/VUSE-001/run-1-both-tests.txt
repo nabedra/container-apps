@@ -1,0 +1,38 @@
+start 17:45:11 UTC
+warning: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/v3_usage_records.rs (target/debug/deps/v3_usage_records-15f7ba779db3f05c)
+
+running 2 tests
+2026-12-20T17:45:13.081771Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+OBS  workers [(3, "0000000000000004"), (4, "0000000000000005"), (5, "0000000000000006")]: machine labels {{"capacity_type": "spot"}}, allocatable (cpu milli, memory bytes) {"0000000000000004": (16000, 34359738368), "0000000000000005": (16000, 25769803776), "0000000000000006": (8000, 17179869184)}
+2026-12-20T17:45:18.083053Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+
+thread 'records_carry_exact_usage_and_every_label' (3169935) panicked at tests/v3_usage_records.rs:211:33:
+deploy [Object {"kind": String("usage_webhook"), "spec": Object {"every": Number(10000), "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "url": String("https://127.0.0.1:33341/nca/usage")}}, Object {"kind": String("app"), "spec": Object {"health": String("/ready"), "id": String("usage-a"), "image": Object {"ref": String("fixtures/usage-a:1")}, "labels": Object {"account": String("a"), "env": String("prod")}, "max_cpu": Number(1.0), "max_memory": Number(536870912), "port": Number(8080), "reserved_cpu": Number(0.5), "reserved_memory": Number(268435456), "scale": Number(3), "stop_timeout": Number(1000)}}, Object {"kind": String("app"), "spec": Object {"id": String("usage-pend"), "image": Object {"ref": String("fixtures/usage-pend:1")}, "labels": Object {"account": String("p")}, "max_cpu": Number(128.0), "max_memory": Number(2147483648), "port": Null, "reserved_cpu": Number(64.0), "reserved_memory": Number(1073741824), "scale": Number(1), "stop_timeout": Number(1000)}}, Object {"kind": String("app"), "spec": Object {"id": String("usage-vol"), "image": Object {"ref": String("fixtures/usage-vol:1")}, "labels": Object {"account": String("v")}, "max_cpu": Number(0.2), "max_memory": Number(134217728), "port": Null, "reserved_cpu": Number(0.1), "reserved_memory": Number(67108864), "scale": Number(1), "stop_timeout": Number(1000), "volumes": Object {"/data": Object {"name": String("disk"), "retain": Bool(true), "size": String("10Gi"), "type": String("persistent")}}}}, Object {"kind": String("job"), "spec": Object {"id": String("usage-job"), "image": Object {"ref": String("fixtures/usage-job:1")}, "labels": Object {"account": String("j"), "team": String("batch")}, "max_cpu": Number(1.0), "max_memory": Number(1073741824), "reserved_cpu": Number(1.0), "reserved_memory": Number(134217728)}}] refused: conflict: external storage requires an active responder for volume.create (request req_d426b55ecae74c6685fbb5efe369546e)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test records_carry_exact_usage_and_every_label ... FAILED
+OBS  job run finished after 5.175691596s: {"attempt":1,"attempts":[{"attempt":1,"created_at":1797788717748,"exit_code":0,"finished_at":1797788722892,"machine_id":"0000000000000004","message":null,"pending_ms":55,"pod_id":"_crons:usage-job.r-241383cfa8242eea:1","started_at":1797788717803,"state":"succeeded"}],"created_at":1797788717748,"event_id":null,"exit_code":0,"finished_at":1797788722892,"id":"r-241383cfa8242eea","image":"docker.io/fixtures/usage-job@sha256:0912e472b5d4aa544e6203534e63ed01a33ff8c072015879867d30a534720364","job_id":"usage-job","job_incarnation":1,"message":null,"reason":null,"revision":1,"scheduled_at":null,"started_at":1797788717803,"state":"succeeded","trigger":"manual","usage":{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":2362,"cpu_used_core_ms":0,"day":null,"disk_mib_ms":0,"group":{"job_id":"usage-job"},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":302336,"memory_used_mib_ms":37664,"pod_ms":2362}}
+OK   JobRun.usage reports the run's totals without a UsageWebhook
+OBS  GET /v3/usage-webhook with none deployed: Err(Error { code: NotFound, message: "no usage webhook is deployed (request req_dbe55131d2c340e8a88e338a1c157d46)", path: None, details: None })
+OK   no UsageWebhook is deployed in this cluster (GET /v3/usage-webhook is refused)
+test no_usage_rows_without_a_webhook has been running for over 60 seconds
+OBS  after 62 s of 3 running pods (workers settle every 2 s): usage_days rows on controllers 0, 1, 2 = [0, 0, 0]; pods running 3
+OK   after 60 s of running pods usage_days is empty on every controller [0, 0, 0]
+OBS  control: with a UsageWebhook deployed the leader's usage_days has 8 rows
+OK   control: deploying a UsageWebhook makes usage_days fill
+test no_usage_rows_without_a_webhook ... ok
+
+failures:
+
+failures:
+    records_carry_exact_usage_and_every_label
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 74.63s
+
+error: test failed, to rerun pass `--test v3_usage_records`
+exit 101
+end 17:46:26 UTC

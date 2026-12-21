@@ -30,14 +30,15 @@ pub mod info; // P1
 pub mod local; // P0 (unowned routes, see the file)
 pub mod machine_scale; // 1.2.2
 pub mod machines; // P6 (P9: cluster_metrics, metrics)
-pub mod prices; // P10
 pub mod runs; // P4 (P10: run usage)
 pub mod scope; // P1
 pub mod secrets; // P5
 pub mod tokens; // P1
-pub mod usage; // P10
+pub mod usage_webhook; // 1.2.3
 pub mod volumes; // P7
 pub mod webhooks; // P5
+
+pub mod quotas; // 1.2.3 label quotas and the billing scope
 
 use super::ApiContext;
 use super::http::{self, ApiError, ApiResult, Caller, ConnInfo};
@@ -144,6 +145,12 @@ pub fn router(ctx: ApiContext) -> Router {
             "/v3/certificates/{id}",
             get(certificates::get).delete(certificates::remove),
         )
+        // 1.2.3 label quotas
+        .route("/v3/quotas", get(quotas::list))
+        .route(
+            "/v3/quotas/{key}/{value}",
+            get(quotas::get).put(quotas::put).delete(quotas::remove),
+        )
         // §11.10 crons and runs
         .route("/v3/jobs", get(crons::list))
         .route(
@@ -163,14 +170,15 @@ pub fn router(ctx: ApiContext) -> Router {
                 .post(webhooks::action),
         )
         .route("/v3/webhooks/{name}/deliveries", get(webhooks::deliveries))
-        // §11.12 usage, costs and prices
-        .route("/v3/usage", get(usage::usage))
-        .route("/v3/usage:costs", post(usage::costs))
-        .route("/v3/prices", get(prices::get).delete(prices::remove))
         .route(
             "/v3/machine-scale",
             get(machine_scale::get).delete(machine_scale::remove),
         )
+        .route(
+            "/v3/usage-webhook",
+            get(usage_webhook::get).delete(usage_webhook::remove),
+        )
+        .route("/v3/usage-webhook:test", post(usage_webhook::test))
         // §11.13 local socket only
         .route("/v3/local/status", get(local::status))
         .route("/v3/local/init", post(local::init))
@@ -296,8 +304,6 @@ pub fn gate(
         };
     }
     match (t, verb) {
-        // A read sent as POST.
-        ("/v3/usage:costs", _) => Read,
         ("/v3/machines:invite", _) => InfraOrAdmin,
         ("/v3/machines/{id}", Some("drain")) => InfraOrAdmin,
         ("/v3/machines/{id}", None) if *method == Method::DELETE => InfraOrAdmin,
@@ -474,6 +480,7 @@ async fn authenticate(
         None => format!("{method} {template}"),
     });
     let bearer = http::bearer(req.headers())?;
+    let target_verb = target.verb.clone();
     req.extensions_mut().insert(target);
 
     if gate == Gate::Local {
@@ -562,6 +569,14 @@ async fn authenticate(
         state.read(|c| {
             crate::v3::authorize_route(c, &caller.token_id(), req.method().as_str(), &path)
         })?;
+    } else if caller_scope == Scope::Billing {
+        // 1.2.3: a billing key calls the routes of its own list only, whatever their gate.
+        if !quotas::billing_allows(req.method(), &template, target_verb.as_deref()) {
+            return Err(Error::forbidden(format!(
+                "scope billing cannot call {} {template}",
+                req.method()
+            )));
+        }
     } else if !gate.allows(caller_scope) {
         return Err(Error::forbidden(format!(
             "scope {} cannot call {} {template}",

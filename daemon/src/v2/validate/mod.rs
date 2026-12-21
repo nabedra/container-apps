@@ -28,7 +28,6 @@
 pub mod app;
 pub mod connection;
 pub mod cron;
-pub mod prices;
 pub mod webhook;
 
 use crate::error::{Error, Result};
@@ -98,7 +97,7 @@ pub(crate) fn dns_label(path: &str, s: &str, what: &str) -> Result<()> {
     ))
 }
 
-fn is_label_key(s: &str) -> bool {
+pub(crate) fn is_label_key(s: &str) -> bool {
     let b = s.as_bytes();
     let alnum = |c: &u8| c.is_ascii_lowercase() || c.is_ascii_digit();
     !b.is_empty()
@@ -635,6 +634,7 @@ pub const EVENT_PREFIXES: &[&str] = &[
     "route",
     "run",
     "certificate",
+    "usage",
 ];
 
 /// A committed §12 event type (not `daemon.*`, which are daemon-local, nor `webhook.test`,
@@ -869,8 +869,8 @@ fn action_of(before: bool, after: bool) -> Option<ChangeAction> {
     }
 }
 
-/// The `Change` of a connection, cron, webhook or price sheet deploy or remove (v2.md §10):
-/// `None` when nothing changed. `kind` is `connection`, `cron`, `webhook` or `prices`.
+/// The `Change` of a connection, cron, webhook or machine scale deploy or remove (v2.md §10):
+/// `None` when nothing changed. `kind` is `connection`, `cron`, `webhook` or `machine_scale`.
 /// These never roll out an app's pods (`requires_rollout: false`).
 pub fn decl_change(
     kind: &str,

@@ -172,7 +172,7 @@ pub fn internal(kind: &str, spec: Value) -> Result<Value> {
     let Value::Object(mut m) = spec else {
         return Err(Error::invalid_at("spec", "expected an object"));
     };
-    if kind == "prices" || kind == "machine_scale" {
+    if kind == "machine_scale" || kind == "usage_webhook" {
         return Ok(Value::Object(m));
     }
     let id = m

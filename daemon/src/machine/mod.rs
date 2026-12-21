@@ -14,6 +14,7 @@ pub mod health;
 pub mod images; // 1.2.2 image collection
 pub mod joblogs;
 pub mod leave; // 1.1.0: DECISIONS 36
+pub mod netmeter; // 1.2.3 network bytes per pod
 mod reach; // 1.2.2 unreachable upstreams
 pub mod reconciler;
 mod route_activity; // 1.2.2 sleep and wake

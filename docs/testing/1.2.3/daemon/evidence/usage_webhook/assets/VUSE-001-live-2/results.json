@@ -1,0 +1,107 @@
+[
+ {
+  "name": "an unschedulable pod is pending and runs nowhere at the look 't30' (t0+30004 ms)",
+  "in_bounds": true,
+  "detail": "pending_pods 1, running_pods 0, message 'pod usage-pend:0:pending: no machine has room: needs 64 CPU, 1Gi memory, 0 disk on 386 or amd64 or arm or arm64 or ppc64le or riscv64 or s390x'"
+ },
+ {
+  "name": "an unschedulable pod is pending and runs nowhere at the look 'end' (t0+93225 ms)",
+  "in_bounds": true,
+  "detail": "pending_pods 1, running_pods 0, message 'pod usage-pend:0:pending: no machine has room: needs 64 CPU, 1Gi memory, 0 disk on 386 or amd64 or arm or arm64 or ppc64le or riscv64 or s390x'"
+ },
+ {
+  "name": "the pending pod adds nothing",
+  "in_bounds": true,
+  "detail": "0 records of usage-pend, 0 pod.scheduled events of it"
+ },
+ {
+  "name": "usage-a has 3 pod intervals in the event log",
+  "in_bounds": true,
+  "detail": "3 intervals on machines ['m2', 'm2', 'm3']"
+ },
+ {
+  "name": "the 3 pods of usage-a ran only on machines labelled live=a (m2, m3)",
+  "in_bounds": true,
+  "detail": "pods per machine {'m2': 2, 'm3': 1}"
+ },
+ {
+  "name": "usage-a is one record series (one set of machine labels, {live: a})",
+  "in_bounds": true,
+  "detail": "7 records of usage-a in 1 series: ['{\"live\": \"a\"}']"
+ },
+ {
+  "name": "sum of pod_ms over usage-a's records equals the sum of the pod intervals of the event log within 25 ms per pod interval",
+  "in_bounds": true,
+  "detail": "got 193789, event log 193789.0, diff +0.0, allowed +-75.0 (3 intervals: [64655, 64606, 64528])"
+ },
+ {
+  "name": "sum of cpu_reserved_core_ms over usage-a's records equals the sum of the pod intervals of the event log within 25 ms per pod interval",
+  "in_bounds": true,
+  "detail": "got 96894, event log 96894.5, diff -0.5, allowed +-37.5 (3 intervals: [64655, 64606, 64528])"
+ },
+ {
+  "name": "sum of memory_reserved_mib_ms over usage-a's records equals the sum of the pod intervals of the event log within 25 ms per pod interval",
+  "in_bounds": true,
+  "detail": "got 49609984, event log 49609984.0, diff +0.0, allowed +-19200.0 (3 intervals: [64655, 64606, 64528])"
+ },
+ {
+  "name": "the job run is in records of kind job",
+  "in_bounds": true,
+  "detail": "5 records, kinds ['job'], labels ['{\"account\": \"j\", \"team\": \"batch\"}'], machine labels ['{\"ingress\": \"true\"}']"
+ },
+ {
+  "name": "the job run's records equal JobRun.usage (read after complete: true)",
+  "in_bounds": true,
+  "detail": "records sum {'pod_ms': 31131, 'cpu_reserved_core_ms': 31131, 'cpu_used_core_ms': 31, 'cpu_burst_core_ms': 0, 'memory_reserved_mib_ms': 3984768, 'memory_used_mib_ms': 6203, 'memory_burst_mib_ms': 0, 'disk_mib_ms': 0}; JobRun.usage {'pod_ms': 31131, 'cpu_reserved_core_ms': 31131, 'cpu_used_core_ms': 31, 'cpu_burst_core_ms': 0, 'memory_reserved_mib_ms': 3984768, 'memory_used_mib_ms': 6203, 'memory_burst_mib_ms': 0, 'disk_mib_ms': 0} complete=True; differing (records, JobRun) {}"
+ },
+ {
+  "name": "every record of the app carries both labels and its machine labels",
+  "in_bounds": true,
+  "detail": "7 records; with other labels: []; machine-label sets in records ['{\"live\": \"a\"}']; of the machines its pods ran on ['{\"live\": \"a\"}']"
+ },
+ {
+  "name": "for each series (kind, resource id, machine labels) the start of a record equals the end of the one before (order of time)",
+  "in_bounds": true,
+  "detail": "5 series, 42 records; breaks []"
+ },
+ {
+  "name": "no usage holds a zero",
+  "in_bounds": true,
+  "detail": "42 records checked, 0 with an empty usage, a zero or end <= start []"
+ },
+ {
+  "name": "each batch verifies by hand with the declared secret",
+  "in_bounds": true,
+  "detail": "22 requests, failures []"
+ },
+ {
+  "name": "each batch verified with webhook.verify_usage as it arrived (default max_skew 5m, in the receiver)",
+  "in_bounds": true,
+  "detail": "22 requests, failures []"
+ },
+ {
+  "name": "each batch verifies again on the host with verify_usage and the secret (max_skew: the signature's age plus 10 minutes)",
+  "in_bounds": true,
+  "detail": "22 requests, failures []"
+ },
+ {
+  "name": "one changed byte of the body raises AuthenticationError (extra, a sentence of the in-process scenario)",
+  "in_bounds": true,
+  "detail": "22 requests, failures []"
+ },
+ {
+  "name": "delivery: every batch once, nothing waiting at the end",
+  "in_bounds": true,
+  "detail": "22 requests, 22 distinct ids, usage webhook undelivered 0, last_error None, version 1"
+ },
+ {
+  "name": "windows: every app and job record's pod_ms within 25 ms per pod of pods x (end - start)",
+  "in_bounds": false,
+  "detail": "9 of 12 within; largest excess (pod_ms above pods x window): 21 ms, record 2a9e280a-2c1f-4212-8e42-e839c2420e83.1.7.0 (usage-a, window 9963 ms, pod_ms 29910, pods 3); largest shortfall (pod_ms below pods x window): 8425 ms, record 2a9e280a-2c1f-4212-8e42-e839c2420e83.1.20.0 (usage-a, window 10029 ms, pod_ms 21662, pods 3)"
+ },
+ {
+  "name": "held of the app's last record ending at or before the stop reports 3 pods, 1.5 reserved cores and 805306368 bytes of reserved memory",
+  "in_bounds": true,
+  "detail": "record 2a9e280a-2c1f-4212-8e42-e839c2420e83.1.18.0 (machine labels {'live': 'a'}) end t0+57394: held pods 3, reserved_cpu 1.5, reserved_memory 805306368; pods placed at its end per the event log: 3"
+ }
+]

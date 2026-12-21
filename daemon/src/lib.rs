@@ -98,6 +98,12 @@ pub trait ContainerRuntime: Send + Sync + 'static {
         })
     }
     async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest>;
+    /// The platform of the local image `image`, read from the image itself (its config), as
+    /// `os/architecture` with the wire architecture name (`linux/arm64`). `None` when the
+    /// runtime cannot tell; then nothing is compared before a container is created.
+    async fn image_platform(&self, _image: &ImageRef) -> Result<Option<String>> {
+        Ok(None)
+    }
     /// (1.2.2) The names the local image store holds for the image `reference` names (its
     /// tags and repository digests), `None` when it has no such image. A runtime without an
     /// image store answers unavailable, and image collection then removes nothing.
@@ -240,6 +246,19 @@ pub trait HostNet: Send + Sync + 'static {
     /// a guard the host lost and removes those whose interface is gone. Never fails a start:
     /// problems are logged and retried by the pass.
     async fn guard_pods(&self, _pods: &[(ContainerId, std::net::Ipv4Addr)], _started: bool) {}
+    /// (1.2.3) The network byte counters of this machine's pods, by address, read from the
+    /// kernel at once (`machine::netmeter`). A host without them has none.
+    async fn read_meter(
+        &self,
+    ) -> Result<std::collections::HashMap<std::net::Ipv4Addr, crate::machine::netmeter::NetCounters>>
+    {
+        Ok(Default::default())
+    }
+    /// (1.2.3) Ends the network byte counters of `addr`; an address without any is not an
+    /// error.
+    async fn forget_meter(&self, _addr: std::net::Ipv4Addr) -> Result<()> {
+        Ok(())
+    }
 }
 
 /// (1.2.2) The host check of `nca install`, `nca init` and `nca join`, before they change
@@ -396,11 +415,15 @@ pub struct NodeConfig {
     // extend here: P10 (usage)
     /// Worker usage settle period (and the leader's batching tick).
     pub usage_settle: Duration,
-    /// Days of usage rows kept (the cluster setting `usage_retention_days` overrides it).
-    pub usage_retention_days: u32,
     /// Added to this machine's wall clock when usage is attributed to UTC days (ms). Zero in
     /// production; tests move a machine's clock near 00:00 UTC with it.
     pub usage_clock_offset_ms: i64,
+    /// (1.2.3) At most this many records in one usage delivery batch (100).
+    pub usage_batch_records: u32,
+    /// (1.2.3) A usage batch unacknowledged this long raises `usage.delivery_failing` (5 min).
+    pub usage_failing_after: Duration,
+    /// (1.2.3) At most this many usage deliveries in flight (16).
+    pub usage_parallel: u32,
     // extend here: P5 (webhooks)
     /// PEM files with extra trust roots for webhook delivery, on top of the system roots.
     pub extra_webhook_roots: Vec<PathBuf>,
@@ -492,8 +515,10 @@ impl Default for NodeConfig {
             metadata_url: None,
             ecr_endpoint: None,
             usage_settle: Duration::from_secs(5 * 60),
-            usage_retention_days: 400,
             usage_clock_offset_ms: 0,
+            usage_batch_records: 100,
+            usage_failing_after: Duration::from_secs(5 * 60),
+            usage_parallel: 16,
             extra_webhook_roots: Vec::new(),
             allow_loopback_webhooks: false,
             admin_sans: Vec::new(),

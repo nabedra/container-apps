@@ -1,0 +1,97 @@
+first record start 1797803871864; distinct record `end` values (seals), as ms after it and the gap to the one before:
+      3529  gap -
+     16840  gap 13311
+     26116  gap 9276
+     36463  gap 10347
+     51505  gap 15042
+     55275  gap 3770
+     66570  gap 11295
+     81675  gap 15105
+     88221  gap 6546
+     99940  gap 11719
+    109763  gap 9823
+    119563  gap 9800
+    132659  gap 13096
+
+app and job records: window (end - start), pod_ms, pods held x window (what one-pod-per-series would allow at most), excess
+  app usage-a    {"ingress": "true"}  start     3529 end    16840 window  13311 pod_ms   5302 held pods 1  <- pod_ms below the window
+  app usage-a    {"ingress": "true"}  start    16840 end    26116 window   9276 pod_ms   6733 held pods 1  <- pod_ms below the window
+  app usage-a    {"ingress": "true"}  start    26116 end    36463 window  10347 pod_ms   9998 held pods 1  <- pod_ms below the window
+  app usage-a    {"ingress": "true"}  start    36463 end    51505 window  15042 pod_ms  10004 held pods 1  <- pod_ms below the window
+  app usage-a    {"ingress": "true"}  start    51505 end    55275 window   3770 pod_ms  10001 held pods 1  <- pod_ms above the window
+  app usage-a    {"ingress": "true"}  start    55275 end    66570 window  11295 pod_ms  10015 held pods 1  <- pod_ms below the window
+  app usage-a    {"ingress": "true"}  start    66570 end    81675 window  15105 pod_ms   9989 held pods 1  <- pod_ms below the window
+  app usage-a    {"ingress": "true"}  start    81675 end    88221 window   6546 pod_ms  16269 held pods 1  <- pod_ms above the window
+  app usage-a    {"ingress": "true"}  start    88221 end    99940 window  11719 pod_ms   7622 held pods 0
+  app usage-a    {"ingress": "true"}  start    99940 end   109763 window   9823 pod_ms  10999 held pods 0  <- pod_ms above the window
+  app usage-a    {"live": "a"}        start     3529 end    16840 window  13311 pod_ms   5284 held pods 1  <- pod_ms below the window
+  app usage-a    {"live": "a"}        start    16840 end    26116 window   9276 pod_ms   6750 held pods 1  <- pod_ms below the window
+  app usage-a    {"live": "a"}        start    26116 end    36463 window  10347 pod_ms   9999 held pods 1  <- pod_ms below the window
+  app usage-a    {"live": "a"}        start    36463 end    51505 window  15042 pod_ms  10004 held pods 1  <- pod_ms below the window
+  app usage-a    {"live": "a"}        start    51505 end    55275 window   3770 pod_ms  10259 held pods 1  <- pod_ms above the window
+  app usage-a    {"live": "a"}        start    55275 end    66570 window  11295 pod_ms   9998 held pods 1  <- pod_ms below the window
+  app usage-a    {"live": "a"}        start    66570 end    81675 window  15105 pod_ms   9999 held pods 1  <- pod_ms below the window
+  app usage-a    {"live": "a"}        start    81675 end    88221 window   6546 pod_ms  10001 held pods 1  <- pod_ms above the window
+  app usage-a    {"live": "a"}        start    88221 end    99940 window  11719 pod_ms  10002 held pods 0
+  app usage-a    {"live": "a"}        start    99940 end   109763 window   9823 pod_ms  14541 held pods 0  <- pod_ms above the window
+  app usage-a    {"live": "b"}        start     3529 end    16840 window  13311 pod_ms   5248 held pods 1  <- pod_ms below the window
+  app usage-a    {"live": "b"}        start    16840 end    26116 window   9276 pod_ms   6785 held pods 1  <- pod_ms below the window
+  app usage-a    {"live": "b"}        start    26116 end    36463 window  10347 pod_ms   9997 held pods 1  <- pod_ms below the window
+  app usage-a    {"live": "b"}        start    36463 end    51505 window  15042 pod_ms  10004 held pods 1  <- pod_ms below the window
+  app usage-a    {"live": "b"}        start    51505 end    55275 window   3770 pod_ms  10004 held pods 1  <- pod_ms above the window
+  app usage-a    {"live": "b"}        start    55275 end    66570 window  11295 pod_ms  10003 held pods 1  <- pod_ms below the window
+  app usage-a    {"live": "b"}        start    66570 end    81675 window  15105 pod_ms   9998 held pods 1  <- pod_ms below the window
+  app usage-a    {"live": "b"}        start    81675 end    88221 window   6546 pod_ms  10001 held pods 1  <- pod_ms above the window
+  app usage-a    {"live": "b"}        start    88221 end    99940 window  11719 pod_ms  10001 held pods 0
+  app usage-a    {"live": "b"}        start    99940 end   109763 window   9823 pod_ms  14822 held pods 0  <- pod_ms above the window
+  job usage-job  {"ingress": "true"}  start    16840 end    26116 window   9276 pod_ms   9658 held pods 1  <- pod_ms above the window
+  job usage-job  {"ingress": "true"}  start    26116 end    36463 window  10347 pod_ms   9998 held pods 1  <- pod_ms below the window
+  job usage-job  {"ingress": "true"}  start    36463 end    51505 window  15042 pod_ms  10003 held pods 1  <- pod_ms below the window
+  job usage-job  {"ingress": "true"}  start    51505 end    55275 window   3770 pod_ms  10001 held pods 1  <- pod_ms above the window
+  job usage-job  {"ingress": "true"}  start    55275 end    66570 window  11295 pod_ms  10015 held pods 1  <- pod_ms below the window
+  job usage-job  {"ingress": "true"}  start    66570 end    81675 window  15105 pod_ms   9989 held pods 1  <- pod_ms below the window
+  job usage-job  {"ingress": "true"}  start    81675 end    88221 window   6546 pod_ms  16269 held pods 0  <- pod_ms above the window
+  job usage-job  {"ingress": "true"}  start    88221 end    99940 window  11719 pod_ms   6411 held pods 0
+app/job records with pod_ms above end - start (+25 ms): 12
+
+machine records: cpu_capacity_core_ms against allocatable x window (allocatable per machine from machines-after.json)
+  machine 0000000000000001 window   3529 cpu_capacity_core_ms    6175 allocatable x window     6175.8 
+  machine 0000000000000001 window  13311 cpu_capacity_core_ms   23294 allocatable x window    23294.2 
+  machine 0000000000000001 window   9276 cpu_capacity_core_ms   16233 allocatable x window    16233.0 
+  machine 0000000000000001 window  10347 cpu_capacity_core_ms   18107 allocatable x window    18107.2 
+  machine 0000000000000001 window  15042 cpu_capacity_core_ms   26323 allocatable x window    26323.5 
+  machine 0000000000000001 window   3770 cpu_capacity_core_ms    6597 allocatable x window     6597.5 
+  machine 0000000000000001 window  11295 cpu_capacity_core_ms   19766 allocatable x window    19766.2 
+  machine 0000000000000001 window  15105 cpu_capacity_core_ms   26433 allocatable x window    26433.8 
+  machine 0000000000000001 window   6546 cpu_capacity_core_ms   11455 allocatable x window    11455.5 
+  machine 0000000000000001 window  11719 cpu_capacity_core_ms   20508 allocatable x window    20508.2 
+  machine 0000000000000001 window   9823 cpu_capacity_core_ms   17190 allocatable x window    17190.2 
+  machine 0000000000000001 window   9800 cpu_capacity_core_ms   17150 allocatable x window    17150.0 
+  machine 0000000000000001 window  13096 cpu_capacity_core_ms   22918 allocatable x window    22918.0 
+  machine 0000000000000002 window   3529 cpu_capacity_core_ms    6175 allocatable x window     6175.8 
+  machine 0000000000000002 window  13311 cpu_capacity_core_ms   23294 allocatable x window    23294.2 
+  machine 0000000000000002 window   9276 cpu_capacity_core_ms   16233 allocatable x window    16233.0 
+  machine 0000000000000002 window  10347 cpu_capacity_core_ms   18107 allocatable x window    18107.2 
+  machine 0000000000000002 window  15042 cpu_capacity_core_ms   26323 allocatable x window    26323.5 
+  machine 0000000000000002 window   3770 cpu_capacity_core_ms    6597 allocatable x window     6597.5 
+  machine 0000000000000002 window  11295 cpu_capacity_core_ms   19766 allocatable x window    19766.2 
+  machine 0000000000000002 window  15105 cpu_capacity_core_ms   26433 allocatable x window    26433.8 
+  machine 0000000000000002 window   6546 cpu_capacity_core_ms   11455 allocatable x window    11455.5 
+  machine 0000000000000002 window  11719 cpu_capacity_core_ms   20508 allocatable x window    20508.2 
+  machine 0000000000000002 window   9823 cpu_capacity_core_ms   17190 allocatable x window    17190.2 
+  machine 0000000000000002 window   9800 cpu_capacity_core_ms   17150 allocatable x window    17150.0 
+  machine 0000000000000002 window  13096 cpu_capacity_core_ms   22918 allocatable x window    22918.0 
+  machine 0000000000000003 window   3529 cpu_capacity_core_ms    6175 allocatable x window     6175.8 
+  machine 0000000000000003 window  13311 cpu_capacity_core_ms   23294 allocatable x window    23294.2 
+  machine 0000000000000003 window   9276 cpu_capacity_core_ms   16233 allocatable x window    16233.0 
+  machine 0000000000000003 window  10347 cpu_capacity_core_ms   18107 allocatable x window    18107.2 
+  machine 0000000000000003 window  15042 cpu_capacity_core_ms   26323 allocatable x window    26323.5 
+  machine 0000000000000003 window   3770 cpu_capacity_core_ms    6597 allocatable x window     6597.5 
+  machine 0000000000000003 window  11295 cpu_capacity_core_ms   19766 allocatable x window    19766.2 
+  machine 0000000000000003 window  15105 cpu_capacity_core_ms   26433 allocatable x window    26433.8 
+  machine 0000000000000003 window   6546 cpu_capacity_core_ms   11455 allocatable x window    11455.5 
+  machine 0000000000000003 window  11719 cpu_capacity_core_ms   20508 allocatable x window    20508.2 
+  machine 0000000000000003 window   9823 cpu_capacity_core_ms   17190 allocatable x window    17190.2 
+  machine 0000000000000003 window   9800 cpu_capacity_core_ms   17150 allocatable x window    17150.0 
+  machine 0000000000000003 window  13096 cpu_capacity_core_ms   22918 allocatable x window    22918.0 
+machine records whose cpu_capacity_core_ms differs from allocatable x window by more than 1: 0 of 39

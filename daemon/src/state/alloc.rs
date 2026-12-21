@@ -783,6 +783,8 @@ pub(crate) fn allocate(
         .unwrap_or_else(|| app.placement.clone());
     let mut qty = resources_quantity(pod.resources.as_ref())?;
     check_quota(ctx.c, &app, instance, qty)?;
+    // 1.2.3: the label quotas of the app (`state::quota`), which the scheduler checked too.
+    super::quota::check(ctx.c, instance, &super::quota::need(pod.resources.as_ref()))?;
     // 1.1.0 (P6), rule 1: the declared size of the pod's local volumes is disk it holds on
     // the machine (the quota above counts requests only).
     let (volume_disk, _) = super::machines::pod_volume_disk(ctx.c, &instance.app, &pod)?;
@@ -1065,8 +1067,7 @@ pub(crate) fn release_unacknowledged(
     if started {
         return Ok(Outcome::Ignored);
     }
-    // The machine did not confirm the stop: its reserved time ends at this entry.
-    super::usage::stop_mark(ctx, &a)?;
+    // The machine did not confirm the stop: its reserved time ends at this entry all the same.
     delete_released(ctx, &a)?;
     Ok(Outcome::Done)
 }
@@ -1209,6 +1210,43 @@ pub(crate) fn record_view_loaded(ctx: &Ctx<'_>, machine: MachineId, index: LogIn
     Ok(Outcome::Done)
 }
 
+/// `RecordImagePlatform`: the machine of the current allocation read `platform`
+/// (`os/architecture`) from its image and did not start it. The image, by the allocation's
+/// digest, is that platform's from now on (`read::learned_architectures`): the first answer
+/// wins, as an image's own platform never changes. The reconciler then takes the pod's
+/// copies from machines of another architecture and the scheduler places it where it runs.
+pub(crate) fn record_image_platform(
+    ctx: &Ctx<'_>,
+    instance: &InstanceId,
+    generation: u64,
+    machine: MachineId,
+    allocated_at: LogIndex,
+    platform: &str,
+) -> Response {
+    if !crate::machine::facts::valid_platform(platform) {
+        return Err(Error::invalid(format!(
+            "{platform:?} is no image platform (os/architecture)"
+        )));
+    }
+    let Some(a) = db::get_alloc_at(ctx.c, instance, generation, allocated_at)? else {
+        return Ok(Outcome::Ignored);
+    };
+    if a.state != AllocationState::Active
+        || a.machine != machine
+        || crate::scheduler::pinned_digest(&format!("x@{}", a.digest.0)).is_none()
+    {
+        return Ok(Outcome::Ignored);
+    }
+    let changed = ctx.c.execute(
+        "INSERT OR IGNORE INTO image_platform (digest, platform) VALUES (?1, ?2)",
+        params![a.digest.0, platform],
+    )?;
+    if changed == 0 {
+        return Ok(Outcome::Ignored);
+    }
+    Ok(Outcome::Done)
+}
+
 /// `PassStopGates`: the leader passes these gates (its [`StopGateTask`] decided it).
 pub(crate) fn pass_stop_gates(ctx: &Ctx<'_>, allocations: &[PodStartReceipt]) -> Response {
     if allocations.len() > MAX_BATCH {
@@ -1335,8 +1373,8 @@ impl crate::leader::LeaderTask for StopGateTask {
 
 fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
     db::delete_alloc_copy(ctx.c, a)?;
-    // (1.1.0, P10) The end of the allocation's reserved time, for the fill of a removed machine.
-    super::usage::allocation_released(ctx, a)?;
+    // The end of the allocation's reserved time: the stop its machine's meter is reconciled to.
+    super::usage::stop_mark(ctx, a)?;
     super::idle_episodes::after_release(ctx, a.machine)?;
     super::volume_receipts::retire(ctx, a)?;
     super::rollout::pod_event(ctx, event_type::POD_STOPPED, a)?;

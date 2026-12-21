@@ -2,7 +2,6 @@
 //! ([`wire`]), units ([`units`]), the API and daemon version handshake constants. Packages
 //! own the submodules named below.
 
-pub mod decimal; // P10
 pub mod normalize; // P2
 pub mod units; // P0
 pub mod validate; // P2, P4, P5, P10 (one file each)

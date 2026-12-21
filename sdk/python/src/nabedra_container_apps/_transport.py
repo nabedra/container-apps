@@ -28,7 +28,7 @@ Interface for the other SDK modules (everything else here is private):
 
 ``write`` is the request's write class (§6.2, the Kind column of §11): ``"repeatable"`` or
 ``"non_repeatable"``. ``None`` is a read, whatever its method: a ``POST`` with ``write=None``
-(``images:resolve``, ``usage:costs``, ``webhooks/{name}:test``) is
+(``images:resolve``, ``usage-webhook:test``, ``webhooks/{name}:test``) is
 sent and retried exactly like a ``GET``. A write carries one ``Idempotency-Key`` generated per
 call and reused on every internal retry; a read carries none.
 

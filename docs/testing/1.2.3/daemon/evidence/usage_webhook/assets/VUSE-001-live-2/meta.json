@@ -1,0 +1,106 @@
+{
+ "failed_steps": [],
+ "pend_looks": [
+  {
+   "label": "t30",
+   "t_ms": 30004,
+   "status": {
+    "app_id": "usage-pend",
+    "max_runtime": null,
+    "started_at": null,
+    "expires_at": null,
+    "reason": null,
+    "revision": 1,
+    "generation": 1,
+    "desired_pods": 1,
+    "ready_pods": 0,
+    "running_pods": 0,
+    "pending_pods": 1,
+    "stopped": false,
+    "state": "pending",
+    "message": "pod usage-pend:0:pending: no machine has room: needs 64 CPU, 1Gi memory, 0 disk on 386 or amd64 or arm or arm64 or ppc64le or riscv64 or s390x"
+   },
+   "pods": [
+    {
+     "id": "usage-pend:0:pending",
+     "app_id": "usage-pend",
+     "slot": 0,
+     "job_id": null,
+     "run_id": null,
+     "reserved_cpu": 64.0,
+     "reserved_memory": 1073741824,
+     "max_cpu": 64.0,
+     "max_memory": 1073741824,
+     "machine_id": null,
+     "generation": 1,
+     "image": "docker.io/library/python@sha256:66efe2080936ef8bc36355278e0df15159d1287a020af34176d0079e9b8d4586",
+     "state": "pending",
+     "ready": false,
+     "addresses": [],
+     "created_at": 1797838772622,
+     "message": "no machine has room: needs 64 CPU, 1Gi memory, 0 disk on 386 or amd64 or arm or arm64 or ppc64le or riscv64 or s390x",
+     "cpu_usage": null,
+     "memory_usage": null
+    }
+   ]
+  },
+  {
+   "label": "end",
+   "t_ms": 93225,
+   "status": {
+    "app_id": "usage-pend",
+    "max_runtime": null,
+    "started_at": null,
+    "expires_at": null,
+    "reason": null,
+    "revision": 1,
+    "generation": 1,
+    "desired_pods": 1,
+    "ready_pods": 0,
+    "running_pods": 0,
+    "pending_pods": 1,
+    "stopped": false,
+    "state": "pending",
+    "message": "pod usage-pend:0:pending: no machine has room: needs 64 CPU, 1Gi memory, 0 disk on 386 or amd64 or arm or arm64 or ppc64le or riscv64 or s390x"
+   },
+   "pods": [
+    {
+     "id": "usage-pend:0:pending",
+     "app_id": "usage-pend",
+     "slot": 0,
+     "job_id": null,
+     "run_id": null,
+     "reserved_cpu": 64.0,
+     "reserved_memory": 1073741824,
+     "max_cpu": 64.0,
+     "max_memory": 1073741824,
+     "machine_id": null,
+     "generation": 1,
+     "image": "docker.io/library/python@sha256:66efe2080936ef8bc36355278e0df15159d1287a020af34176d0079e9b8d4586",
+     "state": "pending",
+     "ready": false,
+     "addresses": [],
+     "created_at": 1797838835843,
+     "message": "no machine has room: needs 64 CPU, 1Gi memory, 0 disk on 386 or amd64 or arm or arm64 or ppc64le or riscv64 or s390x",
+     "cpu_usage": null,
+     "memory_usage": null
+    }
+   ]
+  }
+ ],
+ "driver_started_utc": "2026-12-21T07:38:59Z",
+ "job_run_id": "r-70b7ac3bd5130fae",
+ "deploy_call_start_ms": 1797838740943,
+ "deploy_call_end_ms": 1797838742636,
+ "t0": 1797838742619,
+ "deploy_call_ms": [
+  -1676,
+  17
+ ],
+ "ready_t_ms": 30005,
+ "job_terminal_t_ms": 32010,
+ "job_complete_t_ms": 40025,
+ "job_usage_complete": true,
+ "stop_request_t_ms": 62000,
+ "driver_finished_utc": "2026-12-21T07:40:36Z"
+}

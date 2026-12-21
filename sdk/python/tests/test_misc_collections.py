@@ -1,11 +1,10 @@
-"""Usage and costs, secrets, registries, connections, volumes, prices, images, webhooks and the cluster reads:
+"""Secrets, registries, connections, volumes, images, webhooks and the cluster reads:
 local validation, exact numbers, id encoding and the documented return shapes.
 
-Records covered (launch blockers marked *): PYCOR-030* (exact ``Decimal`` costs), PYCOR-031* (``prices=`` sends
-the sheet in its order and persists nothing), PYCOR-040* (exact integer usage rows, arguments as given),
-PYCOR-013 (pages are followed, ``limit`` is the page size and the cap), PYEDGE-003*/PYEDGE-004* (ids), PYEDGE-008,
-PYCOR-017, PYCOR-025/027 (invalid declarations never reach the wire), PYCMP-002*; plan acceptance SDK-15, SDK-17,
-SDK-18, SDK-19.
+Records covered (launch blockers marked *): PYCOR-013 (pages are followed, ``limit`` is the page size and the cap),
+PYEDGE-003*/PYEDGE-004* (ids), PYEDGE-008, PYCOR-017, PYCOR-025/027 (invalid declarations never reach the wire),
+PYCMP-002*; plan acceptance SDK-15, SDK-17, SDK-18. (1.2.3 retired PYCOR-030, PYCOR-031 and PYCOR-040 with
+``usage.costs``, ``prices`` and ``usage.query``: their tests were deleted from this file.)
 """
 
 from __future__ import annotations
@@ -22,121 +21,6 @@ from support import FakeCase, Reply, error
 from support import fixtures as fx
 
 D1, D2 = date(2026, 12, 1), date(2026, 12, 9)
-
-
-class UsageTests(FakeCase):
-    def setUp(self) -> None:
-        super().setUp()
-        self.client = self.cluster()
-
-    def test_pycor_040_integer_counters_above_2_53_arrive_exactly(self) -> None:
-        big = [2**53 + 1, 2**62, 2**63 - 1, 0]
-        rows = [dict(fx.USAGE_ROW, pod_ms=n, disk_mib_ms=n, cpu_used_core_ms=n) for n in big]
-        self.fake.on("GET", "/v2/usage", fx.page(*rows))
-        got = self.client.usage.query(D1, D2)
-        self.assertEqual([r.pod_ms for r in got], big)
-        self.assertEqual([r.disk_mib_ms for r in got], big)
-        for row in got:
-            self.assertIs(type(row.pod_ms), int)
-            self.assertIs(type(row.complete), bool)
-
-    def test_pycor_040_day_is_a_date_only_when_daily_and_groups_keep_none(self) -> None:
-        daily = dict(fx.USAGE_ROW, day="2026-12-03", group={"kind": "machine", "app_id": None})
-        self.fake.on("GET", "/v2/usage", fx.page(daily))
-        row = self.client.usage.query(D1, D2, group_by=["kind", "app_id"], daily=True)[0]
-        self.assertEqual(row.day, date(2026, 12, 3))
-        self.assertIs(type(row.day), date)
-        self.assertEqual(row.group, {"kind": "machine", "app_id": None})
-        self.fake.on("GET", "/v2/usage", fx.page(fx.USAGE_ROW))
-        self.assertIsNone(self.client.usage.query(D1, D2)[0].day)
-
-    def test_pycor_040_each_group_key_and_label_filter_is_on_the_wire_as_given(self) -> None:
-        keys = ["kind", "app_id", "cron", "volume", "machine_id", "instance_type", "label:team", "machine_label:zone"]
-        self.fake.on("GET", "/v2/usage", fx.page())
-        self.client.usage.query(D1, D2, group_by=keys, labels={"team": "a", "tier": "b"})
-        request = self.fake.api_requests()[0]
-        self.assertEqual(request.query["group_by"], [",".join(keys)])
-        self.assertEqual(sorted(request.query["label"]), ["team=a", "tier=b"])
-        self.assertEqual(request.query["start"], ["2026-12-01"])
-        self.assertEqual(request.query["end"], ["2026-12-09"])
-        self.assertNotIn("daily", request.query)
-
-    def test_pycor_040_invalid_arguments_raise_before_any_request(self) -> None:
-        bad = [
-            ({"start": D2, "end": D1}, "end"), ({"start": "2026-12-01", "end": D2}, "start"), ({"start": D1, "end": None}, "end"),
-            ({"start": datetime(2026, 12, 1, tzinfo=timezone.utc), "end": D2}, "start"),
-            ({"group_by": []}, "group_by"), ({"group_by": "app_id"}, "group_by"), ({"group_by": ["colour"]}, "group_by[0]"),
-            ({"group_by": ["app_id", "label:"]}, "group_by[1]"), ({"group_by": [3]}, "group_by[0]"),
-            ({"labels": {"a": 1}}, 'labels["a"]'), ({"daily": "yes"}, "daily"),
-        ]
-        for kwargs, path in bad:
-            with self.subTest(kwargs):
-                args = {"start": D1, "end": D2, **kwargs}
-                with self.assertRaises(nca.ValidationError) as caught:
-                    self.client.usage.query(args.pop("start"), args.pop("end"), **args)
-                self.assertEqual(caught.exception.path, path)
-        self.assertEqual(self.fake.api_requests(), [])
-
-    def test_pycor_030_costs_are_exact_decimals_never_floats(self) -> None:
-        values = ["0.1", "0.2", "0.000000000000000001", "123456789012345678.123456789", "1" * 40, "0.30"]
-        for text in values:
-            with self.subTest(text):
-                row = dict(fx.COST_ROW, cpu=text, memory="0.2", disk="0", total=text)
-                self.fake.on("POST", "/v2/usage:costs", fx.page(row))
-                got = self.client.usage.costs(D1, D2)[0]
-                self.assertIs(type(got.cpu), Decimal)
-                self.assertEqual(got.cpu, Decimal(text))
-                self.assertEqual(format(got.cpu, "f"), text, "no rounding, no float on the way")
-
-    def test_pycor_030_total_is_the_sum_of_the_parts_exactly(self) -> None:
-        self.fake.on("POST", "/v2/usage:costs", fx.page(dict(fx.COST_ROW, cpu="0.1", memory="0.2", disk="0", total="0.3")))
-        row = self.client.usage.costs(D1, D2)[0]
-        self.assertEqual(row.total, row.cpu + row.memory + row.disk)
-        self.assertEqual(row.cpu + row.memory, Decimal("0.3"), "0.1 + 0.2 stays 0.3")
-        self.assertNotEqual(0.1 + 0.2, 0.3, "control: floats would not")
-
-    def test_pycor_030_costs_follow_the_pages_with_the_same_body(self) -> None:
-        self.fake.on("POST", "/v2/usage:costs", fx.page(dict(fx.COST_ROW, total="1"), token="p2"), fx.page(dict(fx.COST_ROW, total="2")))
-        rows = self.client.usage.costs(D1, D2, daily=True, labels={"team": "x"})
-        self.assertEqual([r.total for r in rows], [Decimal("1"), Decimal("2")])
-        first, second = self.fake.api_requests()
-        self.assertEqual(first.json(), second.json())
-        self.assertEqual(second.query["page_token"], ["p2"])
-        self.assertEqual(first.json()["labels"], {"team": "x"})
-        self.assertTrue(first.json()["daily"])
-
-    def test_pycor_030_invalid_costs_arguments_raise_before_any_request(self) -> None:
-        sheet = nca.PriceSheet(rules=[nca.Price(cpu_core_hour="0.04")])
-        for kwargs in ({"prices": {"rules": []}}, {"prices": "sheet"}, {"group_by": []}, {"daily": 1}):
-            with self.subTest(kwargs):
-                with self.assertRaises(nca.ValidationError):
-                    self.client.usage.costs(D1, D2, **kwargs)  # type: ignore[arg-type]
-        with self.assertRaises(nca.ValidationError):
-            self.client.usage.costs(D2, D1, prices=sheet)
-        self.assertEqual(self.fake.api_requests(), [])
-
-    def test_pycor_030_without_a_sheet_the_not_found_answer_is_not_found_error(self) -> None:
-        self.fake.on("POST", "/v2/usage:costs", error(404, "not_found", "no price sheet is deployed"))
-        with self.assertRaises(nca.NotFoundError):
-            self.client.usage.costs(D1, D2)
-
-    def test_pycor_031_a_sheet_given_per_call_is_sent_in_rule_order_and_nothing_else_is_written(self) -> None:
-        """PYCOR-031*: the request carries ``sheet.to_dict()`` with the rules in the order given; no ``PUT /v2/prices``."""
-        spot = nca.Price(match={"capacity_type": "spot"}, cpu_core_hour="0.012")
-        big = nca.Price(match={"instance_type": "m5.xlarge"}, cpu_core_hour="0.02")
-        sheet = nca.PriceSheet(rules=[spot, big, nca.Price(cpu_core_hour="0.04")])
-        self.fake.on("POST", "/v2/usage:costs", fx.page(fx.COST_ROW))
-        self.client.usage.costs(D1, D2, prices=sheet)
-        reversed_sheet = nca.PriceSheet(rules=[big, spot, nca.Price(cpu_core_hour="0.04")])
-        self.client.usage.costs(D1, D2, prices=reversed_sheet)
-        first, second = self.fake.api_requests()
-        self.assertEqual(first.json()["prices"], sheet.to_dict())
-        self.assertEqual(second.json()["prices"], reversed_sheet.to_dict())
-        self.assertNotEqual(first.json()["prices"]["rules"], second.json()["prices"]["rules"], "control: order is kept, not sorted")
-        self.assertEqual([r.method for r in self.fake.api_requests()], ["POST", "POST"])
-        self.assertEqual(self.fake.api_requests(method="PUT"), [])
-        self.client.usage.costs(D1, D2)
-        self.assertIsNone(self.fake.api_requests()[-1].json()["prices"], "a following call without prices= uses the deployed sheet")
 
 
 class SecretAndRegistryTests(FakeCase):
@@ -219,21 +103,12 @@ class ConnectionVolumeTests(FakeCase):
         self.assertEqual(len(self.fake.api_requests()), 1)
 
 
-class PricesWebhooksImagesTests(FakeCase):
+class WebhooksImagesTests(FakeCase):
     def setUp(self) -> None:
         super().setUp()
         self.client = self.cluster()
 
-    def test_pycor_031_prices_get_returns_a_sheet_that_deploys_to_itself(self) -> None:
-        self.fake.on("GET", "/v2/prices", fx.PRICES_DOC)
-        sheet = self.client.prices.get()
-        self.assertIsInstance(sheet, nca.PriceSheet)
-        self.assertEqual(sheet.to_dict(), fx.PRICES_DOC)
-        self.assertEqual([r.to_dict() for r in sheet.rules], fx.PRICES_DOC["rules"])
-
     def test_pycor_027_a_wrong_type_is_refused_before_any_request(self) -> None:
-        with self.assertRaises(nca.ValidationError):
-            self.client.prices.deploy({"rules": []})  # type: ignore[arg-type]
         with self.assertRaises(nca.ValidationError):
             self.client.webhooks.deploy("ops-slack")  # type: ignore[arg-type]
         with self.assertRaises(nca.ValidationError):

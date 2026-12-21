@@ -1,0 +1,115 @@
+[
+ {
+  "step": 1,
+  "name": "src uploads 50 MiB to sink over the private network",
+  "lines": [
+   "transfer: 8 bytes POSTed in 0.947 s, answer 200",
+   "sink address 100.64.1.2 on m2, src address 100.64.2.2 on m3; on m3: 100.64.1.2 dev nca-wg src 100.64.2.1 uid 0 \n    cache",
+   "WireGuard nca-wg transfer counters summed over m2 and m3 (rx, tx): before 2892, 2696; after 56657416, 56656932; growth rx 54.030 MiB tx 54.030 MiB",
+   "src private_bytes: +52492296 bytes = 50.061 MiB (bound 50..55 MiB): in bounds",
+   "sink private_bytes: +543814 bytes = 0.519 MiB (bound < 3 MiB): in bounds",
+   "sink ingress_bytes: +2734 bytes = 0.003 MiB (no bound in the record)",
+   "sink egress_bytes: +2448 bytes = 0.002 MiB (no bound in the record)",
+   "src ingress_bytes: +2868 bytes = 0.003 MiB (no bound in the record)",
+   "src egress_bytes: +2566 bytes = 0.002 MiB (no bound in the record)",
+   "records after the snapshot: 12"
+  ]
+ },
+ {
+  "step": 2,
+  "name": "a client outside the cluster downloads 50 MiB from sink through its route",
+  "lines": [
+   "transfer: 52428800 bytes read in 0.914 s, answer 200, via the ingress 172.31.236.11 with Host sink.vnet.test",
+   "sink egress_bytes: +52491683 bytes = 50.060 MiB (bound 50..55 MiB): in bounds",
+   "sink private_bytes: +0 bytes = 0.000 MiB (bound < 1 MiB): in bounds",
+   "sink ingress_bytes: +530675 bytes = 0.506 MiB (no bound in the record)",
+   "src ingress_bytes: +2734 bytes = 0.003 MiB (no bound in the record)",
+   "src egress_bytes: +2448 bytes = 0.002 MiB (no bound in the record)",
+   "src private_bytes: +0 bytes = 0.000 MiB (no bound in the record)"
+  ]
+ },
+ {
+  "step": 3,
+  "name": "the client uploads 50 MiB to sink through the route",
+  "lines": [
+   "transfer: 8 bytes in the answer (bytes the server counted), 1.056 s, answer 200",
+   "sink ingress_bytes: +53389733 bytes = 50.916 MiB (bound 50..55 MiB): in bounds",
+   "sink egress_bytes: +542666 bytes = 0.518 MiB (no bound in the record)",
+   "sink private_bytes: +0 bytes = 0.000 MiB (no bound in the record)",
+   "src ingress_bytes: +2734 bytes = 0.003 MiB (no bound in the record)",
+   "src egress_bytes: +2448 bytes = 0.002 MiB (no bound in the record)",
+   "src private_bytes: +0 bytes = 0.000 MiB (no bound in the record)"
+  ]
+ },
+ {
+  "step": 4,
+  "name": "src downloads 50 MiB from the outside HTTP server, then uploads 50 MiB to it",
+  "lines": [
+   "download: 52428800 bytes in 0.045 s, answer 200 from http://172.31.236.30:8081",
+   "src ingress_bytes: +52477981 bytes = 50.047 MiB (bound 50..55 MiB): in bounds",
+   "(download) sink ingress_bytes: +2786 bytes = 0.003 MiB (no bound in the record)",
+   "(download) sink egress_bytes: +2500 bytes = 0.002 MiB (no bound in the record)",
+   "(download) sink private_bytes: +0 bytes = 0.000 MiB (no bound in the record)",
+   "(download) src egress_bytes: +9506 bytes = 0.009 MiB (no bound in the record)",
+   "(download) src private_bytes: +0 bytes = 0.000 MiB (no bound in the record)",
+   "upload: 0.042 s, answer 200",
+   "src egress_bytes: +52511332 bytes = 50.079 MiB (bound 50..55 MiB): in bounds",
+   "(upload) sink ingress_bytes: +2786 bytes = 0.003 MiB (no bound in the record)",
+   "(upload) sink egress_bytes: +2500 bytes = 0.002 MiB (no bound in the record)",
+   "(upload) sink private_bytes: +0 bytes = 0.000 MiB (no bound in the record)",
+   "(upload) src ingress_bytes: +65964 bytes = 0.063 MiB (no bound in the record)",
+   "(upload) src private_bytes: +0 bytes = 0.000 MiB (no bound in the record)"
+  ]
+ },
+ {
+  "step": 6,
+  "name": "a deploy that changes connects_to of a third app is committed in the middle of a repeat of transfer (1)",
+  "lines": [
+   "transfer started 1797788209576, ended 1797788216026 (ms), 6.25 s at 8 MiB/s at most; the deploy was sent at 1797788212076 and answered at 1797788212109: inside the transfer (2500 ms after its start, 3917 ms before its end)",
+   "policy table (inet nca) sha256 before/after per machine: m1: bd9b67a35d -> bd9b67a35d; m2: b1daf073c0 -> eb168b9b27; m3: d3e0fa70f0 -> 6a6fa6d7f9",
+   "src private_bytes: +52514076 bytes = 50.081 MiB (bound 50..55 MiB): in bounds",
+   "sink private_bytes: +500666 bytes = 0.477 MiB (bound < 3 MiB): in bounds",
+   "sink ingress_bytes: +2734 bytes = 0.003 MiB (no bound in the record)",
+   "sink egress_bytes: +2448 bytes = 0.002 MiB (no bound in the record)",
+   "src ingress_bytes: +2868 bytes = 0.003 MiB (no bound in the record)",
+   "src egress_bytes: +2566 bytes = 0.002 MiB (no bound in the record)"
+  ]
+ },
+ {
+  "step": 5,
+  "name": "Docker tx_bytes against egress_bytes + private_bytes over the whole run, for sink and src",
+  "lines": [
+   "sink: Docker tx_bytes 54541301 ({'eth0': {'tx_bytes': 54541301, 'rx_bytes': 161678280}}); egress_bytes 53050009 + private_bytes 1044480 = 54094489; (egress+private)/tx_bytes = 0.9918, difference -0.82 %: in bounds (5 %); ingress_bytes 53937880",
+   "src: Docker tx_bytes 157610096 ({'eth0': {'tx_bytes': 157610096, 'rx_bytes': 53923251}}); egress_bytes 52535762 + private_bytes 105006372 = 157542134; (egress+private)/tx_bytes = 0.9996, difference -0.04 %: in bounds (5 %); ingress_bytes 52560618",
+   "the sum is over every record of the app received since the deploy (the pods ran all of the run so far, steps 1 to 4 and 6); the container ids are those of the pods at the start, none has been restarted yet"
+  ]
+ },
+ {
+  "step": 7,
+  "name": "after apps.restart of src and 60 s with no transfer",
+  "lines": [
+   "apps.restart sent at 1797788249899, answered at 1797788249912; the new pod was ready at 1797788294207 (44295 ms later); no transfer for the next 60 s; old pod address 100.64.2.2, new pod address 100.64.2.4 (another address)",
+   "records of src with start >= the restart answer (1797788249912): 11",
+   "src ingress_bytes in those records: 16404 bytes = 0.016 MiB (bound < 1 MiB): in bounds",
+   "src egress_bytes in those records: 14688 bytes = 0.014 MiB (bound < 1 MiB): in bounds",
+   "src private_bytes in those records: 0 bytes = 0.000 MiB (bound < 1 MiB): in bounds",
+   "all records of src that arrived after the restart (including the one that spans it): ingress_bytes +18743, egress_bytes +16768, private_bytes +0",
+   "records of src around the restart (id, start, end, ingress, egress, private): ",
+   "  ae30fba5-fa3e-43a2-ab3e-43473f7f05c9.1.16.1 1797788217482 1797788228006 1367 1224 15950728",
+   "  ae30fba5-fa3e-43a2-ab3e-43473f7f05c9.1.17.1 1797788228006 1797788237991 1367 1224 0",
+   "  ae30fba5-fa3e-43a2-ab3e-43473f7f05c9.1.18.1 1797788237991 1797788248482 1367 1224 0",
+   "  ae30fba5-fa3e-43a2-ab3e-43473f7f05c9.1.19.1 1797788248482 1797788258493 2339 2080 0",
+   "  ae30fba5-fa3e-43a2-ab3e-43473f7f05c9.1.20.1 1797788258493 1797788268984 2734 2448 0",
+   "  ae30fba5-fa3e-43a2-ab3e-43473f7f05c9.1.21.1 1797788268984 1797788279518 1367 1224 0",
+   "  ae30fba5-fa3e-43a2-ab3e-43473f7f05c9.1.22.1 1797788279518 1797788289508 1367 1224 0",
+   "  ae30fba5-fa3e-43a2-ab3e-43473f7f05c9.1.23.1 1797788289508 1797788299488 1367 1224 0",
+   "  ae30fba5-fa3e-43a2-ab3e-43473f7f05c9.1.24.1 1797788299488 1797788309492 1367 1224 0",
+   "  ae30fba5-fa3e-43a2-ab3e-43473f7f05c9.1.25.1 1797788309492 1797788319530 1367 1224 0",
+   "  ae30fba5-fa3e-43a2-ab3e-43473f7f05c9.1.26.1 1797788319530 1797788329730 1367 1224 0",
+   "  ae30fba5-fa3e-43a2-ab3e-43473f7f05c9.1.27.1 1797788329730 1797788339754 1367 1224 0",
+   "  ae30fba5-fa3e-43a2-ab3e-43473f7f05c9.1.28.1 1797788339754 1797788350229 1367 1224 0",
+   "  ae30fba5-fa3e-43a2-ab3e-43473f7f05c9.1.29.1 1797788350229 1797788360215 1367 1224 0",
+   "  ae30fba5-fa3e-43a2-ab3e-43473f7f05c9.1.30.1 1797788360215 1797788370216 1367 1224 0"
+  ]
+ }
+]

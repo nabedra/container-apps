@@ -576,12 +576,6 @@ const ROUTES: &[Row] = &[
         "/v2/webhooks/gate-x/deliveries",
         Read,
     ),
-    // §11.12 usage, costs and prices (`usage:costs` is a read sent as POST)
-    row("GET", "/v2/usage", "/v2/usage", Read),
-    row("POST", "/v2/usage:costs", "/v2/usage:costs", Read),
-    row("GET", "/v2/prices", "/v2/prices", Read),
-    row("PUT", "/v2/prices", "/v2/prices", Admin),
-    row("DELETE", "/v2/prices", "/v2/prices", Admin),
     // §11.13 local socket only
     row("GET", "/v2/local/status", "/v2/local/status", Local),
     row("POST", "/v2/local/init", "/v2/local/init", Local),

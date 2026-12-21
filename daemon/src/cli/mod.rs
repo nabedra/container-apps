@@ -19,8 +19,10 @@
 
 pub mod args;
 mod cert;
+mod quota; // 1.2.3
 
 pub use cert::cert;
+pub use quota::{quota, quotas};
 
 use crate::api::client::{self, ApiKey, Client, Context, Contexts, encode, with_query};
 use crate::{Error, ErrorCode, Result};
@@ -2959,131 +2961,6 @@ pub async fn volume(g: &Global, c: VolumeCmd) -> Result<()> {
     Ok(())
 }
 
-// ───────────────────────────── usage, costs, prices ─────────────────────────────
-
-fn hours(v: Option<&Value>, per: f64) -> String {
-    match v.and_then(Value::as_f64) {
-        Some(x) => format!("{:.2}", x / per),
-        None => "-".into(),
-    }
-}
-
-fn group_text(r: &Value) -> String {
-    labels_text(r.get("group"))
-}
-
-pub async fn usage(g: &Global, a: UsageArgs) -> Result<()> {
-    let cl = admin_client(g).await?;
-    let mut q = vec![
-        format!("start={}", encode(&a.start)),
-        format!("end={}", encode(&a.end)),
-    ];
-    if !a.group_by.is_empty() {
-        let keys: Vec<String> = a.group_by.iter().map(|k| encode(k.trim())).collect();
-        q.push(format!("group_by={}", keys.join(",")));
-    }
-    q.extend(label_query(&a.labels.labels)?);
-    if a.daily {
-        q.push("daily=true".into());
-    }
-    let rows = list(&cl, &with_query("/v3/usage", &q)).await?;
-    const H: f64 = 3_600_000.0;
-    show_list(
-        g,
-        rows,
-        &[
-            ("DAY", "/day"),
-            ("GROUP", "/group"),
-            ("POD_H", "/pod_h"),
-            ("CPU_RESERVED_CORE_H", "/cpu_reserved"),
-            ("CPU_USED_CORE_H", "/cpu_used"),
-            ("MEM_RESERVED_GIB_H", "/mem_reserved"),
-            ("MEM_USED_GIB_H", "/mem_used"),
-            ("DISK_GIB_H", "/disk"),
-            ("COMPLETE", "/complete"),
-        ],
-        Some(|r| {
-            json!({
-                "day": r.get("day").cloned().unwrap_or(Value::Null),
-                "group": group_text(r),
-                "pod_h": hours(r.get("pod_ms"), H),
-                "cpu_reserved": hours(r.get("cpu_reserved_core_ms"), H),
-                "cpu_used": hours(r.get("cpu_used_core_ms"), H),
-                "mem_reserved": hours(r.get("memory_reserved_mib_ms"), H * 1024.0),
-                "mem_used": hours(r.get("memory_used_mib_ms"), H * 1024.0),
-                "disk": hours(r.get("disk_mib_ms"), H * 1024.0),
-                "complete": r.get("complete"),
-            })
-        }),
-    );
-    Ok(())
-}
-
-pub async fn costs(g: &Global, a: CostsArgs) -> Result<()> {
-    let cl = admin_client(g).await?;
-    let prices = match &a.prices {
-        Some(f) => read_spec(f)?,
-        None => Value::Null,
-    };
-    let group_by: Vec<String> = if a.usage.group_by.is_empty() {
-        vec!["app_id".into()]
-    } else {
-        a.usage
-            .group_by
-            .iter()
-            .map(|k| k.trim().to_string())
-            .collect()
-    };
-    let body = json!({
-        "start": a.usage.start,
-        "end": a.usage.end,
-        "group_by": group_by,
-        "labels": parse_labels(&a.usage.labels.labels)?,
-        "daily": a.usage.daily,
-        "prices": prices,
-    });
-    // A read sent as POST: no Idempotency-Key, paginated through the query (v2.md §11.12).
-    let (rows, _) = list_n(&cl, "POST", "/v3/usage:costs", Some(&body), None).await?;
-    show_list(
-        g,
-        rows,
-        &[
-            ("DAY", "/day"),
-            ("GROUP", "/group"),
-            ("CURRENCY", "/currency"),
-            ("CPU", "/cpu"),
-            ("MEMORY", "/memory"),
-            ("DISK", "/disk"),
-            ("TOTAL", "/total"),
-            ("COMPLETE", "/complete"),
-        ],
-        Some(|r| {
-            let mut r = r.clone();
-            r["group"] = json!(group_text(&r));
-            r
-        }),
-    );
-    Ok(())
-}
-
-pub async fn prices(g: &Global, c: PricesCmd) -> Result<()> {
-    let cl = admin_client(g).await?;
-    match c {
-        PricesCmd::Get => show(g, &get(&cl, "/v3/prices").await?, kv),
-        PricesCmd::Remove { if_version } => {
-            let rev = if_version.map(|r| r.to_string());
-            let v = write(&cl, "DELETE", "/v3/prices", None, &if_match(&rev)).await?;
-            let msg = if v.get("removed") == Some(&json!(true)) {
-                "price sheet removed".to_string()
-            } else {
-                "no price sheet was deployed".to_string()
-            };
-            done(g, msg, &v);
-        }
-    }
-    Ok(())
-}
-
 pub async fn machine_scale(g: &Global, c: MachineScaleCmd) -> Result<()> {
     let cl = admin_client(g).await?;
     match c {
@@ -3097,6 +2974,31 @@ pub async fn machine_scale(g: &Global, c: MachineScaleCmd) -> Result<()> {
                 "no machine scale was deployed".to_string()
             };
             done(g, msg, &v);
+        }
+    }
+    Ok(())
+}
+
+/// `nca usage status` and `nca usage test` (1.2.3).
+pub async fn usage(g: &Global, c: UsageCmd) -> Result<()> {
+    let cl = admin_client(g).await?;
+    match c {
+        UsageCmd::Status => show(g, &get(&cl, "/v3/usage-webhook").await?, kv),
+        UsageCmd::Test => {
+            let v = write(&cl, "POST", "/v3/usage-webhook:test", Some(&json!({})), &[]).await?;
+            let outcome = if v.get("ok") == Some(&json!(true)) {
+                "delivered"
+            } else {
+                "failed"
+            };
+            done(
+                g,
+                format!(
+                    "usage webhook test {outcome} ({})",
+                    str_of(&v, "/message").unwrap_or("-")
+                ),
+                &v,
+            );
         }
     }
     Ok(())

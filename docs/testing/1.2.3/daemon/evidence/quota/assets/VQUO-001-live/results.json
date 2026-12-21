@@ -1,0 +1,32 @@
+[
+ {
+  "name": "exactly 4 pods run",
+  "in_bounds": true,
+  "detail": "running_pods 4, pending_pods 2, desired 6, pod.scheduled events 4"
+ },
+ {
+  "name": "2 pods stay pending",
+  "in_bounds": true,
+  "detail": "pending_pods 2"
+ },
+ {
+  "name": "the pending reason contains `account=a` and the word `quota`",
+  "in_bounds": true,
+  "detail": "2 pending pods; reasons ['waiting to be placed on a machine; account=a holds 4 of its quota of 4 cores and this pod needs 1', 'waiting to be placed on a machine; account=a holds 4 of its quota of 4 cores and this pod needs 1']; app status message None"
+ },
+ {
+  "name": "quotas.get reports 4 pods and 4.0 cores of max_cpu held",
+  "in_bounds": true,
+  "detail": "held {'pods': 4, 'reserved_cpu': 2.0, 'max_cpu': 4.0, 'reserved_memory': 1073741824, 'max_memory': 2147483648}; limits cpu 4.0, memory 8589934592, pods 10, explicit True"
+ },
+ {
+  "name": "the 2 pods are placed within 30 s of the raise",
+  "in_bounds": true,
+  "detail": "placed [-573, -573] ms after the answer of the PUT (bound 30000); running 6 1407 ms after it; status AppStatus(id='quota-app', max_runtime=None, started_at=datetime.datetime(2026, 12, 20, 22, 3, 4, 185000, tzinfo=datetime.timezone.utc), expires_at=None, reason=None, revision=5, generation=1, desired_pods=6, ready_pods=4, running_pods=6, pending_pods=0, stopped=False, state='rolling_out', message=None)"
+ },
+ {
+  "name": "after the raise quotas.get reports 6 pods and 6.0 cores of max_cpu held",
+  "in_bounds": true,
+  "detail": "held {'pods': 6, 'reserved_cpu': 3.0, 'max_cpu': 6.0, 'reserved_memory': 1610612736, 'max_memory': 3221225472}"
+ }
+]

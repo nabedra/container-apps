@@ -206,6 +206,7 @@ impl StateReader {
             image_platforms: image_platforms(c)?,
             volume_zones: super::volumes_v2::volume_zones(c)?,
             volume_home_disk: super::volumes_v2::volume_home_disk(c)?,
+            quotas: super::quota::QuotaBook::read(c)?,
             ..Default::default()
         };
         for row in db::list_kind(c, Kind::Cell)? {
@@ -2069,46 +2070,74 @@ impl StateReader {
 
 // ───────────────────────────── 1.1.0 machines (P6) ─────────────────────────────
 
+/// The architectures a machine read from the image pinned as `reference` (`image_platform`,
+/// by its digest; `RecordImagePlatform`), `None` while none did. An image of another operating
+/// system than Linux is `os/architecture`, which no machine has.
+pub(crate) fn learned_architectures(
+    c: &Connection,
+    reference: &str,
+) -> Result<Option<Vec<String>>> {
+    let Some(digest) = crate::scheduler::pinned_digest(reference) else {
+        return Ok(None);
+    };
+    let platform: Option<String> = c
+        .prepare_cached("SELECT platform FROM image_platform WHERE digest = ?1")?
+        .query_row([digest.0], |r| r.get(0))
+        .optional()?;
+    Ok(platform.map(|p| match p.split_once('/') {
+        Some(("linux", arch)) => vec![crate::machine::facts::architecture(arch)],
+        _ => vec![p],
+    }))
+}
+
 /// The architectures of one `app_decl.resolved_images` document, keyed by both the image
 /// string as declared and its pinned reference: `{"<image>": {"ref": "...", "platforms":
-/// ["linux/amd64", ...]}}` (the deploy package's form; an empty list means any). A plain
-/// string value (a pin without platforms) also means any.
-fn platforms_from(raw: &str) -> BTreeMap<String, Vec<String>> {
+/// ["linux/amd64", ...]}}` (the deploy package's form). A pin without `platforms` (the
+/// registry did not say), or a plain string value, has those a machine read from the image
+/// ([`learned_architectures`]) and, while none did, no entry: it may go anywhere, and a
+/// machine of another platform refuses to start it.
+fn platforms_from(c: &Connection, raw: &str) -> Result<BTreeMap<String, Vec<String>>> {
     let mut out = BTreeMap::new();
     let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(raw) else {
-        return out;
+        return Ok(out);
     };
     for (image, pin) in map {
         let (reference, platforms) = match &pin {
-            serde_json::Value::String(r) => (Some(r.clone()), Vec::new()),
+            serde_json::Value::String(r) => (Some(r.clone()), None),
             serde_json::Value::Object(o) => (
                 o.get("ref").and_then(|r| r.as_str()).map(str::to_string),
-                o.get("platforms")
-                    .and_then(|p| p.as_array())
-                    .map(|a| {
-                        let mut v: Vec<String> = a
-                            .iter()
-                            .filter_map(|x| x.as_str())
-                            .map(crate::machine::facts::platform_architecture)
-                            .collect();
-                        v.sort();
-                        v.dedup();
-                        v
-                    })
-                    .unwrap_or_default(),
+                o.get("platforms").and_then(|p| p.as_array()).map(|a| {
+                    let mut v: Vec<String> = a
+                        .iter()
+                        .filter_map(|x| x.as_str())
+                        .map(crate::machine::facts::platform_architecture)
+                        .collect();
+                    v.sort();
+                    v.dedup();
+                    v
+                }),
             ),
-            _ => (None, Vec::new()),
+            _ => continue,
+        };
+        let platforms = match (platforms, &reference) {
+            (Some(p), _) => p,
+            (None, Some(r)) => match learned_architectures(c, r)? {
+                Some(p) => p,
+                None => continue,
+            },
+            (None, None) => continue,
         };
         if let Some(r) = reference {
             out.insert(r, platforms.clone());
         }
         out.insert(image, platforms);
     }
-    out
+    Ok(out)
 }
 
 /// The image architectures of `app` (the one accessor of `app_decl.resolved_images` for
-/// the architecture rule): image (declared or pinned) -> architectures, `[]` for any.
+/// the architecture rule): image (declared or pinned) -> architectures, `[]` or no entry for
+/// any.
 pub(crate) fn image_platforms_of(
     c: &Connection,
     app: &str,
@@ -2120,7 +2149,10 @@ pub(crate) fn image_platforms_of(
             |r| r.get(0),
         )
         .optional()?;
-    Ok(raw.as_deref().map(platforms_from).unwrap_or_default())
+    match raw {
+        Some(raw) => platforms_from(c, &raw),
+        None => Ok(BTreeMap::new()),
+    }
 }
 
 /// [`image_platforms_of`] for every app.
@@ -2132,7 +2164,7 @@ pub(crate) fn image_platforms(
     let mut out = BTreeMap::new();
     for row in rows {
         let (app, raw) = row?;
-        let p = platforms_from(&raw);
+        let p = platforms_from(c, &raw)?;
         if !p.is_empty() {
             out.insert(app, p);
         }
@@ -2238,7 +2270,7 @@ impl StateReader {
         self.read(|c| super::volumes_v2::view_section(c, machine))
     }
 
-    // ── P10: usage and costs (`state/usage.rs`)
+    // ── P10: usage (`state/usage.rs`)
 
     /// The usage report sequence committed for `machine` (0 before its first report).
     pub fn usage_committed_seq(&self, machine: MachineId) -> Result<u64> {
@@ -2260,23 +2292,6 @@ impl StateReader {
         self.read(super::usage::leader_work)
     }
 
-    /// The oldest day with usage rows.
-    pub fn usage_oldest_day(&self) -> Result<Option<String>> {
-        self.read(super::usage::oldest_day)
-    }
-
-    /// Usage retention in days: the cluster setting, else `default` (node configuration).
-    pub fn usage_retention_days(&self, default: u32) -> Result<u32> {
-        self.read(|c| {
-            Ok(
-                super::cluster_config::get(c, super::cluster_config::USAGE_RETENTION_DAYS)?
-                    .and_then(|v| v.as_u64())
-                    .and_then(|v| u32::try_from(v).ok())
-                    .unwrap_or(default),
-            )
-        })
-    }
-
     /// The view's usage section: attribution of each listed pod (`state::usage::attribution`).
     pub fn usage_attribution(
         &self,
@@ -2285,23 +2300,29 @@ impl StateReader {
         self.read(|c| super::usage::attribution(c, pods))
     }
 
-    /// `usage.query` / `usage.costs` rows (`prices` prices them).
-    pub fn usage_query(
-        &self,
-        q: &crate::usage::UsageQuery,
-        prices: Option<&crate::usage::Prices>,
-    ) -> Result<Vec<crate::usage::Grouped>> {
-        self.read(|c| super::usage::query(c, q, prices))
-    }
-
-    /// The deployed price sheet (normalized declaration).
-    pub fn price_sheet(&self) -> Result<Option<serde_json::Value>> {
-        self.read(super::usage::price_sheet)
-    }
-
     /// Totals of a cron run over its attempts, and whether every attempt was metered to its end.
     pub fn usage_run(&self, run: &str) -> Result<Option<(UsageRow, bool)>> {
         self.read(|c| super::usage::run_totals(c, run))
+    }
+
+    /// (1.2.3) The deployed `UsageWebhook`, if any.
+    pub fn usage_webhook(&self) -> Result<Option<super::usage::UsageWebhookRow>> {
+        self.read(super::usage::webhook)
+    }
+
+    /// (1.2.3) The undelivered usage batches in sealing order (without their bytes).
+    pub fn usage_outbox(&self) -> Result<Vec<super::usage::OutboxEntry>> {
+        self.read(super::usage::outbox)
+    }
+
+    /// (1.2.3) The exact bytes of undelivered usage batch `seq`.
+    pub fn usage_outbox_body(&self, seq: u64) -> Result<Option<Vec<u8>>> {
+        self.read(|c| super::usage::outbox_body(c, seq))
+    }
+
+    /// (1.2.3) `GET /v3/usage-webhook`: the declaration and the delivery state.
+    pub fn usage_webhook_status(&self) -> Result<Option<serde_json::Value>> {
+        self.read(super::decl_usage_webhook::status)
     }
 }
 

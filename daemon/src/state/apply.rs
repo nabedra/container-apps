@@ -241,6 +241,20 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             alloc::record_view_loaded(ctx, *machine, *index)
         }
         Command::PassStopGates { allocations } => alloc::pass_stop_gates(ctx, allocations),
+        Command::RecordImagePlatform {
+            instance,
+            generation,
+            machine,
+            allocated_at,
+            platform,
+        } => alloc::record_image_platform(
+            ctx,
+            instance,
+            *generation,
+            *machine,
+            *allocated_at,
+            platform,
+        ),
         Command::DrainCell {
             name,
             membership_idx,
@@ -563,7 +577,19 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::AckHandler { app, seq, outcome } => super::handlers::ack(ctx, app, *seq, *outcome),
         // extend here: P10
         Command::RecordUsage { reports } => super::usage::record(ctx, reports),
-        Command::TrimUsage { before_day } => super::usage::trim(ctx, before_day),
+        Command::SealUsage { batch_records } => super::usage::seal(ctx, *batch_records),
+        Command::AckUsage {
+            seqs,
+            set_error,
+            last_error,
+            failing,
+        } => super::usage::ack(
+            ctx,
+            seqs,
+            *set_error,
+            last_error.as_deref(),
+            failing.as_ref(),
+        ),
         // extend here: P3
         Command::SetRolloutState {
             app,
@@ -594,6 +620,24 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::DeleteCertificate { id, force } => super::certificates::delete(ctx, id, *force),
         Command::CertificateExpiry { id, days } => super::certificates::expiry(ctx, id, *days),
         // end of 1.2.1 commands
+        // 1.2.3 label quotas
+        Command::SetQuota {
+            key,
+            value,
+            cpu_milli,
+            memory_bytes,
+            pods,
+        } => super::quota::set(
+            ctx,
+            key,
+            value,
+            &super::quota::Limits {
+                cpu_milli: *cpu_milli,
+                memory_bytes: *memory_bytes,
+                pods: *pods,
+            },
+        ),
+        Command::RemoveQuota { key, value } => super::quota::remove(ctx, key, value),
         Command::Batch { commands } => batch(ctx, commands),
     }
 }

@@ -155,7 +155,10 @@ impl DispatchChanges {
                 | Command::Release {
                     confirmed: true, ..
                 }
-                | Command::ReleaseUnacknowledged { .. },
+                | Command::ReleaseUnacknowledged { .. }
+                // An image's platform became known: copies elsewhere go, pods and runs wait
+                // for a machine of it.
+                | Command::RecordImagePlatform { .. },
                 _,
             ) => &DispatchWake::ALL,
             (
@@ -183,6 +186,8 @@ impl DispatchChanges {
             (Command::RecordStatus { .. } | Command::PromoteRolloutPod { .. }, _) => {
                 &[Reconciliation]
             }
+            // 1.2.3: a raised or removed quota may let pending pods and runs be placed.
+            (Command::SetQuota { .. } | Command::RemoveQuota { .. }, _) => &[Placement, Jobs],
             (
                 Command::RecordJobAttempt {
                     machine: None,
