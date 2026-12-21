@@ -208,9 +208,9 @@ ATTEMPTS = []
 
 
 def statuses_ok(calls):
-    """The E1 check: invite 200 and deploy 403, exactly."""
+    """The E1 check: invite 201 and deploy 403, exactly (second attempt: the invite answers 201 in docs/api/v2.md)."""
     got = [(c["method"], c["path"], c["status"]) for c in calls]
-    return got == [("POST", "/v3/machines:invite", 200), ("POST", "/v3/deploy", 403)], got
+    return got == [("POST", "/v3/machines:invite", 201), ("POST", "/v3/deploy", 403)], got
 
 
 def run_attempt(label, last_n, how, admin, run_ref, timeout_s=150):
@@ -237,7 +237,7 @@ def run_attempt(label, last_n, how, admin, run_ref, timeout_s=150):
     rec["calls"] = st["calls"] if st else None
     ok, got = statuses_ok(st["calls"]) if st else (False, None)
     rec["statuses"] = got
-    expect(f"E1 {label} attempt n={n}: invite 200 and deploy 403", ok, got=got, mode=rec["mode"], load=load())
+    expect(f"E1 {label} attempt n={n}: invite 201 and deploy 403", ok, got=got, mode=rec["mode"], load=load())
     # valid while the run goes on: 3 rounds over the 3 controllers
     pre = []
     for _ in range(3):
@@ -362,7 +362,7 @@ def main():
     admin = Cluster(f"https://{R.ip(leader)}:7400", api_key=KEY)
     # S1: the jobs, the webhook, the scale
     admin.secrets.set("sec302-hook", "sec302-hook-" + os.urandom(12).hex())
-    env = {"SEC302_CAPTURE": CAP, "SEC302_PROBE_IMAGE": BUSY}
+    env = {"SEC302_CAPTURE": CAP, "SEC302_PROBE_IMAGE": BUSY, "SEC302_ENDPOINT": f"https://{R.ip(leader)}:7400"}
     base = dict(image=IMG, command=["python", "/handler.py"], reserved_cpu=0.1, reserved_memory="64Mi", stop_timeout="5s", env=env)
     cap_job = Job("sec302-cap", on=["capacity.needed"], infrastructure=True, timeout="40s", **base)
     ord_job = Job("sec302-ord", on=["app.created"], timeout="2m", **base)
@@ -384,6 +384,11 @@ def main():
         expect("E6 the ordinary job on app.created ran, succeeded and had no NCA_API_KEY and no NCA_ENDPOINT",
                bool(runs) and runs[0].state == "succeeded" and bool(nokey) and all("NCA_API_KEY" not in x["env"] and "NCA_ENDPOINT" not in x["env"] for x in nokey),
                runs=[(r.id, r.state) for r in (runs or [])], env_names=[x["env"] for x in nokey])
+        # added for reading (2) of the second attempt: the ordinary run's calls without a key (GET /v3/apps, POST /v3/machines:invite, made by
+        # handler.py inside the job's container with no Authorization header) are refused 401. The E6 row above stays as it was.
+        unkeyed = [x.get("unkeyed") for x in nokey]
+        expect("E6b the ordinary run's calls without a key (list apps, invite worker) are refused 401",
+               bool(unkeyed) and all(u and [c["status"] for c in u] == [401, 401] for u in unkeyed), unkeyed=unkeyed)
         st, raw = RawApi(R.ip(leader), KEY).raw("/v2/apps")
         DATA["v2_apps_status"] = st
 
@@ -407,8 +412,8 @@ def main():
         ok, got = statuses_ok(calls) if calls else (False, None)
         deploy_status = calls[1]["status"] if calls and len(calls) > 1 else None
         invite_status = calls[0]["status"] if calls else None
-        expect("E7 control: the mutant passes deploy (2xx) and the invite stays 200", deploy_status is not None and 200 <= deploy_status < 300 and invite_status == 200, invite=invite_status, deploy=deploy_status)
-        expect("E7 control: the E1 status check FAILS on the mutant (statuses are not exactly 200 and 403)", not ok, got=got)
+        expect("E7 control: the mutant passes deploy (2xx) and the invite stays 201", deploy_status is not None and 200 <= deploy_status < 300 and invite_status == 201, invite=invite_status, deploy=deploy_status)
+        expect("E7 control: the E1 status check FAILS on the mutant (statuses are not exactly 201 and 403)", not ok, got=got)
         # the check passes on the product? (the same function, the product's row, from the product assets)
         return finish(leader, admin)
 

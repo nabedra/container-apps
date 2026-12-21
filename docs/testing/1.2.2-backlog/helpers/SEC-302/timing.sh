@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SEC-302, timing part (TIMING-EXPECTATIONS.md). Stages (run from anywhere in WSL):
 #   up [dry]     4 idle machines (fleet fixture: m1 to m3 will be controllers, m4 the worker), a test CA trusted by them, the receiver in the
-#                client container, the handler image in the fixture registry. Binary ~/nca123/rel/nca-f9505e7c.
+#                client container, the handler image in the fixture registry. Binary ~/nca123/rel/nca-acee3f27.
 #   run [dry]    timing.py against that cluster. Output: assets/SEC-302/timing/ (dry: <clone>/.run/timing-dry/, never committed)
 #   clean        the cluster, the handler image and the work folder
 #   defaults: LIVE_PREFIX=nca-bl-sec302 LIVE_SUBNET_PREFIX=172.31.236 LIVE_CLONE=t2
@@ -11,11 +11,11 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../../../../.." && pwd)"
 WORK=${LIVE_WORK:-$HOME/nca123/live-$LIVE_PREFIX}
 export LIVE_WORK=$WORK FLEET_SIZE=4
-export NCA_BIN=$HOME/nca123/rel/nca-f9505e7c
+export NCA_BIN=$HOME/nca123/rel/nca-acee3f27
 cd "$REPO"
 stage=${1:-}
 mode=${2:-product}
-if [ "$mode" = dry ]; then OUT="$REPO/.run/timing-dry"; else OUT="$REPO/docs/testing/1.2.2-backlog/evidence/assets/SEC-302/timing"; fi
+if [ "$mode" = dry ]; then OUT="$REPO/.run/timing-dry"; else OUT="$REPO/docs/testing/1.2.2-backlog/evidence/assets/SEC-302/rerun/timing"; fi
 
 up() {
     mkdir -p "$OUT" "$WORK"

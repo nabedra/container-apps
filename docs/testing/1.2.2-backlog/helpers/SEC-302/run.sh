@@ -10,14 +10,14 @@ set -u
 export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-sec302} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.236} LIVE_CLONE=${LIVE_CLONE:-t2}
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../../../../.." && pwd)"
-ASSETS="$REPO/docs/testing/1.2.2-backlog/evidence/assets/SEC-302"
+ASSETS="$REPO/docs/testing/1.2.2-backlog/evidence/assets/SEC-302/rerun"
 WORK=${LIVE_WORK:-$HOME/nca123/live-$LIVE_PREFIX}
 export LIVE_WORK=$WORK FLEET_SIZE=3
 cd "$REPO"
 stage=${1:-}
 label=${2:-product}
 
-binary() { if [ "$label" = control ]; then echo "$HOME/nca123/rel/mut-SEC-302"; else echo "$HOME/nca123/rel/nca-f9505e7c"; fi; }
+binary() { if [ "$label" = control ]; then echo "$HOME/nca123/rel/mut-SEC-302"; else echo "$HOME/nca123/rel/nca-acee3f27"; fi; }
 
 up() {
     export NCA_BIN
