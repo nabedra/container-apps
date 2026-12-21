@@ -69,8 +69,23 @@ for seed in SEEDS:
                  "peak_matching_per_s": peak, "daemon_ms_per_event_median": round(gaps[len(gaps) // 2], 1),
                  "daemon_ms_per_event_p90": round(gaps[int(len(gaps) * 0.9)], 1), "duplicates": dups,
                  "events_per_s_committed_over_span": round(len(ts) / max((ts[-1] - ts[0]) / 1000, 1), 2)}
-(OUT / "analysis.json").write_text(json.dumps(res, indent=1, sort_keys=True))
+all_lat, all_gaps = [], []
+for seed in SEEDS:
+    ev = {e["id"]: e for e in json.loads(read(f"round-{seed:02d}.json"))["events"]}
+    rows = sorted((r for r in rx if r["path"] == f"/s{seed:02d}"), key=lambda r: r["n"])
+    all_lat += [r["t_in_ns"] / 1e6 - ev[json.loads(r["body"])["id"]]["timestamp"] for r in rows]
+    all_gaps += [(b["t_in_ns"] - a["t_in_ns"]) / 1e6 - a["delay_ms"] for a, b in zip(rows, rows[1:])]
+all_lat.sort()
+all_gaps.sort()
+q = lambda xs, p: round(xs[min(len(xs) - 1, int(len(xs) * p))], 1)  # noqa: E731
+res["overall"] = {"receipts": len(all_lat), "latency_ms": {"median": q(all_lat, 0.5), "p90": q(all_lat, 0.9), "p99": q(all_lat, 0.99), "max": q(all_lat, 1.0)},
+                  "over_5s": sum(1 for x in all_lat if x > 5000), "seeds_with_over_5s": sum(1 for v in res.values() if isinstance(v, dict) and v.get("over_5s")),
+                  "daemon_ms_per_event": {"median": q(all_gaps, 0.5), "p90": q(all_gaps, 0.9), "p99": q(all_gaps, 0.99)}}
+(OUT / "analysis.json").write_text(json.dumps({str(k): v for k, v in res.items()}, indent=1, sort_keys=True))
+print("overall", res["overall"])
 for s, v in res.items():
+    if s == "overall":
+        continue
     print(f"seed {s:2d} load={v['load_at_start']} matching={v['matching']} over5s={v['over_5s']} (queued {v['over_5s_queued']}) max={v['max_ms']} ms "
           f"max_sender_free={v['max_ms_when_sender_free']} ms max_queued={v['max_ms_when_queued']} ms peak/s={v['peak_matching_per_s']} "
           f"daemon per event median={v['daemon_ms_per_event_median']} p90={v['daemon_ms_per_event_p90']} ms dups={list(v['duplicates'])}")
