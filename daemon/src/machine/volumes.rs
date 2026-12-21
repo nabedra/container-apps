@@ -309,7 +309,11 @@ pub(super) fn clean_local(
             .join(component(&disk.instance.app)?)
             .join(component(&disk.name)?)
             .join(component(&disk.instance.pod)?)
-            .join(format!("{}.{}", disk.instance.ordinal, component(&disk.id)?));
+            .join(format!(
+                "{}.{}",
+                disk.instance.ordinal,
+                component(&disk.id)?
+            ));
         match std::fs::remove_dir_all(&path) {
             Ok(()) => cleaned.push(disk.id),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => cleaned.push(disk.id),

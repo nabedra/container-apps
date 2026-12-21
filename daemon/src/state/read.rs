@@ -2,8 +2,8 @@
 
 use super::jobs;
 use super::{
-    ActiveRun, ClusterSnapshot, CronRow, IdempotencyRow, JobRunRow, ResourceRow,
-    SecretRow, StateReader, TokenRow, blueprint, db, lock,
+    ActiveRun, ClusterSnapshot, CronRow, IdempotencyRow, JobRunRow, ResourceRow, SecretRow,
+    StateReader, TokenRow, blueprint, db, lock,
 };
 use crate::Result;
 use crate::error::Error;
