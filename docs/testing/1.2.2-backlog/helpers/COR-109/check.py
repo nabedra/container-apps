@@ -4,8 +4,10 @@
     check.py OUTDIR            (files may be gzipped: round-NN.json.gz, rx.jsonl.gz, ...)
 
 The definitions are those of EXPECTATIONS.md, written before the run. Per seed (20 seeds):
-  S1 received ids equal the matching ids of the event list, in cursor order (list equality in the receiver's arrival order)
-     - with the three counts it is made of: missing, duplicates, out of order (a receipt whose id is lower than an earlier one's)
+  S1 received ids equal the matching ids of the event list, in cursor order (list equality, both in the order the receiver got the
+     complete requests and in the order it answered them after its seeded pause)
+     - with the counts it is made of: missing, duplicates, out of order (a receipt whose id is lower than an earlier one's), counted in
+       each of the two orders
   S2 each body, parsed, equals the event of that id in GET /v3/events (dict equality)
   S3 every receipt is within 5000 ms of the event's commit time (receipt time at the receiver minus the event's timestamp)
   S4 the next request reached the receiver only after the receiver had answered the previous one (0 overlaps)
@@ -63,13 +65,20 @@ def judge_rows(rows, events_by_id, expected, hook):
     missing = sorted(set(expected) - set(got))
     dup = len(got) - len(set(got))
     extra = sorted(set(g for g in got if g not in expected), key=lambda x: (x is None, x))
-    ooo, top = 0, None
-    for g in got:
-        if g is None:
-            continue
-        if top is not None and g < top:
-            ooo += 1
-        top = g if top is None else max(top, g)
+    def inversions(ids):
+        """Receipts whose id is lower than the id of an earlier receipt."""
+        n, top = 0, None
+        for g in ids:
+            if g is None:
+                continue
+            if top is not None and g < top:
+                n += 1
+            top = g if top is None else max(top, g)
+        return n
+
+    ooo = inversions(got)
+    got_ack = [(body_of(r) or {}).get("id") for r in sorted(rows, key=lambda r: r["m"])]
+    ooo_ack = inversions(got_ack)
     body_bad = [g for g, b in zip(got, bodies) if b is None or g not in events_by_id or b != events_by_id[g]]
     lat = [r["t_in_ns"] / 1e6 - events_by_id[g]["timestamp"] for r, g in zip(rows, got) if g in events_by_id]
     overlaps = sum(1 for a, b in zip(rows, rows[1:]) if b["t_in_ns"] < a["t_out_ns"])
@@ -80,8 +89,9 @@ def judge_rows(rows, events_by_id, expected, hook):
               and r["source"] in MACHINES) if hook else (r["method"] == "POST" and r["source"] in MACHINES)
         if not ok:
             hdr_bad.append(g)
-    return {"received": len(rows), "got": got, "ids_equal": got == expected, "missing": missing, "duplicates": dup, "extra": extra,
-            "out_of_order": ooo, "bodies_bad": body_bad, "latency_ms_max": round(max(lat), 1) if lat else None,
+    return {"received": len(rows), "got": got, "got_in_answer_order": got_ack, "ids_equal": got == expected and got_ack == expected,
+            "missing": missing, "duplicates": dup, "extra": extra,
+            "out_of_order_arrival": ooo, "out_of_order_answered": ooo_ack, "out_of_order": ooo + ooo_ack, "bodies_bad": body_bad, "latency_ms_max": round(max(lat), 1) if lat else None,
             "latency_ms_min": round(min(lat), 1) if lat else None,
             "latency_ms_median": round(sorted(lat)[len(lat) // 2], 1) if lat else None,
             "latency_over_bound": sum(1 for x in lat if x > BOUND_MS), "overlaps": overlaps, "headers_bad": hdr_bad,
@@ -167,7 +177,8 @@ def main():
     tot = lambda key: sum(res["seeds"][s][key] for s in P.SEEDS)  # noqa: E731
     res["totals"] = {"events_listed": tot("events"), "matching": tot("matching"), "received": tot("received"),
                      "missing": sum(len(res["seeds"][s]["missing"]) for s in P.SEEDS), "duplicates": tot("duplicates"),
-                     "out_of_order": tot("out_of_order"), "overlaps": tot("overlaps"),
+                     "out_of_order": tot("out_of_order"), "out_of_order_arrival": tot("out_of_order_arrival"),
+                     "out_of_order_answered": tot("out_of_order_answered"), "overlaps": tot("overlaps"),
                      "seeds_with_out_of_order": sum(1 for s in P.SEEDS if res["seeds"][s]["out_of_order"] > 0),
                      "latency_ms_max": max(res["seeds"][s]["latency_ms_max"] or 0 for s in P.SEEDS),
                      "seeds_passing_all": sum(1 for s in P.SEEDS if all(res["seeds"][s]["checks"].values()))}
@@ -176,7 +187,8 @@ def main():
     for s in P.SEEDS:
         j = res["seeds"][s]
         print(f"seed {s:2d} types={','.join(P.plan(s)['events'])} events={j['events']} matching={j['matching']} received={j['received']} "
-              f"missing={len(j['missing'])} dup={j['duplicates']} ooo={j['out_of_order']} overlaps={j['overlaps']} "
+              f"missing={len(j['missing'])} dup={j['duplicates']} ooo_arrival={j['out_of_order_arrival']} ooo_answered={j['out_of_order_answered']} "
+              f"overlaps={j['overlaps']} "
               f"lat_max={j['latency_ms_max']}ms checks={''.join('1' if v else '0' for v in j['checks'].values())}")
     print("live", {k: v for k, v in res["live"].items() if k not in ("got",)})
     print("totals", res["totals"])

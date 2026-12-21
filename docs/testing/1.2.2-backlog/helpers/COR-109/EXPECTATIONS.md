@@ -30,9 +30,13 @@ at least 500 events, then the delivery is waited for (up to 120 s) and 3 s more.
 
 Required, for every one of the 20 seeds (the pass of the record is 20 of 20):
 
-- S1 The received ids, in the order the receiver got them, equal the ids of the listed events (`GET /v3/events` after the webhook's start)
-  whose type is one of the 4 subscribed types, in cursor order, as lists. Made of: 0 missing, 0 duplicates, 0 receipts with an id lower
-  than an earlier receipt's.
+- S1 The received ids equal the ids of the listed events (`GET /v3/events` after the webhook's start) whose type is one of the 4
+  subscribed types, in cursor order, as lists, in each of two orders: the order the receiver got the complete requests (arrival number
+  `n`) and the order it accepted them, that is answered them after its seeded pause (answer number `m`). Made of: 0 missing, 0
+  duplicates, 0 receipts with an id lower than an earlier receipt's, in each order. (The second order was added after a development
+  smoke of the variant on one seed: its 8 requests overlapped, 60 pairs of 120, but arrived in connection order, because the receiver
+  takes connections one at a time and the pause comes after the arrival; the pause only changes the order of the answers. The product
+  must hold both orders.)
 - S2 Each received body, parsed as JSON, equals (dict equality) the event of that id in the list.
 - S3 Every receipt is at most 5000 ms after the event's `timestamp` (receipt time at the receiver, host clock, minus the event's
   commit time).
@@ -65,5 +69,7 @@ fresh cluster. Expected: at least 1 out-of-order receipt (S1's third count) in t
 ## Times
 
 `uptime` beside every seed and at the start and end. A bound that is missed by little at a load above 14 is said so with the numbers.
-About 40 minutes of cluster time per run (20 seeds of 1.5 to 2 minutes), so about 80 for the product run and the control: more than the
-60 minutes the run notes call for, and no repetition can be cut here (every seed is a count of the record); stated before the run.
+About 50 to 60 minutes of cluster time per run (a development smoke of one seed took 140 s to 175 s at a load of 11 to 18; 20 seeds), so
+about 110 minutes for the product run and the control together: more than the 60 minutes the run notes call for. No repetition can be
+cut here (each seed is a count of the record, and the seeds run one after the other so that each has its own 500 events); stated
+before the run.

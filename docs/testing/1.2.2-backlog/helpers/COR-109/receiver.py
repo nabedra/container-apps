@@ -5,12 +5,13 @@
 
 Runs in the client container (172.31.<n>.30), certificate from /tmp/pki issued by the run's test CA, which the
 machines trust. The path is /sNN (a seed) or /live. Each POST is read completely, then given the next arrival
-number of its path and the time (ns, the client container's clock, which is the host clock), then answered 200
+number n of its path and the time (ns, the client container's clock, which is the host clock), then answered 200
 after a pause: for /sNN the seeded pause plan.delay_s(NN, n) for the n-th request of the path (0 to 100 ms), for
-/live none. One JSON line per request, written after the answer: the path, the arrival number, the time of
-arrival and of the end of the answer, the pause, the source address, the three X-NCA headers' presence and
-values that are not secret, and the body text. The signature header's value is not written, only whether one was
-present.
+/live none. At the end of the pause it is given the next answer number m of its path (the order in which the
+receiver accepted the events) and the time. One JSON line per request, written after the answer: the path, n, m,
+the time of arrival, of the answer's start and of the end of the answer, the pause, the source address, the X-NCA
+headers that are not secret, and the body text. The signature header's value is not written, only whether one
+was present.
 """
 import http.server
 import json
@@ -26,6 +27,7 @@ PORT = int(sys.argv[1])
 OUT = sys.argv[2]
 LOCK = threading.Lock()
 COUNT = {}
+ACKED = {}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -41,11 +43,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path.startswith("/s") and self.path[2:].isdigit():
             delay = P.delay_s(int(self.path[2:]), n)
         time.sleep(delay)
+        with LOCK:
+            t_ack = time.time_ns()
+            m = ACKED.get(self.path, 0)
+            ACKED[self.path] = m + 1
         self.send_response(200)
         self.send_header("Content-Length", "0")
         self.end_headers()
         self.wfile.flush()
-        row = {"path": self.path, "n": n, "t_in_ns": t_in, "t_out_ns": time.time_ns(), "delay_ms": round(delay * 1000, 3),
+        row = {"path": self.path, "n": n, "m": m, "t_in_ns": t_in, "t_ack_ns": t_ack, "t_out_ns": time.time_ns(), "delay_ms": round(delay * 1000, 3),
                "method": "POST", "source": self.client_address[0], "content_type": self.headers.get("Content-Type"),
                "event_id_header": self.headers.get("X-NCA-Event-Id"), "delivery_id_header": self.headers.get("X-NCA-Delivery-Id"),
                "signed": bool(self.headers.get("X-NCA-Signature")), "body": body.decode("utf-8", "replace")}
