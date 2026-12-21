@@ -35,9 +35,6 @@ pub const INVALID_CREDENTIAL: &str = "invalid or expired credential";
 
 /// Bound on a presented key (the CA certificate dominates its size).
 const MAX_KEY_LEN: usize = 16 * 1024;
-/// Secrets of converted 1.0.0 bearers are their ASCII bytes (about 63); 1.1.0 secrets are 32.
-const MIN_SECRET_LEN: usize = 16;
-const MAX_SECRET_LEN: usize = 512;
 /// Prefix of the 1.0.0 bearer inside a join token, and of the 1.0.0 token id.
 const LEGACY_BEARER_PREFIX: &str = "nca_tok_";
 const LEGACY_ID_PREFIX: &str = "tok_";
@@ -128,7 +125,7 @@ impl ApiKey {
             return Err(invalid());
         }
         let secret = URL_SAFE_LENIENT.decode(secret).map_err(|_| invalid())?;
-        if !(MIN_SECRET_LEN..=MAX_SECRET_LEN).contains(&secret.len()) {
+        if secret.len() != SECRET_LEN {
             return Err(invalid());
         }
         Ok(ApiKey { metadata, secret })

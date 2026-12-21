@@ -1023,7 +1023,7 @@ impl StateReader {
 fn cron_row(c: &Connection, cron: &str) -> Result<CronRow> {
     let (paused, cursor) = c
         .query_row(
-            "SELECT paused, MAX(cursor, COALESCE((SELECT value FROM state_meta WHERE key='upgrade_ms'),0))
+            "SELECT paused, MAX(cursor, 0)
                FROM cron_state WHERE cron = ?1",
             [cron],
             |r| Ok((r.get::<_, i64>(0)? != 0, r.get::<_, i64>(1)?)),
