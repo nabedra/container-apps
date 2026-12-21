@@ -1,0 +1,121 @@
+kind	mode	n	phase	after	before	dropped	exc	keys	load	new_tokens	r2_new_tokens	requests	secs	style
+cluster.deploy (new app)	once	0	A	{"hist": 1, "newest": 108}	{"hist": 0, "newest": null}	1	none	2	20.11962890625			[1, 1]	0.6	fin
+cluster.deploy (new app)	once	1	A	{"hist": 1, "newest": 109}	{"hist": 0, "newest": null}	1	none	2	19.38916015625			[1, 1]	0.7	reset
+cluster.deploy (new app)	once	2	A	{"hist": 1, "newest": 110}	{"hist": 0, "newest": null}	1	none	2	19.38916015625			[1, 1]	0.7	tls
+cluster.deploy (new app)	once	3	A	{"hist": 1, "newest": 111}	{"hist": 0, "newest": null}	1	none	2	19.38916015625			[1, 1]	0.7	fin
+cluster.deploy (new app)	once	4	A	{"hist": 1, "newest": 112}	{"hist": 0, "newest": null}	1	none	2	19.38916015625			[1, 1]	0.7	reset
+cluster.deploy (new app)	once	5	A	{"hist": 1, "newest": 113}	{"hist": 0, "newest": null}	1	none	2	19.38916015625			[1, 1]	0.7	tls
+cluster.deploy (new app)	once	6	A	{"hist": 1, "newest": 114}	{"hist": 0, "newest": null}	1	none	2	19.38916015625			[1, 1]	0.8	fin
+cluster.deploy (new app)	once	7	A	{"hist": 1, "newest": 115}	{"hist": 0, "newest": null}	1	none	2	18.71728515625			[1, 1]	0.8	reset
+cluster.deploy (new app)	once	8	A	{"hist": 1, "newest": 116}	{"hist": 0, "newest": null}	1	none	2	18.71728515625			[1, 1]	0.7	tls
+cluster.deploy (new app)	once	9	A	{"hist": 1, "newest": 117}	{"hist": 0, "newest": null}	1	none	2	18.71728515625			[1, 1]	0.7	fin
+cluster.deploy (new app)	every	0	A	{"hist": 1, "newest": 118}	{"hist": 0, "newest": null}	5	TransportError	5	16.681640625			[1, 1, 1, 1, 1]	8.2	fin
+cluster.deploy (new app)	every	1	A	{"hist": 1, "newest": 119}	{"hist": 0, "newest": null}	5	TransportError	5	16.306640625			[1, 1, 1, 1, 1]	8.8	reset
+cluster.deploy (new app)	every	2	A	{"hist": 1, "newest": 120}	{"hist": 0, "newest": null}	5	TransportError	5	15.25			[1, 1, 1, 1, 1]	8.9	tls
+cluster.deploy (new app)	every	3	A	{"hist": 1, "newest": 121}	{"hist": 0, "newest": null}	5	TransportError	5	14.6826171875			[1, 1, 1, 1, 1]	8.4	fin
+cluster.deploy (new app)	every	4	A	{"hist": 1, "newest": 122}	{"hist": 0, "newest": null}	5	TransportError	5	17.32958984375			[1, 1, 1, 1, 1]	8.9	reset
+cluster.deploy (new app)	every	5	A	{"hist": 1, "newest": 123}	{"hist": 0, "newest": null}	5	TransportError	5	21.0810546875			[1, 1, 1, 1, 1]	9.5	tls
+cluster.deploy (new app)	every	6	A	{"hist": 1, "newest": 124}	{"hist": 0, "newest": null}	5	TransportError	5	23.890625			[1, 1, 1, 1, 1]	10.0	fin
+cluster.deploy (new app)	every	7	A	{"hist": 1, "newest": 125}	{"hist": 0, "newest": null}	5	TransportError	5	23.22802734375			[1, 1, 1, 1, 1]	9.2	reset
+cluster.deploy (new app)	every	8	A	{"hist": 1, "newest": 126}	{"hist": 0, "newest": null}	5	TransportError	5	22.88916015625			[1, 1, 1, 1, 1]	8.5	tls
+cluster.deploy (new app)	every	9	A	{"hist": 1, "newest": 127}	{"hist": 0, "newest": null}	5	TransportError	5	21.0927734375			[1, 1, 1, 1, 1]	8.9	fin
+apps.rollback	once	0	A	{"hist": 3, "newest": 128}	{"hist": 2, "newest": 106}	1	none	2	21.0927734375			[1, 1]	0.7	fin
+apps.rollback	once	1	A	{"hist": 3, "newest": 129}	{"hist": 2, "newest": 106}	1	none	2	21.88623046875			[1, 1]	1.4	reset
+apps.rollback	once	2	A	{"hist": 3, "newest": 130}	{"hist": 2, "newest": 106}	1	none	2	21.88623046875			[1, 1]	1.1	tls
+apps.rollback	once	3	A	{"hist": 3, "newest": 131}	{"hist": 2, "newest": 106}	1	none	2	21.88623046875			[1, 1]	0.9	fin
+apps.rollback	once	4	A	{"hist": 3, "newest": 132}	{"hist": 2, "newest": 106}	1	none	2	22.6162109375			[1, 1]	3.6	reset
+apps.rollback	once	5	A	{"hist": 3, "newest": 133}	{"hist": 2, "newest": 106}	1	none	2	22.6162109375			[1, 1]	1.2	tls
+apps.rollback	once	6	A	{"hist": 3, "newest": 134}	{"hist": 2, "newest": 106}	1	none	2	22.6162109375			[1, 1]	0.7	fin
+apps.rollback	once	7	A	{"hist": 3, "newest": 135}	{"hist": 2, "newest": 106}	1	none	2	22.6162109375			[1, 1]	0.7	reset
+apps.rollback	once	8	A	{"hist": 3, "newest": 136}	{"hist": 2, "newest": 106}	1	none	2	23.92822265625			[1, 1]	0.7	tls
+apps.rollback	once	9	A	{"hist": 3, "newest": 137}	{"hist": 2, "newest": 106}	1	none	2	23.92822265625			[1, 1]	3.2	fin
+apps.rollback	every	0	A	{"hist": 3, "newest": 138}	{"hist": 2, "newest": 106}	5	UnknownOutcomeError	5	24.595703125			[1, 1, 1, 1, 1]	8.7	fin
+apps.rollback	every	1	A	{"hist": 3, "newest": 139}	{"hist": 2, "newest": 106}	5	UnknownOutcomeError	5	22.7451171875			[1, 1, 1, 1, 1]	9.5	reset
+apps.rollback	every	2	A	{"hist": 3, "newest": 140}	{"hist": 2, "newest": 106}	5	UnknownOutcomeError	5	20.89404296875			[1, 1, 1, 1, 1]	11.3	tls
+apps.rollback	every	3	A	{"hist": 3, "newest": 141}	{"hist": 2, "newest": 106}	5	UnknownOutcomeError	5	20.27001953125			[1, 1, 1, 1, 1]	18.0	fin
+apps.rollback	every	4	A	{"hist": 3, "newest": 142}	{"hist": 2, "newest": 106}	5	UnknownOutcomeError	5	19.71923828125			[1, 1, 1, 1, 1]	9.0	reset
+apps.rollback	every	5	A	{"hist": 3, "newest": 143}	{"hist": 2, "newest": 106}	5	UnknownOutcomeError	5	19.02099609375			[1, 1, 1, 1, 1]	8.7	tls
+apps.rollback	every	6	A	{"hist": 3, "newest": 144}	{"hist": 2, "newest": 106}	5	UnknownOutcomeError	5	22.69775390625			[1, 1, 1, 1, 1]	18.8	fin
+apps.rollback	every	7	A	{"hist": 3, "newest": 145}	{"hist": 2, "newest": 106}	5	UnknownOutcomeError	5	19.9765625			[1, 1, 1, 1, 1]	8.6	reset
+apps.rollback	every	8	A	{"hist": 3, "newest": 146}	{"hist": 2, "newest": 106}	5	UnknownOutcomeError	5	17.7724609375			[1, 1, 1, 1, 1]	9.0	tls
+apps.rollback	every	9	A	{"hist": 3, "newest": 147}	{"hist": 2, "newest": 106}	5	UnknownOutcomeError	5	16.82958984375			[1, 1, 1, 1, 1]	8.5	fin
+secrets.set (rotation)	once	0	B	{"version": 2}	{"version": 1}	1	none	2	17.56396484375			[1, 1]	0.7	fin
+jobs.run	once	0	B	{"runs": ["r-5ead37b51c89a166", "r-f3258c0c9b7ac974"]}	{"runs": []}	1	none	2	17.56396484375			[1, 1]	1.3	fin
+machines.invite	once	0	B			2	none	4	17.56396484375	1	1	[1, 1, 1, 1]	2.0	fin
+secrets.set (rotation)	once	1	B	{"version": 2}	{"version": 1}	1	none	2	17.56396484375			[1, 1]	1.2	reset
+tokens.create	once	0	B			2	none	4	17.56396484375	1	1	[1, 1, 1, 1]	2.1	fin
+jobs.run	once	1	B	{"runs": ["r-8c96229f6c52d9f0", "r-9835b9fd5f05f75e"]}	{"runs": []}	1	none	2	17.56396484375			[1, 1]	1.2	reset
+secrets.set (rotation)	once	2	B	{"version": 2}	{"version": 1}	1	none	2	17.56396484375			[1, 1]	0.8	tls
+jobs.run	once	2	B	{"runs": ["r-8c44323ac3ff2bc7", "r-f663f8e93de655a8"]}	{"runs": []}	1	none	2	17.56396484375			[1, 1]	0.8	tls
+machines.invite	once	1	B			2	none	4	19.52099609375	1		[1, 1, 1, 1]	2.2	reset
+tokens.create	once	1	B			2	none	4	19.52099609375	1		[1, 1, 1, 1]	2.3	reset
+secrets.set (rotation)	once	3	B	{"version": 2}	{"version": 1}	1	none	2	19.52099609375			[1, 1]	1.4	fin
+jobs.run	once	3	B	{"runs": ["r-6ab61c7cdf2f54a0", "r-b27c4542284eedc9"]}	{"runs": []}	1	none	2	19.52099609375			[1, 1]	2.6	fin
+secrets.set (rotation)	once	4	B	{"version": 2}	{"version": 1}	1	none	2	19.52099609375			[1, 1]	1.2	reset
+machines.invite	once	2	B			2	none	4	19.52099609375	1		[1, 1, 1, 1]	2.3	tls
+tokens.create	once	2	B			2	none	4	19.52099609375	1		[1, 1, 1, 1]	2.2	tls
+jobs.run	once	4	B	{"runs": ["r-52faf0dafcc6fa2a", "r-ecb277803e524cd4"]}	{"runs": []}	1	none	2	19.52099609375			[1, 1]	1.7	reset
+secrets.set (rotation)	once	5	B	{"version": 2}	{"version": 1}	1	none	2	22.6025390625			[1, 1]	1.2	tls
+machines.invite	once	3	B			2	none	4	22.6025390625	1		[1, 1, 1, 1]	2.1	fin
+jobs.run	once	5	B	{"runs": ["r-7b66f03f3cb75c76", "r-b30dc381cb787174"]}	{"runs": []}	1	none	2	22.6025390625			[1, 1]	1.9	tls
+tokens.create	once	3	B			2	none	4	22.6025390625	1		[1, 1, 1, 1]	3.0	fin
+secrets.set (rotation)	once	6	B	{"version": 2}	{"version": 1}	1	none	2	22.6025390625			[1, 1]	1.8	fin
+jobs.run	once	6	B	{"runs": ["r-a56dfc7ff2f3f9e2", "r-bbef62f1ce5063f8"]}	{"runs": []}	1	none	2	22.6025390625			[1, 1]	1.0	fin
+secrets.set (rotation)	once	7	B	{"version": 2}	{"version": 1}	1	none	2	22.6025390625			[1, 1]	1.0	reset
+tokens.create	once	4	B			2	none	4	25.837890625	1		[1, 1, 1, 1]	2.1	reset
+machines.invite	once	4	B			2	none	4	25.837890625	1		[1, 1, 1, 1]	2.3	reset
+jobs.run	once	7	B	{"runs": ["r-3f2d24c2a83b4633", "r-877bcdb1389ac5de"]}	{"runs": []}	1	none	2	25.837890625			[1, 1]	2.1	reset
+secrets.set (rotation)	once	8	B	{"version": 2}	{"version": 1}	1	none	2	25.837890625			[1, 1]	1.7	tls
+jobs.run	once	8	B	{"runs": ["r-380e8de00e0acb0f", "r-97a968ddc7ac355d"]}	{"runs": []}	1	none	2	25.837890625			[1, 1]	2.0	tls
+tokens.create	once	5	B			2	none	4	25.837890625	1		[1, 1, 1, 1]	3.1	tls
+machines.invite	once	5	B			2	none	4	25.837890625	1		[1, 1, 1, 1]	3.5	tls
+secrets.set (rotation)	once	9	B	{"version": 2}	{"version": 1}	1	none	2	32.09716796875			[1, 1]	1.4	fin
+jobs.run	once	9	B	{"runs": ["r-781cad3be875b3b3", "r-82295e2cd61105b8"]}	{"runs": []}	1	none	2	32.09716796875			[1, 1]	1.6	fin
+tokens.create	once	6	B			2	none	4	32.09716796875	1		[1, 1, 1, 1]	2.1	fin
+machines.invite	once	6	B			2	none	4	32.09716796875	1		[1, 1, 1, 1]	2.0	fin
+machines.invite	once	7	B			2	none	4	36.494140625	1		[1, 1, 1, 1]	3.5	reset
+tokens.create	once	7	B			2	none	4	36.494140625	1		[1, 1, 1, 1]	4.0	reset
+machines.invite	once	8	B			2	none	4	36.494140625	1		[1, 1, 1, 1]	2.2	tls
+tokens.create	once	8	B			2	none	4	36.494140625	1		[1, 1, 1, 1]	2.0	tls
+machines.invite	once	9	B			2	none	4	40.21826171875	1		[1, 1, 1, 1]	1.9	fin
+secrets.set (rotation)	every	0	B	{"version": 2}	{"version": 1}	5	TransportError	5	40.21826171875			[1, 1, 1, 1, 1]	10.6	fin
+tokens.create	once	9	B			2	none	4	40.21826171875	1		[1, 1, 1, 1]	2.0	fin
+jobs.run	every	0	B	{"runs": ["r-385124ca001cd6c5", "r-6f233e66f44b7591", "r-b0060015e9e803fc", "r-d2fa4eedba6c2cb0", "r-e53d84d3b3874320"]}	{"runs": []}	5	UnknownOutcomeError	5	40.21826171875			[1, 1, 1, 1, 1]	11.2	fin
+machines.invite	every	0	B			5	TransportError	5	42.71826171875	0	1	[1, 1, 1, 1, 1]	8.7	fin
+tokens.create	every	0	B			5	TransportError	5	42.71826171875	0	1	[1, 1, 1, 1, 1]	9.2	fin
+secrets.set (rotation)	every	1	B	{"version": 2}	{"version": 1}	5	TransportError	5	42.71826171875			[1, 1, 1, 1, 1]	10.2	reset
+jobs.run	every	1	B	{"runs": ["r-2ed7513ad1f5f4fd", "r-557ad2a0b6115406", "r-6e2a6881d4e7b596", "r-72e22ea0baa7fda9", "r-917467956c77bd94"]}	{"runs": []}	5	UnknownOutcomeError	5	42.71826171875			[1, 1, 1, 1, 1]	10.3	reset
+machines.invite	every	1	B			5	TransportError	5	43.54638671875	0		[1, 1, 1, 1, 1]	9.2	reset
+tokens.create	every	1	B			5	TransportError	5	43.54638671875	0		[1, 1, 1, 1, 1]	9.1	reset
+secrets.set (rotation)	every	2	B	{"version": 2}	{"version": 1}	5	TransportError	5	43.54638671875			[1, 1, 1, 1, 1]	9.7	tls
+jobs.run	every	2	B	{"runs": ["r-024f809d2fed8617", "r-15a85e3a8c30034b", "r-5b4bf46de904f2b0", "r-9065fecc935f3b0e", "r-f354de9baf61133b"]}	{"runs": []}	5	UnknownOutcomeError	5	43.54638671875			[1, 1, 1, 1, 1]	9.5	tls
+machines.invite	every	2	B			5	TransportError	5	41.90087890625	0		[1, 1, 1, 1, 1]	8.8	tls
+tokens.create	every	2	B			5	TransportError	5	45.5927734375	0		[1, 1, 1, 1, 1]	9.3	tls
+secrets.set (rotation)	every	3	B	{"version": 2}	{"version": 1}	5	TransportError	5	45.5927734375			[1, 1, 1, 1, 1]	8.9	fin
+jobs.run	every	3	B	{"runs": ["r-3f1afec869220a5f", "r-5c2144e06f723194", "r-a12aad8a13dfe764", "r-bd2dfa1f3021e331", "r-ec07eb4e95c32ae7"]}	{"runs": []}	5	UnknownOutcomeError	5	45.5927734375			[1, 1, 1, 1, 1]	10.4	fin
+tokens.create	every	3	B			5	TransportError	5	45.224609375	0		[1, 1, 1, 1, 1]	9.0	fin
+machines.invite	every	3	B			5	TransportError	5	47.44921875	0		[1, 1, 1, 1, 1]	10.5	fin
+secrets.set (rotation)	every	4	B	{"version": 2}	{"version": 1}	5	TransportError	5	47.44921875			[1, 1, 1, 1, 1]	11.9	reset
+jobs.run	every	4	B	{"runs": ["r-62bb02f0ac13cea6", "r-77070865911535de", "r-881fd26e7c2667a5", "r-97f4f374caacea17", "r-b8ed116551720e9f"]}	{"runs": []}	5	UnknownOutcomeError	5	47.44921875			[1, 1, 1, 1, 1]	11.2	reset
+tokens.create	every	4	B			5	TransportError	5	50.5546875	0		[1, 1, 1, 1, 1]	10.2	reset
+machines.invite	every	4	B			5	TransportError	5	50.5546875	0		[1, 1, 1, 1, 1]	9.9	reset
+secrets.set (rotation)	every	5	B	{"version": 2}	{"version": 1}	5	TransportError	5	50.5546875			[1, 1, 1, 1, 1]	10.3	tls
+jobs.run	every	5	B	{"runs": ["r-449c266b2690ba3d", "r-57fbe3b306f26a02", "r-8bfe086f36237498", "r-d141ca2d8b31b944", "r-eae8e60bda7348fe"]}	{"runs": []}	5	UnknownOutcomeError	5	56.0361328125			[1, 1, 1, 1, 1]	11.4	tls
+tokens.create	every	5	B			5	TransportError	5	54.83203125	0		[1, 1, 1, 1, 1]	9.3	tls
+machines.invite	every	5	B			5	TransportError	5	54.83203125	0		[1, 1, 1, 1, 1]	10.0	tls
+secrets.set (rotation)	every	6	B	{"version": 2}	{"version": 1}	5	TransportError	5	54.83203125			[1, 1, 1, 1, 1]	10.5	fin
+jobs.run	every	6	B	{"runs": ["r-62a41ead865325b0", "r-7dff378a6ab67071", "r-ce1db438359af303", "r-e6222bd0fbbe054e", "r-ea924aca541dac9c"]}	{"runs": []}	5	UnknownOutcomeError	5	55.166015625			[1, 1, 1, 1, 1]	10.1	fin
+tokens.create	every	6	B			5	TransportError	5	54.03125	0		[1, 1, 1, 1, 1]	10.7	fin
+machines.invite	every	6	B			5	TransportError	5	54.03125	0		[1, 1, 1, 1, 1]	9.6	fin
+secrets.set (rotation)	every	7	B	{"version": 2}	{"version": 1}	5	TransportError	5	54.03125			[1, 1, 1, 1, 1]	9.2	reset
+jobs.run	every	7	B	{"runs": ["r-27aef13dbb080165", "r-37273dd4da556d24", "r-76be2689c2c2952b", "r-77255a835c76c5e6", "r-c1b4e901663c8dde"]}	{"runs": []}	5	UnknownOutcomeError	5	51.7060546875			[1, 1, 1, 1, 1]	9.7	reset
+tokens.create	every	7	B			5	TransportError	5	48.2861328125	0		[1, 1, 1, 1, 1]	9.2	reset
+secrets.set (rotation)	every	8	B	{"version": 2}	{"version": 1}	5	TransportError	5	48.2861328125			[1, 1, 1, 1, 1]	8.2	tls
+machines.invite	every	7	B			5	TransportError	5	48.2861328125	0		[1, 1, 1, 1, 1]	9.4	reset
+jobs.run	every	8	B	{"runs": ["r-22a05b4d730d5eec", "r-551d7f63867b7b1f", "r-643074f419536be1", "r-9349cd682a0aaf2e", "r-c328d05f0a89e60c"]}	{"runs": []}	5	UnknownOutcomeError	5	48.2861328125			[1, 1, 1, 1, 1]	8.4	tls
+secrets.set (rotation)	every	9	B	{"version": 2}	{"version": 1}	5	TransportError	5	43.482421875			[1, 1, 1, 1, 1]	8.4	fin
+tokens.create	every	8	B			5	TransportError	5	43.482421875	0		[1, 1, 1, 1, 1]	9.0	tls
+machines.invite	every	8	B			5	TransportError	5	43.482421875	0		[1, 1, 1, 1, 1]	8.6	tls
+jobs.run	every	9	B	{"runs": ["r-94fa4b89c1c49a5c", "r-c8e4a8c6a2adeb0d", "r-cf55c7541b7e0470", "r-ee2df394a1d0956d", "r-f1fb95a14e7a7419"]}	{"runs": []}	5	UnknownOutcomeError	5	43.482421875			[1, 1, 1, 1, 1]	8.2	fin
+machines.invite	every	9	B			5	TransportError	5	41.99169921875	0		[1, 1, 1, 1, 1]	8.2	fin
+tokens.create	every	9	B			5	TransportError	5	41.99169921875	0		[1, 1, 1, 1, 1]	9.0	fin

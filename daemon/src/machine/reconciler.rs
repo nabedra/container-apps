@@ -301,6 +301,9 @@ pub fn plan(
     //    boot fencing (`view::fence`) still removes everything.
     //    A container whose stop already runs ([`Stops`]) is left to it: one stop per container.
     //    A container its stop gate holds (decision 55) waits for the gate.
+    //    Until a voter confirmed the view in this run, a container of an allocation newer
+    //    than the view is left alone: it was started from a view `local.db` could not store
+    //    (a full disk), and the first answer of a voter says whether it stays.
     let mut ordered: Vec<&ContainerStatus> = observed
         .iter()
         .filter(|c| c.labels.contains_key(labels::ALLOC))
@@ -320,6 +323,7 @@ pub fn plan(
             Some(k) if active.contains_key(&k) && !kept.contains_key(&k) => {
                 kept.insert(k, c);
             }
+            Some(k) if !boot_confirmed && k.allocated_at > view.cursor => {}
             k => {
                 let graceful = c.state == ContainerState::Running
                     && k.as_ref().is_some_and(|k| {
@@ -650,9 +654,24 @@ enum PullAuth {
     },
 }
 
+/// Pulls `image`, which was missing, and records it as this machine's (image collection,
+/// `super::images`).
+async fn pull_with(
+    ctx: super::MachineContext,
+    record: AllocationRecord,
+    image: ImageRef,
+    auth: PullAuth,
+) -> crate::Result<ImageDigest> {
+    let pulled = pull_again_if_refused(ctx.clone(), record, image.clone(), auth).await;
+    if pulled.is_ok() {
+        super::images::record_pull(&ctx.local, &image);
+    }
+    pulled
+}
+
 /// Pulls `image`; when the registry refuses the login, drops the cached one and asks once
 /// more (a voter for a delivered login, ECR for a role login).
-async fn pull_with(
+async fn pull_again_if_refused(
     ctx: super::MachineContext,
     record: AllocationRecord,
     image: ImageRef,
@@ -991,13 +1010,21 @@ fn attempt_status(
     status: InstanceStatus,
 ) {
     // PullingImage and Starting commit as Scheduled. Keep a failed allocation Failed while
-    // retrying so a continued failure does not create another pod.failed event. Health or
-    // the job runner reports a successful start independently.
+    // retrying so a continued failure does not create another pod.failed event, and a pod
+    // waiting for a volume to mount pending with its reason. Health or the job runner reports
+    // a successful start independently.
     if alloc.record.status != CommittedStatus::Failed
         && ctx
             .status
             .last(&key.instance, key.generation, key.allocated_at)
-            .is_none_or(|last| last.status != InstanceStatus::Failed)
+            .is_none_or(|last| {
+                last.status != InstanceStatus::Failed
+                    && !(last.status == InstanceStatus::Scheduled
+                        && last
+                            .message
+                            .as_deref()
+                            .is_some_and(super::volumes::mount_failed))
+            })
     {
         send(ctx, memory, report(key, status));
     }
@@ -1110,6 +1137,13 @@ async fn create_and_start(
     } else {
         ctx.runtime.start(&id).await?;
     }
+    // Before anything else: the pod runs unguarded until its interface is bound.
+    ctx.net
+        .guard_pods(&[(id.clone(), alloc.record.ip)], true)
+        .await;
+    if super::joblogs::is_job(&key.instance) {
+        ctx.job_started.send_modify(|n| *n = n.wrapping_add(1));
+    }
     if receipt_enabled {
         let observed_at = now_ms();
         let started_at = ctx
@@ -1187,6 +1221,24 @@ fn record_start_error(
 ) {
     tracing::warn!(instance = %key.instance, generation = key.generation,
         "start failed: {}", e.message);
+    // A volume of an app's pod that cannot be mounted here (yet) leaves the pod pending with
+    // the reason, tried again under backoff, so it starts once the disk appears or mounts.
+    // A rollout that never mounts still fails at its 10-minute deadline with this message
+    // (`crate::reconciler::rollout::plan`). A run's attempt fails as before.
+    if super::volumes::mount_failed(&e.message) && !super::joblogs::is_job(&key.instance) {
+        set_backoff(ctx, memory, key);
+        let said = memory.reported.get(key) == Some(&InstanceStatus::Scheduled)
+            && memory
+                .waits
+                .get(key)
+                .is_some_and(|m| m.as_deref() == Some(e.message.as_str()));
+        if !said {
+            let mut r = report(key, InstanceStatus::Scheduled);
+            r.message = Some(e.message);
+            send(ctx, memory, r);
+        }
+        return;
+    }
     start_failed(ctx, memory, key, format!("start failed: {}", e.message));
 }
 
@@ -1228,7 +1280,6 @@ async fn start_cached_wave(
 /// the guard that keeps a restart from racing the removal.
 struct Stopping {
     task: Id,
-    key: Option<AllocKey>,
     listed_stopping: Option<AllocKey>,
     /// The pod address, for dropping its neighbour entry once the container is gone.
     ip: Option<std::net::Ipv4Addr>,
@@ -1443,7 +1494,7 @@ async fn begin_removals(
             .and_then(|c| c.ip)
             .or(alloc.as_ref().map(|a| a.record.ip));
         let task = {
-            let (ctx, id, key) = (ctx.clone(), id.clone(), key.clone());
+            let (ctx, id) = (ctx.clone(), id.clone());
             stops.tasks.spawn(async move {
                 let result =
                     stop_container(&ctx, &id, key.as_ref(), graceful, running, &lifecycle).await;
@@ -1455,7 +1506,6 @@ async fn begin_removals(
             id,
             Stopping {
                 task: task.id(),
-                key,
                 listed_stopping,
                 ip,
                 _guard: guard,
@@ -1500,10 +1550,6 @@ async fn finish_stop(
     match result {
         Ok(unreleased) => {
             volumes.removed(ctx, &id.0);
-            // (1.1.0, P10) The pod stopped: its usage meter ends now.
-            if let Some(k) = &stop.key {
-                super::usage::pod_removed(ctx, k);
-            }
             if let Some(k) = &stop.listed_stopping {
                 match unreleased {
                     // Not confirmed while its disk is mounted: the allocation stays
@@ -1577,6 +1623,9 @@ async fn execute(
 ) -> bool {
     let mut removed_any = false;
     let mut cached_starts = Vec::with_capacity(MAX_CACHED_STARTS);
+    // (1.2.2) Each start's image, held from its check until the end of the pass, after its
+    // container was created: image collection does not remove it meanwhile.
+    let mut images = Vec::new();
     // Preserve removal and report order and give saturated pull slots to the next eligible
     // keys after the last admission. The unchanged order within each group is deterministic.
     actions.sort_by_key(|action| match action {
@@ -1610,6 +1659,11 @@ async fn execute(
                     continue;
                 };
                 let image = pinned_image(alloc);
+                // Being removed right now: the next pass starts it (and pulls it again).
+                let Some(hold) = ctx.images.hold(&image) else {
+                    continue;
+                };
+                images.push(hold);
                 if existing.is_none() && memory.prepared.remove(&key).as_ref() != Some(&image) {
                     if pulls.contains(&key) {
                         continue;
@@ -1690,6 +1744,7 @@ async fn execute(
         }
     }
     start_cached_wave(ctx, memory, &mut cached_starts).await;
+    drop(images);
     removed_any
 }
 
@@ -1699,6 +1754,7 @@ async fn execute(
 pub(crate) async fn prepull(
     me: MachineId,
     view: super::view::ViewCache,
+    local: crate::local::LocalHandle,
     resolver: std::sync::Arc<crate::scheduler::RuntimeResolver>,
     mut shutdown: tokio::sync::watch::Receiver<bool>,
 ) {
@@ -1731,6 +1787,7 @@ pub(crate) async fn prepull(
                 let credentials = resolver.state.handler_image_credentials(&image)?;
                 let auth = resolver.auth_for(&image.0, credentials.as_ref()).await?;
                 resolver.rt.pull(&image, auth.as_ref()).await?;
+                super::images::record_pull(&local, &image);
                 Ok(true)
             };
             let result = tokio::select! {
@@ -1795,6 +1852,16 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             }
             match ctx.runtime.list().await {
                 Ok(observed) => {
+                    // (1.2.2) Guards for running pods that lack one (a daemon restart, an
+                    // upgrade, a flushed table), and none for interfaces that are gone.
+                    let block = view.record.block.trunc();
+                    let running: Vec<_> = observed
+                        .iter()
+                        .filter(|c| c.state == ContainerState::Running)
+                        .filter_map(|c| Some((c.id.clone(), c.ip?)))
+                        .filter(|(_, ip)| block.contains(ip))
+                        .collect();
+                    ctx.net.guard_pods(&running, false).await;
                     let now = now_ms();
                     if let Err(error) = super::start_occurrences::recover(&ctx, &observed).await {
                         tracing::warn!(%error, "could not recover observed pod restarts");

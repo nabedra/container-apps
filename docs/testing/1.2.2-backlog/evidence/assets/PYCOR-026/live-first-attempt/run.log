@@ -1,0 +1,6 @@
+binary fb5a0dc4269f56859fcebf3f549d7bf7bfe97899adaaa1e8ede890610bda8f20  uptime  18:35:14 up  2:40,  1 user,  load average: 6.03, 6.21, 4.00
+Prepared nca-bl-pycor026 at 172.31.250.29:5000; log /home/dev/nca123/live-nca-bl-pycor026/fixture.log
+nca 1.2.2
+Enrolled nca-bl-pycor026, controllers m1/m2/m4 and worker m3
+cluster: 4 machines, leader 0000000000000001
+deliver.py exit code 1

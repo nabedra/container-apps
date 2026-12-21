@@ -1,0 +1,210 @@
+{"run": "pcx-01", "check": "X1: deploy action", "ok": true, "action": "created"}
+{"run": "pcx-01", "check": "X1: ready", "ok": true, "seconds": 14.5}
+{"run": "pcx-01", "check": "X1: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-01", "check": "X2: A read env MARK=a", "ok": true, "env": "{'MARK': 'a'}"}
+{"run": "pcx-01", "check": "X3: deploy action", "ok": true, "action": "updated"}
+{"run": "pcx-01", "check": "X3: ready", "ok": true, "seconds": 28.9}
+{"run": "pcx-01", "check": "X4: stopped, no pod running", "ok": true, "seconds": 2.1}
+{"run": "pcx-01", "check": "X5: env is B's on A, B and C", "ok": false, "env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+{"run": "pcx-01", "check": "X5: whole declaration equals D_b on A, B and C", "ok": false}
+{"run": "pcx-01", "check": "X5: revision unchanged by stop and stopped true", "ok": false, "status": {"A": {"stopped": true, "state": "stopped", "revision": 114, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 114, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision": 114, "generation": 6, "desired": 2, "ready": 0, "running": 0}}, "R_b": 110}
+{"run": "pcx-01", "check": "X6: identical redeploy is `unchanged`", "ok": false, "action": "updated", "revision": 118}
+{"run": "pcx-01", "check": "X6: stopped, no pod, same revision for 20 s", "ok": false, "polls": 60, "broken": ["A@0s revision 118 != 110", "B@0s revision 118 != 110", "C@0s revision 118 != 110", "A@1s revision 118 != 110", "B@1s revision 118 != 110"], "seconds": 20.5}
+{"run": "pcx-01", "check": "X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines)", "ok": true, "sweeps": {"m1": 40, "m2": 41, "m3": 41, "m4": 41}, "live_container_sightings": [], "n_live_sightings": 0, "events": [], "n_events": 0}
+{"run": "pcx-01", "check": "X7: start makes it ready", "ok": true, "seconds": 15.8}
+{"run": "pcx-01", "check": "X7: declaration is D_b on A, B and C", "ok": true, "env": {"A": "{'MARK': 'b'}", "B": "{'MARK': 'b'}", "C": "{'MARK': 'b'}"}}
+{"run": "pcx-01", "check": "X7: revision still R_b", "ok": false, "revision": 118, "R_b": 110}
+{"run": "pcx-01", "check": "X8: restart returns action `restarted` for the app", "ok": true, "action": "restarted", "app_id": "pcx-01", "dep_revision": 120}
+{"run": "pcx-01", "check": "X8: generation +1 and same revision right after", "ok": true, "before": {"generation": 7, "revision": 118}, "after": {"generation": 8, "revision": 118}}
+{"run": "pcx-01", "check": "X8: restart deployment ready", "ok": true, "seconds": 30.6}
+{"run": "pcx-01", "check": "X8: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-01", "check": "X8: after the rollout generation is G0+1, revision R0, declaration D_b", "ok": true, "generation": 8, "G0": 7, "revision": 118, "R0": 118}
+{"run": "pcx-02", "check": "X1: deploy action", "ok": true, "action": "created"}
+{"run": "pcx-02", "check": "X1: ready", "ok": true, "seconds": 14.3}
+{"run": "pcx-02", "check": "X1: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-02", "check": "X2: A read env MARK=a", "ok": true, "env": "{'MARK': 'a'}"}
+{"run": "pcx-02", "check": "X3: deploy action", "ok": true, "action": "updated"}
+{"run": "pcx-02", "check": "X3: ready", "ok": true, "seconds": 29.6}
+{"run": "pcx-02", "check": "X4: stopped, no pod running", "ok": true, "seconds": 2.2}
+{"run": "pcx-02", "check": "X5: env is B's on A, B and C", "ok": false, "env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+{"run": "pcx-02", "check": "X5: whole declaration equals D_b on A, B and C", "ok": false}
+{"run": "pcx-02", "check": "X5: revision unchanged by stop and stopped true", "ok": false, "status": {"A": {"stopped": true, "state": "stopped", "revision": 116, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 116, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision": 116, "generation": 6, "desired": 2, "ready": 0, "running": 0}}, "R_b": 108}
+{"run": "pcx-02", "check": "X6: identical redeploy is `unchanged`", "ok": false, "action": "updated", "revision": 120}
+{"run": "pcx-02", "check": "X6: stopped, no pod, same revision for 20 s", "ok": false, "polls": 60, "broken": ["A@0s revision 120 != 108", "B@0s revision 120 != 108", "C@0s revision 120 != 108", "A@1s revision 120 != 108", "B@1s revision 120 != 108"], "seconds": 21.0}
+{"run": "pcx-02", "check": "X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines)", "ok": true, "sweeps": {"m1": 41, "m2": 41, "m3": 42, "m4": 41}, "live_container_sightings": [], "n_live_sightings": 0, "events": [], "n_events": 0}
+{"run": "pcx-02", "check": "X7: start makes it ready", "ok": true, "seconds": 15.0}
+{"run": "pcx-02", "check": "X7: declaration is D_b on A, B and C", "ok": true, "env": {"A": "{'MARK': 'b'}", "B": "{'MARK': 'b'}", "C": "{'MARK': 'b'}"}}
+{"run": "pcx-02", "check": "X7: revision still R_b", "ok": false, "revision": 120, "R_b": 108}
+{"run": "pcx-02", "check": "X8: restart returns action `restarted` for the app", "ok": true, "action": "restarted", "app_id": "pcx-02", "dep_revision": 120}
+{"run": "pcx-02", "check": "X8: generation +1 and same revision right after", "ok": true, "before": {"generation": 7, "revision": 120}, "after": {"generation": 8, "revision": 120}}
+{"run": "pcx-02", "check": "X8: restart deployment ready", "ok": true, "seconds": 31.7}
+{"run": "pcx-02", "check": "X8: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-02", "check": "X8: after the rollout generation is G0+1, revision R0, declaration D_b", "ok": true, "generation": 8, "G0": 7, "revision": 120, "R0": 120}
+{"run": "pcx-03", "check": "X1: deploy action", "ok": true, "action": "created"}
+{"run": "pcx-03", "check": "X1: ready", "ok": true, "seconds": 14.3}
+{"run": "pcx-03", "check": "X1: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-03", "check": "X2: A read env MARK=a", "ok": true, "env": "{'MARK': 'a'}"}
+{"run": "pcx-03", "check": "X3: deploy action", "ok": true, "action": "updated"}
+{"run": "pcx-03", "check": "X3: ready", "ok": true, "seconds": 27.7}
+{"run": "pcx-03", "check": "X4: stopped, no pod running", "ok": true, "seconds": 3.1}
+{"run": "pcx-03", "check": "X5: env is B's on A, B and C", "ok": false, "env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+{"run": "pcx-03", "check": "X5: whole declaration equals D_b on A, B and C", "ok": false}
+{"run": "pcx-03", "check": "X5: revision unchanged by stop and stopped true", "ok": false, "status": {"A": {"stopped": true, "state": "stopped", "revision": 112, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 112, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision": 112, "generation": 6, "desired": 2, "ready": 0, "running": 0}}, "R_b": 107}
+{"run": "pcx-03", "check": "X6: identical redeploy is `unchanged`", "ok": false, "action": "updated", "revision": 117}
+{"run": "pcx-03", "check": "X6: stopped, no pod, same revision for 20 s", "ok": false, "polls": 60, "broken": ["A@0s revision 117 != 107", "B@0s revision 117 != 107", "C@0s revision 117 != 107", "A@1s revision 117 != 107", "B@1s revision 117 != 107"], "seconds": 20.3}
+{"run": "pcx-03", "check": "X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines)", "ok": true, "sweeps": {"m1": 40, "m2": 40, "m3": 40, "m4": 40}, "live_container_sightings": [], "n_live_sightings": 0, "events": [], "n_events": 0}
+{"run": "pcx-03", "check": "X7: start makes it ready", "ok": true, "seconds": 15.3}
+{"run": "pcx-03", "check": "X7: declaration is D_b on A, B and C", "ok": true, "env": {"A": "{'MARK': 'b'}", "B": "{'MARK': 'b'}", "C": "{'MARK': 'b'}"}}
+{"run": "pcx-03", "check": "X7: revision still R_b", "ok": false, "revision": 117, "R_b": 107}
+{"run": "pcx-03", "check": "X8: restart returns action `restarted` for the app", "ok": true, "action": "restarted", "app_id": "pcx-03", "dep_revision": 120}
+{"run": "pcx-03", "check": "X8: generation +1 and same revision right after", "ok": true, "before": {"generation": 7, "revision": 117}, "after": {"generation": 8, "revision": 117}}
+{"run": "pcx-03", "check": "X8: restart deployment ready", "ok": true, "seconds": 28.0}
+{"run": "pcx-03", "check": "X8: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-03", "check": "X8: after the rollout generation is G0+1, revision R0, declaration D_b", "ok": true, "generation": 8, "G0": 7, "revision": 117, "R0": 117}
+{"run": "pcx-04", "check": "X1: deploy action", "ok": true, "action": "created"}
+{"run": "pcx-04", "check": "X1: ready", "ok": true, "seconds": 13.1}
+{"run": "pcx-04", "check": "X1: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-04", "check": "X2: A read env MARK=a", "ok": true, "env": "{'MARK': 'a'}"}
+{"run": "pcx-04", "check": "X3: deploy action", "ok": true, "action": "updated"}
+{"run": "pcx-04", "check": "X3: ready", "ok": true, "seconds": 28.1}
+{"run": "pcx-04", "check": "X4: stopped, no pod running", "ok": true, "seconds": 2.1}
+{"run": "pcx-04", "check": "X5: env is B's on A, B and C", "ok": false, "env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+{"run": "pcx-04", "check": "X5: whole declaration equals D_b on A, B and C", "ok": false}
+{"run": "pcx-04", "check": "X5: revision unchanged by stop and stopped true", "ok": false, "status": {"A": {"stopped": true, "state": "stopped", "revision": 111, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 111, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision": 111, "generation": 6, "desired": 2, "ready": 0, "running": 0}}, "R_b": 106}
+{"run": "pcx-04", "check": "X6: identical redeploy is `unchanged`", "ok": false, "action": "updated", "revision": 113}
+{"run": "pcx-04", "check": "X6: stopped, no pod, same revision for 20 s", "ok": false, "polls": 60, "broken": ["A@0s revision 113 != 106", "B@0s revision 113 != 106", "C@0s revision 113 != 106", "A@1s revision 113 != 106", "B@1s revision 113 != 106"], "seconds": 20.9}
+{"run": "pcx-04", "check": "X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines)", "ok": true, "sweeps": {"m1": 41, "m2": 41, "m3": 41, "m4": 41}, "live_container_sightings": [], "n_live_sightings": 0, "events": [], "n_events": 0}
+{"run": "pcx-04", "check": "X7: start makes it ready", "ok": true, "seconds": 15.3}
+{"run": "pcx-04", "check": "X7: declaration is D_b on A, B and C", "ok": true, "env": {"A": "{'MARK': 'b'}", "B": "{'MARK': 'b'}", "C": "{'MARK': 'b'}"}}
+{"run": "pcx-04", "check": "X7: revision still R_b", "ok": false, "revision": 113, "R_b": 106}
+{"run": "pcx-04", "check": "X8: restart returns action `restarted` for the app", "ok": true, "action": "restarted", "app_id": "pcx-04", "dep_revision": 120}
+{"run": "pcx-04", "check": "X8: generation +1 and same revision right after", "ok": true, "before": {"generation": 7, "revision": 113}, "after": {"generation": 8, "revision": 113}}
+{"run": "pcx-04", "check": "X8: restart deployment ready", "ok": true, "seconds": 27.1}
+{"run": "pcx-04", "check": "X8: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-04", "check": "X8: after the rollout generation is G0+1, revision R0, declaration D_b", "ok": true, "generation": 8, "G0": 7, "revision": 113, "R0": 113}
+{"run": "pcx-05", "check": "X1: deploy action", "ok": true, "action": "created"}
+{"run": "pcx-05", "check": "X1: ready", "ok": true, "seconds": 14.3}
+{"run": "pcx-05", "check": "X1: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-05", "check": "X2: A read env MARK=a", "ok": true, "env": "{'MARK': 'a'}"}
+{"run": "pcx-05", "check": "X3: deploy action", "ok": true, "action": "updated"}
+{"run": "pcx-05", "check": "X3: ready", "ok": true, "seconds": 28.9}
+{"run": "pcx-05", "check": "X4: stopped, no pod running", "ok": true, "seconds": 2.2}
+{"run": "pcx-05", "check": "X5: env is B's on A, B and C", "ok": false, "env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+{"run": "pcx-05", "check": "X5: whole declaration equals D_b on A, B and C", "ok": false}
+{"run": "pcx-05", "check": "X5: revision unchanged by stop and stopped true", "ok": false, "status": {"A": {"stopped": true, "state": "stopped", "revision": 115, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 115, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision": 115, "generation": 6, "desired": 2, "ready": 0, "running": 0}}, "R_b": 109}
+{"run": "pcx-05", "check": "X6: identical redeploy is `unchanged`", "ok": false, "action": "updated", "revision": 119}
+{"run": "pcx-05", "check": "X6: stopped, no pod, same revision for 20 s", "ok": false, "polls": 60, "broken": ["A@0s revision 119 != 109", "B@0s revision 119 != 109", "C@0s revision 119 != 109", "A@1s revision 119 != 109", "B@1s revision 119 != 109"], "seconds": 20.4}
+{"run": "pcx-05", "check": "X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines)", "ok": true, "sweeps": {"m1": 41, "m2": 41, "m3": 41, "m4": 41}, "live_container_sightings": [], "n_live_sightings": 0, "events": [], "n_events": 0}
+{"run": "pcx-05", "check": "X7: start makes it ready", "ok": true, "seconds": 14.8}
+{"run": "pcx-05", "check": "X7: declaration is D_b on A, B and C", "ok": true, "env": {"A": "{'MARK': 'b'}", "B": "{'MARK': 'b'}", "C": "{'MARK': 'b'}"}}
+{"run": "pcx-05", "check": "X7: revision still R_b", "ok": false, "revision": 119, "R_b": 109}
+{"run": "pcx-05", "check": "X8: restart returns action `restarted` for the app", "ok": true, "action": "restarted", "app_id": "pcx-05", "dep_revision": 120}
+{"run": "pcx-05", "check": "X8: generation +1 and same revision right after", "ok": true, "before": {"generation": 7, "revision": 119}, "after": {"generation": 8, "revision": 119}}
+{"run": "pcx-05", "check": "X8: restart deployment ready", "ok": true, "seconds": 32.8}
+{"run": "pcx-05", "check": "X8: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-05", "check": "X8: after the rollout generation is G0+1, revision R0, declaration D_b", "ok": true, "generation": 8, "G0": 7, "revision": 119, "R0": 119}
+{"run": "pcx-06", "check": "X1: deploy action", "ok": true, "action": "created"}
+{"run": "pcx-06", "check": "X1: ready", "ok": true, "seconds": 13.8}
+{"run": "pcx-06", "check": "X1: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-06", "check": "X2: A read env MARK=a", "ok": true, "env": "{'MARK': 'a'}"}
+{"run": "pcx-06", "check": "X3: deploy action", "ok": true, "action": "updated"}
+{"run": "pcx-06", "check": "X3: ready", "ok": true, "seconds": 33.0}
+{"run": "pcx-06", "check": "X4: stopped, no pod running", "ok": true, "seconds": 2.1}
+{"run": "pcx-06", "check": "X5: env is B's on A, B and C", "ok": false, "env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+{"run": "pcx-06", "check": "X5: whole declaration equals D_b on A, B and C", "ok": false}
+{"run": "pcx-06", "check": "X5: revision unchanged by stop and stopped true", "ok": false, "status": {"A": {"stopped": true, "state": "stopped", "revision": 136, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 136, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision": 136, "generation": 6, "desired": 2, "ready": 0, "running": 0}}, "R_b": 131}
+{"run": "pcx-06", "check": "X6: identical redeploy is `unchanged`", "ok": false, "action": "updated", "revision": 139}
+{"run": "pcx-06", "check": "X6: stopped, no pod, same revision for 20 s", "ok": false, "polls": 60, "broken": ["A@0s revision 139 != 131", "B@0s revision 139 != 131", "C@0s revision 139 != 131", "A@1s revision 139 != 131", "B@1s revision 139 != 131"], "seconds": 20.8}
+{"run": "pcx-06", "check": "X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines)", "ok": true, "sweeps": {"m1": 39, "m2": 39, "m3": 40, "m4": 40}, "live_container_sightings": [], "n_live_sightings": 0, "events": [], "n_events": 0}
+{"run": "pcx-06", "check": "X7: start makes it ready", "ok": true, "seconds": 14.3}
+{"run": "pcx-06", "check": "X7: declaration is D_b on A, B and C", "ok": true, "env": {"A": "{'MARK': 'b'}", "B": "{'MARK': 'b'}", "C": "{'MARK': 'b'}"}}
+{"run": "pcx-06", "check": "X7: revision still R_b", "ok": false, "revision": 139, "R_b": 131}
+{"run": "pcx-06", "check": "X8: restart returns action `restarted` for the app", "ok": true, "action": "restarted", "app_id": "pcx-06", "dep_revision": 145}
+{"run": "pcx-06", "check": "X8: generation +1 and same revision right after", "ok": true, "before": {"generation": 7, "revision": 139}, "after": {"generation": 8, "revision": 139}}
+{"run": "pcx-06", "check": "X8: restart deployment ready", "ok": true, "seconds": 25.4}
+{"run": "pcx-06", "check": "X8: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-06", "check": "X8: after the rollout generation is G0+1, revision R0, declaration D_b", "ok": true, "generation": 8, "G0": 7, "revision": 139, "R0": 139}
+{"run": "pcx-07", "check": "X1: deploy action", "ok": true, "action": "created"}
+{"run": "pcx-07", "check": "X1: ready", "ok": true, "seconds": 13.8}
+{"run": "pcx-07", "check": "X1: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-07", "check": "X2: A read env MARK=a", "ok": true, "env": "{'MARK': 'a'}"}
+{"run": "pcx-07", "check": "X3: deploy action", "ok": true, "action": "updated"}
+{"run": "pcx-07", "check": "X3: ready", "ok": true, "seconds": 33.9}
+{"run": "pcx-07", "check": "X4: stopped, no pod running", "ok": true, "seconds": 2.2}
+{"run": "pcx-07", "check": "X5: env is B's on A, B and C", "ok": false, "env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+{"run": "pcx-07", "check": "X5: whole declaration equals D_b on A, B and C", "ok": false}
+{"run": "pcx-07", "check": "X5: revision unchanged by stop and stopped true", "ok": false, "status": {"A": {"stopped": true, "state": "stopped", "revision": 137, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 137, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision": 137, "generation": 6, "desired": 2, "ready": 0, "running": 0}}, "R_b": 132}
+{"run": "pcx-07", "check": "X6: identical redeploy is `unchanged`", "ok": false, "action": "updated", "revision": 140}
+{"run": "pcx-07", "check": "X6: stopped, no pod, same revision for 20 s", "ok": false, "polls": 57, "broken": ["A@0s revision 140 != 132", "B@0s revision 140 != 132", "C@0s revision 140 != 132", "A@1s revision 140 != 132", "B@2s revision 140 != 132"], "seconds": 20.0}
+{"run": "pcx-07", "check": "X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines)", "ok": true, "sweeps": {"m1": 38, "m2": 38, "m3": 38, "m4": 39}, "live_container_sightings": [], "n_live_sightings": 0, "events": [], "n_events": 0}
+{"run": "pcx-07", "check": "X7: start makes it ready", "ok": true, "seconds": 14.2}
+{"run": "pcx-07", "check": "X7: declaration is D_b on A, B and C", "ok": true, "env": {"A": "{'MARK': 'b'}", "B": "{'MARK': 'b'}", "C": "{'MARK': 'b'}"}}
+{"run": "pcx-07", "check": "X7: revision still R_b", "ok": false, "revision": 140, "R_b": 132}
+{"run": "pcx-07", "check": "X8: restart returns action `restarted` for the app", "ok": true, "action": "restarted", "app_id": "pcx-07", "dep_revision": 145}
+{"run": "pcx-07", "check": "X8: generation +1 and same revision right after", "ok": true, "before": {"generation": 7, "revision": 140}, "after": {"generation": 8, "revision": 140}}
+{"run": "pcx-07", "check": "X8: restart deployment ready", "ok": true, "seconds": 27.3}
+{"run": "pcx-07", "check": "X8: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-07", "check": "X8: after the rollout generation is G0+1, revision R0, declaration D_b", "ok": true, "generation": 8, "G0": 7, "revision": 140, "R0": 140}
+{"run": "pcx-08", "check": "X1: deploy action", "ok": true, "action": "created"}
+{"run": "pcx-08", "check": "X1: ready", "ok": true, "seconds": 13.9}
+{"run": "pcx-08", "check": "X1: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-08", "check": "X2: A read env MARK=a", "ok": true, "env": "{'MARK': 'a'}"}
+{"run": "pcx-08", "check": "X3: deploy action", "ok": true, "action": "updated"}
+{"run": "pcx-08", "check": "X3: ready", "ok": true, "seconds": 30.7}
+{"run": "pcx-08", "check": "X4: stopped, no pod running", "ok": true, "seconds": 3.2}
+{"run": "pcx-08", "check": "X5: env is B's on A, B and C", "ok": false, "env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+{"run": "pcx-08", "check": "X5: whole declaration equals D_b on A, B and C", "ok": false}
+{"run": "pcx-08", "check": "X5: revision unchanged by stop and stopped true", "ok": false, "status": {"A": {"stopped": true, "state": "stopped", "revision": 138, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 138, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision": 138, "generation": 6, "desired": 2, "ready": 0, "running": 0}}, "R_b": 133}
+{"run": "pcx-08", "check": "X6: identical redeploy is `unchanged`", "ok": false, "action": "updated", "revision": 141}
+{"run": "pcx-08", "check": "X6: stopped, no pod, same revision for 20 s", "ok": false, "polls": 60, "broken": ["A@0s revision 141 != 133", "B@0s revision 141 != 133", "C@0s revision 141 != 133", "A@1s revision 141 != 133", "B@1s revision 141 != 133"], "seconds": 20.7}
+{"run": "pcx-08", "check": "X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines)", "ok": true, "sweeps": {"m1": 39, "m2": 39, "m3": 40, "m4": 39}, "live_container_sightings": [], "n_live_sightings": 0, "events": [], "n_events": 0}
+{"run": "pcx-08", "check": "X7: start makes it ready", "ok": true, "seconds": 13.2}
+{"run": "pcx-08", "check": "X7: declaration is D_b on A, B and C", "ok": true, "env": {"A": "{'MARK': 'b'}", "B": "{'MARK': 'b'}", "C": "{'MARK': 'b'}"}}
+{"run": "pcx-08", "check": "X7: revision still R_b", "ok": false, "revision": 141, "R_b": 133}
+{"run": "pcx-08", "check": "X8: restart returns action `restarted` for the app", "ok": true, "action": "restarted", "app_id": "pcx-08", "dep_revision": 145}
+{"run": "pcx-08", "check": "X8: generation +1 and same revision right after", "ok": true, "before": {"generation": 7, "revision": 141}, "after": {"generation": 8, "revision": 141}}
+{"run": "pcx-08", "check": "X8: restart deployment ready", "ok": true, "seconds": 25.3}
+{"run": "pcx-08", "check": "X8: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-08", "check": "X8: after the rollout generation is G0+1, revision R0, declaration D_b", "ok": true, "generation": 8, "G0": 7, "revision": 141, "R0": 141}
+{"run": "pcx-09", "check": "X1: deploy action", "ok": true, "action": "created"}
+{"run": "pcx-09", "check": "X1: ready", "ok": true, "seconds": 14.7}
+{"run": "pcx-09", "check": "X1: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-09", "check": "X2: A read env MARK=a", "ok": true, "env": "{'MARK': 'a'}"}
+{"run": "pcx-09", "check": "X3: deploy action", "ok": true, "action": "updated"}
+{"run": "pcx-09", "check": "X3: ready", "ok": true, "seconds": 33.0}
+{"run": "pcx-09", "check": "X4: stopped, no pod running", "ok": true, "seconds": 1.0}
+{"run": "pcx-09", "check": "X5: env is B's on A, B and C", "ok": false, "env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+{"run": "pcx-09", "check": "X5: whole declaration equals D_b on A, B and C", "ok": false}
+{"run": "pcx-09", "check": "X5: revision unchanged by stop and stopped true", "ok": false, "status": {"A": {"stopped": true, "state": "stopped", "revision": 142, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 142, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision": 142, "generation": 6, "desired": 2, "ready": 0, "running": 0}}, "R_b": 134}
+{"run": "pcx-09", "check": "X6: identical redeploy is `unchanged`", "ok": false, "action": "updated", "revision": 144}
+{"run": "pcx-09", "check": "X6: stopped, no pod, same revision for 20 s", "ok": false, "polls": 60, "broken": ["A@0s revision 144 != 134", "B@0s revision 144 != 134", "C@0s revision 144 != 134", "A@1s revision 144 != 134", "B@1s revision 144 != 134"], "seconds": 20.8}
+{"run": "pcx-09", "check": "X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines)", "ok": true, "sweeps": {"m1": 38, "m2": 38, "m3": 38, "m4": 39}, "live_container_sightings": [], "n_live_sightings": 0, "events": [], "n_events": 0}
+{"run": "pcx-09", "check": "X7: start makes it ready", "ok": true, "seconds": 14.2}
+{"run": "pcx-09", "check": "X7: declaration is D_b on A, B and C", "ok": true, "env": {"A": "{'MARK': 'b'}", "B": "{'MARK': 'b'}", "C": "{'MARK': 'b'}"}}
+{"run": "pcx-09", "check": "X7: revision still R_b", "ok": false, "revision": 144, "R_b": 134}
+{"run": "pcx-09", "check": "X8: restart returns action `restarted` for the app", "ok": true, "action": "restarted", "app_id": "pcx-09", "dep_revision": 145}
+{"run": "pcx-09", "check": "X8: generation +1 and same revision right after", "ok": true, "before": {"generation": 7, "revision": 144}, "after": {"generation": 8, "revision": 144}}
+{"run": "pcx-09", "check": "X8: restart deployment ready", "ok": true, "seconds": 26.3}
+{"run": "pcx-09", "check": "X8: 2 ready pods", "ok": true, "seconds": 0.1}
+{"run": "pcx-09", "check": "X8: after the rollout generation is G0+1, revision R0, declaration D_b", "ok": true, "generation": 8, "G0": 7, "revision": 144, "R0": 144}
+{"run": "pcx-10", "check": "X1: deploy action", "ok": true, "action": "created"}
+{"run": "pcx-10", "check": "X1: ready", "ok": true, "seconds": 16.0}
+{"run": "pcx-10", "check": "X1: 2 ready pods", "ok": true, "seconds": 0.1}
+{"run": "pcx-10", "check": "X2: A read env MARK=a", "ok": true, "env": "{'MARK': 'a'}"}
+{"run": "pcx-10", "check": "X3: deploy action", "ok": true, "action": "updated"}
+{"run": "pcx-10", "check": "X3: ready", "ok": true, "seconds": 31.6}
+{"run": "pcx-10", "check": "X4: stopped, no pod running", "ok": true, "seconds": 2.1}
+{"run": "pcx-10", "check": "X5: env is B's on A, B and C", "ok": false, "env": {"A": "{'MARK': 'a'}", "B": "{'MARK': 'a'}", "C": "{'MARK': 'a'}"}}
+{"run": "pcx-10", "check": "X5: whole declaration equals D_b on A, B and C", "ok": false}
+{"run": "pcx-10", "check": "X5: revision unchanged by stop and stopped true", "ok": false, "status": {"A": {"stopped": true, "state": "stopped", "revision": 143, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "B": {"stopped": true, "state": "stopped", "revision": 143, "generation": 6, "desired": 2, "ready": 0, "running": 0}, "C": {"stopped": true, "state": "stopped", "revision": 143, "generation": 6, "desired": 2, "ready": 0, "running": 0}}, "R_b": 135}
+{"run": "pcx-10", "check": "X6: identical redeploy is `unchanged`", "ok": false, "action": "updated", "revision": 145}
+{"run": "pcx-10", "check": "X6: stopped, no pod, same revision for 20 s", "ok": false, "polls": 60, "broken": ["A@0s revision 145 != 135", "B@0s revision 145 != 135", "C@0s revision 145 != 135", "A@1s revision 145 != 135", "B@1s revision 145 != 135"], "seconds": 21.1}
+{"run": "pcx-10", "check": "X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines)", "ok": true, "sweeps": {"m1": 39, "m2": 38, "m3": 39, "m4": 39}, "live_container_sightings": [], "n_live_sightings": 0, "events": [], "n_events": 0}
+{"run": "pcx-10", "check": "X7: start makes it ready", "ok": true, "seconds": 13.2}
+{"run": "pcx-10", "check": "X7: declaration is D_b on A, B and C", "ok": true, "env": {"A": "{'MARK': 'b'}", "B": "{'MARK': 'b'}", "C": "{'MARK': 'b'}"}}
+{"run": "pcx-10", "check": "X7: revision still R_b", "ok": false, "revision": 145, "R_b": 135}
+{"run": "pcx-10", "check": "X8: restart returns action `restarted` for the app", "ok": true, "action": "restarted", "app_id": "pcx-10", "dep_revision": 145}
+{"run": "pcx-10", "check": "X8: generation +1 and same revision right after", "ok": true, "before": {"generation": 7, "revision": 145}, "after": {"generation": 8, "revision": 145}}
+{"run": "pcx-10", "check": "X8: restart deployment ready", "ok": true, "seconds": 28.6}
+{"run": "pcx-10", "check": "X8: 2 ready pods", "ok": true, "seconds": 0.0}
+{"run": "pcx-10", "check": "X8: after the rollout generation is G0+1, revision R0, declaration D_b", "ok": true, "generation": 8, "G0": 7, "revision": 145, "R0": 145}

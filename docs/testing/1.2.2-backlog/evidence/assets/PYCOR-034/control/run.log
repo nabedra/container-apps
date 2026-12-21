@@ -1,0 +1,112 @@
+[    0.00] PYCOR-034 run k; sdk /home/dev/nca123/rel/mut-PYCOR-034/src; load 7.11 15.66 13.48 1/5361 982630
+[    0.01] cluster: leader 0000000000000001, voters 3, machines 4, revision 37; client and judge on m2
+[    0.01] === case 1  load 7.11 15.66 13.48 4/5361 982632
+[   30.13] PASS 1.1: wait_ready returned state `ready` after 23.9 s (load 7.48)
+[   30.13] PASS 1.2: returned entry ready_pods 3, desired_pods 3
+[   30.13] PASS 1.3: returned 23.9 s after the deploy receipt (start delay 20 s)
+[   30.13] PASS 1.4: judge at return: 3 ready pods of 3 listed, generation of the entry 1
+[   30.13] PASS 1.5: first monitor read `ready` at [23.7] s after the receipt; 50 reads
+[   30.13] PASS 1.S1: S1 d1: 50 reads, id, revision, state and apps of every read as the deployment names them
+[   30.13] PASS 1.S2: S2 d1: every `ready` read is confirmed by the judge's pod list right after it
+[   31.14] PASS 1.X: X: d-27 reads `ready` through m1, m2 and m4
+[   31.19] === end 1  load 7.48 14.92 13.30 8/5423 1007510
+[   31.19] === case 2  load 7.48 14.92 13.30 9/5423 1007510
+[   36.35] v1 ready: 3 pods; ingress answers 200 on m1 and m2: True
+[   53.52] v2 wait: {'raised': 'DeploymentError', 'after': 15.15, 'message': 'deployment d-29 failed: p34k-c2: pod p34k-c2:0:624 is crash-looping: container exited with code 1 (3 exits)', 'state': 'failed', 'deployment_id': 'd-29', 'targets': ['p34k-c2']}  load 9.01
+[   53.52] PASS 2.1: wait_ready of v2 ended: {'raised': 'DeploymentError', 'after': 15.15, 'message': 'deployment d-29 failed: p34k-c2: pod p34k-c2:0:624 is crash-looping: container exited with code 1 (3 exits)', 'state': 'failed', 'deployment_id': 'd-29', 'targets': ['p34k-c2']} (ready after 15.1 s)
+[   75.52] PASS 2.2: 74 reads of v2, `ready` in 0; after the first `failed` 44 reads, all `failed`: True; 44 reads over 21.7 s after the error
+[   75.52] PASS 2.3: 36 judge reads from the v2 deploy to 22 s after the error: the 3 v1 pods ready in 36
+[   75.52] PASS 2.4: 74 probes through the ingress (m1, m2) in that window, 74 answered 200
+[   75.52] PASS 2.S1: S1 d2: 74 reads, id, revision, state and apps of every read as the deployment names them
+[   75.52] PASS 2.S2: S2 d2: every `ready` read is confirmed by the judge's pod list right after it
+[   75.52] v1 deployment read after v2 failed: superseded
+[   75.55] PASS 2.X: X: d-29 reads `failed` through m1, m2 and m4
+[   75.60] === end 2  load 9.73 14.50 13.24 5/4926 1036320
+[   75.60] === case 3  load 9.73 14.50 13.24 5/4926 1036320
+[   80.03] replacement by deploy received 0.05 s after v2's receipt: d-32 action updated revision 47
+[  140.48] FAIL 3.1: wait_ready of v2 ended: {'returned': 'ready', 'after': 60.49}; the replacement was ready 60.4 s after its receipt, v2's wait ended 60.4 s after it
+[  140.48] PASS 3.2: replacement d-32 returned `ready` after 60.4 s (floor 5.0 s), entry (3, 3, 3); judge 3 ready of 3
+[  151.48] PASS 3.3: v2 status: 142 reads, `ready` in 0; 22 reads over 10.6 s after the replacement was ready, all `superseded`: True
+[  151.48] PASS 3.4: generation of v2's entry 2, of the replacement's 3
+[  151.48] PASS 3.S1: S1 d2: 142 reads, id, revision, state and apps of every read as the deployment names them
+[  151.48] PASS 3.S2: S2 d2: every `ready` read is confirmed by the judge's pod list right after it
+[  151.48] PASS 3.S1: S1 d3: 142 reads, id, revision, state and apps of every read as the deployment names them
+[  151.48] PASS 3.S2: S2 d3: every `ready` read is confirmed by the judge's pod list right after it
+[  151.50] PASS 3.X: X: d-31 reads `superseded` through m1, m2 and m4
+[  151.53] === end 3  load 11.28 13.71 13.05 10/4899 1054018
+[  151.53] === case 3b  load 11.28 13.71 13.05 13/4899 1054018
+[  154.72] replacement by rollback received 0.06 s after v2's receipt: d-35 action updated revision 51
+[  200.13] FAIL 3b.1: wait_ready of v2 ended: {'returned': 'ready', 'after': 45.47}; the replacement was ready 45.4 s after its receipt, v2's wait ended 45.4 s after it
+[  200.13] PASS 3b.2: replacement d-35 returned `ready` after 45.4 s (floor 0.0 s), entry (3, 3, 3); judge 3 ready of 3
+[  211.13] PASS 3b.3: v2 status: 112 reads, `ready` in 0; 22 reads over 10.6 s after the replacement was ready, all `superseded`: True
+[  211.13] PASS 3b.4: generation of v2's entry 2, of the replacement's 3
+[  211.13] PASS 3b.S1: S1 d2: 112 reads, id, revision, state and apps of every read as the deployment names them
+[  211.13] PASS 3b.S2: S2 d2: every `ready` read is confirmed by the judge's pod list right after it
+[  211.13] PASS 3b.S1: S1 d3: 112 reads, id, revision, state and apps of every read as the deployment names them
+[  211.13] PASS 3b.S2: S2 d3: every `ready` read is confirmed by the judge's pod list right after it
+[  211.15] PASS 3b.X: X: d-34 reads `superseded` through m1, m2 and m4
+[  211.17] === end 3b  load 10.35 13.01 12.85 7/3400 1065706
+[  211.17] === case 3c  load 10.35 13.01 12.85 7/3400 1065706
+[  214.31] replacement by restart received 0.05 s after v2's receipt: d-38 action restarted revision 54
+[  352.31] FAIL 3c.1: wait_ready of v2 ended: {'returned': 'ready', 'after': 138.04}; the replacement was ready 138.0 s after its receipt, v2's wait ended 138.0 s after it
+[  352.31] PASS 3c.2: replacement d-38 returned `ready` after 138.0 s (floor 30.0 s), entry (3, 3, 3); judge 3 ready of 3
+[  363.30] PASS 3c.3: v2 status: 291 reads, `ready` in 0; 22 reads over 10.6 s after the replacement was ready, all `superseded`: True
+[  363.30] PASS 3c.4: generation of v2's entry 2, of the replacement's 3
+[  363.30] PASS 3c.S1: S1 d2: 291 reads, id, revision, state and apps of every read as the deployment names them
+[  363.30] PASS 3c.S2: S2 d2: every `ready` read is confirmed by the judge's pod list right after it
+[  363.30] PASS 3c.S1: S1 d3: 291 reads, id, revision, state and apps of every read as the deployment names them
+[  363.30] PASS 3c.S2: S2 d3: every `ready` read is confirmed by the judge's pod list right after it
+[  363.33] PASS 3c.X: X: d-37 reads `superseded` through m1, m2 and m4
+[  363.37] === end 3c  load 10.48 11.84 12.41 31/3590 1109473
+[  363.37] === case 4  load 10.48 11.84 12.41 21/3580 1109475
+[  368.61] PASS 4.1: wait_ready ended 0.1 s after the stop call: {'raised': 'DeploymentError', 'after': 5.12, 'message': 'deployment d-39 stopped', 'state': 'stopped', 'deployment_id': 'd-39', 'targets': ['p34k-c4']}
+[  379.61] PASS 4.2: status() `stopped`; 22 reads over 10.6 s after the error, all `stopped`: True; `ready` in 0
+[  379.61] PASS 4.3: apps.status: state `stopped`, ready_pods 0
+[  422.99] PASS 4.4: after apps.start the judge listed 3 ready pods 33.3 s later (generation 1); 86 reads of the earlier deployment from the start to 10 s after, states ['stopped']; `ready` in 0
+[  422.99] PASS 4.S1: S1 d: 118 reads, id, revision, state and apps of every read as the deployment names them
+[  422.99] PASS 4.S2: S2 d: every `ready` read is confirmed by the judge's pod list right after it
+[  423.02] PASS 4.X: X: d-39 reads `stopped` through m1, m2 and m4
+[  423.10] === end 4  load 8.65 11.21 12.17 19/3646 1153571
+[  423.10] === case 5  load 8.65 11.21 12.17 18/3646 1153571
+[  434.40] PASS 5.0: setup: the crash-looping app u failed: state failed
+[  448.74] PASS 5.1: batch d-41 (kind batch, action created) wait_ready ended after 14.26 s: {'raised': 'DeploymentError', 'after': 14.26, 'message': 'deployment d-41 failed: p34k-c5b: pod p34k-c5b:0:948 is crash-looping: container exited with code 1 (3 exits)', 'state': 'failed', 'deployment_id': 'd-41', 'targets': ['p34k-c5b', 'p34k-c5g']}
+[  454.74] PASS 5.1b: 40 reads of the batch, `ready` in 0, states ['failed', 'pending', 'rolling_out']
+[  454.74] PASS 5.S1: S1 batch: 40 reads, id, revision, state and apps of every read as the deployment names them
+[  454.74] PASS 5.S2: S2 batch: every `ready` read is confirmed by the judge's pod list right after it
+[  466.98] PASS 5.2: h alone returned `ready` after 10.2 s, entries ['p34k-c5h'], (2, 2); bystanders {'p34k-c5b': {'ready_pods': 0, 'pod_states': ['failed'], 'app_state': 'failed'}, 'p34k-c5u': {'ready_pods': 0, 'pod_states': ['failed'], 'app_state': 'failed'}}
+[  466.98] PASS 5.S1: S1 h: 23 reads, id, revision, state and apps of every read as the deployment names them
+[  466.98] PASS 5.S2: S2 h: every `ready` read is confirmed by the judge's pod list right after it
+[  469.02] PASS 5.3: g alone: action `unchanged`, returned `ready`, entries ['p34k-c5g'], ready pods of b and u {'p34k-c5b': 0, 'p34k-c5u': 0}
+[  469.02] PASS 5.S1: S1 g: 4 reads, id, revision, state and apps of every read as the deployment names them
+[  469.02] PASS 5.S2: S2 g: every `ready` read is confirmed by the judge's pod list right after it
+[  469.04] PASS 5.X: X: d-41 reads `failed` through m1, m2 and m4
+[  469.65] === end 5  load 9.19 10.92 12.02 14/3588 1191497
+[  469.65] === case 6  load 9.19 10.92 12.02 12/3588 1191497
+[  470.88] PASS 6.1: first: action `created` revision 65; second: action `unchanged` revision 65, receipt 1.04 s after the first
+[  493.63] PASS 6.2: second wait_ready returned `ready` 23.7 s after the first receipt; entry (3, 3, 1), generation before 1, after 1; judge 3 ready of 3
+[  493.63] PASS 6.2b: first read of the second deployment `ready` at [23.3] s after the first receipt; states seen ['ready', 'rolling_out']
+[  493.63] PASS 6.3: the first deployment's wait_ready: {'returned': 'ready', 'after': 22.74}
+[  493.72] PASS 6.4: third identical deploy after convergence: action `unchanged`, wait_ready `ready` after 0.0 s
+[  493.72] PASS 6.S1: S1 d2: 44 reads, id, revision, state and apps of every read as the deployment names them
+[  493.72] PASS 6.S2: S2 d2: every `ready` read is confirmed by the judge's pod list right after it
+[  494.96] PASS 6.X: X: d-45 reads `ready` through m1, m2 and m4
+[  495.06] === end 6  load 25.16 14.39 13.13 65/3898 1209596
+[  495.09] === case 7  load 25.16 14.39 13.13 59/3905 1209638
+[  497.01] PASS 7.job: job: kind `batch`, action `created`, wait_ready `ready` after 0.1 s, entries 0, status reads ['ready']
+[  497.01] PASS 7.S1: S1 job: 3 reads, id, revision, state and apps of every read as the deployment names them
+[  497.01] PASS 7.S2: S2 job: every `ready` read is confirmed by the judge's pod list right after it
+[  498.62] PASS 7.webhook: webhook: kind `batch`, action `created`, wait_ready `ready` after 0.0 s, entries 0, status reads ['ready']
+[  498.62] PASS 7.S1: S1 webhook: 3 reads, id, revision, state and apps of every read as the deployment names them
+[  498.62] PASS 7.S2: S2 webhook: every `ready` read is confirmed by the judge's pod list right after it
+[  500.21] PASS 7.prices: prices: kind `batch`, action `created`, wait_ready `ready` after 0.0 s, entries 0, status reads ['ready']
+[  500.21] PASS 7.S1: S1 prices: 3 reads, id, revision, state and apps of every read as the deployment names them
+[  500.21] PASS 7.S2: S2 prices: every `ready` read is confirmed by the judge's pod list right after it
+[  500.42] === end 7  load 25.47 14.63 13.21 25/3812 1213031
+[  500.42] === case 8  load 25.47 14.63 13.21 23/3812 1213032
+[  503.56] PASS 8.1: wait_ready(timeout=3s) raised DeploymentError state `timeout` after 3.01 s (load 25.47)
+[  534.35] PASS 8.2: a later wait_ready returned `ready` 33.8 s after the deploy: the rollout was not stopped by the timeout
+[  534.41] === end 8  load 35.58 18.14 14.43 35/3709 1233334
+[  534.41] summary: 80 expectations, 77 PASS, 3 FAIL, 0 harness errors; load 35.58 18.14 14.43 40/3709 1233334
+[  534.41]   FAIL 3.1: wait_ready of v2 ended: {'returned': 'ready', 'after': 60.49}; the replacement was ready 60.4 s after its receipt, v2's wait ended 60.4 s after it
+[  534.41]   FAIL 3b.1: wait_ready of v2 ended: {'returned': 'ready', 'after': 45.47}; the replacement was ready 45.4 s after its receipt, v2's wait ended 45.4 s after it
+[  534.41]   FAIL 3c.1: wait_ready of v2 ended: {'returned': 'ready', 'after': 138.04}; the replacement was ready 138.0 s after its receipt, v2's wait ended 138.0 s after it

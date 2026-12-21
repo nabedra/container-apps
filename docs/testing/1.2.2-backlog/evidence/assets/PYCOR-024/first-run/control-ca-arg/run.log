@@ -1,0 +1,37 @@
+patched /tmp/nca-bl-pycor024.mWdVkH/ca-arg/src/nabedra_container_apps/cluster.py ca-arg
+--- sdk/python/src/nabedra_container_apps/cluster.py	2026-12-16 19:53:04.766958301 +0000
++++ /tmp/nca-bl-pycor024.mWdVkH/ca-arg/src/nabedra_container_apps/cluster.py	2026-12-20 15:21:29.183098801 +0000
+@@ -98,7 +98,7 @@
+     webhooks: WebhookCollection
+ 
+     @scrubbed
+-    def __init__(self, endpoint: str, *, api_key: str, timeout: Timeout = "30s") -> None:
++    def __init__(self, endpoint: str, *, api_key: str, ca: str, timeout: Timeout = "30s") -> None:  # CONTROL: a CA argument is required
+         parse_endpoint(endpoint)
+         key = ApiKey.parse(api_key)
+         seconds = parse_timeout(timeout, path="timeout")
+uptime  15:21:29 up 16:04,  1 user,  load average: 17.23, 15.20, 8.13
+PYCOR-024 check; sdk /tmp/nca-bl-pycor024.mWdVkH/ca-arg/src sha256 2acb51a79b14bc0ea597835ab4fb7fed68e7b391f0da6782030a1b938c66e6de; uptime 17.23 15.20 8.13 8/5794 446853; seed 24
+scripted child exit 1
+15:21:30 FAIL S0 the scripted child ran: no JSON; stderr tail: Traceback (most recent call last):
+  File "~/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYCOR-024/child_scripted.py", line 110, in <module>
+    cluster = nca.Cluster(good["url"], api_key=good["key"])
+  File "/tmp/nca-bl-pycor024.mWdVkH/ca-arg/src/nabedra_container_apps/_common.py", line 71, in scrub
+    return call(*args, **kwargs)
+TypeError: Cluster.__init__() missing 1 required keyword-only argument: 'ca'
+
+live cluster 3 voters, leader m1, controllers ['m1', 'm2', 'm4']; load (17.23486328125, 15.1953125, 8.126953125)
+  m1 admin: exit 0, env_len 1, build False/TypeError, call False/None, connects [], opened 0, non-module opens []
+  m1 read: exit 0, env_len 1, build False/TypeError, call False/None, connects [], opened 0, non-module opens []
+  m2 admin: exit 0, env_len 1, build False/TypeError, call False/None, connects [], opened 0, non-module opens []
+  m2 read: exit 0, env_len 1, build False/TypeError, call False/None, connects [], opened 0, non-module opens []
+  m4 admin: exit 0, env_len 1, build False/TypeError, call False/None, connects [], opened 0, non-module opens []
+  m4 read: exit 0, env_len 1, build False/TypeError, call False/None, connects [], opened 0, non-module opens []
+15:21:32 FAIL L1 the child ran with an empty environment: 0 of 6 children had len(os.environ) == 0 (names ['LC_CTYPE']); exit codes [0, 0, 0, 0, 0, 0]; python ['3.14.4']
+15:21:32 FAIL L2 status() returns the id printed by `nca cluster status --json`: 0 of 6 (3 controllers x admin and read): status().id equals the CLI's id 1b9250ef-27b1-4280-a43b-88a67ceac495; failures [('m1', 'admin', 'TypeError', None), ('m1', 'read', 'TypeError', None), ('m2', 'admin', 'TypeError', None), ('m2', 'read', 'TypeError', None), ('m4', 'admin', 'TypeError', None), ('m4', 'read', 'TypeError', None)]
+15:21:32 FAIL L3 no file opened but modules, one address connected: 0 of 6; opened per child [0, 0, 0, 0, 0, 0] (module files only); connects []
+15:21:32 PASS L4 the cluster CA is in no system store: ssl.create_default_context() handshake: ['SSLCertVerificationError', 'SSLCertVerificationError', 'SSLCertVerificationError'] (verify codes [19, 19, 19]); openssl s_client default store: {'m1': 'Verify return code: 19 (self-signed certificate in certificate chain)', 'm2': 'Verify return code: 19 (self-signed certificate in certificate chain)', 'm4': 'Verify return code: 19 (self-signed certificate in certificate chain)'}
+15:21:32 FAIL L5 (beyond the record) an altered key is refused by the server at the first call: [(0, None, None), (0, None, None), (0, None, None)] (events at construction, class at the first call, error text free of the key)
+15:21:32 FAIL L6 (beyond the record) api_key=None is a ValidationError with no event: [{'raised': 'TypeError', 'events': 0}]
+FAILED: 1 of 7 expectations held; failed ['S0 the scripted child ran', 'L1 the child ran with an empty environment', 'L2 status() returns the id printed by `nca cluster status --json`', 'L3 no file opened but modules, one address connected', 'L5 (beyond the record) an altered key is refused by the server at the first call', 'L6 (beyond the record) api_key=None is a ValidationError with no event']; load 17.23 15.20 8.13 3/5794 449907
+exit code 1 (must not be 0)

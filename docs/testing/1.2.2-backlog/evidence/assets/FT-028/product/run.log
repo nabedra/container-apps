@@ -1,0 +1,49 @@
+14:38:54 REP_START {"load": ["22.09", "16.20", "14.70"], "mode": "crash", "name": "crash-1"}
+14:39:27 FAULT {"at": 1797428365.3402412, "load": ["18.67", "15.98", "14.68"], "mode": "crash"}
+14:40:34 REPLACEMENT_READY {"after_fault_s": 68.5}
+14:41:04 REP_END {"load": ["13.28", "14.48", "14.25"], "load_log": "sent 2571 requests", "name": "crash-1"}
+14:41:05 M3_STARTED {"rc": 0}
+14:41:09 M3_ACTIVE {"after_s": 4.0}
+14:41:12 REMOVED {"gone_after_s": 2.8}
+14:41:15 DEPLOYED {"load": ["12.62", "14.30", "14.19"], "seconds": 3.1}
+14:41:16 PLACEMENT {"containers": {"m2": ["3bb121e7b9b6"], "m3": ["c3c1b9d68350"], "m4": []}, "pods": [{"generation": 3, "id": "web:0:119", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 3, "id": "web:1:119", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+14:41:20 REP_START {"load": ["12.17", "14.18", "14.15"], "mode": "crash", "name": "crash-2"}
+14:41:52 FAULT {"at": 1797428511.5262578, "load": ["10.31", "13.55", "13.94"], "mode": "crash"}
+14:42:59 REPLACEMENT_READY {"after_fault_s": 67.6}
+14:43:30 REP_END {"load": ["13.34", "13.82", "14.00"], "load_log": "sent 2550 requests", "name": "crash-2"}
+14:43:30 M3_STARTED {"rc": 0}
+14:43:34 M3_ACTIVE {"after_s": 4.0}
+14:43:37 REMOVED {"gone_after_s": 2.7}
+14:43:40 DEPLOYED {"load": ["14.83", "14.11", "14.10"], "seconds": 3.1}
+14:43:40 PLACEMENT {"containers": {"m2": ["9b3412e2b6af"], "m3": ["2ccef92fd389"], "m4": []}, "pods": [{"generation": 4, "id": "web:0:162", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 4, "id": "web:1:162", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+14:43:46 REP_START {"load": ["13.97", "13.94", "14.04"], "mode": "crash", "name": "crash-3"}
+14:44:17 FAULT {"at": 1797428657.1990821, "load": ["10.05", "13.02", "13.73"], "mode": "crash"}
+14:45:28 REPLACEMENT_READY {"after_fault_s": 71.0}
+14:45:59 REP_END {"load": ["9.91", "11.97", "13.27"], "load_log": "sent 2621 requests", "name": "crash-3"}
+14:46:00 M3_STARTED {"rc": 0}
+14:46:06 M3_ACTIVE {"after_s": 6.0}
+14:46:10 REMOVED {"gone_after_s": 3.2}
+14:46:14 DEPLOYED {"load": ["12.96", "12.56", "13.44"], "seconds": 4.1}
+14:46:16 PLACEMENT {"containers": {"m2": ["7f4b8df9e3fd"], "m3": ["9c97b2c77e98"], "m4": []}, "pods": [{"generation": 5, "id": "web:0:208", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 5, "id": "web:1:208", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+14:46:21 REP_START {"load": ["12.24", "12.41", "13.39"], "mode": "crash", "name": "crash-4"}
+14:46:52 FAULT {"at": 1797428811.7620955, "load": ["13.36", "12.80", "13.50"], "mode": "crash"}
+14:48:15 REPLACEMENT_READY {"after_fault_s": 83.6}
+14:48:46 REP_END {"load": ["18.28", "13.68", "13.67"], "load_log": "sent 2872 requests", "name": "crash-4"}
+14:48:47 M3_STARTED {"rc": 0}
+14:48:51 M3_ACTIVE {"after_s": 4.0}
+14:48:55 REMOVED {"gone_after_s": 4.2}
+14:49:00 DEPLOYED {"load": ["20.25", "14.32", "13.88"], "seconds": 4.4}
+14:49:01 PLACEMENT {"containers": {"m2": ["811ced858a50"], "m3": ["8784b01999bd"], "m4": []}, "pods": [{"generation": 6, "id": "web:0:253", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 6, "id": "web:1:253", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+14:49:07 REP_START {"load": ["20.63", "14.50", "13.94"], "mode": "crash", "name": "crash-5"}
+14:49:40 FAULT {"at": 1797428978.6164699, "load": ["27.49", "16.87", "14.75"], "mode": "crash"}
+14:50:54 REPLACEMENT_READY {"after_fault_s": 76.2}
+14:51:25 REP_END {"load": ["47.95", "27.11", "18.63"], "load_log": "sent 2721 requests", "name": "crash-5"}
+14:51:29 M3_STARTED {"rc": 0}
+14:51:37 M3_ACTIVE {"after_s": 8.1}
+14:51:46 REMOVED {"gone_after_s": 8.6}
+14:51:52 DEPLOYED {"load": ["45.15", "28.23", "19.24"], "seconds": 5.4}
+14:51:52 PLACEMENT {"containers": {"m2": ["afa0945064dc"], "m3": ["ec95a2079744"], "m4": []}, "pods": [{"generation": 7, "id": "web:0:298", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 7, "id": "web:1:298", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+14:51:58 REP_START {"load": ["40.26", "27.74", "19.17"], "mode": "cut", "name": "cut-6"}
+14:52:29 FAULT {"at": 1797429149.2738678, "load": ["30.64", "26.65", "19.09"], "mode": "cut"}
+14:54:59 NO_REPLACEMENT {"deadline_after_fault_s": 150.0}
+14:55:31 REP_END {"load": ["7.52", "19.21", "17.68"], "load_log": "sent 4200 requests", "name": "cut-6"}

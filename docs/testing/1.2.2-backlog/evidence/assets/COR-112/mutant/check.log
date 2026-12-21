@@ -1,0 +1,20 @@
+PASS C0 sixty calls
+PASS C1 answers
+PASS C2 receiver counts
+PASS C2b nothing else arrived
+PASS C2c 30 s after each answer
+FAIL C3 newest cursor
+PASS C4 deliveries
+FAIL C5 stored state, tables changed
+PASS (info) C5b controllers agree
+FAIL C6 webhook cursors
+PASS C6b claim, delivery, dead-letter tables
+FAIL C7 API collections
+FAIL C8 next delivered event
+PASS H1 calls overlapped
+PASS H2 leader and followers
+PASS (info) H3 receiver outside the machines
+PASS (info) H4 request came from the controller that took the call
+PASS (info) X1 extra statuses
+failed required: ['C3 newest cursor', 'C5 stored state, tables changed', 'C6 webhook cursors', 'C7 API collections', 'C8 next delivered event']
+check exit 1

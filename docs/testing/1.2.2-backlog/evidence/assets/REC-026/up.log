@@ -1,0 +1,4 @@
+commit 1b145dabff04e1a63715f39edac94592a6b46300; binary /home/dev/nca123/rel/nca-4d75c7d5 sha256 8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56; machines m1 m2 m3 m4
+load 14.41 15.02 18.11
+Prepared nca-bl-rec026 at 172.31.252.29:5000; log /home/dev/nca123/live-nca-bl-rec026/fixture.log
+source: three active machines, three voters; m4 not enrolled; load 48.42 26.65 21.89

@@ -59,7 +59,7 @@ The AWS region and credentials come from the controller's instance profile throu
 Build the candidate from this repository's root. Use a private, digest-pinned image after verifying it in an isolated environment. The factory has no published default image.
 
 ```sh
-docker build -f aws-handler/Dockerfile -t nca-aws-handler:1.2.2 .
+docker build -f aws-handler/Dockerfile -t nca-aws-handler:1.2.3 .
 ```
 
 ```python

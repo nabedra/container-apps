@@ -1,0 +1,126 @@
+== negative control: a copy of the package in which an ssl.SSLError escapes ==
+--- sdk/python/src/nabedra_container_apps/_transport.py	2026-12-15 17:55:21.998148939 +0100
++++ /tmp/nca-bl-pycmp003.VjEz7e/src/nabedra_container_apps/_transport.py	2026-12-15 18:03:45.128122057 +0100
+@@ -1189,6 +1189,8 @@
+             try:
+                 conn, reused = self._take_conn(deadline)
+             except (OSError, ValueError, _Deadline, _Protocol) as error:
++                if isinstance(error, ssl.SSLError):  # mutant: a TLS failure escapes as it is
++                    raise
+                 failure = _AttemptFailed(f"cannot connect to {self.endpoint}: {_describe(error)}", sent=False)
+             if conn is not None:
+                 conn.send_all(self._head(method, target, payload, key, if_match, stream), payload, deadline)
+@@ -1215,6 +1217,8 @@
+                     conn = None
+                 return _Answer(status, headers, b"".join(chunks))
+         except (OSError, ValueError, _Deadline, _Protocol) as error:
++            if isinstance(error, ssl.SSLError):  # mutant: a TLS failure escapes as it is
++                raise
+             fresh = reused and conn is not None and conn.received == 0
+             failure = _AttemptFailed(f"{_describe(error)} talking to {self.endpoint}", sent=sent, fresh=fresh)
+         finally:
+load 2.56 1.85 1.00 at start
+sdk 1.2.2 from /tmp/nca-bl-pycmp003.VjEz7e/src/nabedra_container_apps tree sha256 d073bb5d9d2f3b950d6695d37e377678d3a1035d582341046eac895e483b18fa; python 3.14.4
+== HIERARCHY ==
+exported by errors.__all__: 12 classes: ContainerAppsError, ValidationError, AuthenticationError, ForbiddenError, NotFoundError, ConflictError, UnavailableError, TransportError, UnknownOutcomeError, WaitTimeoutError, DeploymentError, CursorExpiredError
+the same names exported by the package: True
+  mro ContainerAppsError     ContainerAppsError > Exception > BaseException > object  ok
+  mro ValidationError        ValidationError > ContainerAppsError > Exception > BaseException > object  ok
+  mro AuthenticationError    AuthenticationError > ContainerAppsError > Exception > BaseException > object  ok
+  mro ForbiddenError         ForbiddenError > ContainerAppsError > Exception > BaseException > object  ok
+  mro NotFoundError          NotFoundError > ContainerAppsError > Exception > BaseException > object  ok
+  mro ConflictError          ConflictError > ContainerAppsError > Exception > BaseException > object  ok
+  mro UnavailableError       UnavailableError > ContainerAppsError > Exception > BaseException > object  ok
+  mro TransportError         TransportError > ContainerAppsError > Exception > BaseException > object  ok
+  mro UnknownOutcomeError    UnknownOutcomeError > ContainerAppsError > Exception > BaseException > object  ok
+  mro WaitTimeoutError       WaitTimeoutError > ContainerAppsError > TimeoutError > OSError > Exception > BaseException > object  DIFFERS
+  mro DeploymentError        DeploymentError > ContainerAppsError > Exception > BaseException > object  ok
+  mro CursorExpiredError     CursorExpiredError > ContainerAppsError > Exception > BaseException > object  ok
+FAIL mro: 1 of 12 classes differ from [class, ContainerAppsError, Exception, BaseException, object]: WaitTimeoutError
+ordered pairs of distinct subclasses where one derives from the other: 0 of 110  []
+issubclass(WaitTimeoutError, builtins.TimeoutError) = True (the record wants False)
+FAIL: WaitTimeoutError derives from builtins.TimeoutError
+issubclass(WaitTimeoutError, OSError) = True (the record wants False)
+FAIL: WaitTimeoutError derives from OSError
+an instance of WaitTimeoutError is caught by `except builtins.TimeoutError`
+base carries code='c' message='m'; DeploymentError state/deployment_id/targets: True
+section HIERARCHY: FAIL
+== FAULTS ==
+fault  1 net/refused                                  4.1 s  TransportError 29, WaitTimeoutError 1
+fault  2 net/reset-on-connect                         4.1 s  TransportError 29, WaitTimeoutError 1
+fault  3 net/accept-then-close                        0.6 s  SSLEOFError 30   NOT A ContainerAppsError: [('cluster.status', 'SSLEOFError'), ('cluster.resources', 'SSLEOFError'), ('cluster.metrics', 'SSLEOFError'), ('cluster.deploy', 'SSLEOFError'), ('cluster.deploy(dry_run)', 'SSLEOFError'), ('apps.list', 'SSLEOFError'), ('apps.get', 'SSLEOFError'), ('apps.remove', 'SSLEOFError'), ('apps.sources', 'SSLEOFError'), ('apps.set_max_runtime', 'SSLEOFError'), ('apps.stop', 'SSLEOFError'), ('apps.restart', 'SSLEOFError'), ('apps.rollback', 'SSLEOFError'), ('apps.status', 'SSLEOFError'), ('apps.logs', 'SSLEOFError'), ('jobs.run', 'SSLEOFError'), ('jobs.runs.wait', 'SSLEOFError'), ('jobs.runs.logs', 'SSLEOFError'), ('jobs.list', 'SSLEOFError'), ('secrets.set', 'SSLEOFError'), ('secrets.list', 'SSLEOFError'), ('machines.list', 'SSLEOFError'), ('machines.drain', 'SSLEOFError'), ('volumes.list', 'SSLEOFError'), ('webhooks.test', 'SSLEOFError'), ('prices.get', 'SSLEOFError'), ('tokens.create', 'SSLEOFError'), ('usage.query', 'SSLEOFError'), ('watch', 'SSLEOFError'), ('machine_scale.get', 'SSLEOFError')]
+fault  4 net/plain-text-for-tls                       0.1 s  SSLError 30   NOT A ContainerAppsError: [('cluster.status', 'SSLError'), ('cluster.resources', 'SSLError'), ('cluster.metrics', 'SSLError'), ('cluster.deploy', 'SSLError'), ('cluster.deploy(dry_run)', 'SSLError'), ('apps.list', 'SSLError'), ('apps.get', 'SSLError'), ('apps.remove', 'SSLError'), ('apps.sources', 'SSLError'), ('apps.set_max_runtime', 'SSLError'), ('apps.stop', 'SSLError'), ('apps.restart', 'SSLError'), ('apps.rollback', 'SSLError'), ('apps.status', 'SSLError'), ('apps.logs', 'SSLError'), ('jobs.run', 'SSLError'), ('jobs.runs.wait', 'SSLError'), ('jobs.runs.logs', 'SSLError'), ('jobs.list', 'SSLError'), ('secrets.set', 'SSLError'), ('secrets.list', 'SSLError'), ('machines.list', 'SSLError'), ('machines.drain', 'SSLError'), ('volumes.list', 'SSLError'), ('webhooks.test', 'SSLError'), ('prices.get', 'SSLError'), ('tokens.create', 'SSLError'), ('usage.query', 'SSLError'), ('watch', 'SSLError'), ('machine_scale.get', 'SSLError')]
+fault  5 net/certificate-of-another-ca                1.6 s  TransportError 30
+fault  6 net/host-name-mismatch                       1.6 s  TransportError 30
+fault  7 net/handshake-silent                         4.8 s  TransportError 29, WaitTimeoutError 1
+fault  8 net/answer-stalls-after-10-bytes             4.8 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault  9 http/hang-up-after-request                   4.2 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 10 http/head-cut-at-20-bytes                    4.2 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 11 http/body-shorter-than-content-length        4.1 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 12 http/status-line-not-a-number                4.1 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 13 http/header-line-without-colon               4.2 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 14 http/content-length-abc                      4.2 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 15 http/chunk-size-not-hex                      4.2 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 16 http/chunked-body-cut                        4.1 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 17 http/302-redirect                            1.7 s  TransportError 30
+fault 18 http/200-empty-body                          1.7 s  TransportError 22, UnknownOutcomeError 3, success 5
+fault 19 body/truncated-json                          1.7 s  TransportError 27, UnknownOutcomeError 3
+fault 20 body/html                                    1.7 s  TransportError 27, UnknownOutcomeError 3
+fault 21 body/invalid-utf8-in-string                  1.7 s  TransportError 25, UnknownOutcomeError 3, success 2
+fault 22 body/invalid-utf8-raw                        1.7 s  TransportError 27, UnknownOutcomeError 3
+fault 23 body/json-array                              1.7 s  TransportError 25, UnknownOutcomeError 3, success 2
+fault 24 body/json-null                               1.7 s  TransportError 24, UnknownOutcomeError 3, success 3
+fault 25 body/empty-object                            1.7 s  TransportError 24, UnknownOutcomeError 3, success 3
+fault 26 body/wrong-field-types                       1.7 s  TransportError 24, UnknownOutcomeError 3, success 3
+fault 27 body/nested-100000-deep                      1.7 s  TransportError 27, UnknownOutcomeError 3
+fault 28 body/integer-of-6000-digits                  1.7 s  TransportError 27, UnknownOutcomeError 3
+fault 29 body/nan-and-infinity                        1.7 s  TransportError 27, UnknownOutcomeError 3
+fault 30 error/400-invalid                            1.7 s  ValidationError 30
+fault 31 error/401-unauthenticated                    1.7 s  AuthenticationError 30
+fault 32 error/403-forbidden                          1.7 s  ForbiddenError 30
+fault 33 error/404-not_found                          1.7 s  NotFoundError 30
+fault 34 error/409-conflict                           1.7 s  ConflictError 30
+fault 35 error/503-unavailable                        4.3 s  UnavailableError 29, WaitTimeoutError 1
+fault 36 error/504-unknown_outcome                    4.2 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 37 error/410-incompatible_api                   1.7 s  UnavailableError 30
+fault 38 error/410-cursor_expired                     1.7 s  CursorExpiredError 30
+fault 39 error/500-internal                           1.7 s  ContainerAppsError 30
+fault 40 error/500-envelope-with-wrong-types          1.7 s  ContainerAppsError 30
+1200 calls; outcomes: AuthenticationError 30, ConflictError 30, ContainerAppsError 60, CursorExpiredError 30, ForbiddenError 30, NotFoundError 30, SSLEOFError 30, SSLError 30, TransportError 743, UnavailableError 59, UnknownOutcomeError 66, ValidationError 30, WaitTimeoutError 14, success 18
+  ESCAPED fault net/accept-then-close call cluster.status: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call cluster.resources: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call cluster.metrics: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call cluster.deploy: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call cluster.deploy(dry_run): ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call apps.list: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call apps.get: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call apps.remove: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call apps.sources: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call apps.set_max_runtime: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call apps.stop: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call apps.restart: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call apps.rollback: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call apps.status: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call apps.logs: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call jobs.run: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call jobs.runs.wait: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call jobs.runs.logs: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call jobs.list: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+  ESCAPED fault net/accept-then-close call secrets.set: ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+raised exceptions that are also instances of a standard exception type (74): SSLEOFError, SSLError, WaitTimeoutError
+slowest call: 4.8 s (net/answer-stalls-after-10-bytes / apps.list)
+every exception raised is a ContainerAppsError: False; escaped or hung: 60 of 1200
+section FAULTS: FAIL
+== SPECS ==
+50 cases; ValidationError: 50; other: 0
+section SPECS: PASS
+== ARGS ==
+  cluster.status(1): TypeError
+  cluster.apps.get(): TypeError
+  cluster.apps.get('a', 'b'): TypeError
+  cluster.apps.list(nope=1): TypeError
+  cluster.secrets.set('a'): TypeError
+section ARGS: PASS
+summary: HIERARCHY FAIL; FAULTS FAIL; SPECS PASS; ARGS PASS
+exit code 2
+git diff of sdk/ and daemon/ (must be empty): 0 lines

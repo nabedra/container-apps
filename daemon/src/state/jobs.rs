@@ -941,6 +941,12 @@ pub(crate) fn record_attempt(
                 if let Some(a) = &app_spec {
                     alloc::check_quota(ctx.c, a, &instance, qty)?;
                 }
+                // 1.2.3: the label quotas of the run's cron or app (`state::quota`).
+                super::quota::check(
+                    ctx.c,
+                    &instance,
+                    &super::quota::need(spec.resources.as_ref()),
+                )?;
                 // (1.1.0, P4) A cron's image must support the machine's architecture, and
                 // its attempt gets the cron's own secrets at their current versions.
                 // (COR-217) Both as the run pinned them at its creation.
@@ -1098,11 +1104,10 @@ pub(crate) fn record_attempt(
         }
         // A stop intent's row ends with its removal report (`alloc::delete_released`).
         if let Some(allocation) = allocation.filter(|_| !orphan && !stopping) {
-            // (1.1.0, P10) The end of the attempt's reserved time, as for any released
-            // allocation (`alloc::delete_released`): if its machine is removed before it
-            // reports the meter closed, the fill of the removed machine stops here instead of
-            // charging the run up to the removal.
-            super::usage::allocation_released(ctx, &allocation)?;
+            // The end of the attempt's reserved time is this commit of its terminal state, as
+            // for any released allocation (`alloc::delete_released`), not the later removal of
+            // its container.
+            super::usage::stop_mark(ctx, &allocation)?;
             super::idle_episodes::after_release(ctx, allocation.machine)?;
             super::volume_receipts::retire(ctx, &allocation)?;
             super::cell_events::allocation_removed(ctx, allocation.machine)?;

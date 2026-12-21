@@ -1,0 +1,37 @@
+22:07:04 start; load ['12.99', '17.03', '11.55']
+22:07:04 cluster status 200; leader_id 0000000000000001 (controller m1)
+22:07:04 fixture check: OK
+22:07:10 seed 3: 0 failure(s); quiet True; load ['13.23', '17.02', '11.58']
+22:07:10 seed 1: 0 failure(s); quiet True; load ['13.23', '17.02', '11.58']
+22:07:10 seed 2: 0 failure(s); quiet True; load ['13.23', '17.02', '11.58']
+22:07:15 seed 4: 0 failure(s); quiet True; load ['12.98', '16.90', '11.57']
+22:07:16 seed 5: 0 failure(s); quiet True; load ['12.98', '16.90', '11.57']
+22:07:16 seed 6: 0 failure(s); quiet True; load ['12.98', '16.90', '11.57']
+22:07:21 seed 7: 0 failure(s); quiet True; load ['14.34', '17.12', '11.67']
+22:07:21 seed 8: 0 failure(s); quiet True; load ['14.34', '17.12', '11.67']
+22:07:21 seed 9: 0 failure(s); quiet True; load ['14.34', '17.12', '11.67']
+22:07:28 seed 10: 0 failure(s); quiet True; load ['14.99', '17.16', '11.74']
+22:07:29 seed 11: 0 failure(s); quiet True; load ['14.99', '17.16', '11.74']
+22:07:29 seed 12: 0 failure(s); quiet True; load ['14.99', '17.16', '11.74']
+22:07:34 seed 13: 0 failure(s); quiet True; load ['15.39', '17.21', '11.79']
+22:07:34 seed 14: 0 failure(s); quiet True; load ['15.39', '17.21', '11.79']
+22:07:34 seed 15: 0 failure(s); quiet True; load ['15.39', '17.21', '11.79']
+22:07:42 seed 16: 0 failure(s); quiet True; load ['15.92', '17.29', '11.84']
+22:07:42 seed 17: 0 failure(s); quiet True; load ['15.92', '17.29', '11.84']
+22:07:43 seed 18: 0 failure(s); quiet True; load ['15.92', '17.29', '11.84']
+22:07:49 seed 19: 0 failure(s); quiet True; load ['16.78', '17.43', '11.95']
+22:07:49 seed 20: 0 failure(s); quiet True; load ['16.78', '17.43', '11.95']
+22:07:50 done: {"seeds": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], "threads": 3, "elapsed_s": 45, "load_start": ["12.99", "17.03", "11.55"], "load_end": ["16.78", "17.43", "11.95"], "requests": 40759, "walks": 1820, "failures": 0, "seeds_not_quiet": [], "leader_id": "0000000000000001", "requests_per_controller": {"m1": 13804, "m2": 13474, "m4": 13481}}
+22:07:50   tokens: {'reference': 37, 'walks': 140, 'failed_walks': 0, 'X1_ok': 20, 'X1_n': 20, 'X2_equal': 20, 'X1_token_bytes_equal': 20}
+22:07:50   certificates: {'reference': 37, 'walks': 140, 'failed_walks': 0, 'X1_ok': 20, 'X1_n': 20, 'X2_equal': 20, 'X1_token_bytes_equal': 20}
+22:07:50   machines: {'reference': 4, 'walks': 140, 'failed_walks': 0, 'X1_ok': 0, 'X1_n': 0, 'X2_equal': 20, 'X1_token_bytes_equal': 0}
+22:07:50   events: {'reference': 459, 'walks': 140, 'failed_walks': 0, 'X1_ok': 20, 'X1_n': 20, 'X2_equal': 20, 'X1_token_bytes_equal': 20}
+22:07:50   jobs: {'reference': 37, 'walks': 140, 'failed_walks': 0, 'X1_ok': 20, 'X1_n': 20, 'X2_equal': 20, 'X1_token_bytes_equal': 20}
+22:07:50   history: {'reference': 37, 'walks': 140, 'failed_walks': 0, 'X1_ok': 20, 'X1_n': 20, 'X2_equal': 20, 'X1_token_bytes_equal': 20}
+22:07:50   runs: {'reference': 37, 'walks': 140, 'failed_walks': 0, 'X1_ok': 20, 'X1_n': 20, 'X2_equal': 20, 'X1_token_bytes_equal': 20}
+22:07:50   secrets: {'reference': 37, 'walks': 140, 'failed_walks': 0, 'X1_ok': 20, 'X1_n': 20, 'X2_equal': 20, 'X1_token_bytes_equal': 20}
+22:07:50   deliveries: {'reference': 37, 'walks': 140, 'failed_walks': 0, 'X1_ok': 20, 'X1_n': 20, 'X2_equal': 20, 'X1_token_bytes_equal': 20}
+22:07:50   volumes: {'reference': 37, 'walks': 140, 'failed_walks': 0, 'X1_ok': 20, 'X1_n': 20, 'X2_equal': 20, 'X1_token_bytes_equal': 20}
+22:07:50   apps: {'reference': 37, 'walks': 140, 'failed_walks': 0, 'X1_ok': 20, 'X1_n': 20, 'X2_equal': 20, 'X1_token_bytes_equal': 20}
+22:07:50   webhooks: {'reference': 37, 'walks': 140, 'failed_walks': 0, 'X1_ok': 20, 'X1_n': 20, 'X2_equal': 20, 'X1_token_bytes_equal': 20}
+22:07:50   pods: {'reference': 37, 'walks': 140, 'failed_walks': 0, 'X1_ok': 20, 'X1_n': 20, 'X2_equal': 20, 'X1_token_bytes_equal': 20}

@@ -269,6 +269,35 @@ pub(crate) async fn deliver_event(
     event: &crate::v2::wire::Event,
     delivery_id: &str,
 ) -> Result<u16> {
+    let body = serde_json::to_vec(event).map_err(Error::internal)?;
+    let event_id = event.id.to_string();
+    post_signed(
+        cfg,
+        targets,
+        url,
+        secret,
+        body,
+        &[
+            ("x-nca-event-id", event_id.as_str()),
+            ("x-nca-delivery-id", delivery_id),
+        ],
+    )
+    .await
+}
+
+/// One HTTPS `POST` of `body` (JSON) to `url` under the cluster webhooks' rules: the target
+/// policy (`target::pick`), the trust roots (`cluster_tls`), `webhook_timeout`, and
+/// `X-NCA-Signature` over the body at the time of the attempt when `secret` is given.
+/// Answers the response status. Shared by event delivery and (1.2.3) usage delivery
+/// (`usage::deliver`).
+pub(crate) async fn post_signed(
+    cfg: &crate::NodeConfig,
+    targets: &crate::v2::validate::webhook::TargetPolicy,
+    url: &str,
+    secret: Option<&[u8]>,
+    body: Vec<u8>,
+    headers: &[(&str, &str)],
+) -> Result<u16> {
     let uri: axum::http::Uri = url
         .parse()
         .map_err(|_| Error::invalid("webhook url is not a URL"))?;
@@ -297,7 +326,6 @@ pub(crate) async fn deliver_event(
     let name = rustls::pki_types::ServerName::try_from(host.clone())
         .map_err(|_| Error::invalid("webhook host is not a valid TLS name"))?;
     let tls = cluster_tls(&cfg.extra_webhook_roots)?;
-    let body = serde_json::to_vec(event).map_err(Error::internal)?;
     let timeout = cfg.webhook_timeout;
     let started = Instant::now();
     let resolved = tokio::time::timeout(timeout, tokio::net::lookup_host((host.as_str(), port)))
@@ -310,9 +338,10 @@ pub(crate) async fn deliver_event(
         .uri(path)
         .header("host", host_header)
         .header("content-type", "application/json")
-        .header("user-agent", format!("nca/{}", crate::VERSION))
-        .header("x-nca-event-id", event.id.to_string())
-        .header("x-nca-delivery-id", delivery_id);
+        .header("user-agent", format!("nca/{}", crate::VERSION));
+    for (k, v) in headers {
+        b = b.header(*k, *v);
+    }
     if let Some(s) = secret {
         b = b.header("x-nca-signature", sign(s, now_ms(), &body));
     }

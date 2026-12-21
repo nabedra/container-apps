@@ -82,18 +82,22 @@ def _b64decode(text: str, *, urlsafe: bool) -> bytes | None:
 
 
 def _secret_part(part: str) -> list[str]:
-    """A base64url secret part and the hex and standard base64 of its bytes."""
+    """A base64url secret part, the hex (lower and upper case) and the standard base64 of its
+    bytes."""
     secret = _b64decode(part, urlsafe=True)
-    return [part, secret.hex(), base64.b64encode(secret).decode("ascii")] if secret else [part]
+    if not secret:
+        return [part]
+    return [part, secret.hex(), secret.hex().upper(), base64.b64encode(secret).decode("ascii")]
 
 
 def components(text: str) -> list[str]:
     """The pieces of a credential that are secret on their own, so that an echo of one piece is
     masked like the whole: for an ``nca_v1`` key its metadata part, its secret part and the hex
-    and standard base64 of the secret bytes; for an ``ncaj_`` join token its base64url payload
-    and the bearer inside it; for a bearer ``nca_tok_<id>_<secret>`` (alone or inside a join
-    token) its secret and the hex and standard base64 of the secret bytes. Any other text has
-    none. Pieces shorter than 8 characters are left out, base64 padding is dropped."""
+    (lower and upper case) and standard base64 of the secret bytes; for an ``ncaj_`` join token
+    its base64url payload and the bearer inside it; for a bearer ``nca_tok_<id>_<secret>`` (alone
+    or inside a join token) its secret and the same hex and base64 of the secret bytes. Any
+    other text has none. Pieces shorter than 8 characters are left out, base64 padding is
+    dropped."""
     text = text.strip()
     pieces: list[str] = []
     bearer = text if text.startswith(_BEARER_PREFIX) else None
@@ -121,24 +125,51 @@ def components(text: str) -> list[str]:
     return [piece for piece in pieces if len(piece) >= _REDACT_MIN]
 
 
+def _base64(form: str) -> set[str]:
+    """The base64 of ``form``'s UTF-8, standard and URL-safe, with and without padding, and the
+    part of it that depends on ``form`` alone when ``form`` starts 0, 1 or 2 bytes into a longer
+    encoded text (a peer that quotes the whole request body in base64). An encoding shorter
+    than ``_REDACT_MIN`` characters without its padding is left out: a value of 5 bytes or less
+    encodes to a few letters that ordinary words contain, and raw masking covers such a value."""
+    raw = form.encode("utf-8", "surrogatepass")
+    texts = {base64.b64encode(raw).decode("ascii")}
+    for part in (raw, raw[2:], raw[1:]):  # where the value starts 0, 1 or 2 bytes into a group
+        texts.add(base64.b64encode(part[: len(part) // 3 * 3]).decode("ascii"))
+    texts |= {text.rstrip("=") for text in texts}
+    texts |= {text.replace("+", "-").replace("/", "_") for text in texts}
+    return {text for text in texts if len(text.rstrip("=")) >= _REDACT_MIN}
+
+
+def _hex(form: str) -> set[str]:
+    """The hex of ``form``'s UTF-8, lower and upper case. Each byte is two digits, so the hex of
+    a longer text that holds ``form`` (a peer that quotes the request head in hex) contains it as
+    it is. Left out under ``_REDACT_MIN`` digits, as :func:`_base64`."""
+    text = form.encode("utf-8", "surrogatepass").hex()
+    return {text, text.upper()} if len(text) >= _REDACT_MIN else set()
+
+
 def _forms(piece: str) -> set[str]:
     """``piece`` raw and JSON-escaped up to ``_ESCAPE_DEPTH`` times, with and without
-    ``ensure_ascii`` at each level, and the percent-encoding of each of these."""
-    level = {piece}
-    forms = set(level)
+    ``ensure_ascii`` at each level; the base64 forms (:func:`_base64`) and the hex forms
+    (:func:`_hex`) of ``piece`` raw and escaped once (as a request body carries it); and the
+    percent-encoding of each of these."""
+    levels = [{piece}]
     for _ in range(_ESCAPE_DEPTH):
-        level = {json.dumps(form, ensure_ascii=ascii_only)[1:-1] for form in level for ascii_only in (True, False)}
-        forms |= level
+        levels.append({json.dumps(form, ensure_ascii=ascii_only)[1:-1] for form in levels[-1] for ascii_only in (True, False)})
+    forms = {form for level in levels for form in level}
+    forms |= {text for form in levels[0] | levels[1] for text in _base64(form) | _hex(form)}
     return forms | {quote(form, safe="") for form in forms}
 
 
 def mask(text: str, secrets: Iterable[object]) -> str:
     """``text`` with every non-empty string of ``secrets`` and each of its :func:`components`
     replaced by ``***``, raw, JSON-escaped up to ``_ESCAPE_DEPTH`` times (a body a peer quotes
-    in its error) or percent-encoded: plain text replacement, so any character in a secret is
-    fine. Longer forms go first, so a whole value is masked before the pieces inside it. A form
-    that the mask text contains is never matched, and the replacement repeats until nothing
-    changes, so masking twice changes nothing."""
+    in its error), in base64 (:func:`_base64`), in hex, lower or upper case (:func:`_hex`, also
+    inside the hex of a longer text such as a request head) or percent-encoded; no other
+    encoding is covered. Plain text replacement, so any character in a secret is fine. Longer
+    forms go first, so a whole value is masked before the pieces inside it. A form that the
+    mask text contains is never matched, and the replacement repeats until nothing changes, so
+    masking twice changes nothing."""
     if not text:
         return text
     forms: set[str] = set()

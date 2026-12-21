@@ -7,7 +7,7 @@ use super::db;
 use crate::error::{Error, Result};
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) const AUTHORIZATION_EPOCH: &str = "authorization_epoch";
 
@@ -173,6 +173,8 @@ pub(crate) fn register(
             db::i(ctx.idx)
         ],
     )?;
+    // (1.2.3) A machine that joins here (the first) is metered from here.
+    super::usage::meter_machines(ctx)?;
     if let Some(key) = recipient_key {
         if hex::decode(key).is_ok_and(|bytes| bytes.len() == 32) {
             let taken: bool = ctx.c.query_row(
@@ -307,7 +309,23 @@ pub(crate) fn set_state(
     if m == before {
         return Ok(Outcome::Ignored);
     }
+    // (1.2.3) Capacity is metered under the old labels up to here (the machine's records are
+    // cut here), and a machine that joins is metered from here.
+    let metered = m.joined != before.joined || m.info.labels != before.info.labels;
+    if metered {
+        super::usage::meter_machines(ctx)?;
+        super::usage::relabeled(
+            ctx,
+            "machine",
+            &id.to_string(),
+            &before.info.labels,
+            &m.info.labels,
+        )?;
+    }
     db::update_machine(ctx.c, &m, ctx.idx)?;
+    if metered {
+        super::usage::meter_machines(ctx)?;
+    }
     if m.joined != before.joined {
         wake_authorization(ctx)?;
     }
@@ -420,6 +438,8 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
     )?;
     // (1.1.0, P10) Everything the machine metered ends now (the leader fills up to here).
     super::usage::machine_removed(ctx, id, &allocs)?;
+    // (1.2.3) Its capacity is metered up to here.
+    super::usage::meter_machines(ctx)?;
     ctx.c.execute(
         "INSERT OR IGNORE INTO retired_overlay_key (public_key) SELECT public_key FROM machine_overlay WHERE machine = ?1",
         [id.to_string()],
@@ -470,13 +490,14 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
 /// never reused), so the scheduler and the placement check (G14) keep that slot pending, and
 /// its volume status says why. It starts again, with an empty volume, only once the volume
 /// (or its app) is removed and declared again (`volumes_v2::volume_removed` drops the rows of
-/// machines that are gone). The rows of volumes no app declares any more (retained) pin
-/// nothing and go now.
+/// machines that are gone). The rows of volumes no app declares any more (`retained` or
+/// `deleting`) pin nothing and hold nothing to clean up: they go now, charged up to here.
 fn forget_volume_homes(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
     let rows: Vec<(String, String)> = {
-        let mut st = ctx
-            .c
-            .prepare_cached("SELECT DISTINCT scope, volume FROM volume_home WHERE machine = ?1")?;
+        let mut st = ctx.c.prepare_cached(
+            "SELECT scope, volume FROM volume_home WHERE machine = ?1
+             UNION SELECT app, name FROM local_disk WHERE machine = ?1 ORDER BY 1, 2",
+        )?;
         st.query_map([machine.to_string()], |r| Ok((r.get(0)?, r.get(1)?)))?
             .collect::<rusqlite::Result<_>>()?
     };
@@ -492,12 +513,9 @@ fn forget_volume_homes(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
                 })
         });
         if !declared {
-            ctx.c.execute(
-                "DELETE FROM volume_home WHERE machine = ?1 AND scope = ?2 AND volume = ?3
-                 AND NOT EXISTS(SELECT 1 FROM local_disk d WHERE d.instance=volume_home.instance
-                   AND d.app=?2 AND d.name=?3)",
-                params![machine.to_string(), scope, volume],
-            )?;
+            super::usage::settle_volume(ctx, &scope, &volume)?;
+            super::volumes_v2::forget_gone_disks(ctx, &scope, &volume)?;
+            super::volumes_v2::clear_unbacked_resource(ctx, &scope, &volume)?;
         }
     }
     Ok(())
@@ -524,6 +542,8 @@ pub(crate) fn update_facts(
     if m == before {
         return Ok(Outcome::Ignored);
     }
+    // (1.2.3) The old capacity is metered up to here.
+    super::usage::meter_machines(ctx)?;
     db::update_machine(ctx.c, &m, ctx.idx)?;
     Ok(Outcome::Done)
 }
@@ -694,27 +714,53 @@ pub(crate) fn local_volume_size(v: &Volume) -> (u64, bool) {
 /// (all local volumes, the persistent ones alone).
 pub(crate) fn pod_volume_disk(c: &Connection, app: &str, pod: &Pod) -> Result<(u64, u64)> {
     let (mut all, mut persistent) = (0u64, 0u64);
-    for m in &pod.mounts {
-        for scope in [app, ""] {
-            if let Some((v, _)) = db::get_typed::<Volume>(c, Kind::Volume, scope, &m.volume)? {
-                let (size, durable) = local_volume_size(&v);
-                all = all.saturating_add(size);
-                if durable {
-                    persistent = persistent.saturating_add(size);
-                }
-                break;
-            }
+    for (_, _, v) in mounted_volumes(c, app, pod)? {
+        let (size, durable) = local_volume_size(&v);
+        all = all.saturating_add(size);
+        if durable {
+            persistent = persistent.saturating_add(size);
         }
     }
     Ok((all, persistent))
 }
 
+/// The volume rows `pod` (of `app`) mounts, as (scope, name, row): each mount's volume is
+/// found by name in the pod's app, then at the top level.
+fn mounted_volumes(c: &Connection, app: &str, pod: &Pod) -> Result<Vec<(String, String, Volume)>> {
+    let mut out = Vec::new();
+    for m in &pod.mounts {
+        for scope in [app, ""] {
+            if let Some((v, _)) = db::get_typed::<Volume>(c, Kind::Volume, scope, &m.volume)? {
+                out.push((scope.to_string(), m.volume.clone(), v));
+                break;
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// (scope, name) of the volumes the pod of `instance` mounts now; none once the pod is gone.
+pub(crate) fn mounted_by(
+    c: &Connection,
+    instance: &InstanceId,
+) -> Result<BTreeSet<(String, String)>> {
+    let Some((pod, _)) = db::get_typed::<Pod>(c, Kind::Pod, &instance.app, &instance.pod)? else {
+        return Ok(BTreeSet::new());
+    };
+    Ok(mounted_volumes(c, &instance.app, &pod)?
+        .into_iter()
+        .map(|(scope, name, _)| (scope, name))
+        .collect())
+}
+
 /// Disk held on `machine` by local persistent volumes beyond what its allocation rows
 /// recorded when they were placed: the volumes of instances that have no allocation there
-/// (stopped or moved slots keep their data where it is), and the growth of the volumes of
-/// slots running there since their allocation was placed (COR-315: a declared size takes
-/// effect at once, without a restart). Read by [`allocated_on`] and by the apply-side fit
-/// (`alloc::Reservations::read`), so neither double-books a grown volume's disk.
+/// (stopped or moved slots keep their data where it is), and for slots with an allocation
+/// there what [`beyond_allocation`] finds (growth since placement, COR-315, and the volumes
+/// the pod no longer mounts). Each local persistent volume with data here is so charged
+/// once until its data is deleted (`volumes_v2::cleaned` drops its `volume_home` row). Read
+/// by [`allocated_on`] and by the apply-side fit (`alloc::Reservations::read`), so neither
+/// double-books nor forgets a volume's disk.
 pub(crate) fn homed_volume_disk(c: &Connection, machine: MachineId) -> Result<u64> {
     let mut st = c.prepare_cached(
         "SELECT h.instance, h.scope, h.volume,
@@ -727,34 +773,64 @@ pub(crate) fn homed_volume_disk(c: &Connection, machine: MachineId) -> Result<u6
         })?
         .collect::<rusqlite::Result<_>>()?;
     let mut total = 0u64;
-    let mut placed: BTreeSet<String> = BTreeSet::new();
+    let mut placed: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
     for (instance, scope, volume, allocated_here) in rows {
         if allocated_here {
-            placed.insert(instance);
+            placed.entry(instance).or_default().push((scope, volume));
         } else if let Some((v, _)) = db::get_typed::<Volume>(c, Kind::Volume, &scope, &volume)? {
             total = total.saturating_add(local_volume_size(&v).0);
         }
     }
-    for instance in placed {
-        total = total.saturating_add(growth_since_placement(c, machine, &instance)?);
+    for (instance, homed) in &placed {
+        total = total.saturating_add(beyond_allocation(c, machine, instance, homed)?);
     }
     Ok(total)
 }
 
-/// What the allocation rows of `instance` on `machine` hold less than its pod reserves now:
-/// the request and the local volume sizes as declared now (the scheduler's request of the pod,
-/// `scheduler::model`) minus the disk recorded at placement. A local volume only grows while
-/// declared (a shrink is refused), so this is the growth since the placement.
-fn growth_since_placement(c: &Connection, machine: MachineId, instance: &str) -> Result<u64> {
+/// What the allocation rows of `instance` on `machine` hold less than the disk it keeps
+/// there now (`homed`: the (scope, volume) of its local persistent volumes with data here).
+///
+/// Growth: per row, the request and the local volume sizes the pod declares now (the
+/// scheduler's request of the pod, `scheduler::model`) minus the disk recorded at placement.
+/// A local volume only grows while declared (a shrink is refused), so this is the growth
+/// since the placement.
+///
+/// Unmounted: the homed volumes the pod does not mount now (declaration dropped and the
+/// volume retained or waiting for cleanup, or the pod gone while its row stops). Their data
+/// stays here, but no request now holds it. A row placed while they were mounted still holds
+/// them in its recorded disk, beyond the request now: the most any row holds beyond it is
+/// taken off, so they are not charged twice while that row stops, and the replacement is
+/// placed against the same reservation as before.
+fn beyond_allocation(
+    c: &Connection,
+    machine: MachineId,
+    instance: &str,
+    homed: &[(String, String)],
+) -> Result<u64> {
     let Ok(i) = instance.parse::<InstanceId>() else {
         return Ok(0);
     };
-    let Some((pod, _)) = db::get_typed::<Pod>(c, Kind::Pod, &i.app, &i.pod)? else {
-        return Ok(0);
+    let (now, mounted) = match db::get_typed::<Pod>(c, Kind::Pod, &i.app, &i.pod)? {
+        Some((pod, _)) => {
+            let mounted = mounted_volumes(c, &i.app, &pod)?;
+            let volumes = mounted
+                .iter()
+                .map(|(_, _, v)| local_volume_size(v).0)
+                .fold(0u64, u64::saturating_add);
+            let request = super::alloc::resources_quantity(pod.resources.as_ref())?.disk_bytes;
+            (request.saturating_add(volumes), mounted)
+        }
+        None => (0, Vec::new()),
     };
-    let now = super::alloc::resources_quantity(pod.resources.as_ref())?
-        .disk_bytes
-        .saturating_add(pod_volume_disk(c, &i.app, &pod)?.0);
+    let mut unmounted = 0u64;
+    for (scope, volume) in homed {
+        if mounted.iter().any(|(s, n, _)| s == scope && n == volume) {
+            continue;
+        }
+        if let Some((v, _)) = db::get_typed::<Volume>(c, Kind::Volume, scope, volume)? {
+            unmounted = unmounted.saturating_add(local_volume_size(&v).0);
+        }
+    }
     let mut st = c.prepare_cached(
         "SELECT COALESCE(e.disk_bytes, 0)
          FROM allocation a LEFT JOIN allocation_extra e
@@ -764,10 +840,12 @@ fn growth_since_placement(c: &Connection, machine: MachineId, instance: &str) ->
     let held: Vec<i64> = st
         .query_map(params![instance, machine.to_string()], |r| r.get(0))?
         .collect::<rusqlite::Result<_>>()?;
-    Ok(held
-        .into_iter()
-        .map(|h| now.saturating_sub(db::u(h)))
-        .fold(0u64, u64::saturating_add))
+    let (mut growth, mut beyond) = (0u64, 0u64);
+    for h in held.into_iter().map(db::u) {
+        growth = growth.saturating_add(now.saturating_sub(h));
+        beyond = beyond.max(h.saturating_sub(now));
+    }
+    Ok(growth.saturating_add(unmounted.saturating_sub(beyond)))
 }
 
 /// What is reserved on `machine`: the requests of every allocation row there (stopping

@@ -40,6 +40,41 @@ const EXEC_OUTPUT_MAX: usize = 1 << 20;
 /// Largest JSON response body read into memory.
 const BODY_MAX: usize = 64 << 20;
 
+/// The log of every container `nca` creates, whatever the host's Docker default, is at most
+/// 50 MiB on disk so that a workload that prints cannot fill the machine's disk: rotated
+/// files, the oldest dropped first ([`LOG_MAX_FILES`] of [`LOG_MAX_SIZE`]; Docker reads
+/// `10m` as 10 MB, so 47.7 MiB in all). The driver is named because `nca` reads logs back
+/// through the Docker API (`logs`, job log capture), and the host's default may be a driver
+/// that cannot be read back or has no size limit.
+const LOG_DRIVER: &str = "json-file";
+const LOG_MAX_SIZE: &str = "10m";
+const LOG_MAX_FILES: &str = "5";
+
+/// The oldest Docker Engine API the daemon works with: 1.42, Docker Engine 23.0. The newest
+/// request it relies on is `POST /containers/{id}/stop?signal=SIGTERM`, whose `signal` came
+/// in 1.42: an older Engine ignores it and stops a pod with the image's `STOPSIGNAL` instead.
+/// Everything else is older: `one-shot` on stats (1.41), `GET /distribution` (1.30),
+/// `HostConfig.Mounts` and `NanoCpus` (1.25), `PidsLimit` (1.23). The bridge option
+/// `gateway_mode_ipv4` is needed from Docker 28 on and ignored by older Engines.
+pub const MIN_API_VERSION: (u32, u32) = (1, 42);
+/// Upper bound of the host check's `GET /_ping`.
+const PING_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// `"1.45"` -> `(1, 45)`; `None` for anything else.
+fn api_version(s: &str) -> Option<(u32, u32)> {
+    let (major, minor) = s.trim().split_once('.')?;
+    Some((major.parse().ok()?, minor.parse().ok()?))
+}
+
+/// Processes and threads of every container `nca` creates, the proxy included: a fork bomb
+/// or a runaway process stops here and cannot exhaust the machine's process table.
+const PIDS_LIMIT: i64 = 4096;
+
+/// `HostConfig.LogConfig` of a container `nca` creates.
+fn log_config() -> Value {
+    json!({"Type": LOG_DRIVER, "Config": {"max-size": LOG_MAX_SIZE, "max-file": LOG_MAX_FILES}})
+}
+
 /// A pull closes its Engine connection on cancellation, including while waiting for
 /// response headers. Other operations retain Hyper's usual detached driver.
 struct ConnectionTask(Option<tokio::task::JoinHandle<()>>);
@@ -224,6 +259,74 @@ fn map_status(status: StatusCode, body: &[u8]) -> Error {
     }
 }
 
+/// Texts by which Docker (and containerd under it) reports a registry that refused a request
+/// for want of a login, or of a valid one, matched lowercase:
+/// - `no basic auth credentials`: distribution's `ErrNoBasicAuthCredentials`, a basic-auth
+///   registry asked with no login (containerd: `authorization failed: no basic auth
+///   credentials`);
+/// - `unauthorized`, `authentication required`: errcode `UNAUTHORIZED` (`unauthorized:
+///   authentication required`, or the registry's own text such as `unauthorized: incorrect
+///   username or password`), and containerd's `401 Unauthorized` status;
+/// - `access denied`: Docker's `pull access denied for <repo>, repository does not exist or
+///   may require 'docker login'` and containerd's `pull access denied, repository does not
+///   exist or may require authorization`;
+/// - `requested access to the resource is denied`: errcode `DENIED`;
+/// - `authorization failed`: containerd's `ErrInvalidAuthorization`;
+/// - `403 forbidden`, `http 403 response`: a 403 as containerd reports its status, and as
+///   distribution reports one whose body it cannot read.
+///
+/// Not matched, because they mean something else: a bare `denied` (`permission denied` is a
+/// local file error), `failed to authorize` alone (also a token server that cannot be reached)
+/// and a bare `forbidden`.
+const REFUSALS: [&str; 8] = [
+    "no basic auth credentials",
+    "unauthorized",
+    "authentication required",
+    "access denied",
+    "requested access to the resource is denied",
+    "authorization failed",
+    "403 forbidden",
+    "http 403 response",
+];
+
+/// Whether a Docker error text is a registry refusing the login or its absence.
+fn registry_refusal(message: &str) -> bool {
+    let lower = message.to_ascii_lowercase();
+    REFUSALS.iter().any(|r| lower.contains(r))
+}
+
+/// The daemon's words for a registry that refused access to `image`, with what to do: check
+/// the name (Docker Hub refuses one that does not exist the same way) or declare a login when
+/// none was given, check the login when one was. Never Docker's text, which is
+/// the registry's, and never a credential.
+pub(crate) fn registry_refused(image: &str, login: bool) -> String {
+    if login {
+        format!(
+            "the registry refused access to image {image:?} with the credentials declared on \
+             it: check the username and password (or the access keys) of the image's credentials"
+        )
+    } else {
+        format!(
+            "the registry refused access to image {image:?}, which was given no credentials: \
+             check the image's name, or declare the registry login in its credentials"
+        )
+    }
+}
+
+/// A pull error that is the registry's refusal becomes `forbidden` in the daemon's words (and
+/// so asks a cached login again, `machine::reconciler::pull_with`); any other is unchanged.
+fn pull_refusal(e: Error, image: &str, login: bool) -> Error {
+    let relayed = matches!(
+        e.code,
+        crate::ErrorCode::Unavailable | crate::ErrorCode::NotFound
+    );
+    if relayed && registry_refusal(&e.message) {
+        Error::forbidden(registry_refused(image, login))
+    } else {
+        e
+    }
+}
+
 async fn read_body(body: Incoming, max: usize) -> Result<Bytes> {
     let limited = http_body_util::Limited::new(body, max);
     match limited.collect().await {
@@ -260,7 +363,8 @@ impl Demux {
     }
 }
 
-/// A longer run of log bytes without a line break is cut into lines of this size.
+/// A longer run of log bytes without a line break is cut into lines of this size. A line of
+/// an exact multiple of this size ends with its last cut piece: its line break adds no empty line.
 const LOG_LINE_MAX: usize = 64 * 1024;
 
 /// Turns the frames of `GET /containers/{id}/logs?timestamps=1` into lines. Each frame is
@@ -272,6 +376,8 @@ struct LogAssembler {
     demux: Demux,
     /// The unfinished line of stdout and of stderr, with its time (ns).
     partial: [Option<(i64, Vec<u8>)>; 2],
+    /// Per stream: the last line went out as a cut piece and no byte has come since.
+    at_cut: [bool; 2],
 }
 
 /// One assembled line and Docker's time of it in nanoseconds (what `since` takes).
@@ -313,27 +419,27 @@ impl LogAssembler {
             };
             let (at, mut rest) = Self::timestamped(&payload);
             while !rest.is_empty() {
-                let (time, buf) = self.partial[slot].get_or_insert_with(|| (at, Vec::new()));
-                match rest.iter().position(|b| *b == b'\n') {
-                    Some(end) => {
-                        buf.extend_from_slice(&rest[..end]);
-                        out.push(Self::line(*time, source, buf));
-                        self.partial[slot] = None;
-                        rest = &rest[end + 1..];
-                    }
-                    None => {
-                        buf.extend_from_slice(rest);
-                        rest = &[];
-                    }
+                let end = rest.iter().position(|b| *b == b'\n');
+                let bytes = &rest[..end.unwrap_or(rest.len())];
+                rest = end.map_or(&[][..], |end| &rest[end + 1..]);
+                // A line break right after a cut ends the line that was cut: no empty line.
+                if std::mem::take(&mut self.at_cut[slot]) && bytes.is_empty() {
+                    continue;
                 }
-                if let Some((time, buf)) = &mut self.partial[slot] {
-                    while buf.len() >= LOG_LINE_MAX {
-                        let head: Vec<u8> = buf.drain(..LOG_LINE_MAX).collect();
-                        out.push(Self::line(*time, source, &head));
+                let (time, buf) = self.partial[slot].get_or_insert_with(|| (at, Vec::new()));
+                buf.extend_from_slice(bytes);
+                while buf.len() >= LOG_LINE_MAX {
+                    let head: Vec<u8> = buf.drain(..LOG_LINE_MAX).collect();
+                    out.push(Self::line(*time, source, &head));
+                    self.at_cut[slot] = buf.is_empty();
+                }
+                if end.is_some() {
+                    if !std::mem::take(&mut self.at_cut[slot]) {
+                        out.push(Self::line(*time, source, buf));
                     }
-                    if buf.is_empty() && rest.is_empty() {
-                        self.partial[slot] = None;
-                    }
+                    self.partial[slot] = None;
+                } else if buf.is_empty() {
+                    self.partial[slot] = None;
                 }
             }
         }
@@ -342,6 +448,7 @@ impl LogAssembler {
     /// The unfinished lines at the end of the log.
     fn finish(&mut self, out: &mut Vec<TimedLine>) {
         for (slot, source) in [(0, LogSource::Stdout), (1, LogSource::Stderr)] {
+            self.at_cut[slot] = false;
             if let Some((time, buf)) = self.partial[slot].take() {
                 if !buf.is_empty() {
                     out.push(Self::line(time, source, &buf));
@@ -708,18 +815,6 @@ impl Docker {
         Ok(*self.mem_total.get_or_init(|| total))
     }
 
-    /// Checks the configured Engine without changing its state.
-    pub(crate) async fn check_reachable(&self) -> Result<()> {
-        tokio::time::timeout(
-            Duration::from_secs(5),
-            self.call("GET", "/_ping", None, &[]),
-        )
-        .await
-        .map_err(|_| Error::unavailable("Docker Engine ping timed out"))?
-        .map_err(|error| Error::unavailable(format!("Docker Engine is unavailable: {error}")))?;
-        Ok(())
-    }
-
     async fn send(
         &self,
         method: &str,
@@ -804,6 +899,20 @@ impl Docker {
         serde_json::from_slice(&bytes).map_err(|e| Error::internal(format!("docker json: {e}")))
     }
 
+    /// (1.2.2) The host process id of a running container's first process (`State.Pid`), for
+    /// `net` to find the host end of its network interface.
+    pub async fn pid(&self, id: &str) -> Result<u32> {
+        let id = check_name(id)?;
+        let info = self
+            .call_json("GET", &format!("/containers/{id}/json"), None)
+            .await?;
+        info.pointer("/State/Pid")
+            .and_then(Value::as_u64)
+            .and_then(|pid| u32::try_from(pid).ok())
+            .filter(|pid| *pid > 0)
+            .ok_or_else(|| Error::unavailable(format!("container {id} is not running")))
+    }
+
     /// Creates the `nca` bridge network for this machine's block (bridge `nca0`, gateway
     /// `.1`, masquerade off) if missing. Called by `net` before `HostNet::ensure` routes.
     pub async fn ensure_network(&self, name: &str, bridge: &str, block: Ipv4Net) -> Result<()> {
@@ -841,8 +950,9 @@ impl Docker {
                         "com.docker.network.bridge.enable_ip_masquerade": "false",
                         // Docker 28 otherwise drops traffic arriving from the overlay.
                         "com.docker.network.bridge.gateway_mode_ipv4": "nat-unprotected",
-                        // VXLAN adds 50 bytes; keep pod packets from fragmenting.
-                        "com.docker.network.driver.mtu": "1450",
+                        // The overlay's MTU: a pod packet that fits the pod interface
+                        // also fits the WireGuard device to another machine.
+                        "com.docker.network.driver.mtu": crate::net::overlay::MTU.to_string(),
                     },
                 });
                 match self.call("POST", "/networks/create", Some(body), &[]).await {
@@ -879,10 +989,7 @@ impl Docker {
             if auth_errors
                 && (status == StatusCode::UNAUTHORIZED || status == StatusCode::FORBIDDEN)
             {
-                return Err(Error::forbidden(format!(
-                    "the registry refused access to the image (HTTP {})",
-                    status.as_u16()
-                )));
+                return Err(Error::forbidden(registry_refused(image, auth.is_some())));
             }
             if !status.is_success() {
                 // Docker answers 500 for registry errors it relays, unauthorised pulls
@@ -895,14 +1002,8 @@ impl Docker {
                     .and_then(|v| v.get("message").and_then(Value::as_str).map(str::to_string))
                     .unwrap_or_default();
                 let lower = message.to_ascii_lowercase();
-                if auth_errors
-                    && (lower.contains("unauthorized")
-                        || lower.contains("authentication required")
-                        || lower.contains("denied"))
-                {
-                    return Err(Error::forbidden(
-                        "the registry refused access to the image (authentication failed)",
-                    ));
+                if auth_errors && registry_refusal(&message) {
+                    return Err(Error::forbidden(registry_refused(image, auth.is_some())));
                 }
                 if auth_errors
                     && (lower.contains("manifest unknown") || lower.contains("not found"))
@@ -966,6 +1067,12 @@ impl Docker {
     }
 
     async fn pull_inner(&self, image: &str, auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
+        self.pull_stream(image, auth)
+            .await
+            .map_err(|e| pull_refusal(e, image, auth.is_some()))
+    }
+
+    async fn pull_stream(&self, image: &str, auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
         // A `repo:tag@digest` reference pulls the digest; a bare repository pulls `latest`.
         let from_image_repo = repository(image);
         let tag = Some(split_image(image).1.unwrap_or_else(|| "latest".to_string()));
@@ -1162,6 +1269,50 @@ fn exit_code_of(status: &str) -> Option<i64> {
 
 #[async_trait]
 impl ContainerRuntime for Docker {
+    /// `GET /_ping` answers, and its `Api-Version` header is at least [`MIN_API_VERSION`].
+    async fn check_host(&self) -> Result<()> {
+        let socket = self.socket.display();
+        let ping = async {
+            let resp = self.send("GET", "/_ping", None, &[]).await?;
+            let status = resp.status();
+            let version = resp
+                .headers()
+                .get("api-version")
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_string);
+            let bytes = read_body(resp.into_body(), BODY_MAX).await?;
+            if !status.is_success() {
+                return Err(map_status(status, &bytes));
+            }
+            Ok(version)
+        };
+        let version = tokio::time::timeout(PING_TIMEOUT, ping)
+            .await
+            .map_err(|_| Error::unavailable("no answer within 5 s".to_string()))
+            .and_then(|r| r)
+            .map_err(|e| {
+                Error::unavailable(format!(
+                    "Docker Engine is not reachable at {socket} ({}): start it \
+                     (systemctl start docker) or set docker_socket in /etc/nca/config.json",
+                    e.message
+                ))
+            })?
+            .unwrap_or_default();
+        let (major, minor) = MIN_API_VERSION;
+        if api_version(&version).is_none_or(|v| v < MIN_API_VERSION) {
+            let found = if version.is_empty() {
+                "no API version".to_string()
+            } else {
+                format!("API {version}")
+            };
+            return Err(Error::unavailable(format!(
+                "Docker Engine at {socket} reports {found}, and nca needs API {major}.{minor} \
+                 or newer (Docker Engine 23.0 or newer): upgrade Docker Engine"
+            )));
+        }
+        Ok(())
+    }
+
     async fn resolve_image(
         &self,
         image: &ImageRef,
@@ -1207,6 +1358,48 @@ impl ContainerRuntime for Docker {
             .map_err(|_| Error::unavailable(format!("pull {} timed out", image.0)))?
     }
 
+    async fn image_names(
+        &self,
+        reference: &str,
+    ) -> Result<Option<crate::machine::images::ImageNames>> {
+        if !valid_image(reference) {
+            return Err(Error::invalid(format!("invalid image {reference:?}")));
+        }
+        let path = format!("/images/{}/json", encode(reference));
+        let (status, bytes) = self.call("GET", &path, None, &[404]).await?;
+        if status == StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
+        let v: Value = serde_json::from_slice(&bytes)
+            .map_err(|e| Error::unavailable(format!("docker: image inspect: {e}")))?;
+        let names = |key: &str| -> Vec<String> {
+            v.get(key)
+                .and_then(Value::as_array)
+                .map(|list| {
+                    list.iter()
+                        .filter_map(Value::as_str)
+                        .filter(|n| !n.starts_with("<none>"))
+                        .map(str::to_string)
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        Ok(Some(crate::machine::images::ImageNames {
+            tags: names("RepoTags"),
+            digests: names("RepoDigests"),
+        }))
+    }
+
+    async fn remove_image(&self, reference: &str) -> Result<()> {
+        if !valid_image(reference) {
+            return Err(Error::invalid(format!("invalid image {reference:?}")));
+        }
+        // Never forced: Docker refuses (409) while a container uses the image, and keeps the
+        // layers another image shares.
+        let path = format!("/images/{}?force=false&noprune=false", encode(reference));
+        self.call("DELETE", &path, None, &[]).await.map(|_| ())
+    }
+
     async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId> {
         let name = check_name(&spec.name)?;
         if !valid_image(&spec.image.0) {
@@ -1245,18 +1438,14 @@ impl ContainerRuntime for Docker {
         let host_network = network == "host";
         let mut host = json!({
             "RestartPolicy": {"Name": "no"},
+            "LogConfig": log_config(),
+            "PidsLimit": PIDS_LIMIT,
             "NetworkMode": network,
             "Binds": binds,
             "Tmpfs": tmpfs,
         });
         if !host_network && !spec.dns.is_empty() {
             host["Dns"] = json!(spec.dns.iter().map(|d| d.to_string()).collect::<Vec<_>>());
-        }
-        if matches!(
-            spec.labels.get(labels::OP).map(String::as_str),
-            Some("instance" | "job")
-        ) {
-            host["PidsLimit"] = json!(4096);
         }
         // 0 means unlimited.
         if spec.cpu_milli > 0 {
@@ -1631,5 +1820,26 @@ impl ContainerRuntime for Docker {
             .unwrap_or(0)
             .saturating_sub(cache);
         Ok(Some((cpu_ns / 1000, memory)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn api_version_is_compared_by_number() {
+        let at_least = |s: &str| api_version(s).is_some_and(|v| v >= MIN_API_VERSION);
+        assert!(at_least("1.42"));
+        assert!(at_least("1.45"));
+        assert!(at_least("1.100"));
+        assert!(at_least("2.0"));
+        assert!(!at_least("1.41"));
+        assert!(!at_least("1.24"));
+        assert!(!at_least("1.9"));
+        assert_eq!(api_version(" 1.45 "), Some((1, 45)));
+        assert_eq!(api_version(""), None);
+        assert_eq!(api_version("1"), None);
+        assert_eq!(api_version("1.x"), None);
     }
 }

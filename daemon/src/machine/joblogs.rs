@@ -9,7 +9,7 @@
 //! status report (sent before the container is removed).
 //!
 //! [`stream`] answers `GET /peer/v1/jobs/{app}/{pod}/{n}/logs`: from the container while it
-//! exists, else from the stored file.
+//! exists, else from the stored file; a follow waits for a container not started yet.
 
 use super::MachineContext;
 use crate::types::*;
@@ -174,29 +174,107 @@ fn stored_lines(data: &[u8], query: &LogQuery) -> Vec<Result<LogLine>> {
     lines.into_iter().skip(skip).map(Ok).collect()
 }
 
-/// The attempt's log: from its container while one exists here, else the stored file.
+/// The attempt's log: from its container while one exists here, else the stored file. With
+/// `follow`, an attempt that has neither yet is waited for (the image pull, its secrets, the
+/// start): the lines stream from the container's first once it started, and end without a
+/// line when the attempt leaves this machine without one.
 pub async fn stream(
     ctx: &MachineContext,
     instance: &InstanceId,
     query: &LogQuery,
 ) -> Result<LogLines> {
-    match super::logs(ctx, instance, None, query).await {
-        Ok(lines) => {
-            use futures_util::TryStreamExt;
-            return Ok(Box::pin(lines.map_ok(redact)));
+    if let Some(lines) = open(ctx, instance, query).await? {
+        return Ok(lines);
+    }
+    if !query.follow {
+        return Err(Error::not_found(format!(
+            "no log kept for {instance} on this machine"
+        )));
+    }
+    let (ctx, instance, query) = (ctx.clone(), instance.clone(), *query);
+    let lines = async move {
+        match wait(&ctx, &instance, &query).await {
+            Ok(Some(lines)) => lines,
+            Ok(None) => Box::pin(futures_util::stream::empty()) as LogLines,
+            Err(e) => Box::pin(futures_util::stream::iter([Err(e)])),
         }
+    };
+    use futures_util::StreamExt;
+    Ok(Box::pin(futures_util::stream::once(lines).flatten()))
+}
+
+/// A follow that this machine's view does not list as placed here waits this long for it
+/// (the view can trail the placement the caller read) before it ends.
+const UNLISTED_WAIT: Duration = Duration::from_secs(30);
+
+/// Waits for [`open`] to find the attempt's lines: on each container start of a job attempt
+/// (`MachineContext::job_started`) and each new view. `None` once the view no longer lists
+/// the attempt here and it left neither a container nor a stored log.
+async fn wait(
+    ctx: &MachineContext,
+    instance: &InstanceId,
+    query: &LogQuery,
+) -> Result<Option<LogLines>> {
+    let mut started = ctx.job_started.subscribe();
+    let mut views = ctx.view.subscribe();
+    let unlisted = tokio::time::sleep(UNLISTED_WAIT);
+    tokio::pin!(unlisted);
+    let mut listed = false;
+    loop {
+        started.borrow_and_update();
+        // Read before the container: an attempt that left the view had its log stored
+        // before its container was removed.
+        let here = views.borrow_and_update().as_ref().is_some_and(|v| {
+            v.allocations.iter().any(|a| {
+                &a.record.instance == instance && a.record.state == AllocationState::Active
+            })
+        });
+        listed |= here;
+        if let Some(lines) = open(ctx, instance, query).await? {
+            return Ok(Some(lines));
+        }
+        if !here && (listed || unlisted.is_elapsed()) {
+            return Ok(None);
+        }
+        tokio::select! {
+            changed = started.changed() => changed.map_err(|_| Error::unavailable("the machine stopped"))?,
+            changed = views.changed() => changed.map_err(|_| Error::unavailable("the machine stopped"))?,
+            () = &mut unlisted, if !listed => {}
+        }
+    }
+}
+
+/// The attempt's lines from its container, else from the stored file; `None` while neither
+/// exists here. With `follow`, a container created and not started yet counts as none:
+/// Docker ends a follow of it at once.
+async fn open(
+    ctx: &MachineContext,
+    instance: &InstanceId,
+    query: &LogQuery,
+) -> Result<Option<LogLines>> {
+    match super::container_of(ctx, instance).await {
+        Ok(c) if query.follow && c.state == ContainerState::Created => {}
+        Ok(c) => match ctx.runtime.logs(&c.id, query).await {
+            Ok(lines) => {
+                use futures_util::TryStreamExt;
+                return Ok(Some(Box::pin(lines.map_ok(redact))));
+            }
+            // Docker answers 409 for a container that is dead or being removed. Its log was
+            // captured before the removal began, and `store` renames a whole file into
+            // place, so the file below is the whole log or absent, never a part.
+            Err(e) if matches!(e.code, ErrorCode::NotFound | ErrorCode::Conflict) => {}
+            Err(e) => return Err(e),
+        },
         Err(e) if e.code == ErrorCode::NotFound => {}
-        other => return other,
+        Err(e) => return Err(e),
     }
     let path = file_for(&ctx.cfg, instance)
         .ok_or_else(|| Error::not_found(format!("no log kept for {instance}")))?;
     match tokio::fs::read(&path).await {
-        Ok(data) => Ok(Box::pin(futures_util::stream::iter(stored_lines(
+        Ok(data) => Ok(Some(Box::pin(futures_util::stream::iter(stored_lines(
             &data, query,
-        )))),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err(Error::not_found(format!(
-            "no log kept for {instance} on this machine"
-        ))),
+        ))))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(e.into()),
     }
 }

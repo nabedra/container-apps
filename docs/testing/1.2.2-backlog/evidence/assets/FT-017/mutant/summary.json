@@ -1,0 +1,964 @@
+{
+ "fs": {
+  "iterations": 5545,
+  "first_zero_epoch": 1797432057.035526,
+  "iterations_from_first_zero": 5545,
+  "iterations_where_free_before_gt0": 1,
+  "max_free_before": 54300672,
+  "bytes_refilled": 54300672,
+  "iterations_where_free_after_gt0": 0,
+  "last_epoch": 1797432658.5142508,
+  "largest_gap_s": 0.51,
+  "nonzero_before_events": [
+   [
+    -0.7,
+    54300672
+   ]
+  ]
+ },
+ "journal": {
+  "lines": 10749,
+  "warn_error_lines": 10721,
+  "disk_full_lines": 10720,
+  "persisting_view_failed": 10703,
+  "cached_view_unreadable": 1,
+  "top_kinds": [
+   [
+    "N-N-NTN:N:N.NZ  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full",
+    10703
+   ],
+   [
+    "N-N-NTN:N:N.NZ  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full",
+    15
+   ],
+   [
+    "N-N-NTN:N:N.NZ  WARN nabedra_container_apps::machine::usage: could not write usage.db error=unavailable: sqlite: database or disk is full",
+    2
+   ],
+   [
+    "N-N-NTN:N:N.NZ  WARN nabedra_container_apps::machine::view: cached endpoints do not match their digest, waiting for a full view",
+    1
+   ]
+  ],
+  "first_full_lines": [
+   "1797432070.373628 m4 nca[506]: 2026-12-16T14:41:10.373183Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full",
+   "1797432070.564756 m4 nca[506]: 2026-12-16T14:41:10.562223Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full",
+   "1797432078.986952 m4 nca[506]: 2026-12-16T14:41:18.986086Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full",
+   "1797432079.994928 m4 nca[506]: 2026-12-16T14:41:19.994434Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full",
+   "1797432081.011485 m4 nca[506]: 2026-12-16T14:41:21.006480Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full",
+   "1797432082.022007 m4 nca[506]: 2026-12-16T14:41:22.019941Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full"
+  ],
+  "last_full_lines": [
+   "1797432657.947504 m4 nca[18603]: 2026-12-16T14:50:57.947411Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full",
+   "1797432657.969070 m4 nca[18603]: 2026-12-16T14:50:57.968931Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full",
+   "1797432657.997921 m4 nca[18603]: 2026-12-16T14:50:57.997806Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full"
+  ]
+ },
+ "restart": {
+  "pre_db": {
+   "files": {
+    "local.db": 135168,
+    "local.db-shm": 32768,
+    "local.db-wal": 577536
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 1,
+   "bad_endpoint_rows": 0,
+   "cursor": 69,
+   "confirmed_at": 1797432023705,
+   "body_bytes": 10040,
+   "body_json": true,
+   "body_cursor": 69,
+   "apps_in_view": 5,
+   "ok": true,
+   "tag": "p-before-restart",
+   "copied_at": 1797432327.71,
+   "rel": 270.1,
+   "listing": [
+    "-rw------- 1 root root 135168 1797432010 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797432052 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 577536 1797432327 /var/lib/nca/local.db-wal",
+    "total 728",
+    "-rw------- 1 root root 135168 Dec 16 14:40 local.db",
+    "-rw------- 1 root root  32768 Dec 16 14:40 local.db-shm",
+    "-rw------- 1 root root 577536 Dec 16 14:45 local.db-wal"
+   ]
+  },
+  "pre_status_m4": {
+   "api_version": 3,
+   "cluster_id": "ddcb58bd-8ee4-4c2c-8138-823c9bb5951a",
+   "initialised": true,
+   "leader": "0000000000000001",
+   "leader_addr": "172.31.247.11:7400",
+   "machine": "0000000000000004",
+   "role": "member",
+   "version": "1.2.2",
+   "view_age_ms": 102,
+   "view_cursor": 69,
+   "voter": false
+  },
+  "pre_status_m5": {
+   "api_version": 3,
+   "cluster_id": "ddcb58bd-8ee4-4c2c-8138-823c9bb5951a",
+   "initialised": true,
+   "leader": "0000000000000003",
+   "leader_addr": "172.31.247.13:7400",
+   "machine": "0000000000000005",
+   "role": "member",
+   "version": "1.2.2",
+   "view_age_ms": 19256,
+   "view_cursor": 91,
+   "voter": false
+  },
+  "pid_before": "506",
+  "free_before": [
+   "/dev/loop0          58675200     57335808            0 /var/lib/nca",
+   "/dev/sdd       1081101176832 579593826304 446514995200 /var/lib/docker",
+   "total 55848",
+   "drwx------ 5 root root     4096 1797432057 .",
+   "drwxr-xr-x 1 root root     4096 1797431981 ..",
+   "-rw-r--r-- 1 root root 54296576 1797432057 ft017.fill",
+   "-rw------- 1 root root   135168 1797432010 local.db",
+   "-rw------- 1 root root    32768 1797432052 local.db-shm",
+   "-rw------- 1 root root   577536 1797432327 local.db-wal",
+   "drwx------ 2 root root    16384 1797431981 lost+found",
+   "-rw------- 1 root root       45 1797432013 overlay.key",
+   "-rw-r--r-- 1 root root     4096 1797432013 raft.db",
+   "-rw-r--r-- 1 root root    32768 1797432013 raft.db-shm",
+   "-rw-r--r-- 1 root root    20632 1797432013 raft.db-wal",
+   "-rw-r--r-- 1 root root     4096 1797432010 state.db",
+   "-rw-r--r-- 1 root root    32768 1797432010 state.db-shm",
+   "-rw-r--r-- 1 root root  1895232 1797432013 state.db-wal",
+   "drwxr-xr-x 2 root root     4096 1797432010 tls",
+   "-rw-r--r-- 1 root root     4096 1797432014 usage.db",
+   "-rw-r--r-- 1 root root    32768 1797432314 usage.db-shm",
+   "-rw-r--r-- 1 root root    57344 1797432314 usage.db-wal",
+   "drwxr-xr-x 3 root root     4096 1797432020 volumes"
+  ],
+  "restart_at_rel": 270.7,
+  "systemctl_rc": 0,
+  "systemctl_stderr": "",
+  "first_status": {
+   "api_version": 3,
+   "cluster_id": "ddcb58bd-8ee4-4c2c-8138-823c9bb5951a",
+   "initialised": true,
+   "leader": "0000000000000001",
+   "leader_addr": "172.31.247.11:7400",
+   "machine": "0000000000000004",
+   "role": "member",
+   "version": "1.2.2",
+   "view_age_ms": 19,
+   "view_cursor": null,
+   "voter": false
+  },
+  "answers_after_s": 0.9,
+  "status_trace": [
+   [
+    0.2,
+    "error: m4: nca --json status exited 1: {\"error\":{\"code\":\"unavailabl"
+   ],
+   [
+    0.9,
+    null,
+    19
+   ]
+  ],
+  "pid_after": "18603",
+  "active": "active",
+  "status_10s_after": {
+   "api_version": 3,
+   "cluster_id": "ddcb58bd-8ee4-4c2c-8138-823c9bb5951a",
+   "initialised": true,
+   "leader": "0000000000000001",
+   "leader_addr": "172.31.247.11:7400",
+   "machine": "0000000000000004",
+   "role": "member",
+   "version": "1.2.2",
+   "view_age_ms": 2,
+   "view_cursor": null,
+   "voter": false
+  },
+  "post_db": {
+   "files": {
+    "local.db": 135168,
+    "local.db-shm": 32768,
+    "local.db-wal": 577536
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 1,
+   "bad_endpoint_rows": 0,
+   "cursor": 69,
+   "confirmed_at": 1797432023705,
+   "body_bytes": 10040,
+   "body_json": true,
+   "body_cursor": 69,
+   "apps_in_view": 5,
+   "ok": true,
+   "tag": "q-after-restart",
+   "copied_at": 1797432339.66,
+   "rel": 282.1,
+   "listing": [
+    "-rw------- 1 root root 135168 1797432328 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797432328 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 577536 1797432339 /var/lib/nca/local.db-wal",
+    "total 728",
+    "-rw------- 1 root root 135168 Dec 16 14:45 local.db",
+    "-rw------- 1 root root  32768 Dec 16 14:45 local.db-shm",
+    "-rw------- 1 root root 577536 Dec 16 14:45 local.db-wal"
+   ]
+  },
+  "free_after": [
+   "/dev/loop0          58675200     57335808            0 /var/lib/nca",
+   "/dev/sdd       1081101176832 579860504576 446248316928 /var/lib/docker",
+   "total 55848",
+   "drwx------ 5 root root     4096 1797432057 .",
+   "drwxr-xr-x 1 root root     4096 1797431981 ..",
+   "-rw-r--r-- 1 root root 54296576 1797432057 ft017.fill",
+   "-rw------- 1 root root   135168 1797432328 local.db",
+   "-rw------- 1 root root    32768 1797432328 local.db-shm",
+   "-rw------- 1 root root   577536 1797432339 local.db-wal",
+   "drwx------ 2 root root    16384 1797431981 lost+found",
+   "-rw------- 1 root root       45 1797432013 overlay.key",
+   "-rw-r--r-- 1 root root     4096 1797432328 raft.db",
+   "-rw-r--r-- 1 root root    32768 1797432328 raft.db-shm",
+   "-rw-r--r-- 1 root root    20632 1797432013 raft.db-wal",
+   "-rw-r--r-- 1 root root     4096 1797432328 state.db",
+   "-rw-r--r-- 1 root root    32768 1797432328 state.db-shm",
+   "-rw-r--r-- 1 root root  1895232 1797432013 state.db-wal",
+   "drwxr-xr-x 2 root root     4096 1797432010 tls",
+   "-rw-r--r-- 1 root root     4096 1797432328 usage.db",
+   "-rw-r--r-- 1 root root    32768 1797432328 usage.db-shm",
+   "-rw-r--r-- 1 root root    57344 1797432328 usage.db-wal",
+   "drwxr-xr-x 3 root root     4096 1797432020 volumes"
+  ],
+  "journal_first_lines": [
+   "1797432327.837956 m4 nca[506]: 2026-12-16T14:45:27.837860Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full",
+   "1797432328.460230 m4 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...",
+   "1797432328.460638 m4 nca[506]: 2026-12-16T14:45:28.460559Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running",
+   "1797432328.462291 m4 nca[506]: 2026-12-16T14:45:28.462203Z  INFO nabedra_container_apps::swim: swim: stopped",
+   "1797432328.464355 m4 nca[506]: 2026-12-16T14:45:28.462454Z  INFO openraft::raft: sending shutdown signal to RaftCore, sending res: Ok(())",
+   "1797432328.464355 m4 nca[506]: 2026-12-16T14:45:28.464354Z  INFO openraft::core::raft_core: recv from rx_shutdown",
+   "1797432328.464557 m4 nca[506]: 2026-12-16T14:45:28.464537Z  INFO openraft::core::raft_core: RaftCore shutdown complete",
+   "1797432328.464925 m4 nca[506]: 2026-12-16T14:45:28.464850Z  INFO openraft::core::step_down_watcher: RaftCore terminated, quit step_down_watcher",
+   "1797432328.464925 m4 nca[506]: 2026-12-16T14:45:28.464900Z  INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))",
+   "1797432328.465072 m4 nca[506]: 2026-12-16T14:45:28.464970Z  INFO openraft::core::tick: Timer shutdown signal sent: Ok(())",
+   "1797432328.466318 m4 nca[506]: 2026-12-16T14:45:28.466233Z  INFO openraft::core::tick: TickLoop received cancel signal while disabled, quit",
+   "1797432328.466318 m4 nca[506]: 2026-12-16T14:45:28.466233Z  WARN nabedra_container_apps::machine::usage: could not write usage.db error=unavailable: sqlite: database or disk is full",
+   "1797432328.466572 m4 nca[506]: 2026-12-16T14:45:28.466500Z  INFO openraft::core::tick: Raft tick exited: Ok(())",
+   "1797432328.466674 m4 nca[506]: 2026-12-16T14:45:28.466609Z  INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx closed, state machine worker quit",
+   "1797432328.470326 m4 nca[506]: 2026-12-16T14:45:28.470219Z  INFO nabedra_container_apps::net::dns: pod DNS stopped",
+   "1797432328.495715 m4 systemd[1]: nca.service: Deactivated successfully.",
+   "1797432328.496326 m4 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.",
+   "1797432328.496452 m4 systemd[1]: nca.service: Consumed 8.848s CPU time, 49.4M memory peak.",
+   "1797432328.499457 m4 systemd[1]: Started nca.service - Nabedra Container Apps daemon.",
+   "1797432328.543828 m4 nca[18603]: 2026-12-16T14:45:28.543090Z  INFO nabedra_container_apps::cli: nca daemon starting version=\"1.2.2\"",
+   "1797432328.571163 m4 nca[18603]: 2026-12-16T14:45:28.571019Z  WARN nabedra_container_apps::machine::view: cached endpoints do not match their digest, waiting for a full view",
+   "1797432328.621314 m4 nca[18603]: 2026-12-16T14:45:28.621206Z  INFO openraft::storage::helper: get_initial_state: vote: <T0-N4:->, last_purged_log_id: None, last_applied: None, committed: None, last_log_id: None",
+   "1797432328.624342 m4 nca[18603]: 2026-12-16T14:45:28.624267Z  INFO openraft::storage::helper: load membership from log: [0..0)",
+   "1797432328.625067 m4 nca[18603]: 2026-12-16T14:45:28.625017Z  INFO openraft::storage::helper: load key log ids from (None,None]",
+   "1797432328.716739 m4 nca[18603]: 2026-12-16T14:45:28.716479Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 0, node_id: 4 }, committed: false }, last_update: So",
+   "1797432328.716739 m4 nca[18603]: 2026-12-16T14:45:28.716645Z  INFO openraft::engine::engine_impl: startup done, id=4, target_state: Learner",
+   "1797432328.717063 m4 nca[18603]: 2026-12-16T14:45:28.716834Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400",
+   "1797432328.733928 m4 nca[18603]: 2026-12-16T14:45:28.733819Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.3.1:53 upstreams=1",
+   "1797432328.733928 m4 nca[18603]: 2026-12-16T14:45:28.733911Z  INFO nabedra_container_apps: DNS serving listen=100.64.3.1:53",
+   "1797432328.757873 m4 nca[18603]: 2026-12-16T14:45:28.757771Z  INFO nabedra_container_apps: daemon started machine=0000000000000004",
+   "1797432328.758148 m4 nca[18603]: 2026-12-16T14:45:28.757909Z  INFO nabedra_container_apps::cli: nca daemon started",
+   "1797432328.803691 m4 nca[18603]: 2026-12-16T14:45:28.803573Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full",
+   "1797432328.843732 m4 nca[18603]: 2026-12-16T14:45:28.843620Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full",
+   "1797432328.877029 m4 nca[18603]: 2026-12-16T14:45:28.876915Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full",
+   "1797432328.908987 m4 nca[18603]: 2026-12-16T14:45:28.908885Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full",
+   "1797432328.941347 m4 nca[18603]: 2026-12-16T14:45:28.941218Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full",
+   "1797432328.972869 m4 nca[18603]: 2026-12-16T14:45:28.972771Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full",
+   "1797432329.007738 m4 nca[18603]: 2026-12-16T14:45:29.007617Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full",
+   "1797432329.038237 m4 nca[18603]: 2026-12-16T14:45:29.038099Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full",
+   "1797432329.067587 m4 nca[18603]: 2026-12-16T14:45:29.067479Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full"
+  ]
+ },
+ "db_copies": [
+  {
+   "files": {
+    "local.db": 135168,
+    "local.db-shm": 32768,
+    "local.db-wal": 572712
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 1,
+   "bad_endpoint_rows": 0,
+   "cursor": 69,
+   "confirmed_at": 1797432023705,
+   "body_bytes": 10040,
+   "body_json": true,
+   "body_cursor": 69,
+   "apps_in_view": 5,
+   "ok": true,
+   "tag": "0-before-fill",
+   "copied_at": 1797432044.06,
+   "rel": null,
+   "listing": [
+    "-rw------- 1 root root 135168 1797432010 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797432036 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 572712 1797432036 /var/lib/nca/local.db-wal",
+    "total 724",
+    "-rw------- 1 root root 135168 Dec 16 14:40 local.db",
+    "-rw------- 1 root root  32768 Dec 16 14:40 local.db-shm",
+    "-rw------- 1 root root 572712 Dec 16 14:40 local.db-wal"
+   ]
+  },
+  {
+   "files": {
+    "local.db": 135168,
+    "local.db-shm": 32768,
+    "local.db-wal": 577536
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 1,
+   "bad_endpoint_rows": 0,
+   "cursor": 69,
+   "confirmed_at": 1797432023705,
+   "body_bytes": 10040,
+   "body_json": true,
+   "body_cursor": 69,
+   "apps_in_view": 5,
+   "ok": true,
+   "tag": "1-early",
+   "copied_at": 1797432117.71,
+   "rel": 60.4,
+   "listing": [
+    "-rw------- 1 root root 135168 1797432010 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797432052 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 577536 1797432117 /var/lib/nca/local.db-wal",
+    "total 728",
+    "-rw------- 1 root root 135168 Dec 16 14:40 local.db",
+    "-rw------- 1 root root  32768 Dec 16 14:40 local.db-shm",
+    "-rw------- 1 root root 577536 Dec 16 14:41 local.db-wal"
+   ]
+  },
+  {
+   "files": {
+    "local.db": 135168,
+    "local.db-shm": 32768,
+    "local.db-wal": 577536
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 1,
+   "bad_endpoint_rows": 0,
+   "cursor": 69,
+   "confirmed_at": 1797432023705,
+   "body_bytes": 10040,
+   "body_json": true,
+   "body_cursor": 69,
+   "apps_in_view": 5,
+   "ok": true,
+   "tag": "2-mid",
+   "copied_at": 1797432207.71,
+   "rel": 150.2,
+   "listing": [
+    "-rw------- 1 root root 135168 1797432010 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797432052 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 577536 1797432207 /var/lib/nca/local.db-wal",
+    "total 728",
+    "-rw------- 1 root root 135168 Dec 16 14:40 local.db",
+    "-rw------- 1 root root  32768 Dec 16 14:40 local.db-shm",
+    "-rw------- 1 root root 577536 Dec 16 14:43 local.db-wal"
+   ]
+  },
+  {
+   "files": {
+    "local.db": 135168,
+    "local.db-shm": 32768,
+    "local.db-wal": 577536
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 1,
+   "bad_endpoint_rows": 0,
+   "cursor": 69,
+   "confirmed_at": 1797432023705,
+   "body_bytes": 10040,
+   "body_json": true,
+   "body_cursor": 69,
+   "apps_in_view": 5,
+   "ok": true,
+   "tag": "p-before-restart",
+   "copied_at": 1797432327.71,
+   "rel": 270.1,
+   "listing": [
+    "-rw------- 1 root root 135168 1797432010 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797432052 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 577536 1797432327 /var/lib/nca/local.db-wal",
+    "total 728",
+    "-rw------- 1 root root 135168 Dec 16 14:40 local.db",
+    "-rw------- 1 root root  32768 Dec 16 14:40 local.db-shm",
+    "-rw------- 1 root root 577536 Dec 16 14:45 local.db-wal"
+   ]
+  },
+  {
+   "files": {
+    "local.db": 135168,
+    "local.db-shm": 32768,
+    "local.db-wal": 577536
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 1,
+   "bad_endpoint_rows": 0,
+   "cursor": 69,
+   "confirmed_at": 1797432023705,
+   "body_bytes": 10040,
+   "body_json": true,
+   "body_cursor": 69,
+   "apps_in_view": 5,
+   "ok": true,
+   "tag": "q-after-restart",
+   "copied_at": 1797432339.66,
+   "rel": 282.1,
+   "listing": [
+    "-rw------- 1 root root 135168 1797432328 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797432328 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 577536 1797432339 /var/lib/nca/local.db-wal",
+    "total 728",
+    "-rw------- 1 root root 135168 Dec 16 14:45 local.db",
+    "-rw------- 1 root root  32768 Dec 16 14:45 local.db-shm",
+    "-rw------- 1 root root 577536 Dec 16 14:45 local.db-wal"
+   ]
+  },
+  {
+   "files": {
+    "local.db": 135168,
+    "local.db-shm": 32768,
+    "local.db-wal": 577536
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 1,
+   "bad_endpoint_rows": 0,
+   "cursor": 69,
+   "confirmed_at": 1797432023705,
+   "body_bytes": 10040,
+   "body_json": true,
+   "body_cursor": 69,
+   "apps_in_view": 5,
+   "ok": true,
+   "tag": "3-late",
+   "copied_at": 1797432507.71,
+   "rel": 450.2,
+   "listing": [
+    "-rw------- 1 root root 135168 1797432328 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797432328 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 577536 1797432507 /var/lib/nca/local.db-wal",
+    "total 728",
+    "-rw------- 1 root root 135168 Dec 16 14:45 local.db",
+    "-rw------- 1 root root  32768 Dec 16 14:45 local.db-shm",
+    "-rw------- 1 root root 577536 Dec 16 14:48 local.db-wal"
+   ]
+  },
+  {
+   "files": {
+    "local.db": 135168,
+    "local.db-shm": 32768,
+    "local.db-wal": 577536
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 1,
+   "bad_endpoint_rows": 0,
+   "cursor": 69,
+   "confirmed_at": 1797432023705,
+   "body_bytes": 10040,
+   "body_json": true,
+   "body_cursor": 69,
+   "apps_in_view": 5,
+   "ok": true,
+   "tag": "4-end-of-hold",
+   "copied_at": 1797432657.76,
+   "rel": 600.2,
+   "listing": [
+    "-rw------- 1 root root 135168 1797432328 /var/lib/nca/local.db",
+    "-rw------- 1 root root  32768 1797432328 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 577536 1797432657 /var/lib/nca/local.db-wal",
+    "total 728",
+    "-rw------- 1 root root 135168 Dec 16 14:45 local.db",
+    "-rw------- 1 root root  32768 Dec 16 14:45 local.db-shm",
+    "-rw------- 1 root root 577536 Dec 16 14:50 local.db-wal"
+   ]
+  },
+  {
+   "files": {
+    "local.db": 135168,
+    "local.db-shm": 32768,
+    "local.db-wal": 1314312
+   },
+   "integrity": [
+    "ok"
+   ],
+   "view_rows": 1,
+   "endpoint_rows": 3,
+   "bad_endpoint_rows": 0,
+   "cursor": 159,
+   "confirmed_at": 1797432665703,
+   "body_bytes": 25340,
+   "body_json": true,
+   "body_cursor": 159,
+   "apps_in_view": 14,
+   "ok": true,
+   "tag": "5-after-heal",
+   "copied_at": 1797432666.39,
+   "rel": 608.8,
+   "listing": [
+    "-rw------- 1 root root  135168 1797432328 /var/lib/nca/local.db",
+    "-rw------- 1 root root   32768 1797432659 /var/lib/nca/local.db-shm",
+    "-rw------- 1 root root 1314312 1797432665 /var/lib/nca/local.db-wal",
+    "total 1448",
+    "-rw------- 1 root root  135168 Dec 16 14:45 local.db",
+    "-rw------- 1 root root   32768 Dec 16 14:50 local.db-shm",
+    "-rw------- 1 root root 1314312 Dec 16 14:51 local.db-wal"
+   ]
+  }
+ ],
+ "heal": {
+  "converged_after_s": 7.5,
+  "trace_len": 3,
+  "last": {
+   "t": 7.5,
+   "running": 14,
+   "placed": 14,
+   "only_running": [],
+   "only_placed": [],
+   "not_ready": [],
+   "removed_left": [],
+   "cursor_m4": 159,
+   "cursor_m5": 159
+  },
+  "first": {
+   "t": 1.2,
+   "running": 6,
+   "placed": 14,
+   "only_running": [],
+   "only_placed": [
+    "c-plain/main/0",
+    "c-plain2/main/0",
+    "c-plain2/main/1",
+    "c-plain2/main/2",
+    "c-plain2/main/3",
+    "c-plain3/main/0",
+    "c-plain3/main/2",
+    "c-sec2/main/0"
+   ],
+   "not_ready": [
+    "c-eph2:0:118",
+    "c-plain:0:102",
+    "c-plain2:0:107",
+    "c-plain2:1:107",
+    "c-plain2:2:120",
+    "c-plain2:3:120"
+   ],
+   "removed_left": [],
+   "cursor_m4": 144,
+   "cursor_m5": 134
+  }
+ },
+ "changes": [
+  {
+   "n": 1,
+   "label": "01 deploy c-plain scale 1",
+   "kind": "P",
+   "at_rel": 20.0,
+   "late_s": 0.0,
+   "took_s": 0.25,
+   "result": "ok"
+  },
+  {
+   "n": 2,
+   "label": "02 deploy c-eph scale 1, ephemeral volume",
+   "kind": "E",
+   "at_rel": 45.0,
+   "late_s": 0.0,
+   "took_s": 0.22,
+   "result": "ok"
+  },
+  {
+   "n": 3,
+   "label": "03 deploy c-loc scale 1, local volume 8Mi",
+   "kind": "L",
+   "at_rel": 70.0,
+   "late_s": 0.0,
+   "took_s": 0.29,
+   "result": "ok"
+  },
+  {
+   "n": 4,
+   "label": "04 set secret ft017-s1",
+   "kind": "X",
+   "at_rel": 95.0,
+   "late_s": 0.0,
+   "took_s": 0.14,
+   "result": "ok"
+  },
+  {
+   "n": 5,
+   "label": "05 deploy c-sec scale 1, secret env",
+   "kind": "S",
+   "at_rel": 120.0,
+   "late_s": 0.0,
+   "took_s": 1.93,
+   "result": "ok"
+  },
+  {
+   "n": 6,
+   "label": "06 scale c-plain 1 -> 3",
+   "kind": "P",
+   "at_rel": 145.0,
+   "late_s": 0.0,
+   "took_s": 0.35,
+   "result": "ok"
+  },
+  {
+   "n": 7,
+   "label": "07 set secret ft017-s1 again, new value",
+   "kind": "X",
+   "at_rel": 170.0,
+   "late_s": 0.0,
+   "took_s": 0.05,
+   "result": "ok"
+  },
+  {
+   "n": 8,
+   "label": "08 scale c-plain 3 -> 1",
+   "kind": "X",
+   "at_rel": 195.0,
+   "late_s": 0.0,
+   "took_s": 0.07,
+   "result": "ok"
+  },
+  {
+   "n": 9,
+   "label": "09 change env of c-plain (rollout)",
+   "kind": "P",
+   "at_rel": 220.0,
+   "late_s": 0.0,
+   "took_s": 0.04,
+   "result": "ok"
+  },
+  {
+   "n": 10,
+   "label": "10 deploy c-plain2 scale 2",
+   "kind": "P",
+   "at_rel": 245.0,
+   "late_s": 0.0,
+   "took_s": 0.08,
+   "result": "ok"
+  },
+  {
+   "n": 11,
+   "label": "11 remove c-eph",
+   "kind": "X",
+   "at_rel": 310.0,
+   "late_s": 0.0,
+   "took_s": 0.14,
+   "result": "ok"
+  },
+  {
+   "n": 12,
+   "label": "12 label m4 extra=1",
+   "kind": "X",
+   "at_rel": 335.0,
+   "late_s": 0.0,
+   "took_s": 0.09,
+   "result": "ok"
+  },
+  {
+   "n": 13,
+   "label": "13 deploy c-eph2 scale 1, ephemeral volume",
+   "kind": "E",
+   "at_rel": 360.0,
+   "late_s": 0.0,
+   "took_s": 0.22,
+   "result": "ok"
+  },
+  {
+   "n": 14,
+   "label": "14 scale c-plain2 2 -> 4",
+   "kind": "P",
+   "at_rel": 385.0,
+   "late_s": 0.0,
+   "took_s": 0.06,
+   "result": "ok"
+  },
+  {
+   "n": 15,
+   "label": "15 label m5 churn=on",
+   "kind": "X",
+   "at_rel": 410.0,
+   "late_s": 0.0,
+   "took_s": 0.1,
+   "result": "ok"
+  },
+  {
+   "n": 16,
+   "label": "16 deploy c-plain3 scale 3",
+   "kind": "P",
+   "at_rel": 435.0,
+   "late_s": 0.0,
+   "took_s": 0.1,
+   "result": "ok"
+  },
+  {
+   "n": 17,
+   "label": "17 remove c-sec",
+   "kind": "X",
+   "at_rel": 460.0,
+   "late_s": 0.0,
+   "took_s": 0.07,
+   "result": "ok"
+  },
+  {
+   "n": 18,
+   "label": "18 set secret ft017-s2",
+   "kind": "X",
+   "at_rel": 485.0,
+   "late_s": 0.0,
+   "took_s": 0.04,
+   "result": "ok"
+  },
+  {
+   "n": 19,
+   "label": "19 deploy c-sec2 scale 1, secret env",
+   "kind": "S",
+   "at_rel": 510.0,
+   "late_s": 0.0,
+   "took_s": 1.17,
+   "result": "ok"
+  },
+  {
+   "n": 20,
+   "label": "20 remove c-loc",
+   "kind": "X",
+   "at_rel": 535.0,
+   "late_s": 0.0,
+   "took_s": 0.06,
+   "result": "ok"
+  }
+ ],
+ "event_actions": {},
+ "new_starts_on_m4": [
+  {
+   "app": "c-plain",
+   "pod": "c-plain:0:74",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 21.8,
+   "states": [
+    "pending",
+    "draining"
+   ],
+   "message": null
+  },
+  {
+   "app": "c-eph",
+   "pod": "c-eph:0:76",
+   "gen": 1,
+   "machine": "4",
+   "kind": "E",
+   "first_rel": 46.8,
+   "states": [
+    "pending"
+   ],
+   "message": null
+  },
+  {
+   "app": "c-loc",
+   "pod": "c-loc:0:81",
+   "gen": 1,
+   "machine": "4",
+   "kind": "L",
+   "first_rel": 71.8,
+   "states": [
+    "pending"
+   ],
+   "message": null
+  },
+  {
+   "app": "c-sec",
+   "pod": "c-sec:0:90",
+   "gen": 1,
+   "machine": "4",
+   "kind": "S",
+   "first_rel": 125.2,
+   "states": [
+    "pending",
+    "draining"
+   ],
+   "message": null
+  },
+  {
+   "app": "c-plain",
+   "pod": "c-plain:1:93",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 145.2,
+   "states": [
+    "pending",
+    "draining"
+   ],
+   "message": null
+  },
+  {
+   "app": "c-plain",
+   "pod": "c-plain:2:93",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 145.2,
+   "states": [
+    "pending",
+    "draining"
+   ],
+   "message": null
+  },
+  {
+   "app": "c-sec",
+   "pod": "c-sec:0:97",
+   "gen": 2,
+   "machine": "4",
+   "kind": "S",
+   "first_rel": 170.3,
+   "states": [
+    "pending"
+   ],
+   "message": null
+  },
+  {
+   "app": "c-plain",
+   "pod": "c-plain:0:102",
+   "gen": 2,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 220.3,
+   "states": [
+    "pending"
+   ],
+   "message": null
+  },
+  {
+   "app": "c-plain2",
+   "pod": "c-plain2:0:107",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 245.3,
+   "states": [
+    "pending"
+   ],
+   "message": null
+  },
+  {
+   "app": "c-plain2",
+   "pod": "c-plain2:1:107",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 245.3,
+   "states": [
+    "pending"
+   ],
+   "message": null
+  },
+  {
+   "app": "c-eph2",
+   "pod": "c-eph2:0:118",
+   "gen": 1,
+   "machine": "4",
+   "kind": "E",
+   "first_rel": 365.3,
+   "states": [
+    "pending"
+   ],
+   "message": null
+  },
+  {
+   "app": "c-plain2",
+   "pod": "c-plain2:2:120",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 385.3,
+   "states": [
+    "pending"
+   ],
+   "message": null
+  },
+  {
+   "app": "c-plain2",
+   "pod": "c-plain2:3:120",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 385.3,
+   "states": [
+    "pending"
+   ],
+   "message": null
+  },
+  {
+   "app": "c-plain3",
+   "pod": "c-plain3:0:126",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 435.3,
+   "states": [
+    "pending"
+   ],
+   "message": null
+  },
+  {
+   "app": "c-plain3",
+   "pod": "c-plain3:2:126",
+   "gen": 1,
+   "machine": "4",
+   "kind": "P",
+   "first_rel": 435.3,
+   "states": [
+    "pending"
+   ],
+   "message": null
+  },
+  {
+   "app": "c-sec2",
+   "pod": "c-sec2:0:138",
+   "gen": 1,
+   "machine": "4",
+   "kind": "S",
+   "first_rel": 515.3,
+   "states": [
+    "pending"
+   ],
+   "message": null
+  }
+ ]
+}

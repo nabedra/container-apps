@@ -13,10 +13,9 @@
 //! rounded to whole millicores and written as the nearest double of `milli / 1000`; image
 //! references normalized (`validate::normalize_image`); `env`, `labels`, `volumes` and
 //! `match` sorted by key, `routes` by `(domain, path)`, `handlers` by `event`, Autoscale
-//! `rules` by their canonical JSON, webhook `events` sorted; `command` and price `rules`
-//! keep their order; a cron interval written in its largest exact unit and a cron
-//! expression single-spaced; prices without leading or trailing zeros. Nothing in it is
-//! runtime state.
+//! `rules` by their canonical JSON, webhook `events` sorted; `command` keeps its order; a
+//! cron interval written in its largest exact unit and a cron expression single-spaced.
+//! Nothing in it is runtime state.
 
 use crate::error::Error;
 use crate::v2::validate;
@@ -283,11 +282,6 @@ pub fn webhook(spec: &wire::Webhook) -> Result<Normalized, Error> {
     validate::webhook::normalized(spec).map(Normalized::new)
 }
 
-/// Validates and normalizes a `PriceSheet` (v2.md §7.5).
-pub fn prices(spec: &wire::PriceSheet) -> Result<Normalized, Error> {
-    validate::prices::normalized(spec).map(Normalized::new)
-}
-
 /// Validates and normalizes a `MachineScale`: `max >= 1`, `min <= max`, both stored as
 /// SQLite integers.
 pub fn machine_scale(spec: &wire::MachineScale) -> Result<Normalized, Error> {
@@ -304,6 +298,36 @@ pub fn machine_scale(spec: &wire::MachineScale) -> Result<Normalized, Error> {
     Ok(Normalized::new(
         serde_json::json!({"min": spec.min, "max": spec.max}),
     ))
+}
+
+/// (1.2.3) Validates and normalizes a `UsageWebhook`: `url` under the `Webhook` URL rules,
+/// `secret` a secret name, `every` 10 s to 1 h in milliseconds, `split_by` a label key or
+/// `null`. The secret existing is checked at commit.
+pub fn usage_webhook(spec: &wire::UsageWebhook) -> Result<Normalized, Error> {
+    let url = validate::webhook::https_url("url", &spec.url)?;
+    validate::dns_label("secret.secret", &spec.secret.secret, "secret name")?;
+    if !(10_000..=3_600_000).contains(&spec.every) {
+        return Err(Error::invalid_at(
+            "every",
+            "must be from 10000 (10 s) to 3600000 (1 h) milliseconds",
+        ));
+    }
+    if let Some(key) = &spec.split_by
+        && !validate::is_label_key(key)
+    {
+        return Err(Error::invalid_at(
+            "split_by",
+            format!(
+                "label key {key:?} is invalid: 1-63 lowercase letters, digits, '.', '_' and '-', starting and ending with a letter or digit"
+            ),
+        ));
+    }
+    Ok(Normalized::new(serde_json::json!({
+        "url": url,
+        "secret": {"secret": spec.secret.secret},
+        "every": spec.every,
+        "split_by": spec.split_by,
+    })))
 }
 
 /// The one canonical JSON encoding (v2.md §8.7): object keys sorted by their UTF-8 bytes, no

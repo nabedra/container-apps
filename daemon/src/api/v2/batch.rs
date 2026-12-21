@@ -37,7 +37,7 @@ struct Resource {
 #[derive(Serialize, Deserialize)]
 struct Review {
     request: String,
-    dependencies: String,
+    dependencies: BTreeMap<String, Value>,
     pins: Vec<StoredPins>,
 }
 
@@ -121,6 +121,12 @@ fn first_workload_error(kind: &str, value: &Value, original: Error) -> Error {
 }
 
 fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)> {
+    if !matches!(
+        resource.kind.as_str(),
+        "app" | "job" | "webhook" | "machine_scale" | "usage_webhook"
+    ) {
+        return Err(Error::invalid_at("kind", "unknown deployment resource"));
+    }
     let internal = if matches!(resource.kind.as_str(), "app" | "job") {
         resource.spec
     } else {
@@ -136,16 +142,18 @@ fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)
             crate::webhooks::target::check_declared(&r.ctx.cfg, state, &spec.url)?;
             (DeclKind::Webhook, spec.name, normalized)
         }
-        "prices" => (
-            DeclKind::Prices,
-            "prices".into(),
-            normalize::prices(&wire::from_value(&internal)?)?,
-        ),
         "machine_scale" => (
             DeclKind::MachineScale,
             "machine_scale".into(),
             normalize::machine_scale(&wire::from_value(&internal)?)?,
         ),
+        "usage_webhook" => {
+            let spec: wire::UsageWebhook = wire::from_value(&internal)?;
+            let normalized = normalize::usage_webhook(&spec)?;
+            let (_, state) = voter(&r.ctx)?;
+            crate::webhooks::target::check_declared(&r.ctx.cfg, state, &spec.url)?;
+            (DeclKind::UsageWebhook, "usage_webhook".into(), normalized)
+        }
         _ => return Err(Error::invalid_at("kind", "unknown deployment resource")),
     };
     Ok((
@@ -207,8 +215,50 @@ async fn resolve(r: &Req, batch: &mut DeploymentBatch, refresh: bool) -> Result<
     Ok(())
 }
 
+/// EDGE-024: asks every machine that stores a `local` persistent volume this deploy grows
+/// (each slot, running or not) for its free disk and the bytes the volume holds there, at
+/// most 32 machines at a time, and records the answers in the batch: apply refuses a growth
+/// beyond them at the volume's `size`, in document order with every other refusal. A machine
+/// that does not answer, or whose count is incomplete, is left out and held to its accounted
+/// disk only. A deploy that grows no `local` volume asks nothing.
+async fn measure_growth(r: &Req, batch: &mut DeploymentBatch) -> Result<()> {
+    let (cluster, state) = voter(&r.ctx)?;
+    let growths = batch::local_growths(state, batch)?;
+    let asks: Vec<_> = growths
+        .iter()
+        .flat_map(|g| g.machines.iter().map(move |m| (g, m)))
+        .collect();
+    let mut measured = Vec::new();
+    for chunk in asks.chunks(32) {
+        let answers = futures_util::future::join_all(chunk.iter().map(|(g, m)| {
+            crate::api::peer::volume_usage_on(&r.ctx, cluster, m, &g.app, &g.volume, g.scope)
+        }))
+        .await;
+        for ((g, m), usage) in chunk.iter().zip(answers) {
+            let Some(u) = usage.filter(|u| !u.partial) else {
+                continue;
+            };
+            let Some(free_bytes) = u.free_bytes else {
+                continue;
+            };
+            measured.push(MeasuredVolume {
+                app: g.app.clone(),
+                volume: g.volume.clone(),
+                machine: m.id,
+                copies: u.copies,
+                held_bytes: u.total_bytes,
+                free_bytes,
+            });
+        }
+    }
+    batch.measured = measured;
+    Ok(())
+}
+
 fn invalid_review() -> Error {
-    Error::conflict("review token does not match this cluster, caller or deployment")
+    Error::conflict(
+        "review token does not match this cluster, caller or deployment; make the preview again",
+    )
 }
 
 pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
@@ -250,12 +300,14 @@ pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
         positions,
         adopt: req.adopt,
         expected: None,
+        measured: Vec::new(),
     };
     batch.adopt.sort();
     if direct {
         if batch::reusable_apps(state, &batch)? {
             // The state machine authenticates the actor, checks idempotency
             // and requires each image pin still to exist, all in one commit.
+            measure_growth(&r, &mut batch).await?;
             return http::ok(&deploy::propose(&r, &uri, Command::DeployResources { batch }).await?);
         }
         deploy::read_barrier(&r).await?;
@@ -273,6 +325,8 @@ pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
         let outcome: Response = serde_json::from_value(saved).map_err(Error::internal)?;
         return http::ok(&deploy::outcome_value(outcome?)?);
     }
+    // Before the preview of a dry run too, so that it answers as the commit would.
+    measure_growth(&r, &mut batch).await?;
     let request = || {
         let hashes: Vec<_> = batch
             .resources

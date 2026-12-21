@@ -1,0 +1,97 @@
+eid	tag	cell	transport	controller	leader	kind	id	refused	status	code	rc	secs	api_keys_changed	tables_changed	idempotency_rows_added	message
+E2	case A (app e204at)	main-A	sdk	m1	m1	app	e204at	False	None	None	None	0.029	5	{"m1": ["app_activation", "app_decl", "event", "resource", "state_meta", "webhook_cursor"], "m2": ["app_activation", "app_decl", "event", "resource", "state_meta", "webhook_cursor"], "m4": ["app_activation", "app_decl", "event", "resource", "state_meta", "webhook_cursor"]}	{"m1": 1, "m2": 1, "m4": 1}	None
+E2	case A (app e204at)	main-A	sdk	m2	m1	app	e204at	False	None	None	None	0.033	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E2	case A (app e204at)	main-A	sdk	m4	m1	app	e204at	False	None	None	None	0.038	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E2	case B (secret e204bs)	main-B	sdk	m1	m1	secret	e204bs	True	409	conflict	None	0.027	0	{}	{"m1": 1, "m2": 1, "m4": 1}	secret "e204bs" is still pinned to an active allocation
+E2	case B (secret e204bs)	main-B	sdk	m2	m1	secret	e204bs	True	409	conflict	None	0.029	0	{}	{"m1": 1, "m2": 1, "m4": 1}	secret "e204bs" is still pinned to an active allocation
+E2	case B (secret e204bs)	main-B	sdk	m4	m1	secret	e204bs	True	409	conflict	None	0.031	0	{}	{"m1": 1, "m2": 1, "m4": 1}	secret "e204bs" is still pinned to an active allocation
+E2	case C (job e204cj)	main-C	sdk	m1	m1	job	e204cj	False	None	None	None	0.026	2	{"m1": ["allocation", "cron_run", "decl", "event", "job_identity", "pod_detail", "released_address", "resource", "run", "state_meta", "webhook_cursor"], "m2": ["allocation", "cron_run", "decl", "event", "job_identity", "pod_detail", "released_address", "resource", "run", "state_meta", "webhook_cursor"], "m4": ["allocation", "cron_run", "decl", "event", "job_identity", "pod_detail", "released_address", "resource", "run", "state_meta", "webhook_cursor"]}	{"m1": 1, "m2": 1, "m4": 1}	None
+E2	case C (job e204cj)	main-C	sdk	m2	m1	job	e204cj	False	None	None	None	0.026	1	{"m1": ["allocation", "allocation_extra", "allocation_limits", "attempt_history", "job_run", "run"], "m2": ["allocation", "allocation_extra", "allocation_limits", "attempt_history", "job_run", "run"], "m4": ["allocation", "allocation_extra", "allocation_limits", "attempt_history", "job_run", "run"]}	{"m1": 1, "m2": 1, "m4": 1}	None
+E2	case C (job e204cj)	main-C	sdk	m4	m1	job	e204cj	False	None	None	None	0.026	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E3	A: e204at after its app source is gone	main-A2	sdk	m1	m1	app	e204at	False	None	None	None	0.045	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E3	B: e204bs after the app is gone	main-B2	sdk	m2	m1	secret	e204bs	False	None	None	None	0.042	1	{"m1": ["secret", "secret_meta", "secret_version_floor"], "m2": ["secret", "secret_meta", "secret_version_floor"], "m4": ["secret", "secret_meta", "secret_version_floor"]}	{"m1": 1, "m2": 1, "m4": 1}	None
+E3	B: e204bs after the app and the job are gone	main-B3	sdk	m4	m1	secret	e204bs	False	None	None	None	0.054	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	app case, referring app run	matrix-app-run	route	m1	m1	app	e204trun	False	200	None	None	0.026	5	{"m1": ["app_activation", "app_decl", "event", "resource", "state_meta"], "m2": ["app_activation", "app_decl", "event", "resource", "state_meta"], "m4": ["app_activation", "app_decl", "event", "resource", "state_meta"]}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	app case, referring app run	matrix-app-run	route	m2	m1	app	e204trun	False	200	None	None	0.028	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	app case, referring app run	matrix-app-run	route	m4	m1	app	e204trun	False	200	None	None	0.032	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	secret case, referring app run	matrix-secret-run	route	m1	m1	secret	e204krun	True	409	conflict	None	0.028	0	{}	{"m1": 1, "m2": 1, "m4": 1}	secret "e204krun" is still pinned to an active allocation
+E4	secret case, referring app run	matrix-secret-run	route	m2	m1	secret	e204krun	True	409	conflict	None	0.036	0	{}	{"m1": 1, "m2": 1, "m4": 1}	secret "e204krun" is still pinned to an active allocation
+E4	secret case, referring app run	matrix-secret-run	route	m4	m1	secret	e204krun	True	409	conflict	None	0.043	0	{}	{"m1": 1, "m2": 1, "m4": 1}	secret "e204krun" is still pinned to an active allocation
+E4	app case, referring app stop	matrix-app-stop	route	m1	m1	app	e204tstop	False	200	None	None	0.025	5	{"m1": ["app_activation", "app_decl", "event", "resource", "state_meta"], "m2": ["app_activation", "app_decl", "event", "resource", "state_meta"], "m4": ["app_activation", "app_decl", "event", "resource", "state_meta"]}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	app case, referring app stop	matrix-app-stop	route	m2	m1	app	e204tstop	False	200	None	None	0.029	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	app case, referring app stop	matrix-app-stop	route	m4	m1	app	e204tstop	False	200	None	None	0.029	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	secret case, referring app stop	matrix-secret-stop	route	m1	m1	secret	e204kstop	False	200	None	None	0.031	1	{"m1": ["secret", "secret_meta", "secret_version_floor"], "m2": ["secret", "secret_meta", "secret_version_floor"], "m4": ["secret", "secret_meta", "secret_version_floor"]}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	secret case, referring app stop	matrix-secret-stop	route	m2	m1	secret	e204kstop	False	200	None	None	0.027	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	secret case, referring app stop	matrix-secret-stop	route	m4	m1	secret	e204kstop	False	200	None	None	0.026	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	app case, referring app zero	matrix-app-zero	route	m1	m1	app	e204tzero	False	200	None	None	0.026	5	{"m1": ["app_activation", "app_decl", "event", "resource", "state_meta"], "m2": ["app_activation", "app_decl", "event", "resource", "state_meta"], "m4": ["app_activation", "app_decl", "event", "resource", "state_meta"]}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	app case, referring app zero	matrix-app-zero	route	m2	m1	app	e204tzero	False	200	None	None	0.025	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	app case, referring app zero	matrix-app-zero	route	m4	m1	app	e204tzero	False	200	None	None	0.039	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	secret case, referring app zero	matrix-secret-zero	route	m1	m1	secret	e204kzero	False	200	None	None	0.025	1	{"m1": ["secret", "secret_meta", "secret_version_floor"], "m2": ["secret", "secret_meta", "secret_version_floor"], "m4": ["secret", "secret_meta", "secret_version_floor"]}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	secret case, referring app zero	matrix-secret-zero	route	m2	m1	secret	e204kzero	False	200	None	None	0.025	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	secret case, referring app zero	matrix-secret-zero	route	m4	m1	secret	e204kzero	False	200	None	None	0.036	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	job case, run running	matrix-job	route	m1	m1	job	e204mj	False	200	None	None	0.024	2	{"m1": ["allocation", "decl", "event", "job_identity", "pod_detail", "released_address", "resource", "run", "state_meta"], "m2": ["allocation", "decl", "event", "job_identity", "pod_detail", "released_address", "resource", "run", "state_meta"], "m4": ["allocation", "decl", "event", "job_identity", "released_address", "resource", "run", "state_meta"]}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	job case, run running	matrix-job	route	m2	m1	job	e204mj	False	200	None	None	0.043	1	{"m1": ["allocation", "allocation_extra", "allocation_limits", "attempt_history", "cron_run", "job_run", "run"], "m2": ["allocation", "allocation_extra", "allocation_limits", "attempt_history", "cron_run", "job_run", "run"], "m4": ["allocation", "allocation_extra", "allocation_limits", "attempt_history", "cron_run", "job_run", "pod_detail", "run"]}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	job case, run running	matrix-job	route	m4	m1	job	e204mj	False	200	None	None	0.042	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	app case, referring app run	matrix-app-run	cli	m1	m1	app	e204trun	False	None	None	0	0.102	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	app case, referring app run	matrix-app-run	cli	m2	m1	app	e204trun	False	None	None	0	0.122	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	app case, referring app run	matrix-app-run	cli	m4	m1	app	e204trun	False	None	None	0	0.123	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	secret case, referring app run	matrix-secret-run	cli	m1	m1	secret	e204krun	True	409	conflict	1	0.086	0	{}	{"m1": 1, "m2": 1, "m4": 1}	secret "e204krun" is still pinned to an active allocation
+E4	secret case, referring app run	matrix-secret-run	cli	m2	m1	secret	e204krun	True	409	conflict	1	0.101	0	{}	{"m1": 1, "m2": 1, "m4": 1}	secret "e204krun" is still pinned to an active allocation
+E4	secret case, referring app run	matrix-secret-run	cli	m4	m1	secret	e204krun	True	409	conflict	1	0.088	0	{}	{"m1": 1, "m2": 1, "m4": 1}	secret "e204krun" is still pinned to an active allocation
+E4	app case, referring app stop	matrix-app-stop	cli	m1	m1	app	e204tstop	False	None	None	0	0.099	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	app case, referring app stop	matrix-app-stop	cli	m2	m1	app	e204tstop	False	None	None	0	0.097	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	app case, referring app stop	matrix-app-stop	cli	m4	m1	app	e204tstop	False	None	None	0	0.11	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	secret case, referring app stop	matrix-secret-stop	cli	m1	m1	secret	e204kstop	False	None	None	0	0.108	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	secret case, referring app stop	matrix-secret-stop	cli	m2	m1	secret	e204kstop	False	None	None	0	0.118	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	secret case, referring app stop	matrix-secret-stop	cli	m4	m1	secret	e204kstop	False	None	None	0	0.089	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	app case, referring app zero	matrix-app-zero	cli	m1	m1	app	e204tzero	False	None	None	0	0.092	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	app case, referring app zero	matrix-app-zero	cli	m2	m1	app	e204tzero	False	None	None	0	0.112	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	app case, referring app zero	matrix-app-zero	cli	m4	m1	app	e204tzero	False	None	None	0	0.113	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	secret case, referring app zero	matrix-secret-zero	cli	m1	m1	secret	e204kzero	False	None	None	0	0.095	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	secret case, referring app zero	matrix-secret-zero	cli	m2	m1	secret	e204kzero	False	None	None	0	0.096	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	secret case, referring app zero	matrix-secret-zero	cli	m4	m1	secret	e204kzero	False	None	None	0	0.077	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	job case, run running	matrix-job	cli	m1	m1	job	e204mj	False	None	None	0	0.093	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	job case, run running	matrix-job	cli	m2	m1	job	e204mj	False	None	None	0	0.099	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	job case, run running	matrix-job	cli	m4	m1	job	e204mj	False	None	None	0	0.095	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E4	app case, referring app run	matrix-app-run	sdk	m1	m1	app	e204trun	False	None	None	None	0.021	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	app case, referring app run	matrix-app-run	sdk	m2	m1	app	e204trun	False	None	None	None	0.022	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	app case, referring app run	matrix-app-run	sdk	m4	m1	app	e204trun	False	None	None	None	0.022	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	secret case, referring app run	matrix-secret-run	sdk	m1	m1	secret	e204krun	True	409	conflict	None	0.021	0	{}	{"m1": 1, "m2": 1, "m4": 1}	secret "e204krun" is still pinned to an active allocation
+E4	secret case, referring app run	matrix-secret-run	sdk	m2	m1	secret	e204krun	True	409	conflict	None	0.024	0	{}	{"m1": 1, "m2": 1, "m4": 1}	secret "e204krun" is still pinned to an active allocation
+E4	secret case, referring app run	matrix-secret-run	sdk	m4	m1	secret	e204krun	True	409	conflict	None	0.025	0	{}	{"m1": 1, "m2": 1, "m4": 1}	secret "e204krun" is still pinned to an active allocation
+E4	app case, referring app stop	matrix-app-stop	sdk	m1	m1	app	e204tstop	False	None	None	None	0.019	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	app case, referring app stop	matrix-app-stop	sdk	m2	m1	app	e204tstop	False	None	None	None	0.023	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	app case, referring app stop	matrix-app-stop	sdk	m4	m1	app	e204tstop	False	None	None	None	0.023	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	secret case, referring app stop	matrix-secret-stop	sdk	m1	m1	secret	e204kstop	False	None	None	None	0.029	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	secret case, referring app stop	matrix-secret-stop	sdk	m2	m1	secret	e204kstop	False	None	None	None	0.024	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	secret case, referring app stop	matrix-secret-stop	sdk	m4	m1	secret	e204kstop	False	None	None	None	0.039	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	app case, referring app zero	matrix-app-zero	sdk	m1	m1	app	e204tzero	False	None	None	None	0.043	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	app case, referring app zero	matrix-app-zero	sdk	m2	m1	app	e204tzero	False	None	None	None	0.04	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	app case, referring app zero	matrix-app-zero	sdk	m4	m1	app	e204tzero	False	None	None	None	0.042	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	secret case, referring app zero	matrix-secret-zero	sdk	m1	m1	secret	e204kzero	False	None	None	None	0.022	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	secret case, referring app zero	matrix-secret-zero	sdk	m2	m1	secret	e204kzero	False	None	None	None	0.027	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	secret case, referring app zero	matrix-secret-zero	sdk	m4	m1	secret	e204kzero	False	None	None	None	0.027	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	job case, run running	matrix-job	sdk	m1	m1	job	e204mj	False	None	None	None	0.024	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	job case, run running	matrix-job	sdk	m2	m1	job	e204mj	False	None	None	None	0.084	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E4	job case, run running	matrix-job	sdk	m4	m1	job	e204mj	False	None	None	None	0.042	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E5	a: secret referenced only by a handler (job with on=[...])	also-handler	sdk	m1	m1	secret	e204hk	False	None	None	None	0.023	1	{"m1": ["secret", "secret_meta", "secret_version_floor"], "m2": ["secret", "secret_meta", "secret_version_floor"], "m4": ["secret", "secret_meta", "secret_version_floor"]}	{"m1": 1, "m2": 1, "m4": 1}	None
+E5	a: secret referenced only by a handler (job with on=[...])	also-handler	sdk	m2	m1	secret	e204hk	False	None	None	None	0.022	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E5	a: secret referenced only by a handler (job with on=[...])	also-handler	sdk	m4	m1	secret	e204hk	False	None	None	None	0.03	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E5	a: secret referenced only by a handler (job with on=[...])	also-handler	route	m1	m1	secret	e204hk	False	200	None	None	0.068	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E5	a: secret referenced only by a handler (job with on=[...])	also-handler	route	m2	m1	secret	e204hk	False	200	None	None	0.029	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E5	a: secret referenced only by a handler (job with on=[...])	also-handler	route	m4	m1	secret	e204hk	False	200	None	None	0.025	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E5	a: secret referenced only by a handler (job with on=[...])	also-handler	cli	m1	m1	secret	e204hk	False	None	None	0	0.098	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E5	a: secret referenced only by a handler (job with on=[...])	also-handler	cli	m2	m1	secret	e204hk	False	None	None	0	0.091	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E5	a: secret referenced only by a handler (job with on=[...])	also-handler	cli	m4	m1	secret	e204hk	False	None	None	0	0.088	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E5	b: job with a pending run	also-pending	sdk	m1	m1	job	e204pj	False	None	None	None	0.118	3	{"m1": ["attempt_history", "cron_run", "decl", "event", "job_identity", "job_run", "resource", "run", "state_meta"], "m2": ["attempt_history", "cron_run", "decl", "event", "job_identity", "job_run", "resource", "run", "state_meta"], "m4": ["attempt_history", "cron_run", "decl", "event", "job_identity", "job_run", "resource", "run", "state_meta"]}	{"m1": 1, "m2": 1, "m4": 1}	None
+E5	b: job with a pending run	also-pending	sdk	m2	m1	job	e204pj	False	None	None	None	0.024	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E5	b: job with a pending run	also-pending	sdk	m4	m1	job	e204pj	False	None	None	None	0.024	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E5	b: job with a pending run	also-pending	route	m1	m1	job	e204pj	False	200	None	None	0.024	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E5	b: job with a pending run	also-pending	route	m2	m1	job	e204pj	False	200	None	None	0.049	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E5	b: job with a pending run	also-pending	route	m4	m1	job	e204pj	False	200	None	None	0.041	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E5	b: job with a pending run	also-pending	cli	m1	m1	job	e204pj	False	None	None	0	0.131	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E5	b: job with a pending run	also-pending	cli	m2	m1	job	e204pj	False	None	None	0	0.097	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E5	b: job with a pending run	also-pending	cli	m4	m1	job	e204pj	False	None	None	0	0.113	0	{}	{"m1": 1, "m2": 1, "m4": 1}	
+E6	a: secret named only by the credentials of a private image	extra-image	sdk	m1	m1	secret	e204ik	False	None	None	None	0.02	1	{"m1": ["secret", "secret_meta", "secret_version_floor"], "m2": ["secret", "secret_meta", "secret_version_floor"], "m4": ["secret", "secret_meta", "secret_version_floor"]}	{"m1": 1, "m2": 1, "m4": 1}	None
+E6	a: secret named only by the credentials of a private image	extra-image	sdk	m2	m1	secret	e204ik	False	None	None	None	0.023	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None
+E6	a: secret named only by the credentials of a private image	extra-image	sdk	m4	m1	secret	e204ik	False	None	None	None	0.047	0	{}	{"m1": 1, "m2": 1, "m4": 1}	None

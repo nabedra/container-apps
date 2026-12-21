@@ -1,0 +1,5 @@
+13:16:59 u 0 m3: PASS drain 56.4 s, seed 87 s, load 6.70 to 3.61, interrupt null
+13:18:02 u 1 m3: PASS drain 31.1 s, seed 62 s, load 3.53 to 4.07, interrupt null
+13:18:50 u 2 m3: PASS drain 16.3 s, seed 48 s, load 4.19 to 5.69, interrupt null
+13:18:50 U = [56.350982666015625, 31.095019340515137, 16.250879287719727]  B = 126.35098266601562
+13:18:50 3 of 3 counted seeds pass; harness errors 0; void 0

@@ -1,0 +1,17 @@
+commit 800eeac8f61f5741be1a334010c1ca6fe0893e65  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+uptime at start:  18:06:52 up  6:14,  1 user,  load average: 4.83, 9.41, 10.41
+sdk tree sha256 (list of file sha256s): 9f576d7464637c9fddd544859b3e6d8c4993f0255365f6a5b50465be51a207cc
+== check on the SDK of this clone, and the control, at the same time ==
+start 18:06:52  sessions ['A-one', 'B-idle', 'C-reset', 'D1-drop-fin-reused', 'D2-drop-rst-reused', 'D3-drop-fin-fresh', 'D4-drop-rst-fresh']  calls 100  pause 6.0
+end 18:17:18  wall 625.6 s
+A-one: calls 100 (reads 50, writes 50), exceptions 0, requests 101 (POST 50), distinct write keys 50, receipts per key {1: 50}, applied 50, connections 101, SDK pool at the start of calls 1..99 (connections, dead) {'(1, 1)': 99}, server events {('close-after-answer', 'fin'): 101}, call time min 0.002 median 0.004 max 0.026 s (reads max 0.026, writes max 0.018)
+B-idle: calls 100 (reads 50, writes 50), exceptions 0, requests 101 (POST 50), distinct write keys 50, receipts per key {1: 50}, applied 50, connections 100, SDK pool at the start of calls 1..99 (connections, dead) {'(1, 1)': 99}, server events {('idle-close', '5.0 s without a request'): 99}, call time min 0.002 median 0.046 max 0.063 s (reads max 0.060, writes max 0.063)
+C-reset: calls 100 (reads 50, writes 50), exceptions 0, requests 101 (POST 50), distinct write keys 50, receipts per key {1: 50}, applied 50, connections 101, SDK pool at the start of calls 1..99 (connections, dead) {'(1, 1)': 99}, server events {('close-after-answer', 'reset'): 101}, call time min 0.002 median 0.045 max 0.650 s (reads max 0.650, writes max 0.076)
+D1-drop-fin-reused: calls 100 (reads 50, writes 50), exceptions 0, requests 151 (POST 100), distinct write keys 50, receipts per key {2: 50}, applied 50, connections 51, SDK pool at the start of calls 1..99 (connections, dead) {'(1, 0)': 99}, server events {('drop', 'fin'): 50}, call time min 0.000 median 0.505 max 0.647 s (reads max 0.059, writes max 0.647)
+D2-drop-rst-reused: calls 100 (reads 50, writes 50), exceptions 0, requests 151 (POST 100), distinct write keys 50, receipts per key {2: 50}, applied 50, connections 51, SDK pool at the start of calls 1..99 (connections, dead) {'(1, 0)': 99}, server events {('drop', 'reset'): 50}, call time min 0.000 median 0.559 max 0.717 s (reads max 0.058, writes max 0.717)
+D3-drop-fin-fresh: calls 100 (reads 50, writes 50), exceptions 0, requests 151 (POST 100), distinct write keys 50, receipts per key {2: 50}, applied 50, connections 151, SDK pool at the start of calls 1..99 (connections, dead) {'(1, 1)': 99}, server events {('close-after-answer', 'fin'): 101, ('drop', 'fin'): 50}, call time min 0.002 median 0.506 max 0.620 s (reads max 0.318, writes max 0.620)
+D4-drop-rst-fresh: calls 100 (reads 50, writes 50), exceptions 0, requests 151 (POST 100), distinct write keys 50, receipts per key {2: 50}, applied 50, connections 151, SDK pool at the start of calls 1..99 (connections, dead) {'(1, 1)': 99}, server events {('close-after-answer', 'fin'): 101, ('drop', 'reset'): 50}, call time min 0.002 median 0.564 max 0.680 s (reads max 0.027, writes max 0.680)
+PASS: 0 failure lines, 0 exceptions in 7 sessions
+exit code 0
+uptime at end:  18:17:18 up  6:25,  1 user,  load average: 36.33, 22.78, 15.11
+== git status of the product tree (must print nothing) ==

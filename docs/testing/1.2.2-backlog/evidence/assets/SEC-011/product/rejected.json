@@ -1,0 +1,182 @@
+[
+ {
+  "kind": "app",
+  "field": "privileged",
+  "dry_run_without_field": 200,
+  "status": 400,
+  "error": {
+   "code": "invalid",
+   "message": "resources[0].privileged: unknown field",
+   "path": "resources[0].privileged",
+   "request_id": "req_4110c2bbd1314ff5b925a0510e2fea7d"
+  },
+  "revision_before": 6,
+  "revision_after": 6,
+  "get_after": 404
+ },
+ {
+  "kind": "app",
+  "field": "host_network",
+  "dry_run_without_field": 200,
+  "status": 400,
+  "error": {
+   "code": "invalid",
+   "message": "resources[0].host_network: unknown field",
+   "path": "resources[0].host_network",
+   "request_id": "req_92c91fa556e24468b8971981c6f2ba49"
+  },
+  "revision_before": 6,
+  "revision_after": 6,
+  "get_after": 404
+ },
+ {
+  "kind": "app",
+  "field": "host_pid",
+  "dry_run_without_field": 200,
+  "status": 400,
+  "error": {
+   "code": "invalid",
+   "message": "resources[0].host_pid: unknown field",
+   "path": "resources[0].host_pid",
+   "request_id": "req_4e733a47a80045e88bc12d9d93432354"
+  },
+  "revision_before": 6,
+  "revision_after": 6,
+  "get_after": 404
+ },
+ {
+  "kind": "app",
+  "field": "cap_add",
+  "dry_run_without_field": 200,
+  "status": 400,
+  "error": {
+   "code": "invalid",
+   "message": "resources[0].cap_add: unknown field",
+   "path": "resources[0].cap_add",
+   "request_id": "req_c99a27ef17e34b2889528957b46f5d4d"
+  },
+  "revision_before": 6,
+  "revision_after": 6,
+  "get_after": 404
+ },
+ {
+  "kind": "app",
+  "field": "devices",
+  "dry_run_without_field": 200,
+  "status": 400,
+  "error": {
+   "code": "invalid",
+   "message": "resources[0].devices: unknown field",
+   "path": "resources[0].devices",
+   "request_id": "req_311e930d973c4051a6f94a268ad5e2af"
+  },
+  "revision_before": 6,
+  "revision_after": 6,
+  "get_after": 404
+ },
+ {
+  "kind": "app",
+  "field": "binds",
+  "dry_run_without_field": 200,
+  "status": 400,
+  "error": {
+   "code": "invalid",
+   "message": "resources[0].binds: unknown field",
+   "path": "resources[0].binds",
+   "request_id": "req_8c26f3d74b6e42d5a51c4cdbd7f4655c"
+  },
+  "revision_before": 6,
+  "revision_after": 6,
+  "get_after": 404
+ },
+ {
+  "kind": "job",
+  "field": "privileged",
+  "dry_run_without_field": 200,
+  "status": 400,
+  "error": {
+   "code": "invalid",
+   "message": "resources[0].privileged: unknown field",
+   "path": "resources[0].privileged",
+   "request_id": "req_3fd9335b9b7147c0a1db60c675efbfc0"
+  },
+  "revision_before": 6,
+  "revision_after": 6,
+  "get_after": 404
+ },
+ {
+  "kind": "job",
+  "field": "host_network",
+  "dry_run_without_field": 200,
+  "status": 400,
+  "error": {
+   "code": "invalid",
+   "message": "resources[0].host_network: unknown field",
+   "path": "resources[0].host_network",
+   "request_id": "req_7ab7bd3ddab742ac8e025905e337b22d"
+  },
+  "revision_before": 6,
+  "revision_after": 6,
+  "get_after": 404
+ },
+ {
+  "kind": "job",
+  "field": "host_pid",
+  "dry_run_without_field": 200,
+  "status": 400,
+  "error": {
+   "code": "invalid",
+   "message": "resources[0].host_pid: unknown field",
+   "path": "resources[0].host_pid",
+   "request_id": "req_d979cc6c7a1943bb80cd35ca2a20d281"
+  },
+  "revision_before": 6,
+  "revision_after": 6,
+  "get_after": 404
+ },
+ {
+  "kind": "job",
+  "field": "cap_add",
+  "dry_run_without_field": 200,
+  "status": 400,
+  "error": {
+   "code": "invalid",
+   "message": "resources[0].cap_add: unknown field",
+   "path": "resources[0].cap_add",
+   "request_id": "req_6a2cfad802044734a1455d4031bce5c6"
+  },
+  "revision_before": 6,
+  "revision_after": 6,
+  "get_after": 404
+ },
+ {
+  "kind": "job",
+  "field": "devices",
+  "dry_run_without_field": 200,
+  "status": 400,
+  "error": {
+   "code": "invalid",
+   "message": "resources[0].devices: unknown field",
+   "path": "resources[0].devices",
+   "request_id": "req_4d974b99774a4ec1bfe1fbf5f4ae0aba"
+  },
+  "revision_before": 6,
+  "revision_after": 6,
+  "get_after": 404
+ },
+ {
+  "kind": "job",
+  "field": "binds",
+  "dry_run_without_field": 200,
+  "status": 400,
+  "error": {
+   "code": "invalid",
+   "message": "resources[0].binds: unknown field",
+   "path": "resources[0].binds",
+   "request_id": "req_ce1fc29645ea4f67a85d577b359fb2aa"
+  },
+  "revision_before": 6,
+  "revision_after": 6,
+  "get_after": 404
+ }
+]

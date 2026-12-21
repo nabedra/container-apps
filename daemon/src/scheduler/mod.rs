@@ -309,16 +309,19 @@ impl<'a> Index<'a> {
         // Local persistent volumes keep their disk reserved on the machine storing them
         // while their replica runs elsewhere or not at all, retained volumes of removed apps
         // included (P7: the same rows as the apply-side `machines::homed_volume_disk`; a
-        // replica with a row there counts its volumes in its own request instead).
-        for (i, home, bytes) in &snap.volume_home_disk {
+        // replica with a row there counts the volumes its pod mounts in its own request, and
+        // only the ones it no longer mounts, such as a dropped retained declaration, here).
+        for (i, home, bytes, unmounted) in &snap.volume_home_disk {
             let Some(&n) = pos.get(home) else {
                 continue;
             };
-            if model.rows_of(i).iter().any(|r| r.machine == *home) {
-                continue;
-            }
+            let bytes = if model.rows_of(i).iter().any(|r| r.machine == *home) {
+                *unmounted
+            } else {
+                *bytes
+            };
             if let Some(slot) = slots.get_mut(n) {
-                slot.disk = slot.disk.saturating_add(*bytes);
+                slot.disk = slot.disk.saturating_add(bytes);
             }
         }
         Index { slots, domains }
@@ -386,6 +389,9 @@ impl<'a> Index<'a> {
 struct Pass<'s> {
     placed: Vec<(InstanceId, MachineId, u64)>,
     unplaced: Vec<(InstanceId, &'s PodModel<'s>)>,
+    /// (1.2.3) Instances a label quota holds back, with the reason (`state::quota`). Not a
+    /// shortage: no machine would place them.
+    over_quota: BTreeMap<InstanceId, String>,
 }
 
 fn pass<'s>(
@@ -425,12 +431,16 @@ fn pass<'s>(
             held.1 = held.1.saturating_add(a.memory_bytes);
         }
     }
+    // 1.2.3: what each label group holds, plus the pods this pass places (`state::quota`).
+    let mut book = snap.quotas.clone();
     let mut out = Pass {
         placed: Vec::new(),
         unplaced: Vec::new(),
+        over_quota: BTreeMap::new(),
     };
     for (_, p) in pods {
         let (app, pod) = (p.app, p.pod.name.as_str());
+        let need = (!book.is_empty()).then(|| crate::state::quota::need(p.pod.resources.as_ref()));
         // DependsOnOrder: a dependent pod is placed only once its dependencies are ready.
         if !model.deps_ready(p) {
             continue;
@@ -462,6 +472,12 @@ fn pass<'s>(
             {
                 continue;
             }
+            // 1.2.3: no placement takes a label group of the app over its quota; the pod
+            // stays pending, and it is no shortage.
+            if let Some(why) = need.as_ref().and_then(|n| book.blocked(&i, n)) {
+                out.over_quota.insert(i, why);
+                continue;
+            }
             // G14 (rule 3, data): an ordinal whose local persistent volume holds data on a
             // machine goes back to that machine only; while it cannot (not eligible, or
             // full) it waits. That is not a shortage another machine could answer.
@@ -477,6 +493,9 @@ fn pass<'s>(
                     let machine = index.slots[n].m.id;
                     // Reserve in the index so later instances of this pass see it.
                     index.reserve(n, p, ordinal);
+                    if let Some(n) = &need {
+                        book.add(&i, n);
+                    }
                     out.placed.push((i, machine, generation));
                     if let Some((_, held)) = quotas.get_mut(app) {
                         held.0 = held.0.saturating_add(p.request.cpu_milli);
@@ -681,16 +700,23 @@ pub fn unplaced(
     // scheduler, on the machines known alive (decision 56).
     let index = Index::build(snap, &model, MachineRecord::eligible);
     let mut dry = Index::build(snap, &model, |m| snap.placeable(m));
-    let short: BTreeSet<InstanceId> = pass(snap, &model, &mut dry, None)
-        .unplaced
-        .into_iter()
-        .map(|(i, _)| i)
-        .collect();
+    let dry = pass(snap, &model, &mut dry, None);
+    let short: BTreeSet<InstanceId> = dry.unplaced.into_iter().map(|(i, _)| i).collect();
+    let over_quota = dry.over_quota;
     wanted
         .into_iter()
         .map(|i| Unplaced {
             resources: crate::v2::wire::PodResources::from_template(p.pod.resources.as_ref()),
-            reason: unplaced_reason(&model, &index, &snap.not_alive, &short, &i, p, at_maximum),
+            reason: {
+                let mut reason =
+                    unplaced_reason(&model, &index, &snap.not_alive, &short, &i, p, at_maximum);
+                // 1.2.3: appended like the machine-maximum reason (`state::quota`).
+                if let Some(why) = over_quota.get(&i) {
+                    reason.push_str("; ");
+                    reason.push_str(why);
+                }
+                reason
+            },
             generation: p.generation,
             image: p.pod.image.clone(),
             instance: i,

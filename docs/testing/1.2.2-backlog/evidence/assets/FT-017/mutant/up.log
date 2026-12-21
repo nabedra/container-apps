@@ -1,0 +1,36 @@
+commit 734b26daa01cd3f4ed0e70650ad32b3659c0f0b9; binary /home/dev/nca123/rel/mut-FT-017 sha256 35237b157a3cd638bbab2a0c49a9f4e2bf5e5966d5e54c9191a27644acc700a8; machines m1 m2 m3 m4 m5
+ 15:37:44 up  3:45,  1 user,  load average: 25.96, 19.43, 16.22
+Prepared nca-bl-ft017 at 172.31.247.29:5000; log /home/dev/nca123/live-nca-bl-ft017/fixture.log
+loop device /dev/loop0 on /home/dev/nca123/live-nca-bl-ft017/m4-nca.img
+Filesystem features:      has_journal ext_attr resize_inode dir_index orphan_file filetype extent 64bit flex_bg metadata_csum_seed sparse_super large_file huge_file dir_nlink extra_isize metadata_csum
+Block count:              16384
+Reserved block count:     0
+Free blocks:              14287
+Block size:               4096
+TARGET       SOURCE     FSTYPE OPTIONS
+/var/lib/nca /dev/loop0 ext4   rw,relatime
+Filesystem     1B-blocks   Used Available Use% Mounted on
+/dev/loop0      58675200 155648  57180160   1% /var/lib/nca
+five machines active, three voters;  15:40:16 up  3:48,  1 user,  load average: 24.72, 22.64, 17.98
+Filesystem         1B-blocks         Used    Available Use% Mounted on
+/dev/loop0          58675200      2543616     54792192   5% /var/lib/nca
+/dev/sdd       1081101176832 578988228608 447120592896  57% /var/lib/docker
+2355873	/var/lib/nca
+total 2356
+drwx------ 4 root root    4096 Dec 16 14:40 .
+drwxr-xr-x 1 root root    4096 Dec 16 14:39 ..
+-rw------- 1 root root  135168 Dec 16 14:40 local.db
+-rw------- 1 root root   32768 Dec 16 14:40 local.db-shm
+-rw------- 1 root root  115392 Dec 16 14:40 local.db-wal
+drwx------ 2 root root   16384 Dec 16 14:39 lost+found
+-rw------- 1 root root      45 Dec 16 14:40 overlay.key
+-rw-r--r-- 1 root root    4096 Dec 16 14:40 raft.db
+-rw-r--r-- 1 root root   32768 Dec 16 14:40 raft.db-shm
+-rw-r--r-- 1 root root   20632 Dec 16 14:40 raft.db-wal
+-rw-r--r-- 1 root root    4096 Dec 16 14:40 state.db
+-rw-r--r-- 1 root root   32768 Dec 16 14:40 state.db-shm
+-rw-r--r-- 1 root root 1895232 Dec 16 14:40 state.db-wal
+drwxr-xr-x 2 root root    4096 Dec 16 14:40 tls
+-rw-r--r-- 1 root root    4096 Dec 16 14:40 usage.db
+-rw-r--r-- 1 root root   32768 Dec 16 14:40 usage.db-shm
+-rw-r--r-- 1 root root   45352 Dec 16 14:40 usage.db-wal

@@ -2,7 +2,7 @@
 
 Records (all launch blockers): PYCOR-029..PYCOR-040, PYEDGE-001/004/005/009/013, PYFT-001/003/004/011/012/013,
 PYSEC-001/003/004/006/009/010/011. The map of every criterion to the test that shows it is
-``/home/dev/nca110/notes/coverage/u9-sdk-b.md``; the criteria that need a real cluster are in
+the 1.1.0 coverage notes; the criteria that need a real cluster are in
 ``live/test_gap_b_live.py``.
 
 Every test goes through the public SDK against a fake endpoint that speaks the wire protocol
@@ -254,36 +254,6 @@ def mutant_float_numbers() -> Iterator[None]:
         return int(float(self._need(name)))
 
     with mock.patch.object(status_module._Wire, "money", money), mock.patch.object(status_module._Wire, "integer", integer):
-        yield
-
-
-@contextlib.contextmanager
-def mutant_unavailable_gives_an_empty_list() -> Iterator[None]:
-    """PYCOR-033: ``usage.query`` answers ``[]`` when the cluster says it is unavailable."""
-    original = _usage.UsageCollection.query
-
-    def query(self: Any, *args: Any, **kwargs: Any) -> Any:
-        try:
-            return original(self, *args, **kwargs)
-        except nca.UnavailableError:
-            return []
-
-    with mock.patch.object(_usage.UsageCollection, "query", query):
-        yield
-
-
-@contextlib.contextmanager
-def mutant_costs_with_prices_also_deploys() -> Iterator[None]:
-    """PYCOR-031: ``usage.costs(prices=sheet)`` also stores the sheet."""
-    original = _usage.UsageCollection.costs
-
-    def costs(self: Any, *args: Any, **kwargs: Any) -> Any:
-        rows = original(self, *args, **kwargs)
-        if kwargs.get("prices") is not None:
-            self._transport.request("PUT", "/v2/prices", kwargs["prices"].to_dict(), write="repeatable")
-        return rows
-
-    with mock.patch.object(_usage.UsageCollection, "costs", costs):
         yield
 
 
@@ -713,11 +683,11 @@ class RetryKeyTests(FakeCase):
         self.assertEqual(self.two_step_problems(), [])
 
     def test_pyft_003_every_read_row_carries_no_key_across_the_same_fault_script(self) -> None:
-        """PYFT-003*: every read row of v2.md section 11, the four read ``POST`` calls (``images.resolve``, ``usage.costs``,
+        """PYFT-003*: every read row of v2.md section 11, the three read ``POST`` calls (``images.resolve``,
         ``registries.test``, ``webhooks.test``) among them: the 4 requests of the faulty script carry no key."""
         reads = by_kind("read")
-        self.assertTrue({"images.resolve", "usage.costs", "registries.test", "webhooks.test"} <= {r.id for r in reads})
-        self.assertGreaterEqual(len(reads), 40)
+        self.assertTrue({"images.resolve", "registries.test", "webhooks.test"} <= {r.id for r in reads})
+        self.assertGreaterEqual(len(reads), 36)
         self.assertEqual(self.rows_problems(reads), [])
 
     def test_pyft_003_a_key_that_fails_every_attempt_is_not_visible_in_the_error(self) -> None:
@@ -1126,7 +1096,7 @@ class IssueCutTests(FakeCase):
 AUTOSCALED = nca.App("web", pod_spec=nca.PodSpec(image="ghcr.io/acme/web:1.0", memory="512Mi"),
                      scale=nca.Autoscale(min=1, max=4, rules=[nca.Metric.custom("queue_depth", target=100, source="external", max_age="20s")],
                                          scale_up_cooldown="5s", scale_down_cooldown="10s"))
-THIRTEEN = ["apps.deploy", "apps.metrics_push", "usage.query", "usage.costs", "prices.get", "prices.deploy", "prices.remove",
+THIRTEEN = ["apps.deploy", "apps.metrics_push",
             "webhooks.list", "webhooks.get", "webhooks.deploy", "webhooks.remove", "webhooks.test", "webhooks.deliveries"]
 
 
@@ -1160,12 +1130,12 @@ class UnsupportedFeatureTests(FakeCase):
         return problems
 
     def test_pycor_033_thirteen_calls_unavailable_with_the_message_and_request_id_and_no_value(self) -> None:
-        """PYCOR-033*: ``unavailable`` for each of the 13 calls (the autoscaled deploy, ``metrics_push``, ``usage.query``,
-        ``usage.costs``, ``prices.get``/``deploy``/``remove``, the 6 webhook calls): exact ``UnavailableError`` with the
+        """PYCOR-033*: ``unavailable`` for each of the 8 calls that remain (the autoscaled deploy, ``metrics_push``,
+        the 6 webhook calls; ``usage.query``, ``usage.costs`` and ``prices`` were removed in 1.2.3): exact ``UnavailableError`` with the
         answer's message and request id, at most 5 attempts, no value returned; the autoscale declaration is sent as
         declared on every attempt (never dropped)."""
         rows = self.thirteen()
-        self.assertEqual(len(rows), 13)
+        self.assertEqual(len(rows), 8)
         self.assertEqual(self.unavailable_problems(), [])
 
     def test_pycor_033_the_autoscaled_deploy_carries_its_declaration_on_every_attempt(self) -> None:
@@ -1188,11 +1158,6 @@ class UnsupportedFeatureTests(FakeCase):
                 assert row.check is not None
                 row.check(result, self)
                 self.assertEqual(len(self.fake.api_requests(path=row.path)), 1)
-
-    def test_pycor_033_negative_control_a_build_that_returns_an_empty_list_for_usage_query_fails(self) -> None:
-        with mutant_unavailable_gives_an_empty_list():
-            problems = self.unavailable_problems()
-        self.assertTrue(any(p.startswith("usage.query: returned []") for p in problems), problems)
 
 
 # ═════════════════════════════════════════════════════════════════════════════════════════════
@@ -1816,7 +1781,6 @@ def invalid_cases(client: Any) -> list[tuple[str, str, Callable[[], Any]]]:
         ("connections.remove(expected_revision=-1)", lambda: c.connections.remove("a->b/tcp", expected_revision=-1)),
         ("crons.remove(expected_revision=-1)", lambda: c.crons.remove("nightly", expected_revision=-1)),
         ("webhooks.remove(expected_revision=-1)", lambda: c.webhooks.remove("ops", expected_revision=-1)),
-        ("prices.remove(expected_revision=-1)", lambda: c.prices.remove(expected_revision=-1)),
     ):
         add("revision below 0", name, call)
     for value in BAD_TIMEOUTS:
@@ -1829,8 +1793,7 @@ def invalid_cases(client: Any) -> list[tuple[str, str, Callable[[], Any]]]:
         ("apps.list(labels={'a': 1})", lambda: c.apps.list(labels={"a": 1})), ("machines.list(labels={'a': None})", lambda: c.machines.list(labels={"a": None})),
         ("tokens.create(labels={'a': 2})", lambda: c.tokens.create(scope="join-as-worker", labels={"a": 2})),
         ("machines.invite(labels={'a': 1})", lambda: c.machines.invite(labels={"a": 1})), ("machines.label({'a': 1})", lambda: c.machines.label(MACHINE_ID, {"a": 1})),
-        ("apps.list(labels=['a'])", lambda: c.apps.list(labels=["a"])), ("usage.query(labels={1: 'a'})", lambda: c.usage.query(date(2026, 1, 1), date(2026, 1, 2), labels={1: "a"})),
-        ("usage.costs(labels={'a': 1.5})", lambda: c.usage.costs(date(2026, 1, 1), date(2026, 1, 2), labels={"a": 1.5})),
+        ("apps.list(labels=['a'])", lambda: c.apps.list(labels=["a"])),
     ):
         add("labels", name, call)
     for value in ("join", "Admin", "", "root", None, "join-control-plane"):
@@ -1839,8 +1802,6 @@ def invalid_cases(client: Any) -> list[tuple[str, str, Callable[[], Any]]]:
         add("enum", f"machines.invite(role={value!r})", lambda value=value: c.machines.invite(role=value))
     for value in ("both", "STDOUT", None, ""):
         add("enum", f"apps.logs(stream={value!r})", lambda value=value: c.apps.logs("web", stream=value))
-    for value in ("nope", "CPU", "label:", "machine_label:Bad Key", ""):
-        add("enum", f"usage.query(group_by=[{value!r}])", lambda value=value: c.usage.query(date(2026, 1, 1), date(2026, 1, 2), group_by=[value]))
     add("enum", "machines.list(status='bogus')", lambda: c.machines.list(status="bogus"))
     add("enum", "crons.runs.list(state='bogus')", lambda: c.crons.runs.list(state="bogus"))
     return cases
@@ -1910,12 +1871,12 @@ class ArgumentSweepTests(FakeCase):
 # ═════════════════════════════════════════════════════════════════════════════════════════════
 
 STALE_ROWS = ["cluster.deploy", "apps.deploy", "apps.remove", "apps.rollback", "connections.deploy", "connections.remove",
-              "crons.deploy", "crons.remove", "webhooks.deploy", "webhooks.remove", "prices.deploy", "prices.remove"]
+              "crons.deploy", "crons.remove", "webhooks.deploy", "webhooks.remove"]
 
 
 class StaleRevisionTests(FakeCase):
     def stale_problems(self) -> list[str]:
-        """Each of the 12 methods with ``expected_revision=r`` while the cluster is at r + 1: ``ConflictError`` after
+        """Each of the 10 methods with ``expected_revision=r`` while the cluster is at r + 1: ``ConflictError`` after
         exactly one request (no re-read, no resend), nothing committed; with the matching revision the call commits."""
         problems: list[str] = []
         state = {"revision": 0, "commits": []}
@@ -1960,9 +1921,9 @@ class StaleRevisionTests(FakeCase):
                 problems.append(f"{row_id}: the call with the current revision left {state}")
         return problems
 
-    def test_pyedge_005_twelve_methods_with_a_stale_revision_conflict_after_one_request_and_commit_nothing(self) -> None:
+    def test_pyedge_005_ten_methods_with_a_stale_revision_conflict_after_one_request_and_commit_nothing(self) -> None:
         """PYEDGE-005*: ``apps.deploy``, ``cluster.deploy``, ``apps.remove``, ``apps.rollback``, ``connections.deploy`` and
-        ``remove``, ``crons.deploy`` and ``remove``, ``webhooks.deploy`` and ``remove``, ``prices.deploy`` and ``remove``:
+        ``remove``, ``crons.deploy`` and ``remove``, ``webhooks.deploy`` and ``remove``:
         a stale ``expected_revision`` is exactly one request (``If-Match`` as given), ``ConflictError``, no commit; the
         current revision commits."""
         self.assertEqual(self.stale_problems(), [])
@@ -2021,16 +1982,15 @@ class MissingAppTests(FakeCase):
 
     def test_pyedge_009_every_collection_get_keeps_the_class_and_request_id_for_every_other_4xx_too(self) -> None:
         """The same ``get`` of a name that does not exist but is a name of another kind, a name deleted a moment ago: the
-        daemon answers 404 for all of them and the SDK raises ``NotFoundError`` with a request id in each of the 10
+        daemon answers 404 for all of them and the SDK raises ``NotFoundError`` with a request id in each of the 9
         collections that have ``get``; the other 4xx keep their own class."""
         client = self.cluster()
         gets = [("apps", "/v2/apps/x", lambda: client.apps.get("x")), ("machines", f"/v2/machines/{MACHINE_ID}", lambda: client.machines.get(MACHINE_ID)),
                 ("secrets", "/v2/secrets/x", lambda: client.secrets.get("x")), ("registries", "/v2/registries/ghcr.io", lambda: client.registries.get("ghcr.io")),
                 ("connections", "/v2/connections/a-%3Eb%2Ftcp", lambda: client.connections.get("a->b/tcp")),
                 ("volumes", "/v2/apps/x/volumes/data", lambda: client.volumes.get("x", "data")), ("crons", "/v2/crons/x", lambda: client.crons.get("x")),
-                ("crons.runs", "/v2/runs/r-1", lambda: client.crons.runs.get("r-1")), ("webhooks", "/v2/webhooks/x", lambda: client.webhooks.get("x")),
-                ("prices", "/v2/prices", lambda: client.prices.get())]
-        self.assertEqual(len(gets), 10)
+                ("crons.runs", "/v2/runs/r-1", lambda: client.crons.runs.get("r-1")), ("webhooks", "/v2/webhooks/x", lambda: client.webhooks.get("x"))]
+        self.assertEqual(len(gets), 9)
         for label, path, run in gets:
             for round_, message in enumerate(("never existed", "deleted a moment ago", "exists only as a cron")):
                 with self.subTest(label, case=message):
@@ -2111,432 +2071,6 @@ class CloseRaceTests(FakeCase):
         with mutant_close_also_stops_the_app():
             problems = self.close_problems()
         self.assertTrue(any("the close stopped the app" in p or "unexpected requests" in p for p in problems), problems[:4])
-
-
-# ═════════════════════════════════════════════════════════════════════════════════════════════
-# PYCOR-030, PYCOR-031, PYCOR-040: usage and costs
-# ═════════════════════════════════════════════════════════════════════════════════════════════
-
-CTX = decimal.Context(prec=200)
-START, END = date(2026, 12, 1), date(2026, 12, 9)
-SHEET_SPOT_FIRST = nca.PriceSheet(rules=[nca.Price(match={"capacity_type": "spot"}, cpu_core_hour="0.012"), nca.Price(cpu_core_hour="0.04")])
-SHEET_REVERSED = nca.PriceSheet(rules=[nca.Price(cpu_core_hour="0.04")])
-
-
-def cost_row(cpu: str, memory: str, disk: str, **extra: Any) -> dict[str, Any]:
-    total = CTX.add(CTX.add(Decimal(cpu), Decimal(memory)), Decimal(disk))
-    return {"day": None, "group": {"app_id": "api"}, "currency": "USD", "cpu": cpu, "memory": memory, "disk": disk,
-            "total": format(total, "f"), "complete": True, **extra}
-
-
-def usage_row(**kw: Any) -> dict[str, Any]:
-    row = {"day": None, "group": {"app_id": "api"}, "pod_ms": 1000, "cpu_reserved_core_ms": 2000, "cpu_used_core_ms": 3000,
-           "cpu_burst_core_ms": 4000, "memory_reserved_mib_ms": 5000, "memory_used_mib_ms": 6000, "memory_burst_mib_ms": 7000,
-           "disk_mib_ms": 9000, "complete": True}
-    row.update(kw)
-    return row
-
-
-def expected_usage(row: dict[str, Any]) -> nca.UsageRow:
-    return nca.UsageRow(**{**row, "day": date.fromisoformat(row["day"]) if row["day"] else None, "group": dict(row["group"])})
-
-
-COUNTERS = ("pod_ms", "cpu_reserved_core_ms", "cpu_used_core_ms", "cpu_burst_core_ms", "memory_reserved_mib_ms",
-            "memory_used_mib_ms", "memory_burst_mib_ms", "disk_mib_ms")
-TODAY = datetime.now(timezone.utc).date()
-
-
-class CostTests(FakeCase):
-    VALUES = [("0.1", "0.2", "0.0"), ("0.000000000000000001", "0.000000000000000001", "0.000000000000000001"),
-              ("123456789012345678.123456789", "0.000000001", "0"), ("1234567890123456789012345678901234567890", "0.1", "0.2"),
-              ("0.10", "0.20", "0.00")]
-
-    def exact_problems(self) -> list[str]:
-        client = self.cluster()
-        rows = [cost_row(*values) for values in self.VALUES] + [cost_row("1.5", "2.25", "0.125", currency="EUR", complete=False)]
-        self.fake.on("POST", "/v2/usage:costs", ok(fx.page(*rows)))
-        problems = []
-        got = client.usage.costs(START, END)
-        if len(got) != len(rows):
-            return [f"{len(got)} rows for {len(rows)}"]
-        for index, (row, wire) in enumerate(zip(got, rows)):
-            for name in ("cpu", "memory", "disk", "total"):
-                value = getattr(row, name)
-                if type(value) is not Decimal or value.as_tuple() != Decimal(wire[name]).as_tuple() or format(value, "f") != wire[name]:
-                    problems.append(f"row {index} {name}: {value!r} for {wire[name]!r}")
-            if CTX.add(CTX.add(row.cpu, row.memory), row.disk) != row.total:
-                problems.append(f"row {index}: total != cpu + memory + disk")
-            if (row.currency, row.complete, row.group, row.day) != (wire["currency"], wire["complete"], wire["group"], None):
-                problems.append(f"row {index}: currency, complete or group changed")
-        if Decimal(got[0].cpu) + Decimal(got[0].memory) != Decimal("0.3"):
-            problems.append("0.1 + 0.2 is not 0.3")
-        return problems
-
-    def test_pycor_030_five_exact_values_including_a_40_digit_one_and_the_sum_identity(self) -> None:
-        """PYCOR-030*: answers holding ``0.1``, ``0.2``, ``0.000000000000000001``, ``123456789012345678.123456789`` and a
-        40-digit value give ``Decimal`` objects equal to the exact value (same digits), ``total == cpu + memory + disk``
-        exactly (high-precision context), ``0.1 + 0.2 == 0.3``, the answer's currency and ``complete`` kept."""
-        self.assertEqual(self.exact_problems(), [])
-
-    def test_pycor_030_negative_control_a_build_that_parses_through_float_fails_the_exact_cases(self) -> None:
-        with mutant_float_numbers():
-            problems = self.exact_problems()
-        self.assertTrue(any("0.000000000000000001" in p or "1234567890123456789012345678901234567890" in p for p in problems), problems[:4])
-
-    COMBINATIONS: list[tuple[str, dict[str, Any], dict[str, Any]]] = [
-        ("defaults", {}, {"start": "2026-12-01", "end": "2026-12-09", "group_by": ["app_id"], "labels": {}, "daily": False, "prices": None}),
-        ("two keys in the given order", {"group_by": ("kind", "app_id")}, {"group_by": ["kind", "app_id"]}),
-        ("a list of one key", {"group_by": ["cron"]}, {"group_by": ["cron"]}),
-        ("a label filter", {"labels": {"team": "x", "env": "prod"}}, {"labels": {"team": "x", "env": "prod"}}),
-        ("daily", {"daily": True}, {"daily": True}),
-        ("a price sheet", {"prices": SHEET_SPOT_FIRST}, {"prices": SHEET_SPOT_FIRST.to_dict()}),
-        ("one day, end inclusive", {"start_end": (date(2026, 12, 5), date(2026, 12, 5))}, {"start": "2026-12-05", "end": "2026-12-05"}),
-        ("label keys and everything", {"group_by": ("label:team", "machine_label:zone", "instance_type"), "labels": {"a": "b"}, "daily": True,
-                                       "prices": SHEET_REVERSED}, {"group_by": ["label:team", "machine_label:zone", "instance_type"],
-                                                                  "labels": {"a": "b"}, "daily": True, "prices": SHEET_REVERSED.to_dict()}),
-    ]
-
-    def test_pycor_030_eight_argument_combinations_are_on_the_wire_as_given(self) -> None:
-        client = self.cluster()
-        self.fake.on("POST", "/v2/usage:costs", ok(fx.page()))
-        base = {"start": "2026-12-01", "end": "2026-12-09", "group_by": ["app_id"], "labels": {}, "daily": False, "prices": None}
-        self.assertEqual(len(self.COMBINATIONS), 8)
-        for label, kwargs, changes in self.COMBINATIONS:
-            with self.subTest(label):
-                kwargs = dict(kwargs)
-                start, end = kwargs.pop("start_end", (START, END))
-                client.usage.costs(start, end, **kwargs)
-                self.assertEqual(self.fake.api_requests(path="/v2/usage:costs")[-1].json(), {**base, **changes})
-
-    def test_pycor_030_invalid_arguments_raise_validation_error_before_any_request(self) -> None:
-        client = self.cluster()
-        sheet = SHEET_SPOT_FIRST
-        cases = {
-            "start after end": lambda: client.usage.costs(END, START),
-            "start is a string": lambda: client.usage.costs("2026-12-01", END),
-            "end is a datetime": lambda: client.usage.costs(START, datetime(2026, 12, 9, tzinfo=timezone.utc)),
-            "start is an int": lambda: client.usage.costs(20261201, END),
-            "end is None": lambda: client.usage.costs(START, None),  # type: ignore[arg-type]
-            "empty group_by": lambda: client.usage.costs(START, END, group_by=()),
-            "unknown group_by key": lambda: client.usage.costs(START, END, group_by=("cpu",)),
-            "group_by is a string": lambda: client.usage.costs(START, END, group_by="app_id"),
-            "prices is a dict": lambda: client.usage.costs(START, END, prices=sheet.to_dict()),  # type: ignore[arg-type]
-            "prices is a string": lambda: client.usage.costs(START, END, prices="spot"),  # type: ignore[arg-type]
-            "labels not strings": lambda: client.usage.costs(START, END, labels={"a": 1}),  # type: ignore[dict-item]
-            "daily is a string": lambda: client.usage.costs(START, END, daily="yes"),  # type: ignore[arg-type]
-        }
-        for label, run in cases.items():
-            with self.subTest(label), self.assertRaises(nca.ValidationError) as raised:
-                run()
-            self.assertIs(type(raised.exception), nca.ValidationError)
-        self.assertEqual(self.fake.requests, [])
-
-    def test_pycor_030_without_a_deployed_sheet_and_without_prices_the_answer_is_not_found_error(self) -> None:
-        client = self.cluster()
-        self.fake.on("POST", "/v2/usage:costs", error(404, "not_found", "no price sheet is deployed", request_id="req_nosheet"))
-        with self.assertRaises(nca.NotFoundError) as raised:
-            client.usage.costs(START, END)
-        self.assertEqual((raised.exception.message, raised.exception.request_id), ("no price sheet is deployed", "req_nosheet"))
-        self.assertEqual(len(self.fake.api_requests()), 1)
-
-
-class CostSheetNotPersistedTests(FakeCase):
-    def writes_problems(self) -> list[str]:
-        """10 ``costs(prices=S1)`` calls with no sheet deployed: only ``POST /v2/usage:costs`` goes out (no ``PUT
-        /v2/prices``, no deploy), the body holds S1's rules in the given order, ``prices.get()`` still answers not found
-        and the revision read before and after is the same; a following ``costs()`` carries ``prices: null``."""
-        problems: list[str] = []
-        client = self.cluster()
-        self.fake.on("POST", "/v2/usage:costs", ok(fx.page(fx.COST_ROW)))
-        self.fake.on("GET", "/v2/prices", error(404, "not_found", "no price sheet is deployed"))
-        self.fake.on("PUT", "/v2/prices", ok({}))  # a build that deployed the sheet would be heard here
-        self.fake.on("GET", "/v2/cluster/status", ok(fx.CLUSTER_STATUS))
-        revision = client.status().revision
-        for _ in range(10):
-            client.usage.costs(START, END, prices=SHEET_SPOT_FIRST)
-        try:
-            client.prices.get()
-        except nca.NotFoundError:
-            pass
-        else:
-            problems.append("prices.get() found a sheet")
-        if client.status().revision != revision:
-            problems.append("the revision moved")
-        shapes = sorted({(r.method, r.path) for r in self.fake.api_requests()})
-        if shapes != [("GET", "/v2/cluster/status"), ("GET", "/v2/prices"), ("POST", "/v2/usage:costs")]:
-            problems.append(f"requests sent: {shapes}")
-        for request in self.fake.api_requests(path="/v2/usage:costs"):
-            rules = request.json()["prices"]["rules"]
-            if [r.get("match") for r in rules] != [{"capacity_type": "spot"}, {}]:
-                problems.append(f"the rules arrived as {rules}")
-        client.usage.costs(START, END)
-        if self.fake.api_requests(path="/v2/usage:costs")[-1].json()["prices"] is not None:
-            problems.append("a costs() without prices= carried a sheet")
-        return problems
-
-    def test_pycor_031_prices_equals_sheet_prices_one_call_and_persists_nothing(self) -> None:
-        """PYCOR-031*: ten ``costs(prices=S1)`` calls against a server with no sheet leave ``prices.get()`` not found and the
-        revision as it was, send nothing but the 10 pricing requests, with S1's rules in the order given; a following
-        ``costs()`` without ``prices=`` carries no sheet."""
-        self.assertEqual(self.writes_problems(), [])
-
-    def test_pycor_031_negative_control_a_build_whose_prices_also_deploys_the_sheet_fails(self) -> None:
-        with mutant_costs_with_prices_also_deploys():
-            problems = self.writes_problems()
-        self.assertTrue(any(p.startswith("requests sent:") and "PUT" in p for p in problems), problems)
-
-    def test_pycor_031_rule_order_survives_to_dict_from_dict_and_the_wire(self) -> None:
-        """The first rule whose labels all match decides, so order is part of the value: the two sheets differ, and
-        ``from_dict(to_dict(sheet))`` and the request body keep the order."""
-        self.assertNotEqual(SHEET_SPOT_FIRST.to_dict(), SHEET_REVERSED.to_dict())
-        three = nca.PriceSheet(rules=[nca.Price(match={"zone": "a"}, cpu_core_hour="1"), nca.Price(match={"capacity_type": "spot"}, cpu_core_hour="2"),
-                                      nca.Price(cpu_core_hour="3")])
-        order = [dict(rule.match) for rule in three.rules]
-        self.assertEqual([dict(r.match) for r in nca.PriceSheet.from_dict(three.to_dict()).rules], order)
-        client = self.cluster()
-        self.fake.on("POST", "/v2/usage:costs", ok(fx.page()))
-        client.usage.costs(START, END, prices=three)
-        self.assertEqual([r["match"] for r in self.fake.api_requests()[-1].json()["prices"]["rules"]], order)
-        swapped = nca.PriceSheet(rules=[three.rules[1], three.rules[0], three.rules[2]])
-        self.assertNotEqual(swapped.to_dict(), three.to_dict())
-
-    def test_pycor_031_a_sheet_invalid_locally_raises_validation_error_before_any_request(self) -> None:
-        client = self.cluster()
-        bad = {
-            "no rules": lambda: nca.PriceSheet(rules=[]),
-            "the last rule has a match": lambda: nca.PriceSheet(rules=[nca.Price(match={"a": "b"}, cpu_core_hour="1")]),
-            "a rule that is not a Price": lambda: nca.PriceSheet(rules=[{"cpu_core_hour": "1"}]),  # type: ignore[list-item]
-            "a currency in lower case": lambda: nca.PriceSheet(currency="usd", rules=[nca.Price(cpu_core_hour="1")]),
-            "a dict as prices=": lambda: client.usage.costs(START, END, prices={"rules": []}),  # type: ignore[arg-type]
-        }
-        for label, run in bad.items():
-            with self.subTest(label), self.assertRaises(nca.ValidationError):
-                run()
-        self.assertEqual(self.fake.requests, [])
-
-
-class UsageQueryTests(FakeCase):
-    def twelve(self) -> list[tuple[str, dict[str, Any], dict[str, list[str]], list[list[dict[str, Any]]]]]:
-        """``(label, kwargs, expected query, pages of answer rows)``."""
-        big = 2 ** 62
-        odd = 2 ** 53 + 1
-        return [
-            ("grouped by app_id", {}, {"group_by": ["app_id"]}, [[usage_row(), usage_row(group={"app_id": "db"}, pod_ms=7)]]),
-            ("grouped by kind", {"group_by": ("kind",)}, {"group_by": ["kind"]}, [[usage_row(group={"kind": "app"}), usage_row(group={"kind": "cron"})]]),
-            ("two keys", {"group_by": ["cron", "label:team"]}, {"group_by": ["cron,label:team"]},
-             [[usage_row(group={"cron": "nightly", "label:team": None})]]),
-            ("daily", {"daily": True}, {"group_by": ["app_id"], "daily": ["true"]},
-             [[usage_row(day="2026-12-01"), usage_row(day="2026-12-02", pod_ms=5)]]),
-            ("idle capacity group with None", {"group_by": ("kind", "app_id")}, {"group_by": ["kind,app_id"]},
-             [[usage_row(group={"kind": "machine", "app_id": None})]]),
-            ("2**62 counters", {}, {"group_by": ["app_id"]}, [[usage_row(**{name: big for name in COUNTERS})]]),
-            ("2**53 + 1 counters", {}, {"group_by": ["app_id"]}, [[usage_row(**{name: odd for name in COUNTERS}), usage_row(pod_ms=odd + 2)]]),
-            ("a range ending today", {"end": TODAY}, {"group_by": ["app_id"], "end": [TODAY.isoformat()]}, [[usage_row(complete=False)]]),
-            ("a past range, complete or not as answered", {}, {"group_by": ["app_id"]}, [[usage_row(complete=True), usage_row(complete=False)]]),
-            ("no rows", {}, {"group_by": ["app_id"]}, [[]]),
-            ("two pages", {}, {"group_by": ["app_id"]}, [[usage_row(pod_ms=1)], [usage_row(pod_ms=2)]]),
-            ("a label filter and machine labels", {"group_by": ("machine_label:zone", "instance_type"), "labels": {"team": "x"}},
-             {"group_by": ["machine_label:zone,instance_type"], "label": ["team=x"]}, [[usage_row(group={"machine_label:zone": "a", "instance_type": "t3"})]]),
-        ]
-
-    def twelve_problems(self) -> list[str]:
-        problems: list[str] = []
-        cases = self.twelve()
-        if len(cases) != 12:
-            problems.append("not 12 answers")
-        for label, kwargs, expected_query, pages in cases:
-            client = self.cluster()
-            script = [ok({"items": page, "next_page_token": f"p{index + 2}" if index + 1 < len(pages) else None}) for index, page in enumerate(pages)]
-            self.fake.on("GET", "/v2/usage", *script)
-            self.fake.requests.clear()
-            start, end = START, kwargs.get("end", END)
-            try:
-                rows = client.usage.query(start, end, **{k: v for k, v in kwargs.items() if k != "end"})
-            except Exception as caught:  # noqa: BLE001
-                problems.append(f"{label}: raised {type(caught).__name__}: {caught}")
-                continue
-            wanted = [expected_usage(r) for page in pages for r in page]
-            if rows != wanted:
-                problems.append(f"{label}: rows differ: {rows[:1]} != {wanted[:1]}")
-            for row, wire in zip(rows, [r for page in pages for r in page]):
-                for name in COUNTERS:
-                    if type(getattr(row, name)) is not int or getattr(row, name) != wire[name]:
-                        problems.append(f"{label}: {name} is {getattr(row, name)!r}, the answer says {wire[name]!r}")
-                if (row.day is None) != (wire["day"] is None) or (row.day is not None and type(row.day) is not date):
-                    problems.append(f"{label}: day is {row.day!r}")
-            query = self.fake.api_requests(path="/v2/usage")[0].query
-            want = {"start": [start.isoformat()], "end": [end.isoformat()], **expected_query}
-            if query != want:
-                problems.append(f"{label}: query {query} != {want}")
-        return problems
-
-    def test_pycor_040_twelve_answers_give_rows_equal_to_the_answers_with_the_stated_types(self) -> None:
-        """PYCOR-040*: grouped, daily, with ``None`` groups, 2**62 and 2**53 + 1 counters, a range ending today (and
-        ``complete`` taken from the answer in both directions, never worked out locally), no rows, two pages, label and
-        machine-label groups: rows equal the answers (``int`` counters, ``date`` days only when the answer has one), and the
-        request carries each argument as given."""
-        self.assertEqual(self.twelve_problems(), [])
-
-    def test_pycor_040_negative_control_a_build_that_parses_counters_through_float_fails_the_2_53_plus_1_case(self) -> None:
-        with mutant_float_numbers():
-            problems = self.twelve_problems()
-        self.assertTrue(any(p.startswith("2**53 + 1 counters") for p in problems), problems[:3])
-
-    def test_pycor_040_eight_invalid_arguments_raise_validation_error_before_any_request(self) -> None:
-        client = self.cluster()
-        cases = {
-            "start after end": lambda: client.usage.query(END, START),
-            "start is a string": lambda: client.usage.query("2026-12-01", END),  # type: ignore[arg-type]
-            "end is a datetime": lambda: client.usage.query(START, datetime(2026, 12, 9)),
-            "end is None": lambda: client.usage.query(START, None),  # type: ignore[arg-type]
-            "empty group_by": lambda: client.usage.query(START, END, group_by=()),
-            "unknown group_by key": lambda: client.usage.query(START, END, group_by=("cpu",)),
-            "a key with a space": lambda: client.usage.query(START, END, group_by=("label:a b",)),
-            "group_by is a string": lambda: client.usage.query(START, END, group_by="app_id"),  # type: ignore[arg-type]
-            "daily is not a bool": lambda: client.usage.query(START, END, daily=1),  # type: ignore[arg-type]
-            "labels not strings": lambda: client.usage.query(START, END, labels={"a": 1}),  # type: ignore[dict-item]
-        }
-        for label, run in cases.items():
-            with self.subTest(label), self.assertRaises(nca.ValidationError) as raised:
-                run()
-            self.assertIs(type(raised.exception), nca.ValidationError)
-        self.assertEqual(self.fake.requests, [])
-
-    def test_pycor_040_a_repeated_group_by_key_raises_validation_error_before_any_request(self) -> None:
-        client = self.cluster()
-        for run in (lambda: client.usage.query(START, END, group_by=("app_id", "app_id")),
-                    lambda: client.usage.query(START, END, group_by=["kind", "app_id", "kind"]),
-                    lambda: client.usage.query(START, END, group_by=("label:team", "label:team"))):
-            with self.assertRaises(nca.ValidationError):
-                run()
-        self.assertEqual(self.fake.requests, [])
-
-    def test_pycor_040_costs_refuses_a_repeated_group_by_key_like_query(self) -> None:
-        client = self.cluster()
-        with self.assertRaises(nca.ValidationError):
-            client.usage.costs(START, END, group_by=("app_id", "app_id"))
-        self.assertEqual(self.fake.requests, [])
-
-
-class UsageGroupByTests(FakeCase):
-    """PYCOR-040 (decision 59, 63): a repeated ``group_by`` key is a ``ValidationError`` before any request, for ``usage.query`` and
-    ``usage.costs`` alike, whatever the container the keys come in.
-
-    Case: v2.md 11.12 lists the keys in lower case (``kind app_id cron volume machine_id instance_type label:<key>
-    machine_label:<key>``) and says an unknown key is ``invalid``; a label key is lower case (v2.md 1). Keys are therefore case
-    sensitive: ``"APP_ID"`` and ``"label:Team"`` are unknown keys, not repeats of ``"app_id"`` and ``"label:team"``, and are
-    refused as unknown at their own index.
-    """
-
-    PLAIN = ("kind", "app_id", "cron", "volume", "machine_id", "instance_type")
-    EVERY = PLAIN + ("label:team", "machine_label:zone")
-
-    # (label, keys, index of the key that is refused)
-    REPEATED = [
-        ("adjacent", ("app_id", "app_id"), 1),
-        ("apart", ("kind", "app_id", "kind"), 2),
-        ("three times", ("cron", "cron", "cron"), 1),
-        ("three times, apart", ("volume", "kind", "volume", "app_id", "volume"), 2),
-        ("a label key repeated", ("label:team", "label:team"), 1),
-        ("a label key repeated, apart", ("label:team", "app_id", "label:team"), 2),
-        ("a machine label key repeated", ("machine_label:zone", "instance_type", "machine_label:zone"), 2),
-        ("the last key repeats the first", ("machine_id", "instance_type", "cron", "machine_id"), 3),
-        ("two keys each repeated: the first repeat in order", ("kind", "app_id", "app_id", "kind"), 2),
-    ]
-
-    def containers(self, keys: tuple[str, ...]) -> list[tuple[str, Any]]:
-        return [("tuple", tuple(keys)), ("list", list(keys))]
-
-    def calls(self, client: Any) -> list[tuple[str, Callable[[Any], Any]]]:
-        return [("usage.query", lambda keys: client.usage.query(START, END, group_by=keys)),
-                ("usage.costs", lambda keys: client.usage.costs(START, END, group_by=keys))]
-
-    def test_pycor_040_every_repeated_key_form_is_refused_naming_the_key_and_its_index_with_no_request(self) -> None:
-        client = self.cluster()
-        problems: list[str] = []
-        for label, keys, index in self.REPEATED:
-            for call, run in self.calls(client):
-                for kind, container in self.containers(keys):
-                    try:
-                        run(container)
-                    except nca.ValidationError as error:
-                        wanted = f"group_by[{index}]"
-                        if error.path != wanted or not error.message.startswith(f"{wanted}: ") or repr(keys[index]) not in error.message:
-                            problems.append(f"{call} {label} as a {kind}: path {error.path!r}, message {error.message!r}, wanted {wanted} naming {keys[index]!r}")
-                        if type(error) is not nca.ValidationError:
-                            problems.append(f"{call} {label} as a {kind}: {type(error).__name__}")
-                    except Exception as error:  # noqa: BLE001
-                        problems.append(f"{call} {label} as a {kind}: raised {type(error).__name__}: {error}")
-                    else:
-                        problems.append(f"{call} {label} as a {kind}: accepted")
-        self.assertEqual(problems, [])
-        self.assertEqual(self.fake.requests, [], "nothing was sent for any of them")
-
-    def test_pycor_040_a_generator_is_not_a_sequence_and_is_refused_before_any_request_repeated_key_or_not(self) -> None:
-        """``group_by`` is a ``Sequence`` (``query(..., group_by: Sequence[str] = ("app_id",))``): a generator, one-shot and unsized,
-        is refused as a whole at ``group_by``, whether it repeats a key or not, and nothing is sent."""
-        client = self.cluster()
-        for call, run in self.calls(client):
-            for label, keys in [("a repeated key", ("app_id", "app_id")), ("valid keys", ("kind", "app_id"))]:
-                with self.subTest(call=call, keys=label):
-                    with self.assertRaises(nca.ValidationError) as caught:
-                        run(key for key in keys)
-                    self.assertEqual(caught.exception.path, "group_by")
-        self.assertEqual(self.fake.requests, [])
-
-    def test_pycor_040_other_letter_case_is_another_key_and_unknown_never_a_repeat(self) -> None:
-        client = self.cluster()
-        cases = [(("app_id", "APP_ID"), 1), (("App_Id", "app_id"), 0), (("label:team", "label:Team"), 1), (("label:Team", "label:team"), 0),
-                 (("machine_label:zone", "Machine_Label:zone"), 1), (("kind", "Kind"), 1), (("LABEL:team", "label:team"), 0)]
-        for call, run in self.calls(client):
-            for keys, index in cases:
-                with self.subTest(call=call, keys=keys), self.assertRaises(nca.ValidationError) as caught:
-                    run(keys)
-                self.assertEqual(caught.exception.path, f"group_by[{index}]")
-                self.assertTrue(caught.exception.message.startswith(f"group_by[{index}]: must be one of"), caught.exception.message)
-                self.assertNotIn("repeated", caught.exception.message, "a different spelling is an unknown key, not a repeat")
-        self.assertEqual(self.fake.requests, [])
-
-    def test_pycor_040_an_unknown_key_after_a_repeat_or_before_it_is_reported_by_index_order(self) -> None:
-        """The first refused key in the order given: a repeat at index 1 before an unknown key at 2, and the reverse."""
-        client = self.cluster()
-        for call, run in self.calls(client):
-            for keys, index in [(("app_id", "app_id", "cpu"), 1), (("app_id", "cpu", "app_id"), 1), (("cpu", "app_id", "app_id"), 0)]:
-                with self.subTest(call=call, keys=keys), self.assertRaises(nca.ValidationError) as caught:
-                    run(keys)
-                self.assertEqual(caught.exception.path, f"group_by[{index}]")
-        self.assertEqual(self.fake.requests, [])
-
-    def test_pycor_040_valid_combinations_of_every_documented_key_go_out_in_the_callers_order_in_both_calls(self) -> None:
-        client = self.cluster()
-        self.fake.on("GET", "/v2/usage", ok(fx.page()))
-        self.fake.on("POST", "/v2/usage:costs", ok(fx.page()))
-        every = self.EVERY
-        combos = [(key,) for key in every]
-        combos += [every, tuple(reversed(every)), ("label:team", "machine_label:team"), ("machine_label:team", "label:team"),
-                   ("label:a", "label:b", "label:c"), ("instance_type", "kind", "label:team", "app_id"), ("machine_label:zone", "machine_label:rack"),
-                   ("volume", "cron"), ("cron", "volume")]
-        for keys in combos:
-            for kind, container in self.containers(keys):
-                with self.subTest(keys=keys, container=kind):
-                    client.usage.query(START, END, group_by=container)
-                    self.assertEqual(self.fake.api_requests(path="/v2/usage")[-1].query["group_by"], [",".join(keys)])
-                    client.usage.costs(START, END, group_by=container)
-                    self.assertEqual(self.fake.api_requests(path="/v2/usage:costs")[-1].json()["group_by"], list(keys))
-        self.assertEqual(len(self.fake.api_requests(path="/v2/usage")), 2 * len(combos))
-        self.assertEqual(len(self.fake.api_requests(path="/v2/usage:costs")), 2 * len(combos))
-
-    def test_pycor_040_negative_control_a_build_that_lets_a_repeated_key_through_sends_the_request(self) -> None:
-        """A mutation of the grouping check that no longer looks for repeats: the same call is now answered by the endpoint, so the
-        zero-request checks above fail on it."""
-        client = self.cluster()
-        self.fake.on("GET", "/v2/usage", ok(fx.page()))
-        self.fake.on("POST", "/v2/usage:costs", ok(fx.page()))
-        with mock.patch.object(_usage, "_group_by", lambda value: list(value)):
-            client.usage.query(START, END, group_by=("app_id", "app_id"))
-            client.usage.costs(START, END, group_by=("app_id", "app_id"))
-        self.assertEqual(len(self.fake.api_requests(path="/v2/usage")), 1)
-        self.assertEqual(len(self.fake.api_requests(path="/v2/usage:costs")), 1)
 
 
 # ═════════════════════════════════════════════════════════════════════════════════════════════

@@ -1,6 +1,6 @@
 # Nabedra Container Apps Python SDK
 
-Release 1.2.2 uses admin API v3. It requires Python 3.11 or newer and uses the standard library. Install from the repository root with `python -m pip install ./sdk/python`.
+Release 1.2.3 uses admin API v3. It requires Python 3.11 or newer and uses the standard library. Install from the repository root with `python -m pip install ./sdk/python`.
 
 ## Connect and deploy
 
@@ -95,6 +95,59 @@ with Cluster.from_env() as cluster:
 
 `image` is a string or a `PrivateImage(ref, credentials=...)`. `Login(username=..., password=Secret("name"))` works with any registry; `IAM` from `nabedra_container_apps.aws` works with ECR hosts only, with keys or, as `IAM()`, with each machine's instance role (the controller that takes the deploy resolves the tag with its own role). `password` and `secret_key` must be `Secret("name")`: a literal raises `ValidationError` at `image.credentials.password` or `image.credentials.secret_key`. Pulls use the secret's current value, so `cluster.secrets.set()` rotates a key with no deploy and no restart. `aws.infra()` no longer takes `min_machines` or `max_machines`, and `cluster.registries` is gone.
 
+## Report usage, bound accounts
+
+The cluster measures usage and posts it to one HTTPS URL. It keeps no prices and no usage history: the receiver prices what it gets.
+
+```python
+from nabedra_container_apps import App, Cluster, Secret, UsageWebhook
+
+with Cluster.from_env() as cluster:
+    cluster.secrets.set("usage-signing-key", signing_key)
+    cluster.deploy(
+        UsageWebhook(url="https://billing.example.com/nca/usage", secret=Secret("usage-signing-key"),
+                     every="60s", split_by="account"),
+        App("api", image="ghcr.io/acme/api:2", scale=3, reserved_cpu=0.5, max_cpu=2,
+            reserved_memory="512Mi", max_memory="1Gi", labels={"account": "acct_42", "env": "prod"}),
+    )
+    print(cluster.usage.get().undelivered)
+```
+
+Every `every` (`"10s"` to `"1h"`) the cluster posts signed batches of at most 100 records. A record is one app, job, volume or machine under one set of labels, with `start`, `end`, the non-zero quantities used in between (`cpu_reserved_core_ms`, `egress_bytes`, ...) and what it `held` at `end`. With `split_by`, no batch mixes two values of that label. A batch is retried with the same `id` and the same bytes until the receiver answers `2xx`. `cluster.usage.test()` sends one batch with no records, and `cluster.usage.remove()` discards the batches not delivered yet.
+
+```python
+from decimal import Decimal
+from nabedra_container_apps import webhook
+
+HOUR = Decimal(3_600_000)
+RATES = {
+    "cpu_reserved_core_ms": Decimal("0.040") / HOUR,         # $0.040 per core-hour
+    "memory_reserved_mib_ms": Decimal("0.005") / HOUR / 1024, # $0.005 per GiB-hour
+    "egress_bytes": Decimal("0.09") / 2**30,                  # $0.09 per GiB
+}
+
+def handler(event, context):
+    batch = webhook.verify_usage(event["body"], event["headers"], secret=signing_key)
+    if batch.id not in recorded:                              # a retry repeats the id
+        recorded.add(batch.id)
+        for record in batch.records:
+            cost = sum(RATES.get(name, 0) * amount for name, amount in record.usage.items())
+            charge(record.labels.get("account"), cost, record.id)
+    return {"statusCode": 200}
+```
+
+`recorded` and `charge` stand for your own storage: record the batch id and the charge in one transaction, so a batch sent twice is charged once. The [repository README](../../README.md#usage-prices-and-quotas) has a complete AWS Lambda receiver that does this with DynamoDB. `verify_usage` raises `AuthenticationError` when the signature does not match and `ValidationError` for a signed body that is not a batch. Ignore usage names you do not know.
+
+```python
+with Cluster.from_env() as cluster:
+    cluster.quotas.set({"account": "*"}, cpu=2, memory="4Gi", pods=4)      # an account nobody has sized yet
+    cluster.quotas.set({"account": "acct_42"}, cpu=8, memory="32Gi", pods=50)
+    quota = cluster.quotas.get({"account": "acct_42"})
+    print(quota.cpu, quota.held.max_cpu, quota.held.pods)
+```
+
+A quota bounds the apps and jobs whose labels hold the pair, counted at `max_cpu` and `max_memory`. A pod that would go over it stays pending, and its reason names the pair and the word `quota`. A limit left out is unlimited. Lowering a quota stops nothing: stop apps with `cluster.apps.stop()`. Give the receiver a key from `cluster.tokens.create(scope="billing")`. It may call the quota routes, `cluster.usage.get()`, `cluster.apps.list()`, `cluster.apps.stop()` and `cluster.apps.start()`, and nothing else.
+
 ## Serve your own certificate
 
 ```python
@@ -114,12 +167,18 @@ observer = Job("audit", image="ghcr.io/acme/audit:2", on=["machine.idle"])
 
 Scheduled jobs skip overlapping occurrences by default. `overlap="allow"` permits concurrency. Manual and scheduled attempts have a one-hour default timeout. Event jobs receive `Event.from_env()`. Only trusted infrastructure responders should declare `infrastructure=True`. Review the [provider prerequisites](../../aws-handler/README.md) before configuring AWS.
 
-Use `cluster.machines.invite()` for enrollment. `cluster.tokens.create(scope="deploy", workloads=["app/web", "job/report"])` issues a key scoped to existing ordinary workloads. The holder can change code and therefore has the workload's existing access. Use `cluster.machines.get(id).resources` for machine capacity.
+Use `cluster.machines.invite()` for enrollment. `cluster.tokens.create(scope="deploy", workloads=["app/web", "job/report"])` issues a key scoped to existing ordinary workloads. The holder can change code and therefore has the workload's existing access. Use `cluster.machines.get(id).resources` for machine capacity. `cluster.machines.drain_status(id)` returns the progress of a drain as a dict, including `termination_remaining_ms` and `worker_count` (see [admin API v3](../../docs/api/v3.md)).
+
+`cluster.watch()` yields events. Its `cursor` property is the cursor of the last event yielded. Pass that value as `cursor` to a later `cluster.watch()` to continue after it.
+
+`cluster.apps.logs("web")` and `cluster.jobs.runs.logs(run_id)` return a `LogStream`, an iterator of `Log` that holds its own connection. Use it in a `with` block, or call `close()`, when you stop early.
+
+Every class these calls return can be imported from the package root for type annotations, for example `JobRun`, `LogStream` and `Source` (an entry of `cluster.apps.sources("db")`), and the collections `JobCollection`, `JobRunCollection` and `MachineScaleCollection`.
 
 ## Concurrency and errors
 
-A fetched declaration's `version` is read-only. Pass it as `if_version` for removal or rollback. `to_dict()` excludes read metadata. Use `App.from_dict(data)` or `Job.from_dict(data)` to validate a declaration locally.
+A fetched declaration's `version` is read-only. Pass it as `if_version` for removal or rollback. `to_dict()` excludes read metadata. A field the cluster returns that this SDK does not know is ignored, so it is not in the fetched object and deploying that object again leaves it out. Use `App.from_dict(data)` or `Job.from_dict(data)` to validate a declaration locally. `Cluster.resources_from_dict(data)` does the same for a whole `{"resources": [{"kind": ..., "spec": ...}]}` document, without a connection, and returns the declarations for `cluster.deploy(*resources)`.
 
 `DeploymentError` carries the deployment ID, target details and `state` of `failed`, `stopped`, `superseded` or `timeout`. A caller timeout leaves the workload running. Other waits raise `WaitTimeoutError`, which also inherits Python's `TimeoutError`. After `UnknownOutcomeError` reconcile run history or other state before issuing another non-repeatable command.
 
-See [admin API v3](../../docs/api/v3.md), [release 1.2.2](../../docs/release-1.2.2.md) and the [release review](../../docs/testing/1.2.2/daemon/STATUS.md).
+See [admin API v3](../../docs/api/v3.md), the [1.2.3 plan](../../plans/1.2.3/README.md) and the [release review](../../docs/testing/1.2.3/daemon/STATUS.md).

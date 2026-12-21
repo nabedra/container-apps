@@ -1,0 +1,91 @@
+PYCMP-002 live part (product); python 3.11.18; sdk 1.2.2 tree sha256 4d8bd14c424f222ae17c952cf9cde8288887714f75cf5fda17bb9692755b7632
+load at the start: 6.47 15.11 13.33; uptime: 15:32:30 up 16:15,  1 user,  load average: 6.47, 15.11, 13.33
+binary on m1 sha256 98e439d5fe407ab1; version nca 1.2.2
+cluster: voters 3, leader 0000000000000001, quorum True, machines 4; client attached to m2 (172.31.251.12)
+ok   preflight: 3 voters, a leader, quorum
+ok   fixture: the app was changed at least once, so version - 1 is stale  [version 10, stale 9]
+fixtures: app pycmp2-app (scale 0) deployed twice; a read key; a key issued and revoked; cluster revision 10
+CASE L1a: apps.get with a key revoked before the client's first call (the handshake GET /v3/info is the answer): the last answer was to GET /v3/info; raised AuthenticationError code=unauthenticated status=401 rid=req_41b9d2dd4cb343bc87ad8e76681a59a3; proxy answers 1, last 401 hdr-id req_41b9d2dd4cb343bc87ad8e76681a59a3 body-id req_41b9d2dd4cb343bc87ad8e76681a59a3; curl 401 unauthenticated hdr-id req_a6b0614ee31b4c639d7cb46beaa6f549 body-id req_a6b0614ee31b4c639d7cb46beaa6f549; 0.1 s; load 6.47 15.11 13.33
+ok   L1a: the SDK raises exactly AuthenticationError  [raised AuthenticationError: invalid or expired credential]
+ok   L1a: curl gets 401 unauthenticated  [curl 401 unauthenticated]
+ok   L1a: exception code and status equal curl's  [unauthenticated 401 vs unauthenticated 401]
+ok   L1a: the exception's request_id equals the header id and the body id of the answer the proxy logged  [exception req_41b9d2dd4cb343bc87ad8e76681a59a3 header req_41b9d2dd4cb343bc87ad8e76681a59a3 body req_41b9d2dd4cb343bc87ad8e76681a59a3]
+ok   L1a: the exception's message equals the answer's  ['invalid or expired credential' vs 'invalid or expired credential']
+ok   L1a: the 1 answer(s) of the call have distinct ids
+     info: curl's own ids: header req_a6b0614ee31b4c639d7cb46beaa6f549, body req_a6b0614ee31b4c639d7cb46beaa6f549; header==body True; differs from the SDK's True
+CASE L1b: apps.get with a key revoked in the middle of the client's session (the answer is that of GET /v3/apps/{id}): the last answer was to GET /v3/apps/pycmp2-app; raised AuthenticationError code=unauthenticated status=401 rid=req_79fbecbc515a44ed93a62619ff0c4142; proxy answers 1, last 401 hdr-id req_79fbecbc515a44ed93a62619ff0c4142 body-id req_79fbecbc515a44ed93a62619ff0c4142; curl 401 unauthenticated hdr-id req_b6b88517de1d4402b07a43b6afd39106 body-id req_b6b88517de1d4402b07a43b6afd39106; 0.0 s; load 6.47 15.11 13.33
+ok   L1b: the SDK raises exactly AuthenticationError  [raised AuthenticationError: invalid or expired credential]
+ok   L1b: curl gets 401 unauthenticated  [curl 401 unauthenticated]
+ok   L1b: exception code and status equal curl's  [unauthenticated 401 vs unauthenticated 401]
+ok   L1b: the exception's request_id equals the header id and the body id of the answer the proxy logged  [exception req_79fbecbc515a44ed93a62619ff0c4142 header req_79fbecbc515a44ed93a62619ff0c4142 body req_79fbecbc515a44ed93a62619ff0c4142]
+ok   L1b: the exception's message equals the answer's  ['invalid or expired credential' vs 'invalid or expired credential']
+ok   L1b: the 1 answer(s) of the call have distinct ids
+     info: curl's own ids: header req_b6b88517de1d4402b07a43b6afd39106, body req_b6b88517de1d4402b07a43b6afd39106; header==body True; differs from the SDK's True
+CASE L2: apps.restart with a read key: the last answer was to POST /v3/apps/pycmp2-app:restart; raised ForbiddenError code=forbidden status=403 rid=req_d5d8993af31e46c2a055f9d22b768e9b; proxy answers 2, last 403 hdr-id req_d5d8993af31e46c2a055f9d22b768e9b body-id req_d5d8993af31e46c2a055f9d22b768e9b; curl 403 forbidden hdr-id req_4f522843c5da4cfc8291ae895734722a body-id req_4f522843c5da4cfc8291ae895734722a; 0.1 s; load 6.47 15.11 13.33
+ok   L2: the SDK raises exactly ForbiddenError  [raised ForbiddenError: scope read cannot call POST /v3/apps/{app_id}]
+ok   L2: curl gets 403 forbidden  [curl 403 forbidden]
+ok   L2: exception code and status equal curl's  [forbidden 403 vs forbidden 403]
+ok   L2: the exception's request_id equals the header id and the body id of the answer the proxy logged  [exception req_d5d8993af31e46c2a055f9d22b768e9b header req_d5d8993af31e46c2a055f9d22b768e9b body req_d5d8993af31e46c2a055f9d22b768e9b]
+ok   L2: the exception's message equals the answer's  ['scope read cannot call POST /v3/apps/{app_id}' vs 'scope read cannot call POST /v3/apps/{app_id}']
+ok   L2: the 2 answer(s) of the call have distinct ids
+     info: curl's own ids: header req_4f522843c5da4cfc8291ae895734722a, body req_4f522843c5da4cfc8291ae895734722a; header==body True; differs from the SDK's True
+CASE L3: apps.get of an app that does not exist: the last answer was to GET /v3/apps/pycmp2-missing; raised NotFoundError code=not_found status=404 rid=req_02976af140e841a8b8c84f1811563c78; proxy answers 2, last 404 hdr-id req_02976af140e841a8b8c84f1811563c78 body-id req_02976af140e841a8b8c84f1811563c78; curl 404 not_found hdr-id req_e6796639f15e433aad04d4f2a18569db body-id req_e6796639f15e433aad04d4f2a18569db; 0.1 s; load 6.47 15.11 13.33
+ok   L3: the SDK raises exactly NotFoundError  [raised NotFoundError: app "pycmp2-missing" not found]
+ok   L3: curl gets 404 not_found  [curl 404 not_found]
+ok   L3: exception code and status equal curl's  [not_found 404 vs not_found 404]
+ok   L3: the exception's request_id equals the header id and the body id of the answer the proxy logged  [exception req_02976af140e841a8b8c84f1811563c78 header req_02976af140e841a8b8c84f1811563c78 body req_02976af140e841a8b8c84f1811563c78]
+ok   L3: the exception's message equals the answer's  ['app "pycmp2-missing" not found' vs 'app "pycmp2-missing" not found']
+ok   L3: the 2 answer(s) of the call have distinct ids
+     info: curl's own ids: header req_e6796639f15e433aad04d4f2a18569db, body req_e6796639f15e433aad04d4f2a18569db; header==body True; differs from the SDK's True
+CASE L4: apps.remove with a stale if_version: the last answer was to DELETE /v3/apps/pycmp2-app; raised ConflictError code=conflict status=409 rid=req_f1262e8c6efa4dfcb066d9810aba38bd; proxy answers 2, last 409 hdr-id req_f1262e8c6efa4dfcb066d9810aba38bd body-id req_f1262e8c6efa4dfcb066d9810aba38bd; curl 409 conflict hdr-id req_949d25271437419ea0db7b63518cec39 body-id req_949d25271437419ea0db7b63518cec39; 0.1 s; load 6.47 15.11 13.33
+ok   L4: the SDK raises exactly ConflictError  [raised ConflictError: stale app version for pycmp2-app]
+ok   L4: curl gets 409 conflict  [curl 409 conflict]
+ok   L4: exception code and status equal curl's  [conflict 409 vs conflict 409]
+ok   L4: the exception's request_id equals the header id and the body id of the answer the proxy logged  [exception req_f1262e8c6efa4dfcb066d9810aba38bd header req_f1262e8c6efa4dfcb066d9810aba38bd body req_f1262e8c6efa4dfcb066d9810aba38bd]
+ok   L4: the exception's message equals the answer's  ['stale app version for pycmp2-app' vs 'stale app version for pycmp2-app']
+ok   L4: the 2 answer(s) of the call have distinct ids
+     info: curl's own ids: header req_949d25271437419ea0db7b63518cec39, body req_949d25271437419ea0db7b63518cec39; header==body True; differs from the SDK's True
+CASE L5: cluster.deploy of an image tag the registry does not have: the last answer was to POST /v3/deploy; raised ValidationError code=invalid status=400 rid=req_c0cec5ce214c4e079efca559168a3b27; proxy answers 2, last 400 hdr-id req_c0cec5ce214c4e079efca559168a3b27 body-id req_c0cec5ce214c4e079efca559168a3b27; curl 400 invalid hdr-id req_9fa2b76596b740839ad6eb25b11fab5b body-id req_9fa2b76596b740839ad6eb25b11fab5b; 0.1 s; load 6.47 15.11 13.33
+ok   L5: the SDK raises exactly ValidationError  [raised ValidationError: resources[0].image: image "172.31.251.29:5000/live/busybox:pycmp2-no-such-tag" was not found]
+ok   L5: curl gets 400 invalid  [curl 400 invalid]
+ok   L5: exception code and status equal curl's  [invalid 400 vs invalid 400]
+ok   L5: the exception's request_id equals the header id and the body id of the answer the proxy logged  [exception req_c0cec5ce214c4e079efca559168a3b27 header req_c0cec5ce214c4e079efca559168a3b27 body req_c0cec5ce214c4e079efca559168a3b27]
+ok   L5: the exception's message equals the answer's  ['resources[0].image: image "172.31.251.29:5000/live/busybox:pycmp2-no-such-tag" was not found' vs 'resources[0].image: image "172.31.251.29:5000/live/busybox:pycmp2-no-such-tag" was not found']
+ok   L5: the 2 answer(s) of the call have distinct ids
+     info: curl's own ids: header req_9fa2b76596b740839ad6eb25b11fab5b, body req_9fa2b76596b740839ad6eb25b11fab5b; header==body True; differs from the SDK's True
+CASE L7: (extra) apps.logs of an app that does not exist: the error that opens a stream: the last answer was to GET /v3/apps/pycmp2-missing/logs; raised NotFoundError code=not_found status=404 rid=req_d1a41e743a9f45c2ae9fa580a3f29a14; proxy answers 2, last 404 hdr-id req_d1a41e743a9f45c2ae9fa580a3f29a14 body-id req_d1a41e743a9f45c2ae9fa580a3f29a14; curl 404 not_found hdr-id req_9680737be2534fc4998be85bdcdb525d body-id req_9680737be2534fc4998be85bdcdb525d; 0.1 s; load 6.47 15.11 13.33
+ok   L7: the SDK raises exactly NotFoundError  [raised NotFoundError: app "pycmp2-missing" not found]
+ok   L7: curl gets 404 not_found  [curl 404 not_found]
+ok   L7: exception code and status equal curl's  [not_found 404 vs not_found 404]
+ok   L7: the exception's request_id equals the header id and the body id of the answer the proxy logged  [exception req_d1a41e743a9f45c2ae9fa580a3f29a14 header req_d1a41e743a9f45c2ae9fa580a3f29a14 body req_d1a41e743a9f45c2ae9fa580a3f29a14]
+ok   L7: the exception's message equals the answer's  ['app "pycmp2-missing" not found' vs 'app "pycmp2-missing" not found']
+ok   L7: the 2 answer(s) of the call have distinct ids
+     info: curl's own ids: header req_9680737be2534fc4998be85bdcdb525d, body req_9680737be2534fc4998be85bdcdb525d; header==body True; differs from the SDK's True
+L6: systemctl stop nca on m1 and m4 (m2 stays up)
+L6: quorum_available as m2 reports it: False
+CASE L6a: apps.start (repeatable write) with 2 of 3 controllers stopped: the last answer was to POST /v3/apps/pycmp2-app:start; raised UnavailableError code=unavailable status=503 rid=req_58ad380c362d41e0a5f9ef696e168b96; proxy answers 6, last 503 hdr-id req_58ad380c362d41e0a5f9ef696e168b96 body-id req_58ad380c362d41e0a5f9ef696e168b96; curl 503 unavailable hdr-id req_b42ae5eceb634151835729e2f24f5f2d body-id req_b42ae5eceb634151835729e2f24f5f2d; 58.0 s; load 9.93 14.39 13.22
+ok   L6a: the SDK raises exactly UnavailableError  [raised UnavailableError: no leader]
+ok   L6a: curl gets 503 unavailable  [curl 503 unavailable]
+ok   L6a: exception code and status equal curl's  [unavailable 503 vs unavailable 503]
+ok   L6a: the exception's request_id equals the header id and the body id of the answer the proxy logged  [exception req_58ad380c362d41e0a5f9ef696e168b96 header req_58ad380c362d41e0a5f9ef696e168b96 body req_58ad380c362d41e0a5f9ef696e168b96]
+ok   L6a: the exception's message equals the answer's  ['no leader' vs 'no leader']
+ok   L6a: the 6 answer(s) of the call have distinct ids
+     info: curl's own ids: header req_b42ae5eceb634151835729e2f24f5f2d, body req_b42ae5eceb634151835729e2f24f5f2d; header==body True; differs from the SDK's True
+CASE L6b: apps.restart (non-repeatable write) with 2 of 3 controllers stopped: the last answer was to POST /v3/apps/pycmp2-app:restart; raised UnavailableError code=unavailable status=503 rid=req_967cdd17603c426c82e91a7aaf2c42a2; proxy answers 6, last 503 hdr-id req_967cdd17603c426c82e91a7aaf2c42a2 body-id req_967cdd17603c426c82e91a7aaf2c42a2; curl 503 unavailable hdr-id req_5ba1997fc8f0490389f0404333b1ac37 body-id req_5ba1997fc8f0490389f0404333b1ac37; 58.6 s; load 10.94 13.60 13.02
+ok   L6b: the SDK raises exactly UnavailableError  [raised UnavailableError: no leader]
+ok   L6b: curl gets 503 unavailable  [curl 503 unavailable]
+ok   L6b: exception code and status equal curl's  [unavailable 503 vs unavailable 503]
+ok   L6b: the exception's request_id equals the header id and the body id of the answer the proxy logged  [exception req_967cdd17603c426c82e91a7aaf2c42a2 header req_967cdd17603c426c82e91a7aaf2c42a2 body req_967cdd17603c426c82e91a7aaf2c42a2]
+ok   L6b: the exception's message equals the answer's  ['no leader' vs 'no leader']
+ok   L6b: the 6 answer(s) of the call have distinct ids
+     info: curl's own ids: header req_5ba1997fc8f0490389f0404333b1ac37, body req_5ba1997fc8f0490389f0404333b1ac37; header==body True; differs from the SDK's True
+CASE L6c: (reported) apps.get (read) with 2 of 3 controllers stopped: the last answer was to GET /v3/apps/pycmp2-app; raised UnavailableError code=unavailable status=503 rid=req_f820d3b1f00c4784baf4ecee8b04f672; proxy answers 6, last 503 hdr-id req_f820d3b1f00c4784baf4ecee8b04f672 body-id req_f820d3b1f00c4784baf4ecee8b04f672; curl 503 unavailable hdr-id req_cbe790a94c024543996c47db3722e95a body-id req_cbe790a94c024543996c47db3722e95a; 58.2 s; load 9.84 12.81 12.79
+L6c: curl answered 503 unavailable; SDK raised UnavailableError (class for that code: UnavailableError)
+ok   L6c: the read's class follows curl's code
+L6: systemctl start nca on m1 and m4
+ok   no case changed the app
+cluster revision before 10 after 10
+ok   the refused deploy of L5 committed nothing
+journals of m1, m2, m4: 1 of 40 request ids named in the daemons' logs
+load at the end: 10.17 12.83 12.79; uptime: 15:36:03 up 16:19,  1 user,  load average: 10.17, 12.83, 12.79
+PASS: 0 failing

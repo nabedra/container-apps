@@ -1,0 +1,36 @@
+{
+ "active": {
+  "id": "0000000000000006",
+  "role": "worker",
+  "seconds": 0.1
+ },
+ "invite_rc": 0,
+ "join_err": "",
+ "join_out_len": 34,
+ "join_out_text": "joined as machine 0000000000000006",
+ "join_rc": 0,
+ "join_seconds": 1.6,
+ "joined": true,
+ "status_after": {
+  "cluster": null,
+  "daemon": "running",
+  "error": {
+   "code": "forbidden",
+   "message": "this machine is a worker: its local socket serves only this machine's commands (`nca status`, `init`, `join`, `machine leave`, `local-webhook`, `events --daemon`); run cluster commands against a controller with an API key: `nca context add NAME --endpoint https://<controller> --api-key-stdin`, then `nca --context NAME ...` (request req_e29060e172cc437190f85a507d6b8e79)"
+  },
+  "local": {
+   "api_version": 3,
+   "cluster_id": "b177a6d1-7f96-4e0d-8027-d56ccc351c6e",
+   "initialised": true,
+   "leader": null,
+   "leader_addr": null,
+   "machine": "0000000000000006",
+   "role": "member",
+   "version": "1.2.2",
+   "view_age_ms": null,
+   "view_cursor": null,
+   "voter": false
+  },
+  "unit": "active"
+ }
+}

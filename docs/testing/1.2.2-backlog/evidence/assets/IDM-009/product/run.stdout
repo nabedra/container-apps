@@ -1,0 +1,18 @@
+     0.1s binary d64b67a984a6eb57 mode product load ['13.86', '5.42', '3.25']
+     0.1s machines [{"id": "01", "ingress": true, "role": "controller", "state": "active"}, {"id": "02", "ingress": true, "role": "controller", "state": "active"}, {"id": "03", "ingress": false, "role": "worker", "state": "active"}, {"id": "04", "ingress": false, "role": "controller", "state": "active"}]
+     3.2s interval m1 {"key": "machine_reconcile_interval", "before": {"secs": 5, "nanos": 0}, "read_back": {"secs": 2, "nanos": 0}, "other_keys_unchanged": true, "resync_interval": {"secs": 60, "nanos": 0}, "status_retry": {"secs": 1, "nanos": 0}, "main_pid_before": "499", "main_pid_after": "807"}
+     7.2s interval m2 {"key": "machine_reconcile_interval", "before": {"secs": 5, "nanos": 0}, "read_back": {"secs": 2, "nanos": 0}, "other_keys_unchanged": true, "resync_interval": {"secs": 60, "nanos": 0}, "status_retry": {"secs": 1, "nanos": 0}, "main_pid_before": "510", "main_pid_after": "796"}
+    10.4s interval m3 {"key": "machine_reconcile_interval", "before": {"secs": 5, "nanos": 0}, "read_back": {"secs": 2, "nanos": 0}, "other_keys_unchanged": true, "resync_interval": {"secs": 60, "nanos": 0}, "status_retry": {"secs": 1, "nanos": 0}, "main_pid_before": "507", "main_pid_after": "654"}
+    13.3s interval m4 {"key": "machine_reconcile_interval", "before": {"secs": 5, "nanos": 0}, "read_back": {"secs": 2, "nanos": 0}, "other_keys_unchanged": true, "resync_interval": {"secs": 60, "nanos": 0}, "status_retry": {"secs": 1, "nanos": 0}, "main_pid_before": "511", "main_pid_after": "692"}
+    34.9s pods {"web": [{"id": "web:0:57", "machine": "01", "state": "ready", "ready": true, "gen": 1}, {"id": "web:1:57", "machine": "02", "state": "ready", "ready": true, "gen": 1}, {"id": "web:2:57", "machine": "03", "state": "ready", "ready": true, "gen": 1}], "api": [{"id": "api:0:80", "machine": "01", "state": "ready", "ready": true, "gen": 1}, {"id": "api:1:80", "machine": "02", "state": "ready", "ready": true, "gen": 1}, {"id": "api:2:80", "machine": "03", "state": "ready", "ready": true, "gen": 1}]}
+    34.9s route web via m1 200 {"app": "web", "pod": "main-1", "host": "idm9-web.test"}
+    34.9s route web via m2 200 {"app": "web", "pod": "main-1", "host": "idm9-web.test"}
+    34.9s route api via m1 200 {"app": "api", "pod": "main-1", "host": "idm9-api.test"}
+    35.0s route api via m2 503 no ready upstream
+    35.0s quiet for 45 s
+   103.9s WINDOW start 130 s; load ['23.25', '10.49', '5.27']
+   233.9s WINDOW end; load ['29.58', '17.81', '8.69']
+   281.6s window data collected
+   281.7s victim web:0:57 on m1 containers ['75ce1b952c419723251f09c48137a6fbb47a798982d54ac0601bbfb514d9f09b']
+   284.6s pod ready again after 2.9 s
+   300.0s done; load ['24.26', '18.93', '9.72']

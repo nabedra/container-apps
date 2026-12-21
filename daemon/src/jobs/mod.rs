@@ -21,6 +21,7 @@
 //!   ran past its `timeout`. Attempt numbers start at 1; a run allows `1 + retries` attempts.
 
 use crate::leader::{LeaderContext, LeaderTask};
+use crate::state::quota::QuotaBook;
 use crate::state::{ActiveRun, ClusterSnapshot};
 use crate::types::*;
 use crate::{Error, Result};
@@ -725,12 +726,32 @@ pub(crate) fn run_architectures<'a>(
 
 /// (1.1.0, P8) Where the next attempt of run `r` goes: a handler run only on a controller,
 /// within its handler reservation (`scheduler::handler_rule`); any other run by [`place`].
-fn place_run(snap: &ClusterSnapshot, r: &ActiveRun, job: &Job) -> Option<MachineId> {
-    let archs = run_architectures(snap, r, job);
-    if !crate::state::handlers::is_handler_run_id(&r.run.0) {
-        return place(snap, &r.app, job, archs);
+/// (1.2.3) Nowhere while one more pod would take a label group of its cron or app over its
+/// quota (`state::quota`); a placed attempt counts in `quotas` for the rest of the pass.
+fn place_run(
+    snap: &ClusterSnapshot,
+    quotas: &mut QuotaBook,
+    r: &ActiveRun,
+    job: &Job,
+) -> Option<MachineId> {
+    let need = (!quotas.is_empty()).then(|| crate::state::quota::need(job.resources.as_ref()));
+    let instance = InstanceId::new(r.app.clone(), format!("{}.{}", r.job, r.run.0), 0);
+    if let Some(n) = &need
+        && let Some(why) = quotas.blocked(&instance, n)
+    {
+        tracing::debug!(app = %r.app, job = %r.job, run = %r.run, "run waits: {why}");
+        return None;
     }
-    crate::scheduler::handler_rule::place(snap, job_request(job), archs)
+    let archs = run_architectures(snap, r, job);
+    let machine = if !crate::state::handlers::is_handler_run_id(&r.run.0) {
+        place(snap, &r.app, job, archs)
+    } else {
+        crate::scheduler::handler_rule::place(snap, job_request(job), archs)
+    };
+    if let (Some(_), Some(n)) = (machine, &need) {
+        quotas.add(&instance, n);
+    }
+    machine
 }
 
 /// (1.1.0, P8) How long a handler run waits after its `failed`-th failed attempt before the
@@ -928,6 +949,8 @@ fn attempt_still_held(snap: &ClusterSnapshot, r: &ActiveRun) -> bool {
 /// pass sees the committed result.
 pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
     let mut out = Vec::new();
+    // 1.2.3: what each label group holds, plus the attempts this pass places.
+    let mut quotas = snap.quotas.clone();
     for r in &snap.active_runs {
         // COR-217: a cron run's retries, timeout, resources and image are those it pinned.
         let Some(job) = run_job(snap, r) else {
@@ -950,12 +973,12 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
         // committed unreachable is `unknown`, not failed: its container may still run there,
         // so the run stays busy (`ForbidNeverOverlaps`, `ReplaceStopsBeforeStart`) until the
         // machine reports its end, or is removed.
-        let retry = |out: &mut Vec<Command>| {
+        let retry = |out: &mut Vec<Command>, quotas: &mut QuotaBook| {
             if r.attempt < max_attempts && !handler_run {
                 if replace_must_wait(snap, r) || attempt_still_held(snap, r) {
                     return;
                 }
-                if let Some(m) = place_run(snap, r, job) {
+                if let Some(m) = place_run(snap, quotas, r, job) {
                     out.push(attempt_cmd(r, r.attempt + 1, JobRunState::Pending, Some(m)));
                 }
             } else if machine_lost && !machine_removed {
@@ -977,7 +1000,7 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
                 if replace_must_wait(snap, r) {
                     continue;
                 }
-                if let Some(m) = place_run(snap, r, job) {
+                if let Some(m) = place_run(snap, &mut quotas, r, job) {
                     out.push(attempt_cmd(r, r.attempt + 1, JobRunState::Pending, Some(m)));
                 }
             }
@@ -986,7 +1009,7 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
                 if replace_must_wait(snap, r) {
                     continue;
                 }
-                if let Some(m) = place_run(snap, r, job) {
+                if let Some(m) = place_run(snap, &mut quotas, r, job) {
                     out.push(attempt_cmd(
                         r,
                         r.attempt.max(1),
@@ -996,7 +1019,7 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
                 }
             }
             // A failed attempt (non-zero exit, timeout, lost machine) with attempts left.
-            (JobRunState::Failed, _) => retry(&mut out),
+            (JobRunState::Failed, _) => retry(&mut out, &mut quotas),
             // A removed machine took its attempt with it: the next attempt, or the run fails.
             (JobRunState::Pending | JobRunState::Running | JobRunState::Unknown, Some(_))
                 if machine_removed =>

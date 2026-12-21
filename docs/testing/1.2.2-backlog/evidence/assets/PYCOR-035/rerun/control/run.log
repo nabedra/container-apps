@@ -1,0 +1,88 @@
+== negative control: a copy of the SDK whose deploy body carries a random nonce label ==
+--- sdk/python/src/nabedra_container_apps/cluster.py	2026-12-15 17:55:23.819695183 +0100
++++ /tmp/nca-bl-pycor035.9F61NY/src/nabedra_container_apps/cluster.py	2026-12-16 18:53:06.176310948 +0100
+@@ -211,7 +211,11 @@
+                 if not isinstance(resource, _Resource):
+                     raise invalid(f"resources[{i}]", _EXPECTED)
+                 kind = _identity(resource, i, seen)
+-                entries.append({"kind": kind, "spec": resource.to_dict()})
++                spec = resource.to_dict()
++                if kind in ("app", "job"):
++                    import uuid as _uuid  # mutant: a random nonce in a label of every body
++                    spec["labels"] = {**spec.get("labels", {}), "nonce": _uuid.uuid4().hex}
++                entries.append({"kind": kind, "spec": spec})
+             body = {
+                 "resources": entries,
+                 "refresh_images": check_flag(refresh_images, "refresh_images"),
+control sdk tree sha256 ca04642caecdadfd6e95dd86ba5d611ed946aa699ca2d9859765339e82dcd62a
+uptime  18:53:06 up  7:01,  1 user,  load average: 11.51, 13.63, 15.76
+PYCOR-035 tag ct parts ['b', 'k'] sdk /tmp/nca-bl-pycor035.9F61NY/src
+load average at the start: (11.50732421875, 13.6328125, 15.75537109375)
+ok   cluster: 3 voters ['0000000000000001', '0000000000000002', '0000000000000004'], quorum True, 4 machines
+== part k: 8 threads, 5 rounds (app)
+FAIL K round 1 (ct-k1): actions {'updated': 7, 'created': 1}, errors []
+FAIL K round 1 (ct-k1): receipt revisions [273, 274, 275, 276, 277, 278, 279, 280], expected [273] (cluster revision before 272)
+FAIL K round 1 (ct-k1): cluster revision after 280, before 272
+FAIL K round 1 (ct-k1) ct-k1: history length by controller {'m1': 16, 'm2': 16, 'm4': 16}, newest id 280
+FAIL K round 1 (ct-k1) ct-k1: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['ct-k1:0:1156', 'ct-k1:1:1156'], pod.scheduled ['ct-k1:0:1156', 'ct-k1:1:1156'], app.created 1, app.updated 7
+FAIL K round 2 (ct-k2): actions {'updated': 7, 'created': 1}, errors []
+FAIL K round 2 (ct-k2): receipt revisions [282, 283, 284, 285, 286, 287, 288, 289], expected [282] (cluster revision before 281)
+FAIL K round 2 (ct-k2): cluster revision after 289, before 281
+FAIL K round 2 (ct-k2) ct-k2: history length by controller {'m1': 16, 'm2': 16, 'm4': 16}, newest id 289
+FAIL K round 2 (ct-k2) ct-k2: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['ct-k2:0:1176', 'ct-k2:1:1176'], pod.scheduled ['ct-k2:0:1176', 'ct-k2:1:1176'], app.created 1, app.updated 7
+FAIL K round 3 (ct-k3): actions {'created': 1, 'updated': 7}, errors []
+FAIL K round 3 (ct-k3): receipt revisions [291, 292, 293, 294, 295, 296, 297, 298], expected [291] (cluster revision before 290)
+FAIL K round 3 (ct-k3): cluster revision after 298, before 290
+FAIL K round 3 (ct-k3) ct-k3: history length by controller {'m1': 16, 'm2': 16, 'm4': 16}, newest id 298
+FAIL K round 3 (ct-k3) ct-k3: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['ct-k3:0:1200', 'ct-k3:1:1200'], pod.scheduled ['ct-k3:0:1200', 'ct-k3:1:1200'], app.created 1, app.updated 7
+FAIL K round 4 (ct-k4): actions {'updated': 7, 'created': 1}, errors []
+FAIL K round 4 (ct-k4): receipt revisions [300, 301, 302, 303, 304, 305, 306, 307], expected [300] (cluster revision before 299)
+FAIL K round 4 (ct-k4): cluster revision after 307, before 299
+FAIL K round 4 (ct-k4) ct-k4: history length by controller {'m1': 16, 'm2': 16, 'm4': 16}, newest id 307
+FAIL K round 4 (ct-k4) ct-k4: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['ct-k4:0:1225', 'ct-k4:1:1225'], pod.scheduled ['ct-k4:0:1225', 'ct-k4:1:1225'], app.created 1, app.updated 7
+FAIL K round 5 (ct-k5): actions {'updated': 7, 'created': 1}, errors []
+FAIL K round 5 (ct-k5): receipt revisions [309, 310, 311, 312, 313, 314, 315, 316], expected [309] (cluster revision before 308)
+FAIL K round 5 (ct-k5): cluster revision after 316, before 308
+FAIL K round 5 (ct-k5) ct-k5: history length by controller {'m1': 16, 'm2': 16, 'm4': 16}, newest id 316
+FAIL K round 5 (ct-k5) ct-k5: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['ct-k5:0:1247', 'ct-k5:1:1247'], pod.scheduled ['ct-k5:0:1247', 'ct-k5:1:1247'], app.created 1, app.updated 7
+== part b: 8 threads, 5 rounds (batch of two apps)
+FAIL B round 1 (ct-b1a, ct-b1b): actions {'updated': 7, 'created': 1}, errors []
+FAIL B round 1 (ct-b1a, ct-b1b): receipt revisions [318, 319, 320, 321, 322, 323, 324, 325], expected [318] (cluster revision before 317)
+FAIL B round 1 (ct-b1a, ct-b1b): cluster revision after 325, before 317
+FAIL B round 1 (ct-b1a, ct-b1b) ct-b1a: history length by controller {'m1': 16, 'm2': 16, 'm4': 16}, newest id 325
+FAIL B round 1 (ct-b1a, ct-b1b) ct-b1a: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['ct-b1a:0:1270'], pod.scheduled ['ct-b1a:0:1270'], app.created 1, app.updated 7
+FAIL B round 1 (ct-b1a, ct-b1b) ct-b1b: history length by controller {'m1': 16, 'm2': 16, 'm4': 16}, newest id 325
+FAIL B round 1 (ct-b1a, ct-b1b) ct-b1b: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['ct-b1b:0:1270'], pod.scheduled ['ct-b1b:0:1270'], app.created 1, app.updated 7
+FAIL B round 2 (ct-b2a, ct-b2b): actions {'created': 1, 'updated': 7}, errors []
+FAIL B round 2 (ct-b2a, ct-b2b): receipt revisions [328, 329, 330, 331, 332, 333, 334, 335], expected [328] (cluster revision before 327)
+FAIL B round 2 (ct-b2a, ct-b2b): cluster revision after 335, before 327
+FAIL B round 2 (ct-b2a, ct-b2b) ct-b2a: history length by controller {'m1': 16, 'm2': 16, 'm4': 16}, newest id 335
+FAIL B round 2 (ct-b2a, ct-b2b) ct-b2a: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['ct-b2a:0:1295'], pod.scheduled ['ct-b2a:0:1295'], app.created 1, app.updated 7
+FAIL B round 2 (ct-b2a, ct-b2b) ct-b2b: history length by controller {'m1': 16, 'm2': 16, 'm4': 16}, newest id 335
+FAIL B round 2 (ct-b2a, ct-b2b) ct-b2b: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['ct-b2b:0:1295'], pod.scheduled ['ct-b2b:0:1295'], app.created 1, app.updated 7
+FAIL B round 3 (ct-b3a, ct-b3b): actions {'updated': 7, 'created': 1}, errors []
+FAIL B round 3 (ct-b3a, ct-b3b): receipt revisions [338, 339, 340, 341, 342, 343, 344, 345], expected [338] (cluster revision before 337)
+FAIL B round 3 (ct-b3a, ct-b3b): cluster revision after 345, before 337
+FAIL B round 3 (ct-b3a, ct-b3b) ct-b3a: history length by controller {'m1': 16, 'm2': 16, 'm4': 16}, newest id 345
+FAIL B round 3 (ct-b3a, ct-b3b) ct-b3a: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['ct-b3a:0:1319'], pod.scheduled ['ct-b3a:0:1319'], app.created 1, app.updated 7
+FAIL B round 3 (ct-b3a, ct-b3b) ct-b3b: history length by controller {'m1': 16, 'm2': 16, 'm4': 16}, newest id 345
+FAIL B round 3 (ct-b3a, ct-b3b) ct-b3b: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['ct-b3b:0:1319'], pod.scheduled ['ct-b3b:0:1319'], app.created 1, app.updated 7
+FAIL B round 4 (ct-b4a, ct-b4b): actions {'updated': 7, 'created': 1}, errors []
+FAIL B round 4 (ct-b4a, ct-b4b): receipt revisions [348, 349, 350, 351, 352, 353, 354, 355], expected [348] (cluster revision before 347)
+FAIL B round 4 (ct-b4a, ct-b4b): cluster revision after 355, before 347
+FAIL B round 4 (ct-b4a, ct-b4b) ct-b4a: history length by controller {'m1': 16, 'm2': 16, 'm4': 16}, newest id 355
+FAIL B round 4 (ct-b4a, ct-b4b) ct-b4a: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['ct-b4a:0:1347'], pod.scheduled ['ct-b4a:0:1347'], app.created 1, app.updated 7
+FAIL B round 4 (ct-b4a, ct-b4b) ct-b4b: history length by controller {'m1': 16, 'm2': 16, 'm4': 16}, newest id 355
+FAIL B round 4 (ct-b4a, ct-b4b) ct-b4b: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['ct-b4b:0:1347'], pod.scheduled ['ct-b4b:0:1347'], app.created 1, app.updated 7
+FAIL B round 5 (ct-b5a, ct-b5b): actions {'updated': 7, 'created': 1}, errors []
+FAIL B round 5 (ct-b5a, ct-b5b): receipt revisions [358, 359, 360, 361, 362, 363, 364, 365], expected [358] (cluster revision before 357)
+FAIL B round 5 (ct-b5a, ct-b5b): cluster revision after 365, before 357
+FAIL B round 5 (ct-b5a, ct-b5b) ct-b5a: history length by controller {'m1': 16, 'm2': 16, 'm4': 16}, newest id 365
+FAIL B round 5 (ct-b5a, ct-b5b) ct-b5a: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['ct-b5a:0:1373'], pod.scheduled ['ct-b5a:0:1373'], app.created 1, app.updated 7
+FAIL B round 5 (ct-b5a, ct-b5b) ct-b5b: history length by controller {'m1': 16, 'm2': 16, 'm4': 16}, newest id 365
+FAIL B round 5 (ct-b5a, ct-b5b) ct-b5b: generation by controller {'m1': 2, 'm2': 2, 'm4': 2}, receipts' target generation [2], pods ['ct-b5b:0:1373'], pod.scheduled ['ct-b5b:0:1373'], app.created 1, app.updated 7
+load average at the end: (16.75244140625, 15.34033203125, 16.10791015625)
+FAIL: 60 of 61 expectations failed
+exit code 1 (must not be 0)
+uptime  18:55:25 up  7:03,  1 user,  load average: 16.75, 15.34, 16.11
+(an empty list above: the product tree is unchanged)

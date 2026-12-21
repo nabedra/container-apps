@@ -1,0 +1,2672 @@
+{
+ "0": {
+  "seed": 0,
+  "load_start": "31.58",
+  "t_start": 1797784608.96,
+  "uptime_start": "31.58 19.93 10.73 33/4366 2142196",
+  "order": [
+   "L",
+   "R",
+   "F"
+  ],
+  "scale": 1,
+  "pauses": {
+   "L": 0.0,
+   "R": 0.0,
+   "F": 0.0
+  },
+  "twin_first": {
+   "L": false,
+   "R": false,
+   "F": false
+  },
+  "write_first": "secret",
+  "app": "e5s00",
+  "before_summary": {
+   "event_count": 7,
+   "pods": [
+    "e5s00/main/0"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "L": {
+    "line": {
+     "t0": 1797784617.219,
+     "t1": 1797784617.308,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_68f18cc835e14182a947ffa140a84c33)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_45195960934747918bc08e2ef3620ab0\"}}",
+     "t0": 1797784617.308,
+     "t1": 1797784617.487,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "R": {
+    "line": {
+     "t0": 1797784617.488,
+     "t1": 1797784617.506,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_22515530972241fbb5fd0ef0f5759bce)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_35692a8e91a74b3cb749ee948f597a0f\"}}",
+     "t0": 1797784617.506,
+     "t1": 1797784617.511,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "F": {
+    "line": {
+     "t0": 1797784617.513,
+     "t1": 1797784617.538,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_a93675c3a2d84e58a4c68b9f2d466894)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_6978ccfe8ca94ec2a5f5e1fd9e37aa46\"}}",
+     "t0": 1797784617.538,
+     "t1": 1797784617.543,
+     "error": null
+    },
+    "twin_first": false
+   }
+  },
+  "writes": {
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   },
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "0"
+   }
+  },
+  "load_end": "33.40",
+  "t_end": 1797784620.507,
+  "seconds": 11.5
+ },
+ "1": {
+  "seed": 1,
+  "load_start": "33.40",
+  "t_start": 1797784620.508,
+  "uptime_start": "33.40 20.72 11.08 23/4365 2151897",
+  "order": [
+   "L",
+   "F",
+   "R"
+  ],
+  "scale": 1,
+  "pauses": {
+   "L": 0.396,
+   "F": 0.36,
+   "R": 0.521
+  },
+  "twin_first": {
+   "L": false,
+   "F": true,
+   "R": true
+  },
+  "write_first": "label",
+  "app": "e5s01",
+  "before_summary": {
+   "event_count": 15,
+   "pods": [
+    "e5s01/main/0"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "L": {
+    "line": {
+     "t0": 1797784628.873,
+     "t1": 1797784629.091,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_61d49806997a42aa9f5bc5310318c0f8)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_aa339592f6294c219fc5f2b4374a947b\"}}",
+     "t0": 1797784629.091,
+     "t1": 1797784629.266,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "F": {
+    "line": {
+     "t0": 1797784629.644,
+     "t1": 1797784629.666,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_6242a6643f8c40589fc25c08831f2314)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_4aed0711e0e04a7e910fecca72c1aa13\"}}",
+     "t0": 1797784629.627,
+     "t1": 1797784629.643,
+     "error": null
+    },
+    "twin_first": true
+   },
+   "R": {
+    "line": {
+     "t0": 1797784630.199,
+     "t1": 1797784630.218,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_4c3421811ad040deb8f31fb553e81190)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_54cef1b1634f46e49d45f883940e0dee\"}}",
+     "t0": 1797784630.188,
+     "t1": 1797784630.198,
+     "error": null
+    },
+    "twin_first": true
+   }
+  },
+  "writes": {
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "1"
+   },
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   }
+  },
+  "load_end": "33.65",
+  "t_end": 1797784634.583,
+  "seconds": 14.1
+ },
+ "2": {
+  "seed": 2,
+  "load_start": "33.65",
+  "t_start": 1797784634.586,
+  "uptime_start": "33.65 21.35 11.44 30/4514 2161816",
+  "order": [
+   "L",
+   "F",
+   "R"
+  ],
+  "scale": 2,
+  "pauses": {
+   "L": 0.668,
+   "F": 0.589,
+   "R": 0.536
+  },
+  "twin_first": {
+   "L": true,
+   "F": false,
+   "R": false
+  },
+  "write_first": "label",
+  "app": "e5s02",
+  "before_summary": {
+   "event_count": 26,
+   "pods": [
+    "e5s02/main/0",
+    "e5s02/main/1"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "L": {
+    "line": {
+     "t0": 1797784649.753,
+     "t1": 1797784650.048,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_04154d324cfb4ebfad16353d960a57e9)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_ce635d2528bb45ffbff24cea6a885f64\"}}",
+     "t0": 1797784649.456,
+     "t1": 1797784649.753,
+     "error": null
+    },
+    "twin_first": true
+   },
+   "F": {
+    "line": {
+     "t0": 1797784650.638,
+     "t1": 1797784650.685,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_be3c47800ff249dba8454c864637aa32)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_9dce87a0f47245a1822c20371357fbf1\"}}",
+     "t0": 1797784650.685,
+     "t1": 1797784650.694,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "R": {
+    "line": {
+     "t0": 1797784651.231,
+     "t1": 1797784651.249,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_2ac1ab84b0a847d88f6612b7d54727e5)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_d8d625e200974ff18215d6efc18578a0\"}}",
+     "t0": 1797784651.249,
+     "t1": 1797784651.262,
+     "error": null
+    },
+    "twin_first": false
+   }
+  },
+  "writes": {
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "2"
+   },
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   }
+  },
+  "load_end": "38.26",
+  "t_end": 1797784656.439,
+  "seconds": 21.9
+ },
+ "3": {
+  "seed": 3,
+  "load_start": "38.26",
+  "t_start": 1797784656.441,
+  "uptime_start": "38.26 23.18 12.25 50/4693 2178469",
+  "order": [
+   "L",
+   "F",
+   "R"
+  ],
+  "scale": 3,
+  "pauses": {
+   "L": 0.379,
+   "F": 0.465,
+   "R": 0.484
+  },
+  "twin_first": {
+   "L": false,
+   "F": true,
+   "R": false
+  },
+  "write_first": "secret",
+  "app": "e5s03",
+  "before_summary": {
+   "event_count": 42,
+   "pods": [
+    "e5s03/main/1",
+    "e5s03/main/2",
+    "e5s03/main/0"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "L": {
+    "line": {
+     "t0": 1797784668.146,
+     "t1": 1797784668.438,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_788bd8b8f08e42d9a5e1875828dbceac)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_e6ce9e454fb6455d9c3b1e04da3710db\"}}",
+     "t0": 1797784668.438,
+     "t1": 1797784668.777,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "F": {
+    "line": {
+     "t0": 1797784669.251,
+     "t1": 1797784669.333,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_a6b8973f3006405c97ccbe16163a0550)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_7e242fec62064a88a53dce96423f29c6\"}}",
+     "t0": 1797784669.243,
+     "t1": 1797784669.251,
+     "error": null
+    },
+    "twin_first": true
+   },
+   "R": {
+    "line": {
+     "t0": 1797784669.819,
+     "t1": 1797784669.867,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_3cf25524a964494db23331c52e8b4237)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_ed163d0820f14bd38d40b147a43b80e8\"}}",
+     "t0": 1797784669.867,
+     "t1": 1797784669.877,
+     "error": null
+    },
+    "twin_first": false
+   }
+  },
+  "writes": {
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   },
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "3"
+   }
+  },
+  "load_end": "43.37",
+  "t_end": 1797784675.645,
+  "seconds": 19.2
+ },
+ "4": {
+  "seed": 4,
+  "load_start": "43.37",
+  "t_start": 1797784675.647,
+  "uptime_start": "43.37 25.33 13.20 46/4333 2191945",
+  "order": [
+   "L",
+   "R",
+   "F"
+  ],
+  "scale": 3,
+  "pauses": {
+   "L": 0.317,
+   "R": 0.124,
+   "F": 0.053
+  },
+  "twin_first": {
+   "L": true,
+   "R": false,
+   "F": false
+  },
+  "write_first": "label",
+  "app": "e5s04",
+  "before_summary": {
+   "event_count": 60,
+   "pods": [
+    "e5s04/main/1",
+    "e5s04/main/0",
+    "e5s04/main/2"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "L": {
+    "line": {
+     "t0": 1797784685.058,
+     "t1": 1797784685.208,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_48dcc5f209094dbbb57de7bac0543788)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_f598301d98754ee0b4e2ceed63dbad05\"}}",
+     "t0": 1797784684.831,
+     "t1": 1797784685.058,
+     "error": null
+    },
+    "twin_first": true
+   },
+   "R": {
+    "line": {
+     "t0": 1797784685.334,
+     "t1": 1797784685.373,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_5d4f7f133c8e46419df01e8be3256008)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_4a7597d6ab024388aa341cf5855d33c7\"}}",
+     "t0": 1797784685.373,
+     "t1": 1797784685.388,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "F": {
+    "line": {
+     "t0": 1797784685.446,
+     "t1": 1797784685.502,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_dab0ead1706f4ac2a8e46ed95d7b6878)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_54b3f72371d448428f1e4987825bee5a\"}}",
+     "t0": 1797784685.502,
+     "t1": 1797784685.539,
+     "error": null
+    },
+    "twin_first": false
+   }
+  },
+  "writes": {
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "4"
+   },
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   }
+  },
+  "load_end": "43.32",
+  "t_end": 1797784689.993,
+  "seconds": 14.3
+ },
+ "5": {
+  "seed": 5,
+  "load_start": "43.32",
+  "t_start": 1797784689.995,
+  "uptime_start": "43.32 26.21 13.68 34/4387 2202638",
+  "order": [
+   "F",
+   "R",
+   "L"
+  ],
+  "scale": 3,
+  "pauses": {
+   "F": 0.754,
+   "R": 0.592,
+   "L": 0.738
+  },
+  "twin_first": {
+   "F": true,
+   "R": true,
+   "L": false
+  },
+  "write_first": "label",
+  "app": "e5s05",
+  "before_summary": {
+   "event_count": 78,
+   "pods": [
+    "e5s05/main/0",
+    "e5s05/main/1",
+    "e5s05/main/2"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "F": {
+    "line": {
+     "t0": 1797784699.612,
+     "t1": 1797784699.635,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_b45e5e0796dd40fb820dcb1218a28f64)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_43102bfb2000483db15f97272459f630\"}}",
+     "t0": 1797784699.607,
+     "t1": 1797784699.612,
+     "error": null
+    },
+    "twin_first": true
+   },
+   "R": {
+    "line": {
+     "t0": 1797784700.234,
+     "t1": 1797784700.254,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_188ed752ded5449cae6248e1083ca32c)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_e355a1edc97943bab542329d26243890\"}}",
+     "t0": 1797784700.228,
+     "t1": 1797784700.234,
+     "error": null
+    },
+    "twin_first": true
+   },
+   "L": {
+    "line": {
+     "t0": 1797784700.993,
+     "t1": 1797784701.086,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_fb6e3716015840748aca9654869d8a1a)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_e74648b7ab3c4393b9dd65cca4c1e5ee\"}}",
+     "t0": 1797784701.086,
+     "t1": 1797784701.211,
+     "error": null
+    },
+    "twin_first": false
+   }
+  },
+  "writes": {
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "5"
+   },
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   }
+  },
+  "load_end": "42.56",
+  "t_end": 1797784704.954,
+  "seconds": 15.0
+ },
+ "6": {
+  "seed": 6,
+  "load_start": "42.56",
+  "t_start": 1797784704.956,
+  "uptime_start": "42.56 26.90 14.11 25/4475 2214380",
+  "order": [
+   "F",
+   "L",
+   "R"
+  ],
+  "scale": 2,
+  "pauses": {
+   "F": 0.029,
+   "L": 0.116,
+   "R": 0.469
+  },
+  "twin_first": {
+   "F": false,
+   "L": false,
+   "R": true
+  },
+  "write_first": "secret",
+  "app": "e5s06",
+  "before_summary": {
+   "event_count": 93,
+   "pods": [
+    "e5s06/main/1",
+    "e5s06/main/0"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "F": {
+    "line": {
+     "t0": 1797784712.422,
+     "t1": 1797784712.45,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_58903c9549fc4835bdcd4f89da6297f6)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_7442be4d2a7a46039f34c6212eaec3db\"}}",
+     "t0": 1797784712.45,
+     "t1": 1797784712.455,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "L": {
+    "line": {
+     "t0": 1797784712.576,
+     "t1": 1797784712.745,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_ecca9dc3e9be45bf9fa874396d3b2fee)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_4889c4434b0e401fb4b9bed9a5215d29\"}}",
+     "t0": 1797784712.745,
+     "t1": 1797784712.943,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "R": {
+    "line": {
+     "t0": 1797784713.432,
+     "t1": 1797784713.464,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_2229fb19a1e2471e98849286df9e834f)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_ca5253de1e2a453d9e844be32fd5803b\"}}",
+     "t0": 1797784713.415,
+     "t1": 1797784713.431,
+     "error": null
+    },
+    "twin_first": true
+   }
+  },
+  "writes": {
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   },
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "6"
+   }
+  },
+  "load_end": "45.32",
+  "t_end": 1797784717.925,
+  "seconds": 13.0
+ },
+ "7": {
+  "seed": 7,
+  "load_start": "45.32",
+  "t_start": 1797784717.926,
+  "uptime_start": "45.32 28.28 14.77 28/4511 2222064",
+  "order": [
+   "R",
+   "L",
+   "F"
+  ],
+  "scale": 3,
+  "pauses": {
+   "R": 0.039,
+   "L": 0.657,
+   "F": 0.075
+  },
+  "twin_first": {
+   "R": false,
+   "L": false,
+   "F": true
+  },
+  "write_first": "secret",
+  "app": "e5s07",
+  "before_summary": {
+   "event_count": 109,
+   "pods": [
+    "e5s07/main/2",
+    "e5s07/main/1",
+    "e5s07/main/0"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "R": {
+    "line": {
+     "t0": 1797784727.724,
+     "t1": 1797784727.761,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_2b903f4de00e4c7a98c4d9f58a030744)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_e366dfb1603d44b3bf773566287ab4b6\"}}",
+     "t0": 1797784727.761,
+     "t1": 1797784727.774,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "L": {
+    "line": {
+     "t0": 1797784728.444,
+     "t1": 1797784728.686,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_5e551b22653a4bcca9556a9b9c292bd3)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_aece734c8a1947968a8f37a284408b63\"}}",
+     "t0": 1797784728.686,
+     "t1": 1797784729.137,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "F": {
+    "line": {
+     "t0": 1797784729.247,
+     "t1": 1797784729.298,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_dfbdac380d8a48e2ab8163cadce5da59)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_4af11c18dac04158afa3352dfe994e00\"}}",
+     "t0": 1797784729.217,
+     "t1": 1797784729.246,
+     "error": null
+    },
+    "twin_first": true
+   }
+  },
+  "writes": {
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   },
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "7"
+   }
+  },
+  "load_end": "48.08",
+  "t_end": 1797784734.605,
+  "seconds": 16.7
+ },
+ "8": {
+  "seed": 8,
+  "load_start": "48.08",
+  "t_start": 1797784734.608,
+  "uptime_start": "48.08 29.72 15.45 34/4340 2232418",
+  "order": [
+   "L",
+   "R",
+   "F"
+  ],
+  "scale": 1,
+  "pauses": {
+   "L": 0.154,
+   "R": 0.035,
+   "F": 0.109
+  },
+  "twin_first": {
+   "L": false,
+   "R": false,
+   "F": true
+  },
+  "write_first": "secret",
+  "app": "e5s08",
+  "before_summary": {
+   "event_count": 121,
+   "pods": [
+    "e5s08/main/0"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "L": {
+    "line": {
+     "t0": 1797784743.515,
+     "t1": 1797784743.84,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_39fbeaa0049e4ea38b9af72209ec0c3e)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_4b198c1738a848debda9b94e6e6ba81e\"}}",
+     "t0": 1797784743.84,
+     "t1": 1797784744.115,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "R": {
+    "line": {
+     "t0": 1797784744.153,
+     "t1": 1797784744.199,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_edba00bc0d9c425f87e6ecbfe09ed621)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_627fea7560a34770bd698694af4cf5a8\"}}",
+     "t0": 1797784744.199,
+     "t1": 1797784744.214,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "F": {
+    "line": {
+     "t0": 1797784744.346,
+     "t1": 1797784744.375,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_b589d17f5b824ddaaae2a4b69475ba14)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_3d627a6914cd4c0fb74a84c341af2323\"}}",
+     "t0": 1797784744.324,
+     "t1": 1797784744.346,
+     "error": null
+    },
+    "twin_first": true
+   }
+  },
+  "writes": {
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   },
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "8"
+   }
+  },
+  "load_end": "48.20",
+  "t_end": 1797784748.099,
+  "seconds": 13.5
+ },
+ "9": {
+  "seed": 9,
+  "load_start": "48.20",
+  "t_start": 1797784748.104,
+  "uptime_start": "48.20 30.62 15.98 41/4269 2242457",
+  "order": [
+   "R",
+   "F",
+   "L"
+  ],
+  "scale": 1,
+  "pauses": {
+   "R": 0.149,
+   "F": 0.541,
+   "L": 0.271
+  },
+  "twin_first": {
+   "R": true,
+   "F": false,
+   "L": true
+  },
+  "write_first": "label",
+  "app": "e5s09",
+  "before_summary": {
+   "event_count": 129,
+   "pods": [
+    "e5s09/main/0"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "R": {
+    "line": {
+     "t0": 1797784756.952,
+     "t1": 1797784756.978,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_7360249dba104e8e8f5ce603eedec665)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_e9f49472e8154f0eb47f737ec902d2a6\"}}",
+     "t0": 1797784756.923,
+     "t1": 1797784756.952,
+     "error": null
+    },
+    "twin_first": true
+   },
+   "F": {
+    "line": {
+     "t0": 1797784757.525,
+     "t1": 1797784757.545,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_ea3d4e419f844cfea114f8db6043fde5)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_72a0a14b03d94b5097040415bc1607ee\"}}",
+     "t0": 1797784757.545,
+     "t1": 1797784757.555,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "L": {
+    "line": {
+     "t0": 1797784758.103,
+     "t1": 1797784758.536,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_fbfc0d2036b74d5a8f05622ec25cf983)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_f13ad1bcf2f449549983530f4edb34f0\"}}",
+     "t0": 1797784757.83,
+     "t1": 1797784758.103,
+     "error": null
+    },
+    "twin_first": true
+   }
+  },
+  "writes": {
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "9"
+   },
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   }
+  },
+  "load_end": "49.92",
+  "t_end": 1797784768.583,
+  "seconds": 20.5
+ },
+ "10": {
+  "seed": 10,
+  "load_start": "49.92",
+  "t_start": 1797784768.584,
+  "uptime_start": "49.92 32.20 16.81 45/4390 2257554",
+  "order": [
+   "F",
+   "L",
+   "R"
+  ],
+  "scale": 2,
+  "pauses": {
+   "F": 0.462,
+   "L": 0.165,
+   "R": 0.651
+  },
+  "twin_first": {
+   "F": false,
+   "L": false,
+   "R": true
+  },
+  "write_first": "label",
+  "app": "e5s10",
+  "before_summary": {
+   "event_count": 140,
+   "pods": [
+    "e5s10/main/0",
+    "e5s10/main/1"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "F": {
+    "line": {
+     "t0": 1797784778.086,
+     "t1": 1797784778.109,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_923bca23740a4277941368ef436ece00)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_df00f17237294ab689354e01df49234a\"}}",
+     "t0": 1797784778.109,
+     "t1": 1797784778.115,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "L": {
+    "line": {
+     "t0": 1797784778.281,
+     "t1": 1797784778.471,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_2c4b88a0b157485ea41f983f6dfb78bd)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_86c099740e4847e7879f675858a1e85a\"}}",
+     "t0": 1797784778.471,
+     "t1": 1797784778.618,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "R": {
+    "line": {
+     "t0": 1797784779.277,
+     "t1": 1797784779.3,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_679bb0e3704e4f0daea112844a9ce6f8)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_0bc3e9f5066b4b16817c705c13091612\"}}",
+     "t0": 1797784779.27,
+     "t1": 1797784779.276,
+     "error": null
+    },
+    "twin_first": true
+   }
+  },
+  "writes": {
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "10"
+   },
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   }
+  },
+  "load_end": "43.60",
+  "t_end": 1797784789.695,
+  "seconds": 21.1
+ },
+ "11": {
+  "seed": 11,
+  "load_start": "43.60",
+  "t_start": 1797784789.699,
+  "uptime_start": "43.60 31.91 17.05 16/4542 2272382",
+  "order": [
+   "R",
+   "F",
+   "L"
+  ],
+  "scale": 3,
+  "pauses": {
+   "R": 0.684,
+   "F": 0.152,
+   "L": 0.643
+  },
+  "twin_first": {
+   "R": true,
+   "F": false,
+   "L": true
+  },
+  "write_first": "secret",
+  "app": "e5s11",
+  "before_summary": {
+   "event_count": 156,
+   "pods": [
+    "e5s11/main/1",
+    "e5s11/main/2",
+    "e5s11/main/0"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "R": {
+    "line": {
+     "t0": 1797784802.34,
+     "t1": 1797784802.383,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_c8918def636046a38cd56e3391f3af3d)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_e3dac077406142d9aa47d46e9ec8cf49\"}}",
+     "t0": 1797784802.289,
+     "t1": 1797784802.339,
+     "error": null
+    },
+    "twin_first": true
+   },
+   "F": {
+    "line": {
+     "t0": 1797784802.535,
+     "t1": 1797784802.582,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_5941c5b7bbcf42869d27c31847e18fd9)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_7f4347918eb04cd6b3c2292222ce5b66\"}}",
+     "t0": 1797784802.582,
+     "t1": 1797784802.59,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "L": {
+    "line": {
+     "t0": 1797784803.602,
+     "t1": 1797784803.829,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_f9a096ddf729485e863c7f709f82b3db)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_517412d9a3cb40818b5e5432a1c07731\"}}",
+     "t0": 1797784803.234,
+     "t1": 1797784803.602,
+     "error": null
+    },
+    "twin_first": true
+   }
+  },
+  "writes": {
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   },
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "11"
+   }
+  },
+  "load_end": "41.43",
+  "t_end": 1797784808.364,
+  "seconds": 18.7
+ },
+ "12": {
+  "seed": 12,
+  "load_start": "41.43",
+  "t_start": 1797784808.37,
+  "uptime_start": "41.43 32.13 17.43 52/4686 2283666",
+  "order": [
+   "R",
+   "F",
+   "L"
+  ],
+  "scale": 1,
+  "pauses": {
+   "R": 0.305,
+   "F": 0.797,
+   "L": 0.386
+  },
+  "twin_first": {
+   "R": false,
+   "F": true,
+   "L": false
+  },
+  "write_first": "secret",
+  "app": "e5s12",
+  "before_summary": {
+   "event_count": 168,
+   "pods": [
+    "e5s12/main/0"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "R": {
+    "line": {
+     "t0": 1797784817.929,
+     "t1": 1797784817.952,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_9f8a2100c05f4761a377cf1b87cec1ce)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_6ae49fc84e304c21b4cc46bc6e897c04\"}}",
+     "t0": 1797784817.952,
+     "t1": 1797784817.968,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "F": {
+    "line": {
+     "t0": 1797784818.822,
+     "t1": 1797784818.879,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_0b448f810f454c249d707e95ecbdcdd5)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_f3f78463e80d4274babe0b3f92f0d4f7\"}}",
+     "t0": 1797784818.768,
+     "t1": 1797784818.822,
+     "error": null
+    },
+    "twin_first": true
+   },
+   "L": {
+    "line": {
+     "t0": 1797784819.279,
+     "t1": 1797784819.644,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_bc6324e6d12a4c35b4a08da8bc1f14ef)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_b182901bd2e945f69e880268fdbb1b96\"}}",
+     "t0": 1797784819.644,
+     "t1": 1797784820.398,
+     "error": null
+    },
+    "twin_first": false
+   }
+  },
+  "writes": {
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   },
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "12"
+   }
+  },
+  "load_end": "44.48",
+  "t_end": 1797784825.064,
+  "seconds": 16.7
+ },
+ "13": {
+  "seed": 13,
+  "load_start": "44.48",
+  "t_start": 1797784825.094,
+  "uptime_start": "44.48 33.25 18.03 60/4686 2292235",
+  "order": [
+   "R",
+   "F",
+   "L"
+  ],
+  "scale": 3,
+  "pauses": {
+   "R": 0.184,
+   "F": 0.118,
+   "L": 0.18
+  },
+  "twin_first": {
+   "R": false,
+   "F": true,
+   "L": false
+  },
+  "write_first": "secret",
+  "app": "e5s13",
+  "before_summary": {
+   "event_count": 182,
+   "pods": [
+    "e5s13/main/1",
+    "e5s13/main/2",
+    "e5s13/main/0"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "R": {
+    "line": {
+     "t0": 1797784840.083,
+     "t1": 1797784840.197,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_d888120c930644b79c737f0073a4def8)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_874c2bb871ea454b9ac1d89b47621bae\"}}",
+     "t0": 1797784840.197,
+     "t1": 1797784840.267,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "F": {
+    "line": {
+     "t0": 1797784840.431,
+     "t1": 1797784840.467,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_15984c121738498991af775b89302cb0)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_130637d738d5483294fc1635908f1c16\"}}",
+     "t0": 1797784840.389,
+     "t1": 1797784840.431,
+     "error": null
+    },
+    "twin_first": true
+   },
+   "L": {
+    "line": {
+     "t0": 1797784840.648,
+     "t1": 1797784840.888,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_57ab0346a11147b3be7d1ccd225783c1)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_a54bb7e3c06c49a38cf9c6fffe865adf\"}}",
+     "t0": 1797784840.888,
+     "t1": 1797784841.264,
+     "error": null
+    },
+    "twin_first": false
+   }
+  },
+  "writes": {
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   },
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "13"
+   }
+  },
+  "load_end": "51.02",
+  "t_end": 1797784848.079,
+  "seconds": 23.0
+ },
+ "14": {
+  "seed": 14,
+  "load_start": "51.02",
+  "t_start": 1797784848.085,
+  "uptime_start": "51.02 35.62 19.22 60/4599 2304950",
+  "order": [
+   "L",
+   "F",
+   "R"
+  ],
+  "scale": 3,
+  "pauses": {
+   "L": 0.205,
+   "F": 0.587,
+   "R": 0.527
+  },
+  "twin_first": {
+   "L": true,
+   "F": false,
+   "R": true
+  },
+  "write_first": "label",
+  "app": "e5s14",
+  "before_summary": {
+   "event_count": 200,
+   "pods": [
+    "e5s14/main/1",
+    "e5s14/main/0",
+    "e5s14/main/2"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "L": {
+    "line": {
+     "t0": 1797784862.858,
+     "t1": 1797784863.121,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_d0a443934154430e9634086505af6624)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_48130a9f21c5471883817c514eb7d9f3\"}}",
+     "t0": 1797784862.313,
+     "t1": 1797784862.858,
+     "error": null
+    },
+    "twin_first": true
+   },
+   "F": {
+    "line": {
+     "t0": 1797784863.708,
+     "t1": 1797784863.758,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_1900b2cbfffa4a5fae9e912f511aad1b)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_be1402c67edb40da8266bdff683568e2\"}}",
+     "t0": 1797784863.758,
+     "t1": 1797784863.823,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "R": {
+    "line": {
+     "t0": 1797784864.362,
+     "t1": 1797784864.404,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_0d124081272042b08764e935a3ef3338)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_ca542d7ebaea4483b384de70dacaa24f\"}}",
+     "t0": 1797784864.351,
+     "t1": 1797784864.361,
+     "error": null
+    },
+    "twin_first": true
+   }
+  },
+  "writes": {
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "14"
+   },
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   }
+  },
+  "load_end": "50.50",
+  "t_end": 1797784874.398,
+  "seconds": 26.3
+ },
+ "15": {
+  "seed": 15,
+  "load_start": "50.50",
+  "t_start": 1797784874.4,
+  "uptime_start": "50.50 36.94 20.10 36/4414 2318655",
+  "order": [
+   "L",
+   "F",
+   "R"
+  ],
+  "scale": 1,
+  "pauses": {
+   "L": 0.73,
+   "F": 0.191,
+   "R": 0.044
+  },
+  "twin_first": {
+   "L": false,
+   "F": true,
+   "R": false
+  },
+  "write_first": "secret",
+  "app": "e5s15",
+  "before_summary": {
+   "event_count": 212,
+   "pods": [
+    "e5s15/main/0"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "L": {
+    "line": {
+     "t0": 1797784889.674,
+     "t1": 1797784889.784,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_a165cb5591d94c2880d9308e641d1967)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_76c757058ffd44218916d7b8f82cb2e6\"}}",
+     "t0": 1797784889.784,
+     "t1": 1797784890.113,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "F": {
+    "line": {
+     "t0": 1797784890.311,
+     "t1": 1797784890.324,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_6584c719819e4d43988e38decc061ddf)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_60ea6768ece54b7a93513bce67b16a42\"}}",
+     "t0": 1797784890.304,
+     "t1": 1797784890.31,
+     "error": null
+    },
+    "twin_first": true
+   },
+   "R": {
+    "line": {
+     "t0": 1797784890.369,
+     "t1": 1797784890.388,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_9058d03b27734f888c010cb7085ad4cb)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_7a77fc0603af4082b6afdc46a7aa38ff\"}}",
+     "t0": 1797784890.388,
+     "t1": 1797784890.395,
+     "error": null
+    },
+    "twin_first": false
+   }
+  },
+  "writes": {
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   },
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "15"
+   }
+  },
+  "load_end": "49.36",
+  "t_end": 1797784892.819,
+  "seconds": 18.4
+ },
+ "16": {
+  "seed": 16,
+  "load_start": "49.36",
+  "t_start": 1797784892.822,
+  "uptime_start": "49.36 37.37 20.52 20/4461 2328912",
+  "order": [
+   "R",
+   "F",
+   "L"
+  ],
+  "scale": 2,
+  "pauses": {
+   "R": 0.334,
+   "F": 0.357,
+   "L": 0.328
+  },
+  "twin_first": {
+   "R": false,
+   "F": true,
+   "L": false
+  },
+  "write_first": "secret",
+  "app": "e5s16",
+  "before_summary": {
+   "event_count": 223,
+   "pods": [
+    "e5s16/main/0",
+    "e5s16/main/1"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "R": {
+    "line": {
+     "t0": 1797784901.169,
+     "t1": 1797784901.19,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_44759326009a49a0b06fd7b23a5195d3)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_4716bdf3c14c41a9b9a4a4845ece49d4\"}}",
+     "t0": 1797784901.19,
+     "t1": 1797784901.197,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "F": {
+    "line": {
+     "t0": 1797784901.561,
+     "t1": 1797784901.577,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_513579e27e504d48857ba23eb7ea6de9)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_47466ff4e909441db2e05bfc8690ce6c\"}}",
+     "t0": 1797784901.555,
+     "t1": 1797784901.561,
+     "error": null
+    },
+    "twin_first": true
+   },
+   "L": {
+    "line": {
+     "t0": 1797784901.906,
+     "t1": 1797784902.039,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_c5fe52c56dcb4ba5b2525ea2af23db22)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_4fc041e2306a4504a8b1f02b8187d972\"}}",
+     "t0": 1797784902.039,
+     "t1": 1797784902.163,
+     "error": null
+    },
+    "twin_first": false
+   }
+  },
+  "writes": {
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   },
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "16"
+   }
+  },
+  "load_end": "44.55",
+  "t_end": 1797784905.124,
+  "seconds": 12.3
+ },
+ "17": {
+  "seed": 17,
+  "load_start": "44.55",
+  "t_start": 1797784905.126,
+  "uptime_start": "44.55 36.90 20.63 43/4489 2339502",
+  "order": [
+   "F",
+   "R",
+   "L"
+  ],
+  "scale": 2,
+  "pauses": {
+   "F": 0.232,
+   "R": 0.613,
+   "L": 0.563
+  },
+  "twin_first": {
+   "F": false,
+   "R": true,
+   "L": true
+  },
+  "write_first": "secret",
+  "app": "e5s17",
+  "before_summary": {
+   "event_count": 236,
+   "pods": [
+    "e5s17/main/1",
+    "e5s17/main/0"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "F": {
+    "line": {
+     "t0": 1797784912.945,
+     "t1": 1797784912.965,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_7d72b621089e4e1d8ac93e48a56bab37)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_e9434d64d75a41939e2cb202324d29a7\"}}",
+     "t0": 1797784912.965,
+     "t1": 1797784912.982,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "R": {
+    "line": {
+     "t0": 1797784913.61,
+     "t1": 1797784913.629,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_70f2f24c5f8c4c7e8a8fe6ecf817eb74)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_a89c8e0bcb334eb9a955052df9d56174\"}}",
+     "t0": 1797784913.597,
+     "t1": 1797784913.61,
+     "error": null
+    },
+    "twin_first": true
+   },
+   "L": {
+    "line": {
+     "t0": 1797784914.407,
+     "t1": 1797784914.724,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_b6b43101c05d41668e631f787d9a6897)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_5ed65c8481b14f6295eeae6e6e850da7\"}}",
+     "t0": 1797784914.193,
+     "t1": 1797784914.407,
+     "error": null
+    },
+    "twin_first": true
+   }
+  },
+  "writes": {
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   },
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "17"
+   }
+  },
+  "load_end": "41.83",
+  "t_end": 1797784918.34,
+  "seconds": 13.2
+ },
+ "18": {
+  "seed": 18,
+  "load_start": "41.83",
+  "t_start": 1797784918.351,
+  "uptime_start": "41.83 36.66 20.82 51/4453 2349408",
+  "order": [
+   "L",
+   "F",
+   "R"
+  ],
+  "scale": 2,
+  "pauses": {
+   "L": 0.192,
+   "F": 0.762,
+   "R": 0.503
+  },
+  "twin_first": {
+   "L": true,
+   "F": true,
+   "R": false
+  },
+  "write_first": "secret",
+  "app": "e5s18",
+  "before_summary": {
+   "event_count": 249,
+   "pods": [
+    "e5s18/main/0",
+    "e5s18/main/1"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "L": {
+    "line": {
+     "t0": 1797784928.567,
+     "t1": 1797784928.829,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_e856f3e4156147469705f1cd530d8ee8)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_2e6f97afd3d3462eb1fe8c6f39c01c7c\"}}",
+     "t0": 1797784928.331,
+     "t1": 1797784928.567,
+     "error": null
+    },
+    "twin_first": true
+   },
+   "F": {
+    "line": {
+     "t0": 1797784929.607,
+     "t1": 1797784929.635,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_36634447bc0c4eb8b6d6b22163c084ad)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_8161b8df66ea44c090472cdf8a0f1bd0\"}}",
+     "t0": 1797784929.591,
+     "t1": 1797784929.607,
+     "error": null
+    },
+    "twin_first": true
+   },
+   "R": {
+    "line": {
+     "t0": 1797784930.139,
+     "t1": 1797784930.158,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_7452d0e7e7de4864bbded1de906397dd)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_aa5f2c4725614666b4bd5e04d061bd2f\"}}",
+     "t0": 1797784930.158,
+     "t1": 1797784930.168,
+     "error": null
+    },
+    "twin_first": false
+   }
+  },
+  "writes": {
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   },
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "18"
+   }
+  },
+  "load_end": "42.58",
+  "t_end": 1797784933.334,
+  "seconds": 15.0
+ },
+ "19": {
+  "seed": 19,
+  "load_start": "42.58",
+  "t_start": 1797784933.34,
+  "uptime_start": "42.58 37.10 21.22 32/4406 2358899",
+  "order": [
+   "F",
+   "L",
+   "R"
+  ],
+  "scale": 3,
+  "pauses": {
+   "F": 0.16,
+   "L": 0.278,
+   "R": 0.423
+  },
+  "twin_first": {
+   "F": false,
+   "L": false,
+   "R": true
+  },
+  "write_first": "secret",
+  "app": "e5s19",
+  "before_summary": {
+   "event_count": 265,
+   "pods": [
+    "e5s19/main/1",
+    "e5s19/main/0",
+    "e5s19/main/2"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "F": {
+    "line": {
+     "t0": 1797784941.935,
+     "t1": 1797784942.01,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_07fbfce5c8464983a2efdd58e1482e09)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_4de176400ea846b58e3dc7cbb8062dff\"}}",
+     "t0": 1797784942.01,
+     "t1": 1797784942.024,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "L": {
+    "line": {
+     "t0": 1797784942.308,
+     "t1": 1797784942.602,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_3510a6ea2a264341964e8a00cfd6a483)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_8dc5534b0e214a08873973f2f0298821\"}}",
+     "t0": 1797784942.602,
+     "t1": 1797784942.966,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "R": {
+    "line": {
+     "t0": 1797784943.409,
+     "t1": 1797784943.499,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_e6e5bcea32934e40bba53039ace027d8)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_72f911e8f2ce469caafbe74d99e39b38\"}}",
+     "t0": 1797784943.396,
+     "t1": 1797784943.408,
+     "error": null
+    },
+    "twin_first": true
+   }
+  },
+  "writes": {
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   },
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "19"
+   }
+  },
+  "load_end": "43.35",
+  "t_end": 1797784948.717,
+  "seconds": 15.4
+ },
+ "20": {
+  "seed": 20,
+  "load_start": "43.35",
+  "t_start": 1797784948.728,
+  "uptime_start": "43.35 37.48 21.59 48/4409 2368556",
+  "order": [
+   "F",
+   "L",
+   "R"
+  ],
+  "scale": 3,
+  "pauses": {
+   "F": 0.509,
+   "L": 0.724,
+   "R": 0.698
+  },
+  "twin_first": {
+   "F": false,
+   "L": true,
+   "R": true
+  },
+  "write_first": "label",
+  "app": "e5s20",
+  "before_summary": {
+   "event_count": 283,
+   "pods": [
+    "e5s20/main/1",
+    "e5s20/main/2",
+    "e5s20/main/0"
+   ],
+   "tables": 89
+  },
+  "commands": {
+   "F": {
+    "line": {
+     "t0": 1797784958.092,
+     "t1": 1797784958.144,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_98f1ef9d69c2459088d9f7c7e987fdaa)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001",
+      "--force"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_7382db6eb8bb44739ede943a55d3896b\"}}",
+     "t0": 1797784958.144,
+     "t1": 1797784958.159,
+     "error": null
+    },
+    "twin_first": false
+   },
+   "L": {
+    "line": {
+     "t0": 1797784959.049,
+     "t1": 1797784959.234,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_d186025fdf7b4062809f404c8dd3ff85)\n",
+     "args": [
+      "machine",
+      "leave"
+     ],
+     "where": "socket"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller)\",\"request_id\":\"req_c4f7dff84f45457ca592d08531f46107\"}}",
+     "t0": 1797784958.884,
+     "t1": 1797784959.049,
+     "error": null
+    },
+    "twin_first": true
+   },
+   "R": {
+    "line": {
+     "t0": 1797784959.941,
+     "t1": 1797784959.974,
+     "rc": 1,
+     "timed_out": false,
+     "stdout": "",
+     "stderr": "error: conflict: cannot remove machine 0000000000000001: it is the only voter and no controller can take over (request req_1d318190d9d74aa9a4465e0b0f53f99f)\n",
+     "args": [
+      "machine",
+      "remove",
+      "0000000000000001"
+     ],
+     "where": "remote"
+    },
+    "twin": {
+     "status": 409,
+     "text": "{\"error\":{\"code\":\"conflict\",\"message\":\"cannot remove machine 0000000000000001: it is the only voter and no controller can take over\",\"request_id\":\"req_673505de0ec347a2acef25c053dfbdf4\"}}",
+     "t0": 1797784959.933,
+     "t1": 1797784959.941,
+     "error": null
+    },
+    "twin_first": true
+   }
+  },
+  "writes": {
+   "label": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "label": "20"
+   },
+   "secret": {
+    "cli": {
+     "rc": 0,
+     "timed_out": false,
+     "stderr": ""
+    },
+    "listed": true
+   }
+  },
+  "load_end": "40.84",
+  "t_end": 1797784964.023,
+  "seconds": 15.3
+ }
+}

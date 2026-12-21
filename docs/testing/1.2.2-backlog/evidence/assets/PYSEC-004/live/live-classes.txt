@@ -1,0 +1,8 @@
+AuthenticationError 4
+ConflictError 16
+DeploymentError 2
+ForbiddenError 2
+NotFoundError 16
+TransportError 3
+ValidationError 7
+WaitTimeoutError 2

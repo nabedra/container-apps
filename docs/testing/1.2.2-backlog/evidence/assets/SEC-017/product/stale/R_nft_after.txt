@@ -1,0 +1,43 @@
+table inet nca {
+	chain output {
+		type filter hook output priority filter; policy accept;
+		ip daddr 100.64.0.0/10 ip daddr != 100.64.0.8/29 oifname != "nca-wg" drop
+	}
+
+	chain input {
+		type filter hook input priority filter; policy accept;
+		ip saddr 100.64.0.0/10 ip saddr != 100.64.0.8/29 iifname != "nca-wg" drop
+		ip saddr 100.64.0.8/29 iifname != { "lo", "nca0" } drop
+		ip daddr 100.64.0.8/29 iifname != { "lo", "nca0", "nca-wg" } ct state != { established, related } drop
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy accept;
+		meta nfproto != ipv4 accept
+		ip saddr 100.64.0.0/10 ip saddr != 100.64.0.8/29 iifname != "nca-wg" drop
+		ip saddr 100.64.0.8/29 iifname != { "lo", "nca0" } drop
+		ip daddr 100.64.0.8/29 iifname != { "lo", "nca0", "nca-wg" } ct state != { established, related } drop
+		ip daddr 100.64.0.0/10 ip daddr != 100.64.0.8/29 oifname != "nca-wg" drop
+		ct state established,related accept
+		ip saddr != 100.64.0.8/29 accept
+		ip daddr 169.254.169.254 reject with icmpx admin-prohibited
+		ip daddr != 100.64.0.0/10 accept
+		ip saddr 100.64.0.10 ip daddr 100.64.0.10 meta l4proto tcp accept
+		ip saddr 100.64.0.10 ip daddr 100.64.0.10 meta l4proto udp accept
+		ip saddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } ip daddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } meta l4proto tcp accept
+		ip saddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } ip daddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } meta l4proto udp accept
+		ip saddr 100.64.0.10 ip daddr 100.64.0.10 meta l4proto icmp accept
+		ip saddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } ip daddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } meta l4proto icmp accept
+		meta l4proto tcp reject with tcp reset
+		reject with icmpx admin-prohibited
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		ip saddr 100.64.0.8/29 ip daddr != 100.64.0.0/10 masquerade
+	}
+
+	chain fingerprint {
+		accept comment "nca 024d432e0a24dd30"
+	}
+}

@@ -113,7 +113,7 @@ class ScopeRefusalTests(FakeCase):
         after one request: a refusal is final and never retried."""
         client = self.cluster()
         self.assertTrue(any(row.id == "tokens.list" for row in ROWS))
-        self.assertGreaterEqual(len(ROWS), 80)
+        self.assertGreaterEqual(len(ROWS), 73)
         for row in ROWS:
             with self.subTest(row.id), fast_backoff():
                 self.fake.requests.clear()

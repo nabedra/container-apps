@@ -1,0 +1,11 @@
+--- a/daemon/src/raft/mod.rs
++++ b/daemon/src/raft/mod.rs
+@@ -985,7 +985,7 @@
+                                 tokio::time::Instant::now() + self.inner.cfg.propose_timeout;
+                             self.wait_applied(answer.index, until).await;
+                         }
+-                        Ok(answer.response)
++                        Ok(answer.response.map_err(|e| if e.code == ErrorCode::Conflict { Error::new(ErrorCode::Invalid, e.message) } else { e }))
+                     }
+                     // This attempt was canceled before handoff. A different leader can
+                     // only be selected within the original leader wait budget.

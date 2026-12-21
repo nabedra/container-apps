@@ -1,0 +1,169 @@
+19:21:12 sdk /home/dev/nca123/t6/sdk/python/src/nabedra_container_apps/__init__.py python 3.14.4 load 10.29
+19:21:12 machines {'m1': '0000000000000001', 'm2': '0000000000000002', 'm3': '0000000000000004', 'm4': '0000000000000003', 'm5': '0000000000000005', 'm6': '0000000000000006'}
+19:21:12 == P1
+19:21:32 PASS P1 wait_ready timeout='20s' #1 exact class: nabedra_container_apps.errors.DeploymentError code='deployment' state='timeout' message='deployment d-3 was not ready within 20s'
+19:21:32 PASS P1 wait_ready timeout='20s' #1 window 20 <= t < 51: 20.00 s
+19:21:32 FAIL P1 wait_ready timeout='20s' #1 message names the deployment and its state: message 'deployment d-3 was not ready within 20s'; deployment state read right after: 'rolling_out'; app state 'rolling_out'; targets [('pf7-dep-s-1', 'rolling_out')]
+19:21:32 PASS P1 runs.wait timeout='20s' #1 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='run r-4f6782c6709ad32e of job pf7-sleep is still running after 20s'
+19:21:32 PASS P1 runs.wait timeout='20s' #1 window 20 <= t < 51: 20.67 s
+19:21:32 PASS P1 runs.wait timeout='20s' #1 message names the run and its state: message 'run r-4f6782c6709ad32e of job pf7-sleep is still running after 20s'; run state read right after: 'running'
+19:21:36 PASS P1 drain timeout='20s' #1 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='draining machine 0000000000000004 timed out: timed out; it is active again'
+19:21:36 PASS P1 drain timeout='20s' #1 window 20 <= t < 51: 22.70 s
+19:21:36 PASS P1 drain timeout='20s' #1 message names the machine and its status: message 'draining machine 0000000000000004 timed out: timed out; it is active again'; machine m3 state read right after: 'active'
+19:21:36 PASS P1 drain timeout='20s' #1 machine active again, drain failed with reason timeout: machine state 'active', drain read {state: 'failed', reason: 'timeout', message: 'timed out'}
+19:21:44 PASS P1 drain timeout='20s' #1 a pod placed on it by selector is ready there: [('m3', 'ready', True)] after 8.1 s
+19:21:53 PASS P1 wait_ready timeout='20s' #2 exact class: nabedra_container_apps.errors.DeploymentError code='deployment' state='timeout' message='deployment d-4 was not ready within 20s'
+19:21:53 PASS P1 wait_ready timeout='20s' #2 window 20 <= t < 51: 20.00 s
+19:21:53 FAIL P1 wait_ready timeout='20s' #2 message names the deployment and its state: message 'deployment d-4 was not ready within 20s'; deployment state read right after: 'rolling_out'; app state 'rolling_out'; targets [('pf7-dep-s-2', 'rolling_out')]
+19:22:00 PASS P1 runs.wait timeout='20s' #2 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='run r-e0a352950fa9d271 of job pf7-sleep is still running after 20s'
+19:22:00 PASS P1 runs.wait timeout='20s' #2 window 20 <= t < 51: 20.00 s
+19:22:00 PASS P1 runs.wait timeout='20s' #2 message names the run and its state: message 'run r-e0a352950fa9d271 of job pf7-sleep is still running after 20s'; run state read right after: 'running'
+19:22:12 PASS P1 drain timeout='20s' #2 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='draining machine 0000000000000004 timed out: timed out; it is active again'
+19:22:12 PASS P1 drain timeout='20s' #2 window 20 <= t < 51: 22.28 s
+19:22:12 PASS P1 drain timeout='20s' #2 message names the machine and its status: message 'draining machine 0000000000000004 timed out: timed out; it is active again'; machine m3 state read right after: 'active'
+19:22:12 PASS P1 drain timeout='20s' #2 machine active again, drain failed with reason timeout: machine state 'active', drain read {state: 'failed', reason: 'timeout', message: 'timed out'}
+19:22:14 PASS P1 wait_ready timeout='20s' #3 exact class: nabedra_container_apps.errors.DeploymentError code='deployment' state='timeout' message='deployment d-7 was not ready within 20s'
+19:22:14 PASS P1 wait_ready timeout='20s' #3 window 20 <= t < 51: 20.72 s
+19:22:14 FAIL P1 wait_ready timeout='20s' #3 message names the deployment and its state: message 'deployment d-7 was not ready within 20s'; deployment state read right after: 'rolling_out'; app state 'rolling_out'; targets [('pf7-dep-s-3', 'rolling_out')]
+19:22:18 PASS P1 drain timeout='20s' #2 a pod placed on it by selector is ready there: [('m3', 'ready', True)] after 6.2 s
+19:22:23 PASS P1 runs.wait timeout='20s' #3 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='run r-7afa0adf402e2276 of job pf7-sleep is still running after 20s'
+19:22:23 PASS P1 runs.wait timeout='20s' #3 window 20 <= t < 51: 20.00 s
+19:22:23 PASS P1 runs.wait timeout='20s' #3 message names the run and its state: message 'run r-7afa0adf402e2276 of job pf7-sleep is still running after 20s'; run state read right after: 'running'
+19:22:34 PASS P1 wait_ready timeout='20s' #4 exact class: nabedra_container_apps.errors.DeploymentError code='deployment' state='timeout' message='deployment d-9 was not ready within 20s'
+19:22:34 PASS P1 wait_ready timeout='20s' #4 window 20 <= t < 51: 20.00 s
+19:22:34 FAIL P1 wait_ready timeout='20s' #4 message names the deployment and its state: message 'deployment d-9 was not ready within 20s'; deployment state read right after: 'rolling_out'; app state 'rolling_out'; targets [('pf7-dep-s-4', 'rolling_out')]
+19:22:43 PASS P1 drain timeout='20s' #3 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='draining machine 0000000000000004 timed out: timed out; it is active again'
+19:22:43 PASS P1 drain timeout='20s' #3 window 20 <= t < 51: 22.11 s
+19:22:43 PASS P1 drain timeout='20s' #3 message names the machine and its status: message 'draining machine 0000000000000004 timed out: timed out; it is active again'; machine m3 state read right after: 'active'
+19:22:43 PASS P1 drain timeout='20s' #3 machine active again, drain failed with reason timeout: machine state 'active', drain read {state: 'failed', reason: 'timeout', message: 'timed out'}
+19:22:46 PASS P1 drain timeout='20s' #3 a pod placed on it by selector is ready there: [('m3', 'ready', True)] after 3.1 s
+19:22:46 PASS P1 runs.wait timeout='20s' #4 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='run r-89d06b9e25007a3e of job pf7-sleep is still running after 20s'
+19:22:46 PASS P1 runs.wait timeout='20s' #4 window 20 <= t < 51: 20.02 s
+19:22:46 PASS P1 runs.wait timeout='20s' #4 message names the run and its state: message 'run r-89d06b9e25007a3e of job pf7-sleep is still running after 20s'; run state read right after: 'running'
+19:22:54 PASS P1 wait_ready timeout='20s' #5 exact class: nabedra_container_apps.errors.DeploymentError code='deployment' state='timeout' message='deployment d-11 was not ready within 20s'
+19:22:54 PASS P1 wait_ready timeout='20s' #5 window 20 <= t < 51: 20.00 s
+19:22:54 FAIL P1 wait_ready timeout='20s' #5 message names the deployment and its state: message 'deployment d-11 was not ready within 20s'; deployment state read right after: 'rolling_out'; app state 'rolling_out'; targets [('pf7-dep-s-5', 'rolling_out')]
+19:23:09 PASS P1 runs.wait timeout='20s' #5 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='run r-1c12b97ebe010ac3 of job pf7-sleep is still running after 20s'
+19:23:09 PASS P1 runs.wait timeout='20s' #5 window 20 <= t < 51: 20.00 s
+19:23:09 PASS P1 runs.wait timeout='20s' #5 message names the run and its state: message 'run r-1c12b97ebe010ac3 of job pf7-sleep is still running after 20s'; run state read right after: 'running'
+19:23:11 PASS P1 drain timeout='20s' #4 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='draining machine 0000000000000004 timed out: timed out; it is active again'
+19:23:11 PASS P1 drain timeout='20s' #4 window 20 <= t < 51: 22.15 s
+19:23:11 PASS P1 drain timeout='20s' #4 message names the machine and its status: message 'draining machine 0000000000000004 timed out: timed out; it is active again'; machine m3 state read right after: 'active'
+19:23:11 PASS P1 drain timeout='20s' #4 machine active again, drain failed with reason timeout: machine state 'active', drain read {state: 'failed', reason: 'timeout', message: 'timed out'}
+19:23:15 PASS P1 drain timeout='20s' #4 a pod placed on it by selector is ready there: [('m3', 'ready', True)] after 3.1 s
+19:23:15 PASS P1 wait_ready timeout='20' #1 exact class: nabedra_container_apps.errors.DeploymentError code='deployment' state='timeout' message='deployment d-14 was not ready within 20'
+19:23:15 PASS P1 wait_ready timeout='20' #1 window 20 <= t < 51: 20.00 s
+19:23:15 FAIL P1 wait_ready timeout='20' #1 message names the deployment and its state: message 'deployment d-14 was not ready within 20'; deployment state read right after: 'rolling_out'; app state 'rolling_out'; targets [('pf7-dep-i-1', 'rolling_out')]
+19:23:32 PASS P1 runs.wait timeout='20' #1 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='run r-767d7e03b74f9075 of job pf7-sleep is still running after 20'
+19:23:32 PASS P1 runs.wait timeout='20' #1 window 20 <= t < 51: 20.00 s
+19:23:32 PASS P1 runs.wait timeout='20' #1 message names the run and its state: message 'run r-767d7e03b74f9075 of job pf7-sleep is still running after 20'; run state read right after: 'running'
+19:23:35 PASS P1 wait_ready timeout='20' #2 exact class: nabedra_container_apps.errors.DeploymentError code='deployment' state='timeout' message='deployment d-17 was not ready within 20'
+19:23:35 PASS P1 wait_ready timeout='20' #2 window 20 <= t < 51: 20.00 s
+19:23:35 FAIL P1 wait_ready timeout='20' #2 message names the deployment and its state: message 'deployment d-17 was not ready within 20'; deployment state read right after: 'rolling_out'; app state 'rolling_out'; targets [('pf7-dep-i-2', 'rolling_out')]
+19:23:40 PASS P1 drain timeout='20s' #5 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='draining machine 0000000000000004 timed out: timed out; it is active again'
+19:23:40 PASS P1 drain timeout='20s' #5 window 20 <= t < 51: 22.09 s
+19:23:40 PASS P1 drain timeout='20s' #5 message names the machine and its status: message 'draining machine 0000000000000004 timed out: timed out; it is active again'; machine m3 state read right after: 'active'
+19:23:40 PASS P1 drain timeout='20s' #5 machine active again, drain failed with reason timeout: machine state 'active', drain read {state: 'failed', reason: 'timeout', message: 'timed out'}
+19:23:43 PASS P1 drain timeout='20s' #5 a pod placed on it by selector is ready there: [('m3', 'ready', True)] after 3.1 s
+19:23:55 PASS P1 wait_ready timeout='20' #3 exact class: nabedra_container_apps.errors.DeploymentError code='deployment' state='timeout' message='deployment d-18 was not ready within 20'
+19:23:55 PASS P1 wait_ready timeout='20' #3 window 20 <= t < 51: 20.00 s
+19:23:55 FAIL P1 wait_ready timeout='20' #3 message names the deployment and its state: message 'deployment d-18 was not ready within 20'; deployment state read right after: 'rolling_out'; app state 'rolling_out'; targets [('pf7-dep-i-3', 'rolling_out')]
+19:23:55 PASS P1 runs.wait timeout='20' #2 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='run r-9bd97b7a81477ed1 of job pf7-sleep is still running after 20'
+19:23:55 PASS P1 runs.wait timeout='20' #2 window 20 <= t < 51: 20.00 s
+19:23:55 PASS P1 runs.wait timeout='20' #2 message names the run and its state: message 'run r-9bd97b7a81477ed1 of job pf7-sleep is still running after 20'; run state read right after: 'running'
+19:24:07 PASS P1 drain timeout='20' #1 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='draining machine 0000000000000004 timed out: timed out; it is active again'
+19:24:07 PASS P1 drain timeout='20' #1 window 20 <= t < 51: 22.11 s
+19:24:07 PASS P1 drain timeout='20' #1 message names the machine and its status: message 'draining machine 0000000000000004 timed out: timed out; it is active again'; machine m3 state read right after: 'active'
+19:24:07 PASS P1 drain timeout='20' #1 machine active again, drain failed with reason timeout: machine state 'active', drain read {state: 'failed', reason: 'timeout', message: 'timed out'}
+19:24:10 PASS P1 drain timeout='20' #1 a pod placed on it by selector is ready there: [('m3', 'ready', True)] after 3.0 s
+19:24:15 PASS P1 wait_ready timeout='20' #4 exact class: nabedra_container_apps.errors.DeploymentError code='deployment' state='timeout' message='deployment d-21 was not ready within 20'
+19:24:15 PASS P1 wait_ready timeout='20' #4 window 20 <= t < 51: 20.01 s
+19:24:15 FAIL P1 wait_ready timeout='20' #4 message names the deployment and its state: message 'deployment d-21 was not ready within 20'; deployment state read right after: 'rolling_out'; app state 'rolling_out'; targets [('pf7-dep-i-4', 'rolling_out')]
+19:24:18 PASS P1 runs.wait timeout='20' #3 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='run r-112dcc43f5d4fab0 of job pf7-sleep is still running after 20'
+19:24:18 PASS P1 runs.wait timeout='20' #3 window 20 <= t < 51: 20.00 s
+19:24:18 PASS P1 runs.wait timeout='20' #3 message names the run and its state: message 'run r-112dcc43f5d4fab0 of job pf7-sleep is still running after 20'; run state read right after: 'running'
+19:24:34 PASS P1 drain timeout='20' #2 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='draining machine 0000000000000004 timed out: timed out; it is active again'
+19:24:34 PASS P1 drain timeout='20' #2 window 20 <= t < 51: 22.09 s
+19:24:34 PASS P1 drain timeout='20' #2 message names the machine and its status: message 'draining machine 0000000000000004 timed out: timed out; it is active again'; machine m3 state read right after: 'active'
+19:24:34 PASS P1 drain timeout='20' #2 machine active again, drain failed with reason timeout: machine state 'active', drain read {state: 'failed', reason: 'timeout', message: 'timed out'}
+19:24:35 PASS P1 wait_ready timeout='20' #5 exact class: nabedra_container_apps.errors.DeploymentError code='deployment' state='timeout' message='deployment d-24 was not ready within 20'
+19:24:35 PASS P1 wait_ready timeout='20' #5 window 20 <= t < 51: 20.00 s
+19:24:35 FAIL P1 wait_ready timeout='20' #5 message names the deployment and its state: message 'deployment d-24 was not ready within 20'; deployment state read right after: 'rolling_out'; app state 'rolling_out'; targets [('pf7-dep-i-5', 'rolling_out')]
+19:24:37 PASS P1 drain timeout='20' #2 a pod placed on it by selector is ready there: [('m3', 'ready', True)] after 3.1 s
+19:24:41 PASS P1 runs.wait timeout='20' #4 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='run r-74e171325be4797f of job pf7-sleep is still running after 20'
+19:24:41 PASS P1 runs.wait timeout='20' #4 window 20 <= t < 51: 20.00 s
+19:24:41 PASS P1 runs.wait timeout='20' #4 message names the run and its state: message 'run r-74e171325be4797f of job pf7-sleep is still running after 20'; run state read right after: 'running'
+19:25:02 PASS P1 drain timeout='20' #3 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='draining machine 0000000000000004 timed out: timed out; it is active again'
+19:25:02 PASS P1 drain timeout='20' #3 window 20 <= t < 51: 22.08 s
+19:25:02 PASS P1 drain timeout='20' #3 message names the machine and its status: message 'draining machine 0000000000000004 timed out: timed out; it is active again'; machine m3 state read right after: 'active'
+19:25:02 PASS P1 drain timeout='20' #3 machine active again, drain failed with reason timeout: machine state 'active', drain read {state: 'failed', reason: 'timeout', message: 'timed out'}
+19:25:04 PASS P1 runs.wait timeout='20' #5 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='run r-02594549f4f673d6 of job pf7-sleep is still running after 20'
+19:25:04 PASS P1 runs.wait timeout='20' #5 window 20 <= t < 51: 20.00 s
+19:25:04 PASS P1 runs.wait timeout='20' #5 message names the run and its state: message 'run r-02594549f4f673d6 of job pf7-sleep is still running after 20'; run state read right after: 'running'
+19:25:05 PASS P1 drain timeout='20' #3 a pod placed on it by selector is ready there: [('m3', 'ready', True)] after 3.1 s
+19:25:30 PASS P1 drain timeout='20' #4 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='draining machine 0000000000000004 timed out: timed out; it is active again'
+19:25:30 PASS P1 drain timeout='20' #4 window 20 <= t < 51: 22.10 s
+19:25:30 PASS P1 drain timeout='20' #4 message names the machine and its status: message 'draining machine 0000000000000004 timed out: timed out; it is active again'; machine m3 state read right after: 'active'
+19:25:30 PASS P1 drain timeout='20' #4 machine active again, drain failed with reason timeout: machine state 'active', drain read {state: 'failed', reason: 'timeout', message: 'timed out'}
+19:25:33 PASS P1 drain timeout='20' #4 a pod placed on it by selector is ready there: [('m3', 'ready', True)] after 3.2 s
+19:25:57 PASS P1 drain timeout='20' #5 exact class: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='draining machine 0000000000000004 timed out: timed out; it is active again'
+19:25:57 PASS P1 drain timeout='20' #5 window 20 <= t < 51: 20.15 s
+19:25:57 PASS P1 drain timeout='20' #5 message names the machine and its status: message 'draining machine 0000000000000004 timed out: timed out; it is active again'; machine m3 state read right after: 'active'
+19:25:57 PASS P1 drain timeout='20' #5 machine active again, drain failed with reason timeout: machine state 'active', drain read {state: 'failed', reason: 'timeout', message: 'timed out'}
+19:26:00 PASS P1 drain timeout='20' #5 a pod placed on it by selector is ready there: [('m3', 'ready', True)] after 3.1 s
+19:26:00 == P2
+19:26:11 PASS P2 wait_ready #1 returned normally: done: ready
+19:26:11 PASS P2 wait_ready #1 never before the condition (T - 0.3 s): returned at 10.08 s, the daemon reported the condition at 10.09 s
+19:26:11 PASS P2 wait_ready #1 within 5 s of the condition: -0.00 s after it
+19:26:11 PASS P2 wait_ready #1 between 10 s and 15 s (condition at 10.09 s): returned at 10.08 s
+19:26:12 PASS P2 drain #1 returned normally: done: None; the run attempt was on [('m6', 'running')]
+19:26:12 PASS P2 drain #1 never before the condition (T - 0.3 s): returned at 10.06 s, the daemon reported the condition at 10.01 s
+19:26:12 PASS P2 drain #1 within 5 s of the condition: 0.05 s after it
+19:26:12 PASS P2 drain #1 between 10 s and 15 s (condition at 10.01 s): returned at 10.06 s
+19:26:12 P2 drain #1: machine m6 is draining after the drain; drain read {'deadline': 1797445621916, 'machine_id': '0000000000000006', 'message': None, 'reason': None, 'state': 'completed', 'termination_remaining_ms': 0, 'worker_count': 3}
+19:26:12 PASS P2 runs.wait #1 returned normally: done: cancelled
+19:26:12 PASS P2 runs.wait #1 never before the condition (T - 0.3 s): returned at 10.02 s, the daemon reported the condition at 9.87 s
+19:26:12 PASS P2 runs.wait #1 within 5 s of the condition: 0.16 s after it
+19:26:12 PASS P2 runs.wait #1 between 10 s and 15 s (condition at 9.87 s): returned at 10.02 s
+19:26:19 m6 removed and joined again: machine 0000000000000006 -> 0000000000000007 in 2.5 s (join)
+19:26:22 PASS P2 wait_ready #2 returned normally: done: ready
+19:26:22 PASS P2 wait_ready #2 never before the condition (T - 0.3 s): returned at 10.10 s, the daemon reported the condition at 10.00 s
+19:26:22 PASS P2 wait_ready #2 within 5 s of the condition: 0.10 s after it
+19:26:22 PASS P2 wait_ready #2 between 10 s and 15 s (condition at 10.00 s): returned at 10.10 s
+19:26:25 PASS P2 runs.wait #2 returned normally: done: cancelled
+19:26:25 PASS P2 runs.wait #2 never before the condition (T - 0.3 s): returned at 11.03 s, the daemon reported the condition at 10.49 s
+19:26:25 PASS P2 runs.wait #2 within 5 s of the condition: 0.55 s after it
+19:26:25 PASS P2 runs.wait #2 between 10 s and 15 s (condition at 10.49 s): returned at 11.03 s
+19:26:32 PASS P2 wait_ready #3 returned normally: done: ready
+19:26:32 PASS P2 wait_ready #3 never before the condition (T - 0.3 s): returned at 10.04 s, the daemon reported the condition at 9.25 s
+19:26:32 PASS P2 wait_ready #3 within 5 s of the condition: 0.80 s after it
+19:26:32 PASS P2 wait_ready #3 between 10 s and 15 s (condition at 9.25 s): returned at 10.04 s
+19:26:34 PASS P2 drain #2 returned normally: done: None; the run attempt was on [('m6', 'running')]
+19:26:34 PASS P2 drain #2 never before the condition (T - 0.3 s): returned at 12.09 s, the daemon reported the condition at 10.29 s
+19:26:34 PASS P2 drain #2 within 5 s of the condition: 1.80 s after it
+19:26:34 PASS P2 drain #2 between 10 s and 15 s (condition at 10.29 s): returned at 12.09 s
+19:26:34 P2 drain #2: machine m6 is draining after the drain; drain read {'deadline': 1797445641742, 'machine_id': '0000000000000007', 'message': None, 'reason': None, 'state': 'completed', 'termination_remaining_ms': 0, 'worker_count': 3}
+19:26:38 PASS P2 runs.wait #3 returned normally: done: cancelled
+19:26:38 PASS P2 runs.wait #3 never before the condition (T - 0.3 s): returned at 11.03 s, the daemon reported the condition at 11.08 s
+19:26:38 PASS P2 runs.wait #3 within 5 s of the condition: -0.05 s after it
+19:26:38 PASS P2 runs.wait #3 between 10 s and 15 s (condition at 11.08 s): returned at 11.03 s
+19:26:40 m6 removed and joined again: machine 0000000000000007 -> 0000000000000008 in 2.5 s (join)
+19:26:56 PASS P2 drain #3 returned normally: done: None; the run attempt was on [('m6', 'running')]
+19:26:56 PASS P2 drain #3 never before the condition (T - 0.3 s): returned at 12.51 s, the daemon reported the condition at 12.04 s
+19:26:56 PASS P2 drain #3 within 5 s of the condition: 0.46 s after it
+19:26:56 PASS P2 drain #3 between 10 s and 15 s (condition at 12.04 s): returned at 12.51 s
+19:26:56 P2 drain #3: machine m6 is draining after the drain; drain read {'deadline': 1797445663897, 'machine_id': '0000000000000008', 'message': None, 'reason': None, 'state': 'completed', 'termination_remaining_ms': 0, 'worker_count': 3}
+19:26:56 == P3
+19:26:56 P3: leader is machine 0000000000000001 (m1); the endpoint of the three clients and the pause target is m4
+19:27:10 P3: docker pause nca-bl-pyft007-m4 at +5.0 s
+19:27:55 P3: docker unpause nca-bl-pyft007-m4 at +50.1 s
+19:27:55 PASS P3 wait_ready paused: exact class as in P1: nabedra_container_apps.errors.DeploymentError code='deployment' state='timeout' message='deployment d-40 was not ready within 20s' cause=TransportError: 'transport: GET /v3/deployments/d-40: no answer from https://172.31.238.14:7400 after 1 attempt(s): timed out talking to '
+19:27:55 PASS P3 wait_ready paused: raised before 51 s: 20.00 s since the call (20 s timeout; the pause came at +5.0 s)
+19:27:55 PASS P3 runs.wait paused: exact class as in P1: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='run r-875fb21ea3970045 of job pf7-pz-job is still running after 20s' cause=TransportError: 'transport: GET /v3/runs/r-875fb21ea3970045: no answer from https://172.31.238.14:7400 after 1 attempt(s): timed out talk'
+19:27:55 PASS P3 runs.wait paused: raised before 51 s: 20.00 s since the call (20 s timeout; the pause came at +5.0 s)
+19:27:55 PASS P3 drain paused: exact class as in P1: nabedra_container_apps.errors.WaitTimeoutError code='timeout' state=None message='draining machine 0000000000000005 is still running 30 s after its timeout (20s); check machines.get() before acting on it' cause=TransportError: 'transport: GET /v3/machines/0000000000000005/drain: no answer from https://172.31.238.14:7400 after 2 attempt(s): cannot'
+19:27:55 PASS P3 drain paused: raised before 51 s: 50.00 s since the call (20 s timeout; the pause came at +5.0 s)
+19:29:57 TIMEOUT controller back: False
+19:29:57 PASS P3 after the unpause the drained machine is active again: m5: active; all machines active: False
+19:30:01 load at the end 5.37; 529 s
+19:30:01 FAIL: 10 failures

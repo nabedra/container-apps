@@ -1,0 +1,291 @@
+[
+ {
+  "check": "before the run: four machines active, three voters, quorum",
+  "ok": true,
+  "run": "r4",
+  "waited": {
+   "after_s": 0.2,
+   "machines": 4
+  }
+ },
+ {
+  "bound_s": 65,
+  "check": "bound from the configuration of M is 65 s (5 + 30 + 30)",
+  "machine_reconcile_interval_s": 5,
+  "ok": true,
+  "run": "r4",
+  "stop_grace_s": 30,
+  "view_poll_timeout_s": 30
+ },
+ {
+  "check": "before the fault: at least 2 ready pods (no persistent volume, exit on SIGTERM) of `term` on M, `stubborn` ready, and listed by `docker ps` (exit 0)",
+  "docker_ps": [
+   "rec008-plain Up 10 seconds",
+   "nca-term-main-0-g4 Up 12 seconds",
+   "nca-term-main-1-g4 Up 12 seconds",
+   "nca-stubborn-main-0-g4 Up 12 seconds",
+   "nca-caddy Up 39 minutes",
+   "nca-caddy-dns Up 39 minutes"
+  ],
+  "docker_ps_rc": 0,
+  "ingress": true,
+  "machine_role": "controller",
+  "ok": true,
+  "plain_id": "3d47b863f7dd",
+  "run": "r4",
+  "term_ready": 2
+ },
+ {
+  "check": "before the removal no peer call is answered `gone` (410)",
+  "ok": true,
+  "run": "r4",
+  "statuses": [
+   200,
+   400,
+   401,
+   404,
+   503
+  ]
+ },
+ {
+  "check": "machines.remove(M, force=True) is accepted and M leaves the machine list",
+  "error": null,
+  "ok": true,
+  "run": "r4",
+  "took_s": 0.21,
+  "unreachable_after": [
+   13.1,
+   "suspect"
+  ]
+ },
+ {
+  "check": "after the removal the voters have a quorum: cluster status says so and a write is committed",
+  "leader": "0000000000000004",
+  "machines": 3,
+  "ok": true,
+  "quorum_available": true,
+  "run": "r4",
+  "voter_ids": [
+   "0000000000000001",
+   "0000000000000004"
+  ],
+  "write_err": "",
+  "write_rc": 0
+ },
+ {
+  "all_gone_lines": [
+   [
+    4.03,
+    "2026-12-16T12:21:22.855161Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca contain"
+   ],
+   [
+    6.05,
+    "2026-12-16T12:21:24.879920Z ERROR nabedra_container_apps: this machine was removed from the cluster; its containers are gone and the daemon "
+   ]
+  ],
+  "check": "the first `gone` is in the machine's journal",
+  "first_gone_after_boot_cmd_s": 4.03,
+  "first_gone_line": "1797423682.855632 m2 nca[343]: 2026-12-16T12:21:22.855161Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca containers",
+  "journal_lines": 141,
+  "ok": true,
+  "run": "r4"
+ },
+ {
+  "check": "from the boot to the end: every `docker ps` and `docker ps -a` exits 0 from the first answer on",
+  "max_gap_s": 1.24,
+  "nonzero_after": [],
+  "nonzero_count": 0,
+  "ok": true,
+  "run": "r4",
+  "samples": 82,
+  "samples_before_first_answer": 0
+ },
+ {
+  "bound_s": 65,
+  "by_offset": {
+   "+0s": {
+    "all": [
+     "nca-stubborn-main-0-g4:exited",
+     "nca-term-main-0-g4:exited",
+     "nca-caddy:exited",
+     "nca-term-main-1-g4:exited",
+     "nca-caddy-dns:exited"
+    ],
+    "running": []
+   },
+   "+10s": {
+    "all": [],
+    "running": []
+   },
+   "+20s": {
+    "all": [],
+    "running": []
+   },
+   "+2s": {
+    "all": [],
+    "running": []
+   },
+   "+30s": {
+    "all": [],
+    "running": []
+   },
+   "+5s": {
+    "all": [],
+    "running": []
+   },
+   "+65s": {
+    "all": [],
+    "running": []
+   }
+  },
+  "check": "after the first `gone`: zero nca containers within 65 s of the first `gone`, by a `docker ps` that exits 0, and stays zero",
+  "containers_seen": {
+   "nca-caddy": "9f3595803581",
+   "nca-caddy-dns": "ff277063c7c6",
+   "nca-stubborn-main-0-g4": "2fbfe532052f",
+   "nca-term-main-0-g4": "84428f727928",
+   "nca-term-main-1-g4": "d99d93896eae"
+  },
+  "first_zero_after_s": 2.96,
+  "last_sample_nca": [],
+  "ok": true,
+  "run": "r4",
+  "samples_after": 81,
+  "stays_zero": true
+ },
+ {
+  "check": "port 7400 (sampler, TCP listeners): port 7400 has no TCP listener from 2.96 s after the first `gone`, and stays closed",
+  "first_closed_after_s": 2.96,
+  "listeners_before": [
+   0
+  ],
+  "ok": true,
+  "run": "r4",
+  "stays_closed": true
+ },
+ {
+  "all_events": [],
+  "check": "after the first `gone`: the container without nca labels is untouched (same id, running, no kill, stop or destroy event)",
+  "id": "3d47b863f7dd",
+  "kill_stop_destroy_events": [],
+  "ok": true,
+  "run": "r4",
+  "running_at_end": true
+ },
+ {
+  "check": "port 7400 refuses a TCP connect from the host, from another machine and from M itself, and nothing listens on it",
+  "host_curl_rc": 7,
+  "host_devtcp": {
+   "err": "bash: connect: Connection refused\nbash: line 1: /dev/tcp/172.31.235.12/7400: Connection refused",
+   "rc": 1
+  },
+  "inside_devtcp": {
+   "err": "bash: connect: Connection refused\nbash: line 1: /dev/tcp/172.31.235.12/7400: Connection refused",
+   "rc": 1
+  },
+  "inside_loopback_curl_rc": 7,
+  "inside_own_ip_curl_rc": 7,
+  "m1_curl_rc": 7,
+  "m1_devtcp": {
+   "err": "bash: connect: Connection refused\nbash: line 1: /dev/tcp/172.31.235.12/7400: Connection refused",
+   "rc": 1
+  },
+  "ok": true,
+  "run": "r4",
+  "ss_listen_7400": "",
+  "ss_listen_udp_7400": ""
+ },
+ {
+  "check": "the local socket still answers and says the machine is not in a cluster (`initialised` false)",
+  "local_db": "view|0\nview_endpoint|0\nworker_secret_cache|0\nidentity_keys|left\nleft|{\"cluster_id\":\"b177a6d1-7f96-4e0d-8027-d56ccc351c6e\",\"machine\":\"0000000000000002\",\"at\":1797423682856,\"forgotten\":true,\"host_released\":true}\n---\narmed_pod_restart         local_event               stop_began              \nclosing_volume_container  pending_pod_restart       stop_grace              \ndaemon_webhook            pending_pod_start         view                    \ndelivery                  pending_report            view_endpoint           \nidentity                  pending_route_ready       worker_secret_cache",
+  "nca_status_text": "daemon      running (unit: active)\nversion     1.2.2\napi         v3\nstate       left the cluster\nmachine     0000000000000002 (no longer a member)\ncluster id  b177a6d1-7f96-4e0d-8027-d56ccc351c6e\nleft at     2026-12-16T12:21:22Z\n\nmachine 0000000000000002 left cluster b177a6d1-7f96-4e0d-80\u2026",
+  "ok": true,
+  "run": "r4",
+  "socket_status": "{\"api_version\":3,\"initialised\":false,\"left\":{\"cluster_id\":\"b177a6d1-7f96-4e0d-8027-d56ccc351c6e\",\"left_at\":1797423682856,\"machine\":\"0000000000000002\"},\"message\":\"machine 0000000000000002 left cluster b177a6d1-7f96-4e0d-8027-d56ccc351c6e: its containers and cluster network are removed and this daemon"
+ },
+ {
+  "answered_403": 0,
+  "answered_410": 42,
+  "body_sample": "{\"error\":{\"code\":\"gone\",\"message\":\"machine 0000000000000002 was removed from the cluster\",\"request_id\":\"req_fc9be7ec913f431db914d19e4d256cb0\"}}",
+  "check": "peer calls with the machine's own certificate, after the machine came back: every one a worker may make is answered `gone` (410) by every voter",
+  "ok": true,
+  "run": "r4",
+  "unexpected": {},
+  "voters": [
+   "m1",
+   "m4"
+  ]
+ },
+ {
+  "check": "later daemon start: every `docker ps` and `docker ps -a` exits 0 from the first answer on",
+  "max_gap_s": 1.76,
+  "nonzero_after": [],
+  "nonzero_count": 0,
+  "ok": true,
+  "run": "r4",
+  "samples": 176,
+  "samples_before_first_answer": 0
+ },
+ {
+  "check": "a further start of the daemon runs no workload for 185 s: no nca container in any sample, no create or start event of one, nothing on 7400",
+  "journal_tail": [
+   "Started nca.service - Nabedra Container Apps daemon.",
+   "2026-12-16T12:22:55.201379Z  INFO nabedra_container_apps::cli: nca daemon starting version=\"1.2.2\"",
+   "2026-12-16T12:22:55.226782Z  INFO nabedra_container_apps: daemon started: this machine left its cluster and serves only its Unix socket mach",
+   "2026-12-16T12:22:55.226855Z  INFO nabedra_container_apps::cli: nca daemon started"
+  ],
+  "nca_create_start_events": [],
+  "nca_status_text": "daemon      running (unit: active)\nversion     1.2.2\napi         v3\nstate       left the cluster\nmachine     0000000000000002 (no longer a member)\ncluster id  b177a6d1-7f96-4e0d-8027-d56ccc351c6e\nleft at     2026-12-16T12:21:22Z\n\nmachine 0000000000000002 left cluster b177a6d1-7f96-4e0d-80\u2026",
+  "ok": true,
+  "run": "r4",
+  "samples": 176,
+  "samples_with_listener_7400": 0,
+  "samples_with_nca_container": 0,
+  "watched_s": 185.1
+ },
+ {
+  "all_events": [],
+  "check": "later daemon start: the container without nca labels is untouched (same id, running, no kill, stop or destroy event)",
+  "id": "3d47b863f7dd",
+  "kill_stop_destroy_events": [],
+  "ok": true,
+  "run": "r4",
+  "running_at_end": true
+ },
+ {
+  "check": "later machine start: every `docker ps` and `docker ps -a` exits 0 from the first answer on",
+  "max_gap_s": 1.44,
+  "nonzero_after": [],
+  "nonzero_count": 0,
+  "ok": true,
+  "run": "r4",
+  "samples": 172,
+  "samples_before_first_answer": 0
+ },
+ {
+  "check": "a further start of the machine container runs no workload for 185 s: no nca container in any sample, no create or start event of one, nothing on 7400",
+  "journal_tail": [
+   "Started nca.service - Nabedra Container Apps daemon.",
+   "2026-12-16T12:26:16.434362Z  INFO nabedra_container_apps::cli: nca daemon starting version=\"1.2.2\"",
+   "2026-12-16T12:26:16.488433Z  INFO nabedra_container_apps: daemon started: this machine left its cluster and serves only its Unix socket mach",
+   "2026-12-16T12:26:16.488496Z  INFO nabedra_container_apps::cli: nca daemon started"
+  ],
+  "nca_create_start_events": [],
+  "nca_status_text": "daemon      running (unit: active)\nversion     1.2.2\napi         v3\nstate       left the cluster\nmachine     0000000000000002 (no longer a member)\ncluster id  b177a6d1-7f96-4e0d-8027-d56ccc351c6e\nleft at     2026-12-16T12:21:22Z\n\nmachine 0000000000000002 left cluster b177a6d1-7f96-4e0d-80\u2026",
+  "ok": true,
+  "run": "r4",
+  "samples": 172,
+  "samples_with_listener_7400": 0,
+  "samples_with_nca_container": 0,
+  "watched_s": 185.4
+ },
+ {
+  "all_events": [],
+  "check": "later machine start: the container without nca labels is untouched (same id, running, no kill, stop or destroy event)",
+  "id": "3d47b863f7dd",
+  "kill_stop_destroy_events": [],
+  "ok": true,
+  "run": "r4",
+  "running_at_end": true
+ }
+]

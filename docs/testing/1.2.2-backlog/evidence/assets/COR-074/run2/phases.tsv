@@ -1,0 +1,11 @@
+phase	expected_ready	listed_sizes_seen	total	excluded(window)	of_which_in_poll_band	evaluated	includes_wrong	misses_ready	no_answer	rcode_not_0	no_address	uptime_at_start
+Tp1	transition	{}	0	0	0	0	0	0	0	0	0	20:01:52 up  4:06,  1 user,  load average: 11.97, 11.17, 10.26
+p1	3	{3: 618}	618	0	0	618	0	0	0	0	0	20:01:52 up  4:06,  1 user,  load average: 11.97, 11.17, 10.26
+Tp2	transition	{3: 155}	156	1	1	155	0	0	0	0	0	20:02:33 up  4:07,  1 user,  load average: 8.93, 10.49, 10.07
+p2	2	{2: 627}	702	75	0	627	0	0	1	0	0	20:02:33 up  4:07,  1 user,  load average: 8.93, 10.49, 10.07
+Tp3	transition	{2: 158}	165	7	5	158	0	0	0	0	0	20:03:30 up  4:08,  1 user,  load average: 6.97, 9.67, 9.81
+p3	4	{4: 621}	696	75	0	621	0	0	0	0	0	20:03:30 up  4:08,  1 user,  load average: 6.97, 9.67, 9.81
+Tp4	transition	{}	0	0	0	0	0	0	0	0	0	20:04:27 up  4:09,  1 user,  load average: 9.95, 10.02, 9.92
+p4	2	{2: 627}	702	75	0	627	0	0	0	0	0	20:04:27 up  4:09,  1 user,  load average: 9.95, 10.02, 9.92
+Tp5	transition	{2: 210}	216	6	0	210	0	0	0	0	0	20:05:14 up  4:10,  1 user,  load average: 8.37, 9.65, 9.81
+p5	0	{0: 618}	693	75	0	618	0	0	0	0	618	20:05:14 up  4:10,  1 user,  load average: 8.37, 9.65, 9.81

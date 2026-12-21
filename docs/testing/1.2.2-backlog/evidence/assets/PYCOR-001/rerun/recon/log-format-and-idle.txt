@@ -1,0 +1,20 @@
+leader 0000000000000001 voters ['0000000000000001', '0000000000000002', '0000000000000004'] rev 0
+machines [('0000000000000001', '172.31.237.11:7400', 'active'), ('0000000000000002', '172.31.237.12:7400', 'active'), ('0000000000000003', '172.31.237.13:7400', 'active'), ('0000000000000004', '172.31.237.14:7400', 'active')]
+leader m1 followers ['m2', 'm4']
+== idle 30 s ==
+idle m1 (leader): 30719 lines {'DEBUG': 30710, 'WARN': 9}; forwarded-write lines 0
+idle m2 (follower): 25835 lines {'DEBUG': 25835}; forwarded-write lines 0
+idle m4 (follower): 27867 lines {'DEBUG': 27867}; forwarded-write lines 0
+sample debug lines of leader:
+    2026-12-20T12:51:35.709878+00:00 m1 nca[515]: 2026-12-20T12:51:34.906263Z DEBUG new{cluster=nca}:tick: openraft::core::tick: Tick sent: 1416
+    2026-12-20T12:51:35.709878+00:00 m1 nca[515]: 2026-12-20T12:51:34.906390Z DEBUG new{cluster=nca}:build{cluster=nca}:RaftCore{id=1 cluster=nca}:main:runtime_loop{id=1}:handle_notification{state=Leader id=1}: openraft::cor
+    2026-12-20T12:51:35.709878+00:00 m1 nca[515]: 2026-12-20T12:51:34.906412Z DEBUG new{cluster=nca}:build{cluster=nca}:RaftCore{id=1 cluster=nca}:main:runtime_loop{id=1}:handle_notification{state=Leader id=1}: openraft::cor
+    2026-12-20T12:51:35.709878+00:00 m1 nca[515]: 2026-12-20T12:51:34.906430Z DEBUG new{cluster=nca}:build{cluster=nca}:RaftCore{id=1 cluster=nca}:main:runtime_loop{id=1}:handle_notification{state=Leader id=1}:handle_tick_el
+    2026-12-20T12:51:35.709878+00:00 m1 nca[515]: 2026-12-20T12:51:34.906440Z DEBUG new{cluster=nca}:build{cluster=nca}:RaftCore{id=1 cluster=nca}:main:runtime_loop{id=1}:handle_notification{state=Leader id=1}:handle_tick_el
+    2026-12-20T12:51:35.709878+00:00 m1 nca[515]: 2026-12-20T12:51:34.906450Z DEBUG new{cluster=nca}:build{cluster=nca}:RaftCore{id=1 cluster=nca}:main:runtime_loop{id=1}:handle_notification{state=Leader id=1}:send_heartbeat
+== one forwarded write through m2 ==
+secrets.set through follower returned recon-sec 1 in 0.561 s; time window 12:51:38 -> 12:51:38
+write m1 (leader): 2885 lines {'DEBUG': 2885}; forwarded-write lines 1
+    2026-12-20T12:51:38.843343+00:00 m1 nca[515]: 2026-12-20T12:51:38.843221Z DEBUG nabedra_container_apps::raft: committed a write another controller forwarded index=49
+write m2 (follower): 2487 lines {'DEBUG': 2486, 'INFO': 1}; forwarded-write lines 0
+write m4 (follower): 2435 lines {'DEBUG': 2435}; forwarded-write lines 0

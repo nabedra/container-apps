@@ -1,0 +1,1667 @@
+{
+ "events": [
+  {
+   "event": "labels",
+   "labels": {
+    "pa": [
+     "m1",
+     "0000000000000001"
+    ],
+    "pb": [
+     "m2",
+     "0000000000000002"
+    ],
+    "pc": [
+     "m3",
+     "0000000000000003"
+    ]
+   },
+   "t": 6.6
+  },
+  {
+   "apps": [
+    [
+     "pa",
+     [
+      "pb",
+      "pb/udp"
+     ]
+    ],
+    [
+     "pb",
+     [
+      "pc",
+      "pc/udp",
+      "pa"
+     ]
+    ],
+    [
+     "pc",
+     [
+      "pa",
+      "pa/udp"
+     ]
+    ]
+   ],
+   "event": "deploy",
+   "t": 6.6
+  },
+  {
+   "event": "placement",
+   "machine": {
+    "pa": "m1",
+    "pb": "m2",
+    "pc": "m3"
+   },
+   "pods": {
+    "pa": {
+     "addresses": [
+      "100.64.0.2"
+     ],
+     "generation": 1,
+     "id": "pa:0:56",
+     "machine_id": "0000000000000001",
+     "ready": true,
+     "state": "ready"
+    },
+    "pb": {
+     "addresses": [
+      "100.64.1.2"
+     ],
+     "generation": 1,
+     "id": "pb:0:56",
+     "machine_id": "0000000000000002",
+     "ready": true,
+     "state": "ready"
+    },
+    "pc": {
+     "addresses": [
+      "100.64.2.2"
+     ],
+     "generation": 1,
+     "id": "pc:0:56",
+     "machine_id": "0000000000000003",
+     "ready": true,
+     "state": "ready"
+    }
+   },
+   "t": 34.9
+  },
+  {
+   "event": "mtu",
+   "machines": {
+    "m1": {
+     "docker0": 1500,
+     "eth0": 1500,
+     "lo": 65536,
+     "nca-wg": 1420,
+     "nca0": 1420,
+     "vethce61be4": 1420
+    },
+    "m2": {
+     "docker0": 1500,
+     "eth0": 1500,
+     "lo": 65536,
+     "nca-wg": 1420,
+     "nca0": 1420,
+     "veth3ff3e58": 1420
+    },
+    "m3": {
+     "docker0": 1500,
+     "eth0": 1500,
+     "lo": 65536,
+     "nca-wg": 1420,
+     "nca0": 1420,
+     "veth7b9e442": 1420
+    },
+    "m4": {
+     "docker0": 1500,
+     "eth0": 1500,
+     "lo": 65536,
+     "nca-wg": 1420,
+     "nca0": 1420
+    }
+   },
+   "pods": {
+    "pa": {
+     "eth0": 1420,
+     "lo": 65536
+    },
+    "pb": {
+     "eth0": 1420,
+     "lo": 65536
+    },
+    "pc": {
+     "eth0": 1420,
+     "lo": 65536
+    }
+   },
+   "t": 35.8
+  },
+  {
+   "event": "offload",
+   "offload": {
+    "machines": {
+     "m1": {
+      "eth0": {
+       "gro_max_size": 65536,
+       "gso_max_segs": 65535,
+       "gso_max_size": 65536,
+       "mtu": 1500,
+       "offload": {
+        "generic-receive-offload": "off",
+        "generic-segmentation-offload": "on",
+        "large-receive-offload": "off [fixed]",
+        "rx-checksumming": "on",
+        "rx-udp-gro-forwarding": "off",
+        "scatter-gather": "on",
+        "tcp-segmentation-offload": "on",
+        "tx-checksumming": "on",
+        "tx-udp-segmentation": "on",
+        "tx-udp_tnl-segmentation": "on"
+       },
+       "tso_max_size": 524280
+      },
+      "nca-wg": {
+       "gro_max_size": 65536,
+       "gso_max_segs": 65535,
+       "gso_max_size": 65536,
+       "mtu": 1420,
+       "offload": {
+        "generic-receive-offload": "on",
+        "generic-segmentation-offload": "on",
+        "large-receive-offload": "off [fixed]",
+        "rx-checksumming": "on",
+        "rx-udp-gro-forwarding": "off",
+        "scatter-gather": "on",
+        "tcp-segmentation-offload": "on",
+        "tx-checksumming": "on",
+        "tx-udp-segmentation": "on",
+        "tx-udp_tnl-segmentation": "off [fixed]"
+       },
+       "tso_max_size": 524280
+      },
+      "nca0": {
+       "gro_max_size": 65536,
+       "gso_max_segs": 65535,
+       "gso_max_size": 65536,
+       "mtu": 1420,
+       "offload": {
+        "generic-receive-offload": "on",
+        "generic-segmentation-offload": "on",
+        "large-receive-offload": "off [fixed]",
+        "rx-checksumming": "off [fixed]",
+        "rx-udp-gro-forwarding": "off",
+        "scatter-gather": "on",
+        "tcp-segmentation-offload": "on",
+        "tx-checksumming": "on",
+        "tx-udp-segmentation": "on",
+        "tx-udp_tnl-segmentation": "on"
+       },
+       "tso_max_size": 524280
+      },
+      "vethce61be4": {
+       "gro_max_size": 65536,
+       "gso_max_segs": 65535,
+       "gso_max_size": 65536,
+       "mtu": 1420,
+       "offload": {
+        "generic-receive-offload": "off",
+        "generic-segmentation-offload": "on",
+        "large-receive-offload": "off [fixed]",
+        "rx-checksumming": "on",
+        "rx-udp-gro-forwarding": "off",
+        "scatter-gather": "on",
+        "tcp-segmentation-offload": "on",
+        "tx-checksumming": "on",
+        "tx-udp-segmentation": "on",
+        "tx-udp_tnl-segmentation": "on"
+       },
+       "tso_max_size": 524280
+      }
+     },
+     "m2": {
+      "eth0": {
+       "gro_max_size": 65536,
+       "gso_max_segs": 65535,
+       "gso_max_size": 65536,
+       "mtu": 1500,
+       "offload": {
+        "generic-receive-offload": "off",
+        "generic-segmentation-offload": "on",
+        "large-receive-offload": "off [fixed]",
+        "rx-checksumming": "on",
+        "rx-udp-gro-forwarding": "off",
+        "scatter-gather": "on",
+        "tcp-segmentation-offload": "on",
+        "tx-checksumming": "on",
+        "tx-udp-segmentation": "on",
+        "tx-udp_tnl-segmentation": "on"
+       },
+       "tso_max_size": 524280
+      },
+      "nca-wg": {
+       "gro_max_size": 65536,
+       "gso_max_segs": 65535,
+       "gso_max_size": 65536,
+       "mtu": 1420,
+       "offload": {
+        "generic-receive-offload": "on",
+        "generic-segmentation-offload": "on",
+        "large-receive-offload": "off [fixed]",
+        "rx-checksumming": "on",
+        "rx-udp-gro-forwarding": "off",
+        "scatter-gather": "on",
+        "tcp-segmentation-offload": "on",
+        "tx-checksumming": "on",
+        "tx-udp-segmentation": "on",
+        "tx-udp_tnl-segmentation": "off [fixed]"
+       },
+       "tso_max_size": 524280
+      },
+      "nca0": {
+       "gro_max_size": 65536,
+       "gso_max_segs": 65535,
+       "gso_max_size": 65536,
+       "mtu": 1420,
+       "offload": {
+        "generic-receive-offload": "on",
+        "generic-segmentation-offload": "on",
+        "large-receive-offload": "off [fixed]",
+        "rx-checksumming": "off [fixed]",
+        "rx-udp-gro-forwarding": "off",
+        "scatter-gather": "on",
+        "tcp-segmentation-offload": "on",
+        "tx-checksumming": "on",
+        "tx-udp-segmentation": "on",
+        "tx-udp_tnl-segmentation": "on"
+       },
+       "tso_max_size": 524280
+      },
+      "veth3ff3e58": {
+       "gro_max_size": 65536,
+       "gso_max_segs": 65535,
+       "gso_max_size": 65536,
+       "mtu": 1420,
+       "offload": {
+        "generic-receive-offload": "off",
+        "generic-segmentation-offload": "on",
+        "large-receive-offload": "off [fixed]",
+        "rx-checksumming": "on",
+        "rx-udp-gro-forwarding": "off",
+        "scatter-gather": "on",
+        "tcp-segmentation-offload": "on",
+        "tx-checksumming": "on",
+        "tx-udp-segmentation": "on",
+        "tx-udp_tnl-segmentation": "on"
+       },
+       "tso_max_size": 524280
+      }
+     },
+     "m3": {
+      "eth0": {
+       "gro_max_size": 65536,
+       "gso_max_segs": 65535,
+       "gso_max_size": 65536,
+       "mtu": 1500,
+       "offload": {
+        "generic-receive-offload": "off",
+        "generic-segmentation-offload": "on",
+        "large-receive-offload": "off [fixed]",
+        "rx-checksumming": "on",
+        "rx-udp-gro-forwarding": "off",
+        "scatter-gather": "on",
+        "tcp-segmentation-offload": "on",
+        "tx-checksumming": "on",
+        "tx-udp-segmentation": "on",
+        "tx-udp_tnl-segmentation": "on"
+       },
+       "tso_max_size": 524280
+      },
+      "nca-wg": {
+       "gro_max_size": 65536,
+       "gso_max_segs": 65535,
+       "gso_max_size": 65536,
+       "mtu": 1420,
+       "offload": {
+        "generic-receive-offload": "on",
+        "generic-segmentation-offload": "on",
+        "large-receive-offload": "off [fixed]",
+        "rx-checksumming": "on",
+        "rx-udp-gro-forwarding": "off",
+        "scatter-gather": "on",
+        "tcp-segmentation-offload": "on",
+        "tx-checksumming": "on",
+        "tx-udp-segmentation": "on",
+        "tx-udp_tnl-segmentation": "off [fixed]"
+       },
+       "tso_max_size": 524280
+      },
+      "nca0": {
+       "gro_max_size": 65536,
+       "gso_max_segs": 65535,
+       "gso_max_size": 65536,
+       "mtu": 1420,
+       "offload": {
+        "generic-receive-offload": "on",
+        "generic-segmentation-offload": "on",
+        "large-receive-offload": "off [fixed]",
+        "rx-checksumming": "off [fixed]",
+        "rx-udp-gro-forwarding": "off",
+        "scatter-gather": "on",
+        "tcp-segmentation-offload": "on",
+        "tx-checksumming": "on",
+        "tx-udp-segmentation": "on",
+        "tx-udp_tnl-segmentation": "on"
+       },
+       "tso_max_size": 524280
+      },
+      "veth7b9e442": {
+       "gro_max_size": 65536,
+       "gso_max_segs": 65535,
+       "gso_max_size": 65536,
+       "mtu": 1420,
+       "offload": {
+        "generic-receive-offload": "off",
+        "generic-segmentation-offload": "on",
+        "large-receive-offload": "off [fixed]",
+        "rx-checksumming": "on",
+        "rx-udp-gro-forwarding": "off",
+        "scatter-gather": "on",
+        "tcp-segmentation-offload": "on",
+        "tx-checksumming": "on",
+        "tx-udp-segmentation": "on",
+        "tx-udp_tnl-segmentation": "on"
+       },
+       "tso_max_size": 524280
+      }
+     }
+    },
+    "pods": {
+     "pa": {
+      "eth0": {
+       "gro_max_size": 65536,
+       "gso_max_segs": 65535,
+       "gso_max_size": 65536,
+       "mtu": 1420,
+       "offload": {
+        "generic-receive-offload": "off",
+        "generic-segmentation-offload": "on",
+        "large-receive-offload": "off [fixed]",
+        "rx-checksumming": "on",
+        "rx-udp-gro-forwarding": "off",
+        "scatter-gather": "on",
+        "tcp-segmentation-offload": "on",
+        "tx-checksumming": "on",
+        "tx-udp-segmentation": "on",
+        "tx-udp_tnl-segmentation": "on"
+       },
+       "tso_max_size": 524280
+      }
+     },
+     "pb": {
+      "eth0": {
+       "gro_max_size": 65536,
+       "gso_max_segs": 65535,
+       "gso_max_size": 65536,
+       "mtu": 1420,
+       "offload": {
+        "generic-receive-offload": "off",
+        "generic-segmentation-offload": "on",
+        "large-receive-offload": "off [fixed]",
+        "rx-checksumming": "on",
+        "rx-udp-gro-forwarding": "off",
+        "scatter-gather": "on",
+        "tcp-segmentation-offload": "on",
+        "tx-checksumming": "on",
+        "tx-udp-segmentation": "on",
+        "tx-udp_tnl-segmentation": "on"
+       },
+       "tso_max_size": 524280
+      }
+     },
+     "pc": {
+      "eth0": {
+       "gro_max_size": 65536,
+       "gso_max_segs": 65535,
+       "gso_max_size": 65536,
+       "mtu": 1420,
+       "offload": {
+        "generic-receive-offload": "off",
+        "generic-segmentation-offload": "on",
+        "large-receive-offload": "off [fixed]",
+        "rx-checksumming": "on",
+        "rx-udp-gro-forwarding": "off",
+        "scatter-gather": "on",
+        "tcp-segmentation-offload": "on",
+        "tx-checksumming": "on",
+        "tx-udp-segmentation": "on",
+        "tx-udp_tnl-segmentation": "on"
+       },
+       "tso_max_size": 524280
+      }
+     }
+    }
+   },
+   "t": 45.9
+  },
+  {
+   "event": "pair start",
+   "load": "12.66 11.22 10.25 18/4675 3989439",
+   "pair": "pa(m1) -> pb(m2)",
+   "t": 46.1
+  },
+  {
+   "event": "route before the first send",
+   "pair": "pa(m1) -> pb(m2)",
+   "route": "100.64.1.2 via 100.64.0.1 dev eth0 src 100.64.0.2 uid 0 \n    cache",
+   "t": 46.1
+  },
+  {
+   "event": "udp done",
+   "max_ok": 100,
+   "max_received": 100,
+   "over_received": 0,
+   "pair": "pa(m1) -> pb(m2)",
+   "t": 50.2,
+   "udp_max": {
+    "address": "100.64.1.2",
+    "count": 100,
+    "host": "pb.internal",
+    "payload": 1392,
+    "pod_mtu": 1420,
+    "send_errors": {},
+    "sent_ok": 100,
+    "socket_path_mtu_after_send_0_1_last": [
+     1420,
+     1420,
+     1420
+    ],
+    "tag": "MAXa"
+   },
+   "udp_over": {
+    "address": "100.64.1.2",
+    "count": 1,
+    "host": "pb.internal",
+    "payload": 1393,
+    "pod_mtu": 1420,
+    "send_errors": {
+     "EMSGSIZE: Message too long": 1
+    },
+    "sent_ok": 0,
+    "socket_path_mtu_after_send_0_1_last": [
+     1420
+    ],
+    "tag": "OVRa"
+   }
+  },
+  {
+   "event": "tcp done",
+   "load": "12.48 11.25 10.28 5/4166 3994095",
+   "pair": "pa(m1) -> pb(m2)",
+   "t": 58.5,
+   "tcp": {
+    "address": "100.64.1.2",
+    "bytes": 268435456,
+    "host": "pb.internal",
+    "id": "s-pa-pb",
+    "match": true,
+    "mss": 1368,
+    "receiver_bytes": 268435456,
+    "receiver_seconds": 4.255,
+    "receiver_sha256": "21f67cfcbd57e4a140887cd718300380b3bf074f1d556bae5de3ed34ba009883",
+    "sender_seconds_first_byte_to_receiver_answer": 4.257,
+    "sender_sha256": "21f67cfcbd57e4a140887cd718300380b3bf074f1d556bae5de3ed34ba009883"
+   },
+   "wall": 8.2
+  },
+  {
+   "event": "pair start",
+   "load": "12.48 11.25 10.28 4/4178 3994118",
+   "pair": "pb(m2) -> pc(m3)",
+   "t": 58.5
+  },
+  {
+   "event": "route before the first send",
+   "pair": "pb(m2) -> pc(m3)",
+   "route": "100.64.2.2 via 100.64.1.1 dev eth0 src 100.64.1.2 uid 0 \n    cache",
+   "t": 58.5
+  },
+  {
+   "event": "udp done",
+   "max_ok": 100,
+   "max_received": 100,
+   "over_received": 0,
+   "pair": "pb(m2) -> pc(m3)",
+   "t": 62.5,
+   "udp_max": {
+    "address": "100.64.2.2",
+    "count": 100,
+    "host": "pc.internal",
+    "payload": 1392,
+    "pod_mtu": 1420,
+    "send_errors": {},
+    "sent_ok": 100,
+    "socket_path_mtu_after_send_0_1_last": [
+     1420,
+     1420,
+     1420
+    ],
+    "tag": "MAXb"
+   },
+   "udp_over": {
+    "address": "100.64.2.2",
+    "count": 1,
+    "host": "pc.internal",
+    "payload": 1393,
+    "pod_mtu": 1420,
+    "send_errors": {
+     "EMSGSIZE: Message too long": 1
+    },
+    "sent_ok": 0,
+    "socket_path_mtu_after_send_0_1_last": [
+     1420
+    ],
+    "tag": "OVRb"
+   }
+  },
+  {
+   "event": "tcp done",
+   "load": "11.73 11.13 10.25 7/4163 4000385",
+   "pair": "pb(m2) -> pc(m3)",
+   "t": 70.8,
+   "tcp": {
+    "address": "100.64.2.2",
+    "bytes": 268435456,
+    "host": "pc.internal",
+    "id": "s-pb-pc",
+    "match": true,
+    "mss": 1368,
+    "receiver_bytes": 268435456,
+    "receiver_seconds": 4.41,
+    "receiver_sha256": "cd794869287adb4e8aa7d8b4134e00e3574eff21e001a54b06a53e7484f9209d",
+    "sender_seconds_first_byte_to_receiver_answer": 4.411,
+    "sender_sha256": "cd794869287adb4e8aa7d8b4134e00e3574eff21e001a54b06a53e7484f9209d"
+   },
+   "wall": 8.3
+  },
+  {
+   "event": "pair start",
+   "load": "11.73 11.13 10.25 6/4160 4000396",
+   "pair": "pc(m3) -> pa(m1)",
+   "t": 70.8
+  },
+  {
+   "event": "route before the first send",
+   "pair": "pc(m3) -> pa(m1)",
+   "route": "100.64.0.2 via 100.64.2.1 dev eth0 src 100.64.2.2 uid 0 \n    cache",
+   "t": 70.9
+  },
+  {
+   "event": "udp done",
+   "max_ok": 100,
+   "max_received": 100,
+   "over_received": 0,
+   "pair": "pc(m3) -> pa(m1)",
+   "t": 74.8,
+   "udp_max": {
+    "address": "100.64.0.2",
+    "count": 100,
+    "host": "pa.internal",
+    "payload": 1392,
+    "pod_mtu": 1420,
+    "send_errors": {},
+    "sent_ok": 100,
+    "socket_path_mtu_after_send_0_1_last": [
+     1420,
+     1420,
+     1420
+    ],
+    "tag": "MAXc"
+   },
+   "udp_over": {
+    "address": "100.64.0.2",
+    "count": 1,
+    "host": "pa.internal",
+    "payload": 1393,
+    "pod_mtu": 1420,
+    "send_errors": {
+     "EMSGSIZE: Message too long": 1
+    },
+    "sent_ok": 0,
+    "socket_path_mtu_after_send_0_1_last": [
+     1420
+    ],
+    "tag": "OVRc"
+   }
+  },
+  {
+   "event": "tcp done",
+   "load": "10.29 10.83 10.17 5/4171 4005388",
+   "pair": "pc(m3) -> pa(m1)",
+   "t": 83.7,
+   "tcp": {
+    "address": "100.64.0.2",
+    "bytes": 268435456,
+    "host": "pa.internal",
+    "id": "s-pc-pa",
+    "match": true,
+    "mss": 1368,
+    "receiver_bytes": 268435456,
+    "receiver_seconds": 4.884,
+    "receiver_sha256": "9f4937e32d3e18ab48c923a824e65ceb8ec1e3b4615c0202e37b61ac606799cd",
+    "sender_seconds_first_byte_to_receiver_answer": 4.886,
+    "sender_sha256": "9f4937e32d3e18ab48c923a824e65ceb8ec1e3b4615c0202e37b61ac606799cd"
+   },
+   "wall": 8.9
+  },
+  {
+   "event": "route before the first send",
+   "pair": "pb(m2) -> pa(m1) [extra, TCP only]",
+   "route": "100.64.0.2 via 100.64.1.1 dev eth0 src 100.64.1.2 uid 0 \n    cache",
+   "t": 83.7
+  },
+  {
+   "event": "tcp done",
+   "load": "9.70 10.70 10.13 4/4151 4007924",
+   "pair": "pb(m2) -> pa(m1) [extra, TCP only]",
+   "t": 92.2,
+   "tcp": {
+    "address": "100.64.0.2",
+    "bytes": 268435456,
+    "host": "pa.internal",
+    "id": "s-pb-pa",
+    "match": true,
+    "mss": 1368,
+    "receiver_bytes": 268435456,
+    "receiver_seconds": 4.357,
+    "receiver_sha256": "b54237a70183899d88decd67fb854ffa08cd5fe48d96861c194da7494da337aa",
+    "sender_seconds_first_byte_to_receiver_answer": 4.358,
+    "sender_sha256": "b54237a70183899d88decd67fb854ffa08cd5fe48d96861c194da7494da337aa"
+   }
+  }
+ ],
+ "icmp": {
+  "after": {
+   "m1": {
+    "ForwDatagrams": 224181,
+    "FragCreates": 0,
+    "FragFails": 0,
+    "InDestUnreachs": 2,
+    "OutDestUnreachs": 2,
+    "OutNoRoutes": 0
+   },
+   "m2": {
+    "ForwDatagrams": 147257,
+    "FragCreates": 0,
+    "FragFails": 0,
+    "InDestUnreachs": 2,
+    "OutDestUnreachs": 2,
+    "OutNoRoutes": 0
+   },
+   "m3": {
+    "ForwDatagrams": 120723,
+    "FragCreates": 0,
+    "FragFails": 0,
+    "InDestUnreachs": 0,
+    "OutDestUnreachs": 0,
+    "OutNoRoutes": 0
+   }
+  },
+  "before": {
+   "m1": {
+    "ForwDatagrams": 0,
+    "FragCreates": 0,
+    "FragFails": 0,
+    "InDestUnreachs": 2,
+    "OutDestUnreachs": 2,
+    "OutNoRoutes": 0
+   },
+   "m2": {
+    "ForwDatagrams": 0,
+    "FragCreates": 0,
+    "FragFails": 0,
+    "InDestUnreachs": 2,
+    "OutDestUnreachs": 2,
+    "OutNoRoutes": 0
+   },
+   "m3": {
+    "ForwDatagrams": 0,
+    "FragCreates": 0,
+    "FragFails": 0,
+    "InDestUnreachs": 0,
+    "OutDestUnreachs": 0,
+    "OutNoRoutes": 0
+   }
+  }
+ },
+ "meta": {
+  "image": "172.31.236.29:5000/live/py:3.11",
+  "load": "9.30 10.49 9.98 2/4311 3974842",
+  "nca_bin": "/home/dev/nca123/rel/nca-4d75c7d5",
+  "prefix": "nca-bl-cor073",
+  "subnet": "172.31.236"
+ },
+ "mtu": {
+  "machines": {
+   "m1": {
+    "docker0": 1500,
+    "eth0": 1500,
+    "lo": 65536,
+    "nca-wg": 1420,
+    "nca0": 1420,
+    "vethce61be4": 1420
+   },
+   "m2": {
+    "docker0": 1500,
+    "eth0": 1500,
+    "lo": 65536,
+    "nca-wg": 1420,
+    "nca0": 1420,
+    "veth3ff3e58": 1420
+   },
+   "m3": {
+    "docker0": 1500,
+    "eth0": 1500,
+    "lo": 65536,
+    "nca-wg": 1420,
+    "nca0": 1420,
+    "veth7b9e442": 1420
+   },
+   "m4": {
+    "docker0": 1500,
+    "eth0": 1500,
+    "lo": 65536,
+    "nca-wg": 1420,
+    "nca0": 1420
+   }
+  },
+  "pods": {
+   "pa": {
+    "eth0": 1420,
+    "lo": 65536
+   },
+   "pb": {
+    "eth0": 1420,
+    "lo": 65536
+   },
+   "pc": {
+    "eth0": 1420,
+    "lo": 65536
+   }
+  }
+ },
+ "offload": {
+  "machines": {
+   "m1": {
+    "eth0": {
+     "gro_max_size": 65536,
+     "gso_max_segs": 65535,
+     "gso_max_size": 65536,
+     "mtu": 1500,
+     "offload": {
+      "generic-receive-offload": "off",
+      "generic-segmentation-offload": "on",
+      "large-receive-offload": "off [fixed]",
+      "rx-checksumming": "on",
+      "rx-udp-gro-forwarding": "off",
+      "scatter-gather": "on",
+      "tcp-segmentation-offload": "on",
+      "tx-checksumming": "on",
+      "tx-udp-segmentation": "on",
+      "tx-udp_tnl-segmentation": "on"
+     },
+     "tso_max_size": 524280
+    },
+    "nca-wg": {
+     "gro_max_size": 65536,
+     "gso_max_segs": 65535,
+     "gso_max_size": 65536,
+     "mtu": 1420,
+     "offload": {
+      "generic-receive-offload": "on",
+      "generic-segmentation-offload": "on",
+      "large-receive-offload": "off [fixed]",
+      "rx-checksumming": "on",
+      "rx-udp-gro-forwarding": "off",
+      "scatter-gather": "on",
+      "tcp-segmentation-offload": "on",
+      "tx-checksumming": "on",
+      "tx-udp-segmentation": "on",
+      "tx-udp_tnl-segmentation": "off [fixed]"
+     },
+     "tso_max_size": 524280
+    },
+    "nca0": {
+     "gro_max_size": 65536,
+     "gso_max_segs": 65535,
+     "gso_max_size": 65536,
+     "mtu": 1420,
+     "offload": {
+      "generic-receive-offload": "on",
+      "generic-segmentation-offload": "on",
+      "large-receive-offload": "off [fixed]",
+      "rx-checksumming": "off [fixed]",
+      "rx-udp-gro-forwarding": "off",
+      "scatter-gather": "on",
+      "tcp-segmentation-offload": "on",
+      "tx-checksumming": "on",
+      "tx-udp-segmentation": "on",
+      "tx-udp_tnl-segmentation": "on"
+     },
+     "tso_max_size": 524280
+    },
+    "vethce61be4": {
+     "gro_max_size": 65536,
+     "gso_max_segs": 65535,
+     "gso_max_size": 65536,
+     "mtu": 1420,
+     "offload": {
+      "generic-receive-offload": "off",
+      "generic-segmentation-offload": "on",
+      "large-receive-offload": "off [fixed]",
+      "rx-checksumming": "on",
+      "rx-udp-gro-forwarding": "off",
+      "scatter-gather": "on",
+      "tcp-segmentation-offload": "on",
+      "tx-checksumming": "on",
+      "tx-udp-segmentation": "on",
+      "tx-udp_tnl-segmentation": "on"
+     },
+     "tso_max_size": 524280
+    }
+   },
+   "m2": {
+    "eth0": {
+     "gro_max_size": 65536,
+     "gso_max_segs": 65535,
+     "gso_max_size": 65536,
+     "mtu": 1500,
+     "offload": {
+      "generic-receive-offload": "off",
+      "generic-segmentation-offload": "on",
+      "large-receive-offload": "off [fixed]",
+      "rx-checksumming": "on",
+      "rx-udp-gro-forwarding": "off",
+      "scatter-gather": "on",
+      "tcp-segmentation-offload": "on",
+      "tx-checksumming": "on",
+      "tx-udp-segmentation": "on",
+      "tx-udp_tnl-segmentation": "on"
+     },
+     "tso_max_size": 524280
+    },
+    "nca-wg": {
+     "gro_max_size": 65536,
+     "gso_max_segs": 65535,
+     "gso_max_size": 65536,
+     "mtu": 1420,
+     "offload": {
+      "generic-receive-offload": "on",
+      "generic-segmentation-offload": "on",
+      "large-receive-offload": "off [fixed]",
+      "rx-checksumming": "on",
+      "rx-udp-gro-forwarding": "off",
+      "scatter-gather": "on",
+      "tcp-segmentation-offload": "on",
+      "tx-checksumming": "on",
+      "tx-udp-segmentation": "on",
+      "tx-udp_tnl-segmentation": "off [fixed]"
+     },
+     "tso_max_size": 524280
+    },
+    "nca0": {
+     "gro_max_size": 65536,
+     "gso_max_segs": 65535,
+     "gso_max_size": 65536,
+     "mtu": 1420,
+     "offload": {
+      "generic-receive-offload": "on",
+      "generic-segmentation-offload": "on",
+      "large-receive-offload": "off [fixed]",
+      "rx-checksumming": "off [fixed]",
+      "rx-udp-gro-forwarding": "off",
+      "scatter-gather": "on",
+      "tcp-segmentation-offload": "on",
+      "tx-checksumming": "on",
+      "tx-udp-segmentation": "on",
+      "tx-udp_tnl-segmentation": "on"
+     },
+     "tso_max_size": 524280
+    },
+    "veth3ff3e58": {
+     "gro_max_size": 65536,
+     "gso_max_segs": 65535,
+     "gso_max_size": 65536,
+     "mtu": 1420,
+     "offload": {
+      "generic-receive-offload": "off",
+      "generic-segmentation-offload": "on",
+      "large-receive-offload": "off [fixed]",
+      "rx-checksumming": "on",
+      "rx-udp-gro-forwarding": "off",
+      "scatter-gather": "on",
+      "tcp-segmentation-offload": "on",
+      "tx-checksumming": "on",
+      "tx-udp-segmentation": "on",
+      "tx-udp_tnl-segmentation": "on"
+     },
+     "tso_max_size": 524280
+    }
+   },
+   "m3": {
+    "eth0": {
+     "gro_max_size": 65536,
+     "gso_max_segs": 65535,
+     "gso_max_size": 65536,
+     "mtu": 1500,
+     "offload": {
+      "generic-receive-offload": "off",
+      "generic-segmentation-offload": "on",
+      "large-receive-offload": "off [fixed]",
+      "rx-checksumming": "on",
+      "rx-udp-gro-forwarding": "off",
+      "scatter-gather": "on",
+      "tcp-segmentation-offload": "on",
+      "tx-checksumming": "on",
+      "tx-udp-segmentation": "on",
+      "tx-udp_tnl-segmentation": "on"
+     },
+     "tso_max_size": 524280
+    },
+    "nca-wg": {
+     "gro_max_size": 65536,
+     "gso_max_segs": 65535,
+     "gso_max_size": 65536,
+     "mtu": 1420,
+     "offload": {
+      "generic-receive-offload": "on",
+      "generic-segmentation-offload": "on",
+      "large-receive-offload": "off [fixed]",
+      "rx-checksumming": "on",
+      "rx-udp-gro-forwarding": "off",
+      "scatter-gather": "on",
+      "tcp-segmentation-offload": "on",
+      "tx-checksumming": "on",
+      "tx-udp-segmentation": "on",
+      "tx-udp_tnl-segmentation": "off [fixed]"
+     },
+     "tso_max_size": 524280
+    },
+    "nca0": {
+     "gro_max_size": 65536,
+     "gso_max_segs": 65535,
+     "gso_max_size": 65536,
+     "mtu": 1420,
+     "offload": {
+      "generic-receive-offload": "on",
+      "generic-segmentation-offload": "on",
+      "large-receive-offload": "off [fixed]",
+      "rx-checksumming": "off [fixed]",
+      "rx-udp-gro-forwarding": "off",
+      "scatter-gather": "on",
+      "tcp-segmentation-offload": "on",
+      "tx-checksumming": "on",
+      "tx-udp-segmentation": "on",
+      "tx-udp_tnl-segmentation": "on"
+     },
+     "tso_max_size": 524280
+    },
+    "veth7b9e442": {
+     "gro_max_size": 65536,
+     "gso_max_segs": 65535,
+     "gso_max_size": 65536,
+     "mtu": 1420,
+     "offload": {
+      "generic-receive-offload": "off",
+      "generic-segmentation-offload": "on",
+      "large-receive-offload": "off [fixed]",
+      "rx-checksumming": "on",
+      "rx-udp-gro-forwarding": "off",
+      "scatter-gather": "on",
+      "tcp-segmentation-offload": "on",
+      "tx-checksumming": "on",
+      "tx-udp-segmentation": "on",
+      "tx-udp_tnl-segmentation": "on"
+     },
+     "tso_max_size": 524280
+    }
+   }
+  },
+  "pods": {
+   "pa": {
+    "eth0": {
+     "gro_max_size": 65536,
+     "gso_max_segs": 65535,
+     "gso_max_size": 65536,
+     "mtu": 1420,
+     "offload": {
+      "generic-receive-offload": "off",
+      "generic-segmentation-offload": "on",
+      "large-receive-offload": "off [fixed]",
+      "rx-checksumming": "on",
+      "rx-udp-gro-forwarding": "off",
+      "scatter-gather": "on",
+      "tcp-segmentation-offload": "on",
+      "tx-checksumming": "on",
+      "tx-udp-segmentation": "on",
+      "tx-udp_tnl-segmentation": "on"
+     },
+     "tso_max_size": 524280
+    }
+   },
+   "pb": {
+    "eth0": {
+     "gro_max_size": 65536,
+     "gso_max_segs": 65535,
+     "gso_max_size": 65536,
+     "mtu": 1420,
+     "offload": {
+      "generic-receive-offload": "off",
+      "generic-segmentation-offload": "on",
+      "large-receive-offload": "off [fixed]",
+      "rx-checksumming": "on",
+      "rx-udp-gro-forwarding": "off",
+      "scatter-gather": "on",
+      "tcp-segmentation-offload": "on",
+      "tx-checksumming": "on",
+      "tx-udp-segmentation": "on",
+      "tx-udp_tnl-segmentation": "on"
+     },
+     "tso_max_size": 524280
+    }
+   },
+   "pc": {
+    "eth0": {
+     "gro_max_size": 65536,
+     "gso_max_segs": 65535,
+     "gso_max_size": 65536,
+     "mtu": 1420,
+     "offload": {
+      "generic-receive-offload": "off",
+      "generic-segmentation-offload": "on",
+      "large-receive-offload": "off [fixed]",
+      "rx-checksumming": "on",
+      "rx-udp-gro-forwarding": "off",
+      "scatter-gather": "on",
+      "tcp-segmentation-offload": "on",
+      "tx-checksumming": "on",
+      "tx-udp-segmentation": "on",
+      "tx-udp_tnl-segmentation": "on"
+     },
+     "tso_max_size": 524280
+    }
+   }
+  }
+ },
+ "pods": {
+  "pa": {
+   "addresses": [
+    "100.64.0.2"
+   ],
+   "generation": 1,
+   "id": "pa:0:56",
+   "machine_id": "0000000000000001",
+   "ready": true,
+   "state": "ready"
+  },
+  "pb": {
+   "addresses": [
+    "100.64.1.2"
+   ],
+   "generation": 1,
+   "id": "pb:0:56",
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "state": "ready"
+  },
+  "pc": {
+   "addresses": [
+    "100.64.2.2"
+   ],
+   "generation": 1,
+   "id": "pc:0:56",
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "state": "ready"
+  }
+ },
+ "results": {
+  "pa(m1) -> pb(m2)": {
+   "address_matches_receiver_pod": true,
+   "pair": "pa(m1) -> pb(m2)",
+   "receiver": "pb",
+   "receiver_machine": "m2",
+   "route_after_tcp": "100.64.1.2 via 100.64.0.1 dev eth0 src 100.64.0.2 uid 0 \n    cache",
+   "route_after_udp": "100.64.1.2 via 100.64.0.1 dev eth0 src 100.64.0.2 uid 0 \n    cache",
+   "route_before_first_send": "100.64.1.2 via 100.64.0.1 dev eth0 src 100.64.0.2 uid 0 \n    cache",
+   "sender": "pa",
+   "sender_machine": "m1",
+   "tcp": {
+    "address": "100.64.1.2",
+    "bytes": 268435456,
+    "host": "pb.internal",
+    "id": "s-pa-pb",
+    "match": true,
+    "mss": 1368,
+    "receiver_bytes": 268435456,
+    "receiver_seconds": 4.255,
+    "receiver_sha256": "21f67cfcbd57e4a140887cd718300380b3bf074f1d556bae5de3ed34ba009883",
+    "sender_seconds_first_byte_to_receiver_answer": 4.257,
+    "sender_sha256": "21f67cfcbd57e4a140887cd718300380b3bf074f1d556bae5de3ed34ba009883"
+   },
+   "tcp_wall_incl_generation": 8.2,
+   "udp_max": {
+    "address": "100.64.1.2",
+    "count": 100,
+    "host": "pb.internal",
+    "payload": 1392,
+    "pod_mtu": 1420,
+    "send_errors": {},
+    "sent_ok": 100,
+    "socket_path_mtu_after_send_0_1_last": [
+     1420,
+     1420,
+     1420
+    ],
+    "tag": "MAXa"
+   },
+   "udp_max_report": {
+    "content_ok": 100,
+    "lengths": [
+     1392
+    ],
+    "received": 100,
+    "seqs": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86,
+     87,
+     88,
+     89,
+     90,
+     91,
+     92,
+     93,
+     94,
+     95,
+     96,
+     97,
+     98,
+     99
+    ],
+    "tag": "MAXa"
+   },
+   "udp_over": {
+    "address": "100.64.1.2",
+    "count": 1,
+    "host": "pb.internal",
+    "payload": 1393,
+    "pod_mtu": 1420,
+    "send_errors": {
+     "EMSGSIZE: Message too long": 1
+    },
+    "sent_ok": 0,
+    "socket_path_mtu_after_send_0_1_last": [
+     1420
+    ],
+    "tag": "OVRa"
+   },
+   "udp_over_report": {
+    "content_ok": 0,
+    "lengths": [],
+    "received": 0,
+    "seqs": [],
+    "tag": "OVRa"
+   }
+  },
+  "pb(m2) -> pa(m1) [extra, TCP only]": {
+   "pair": "pb(m2) -> pa(m1) [extra, TCP only]",
+   "receiver": "pa",
+   "route_after_tcp": "100.64.0.2 via 100.64.1.1 dev eth0 src 100.64.1.2 uid 0 \n    cache",
+   "route_before_first_send": "100.64.0.2 via 100.64.1.1 dev eth0 src 100.64.1.2 uid 0 \n    cache",
+   "sender": "pb",
+   "tcp": {
+    "address": "100.64.0.2",
+    "bytes": 268435456,
+    "host": "pa.internal",
+    "id": "s-pb-pa",
+    "match": true,
+    "mss": 1368,
+    "receiver_bytes": 268435456,
+    "receiver_seconds": 4.357,
+    "receiver_sha256": "b54237a70183899d88decd67fb854ffa08cd5fe48d96861c194da7494da337aa",
+    "sender_seconds_first_byte_to_receiver_answer": 4.358,
+    "sender_sha256": "b54237a70183899d88decd67fb854ffa08cd5fe48d96861c194da7494da337aa"
+   }
+  },
+  "pb(m2) -> pc(m3)": {
+   "address_matches_receiver_pod": true,
+   "pair": "pb(m2) -> pc(m3)",
+   "receiver": "pc",
+   "receiver_machine": "m3",
+   "route_after_tcp": "100.64.2.2 via 100.64.1.1 dev eth0 src 100.64.1.2 uid 0 \n    cache",
+   "route_after_udp": "100.64.2.2 via 100.64.1.1 dev eth0 src 100.64.1.2 uid 0 \n    cache",
+   "route_before_first_send": "100.64.2.2 via 100.64.1.1 dev eth0 src 100.64.1.2 uid 0 \n    cache",
+   "sender": "pb",
+   "sender_machine": "m2",
+   "tcp": {
+    "address": "100.64.2.2",
+    "bytes": 268435456,
+    "host": "pc.internal",
+    "id": "s-pb-pc",
+    "match": true,
+    "mss": 1368,
+    "receiver_bytes": 268435456,
+    "receiver_seconds": 4.41,
+    "receiver_sha256": "cd794869287adb4e8aa7d8b4134e00e3574eff21e001a54b06a53e7484f9209d",
+    "sender_seconds_first_byte_to_receiver_answer": 4.411,
+    "sender_sha256": "cd794869287adb4e8aa7d8b4134e00e3574eff21e001a54b06a53e7484f9209d"
+   },
+   "tcp_wall_incl_generation": 8.3,
+   "udp_max": {
+    "address": "100.64.2.2",
+    "count": 100,
+    "host": "pc.internal",
+    "payload": 1392,
+    "pod_mtu": 1420,
+    "send_errors": {},
+    "sent_ok": 100,
+    "socket_path_mtu_after_send_0_1_last": [
+     1420,
+     1420,
+     1420
+    ],
+    "tag": "MAXb"
+   },
+   "udp_max_report": {
+    "content_ok": 100,
+    "lengths": [
+     1392
+    ],
+    "received": 100,
+    "seqs": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86,
+     87,
+     88,
+     89,
+     90,
+     91,
+     92,
+     93,
+     94,
+     95,
+     96,
+     97,
+     98,
+     99
+    ],
+    "tag": "MAXb"
+   },
+   "udp_over": {
+    "address": "100.64.2.2",
+    "count": 1,
+    "host": "pc.internal",
+    "payload": 1393,
+    "pod_mtu": 1420,
+    "send_errors": {
+     "EMSGSIZE: Message too long": 1
+    },
+    "sent_ok": 0,
+    "socket_path_mtu_after_send_0_1_last": [
+     1420
+    ],
+    "tag": "OVRb"
+   },
+   "udp_over_report": {
+    "content_ok": 0,
+    "lengths": [],
+    "received": 0,
+    "seqs": [],
+    "tag": "OVRb"
+   }
+  },
+  "pc(m3) -> pa(m1)": {
+   "address_matches_receiver_pod": true,
+   "pair": "pc(m3) -> pa(m1)",
+   "receiver": "pa",
+   "receiver_machine": "m1",
+   "route_after_tcp": "100.64.0.2 via 100.64.2.1 dev eth0 src 100.64.2.2 uid 0 \n    cache",
+   "route_after_udp": "100.64.0.2 via 100.64.2.1 dev eth0 src 100.64.2.2 uid 0 \n    cache",
+   "route_before_first_send": "100.64.0.2 via 100.64.2.1 dev eth0 src 100.64.2.2 uid 0 \n    cache",
+   "sender": "pc",
+   "sender_machine": "m3",
+   "tcp": {
+    "address": "100.64.0.2",
+    "bytes": 268435456,
+    "host": "pa.internal",
+    "id": "s-pc-pa",
+    "match": true,
+    "mss": 1368,
+    "receiver_bytes": 268435456,
+    "receiver_seconds": 4.884,
+    "receiver_sha256": "9f4937e32d3e18ab48c923a824e65ceb8ec1e3b4615c0202e37b61ac606799cd",
+    "sender_seconds_first_byte_to_receiver_answer": 4.886,
+    "sender_sha256": "9f4937e32d3e18ab48c923a824e65ceb8ec1e3b4615c0202e37b61ac606799cd"
+   },
+   "tcp_wall_incl_generation": 8.9,
+   "udp_max": {
+    "address": "100.64.0.2",
+    "count": 100,
+    "host": "pa.internal",
+    "payload": 1392,
+    "pod_mtu": 1420,
+    "send_errors": {},
+    "sent_ok": 100,
+    "socket_path_mtu_after_send_0_1_last": [
+     1420,
+     1420,
+     1420
+    ],
+    "tag": "MAXc"
+   },
+   "udp_max_report": {
+    "content_ok": 100,
+    "lengths": [
+     1392
+    ],
+    "received": 100,
+    "seqs": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86,
+     87,
+     88,
+     89,
+     90,
+     91,
+     92,
+     93,
+     94,
+     95,
+     96,
+     97,
+     98,
+     99
+    ],
+    "tag": "MAXc"
+   },
+   "udp_over": {
+    "address": "100.64.0.2",
+    "count": 1,
+    "host": "pa.internal",
+    "payload": 1393,
+    "pod_mtu": 1420,
+    "send_errors": {
+     "EMSGSIZE: Message too long": 1
+    },
+    "sent_ok": 0,
+    "socket_path_mtu_after_send_0_1_last": [
+     1420
+    ],
+    "tag": "OVRc"
+   },
+   "udp_over_report": {
+    "content_ok": 0,
+    "lengths": [],
+    "received": 0,
+    "seqs": [],
+    "tag": "OVRc"
+   }
+  }
+ }
+}

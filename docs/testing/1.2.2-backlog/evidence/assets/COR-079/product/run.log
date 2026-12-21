@@ -1,0 +1,92 @@
+    0.0s machines: [{"id": "0000000000000001", "address": "172.31.244.11:7400", "role": "controller", "ingress": true, "state": "active"}, {"id": "0000000000000002", "address": "172.31.244.12:7400", "role": "controller", "ingress": true, "state": "active"}, {"id": "0000000000000003", "address": "172.31.244.13:7400", "role": "worker", "ingress": false, "state": "active"}]
+    0.0s PASS m1 is an ingress machine and m3 is not (machine list): m1=True, m2=True, m3=False
+    0.5s before routes: m1 listens on [53, 80, 2019, 2053, 2054, 7400, 33447, 43917]
+    0.5s before routes: m2 listens on [53, 80, 2019, 2053, 2054, 7400, 32845, 45775]
+    0.5s before routes: m3 listens on [53, 7400, 36231, 44739]
+    0.5s before routes: GET / Host shop.test to m1:80 -> 404
+    0.5s before routes: GET / Host shop.test to m2:80 -> 404
+    0.5s before routes: GET / Host shop.test to m3:80 -> ConnectionRefusedError: [Errno 111] Connection refused
+    0.7s before routes: connect to m3:80 from inside {'from m1': 'rc=1', 'from m2': 'rc=1'}
+    0.7s PASS before the routes exist, port 80 of the third machine has no listening socket: m3 listens on [53, 7400, 36231, 44739]
+    0.7s PASS before the routes exist, the third machine's port 80 answers nothing from outside: ConnectionRefusedError: [Errno 111] Connection refused
+    0.7s PASS before the routes exist, a connect to the third machine's port 80 from m1 and m2 fails: {'from m1': 'rc=1', 'from m2': 'rc=1'}
+    0.7s routes: ['shop.test/'] ['shop.test/api'] https: [False, False]
+   16.1s deployed, 4 pods ready after 15.4 s
+   16.1s pods of web: [{"id": "web:0:40", "machine_id": "0000000000000001", "state": "ready", "ready": true, "addresses": ["100.64.0.3"]}, {"id": "web:1:40", "machine_id": "0000000000000002", "state": "ready", "ready": true, "addresses": ["100.64.1.3"]}]
+   16.1s pods of api: [{"id": "api:0:40", "machine_id": "0000000000000001", "state": "ready", "ready": true, "addresses": ["100.64.0.2"]}, {"id": "api:1:40", "machine_id": "0000000000000002", "state": "ready", "ready": true, "addresses": ["100.64.1.2"]}]
+   17.7s route probes: 6 requests, ready: {'m1/': True, 'm1/api': True, 'm2/': True, 'm2/api': True}
+   20.9s m1 /: sent 20, right app and path 20, right app 20, path as sent 20, statuses {'200': 20}, pods {'main-0': 10, 'main-1': 10}
+   20.9s m1 /about: sent 20, right app and path 20, right app 20, path as sent 20, statuses {'200': 20}, pods {'main-1': 10, 'main-0': 10}
+   20.9s m1 /api: sent 20, right app and path 20, right app 20, path as sent 20, statuses {'200': 20}, pods {'main-0': 20}
+   20.9s m1 /api/v1/items: sent 20, right app and path 20, right app 20, path as sent 20, statuses {'200': 20}, pods {'main-1': 20}
+   20.9s m1 /apix: sent 20, right app and path 20, right app 20, path as sent 20, statuses {'200': 20}, pods {'main-0': 10, 'main-1': 10}
+   20.9s m2 /: sent 20, right app and path 20, right app 20, path as sent 20, statuses {'200': 20}, pods {'main-0': 10, 'main-1': 10}
+   20.9s m2 /about: sent 20, right app and path 20, right app 20, path as sent 20, statuses {'200': 20}, pods {'main-1': 10, 'main-0': 10}
+   20.9s m2 /api: sent 20, right app and path 20, right app 20, path as sent 20, statuses {'200': 20}, pods {'main-0': 20}
+   20.9s m2 /api/v1/items: sent 20, right app and path 20, right app 20, path as sent 20, statuses {'200': 20}, pods {'main-1': 20}
+   20.9s m2 /apix: sent 20, right app and path 20, right app 20, path as sent 20, statuses {'200': 20}, pods {'main-0': 10, 'main-1': 10}
+   20.9s PASS m1: 100 of 100 requests reach the expected app with the path unchanged: 100 of 100
+   20.9s PASS m2: 100 of 100 requests reach the expected app with the path unchanged: 100 of 100
+   20.9s PASS 200 of 200 requests reach the expected app with the path unchanged: 200 of 200
+   20.9s PASS /apix goes to web: 40 of 40: 40 of 40
+   20.9s Host header as the backend received it: {'shop.test': 200}
+   20.9s requests where the handler's self.path differs from the request-line target: 0
+   21.5s extras (observed, not judged): machine | label | Host | sent | status | app | pod | target received | self.path
+   21.5s extra m1 | query on / | shop.test | /?q=1&r=%20s | 200 | web | main-0 | /?q=1&r=%20s | /?q=1&r=%20s
+   21.5s extra m1 | query on /api | shop.test | /api?x=1&y=a%2Fb | 200 | api | main-0 | /api?x=1&y=a%2Fb | /api?x=1&y=a%2Fb
+   21.5s extra m1 | query on /api/v1/items | shop.test | /api/v1/items?page=2 | 200 | api | main-1 | /api/v1/items?page=2 | /api/v1/items?page=2
+   21.5s extra m1 | empty query after /api | shop.test | /api? | 200 | api | main-0 | /api? | /api?
+   21.5s extra m1 | percent-encoded slash | shop.test | /api/a%2Fb | 200 | api | main-1 | /api/a%2Fb | /api/a%2Fb
+   21.5s extra m1 | percent-encoded letter in prefix | shop.test | /%61pi/x | 200 | api | main-0 | /%61pi/x | /%61pi/x
+   21.5s extra m1 | trailing slash on /api | shop.test | /api/ | 200 | api | main-1 | /api/ | /api/
+   21.5s extra m1 | trailing slash on /about | shop.test | /about/ | 200 | web | main-1 | /about/ | /about/
+   21.5s extra m1 | double slash inside | shop.test | /api//v1 | 200 | api | main-0 | /api//v1 | /api//v1
+   21.5s extra m1 | double slash at the start | shop.test | //api | 200 | api | main-1 | //api | /api
+   21.5s extra m1 | double slash only | shop.test | // | 200 | web | main-0 | // | /
+   21.5s extra m1 | upper case /API | shop.test | /API | 200 | api | main-0 | /API | /API
+   21.5s extra m1 | upper case /API/v1 | shop.test | /API/v1 | 200 | api | main-1 | /API/v1 | /API/v1
+   21.5s extra m1 | dot segments | shop.test | /api/../about | 200 | web | main-1 | /api/../about | /api/../about
+   21.5s extra m1 | Host with a port, / | shop.test:80 | / | 200 | web | main-0 | / | /
+   21.5s extra m1 | Host with a port, /api | shop.test:80 | /api | 200 | api | main-0 | /api | /api
+   21.5s extra m1 | Host with a port, /api/v1/items | shop.test:80 | /api/v1/items | 200 | api | main-1 | /api/v1/items | /api/v1/items
+   21.5s extra m1 | Host with a port, /apix | shop.test:80 | /apix | 200 | web | main-1 | /apix | /apix
+   21.5s extra m1 | Host in upper case, /api | SHOP.TEST | /api | 200 | api | main-0 | /api | /api
+   21.5s extra m1 | Host without a route, /api | other.test | /api | 404 | None | None | None | None
+   21.5s extra m2 | query on / | shop.test | /?q=1&r=%20s | 200 | web | main-0 | /?q=1&r=%20s | /?q=1&r=%20s
+   21.5s extra m2 | query on /api | shop.test | /api?x=1&y=a%2Fb | 200 | api | main-0 | /api?x=1&y=a%2Fb | /api?x=1&y=a%2Fb
+   21.5s extra m2 | query on /api/v1/items | shop.test | /api/v1/items?page=2 | 200 | api | main-1 | /api/v1/items?page=2 | /api/v1/items?page=2
+   21.5s extra m2 | empty query after /api | shop.test | /api? | 200 | api | main-0 | /api? | /api?
+   21.5s extra m2 | percent-encoded slash | shop.test | /api/a%2Fb | 200 | api | main-1 | /api/a%2Fb | /api/a%2Fb
+   21.5s extra m2 | percent-encoded letter in prefix | shop.test | /%61pi/x | 200 | api | main-0 | /%61pi/x | /%61pi/x
+   21.5s extra m2 | trailing slash on /api | shop.test | /api/ | 200 | api | main-1 | /api/ | /api/
+   21.5s extra m2 | trailing slash on /about | shop.test | /about/ | 200 | web | main-1 | /about/ | /about/
+   21.5s extra m2 | double slash inside | shop.test | /api//v1 | 200 | api | main-0 | /api//v1 | /api//v1
+   21.5s extra m2 | double slash at the start | shop.test | //api | 200 | api | main-1 | //api | /api
+   21.5s extra m2 | double slash only | shop.test | // | 200 | web | main-0 | // | /
+   21.5s extra m2 | upper case /API | shop.test | /API | 200 | api | main-0 | /API | /API
+   21.5s extra m2 | upper case /API/v1 | shop.test | /API/v1 | 200 | api | main-1 | /API/v1 | /API/v1
+   21.5s extra m2 | dot segments | shop.test | /api/../about | 200 | web | main-1 | /api/../about | /api/../about
+   21.5s extra m2 | Host with a port, / | shop.test:80 | / | 200 | web | main-0 | / | /
+   21.5s extra m2 | Host with a port, /api | shop.test:80 | /api | 200 | api | main-0 | /api | /api
+   21.5s extra m2 | Host with a port, /api/v1/items | shop.test:80 | /api/v1/items | 200 | api | main-1 | /api/v1/items | /api/v1/items
+   21.5s extra m2 | Host with a port, /apix | shop.test:80 | /apix | 200 | web | main-1 | /apix | /apix
+   21.5s extra m2 | Host in upper case, /api | SHOP.TEST | /api | 200 | api | main-0 | /api | /api
+   21.5s extra m2 | Host without a route, /api | other.test | /api | 404 | None | None | None | None
+   21.5s third machine: 25 requests from outside, answered 0, errors {'ConnectionRefusedError: [Errno 111] Connection refused': 25}
+   22.0s after routes: m1 listens on [('tcp:01004064', 53), ('tcp6:00000000000000000000000000000000', 80), ('tcp:0100007F', 2019), ('tcp:0100007F', 2053), ('tcp:0100007F', 2054), ('tcp:00000000', 7400), ('tcp:0100007F', 33447), ('tcp:0B00007F', 43917)]
+   22.0s after routes: m2 listens on [('tcp:01014064', 53), ('tcp6:00000000000000000000000000000000', 80), ('tcp:0100007F', 2019), ('tcp:0100007F', 2053), ('tcp:0100007F', 2054), ('tcp:00000000', 7400), ('tcp:0B00007F', 32845), ('tcp:0100007F', 45775)]
+   22.0s after routes: m3 listens on [('tcp:01024064', 53), ('tcp:00000000', 7400), ('tcp:0100007F', 36231), ('tcp:0B00007F', 44739)]
+   22.1s after routes: connect to m3:80 from inside {'from m1': 'rc=1', 'from m2': 'rc=1'}
+   22.1s PASS after the routes exist, port 80 of the third machine answers nothing: 0 of 25 requests answered: 0 answered
+   22.1s PASS after the routes exist, the third machine has no listening socket on port 80: m3 listens on [53, 7400, 36231, 44739]
+   22.1s PASS after the routes exist, a connect to the third machine's port 80 from m1 and m2 fails: {'from m1': 'rc=1', 'from m2': 'rc=1'}
+   22.1s PASS after the routes exist, m1 and m2 listen on port 80: m1=[53, 80, 2019, 2053, 2054, 7400, 33447, 43917], m2=[53, 80, 2019, 2053, 2054, 7400, 32845, 45775]
+   22.1s answering pods (pod, address) per app: {'web': [['main-0', '100.64.0.3'], ['main-1', '100.64.1.3']], 'api': [['main-0', '100.64.0.2'], ['main-1', '100.64.1.2']]}
+   22.1s PASS web: every answering pod address is a ready pod of web in the API read before the requests (2 answered of 2 ready): answered ['100.64.0.3', '100.64.1.3'], ready ['100.64.0.3', '100.64.1.3']
+   22.1s PASS web: every answering pod address is a ready pod of web in the API read after the requests (2 answered of 2 ready): answered ['100.64.0.3', '100.64.1.3'], ready ['100.64.0.3', '100.64.1.3']
+   22.1s PASS web has 2 pods, both ready, both answered requests: pods [('web:0:40', '01', True), ('web:1:40', '02', True)], answered by ['main-0', 'main-1']
+   22.1s PASS api: every answering pod address is a ready pod of api in the API read before the requests (2 answered of 2 ready): answered ['100.64.0.2', '100.64.1.2'], ready ['100.64.0.2', '100.64.1.2']
+   22.1s PASS api: every answering pod address is a ready pod of api in the API read after the requests (2 answered of 2 ready): answered ['100.64.0.2', '100.64.1.2'], ready ['100.64.0.2', '100.64.1.2']
+   22.1s PASS api has 2 pods, both ready, both answered requests: pods [('api:0:40', '01', True), ('api:1:40', '02', True)], answered by ['main-0', 'main-1']
+   22.1s highest request counter reported by each pod: {'web/main-0': 69, 'web/main-1': 71, 'api/main-0': 57, 'api/main-1': 57}
+   22.1s checks: 18 passed, 0 FAILED

@@ -1,0 +1,422 @@
+{
+ "label": "real",
+ "results": {
+  "precondition: both hlive pods and hstub ready for at least 3 minutes": {
+   "ok": true,
+   "process_age_s": {
+    "hlive0": 444.9,
+    "hlive1": 1409.9,
+    "hstub0": 761.0
+   },
+   "load": [
+    "13.50",
+    "9.71",
+    "10.71"
+   ],
+   "pods": {
+    "hlive0": "hlive:0:53",
+    "hlive1": "hlive:1:53",
+    "hstub0": "hstub:0:53"
+   }
+  },
+  "live probe every 10 s (hlive pod 0, app log, before any flag)": {
+   "ok": true,
+   "live_intervals": {
+    "n": 43,
+    "min": 10.002,
+    "median": 10.002,
+    "mean": 10.09,
+    "max": 13.744
+   },
+   "late_over_11s": [
+    13.74
+   ],
+   "ready_intervals": {
+    "n": 89,
+    "min": 0.001,
+    "median": 5.002,
+    "mean": 4.988,
+    "max": 8.7
+   },
+   "load": [
+    "13.50",
+    "9.71",
+    "10.71"
+   ]
+  },
+  "hlive pod 1 gets live probes too": {
+   "ok": true
+  },
+  "precondition: the 15 s flag caused at most 2 failed live probes": {
+   "ok": true,
+   "failed_probes": 1,
+   "probe_arrivals_rel_to_flag": [
+    [
+     -2.71,
+     "200"
+    ],
+    [
+     7.29,
+     "500"
+    ],
+    [
+     17.29,
+     "200"
+    ],
+    [
+     27.29,
+     "200"
+    ],
+    [
+     37.29,
+     "200"
+    ]
+   ],
+   "load": [
+    "10.68",
+    "9.72",
+    "10.64"
+   ]
+  },
+  "15 s flag: no restart (process start time unchanged, no SIGTERM, no new START)": {
+   "ok": true,
+   "start_before": 1797357359.7139707,
+   "start_after": 1797357359.7139707,
+   "pid": 1,
+   "container_started_at": "2026-12-15T17:55:59.028392094Z"
+  },
+  "15 s flag: the pod stayed ready (no state change in the pod timeline)": {
+   "ok": true,
+   "rows": []
+  },
+  "flag for good: the process restarted within 60 s of the flag (new START line, new start time)": {
+   "ok": true,
+   "flag_t": 1797357883.904,
+   "old_start": 1797357359.714,
+   "new_start": 1797357925.035,
+   "seconds_flag_to_new_start": 41.13,
+   "seconds_flag_to_sigterm": 40.03,
+   "seconds_sigterm_to_new_start": 1.1,
+   "first_failed_probe_after_flag_s": 0.01,
+   "load": [
+    "9.98",
+    "9.79",
+    "10.60"
+   ],
+   "uptime": "19:04:43 up  3:09,  1 user,  load average: 10.68, 9.72, 10.64"
+  },
+  "flag for good: at least 3 consecutive failed live probes before the SIGTERM": {
+   "ok": true,
+   "failed_probes_before_sigterm": 5,
+   "probes_before_sigterm": [
+    [
+     0.01,
+     "500"
+    ],
+    [
+     10.01,
+     "500"
+    ],
+    [
+     20.01,
+     "500"
+    ],
+    [
+     30.02,
+     "500"
+    ],
+    [
+     40.02,
+     "500"
+    ]
+   ],
+   "gaps": [
+    10.0,
+    10.0,
+    10.0,
+    10.0
+   ]
+  },
+  "flag for good: the container got SIGTERM (app log) and the docker kill event signal=15": {
+   "ok": true,
+   "sigterm_t": 1797357923.939,
+   "docker_events": [
+    [
+     -1.0,
+     "exec_die",
+     "<no value>",
+     "0"
+    ],
+    [
+     -0.78,
+     "exec_create:",
+     "<no value>",
+     "<no value>"
+    ],
+    [
+     -0.78,
+     "exec_start:",
+     "<no value>",
+     "<no value>"
+    ],
+    [
+     0.01,
+     "exec_die",
+     "<no value>",
+     "0"
+    ],
+    [
+     40.04,
+     "kill",
+     "15",
+     "<no value>"
+    ],
+    [
+     40.18,
+     "stop",
+     "<no value>",
+     "<no value>"
+    ],
+    [
+     40.19,
+     "die",
+     "<no value>",
+     "0"
+    ],
+    [
+     40.45,
+     "start",
+     "<no value>",
+     "<no value>"
+    ]
+   ]
+  },
+  "flag for good: same machine, address, generation, slot (pod id) after the restart": {
+   "ok": true,
+   "same": {
+    "id": true,
+    "slot": true,
+    "machine_id": true,
+    "generation": true,
+    "addresses": true
+   },
+   "before": {
+    "id": "hlive:0:53",
+    "slot": 0,
+    "machine_id": "0000000000000001",
+    "generation": 1,
+    "addresses": [
+     "100.64.0.2"
+    ]
+   },
+   "after": {
+    "id": "hlive:0:53",
+    "slot": 0,
+    "machine_id": "0000000000000001",
+    "generation": 1,
+    "addresses": [
+     "100.64.0.2"
+    ]
+   }
+  },
+  "flag for good: same nca.allocated_at, nca.alloc and nca.generation labels on the container": {
+   "ok": true,
+   "before": {
+    "id": "f1ea16911510",
+    "allocated_at": "53",
+    "alloc": "hlive/main/0",
+    "generation": "1",
+    "started": "2026-12-15T17:55:59.028392094Z"
+   },
+   "after": {
+    "id": "f1ea16911510",
+    "allocated_at": "53",
+    "alloc": "hlive/main/0",
+    "generation": "1",
+    "started": "2026-12-15T18:05:24.353127129Z",
+    "restarts": 0
+   },
+   "containers": 1
+  },
+  "flag for good: from the SIGTERM on, the pod is starting and then ready again (pod timeline rows: seconds after the flag, state, ready, message)": {
+   "ok": true,
+   "sigterm_rel": 40.03,
+   "timeline": [
+    [
+     20.1,
+     "running",
+     false,
+     "container running: liveness check failing: pulled from traffic"
+    ],
+    [
+     40.1,
+     "starting",
+     false,
+     "liveness check failed: restarting"
+    ],
+    [
+     40.6,
+     "running",
+     false,
+     "container running: waiting for the readiness check"
+    ],
+    [
+     42.6,
+     "ready",
+     true,
+     null
+    ]
+   ]
+  },
+  "flag for good: pod 1 untouched (start time, container start, no failed probe, no state change, no SIGTERM)": {
+   "ok": true,
+   "start_before": 1797356394.7174494,
+   "start_after": 1797356394.7174494,
+   "container_started": "2026-12-15T17:39:49.255759722Z",
+   "state_rows": 1,
+   "probes_in_log": 467
+  },
+  "flag for good: no new allocation committed (no pod.scheduled for hlive, same cluster revision, same allocated_at in the pod id)": {
+   "ok": true,
+   "revision_before": 1,
+   "revision_after": 1,
+   "hlive_events_since_before_test": [
+    [
+     36,
+     "app.degraded",
+     "hlive"
+    ],
+    [
+     37,
+     "pod.started",
+     "hlive:0:53"
+    ],
+    [
+     38,
+     "pod.ready",
+     "hlive:0:53"
+    ],
+    [
+     39,
+     "app.ready",
+     "hlive"
+    ]
+   ],
+   "all_event_types": [
+    "app.degraded",
+    "app.ready",
+    "pod.ready",
+    "pod.started"
+   ]
+  },
+  "a live answer held 1.5 s (inside the 2 s timeout) is not a failure: no GONE line, no SIGTERM, no new START": {
+   "ok": true,
+   "held_probes": 4,
+   "arrivals_rel": [
+    2.29,
+    13.81,
+    25.32,
+    36.83
+   ]
+  },
+  "a live answer held 3 s: the client hangs up after 2 s (timeout), once per probe, 3 times before the SIGTERM": {
+   "ok": true,
+   "gone_after_s": [
+    "2.001",
+    "1.999",
+    "2.002"
+   ],
+   "probe_arrivals_rel": [
+    8.96,
+    20.96,
+    32.96
+   ],
+   "gaps": [
+    12.0,
+    12.0
+   ]
+  },
+  "hstub (ignores SIGTERM): SIGTERM at the app, then SIGKILL 30 s later (docker kill events signal=15 and signal=9)": {
+   "ok": true,
+   "sigterm_app_t": 1797358052.144,
+   "flag_to_sigterm_s": 36.73,
+   "sigterm_to_sigkill_s": 30.15,
+   "sigkill_to_die_s": 0.259,
+   "events_rel": [
+    [
+     -0.86,
+     "exec_create:",
+     "<no value>",
+     "<no value>"
+    ],
+    [
+     -0.86,
+     "exec_start:",
+     "<no value>",
+     "<no value>"
+    ],
+    [
+     0.2,
+     "exec_die",
+     "<no value>",
+     "0"
+    ],
+    [
+     36.74,
+     "kill",
+     "15",
+     "<no value>"
+    ],
+    [
+     66.88,
+     "kill",
+     "9",
+     "<no value>"
+    ],
+    [
+     67.12,
+     "stop",
+     "<no value>",
+     "<no value>"
+    ],
+    [
+     67.14,
+     "die",
+     "<no value>",
+     "137"
+    ],
+    [
+     67.63,
+     "start",
+     "<no value>",
+     "<no value>"
+    ]
+   ],
+   "stop_timeout_declared": "30s (default, plans/1.2.0/cluster.md)"
+  },
+  "hstub: restarted with a new start time after the SIGKILL, same container labels": {
+   "ok": true,
+   "old_start": 1797357043.711,
+   "new_start": 1797358083.722,
+   "pod_timeline": [
+    [
+     35.0,
+     "starting",
+     false
+    ],
+    [
+     67.8,
+     "running",
+     false
+    ],
+    [
+     69.8,
+     "ready",
+     true
+    ]
+   ]
+  }
+ },
+ "fails": [],
+ "precondition_fails": []
+}

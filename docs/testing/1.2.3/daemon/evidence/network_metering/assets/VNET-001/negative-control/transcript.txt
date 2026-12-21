@@ -1,0 +1,11 @@
+17:46:15.424 negative control: step 2 on the build that classifies every peer as a pod
+17:46:15.549 m1: nca binary sha256 9e70d9be142b81873f2322a22ef5a8c272d624b65a52dc3177d0169be0fc485d
+17:46:15.646 m2: nca binary sha256 9e70d9be142b81873f2322a22ef5a8c272d624b65a52dc3177d0169be0fc485d
+17:46:15.737 m3: nca binary sha256 9e70d9be142b81873f2322a22ef5a8c272d624b65a52dc3177d0169be0fc485d
+17:46:15.852 sink pod sink:0:43 on m2 container 08205abec8b4 address 100.64.1.2
+17:46:39.056 xfer None get http://172.31.236.11/down?mib=50 50 sink.vnet.test -> {'op': 'get', 'url': 'http://172.31.236.11/down?mib=50', 'status': 200, 'bytes': 52428800, 'secs': 0.896, 'start_ms': 1797788798141, 'end_ms': 1797788799037}
+17:46:53.537 STEP 2 (negative control, every peer a pod) a client outside the cluster downloads 50 MiB from sink through its route
+17:46:53.537     transfer: 52428800 bytes read in 0.896 s, answer 200
+17:46:53.537     sink egress_bytes: +0 bytes = 0.000 MiB (bound 50..55 MiB): OUT OF BOUNDS
+17:46:53.537     sink private_bytes: +52494591 bytes = 50.063 MiB (bound < 1 MiB): OUT OF BOUNDS
+17:46:53.537     sink ingress_bytes: +0 bytes = 0.000 MiB (no bound in the record)

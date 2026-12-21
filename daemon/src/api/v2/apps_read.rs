@@ -159,14 +159,10 @@ pub(super) fn pod_dto(
     }
 }
 
-/// The latest usage sample of `a`'s instance, when it came from `a`'s machine.
+/// The latest usage sample of `a`'s instance, when it came from `a`'s machine and is fresh
+/// (60 s), as the metrics views count it.
 pub(super) fn usage_of(r: &Req, a: &AllocationRecord) -> Option<Usage> {
-    let m = r.ctx.metrics.lock().ok()?;
-    let from = m.usage_machines.get(&a.instance);
-    if from.is_some_and(|x| *x != a.machine) {
-        return None;
-    }
-    m.usage.get(&a.instance).copied()
+    r.ctx.metrics.lock().ok()?.allocation_usage(a, now_ms())
 }
 
 /// The apps of `apps` that are stopped (`apps.stop` sets the app's flag; a 1.0.0 pod stop sets

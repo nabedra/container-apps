@@ -1,0 +1,16 @@
+# phase sdk, load average 7.02 6.39 3.99
+SET {"name": "s-sdk", "output": {"name": "s-sdk", "updated_at": 1797356090675, "version": 1}, "rc": 0}
+LIST {"label": "before sdk remove", "secrets": {"m1": {"keep": 1, "s": 2, "s-sdk": 1}, "m2": {"keep": 1, "s": 2, "s-sdk": 1}, "m4": {"keep": 1, "s": 2, "s-sdk": 1}}}
+REMOVE_START {"load_average": ["7.02", "6.39", "3.99"]}
+CLIENT REMOVE_RETURNED {"name": "s-sdk"}
+LIST_TIMING {"calls": 6, "calls_before_first_absent": 0, "control_present_in_all_calls": true, "control_present_in_calls": 6, "control_secret": "keep", "first_absent_call_end_s": 0.078, "first_absent_call_start_s": 0.0, "first_call_end_s": 0.078, "first_call_start_s": 0.0, "label": "SDK remove", "machine": "m1", "present_after_absent": false, "secret": "s-sdk"}
+LIST_TIMING {"calls": 6, "calls_before_first_absent": 0, "control_present_in_all_calls": true, "control_present_in_calls": 6, "control_secret": "keep", "first_absent_call_end_s": 0.078, "first_absent_call_start_s": 0.001, "first_call_end_s": 0.078, "first_call_start_s": 0.001, "label": "SDK remove", "machine": "m2", "present_after_absent": false, "secret": "s-sdk"}
+LIST_TIMING {"calls": 6, "calls_before_first_absent": 0, "control_present_in_all_calls": true, "control_present_in_calls": 6, "control_secret": "keep", "first_absent_call_end_s": 0.078, "first_absent_call_start_s": 0.002, "first_call_end_s": 0.078, "first_call_start_s": 0.002, "label": "SDK remove", "machine": "m4", "present_after_absent": false, "secret": "s-sdk"}
+LIST_CHECK {"absent_within_limit": {"m1": true, "m2": true, "m4": true}, "label": "SDK remove", "limit_s": 5.0, "passed": true, "secret": "s-sdk"}
+REMOVE_REFERENCED {"name": "s", "output": {"error": {"code": "conflict", "message": "secret \"s\" is referenced by app \"fresh\" (request req_f210cc03c1e949e09cf0eb00b3be6373)", "path": null}}, "rc": 1, "still_listed": true}
+STATE_SEARCH {"bytes_scanned": 7056578, "files_scanned": 19, "files_with_hits": {"state.db-wal": {"ciphertext_first24": 6, "ciphertext_last24": 6, "ciphertext_whole": 6}}, "label": "live state at the end", "machine": "m1"}
+STATE_SEARCH {"bytes_scanned": 7723971, "files_scanned": 19, "files_with_hits": {"state.db": {"ciphertext_first24": 1, "ciphertext_last24": 1, "ciphertext_whole": 1}, "state.db-wal": {"ciphertext_first24": 6, "ciphertext_last24": 6, "ciphertext_whole": 6}}, "label": "live state at the end", "machine": "m2"}
+STATE_SEARCH {"bytes_scanned": 3274759, "files_scanned": 15, "files_with_hits": {}, "label": "live state at the end", "machine": "m3"}
+STATE_SEARCH {"bytes_scanned": 7179473, "files_scanned": 14, "files_with_hits": {"state.db": {"ciphertext_first24": 1, "ciphertext_last24": 1, "ciphertext_whole": 1}, "state.db-wal": {"ciphertext_first24": 6, "ciphertext_last24": 6, "ciphertext_whole": 6}}, "label": "live state at the end", "machine": "m4"}
+SLOW_CONTAINER_AT_END {"finished": "0001-01-01T00:00:00Z", "machine": "m1", "name": "nca-slow-main-0-g1", "printenv_S": "s1", "started": "2026-12-15T17:33:15.006744945Z", "status": "running"}
+# exit 0

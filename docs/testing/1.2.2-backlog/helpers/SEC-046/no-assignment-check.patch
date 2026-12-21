@@ -1,0 +1,11 @@
+--- a/daemon/src/state/secrets.rs
++++ b/daemon/src/state/secrets.rs
+@@ -719,7 +719,7 @@
+                 assignment.generation,
+                 assignment.allocated_at,
+             )?;
+-            if !current.is_some_and(|rec| rec.machine == worker && rec.state == AllocationState::Active) {
++            if current.is_none() {
+                 return Err(Error::forbidden("the allocation is not assigned to this worker"));
+             }
+             let pins = tx.query_row(

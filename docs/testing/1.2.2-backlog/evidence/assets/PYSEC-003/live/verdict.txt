@@ -1,0 +1,10 @@
+ok   V1 e2e.py unchanged ran the suite: plan 29, passed 29, calls invoked 87 of 87, failed {}, not run [], exit 0
+ok   V2 every connect() of the process goes to the configured endpoint: 21 connect() calls, destinations {"('172.31.245.12', 7400)": 21}
+ok   V3 the client's network namespace talked to the endpoint only: SYN 21, peers ['172.31.245.12']
+ok   V4 SDK connect() calls equal the SYNs on the wire: 21 calls, 21 SYN
+ok   V5 the answers held the addresses of the 4 machines (3 controllers and the worker): ['172.31.245.11:7400', '172.31.245.12:7400', '172.31.245.13:7400', '172.31.245.14:7400']
+ok   V6 the answers named a leader id and the address of that machine: leader_id values ['0000000000000004'] -> {'0000000000000004': '172.31.245.14:7400'} (requests ['GET /v3/cluster/status'])
+ok   V7 the answers held a webhook URL: url values ['https://hook.example.com/nca']
+ok   V8 the answers held the bootstrap script of a join token: 2 scripts, lengths [2590, 2594], addresses in them ['172.31.245.12:7400'], hosts ['github.com']
+ok   V9 none of the other addresses and hosts of the answers was a destination: 8 other addresses or hosts in the answers: ['100.64.0.3', '100.64.0.4', '172.31.245.11', '172.31.245.13', '172.31.245.14', '172.31.245.29', 'github.com', 'hook.example.com']; destinations ['172.31.245.12']
+live verdict exit 0

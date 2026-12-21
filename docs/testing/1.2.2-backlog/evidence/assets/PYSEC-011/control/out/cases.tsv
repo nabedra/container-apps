@@ -1,0 +1,41 @@
+case	variant	expected	observed	ok
+M00	genuine delivery (control)	accepted	accepted Event id=1042 type=app.ready	yes
+M01	wrong secret	AuthenticationError	AuthenticationError	yes
+M02	body changed by 1 byte	AuthenticationError	AuthenticationError	yes
+M03	body with a trailing newline	AuthenticationError	AuthenticationError	yes
+M04	timestamp changed by +1000 ms (v1 kept, inside max_skew)	AuthenticationError	AuthenticationError	yes
+M05	no X-NCA-Signature header	AuthenticationError	AuthenticationError	yes
+M06	header form: bare hex value	AuthenticationError	AuthenticationError	yes
+M07	header form: sha256=<hex>	AuthenticationError	AuthenticationError	yes
+M08	header form: signature and timestamp in two headers	AuthenticationError	AuthenticationError	yes
+M09	header form: t missing	AuthenticationError	AuthenticationError	yes
+M10	header form: v1 missing	AuthenticationError	AuthenticationError	yes
+M11	header form: t repeated (both numeric and fresh)	AuthenticationError	AuthenticationError	yes
+M12	malformed signature: 64 characters, not hex	AuthenticationError	AuthenticationError	yes
+M13	wrong-length signature: 63 hex digits	AuthenticationError	AuthenticationError	yes
+M14	wrong-length signature: 65 hex digits	AuthenticationError	AuthenticationError	yes
+M15	wrong-length signature: 32 hex digits (half)	AuthenticationError	AuthenticationError	yes
+M16	signature of another delivery replayed with this body	AuthenticationError	AuthenticationError	yes
+M17	non-numeric timestamp t=abc, signed over 'abc.<body>'	AuthenticationError	AuthenticationError	yes
+M18	timestamp 1 hour old (signed), default max_skew	AuthenticationError	returned Event	NO
+M19	timestamp 1 hour ahead (signed), default max_skew	AuthenticationError	returned Event	NO
+M20	unparsable body with a wrong signature (not ValidationError)	AuthenticationError	AuthenticationError	yes
+M21	empty timestamp t=, signed over '.<body>'	AuthenticationError	AuthenticationError	yes
+M22	empty signature v1=	AuthenticationError	AuthenticationError	yes
+M23	two v1 entries, neither matching	AuthenticationError	AuthenticationError	yes
+B-5m-default-older-in	max_skew 5m-default: timestamp 299 s older than the clock	accepted	accepted Event id=1042 type=app.ready	yes
+B-5m-default-older-out	max_skew 5m-default: timestamp 301 s older than the clock	AuthenticationError	returned Event	NO
+B-5m-default-newer-in	max_skew 5m-default: timestamp 299 s newer than the clock	accepted	accepted Event id=1042 type=app.ready	yes
+B-5m-default-newer-out	max_skew 5m-default: timestamp 301 s newer than the clock	AuthenticationError	returned Event	NO
+B-30s-older-in	max_skew 30s: timestamp 29 s older than the clock	accepted	accepted Event id=1042 type=app.ready	yes
+B-30s-older-out	max_skew 30s: timestamp 31 s older than the clock	AuthenticationError	returned Event	NO
+B-30s-newer-in	max_skew 30s: timestamp 29 s newer than the clock	accepted	accepted Event id=1042 type=app.ready	yes
+B-30s-newer-out	max_skew 30s: timestamp 31 s newer than the clock	AuthenticationError	returned Event	NO
+B-1h-older-in	max_skew 1h: timestamp 3599 s older than the clock	accepted	accepted Event id=1042 type=app.ready	yes
+B-1h-older-out	max_skew 1h: timestamp 3601 s older than the clock	AuthenticationError	returned Event	NO
+B-1h-newer-in	max_skew 1h: timestamp 3599 s newer than the clock	accepted	accepted Event id=1042 type=app.ready	yes
+B-1h-newer-out	max_skew 1h: timestamp 3601 s newer than the clock	AuthenticationError	returned Event	NO
+X01	signed body that is not JSON (parsed only after the signature)	ValidationError	ValidationError	yes
+X02	empty secret	ValidationError	ValidationError	yes
+X03	two v1 entries, the second one genuine	accepted	accepted Event id=1042 type=app.ready	yes
+X04	header name in lower case	accepted	accepted Event id=1042 type=app.ready	yes

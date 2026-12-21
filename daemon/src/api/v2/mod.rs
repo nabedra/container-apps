@@ -30,14 +30,15 @@ pub mod info; // P1
 pub mod local; // P0 (unowned routes, see the file)
 pub mod machine_scale; // 1.2.2
 pub mod machines; // P6 (P9: cluster_metrics, metrics)
-pub mod prices; // P10
 pub mod runs; // P4 (P10: run usage)
 pub mod scope; // P1
 pub mod secrets; // P5
 pub mod tokens; // P1
-pub mod usage; // P10
+pub mod usage_webhook; // 1.2.3
 pub mod volumes; // P7
 pub mod webhooks; // P5
+
+pub mod quotas; // 1.2.3 label quotas and the billing scope
 
 use super::ApiContext;
 use super::http::{self, ApiError, ApiResult, Caller, ConnInfo};
@@ -62,7 +63,7 @@ const NOT_INITIALISED: &str = "this daemon is not initialised: run `nca init` or
 /// relays one: anyone who can enrol a worker (an `infrastructure` key can) would otherwise be
 /// cluster admin through its socket.
 const WORKER_SOCKET: &str = "this machine is a worker: its local socket serves only this \
-     machine's commands (`nca status`, `init`, `join`, `machine leave`, `webhook`, `events \
+     machine's commands (`nca status`, `init`, `join`, `machine leave`, `local-webhook`, `events \
      --daemon`); run cluster commands against a controller with an API key: `nca context add \
      NAME --endpoint https://<controller> --api-key-stdin`, then `nca --context NAME ...`";
 
@@ -130,6 +131,11 @@ pub fn router(ctx: ApiContext) -> Router {
             "/v3/secrets/{name}",
             get(secrets::get).put(secrets::put).delete(secrets::remove),
         )
+        // The empty name, which `{name}` does not match: refused by the handler's name check.
+        .route(
+            "/v3/secrets/",
+            get(secrets::get).put(secrets::put).delete(secrets::remove),
+        )
         // 1.2.1 certificates
         .route(
             "/v3/certificates",
@@ -138,6 +144,12 @@ pub fn router(ctx: ApiContext) -> Router {
         .route(
             "/v3/certificates/{id}",
             get(certificates::get).delete(certificates::remove),
+        )
+        // 1.2.3 label quotas
+        .route("/v3/quotas", get(quotas::list))
+        .route(
+            "/v3/quotas/{key}/{value}",
+            get(quotas::get).put(quotas::put).delete(quotas::remove),
         )
         // §11.10 crons and runs
         .route("/v3/jobs", get(crons::list))
@@ -158,14 +170,15 @@ pub fn router(ctx: ApiContext) -> Router {
                 .post(webhooks::action),
         )
         .route("/v3/webhooks/{name}/deliveries", get(webhooks::deliveries))
-        // §11.12 usage, costs and prices
-        .route("/v3/usage", get(usage::usage))
-        .route("/v3/usage:costs", post(usage::costs))
-        .route("/v3/prices", get(prices::get).delete(prices::remove))
         .route(
             "/v3/machine-scale",
             get(machine_scale::get).delete(machine_scale::remove),
         )
+        .route(
+            "/v3/usage-webhook",
+            get(usage_webhook::get).delete(usage_webhook::remove),
+        )
+        .route("/v3/usage-webhook:test", post(usage_webhook::test))
         // §11.13 local socket only
         .route("/v3/local/status", get(local::status))
         .route("/v3/local/init", post(local::init))
@@ -291,8 +304,6 @@ pub fn gate(
         };
     }
     match (t, verb) {
-        // A read sent as POST.
-        ("/v3/usage:costs", _) => Read,
         ("/v3/machines:invite", _) => InfraOrAdmin,
         ("/v3/machines/{id}", Some("drain")) => InfraOrAdmin,
         ("/v3/machines/{id}", None) if *method == Method::DELETE => InfraOrAdmin,
@@ -317,9 +328,10 @@ fn strip_relay(p: &str) -> &str {
     p.strip_prefix(RELAY_PREFIX).unwrap_or(p)
 }
 
-/// Splits `POST {item}:{verb}` for routes with actions; an unknown verb is `404`.
+/// Splits `POST {item}:{verb}` for routes with actions; an unknown verb is `404`. A route
+/// ending in `/` names the empty item.
 fn target(method: &Method, template: &str, path: &str) -> crate::Result<Target> {
-    if !template.ends_with('}') {
+    if !template.ends_with('}') && !template.ends_with('/') {
         return Ok(Target::default());
     }
     let raw = path.rsplit('/').next().unwrap_or("");
@@ -375,18 +387,77 @@ fn percent_decode(s: &str) -> String {
 
 // ───────────────────────────── authentication ─────────────────────────────
 
+/// What [`authenticate`] learnt of a request before it answered.
+#[derive(Default)]
+struct Seen {
+    /// `METHOD template[:verb]`, once the route is known.
+    route: Option<String>,
+    /// The caller, once known.
+    principal: Option<Principal>,
+    /// A key that is not valid, refused with `403` (a socket-only route over TCP).
+    bad_key: bool,
+}
+
+/// Authenticates and serves one request. A `403` to a caller whose key was verified (or to
+/// the Unix socket) writes an audit line on the machine that decided it: a request relayed
+/// to a voter is refused, and written, by the voter. A `401` is counted against the TCP
+/// peer's address (`audit::unauthenticated`) by the daemon the client reached: a voter does
+/// not count a request another controller relayed to it, the relaying controller counts the
+/// voter's `401` against its own client. A key that is not valid on a socket-only route is
+/// answered `403` like any other key and counted as a `401` would be.
 async fn auth(State(ctx): State<ApiContext>, req: Request<Body>, next: Next) -> Response<Body> {
-    match authenticate(&ctx, req).await {
+    let request_id = req
+        .extensions()
+        .get::<http::RequestId>()
+        .map(|r| r.0.clone())
+        .unwrap_or_default();
+    let client = if req.extensions().get::<super::peer::PeerMachine>().is_some() {
+        None
+    } else {
+        req.extensions()
+            .get::<ConnectInfo<ConnInfo>>()
+            .and_then(|c| c.0.remote)
+    };
+    let mut seen = Seen::default();
+    let resp = match authenticate(&ctx, req, &mut seen).await {
         Ok(Ok(req)) => next.run(req).await,
         Ok(Err(relayed)) => relayed,
         Err(e) => ApiError(e).into_response(),
+    };
+    match resp.status() {
+        axum::http::StatusCode::FORBIDDEN => {
+            if resp.extensions().get::<http::Relayed>().is_none() {
+                match seen {
+                    Seen {
+                        route: Some(route),
+                        principal: Some(principal),
+                        ..
+                    } => crate::api::audit::refused(&principal, &route, &request_id),
+                    Seen {
+                        route: Some(route),
+                        bad_key: true,
+                        ..
+                    } => crate::api::audit::unauthenticated(client, &route),
+                    _ => {}
+                }
+            }
+        }
+        axum::http::StatusCode::UNAUTHORIZED => {
+            if let Some(route) = seen.route {
+                crate::api::audit::unauthenticated(client, &route);
+            }
+        }
+        _ => {}
     }
+    resp
 }
 
-/// `Ok(Ok(req))`: serve here; `Ok(Err(resp))`: relayed from a voter.
+/// `Ok(Ok(req))`: serve here; `Ok(Err(resp))`: relayed from a voter. `seen` gets the route
+/// (`METHOD template[:verb]`) before the bearer is read, and the caller once known.
 async fn authenticate(
     ctx: &ApiContext,
     mut req: Request<Body>,
+    seen: &mut Seen,
 ) -> crate::Result<std::result::Result<Request<Body>, Response<Body>>> {
     let template = req
         .extensions()
@@ -403,13 +474,32 @@ async fn authenticate(
             .extensions()
             .get::<ConnectInfo<ConnInfo>>()
             .is_some_and(|c| c.0.is_local_socket());
+    let method = crate::api::audit::method_name(req.method());
+    seen.route = Some(match &target.verb {
+        Some(verb) => format!("{method} {template}:{verb}"),
+        None => format!("{method} {template}"),
+    });
     let bearer = http::bearer(req.headers())?;
+    let target_verb = target.verb.clone();
     req.extensions_mut().insert(target);
 
     if gate == Gate::Local {
         if !local {
+            // The same answer for any key, or none. A machine that holds the cluster's state
+            // checks the key only to name a valid one in the refusal line and to count one
+            // that is not valid as a `401` would be; the others hold no keys to check.
+            if let Some(b) = bearer.as_deref()
+                && let Some(cluster) = &ctx.cluster
+                && let Some(state) = cluster.group_state()
+            {
+                match scope::authenticate_bearer(cluster, state, b) {
+                    Ok(principal) => seen.principal = Some(principal),
+                    Err(e) => seen.bad_key = e.code == crate::error::ErrorCode::Unauthenticated,
+                }
+            }
             return Err(Error::forbidden("only on the local Unix socket"));
         }
+        seen.principal = Some(Principal::Local);
         req.extensions_mut().insert(Caller(Principal::Local));
         req.extensions_mut().insert(CallerScope(Scope::Admin));
         return Ok(Ok(req));
@@ -419,6 +509,7 @@ async fn authenticate(
     };
     if !cluster.identity.control_plane() {
         if local {
+            seen.principal = Some(Principal::Local);
             return Err(Error::forbidden(WORKER_SOCKET));
         }
         return Err(Error::forbidden(
@@ -471,12 +562,21 @@ async fn authenticate(
         None if local || operator => Principal::Local,
         None => return Err(Error::unauthenticated("a bearer token is required")),
     };
+    seen.principal = Some(principal.clone());
     let caller_scope = scope::scope_of(&principal)?;
     if caller_scope == Scope::Deploy {
         let caller = Caller(principal.clone());
         state.read(|c| {
             crate::v3::authorize_route(c, &caller.token_id(), req.method().as_str(), &path)
         })?;
+    } else if caller_scope == Scope::Billing {
+        // 1.2.3: a billing key calls the routes of its own list only, whatever their gate.
+        if !quotas::billing_allows(req.method(), &template, target_verb.as_deref()) {
+            return Err(Error::forbidden(format!(
+                "scope billing cannot call {} {template}",
+                req.method()
+            )));
+        }
     } else if !gate.allows(caller_scope) {
         return Err(Error::forbidden(format!(
             "scope {} cannot call {} {template}",
@@ -565,6 +665,8 @@ pub struct Req {
     /// Every query parameter in request order, repeated names included ([`Req::query_all`]).
     pub query_pairs: Vec<(String, String)>,
     pub body: Bytes,
+    /// The request id (`req_...`), as the answer and the audit line name it.
+    pub request_id: String,
 }
 
 impl FromRequest<ApiContext> for Req {
@@ -586,8 +688,14 @@ impl FromRequest<ApiContext> for Req {
             .get::<Target>()
             .cloned()
             .unwrap_or_default();
+        let request_id = parts
+            .extensions
+            .get::<http::RequestId>()
+            .map(|r| r.0.clone())
+            .unwrap_or_default();
         let body = http::read_body(body, http::ADMIN_BODY_LIMIT).await?;
         Ok(Req {
+            request_id,
             ctx: ctx.clone(),
             caller,
             scope,
@@ -626,6 +734,16 @@ impl Req {
             .filter(|(k, _)| k == name)
             .map(|(_, v)| v.as_str())
             .collect()
+    }
+    /// The audit line of a security action this request committed, its caller the actor
+    /// (`crate::api::audit`).
+    pub fn audit(&self, action: &str, subject: &str) {
+        self.audit_outcome(action, subject, "ok");
+    }
+    /// [`Req::audit`] with another outcome (`unchanged`).
+    pub fn audit_outcome(&self, action: &str, subject: &str, outcome: &str) {
+        let actor = crate::api::audit::actor(&self.caller.0);
+        crate::api::audit::record(action, subject, &actor, outcome, &self.request_id);
     }
 }
 
@@ -677,8 +795,19 @@ async fn join(r: Req) -> ApiResult {
     if !crate::v2::daemon_version_compatible(version) {
         return Err(crate::v2::daemon_version_error(Some(version)).into());
     }
-    http::ok(
-        &crate::cluster::handle_join_for_role(cluster, &bearer, req.request, req.expected_role)
-            .await?,
-    )
+    let (joined, registered) =
+        crate::cluster::handle_join_for_role(cluster, &bearer, req.request, req.expected_role)
+            .await?;
+    // The machine was registered by this request (a retry registers nothing): the join token
+    // is the actor.
+    if let Some(token) = registered {
+        crate::api::audit::record(
+            "machine.joined",
+            &format!("machine/{}", joined.machine),
+            &format!("token/{}", token.0),
+            "ok",
+            &r.request_id,
+        );
+    }
+    http::ok(&joined)
 }

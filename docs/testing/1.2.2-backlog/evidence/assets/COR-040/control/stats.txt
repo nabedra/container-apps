@@ -1,0 +1,52 @@
+rounds {'canon': 1, 'f1': 1, 'fstart': 1, 'fcrash': 1, 'ignore': 1, 'fpull': 1, 'seed': 5}
+seeds run 5: cached 3, absent 2, job 1, shrink 3, stop 1; pods per app {2: 1, 3: 2, 4: 2}; ready_after {0: 1, 1: 1, 2: 1, 4: 1, 6: 1}; term {0: 1, 5: 4}
+load: start ['32.47', '28.93', '34.96'] end ['31.34', '31.83', '34.78']; phase A 106.6 s, phase B 173.9 s
+scale-down while pods start: the leader's list at the call (state counts): seed4 to 1: {'pending': 3}; seed1 to 2: {}; seed3 to 3: {}
+rounds with a harness timeout or exception: ['c40s03']
+observer leader: 2151 polls with an answer, 36 pod ids; pods that showed each state {'pending': 32, 'failed': 4, 'starting': 19, 'running': 15, 'pulling': 12, 'stopped': 1, 'ready': 16, 'draining': 18}
+  steps between consecutive states {'starting>running': 15, 'running>ready': 13, 'pending>pulling': 11, 'pulling>starting': 11, 'ready>draining': 9, 'pending>starting': 8, 'ready>starting': 6, 'starting>draining': 6, 'starting>ready': 3, 'running>failed': 2, 'ready>stopped': 1, 'starting>failed': 1, 'pulling>failed': 1}
+observer follower: 2131 polls with an answer, 36 pod ids; pods that showed each state {'pending': 32, 'failed': 4, 'starting': 19, 'running': 15, 'pulling': 12, 'stopped': 1, 'ready': 16, 'draining': 18}
+  steps between consecutive states {'starting>running': 15, 'running>ready': 13, 'pending>pulling': 11, 'pulling>starting': 11, 'ready>draining': 9, 'pending>starting': 8, 'ready>starting': 6, 'starting>draining': 6, 'starting>ready': 3, 'running>failed': 2, 'ready>stopped': 1, 'starting>failed': 1, 'pulling>failed': 1}
+observer cli: 224 polls with an answer, 20 pod ids; pods that showed each state {'failed': 4, 'starting': 14, 'pending': 12, 'running': 15, 'pulling': 12, 'stopped': 1, 'ready': 15, 'draining': 15}
+  steps between consecutive states {'running>ready': 12, 'starting>running': 11, 'ready>draining': 10, 'pending>pulling': 9, 'pulling>starting': 8, 'ready>starting': 4, 'starting>draining': 4, 'starting>ready': 3, 'running>failed': 2, 'pending>running': 2, 'pulling>running': 2, 'pulling>failed': 2, 'ready>stopped': 1, 'pending>starting': 1, 'running>draining': 1}
+observer leader: pods of job runs (machine lists) 1: {'pending>pulling>starting>running': 1}
+observer follower: pods of job runs (machine lists) 1: {'pulling>starting>running': 1}
+leader: seconds in pulling n=8 min=5.4 median=8.7 max=16.3
+leader: seconds in running before ready, by ready_after: 0: n=1 min=2.0 median=2.0 max=2.0; 1: n=3 min=2.0 median=2.0 max=2.0; 2: n=3 min=1.7 median=1.8 max=2.4; 4: n=2 min=4.9 median=5.0 max=5.1; 6: n=1 min=6.1 median=6.1 max=6.1; 10: n=3 min=10.0 median=10.0 max=10.0
+leader: seconds listed as draining/stopped (pods that had been ready), by stop time: 0: n=2 min=1.3 median=1.3 max=1.3; 5: n=13 min=5.8 median=6.6 max=8.7; ignore: n=1 min=30.8 median=30.8 max=30.8
+follower: seconds in pulling n=8 min=5.4 median=8.7 max=16.2
+follower: seconds in running before ready, by ready_after: 0: n=1 min=2.0 median=2.0 max=2.0; 1: n=3 min=2.0 median=2.0 max=2.0; 2: n=3 min=1.7 median=1.7 max=2.3; 4: n=2 min=4.9 median=5.0 max=5.1; 6: n=1 min=6.0 median=6.0 max=6.0; 10: n=3 min=10.0 median=10.0 max=10.2
+follower: seconds listed as draining/stopped (pods that had been ready), by stop time: 0: n=2 min=1.2 median=1.2 max=1.2; 5: n=13 min=5.8 median=6.6 max=8.8; ignore: n=1 min=30.9 median=30.9 max=30.9
+canon leader c40canon:0:48 machine 1: pending@5.6 pulling@7.2 starting@15.0 running@16.8 ready@26.8 draining@28.4 gone@34.96
+canon leader c40canon:1:48 machine 2: pending@5.6 pulling@7.2 starting@14.8 running@16.6 ready@26.6 draining@28.4 gone@34.78
+canon leader c40canon:2:48 machine 3: pending@5.6 pulling@7.2 starting@15.2 running@16.2 ready@26.2 draining@28.4 gone@34.96
+canon follower c40canon:0:48 machine 1: pending@5.6 pulling@7.2 starting@15.0 running@16.6 ready@26.6 draining@28.4 gone@35.019
+canon follower c40canon:1:48 machine 2: pending@5.6 pulling@7.2 starting@14.8 running@16.4 ready@26.6 draining@28.4 gone@34.851
+canon follower c40canon:2:48 machine 3: pending@5.6 pulling@7.2 starting@15.0 running@16.2 ready@26.2 draining@28.4 gone@34.851
+canon cli c40canon:0:48 machine 1: pending@6.5 pulling@8.5 starting@16.5 running@18.5 draining@28.5 gone@None
+canon cli c40canon:1:48 machine 2: pending@6.5 pulling@8.5 running@16.5 ready@26.5 draining@28.5 gone@None
+canon cli c40canon:2:48 machine 3: pending@6.5 pulling@8.5 running@16.5 ready@26.5 draining@28.5 gone@None
+fstart leader c40fstart:0:81 machine 1: pending@49.9 pulling@50.4 starting@57.3 failed@58.3 gone@None
+fstart follower c40fstart:0:81 machine 1: pending@49.9 pulling@50.5 starting@57.3 failed@58.2 gone@None
+fstart cli c40fstart:0:81 machine 1: pulling@50.9 failed@59.0 gone@None
+fcrash leader c40fcrash:0:85 machine 1: pending@50.4 pulling@52.3 starting@58.3 running@59.8 failed@70.4 gone@None
+fcrash leader c40fcrash:1:85 machine 2: pending@50.4 pulling@52.0 starting@62.0 running@67.4 failed@71.8 gone@None
+fcrash follower c40fcrash:0:85 machine 1: pending@50.4 pulling@52.3 starting@58.3 running@59.7 failed@70.4 gone@None
+fcrash follower c40fcrash:1:85 machine 2: pending@50.4 pulling@52.0 starting@61.8 running@67.4 failed@71.9 gone@None
+fcrash cli c40fcrash:0:85 machine 1: pending@51.2 pulling@53.2 starting@59.3 running@61.2 failed@71.2 gone@None
+fcrash cli c40fcrash:1:85 machine 2: pending@51.2 pulling@53.2 starting@63.2 running@67.2 failed@73.2 gone@None
+ignore leader c40ignore:0:85 machine 1: pending@50.0 pulling@52.3 starting@65.2 running@68.2 ready@70.2 draining@72.0 gone@102.79
+ignore follower c40ignore:0:85 machine 1: pending@50.1 pulling@52.0 starting@65.2 running@68.2 ready@70.2 draining@72.0 gone@102.904
+ignore cli c40ignore:0:85 machine 1: pending@51.1 pulling@53.1 starting@65.1 running@69.1 ready@71.1 draining@73.1 gone@103.112
+fpull leader c40fpull:0:83 machine 1: pulling@50.3 failed@102.0 gone@None
+fpull follower c40fpull:0:83 machine 1: pulling@50.4 failed@102.1 gone@None
+fpull cli c40fpull:0:83 machine 1: pulling@50.9 failed@103.0 gone@None
+events of canon: [{"t": 4.396, "e": "image", "ref": "172.31.239.29:5000/live/c40canon:t", "cached": false, "on_machines_before_pull": {"m1": false, "m2": false, "m3": false, "m4": false}, "on_machines_at_deploy": {"m1": false, "m2": false, "m3": false, "m4": false}}, {"t": 5.0, "e": "deploy", "scale": 3, "job": false}, {"t": 5.33, "e": "deployed", "deployment": "d-1"}, {"t": 26.801, "e": "settled", "ok": true, "target": 3, "rows": [["ready", "0000000000000001"], ["ready", "0000000000000002"], ["ready", "0000000000000003"]]}, {"t": 28.302, "e": "scale0", "pods": 3}, {"t": 35.031, "e": "emptied", "ok": true}, {"t": 36.092, "e": "removed"}]
+events of f1: [{"t": 45.739, "e": "deploy_refused", "type": "ValidationError", "text": "invalid: resources[0].image: image \"172.31.239.29:5000/live/c40nosuch:nope\" was not found (request req_9b255892c1054a5ead9fb1e8e1dcbfd0)", "code": "invalid", "field": null}, {"t": 48.904, "e": "after", "app_http": 404, "pods_http": 404, "apps": []}]
+events of fstart: [{"t": 48.833, "e": "image", "ref": "172.31.239.29:5000/live/c40fstart:t", "cached": false, "on_machines_before_pull": {"m1": false, "m2": false, "m3": false, "m4": false}, "on_machines_at_deploy": {"m1": false, "m2": false, "m3": false, "m4": false}}, {"t": 49.44, "e": "deploy", "scale": 1}, {"t": 49.675, "e": "deployed"}, {"t": 58.309, "e": "failed_seen", "ok": true, "rows": [["failed", "start failed: docker: 400 failed to create task for container: failed to create "]]}, {"t": 73.309, "e": "hold_end", "rows": [["failed", "start failed: docker: 400 failed to create task for container: failed to create "]]}, {"t": 73.41, "e": "removed"}, {"t": 73.51, "e": "gone", "rows": null}]
+events of fcrash: [{"t": 49.127, "e": "image", "ref": "172.31.239.29:5000/live/c40fcrash:t", "cached": false, "on_machines_before_pull": {"m1": false, "m2": false, "m3": false, "m4": false}, "on_machines_at_deploy": {"m1": false, "m2": false, "m3": false, "m4": false}}, {"t": 49.737, "e": "deploy", "scale": 2}, {"t": 49.959, "e": "deployed"}, {"t": 70.433, "e": "failed_seen", "ok": true, "rows": [["failed", "container exited with code 3"], ["running", ""]]}, {"t": 95.433, "e": "hold_end", "rows": [["failed", "container exited with code 3 (5 exits)"], ["failed", "container exited with code 3 (4 exits)"]]}, {"t": 95.478, "e": "removed"}, {"t": 95.678, "e": "gone", "rows": null}]
+events of ignore: [{"t": 49.003, "e": "image", "ref": "172.31.239.29:5000/live/c40ignore:t", "cached": false, "on_machines_before_pull": {"m1": false, "m2": false, "m3": false, "m4": false}, "on_machines_at_deploy": {"m1": false, "m2": false, "m3": false, "m4": false}}, {"t": 49.609, "e": "deploy", "scale": 1, "job": false}, {"t": 49.858, "e": "deployed", "deployment": "d-5"}, {"t": 70.232, "e": "settled", "ok": true, "target": 1, "rows": [["ready", "0000000000000001"]]}, {"t": 71.732, "e": "scale0", "pods": 1}, {"t": 102.868, "e": "emptied", "ok": true}, {"t": 104.133, "e": "removed"}]
+events of fpull: [{"t": 48.705, "e": "image", "ref": "172.31.239.29:5000/live/c40fpull:t", "cached": false, "on_machines_before_pull": {"m1": false, "m2": false, "m3": false, "m4": false}, "on_machines_at_deploy": {"m1": false, "m2": false, "m3": false, "m4": false}}, {"t": 48.884, "e": "layer_dropped", "digest": "sha256:7a240cd11c3ddda27f006ebb8dfb01ab87766e2fca7ba828fa41f0cb5f6d30f4", "size": 6293521}, {"t": 49.49, "e": "deploy", "scale": 1}, {"t": 49.719, "e": "deployed"}, {"t": 102.088, "e": "failed_seen", "ok": true, "rows": [["failed", "pull failed: pull 172.31.239.29:5000/live/c40fpull@sha256:d936376aa8c9c52dc18128"]]}, {"t": 105.088, "e": "hold_end", "rows": [["failed", "pull failed: pull 172.31.239.29:5000/live/c40fpull@sha256:d936376aa8c9c52dc18128"]]}, {"t": 105.304, "e": "removed"}, {"t": 105.404, "e": "gone", "rows": null}]
+leader and follower: 36 pod ids with the same sequence, 0 with another sequence (a state shorter than a poll seen by one only), 0 listed by one only
+raw pollers: 22; polls 5891; median of their medians 0.200 s; largest gap 1.681 s; gaps over 0.5 s 58; errors 0
+cli pollers: 10; polls with an answer 224; median of medians 2.00 s; errors (exit not 0, app absent) 13

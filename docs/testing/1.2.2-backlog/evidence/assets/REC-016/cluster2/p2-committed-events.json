@@ -1,0 +1,249 @@
+[
+ {
+  "at": null,
+  "data": {
+   "machine_id": "0000000000000004"
+  },
+  "id": 30,
+  "subject": null,
+  "type": "machine.suspected"
+ },
+ {
+  "at": null,
+  "data": {
+   "idle_since": "2026-12-16T10:54:26Z",
+   "instance_id": null,
+   "instance_type": null,
+   "labels": {},
+   "machine_id": "0000000000000005",
+   "machines": 2,
+   "pods": 0,
+   "zone": null
+  },
+  "id": 31,
+  "subject": null,
+  "type": "machine.idle"
+ },
+ {
+  "at": null,
+  "data": {
+   "machine_id": "0000000000000004"
+  },
+  "id": 32,
+  "subject": null,
+  "type": "machine.lost"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateful",
+   "desired_pods": 1,
+   "generation": 1,
+   "message": "0 of 1 pods ready; machine 0000000000000004 is unreachable",
+   "ready_pods": 0
+  },
+  "id": 33,
+  "subject": null,
+  "type": "app.degraded"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateless",
+   "desired_pods": 1,
+   "generation": 1,
+   "message": "0 of 1 pods ready; machine 0000000000000004 is unreachable",
+   "ready_pods": 0
+  },
+  "id": 34,
+  "subject": null,
+  "type": "app.degraded"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateless",
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "pod_id": "stateless:0:58"
+  },
+  "id": 35,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "architectures": [],
+   "joining": 0,
+   "largest_pod": {
+    "cpu": 0.05,
+    "disk": "0",
+    "memory": "32Mi"
+   },
+   "machines": 2,
+   "needed": null,
+   "pending_pods": 1,
+   "pending_since": "2026-12-16T11:00:05Z",
+   "preferred_zone": null,
+   "reason": "pending",
+   "requested": {
+    "cpu": 0.05,
+    "disk": "0",
+    "memory": "32Mi"
+   },
+   "required_zone": null,
+   "requires": {
+    "rec016": "target"
+   },
+   "room": null,
+   "shortage_id": "sh-1"
+  },
+  "id": 36,
+  "subject": null,
+  "type": "capacity.needed"
+ },
+ {
+  "at": null,
+  "data": {
+   "machine_id": "0000000000000004"
+  },
+  "id": 37,
+  "subject": null,
+  "type": "machine.ready"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateful",
+   "generation": 1,
+   "ready_pods": 1
+  },
+  "id": 38,
+  "subject": null,
+  "type": "app.ready"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateless",
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "pod_id": "stateless:0:101"
+  },
+  "id": 39,
+  "subject": null,
+  "type": "pod.scheduled"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateful",
+   "exit_code": 137,
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "message": "container exited with code 137",
+   "pod_id": "stateful:0:58"
+  },
+  "id": 40,
+  "subject": null,
+  "type": "pod.failed"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateful",
+   "desired_pods": 1,
+   "generation": 1,
+   "message": "0 of 1 pods ready; pod stateful:0:58: container exited with code 137",
+   "ready_pods": 0
+  },
+  "id": 41,
+  "subject": null,
+  "type": "app.degraded"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateful",
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "pod_id": "stateful:0:58"
+  },
+  "id": 42,
+  "subject": null,
+  "type": "pod.started"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateless",
+   "exit_code": null,
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "message": "start failed: docker: 409 Conflict. The container name \"/nca-stateless-main-0-g1\" is already in use by container \"c43c375cc85c3b2f7f7d44067af7315b11891c4ec5c53dfe333693e090c002be\". You have to remove (or rename) that container to be able to reuse that name.",
+   "pod_id": "stateless:0:101"
+  },
+  "id": 43,
+  "subject": null,
+  "type": "pod.failed"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateful",
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "pod_id": "stateful:0:58"
+  },
+  "id": 44,
+  "subject": null,
+  "type": "pod.ready"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateful",
+   "generation": 1,
+   "ready_pods": 1
+  },
+  "id": 45,
+  "subject": null,
+  "type": "app.ready"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateless",
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "pod_id": "stateless:0:101"
+  },
+  "id": 46,
+  "subject": null,
+  "type": "pod.started"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateless",
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "pod_id": "stateless:0:101"
+  },
+  "id": 47,
+  "subject": null,
+  "type": "pod.ready"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stateless",
+   "generation": 1,
+   "ready_pods": 1
+  },
+  "id": 48,
+  "subject": null,
+  "type": "app.ready"
+ }
+]

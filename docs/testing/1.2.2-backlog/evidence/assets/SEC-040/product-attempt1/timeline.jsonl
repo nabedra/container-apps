@@ -1,0 +1,25 @@
+{"t": "22:05:07", "ns": 1797804307636896269, "event": "start", "uptime": "22:05:07 up 22:48,  1 user,  load average: 20.45, 20.13, 11.69", "prefix": "nca-bl-sec040", "binary_sha256": "473f6b1c51507930ebfe75361f391fdac5d067e9aadc7c7d297a1dfb2525be99"}
+{"t": "22:05:18", "ns": 1797804318518244294, "event": "reach", "m1->203.0.113.10": true, "m1->169.254.169.254": true, "m2->203.0.113.10": true, "m2->169.254.169.254": true, "m4->203.0.113.10": true, "m4->169.254.169.254": true}
+{"t": "22:05:18", "ns": 1797804318845747311, "event": "hosts", "name": "rebind.sec040.test", "address": "203.0.113.10"}
+{"t": "22:05:23", "ns": 1797804323676611199, "event": "setup", "step": "setup", "leader": "0000000000000001", "voters": 3}
+{"t": "22:05:24", "ns": 1797804324710763739, "event": "matrix-a", "step": "matrix", "phase": "a", "calls": 108, "invalid_400": 108, "rev0": 1, "rev1": 1, "leader": "0000000000000001", "uptime": "22:05:24 up 22:48,  1 user,  load average: 16.95, 19.35, 11.61"}
+{"t": "22:05:25", "ns": 1797804325471903622, "event": "extras-a", "step": "extras", "phase": "a", "refused_invalid": 14, "refused_total": 14, "private_accepted": 5, "loopback_accepted": 0}
+{"t": "22:05:26", "ns": 1797804326018718935, "event": "mkpub", "step": "mkpub", "ok": true, "t_ns": 1797804325899560592, "ms": 70.2}
+{"t": "22:05:27", "ns": 1797804327063202275, "event": "event-e1", "step": "event", "name": "sec040-e1", "event_ids": [9]}
+{"t": "22:05:27", "ns": 1797804327519955658, "event": "wait-pub-e1", "step": "wait", "mode": "terminal", "done": true, "attempted": 1, "failed": 0, "delivered": 1, "of": 1}
+{"t": "22:05:28", "ns": 1797804328383759335, "event": "mkrb", "step": "mkrb", "accepted": 21, "total": 21}
+{"t": "22:05:28", "ns": 1797804328658007739, "event": "hosts", "name": "rebind.sec040.test", "address": "169.254.169.254"}
+{"t": "22:05:32", "ns": 1797804332752762550, "event": "event-e2", "step": "event", "name": "sec040-e2", "event_ids": [10], "uptime": "22:05:32 up 22:48,  1 user,  load average: 15.75, 19.06, 11.56"}
+{"t": "22:05:33", "ns": 1797804333279392504, "event": "wait-attempted", "step": "wait", "mode": "attempted", "done": true, "attempted": 22, "failed": 0, "delivered": 0, "of": 22, "uptime": "22:05:33 up 22:48,  1 user,  load average: 15.75, 19.06, 11.56"}
+{"t": "22:14:43", "ns": 1797804883942506026, "event": "wait-terminal", "step": "wait", "mode": "terminal", "done": true, "attempted": 22, "failed": 22, "delivered": 0, "of": 22, "uptime": "22:14:43 up 22:58,  1 user,  load average: 18.14, 17.63, 14.38"}
+{"t": "22:14:46", "ns": 1797804886831701247, "event": "rm", "step": "rm", "removed": 22}
+{"t": "22:14:50", "ns": 1797804890536820709, "event": "config", "machine": "m4", "allow_loopback_webhooks": true, "keys": 65}
+{"t": "22:14:54", "ns": 1797804894317162626, "event": "config", "machine": "m2", "allow_loopback_webhooks": true, "keys": 65}
+{"t": "22:14:58", "ns": 1797804898030561945, "event": "config", "machine": "m1", "allow_loopback_webhooks": true, "keys": 65}
+{"t": "22:14:59", "ns": 1797804899514221761, "event": "matrix-b", "step": "matrix", "phase": "b", "calls": 108, "invalid_400": 108, "rev0": 53, "rev1": 53, "leader": "0000000000000004", "uptime": "22:14:59 up 22:58,  1 user,  load average: 18.56, 17.75, 14.47"}
+{"t": "22:15:00", "ns": 1797804900774335874, "event": "extras-b", "step": "extras", "phase": "b", "refused_invalid": 14, "refused_total": 14, "private_accepted": 5, "loopback_accepted": 3}
+{"t": "22:15:01", "ns": 1797804901565665263, "event": "mkloop", "step": "mkloop", "ok": true, "ctl": "m1", "code": null}
+{"t": "22:15:03", "ns": 1797804903193289652, "event": "event-e3", "step": "event", "name": "sec040-e3", "event_ids": [12]}
+{"t": "22:15:04", "ns": 1797804904166988601, "event": "wait-loop", "step": "wait", "mode": "terminal", "done": true, "attempted": 1, "failed": 0, "delivered": 1, "of": 1}
+{"t": "22:15:07", "ns": 1797804907172573201, "event": "done", "uptime": "22:15:07 up 22:58,  1 user,  load average: 19.72, 18.00, 14.57"}
+{"t": "22:15:07", "ns": 1797804907250585258, "event": "collect failed", "error": "docker cp nca-bl-sec040-m1:/tmp/sec040-addr.txt /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-040/product/syn-m1-addr.t: rc=1 Error response from daemon: Could not find the file /tmp/sec040-addr.txt in container nca-bl-sec040-m1"}

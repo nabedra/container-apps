@@ -1,0 +1,64 @@
+17:17:55 QUIET_START {"load": ["13.09", "13.50", "13.48"], "name": "quiet-1", "seconds": 360.0}
+17:23:55 QUIET_END {"load": ["16.44", "11.99", "12.54"], "load_log": "sent 7190 requests", "name": "quiet-1"}
+17:25:56 REP_START {"load": ["11.14", "12.15", "12.57"], "mode": "crash", "name": "crash-1"}
+17:26:33 FAULT {"at": 1797438386.9205852, "load": ["12.14", "12.31", "12.61"], "mode": "crash"}
+17:27:59 REPLACEMENT_READY {"after_fault_s": 92.1}
+17:28:30 REP_END {"load": ["14.95", "12.66", "12.67"], "load_log": "sent 3042 requests", "name": "crash-1"}
+17:28:31 M3_STARTED {"rc": 0}
+17:28:35 M3_ACTIVE {"after_s": 4.0}
+17:28:38 REMOVED {"gone_after_s": 2.7}
+17:28:41 DEPLOYED {"load": ["15.43", "12.89", "12.74"], "seconds": 3.1}
+17:28:42 PLACEMENT {"containers": {"m2": ["911bf4223820"], "m3": ["6e2f9e44cc46"], "m4": []}, "pods": [{"generation": 3, "id": "web:0:178", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 3, "id": "web:1:178", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+17:29:06 REP_START {"load": ["13.19", "12.57", "12.64"], "mode": "crash", "name": "crash-2"}
+17:29:38 FAULT {"at": 1797438577.734327, "load": ["12.83", "12.51", "12.61"], "mode": "crash"}
+17:30:46 REPLACEMENT_READY {"after_fault_s": 68.5}
+17:31:17 REP_END {"load": ["6.94", "10.44", "11.85"], "load_log": "sent 2570 requests", "name": "crash-2"}
+17:31:17 M3_STARTED {"rc": 0}
+17:31:19 M3_ACTIVE {"after_s": 2.0}
+17:31:22 REMOVED {"gone_after_s": 2.6}
+17:31:25 DEPLOYED {"load": ["6.54", "10.30", "11.80"], "seconds": 3.1}
+17:31:25 PLACEMENT {"containers": {"m2": ["7ec258cc9ac7"], "m3": ["633a39d5749e"], "m4": []}, "pods": [{"generation": 4, "id": "web:0:222", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 4, "id": "web:1:222", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+17:31:30 REP_START {"load": ["6.02", "10.12", "11.73"], "mode": "crash", "name": "crash-3"}
+17:32:02 FAULT {"at": 1797438721.615296, "load": ["5.81", "9.62", "11.50"], "mode": "crash"}
+17:33:11 REPLACEMENT_READY {"after_fault_s": 69.5}
+17:33:42 REP_END {"load": ["8.46", "9.27", "11.17"], "load_log": "sent 2590 requests", "name": "crash-3"}
+17:33:42 M3_STARTED {"rc": 0}
+17:33:46 M3_ACTIVE {"after_s": 4.0}
+17:33:52 REMOVED {"gone_after_s": 3.9}
+17:33:57 DEPLOYED {"load": ["9.61", "9.47", "11.21"], "seconds": 5.2}
+17:33:58 PLACEMENT {"containers": {"m2": ["43574d62ec08"], "m3": ["2e291ea0f358"], "m4": []}, "pods": [{"generation": 5, "id": "web:0:265", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 5, "id": "web:1:265", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+17:34:02 REP_START {"load": ["9.88", "9.53", "11.22"], "mode": "crash", "name": "crash-4"}
+17:34:36 FAULT {"at": 1797438873.8136122, "load": ["13.14", "10.29", "11.41"], "mode": "crash"}
+17:35:44 REPLACEMENT_READY {"after_fault_s": 70.7}
+17:36:15 REP_END {"load": ["5.59", "8.69", "10.74"], "load_log": "sent 2613 requests", "name": "crash-4"}
+17:36:16 M3_STARTED {"rc": 0}
+17:36:18 M3_ACTIVE {"after_s": 2.0}
+17:36:20 REMOVED {"gone_after_s": 2.6}
+17:36:22 DEPLOYED {"load": ["7.24", "8.93", "10.80"], "seconds": 2.1}
+17:36:23 PLACEMENT {"containers": {"m2": ["af74ef53731e"], "m3": ["a94cff6049dd"], "m4": []}, "pods": [{"generation": 6, "id": "web:0:310", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 6, "id": "web:1:310", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+17:36:28 REP_START {"load": ["6.74", "8.80", "10.75"], "mode": "crash", "name": "crash-5"}
+17:36:59 FAULT {"at": 1797439019.3164656, "load": ["5.62", "8.34", "10.53"], "mode": "crash"}
+17:38:07 REPLACEMENT_READY {"after_fault_s": 67.5}
+17:38:37 REP_END {"load": ["6.29", "7.95", "10.17"], "load_log": "sent 2550 requests", "name": "crash-5"}
+17:38:38 M3_STARTED {"rc": 0}
+17:38:40 M3_ACTIVE {"after_s": 2.0}
+17:38:43 REMOVED {"gone_after_s": 2.7}
+17:38:45 DEPLOYED {"load": ["6.10", "7.89", "10.14"], "seconds": 2.0}
+17:38:45 PLACEMENT {"containers": {"m2": ["5538a64e3619"], "m3": ["4dbe33df801a"], "m4": []}, "pods": [{"generation": 7, "id": "web:0:356", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 7, "id": "web:1:356", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+17:38:50 REP_START {"load": ["5.61", "7.75", "10.08"], "mode": "cut", "name": "cut-6"}
+17:39:21 FAULT {"at": 1797439161.030842, "load": ["3.80", "7.12", "9.80"], "mode": "cut"}
+17:41:51 NO_REPLACEMENT {"deadline_after_fault_s": 150.0}
+17:41:51 HEALED {"after_fault_s": 150.1, "rc": 0}
+17:42:23 REP_END {"load": ["13.83", "8.51", "9.74"], "load_log": "sent 4202 requests", "name": "cut-6"}
+17:42:23 M3_ACTIVE {"after_s": 0.0}
+17:42:27 REMOVED {"gone_after_s": 3.5}
+17:42:30 DEPLOYED {"load": ["16.40", "9.13", "9.93"], "seconds": 3.1}
+17:42:30 PLACEMENT {"containers": {"m2": ["c9a85da13259"], "m3": ["913fb605289a"], "m4": []}, "pods": [{"generation": 8, "id": "web:0:394", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 8, "id": "web:1:394", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+17:43:55 REP_START {"load": ["12.43", "10.27", "10.30"], "mode": "crashreturn", "name": "return-7"}
+17:44:26 FAULT {"at": 1797439466.5218923, "load": ["8.48", "9.52", "10.05"], "mode": "crashreturn"}
+17:44:46 M3_STARTED {"after_fault_s": 20.0, "rc": 0}
+17:46:18 REP_END {"load": ["6.43", "8.51", "9.61"], "load_log": "sent 2799 requests", "name": "return-7"}
+17:46:18 M3_ACTIVE {"after_s": 0.0}
+17:46:21 REMOVED {"gone_after_s": 2.6}
+17:46:24 DEPLOYED {"load": ["5.92", "8.37", "9.56"], "seconds": 3.0}
+17:46:24 PLACEMENT {"containers": {"m2": ["d331e917fecf"], "m3": ["372ff11f7c67"], "m4": []}, "pods": [{"generation": 9, "id": "web:0:437", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 9, "id": "web:1:437", "machine": "0000000000000003", "ready": true, "state": "ready"}]}

@@ -1,0 +1,14 @@
+PYFT-002 elapsed_s by timeout
+  recorded: {'120s': (300.0, 300.0, 24), '5s': (23.62, 24.14, 24), 'default': (150.0, 150.0, 6)}
+  today:    {'120s': (300.0, 300.06, 24), '5s': (23.62, 24.14, 24), 'default': (150.0, 150.0, 6)}
+PYFT-011 elapsed_s
+  recorded: {'all': (7.7, 9.0, 314)}
+  today:    {'all': (7.7, 10.5, 314)}
+PYFT-006 elapsed_s by attempts
+  recorded: {'attempts=1': (0.04, 0.11, 240), 'attempts=2': (0.55, 0.76, 360), 'attempts=5': (7.67, 9.22, 360)}
+  today:    {'attempts=1': (0.05, 0.16, 240), 'attempts=2': (0.57, 0.75, 360), 'attempts=5': (7.77, 9.23, 360)}
+PYFT-002 start of the second attempt by timeout (min, max, n)
+  recorded: {'120s': (120.5, 120.65, 24), '5s': (5.51, 5.63, 24), 'default': (30.52, 30.62, 6)}
+  today:    {'120s': (120.51, 120.67, 24), '5s': (5.52, 5.66, 24), 'default': (30.51, 30.66, 6)}
+PYFT-003 recorded requests logged: 1611
+PYFT-003 today requests logged: 1611

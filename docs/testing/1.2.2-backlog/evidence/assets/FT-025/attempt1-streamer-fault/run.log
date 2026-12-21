@@ -1,0 +1,45 @@
+[    0.1s] start {"machines": {"0000000000000001": "m1", "0000000000000002": "m2", "0000000000000003": "m4", "0000000000000004": "m3", "0000000000000005": "m5"}, "version": "nca 1.2.2"}
+[    0.1s] uptime {"tag": "start", "uptime": "17:34:27 up  5:42,  1 user,  load average: 11.68, 9.96, 11.31"}
+[   30.0s] settled {"why": "deploy", "seconds": 29.6}
+[   30.0s] ready {"seconds": 29.6, "placed": {"srv1": "m5", "srv2": "m3", "den1": "m5", "den2": "m3", "cli1": "m3", "cli2": "m5"}, "as_wanted": true}
+[   30.0s] targets {"gen": 1, "why": "setup", "map": {"cli1": {"AX1": "100.64.4.4", "AS1": "100.64.3.4", "DX1": "100.64.4.3", "DS1": "100.64.3.3"}, "cli2": {"AX2": "100.64.3.4", "AS2": "100.64.4.4", "DX2": "100.64.3.3", "DS2": "100.64.4.3"}}}
+[   38.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[   43.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[   48.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[   53.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[   58.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[   63.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[   68.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[   73.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[   78.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[   83.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[   88.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[   93.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[   98.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[  103.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[  108.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[  113.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[  118.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[  123.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[  128.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[  133.3s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[  138.4s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[  143.4s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[  148.4s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[  153.4s] check-recent {"why": "setup baseline", "seconds": 15, "good": false, "per_label": {}}
+[  158.4s] run-failed {"error": "RuntimeError: setup baseline: probes not clean (allowed ok, denied failing) within 120 s"}
+[  159.7s] uptime {"tag": "end", "uptime": "17:37:07 up  5:45,  1 user,  load average: 5.37, 8.20, 10.46"}
+[  160.7s] end {}
+Traceback (most recent call last):
+  File "/home/dev/nca123/t17/docs/testing/1.2.2-backlog/helpers/FT-025/run.py", line 741, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca123/t17/docs/testing/1.2.2-backlog/helpers/FT-025/run.py", line 669, in main
+    setup()
+    ~~~~~^^
+  File "/home/dev/nca123/t17/docs/testing/1.2.2-backlog/helpers/FT-025/run.py", line 635, in setup
+    wait_clean("setup baseline", seconds=15, limit=120)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t17/docs/testing/1.2.2-backlog/helpers/FT-025/run.py", line 430, in wait_clean
+    raise RuntimeError(f"{why}: probes not clean (allowed ok, denied failing) within {limit} s")
+RuntimeError: setup baseline: probes not clean (allowed ok, denied failing) within 120 s

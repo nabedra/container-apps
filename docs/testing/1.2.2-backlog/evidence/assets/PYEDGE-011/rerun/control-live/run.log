@@ -1,0 +1,25 @@
+commit 751580cdb53cdb9f2029a8c8d31ee00ee1b7eb78  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+uptime  15:39:54 up 16:23,  1 user,  load average: 7.97, 10.79, 12.00
+/mnt/c: C:\                 927G  869G       58G  94% /mnt/c
+== PYEDGE-011 live, CONTROL (whole body first): prefix nca-bl-pyedge011, app pyedge011-c
+python 3.14.4; sdk of the follower: /home/dev/nca123/rel/mut-PYEDGE-011; uptime: 15:39:55 up 16:23,  1 user,  load average: 7.89, 10.73, 11.97
+/mnt/c free 62.2 GB at the start (must stay above 40)
+daemon binary on m1: sha256 98e439d5fe407ab1; nca 1.2.2
+pod pyedge011-c:0:125 on m1, container 58319300db4c; the reader is attached to m2
+HostConfig.LogConfig: {"Type":"json-file","Config":{"max-file":"5","max-size":"10m"}}
+machine docker daemon.json: {"bip": "10.210.0.1/24", "storage-driver": "overlay2", "log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "2"}, "insecure-registries": ["172.31.239.29:5000"]}
+writer before the start: ['0', '0', 'waiting']
+t=   5.5s files=2 log= 16.36 MiB rotations=1 writer=0 (running) follower=0 lag=0 free=62.2 GB load=10.9
+writer's own count: ['213749', '21374900', 'done'] ; from the trigger to its last progress row: 20.4 MiB in 10.5 s = 1.948 MiB/s
+log: largest apparent size 16.36 MiB on the 5 s grid, 30.23 MiB over all 1 s samples (cap 50 MiB = 52428800); rotations seen (inode of the current file changed): 3; /mnt/c free min 62.2 GB; follower lag max 104887 lines; uptime 15:40:22 up 16:23,  1 user,  load average: 16.39, 12.39, 12.48
+follower: {"t_call_returned_s": 0.034504184004617855, "t_first_s": null, "records": 0, "first_number": null, "last_number": 0, "missing_numbers": 0, "counts": {"gap": 0, "repeat": 0, "swap": 0, "unequal": 0}, "peak_traced_bytes": 35059442, "traced_before_call": 148124, "elapsed_s": 9.038289495001663, "aborted": "traced peak 35059442 over 33554432", "exc_type": null, "exc_message": null}
+FAIL L1 (control): the first record arrives within 2 s of the call (t_first None, aborted: traced peak 35059442 over 33554432)
+FAIL L1 (control): tracemalloc peak under 32 MiB (33.44 MiB)
+FAIL L1 (control): records were yielded while the follow ran (0 records)
+L2 read: {"t_call_returned_s": 0.04491824899741914, "t_first_s": 12.213719823994325, "records": 213749, "first_number": 1, "last_number": 213749, "missing_numbers": 0, "counts": {"gap": 0, "repeat": 0, "swap": 0, "unequal": 0}, "peak_traced_bytes": 139455710, "elapsed_s": 17.7815808689993, "kept": 0, "exc_type": null, "exc_message": null}
+FAIL L2 (control): apps.logs(): the first record within 2 s of the call (t_first 12.213719823994325, whole read 17.78 s, 213749 records)
+ok   L2 (control): the retained log ascends by 1 to the last number written (first 1, last 213749, 213749 records)
+FAIL L2 (control): apps.logs(): tracemalloc peak under 32 MiB (133.00 MiB)
+app pyedge011-c removed; its container left: False; /mnt/c free 62.2 GB; uptime 15:40:42 up 16:24,  1 user,  load average: 24.71, 14.65, 13.23
+RESULT: FAIL (5): L1 (control): the first record arrives within 2 s of the call; L1 (control): tracemalloc peak under 32 MiB; L1 (control): records were yielded while the follow ran; L2 (control): apps.logs(): the first record within 2 s of the call; L2 (control): apps.logs(): tracemalloc peak under 32 MiB
+exit code 1 (must not be 0)

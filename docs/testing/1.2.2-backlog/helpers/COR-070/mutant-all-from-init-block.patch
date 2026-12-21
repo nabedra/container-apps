@@ -1,0 +1,11 @@
+--- a/daemon/src/state/alloc.rs
++++ b/daemon/src/state/alloc.rs
+@@ -382,7 +382,7 @@ fn pick_address(ctx: &Ctx<'_>, machine: MachineId) -> Result<Ipv4Addr> {
+             format!("machine {machine} has no free pod address"),
+         )
+     };
+-    let record = db::get_machine(ctx.c, machine)?.ok_or_else(no_room)?;
++    let record = db::get_machine(ctx.c, MachineId(1))?.ok_or_else(no_room)?;
+     let key = machine.to_string();
+     let parse = |ip: String| {
+         ip.parse::<Ipv4Addr>()

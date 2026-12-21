@@ -1,0 +1,209 @@
+{
+ "phases": {
+  "p1": {
+   "after": {
+    "lift_begin": 1797419966.745056,
+    "lift_end": 1797419966.9038768
+   },
+   "delay_s": 60,
+   "hold_s": 185,
+   "lift": {
+    "begin": 1797419966.745056,
+    "end": 1797419966.9038768,
+    "host_after": 1797419966.9091914,
+    "host_before": 1797419966.71004,
+    "left_rules": "-P INPUT ACCEPT\n-P FORWARD ACCEPT\n-P OUTPUT ACCEPT\n-N DOCKER\n-N DOCKER-ISOLATION-STAGE-1\n-N DOCKER-ISOLATION-STAGE-2\n-N DOCKER-USER\n-A FORWARD -j DOCKER-USER\n-A FORWARD -j DOCKER-ISOLATION-STAGE-1\n-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o docker0 -j DOCKER\n-A FORWARD -i docker0 ! -o docker0 -j ACCEPT\n-A FORWARD -i docker0 -o docker0 -j ACCEPT\n-A FORWARD -o nca0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o nca0 -j DOCKER\n-A FORWARD -i nca0 ! -o nca0 -j ACCEPT\n-A FORWARD -i nca0 -o nca0 -j ACCEPT\n-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -i nca0 ! -o nca0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -j RETURN\n-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -o nca0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -j RETURN\n-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT\n-A DOCKER-USER -j RETURN",
+    "rc": 0
+   },
+   "pods_after": {
+    "at": 1797419967.014056,
+    "pods": {
+     "stateful": [
+      {
+       "addresses": [
+        "100.64.3.2"
+       ],
+       "created_at": "2026-12-16T11:15:55.143000+00:00",
+       "generation": 1,
+       "id": "stateful:0:58",
+       "machine_id": "0000000000000004",
+       "message": null,
+       "ready": true,
+       "slot": 0,
+       "state": "ready"
+      }
+     ],
+     "stateless": [
+      {
+       "addresses": [
+        "100.64.3.3"
+       ],
+       "created_at": "2026-12-16T11:15:55.143000+00:00",
+       "generation": 1,
+       "id": "stateless:0:58",
+       "machine_id": "0000000000000004",
+       "message": null,
+       "ready": true,
+       "slot": 0,
+       "state": "ready"
+      }
+     ]
+    }
+   },
+   "probes": {
+    "proof_20s": {
+     "at": 1797419801.1931915,
+     "curl_rc": {
+      "m1": 28,
+      "m2": 28,
+      "m3": 28
+     },
+     "drop_counters": {
+      "INPUT 172.31.252.11": 24,
+      "INPUT 172.31.252.12": 25,
+      "INPUT 172.31.252.13": 25,
+      "OUTPUT 172.31.252.11": 61,
+      "OUTPUT 172.31.252.12": 50,
+      "OUTPUT 172.31.252.13": 50
+     },
+     "load": "6.55 11.81 10.96 6/4011 540036",
+     "sent_by_kind": {
+      "m1": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      },
+      "m2": {
+       "icmp": 1,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      },
+      "m3": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      }
+     },
+     "sent_to_voters": {
+      "m1": 0,
+      "m2": 1,
+      "m3": 0
+     },
+     "stamps": {
+      "docker": {
+       "ActiveEnterTimestampMonotonic": 1467079840,
+       "InactiveExitTimestampMonotonic": 1466341084
+      },
+      "nca": {
+       "ActiveEnterTimestampMonotonic": 1467085453,
+       "InactiveExitTimestampMonotonic": 1467085453
+      },
+      "rec016-cut": {
+       "ActiveEnterTimestampMonotonic": 1466162685,
+       "InactiveExitTimestampMonotonic": 1466131887
+      }
+     },
+     "tag": "proof_20s",
+     "view_age_ms": 42064,
+     "view_cursor": 68
+    },
+    "proof_end": {
+     "at": 1797419954.1308436,
+     "curl_rc": {
+      "m1": 28,
+      "m2": 28,
+      "m3": 28
+     },
+     "drop_counters": {
+      "INPUT 172.31.252.11": 135,
+      "INPUT 172.31.252.12": 137,
+      "INPUT 172.31.252.13": 140,
+      "OUTPUT 172.31.252.11": 298,
+      "OUTPUT 172.31.252.12": 283,
+      "OUTPUT 172.31.252.13": 292
+     },
+     "load": "3.84 8.77 9.96 7/3847 603532",
+     "sent_by_kind": {
+      "m1": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      },
+      "m2": {
+       "icmp": 1,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      },
+      "m3": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      }
+     },
+     "sent_to_voters": {
+      "m1": 0,
+      "m2": 1,
+      "m3": 0
+     },
+     "stamps": {
+      "docker": {
+       "ActiveEnterTimestampMonotonic": 1467079840,
+       "InactiveExitTimestampMonotonic": 1466341084
+      },
+      "nca": {
+       "ActiveEnterTimestampMonotonic": 1467085453,
+       "InactiveExitTimestampMonotonic": 1467085453
+      },
+      "rec016-cut": {
+       "ActiveEnterTimestampMonotonic": 1466162685,
+       "InactiveExitTimestampMonotonic": 1466131887
+      }
+     },
+     "tag": "proof_end",
+     "view_age_ms": 195001,
+     "view_cursor": 68
+    }
+   },
+   "ready_at": 1797419967.033663,
+   "running_seen_at": 1797419967.0129642,
+   "stateful_before": [
+    "419f20984d0dde2de04ecc064f3951a38e25758be42b3eb638b06de32fed2481",
+    "running"
+   ],
+   "stop_took_s": 11.142952919006348,
+   "t_applied": 1797419780.8863456,
+   "t_win0": 1797419780.4474323,
+   "uptime": "3.84 8.77 9.96 2/3845 603891",
+   "window": {
+    "first_stateful_sample": {
+     "state": "exited",
+     "t": 1797419781.8183692
+    },
+    "max_gap_s": 1.16,
+    "samples": 176,
+    "stateful_running_samples": 175,
+    "stateful_start_events": [
+     1797419782.506
+    ],
+    "stateful_states": {
+     "exited": 1,
+     "running": 175
+    },
+    "stateless_running_samples": 174,
+    "stateless_start_events": [
+     1797419783.031
+    ],
+    "stateless_states": {
+     "exited": 2,
+     "running": 174
+    }
+   }
+  }
+ }
+}

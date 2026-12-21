@@ -1,0 +1,13 @@
+row	name	layer	mode	expected	answer	stage	http	code	path	revision_before	revision_after	target_version_before	target_version_after	second_version_before	second_version_after	api_keys_changed	stored_tables_changed	apps_list_same	met
+1	duplicate exact type	raw	alone	reject	accepted		200			1	2	1	2	1	1	unreadable	unreadable	False	no: expected a validation error, got {"action":"updated","id":"d-2","kind":"accepted","revision":2,"seconds":0.206,"status":
+1	duplicate exact type	raw	batch	reject	accepted		200			3	4	3	4	1	4	unreadable	unreadable	False	no: expected a validation error, got {"action":"updated","id":"d-4","kind":"accepted","revision":4,"seconds":0.136,"status":
+1	duplicate exact type	sdk	alone	reject	refused	sdk-construct	None	invalid	on[1]	5	5	5	5	5	5	0	0	True	yes
+1	duplicate exact type	sdk	batch	reject	refused	sdk-construct	None	invalid	on[1]	5	5	5	5	5	5	0	0	True	yes
+2	duplicate volume.*	raw	alone	reject	accepted		200			6	7	6	7	6	6	unreadable	unreadable	False	no: expected a validation error, got {"action":"updated","id":"d-8","kind":"accepted","revision":7,"seconds":0.093,"status":
+2	duplicate volume.*	raw	batch	reject	accepted		200			8	9	8	9	6	9	unreadable	unreadable	False	no: expected a validation error, got {"action":"updated","id":"d-10","kind":"accepted","revision":9,"seconds":0.201,"status"
+2	duplicate volume.*	sdk	alone	reject	refused	sdk-construct	None	invalid	on[1]	10	10	10	10	10	10	0	0	True	yes
+2	duplicate volume.*	sdk	batch	reject	refused	sdk-construct	None	invalid	on[1]	10	10	10	10	10	10	0	0	True	yes
+9	exact type plus covering pattern in one job	raw	alone	reject	accepted		200			11	12	11	12	11	11	unreadable	unreadable	False	no: expected a validation error, got {"action":"updated","id":"d-14","kind":"accepted","revision":12,"seconds":0.255,"status
+9	exact type plus covering pattern in one job	raw	batch	reject	accepted		200			13	14	13	14	11	14	unreadable	unreadable	False	no: expected a validation error, got {"action":"updated","id":"d-16","kind":"accepted","revision":14,"seconds":0.327,"status
+9	exact type plus covering pattern in one job	sdk	alone	reject	refused	sdk-construct	None	invalid	on[1]	15	15	15	15	15	15	0	0	True	yes
+9	exact type plus covering pattern in one job	sdk	batch	reject	refused	sdk-construct	None	invalid	on[1]	15	15	15	15	15	15	0	0	True	yes

@@ -1,0 +1,11 @@
+--- a/daemon/src/net/policy.rs
++++ b/daemon/src/net/policy.rs
+@@ -250,7 +250,7 @@
+             "\t\tip daddr {cidr} ip daddr != {block} oifname != \"{overlay}\" drop"
+         );
+     }
+-    let _ = writeln!(out, "\t\tct state established,related accept");
++    let _ = writeln!(out, "\t\tct state established,related ct direction reply accept");
+     let _ = writeln!(out, "\t\tip saddr != {block} accept");
+     imds_rule(&mut out, rules);
+     let _ = writeln!(out, "\t\tip daddr != {cidr} accept");

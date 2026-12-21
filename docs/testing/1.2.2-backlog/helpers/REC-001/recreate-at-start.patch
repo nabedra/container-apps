@@ -1,0 +1,16 @@
+--- a/daemon/src/machine/reconciler.rs	2026-12-15 19:30:20.408101256 +0100
++++ b/daemon/src/machine/reconciler.rs	2026-12-15 19:30:20.426778790 +0100
+@@ -314,10 +314,12 @@
+     ordered.sort_by_key(|c| (c.state != ContainerState::Running, c.id.0.clone()));
+     let mut kept: BTreeMap<AllocKey, &ContainerStatus> = BTreeMap::new();
+     let mut actions = Vec::new();
++    static FIRST: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
++    let first_pass = FIRST.swap(false, std::sync::atomic::Ordering::SeqCst);
+     for c in ordered {
+         let key = AllocKey::of_container(c);
+         match key {
+-            Some(k) if active.contains_key(&k) && !kept.contains_key(&k) => {
++            Some(k) if active.contains_key(&k) && !kept.contains_key(&k) && !first_pass => {
+                 kept.insert(k, c);
+             }
+             k => {

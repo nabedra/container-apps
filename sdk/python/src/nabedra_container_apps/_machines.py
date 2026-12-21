@@ -15,7 +15,9 @@ from ._common import (
     items_of,
     label_query,
     malformed,
+    masked,
     object_of,
+    scrubbed,
     wait_until,
 )
 from ._tokens import issue
@@ -52,6 +54,7 @@ def _path(machine_id: str, suffix: str = "") -> str:
     return f"/v3/machines/{seg(check_opaque_id(machine_id, 'machine_id'))}{suffix}"
 
 
+@masked
 class MachineCollection:
     """``cluster.machines``: enrolled hosts, invites, labels, drain and removal. Obtained from
     ``Cluster``. Machines are never declared; a host joins with an invite token."""
@@ -98,6 +101,7 @@ class MachineCollection:
         items = self._transport.paginate(_path(machine_id, "/pods"))
         return items_of(items, lambda item, path: Pod._from_wire(item, path=path))
 
+    @scrubbed
     def invite(
         self,
         *,
@@ -132,7 +136,7 @@ class MachineCollection:
 
     def label(self, machine_id: str, labels: Mapping[str, str | None]) -> None:
         """Sets the machine's labels; a ``None`` value deletes that label. Labels are for
-        filtering and price matching and never affect scheduling."""
+        filtering, travel on usage records as ``machine_labels``, and never affect scheduling."""
         if not isinstance(labels, Mapping):
             raise invalid("labels", "must be a mapping of label keys to values or None")
         changes: dict[str, str | None] = {}

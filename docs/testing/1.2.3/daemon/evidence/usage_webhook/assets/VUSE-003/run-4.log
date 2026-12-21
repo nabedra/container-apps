@@ -1,0 +1,170 @@
+start 2026-12-20 20:38:52 UTC
+warning: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.3 (/home/dev/nca124/a4/daemon)
+    Finished `test` profile [optimized] target(s) in 44.64s
+     Running tests/v3_usage_backlog.rs (target/debug/deps/v3_usage_backlog-31424b685fca7eb2)
+
+running 1 test
+2026-12-20T20:39:46.405896Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+OBS  usage clock offset of the workers 789443042 ms; 00:00 UTC of the usage clock (2026-12-30) falls at real time 1797799356958, 166752 ms after the cluster is up; the earlier day is 2026-12-29
+OBS  deploy at 1797799190206 (t_m +166752 ms away): the apps are created at 1797799190207
+2026-12-20T20:39:51.407249Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:39:56.409248Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:40:01.410570Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:40:06.411995Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:40:11.412746Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:40:16.414005Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:40:21.415244Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:40:26.416989Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:40:31.417591Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:40:36.418513Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:40:41.419898Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+test a_settle_that_crosses_midnight_is_split_and_the_earlier_day_is_deleted has been running for over 60 seconds
+2026-12-20T20:40:46.420512Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:40:51.421298Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:40:56.422748Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:41:01.423286Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:41:06.424612Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:41:11.425765Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:41:16.426336Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:41:21.427787Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:41:26.428812Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:41:31.429743Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:41:36.430690Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:41:41.431898Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:41:46.433000Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:41:51.434050Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:41:56.434385Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:42:01.435433Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:42:06.437069Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:42:11.437516Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:42:16.439251Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:42:21.440862Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+OBS  the receiver answers 503 from t_m -14998 ms
+2026-12-20T20:42:26.442080Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:42:31.442763Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:42:36.443909Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:42:41.444299Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:42:46.445527Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:42:51.447406Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:42:56.448748Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:43:01.449738Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+OBS  snapshot at t_m +28004 ms; pods [("mid-a", "0000000000000006", 38), ("mid-b", "0000000000000006", 38)]
+OBS  controller 0: usage_days rows of kind app (day, app, machine, pod_ms, dirty): [("2026-12-29", "mid-a", "0000000000000006", 166713, 1), ("2026-12-29", "mid-b", "0000000000000006", 166713, 1), ("2026-12-30", "mid-a", "0000000000000006", 14123, 1), ("2026-12-30", "mid-b", "0000000000000006", 14123, 1)]; settled (usage clock minus 00:00): [("0000000000000004", 14116), ("0000000000000005", 13551), ("0000000000000006", 14123)]
+OK   controller 0, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): pod_ms: got 166713, oracle 166713.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 0, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): cpu_reserved_core_ms: got 83356, oracle 83356.5, diff -0.5, allowed +-12.5 -> ok
+OK   controller 0, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): memory_reserved_mib_ms: got 42678528, oracle 42678528.0, diff +0.0, allowed +-6400.0 -> ok
+OK   controller 0, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): pod_ms: got 180836, oracle 180836.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 0, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): cpu_reserved_core_ms: got 90417, oracle 90418.0, diff -1.0, allowed +-12.5 -> ok
+OK   controller 0, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): memory_reserved_mib_ms: got 46294016, oracle 46294016.0, diff +0.0, allowed +-6400.0 -> ok
+OK   controller 0, mid-a: the row of 2026-12-30 holds the time after 00:00 UTC: 14123 ms (2026-12-29: 166713 ms)
+OK   controller 0, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): pod_ms: got 166713, oracle 166713.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 0, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): cpu_reserved_core_ms: got 41678, oracle 41678.2, diff -0.2, allowed +-6.2 -> ok
+OK   controller 0, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): memory_reserved_mib_ms: got 21339264, oracle 21339264.0, diff +0.0, allowed +-3200.0 -> ok
+OK   controller 0, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): pod_ms: got 180836, oracle 180836.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 0, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): cpu_reserved_core_ms: got 45208, oracle 45209.0, diff -1.0, allowed +-6.2 -> ok
+OK   controller 0, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): memory_reserved_mib_ms: got 23147008, oracle 23147008.0, diff +0.0, allowed +-3200.0 -> ok
+OK   controller 0, mid-b: the row of 2026-12-30 holds the time after 00:00 UTC: 14123 ms (2026-12-29: 166713 ms)
+OBS  controller 1: usage_days rows of kind app (day, app, machine, pod_ms, dirty): [("2026-12-29", "mid-a", "0000000000000006", 166713, 1), ("2026-12-29", "mid-b", "0000000000000006", 166713, 1), ("2026-12-30", "mid-a", "0000000000000006", 14123, 1), ("2026-12-30", "mid-b", "0000000000000006", 14123, 1)]; settled (usage clock minus 00:00): [("0000000000000004", 14116), ("0000000000000005", 13551), ("0000000000000006", 14123)]
+OK   controller 1, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): pod_ms: got 166713, oracle 166713.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 1, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): cpu_reserved_core_ms: got 83356, oracle 83356.5, diff -0.5, allowed +-12.5 -> ok
+OK   controller 1, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): memory_reserved_mib_ms: got 42678528, oracle 42678528.0, diff +0.0, allowed +-6400.0 -> ok
+OK   controller 1, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): pod_ms: got 180836, oracle 180836.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 1, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): cpu_reserved_core_ms: got 90417, oracle 90418.0, diff -1.0, allowed +-12.5 -> ok
+OK   controller 1, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): memory_reserved_mib_ms: got 46294016, oracle 46294016.0, diff +0.0, allowed +-6400.0 -> ok
+OK   controller 1, mid-a: the row of 2026-12-30 holds the time after 00:00 UTC: 14123 ms (2026-12-29: 166713 ms)
+OK   controller 1, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): pod_ms: got 166713, oracle 166713.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 1, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): cpu_reserved_core_ms: got 41678, oracle 41678.2, diff -0.2, allowed +-6.2 -> ok
+OK   controller 1, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): memory_reserved_mib_ms: got 21339264, oracle 21339264.0, diff +0.0, allowed +-3200.0 -> ok
+OK   controller 1, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): pod_ms: got 180836, oracle 180836.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 1, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): cpu_reserved_core_ms: got 45208, oracle 45209.0, diff -1.0, allowed +-6.2 -> ok
+OK   controller 1, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): memory_reserved_mib_ms: got 23147008, oracle 23147008.0, diff +0.0, allowed +-3200.0 -> ok
+OK   controller 1, mid-b: the row of 2026-12-30 holds the time after 00:00 UTC: 14123 ms (2026-12-29: 166713 ms)
+OBS  controller 2: usage_days rows of kind app (day, app, machine, pod_ms, dirty): [("2026-12-29", "mid-a", "0000000000000006", 166713, 1), ("2026-12-29", "mid-b", "0000000000000006", 166713, 1), ("2026-12-30", "mid-a", "0000000000000006", 14123, 1), ("2026-12-30", "mid-b", "0000000000000006", 14123, 1)]; settled (usage clock minus 00:00): [("0000000000000004", 14116), ("0000000000000005", 13551), ("0000000000000006", 14123)]
+OK   controller 2, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): pod_ms: got 166713, oracle 166713.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 2, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): cpu_reserved_core_ms: got 83356, oracle 83356.5, diff -0.5, allowed +-12.5 -> ok
+OK   controller 2, mid-a: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): memory_reserved_mib_ms: got 42678528, oracle 42678528.0, diff +0.0, allowed +-6400.0 -> ok
+OK   controller 2, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): pod_ms: got 180836, oracle 180836.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 2, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): cpu_reserved_core_ms: got 90417, oracle 90418.0, diff -1.0, allowed +-12.5 -> ok
+OK   controller 2, mid-a: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): memory_reserved_mib_ms: got 46294016, oracle 46294016.0, diff +0.0, allowed +-6400.0 -> ok
+OK   controller 2, mid-a: the row of 2026-12-30 holds the time after 00:00 UTC: 14123 ms (2026-12-29: 166713 ms)
+OK   controller 2, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): pod_ms: got 166713, oracle 166713.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 2, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): cpu_reserved_core_ms: got 41678, oracle 41678.2, diff -0.2, allowed +-6.2 -> ok
+OK   controller 2, mid-b: the row of 2026-12-29 holds the time from the placement to 00:00 UTC (166713 ms): memory_reserved_mib_ms: got 21339264, oracle 21339264.0, diff +0.0, allowed +-3200.0 -> ok
+OK   controller 2, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): pod_ms: got 180836, oracle 180836.0, diff +0.0, allowed +-25.0 -> ok
+OK   controller 2, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): cpu_reserved_core_ms: got 45208, oracle 45209.0, diff -1.0, allowed +-6.2 -> ok
+OK   controller 2, mid-b: the rows of 2026-12-29 and 2026-12-30 together sum to the interval from the placement to the machine's last settle (180836 ms): memory_reserved_mib_ms: got 23147008, oracle 23147008.0, diff +0.0, allowed +-3200.0 -> ok
+OK   controller 2, mid-b: the row of 2026-12-30 holds the time after 00:00 UTC: 14123 ms (2026-12-29: 166713 ms)
+OBS  the receiver answers 200 again from t_m +28006 ms
+OBS  t_m +28007 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 1), ("mid-b", "0000000000000006", 1)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", Some(16), -789455654), ("mid-b", Some(16), -789455654)]
+OBS  t_m +28009 ms: rows of 2026-12-29 on controllers 0, 1, 2: [2, 2, 2]; undelivered 1
+2026-12-20T20:43:06.451010Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:43:11.452220Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+OBS  t_m +38101 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 1), ("mid-b", "0000000000000006", 1)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", Some(16), -789455654), ("mid-b", Some(16), -789455654)]
+2026-12-20T20:43:16.453622Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:43:21.454416Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+OBS  t_m +48197 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 1), ("mid-b", "0000000000000006", 1)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", Some(16), -789455654), ("mid-b", Some(16), -789455654)]
+2026-12-20T20:43:26.456134Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+OBS  nothing is undelivered from t_m +52235 ms
+2026-12-20T20:43:31.458136Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+OBS  t_m +58289 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 1), ("mid-b", "0000000000000006", 1)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", None, -789455654), ("mid-b", None, -789455654)]
+2026-12-20T20:43:36.460143Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:43:41.461824Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+OBS  t_m +68377 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 0), ("mid-b", "0000000000000006", 0)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", None, -789383652), ("mid-b", None, -789383652)]
+2026-12-20T20:43:46.463077Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:43:51.463923Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+OBS  t_m +78476 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 0), ("mid-b", "0000000000000006", 0)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", None, -789373153), ("mid-b", None, -789373153)]
+2026-12-20T20:43:56.465173Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:44:01.466838Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+OBS  t_m +88568 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 0), ("mid-b", "0000000000000006", 0)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", None, -789363154), ("mid-b", None, -789363154)]
+2026-12-20T20:44:06.467805Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:44:11.468343Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+OBS  t_m +98661 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 0), ("mid-b", "0000000000000006", 0)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", None, -789352653), ("mid-b", None, -789352653)]
+2026-12-20T20:44:16.469724Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:44:21.470419Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+OBS  t_m +108748 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 0), ("mid-b", "0000000000000006", 0)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", None, -789342652), ("mid-b", None, -789342652)]
+2026-12-20T20:44:26.471810Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:44:31.473219Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+OBS  t_m +118834 ms, controller 0: rows of 2026-12-29 (app, machine, dirty) [("mid-a", "0000000000000006", 0), ("mid-b", "0000000000000006", 0)]; usage_key of the apps (app, busy_seq, through minus 00:00) [("mid-a", None, -789332153), ("mid-b", None, -789332153)]
+2026-12-20T20:44:36.474319Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:44:41.475639Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+FAIL once the records that end after midnight are acknowledged (7 batches hold one, 0 unacknowledged []; nothing undelivered from t_m Some(+52235) ms) and every machine has settled past midnight, no controller holds a usage_days row of 2026-12-29: rows of 2026-12-29 gone from t_m None ms (controllers: [2, 2, 2])
+OK   every worker's last committed settle is past midnight on every controller (settled minus 00:00: [[Some(114128), Some(113564), Some(114134)], [Some(114128), Some(113564), Some(114134)], [Some(114128), Some(113564), Some(114134)]])
+OK   the rows of 2026-12-30 (the pods still run) are still there on every controller
+OBS  worker 0000000000000004 before the stop: resources Ok(Object {"allocatable": Object {"cpu": Number(16.0), "disk": Number(214748364800), "memory": Number(34359738368)}, "allocated": Object {"cpu": Number(0.0), "disk": Number(0), "memory": Number(0)}, "available": Object {"cpu": Number(16.0), "disk": Number(214748364800), "memory": Number(34359738368)}, "capacity": Object {"cpu": Number(16.0), "disk": Number(214748364800), "memory": Number(34359738368)}, "responder_allocated": Object {"cpu": Number(0.0), "disk": Number(0), "memory": Number(0)}, "responder_reserved": Object {"cpu": Number(0.0), "disk": Number(0), "memory": Number(0)}})
+OBS  worker 0000000000000005 before the stop: resources Ok(Object {"allocatable": Object {"cpu": Number(16.0), "disk": Number(214748364800), "memory": Number(25769803776)}, "allocated": Object {"cpu": Number(0.0), "disk": Number(0), "memory": Number(0)}, "available": Object {"cpu": Number(16.0), "disk": Number(214748364800), "memory": Number(25769803776)}, "capacity": Object {"cpu": Number(16.0), "disk": Number(214748364800), "memory": Number(25769803776)}, "responder_allocated": Object {"cpu": Number(0.0), "disk": Number(0), "memory": Number(0)}, "responder_reserved": Object {"cpu": Number(0.0), "disk": Number(0), "memory": Number(0)}})
+OBS  worker 0000000000000006 before the stop: resources Ok(Object {"allocatable": Object {"cpu": Number(8.0), "disk": Number(214748364800), "memory": Number(17179869184)}, "allocated": Object {"cpu": Number(0.75), "disk": Number(0), "memory": Number(402653184)}, "available": Object {"cpu": Number(7.25), "disk": Number(214748364800), "memory": Number(16777216000)}, "capacity": Object {"cpu": Number(8.0), "disk": Number(214748364800), "memory": Number(17179869184)}, "responder_allocated": Object {"cpu": Number(0.0), "disk": Number(0), "memory": Number(0)}, "responder_reserved": Object {"cpu": Number(0.0), "disk": Number(0), "memory": Number(0)}})
+2026-12-20T20:44:46.476859Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:44:51.477416Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+2026-12-20T20:44:56.478296Z  WARN nabedra_container_apps::machine::wake: cannot bind the wake listener; retrying addr=127.0.0.1:2054 error=Address already in use (os error 98)
+OK   nothing is undelivered after the last stop (undelivered 0)
+OBS  after the pods stopped and everything was delivered: rows of 2026-12-29 gone at t_m Some(+142543) ms (Some(2) ms after the check began); rows of (2026-12-29, 2026-12-30) per controller now [(0, 2), (0, 2), (0, 2)]
+OK   mid-a: the records on both sides of midnight sum to the pod's interval (295436 ms) within 25 ms: pod_ms: got 295436, oracle 295436.0, diff +0.0, allowed +-25.0 -> ok
+OK   mid-a: the records on both sides of midnight sum to the pod's interval (295436 ms) within 25 ms: cpu_reserved_core_ms: got 147717, oracle 147718.0, diff -1.0, allowed +-12.5 -> ok
+OK   mid-a: the records on both sides of midnight sum to the pod's interval (295436 ms) within 25 ms: memory_reserved_mib_ms: got 75631616, oracle 75631616.0, diff +0.0, allowed +-6400.0 -> ok
+OBS  mid-a: records ending at or before real 00:00 150832 ms of pod_ms, records starting at or after it 74596 ms, records straddling it [(-12612, 59390, 70008)]; 23 records
+OK   mid-b: the records on both sides of midnight sum to the pod's interval (295681 ms) within 25 ms: pod_ms: got 295681, oracle 295681.0, diff +0.0, allowed +-25.0 -> ok
+OK   mid-b: the records on both sides of midnight sum to the pod's interval (295681 ms) within 25 ms: cpu_reserved_core_ms: got 73920, oracle 73920.2, diff -0.2, allowed +-6.2 -> ok
+OK   mid-b: the records on both sides of midnight sum to the pod's interval (295681 ms) within 25 ms: memory_reserved_mib_ms: got 37847168, oracle 37847168.0, diff +0.0, allowed +-3200.0 -> ok
+OBS  mid-b: records ending at or before real 00:00 150832 ms of pod_ms, records starting at or after it 74841 ms, records straddling it [(-12612, 59390, 70008)]; 23 records
+OK   for each resource the start of a record equals the end of the one before in time []
+
+thread 'a_settle_that_crosses_midnight_is_split_and_the_earlier_day_is_deleted' (3381390) panicked at tests/v3_usage_backlog.rs:291:9:
+VUSE-003: 1 observation(s) were false:
+once the records that end after midnight are acknowledged (7 batches hold one, 0 unacknowledged []; nothing undelivered from t_m Some(+52235) ms) and every machine has settled past midnight, no controller holds a usage_days row of 2026-12-29: rows of 2026-12-29 gone from t_m None ms (controllers: [2, 2, 2])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test a_settle_that_crosses_midnight_is_split_and_the_earlier_day_is_deleted ... FAILED
+
+failures:
+
+failures:
+    a_settle_that_crosses_midnight_is_split_and_the_earlier_day_is_deleted
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 314.21s
+
+error: test failed, to rerun pass `--test v3_usage_backlog`
+cg exit 101
+end 2026-12-20 20:44:59 UTC

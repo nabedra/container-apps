@@ -1,0 +1,21 @@
+## time 1797432619.436441983
+## images (-a, no-trunc): ID|repository:tag|size
+sha256:aac61abc4024c323602ccb9ee38bd68b147601f518626b2a055e06944e01c510|caddy:2.10.2|58.6MB
+sha256:aa5e3ebc0dfed0566805186b9e47110d8f9122291d8bad1497e78873ad291139|coredns/coredns:1.13.1|78.1MB
+sha256:b116e155074440ffd9e449559433feb4cd2341eb3554b1da1c638c976e56451d|172.31.237.29:5000/live/busybox:stable|4.42MB
+## image details: ID|repo digests|repo tags
+sha256:aac61abc4024c323602ccb9ee38bd68b147601f518626b2a055e06944e01c510|[]|[caddy:2.10.2]
+sha256:aa5e3ebc0dfed0566805186b9e47110d8f9122291d8bad1497e78873ad291139|[]|[coredns/coredns:1.13.1]
+sha256:b116e155074440ffd9e449559433feb4cd2341eb3554b1da1c638c976e56451d|[172.31.237.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f]|[172.31.237.29:5000/live/busybox:stable]
+## dangling images (no repository, no tag): ID
+## containers: ID|name|image id|state|started|finished|exit|restarts|nca.alloc|nca.op
+## layers: layerdb entries, overlay2 directories, image content entries
+20
+21
+3
+## docker system df
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          3         0         141.2MB   141.2MB (100%)
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B

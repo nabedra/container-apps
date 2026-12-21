@@ -21,6 +21,9 @@
 //! [`Proxy::load`] returns once the proxy sends new connections to exactly the pods it was
 //! given: after CoreDNS answers the new file and one full Caddy refresh has passed since, so a
 //! caller that reports routes as loaded when `load` returns tells the truth (DECISIONS 55).
+//! The one exception only removes pods: [`Proxy::leave_out`] keeps the pods of machines this
+//! machine cannot reach out of the file, for each route that keeps another pod
+//! (`machine::reach`).
 //!
 //! The config has two servers: `nca_http` on :80 (plain-HTTP routes, redirects to HTTPS for
 //! the rest, and the ACME HTTP-01 challenges Caddy answers there itself) and `nca_https` on
@@ -125,7 +128,21 @@ const UPSTREAM_DIAL_TIMEOUT: &str = "1s";
 pub struct Caddy {
     pub cfg: Arc<crate::NodeConfig>,
     pub runtime: Arc<dyn crate::ContainerRuntime>,
+    /// What the hosts file is made of. Held while it is written and until the resolver
+    /// serves it, so a load and a [`Proxy::leave_out`] never interleave.
+    hosts: tokio::sync::Mutex<HostsInputs>,
 }
+
+/// The pods of each upstream name from the last load, and the blocks of the machines whose
+/// pods are left out ([`Proxy::leave_out`]).
+#[derive(Default)]
+struct HostsInputs {
+    pods: Option<UpstreamPods>,
+    unreachable: BTreeSet<Ipv4Net>,
+}
+
+/// Upstream name -> the addresses of its ready pods.
+type UpstreamPods = BTreeMap<String, BTreeSet<IpAddr>>;
 
 /// Whether a machine runs the ingress proxy: label `ingress=true` (set by `nca init` and
 /// `nca join --ingress`).
@@ -138,6 +155,36 @@ pub fn is_ingress(record: &MachineRecord) -> bool {
 static IMAGES_CHECKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 impl Caddy {
+    pub fn new(cfg: Arc<crate::NodeConfig>, runtime: Arc<dyn crate::ContainerRuntime>) -> Self {
+        Caddy {
+            cfg,
+            runtime,
+            hosts: Default::default(),
+        }
+    }
+
+    /// Makes the resolver serve the hosts file of `inputs`: writes it when its body changed
+    /// and waits until the resolver answers it. Returns whether the body changed.
+    async fn write_hosts(&self, dir: &Path, inputs: &HostsInputs) -> Result<bool> {
+        let hosts = dir.join(HOSTS_FILE);
+        let previous = tokio::fs::read_to_string(&hosts).await.ok();
+        let previous = previous.as_deref().and_then(parse_hosts);
+        let body = hosts_body(
+            inputs.pods.as_ref().unwrap_or(&BTreeMap::new()),
+            &inputs.unreachable,
+        );
+        let (serial, changed) = match previous {
+            Some((serial, old)) if old == body => (serial, false),
+            _ => {
+                let serial = next_serial(previous.map(|(s, _)| s).unwrap_or(0));
+                write_atomic(&hosts, hosts_text(serial, &body).as_bytes()).await?;
+                (serial, true)
+            }
+        };
+        self.await_resolver(dir, serial, &body).await?;
+        Ok(changed)
+    }
+
     /// Starts (or adopts) the Caddy container on an ingress machine.
     pub async fn ensure_running(&self) -> Result<()> {
         let spec = self.caddy_spec().await?;
@@ -521,9 +568,9 @@ fn next_serial(previous: u64) -> u64 {
     now.max(previous.saturating_add(1))
 }
 
-/// The hosts file's content without its serial: one `IP NAME` line per ready pod of a route.
-fn hosts_body(routes: &[ResolvedRoute]) -> String {
-    let mut names: BTreeMap<String, BTreeSet<IpAddr>> = BTreeMap::new();
+/// The ready pods of each route, by upstream name.
+fn upstream_pods(routes: &[ResolvedRoute]) -> UpstreamPods {
+    let mut names = UpstreamPods::new();
     for r in routes.iter().filter(|r| !r.domain.is_empty()) {
         let ips = names.entry(upstream_name(r)).or_default();
         ips.extend(
@@ -533,9 +580,33 @@ fn hosts_body(routes: &[ResolvedRoute]) -> String {
                 .filter(IpAddr::is_ipv4),
         );
     }
+    names
+}
+
+/// The pods of one upstream name the proxy is given: those outside `unreachable`, or all of
+/// them when none would be left (the proxy then behaves as without the probes).
+fn reachable_pods<'a>(
+    ips: &'a BTreeSet<IpAddr>,
+    unreachable: &BTreeSet<Ipv4Net>,
+) -> Vec<&'a IpAddr> {
+    let left_out = |ip: &IpAddr| match ip {
+        IpAddr::V4(ip) => unreachable.iter().any(|block| block.contains(ip)),
+        IpAddr::V6(_) => false,
+    };
+    let kept: Vec<&IpAddr> = ips.iter().filter(|ip| !left_out(ip)).collect();
+    if kept.is_empty() {
+        ips.iter().collect()
+    } else {
+        kept
+    }
+}
+
+/// The hosts file's content without its serial: one `IP NAME` line per ready pod of a route,
+/// without the pods [`reachable_pods`] leaves out.
+fn hosts_body(pods: &UpstreamPods, unreachable: &BTreeSet<Ipv4Net>) -> String {
     let mut out = String::new();
-    for (name, ips) in &names {
-        for ip in ips {
+    for (name, ips) in pods {
+        for ip in reachable_pods(ips, unreachable) {
             out.push_str(&format!("{ip} {name}\n"));
         }
     }
@@ -680,26 +751,38 @@ async fn resolver_answers(addr: SocketAddr, name: &str) -> Result<bool> {
     }
 }
 
-/// `/api` -> `["/api", "/api/*"]`; `/` -> no path matcher.
-fn path_matcher(path: &str) -> Option<Vec<String>> {
+/// `/api` -> `^/api(?:/|\z)`: the path itself or the path followed by `/` and anything,
+/// compared case sensitively; `/` -> no path matcher. Caddy's `path` matcher lowercases both
+/// sides, so the route uses `path_regexp`, which reads the same form of the request path
+/// (decoded, dot segments resolved, repeated slashes merged) without changing its case. Every
+/// character the regular expression treats as special is escaped, so the route's path is
+/// compared literally (`*`, `[` and `{` included; a `%` is a percent sign, not an escape).
+fn path_regexp(path: &str) -> Option<String> {
     let p = path.trim().trim_end_matches('/');
     if p.is_empty() {
         return None;
     }
-    let p = if p.starts_with('/') {
-        p.to_string()
-    } else {
-        format!("/{p}")
-    };
-    Some(vec![p.clone(), format!("{p}/*")])
+    let mut re = String::with_capacity(p.len() + 12);
+    re.push('^');
+    if !p.starts_with('/') {
+        re.push('/');
+    }
+    for c in p.chars() {
+        if r"\.+*?()|[]{}^$".contains(c) {
+            re.push('\\');
+        }
+        re.push(c);
+    }
+    re.push_str(r"(?:/|\z)");
+    Some(re)
 }
 
 /// The host and path matcher of a route.
 fn route_matcher(r: &ResolvedRoute) -> serde_json::Map<String, Value> {
     let mut m = serde_json::Map::new();
     m.insert("host".into(), json!([r.domain]));
-    if let Some(p) = path_matcher(&r.path) {
-        m.insert("path".into(), json!(p));
+    if let Some(re) = path_regexp(&r.path) {
+        m.insert("path_regexp".into(), json!({ "pattern": re }));
     }
     m
 }
@@ -730,7 +813,11 @@ fn proxy_route(r: &ResolvedRoute, resolver: SocketAddr) -> Value {
     // An ingress whose view lags can still list a pod whose container the hosting machine
     // already removed; a SYN to that vanished address gets no answer until ARP gives up
     // (about 3 s, Caddy's default dial timeout). A short dial timeout turns it into a dial
-    // error, which `retries` sends to another upstream.
+    // error, which `retries` sends to another upstream. The passive health check skips an
+    // upstream after 2 failures in 10 s, but Caddy keeps the failures of a dynamic upstream
+    // only while a request holds it (each try looks the upstreams up and lets them go when it
+    // ends), so it helps only while requests overlap. The pods of a machine that stops
+    // answering are left out of the resolver's answer instead (`machine::reach`).
     let mut handle = upstream_proxy(
         r,
         resolver,
@@ -1078,19 +1165,11 @@ impl Proxy for Caddy {
                 Err(e) => tracing::warn!(error = %e, "cannot replace an outdated proxy container"),
             }
         }
-        let hosts = dir.join(HOSTS_FILE);
-        let previous = tokio::fs::read_to_string(&hosts).await.ok();
-        let previous = previous.as_deref().and_then(parse_hosts);
-        let body = hosts_body(routes);
-        let (serial, changed) = match previous {
-            Some((serial, old)) if old == body => (serial, false),
-            _ => {
-                let serial = next_serial(previous.map(|(s, _)| s).unwrap_or(0));
-                write_atomic(&hosts, hosts_text(serial, &body).as_bytes()).await?;
-                (serial, true)
-            }
+        let changed = {
+            let mut inputs = self.hosts.lock().await;
+            inputs.pods = Some(upstream_pods(routes));
+            self.write_hosts(&dir, &inputs).await?
         };
-        self.await_resolver(&dir, serial, &body).await?;
         let served = Instant::now();
 
         let mut loaded = usable_certificates(certificates);
@@ -1123,5 +1202,51 @@ impl Proxy for Caddy {
             tokio::time::sleep_until(served + REFRESH + REFRESH_MARGIN).await;
         }
         Ok(())
+    }
+
+    /// Rewrites the hosts file of the last load without the pods in `unreachable` (each
+    /// route keeps them when it has no other), and returns once the resolver serves it. The
+    /// config is not touched. Before the first load of this process it only keeps the set.
+    async fn leave_out(&self, unreachable: &BTreeSet<Ipv4Net>) -> Result<()> {
+        let mut inputs = self.hosts.lock().await;
+        inputs.unreachable = unreachable.clone();
+        if inputs.pods.is_some() {
+            let dir = self.prepare_resolver_dir().await?;
+            self.write_hosts(&dir, &inputs).await?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unreachable_pods_are_left_out_while_the_route_keeps_another() {
+        let ip = |s: &str| s.parse::<IpAddr>().unwrap();
+        let mut pods = UpstreamPods::new();
+        // Pods on this machine (10.0.1.0/24) and on machines 2 and 3.
+        pods.insert("a".into(), [ip("10.0.2.5"), ip("10.0.3.5")].into());
+        pods.insert("b".into(), [ip("10.0.3.6"), ip("10.0.3.7")].into());
+        pods.insert("c".into(), [ip("10.0.1.4"), ip("10.0.3.8")].into());
+        let none = BTreeSet::new();
+        let m3: BTreeSet<Ipv4Net> = ["10.0.3.0/24".parse().unwrap()].into();
+        let m2_m3: BTreeSet<Ipv4Net> =
+            ["10.0.2.0/24".parse().unwrap(), m3.first().copied().unwrap()].into();
+        assert_eq!(
+            hosts_body(&pods, &none),
+            "10.0.2.5 a\n10.0.3.5 a\n10.0.3.6 b\n10.0.3.7 b\n10.0.1.4 c\n10.0.3.8 c\n"
+        );
+        // Machine 3 is left out where another pod stays; route `b` has only its pods: kept.
+        assert_eq!(
+            hosts_body(&pods, &m3),
+            "10.0.2.5 a\n10.0.3.6 b\n10.0.3.7 b\n10.0.1.4 c\n"
+        );
+        // Both remote machines: `a` keeps both, `c` keeps its local pod.
+        assert_eq!(
+            hosts_body(&pods, &m2_m3),
+            "10.0.2.5 a\n10.0.3.5 a\n10.0.3.6 b\n10.0.3.7 b\n10.0.1.4 c\n"
+        );
     }
 }

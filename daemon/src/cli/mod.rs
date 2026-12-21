@@ -1,5 +1,5 @@
 //! Owner: F (1.1.0: P11). Plan: CLI reference, Contracts ("The CLI and the SDK are two clients
-//! of this one API"); wire: `docs/api/v2.md` §17.
+//! of this one API"); wire and command table: `docs/api/v3.md`, "Command line".
 //!
 //! One function per command (or per command group, taking its subcommand). `main.rs` parses
 //! [`args::Cli`] and calls these. Output: human tables by default; `--json` prints the API's
@@ -14,20 +14,22 @@
 //!
 //! Target of admin commands: `--context NAME`, else the current context, else the local Unix
 //! socket (`/run/nca/nca.sock`, `Principal::Local` with scope `admin`, no key). Operator
-//! commands (`status`, `init`, `join`, `machine leave`, `webhook`, `events --daemon`, local
+//! commands (`status`, `init`, `join`, `machine leave`, `local-webhook`, `events --daemon`, local
 //! `cluster backup`) always use the socket. `NCA_SOCKET` overrides the socket path (tests).
 
 pub mod args;
 mod cert;
+mod quota; // 1.2.3
 
 pub use cert::cert;
+pub use quota::{quota, quotas};
 
 use crate::api::client::{self, ApiKey, Client, Context, Contexts, encode, with_query};
 use crate::{Error, ErrorCode, Result};
 use args::*;
 use futures_util::StreamExt;
 use serde_json::{Map, Value, json};
-use std::io::{Read, Write};
+use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -150,19 +152,21 @@ fn if_match(rev: &Option<String>) -> Vec<(&str, &str)> {
         .unwrap_or_default()
 }
 
-/// Every item of a list, following `next_page_token`; with `limit`, at most that many (also
-/// sent as the page size, capped at 1000).
+/// Every item of a list, following `next_page_token`.
 async fn list(c: &Client, path: &str) -> Result<Vec<Value>> {
-    list_n(c, "GET", path, None, None).await
+    Ok(list_n(c, "GET", path, None, None).await?.0)
 }
 
+/// [`list`]; with `limit`, at most that many items (also sent as the page size, capped at
+/// 1000) and the API's `next_page_token` when the limit cut the list (`None` when nothing is
+/// left).
 async fn list_n(
     c: &Client,
     method: &str,
     path: &str,
     body: Option<&Value>,
     limit: Option<u32>,
-) -> Result<Vec<Value>> {
+) -> Result<(Vec<Value>, Option<String>)> {
     let mut out: Vec<Value> = Vec::new();
     let mut token: Option<String> = None;
     loop {
@@ -177,7 +181,7 @@ async fn list_n(
         let v: Value = c.request(method, &with_query(path, &q), body, &[]).await?;
         let mut m = match v {
             Value::Object(m) => m,
-            Value::Null => return Ok(out),
+            Value::Null => return Ok((out, None)),
             other => {
                 return Err(Error::unavailable(format!(
                     "{method} {path}: expected a list, got {}",
@@ -188,14 +192,14 @@ async fn list_n(
         if let Some(Value::Array(items)) = m.remove("items") {
             out.extend(items);
         }
-        if let Some(l) = limit {
-            if out.len() >= l as usize {
-                out.truncate(l as usize);
-                return Ok(out);
-            }
-        }
-        match m.remove("next_page_token") {
-            Some(Value::String(next)) if !next.is_empty() => {
+        let next = match m.remove("next_page_token") {
+            Some(Value::String(next)) if !next.is_empty() => Some(next),
+            _ => None,
+        };
+        match after_page(out.len(), limit, next) {
+            Err(why) => return Err(Error::unavailable(format!("{method} {path}: {why}"))),
+            Ok(Page::End(next)) => return Ok((out, next)),
+            Ok(Page::Next(next)) => {
                 if token.as_deref() == Some(next.as_str()) {
                     return Err(Error::unavailable(format!(
                         "{method} {path}: the server repeated a page token"
@@ -203,8 +207,31 @@ async fn list_n(
                 }
                 token = Some(next);
             }
-            _ => return Ok(out),
         }
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum Page {
+    /// Read the page this token names.
+    Next(String),
+    /// The list ends here, with the API's token (`None` when nothing is left).
+    End(Option<String>),
+}
+
+/// After a page, with `read` items so far: read on while there is a next page and the limit is
+/// not reached. The API's token resumes right after the last item read, so more items than the
+/// limit (more than was asked) is an error rather than a cut whose token would skip items.
+fn after_page(
+    read: usize,
+    limit: Option<u32>,
+    next: Option<String>,
+) -> std::result::Result<Page, String> {
+    let limit = limit.map(|l| l as usize);
+    match (next, limit) {
+        (_, Some(l)) if read > l => Err(format!("the server sent {read} items for a limit of {l}")),
+        (Some(next), l) if l.is_none_or(|l| read < l) => Ok(Page::Next(next)),
+        (next, _) => Ok(Page::End(next)),
     }
 }
 
@@ -340,16 +367,18 @@ fn table(rows: &[Value], cols: &[(&str, &str)]) {
     }
 }
 
-/// Key: value lines for one object; nested values compact.
+/// Key: value lines for one object; nested values compact and whole.
 fn kv(v: &Value) {
     match v {
         Value::Object(m) => {
             let w = m.keys().map(|k| k.len()).max().unwrap_or(0);
             for (k, x) in m {
                 let val = if is_time_key(k) {
-                    x.as_i64().map(fmt_time).unwrap_or_else(|| short(x, 200))
+                    x.as_i64()
+                        .map(fmt_time)
+                        .unwrap_or_else(|| short(x, usize::MAX))
                 } else {
-                    short(x, 200)
+                    short(x, usize::MAX)
                 };
                 println!("{k:<w$}  {val}");
             }
@@ -375,14 +404,29 @@ fn show_list(
     cols: &[(&str, &str)],
     to_row: Option<fn(&Value) -> Value>,
 ) {
+    show_page(g, rows, None, cols, to_row);
+}
+
+/// [`show_list`] of a list that `--limit` may have cut: `next` is the API's token where it
+/// goes on (a note for a person).
+fn show_page(
+    g: &Global,
+    rows: Vec<Value>,
+    next: Option<String>,
+    cols: &[(&str, &str)],
+    to_row: Option<fn(&Value) -> Value>,
+) {
     if g.json {
-        print_json(&json!({ "items": rows, "next_page_token": null }));
+        print_json(&json!({ "items": rows, "next_page_token": next }));
     } else {
         let rows: Vec<Value> = match to_row {
             Some(f) => rows.iter().map(f).collect(),
             None => rows,
         };
         table(&rows, cols);
+        if next.is_some() {
+            note(g, "more items exist: raise --limit to see them");
+        }
     }
 }
 
@@ -398,6 +442,24 @@ fn done(g: &Global, msg: String, v: &Value) {
         print_json(&out);
     } else {
         println!("{msg}");
+    }
+}
+
+/// A note for a person watching a command that goes as asked: on stderr only when stderr is a
+/// terminal and `--json` is not given, so a script sees an empty stderr on success. Warnings
+/// (something did not go as asked) are printed always, with `eprintln!`.
+fn note(g: &Global, msg: impl std::fmt::Display) {
+    if !g.json && std::io::stderr().is_terminal() {
+        eprintln!("{msg}");
+    }
+}
+
+/// `why` with what a failed event stream had reached in front of its message, so the failure
+/// stays the one `error:` line (the one error body with `--json`) on stderr.
+fn stream_failed(why: Error, reached: String) -> Error {
+    Error {
+        message: format!("{reached}: {}", why.message),
+        ..why
     }
 }
 
@@ -654,10 +716,22 @@ pub async fn install(g: &Global) -> Result<()> {
         tokio::time::sleep(Duration::from_millis(250)).await;
     }
     let v = json!({ "unit": crate::install::UNIT_PATH, "state": crate::install::unit_state() });
+    // A second install on an enrolled machine changes nothing: say what the daemon is.
+    let membership = match get(&local_client(), "/v3/local/status").await {
+        Ok(local) if local.get("initialised").and_then(Value::as_bool) == Some(true) => format!(
+            "machine {} of cluster {}",
+            col(&local, "/machine"),
+            col(&local, "/cluster_id")
+        ),
+        Ok(local) if local.get("left").is_some_and(Value::is_object) => {
+            "this machine left its cluster; see `nca status`".into()
+        }
+        Ok(_) => "uninitialised until `nca init` or `nca join`".into(),
+        Err(e) => format!("state unknown: {e}; see `nca status`"),
+    };
     done(
         g,
-        "installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)"
-            .into(),
+        format!("installed: nca.service is enabled and running ({membership})"),
         &v,
     );
     Ok(())
@@ -685,7 +759,13 @@ pub async fn uninstall(g: &Global, purge: bool) -> Result<()> {
 pub async fn status(g: &Global) -> Result<()> {
     let sock = local_socket();
     let unit = crate::install::unit_state();
-    if tokio::net::UnixStream::connect(&sock).await.is_err() {
+    if let Err(e) = tokio::net::UnixStream::connect(&sock).await {
+        if e.kind() == std::io::ErrorKind::PermissionDenied {
+            return Err(Error::forbidden(format!(
+                "permission denied on {}: this command needs root",
+                sock.display()
+            )));
+        }
         return Err(Error::unavailable(format!(
             "the daemon is not running (unit: {unit}); start it with `nca start`"
         )));
@@ -837,10 +917,7 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
     let rt: Arc<dyn crate::ContainerRuntime> =
         Arc::new(crate::docker::Docker::new(cfg.docker_socket.clone()));
     let net: Arc<dyn crate::HostNet> = Arc::new(crate::net::LinuxNet::new(shared.clone()));
-    let proxy: Arc<dyn crate::Proxy> = Arc::new(crate::proxy::Caddy {
-        cfg: shared,
-        runtime: rt.clone(),
-    });
+    let proxy: Arc<dyn crate::Proxy> = Arc::new(crate::proxy::Caddy::new(shared, rt.clone()));
     use tokio::signal::unix::{SignalKind, signal};
     let mut term = signal(SignalKind::terminate())?;
     let mut int = signal(SignalKind::interrupt())?;
@@ -1008,7 +1085,9 @@ pub async fn init(g: &Global, a: InitArgs) -> Result<()> {
     if let Some(r) = reserve_json(&a.reserve)? {
         body["reserve"] = r;
     }
-    let v = write(&local_client(), "POST", "/v3/local/init", Some(&body), &[]).await?;
+    let v = write(&local_client(), "POST", "/v3/local/init", Some(&body), &[])
+        .await
+        .map_err(|e| refused_when_stopped(e, crate::api::v2::local::init_refused))?;
     wait_enrolled(true).await;
     let context_name = a.save_context.clone().unwrap_or_else(|| a.name.clone());
     let key = str_of(&v, "/api_key").map(str::to_string);
@@ -1031,9 +1110,12 @@ pub async fn init(g: &Global, a: InitArgs) -> Result<()> {
         }
     }
     match saved {
-        Ok(endpoint) => eprintln!(
-            "The API key is shown once. It is saved as context {context_name:?} ({endpoint}), now the current context; \
-             copy it to other machines with `nca context add {context_name} --endpoint {endpoint} --api-key-stdin`."
+        Ok(endpoint) => note(
+            g,
+            format!(
+                "The API key is shown once. It is saved as context {context_name:?} ({endpoint}), now the current context; \
+                 copy it to other machines with `nca context add {context_name} --endpoint {endpoint} --api-key-stdin`."
+            ),
         ),
         Err(e) => eprintln!(
             "warning: {}; store the API key now (`nca context add NAME --endpoint URL --api-key-stdin`)",
@@ -1076,7 +1158,9 @@ pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
         "reserve": reserve,
         "admin_sans": admin_sans(&a.admin_san)?,
     });
-    let v = write(&local_client(), "POST", "/v3/local/join", Some(&body), &[]).await?;
+    let v = write(&local_client(), "POST", "/v3/local/join", Some(&body), &[])
+        .await
+        .map_err(|e| refused_when_stopped(e, crate::api::v2::local::join_refused))?;
     wait_enrolled(false).await;
     let id = match &v {
         Value::String(s) => s.clone(),
@@ -1084,6 +1168,78 @@ pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
     };
     done(g, format!("joined as machine {id}"), &v);
     Ok(())
+}
+
+/// EDGE-030: `nca init` and `nca join` with the local daemon unreachable. When the state
+/// directory says this machine belongs to a cluster, the refusal the daemon gives (`refusal`,
+/// one of `api::v2::local`'s) plus a hint; otherwise `e` unchanged.
+fn refused_when_stopped(e: Error, refusal: fn(&str) -> Error) -> Error {
+    if !client::is_unreachable_local(&e) {
+        return e;
+    }
+    match enrolled_cluster_on_disk(Path::new(crate::install::DATA_DIR)) {
+        Some((name, id)) => {
+            let mut refused = refusal(&crate::api::v2::local::cluster_label(name.as_deref(), id));
+            refused
+                .message
+                .push_str(" (the daemon of this machine is not running; start it with nca start)");
+            refused
+        }
+        None => e,
+    }
+}
+
+/// The name (if its view is cached) and id of the cluster `data_dir/local.db` says this
+/// machine is enrolled in, or `None` when the id cannot be read, the machine is not enrolled
+/// or it left its cluster.
+/// Reads only those two values. Strictly read-only, for a daemon that is not running: with no
+/// `-wal` file the database is opened immutable (no lock, no `-wal` or `-shm` created); with
+/// the `-wal` and `-shm` files a daemon that did not stop cleanly leaves, read-only with a
+/// read-only `-shm` (SQLite then builds the WAL index in private memory from the `-wal`, so
+/// the rows only the `-wal` holds are read, and writes neither file). No checkpoint on close.
+fn enrolled_cluster_on_disk(data_dir: &Path) -> Option<(Option<String>, uuid::Uuid)> {
+    use crate::cluster::keys;
+    use rusqlite::OpenFlags;
+    use rusqlite::config::DbConfig;
+    let db = data_dir.join("local.db");
+    let mut wal = db.clone().into_os_string();
+    wal.push("-wal");
+    let mode = if Path::new(&wal).exists() {
+        "mode=ro&readonly_shm=1"
+    } else {
+        "mode=ro&immutable=1"
+    };
+    let conn = rusqlite::Connection::open_with_flags(
+        format!("file:{}?{mode}", db.display()),
+        OpenFlags::SQLITE_OPEN_READ_ONLY
+            | OpenFlags::SQLITE_OPEN_URI
+            | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )
+    .ok()?;
+    conn.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true)
+        .ok()?;
+    let (enrolled, left, cluster, name) = conn
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM identity WHERE key = ?1),
+                    EXISTS(SELECT 1 FROM identity WHERE key = ?2),
+                    (SELECT CAST(value AS TEXT) FROM identity WHERE key = ?3),
+                    (SELECT json_extract(body, '$.settings.name') FROM view WHERE id = 1)",
+            [keys::MACHINE_ID, keys::LEFT, keys::CLUSTER_ID],
+            |r| {
+                Ok((
+                    r.get::<_, bool>(0)?,
+                    r.get::<_, bool>(1)?,
+                    r.get::<_, Option<String>>(2)?,
+                    r.get::<_, Option<String>>(3)?,
+                ))
+            },
+        )
+        .ok()?;
+    if !enrolled || left {
+        return None;
+    }
+    let id = cluster?.parse().ok()?;
+    Some((name, id))
 }
 
 // ───────────────────────────── contexts ─────────────────────────────
@@ -1241,28 +1397,7 @@ pub async fn cluster(g: &Global, c: ClusterCmd) -> Result<()> {
         ClusterCmd::Resources => {
             let cl = admin_client(g).await?;
             let v = get(&cl, "/v3/cluster/resources").await?;
-            show(g, &v, |v| {
-                let rows: Vec<Value> = [
-                    "capacity",
-                    "allocatable",
-                    "allocated",
-                    "available",
-                    "responder_reserved",
-                    "responder_allocated",
-                ]
-                .iter()
-                .map(|k| quantity_row(k, v.get(*k)))
-                .collect();
-                table(
-                    &rows,
-                    &[
-                        ("", "/_"),
-                        ("CPU", "/cpu"),
-                        ("MEMORY", "/memory"),
-                        ("DISK", "/disk"),
-                    ],
-                );
-            });
+            show(g, &v, resources_table);
         }
         ClusterCmd::Backup { out } => {
             let file = match out {
@@ -1324,6 +1459,30 @@ pub async fn cluster(g: &Global, c: ClusterCmd) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// The resource blocks of `ClusterResources` (a cluster's or one machine's), one row each.
+fn resources_table(v: &Value) {
+    let rows: Vec<Value> = [
+        "capacity",
+        "allocatable",
+        "allocated",
+        "available",
+        "responder_reserved",
+        "responder_allocated",
+    ]
+    .iter()
+    .map(|k| quantity_row(k, v.get(*k)))
+    .collect();
+    table(
+        &rows,
+        &[
+            ("", "/_"),
+            ("CPU", "/cpu"),
+            ("MEMORY", "/memory"),
+            ("DISK", "/disk"),
+        ],
+    );
 }
 
 fn quantity_row(name: &str, q: Option<&Value>) -> Value {
@@ -1402,10 +1561,11 @@ pub async fn events(g: &Global, a: EventsArgs) -> Result<()> {
     if let Some(c) = a.cursor {
         q.push(format!("cursor={c}"));
     }
-    let rows = list_n(&cl, "GET", &with_query("/v3/events", &q), None, a.limit).await?;
-    show_list(
+    let (rows, next) = list_n(&cl, "GET", &with_query("/v3/events", &q), None, a.limit).await?;
+    show_page(
         g,
         rows,
+        next,
         EVENT_COLS,
         Some(|r| {
             let mut r = r.clone();
@@ -1527,8 +1687,10 @@ async fn follow_events(
             )));
         }
         if !matches!(why.code, ErrorCode::Unavailable | ErrorCode::UnknownOutcome) {
-            eprintln!("the event stream stopped after {after}");
-            return Err(why);
+            return Err(stream_failed(
+                why,
+                format!("the event stream stopped after {after}"),
+            ));
         }
         // A stream that delivered events or stayed open starts the budget again.
         if delivered || opened_at.elapsed() >= EVENT_SILENCE {
@@ -1542,16 +1704,20 @@ async fn follow_events(
         // Cluster events through the local socket: the machine may have left the cluster
         // (DECISIONS 36). Its daemon-scope events go on.
         if let Some(message) = if daemon { None } else { left_here(cl).await } {
-            eprintln!("the event stream ended after {after}: this machine left the cluster");
-            return Err(Error::gone(format!(
-                "{message}. Follow the cluster's events from a controller or a context{resume}"
-            )));
+            return Err(stream_failed(
+                Error::gone(format!(
+                    "{message}. Follow the cluster's events from a controller or a context{resume}"
+                )),
+                format!("the event stream ended after {after}: this machine left the cluster"),
+            ));
         }
         if failed >= EVENT_ATTEMPTS {
-            eprintln!(
-                "the event stream could not be resumed after {EVENT_ATTEMPTS} attempts{resume}"
-            );
-            return Err(why);
+            return Err(stream_failed(
+                why,
+                format!(
+                    "the event stream could not be resumed after {EVENT_ATTEMPTS} attempts{resume}"
+                ),
+            ));
         }
         let base_ms = EVENT_RETRY_DELAYS_MS[retries.min(EVENT_ATTEMPTS - 1)];
         let jitter = u64::from(
@@ -1562,11 +1728,13 @@ async fn follow_events(
         ) % 21;
         let delay = Duration::from_millis(base_ms + base_ms * jitter / 100);
         if started.elapsed() + delay > EVENT_RETRY_WINDOW {
-            eprintln!(
-                "the event stream could not be resumed within {} s{resume}",
-                EVENT_RETRY_WINDOW.as_secs()
-            );
-            return Err(why);
+            return Err(stream_failed(
+                why,
+                format!(
+                    "the event stream could not be resumed within {} s{resume}",
+                    EVENT_RETRY_WINDOW.as_secs()
+                ),
+            ));
         }
         retries += 1;
         eprintln!(
@@ -1669,34 +1837,80 @@ async fn stream_logs(g: &Global, cl: &Client, path: &str) -> Result<()> {
 pub async fn cluster_webhook(g: &Global, c: ClusterWebhookCmd) -> Result<()> {
     let cl = admin_client(g).await?;
     let path = |id: &str| format!("/v3/webhooks/{}", encode(id));
-    let answer = match c {
-        ClusterWebhookCmd::List => json!(list(&cl, "/v3/webhooks").await?),
-        ClusterWebhookCmd::Get { id } => get(&cl, &path(&id)).await?,
+    match c {
+        ClusterWebhookCmd::List => {
+            let rows = list(&cl, "/v3/webhooks").await?;
+            show_list(
+                g,
+                rows,
+                &[
+                    ("ID", "/id"),
+                    ("URL", "/url"),
+                    ("EVENTS", "/events"),
+                    ("SECRET", "/secret/secret"),
+                    ("INFRA", "/infrastructure"),
+                    ("VERSION", "/version"),
+                ],
+                None,
+            );
+        }
+        ClusterWebhookCmd::Get { id } => show(g, &get(&cl, &path(&id)).await?, kv),
         ClusterWebhookCmd::Remove { id, if_version } => {
-            write(
+            let v = write(
                 &cl,
                 "DELETE",
                 &path(&id),
                 None,
                 &if_match(&if_version.map(|v| v.to_string())),
             )
-            .await?
+            .await?;
+            let msg = if v.get("removed") == Some(&json!(true)) {
+                format!("webhook {id} removed (revision {})", col(&v, "/revision"))
+            } else {
+                format!("webhook {id} did not exist")
+            };
+            done(g, msg, &v);
         }
         ClusterWebhookCmd::Test { id } => {
-            write(
+            let v = write(
                 &cl,
                 "POST",
                 &format!("{}:test", path(&id)),
                 Some(&json!({})),
                 &[],
             )
-            .await?
+            .await?;
+            let outcome = if v.get("ok") == Some(&json!(true)) {
+                "delivered"
+            } else {
+                "failed"
+            };
+            done(
+                g,
+                format!(
+                    "webhook {id} test {outcome} ({})",
+                    str_of(&v, "/message").unwrap_or("-")
+                ),
+                &v,
+            );
         }
         ClusterWebhookCmd::Deliveries { id } => {
-            json!(list(&cl, &format!("{}/deliveries", path(&id))).await?)
+            let rows = list(&cl, &format!("{}/deliveries", path(&id))).await?;
+            show_list(
+                g,
+                rows,
+                &[
+                    ("EVENT", "/event_id"),
+                    ("STATE", "/state"),
+                    ("ATTEMPTS", "/attempts"),
+                    ("LAST_ATTEMPT", "/last_attempt_at"),
+                    ("POD", "/pod_id"),
+                    ("MESSAGE", "/message"),
+                ],
+                None,
+            );
         }
-    };
-    print_json(&answer);
+    }
     Ok(())
 }
 
@@ -1855,12 +2069,13 @@ async fn leave(g: &Global) -> Result<()> {
         );
         return Ok(());
     }
-    if !g.json {
-        eprintln!(
+    note(
+        g,
+        format!(
             "machine {id} is leaving the cluster: its pods move to other machines, a controller \
              gives up its Raft seat, then the machine is removed from nca machines; waiting..."
-        );
-    }
+        ),
+    );
     let deadline = std::time::Instant::now() + LEAVE_WAIT;
     while std::time::Instant::now() < deadline {
         tokio::time::sleep(Duration::from_secs(2)).await;
@@ -1909,7 +2124,17 @@ pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
         MachineCmd::Leave => unreachable!("handled above"),
         MachineCmd::Get { id } => {
             let v = get(&cl, &machine_path(&id)?).await?;
-            show(g, &v, kv);
+            // The resource blocks do not fit one line: a table of their own, as `cluster
+            // resources` prints them, instead of a cut `resources` line.
+            show(g, &v, |v| {
+                let mut rest = v.clone();
+                let resources = rest.as_object_mut().and_then(|o| o.remove("resources"));
+                kv(&rest);
+                if let Some(resources) = resources {
+                    println!();
+                    resources_table(&resources);
+                }
+            });
         }
         MachineCmd::Label { id, labels } => {
             let mut m = Map::new();
@@ -1945,9 +2170,7 @@ pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
                 &[],
             )
             .await?;
-            if !g.json {
-                eprintln!("draining machine {id}...");
-            }
+            note(g, format!("draining machine {id}..."));
             let mut state = started;
             loop {
                 match str_of(&state, "/state") {
@@ -2049,8 +2272,9 @@ async fn issue_token(cl: &Client, path: &str, body: &Value) -> Result<Value> {
 }
 
 /// The value alone on stdout (pipeable into `nca join --token-stdin` or `context add
-/// --api-key-stdin`), the rest on stderr; `--json`: the issuance body. The bootstrap script
-/// goes to `bootstrap_out` (0700) when asked.
+/// --api-key-stdin`), and a note of its id, scope and limits for a person (stderr, terminal
+/// only); `--json`: the issuance body, every field. The bootstrap script goes to
+/// `bootstrap_out` (0700) when asked.
 fn print_token(g: &Global, token: &Value, bootstrap_out: Option<&Path>) -> Result<()> {
     if let Some(file) = bootstrap_out {
         let script = str_of(token, "/bootstrap").ok_or_else(|| {
@@ -2066,7 +2290,7 @@ fn print_token(g: &Global, token: &Value, bootstrap_out: Option<&Path>) -> Resul
             None => return Err(Error::unavailable("the daemon returned no token value")),
         }
     }
-    let mut note = format!(
+    let mut text = format!(
         "token {} ({}); expires {}; uses left {}; shown once, store it now",
         col(token, "/id"),
         col(token, "/scope"),
@@ -2074,12 +2298,12 @@ fn print_token(g: &Global, token: &Value, bootstrap_out: Option<&Path>) -> Resul
         col(token, "/uses_left")
     );
     if let Some(file) = bootstrap_out {
-        note.push_str(&format!(
+        text.push_str(&format!(
             "\nbootstrap script written to {} (run it with sh on the new machine)",
             file.display()
         ));
     }
-    eprintln!("{note}");
+    note(g, text);
     Ok(())
 }
 
@@ -2129,6 +2353,10 @@ fn print_deployment(d: &Value) {
         col(d, "/revision"),
         col(d, "/id")
     );
+    print_changes(d);
+}
+
+fn print_changes(d: &Value) {
     let changes: Vec<Value> = d
         .get("changes")
         .and_then(Value::as_array)
@@ -2145,6 +2373,28 @@ fn print_deployment(d: &Value) {
             ],
         );
     }
+}
+
+/// A deploy preview (v3.md, Declarations): the changes, each workload's resolved images and
+/// the review token to submit with the same file.
+fn print_review(v: &Value) {
+    if v.get("changes")
+        .and_then(Value::as_array)
+        .is_none_or(Vec::is_empty)
+    {
+        println!("no changes");
+    }
+    print_changes(v);
+    let images = v.get("resolved_images").and_then(Value::as_object);
+    for (workload, refs) in images.into_iter().flatten() {
+        for (image, resolved) in refs.as_object().into_iter().flatten() {
+            println!("{workload}: {image} -> {}", short(resolved, usize::MAX));
+        }
+    }
+    println!(
+        "review token: {}",
+        str_of(v, "/review_token").unwrap_or("-")
+    );
 }
 
 /// Polls `GET /v3/deployments/{id}` every second until `ready` (Ok), `failed`, `superseded`
@@ -2235,7 +2485,7 @@ pub async fn app(g: &Global, c: AppCmd) -> Result<()> {
     match c {
         AppCmd::Get { id } => {
             // Include read metadata. A deploy file wraps specs in a resources array.
-            print_json(&get(&cl, &app_path(&id)?).await?);
+            show(g, &get(&cl, &app_path(&id)?).await?, kv);
         }
         AppCmd::Status { id } => {
             let v = get(&cl, &format!("{}/status", app_path(&id)?)).await?;
@@ -2367,12 +2617,22 @@ pub async fn app(g: &Global, c: AppCmd) -> Result<()> {
                 json!(parse_duration_ms(&duration)?)
             };
             let path = format!("{}:set-max-runtime", app_path(&id)?);
-            print_json(&write(&cl, "POST", &path, Some(&json!({"max_runtime":value})), &[]).await?);
+            let msg = if value.is_null() {
+                format!("app {id}: max runtime cleared")
+            } else {
+                format!("app {id}: max runtime {duration}")
+            };
+            let v = write(&cl, "POST", &path, Some(&json!({"max_runtime":value})), &[]).await?;
+            done(g, msg, &v);
         }
         AppCmd::Sources { id } => {
-            print_json(&json!(
-                list(&cl, &format!("{}/sources", app_path(&id)?)).await?
-            ));
+            let rows = list(&cl, &format!("{}/sources", app_path(&id)?)).await?;
+            show_list(
+                g,
+                rows,
+                &[("KIND", "/kind"), ("ID", "/id"), ("PROTOCOL", "/protocol")],
+                None,
+            );
         }
     }
     Ok(())
@@ -2430,7 +2690,7 @@ pub async fn job(g: &Global, c: JobCmd) -> Result<()> {
     let cl = admin_client(g).await?;
     match c {
         JobCmd::Get { id } => {
-            print_json(&get(&cl, &job_path(&id)?).await?);
+            show(g, &get(&cl, &job_path(&id)?).await?, kv);
         }
         JobCmd::Remove { id, if_version } => {
             let rev = if_version.map(|r| r.to_string());
@@ -2470,8 +2730,8 @@ pub async fn job(g: &Global, c: JobCmd) -> Result<()> {
             if let Some(s) = &state {
                 q.push(format!("state={}", encode(s)));
             }
-            let rows = list_n(&cl, "GET", &with_query("/v3/runs", &q), None, limit).await?;
-            show_list(g, rows, RUN_COLS, None);
+            let (rows, next) = list_n(&cl, "GET", &with_query("/v3/runs", &q), None, limit).await?;
+            show_page(g, rows, next, RUN_COLS, None);
         }
         JobCmd::Run(RunCmd::Get { run }) => {
             let v = get(&cl, &run_path(&run)?).await?;
@@ -2623,7 +2883,7 @@ pub async fn deploy(g: &Global, args: DeployArgs) -> Result<()> {
     let cl = admin_client(g).await?;
     let reply = write(&cl, "POST", "/v3/deploy", Some(&body), &[]).await?;
     if args.dry_run {
-        print_json(&reply);
+        show(g, &reply, print_review);
         Ok(())
     } else {
         finish_deployment(g, &cl, reply, args.wait.as_deref()).await
@@ -2668,134 +2928,10 @@ pub async fn volume(g: &Global, c: VolumeCmd) -> Result<()> {
     nonempty(&id, "volume id")?;
     let path = format!("/v3/volumes/{}", encode(&id));
     if remove {
-        print_json(&write(&cl, "DELETE", &path, None, &[]).await?);
+        let v = write(&cl, "DELETE", &path, None, &[]).await?;
+        done(g, format!("volume {id}: {}", col(&v, "/state")), &v);
     } else {
-        print_json(&get(&cl, &path).await?);
-    }
-    Ok(())
-}
-
-// ───────────────────────────── usage, costs, prices ─────────────────────────────
-
-fn hours(v: Option<&Value>, per: f64) -> String {
-    match v.and_then(Value::as_f64) {
-        Some(x) => format!("{:.2}", x / per),
-        None => "-".into(),
-    }
-}
-
-fn group_text(r: &Value) -> String {
-    labels_text(r.get("group"))
-}
-
-pub async fn usage(g: &Global, a: UsageArgs) -> Result<()> {
-    let cl = admin_client(g).await?;
-    let mut q = vec![
-        format!("start={}", encode(&a.start)),
-        format!("end={}", encode(&a.end)),
-    ];
-    if !a.group_by.is_empty() {
-        let keys: Vec<String> = a.group_by.iter().map(|k| encode(k.trim())).collect();
-        q.push(format!("group_by={}", keys.join(",")));
-    }
-    q.extend(label_query(&a.labels.labels)?);
-    if a.daily {
-        q.push("daily=true".into());
-    }
-    let rows = list(&cl, &with_query("/v3/usage", &q)).await?;
-    const H: f64 = 3_600_000.0;
-    show_list(
-        g,
-        rows,
-        &[
-            ("DAY", "/day"),
-            ("GROUP", "/group"),
-            ("POD_H", "/pod_h"),
-            ("CPU_RESERVED_CORE_H", "/cpu_reserved"),
-            ("CPU_USED_CORE_H", "/cpu_used"),
-            ("MEM_RESERVED_GIB_H", "/mem_reserved"),
-            ("MEM_USED_GIB_H", "/mem_used"),
-            ("DISK_GIB_H", "/disk"),
-            ("COMPLETE", "/complete"),
-        ],
-        Some(|r| {
-            json!({
-                "day": r.get("day").cloned().unwrap_or(Value::Null),
-                "group": group_text(r),
-                "pod_h": hours(r.get("pod_ms"), H),
-                "cpu_reserved": hours(r.get("cpu_reserved_core_ms"), H),
-                "cpu_used": hours(r.get("cpu_used_core_ms"), H),
-                "mem_reserved": hours(r.get("memory_reserved_mib_ms"), H * 1024.0),
-                "mem_used": hours(r.get("memory_used_mib_ms"), H * 1024.0),
-                "disk": hours(r.get("disk_mib_ms"), H * 1024.0),
-                "complete": r.get("complete"),
-            })
-        }),
-    );
-    Ok(())
-}
-
-pub async fn costs(g: &Global, a: CostsArgs) -> Result<()> {
-    let cl = admin_client(g).await?;
-    let prices = match &a.prices {
-        Some(f) => read_spec(f)?,
-        None => Value::Null,
-    };
-    let group_by: Vec<String> = if a.usage.group_by.is_empty() {
-        vec!["app_id".into()]
-    } else {
-        a.usage
-            .group_by
-            .iter()
-            .map(|k| k.trim().to_string())
-            .collect()
-    };
-    let body = json!({
-        "start": a.usage.start,
-        "end": a.usage.end,
-        "group_by": group_by,
-        "labels": parse_labels(&a.usage.labels.labels)?,
-        "daily": a.usage.daily,
-        "prices": prices,
-    });
-    // A read sent as POST: no Idempotency-Key, paginated through the query (v2.md §11.12).
-    let rows = list_n(&cl, "POST", "/v3/usage:costs", Some(&body), None).await?;
-    show_list(
-        g,
-        rows,
-        &[
-            ("DAY", "/day"),
-            ("GROUP", "/group"),
-            ("CURRENCY", "/currency"),
-            ("CPU", "/cpu"),
-            ("MEMORY", "/memory"),
-            ("DISK", "/disk"),
-            ("TOTAL", "/total"),
-            ("COMPLETE", "/complete"),
-        ],
-        Some(|r| {
-            let mut r = r.clone();
-            r["group"] = json!(group_text(&r));
-            r
-        }),
-    );
-    Ok(())
-}
-
-pub async fn prices(g: &Global, c: PricesCmd) -> Result<()> {
-    let cl = admin_client(g).await?;
-    match c {
-        PricesCmd::Get => print_json(&get(&cl, "/v3/prices").await?),
-        PricesCmd::Remove { if_version } => {
-            let rev = if_version.map(|r| r.to_string());
-            let v = write(&cl, "DELETE", "/v3/prices", None, &if_match(&rev)).await?;
-            let msg = if v.get("removed") == Some(&json!(true)) {
-                "price sheet removed".to_string()
-            } else {
-                "no price sheet was deployed".to_string()
-            };
-            done(g, msg, &v);
-        }
+        show(g, &get(&cl, &path).await?, kv);
     }
     Ok(())
 }
@@ -2816,4 +2952,50 @@ pub async fn machine_scale(g: &Global, c: MachineScaleCmd) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// `nca usage status` and `nca usage test` (1.2.3).
+pub async fn usage(g: &Global, c: UsageCmd) -> Result<()> {
+    let cl = admin_client(g).await?;
+    match c {
+        UsageCmd::Status => show(g, &get(&cl, "/v3/usage-webhook").await?, kv),
+        UsageCmd::Test => {
+            let v = write(&cl, "POST", "/v3/usage-webhook:test", Some(&json!({})), &[]).await?;
+            let outcome = if v.get("ok") == Some(&json!(true)) {
+                "delivered"
+            } else {
+                "failed"
+            };
+            done(
+                g,
+                format!(
+                    "usage webhook test {outcome} ({})",
+                    str_of(&v, "/message").unwrap_or("-")
+                ),
+                &v,
+            );
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_limit_ends_the_list_with_the_api_token() {
+        let t = || Some("t".to_string());
+        // Without a limit: every page.
+        assert_eq!(after_page(100, None, t()), Ok(Page::Next("t".into())));
+        assert_eq!(after_page(100, None, None), Ok(Page::End(None)));
+        // Under the limit: on while there is a next page.
+        assert_eq!(after_page(2, Some(3), t()), Ok(Page::Next("t".into())));
+        assert_eq!(after_page(2, Some(3), None), Ok(Page::End(None)));
+        // At the limit: the API's token when more items exist, none when nothing is left.
+        assert_eq!(after_page(3, Some(3), t()), Ok(Page::End(t())));
+        assert_eq!(after_page(3, Some(3), None), Ok(Page::End(None)));
+        // Past it: no token resumes right after a cut.
+        assert!(after_page(4, Some(3), t()).is_err());
+    }
 }

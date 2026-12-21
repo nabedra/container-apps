@@ -1,0 +1,38 @@
+{
+ "a secret and a certificate with its private key are stored (vault data)": {
+  "ok": true,
+  "detail": "certificate status 201"
+ },
+ "credential admin is valid (GET /v3/tokens)": {
+  "ok": true,
+  "detail": "status 200"
+ },
+ "credential admin2 is valid (GET /v3/tokens)": {
+  "ok": true,
+  "detail": "status 200"
+ },
+ "credential read is valid (GET /v3/apps)": {
+  "ok": true,
+  "detail": "status 200"
+ },
+ "credential infra is valid (GET /v3/machines)": {
+  "ok": true,
+  "detail": "status 200"
+ },
+ "credential deploy is valid (GET /v3/apps/s41app/status)": {
+  "ok": true,
+  "detail": "status 200"
+ },
+ "credential run_infra is valid (GET /v3/machines)": {
+  "ok": true,
+  "detail": "status 200"
+ },
+ "credential read_replay is valid (GET /v3/apps)": {
+  "ok": true,
+  "detail": "status 200"
+ },
+ "worker machine certificate is accepted by the peer API (GET /peer/v1/ping)": {
+  "ok": true,
+  "detail": "status 200"
+ }
+}

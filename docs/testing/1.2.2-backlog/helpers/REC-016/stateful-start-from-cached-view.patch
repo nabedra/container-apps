@@ -1,0 +1,11 @@
+--- a/daemon/src/machine/reconciler.rs	2026-12-15 22:57:42.664084598 +0100
++++ b/daemon/src/machine/reconciler.rs	2026-12-15 22:57:42.666533511 +0100
+@@ -388,7 +388,7 @@
+         // G07_NoConcurrentStatefulWriter: unconditional at every daemon start, not only after a
+         // host boot. A running container is adopted above; a stopped stateful one is started
+         // only once a voter confirmed its allocation in this run of the daemon.
+-        if is_stateful(a) && !boot_confirmed {
++        if is_stateful(a) && !boot_confirmed && false {
+             continue;
+         }
+         let deps_ready = a.pod.depends_on.iter().all(|dep| {

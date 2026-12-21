@@ -1,0 +1,14 @@
+table inet operfw {
+	chain input {
+		type filter hook input priority filter; policy accept;
+		ct state established,related accept
+		iifname "lo" accept
+		tcp dport 9999 drop
+		udp dport 1900 drop
+	}
+
+	chain output {
+		type filter hook output priority filter; policy accept;
+		ip daddr 192.0.2.99 drop
+	}
+}

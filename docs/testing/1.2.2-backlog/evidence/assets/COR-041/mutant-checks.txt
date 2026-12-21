@@ -1,0 +1,22 @@
+CHECK {"check": "fixture", "image": "172.31.242.29:5000/live/cor041:1", "limit": 131072, "max_d_value_bytes": 131069, "command": ["python3", "/p.py", "one arg with  spaces and $HOME", "a;b *", ""]}
+CHECK {"check": "app1 ready", "error": null, "ok": true, "state": "ready"}
+CHECK {"argv": ["python3", "/p.py", "one", "arg", "with", "spaces", "and", "/root", "a"], "check": "argv equals command exactly", "ok": false}
+CHECK {"check": "argv has no image entrypoint or cmd", "ok": true}
+CHECK {"B": "pod", "check": "B is pod", "ok": true}
+CHECK {"IMG": "1", "check": "IMG is 1", "ok": true}
+CHECK {"check": "C byte-equal", "got_bytes": 45, "ok": true, "sent_bytes": 45, "sha256": "1a25c24564d13e811c98a35b030d2d7afa503a8b940d4b6a2abf7810cd9c4146"}
+CHECK {"check": "D byte-equal", "continuation_messages": 4, "got_bytes": 131069, "log_messages": 12, "ok": true, "sent_bytes": 131069, "sha256_got": "a817d7b93d3ba675e361a71d75855cec60b9959c597a3d2ef5a5ef3b8b6d3e70", "sha256_sent": "a817d7b93d3ba675e361a71d75855cec60b9959c597a3d2ef5a5ef3b8b6d3e70"}
+CHECK {"check": "HOME is not substituted into argv", "home": "/root", "ok": false}
+CHECK {"check": "env names", "names": ["B", "C", "D", "HOME", "HOSTNAME", "IMG", "LANG", "NCA_SLOT", "PATH", "PWD", "PYTHON_SHA256", "PYTHON_VERSION"], "ok": true}
+CHECK {"check": "apps.get returns command and env", "ok": true}
+CHECK {"check": "app2 ready", "error": null, "ok": true, "state": "ready"}
+CHECK {"argv": ["python3", "/p.py", "image-entry", "image-cmd"], "check": "command unset runs image entrypoint+cmd", "ok": true}
+CHECK {"B": "image", "IMG": "1", "check": "command unset: env is the image's", "ok": true}
+CHECK {"argv": ["python3", "/p.py", "image-entry", "image-cmd"], "check": "command unset with env: image argv, B=pod, IMG=1", "ok": true}
+PROBE {"via": "sdk", "d_value_bytes": 131070, "outcome": "refused", "class": "ValidationError", "path": "env[\"D\"]", "message": "invalid: env[\"D\"]: environment entry exceeds 128 KiB"}
+PROBE {"via": "api", "d_value_bytes": 131070, "outcome": "refused", "class": "ValidationError", "path": "resources[0].env[\"D\"]", "request_id": "req_6898d924446343189d59f2ada595c839", "status": 400, "message": "invalid: resources[0].env[\"D\"]: the entry NAME=value with its terminating byte is 131073 bytes; at most 131072 (128 KiB) (request req_6898d924446343189d59f2ada595c839)"}
+PROBE {"via": "sdk", "d_value_bytes": 131072, "outcome": "refused", "class": "ValidationError", "path": "env[\"D\"]", "message": "invalid: env[\"D\"]: environment entry exceeds 128 KiB"}
+PROBE {"via": "api", "d_value_bytes": 131072, "outcome": "refused", "class": "ValidationError", "path": "resources[0].env[\"D\"]", "request_id": "req_721ac24b54fb4116b2055d6a0dc5d562", "status": 400, "message": "invalid: resources[0].env[\"D\"]: the entry NAME=value with its terminating byte is 131075 bytes; at most 131072 (128 KiB) (request req_721ac24b54fb4116b2055d6a0dc5d562)"}
+PROBE {"via": "sdk", "d_value_bytes": 131073, "outcome": "refused", "class": "ValidationError", "path": "env[\"D\"]", "message": "invalid: env[\"D\"]: environment entry exceeds 128 KiB"}
+PROBE {"via": "api", "d_value_bytes": 131073, "outcome": "refused", "class": "ValidationError", "path": "resources[0].env[\"D\"]", "request_id": "req_202867cdd76e4bee87d184a236d5bca2", "status": 400, "message": "invalid: resources[0].env[\"D\"]: the entry NAME=value with its terminating byte is 131076 bytes; at most 131072 (128 KiB) (request req_202867cdd76e4bee87d184a236d5bca2)"}
+RESULT FAIL argv equals command exactly, HOME is not substituted into argv

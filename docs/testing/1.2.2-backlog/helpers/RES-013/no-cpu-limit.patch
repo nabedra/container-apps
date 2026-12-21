@@ -1,0 +1,11 @@
+--- a/daemon/src/docker.rs
++++ b/daemon/src/docker.rs
+@@ -1434,7 +1434,7 @@
+             host["Dns"] = json!(spec.dns.iter().map(|d| d.to_string()).collect::<Vec<_>>());
+         }
+         // 0 means unlimited.
+-        if spec.cpu_milli > 0 {
++        if false && spec.cpu_milli > 0 {
+             host["NanoCpus"] = json!(spec.cpu_milli.saturating_mul(1_000_000));
+         }
+         if let Some(shares) = cpu_shares(spec.cpu_reserved_milli) {

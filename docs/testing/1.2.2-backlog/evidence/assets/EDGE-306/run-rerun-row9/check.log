@@ -1,0 +1,13 @@
+20:10:55 uptime 20:10:55 up 20:54,  1 user,  load average: 42.35, 38.40, 32.04
+20:10:55 cluster status (m1): {"app_count":0,"id":"90667426-5eaa-40f0-9f0c-aaf030908800","leader_id":"0000000000000001","machine_count":4,"name":"nca-bl-edge306","pod_count":0,"quorum_available":true,"revision":0,"voter_ids":["0000000000000001","0000000000000002","0000000000000004"]}
+20:11:05 row  9 raw alone answer {"code":"invalid","kind":"refused","message":"resources[0].on[1]: overlaps another event pattern","path":"resources[0].on[1]","seconds":0.008,"stage":"daemon","status":400}
+20:11:09 row  9 raw alone expect reject -> refused  stage daemon 400 invalid resources[0].on[1] rev 1->1 OK
+20:11:18 row  9 raw batch answer {"code":"invalid","kind":"refused","message":"resources[0].on[1]: overlaps another event pattern","path":"resources[0].on[1]","seconds":0.004,"stage":"daemon","status":400}
+20:11:21 row  9 raw batch expect reject -> refused  stage daemon 400 invalid resources[0].on[1] rev 1->1 OK
+20:11:26 row  9 sdk alone answer {"code":"invalid","kind":"refused","message":"on[1]: overlapping event patterns","path":"on[1]","seconds":0.0,"stage":"sdk-construct","status":null}
+20:11:28 row  9 sdk alone expect reject -> refused  stage sdk-construct None invalid on[1] rev 1->1 OK
+20:11:38 row  9 sdk batch answer {"code":"invalid","kind":"refused","message":"on[1]: overlapping event patterns","path":"on[1]","seconds":0.0,"stage":"sdk-construct","status":null}
+20:11:41 row  9 sdk batch expect reject -> refused  stage sdk-construct None invalid on[1] rev 1->1 OK
+20:11:41 uptime 20:11:41 up 20:55,  1 user,  load average: 41.96, 38.85, 32.50
+20:11:41 invocations 4, meeting the expectation 4, not 0; 46 s
+20:11:41 uptime 20:11:41 up 20:55,  1 user,  load average: 41.96, 38.85, 32.50

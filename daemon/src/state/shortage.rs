@@ -809,6 +809,14 @@ pub fn pending_pods(
         else {
             continue;
         };
+        // 1.2.3: a run a label quota holds back is no shortage: no machine would place it.
+        if !snap.quotas.is_empty() {
+            let instance = InstanceId::new(r.app.clone(), format!("{}.{}", r.job, r.run.0), 0);
+            let need = super::quota::need(job.resources.as_ref());
+            if snap.quotas.blocked(&instance, &need).is_some() {
+                continue;
+            }
+        }
         let (cpu, memory) = crate::jobs::resources_request(job.resources.as_ref());
         let mut placement = placements
             .get(r.app.as_str())

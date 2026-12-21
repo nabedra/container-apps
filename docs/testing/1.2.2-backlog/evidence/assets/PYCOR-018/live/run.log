@@ -1,0 +1,177 @@
+commit 5fe816765860e0a2de8d4472af027b36fa397cb4  python Python 3.14.4
+92e7d313cb29297f
+uptime  18:22:41 up  6:30,  1 user,  load average: 26.20, 26.64, 19.10
+[    0.1s load 26.20] sdk /home/dev/nca123/t6/sdk/python/src/nabedra_container_apps/__init__.py; 18:22:41 up  6:30,  1 user,  load average: 26.20, 26.64, 19.10
+[    3.1s load 25.62] pcx-04 start
+[    3.1s load 25.62] pcx-05 start
+[    3.1s load 25.62] pcx-01 start
+[    3.1s load 25.62] pcx-02 start
+[    3.1s load 25.62] pcx-03 start
+[  125.3s load 21.99] pcx-01 done ok=True checks=21 (122s)
+[  125.3s load 21.99] pcx-06 start
+[  131.2s load 22.15] pcx-02 done ok=True checks=21 (128s)
+[  131.2s load 22.15] pcx-07 start
+[  133.1s load 22.38] pcx-04 done ok=True checks=21 (130s)
+[  133.1s load 22.38] pcx-08 start
+[  133.2s load 22.38] pcx-05 done ok=True checks=21 (130s)
+[  133.2s load 22.38] pcx-03 done ok=True checks=21 (130s)
+[  133.2s load 22.38] pcx-10 start
+[  133.2s load 22.38] pcx-09 start
+[  225.2s load 13.99] pcx-06 done ok=True checks=21 (100s)
+[  235.5s load 14.22] pcx-07 done ok=True checks=21 (104s)
+[  235.9s load 14.22] pcx-09 done ok=True checks=21 (103s)
+[  237.2s load 14.22] pcx-08 done ok=True checks=21 (104s)
+[  237.3s load 14.22] pcx-10 done ok=True checks=21 (104s)
+[  237.3s load 14.22] group X: 10/10 runs all ok
+[  237.3s load 14.22] pcy-03 start
+[  237.3s load 14.22] pcy-01 start
+[  237.3s load 14.22] pcy-04 start
+[  237.3s load 14.22] pcy-02 start
+[  237.3s load 14.22] pcy-05 start
+[  286.1s load 9.42] pcy-01 done ok=True checks=11 (49s)
+[  286.1s load 9.42] pcy-06 start
+[  286.5s load 9.42] pcy-04 done ok=True checks=11 (49s)
+[  286.5s load 9.42] pcy-07 start
+[  286.5s load 9.42] pcy-02 done ok=True checks=11 (49s)
+[  286.5s load 9.42] pcy-08 start
+[  286.5s load 9.42] pcy-03 done ok=True checks=11 (49s)
+[  286.5s load 9.42] pcy-09 start
+[  287.2s load 9.42] pcy-05 done ok=True checks=11 (50s)
+[  287.2s load 9.42] pcy-10 start
+[  334.2s load 7.82] pcy-06 done ok=True checks=11 (48s)
+[  335.1s load 7.82] pcy-09 done ok=True checks=11 (49s)
+[  337.1s load 7.82] pcy-10 done ok=True checks=11 (50s)
+[  337.1s load 7.82] pcy-08 done ok=True checks=11 (51s)
+[  337.1s load 7.82] pcy-07 done ok=True checks=11 (51s)
+[  337.1s load 7.82] group Y: 10/10 runs all ok
+[  337.1s load 7.82] pcz-01 start
+[  337.1s load 7.82] pcz-02 start
+[  337.1s load 7.82] pcz-03 start
+[  337.1s load 7.82] pcz-04 start
+[  337.1s load 7.82] pcz-05 start
+[  416.6s load 7.43] FAIL pcz-02 run raised {"error": "TypeError: Run.check() got multiple values for argument 'ok'", "tb": "helpers/PYCOR-018/live_check.py\", line 514, in run_z\n    r.check(\"Z3: pushes kept coming (none failed, longest gap < 30 s)\",\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            not 
+[  416.6s load 7.43] FAIL pcz-04 run raised {"error": "TypeError: Run.check() got multiple values for argument 'ok'", "tb": "helpers/PYCOR-018/live_check.py\", line 514, in run_z\n    r.check(\"Z3: pushes kept coming (none failed, longest gap < 30 s)\",\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            not 
+[  416.6s load 7.43] FAIL pcz-03 run raised {"error": "TypeError: Run.check() got multiple values for argument 'ok'", "tb": "helpers/PYCOR-018/live_check.py\", line 514, in run_z\n    r.check(\"Z3: pushes kept coming (none failed, longest gap < 30 s)\",\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            not 
+[  416.6s load 7.43] FAIL pcz-05 run raised {"error": "TypeError: Run.check() got multiple values for argument 'ok'", "tb": "helpers/PYCOR-018/live_check.py\", line 514, in run_z\n    r.check(\"Z3: pushes kept coming (none failed, longest gap < 30 s)\",\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            not 
+[  416.6s load 7.43] FAIL pcz-01 run raised {"error": "TypeError: Run.check() got multiple values for argument 'ok'", "tb": "helpers/PYCOR-018/live_check.py\", line 514, in run_z\n    r.check(\"Z3: pushes kept coming (none failed, longest gap < 30 s)\",\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            not 
+[  416.7s load 7.43] pcz-02 done ok=False checks=8 (80s)
+[  416.7s load 7.43] pcz-06 start
+[  416.7s load 7.43] pcz-05 done ok=False checks=8 (80s)
+[  416.7s load 7.43] pcz-03 done ok=False checks=8 (80s)
+[  416.7s load 7.43] pcz-04 done ok=False checks=8 (80s)
+[  416.8s load 7.43] pcz-08 start
+[  416.8s load 7.43] pcz-07 start
+[  416.8s load 7.43] pcz-09 start
+[  416.8s load 7.43] pcz-01 done ok=False checks=8 (80s)
+[  416.8s load 7.43] pcz-10 start
+[  511.7s load 13.26] FAIL pcz-09 run raised {"error": "TypeError: Run.check() got multiple values for argument 'ok'", "tb": "helpers/PYCOR-018/live_check.py\", line 514, in run_z\n    r.check(\"Z3: pushes kept coming (none failed, longest gap < 30 s)\",\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            not 
+[  511.7s load 13.26] FAIL pcz-08 run raised {"error": "TypeError: Run.check() got multiple values for argument 'ok'", "tb": "helpers/PYCOR-018/live_check.py\", line 514, in run_z\n    r.check(\"Z3: pushes kept coming (none failed, longest gap < 30 s)\",\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            not 
+[  511.7s load 13.26] pcz-09 done ok=False checks=8 (95s)
+[  511.8s load 13.26] pcz-08 done ok=False checks=8 (95s)
+[  511.8s load 13.26] FAIL pcz-07 run raised {"error": "TypeError: Run.check() got multiple values for argument 'ok'", "tb": "helpers/PYCOR-018/live_check.py\", line 514, in run_z\n    r.check(\"Z3: pushes kept coming (none failed, longest gap < 30 s)\",\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            not 
+[  511.8s load 13.26] FAIL pcz-06 run raised {"error": "TypeError: Run.check() got multiple values for argument 'ok'", "tb": "helpers/PYCOR-018/live_check.py\", line 514, in run_z\n    r.check(\"Z3: pushes kept coming (none failed, longest gap < 30 s)\",\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            not 
+[  511.8s load 13.26] FAIL pcz-10 run raised {"error": "TypeError: Run.check() got multiple values for argument 'ok'", "tb": "helpers/PYCOR-018/live_check.py\", line 514, in run_z\n    r.check(\"Z3: pushes kept coming (none failed, longest gap < 30 s)\",\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            not 
+[  511.9s load 13.26] pcz-07 done ok=False checks=8 (95s)
+[  511.9s load 13.26] pcz-10 done ok=False checks=8 (95s)
+[  511.9s load 13.26] pcz-06 done ok=False checks=8 (95s)
+[  511.9s load 13.26] group Z: 0/10 runs all ok
+{
+ "sdk": "/home/dev/nca123/t6/sdk/python/src/nabedra_container_apps/__init__.py",
+ "start": "2026-12-16 18:22:41",
+ "uptime_start": "18:22:41 up  6:30,  1 user,  load average: 26.20, 26.64, 19.10",
+ "machines": [
+  [
+   "0000000000000001",
+   "controller",
+   "active"
+  ],
+  [
+   "0000000000000002",
+   "controller",
+   "active"
+  ],
+  [
+   "0000000000000003",
+   "worker",
+   "active"
+  ],
+  [
+   "0000000000000004",
+   "controller",
+   "active"
+  ]
+ ],
+ "groups": {
+  "X": {
+   "seconds": 234,
+   "uptime_start": "18:22:44 up  6:30,  1 user,  load average: 25.62, 26.51, 19.10",
+   "uptime_end": "18:26:38 up  6:34,  1 user,  load average: 14.22, 21.58, 18.84",
+   "runs_all_ok": 10,
+   "runs": 10,
+   "table": {
+    "X1: deploy action": "10/10",
+    "X1: ready": "10/10",
+    "X1: 2 ready pods": "10/10",
+    "X2: A read env MARK=a": "10/10",
+    "X3: deploy action": "10/10",
+    "X3: ready": "10/10",
+    "X4: stopped, no pod running": "10/10",
+    "X5: env is B's on A, B and C": "10/10",
+    "X5: whole declaration equals D_b on A, B and C": "10/10",
+    "X5: revision unchanged by stop and stopped true": "10/10",
+    "X6: identical redeploy is `unchanged`": "10/10",
+    "X6: stopped, no pod, same revision for 20 s": "10/10",
+    "X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines)": "10/10",
+    "X7: start makes it ready": "10/10",
+    "X7: declaration is D_b on A, B and C": "10/10",
+    "X7: revision still R_b": "10/10",
+    "X8: restart returns action `restarted` for the app": "10/10",
+    "X8: generation +1 and same revision right after": "10/10",
+    "X8: restart deployment ready": "10/10",
+    "X8: 2 ready pods": "10/10",
+    "X8: after the rollout generation is G0+1, revision R0, declaration D_b": "10/10"
+   }
+  },
+  "Y": {
+   "seconds": 100,
+   "uptime_start": "18:26:38 up  6:34,  1 user,  load average: 14.22, 21.58, 18.84",
+   "uptime_end": "18:28:18 up  6:36,  1 user,  load average: 7.82, 17.36, 17.60",
+   "runs_all_ok": 10,
+   "runs": 10,
+   "table": {
+    "Y1: deploy action": "10/10",
+    "Y1: ready": "10/10",
+    "Y1: 2 ready pods": "10/10",
+    "Y1: stopped, no pod running": "10/10",
+    "Y2: changed redeploy of the stopped app is `updated`": "10/10",
+    "Y2: the revision grew": "10/10",
+    "Y2: stays stopped, no pod, desired 3, revision constant for 20 s": "10/10",
+    "Y2: Docker watch saw no pod of the app (>= 15 s, all 4 machines)": "10/10",
+    "Y3: env is MARK=c on A, B and C": "10/10",
+    "Y3: start makes it ready with 3 pods": "10/10",
+    "Y3: env still MARK=c after start": "10/10"
+   }
+  },
+  "Z": {
+   "seconds": 175,
+   "uptime_start": "18:28:18 up  6:36,  1 user,  load average: 7.82, 17.36, 17.60",
+   "uptime_end": "18:31:13 up  6:39,  1 user,  load average: 13.26, 14.77, 16.47",
+   "runs_all_ok": 0,
+   "runs": 10,
+   "table": {
+    "Z1: deploy action": "10/10",
+    "Z1: ready": "10/10",
+    "Z2: held at 3 pods by the pushed metric": "10/10",
+    "Z3: identical redeploy is `unchanged`": "10/10",
+    "Z3: 3 pods, same pods, same revision and generation for 60 s": "10/10",
+    "Z3: the declaration is unchanged": "10/10",
+    "Z3: no container of the app created or started, exactly 3 running in every 2 s bin": "10/10",
+    "run raised": "0/10"
+   }
+  }
+ },
+ "uptime_end": "18:31:15 up  6:39,  1 user,  load average: 15.24, 15.15, 16.59"
+}
+failed checks: 10
+exit code 1
+uptime  18:31:15 up  6:39,  1 user,  load average: 15.24, 15.15, 16.59

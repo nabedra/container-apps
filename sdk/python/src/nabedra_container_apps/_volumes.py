@@ -5,7 +5,7 @@ from __future__ import annotations
 import builtins
 import re
 
-from ._common import check_dns_id, check_opaque_id, check_text, items_of
+from ._common import check_dns_id, check_opaque_id, check_text, items_of, masked, scrubbed
 from ._transport import QueryValue, Transport, seg
 from ._units import invalid
 from .status import VolumeStatus
@@ -21,6 +21,7 @@ def _answer_path(request_id: str, action: str) -> str:
     return f"/v3/volumes/{seg(check_opaque_id(request_id, 'request_id'))}:{action}"
 
 
+@masked
 class VolumeCollection:
     """Inspect physical disks, dispose of retained data and answer provider requests."""
 
@@ -72,6 +73,7 @@ class VolumeCollection:
             body["device"] = device
         self._transport.request("POST", path, body, write="repeatable")
 
+    @scrubbed
     def failed(self, request_id: str, message: str) -> None:
         """Record a permanent failure for the exact operation."""
         path = _answer_path(request_id, "failed")

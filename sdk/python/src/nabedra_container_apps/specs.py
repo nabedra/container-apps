@@ -11,6 +11,7 @@ import json
 import math
 import re
 from collections.abc import Callable, Mapping, Sequence
+from contextvars import ContextVar
 from decimal import Decimal
 from functools import partial
 from types import MappingProxyType
@@ -34,8 +35,7 @@ __all__ = [
     "App",
     "Job",
     "Webhook",
-    "Price",
-    "PriceSheet",
+    "UsageWebhook",
     "MachineScale",
 ]
 
@@ -48,8 +48,6 @@ _DNS_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?")
 _LABEL_KEY = re.compile(r"[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?")
 _ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _METRIC_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_:]{0,127}")
-_CURRENCY = re.compile(r"[A-Z]{3}")
-_PRICE = re.compile(r"[0-9]+(?:\.[0-9]{1,18})?")
 _INTERVAL = re.compile(r"([1-9][0-9]*)(s|m|h|d)")
 _INTERVAL_MS = {"s": 1_000, "m": 60_000, "h": 3_600_000, "d": 86_400_000}
 _TIMEZONE = re.compile(r"[A-Za-z][A-Za-z0-9_+-]*(?:/[A-Za-z0-9_+-]+)*")
@@ -80,9 +78,11 @@ _EVENT_TYPES = frozenset(
         "volume.create", "volume.attach", "volume.detach", "volume.resize", "volume.delete",
         "route.ready", "route.failed",
         "run.started", "run.succeeded", "run.failed", "run.cancelled",
+        "certificate.added", "certificate.removed", "certificate.expiring", "certificate.expired",
+        "usage.delivery_failing", "usage.delivery_recovered",
     }
 )  # fmt: skip
-_EVENT_PREFIXES = ("app", "pod", "machine", "capacity", "volume", "route", "run")
+_EVENT_PREFIXES = ("app", "pod", "machine", "capacity", "volume", "route", "run", "certificate", "usage")
 
 _MONTH_DAYS = (0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)  # by month number; February 29 apart
 # The five fields of a cron expression (admin API v3), as the daemon has them (``jobs::CRONTAB_FIELDS``):
@@ -243,6 +243,13 @@ def _string_keys(entries: Mapping[Any, Any], path: str, reason: str) -> list[str
     return sorted(entries)
 
 
+def _check_label_key(value: object, path: str) -> str:
+    """A label key (admin API v3): 1-63 characters of ``[a-z0-9]([a-z0-9._-]*[a-z0-9])?``."""
+    if not isinstance(value, str) or not 1 <= len(value) <= 63 or _LABEL_KEY.fullmatch(value) is None:
+        raise invalid(path, "a label key is 1-63 characters of a-z, 0-9 and inner '.', '_' or '-'")
+    return value
+
+
 def _check_labels(value: object, path: str) -> dict[str, str]:
     """Labels (admin API v3): keys 1-63 of ``[a-z0-9]([a-z0-9._-]*[a-z0-9])?``, values at most 255
     characters without control characters. Checked by key; returned in the caller's order."""
@@ -250,8 +257,7 @@ def _check_labels(value: object, path: str) -> dict[str, str]:
     for key in _string_keys(given, path, "label keys must be strings"):
         item = given[key]
         at = _key(path, key)
-        if not 1 <= len(key) <= 63 or _LABEL_KEY.fullmatch(key) is None:
-            raise invalid(at, "a label key is 1-63 characters of a-z, 0-9 and inner '.', '_' or '-'")
+        _check_label_key(key, at)
         if not isinstance(item, str):
             raise invalid(at, "must be a string")
         if len(item) > 255:
@@ -372,17 +378,6 @@ def _passes(check: Callable[[object, str], object], value: object) -> bool:
     return True
 
 
-def _check_price(value: object, path: str) -> str:
-    if not isinstance(value, str) or _PRICE.fullmatch(value) is None:
-        raise invalid(path, "must be a decimal string such as \"0.040\" (at most 18 decimals)")
-    return value
-
-
-def _canonical_price(value: str) -> str:
-    """``"0.040"`` and ``"0.04"`` are the same price (admin API v3)."""
-    return format(Decimal(value).normalize(), "f")
-
-
 def _check_schedule(value: object, path: str) -> int | str:
     """A cron ``schedule``: the interval in ms, or the cron expression with whitespace collapsed."""
     reason = "must be an interval such as \"5m\" (at least 1m) or a five-field cron expression such as \"0 3 * * *\""
@@ -490,120 +485,35 @@ def _cron_value(token: str, field: tuple[str, int, int, tuple[str, ...]]) -> tup
 
 # ── whether a cron expression occurs ──────────────────────────────────────────────────────
 #
-# The daemon's rule ported (``daemon/src/v2/validate/cron.rs`` ``occurs``): it asks its scheduler's
-# calendar (``jobs::next_after``: the ``cron`` crate, with ``chrono-tz``) for the next occurrence
-# after now, in ``timezone`` (UTC when the zone is unknown), and refuses the expression at
-# ``schedule`` when there is none. What decides the verdict, as the daemon has it:
+# The daemon refuses at ``schedule`` an expression that has no occurrence after now
+# (``daemon/src/v2/validate/cron.rs`` ``occurs``: its scheduler's calendar in ``timezone``, with
+# that zone's daylight-saving rules). The SDK checks the same rule in UTC only and never loads
+# zone rules, so building a declaration reads no file. What decides the verdict here:
 #
-# - each field is the set of values it selects (``_cron_values``, the daemon's ``jobs::crontab``,
-#   which hands the ``cron`` crate these sets as explicit lists); in the day of week 7 is Sunday,
-#   as 0 is (``*/2`` and ``0-7/2`` are 0, 2, 4, 6; ``5-7`` is Friday to Sunday);
+# - each field is the set of values it selects (``_cron_values``, the daemon's ``jobs::crontab``);
+#   in the day of week 7 is Sunday, as 0 is (``*/2`` and ``0-7/2`` are 0, 2, 4, 6; ``5-7`` is
+#   Friday to Sunday);
 # - a day matches when its day of month AND its day of week are both in their sets (admin API v3:
 #   not classic cron's "either" rule), in a month of its real length (February has 29 days in a
 #   year divisible by 4, except a century not divisible by 400);
-# - the calendar ends with the year 2100, and the zone rules (from tzdb) change the clocks only
-#   up to 2099: from 2100 on, a zone keeps the offset it had at the end of 2099;
-# - a matched local time that the clocks skip counts at the first instant after the gap, except
-#   for an expression whose minute or hour field starts with ``*``: there it does not count.
+# - the calendar ends with the year 2100.
 #
-# Only an expression that matches no valid date at all (``0 0 30 2 *``, ``0 0 31 4 *``) or, with a
-# ``*`` minute or hour, only local times inside daylight-saving gaps (``* 2 31 3 0`` in
-# ``Europe/Madrid``: March 31 is a Sunday only in years where it is the last Sunday, and 2:xx is
-# skipped then), never occurs. Without the zone's rules on this machine (no tzdb) the expression
-# is evaluated in UTC; the daemon evaluates it in the zone, so only the second kind can then
-# differ.
+# So an expression that matches no valid date at all (``0 0 30 2 *``, ``0 0 31 4 *``) is refused
+# here, in any zone. One whose every match falls in a daylight-saving gap of its zone
+# (``* 2 31 3 0`` in ``Europe/Madrid``) is not: the daemon refuses it at deploy.
 
 _CRON_LAST_YEAR = 2100
-_UTC = _dt.timezone.utc
-_ZONE_RULES_END = _dt.datetime(_CRON_LAST_YEAR, 1, 1, tzinfo=_UTC)
 
 
-def _cron_zone(name: object) -> Any:
-    """The zone an expression is evaluated in: ``None`` for UTC, also for a name this machine's
-    tzdb does not know."""
-    if not isinstance(name, str) or name == "UTC" or _TIMEZONE.fullmatch(name) is None:
-        return None
-    try:
-        import zoneinfo
-
-        return zoneinfo.ZoneInfo(name)
-    except Exception:  # unknown zone, or no tzdb here
-        return None
-
-
-def _zone_missing(name: str) -> bool:
-    """Whether this machine has a tzdb and ``name`` is not in it (the daemon then refuses the
-    declaration at ``timezone``, before it asks whether the schedule occurs)."""
-    if name == "UTC":
-        return False
-    try:
-        import zoneinfo
-    except ImportError:
-        return False
-    try:
-        zoneinfo.ZoneInfo(name)
-        return False
-    except zoneinfo.ZoneInfoNotFoundError:
-        pass
-    except Exception:
-        return False
-    try:
-        zoneinfo.ZoneInfo("Etc/UTC")  # a tzdb is there
-    except Exception:
-        return False
-    return True
-
-
-def _zone_instants(local: _dt.datetime, zone: Any) -> tuple[_dt.datetime, ...]:
-    """The instants local wall time ``local`` names in ``zone``: one, two (it occurs twice; the
-    earlier first) or none (the clocks skip it)."""
-    if local.year >= _CRON_LAST_YEAR:
-        offset = (_ZONE_RULES_END - _dt.timedelta(seconds=1)).astimezone(zone).utcoffset()
-        assert offset is not None
-        return ((local - offset).replace(tzinfo=_UTC),)
-    found: list[_dt.datetime] = []
-    for fold in (0, 1):
-        instant = local.replace(tzinfo=zone, fold=fold).astimezone(_UTC)
-        if instant.astimezone(zone).replace(tzinfo=None) == local and instant not in found:
-            found.append(instant)
-    return tuple(sorted(found))
-
-
-def _cron_instants(local: _dt.datetime, zone: Any, wild: bool) -> tuple[_dt.datetime, ...]:
-    """The instants a matched local time fires at (``jobs::Calendar::instants``)."""
-    if zone is None:
-        return (local.replace(tzinfo=_UTC),)
-    found = _zone_instants(local, zone)
-    if found:
-        return found if wild else found[:1]
-    if wild:
-        return ()
-    for minutes in range(1, 2 * 24 * 60 + 1):  # the first whole local minute after the gap
-        later = _zone_instants(local + _dt.timedelta(minutes=minutes), zone)
-        if later:
-            return later[:1]
-    return ()
-
-
-def _cron_never_occurs(expression: str, zone_name: object) -> str | None:
-    """Why the five-field ``expression`` (each field already checked) never occurs, or ``None``
-    when it has an occurrence after now."""
+def _cron_never_occurs(expression: str, zone_name: str) -> str | None:
+    """Why the five-field ``expression`` (each field already checked) never occurs, evaluated
+    in UTC, or ``None`` when it has an occurrence after now. ``zone_name`` only names the zone
+    in the message, as the daemon's does."""
     fields = expression.split(" ")
     minutes, hours, days, months, weekdays7 = (sorted(_cron_values(text, field)) for text, field in zip(fields, _CRON_FIELDS))
     weekdays = {day % 7 for day in weekdays7}  # 0 Sunday; 7 is Sunday too
-    minute, hour = fields[0], fields[1]
-    wild = minute.startswith("*") or hour.startswith("*")
-    # Only an expression with a `*` minute or hour can lose a matched local time to a gap; any
-    # other one names an instant for every matched local time in every zone, and since a match
-    # recurs within a few years the zone cannot change its verdict: it is evaluated in UTC, and
-    # the zone's rules (`zoneinfo`, which loads `sysconfig`) are read only when they can matter.
-    zone = _cron_zone(zone_name) if wild else None
-    now = _dt.datetime.now(_UTC)
-    local_now = now if zone is None else now.astimezone(zone)
-    # Three hours before now, as the daemon's search does when the clocks go back soon; a local
-    # time before now counts only if it names an instant after now.
-    start = local_now.replace(tzinfo=None) - _dt.timedelta(hours=3, seconds=1)
-    for year in range(start.year, _CRON_LAST_YEAR + 1):
+    now = _dt.datetime.now(_dt.timezone.utc).replace(tzinfo=None)
+    for year in range(now.year, _CRON_LAST_YEAR + 1):
         leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
         for number in months:
             length = 29 if number == 2 and leap else _MONTH_DAYS[number]
@@ -611,15 +521,13 @@ def _cron_never_occurs(expression: str, zone_name: object) -> str | None:
                 if day_of_month > length:
                     break
                 date = _dt.date(year, number, day_of_month)
-                if date < start.date() or date.isoweekday() % 7 not in weekdays:
+                if date < now.date() or date.isoweekday() % 7 not in weekdays:
                     continue
                 for h in hours:
                     for m in minutes:
-                        local = _dt.datetime(year, number, day_of_month, h, m)
-                        if local > start and any(t > now for t in _cron_instants(local, zone, wild)):
+                        if _dt.datetime(year, number, day_of_month, h, m) > now:
                             return None
-    named = isinstance(zone_name, str) and zone_name != "UTC" and _TIMEZONE.fullmatch(zone_name) is not None
-    where = f" in time zone {zone_name}" if named else ""
+    where = "" if zone_name == "UTC" else f" in time zone {zone_name}"
     return f"{json.dumps(expression)} never occurs: no date and time matches it{where}"
 
 
@@ -737,15 +645,20 @@ def _ahead(item: object, names: Sequence[str]) -> Mapping[Any, Any] | None:
     return data
 
 
+# True while ``_Spec._from_answer`` reads a declaration the server returned. A ``ContextVar``:
+# each thread and each asyncio task sees only its own value.
+_ANSWER: ContextVar[bool] = ContextVar("_ANSWER", default=False)
+
+
 class _Fields:
-    """One JSON object of a ``from_dict`` input: rejects unknown fields; a missing required
-    field is reported when the constructor reaches it."""
+    """One JSON object of a ``from_dict`` input: rejects unknown fields (ignores them in a server
+    answer); a missing required field is reported when the constructor reaches it."""
 
     def __init__(self, data: object, path: str, names: Sequence[str]) -> None:
         if not isinstance(data, Mapping):
             raise invalid(path, "must be a JSON object")
         self._data: Mapping[Any, Any] = data
-        self._unknown = sorted(str(name) for name in data if name not in names)
+        self._unknown = [] if _ANSWER.get() else sorted(str(name) for name in data if name not in names)
 
     def build(self, path: str, build: Callable[[], _T]) -> _T:
         result = _within(path, build)
@@ -828,6 +741,16 @@ class _Spec:
         """Reads the wire JSON of admin API v3 (``to_dict()`` output or a server answer). Omitted
         fields take their defaults; unknown fields and invalid values raise ``ValidationError``."""
         return cls._read(data, "")
+
+    @classmethod
+    def _from_answer(cls, data: JSON) -> Self:
+        """As :meth:`from_dict`, for a declaration the server returned: a field this SDK does not
+        know is ignored at every level, as a newer server may send one."""
+        token = _ANSWER.set(True)
+        try:
+            return cls._read(data, "")
+        finally:
+            _ANSWER.reset(token)
 
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
@@ -1157,7 +1080,8 @@ class Route(_Spec):
     ``domain``: a lowercase host name with at least two labels (no scheme, port, wildcard or IP
     address). ``path``: a path prefix starting with ``/``, without ``?``, ``#``, ``//`` or a
     trailing ``/`` (other than ``/`` itself). ``https``: ``True`` (ACME), ``False`` (plain HTTP)
-    or ``"internal"`` (the cluster's internal CA).
+    or ``"internal"`` (a certificate from the ingress proxy's own local CA; each ingress machine
+    has its own root).
     """
 
     domain: str
@@ -1283,15 +1207,40 @@ class _Resource(_Spec):
     version: int | None = None
 
 
+def _segments(path: str) -> list[str]:
+    """The components of an absolute path as the daemon compares them: empty and ``.`` segments drop out."""
+    return [s for s in path.split("/")[1:] if s not in ("", ".")]
+
+
 def _check_path(path: str, at: str, used: Sequence[str]) -> None:
+    """A file path: normalized, not reserved, not at, above or below another file or a volume key in ``used``."""
     if (not path.startswith("/") or any(p in ("", ".", "..") for p in path.split("/")[1:])
             or any(_is_control(c) for c in path) or "\\" in path):
         raise invalid(at, "must be a normalized absolute container path")
     for reserved in ("/proc", "/sys", "/dev", "/etc/hosts", "/etc/hostname", "/etc/resolv.conf"):
         if path == reserved or path.startswith(reserved + "/") or reserved.startswith(path + "/"):
             raise invalid(at, "reserved system path")
-    if any(path == p or p.startswith(path + "/") or path.startswith(p + "/") for p in used):
+    own = _segments(path)
+    if any(own[:len(other)] == other or other[:len(own)] == own for other in map(_segments, used)):
         raise invalid(at, "overlaps another file or mount")
+
+
+def _check_volume_path(path: str, at: str) -> None:
+    """A volume key (admin API v2 section 7.1): absolute, not ``/``, no trailing ``/``, no ``//``, no ``..``
+    segment and no control character. Reserved paths and overlaps are rules of the files, not of the mounts."""
+    if not path.startswith("/"):
+        raise invalid(at, "must be an absolute container path")
+    if path == "/":
+        raise invalid(at, "cannot mount a volume at '/'")
+    if path.endswith("/"):
+        raise invalid(at, "must not end with '/'")
+    segments = path.split("/")[1:]
+    if "" in segments:
+        raise invalid(at, "must not contain '//'")
+    if ".." in segments:
+        raise invalid(at, "must not contain a '..' segment")
+    if any(_is_control(c) for c in path):
+        raise invalid(at, "must not contain control characters")
 
 
 def _contents(value: object, field: str) -> Mapping[str, str | Secret]:
@@ -1314,8 +1263,6 @@ def _contents(value: object, field: str) -> Mapping[str, str | Secret]:
                 total += length
             except UnicodeError:
                 raise invalid(at, "must be UTF-8") from None
-            if field == "env" and len(name) + length + 2 > 128 * 1024:
-                raise invalid(at, "environment entry exceeds 128 KiB")
             if field == "files" and total > 2**20:
                 raise invalid(at, "combined file content exceeds 1 MiB")
         elif not isinstance(item, Secret):
@@ -1672,7 +1619,7 @@ class App(_Workload):
         paths: list[str] = []
         for mount in _string_keys(mounts, "volumes", "keys must be container paths"):
             at = _key("volumes", mount)
-            _check_path(mount, at, paths)
+            _check_volume_path(mount, at)
             if _volume_lead(mounts[mount]) in names:
                 raise invalid(_field(at, "name"), "duplicate volume name")
             volume = mounts[mount] = _now(mounts[mount])
@@ -1729,21 +1676,25 @@ class App(_Workload):
         fields = _Fields(data, path, cls._FIELDS + (
             "port", "health", "metrics_port", "routes", "volumes", "scale", "max_runtime",
         ))
-        scale = fields.get("scale", 1)
+        given = fields.get("scale", 1)
+        scale: Any = _Later(lambda scrapes: Autoscale._read(given, "scale", scrapes)) if isinstance(given, Mapping) else given
         return fields.build(path, lambda: cls(
             **cls._template(fields), port=fields.get("port", 8080), health=fields.get("health"),
             metrics_port=fields.get("metrics_port"), routes=_read_list(fields.optional("routes"), "routes", _read_route),
             volumes=_read_map(fields.optional("volumes"), "volumes", Volume._read),
-            scale=_Later(lambda scrapes: Autoscale._read(scale, "scale", scrapes)) if isinstance(scale, Mapping) else scale,
+            scale=scale,
             max_runtime=_duration_in(fields.get("max_runtime"), "max_runtime"),
         ))
 
 
-def _subscriptions(value: object, field: str, infrastructure: bool) -> tuple[str, ...]:
+def _subscriptions(value: object, field: str, infrastructure: bool, overlap: bool = True) -> tuple[str, ...]:
+    """Event types and ``prefix.*`` patterns. ``overlap``: two patterns that match a common event
+    are refused (a job, an infrastructure webhook); otherwise only an exact repeat is."""
     items = _sequence(_now(value), field, "event types")
     if not items:
         raise invalid(field, "must name at least one event type or pattern")
     covered: set[str] = set()
+    listed: set[str] = set()
     for i, item in enumerate(items):
         at = _index(field, i)
         pattern = _check_event(item, at)
@@ -1751,9 +1702,12 @@ def _subscriptions(value: object, field: str, infrastructure: bool) -> tuple[str
         if infrastructure and any(e not in ("capacity.needed", "machine.idle") and not e.startswith("volume.")
                                   for e in events):
             raise invalid(at, "infrastructure responders require actionable events")
-        if events & covered:
+        if overlap and events & covered:
             raise invalid(at, "overlapping event patterns")
+        if pattern in listed:
+            raise invalid(at, "listed twice")
         covered.update(events)
+        listed.add(pattern)
     return tuple(items)
 
 
@@ -1813,7 +1767,7 @@ class Job(_Workload):
             if not isinstance(timezone, str) or len(timezone) > 255 or not _TIMEZONE.fullmatch(timezone):
                 raise invalid("timezone", "must be an IANA time zone name")
             never = _cron_never_occurs(normalized, timezone)
-            if never is not None and not _zone_missing(timezone):
+            if never is not None:
                 raise invalid("schedule", never)
         elif timezone is not None:
             raise invalid("timezone", "requires a calendar expression")
@@ -1884,7 +1838,7 @@ class Webhook(_Resource):
     ) -> None:
         id = _check_dns_label(_now(id), "id")
         url = _check_https_url(_now(url), "url")
-        patterns = _subscriptions(events, "events", infrastructure is True)
+        patterns = _subscriptions(events, "events", infrastructure is True, overlap=infrastructure is True)
         secret = _now(secret)
         if not isinstance(secret, Secret):
             raise invalid("secret", "must be a Secret reference")
@@ -1912,125 +1866,62 @@ class Webhook(_Resource):
         return f"Webhook({self.id!r}, events={list(self.events)!r})"
 
 
-# ── prices ─────────────────────────────────────────────────────────────────────────────────
+# ── usage webhook ──────────────────────────────────────────────────────────────────────────
+
+_EVERY_MIN_MS = 10_000
+_EVERY_MAX_MS = 3_600_000
 
 
-class Price(_Spec):
-    """One rule of a :class:`PriceSheet` (plan: ``usage.md``). ``match``: machine labels that must
-    all be present (empty: the default rule). Prices are decimal strings per core-hour, GiB-hour
-    and GiB-month."""
+class UsageWebhook(_Resource):
+    """The cluster's one receiver of usage records; deployed in a batch like any declaration and
+    read with ``cluster.usage.get()``.
 
-    match: Mapping[str, str]
-    cpu_core_hour: str
-    memory_gib_hour: str
-    disk_gib_month: str
+    Every ``every`` (``"10s"`` to ``"1h"``) the cluster posts the usage measured since the last
+    report to ``url`` as signed batches of records, retried until the receiver answers ``2xx``
+    (``webhook.verify_usage`` checks and reads one). ``url`` follows the rules of a
+    :class:`Webhook` URL and ``secret`` names the signing key. ``split_by`` is a label key: no
+    request mixes two values of it. Wire form:
+    ``{"url": "https://...", "secret": {"secret": "<name>"}, "every": 60000, "split_by": null}``.
+    """
 
-    def __init__(
-        self,
-        *,
-        match: Mapping[str, str] | None = None,
-        cpu_core_hour: str = "0",
-        memory_gib_hour: str = "0",
-        disk_gib_month: str = "0",
-    ) -> None:
-        labels = _check_labels(match, "match")
-        self._set(
-            match=MappingProxyType(labels),
-            cpu_core_hour=_check_price(cpu_core_hour, "cpu_core_hour"),
-            memory_gib_hour=_check_price(memory_gib_hour, "memory_gib_hour"),
-            disk_gib_month=_check_price(disk_gib_month, "disk_gib_month"),
-        )
+    url: str
+    secret: Secret
+    every: Duration
+    split_by: str | None
+
+    def __init__(self, *, url: str, secret: Secret, every: Duration = "60s", split_by: str | None = None) -> None:
+        url = _check_https_url(_now(url), "url")
+        secret = _now(secret)
+        if not isinstance(secret, Secret):
+            raise invalid("secret", "must be a Secret reference")
+        ms = _check_duration(_now(every), "every")
+        if not _EVERY_MIN_MS <= ms <= _EVERY_MAX_MS:
+            raise invalid("every", "must be from 10s to 1h")
+        key = None if split_by is None else _check_label_key(split_by, "split_by")
+        self._set(url=url, secret=secret, every=format_duration(ms), split_by=key)
 
     def to_dict(self) -> JSON:
-        return {
-            "match": dict(self.match),
-            "cpu_core_hour": self.cpu_core_hour,
-            "memory_gib_hour": self.memory_gib_hour,
-            "disk_gib_month": self.disk_gib_month,
-        }
-
-    def _canonical(self) -> Any:
-        data = self.to_dict()
-        for name in ("cpu_core_hour", "memory_gib_hour", "disk_gib_month"):
-            data[name] = _canonical_price(data[name])
-        return data
+        return {"url": self.url, "secret": self.secret.to_dict(), "every": parse_duration_ms(self.every),
+                "split_by": self.split_by}
 
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
-        fields = _Fields(data, path, ("match", "cpu_core_hour", "memory_gib_hour", "disk_gib_month"))
-        match = fields.optional("match")
-        cpu = fields.get("cpu_core_hour", "0")
-        memory = fields.get("memory_gib_hour", "0")
-        disk = fields.get("disk_gib_month", "0")
-        return fields.build(
-            path, lambda: cls(match=match, cpu_core_hour=cpu, memory_gib_hour=memory, disk_gib_month=disk)
-        )
+        fields = _Fields(data, path, ("url", "secret", "every", "split_by"))
+        return fields.build(path, lambda: cls(
+            url=fields.need("url"), secret=fields.spec("secret", Secret._read),
+            every=_duration_in(fields.get("every", 60_000), "every"), split_by=fields.get("split_by"),
+        ))
 
     def __repr__(self) -> str:
         return _call(
-            "Price",
+            "UsageWebhook",
             [],
             [
-                ("match", self.match, {}),
-                ("cpu_core_hour", self.cpu_core_hour, "0"),
-                ("memory_gib_hour", self.memory_gib_hour, "0"),
-                ("disk_gib_month", self.disk_gib_month, "0"),
+                ("url", self.url, object()),
+                ("secret", self.secret, object()),
+                ("every", self.every, "1m"),
+                ("split_by", self.split_by, None),
             ],
-        )
-
-
-class PriceSheet(_Resource):
-    """The cluster's prices (plan: ``usage.md``). ``rules`` are tried in order and the first whose
-    ``match`` labels are all on the row's machine applies; the last rule must have an empty
-    ``match``. ``basis``: ``"reserved"``, ``"used"`` or ``"reserved+burst"``."""
-
-    currency: str
-    rules: tuple[Price, ...]
-    basis: Literal["reserved", "used", "reserved+burst"]
-
-    def __init__(
-        self,
-        *,
-        currency: str = "USD",
-        rules: Sequence[Price],
-        basis: Literal["reserved", "used", "reserved+burst"] = "reserved+burst",
-    ) -> None:
-        # Document order (admin API v3): currency, basis, rules.
-        if not isinstance(currency, str) or _CURRENCY.fullmatch(currency) is None:
-            raise invalid("currency", "must be an ISO 4217 code of three uppercase letters such as \"USD\"")
-        kind = _check_choice(basis, "basis", ("reserved", "used", "reserved+burst"))
-        items = _sequence(_now(rules), "rules", "Price rules")
-        if not items:
-            raise invalid("rules", "must not be empty")
-        for index, item in enumerate(items):
-            rule = items[index] = _now(item)
-            if not isinstance(rule, Price):
-                raise invalid(_index("rules", index), "must be a Price")
-        if items[-1].match:
-            raise invalid(_field(_index("rules", len(items) - 1), "match"), "the last rule must match every machine (empty match)")
-        self._set(currency=currency, rules=tuple(items), basis=kind)
-
-    def to_dict(self) -> JSON:
-        return {"currency": self.currency, "basis": self.basis, "rules": [rule.to_dict() for rule in self.rules]}
-
-    def _canonical(self) -> Any:
-        data = self.to_dict()
-        data["rules"] = [rule._canonical() for rule in self.rules]
-        return data
-
-    @classmethod
-    def _read(cls, data: object, path: str) -> Self:
-        fields = _Fields(data, path, ("currency", "basis", "rules"))
-        currency = fields.get("currency", "USD")
-        basis = fields.get("basis", "reserved+burst")
-        rules = _read_list(fields.need("rules"), "rules", Price._read)
-        return fields.build(path, lambda: cls(currency=currency, rules=rules, basis=basis))
-
-    def __repr__(self) -> str:
-        return _call(
-            "PriceSheet",
-            [],
-            [("currency", self.currency, "USD"), ("rules", self.rules, None), ("basis", self.basis, "reserved+burst")],
         )
 
 

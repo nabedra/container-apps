@@ -7,7 +7,7 @@ import builtins
 from collections.abc import Mapping, Sequence
 from typing import Any, Literal, get_args
 
-from ._common import OPAQUE_ID as _OPAQUE_ID, check_opaque_id, duration_ms, items_of, malformed
+from ._common import OPAQUE_ID as _OPAQUE_ID, check_opaque_id, duration_ms, items_of, malformed, masked, scrubbed
 from ._transport import Transport, seg
 from ._units import Duration, invalid
 from .specs import _check_dns_label, _sequence
@@ -26,6 +26,8 @@ def issue(transport: Transport, path: str, body: Mapping[str, Any]) -> Token:
     so the daemon returns the token it already minted instead of minting a second one. A token
     whose confirmation never succeeds stays inactive and is deleted by the cluster after
     5 minutes; the error raised here never contains its value or a part of it (``Transport.mask``).
+    The public calls that issue a token are ``scrubbed``, so the frames of this function in the
+    traceback of that error keep no local variable either.
     """
     data = transport.request("POST", path, dict(body), write="repeatable")
     token = Token._from_wire(data)
@@ -39,6 +41,7 @@ def issue(transport: Transport, path: str, body: Mapping[str, Any]) -> Token:
     return token
 
 
+@masked
 class TokenCollection:
     """``cluster.tokens``: API keys and join tokens. Obtained from ``Cluster``."""
 
@@ -48,16 +51,19 @@ class TokenCollection:
     def __repr__(self) -> str:
         return f"TokenCollection({self._transport.endpoint!r})"
 
+    @scrubbed
     def create(
         self,
         *,
-        scope: Literal["admin", "read", "infrastructure", "deploy"],
+        scope: Literal["admin", "read", "infrastructure", "deploy", "billing"],
         expires_in: Duration | None = None,
         workloads: Sequence[str] | None = None,
     ) -> Token:
-        """Issue an API key. A deploy key requires an explicit app/id or job/id allowlist."""
+        """Issue an API key. A deploy key requires an explicit app/id or job/id allowlist. A
+        billing key, for a usage receiver, may call the quota routes, ``usage.get``,
+        ``apps.list``, ``apps.stop`` and ``apps.start``, and nothing else."""
         if scope not in get_args(TokenScope) or scope in _JOIN_SCOPES:
-            raise invalid("scope", "must be admin, read, infrastructure or deploy")
+            raise invalid("scope", "must be admin, read, infrastructure, deploy or billing")
         body: dict[str, Any] = {
             "scope": scope, "expires_in": None if expires_in is None else duration_ms(expires_in, "expires_in"),
         }

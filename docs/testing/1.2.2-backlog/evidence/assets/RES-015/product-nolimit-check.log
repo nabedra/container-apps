@@ -1,0 +1,24 @@
+== product-nolimit: app res015-a, image 172.31.253.29:5000/live/res015:1, stop_at_mib 600; /mnt/c free 66.2 GB; 18:44:11 up  2:49,  1 user,  load average: 15.79, 12.78, 8.37
+pod {'id': 'res015-a:0:68', 'machine_id': '0000000000000001', 'state': 'ready', 'ready': True}
+machine m1 container 8d3ef2964dcf
+HostConfig.LogConfig: {"Type":"json-file","Config":{}}
+machine docker daemon.json: {"bip": "10.210.0.1/24", "storage-driver": "overlay2", "log-driver": "json-file", "insecure-registries": ["172.31.253.29:5000"]}
+machine docker info LoggingDriver: json-file
+log path: /var/lib/docker/containers/8d3ef2964dcfe35504a86725bec8c3027305d1791adf8d04a60279c5d51c3ee6/8d3ef2964dcfe35504a86725bec8c3027305d1791adf8d04a60279c5d51c3ee6-json.log
+writer before start: (0, 0, 'waiting')
+writer started; 18:44:30 up  2:49,  1 user,  load average: 18.24, 13.50, 8.69
+t=   5.5s files=1 apparent=   84.62 MiB allocated=   84.75 MiB writer=      47.7 MiB running
+t=  10.4s files=1 apparent=  270.48 MiB allocated=  270.58 MiB writer=     162.1 MiB running
+t=  15.2s files=1 apparent=  405.05 MiB allocated=  405.05 MiB writer=     228.9 MiB running
+t=  20.3s files=1 apparent=  501.87 MiB allocated=  501.99 MiB writer=     295.6 MiB running
+t=22.1s apparent 602.2 MiB over 600 MiB: writer signalled
+writer final count (lines bytes state): (3770000, 377000000, 'done') ; final size (nfiles apparent allocated files): (1, 640478636, 640483328, '.log:640478636')
+writer wrote 377000000 bytes = 359.5 MiB; 1 GiB = 1073741824; at least 1 GiB: False
+samples: 23 rows, 4 on the 5 s grid
+largest apparent size, 5 s grid: 501.87 MiB; any row: 610.81 MiB
+largest allocated size, 5 s grid: 501.99 MiB; any row: 610.81 MiB
+largest number of files: 1; samples above 55 MiB (apparent), 5 s grid: 4
+removing the app; before: 9 entries in 79c5d51c3ee6; 18:44:53 up  2:49,  1 user,  load average: 17.49, 13.75, 8.91
+nca app remove returned after 0.13 s
+after remove returned: container gone after 2.034070587000315 s, log files gone after 1.9772221080002055 s; directory exists: no; 18:44:55 up  2:49,  1 user,  load average: 17.49, 13.75, 8.91
+done

@@ -1,0 +1,73 @@
+.......+.+++++++++++++++++++++++++++++++++++++++*..+...+............+.+++++++++++++++++++++++++++++++++++++++*.+.+.........+......+.....+............+.......+...........+......+.+...+..+....+.....+...+..........+........+...+....+.....+.......+...+........+..........+..+...............+................+.....+....+........+...............+...+....+.....+............+....+..+............+.+.........+...+.........+.....+...+.+.....+......+......+...+....+...........+.......+.....+.........+....+..+....+......+.....+....+......+..+................+.........++++++
+....+....+++++++++++++++++++++++++++++++++++++++*......+++++++++++++++++++++++++++++++++++++++*.....+...+...........+.+......+..+......+.........+..........++++++
+-----
+......+.+............+++++++++++++++++++++++++++++++++++++++*..+.....+...+......+....+..+.......+......+..+....+.....+...+.+......+...+......+..+.......+.....+......+.......+..+.+++++++++++++++++++++++++++++++++++++++*.......+.....+......+....+........+...+.........+.............+...+.........+.....+....+..+.......+.....+.+.....+.+...+......+.....+.+..............+....+...+........+.+...+...+.....+.........++++++
+.....+.......+..................+...+..+.......+......+..+.............+........+.+.....+......+...+++++++++++++++++++++++++++++++++++++++*......+...+.+++++++++++++++++++++++++++++++++++++++*.......+.+...+............+...+..+.+...............+..+.+...........+......+....+.........+...........+...++++++
+-----
+Certificate request self-signature ok
+subject=CN=live-receiver
+95f34dc69299d401e58068eb7ff03de8c66d609cb8e49396a264d1e91c1a7a0e
+a23da3ace6c34affebcac7759d30f6a27cf12acfa214aceec19e3d7ab2dbd7c1
+Failed to connect to system scope bus via local transport: No such file or directory
+21:55:21 ok after 4s: systemd boot on m1
+199ba9497edecb21d56bec954b56def0ea611e3231c7b59de2f3c8e3295757e7
+Failed to connect to system scope bus via local transport: No such file or directory
+21:55:24 ok after 3s: systemd boot on m2
+6b37a5797a5c6bd0d0b4bb877c253454d5f19434ed858e39028d63bb4233f686
+Failed to connect to system scope bus via local transport: No such file or directory
+21:55:28 ok after 4s: systemd boot on m3
+26.1.5+dfsg1
+21:55:28 ok after 0s: inner docker on m1
+21:55:28 loading images into m1
+Loaded image: coredns/coredns:1.13.1
+Loaded image: python:3.11-alpine
+Loaded image: caddy:2.10.2
+26.1.5+dfsg1
+21:55:37 ok after 0s: inner docker on m2
+21:55:37 loading images into m2
+Loaded image: coredns/coredns:1.13.1
+Loaded image: python:3.11-alpine
+Loaded image: caddy:2.10.2
+26.1.5+dfsg1
+21:55:52 ok after 0s: inner docker on m3
+21:55:52 loading images into m3
+Loaded image: coredns/coredns:1.13.1
+Loaded image: python:3.11-alpine
+Loaded image: caddy:2.10.2
+Updating certificates in /etc/ssl/certs...
+rehash: warning: skipping ca-certificates.crt, it does not contain exactly one certificate or CRL
+1 added, 0 removed; done.
+Running hooks in /etc/ca-certificates/update.d...
+done.
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+21:56:24 ok after 0s: socket on m1
+Updating certificates in /etc/ssl/certs...
+rehash: warning: skipping ca-certificates.crt, it does not contain exactly one certificate or CRL
+1 added, 0 removed; done.
+Running hooks in /etc/ca-certificates/update.d...
+done.
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+21:56:27 ok after 0s: socket on m2
+Updating certificates in /etc/ssl/certs...
+rehash: warning: skipping ca-certificates.crt, it does not contain exactly one certificate or CRL
+1 added, 0 removed; done.
+Running hooks in /etc/ca-certificates/update.d...
+done.
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+21:56:31 ok after 1s: socket on m3
+{
+  "machine": "0000000000000002"
+}
+{
+  "machine": "0000000000000003"
+}
+21:56:42 ok after 0s: 3 machines active
+d5655bad40c612f0f79f48980a3c70408a4f44662cfcf44060e73559386595bb
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+  File "/usr/local/lib/python3.11/socket.py", line 863, in create_connection
+    raise exceptions[0]
+  File "/usr/local/lib/python3.11/socket.py", line 848, in create_connection
+    sock.connect(sa)
+ConnectionRefusedError: [Errno 111] Connection refused
+21:56:47 ok after 4s: receiver listening

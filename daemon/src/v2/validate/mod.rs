@@ -28,7 +28,6 @@
 pub mod app;
 pub mod connection;
 pub mod cron;
-pub mod prices;
 pub mod webhook;
 
 use crate::error::{Error, Result};
@@ -98,7 +97,7 @@ pub(crate) fn dns_label(path: &str, s: &str, what: &str) -> Result<()> {
     ))
 }
 
-fn is_label_key(s: &str) -> bool {
+pub(crate) fn is_label_key(s: &str) -> bool {
     let b = s.as_bytes();
     let alnum = |c: &u8| c.is_ascii_lowercase() || c.is_ascii_digit();
     !b.is_empty()
@@ -207,7 +206,7 @@ pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
                 return Err(bad(
                     at("max_cpu"),
                     format!(
-                        "must be at least cpu ({}); omit it to make cpu the hard cap",
+                        "must be at least reserved_cpu ({}); omit it to make reserved_cpu the hard cap",
                         units::milli_to_cpu(cpu)
                     ),
                 ));
@@ -221,7 +220,7 @@ pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
         return Err(bad(
             at("max_memory"),
             format!(
-                "must be at least memory ({}); omit it to make memory the hard cap",
+                "must be at least reserved_memory ({}); omit it to make reserved_memory the hard cap",
                 units::canonical_size(p.memory)
             ),
         ));
@@ -627,7 +626,15 @@ pub fn normalize_image(s: &str) -> std::result::Result<String, String> {
 
 /// Prefixes a `"<prefix>.*"` pattern may use (v2.md §7.1 `handlers[i]`).
 pub const EVENT_PREFIXES: &[&str] = &[
-    "app", "pod", "machine", "capacity", "volume", "route", "run",
+    "app",
+    "pod",
+    "machine",
+    "capacity",
+    "volume",
+    "route",
+    "run",
+    "certificate",
+    "usage",
 ];
 
 /// A committed §12 event type (not `daemon.*`, which are daemon-local, nor `webhook.test`,
@@ -862,8 +869,8 @@ fn action_of(before: bool, after: bool) -> Option<ChangeAction> {
     }
 }
 
-/// The `Change` of a connection, cron, webhook or price sheet deploy or remove (v2.md §10):
-/// `None` when nothing changed. `kind` is `connection`, `cron`, `webhook` or `prices`.
+/// The `Change` of a connection, cron, webhook or machine scale deploy or remove (v2.md §10):
+/// `None` when nothing changed. `kind` is `connection`, `cron`, `webhook` or `machine_scale`.
 /// These never roll out an app's pods (`requires_rollout: false`).
 pub fn decl_change(
     kind: &str,

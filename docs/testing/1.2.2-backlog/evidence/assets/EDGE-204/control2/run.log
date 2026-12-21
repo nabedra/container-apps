@@ -1,0 +1,24 @@
+START {"prefix": "nca-bl-edge204", "sdk": "1.2.2", "sections": ["live"], "seeds": 20, "subnet": "172.31.253", "uptime": "13:44:33 up 14:27,  1 user,  load average: 2.26, 2.78, 4.89"}
+BINARY {"sha256": "65c03d257d25d72331ef9507226c0e7ef7713d59945e7a62463679b1f4f083da", "version": "nca 1.2.2"}
+SECTION {"name": "live", "uptime": "13:44:33 up 14:27,  1 user,  load average: 2.26, 2.78, 4.89"}
+CHECK {"detail": "on m1 container 9fa45cff01a7 hash 67057f3f1013 want 67057f3f1013", "id": "E9", "name": "the app runs and its container reads the value (sha256 equal)", "ok": true}
+CHECK {"detail": "rc=0 stdout='secret e204livek removed' stderr=''", "id": "E9", "name": "`nca secret remove e204livek` on m1 exits non-zero with a conflict", "ok": false}
+CHECK {"detail": "rc=0 stdout='secret e204livek did not exist' stderr=''", "id": "E9", "name": "`nca secret remove e204livek` on m2 exits non-zero with a conflict", "ok": false}
+CHECK {"detail": "rc=0 stdout='secret e204livek did not exist' stderr=''", "id": "E9", "name": "`nca secret remove e204livek` on m4 exits non-zero with a conflict", "ok": false}
+CHECK {"detail": "", "id": "E9", "name": "the secret is still listed", "ok": false}
+CHECK {"detail": "", "id": "E9", "name": "the container still reads the value (same container, sha256 equal)", "ok": true}
+CHECK {"detail": "rc=0 ", "id": "E9", "name": "`nca app restart e204live` exits 0", "ok": true}
+CHECK {"detail": "old 9fa45cff01a7 new 9fa45cff01a7 generation 1 -> 2", "id": "E9", "name": "after the app restart a new container runs", "ok": false}
+CHECK {"detail": "", "id": "E9", "name": "the new container reads the value (sha256 equal)", "ok": true}
+CHECK {"detail": "", "id": "E9", "name": "after `docker restart` of the container it reads the value again (sha256 equal)", "ok": true}
+CHECK {"detail": "", "id": "E9", "name": "the secret is still listed at the end", "ok": false}
+SECTION-END {"name": "live", "secs": 207.5, "uptime": "13:48:01 up 14:31,  1 user,  load average: 0.96, 1.93, 4.13"}
+CHECK {"detail": "[]", "id": "E10", "name": "no secret value made up for this run appears in the output files", "ok": true}
+END {"checks": 12, "failures": 6, "uptime": "13:48:01 up 14:31,  1 user,  load average: 0.96, 1.93, 4.13"}
+FAIL: 6 failures of 12 expectations
+   E9 `nca secret remove e204livek` on m1 exits non-zero with a conflict: rc=0 stdout='secret e204livek removed' stderr=''
+   E9 `nca secret remove e204livek` on m2 exits non-zero with a conflict: rc=0 stdout='secret e204livek did not exist' stderr=''
+   E9 `nca secret remove e204livek` on m4 exits non-zero with a conflict: rc=0 stdout='secret e204livek did not exist' stderr=''
+   E9 the secret is still listed: 
+   E9 after the app restart a new container runs: old 9fa45cff01a7 new 9fa45cff01a7 generation 1 -> 2
+   E9 the secret is still listed at the end: 

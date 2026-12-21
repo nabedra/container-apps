@@ -1,0 +1,35 @@
+3.11 (3.11.18): plan 29, passed 29, failed [], not run [], calls invoked 87/87, never [], only raised ['MachineCollection.drain', 'VolumeCollection.done', 'VolumeCollection.failed']
+3.12 (3.12.16): plan 29, passed 29, failed [], not run [], calls invoked 87/87, never [], only raised ['MachineCollection.drain', 'VolumeCollection.done', 'VolumeCollection.failed']
+3.13 (3.13.18): plan 29, passed 29, failed [], not run [], calls invoked 87/87, never [], only raised ['MachineCollection.drain', 'VolumeCollection.done', 'VolumeCollection.failed']
+3.14 (3.14.4): plan 29, passed 29, failed [], not run [], calls invoked 87/87, never [], only raised ['MachineCollection.drain', 'VolumeCollection.done', 'VolumeCollection.failed']
+tokens of every check (identical on every version):
+  E00: installed
+  E01: roundtrip
+  E02: parsed3
+  E03: verified
+  E10: voters3-machines4
+  E11: read
+  E12: versions
+  E13: read-revoked
+  E14: drain-NotFoundError-remove-ok-force-ok
+  E19: opened
+  E20: six-creates
+  E21: ready
+  E22: read
+  E23: tail-follow
+  E24: pushed
+  E25: set-cleared
+  E26: stop-start-restart
+  E27: rollback-stale-conflict
+  E28: events-cursor-resume-async
+  E29: run-cancel-pause-remove
+  E30: webhook
+  E31: prices-usage
+  E32: scale
+  E33: certificate
+  E34: deploy-token-workloads-created-0-listed-0
+  E35: errors
+  E40: removed
+  E41: done-NotFoundError-failed-NotFoundError
+  E42: clean
+pass rule: HOLDS

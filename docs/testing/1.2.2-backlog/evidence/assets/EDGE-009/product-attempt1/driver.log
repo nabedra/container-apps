@@ -1,0 +1,113 @@
+label product; commit 2d68f36e9d9db26b8156109db5ad921621d11712; binary /home/dev/nca123/rel/mut-EDGE-009 sha256 70a9f379fe4a6678ae5c268a89933286dd51ef5e5c02910936cb765e0d9538ec
+start 18:37:48; uptime: load average: 11.63, 9.09, 5.83
+free on C: 55G
+retention.patch sha256 5845a771d00f1bca; cursor-wins.patch sha256 4c2e3eadadd22462
+cluster up 18:38:55, uptime: load average: 8.27, 8.70, 5.92
+cluster status: voters 3 leader 0000000000000001
+[18:38:56 +   0.04s load 8.27 8.70 5.92] voters ['0000000000000001', '0000000000000002', '0000000000000004'], leader 0000000000000001, head 8
+[18:38:56 +   0.05s load 8.27 8.70 5.92] produce to head 100: head now 8, apps [], counter 0
+[18:38:56 +   0.14s load 8.27 8.70 5.92] step 1 new: 1 events in 56 ms, head 9
+[18:38:56 +   0.22s load 8.27 8.70 5.92] step 2 new: 1 events in 58 ms, head 10
+[18:38:56 +   0.31s load 8.27 8.70 5.92] step 3 new: 1 events in 64 ms, head 11
+[18:38:56 +   0.40s load 8.27 8.70 5.92] step 4 new: 1 events in 56 ms, head 12
+[18:38:56 +   0.49s load 8.27 8.70 5.92] step 5 new: 1 events in 61 ms, head 13
+[18:38:56 +   0.57s load 8.27 8.70 5.92] step 6 upd: 1 events in 46 ms, head 14
+[18:38:56 +   0.65s load 8.27 8.70 5.92] step 7 upd: 1 events in 52 ms, head 15
+[18:38:56 +   0.72s load 8.27 8.70 5.92] step 8 upd: 1 events in 40 ms, head 16
+[18:38:56 +   0.79s load 8.27 8.70 5.92] step 9 upd: 1 events in 46 ms, head 17
+[18:38:57 +   0.86s load 8.27 8.70 5.92] step 10 upd: 1 events in 39 ms, head 18
+[18:38:57 +   0.93s load 8.27 8.70 5.92] step 11 upd: 1 events in 45 ms, head 19
+[18:38:57 +   0.99s load 8.27 8.70 5.92] step 12 upd: 1 events in 35 ms, head 20
+[18:39:05 +   9.31s load 8.23 8.67 5.94] reached head 100 (target 100) after 92 steps
+phase setup1 exit 0 at 18:39:05, uptime: load average: 8.23, 8.67, 5.94
+quiet 90 s from 18:39:05
+[18:40:36 +   0.03s load 11.84 9.73 6.57] produce to head 500: head now 100, apps ['e9-a0', 'e9-a1', 'e9-a2', 'e9-a3', 'e9-a4'], counter 92
+[18:40:36 +   0.10s load 11.84 9.73 6.57] step 1 upd: 1 events in 45 ms, head 101
+[18:40:36 +   0.21s load 11.84 9.73 6.57] step 2 upd: 1 events in 88 ms, head 102
+[18:40:36 +   0.30s load 11.84 9.73 6.57] step 3 upd: 1 events in 58 ms, head 103
+[18:40:36 +   0.39s load 11.84 9.73 6.57] step 4 upd: 1 events in 57 ms, head 104
+[18:40:36 +   0.49s load 11.84 9.73 6.57] step 5 upd: 1 events in 60 ms, head 105
+[18:40:37 +   0.60s load 11.84 9.73 6.57] step 6 upd: 1 events in 81 ms, head 106
+[18:40:37 +   1.03s load 11.84 9.73 6.57] step 7 upd: 1 events in 402 ms, head 107
+[18:40:37 +   1.12s load 11.84 9.73 6.57] step 8 upd: 1 events in 55 ms, head 108
+[18:40:37 +   1.24s load 11.84 9.73 6.57] step 9 upd: 1 events in 79 ms, head 109
+[18:40:37 +   1.34s load 11.84 9.73 6.57] step 10 upd: 1 events in 66 ms, head 110
+[18:40:37 +   1.57s load 11.84 9.73 6.57] step 11 upd: 1 events in 204 ms, head 111
+[18:40:38 +   1.67s load 11.84 9.73 6.57] step 12 upd: 1 events in 57 ms, head 112
+[18:40:58 +  21.69s load 11.13 9.71 6.63] step 213 upd: 1 events in 51 ms, head 313
+[18:41:13 +  36.94s load 9.88 9.51 6.62] reached head 500 (target 500) after 400 steps
+phase setup2 exit 0 at 18:41:13, uptime: load average: 9.88, 9.51, 6.62
+[18:45:51 + 277.29s load 4.85 7.06 6.34] wait: (head, first retained) {'m1': (501, 101), 'm2': (501, 101), 'm4': (501, 101)}, 278 s after the 100th event
+phase wait exit 0 at 18:45:51, uptime: load average: 4.85, 7.06, 6.34
+[18:45:52 +   0.03s load 4.85 7.06 6.34] seed 20261220; voters ['0000000000000001', '0000000000000002', '0000000000000004']; leader id 0000000000000002 = m2
+[18:45:52 +   0.10s load 4.85 7.06 6.34] OK   setup: 3 voters: voter_ids ['0000000000000001', '0000000000000002', '0000000000000004']
+[18:45:52 +   0.10s load 4.85 7.06 6.34] FAIL setup: head 500 and first retained event 100 on all three controllers: (head, first) {'m1': (501, 101), 'm2': (501, 101), 'm4': (501, 101)}
+[18:45:52 +   0.10s load 4.85 7.06 6.34] controller order (seed 20261220): ['m2', 'm1', 'm4']
+[18:45:52 +   0.12s load 4.85 7.06 6.34] --- controller m2(leader): head 501, first retained 101
+[18:45:52 +   0.13s load 4.85 7.06 6.34] OK   m2(leader) 1 page 1 from cursor 200: status 200, ids 201..250 (50), token len52:b51c6f22
+[18:45:52 +   0.15s load 4.85 7.06 6.34] OK   m2(leader) 2 T alone (page 2): status 200, ids 251..300 (50), token len52:bcf648e7, body 12034 bytes sha 08b9febf6e97
+[18:45:52 +   0.15s load 4.85 7.06 6.34] m2(leader) variant order (seed 20261220): ['cursor 400', 'cursor 0', 'cursor 50']
+[18:45:52 +   0.16s load 4.85 7.06 6.34] OK   m2(leader) 3 T plus cursor 400 equals T alone: status 200 (T alone 200), body 12034 bytes sha 08b9febf6e97 (T alone 12034, 08b9febf6e97), headers equal True, ids 251..300 (50), code None
+[18:45:52 +   0.17s load 4.85 7.06 6.34] OK   m2(leader) 3 T plus cursor 0 equals T alone: status 200 (T alone 200), body 12034 bytes sha 08b9febf6e97 (T alone 12034, 08b9febf6e97), headers equal True, ids 251..300 (50), code None
+[18:45:52 +   0.18s load 4.85 7.06 6.34] OK   m2(leader) 3 T plus cursor 50 equals T alone: status 200 (T alone 200), body 12034 bytes sha 08b9febf6e97 (T alone 12034, 08b9febf6e97), headers equal True, ids 251..300 (50), code None
+[18:45:52 +   0.19s load 4.85 7.06 6.34] OK   m2(leader) 3 T alone again equals the first answer: sha 08b9febf6e97 and 08b9febf6e97
+[18:45:52 +   0.20s load 4.85 7.06 6.34] OK   m2(leader) 4 cursor 50 alone is an expired-cursor answer: status 410, code cursor_expired
+[18:45:52 +   0.21s load 4.85 7.06 6.34] FAIL m2(leader) 4 extra: cursor 99 alone (first retained is 100): status 410, ids none
+[18:45:52 +   0.30s load 4.85 7.06 6.34] FAIL m2(leader) 5 following next_page_token from cursor 200: 7 pages, 301 ids 201..501 (301), statuses [200, 200, 200, 200, 200, 200, 200]
+[18:45:52 +   0.30s load 4.85 7.06 6.34] m2(leader) wrong cursors of the second traversal (seed 20261220): [400, 100000000000, 400, 50, 400, 0, 50]
+[18:45:52 +   0.39s load 4.85 7.06 6.34] OK   m2(leader) 5 same traversal with a wrong cursor on every page after the first: 7 pages, ids 201..501 (301), bodies equal page by page [True, True, True, True, True, True, True]
+[18:45:52 +   0.40s load 4.85 7.06 6.34] OK   m2(leader) 6 reading B: T' alone (page 3): status 200, ids 301..350 (50)
+[18:45:52 +   0.41s load 4.85 7.06 6.34] OK   m2(leader) 6 reading B: T' plus cursor 400 equals T' alone: status 200, sha 4ce635798558 (T' alone 4ce635798558), ids 301..350 (50)
+[18:45:52 +   0.43s load 4.85 7.06 6.34] OK   m2(leader) 6 reading B: T' plus cursor 0 equals T' alone: status 200, sha 4ce635798558 (T' alone 4ce635798558), ids 301..350 (50)
+[18:45:52 +   0.44s load 4.85 7.06 6.34] OK   m2(leader) 6 reading B: T' plus cursor 50 equals T' alone: status 200, sha 4ce635798558 (T' alone 4ce635798558), ids 301..350 (50)
+[18:45:52 +   0.44s load 4.85 7.06 6.34] m2(leader) extra (not graded): T plus cursor=abc -> status 400, code invalid, ids none
+[18:45:52 +   0.45s load 4.85 7.06 6.34] m2(leader) extra (not graded): bad token plus cursor 200 -> status 400, code invalid
+[18:45:55 +   3.48s load 5.67 7.19 6.39] FAIL m2(leader) 7 cluster.watch(cursor=200) yields 201..500 once each, in order: 301 events after 0.02 s, ids 201..500 (300), 1 more in the next 3 s, ended after close True, error None
+[18:45:55 +   3.48s load 5.67 7.19 6.39] OK   m2(leader) 7 cluster.watch(cursor=50) raises CursorExpiredError: error CursorExpiredError status 410 code cursor_expired, 0 events yielded
+[18:45:55 +   3.52s load 5.67 7.19 6.39] --- controller m1: head 501, first retained 101
+[18:45:55 +   3.54s load 5.67 7.19 6.39] OK   m1 1 page 1 from cursor 200: status 200, ids 201..250 (50), token len52:b51c6f22
+[18:45:55 +   3.56s load 5.67 7.19 6.39] OK   m1 2 T alone (page 2): status 200, ids 251..300 (50), token len52:bcf648e7, body 12034 bytes sha 08b9febf6e97
+[18:45:55 +   3.56s load 5.67 7.19 6.39] m1 variant order (seed 20261220): ['cursor 400', 'cursor 0', 'cursor 50']
+[18:45:55 +   3.57s load 5.67 7.19 6.39] OK   m1 3 T plus cursor 400 equals T alone: status 200 (T alone 200), body 12034 bytes sha 08b9febf6e97 (T alone 12034, 08b9febf6e97), headers equal True, ids 251..300 (50), code None
+[18:45:55 +   3.59s load 5.67 7.19 6.39] OK   m1 3 T plus cursor 0 equals T alone: status 200 (T alone 200), body 12034 bytes sha 08b9febf6e97 (T alone 12034, 08b9febf6e97), headers equal True, ids 251..300 (50), code None
+[18:45:55 +   3.61s load 5.67 7.19 6.39] OK   m1 3 T plus cursor 50 equals T alone: status 200 (T alone 200), body 12034 bytes sha 08b9febf6e97 (T alone 12034, 08b9febf6e97), headers equal True, ids 251..300 (50), code None
+[18:45:55 +   3.62s load 5.67 7.19 6.39] OK   m1 3 T alone again equals the first answer: sha 08b9febf6e97 and 08b9febf6e97
+[18:45:55 +   3.64s load 5.67 7.19 6.39] OK   m1 4 cursor 50 alone is an expired-cursor answer: status 410, code cursor_expired
+[18:45:55 +   3.66s load 5.67 7.19 6.39] FAIL m1 4 extra: cursor 99 alone (first retained is 100): status 410, ids none
+[18:45:55 +   3.78s load 5.67 7.19 6.39] FAIL m1 5 following next_page_token from cursor 200: 7 pages, 301 ids 201..501 (301), statuses [200, 200, 200, 200, 200, 200, 200]
+[18:45:55 +   3.78s load 5.67 7.19 6.39] m1 wrong cursors of the second traversal (seed 20261220): [400, 50, 50, 100000000000, 400, 50, 50]
+[18:45:55 +   3.89s load 5.67 7.19 6.39] OK   m1 5 same traversal with a wrong cursor on every page after the first: 7 pages, ids 201..501 (301), bodies equal page by page [True, True, True, True, True, True, True]
+[18:45:55 +   3.91s load 5.67 7.19 6.39] OK   m1 6 reading B: T' alone (page 3): status 200, ids 301..350 (50)
+[18:45:55 +   3.93s load 5.67 7.19 6.39] OK   m1 6 reading B: T' plus cursor 400 equals T' alone: status 200, sha 4ce635798558 (T' alone 4ce635798558), ids 301..350 (50)
+[18:45:55 +   3.95s load 5.67 7.19 6.39] OK   m1 6 reading B: T' plus cursor 0 equals T' alone: status 200, sha 4ce635798558 (T' alone 4ce635798558), ids 301..350 (50)
+[18:45:55 +   3.96s load 5.67 7.19 6.39] OK   m1 6 reading B: T' plus cursor 50 equals T' alone: status 200, sha 4ce635798558 (T' alone 4ce635798558), ids 301..350 (50)
+[18:45:55 +   3.97s load 5.67 7.19 6.39] m1 extra (not graded): T plus cursor=abc -> status 400, code invalid, ids none
+[18:45:55 +   3.98s load 5.67 7.19 6.39] m1 extra (not graded): bad token plus cursor 200 -> status 400, code invalid
+[18:45:59 +   7.01s load 5.21 7.07 6.35] FAIL m1 7 cluster.watch(cursor=200) yields 201..500 once each, in order: 301 events after 0.02 s, ids 201..500 (300), 1 more in the next 3 s, ended after close True, error None
+[18:45:59 +   7.02s load 5.21 7.07 6.35] OK   m1 7 cluster.watch(cursor=50) raises CursorExpiredError: error CursorExpiredError status 410 code cursor_expired, 0 events yielded
+[18:45:59 +   7.04s load 5.21 7.07 6.35] --- controller m4: head 501, first retained 101
+[18:45:59 +   7.05s load 5.21 7.07 6.35] OK   m4 1 page 1 from cursor 200: status 200, ids 201..250 (50), token len52:b51c6f22
+[18:45:59 +   7.06s load 5.21 7.07 6.35] OK   m4 2 T alone (page 2): status 200, ids 251..300 (50), token len52:bcf648e7, body 12034 bytes sha 08b9febf6e97
+[18:45:59 +   7.06s load 5.21 7.07 6.35] m4 variant order (seed 20261220): ['cursor 50', 'cursor 0', 'cursor 400']
+[18:45:59 +   7.07s load 5.21 7.07 6.35] OK   m4 3 T plus cursor 50 equals T alone: status 200 (T alone 200), body 12034 bytes sha 08b9febf6e97 (T alone 12034, 08b9febf6e97), headers equal True, ids 251..300 (50), code None
+[18:45:59 +   7.08s load 5.21 7.07 6.35] OK   m4 3 T plus cursor 0 equals T alone: status 200 (T alone 200), body 12034 bytes sha 08b9febf6e97 (T alone 12034, 08b9febf6e97), headers equal True, ids 251..300 (50), code None
+[18:45:59 +   7.09s load 5.21 7.07 6.35] OK   m4 3 T plus cursor 400 equals T alone: status 200 (T alone 200), body 12034 bytes sha 08b9febf6e97 (T alone 12034, 08b9febf6e97), headers equal True, ids 251..300 (50), code None
+[18:45:59 +   7.11s load 5.21 7.07 6.35] OK   m4 3 T alone again equals the first answer: sha 08b9febf6e97 and 08b9febf6e97
+[18:45:59 +   7.12s load 5.21 7.07 6.35] OK   m4 4 cursor 50 alone is an expired-cursor answer: status 410, code cursor_expired
+[18:45:59 +   7.13s load 5.21 7.07 6.35] FAIL m4 4 extra: cursor 99 alone (first retained is 100): status 410, ids none
+[18:45:59 +   7.20s load 5.21 7.07 6.35] FAIL m4 5 following next_page_token from cursor 200: 7 pages, 301 ids 201..501 (301), statuses [200, 200, 200, 200, 200, 200, 200]
+[18:45:59 +   7.20s load 5.21 7.07 6.35] m4 wrong cursors of the second traversal (seed 20261220): [50, 0, 50, 50, 50, 0, 0]
+[18:45:59 +   7.28s load 5.21 7.07 6.35] OK   m4 5 same traversal with a wrong cursor on every page after the first: 7 pages, ids 201..501 (301), bodies equal page by page [True, True, True, True, True, True, True]
+[18:45:59 +   7.29s load 5.21 7.07 6.35] OK   m4 6 reading B: T' alone (page 3): status 200, ids 301..350 (50)
+[18:45:59 +   7.30s load 5.21 7.07 6.35] OK   m4 6 reading B: T' plus cursor 50 equals T' alone: status 200, sha 4ce635798558 (T' alone 4ce635798558), ids 301..350 (50)
+[18:45:59 +   7.31s load 5.21 7.07 6.35] OK   m4 6 reading B: T' plus cursor 0 equals T' alone: status 200, sha 4ce635798558 (T' alone 4ce635798558), ids 301..350 (50)
+[18:45:59 +   7.33s load 5.21 7.07 6.35] OK   m4 6 reading B: T' plus cursor 400 equals T' alone: status 200, sha 4ce635798558 (T' alone 4ce635798558), ids 301..350 (50)
+[18:45:59 +   7.33s load 5.21 7.07 6.35] m4 extra (not graded): T plus cursor=abc -> status 400, code invalid, ids none
+[18:45:59 +   7.34s load 5.21 7.07 6.35] m4 extra (not graded): bad token plus cursor 200 -> status 400, code invalid
+[18:46:02 +  10.36s load 5.21 7.07 6.35] FAIL m4 7 cluster.watch(cursor=200) yields 201..500 once each, in order: 301 events after 0.01 s, ids 201..500 (300), 1 more in the next 3 s, ended after close True, error None
+[18:46:02 +  10.37s load 5.21 7.07 6.35] OK   m4 7 cluster.watch(cursor=50) raises CursorExpiredError: error CursorExpiredError status 410 code cursor_expired, 0 events yielded
+[18:46:02 +  10.42s load 5.21 7.07 6.35] OK   setup: head and first retained event unchanged after the checks: before {'m1': (501, 101), 'm2': (501, 101), 'm4': (501, 101)}, after {'m1': (501, 101), 'm2': (501, 101), 'm4': (501, 101)}
+[18:46:02 +  10.42s load 5.21 7.07 6.35] 41 of 51 rows OK, 10 FAIL
+phase test exit 1 at 18:46:02, uptime: load average: 5.21, 7.07, 6.35
+test exit 1; end 18:46:02, uptime: load average: 5.21, 7.07, 6.35
+left with this prefix: containers 0 networks 0 volumes 0

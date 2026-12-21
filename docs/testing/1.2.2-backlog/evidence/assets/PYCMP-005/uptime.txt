@@ -1,0 +1,30 @@
+2026-12-16T16:26:01Z build start: load average: 11.61, 12.23, 12.59
+2026-12-16T16:26:08Z build end: load average: 12.04, 12.31, 12.62
+2026-12-16T16:26:08Z venvs start: load average: 12.04, 12.31, 12.62
+2026-12-16T16:26:54Z venvs end: load average: 11.10, 12.06, 12.52
+2026-12-16T16:26:59Z suite start: load average: 10.37, 11.89, 12.46
+2026-12-16T16:26:59Z suite end: load average: 10.37, 11.89, 12.46
+2026-12-16T16:27:16Z certs before start: load average: 10.41, 11.80, 12.42
+2026-12-16T16:27:17Z certs before end: load average: 10.41, 11.80, 12.42
+2026-12-16T16:27:17Z ctx start: load average: 10.41, 11.80, 12.42
+2026-12-16T16:27:20Z ctx end: load average: 10.41, 11.80, 12.42
+2026-12-16T16:27:33Z certs before start: load average: 11.87, 12.06, 12.49
+2026-12-16T16:27:34Z certs before end: load average: 11.87, 12.06, 12.49
+2026-12-16T16:35:42Z e2e start: load average: 7.89, 9.40, 11.03
+2026-12-16T16:35:42Z e2e 3.11 start: load average: 7.89, 9.40, 11.03
+2026-12-16T16:39:55Z e2e 3.11 end: load average: 4.68, 6.97, 9.64
+2026-12-16T16:39:55Z e2e 3.12 start: load average: 4.68, 6.97, 9.64
+2026-12-16T16:44:12Z e2e 3.12 end: load average: 9.75, 9.79, 10.14
+2026-12-16T16:44:12Z e2e 3.13 start: load average: 9.75, 9.79, 10.14
+2026-12-16T16:48:22Z e2e 3.13 end: load average: 4.02, 6.75, 8.82
+2026-12-16T16:48:22Z e2e 3.14 start: load average: 4.02, 6.75, 8.82
+2026-12-16T16:52:44Z e2e 3.14 end: load average: 9.39, 7.78, 8.71
+2026-12-16T16:52:44Z e2e end: load average: 9.39, 7.78, 8.71
+2026-12-16T16:54:11Z negctl start: load average: 10.93, 8.49, 8.87
+2026-12-16T16:54:17Z negctl end: load average: 12.86, 9.00, 9.03
+2026-12-16T16:54:29Z restart start: load average: 15.79, 9.75, 9.28
+2026-12-16T16:54:35Z restart end: load average: 16.13, 9.92, 9.33
+2026-12-16T16:54:35Z certs after start: load average: 16.13, 9.92, 9.33
+2026-12-16T16:54:35Z certs after end: load average: 16.13, 9.92, 9.33
+2026-12-16T16:54:35Z ctx after restart start: load average: 16.13, 9.92, 9.33
+2026-12-16T16:54:37Z ctx after restart end: load average: 15.48, 9.89, 9.33

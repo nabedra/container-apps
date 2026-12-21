@@ -1,0 +1,176 @@
+== negative control 'states': a copy of the package, patched (diff below) ==
+--- sdk/python/src/nabedra_container_apps/status.py	2026-12-15 19:02:42.470799761 +0100
++++ /tmp/nca-bl-pyedge010.qr24Ss/src/nabedra_container_apps/status.py	2026-12-15 19:04:30.192426269 +0100
+@@ -76,6 +76,12 @@
+ _DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+ 
+ 
++def _known(value, literal):
++    """Control: a state string that the Literal does not list reads as "unknown"."""
++    from typing import get_args
++    return value if value in get_args(literal) else "unknown"
++
++
+ def _malformed(what: str, path: str, reason: str) -> ContainerAppsError:
+     where = f"{path}: " if path else ""
+     return _malformed_answer(f"the cluster sent a malformed {what}: {where}{reason}", path=path or None)
+@@ -434,7 +440,7 @@
+             running_pods=wire.integer("running_pods"),
+             pending_pods=wire.integer("pending_pods"),
+             stopped=wire.flag("stopped"),
+-            state=cast(_AppState, wire.text("state")),
++            state=_known(wire.text("state"), _AppState),
+             message=wire.opt_text("message"),
+         )
+ 
+@@ -494,7 +500,7 @@
+             machine_id=wire.opt_text("machine_id"),
+             generation=wire.integer("generation"),
+             image=wire.text("image"),
+-            state=cast(PodState, wire.text("state")),
++            state=_known(wire.text("state"), PodState),
+             ready=wire.flag("ready"),
+             addresses=wire.texts("addresses"),
+             created_at=wire.time("created_at"),
+@@ -544,7 +550,7 @@
+             labels=wire.text_map("labels"),
+             architecture=wire.text("architecture"),
+             daemon_version=wire.text("daemon_version"),
+-            state=cast(MachineState, wire.text("state")),
++            state=_known(wire.text("state"), MachineState),
+             idle_since=wire.opt_time("idle_since"),
+             last_seen=wire.opt_time("last_seen"),
+             resources=ClusterResources._from_wire(wire.sub("resources"), path=wire.at("resources")),
+@@ -588,7 +594,7 @@
+             zone=wire.opt_text("zone"),
+             machine_id=wire.opt_text("machine_id"),
+             size_bytes=wire.opt_integer("size_bytes"),
+-            state=cast(_VolumeState, wire.text("state")),
++            state=_known(wire.text("state"), _VolumeState),
+             message=wire.opt_text("message"),
+         )
+ 
+@@ -724,7 +730,7 @@
+             reason=wire.opt_text("reason"),
+             revision=wire.integer("revision"),
+             attempt=wire.integer("attempt"),
+-            state=cast(RunState, wire.text("state")),
++            state=_known(wire.text("state"), RunState),
+             created_at=wire.time("created_at"),
+             started_at=wire.opt_time("started_at"),
+             finished_at=wire.opt_time("finished_at"),
+@@ -752,7 +758,7 @@
+             id=wire.text("id"),
+             event_id=wire.integer("event_id"),
+             attempts=wire.integer("attempts"),
+-            state=cast(Literal["pending", "delivered", "failed"], wire.text("state")),
++            state=_known(wire.text("state"), Literal["pending", "delivered", "failed"]),
+             last_attempt_at=wire.opt_time("last_attempt_at"),
+             message=wire.opt_text("message"),
+         )
+@@ -931,7 +937,7 @@
+         return cls(
+             id=wire.text("deployment_id"),
+             revision=wire.integer("revision"),
+-            state=cast(DeploymentState, wire.text("state")),
++            state=_known(wire.text("state"), DeploymentState),
+             apps=[
+                 AppStatus._from_wire(item, path=f"{apps_path}[{index}]")
+                 for index, item in enumerate(wire.items("apps"))
+package tree sha256 of the copy: 8a5b46c5ca8dbdb73bd42a96cf9343cc8fbb0fdcb0042d4581e7474ef0fff0fd
+load 11.72 9.88 10.70 at start
+sdk: /tmp/nca-bl-pyedge010.qr24Ss/src/nabedra_container_apps/__init__.py  python 3.14.4  recordings: /home/dev/nca123/t/docs/testing/1.2.2-backlog/evidence/assets/PYEDGE-010/recordings  (48 files)
+== ROUTES: every recorded read route, replayed unmutated and with three mutations ==
+  app_status             M3 state         returned, 2 attributes DIFFER: [('.state', ('str', 'ready'), ('str', 'unknown')), ('returned as given', 0, 1)]; 0 of 1 mutated strings came back as given
+  app_pods               M3 state         returned, 3 attributes DIFFER: [('[0].state', ('str', 'ready'), ('str', 'unknown')), ('[1].state', ('str', 'ready'), ('str', 'unknown'))]; 0 of 2 mutated strings came back as given
+  runs_list              M3 state         returned, 6 attributes DIFFER: [('[0].state', ('str', 'succeeded'), ('str', 'unknown')), ('[1].state', ('str', 'succeeded'), ('str', 'unknown'))]; 5 of 10 mutated strings came back as given
+  run_get                M3 state         returned, 2 attributes DIFFER: [('.state', ('str', 'succeeded'), ('str', 'unknown')), ('returned as given', 1, 2)]; 1 of 2 mutated strings came back as given
+  machines_list          M3 state         returned, 5 attributes DIFFER: [('[0].state', ('str', 'active'), ('str', 'unknown')), ('[1].state', ('str', 'active'), ('str', 'unknown'))]; 0 of 4 mutated strings came back as given
+  machine_get            M3 state         returned, 2 attributes DIFFER: [('.state', ('str', 'active'), ('str', 'unknown')), ('returned as given', 0, 1)]; 0 of 1 mutated strings came back as given
+  machine_pods           M3 state         returned, 4 attributes DIFFER: [('[0].state', ('str', 'ready'), ('str', 'unknown')), ('[1].state', ('str', 'ready'), ('str', 'unknown'))]; 0 of 3 mutated strings came back as given
+  volumes_list           M3 state         returned, 3 attributes DIFFER: [('[0].state', ('str', 'available'), ('str', 'unknown')), ('[1].state', ('str', 'available'), ('str', 'unknown'))]; 0 of 2 mutated strings came back as given
+  volume_get             M3 state         returned, 2 attributes DIFFER: [('.state', ('str', 'available'), ('str', 'unknown')), ('returned as given', 0, 1)]; 0 of 1 mutated strings came back as given
+  webhook_deliveries     M3 state         returned, 3 attributes DIFFER: [('[0].state', ('str', 'pending'), ('str', 'unknown')), ('[1].state', ('str', 'failed'), ('str', 'unknown'))]; 0 of 2 mutated strings came back as given
+  deployment_get         M3 state         returned, 3 attributes DIFFER: [('.apps[0].state', ('str', 'pending'), ('str', 'unknown')), ('.state', ('str', 'pending'), ('str', 'unknown'))]; 0 of 2 mutated strings came back as given
+  deployment_get_ready   M3 state         returned, 3 attributes DIFFER: [('.apps[0].state', ('str', 'ready'), ('str', 'unknown')), ('.state', ('str', 'ready'), ('str', 'unknown'))]; 0 of 2 mutated strings came back as given
+  recorded routes: 40 recordings on 37 route templates; 30 templates return result classes or raw JSON, 7 return declarations
+  tally: {'M1 top calls': 31, 'M1 top ok': 31, 'M2 nested calls': 31, 'M2 nested ok': 31, 'no M3 possible': 18, 'decl M1 top returned': 8, 'decl M2 nested returned': 8, 'M3 state calls': 12, 'M3 state ok': 0, 'M3e enumerated calls': 9, 'M3e enumerated ok': 9, 'raw M1 top verbatim': 1, 'raw M2 nested verbatim': 1, 'raw M3 state verbatim': 1}
+  note: a log line with stream "kernel" (not a state string) reads stream='unknown'
+  mutated calls on the 30 non-declaration templates: 86 made, 74 returned with every attribute equal (failing: 12)
+  templates that took all three mutations: 20; counted apart (M1 and M2 only: no state string and no enumerated string): 10: ['/v3/apps/{id}/logs', '/v3/apps/{id}/metrics', '/v3/cluster/metrics', '/v3/cluster/resources', '/v3/cluster/status', '/v3/machine-scale', '/v3/machines/{id}/metrics', '/v3/runs/{id}/logs', '/v3/secrets', '/v3/secrets/{name}']
+-- ROUTES: FAIL (0.2 s)
+
+== SHAPE: a missing required field and a known field of the wrong type, for every result class ==
+  coverage: 22 classes with _from_wire in status.py, 25 classes in the table (status.py's, plus Deployment, Preview, Event; and the entry of JobRun.attempts); field counts agree for all: True
+  Delivery: keys the daemon sends that the SDK does not read (unknown to it today): ['pod_id']
+  TransportError.path names the field in 1794 of 1796 such errors
+  24 result classes, 284 fields (nested included), 1877 calls (278 with a field missing, 1599 with a wrong type or null): outcomes {'TransportError': 1796, 'returned': 81}; failing 0
+    ClusterResources      24 fields  154 calls  {'TransportError': 152, 'returned': 2}
+    ClusterStatus          9 fields   64 calls  {'TransportError': 63, 'returned': 1}
+    Metrics                4 fields   24 calls  {'TransportError': 22, 'returned': 2}
+    Log                    8 fields   46 calls  {'returned': 4, 'TransportError': 42}
+    CheckResult            2 fields   14 calls  {'TransportError': 13, 'returned': 1}
+    AppStatus             14 fields   94 calls  {'TransportError': 89, 'returned': 5}
+    Source                 3 fields   21 calls  {'TransportError': 21}
+    Pod                   19 fields  124 calls  {'TransportError': 116, 'returned': 8}
+    Machine               40 fields  260 calls  {'TransportError': 251, 'returned': 9}
+    VolumeStatus          14 fields   88 calls  {'TransportError': 79, 'returned': 9}
+    UsageRow              11 fields   77 calls  {'returned': 1, 'TransportError': 76}
+    CostRow                8 fields   52 calls  {'returned': 1, 'TransportError': 51}
+    JobRun                39 fields  255 calls  {'TransportError': 236, 'returned': 19}
+    Delivery               6 fields   40 calls  {'TransportError': 38, 'returned': 2}
+    SecretInfo             3 fields   21 calls  {'TransportError': 21}
+    MachineScaleStatus     5 fields   34 calls  {'TransportError': 33, 'returned': 1}
+    Certificate            8 fields   57 calls  {'TransportError': 56, 'returned': 1}
+    Token                  7 fields   44 calls  {'TransportError': 40, 'returned': 4}
+    Revision               6 fields   42 calls  {'TransportError': 42}
+    Change                 5 fields   35 calls  {'TransportError': 35}
+    DeploymentStatus      19 fields  129 calls  {'TransportError': 123, 'returned': 6}
+    Deployment            12 fields   84 calls  {'TransportError': 83, 'returned': 1}
+    Preview                8 fields   57 calls  {'TransportError': 57}
+    Event                 10 fields   61 calls  {'TransportError': 57, 'returned': 4}
+  a revision given as a string ("7"):
+    ClusterStatus.revision = "7" -> TransportError
+    AppStatus.revision = "7" -> TransportError
+    JobRun.revision = "7" -> TransportError
+    Revision.id = "7" -> TransportError
+    DeploymentStatus.revision = "7" -> TransportError
+    DeploymentStatus.apps.0.revision = "7" -> TransportError
+    Deployment.revision = "7" -> TransportError
+    Event.id = "7" -> TransportError
+  writes that are never repeated (a malformed result may not be retried, so the SDK says the outcome is unknown):
+    revision "7": jobs.run -> JobRun: UnknownOutcomeError
+    revision "7": apps.restart -> Deployment: UnknownOutcomeError
+    revision "7": apps.rollback -> Deployment: UnknownOutcomeError
+-- SHAPE: PASS (1.5 s)
+
+== DECL: declarations that reads return (App, Job, Webhook, PriceSheet) ==
+  unknown field in a declaration the server returned: refused 0 times ({}), tally {'returned': 15, 'missing: returned': 101, 'wrong: TransportError': 122, 'missing: TransportError': 21}
+  user-written declarations stay strict: 23 of 23 unknown fields refused with ValidationError (from_dict and resources_from_dict, App, Job, Webhook, PriceSheet, MachineScale)
+  unknown field in a declaration the server returned: ignored (returned, every attribute equal) in 15 places; wrong-type or missing outcomes other than TransportError/returned: none
+-- DECL: PASS (0.3 s)
+
+== MAPS: user-data maps. An added key is data and must come back ==
+  Machine.labels                 added key 'new-label': came back
+  Metrics.custom (cluster)       added key 'queue_depth': came back
+  UsageRow.group                 added key 'label:team': came back
+  CostRow.group                  added key 'label:team': came back
+  Revision.resolved_images       added key 'other:tag': came back
+  Revision.spec                  added key 'added-in-spec': came back
+  JobRun.attempts[0]             added key 'added_in_attempt': came back
+  Event.data                     added key 'new_data_key': came back
+  App.labels                     added key 'new-label': came back
+  App.env                        added key 'NEW_ENV': came back
+  App.files                      added key '/etc/new': came back
+  App.requires                   added key 'new-req': came back
+  App.volumes (by path)          added key '/new': came back
+  Job.labels                     added key 'new-label': came back
+  Job.env                        added key 'NEW_ENV': came back
+  PriceSheet.rules[0].match      added key 'new-label': came back
+  Preview.resolved_images        added key 'app/new': came back
+  Change.diff                    added key 'new.path': came back
+-- MAPS: PASS (0.1 s)
+
+the scripted endpoint logged 2446 requests (1 of them the /v3/info handshake)
+sections: ROUTES FAIL, SHAPE PASS, DECL PASS, MAPS PASS
+exit code 1

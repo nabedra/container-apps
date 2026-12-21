@@ -1,0 +1,45 @@
+old certificate: subject=CN=0000000000000001, OU=nca control plane 
+old CA: subject=CN=nca cluster CA nca-bl-rec028 sha256 Fingerprint=24:D0:EE:57:F0:D4:CE:95:DD:FF:26:20:04:77:BC:38:A3:CC:CA:17:76:59:81:F7:CF:5A:2F:AB:02:3D:D5:84 
+== 172.31.253.14 (a) machine 1 checks the server certificate of 172.31.253.14 against its old CA (openssl s_client -verify_return_error)
+depth=1 CN=nca cluster CA nca-bl-rec028-restored
+verify error:num=19:self-signed certificate in certificate chain
+404718639F7F0000:error:0A000086:SSL routines:tls_post_process_server_certificate:certificate verify failed:../ssl/statem/statem_clnt.c:2124:
+CONNECTED(00000003)
+Verification error: self-signed certificate in certificate chain
+(a) exit 1
+== 172.31.253.14 (b) server check switched off, old client certificate, POST /peer/v1/raft with the version header
+* ALPN: curl offers h2,http/1.1
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384 / x25519 / id-ecPublicKey
+* ALPN: server accepted http/1.1
+*  SSL certificate verify result: self-signed certificate in certificate chain (19), continuing anyway.
+* using HTTP/1.x
+> POST /peer/v1/raft HTTP/1.1
+* TLSv1.3 (IN), TLS alert, unknown CA (560):
+* OpenSSL SSL_read: OpenSSL/3.5.10: error:0A000418:SSL routines::tlsv1 alert unknown ca, errno 0
+(b) curl exit 56; body: 
+== 172.31.253.14 (c) no client certificate (anonymous), GET /peer/v1/ping
+http_code=401
+(c) curl exit 0; body: {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cluster CA","request_id":"req_c1f8943b31f648d5b99917072f763742"}}
+== 172.31.253.15 (a) machine 1 checks the server certificate of 172.31.253.15 against its old CA (openssl s_client -verify_return_error)
+depth=1 CN=nca cluster CA nca-bl-rec028-restored workers
+verify error:num=19:self-signed certificate in certificate chain
+40E751AAE2780000:error:0A000086:SSL routines:tls_post_process_server_certificate:certificate verify failed:../ssl/statem/statem_clnt.c:2124:
+CONNECTED(00000003)
+Verification error: self-signed certificate in certificate chain
+(a) exit 1
+== 172.31.253.15 (b) server check switched off, old client certificate, POST /peer/v1/raft with the version header
+* ALPN: curl offers h2,http/1.1
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384 / x25519 / id-ecPublicKey
+* ALPN: server accepted http/1.1
+*  SSL certificate verify result: self-signed certificate in certificate chain (19), continuing anyway.
+* using HTTP/1.x
+> POST /peer/v1/raft HTTP/1.1
+* TLSv1.3 (IN), TLS alert, unknown CA (560):
+* OpenSSL SSL_read: OpenSSL/3.5.10: error:0A000418:SSL routines::tlsv1 alert unknown ca, errno 0
+(b) curl exit 56; body: 
+== 172.31.253.15 (c) no client certificate (anonymous), GET /peer/v1/ping
+http_code=401
+(c) curl exit 0; body: {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cluster CA","request_id":"req_b3d7b9e0bbd54d7e9e9db3a49e2f7dd5"}}
+== 172.31.253.13 (control) old certificate and old CA, GET /peer/v1/ping to machine 3 of the old cluster
+http_code=200
+(control) curl exit 0; body: null

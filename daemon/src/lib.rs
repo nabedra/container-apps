@@ -64,6 +64,11 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Docker Engine in the product (`docker.rs`), a behavioural fake in tests.
 #[async_trait]
 pub trait ContainerRuntime: Send + Sync + 'static {
+    /// (1.2.2) Part of [`check_host`]: refuses, naming the problem and what to do, when the
+    /// runtime cannot be reached or is older than the daemon needs. Changes nothing.
+    async fn check_host(&self) -> Result<()> {
+        Ok(())
+    }
     /// Checks the local image store without contacting a registry.
     async fn image_present(&self, _image: &ImageRef) -> Result<bool> {
         Ok(false)
@@ -93,6 +98,22 @@ pub trait ContainerRuntime: Send + Sync + 'static {
         })
     }
     async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest>;
+    /// (1.2.2) The names the local image store holds for the image `reference` names (its
+    /// tags and repository digests), `None` when it has no such image. A runtime without an
+    /// image store answers unavailable, and image collection then removes nothing.
+    async fn image_names(&self, _reference: &str) -> Result<Option<machine::images::ImageNames>> {
+        Err(Error::unavailable(
+            "this container runtime cannot read image names",
+        ))
+    }
+    /// (1.2.2) Removes the name `reference`, never forced: the image goes once no other name
+    /// is left, and the runtime refuses with `conflict` while a container uses it. `not_found`
+    /// when it is gone.
+    async fn remove_image(&self, _reference: &str) -> Result<()> {
+        Err(Error::unavailable(
+            "this container runtime cannot remove images",
+        ))
+    }
     async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId>;
     async fn start(&self, id: &ContainerId) -> Result<()>;
     async fn stop(&self, id: &ContainerId, grace: Duration) -> Result<()>;
@@ -154,6 +175,13 @@ pub trait ContainerRuntime: Send + Sync + 'static {
 /// Bridge, WireGuard overlay and nftables policy (`net/` in the product).
 #[async_trait]
 pub trait HostNet: Send + Sync + 'static {
+    /// (1.2.2) Part of [`check_host`]: refuses, naming the item and what to do, when the
+    /// kernel lacks a feature the network needs, and answers one line per missing program
+    /// that the daemon runs. Leaves the host as it was, except for loading a kernel module
+    /// the daemon would load anyway.
+    async fn check_host(&self) -> Result<Vec<String>> {
+        Ok(Vec::new())
+    }
     /// Constrain bridge, overlay and upstream traffic before the first view supplies the
     /// policy, where no earlier run left its own rules in place (those keep serving).
     async fn guard_startup(&self, _block: Ipv4Net, _pod_cidr: Option<Ipv4Net>) -> Result<()> {
@@ -185,10 +213,13 @@ pub trait HostNet: Send + Sync + 'static {
         Ok(())
     }
     /// Applies a kernel deadline to the worker prefixes in the current sparse view.
+    /// `listeners`: every enrolled machine's gossip and WireGuard endpoint, which this
+    /// machine's pods may not send to.
     async fn apply_overlay_authorization(
         &self,
         _prefixes: &[(Ipv4Net, bool)],
         _worker_ms: u64,
+        _listeners: &[std::net::SocketAddrV4],
     ) -> Result<()> {
         Ok(())
     }
@@ -203,6 +234,43 @@ pub trait HostNet: Send + Sync + 'static {
     async fn forget_pod_addresses(&self, _addrs: &[std::net::Ipv4Addr]) -> Result<()> {
         Ok(())
     }
+    /// (1.2.2) Binds the network interface of each running pod of `pods` (its container and
+    /// address) to that address: what else the pod sends is dropped. `started`: the
+    /// containers were just started. Otherwise this is the reconcile pass, which also restores
+    /// a guard the host lost and removes those whose interface is gone. Never fails a start:
+    /// problems are logged and retried by the pass.
+    async fn guard_pods(&self, _pods: &[(ContainerId, std::net::Ipv4Addr)], _started: bool) {}
+    /// (1.2.3) The network byte counters of this machine's pods, by address, read from the
+    /// kernel at once (`machine::netmeter`). A host without them has none.
+    async fn read_meter(
+        &self,
+    ) -> Result<std::collections::HashMap<std::net::Ipv4Addr, crate::machine::netmeter::NetCounters>>
+    {
+        Ok(Default::default())
+    }
+    /// (1.2.3) Ends the network byte counters of `addr`; an address without any is not an
+    /// error.
+    async fn forget_meter(&self, _addr: std::net::Ipv4Addr) -> Result<()> {
+        Ok(())
+    }
+}
+
+/// (1.2.2) The host check of `nca install`, `nca init` and `nca join`, before they change
+/// anything: Docker Engine reachable and new enough, then the kernel's WireGuard,
+/// `br_netfilter` and nftables `inet` support, then the programs the daemon runs. `Err` is
+/// the refusal. A missing program refuses an `enrolment` (init, join); otherwise (install)
+/// it comes back as a note. The daemon's own start does not run it.
+pub async fn check_host(
+    rt: &dyn ContainerRuntime,
+    net: &dyn HostNet,
+    enrolment: bool,
+) -> Result<Vec<String>> {
+    rt.check_host().await?;
+    let missing = net.check_host().await?;
+    if enrolment && !missing.is_empty() {
+        return Err(Error::unavailable(missing.join("; ")));
+    }
+    Ok(missing)
 }
 
 /// Caddy in the product (`proxy/`). Loads the full route set each time, with the stored
@@ -214,6 +282,12 @@ pub trait Proxy: Send + Sync + 'static {
         routes: &[ResolvedRoute],
         certificates: &[proxy::LoadedCertificate],
     ) -> Result<()>;
+    /// (1.2.2) From now on gives each loaded route only its pods outside `unreachable` (the
+    /// blocks of machines this machine cannot reach), or all of them when none would be left.
+    /// Changes neither the routes `load` was given nor the proxy's config.
+    async fn leave_out(&self, _unreachable: &std::collections::BTreeSet<Ipv4Net>) -> Result<()> {
+        Ok(())
+    }
 }
 
 // ───────────────────────────── configuration ─────────────────────────────
@@ -335,11 +409,15 @@ pub struct NodeConfig {
     // extend here: P10 (usage)
     /// Worker usage settle period (and the leader's batching tick).
     pub usage_settle: Duration,
-    /// Days of usage rows kept (the cluster setting `usage_retention_days` overrides it).
-    pub usage_retention_days: u32,
     /// Added to this machine's wall clock when usage is attributed to UTC days (ms). Zero in
     /// production; tests move a machine's clock near 00:00 UTC with it.
     pub usage_clock_offset_ms: i64,
+    /// (1.2.3) At most this many records in one usage delivery batch (100).
+    pub usage_batch_records: u32,
+    /// (1.2.3) A usage batch unacknowledged this long raises `usage.delivery_failing` (5 min).
+    pub usage_failing_after: Duration,
+    /// (1.2.3) At most this many usage deliveries in flight (16).
+    pub usage_parallel: u32,
     // extend here: P5 (webhooks)
     /// PEM files with extra trust roots for webhook delivery, on top of the system roots.
     pub extra_webhook_roots: Vec<PathBuf>,
@@ -358,6 +436,10 @@ pub struct NodeConfig {
     pub volume_idle_detach: Duration,
     /// A machine unreachable this long has its external disks force-detached (5 minutes).
     pub volume_force_detach: Duration,
+    /// (1.2.2) An image this machine pulled itself and that no allocation of its view has used
+    /// for this long is removed (1 hour; `machine::images`). Zero turns the removal off: pulls
+    /// are still recorded, and no image is removed. Absent: 1 hour.
+    pub image_retention: Duration,
     /// (tests) A directory standing in for this host's block devices and NFS exports:
     /// `<dir>/<external_id>/` is an attached disk, a `.nca-filesystem` file in it a
     /// filesystem, and `<dir>/journal` records every format, mount, unmount and grow.
@@ -424,14 +506,17 @@ impl Default for NodeConfig {
             metadata_url: None,
             ecr_endpoint: None,
             usage_settle: Duration::from_secs(5 * 60),
-            usage_retention_days: 400,
             usage_clock_offset_ms: 0,
+            usage_batch_records: 100,
+            usage_failing_after: Duration::from_secs(5 * 60),
+            usage_parallel: 16,
             extra_webhook_roots: Vec::new(),
             allow_loopback_webhooks: false,
             admin_sans: Vec::new(),
             volume_repeat: Duration::from_secs(10 * 60),
             volume_idle_detach: Duration::from_secs(5 * 60),
             volume_force_detach: Duration::from_secs(5 * 60),
+            image_retention: Duration::from_secs(60 * 60),
             #[cfg(feature = "integration-faults")]
             fake_block_devices: None,
         }
@@ -538,6 +623,9 @@ struct NodeEnrol {
     lifecycle: Arc<tokio::sync::watch::Sender<Lifecycle>>,
     /// One enrolment at a time.
     busy: tokio::sync::Mutex<()>,
+    /// For [`check_host`] before an enrolment.
+    rt: Arc<dyn ContainerRuntime>,
+    net: Arc<dyn HostNet>,
 }
 
 impl NodeEnrol {
@@ -570,12 +658,14 @@ impl NodeEnrol {
 impl api::Enrol for NodeEnrol {
     async fn init(&self, opts: cluster::InitOptions) -> Result<cluster::InitResult> {
         let _g = self.busy.lock().await;
+        check_host(self.rt.as_ref(), self.net.as_ref(), true).await?;
         let r = cluster::init(&self.view(), opts).await?;
         self.enrolled();
         Ok(r)
     }
     async fn join(&self, opts: cluster::JoinOptions) -> Result<MachineId> {
         let _g = self.busy.lock().await;
+        check_host(self.rt.as_ref(), self.net.as_ref(), true).await?;
         let id = cluster::join(&self.view(), opts).await?;
         self.enrolled();
         Ok(id)
@@ -647,6 +737,8 @@ impl Node {
                 local: local.clone(),
                 lifecycle: lifecycle_tx.clone(),
                 busy: tokio::sync::Mutex::new(()),
+                rt,
+                net,
             });
             let ctx = api::ApiContext {
                 cfg: cfg.clone(),
@@ -831,6 +923,8 @@ impl Node {
                 cfg.ecr_endpoint.clone(),
                 cfg.metadata_url.clone(),
             )),
+            job_started: Arc::new(tokio::sync::watch::channel(0).0),
+            images: Default::default(),
         };
         tasks.extend(machine::start(mctx.clone(), shutdown_rx.clone()).await?);
         {
@@ -894,6 +988,7 @@ impl Node {
             tasks.push(tokio::spawn(machine::reconciler::prepull(
                 me,
                 mctx.view.clone(),
+                mctx.local.clone(),
                 resolver.clone(),
                 shutdown_rx.clone(),
             )));
@@ -1023,10 +1118,10 @@ fn record_daemon_lifecycle(local: &local::LocalHandle, event_type: &str) {
 }
 
 /// Serves DNS on the bridge gateway once it can be bound (the bridge may not exist yet),
-/// relaying the tables the machine side publishes on its [`net::dns::DnsHandle`].
+/// relaying the states the machine side publishes on its [`net::dns::DnsHandle`].
 async fn serve_dns(
     listen: SocketAddr,
-    mut tables: tokio::sync::watch::Receiver<Arc<net::dns::DnsTable>>,
+    mut tables: tokio::sync::watch::Receiver<Arc<net::dns::DnsState>>,
     mut shutdown: tokio::sync::watch::Receiver<bool>,
 ) {
     let mut warned = false;

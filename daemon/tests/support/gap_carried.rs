@@ -160,7 +160,8 @@ pub fn hosts_of(routes: &[nabedra_container_apps::types::ResolvedRoute]) -> Host
 
 /// Evaluates a rendered Caddy configuration (`proxy::render`) for `GET http://host path` on
 /// port 80 the way Caddy does: the routes of the `:80` server in order, the first whose
-/// matcher set matches wins (`host` equal, `path` an exact string or a `prefix/*` pattern). A
+/// matcher set matches wins (`host` equal ignoring case, `path_regexp` the daemon's
+/// `^<quoted path>(?:/|\z)`: the path itself or the path, `/` and anything, case sensitive). A
 /// reverse proxy route with any other handler in front of it (a `rewrite`, a
 /// `strip_path_prefix`) is reported as a static status 599 so a changed path cannot pass. The
 /// pods of a reverse proxy route are what `hosts` lists under the route's dynamic upstream name,
@@ -179,16 +180,21 @@ pub fn serve(cfg: &Value, hosts: &Hosts, host: &str, path: &str) -> Served {
                         .iter()
                         .any(|h| h.as_str().is_some_and(|h| h.eq_ignore_ascii_case(host))),
                 };
-                let path_ok =
-                    match set["path"].as_array() {
-                        None => true,
-                        Some(pats) => pats.iter().filter_map(Value::as_str).any(|p| {
-                            match p.strip_suffix('*') {
-                                Some(prefix) => path.starts_with(prefix),
-                                None => path == p,
-                            }
-                        }),
-                    };
+                let path_ok = match set["path_regexp"]["pattern"].as_str() {
+                    None => true,
+                    Some(re) => {
+                        let quoted = re
+                            .strip_prefix('^')
+                            .and_then(|r| r.strip_suffix(r"(?:/|\z)"))
+                            .unwrap_or_else(|| panic!("unexpected path_regexp {re:?}"));
+                        let mut prefix = String::new();
+                        let mut chars = quoted.chars();
+                        while let Some(c) = chars.next() {
+                            prefix.push(if c == '\\' { chars.next().unwrap() } else { c });
+                        }
+                        path == prefix || path.starts_with(&format!("{prefix}/"))
+                    }
+                };
                 host_ok && path_ok
             }),
         };

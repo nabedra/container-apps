@@ -206,6 +206,7 @@ impl StateReader {
             image_platforms: image_platforms(c)?,
             volume_zones: super::volumes_v2::volume_zones(c)?,
             volume_home_disk: super::volumes_v2::volume_home_disk(c)?,
+            quotas: super::quota::QuotaBook::read(c)?,
             ..Default::default()
         };
         for row in db::list_kind(c, Kind::Cell)? {
@@ -546,7 +547,7 @@ impl StateReader {
             }
             let mut query = conn.prepare_cached(
                 "SELECT m.id, i.recipient_key, i.control_plane, json_extract(m.info, '$.advertise'),
-                        o.public_key
+                        o.public_key, o.port
                  FROM machine m JOIN machine_identity i ON i.machine = m.id
                  LEFT JOIN machine_overlay o ON o.machine = m.id WHERE m.joined = 1",
             )?;
@@ -560,6 +561,7 @@ impl StateReader {
                         control: row.get(2)?,
                         address: row.get::<_, String>(3)?.parse().map_err(Error::internal)?,
                         wireguard_key: row.get(4)?,
+                        wireguard_port: row.get(5)?,
                     },
                 );
             }
@@ -2237,7 +2239,7 @@ impl StateReader {
         self.read(|c| super::volumes_v2::view_section(c, machine))
     }
 
-    // ── P10: usage and costs (`state/usage.rs`)
+    // ── P10: usage (`state/usage.rs`)
 
     /// The usage report sequence committed for `machine` (0 before its first report).
     pub fn usage_committed_seq(&self, machine: MachineId) -> Result<u64> {
@@ -2259,23 +2261,6 @@ impl StateReader {
         self.read(super::usage::leader_work)
     }
 
-    /// The oldest day with usage rows.
-    pub fn usage_oldest_day(&self) -> Result<Option<String>> {
-        self.read(super::usage::oldest_day)
-    }
-
-    /// Usage retention in days: the cluster setting, else `default` (node configuration).
-    pub fn usage_retention_days(&self, default: u32) -> Result<u32> {
-        self.read(|c| {
-            Ok(
-                super::cluster_config::get(c, super::cluster_config::USAGE_RETENTION_DAYS)?
-                    .and_then(|v| v.as_u64())
-                    .and_then(|v| u32::try_from(v).ok())
-                    .unwrap_or(default),
-            )
-        })
-    }
-
     /// The view's usage section: attribution of each listed pod (`state::usage::attribution`).
     pub fn usage_attribution(
         &self,
@@ -2284,23 +2269,29 @@ impl StateReader {
         self.read(|c| super::usage::attribution(c, pods))
     }
 
-    /// `usage.query` / `usage.costs` rows (`prices` prices them).
-    pub fn usage_query(
-        &self,
-        q: &crate::usage::UsageQuery,
-        prices: Option<&crate::usage::Prices>,
-    ) -> Result<Vec<crate::usage::Grouped>> {
-        self.read(|c| super::usage::query(c, q, prices))
-    }
-
-    /// The deployed price sheet (normalized declaration).
-    pub fn price_sheet(&self) -> Result<Option<serde_json::Value>> {
-        self.read(super::usage::price_sheet)
-    }
-
     /// Totals of a cron run over its attempts, and whether every attempt was metered to its end.
     pub fn usage_run(&self, run: &str) -> Result<Option<(UsageRow, bool)>> {
         self.read(|c| super::usage::run_totals(c, run))
+    }
+
+    /// (1.2.3) The deployed `UsageWebhook`, if any.
+    pub fn usage_webhook(&self) -> Result<Option<super::usage::UsageWebhookRow>> {
+        self.read(super::usage::webhook)
+    }
+
+    /// (1.2.3) The undelivered usage batches in sealing order (without their bytes).
+    pub fn usage_outbox(&self) -> Result<Vec<super::usage::OutboxEntry>> {
+        self.read(super::usage::outbox)
+    }
+
+    /// (1.2.3) The exact bytes of undelivered usage batch `seq`.
+    pub fn usage_outbox_body(&self, seq: u64) -> Result<Option<Vec<u8>>> {
+        self.read(|c| super::usage::outbox_body(c, seq))
+    }
+
+    /// (1.2.3) `GET /v3/usage-webhook`: the declaration and the delivery state.
+    pub fn usage_webhook_status(&self) -> Result<Option<serde_json::Value>> {
+        self.read(super::decl_usage_webhook::status)
     }
 }
 

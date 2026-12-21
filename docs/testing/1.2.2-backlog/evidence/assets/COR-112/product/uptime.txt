@@ -1,0 +1,4 @@
+start: 16:49:21 up 17:32,  1 user,  load average: 39.10, 39.72, 28.05
+baseline: 16:50:40 up 17:34,  1 user,  load average: 21.59, 34.65, 27.27
+test-end: 16:50:43 up 17:34,  1 user,  load average: 20.42, 34.19, 27.16
+end: 16:51:45 up 17:35,  1 user,  load average: 12.01, 29.21, 25.88

@@ -1,0 +1,30 @@
+[+    0.0s] start {"load": "11.43 12.78 15.41", "uptime": "24122.31"}
+[+   30.7s] receivers configured {"load": "13.14 13.11 15.44"}
+[+   58.6s] setup-done {"load": "18.72 14.44 15.81"}
+[+   58.7s] waiting for the baseline {"load": "18.72 14.44 15.81", "remaining_s": 120}
+[+  118.7s] waiting for the baseline {"load": "23.88 16.74 16.52", "remaining_s": 60}
+[+  178.7s] baseline-end {"load": "25.41 17.98 16.93"}
+[+  179.3s] receivers-cut {"load": "25.41 17.98 16.93", "t0_after_ns": 1797442616338172097, "t0_before_ns": 1797442615730707520}
+[+  184.3s] leases-read {"leases": {"m7": {"deadline_boot_ms": 28800950, "deadline_wall_ms": 1797447115675.4, "issued_at": 1797442615704, "journal_ns": 1797442615721540000, "saved": {"boot_id": "f2a6febf-f5a9-4402-b6a7-669eb03b330d", "deadline_ms": 25199718, "epoch": 26, "issued_at": 1797442614652, "started_ms": 24299718, "valid_ms": 900000}, "started_ms": 24300950}, "m8": {"deadline_boot_ms": 28801256, "deadline_wall_ms": 1797447115981.4001, "issued_at": 1797442616070, "journal_ns": 1797442616080208000, "saved": {"boot_id": "f2a6febf-f5a9-4402-b6a7-669eb03b330d", "deadline_ms": 25200227, "epoch": 26, "issued_at": 1797442614962, "started_ms": 24300227, "valid_ms": 900000}, "started_ms": 24301256}, "m9": {"deadline_boot_ms": 28800917, "deadline_wall_ms": 1797447115642.4004, "issued_at": 1797442615682, "journal_ns": 1797442615687514000, "saved": {"boot_id": "f2a6febf-f5a9-4402-b6a7-669eb03b330d", "deadline_ms": 25188593, "epoch": 26, "issued_at": 1797442603321, "started_ms": 24288593, "valid_ms": 900000}, "started_ms": 24300917}}, "load": "25.30 18.08 16.97"}
+[+  187.7s] isolation-proof-early {"curl(exit, http)": {"m7->m1": [28, "000"], "m7->m2": [28, "000"], "m7->m3": [28, "000"], "m8->m1": [28, "000"], "m8->m2": [28, "000"], "m8->m3": [28, "000"], "m9->m1": [28, "000"], "m9->m2": [28, "000"], "m9->m3": [28, "000"]}, "dropped(in,out)": {"m7": [7, 37], "m8": [7, 41], "m9": [12, 45]}, "load": "23.43 17.81 16.89"}
+[+  187.7s] waiting for the cut of W {"load": "23.43 17.81 16.89", "remaining_s": 392}
+[+  247.7s] waiting for the cut of W {"load": "17.75 17.27 16.76", "remaining_s": 332}
+[+  307.7s] waiting for the cut of W {"load": "13.37 16.11 16.39", "remaining_s": 272}
+[+  367.8s] waiting for the cut of W {"load": "19.63 17.57 16.89", "remaining_s": 212}
+[+  427.8s] waiting for the cut of W {"load": "20.15 18.19 17.15", "remaining_s": 152}
+[+  487.8s] waiting for the cut of W {"load": "23.25 19.21 17.55", "remaining_s": 92}
+[+  547.9s] waiting for the cut of W {"load": "36.90 23.91 19.27", "remaining_s": 31}
+[+  579.6s] W-cut {"load": "26.10 22.55 18.97", "saved_lease": {"boot_id": "f2a6febf-f5a9-4402-b6a7-669eb03b330d", "deadline_ms": 25588188, "epoch": 26, "issued_at": 1797443002923, "started_ms": 24688188, "valid_ms": 900000}}
+[+  584.9s] W-removed {"answer": {"removed": true}, "cli_after_ns": 1797443021698810161, "cli_before_ns": 1797443021572502726, "load": "25.69 22.53 18.98", "raft": {"m1": {"at_ms": 1797443021653, "force": true, "idx": 193}, "m2": {"at_ms": 1797443021653, "force": true, "idx": 193}, "m3": {"at_ms": 1797443021653, "force": true, "idx": 193}}}
+[+  585.1s] W-removal-state {"cw_pods": [["cw:0:pending", "pending", null]], "listed": false, "load": "25.69 22.53 18.98"}
+[+  585.1s] waiting for the restart of Ri2 {"load": "25.69 22.53 18.98", "remaining_s": 94}
+[+  645.1s] waiting for the restart of Ri2 {"load": "14.90 19.87 18.28", "remaining_s": 34}
+[+  683.6s] Ri2-restarted {"after_ns": 1797443117504898013, "before_ns": 1797443116384205759, "boot_same": true, "load": "13.67 18.83 17.99", "saved_after": {"boot_id": "f2a6febf-f5a9-4402-b6a7-669eb03b330d", "deadline_ms": 25200227, "epoch": 26, "issued_at": 1797442614962, "started_ms": 24300227, "valid_ms": 900000}, "saved_before": {"boot_id": "f2a6febf-f5a9-4402-b6a7-669eb03b330d", "deadline_ms": 25200227, "epoch": 26, "issued_at": 1797442614962, "started_ms": 24300227, "valid_ms": 900000}}
+[+  683.6s] waiting for the clock step of Ri3 {"load": "13.67 18.83 17.99", "remaining_s": 66}
+[+  743.6s] waiting for the clock step of Ri3 {"load": "9.85 16.84 17.36", "remaining_s": 6}
+[+  753.5s] Ri3-stepped {"before_ns": 1797443186338293466, "load": "9.67 16.57 17.26", "shim_lines": [[1797443186437054000, "SEC047 fixture: process realtime stepped back 3600 seconds"]]}
+[+  753.5s] waiting for the expiry and 90 s after it {"load": "9.67 16.57 17.26", "remaining_s": 4016}
+[+  813.5s] waiting for the expiry and 90 s after it {"load": "16.89 17.37 17.49", "remaining_s": 3955}
+[+  873.5s] waiting for the expiry and 90 s after it {"load": "10.13 15.39 16.81", "remaining_s": 3895}
+[+  933.5s] waiting for the expiry and 90 s after it {"load": "11.19 14.79 16.51", "remaining_s": 3835}
+[+  993.5s] waiting for the expiry and 90 s after it {"load": "17.61 15.68 16.69", "remaining_s": 3775}

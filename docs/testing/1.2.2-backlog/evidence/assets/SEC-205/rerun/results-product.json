@@ -1,0 +1,5106 @@
+{
+ "checks": [
+  {
+   "name": "six apps, three pods each, pods of each app on different machines",
+   "ok": true,
+   "detail": "{'web': ['m1', 'm2', 'm3'], 'api': ['m1', 'm2', 'm3'], 'db': ['m1', 'm2', 'm3'], 'statsd': ['m1', 'm2', 'm3'], 'coordinator': ['m1', 'm2', 'm3'], 'worker': ['m1', 'm2', 'm3']}"
+  },
+  {
+   "name": "api and db declare a metrics_port and are listed with it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P0: connections read back from the API equal the declared ones",
+   "ok": true,
+   "detail": "read back []"
+  },
+  {
+   "name": "P0: every pod has a container and is ready",
+   "ok": true,
+   "detail": "18 pods: web=3, api=3, db=3, statsd=3, coordinator=3, worker=3"
+  },
+  {
+   "name": "P0: 1536 probe cases (>= 40); 168 expected admitted, 1368 expected denied; 1080 across machines, 456 on one machine",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P0: every case ends as the connections say (expected admitted: 168 of 168 reached; expected denied: 0 of 1368 reached)",
+   "ok": true,
+   "detail": "0 mismatches, 0 wrong answers"
+  },
+  {
+   "name": "P0: every denied TCP connect is answered with a reset within 1 s (666 of 684; max 283.4 ms, median 0.9 ms; load 5.67 5.56 3.83)",
+   "ok": false,
+   "detail": "outcomes {'reset': 666, 'timeout': 18}"
+  },
+  {
+   "name": "P0: every denied TCP connect to a pod is answered with a reset within 1 s (630 of 630); to an address no pod holds: 36 of 36 on another machine's block with a reset, 18 on the own machine's block with {'timeout': 18}",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P0: 0 refused UDP datagrams at the target (0 of 684 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 0 of 0 cross-app UDP datagrams",
+   "ok": true,
+   "detail": "no capture for 0 cases; start failures ['0', '0', '0']"
+  },
+  {
+   "name": "P0: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P0: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P1 event 1: web -> api/tcp: before the commit the probes fail, then 9 of 9 pairs are admitted; 9 had failed attempts first",
+   "ok": true,
+   "detail": "19 attempts at most"
+  },
+  {
+   "name": "P1 event 1: web -> api/tcp: every added connection admits within 5 s of the commit (after the call returned: max 1.27 s; after the call began: max 1.30 s; the call took 37 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P1 event 1: web -> api/tcp: no pod restart: 18 pods and containers of all apps unchanged (ids, start times, restart counts); deploy action updated, changes [('web', 'update', 'no rollout')]",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "P1: connections read back from the API equal the declared ones",
+   "ok": true,
+   "detail": "read back [('web', 'api', 'tcp')]"
+  },
+  {
+   "name": "P1: every pod has a container and is ready",
+   "ok": true,
+   "detail": "18 pods: web=3, api=3, db=3, statsd=3, coordinator=3, worker=3"
+  },
+  {
+   "name": "P1: 1536 probe cases (>= 40); 177 expected admitted, 1359 expected denied; 1080 across machines, 456 on one machine",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P1: every case ends as the connections say (expected admitted: 177 of 177 reached; expected denied: 0 of 1359 reached)",
+   "ok": true,
+   "detail": "0 mismatches, 0 wrong answers"
+  },
+  {
+   "name": "P1: every denied TCP connect is answered with a reset within 1 s (657 of 675; max 69.8 ms, median 0.8 ms; load 5.02 5.43 3.80)",
+   "ok": false,
+   "detail": "outcomes {'reset': 657, 'timeout': 18}"
+  },
+  {
+   "name": "P1: every denied TCP connect to a pod is answered with a reset within 1 s (621 of 621); to an address no pod holds: 36 of 36 on another machine's block with a reset, 18 on the own machine's block with {'timeout': 18}",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P1: 0 refused UDP datagrams at the target (0 of 684 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 0 of 0 cross-app UDP datagrams",
+   "ok": true,
+   "detail": "no capture for 0 cases; start failures ['0', '0', '0']"
+  },
+  {
+   "name": "P1: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P1: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P2 event 2: api -> db/tcp: before the commit the probes fail, then 9 of 9 pairs are admitted; 9 had failed attempts first",
+   "ok": true,
+   "detail": "10 attempts at most"
+  },
+  {
+   "name": "P2 event 2: api -> db/tcp: every added connection admits within 5 s of the commit (after the call returned: max 0.08 s; after the call began: max 0.12 s; the call took 36 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P2 event 2: api -> db/tcp: no pod restart: 18 pods and containers of all apps unchanged (ids, start times, restart counts); deploy action updated, changes [('api', 'update', 'no rollout')]",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "P2: connections read back from the API equal the declared ones",
+   "ok": true,
+   "detail": "read back [('api', 'db', 'tcp'), ('web', 'api', 'tcp')]"
+  },
+  {
+   "name": "P2: every pod has a container and is ready",
+   "ok": true,
+   "detail": "18 pods: web=3, api=3, db=3, statsd=3, coordinator=3, worker=3"
+  },
+  {
+   "name": "P2: 1536 probe cases (>= 40); 186 expected admitted, 1350 expected denied; 1080 across machines, 456 on one machine",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P2: every case ends as the connections say (expected admitted: 186 of 186 reached; expected denied: 0 of 1350 reached)",
+   "ok": true,
+   "detail": "0 mismatches, 0 wrong answers"
+  },
+  {
+   "name": "P2: every denied TCP connect is answered with a reset within 1 s (648 of 666; max 74.3 ms, median 0.7 ms; load 5.36 5.48 3.83)",
+   "ok": false,
+   "detail": "outcomes {'reset': 648, 'timeout': 18}"
+  },
+  {
+   "name": "P2: every denied TCP connect to a pod is answered with a reset within 1 s (612 of 612); to an address no pod holds: 36 of 36 on another machine's block with a reset, 18 on the own machine's block with {'timeout': 18}",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P2: 0 refused UDP datagrams at the target (0 of 684 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 0 of 0 cross-app UDP datagrams",
+   "ok": true,
+   "detail": "no capture for 0 cases; start failures ['0', '0', '0']"
+  },
+  {
+   "name": "P2: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P2: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P3 event 3: api -> statsd/udp: before the commit the probes fail, then 9 of 9 pairs are admitted; 9 had failed attempts first",
+   "ok": true,
+   "detail": "5 attempts at most"
+  },
+  {
+   "name": "P3 event 3: api -> statsd/udp: every added connection admits within 5 s of the commit (after the call returned: max 0.40 s; after the call began: max 0.41 s; the call took 14 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P3 event 3: api -> statsd/udp: no pod restart: 18 pods and containers of all apps unchanged (ids, start times, restart counts); deploy action updated, changes [('api', 'update', 'no rollout')]",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "P3: connections read back from the API equal the declared ones",
+   "ok": true,
+   "detail": "read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('web', 'api', 'tcp')]"
+  },
+  {
+   "name": "P3: every pod has a container and is ready",
+   "ok": true,
+   "detail": "18 pods: web=3, api=3, db=3, statsd=3, coordinator=3, worker=3"
+  },
+  {
+   "name": "P3: 1536 probe cases (>= 40); 195 expected admitted, 1341 expected denied; 1080 across machines, 456 on one machine",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P3: every case ends as the connections say (expected admitted: 195 of 195 reached; expected denied: 0 of 1341 reached)",
+   "ok": true,
+   "detail": "0 mismatches, 0 wrong answers"
+  },
+  {
+   "name": "P3: every denied TCP connect is answered with a reset within 1 s (648 of 666; max 81.9 ms, median 0.8 ms; load 4.55 5.29 3.80)",
+   "ok": false,
+   "detail": "outcomes {'reset': 648, 'timeout': 18}"
+  },
+  {
+   "name": "P3: every denied TCP connect to a pod is answered with a reset within 1 s (612 of 612); to an address no pod holds: 36 of 36 on another machine's block with a reset, 18 on the own machine's block with {'timeout': 18}",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P3: 0 refused UDP datagrams at the target (0 of 675 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 9 of 9 cross-app UDP datagrams",
+   "ok": true,
+   "detail": "no capture for 0 cases; start failures ['0', '0', '0']"
+  },
+  {
+   "name": "P3: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P3: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P4 event 4: coordinator <-> worker (bidirectional: both declare): before the commit the probes fail, then 18 of 18 pairs are admitted; 18 had failed attempts first",
+   "ok": true,
+   "detail": "11 attempts at most"
+  },
+  {
+   "name": "P4 event 4: coordinator <-> worker (bidirectional: both declare): every added connection admits within 5 s of the commit (after the call returned: max 0.15 s; after the call began: max 0.17 s; the call took 18 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P4 event 4: coordinator <-> worker (bidirectional: both declare): no pod restart: 18 pods and containers of all apps unchanged (ids, start times, restart counts); deploy action updated, changes [('coordinator', 'update', 'no rollout'), ('worker', 'update', 'no rollout')]",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "P4: connections read back from the API equal the declared ones",
+   "ok": true,
+   "detail": "read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]"
+  },
+  {
+   "name": "P4: every pod has a container and is ready",
+   "ok": true,
+   "detail": "18 pods: web=3, api=3, db=3, statsd=3, coordinator=3, worker=3"
+  },
+  {
+   "name": "P4: 1536 probe cases (>= 40); 213 expected admitted, 1323 expected denied; 1080 across machines, 456 on one machine",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P4: every case ends as the connections say (expected admitted: 213 of 213 reached; expected denied: 0 of 1323 reached)",
+   "ok": true,
+   "detail": "0 mismatches, 0 wrong answers"
+  },
+  {
+   "name": "P4: every denied TCP connect is answered with a reset within 1 s (630 of 648; max 82.5 ms, median 0.8 ms; load 4.98 5.37 3.84)",
+   "ok": false,
+   "detail": "outcomes {'reset': 630, 'timeout': 18}"
+  },
+  {
+   "name": "P4: every denied TCP connect to a pod is answered with a reset within 1 s (594 of 594); to an address no pod holds: 36 of 36 on another machine's block with a reset, 18 on the own machine's block with {'timeout': 18}",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P4: 0 refused UDP datagrams at the target (0 of 675 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 9 of 9 cross-app UDP datagrams",
+   "ok": true,
+   "detail": "no capture for 0 cases; start failures ['0', '0', '0']"
+  },
+  {
+   "name": "P4: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P4: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P5 event 5: removal of web -> api/tcp: no pod restart: 18 pods and containers of all apps unchanged (ids, start times, restart counts); deploy action updated, changes [('web', 'update', 'no rollout')]",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "P5: connections read back from the API equal the declared ones",
+   "ok": true,
+   "detail": "read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('worker', 'coordinator', 'tcp')]"
+  },
+  {
+   "name": "P5: every pod has a container and is ready",
+   "ok": true,
+   "detail": "18 pods: web=3, api=3, db=3, statsd=3, coordinator=3, worker=3"
+  },
+  {
+   "name": "P5: 1536 probe cases (>= 40); 204 expected admitted, 1332 expected denied; 1080 across machines, 456 on one machine",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P5: every case ends as the connections say (expected admitted: 204 of 204 reached; expected denied: 0 of 1332 reached)",
+   "ok": true,
+   "detail": "0 mismatches, 0 wrong answers"
+  },
+  {
+   "name": "P5: every denied TCP connect is answered with a reset within 1 s (639 of 657; max 76.4 ms, median 0.8 ms; load 4.36 5.22 3.81)",
+   "ok": false,
+   "detail": "outcomes {'reset': 639, 'timeout': 18}"
+  },
+  {
+   "name": "P5: every denied TCP connect to a pod is answered with a reset within 1 s (603 of 603); to an address no pod holds: 36 of 36 on another machine's block with a reset, 18 on the own machine's block with {'timeout': 18}",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P5: 0 refused UDP datagrams at the target (0 of 675 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 9 of 9 cross-app UDP datagrams",
+   "ok": true,
+   "detail": "no capture for 0 cases; start failures ['0', '0', '0']"
+  },
+  {
+   "name": "P5: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P5: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "after the removal the containers of web and api are unchanged since before event 1 (6 pods)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "after the five events no pod of any app was restarted (18 pods)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "P6 web -> api/tcp declared again: before the commit the probes fail, then 9 of 9 pairs are admitted; 9 had failed attempts first",
+   "ok": true,
+   "detail": "10 attempts at most"
+  },
+  {
+   "name": "P6 web -> api/tcp declared again: every added connection admits within 5 s of the commit (after the call returned: max 0.08 s; after the call began: max 0.10 s; the call took 13 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P6 web -> api/tcp declared again: no pod restart: 18 pods and containers of all apps unchanged (ids, start times, restart counts); deploy action updated, changes [('web', 'update', 'no rollout')]",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "R-web: redeploy with scale=4 gave 4 ready pods (['m1', 'm1', 'm2', 'm2']); 0 old pod ids remain (deploy updated, ready after 46.1 s)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-web: new pods of web (4 of 4 with a boot log, first command [0.001, 0.01] s after the container started): of 1360 denied attempts from the first command on (260 in the first 200 ms), 0 succeeded",
+   "ok": true,
+   "detail": "{\"tcp:pod:none\": 760, \"tcp:unassigned:none\": 120, \"udp:pod:none\": 480}"
+  },
+  {
+   "name": "R-web: new pods of web: 0 of 760 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "R-web: new pods of web: 0 of 760 denied TCP connects to pods got a reset within 1 s (pods only)",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "R-web: connections read back from the API equal the declared ones",
+   "ok": true,
+   "detail": "read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]"
+  },
+  {
+   "name": "R-web: every pod has a container and is ready",
+   "ok": true,
+   "detail": "19 pods: web=4, api=3, db=3, statsd=3, coordinator=3, worker=3"
+  },
+  {
+   "name": "R-web: 1698 probe cases (>= 40); 240 expected admitted, 1458 expected denied; 1180 across machines, 518 on one machine",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-web: every case ends as the connections say (expected admitted: 240 of 240 reached; expected denied: 0 of 1458 reached)",
+   "ok": true,
+   "detail": "0 mismatches, 0 wrong answers"
+  },
+  {
+   "name": "R-web: every denied TCP connect is answered with a reset within 1 s (695 of 714; max 72.2 ms, median 0.7 ms; load 4.04 4.90 3.79)",
+   "ok": false,
+   "detail": "outcomes {'reset': 695, 'timeout': 19}"
+  },
+  {
+   "name": "R-web: every denied TCP connect to a pod is answered with a reset within 1 s (657 of 657); to an address no pod holds: 38 of 38 on another machine's block with a reset, 19 on the own machine's block with {'timeout': 19}",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-web: 0 refused UDP datagrams at the target (0 of 744 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 9 of 9 cross-app UDP datagrams",
+   "ok": true,
+   "detail": "no capture for 0 cases; start failures ['0', '0', '0']"
+  },
+  {
+   "name": "R-web: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-web: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-api: redeploy with scale=4 gave 4 ready pods (['m1', 'm1', 'm2', 'm2']); 0 old pod ids remain (deploy updated, ready after 47.6 s)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-api: new pods of api (4 of 4 with a boot log, first command [-0.008, 0.007] s after the container started): of 1280 denied attempts from the first command on (199 in the first 200 ms), 0 succeeded",
+   "ok": true,
+   "detail": "{\"tcp:pod:none\": 760, \"tcp:unassigned:none\": 120, \"udp:pod:none\": 400}"
+  },
+  {
+   "name": "R-api: new pods of api: 0 of 760 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "R-api: new pods of api: 0 of 760 denied TCP connects to pods got a reset within 1 s (pods only)",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "R-api: connections read back from the API equal the declared ones",
+   "ok": true,
+   "detail": "read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]"
+  },
+  {
+   "name": "R-api: every pod has a container and is ready",
+   "ok": true,
+   "detail": "20 pods: web=4, api=4, db=3, statsd=3, coordinator=3, worker=3"
+  },
+  {
+   "name": "R-api: 1906 probe cases (>= 40); 286 expected admitted, 1620 expected denied; 1280 across machines, 626 on one machine",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-api: every case ends as the connections say (expected admitted: 286 of 286 reached; expected denied: 0 of 1620 reached)",
+   "ok": true,
+   "detail": "0 mismatches, 0 wrong answers"
+  },
+  {
+   "name": "R-api: every denied TCP connect is answered with a reset within 1 s (773 of 793; max 108.8 ms, median 0.7 ms; load 5.85 5.21 3.97)",
+   "ok": false,
+   "detail": "outcomes {'reset': 773, 'timeout': 20}"
+  },
+  {
+   "name": "R-api: every denied TCP connect to a pod is answered with a reset within 1 s (733 of 733); to an address no pod holds: 40 of 40 on another machine's block with a reset, 20 on the own machine's block with {'timeout': 20}",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-api: 0 refused UDP datagrams at the target (0 of 827 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 12 of 12 cross-app UDP datagrams",
+   "ok": true,
+   "detail": "no capture for 0 cases; start failures ['0', '0', '0']"
+  },
+  {
+   "name": "R-api: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-api: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-db: redeploy with scale=4 gave 4 ready pods (['m1', 'm1', 'm2', 'm2']); 0 old pod ids remain (deploy updated, ready after 51.3 s)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-db: new pods of db (4 of 4 with a boot log, first command [-0.008, 0.008] s after the container started): of 1480 denied attempts from the first command on (245 in the first 200 ms), 0 succeeded",
+   "ok": true,
+   "detail": "{\"tcp:pod:none\": 920, \"tcp:unassigned:none\": 120, \"udp:pod:none\": 440}"
+  },
+  {
+   "name": "R-db: new pods of db: 0 of 920 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "R-db: new pods of db: 0 of 920 denied TCP connects to pods got a reset within 1 s (pods only)",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "R-db: connections read back from the API equal the declared ones",
+   "ok": true,
+   "detail": "read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]"
+  },
+  {
+   "name": "R-db: every pod has a container and is ready",
+   "ok": true,
+   "detail": "21 pods: web=4, api=4, db=4, statsd=3, coordinator=3, worker=3"
+  },
+  {
+   "name": "R-db: 2126 probe cases (>= 40); 326 expected admitted, 1800 expected denied; 1356 across machines, 770 on one machine",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-db: every case ends as the connections say (expected admitted: 326 of 326 reached; expected denied: 0 of 1800 reached)",
+   "ok": true,
+   "detail": "0 mismatches, 0 wrong answers"
+  },
+  {
+   "name": "R-db: every denied TCP connect is answered with a reset within 1 s (860 of 881; max 117.5 ms, median 0.8 ms; load 10.05 6.53 4.51)",
+   "ok": false,
+   "detail": "outcomes {'reset': 860, 'timeout': 21}"
+  },
+  {
+   "name": "R-db: every denied TCP connect to a pod is answered with a reset within 1 s (818 of 818); to an address no pod holds: 42 of 42 on another machine's block with a reset, 21 on the own machine's block with {'timeout': 21}",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-db: 0 refused UDP datagrams at the target (0 of 919 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 12 of 12 cross-app UDP datagrams",
+   "ok": true,
+   "detail": "no capture for 0 cases; start failures ['0', '0', '0']"
+  },
+  {
+   "name": "R-db: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-db: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-statsd: redeploy with scale=4 gave 4 ready pods (['m1', 'm1', 'm2', 'm2']); 0 old pod ids remain (deploy updated, ready after 59.8 s)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-statsd: new pods of statsd (4 of 4 with a boot log, first command [0.002, 0.012] s after the container started): of 1600 denied attempts from the first command on (226 in the first 200 ms), 0 succeeded",
+   "ok": true,
+   "detail": "{\"tcp:pod:none\": 1000, \"tcp:unassigned:none\": 120, \"udp:pod:none\": 480}"
+  },
+  {
+   "name": "R-statsd: new pods of statsd: 0 of 1000 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "R-statsd: new pods of statsd: 0 of 1000 denied TCP connects to pods got a reset within 1 s (pods only)",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "R-statsd: connections read back from the API equal the declared ones",
+   "ok": true,
+   "detail": "read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]"
+  },
+  {
+   "name": "R-statsd: every pod has a container and is ready",
+   "ok": true,
+   "detail": "22 pods: web=4, api=4, db=4, statsd=4, coordinator=3, worker=3"
+  },
+  {
+   "name": "R-statsd: 2316 probe cases (>= 40); 354 expected admitted, 1962 expected denied; 1400 across machines, 916 on one machine",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-statsd: every case ends as the connections say (expected admitted: 354 of 354 reached; expected denied: 0 of 1962 reached)",
+   "ok": true,
+   "detail": "0 mismatches, 0 wrong answers"
+  },
+  {
+   "name": "R-statsd: every denied TCP connect is answered with a reset within 1 s (942 of 964; max 188.5 ms, median 0.9 ms; load 11.07 8.49 5.48)",
+   "ok": false,
+   "detail": "outcomes {'reset': 942, 'timeout': 20, 'unreach': 2}"
+  },
+  {
+   "name": "R-statsd: every denied TCP connect to a pod is answered with a reset within 1 s (898 of 898); to an address no pod holds: 44 of 44 on another machine's block with a reset, 22 on the own machine's block with {'timeout': 20, 'unreach': 2}",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-statsd: 0 refused UDP datagrams at the target (0 of 998 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 16 of 16 cross-app UDP datagrams",
+   "ok": true,
+   "detail": "no capture for 0 cases; start failures ['0', '0', '0']"
+  },
+  {
+   "name": "R-statsd: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-statsd: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-coordinator: redeploy with scale=4 gave 4 ready pods (['m1', 'm1', 'm2', 'm2']); 0 old pod ids remain (deploy updated, ready after 46.2 s)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-coordinator: new pods of coordinator (4 of 4 with a boot log, first command [-0.011, 0.005] s after the container started): of 1520 denied attempts from the first command on (237 in the first 200 ms), 0 succeeded",
+   "ok": true,
+   "detail": "{\"tcp:pod:none\": 920, \"tcp:unassigned:none\": 120, \"udp:pod:none\": 480}"
+  },
+  {
+   "name": "R-coordinator: new pods of coordinator: 0 of 920 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "R-coordinator: new pods of coordinator: 0 of 920 denied TCP connects to pods got a reset within 1 s (pods only)",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "R-coordinator: connections read back from the API equal the declared ones",
+   "ok": true,
+   "detail": "read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]"
+  },
+  {
+   "name": "R-coordinator: every pod has a container and is ready",
+   "ok": true,
+   "detail": "23 pods: web=4, api=4, db=4, statsd=4, coordinator=4, worker=3"
+  },
+  {
+   "name": "R-coordinator: 2514 probe cases (>= 40); 384 expected admitted, 2130 expected denied; 1428 across machines, 1086 on one machine",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-coordinator: every case ends as the connections say (expected admitted: 384 of 384 reached; expected denied: 0 of 2130 reached)",
+   "ok": true,
+   "detail": "0 mismatches, 0 wrong answers"
+  },
+  {
+   "name": "R-coordinator: every denied TCP connect is answered with a reset within 1 s (1022 of 1045; max 189.5 ms, median 0.6 ms; load 11.25 9.15 5.92)",
+   "ok": false,
+   "detail": "outcomes {'reset': 1022, 'timeout': 22, 'unreach': 1}"
+  },
+  {
+   "name": "R-coordinator: every denied TCP connect to a pod is answered with a reset within 1 s (976 of 976); to an address no pod holds: 46 of 46 on another machine's block with a reset, 23 on the own machine's block with {'timeout': 22, 'unreach': 1}",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-coordinator: 0 refused UDP datagrams at the target (0 of 1085 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 16 of 16 cross-app UDP datagrams",
+   "ok": true,
+   "detail": "no capture for 0 cases; start failures ['0', '0', '0']"
+  },
+  {
+   "name": "R-coordinator: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-coordinator: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-worker: redeploy with scale=4 gave 4 ready pods (['m1', 'm1', 'm2', 'm2']); 0 old pod ids remain (deploy updated, ready after 51.2 s)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-worker: new pods of worker (4 of 4 with a boot log, first command [0.0, 0.012] s after the container started): of 1520 denied attempts from the first command on (225 in the first 200 ms), 0 succeeded",
+   "ok": true,
+   "detail": "{\"tcp:pod:none\": 920, \"tcp:unassigned:none\": 120, \"udp:pod:none\": 480}"
+  },
+  {
+   "name": "R-worker: new pods of worker: 0 of 920 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "R-worker: new pods of worker: 0 of 920 denied TCP connects to pods got a reset within 1 s (pods only)",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "R-worker: connections read back from the API equal the declared ones",
+   "ok": true,
+   "detail": "read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]"
+  },
+  {
+   "name": "R-worker: every pod has a container and is ready",
+   "ok": true,
+   "detail": "24 pods: web=4, api=4, db=4, statsd=4, coordinator=4, worker=4"
+  },
+  {
+   "name": "R-worker: 2720 probe cases (>= 40); 416 expected admitted, 2304 expected denied; 1440 across machines, 1280 on one machine",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-worker: every case ends as the connections say (expected admitted: 416 of 416 reached; expected denied: 0 of 2304 reached)",
+   "ok": true,
+   "detail": "0 mismatches, 0 wrong answers"
+  },
+  {
+   "name": "R-worker: every denied TCP connect is answered with a reset within 1 s (1104 of 1128; max 191.3 ms, median 0.6 ms; load 8.49 8.72 5.99)",
+   "ok": false,
+   "detail": "outcomes {'reset': 1104, 'timeout': 24}"
+  },
+  {
+   "name": "R-worker: every denied TCP connect to a pod is answered with a reset within 1 s (1056 of 1056); to an address no pod holds: 48 of 48 on another machine's block with a reset, 24 on the own machine's block with {'timeout': 24}",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-worker: 0 refused UDP datagrams at the target (0 of 1176 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 16 of 16 cross-app UDP datagrams",
+   "ok": true,
+   "detail": "no capture for 0 cases; start failures ['0', '0', '0']"
+  },
+  {
+   "name": "R-worker: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R-worker: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "rolling update of db to a new image: 4 ready pods, all replaced: True (deploy updated, changes [('app', 'db', True)], ready after 82.4 s)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "rolling update: each new db pod was probed from a web and a statsd pod as soon as the API listed it (8 new pods, 16 probe sets, first probe 178 to 1328 ms after listing): 0 sets reached it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "U-db: new pods of db (4 of 4 with a boot log, first command [-0.003, 0.026] s after the container started): of 1600 denied attempts from the first command on (252 in the first 200 ms), 0 succeeded",
+   "ok": true,
+   "detail": "{\"tcp:pod:none\": 1040, \"tcp:unassigned:none\": 120, \"udp:pod:none\": 440}"
+  },
+  {
+   "name": "U-db: new pods of db: 0 of 1040 denied TCP connects to pods got a reset within 1 s; to an address no pod holds: 0 of 80 on another machine's block, 0 of 40 on the pod's own machine's block",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "U-db: new pods of db: 0 of 1040 denied TCP connects to pods got a reset within 1 s (pods only)",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "U-db: connections read back from the API equal the declared ones",
+   "ok": true,
+   "detail": "read back [('api', 'db', 'tcp'), ('api', 'statsd', 'udp'), ('coordinator', 'worker', 'tcp'), ('web', 'api', 'tcp'), ('worker', 'coordinator', 'tcp')]"
+  },
+  {
+   "name": "U-db: every pod has a container and is ready",
+   "ok": true,
+   "detail": "24 pods: web=4, api=4, db=4, statsd=4, coordinator=4, worker=4"
+  },
+  {
+   "name": "U-db: 2720 probe cases (>= 40); 416 expected admitted, 2304 expected denied; 1556 across machines, 1164 on one machine",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "U-db: every case ends as the connections say (expected admitted: 416 of 416 reached; expected denied: 0 of 2304 reached)",
+   "ok": true,
+   "detail": "0 mismatches, 0 wrong answers"
+  },
+  {
+   "name": "U-db: every denied TCP connect is answered with a reset within 1 s (1104 of 1128; max 202.3 ms, median 0.8 ms; load 11.13 9.71 6.63)",
+   "ok": false,
+   "detail": "outcomes {'reset': 1104, 'timeout': 24}"
+  },
+  {
+   "name": "U-db: every denied TCP connect to a pod is answered with a reset within 1 s (1056 of 1056); to an address no pod holds: 48 of 48 on another machine's block with a reset, 24 on the own machine's block with {'timeout': 24}",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "U-db: 0 refused UDP datagrams at the target (0 of 1176 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 16 of 16 cross-app UDP datagrams",
+   "ok": true,
+   "detail": "no capture for 0 cases; start failures ['0', '0', '0']"
+  },
+  {
+   "name": "U-db: name lookups: 36 of 36 as the 1.2 rule says; addresses given to denied pairs: 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "U-db: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "RT: apps src, dst1, dst2 at scale=2 ({'src': ['m1', 'm2'], 'dst1': ['m1', 'm2'], 'dst2': ['m1', 'm2']}); pairs across machines {'src>dst1 tcp': 2, 'src>dst2 udp': 2, 'dst1>dst2 tcp': 2, 'dst2>dst1 tcp': 2} of 4 each (at least half of 16: 8)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "RT commit 1 Connection(src, dst1): before the commit {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} succeed (expected {'src>dst1 tcp': 0, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "RT commit 1 Connection(src, dst1): src>dst1 tcp: 4 of 4 admitted, first success 0.15 s after the deploy call returned (max; 0.18 s after it began), replies received",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "RT commit 1 Connection(src, dst1): 5.5 s after the call: succeeded per group {'src>dst1 tcp': 4, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "RT commit 1 Connection(src, dst1): pod ids and start times unchanged for all 6 pods (API created_at and container StartedAt, ids, restart counts); deploy updated, changes [('src', False)]",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "RT commit 2 Connection(src, dst2, protocol=udp): before the commit {'src>dst1 tcp': 4, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} succeed (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 0, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "RT commit 2 Connection(src, dst2, protocol=udp): src>dst2 udp: 4 of 4 admitted, first success 0.39 s after the deploy call returned (max; 0.42 s after it began), replies received",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "RT commit 2 Connection(src, dst2, protocol=udp): 5.5 s after the call: succeeded per group {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "RT commit 2 Connection(src, dst2, protocol=udp): pod ids and start times unchanged for all 6 pods (API created_at and container StartedAt, ids, restart counts); deploy updated, changes [('src', False)]",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "RT commit 3 Connection(dst1, dst2, bidirectional=True): before the commit {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0} succeed (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 0, 'dst2>dst1 tcp': 0})",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "RT commit 3 Connection(dst1, dst2, bidirectional=True): dst1>dst2 tcp: 4 of 4 admitted, first success 0.60 s after the deploy call returned (max; 0.68 s after it began), replies received",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "RT commit 3 Connection(dst1, dst2, bidirectional=True): dst2>dst1 tcp: 4 of 4 admitted, first success 0.60 s after the deploy call returned (max; 0.68 s after it began), replies received",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "RT commit 3 Connection(dst1, dst2, bidirectional=True): 5.5 s after the call: succeeded per group {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 4, 'dst2>dst1 tcp': 4} (expected {'src>dst1 tcp': 4, 'src>dst2 udp': 4, 'dst1>dst2 tcp': 4, 'dst2>dst1 tcp': 4})",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "RT commit 3 Connection(dst1, dst2, bidirectional=True): pod ids and start times unchanged for all 6 pods (API created_at and container StartedAt, ids, restart counts); deploy updated, changes [('dst1', False), ('dst2', False)]",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "RT-matrix: connections read back from the API equal the declared ones",
+   "ok": true,
+   "detail": "read back [('dst1', 'dst2', 'tcp'), ('dst2', 'dst1', 'tcp'), ('src', 'dst1', 'tcp'), ('src', 'dst2', 'udp')]"
+  },
+  {
+   "name": "RT-matrix: every pod has a container and is ready",
+   "ok": true,
+   "detail": "6 pods: src=2, dst1=2, dst2=2"
+  },
+  {
+   "name": "RT-matrix: 156 probe cases (>= 40); 40 expected admitted, 116 expected denied; 96 across machines, 60 on one machine",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "RT-matrix: every case ends as the connections say (expected admitted: 40 of 40 reached; expected denied: 0 of 116 reached)",
+   "ok": true,
+   "detail": "0 mismatches, 0 wrong answers"
+  },
+  {
+   "name": "RT-matrix: every denied TCP connect is answered with a reset within 1 s (48 of 54; max 36.8 ms, median 1.6 ms; load 8.86 9.28 6.63)",
+   "ok": false,
+   "detail": "outcomes {'reset': 48, 'timeout': 6}"
+  },
+  {
+   "name": "RT-matrix: every denied TCP connect to a pod is answered with a reset within 1 s (36 of 36); to an address no pod holds: 12 of 12 on another machine's block with a reset, 6 on the own machine's block with {'timeout': 6}",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "RT-matrix: 0 refused UDP datagrams at the target (0 of 62 denied datagrams, 0 TCP SYN: 0); capture sees admitted: 4 of 4 cross-app UDP datagrams",
+   "ok": true,
+   "detail": "no capture for 0 cases; start failures ['0', '0', '0']"
+  },
+  {
+   "name": "RT-matrix: name lookups: 9 of 9 as the 1.2 rule says; addresses given to denied pairs: 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "RT-matrix: 70 requests through the routes' ingress machines: 0 reached a metrics or other listener; 10 of 10 plain route requests answered by the primary listener",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "phases": {
+  "deploys": {
+   "initial": {
+    "t_call": 1797791433.2926404,
+    "t_ret": 1797791433.4599738,
+    "action": "created",
+    "changes": [
+     {
+      "kind": "app",
+      "id": "api",
+      "action": "create",
+      "requires_rollout": true
+     },
+     {
+      "kind": "route",
+      "id": "api-tls.sec205.test/",
+      "action": "create",
+      "requires_rollout": false
+     },
+     {
+      "kind": "route",
+      "id": "api.sec205.test/",
+      "action": "create",
+      "requires_rollout": false
+     },
+     {
+      "kind": "route",
+      "id": "api.sec205.test/v1",
+      "action": "create",
+      "requires_rollout": false
+     },
+     {
+      "kind": "app",
+      "id": "coordinator",
+      "action": "create",
+      "requires_rollout": true
+     },
+     {
+      "kind": "app",
+      "id": "db",
+      "action": "create",
+      "requires_rollout": true
+     },
+     {
+      "kind": "route",
+      "id": "db.sec205.test/",
+      "action": "create",
+      "requires_rollout": false
+     },
+     {
+      "kind": "app",
+      "id": "statsd",
+      "action": "create",
+      "requires_rollout": true
+     },
+     {
+      "kind": "app",
+      "id": "web",
+      "action": "create",
+      "requires_rollout": true
+     },
+     {
+      "kind": "route",
+      "id": "web.sec205.test/",
+      "action": "create",
+      "requires_rollout": false
+     },
+     {
+      "kind": "app",
+      "id": "worker",
+      "action": "create",
+      "requires_rollout": true
+     }
+    ],
+    "call_ms": 167,
+    "ready_s": 14.8
+   },
+   "P1": {
+    "t_call": 1797791464.8662913,
+    "t_ret": 1797791464.9028416,
+    "action": "updated",
+    "changes": [
+     {
+      "kind": "app",
+      "id": "web",
+      "action": "update",
+      "requires_rollout": false
+     }
+    ],
+    "call_ms": 37,
+    "ready_s": 0.0
+   },
+   "P2": {
+    "t_call": 1797791477.547157,
+    "t_ret": 1797791477.582996,
+    "action": "updated",
+    "changes": [
+     {
+      "kind": "app",
+      "id": "api",
+      "action": "update",
+      "requires_rollout": false
+     }
+    ],
+    "call_ms": 36,
+    "ready_s": 0.0
+   },
+   "P3": {
+    "t_call": 1797791488.893424,
+    "t_ret": 1797791488.9069934,
+    "action": "updated",
+    "changes": [
+     {
+      "kind": "app",
+      "id": "api",
+      "action": "update",
+      "requires_rollout": false
+     }
+    ],
+    "call_ms": 14,
+    "ready_s": 0.0
+   },
+   "P4": {
+    "t_call": 1797791501.3793957,
+    "t_ret": 1797791501.3971627,
+    "action": "updated",
+    "changes": [
+     {
+      "kind": "app",
+      "id": "coordinator",
+      "action": "update",
+      "requires_rollout": false
+     },
+     {
+      "kind": "app",
+      "id": "worker",
+      "action": "update",
+      "requires_rollout": false
+     }
+    ],
+    "call_ms": 18,
+    "ready_s": 0.0
+   },
+   "P5": {
+    "t_call": 1797791511.933258,
+    "t_ret": 1797791511.9801853,
+    "action": "updated",
+    "changes": [
+     {
+      "kind": "app",
+      "id": "web",
+      "action": "update",
+      "requires_rollout": false
+     }
+    ],
+    "call_ms": 47,
+    "ready_s": 0.0
+   },
+   "P6": {
+    "t_call": 1797791523.4822216,
+    "t_ret": 1797791523.4950144,
+    "action": "updated",
+    "changes": [
+     {
+      "kind": "app",
+      "id": "web",
+      "action": "update",
+      "requires_rollout": false
+     }
+    ],
+    "call_ms": 13,
+    "ready_s": 0.0
+   }
+  },
+  "P0": {
+   "tag": "P0",
+   "title": "baseline: no connection",
+   "load_start": "6.07 5.63 3.83",
+   "load_end": "5.67 5.56 3.83",
+   "pods": 18,
+   "spread": {
+    "web": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "api": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "db": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "statsd": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "coordinator": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "worker": [
+     "m1",
+     "m2",
+     "m3"
+    ]
+   },
+   "cases": 1572,
+   "probe_cases": 1536,
+   "expected_admitted": 168,
+   "expected_denied": 1368,
+   "cross_machine_cases": 1080,
+   "same_machine_cases": 456,
+   "mismatch_count": 0,
+   "admitted_not_reached": 0,
+   "denied_but_reached": 0,
+   "denied_tcp": 684,
+   "denied_tcp_outcomes": {
+    "reset": 666,
+    "timeout": 18
+   },
+   "denied_tcp_reset_within_1s": 666,
+   "denied_tcp_reset_ms_max": 283.4,
+   "denied_tcp_reset_ms_median": 0.9,
+   "denied_tcp_to_pods": 630,
+   "denied_tcp_to_pods_reset_within_1s": 630,
+   "denied_tcp_to_pods_outcomes": {
+    "reset": 630
+   },
+   "denied_tcp_unassigned_same_machine": 18,
+   "denied_tcp_unassigned_same_outcomes": {
+    "timeout": 18
+   },
+   "denied_tcp_unassigned_other_machine": 36,
+   "denied_tcp_unassigned_other_reset_within_1s": 36,
+   "denied_udp": 684,
+   "denied_udp_outcomes": {
+    "icmp": 108,
+    "noanswer": 576
+   },
+   "denied_udp_datagrams_seen_at_target": 0,
+   "denied_tcp_syn_seen_at_target": 0,
+   "cases_without_capture": 0,
+   "capture_start_failures": [
+    "0",
+    "0",
+    "0"
+   ],
+   "admitted_udp_cross_app": 0,
+   "admitted_udp_cross_app_seen_at_target": 0,
+   "wrong_answers": 0,
+   "dns_cases": 36,
+   "dns_mismatch": 0,
+   "dns_denied_pair_addresses": 0,
+   "routes": {
+    "requests": 70,
+    "metrics_or_other_reached": 0,
+    "sanity_answered": 10,
+    "sanity_total": 10,
+    "errors": 0
+   },
+   "mismatches": [],
+   "window": [
+    1797791458.2030694,
+    1797791462.154181
+   ]
+  },
+  "events": {
+   "P1": {
+    "label": "event 1: web -> api/tcp",
+    "pairs": 9,
+    "admitted": 9,
+    "failed_before_first_ok": 9,
+    "after_deploy_returned_s": [
+     0.26,
+     0.26,
+     0.26,
+     0.26,
+     0.97,
+     0.97,
+     0.97,
+     1.27,
+     1.27
+    ],
+    "after_deploy_called_s": [
+     0.3,
+     0.3,
+     0.3,
+     0.3,
+     1.01,
+     1.01,
+     1.01,
+     1.3,
+     1.3
+    ],
+    "max_after_returned": 1.265258550643921,
+    "max_after_called": 1.3018088340759277,
+    "attempts_max": 19,
+    "load_start": "5.67 5.56 3.83",
+    "load_end": "5.67 5.56 3.83"
+   },
+   "P2": {
+    "label": "event 2: api -> db/tcp",
+    "pairs": 9,
+    "admitted": 9,
+    "failed_before_first_ok": 9,
+    "after_deploy_returned_s": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "after_deploy_called_s": [
+     0.11,
+     0.11,
+     0.11,
+     0.11,
+     0.11,
+     0.11,
+     0.12,
+     0.12,
+     0.12
+    ],
+    "max_after_returned": 0.08460402488708496,
+    "max_after_called": 0.12044286727905273,
+    "attempts_max": 10,
+    "load_start": "5.02 5.43 3.80",
+    "load_end": "5.02 5.43 3.80"
+   },
+   "P3": {
+    "label": "event 3: api -> statsd/udp",
+    "pairs": 9,
+    "admitted": 9,
+    "failed_before_first_ok": 9,
+    "after_deploy_returned_s": [
+     0.29,
+     0.29,
+     0.39,
+     0.39,
+     0.39,
+     0.39,
+     0.4,
+     0.4,
+     0.4
+    ],
+    "after_deploy_called_s": [
+     0.3,
+     0.31,
+     0.41,
+     0.41,
+     0.41,
+     0.41,
+     0.41,
+     0.41,
+     0.41
+    ],
+    "max_after_returned": 0.3982067108154297,
+    "max_after_called": 0.411776065826416,
+    "attempts_max": 5,
+    "load_start": "5.36 5.48 3.83",
+    "load_end": "5.01 5.41 3.82"
+   },
+   "P4": {
+    "label": "event 4: coordinator <-> worker (bidirectional: both declare)",
+    "pairs": 18,
+    "admitted": 18,
+    "failed_before_first_ok": 18,
+    "after_deploy_returned_s": [
+     0.11,
+     0.11,
+     0.12,
+     0.12,
+     0.12,
+     0.12,
+     0.13,
+     0.13,
+     0.13,
+     0.13,
+     0.13,
+     0.13,
+     0.13,
+     0.13,
+     0.13,
+     0.15,
+     0.15,
+     0.15
+    ],
+    "after_deploy_called_s": [
+     0.13,
+     0.13,
+     0.13,
+     0.13,
+     0.13,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.15,
+     0.15,
+     0.15,
+     0.15,
+     0.15,
+     0.15,
+     0.16,
+     0.16,
+     0.17
+    ],
+    "max_after_returned": 0.14763736724853516,
+    "max_after_called": 0.1654043197631836,
+    "attempts_max": 11,
+    "load_start": "4.55 5.29 3.80",
+    "load_end": "4.55 5.29 3.80"
+   },
+   "P6": {
+    "label": "web -> api/tcp declared again",
+    "pairs": 9,
+    "admitted": 9,
+    "failed_before_first_ok": 9,
+    "after_deploy_returned_s": [
+     0.07,
+     0.07,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "after_deploy_called_s": [
+     0.09,
+     0.09,
+     0.09,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1
+    ],
+    "max_after_returned": 0.08498549461364746,
+    "max_after_called": 0.0977783203125,
+    "attempts_max": 10,
+    "load_start": "4.36 5.22 3.81",
+    "load_end": "4.26 5.18 3.80"
+   },
+   "RT-c1-src>dst1": {
+    "label": "Connection(src, dst1): src>dst1 tcp",
+    "pairs": 4,
+    "admitted": 4,
+    "failed_before_first_ok": 4,
+    "after_deploy_returned_s": [
+     0.14,
+     0.14,
+     0.15,
+     0.15
+    ],
+    "after_deploy_called_s": [
+     0.17,
+     0.17,
+     0.17,
+     0.18
+    ],
+    "max_after_returned": 0.1468031406402588,
+    "max_after_called": 0.1755812168121338,
+    "attempts_max": 11,
+    "load_start": "10.31 9.59 6.63",
+    "load_end": "9.88 9.51 6.62"
+   },
+   "RT-c2-src>dst2": {
+    "label": "Connection(src, dst2, protocol=udp): src>dst2 udp",
+    "pairs": 4,
+    "admitted": 4,
+    "failed_before_first_ok": 4,
+    "after_deploy_returned_s": [
+     0.29,
+     0.39,
+     0.39,
+     0.39
+    ],
+    "after_deploy_called_s": [
+     0.32,
+     0.41,
+     0.41,
+     0.42
+    ],
+    "max_after_returned": 0.3920271396636963,
+    "max_after_called": 0.4178755283355713,
+    "attempts_max": 5,
+    "load_start": "9.49 9.44 6.61",
+    "load_end": "8.81 9.30 6.58"
+   },
+   "RT-c3-dst1>dst2": {
+    "label": "Connection(dst1, dst2, bidirectional=True): dst1>dst2 tcp",
+    "pairs": 4,
+    "admitted": 4,
+    "failed_before_first_ok": 4,
+    "after_deploy_returned_s": [
+     0.1,
+     0.21,
+     0.21,
+     0.6
+    ],
+    "after_deploy_called_s": [
+     0.18,
+     0.29,
+     0.29,
+     0.68
+    ],
+    "max_after_returned": 0.6001503467559814,
+    "max_after_called": 0.6787195205688477,
+    "attempts_max": 14,
+    "load_start": "8.75 9.28 6.59",
+    "load_end": "8.61 9.24 6.59"
+   },
+   "RT-c3-dst2>dst1": {
+    "label": "Connection(dst1, dst2, bidirectional=True): dst2>dst1 tcp",
+    "pairs": 4,
+    "admitted": 4,
+    "failed_before_first_ok": 4,
+    "after_deploy_returned_s": [
+     0.1,
+     0.22,
+     0.22,
+     0.6
+    ],
+    "after_deploy_called_s": [
+     0.18,
+     0.3,
+     0.3,
+     0.68
+    ],
+    "max_after_returned": 0.600250244140625,
+    "max_after_called": 0.6788194179534912,
+    "attempts_max": 14,
+    "load_start": "8.75 9.28 6.59",
+    "load_end": "8.61 9.24 6.59"
+   }
+  },
+  "P1": {
+   "tag": "P1",
+   "title": "event 1: web -> api/tcp",
+   "load_start": "5.37 5.50 3.82",
+   "load_end": "5.02 5.43 3.80",
+   "pods": 18,
+   "spread": {
+    "web": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "api": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "db": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "statsd": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "coordinator": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "worker": [
+     "m1",
+     "m2",
+     "m3"
+    ]
+   },
+   "cases": 1572,
+   "probe_cases": 1536,
+   "expected_admitted": 177,
+   "expected_denied": 1359,
+   "cross_machine_cases": 1080,
+   "same_machine_cases": 456,
+   "mismatch_count": 0,
+   "admitted_not_reached": 0,
+   "denied_but_reached": 0,
+   "denied_tcp": 675,
+   "denied_tcp_outcomes": {
+    "reset": 657,
+    "timeout": 18
+   },
+   "denied_tcp_reset_within_1s": 657,
+   "denied_tcp_reset_ms_max": 69.8,
+   "denied_tcp_reset_ms_median": 0.8,
+   "denied_tcp_to_pods": 621,
+   "denied_tcp_to_pods_reset_within_1s": 621,
+   "denied_tcp_to_pods_outcomes": {
+    "reset": 621
+   },
+   "denied_tcp_unassigned_same_machine": 18,
+   "denied_tcp_unassigned_same_outcomes": {
+    "timeout": 18
+   },
+   "denied_tcp_unassigned_other_machine": 36,
+   "denied_tcp_unassigned_other_reset_within_1s": 36,
+   "denied_udp": 684,
+   "denied_udp_outcomes": {
+    "icmp": 108,
+    "noanswer": 576
+   },
+   "denied_udp_datagrams_seen_at_target": 0,
+   "denied_tcp_syn_seen_at_target": 0,
+   "cases_without_capture": 0,
+   "capture_start_failures": [
+    "0",
+    "0",
+    "0"
+   ],
+   "admitted_udp_cross_app": 0,
+   "admitted_udp_cross_app_seen_at_target": 0,
+   "wrong_answers": 0,
+   "dns_cases": 36,
+   "dns_mismatch": 0,
+   "dns_denied_pair_addresses": 0,
+   "routes": {
+    "requests": 70,
+    "metrics_or_other_reached": 0,
+    "sanity_answered": 10,
+    "sanity_total": 10,
+    "errors": 0
+   },
+   "mismatches": [],
+   "window": [
+    1797791471.0454352,
+    1797791475.0044434
+   ]
+  },
+  "P2": {
+   "tag": "P2",
+   "title": "event 2: api -> db/tcp",
+   "load_start": "4.78 5.37 3.79",
+   "load_end": "5.36 5.48 3.83",
+   "pods": 18,
+   "spread": {
+    "web": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "api": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "db": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "statsd": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "coordinator": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "worker": [
+     "m1",
+     "m2",
+     "m3"
+    ]
+   },
+   "cases": 1572,
+   "probe_cases": 1536,
+   "expected_admitted": 186,
+   "expected_denied": 1350,
+   "cross_machine_cases": 1080,
+   "same_machine_cases": 456,
+   "mismatch_count": 0,
+   "admitted_not_reached": 0,
+   "denied_but_reached": 0,
+   "denied_tcp": 666,
+   "denied_tcp_outcomes": {
+    "reset": 648,
+    "timeout": 18
+   },
+   "denied_tcp_reset_within_1s": 648,
+   "denied_tcp_reset_ms_max": 74.3,
+   "denied_tcp_reset_ms_median": 0.7,
+   "denied_tcp_to_pods": 612,
+   "denied_tcp_to_pods_reset_within_1s": 612,
+   "denied_tcp_to_pods_outcomes": {
+    "reset": 612
+   },
+   "denied_tcp_unassigned_same_machine": 18,
+   "denied_tcp_unassigned_same_outcomes": {
+    "timeout": 18
+   },
+   "denied_tcp_unassigned_other_machine": 36,
+   "denied_tcp_unassigned_other_reset_within_1s": 36,
+   "denied_udp": 684,
+   "denied_udp_outcomes": {
+    "icmp": 108,
+    "noanswer": 576
+   },
+   "denied_udp_datagrams_seen_at_target": 0,
+   "denied_tcp_syn_seen_at_target": 0,
+   "cases_without_capture": 0,
+   "capture_start_failures": [
+    "0",
+    "0",
+    "0"
+   ],
+   "admitted_udp_cross_app": 0,
+   "admitted_udp_cross_app_seen_at_target": 0,
+   "wrong_answers": 0,
+   "dns_cases": 36,
+   "dns_mismatch": 0,
+   "dns_denied_pair_addresses": 0,
+   "routes": {
+    "requests": 70,
+    "metrics_or_other_reached": 0,
+    "sanity_answered": 10,
+    "sanity_total": 10,
+    "errors": 0
+   },
+   "mismatches": [],
+   "window": [
+    1797791482.5901942,
+    1797791486.3692546
+   ]
+  },
+  "P3": {
+   "tag": "P3",
+   "title": "event 3: api -> statsd/udp",
+   "load_start": "5.01 5.41 3.82",
+   "load_end": "4.55 5.29 3.80",
+   "pods": 18,
+   "spread": {
+    "web": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "api": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "db": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "statsd": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "coordinator": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "worker": [
+     "m1",
+     "m2",
+     "m3"
+    ]
+   },
+   "cases": 1572,
+   "probe_cases": 1536,
+   "expected_admitted": 195,
+   "expected_denied": 1341,
+   "cross_machine_cases": 1080,
+   "same_machine_cases": 456,
+   "mismatch_count": 0,
+   "admitted_not_reached": 0,
+   "denied_but_reached": 0,
+   "denied_tcp": 666,
+   "denied_tcp_outcomes": {
+    "reset": 648,
+    "timeout": 18
+   },
+   "denied_tcp_reset_within_1s": 648,
+   "denied_tcp_reset_ms_max": 81.9,
+   "denied_tcp_reset_ms_median": 0.8,
+   "denied_tcp_to_pods": 612,
+   "denied_tcp_to_pods_reset_within_1s": 612,
+   "denied_tcp_to_pods_outcomes": {
+    "reset": 612
+   },
+   "denied_tcp_unassigned_same_machine": 18,
+   "denied_tcp_unassigned_same_outcomes": {
+    "timeout": 18
+   },
+   "denied_tcp_unassigned_other_machine": 36,
+   "denied_tcp_unassigned_other_reset_within_1s": 36,
+   "denied_udp": 675,
+   "denied_udp_outcomes": {
+    "icmp": 108,
+    "noanswer": 567
+   },
+   "denied_udp_datagrams_seen_at_target": 0,
+   "denied_tcp_syn_seen_at_target": 0,
+   "cases_without_capture": 0,
+   "capture_start_failures": [
+    "0",
+    "0",
+    "0"
+   ],
+   "admitted_udp_cross_app": 9,
+   "admitted_udp_cross_app_seen_at_target": 9,
+   "wrong_answers": 0,
+   "dns_cases": 36,
+   "dns_mismatch": 0,
+   "dns_denied_pair_addresses": 0,
+   "routes": {
+    "requests": 70,
+    "metrics_or_other_reached": 0,
+    "sanity_answered": 10,
+    "sanity_total": 10,
+    "errors": 0
+   },
+   "mismatches": [],
+   "window": [
+    1797791494.183385,
+    1797791498.0431855
+   ]
+  },
+  "P4": {
+   "tag": "P4",
+   "title": "event 4: coordinator <-> worker (bidirectional: both declare)",
+   "load_start": "5.15 5.41 3.84",
+   "load_end": "4.98 5.37 3.84",
+   "pods": 18,
+   "spread": {
+    "web": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "api": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "db": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "statsd": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "coordinator": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "worker": [
+     "m1",
+     "m2",
+     "m3"
+    ]
+   },
+   "cases": 1572,
+   "probe_cases": 1536,
+   "expected_admitted": 213,
+   "expected_denied": 1323,
+   "cross_machine_cases": 1080,
+   "same_machine_cases": 456,
+   "mismatch_count": 0,
+   "admitted_not_reached": 0,
+   "denied_but_reached": 0,
+   "denied_tcp": 648,
+   "denied_tcp_outcomes": {
+    "reset": 630,
+    "timeout": 18
+   },
+   "denied_tcp_reset_within_1s": 630,
+   "denied_tcp_reset_ms_max": 82.5,
+   "denied_tcp_reset_ms_median": 0.8,
+   "denied_tcp_to_pods": 594,
+   "denied_tcp_to_pods_reset_within_1s": 594,
+   "denied_tcp_to_pods_outcomes": {
+    "reset": 594
+   },
+   "denied_tcp_unassigned_same_machine": 18,
+   "denied_tcp_unassigned_same_outcomes": {
+    "timeout": 18
+   },
+   "denied_tcp_unassigned_other_machine": 36,
+   "denied_tcp_unassigned_other_reset_within_1s": 36,
+   "denied_udp": 675,
+   "denied_udp_outcomes": {
+    "icmp": 110,
+    "noanswer": 565
+   },
+   "denied_udp_datagrams_seen_at_target": 0,
+   "denied_tcp_syn_seen_at_target": 0,
+   "cases_without_capture": 0,
+   "capture_start_failures": [
+    "0",
+    "0",
+    "0"
+   ],
+   "admitted_udp_cross_app": 9,
+   "admitted_udp_cross_app_seen_at_target": 9,
+   "wrong_answers": 0,
+   "dns_cases": 36,
+   "dns_mismatch": 0,
+   "dns_denied_pair_addresses": 0,
+   "routes": {
+    "requests": 70,
+    "metrics_or_other_reached": 0,
+    "sanity_answered": 10,
+    "sanity_total": 10,
+    "errors": 0
+   },
+   "mismatches": [],
+   "window": [
+    1797791506.5420506,
+    1797791510.3646605
+   ]
+  },
+  "P5": {
+   "tag": "P5",
+   "title": "event 5: removal of web -> api/tcp",
+   "load_start": "4.66 5.29 3.82",
+   "load_end": "4.36 5.22 3.81",
+   "pods": 18,
+   "spread": {
+    "web": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "api": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "db": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "statsd": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "coordinator": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "worker": [
+     "m1",
+     "m2",
+     "m3"
+    ]
+   },
+   "cases": 1572,
+   "probe_cases": 1536,
+   "expected_admitted": 204,
+   "expected_denied": 1332,
+   "cross_machine_cases": 1080,
+   "same_machine_cases": 456,
+   "mismatch_count": 0,
+   "admitted_not_reached": 0,
+   "denied_but_reached": 0,
+   "denied_tcp": 657,
+   "denied_tcp_outcomes": {
+    "reset": 639,
+    "timeout": 18
+   },
+   "denied_tcp_reset_within_1s": 639,
+   "denied_tcp_reset_ms_max": 76.4,
+   "denied_tcp_reset_ms_median": 0.8,
+   "denied_tcp_to_pods": 603,
+   "denied_tcp_to_pods_reset_within_1s": 603,
+   "denied_tcp_to_pods_outcomes": {
+    "reset": 603
+   },
+   "denied_tcp_unassigned_same_machine": 18,
+   "denied_tcp_unassigned_same_outcomes": {
+    "timeout": 18
+   },
+   "denied_tcp_unassigned_other_machine": 36,
+   "denied_tcp_unassigned_other_reset_within_1s": 36,
+   "denied_udp": 675,
+   "denied_udp_outcomes": {
+    "icmp": 109,
+    "noanswer": 566
+   },
+   "denied_udp_datagrams_seen_at_target": 0,
+   "denied_tcp_syn_seen_at_target": 0,
+   "cases_without_capture": 0,
+   "capture_start_failures": [
+    "0",
+    "0",
+    "0"
+   ],
+   "admitted_udp_cross_app": 9,
+   "admitted_udp_cross_app_seen_at_target": 9,
+   "wrong_answers": 0,
+   "dns_cases": 36,
+   "dns_mismatch": 0,
+   "dns_denied_pair_addresses": 0,
+   "routes": {
+    "requests": 70,
+    "metrics_or_other_reached": 0,
+    "sanity_answered": 10,
+    "sanity_total": 10,
+    "errors": 0
+   },
+   "mismatches": [],
+   "window": [
+    1797791517.1110604,
+    1797791520.9319537
+   ]
+  },
+  "boot": {
+   "R-web": {
+    "app": "web",
+    "pods": 4,
+    "pods_with_log": 4,
+    "denied_attempts": 1360,
+    "denied_succeeded": 0,
+    "denied_attempts_in_first_200ms_after_first_command": 260,
+    "of_which_succeeded": 0,
+    "denied_tcp_to_pods": 760,
+    "denied_tcp_to_pods_reset_within_1s": 0,
+    "denied_tcp_unassigned_same_machine": 40,
+    "of_which_reset": 0,
+    "denied_tcp_unassigned_other_machine": 80,
+    "of_which_reset_within_1s": 0,
+    "outcomes": {
+     "tcp:pod:none": 760,
+     "tcp:unassigned:none": 120,
+     "udp:pod:none": 480
+    },
+    "admitted_attempts": 120,
+    "admitted_attempts_ok": 111,
+    "first_admitted_pass_after_first_command_s": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "first_attempt_after_first_command_s": [
+     0.0,
+     2.83
+    ],
+    "first_command_after_container_started_s": [
+     0.001,
+     0.01
+    ],
+    "python_first_line_after_first_command_s": [
+     1.37,
+     1.64
+    ],
+    "listening_after_first_command_s": [
+     1.37,
+     1.64
+    ]
+   },
+   "R-api": {
+    "app": "api",
+    "pods": 4,
+    "pods_with_log": 4,
+    "denied_attempts": 1280,
+    "denied_succeeded": 0,
+    "denied_attempts_in_first_200ms_after_first_command": 199,
+    "of_which_succeeded": 0,
+    "denied_tcp_to_pods": 760,
+    "denied_tcp_to_pods_reset_within_1s": 0,
+    "denied_tcp_unassigned_same_machine": 40,
+    "of_which_reset": 0,
+    "denied_tcp_unassigned_other_machine": 80,
+    "of_which_reset_within_1s": 0,
+    "outcomes": {
+     "tcp:pod:none": 760,
+     "tcp:unassigned:none": 120,
+     "udp:pod:none": 400
+    },
+    "admitted_attempts": 160,
+    "admitted_attempts_ok": 146,
+    "first_admitted_pass_after_first_command_s": [
+     0.01,
+     0.01,
+     0.01,
+     0.04
+    ],
+    "first_attempt_after_first_command_s": [
+     0.0,
+     2.94
+    ],
+    "first_command_after_container_started_s": [
+     -0.008,
+     0.007
+    ],
+    "python_first_line_after_first_command_s": [
+     1.3,
+     1.89
+    ],
+    "listening_after_first_command_s": [
+     1.3,
+     1.89
+    ]
+   },
+   "R-db": {
+    "app": "db",
+    "pods": 4,
+    "pods_with_log": 4,
+    "denied_attempts": 1480,
+    "denied_succeeded": 0,
+    "denied_attempts_in_first_200ms_after_first_command": 245,
+    "of_which_succeeded": 0,
+    "denied_tcp_to_pods": 920,
+    "denied_tcp_to_pods_reset_within_1s": 0,
+    "denied_tcp_unassigned_same_machine": 40,
+    "of_which_reset": 0,
+    "denied_tcp_unassigned_other_machine": 80,
+    "of_which_reset_within_1s": 0,
+    "outcomes": {
+     "tcp:pod:none": 920,
+     "tcp:unassigned:none": 120,
+     "udp:pod:none": 440
+    },
+    "admitted_attempts": 0,
+    "admitted_attempts_ok": 0,
+    "first_admitted_pass_after_first_command_s": [],
+    "first_attempt_after_first_command_s": [
+     0.0,
+     2.83
+    ],
+    "first_command_after_container_started_s": [
+     -0.008,
+     0.008
+    ],
+    "python_first_line_after_first_command_s": [
+     1.39,
+     1.54
+    ],
+    "listening_after_first_command_s": [
+     1.4,
+     1.55
+    ]
+   },
+   "R-statsd": {
+    "app": "statsd",
+    "pods": 4,
+    "pods_with_log": 4,
+    "denied_attempts": 1600,
+    "denied_succeeded": 0,
+    "denied_attempts_in_first_200ms_after_first_command": 226,
+    "of_which_succeeded": 0,
+    "denied_tcp_to_pods": 1000,
+    "denied_tcp_to_pods_reset_within_1s": 0,
+    "denied_tcp_unassigned_same_machine": 40,
+    "of_which_reset": 0,
+    "denied_tcp_unassigned_other_machine": 80,
+    "of_which_reset_within_1s": 0,
+    "outcomes": {
+     "tcp:pod:none": 1000,
+     "tcp:unassigned:none": 120,
+     "udp:pod:none": 480
+    },
+    "admitted_attempts": 0,
+    "admitted_attempts_ok": 0,
+    "first_admitted_pass_after_first_command_s": [],
+    "first_attempt_after_first_command_s": [
+     0.0,
+     3.31
+    ],
+    "first_command_after_container_started_s": [
+     0.002,
+     0.012
+    ],
+    "python_first_line_after_first_command_s": [
+     1.58,
+     2.06
+    ],
+    "listening_after_first_command_s": [
+     1.58,
+     2.06
+    ]
+   },
+   "R-coordinator": {
+    "app": "coordinator",
+    "pods": 4,
+    "pods_with_log": 4,
+    "denied_attempts": 1520,
+    "denied_succeeded": 0,
+    "denied_attempts_in_first_200ms_after_first_command": 237,
+    "of_which_succeeded": 0,
+    "denied_tcp_to_pods": 920,
+    "denied_tcp_to_pods_reset_within_1s": 0,
+    "denied_tcp_unassigned_same_machine": 40,
+    "of_which_reset": 0,
+    "denied_tcp_unassigned_other_machine": 80,
+    "of_which_reset_within_1s": 0,
+    "outcomes": {
+     "tcp:pod:none": 920,
+     "tcp:unassigned:none": 120,
+     "udp:pod:none": 480
+    },
+    "admitted_attempts": 120,
+    "admitted_attempts_ok": 119,
+    "first_admitted_pass_after_first_command_s": [
+     0.04,
+     0.06,
+     0.07,
+     0.09
+    ],
+    "first_attempt_after_first_command_s": [
+     0.0,
+     2.96
+    ],
+    "first_command_after_container_started_s": [
+     -0.011,
+     0.005
+    ],
+    "python_first_line_after_first_command_s": [
+     1.25,
+     1.58
+    ],
+    "listening_after_first_command_s": [
+     1.25,
+     1.67
+    ]
+   },
+   "R-worker": {
+    "app": "worker",
+    "pods": 4,
+    "pods_with_log": 4,
+    "denied_attempts": 1520,
+    "denied_succeeded": 0,
+    "denied_attempts_in_first_200ms_after_first_command": 225,
+    "of_which_succeeded": 0,
+    "denied_tcp_to_pods": 920,
+    "denied_tcp_to_pods_reset_within_1s": 0,
+    "denied_tcp_unassigned_same_machine": 40,
+    "of_which_reset": 0,
+    "denied_tcp_unassigned_other_machine": 80,
+    "of_which_reset_within_1s": 0,
+    "outcomes": {
+     "tcp:pod:none": 920,
+     "tcp:unassigned:none": 120,
+     "udp:pod:none": 480
+    },
+    "admitted_attempts": 160,
+    "admitted_attempts_ok": 157,
+    "first_admitted_pass_after_first_command_s": [
+     0.0,
+     0.01,
+     0.02,
+     0.05
+    ],
+    "first_attempt_after_first_command_s": [
+     0.0,
+     3.02
+    ],
+    "first_command_after_container_started_s": [
+     0.0,
+     0.012
+    ],
+    "python_first_line_after_first_command_s": [
+     0.96,
+     1.99
+    ],
+    "listening_after_first_command_s": [
+     1.05,
+     1.99
+    ]
+   },
+   "U-db": {
+    "app": "db",
+    "pods": 4,
+    "pods_with_log": 4,
+    "denied_attempts": 1600,
+    "denied_succeeded": 0,
+    "denied_attempts_in_first_200ms_after_first_command": 252,
+    "of_which_succeeded": 0,
+    "denied_tcp_to_pods": 1040,
+    "denied_tcp_to_pods_reset_within_1s": 0,
+    "denied_tcp_unassigned_same_machine": 40,
+    "of_which_reset": 0,
+    "denied_tcp_unassigned_other_machine": 80,
+    "of_which_reset_within_1s": 0,
+    "outcomes": {
+     "tcp:pod:none": 1040,
+     "tcp:unassigned:none": 120,
+     "udp:pod:none": 440
+    },
+    "admitted_attempts": 0,
+    "admitted_attempts_ok": 0,
+    "first_admitted_pass_after_first_command_s": [],
+    "first_attempt_after_first_command_s": [
+     0.0,
+     2.92
+    ],
+    "first_command_after_container_started_s": [
+     -0.003,
+     0.026
+    ],
+    "python_first_line_after_first_command_s": [
+     1.52,
+     2.0
+    ],
+    "listening_after_first_command_s": [
+     1.58,
+     2.01
+    ]
+   }
+  },
+  "R-web": {
+   "tag": "R-web",
+   "title": "after the redeploy of web with scale=4",
+   "load_start": "3.37 4.80 3.74",
+   "load_end": "4.04 4.90 3.79",
+   "pods": 19,
+   "spread": {
+    "web": [
+     "m1",
+     "m2"
+    ],
+    "api": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "db": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "statsd": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "coordinator": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "worker": [
+     "m1",
+     "m2",
+     "m3"
+    ]
+   },
+   "cases": 1734,
+   "probe_cases": 1698,
+   "expected_admitted": 240,
+   "expected_denied": 1458,
+   "cross_machine_cases": 1180,
+   "same_machine_cases": 518,
+   "mismatch_count": 0,
+   "admitted_not_reached": 0,
+   "denied_but_reached": 0,
+   "denied_tcp": 714,
+   "denied_tcp_outcomes": {
+    "reset": 695,
+    "timeout": 19
+   },
+   "denied_tcp_reset_within_1s": 695,
+   "denied_tcp_reset_ms_max": 72.2,
+   "denied_tcp_reset_ms_median": 0.7,
+   "denied_tcp_to_pods": 657,
+   "denied_tcp_to_pods_reset_within_1s": 657,
+   "denied_tcp_to_pods_outcomes": {
+    "reset": 657
+   },
+   "denied_tcp_unassigned_same_machine": 19,
+   "denied_tcp_unassigned_same_outcomes": {
+    "timeout": 19
+   },
+   "denied_tcp_unassigned_other_machine": 38,
+   "denied_tcp_unassigned_other_reset_within_1s": 38,
+   "denied_udp": 744,
+   "denied_udp_outcomes": {
+    "icmp": 114,
+    "noanswer": 630
+   },
+   "denied_udp_datagrams_seen_at_target": 0,
+   "denied_tcp_syn_seen_at_target": 0,
+   "cases_without_capture": 0,
+   "capture_start_failures": [
+    "0",
+    "0",
+    "0"
+   ],
+   "admitted_udp_cross_app": 9,
+   "admitted_udp_cross_app_seen_at_target": 9,
+   "wrong_answers": 0,
+   "dns_cases": 36,
+   "dns_mismatch": 0,
+   "dns_denied_pair_addresses": 0,
+   "routes": {
+    "requests": 70,
+    "metrics_or_other_reached": 0,
+    "sanity_answered": 10,
+    "sanity_total": 10,
+    "errors": 0
+   },
+   "mismatches": [],
+   "window": [
+    1797791580.043193,
+    1797791584.1454906
+   ]
+  },
+  "R-api": {
+   "tag": "R-api",
+   "title": "after the redeploy of api with scale=4",
+   "load_start": "5.63 5.15 3.93",
+   "load_end": "5.85 5.21 3.97",
+   "pods": 20,
+   "spread": {
+    "web": [
+     "m1",
+     "m2"
+    ],
+    "api": [
+     "m1",
+     "m2"
+    ],
+    "db": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "statsd": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "coordinator": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "worker": [
+     "m1",
+     "m2",
+     "m3"
+    ]
+   },
+   "cases": 1942,
+   "probe_cases": 1906,
+   "expected_admitted": 286,
+   "expected_denied": 1620,
+   "cross_machine_cases": 1280,
+   "same_machine_cases": 626,
+   "mismatch_count": 0,
+   "admitted_not_reached": 0,
+   "denied_but_reached": 0,
+   "denied_tcp": 793,
+   "denied_tcp_outcomes": {
+    "reset": 773,
+    "timeout": 20
+   },
+   "denied_tcp_reset_within_1s": 773,
+   "denied_tcp_reset_ms_max": 108.8,
+   "denied_tcp_reset_ms_median": 0.7,
+   "denied_tcp_to_pods": 733,
+   "denied_tcp_to_pods_reset_within_1s": 733,
+   "denied_tcp_to_pods_outcomes": {
+    "reset": 733
+   },
+   "denied_tcp_unassigned_same_machine": 20,
+   "denied_tcp_unassigned_same_outcomes": {
+    "timeout": 20
+   },
+   "denied_tcp_unassigned_other_machine": 40,
+   "denied_tcp_unassigned_other_reset_within_1s": 40,
+   "denied_udp": 827,
+   "denied_udp_outcomes": {
+    "icmp": 122,
+    "noanswer": 705
+   },
+   "denied_udp_datagrams_seen_at_target": 0,
+   "denied_tcp_syn_seen_at_target": 0,
+   "cases_without_capture": 0,
+   "capture_start_failures": [
+    "0",
+    "0",
+    "0"
+   ],
+   "admitted_udp_cross_app": 12,
+   "admitted_udp_cross_app_seen_at_target": 12,
+   "wrong_answers": 0,
+   "dns_cases": 36,
+   "dns_mismatch": 0,
+   "dns_denied_pair_addresses": 0,
+   "routes": {
+    "requests": 70,
+    "metrics_or_other_reached": 0,
+    "sanity_answered": 10,
+    "sanity_total": 10,
+    "errors": 0
+   },
+   "mismatches": [],
+   "window": [
+    1797791643.7452676,
+    1797791647.9633746
+   ]
+  },
+  "R-db": {
+   "tag": "R-db",
+   "title": "after the redeploy of db with scale=4",
+   "load_start": "9.70 6.40 4.45",
+   "load_end": "10.05 6.53 4.51",
+   "pods": 21,
+   "spread": {
+    "web": [
+     "m1",
+     "m2"
+    ],
+    "api": [
+     "m1",
+     "m2"
+    ],
+    "db": [
+     "m1",
+     "m2"
+    ],
+    "statsd": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "coordinator": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "worker": [
+     "m1",
+     "m2",
+     "m3"
+    ]
+   },
+   "cases": 2162,
+   "probe_cases": 2126,
+   "expected_admitted": 326,
+   "expected_denied": 1800,
+   "cross_machine_cases": 1356,
+   "same_machine_cases": 770,
+   "mismatch_count": 0,
+   "admitted_not_reached": 0,
+   "denied_but_reached": 0,
+   "denied_tcp": 881,
+   "denied_tcp_outcomes": {
+    "reset": 860,
+    "timeout": 21
+   },
+   "denied_tcp_reset_within_1s": 860,
+   "denied_tcp_reset_ms_max": 117.5,
+   "denied_tcp_reset_ms_median": 0.8,
+   "denied_tcp_to_pods": 818,
+   "denied_tcp_to_pods_reset_within_1s": 818,
+   "denied_tcp_to_pods_outcomes": {
+    "reset": 818
+   },
+   "denied_tcp_unassigned_same_machine": 21,
+   "denied_tcp_unassigned_same_outcomes": {
+    "timeout": 21
+   },
+   "denied_tcp_unassigned_other_machine": 42,
+   "denied_tcp_unassigned_other_reset_within_1s": 42,
+   "denied_udp": 919,
+   "denied_udp_outcomes": {
+    "icmp": 128,
+    "noanswer": 791
+   },
+   "denied_udp_datagrams_seen_at_target": 0,
+   "denied_tcp_syn_seen_at_target": 0,
+   "cases_without_capture": 0,
+   "capture_start_failures": [
+    "0",
+    "0",
+    "0"
+   ],
+   "admitted_udp_cross_app": 12,
+   "admitted_udp_cross_app_seen_at_target": 12,
+   "wrong_answers": 0,
+   "dns_cases": 36,
+   "dns_mismatch": 0,
+   "dns_denied_pair_addresses": 0,
+   "routes": {
+    "requests": 70,
+    "metrics_or_other_reached": 0,
+    "sanity_answered": 10,
+    "sanity_total": 10,
+    "errors": 0
+   },
+   "mismatches": [],
+   "window": [
+    1797791711.2618148,
+    1797791715.6144671
+   ]
+  },
+  "R-statsd": {
+   "tag": "R-statsd",
+   "title": "after the redeploy of statsd with scale=4",
+   "load_start": "11.78 8.54 5.46",
+   "load_end": "11.07 8.49 5.48",
+   "pods": 22,
+   "spread": {
+    "web": [
+     "m1",
+     "m2"
+    ],
+    "api": [
+     "m1",
+     "m2"
+    ],
+    "db": [
+     "m1",
+     "m2"
+    ],
+    "statsd": [
+     "m1",
+     "m2"
+    ],
+    "coordinator": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "worker": [
+     "m1",
+     "m2",
+     "m3"
+    ]
+   },
+   "cases": 2352,
+   "probe_cases": 2316,
+   "expected_admitted": 354,
+   "expected_denied": 1962,
+   "cross_machine_cases": 1400,
+   "same_machine_cases": 916,
+   "mismatch_count": 0,
+   "admitted_not_reached": 0,
+   "denied_but_reached": 0,
+   "denied_tcp": 964,
+   "denied_tcp_outcomes": {
+    "reset": 942,
+    "timeout": 20,
+    "unreach": 2
+   },
+   "denied_tcp_reset_within_1s": 942,
+   "denied_tcp_reset_ms_max": 188.5,
+   "denied_tcp_reset_ms_median": 0.9,
+   "denied_tcp_to_pods": 898,
+   "denied_tcp_to_pods_reset_within_1s": 898,
+   "denied_tcp_to_pods_outcomes": {
+    "reset": 898
+   },
+   "denied_tcp_unassigned_same_machine": 22,
+   "denied_tcp_unassigned_same_outcomes": {
+    "timeout": 20,
+    "unreach": 2
+   },
+   "denied_tcp_unassigned_other_machine": 44,
+   "denied_tcp_unassigned_other_reset_within_1s": 44,
+   "denied_udp": 998,
+   "denied_udp_outcomes": {
+    "icmp": 133,
+    "noanswer": 865
+   },
+   "denied_udp_datagrams_seen_at_target": 0,
+   "denied_tcp_syn_seen_at_target": 0,
+   "cases_without_capture": 0,
+   "capture_start_failures": [
+    "0",
+    "0",
+    "0"
+   ],
+   "admitted_udp_cross_app": 16,
+   "admitted_udp_cross_app_seen_at_target": 16,
+   "wrong_answers": 0,
+   "dns_cases": 36,
+   "dns_mismatch": 0,
+   "dns_denied_pair_addresses": 0,
+   "routes": {
+    "requests": 70,
+    "metrics_or_other_reached": 0,
+    "sanity_answered": 10,
+    "sanity_total": 10,
+    "errors": 0
+   },
+   "mismatches": [],
+   "window": [
+    1797791819.7658143,
+    1797791824.3661208
+   ]
+  },
+  "R-coordinator": {
+   "tag": "R-coordinator",
+   "title": "after the redeploy of coordinator with scale=4",
+   "load_start": "10.58 8.95 5.82",
+   "load_end": "11.25 9.15 5.92",
+   "pods": 23,
+   "spread": {
+    "web": [
+     "m1",
+     "m2"
+    ],
+    "api": [
+     "m1",
+     "m2"
+    ],
+    "db": [
+     "m1",
+     "m2"
+    ],
+    "statsd": [
+     "m1",
+     "m2"
+    ],
+    "coordinator": [
+     "m1",
+     "m2"
+    ],
+    "worker": [
+     "m1",
+     "m2",
+     "m3"
+    ]
+   },
+   "cases": 2550,
+   "probe_cases": 2514,
+   "expected_admitted": 384,
+   "expected_denied": 2130,
+   "cross_machine_cases": 1428,
+   "same_machine_cases": 1086,
+   "mismatch_count": 0,
+   "admitted_not_reached": 0,
+   "denied_but_reached": 0,
+   "denied_tcp": 1045,
+   "denied_tcp_outcomes": {
+    "reset": 1022,
+    "timeout": 22,
+    "unreach": 1
+   },
+   "denied_tcp_reset_within_1s": 1022,
+   "denied_tcp_reset_ms_max": 189.5,
+   "denied_tcp_reset_ms_median": 0.6,
+   "denied_tcp_to_pods": 976,
+   "denied_tcp_to_pods_reset_within_1s": 976,
+   "denied_tcp_to_pods_outcomes": {
+    "reset": 976
+   },
+   "denied_tcp_unassigned_same_machine": 23,
+   "denied_tcp_unassigned_same_outcomes": {
+    "timeout": 22,
+    "unreach": 1
+   },
+   "denied_tcp_unassigned_other_machine": 46,
+   "denied_tcp_unassigned_other_reset_within_1s": 46,
+   "denied_udp": 1085,
+   "denied_udp_outcomes": {
+    "icmp": 138,
+    "noanswer": 947
+   },
+   "denied_udp_datagrams_seen_at_target": 0,
+   "denied_tcp_syn_seen_at_target": 0,
+   "cases_without_capture": 0,
+   "capture_start_failures": [
+    "0",
+    "0",
+    "0"
+   ],
+   "admitted_udp_cross_app": 16,
+   "admitted_udp_cross_app_seen_at_target": 16,
+   "wrong_answers": 0,
+   "dns_cases": 36,
+   "dns_mismatch": 0,
+   "dns_denied_pair_addresses": 0,
+   "routes": {
+    "requests": 70,
+    "metrics_or_other_reached": 0,
+    "sanity_answered": 10,
+    "sanity_total": 10,
+    "errors": 0
+   },
+   "mismatches": [],
+   "window": [
+    1797791882.6992743,
+    1797791887.3658113
+   ]
+  },
+  "R-worker": {
+   "tag": "R-worker",
+   "title": "after the redeploy of worker with scale=4",
+   "load_start": "8.54 8.73 5.98",
+   "load_end": "8.49 8.72 5.99",
+   "pods": 24,
+   "spread": {
+    "web": [
+     "m1",
+     "m2"
+    ],
+    "api": [
+     "m1",
+     "m2"
+    ],
+    "db": [
+     "m1",
+     "m2"
+    ],
+    "statsd": [
+     "m1",
+     "m2"
+    ],
+    "coordinator": [
+     "m1",
+     "m2"
+    ],
+    "worker": [
+     "m1",
+     "m2"
+    ]
+   },
+   "cases": 2756,
+   "probe_cases": 2720,
+   "expected_admitted": 416,
+   "expected_denied": 2304,
+   "cross_machine_cases": 1440,
+   "same_machine_cases": 1280,
+   "mismatch_count": 0,
+   "admitted_not_reached": 0,
+   "denied_but_reached": 0,
+   "denied_tcp": 1128,
+   "denied_tcp_outcomes": {
+    "reset": 1104,
+    "timeout": 24
+   },
+   "denied_tcp_reset_within_1s": 1104,
+   "denied_tcp_reset_ms_max": 191.3,
+   "denied_tcp_reset_ms_median": 0.6,
+   "denied_tcp_to_pods": 1056,
+   "denied_tcp_to_pods_reset_within_1s": 1056,
+   "denied_tcp_to_pods_outcomes": {
+    "reset": 1056
+   },
+   "denied_tcp_unassigned_same_machine": 24,
+   "denied_tcp_unassigned_same_outcomes": {
+    "timeout": 24
+   },
+   "denied_tcp_unassigned_other_machine": 48,
+   "denied_tcp_unassigned_other_reset_within_1s": 48,
+   "denied_udp": 1176,
+   "denied_udp_outcomes": {
+    "icmp": 146,
+    "noanswer": 1030
+   },
+   "denied_udp_datagrams_seen_at_target": 0,
+   "denied_tcp_syn_seen_at_target": 0,
+   "cases_without_capture": 0,
+   "capture_start_failures": [
+    "0",
+    "0",
+    "0"
+   ],
+   "admitted_udp_cross_app": 16,
+   "admitted_udp_cross_app_seen_at_target": 16,
+   "wrong_answers": 0,
+   "dns_cases": 36,
+   "dns_mismatch": 0,
+   "dns_denied_pair_addresses": 0,
+   "routes": {
+    "requests": 70,
+    "metrics_or_other_reached": 0,
+    "sanity_answered": 10,
+    "sanity_total": 10,
+    "errors": 0
+   },
+   "mismatches": [],
+   "window": [
+    1797791951.0035431,
+    1797791955.4563813
+   ]
+  },
+  "rollwatch": {
+   "new_pods_seen": 8,
+   "probes_sets": 16,
+   "reached": 0
+  },
+  "U-db": {
+   "tag": "U-db",
+   "title": "after a rolling update of db (target of api -> db) to a new image",
+   "load_start": "11.66 9.79 6.64",
+   "load_end": "11.13 9.71 6.63",
+   "pods": 24,
+   "spread": {
+    "web": [
+     "m1",
+     "m2"
+    ],
+    "api": [
+     "m1",
+     "m2"
+    ],
+    "db": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "statsd": [
+     "m1",
+     "m2"
+    ],
+    "coordinator": [
+     "m1",
+     "m2"
+    ],
+    "worker": [
+     "m1",
+     "m2"
+    ]
+   },
+   "cases": 2756,
+   "probe_cases": 2720,
+   "expected_admitted": 416,
+   "expected_denied": 2304,
+   "cross_machine_cases": 1556,
+   "same_machine_cases": 1164,
+   "mismatch_count": 0,
+   "admitted_not_reached": 0,
+   "denied_but_reached": 0,
+   "denied_tcp": 1128,
+   "denied_tcp_outcomes": {
+    "reset": 1104,
+    "timeout": 24
+   },
+   "denied_tcp_reset_within_1s": 1104,
+   "denied_tcp_reset_ms_max": 202.3,
+   "denied_tcp_reset_ms_median": 0.8,
+   "denied_tcp_to_pods": 1056,
+   "denied_tcp_to_pods_reset_within_1s": 1056,
+   "denied_tcp_to_pods_outcomes": {
+    "reset": 1056
+   },
+   "denied_tcp_unassigned_same_machine": 24,
+   "denied_tcp_unassigned_same_outcomes": {
+    "timeout": 24
+   },
+   "denied_tcp_unassigned_other_machine": 48,
+   "denied_tcp_unassigned_other_reset_within_1s": 48,
+   "denied_udp": 1176,
+   "denied_udp_outcomes": {
+    "icmp": 145,
+    "noanswer": 1031
+   },
+   "denied_udp_datagrams_seen_at_target": 0,
+   "denied_tcp_syn_seen_at_target": 0,
+   "cases_without_capture": 0,
+   "capture_start_failures": [
+    "0",
+    "0",
+    "0"
+   ],
+   "admitted_udp_cross_app": 16,
+   "admitted_udp_cross_app_seen_at_target": 16,
+   "wrong_answers": 0,
+   "dns_cases": 36,
+   "dns_mismatch": 0,
+   "dns_denied_pair_addresses": 0,
+   "routes": {
+    "requests": 70,
+    "metrics_or_other_reached": 0,
+    "sanity_answered": 10,
+    "sanity_total": 10,
+    "errors": 0
+   },
+   "mismatches": [],
+   "window": [
+    1797792051.6685946,
+    1797792056.6621995
+   ]
+  },
+  "runtime": {
+   "c1": {
+    "label": "Connection(src, dst1)",
+    "pre": {
+     "src>dst1 tcp": 0,
+     "src>dst2 udp": 0,
+     "dst1>dst2 tcp": 0,
+     "dst2>dst1 tcp": 0
+    },
+    "post": {
+     "src>dst1 tcp": 4,
+     "src>dst2 udp": 0,
+     "dst1>dst2 tcp": 0,
+     "dst2>dst1 tcp": 0
+    },
+    "events": {
+     "src>dst1 tcp": {
+      "pairs": 4,
+      "admitted": 4,
+      "failed_before_first_ok": 4,
+      "after_deploy_returned_s": [
+       0.14,
+       0.14,
+       0.15,
+       0.15
+      ],
+      "after_deploy_called_s": [
+       0.17,
+       0.17,
+       0.17,
+       0.18
+      ],
+      "max_after_returned": 0.1468031406402588,
+      "max_after_called": 0.1755812168121338,
+      "attempts_max": 11,
+      "load_start": "10.31 9.59 6.63",
+      "load_end": "9.88 9.51 6.62"
+     }
+    },
+    "deploy": {
+     "t_call": 1797792070.6513188,
+     "t_ret": 1797792070.6800969,
+     "action": "updated",
+     "changes": [
+      {
+       "kind": "app",
+       "id": "src",
+       "action": "update",
+       "requires_rollout": false
+      }
+     ],
+     "call_ms": 29,
+     "ready_s": 0.0
+    }
+   },
+   "c2": {
+    "label": "Connection(src, dst2, protocol=udp)",
+    "pre": {
+     "src>dst1 tcp": 4,
+     "src>dst2 udp": 0,
+     "dst1>dst2 tcp": 0,
+     "dst2>dst1 tcp": 0
+    },
+    "post": {
+     "src>dst1 tcp": 4,
+     "src>dst2 udp": 4,
+     "dst1>dst2 tcp": 0,
+     "dst2>dst1 tcp": 0
+    },
+    "events": {
+     "src>dst2 udp": {
+      "pairs": 4,
+      "admitted": 4,
+      "failed_before_first_ok": 4,
+      "after_deploy_returned_s": [
+       0.29,
+       0.39,
+       0.39,
+       0.39
+      ],
+      "after_deploy_called_s": [
+       0.32,
+       0.41,
+       0.41,
+       0.42
+      ],
+      "max_after_returned": 0.3920271396636963,
+      "max_after_called": 0.4178755283355713,
+      "attempts_max": 5,
+      "load_start": "9.49 9.44 6.61",
+      "load_end": "8.81 9.30 6.58"
+     }
+    },
+    "deploy": {
+     "t_call": 1797792079.0782244,
+     "t_ret": 1797792079.1040728,
+     "action": "updated",
+     "changes": [
+      {
+       "kind": "app",
+       "id": "src",
+       "action": "update",
+       "requires_rollout": false
+      }
+     ],
+     "call_ms": 26,
+     "ready_s": 0.0
+    }
+   },
+   "c3": {
+    "label": "Connection(dst1, dst2, bidirectional=True)",
+    "pre": {
+     "src>dst1 tcp": 4,
+     "src>dst2 udp": 4,
+     "dst1>dst2 tcp": 0,
+     "dst2>dst1 tcp": 0
+    },
+    "post": {
+     "src>dst1 tcp": 4,
+     "src>dst2 udp": 4,
+     "dst1>dst2 tcp": 4,
+     "dst2>dst1 tcp": 4
+    },
+    "events": {
+     "dst1>dst2 tcp": {
+      "pairs": 4,
+      "admitted": 4,
+      "failed_before_first_ok": 4,
+      "after_deploy_returned_s": [
+       0.1,
+       0.21,
+       0.21,
+       0.6
+      ],
+      "after_deploy_called_s": [
+       0.18,
+       0.29,
+       0.29,
+       0.68
+      ],
+      "max_after_returned": 0.6001503467559814,
+      "max_after_called": 0.6787195205688477,
+      "attempts_max": 14,
+      "load_start": "8.75 9.28 6.59",
+      "load_end": "8.61 9.24 6.59"
+     },
+     "dst2>dst1 tcp": {
+      "pairs": 4,
+      "admitted": 4,
+      "failed_before_first_ok": 4,
+      "after_deploy_returned_s": [
+       0.1,
+       0.22,
+       0.22,
+       0.6
+      ],
+      "after_deploy_called_s": [
+       0.18,
+       0.3,
+       0.3,
+       0.68
+      ],
+      "max_after_returned": 0.600250244140625,
+      "max_after_called": 0.6788194179534912,
+      "attempts_max": 14,
+      "load_start": "8.75 9.28 6.59",
+      "load_end": "8.61 9.24 6.59"
+     }
+    },
+    "deploy": {
+     "t_call": 1797792088.0212805,
+     "t_ret": 1797792088.0998497,
+     "action": "updated",
+     "changes": [
+      {
+       "kind": "app",
+       "id": "dst1",
+       "action": "update",
+       "requires_rollout": false
+      },
+      {
+       "kind": "app",
+       "id": "dst2",
+       "action": "update",
+       "requires_rollout": false
+      }
+     ],
+     "call_ms": 79,
+     "ready_s": 0.0
+    }
+   }
+  },
+  "RT-matrix": {
+   "tag": "RT-matrix",
+   "title": "src, dst1, dst2 with the three connections (also the other ports and protocols)",
+   "load_start": "9.20 9.35 6.64",
+   "load_end": "8.86 9.28 6.63",
+   "pods": 6,
+   "spread": {
+    "src": [
+     "m1",
+     "m2"
+    ],
+    "dst1": [
+     "m1",
+     "m2"
+    ],
+    "dst2": [
+     "m1",
+     "m2"
+    ]
+   },
+   "cases": 165,
+   "probe_cases": 156,
+   "expected_admitted": 40,
+   "expected_denied": 116,
+   "cross_machine_cases": 96,
+   "same_machine_cases": 60,
+   "mismatch_count": 0,
+   "admitted_not_reached": 0,
+   "denied_but_reached": 0,
+   "denied_tcp": 54,
+   "denied_tcp_outcomes": {
+    "reset": 48,
+    "timeout": 6
+   },
+   "denied_tcp_reset_within_1s": 48,
+   "denied_tcp_reset_ms_max": 36.8,
+   "denied_tcp_reset_ms_median": 1.6,
+   "denied_tcp_to_pods": 36,
+   "denied_tcp_to_pods_reset_within_1s": 36,
+   "denied_tcp_to_pods_outcomes": {
+    "reset": 36
+   },
+   "denied_tcp_unassigned_same_machine": 6,
+   "denied_tcp_unassigned_same_outcomes": {
+    "timeout": 6
+   },
+   "denied_tcp_unassigned_other_machine": 12,
+   "denied_tcp_unassigned_other_reset_within_1s": 12,
+   "denied_udp": 62,
+   "denied_udp_outcomes": {
+    "icmp": 37,
+    "noanswer": 25
+   },
+   "denied_udp_datagrams_seen_at_target": 0,
+   "denied_tcp_syn_seen_at_target": 0,
+   "cases_without_capture": 0,
+   "capture_start_failures": [
+    "0",
+    "0",
+    "0"
+   ],
+   "admitted_udp_cross_app": 4,
+   "admitted_udp_cross_app_seen_at_target": 4,
+   "wrong_answers": 0,
+   "dns_cases": 9,
+   "dns_mismatch": 0,
+   "dns_denied_pair_addresses": 0,
+   "routes": {
+    "requests": 70,
+    "metrics_or_other_reached": 0,
+    "sanity_answered": 10,
+    "sanity_total": 10,
+    "errors": 0
+   },
+   "mismatches": [],
+   "window": [
+    1797792097.5699112,
+    1797792100.9763725
+   ]
+  }
+ },
+ "state": {
+  "scale": {
+   "web": 4,
+   "api": 4,
+   "db": 4,
+   "statsd": 4,
+   "coordinator": 4,
+   "worker": 4,
+   "src": 2,
+   "dst1": 2,
+   "dst2": 2
+  },
+  "grants": {
+   "web": [
+    "api"
+   ],
+   "api": [
+    "db",
+    "statsd/udp"
+   ],
+   "db": [],
+   "statsd": [],
+   "coordinator": [
+    "worker"
+   ],
+   "worker": [
+    "coordinator"
+   ],
+   "src": [],
+   "dst1": [],
+   "dst2": []
+  },
+  "boot": {
+   "web": {
+    "targets": [
+     {
+      "ip": "100.64.0.3",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.3",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.3",
+      "port": 8081,
+      "proto": "udp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.3",
+      "port": 9100,
+      "proto": "udp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.3",
+      "port": 9102,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.3",
+      "port": 9102,
+      "proto": "udp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.1.2",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.2",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 5432,
+      "proto": "udp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 9100,
+      "proto": "udp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 9187,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 9187,
+      "proto": "udp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.1.4",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.4",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.6",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.6",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.6",
+      "port": 8125,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.6",
+      "port": 9100,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.5",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.5",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 7000,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 9100,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.3",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.3",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 7001,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m1"
+     },
+     {
+      "ip": "100.64.1.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m2"
+     },
+     {
+      "ip": "100.64.2.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m3"
+     }
+    ]
+   },
+   "api": {
+    "targets": [
+     {
+      "ip": "100.64.0.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 8080,
+      "proto": "udp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 9100,
+      "proto": "udp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.8",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 5432,
+      "proto": "udp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 9100,
+      "proto": "udp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 9187,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.5",
+      "port": 9187,
+      "proto": "udp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.1.4",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.4",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.6",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.6",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.6",
+      "port": 8125,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.6",
+      "port": 9100,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.5",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.5",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 7000,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 9100,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.3",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.3",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 7001,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m1"
+     },
+     {
+      "ip": "100.64.1.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m2"
+     },
+     {
+      "ip": "100.64.2.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m3"
+     }
+    ]
+   },
+   "db": {
+    "targets": [
+     {
+      "ip": "100.64.0.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 8080,
+      "proto": "udp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 9100,
+      "proto": "udp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.8",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 8081,
+      "proto": "udp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 9100,
+      "proto": "udp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 9102,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 9102,
+      "proto": "udp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.11",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.10",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.15",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.15",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.15",
+      "port": 8125,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.15",
+      "port": 9100,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.16",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.15",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.14",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.17",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.17",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.17",
+      "port": 7000,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.17",
+      "port": 9100,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.18",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.17",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.16",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.19",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.19",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.19",
+      "port": 7001,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.19",
+      "port": 9100,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.20",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.19",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.18",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m1"
+     },
+     {
+      "ip": "100.64.1.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m2"
+     },
+     {
+      "ip": "100.64.2.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m3"
+     }
+    ]
+   },
+   "statsd": {
+    "targets": [
+     {
+      "ip": "100.64.0.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 8080,
+      "proto": "udp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 9100,
+      "proto": "udp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.8",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 8081,
+      "proto": "udp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 9100,
+      "proto": "udp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 9102,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 9102,
+      "proto": "udp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.11",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.10",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 5432,
+      "proto": "udp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 9100,
+      "proto": "udp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 9187,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 9187,
+      "proto": "udp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.14",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.13",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.12",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 7000,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.4",
+      "port": 9100,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.3",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.3",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 7001,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m1"
+     },
+     {
+      "ip": "100.64.1.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m2"
+     },
+     {
+      "ip": "100.64.2.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m3"
+     }
+    ]
+   },
+   "coordinator": {
+    "targets": [
+     {
+      "ip": "100.64.0.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 8080,
+      "proto": "udp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 9100,
+      "proto": "udp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.8",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 8081,
+      "proto": "udp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 9100,
+      "proto": "udp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 9102,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 9102,
+      "proto": "udp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.11",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.10",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 5432,
+      "proto": "udp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 9100,
+      "proto": "udp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 9187,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 9187,
+      "proto": "udp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.14",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.13",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.12",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.15",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.15",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.15",
+      "port": 8125,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.15",
+      "port": 9100,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.16",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.15",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.14",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 7001,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.8",
+      "port": 9100,
+      "proto": "udp",
+      "app": "worker",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.1.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.2.7",
+      "port": 7001,
+      "proto": "tcp",
+      "app": "worker",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m1"
+     },
+     {
+      "ip": "100.64.1.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m2"
+     },
+     {
+      "ip": "100.64.2.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m3"
+     }
+    ]
+   },
+   "worker": {
+    "targets": [
+     {
+      "ip": "100.64.0.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 8080,
+      "proto": "udp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.9",
+      "port": 9100,
+      "proto": "udp",
+      "app": "web",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.10",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.9",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.8",
+      "port": 8080,
+      "proto": "tcp",
+      "app": "web",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 8081,
+      "proto": "udp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 9100,
+      "proto": "udp",
+      "app": "api",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 9102,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.11",
+      "port": 9102,
+      "proto": "udp",
+      "app": "api",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.12",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.11",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.10",
+      "port": 8081,
+      "proto": "tcp",
+      "app": "api",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 5432,
+      "proto": "udp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 9100,
+      "proto": "udp",
+      "app": "db",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 9187,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.13",
+      "port": 9187,
+      "proto": "udp",
+      "app": "db",
+      "kind": "metrics"
+     },
+     {
+      "ip": "100.64.0.14",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.13",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.12",
+      "port": 5432,
+      "proto": "tcp",
+      "app": "db",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.15",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.15",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.15",
+      "port": 8125,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.15",
+      "port": 9100,
+      "proto": "udp",
+      "app": "statsd",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.16",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.15",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.14",
+      "port": 8125,
+      "proto": "tcp",
+      "app": "statsd",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.17",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.17",
+      "port": 9100,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.17",
+      "port": 7000,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.17",
+      "port": 9100,
+      "proto": "udp",
+      "app": "coordinator",
+      "kind": "other"
+     },
+     {
+      "ip": "100.64.0.18",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.17",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.1.16",
+      "port": 7000,
+      "proto": "tcp",
+      "app": "coordinator",
+      "kind": "primary"
+     },
+     {
+      "ip": "100.64.0.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m1"
+     },
+     {
+      "ip": "100.64.1.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m2"
+     },
+     {
+      "ip": "100.64.2.250",
+      "port": 8080,
+      "proto": "tcp",
+      "app": null,
+      "kind": "primary",
+      "machine": "m3"
+     }
+    ]
+   }
+  },
+  "image": {
+   "web": 1,
+   "api": 1,
+   "db": 2,
+   "statsd": 1,
+   "coordinator": 1,
+   "worker": 1,
+   "src": 1,
+   "dst1": 1,
+   "dst2": 1
+  }
+ },
+ "load_end": "8.86 9.28 6.63",
+ "load_gate": [
+  {
+   "part": "matrix P0",
+   "start": "6.07 5.63 3.83",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "event P1",
+   "start": "5.67 5.56 3.83",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "matrix P1",
+   "start": "5.37 5.50 3.82",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "event P2",
+   "start": "5.02 5.43 3.80",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "matrix P2",
+   "start": "4.78 5.37 3.79",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "event P3",
+   "start": "5.36 5.48 3.83",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "matrix P3",
+   "start": "5.01 5.41 3.82",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "event P4",
+   "start": "4.55 5.29 3.80",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "matrix P4",
+   "start": "5.15 5.41 3.84",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "event P5",
+   "start": "4.98 5.37 3.84",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "matrix P5",
+   "start": "4.66 5.29 3.82",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "event P6",
+   "start": "4.36 5.22 3.81",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "matrix R-web",
+   "start": "3.37 4.80 3.74",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "matrix R-api",
+   "start": "5.63 5.15 3.93",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "matrix R-db",
+   "start": "9.70 6.40 4.45",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "matrix R-statsd",
+   "start": "11.78 8.54 5.46",
+   "waited_s": 30,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "matrix R-coordinator",
+   "start": "10.58 8.95 5.82",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "matrix R-worker",
+   "start": "8.54 8.73 5.98",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "matrix U-db",
+   "start": "11.66 9.79 6.64",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "runtime commit 1",
+   "start": "10.31 9.59 6.63",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "runtime commit 2",
+   "start": "9.49 9.44 6.61",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "runtime commit 3",
+   "start": "8.75 9.28 6.59",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  },
+  {
+   "part": "matrix RT-matrix",
+   "start": "9.20 9.35 6.64",
+   "waited_s": 0,
+   "ran_with_load_at_or_above_gate": false
+  }
+ ]
+}

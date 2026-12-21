@@ -1,0 +1,19 @@
+{
+ "image": "172.31.252.29:5000/live/python:cor084",
+ "ready_after_s": 13.4,
+ "pods": [
+  {
+   "id": "web:0:48",
+   "machine": "0000000000000001",
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.0.2"
+   ]
+  }
+ ],
+ "domains": {
+  "http": "ws-http.cor084.test",
+  "internal": "ws-int.cor084.test"
+ }
+}

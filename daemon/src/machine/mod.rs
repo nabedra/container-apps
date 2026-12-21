@@ -11,8 +11,11 @@ pub(crate) mod authorization;
 pub(crate) mod certificates; // 1.2.1
 pub mod facts; // 1.1.0: P6
 pub mod health;
+pub mod images; // 1.2.2 image collection
 pub mod joblogs;
 pub mod leave; // 1.1.0: DECISIONS 36
+pub mod netmeter; // 1.2.3 network bytes per pod
+mod reach; // 1.2.2 unreachable upstreams
 pub mod reconciler;
 mod route_activity; // 1.2.2 sleep and wake
 pub mod scrape; // 1.1.0: P9
@@ -60,10 +63,25 @@ pub struct MachineContext {
     /// Amazon ECR tokens: instance-role logins this machine signs, and (on a voter) logins
     /// signed with keys from secrets for the machines it serves.
     pub ecr: Arc<crate::ecr::EcrTokens>,
+    /// Bumped after this machine started a job attempt's container: a log follow waiting for
+    /// it looks again (`joblogs::stream`).
+    pub job_started: Arc<tokio::sync::watch::Sender<u64>>,
+    /// (1.2.2) Keeps a start and the removal of its image apart (`images`).
+    pub images: images::ImageLocks,
 }
 
-/// The voters' peer endpoints from `local.db`.
+/// The voters' peer endpoints from `local.db`, or from the view while it could not be stored
+/// there (a full disk).
 pub fn voters(ctx: &MachineContext) -> Vec<SocketAddr> {
+    if ctx.view.unstored()
+        && let Some(listed) = ctx
+            .view
+            .current()
+            .map(|v| view::listed_voters(&v))
+            .filter(|v| !v.is_empty())
+    {
+        return listed;
+    }
     match ctx.local.get(VOTERS_KEY) {
         Ok(Some(bytes)) => serde_json::from_slice::<Vec<SocketAddr>>(&bytes).unwrap_or_default(),
         _ => Vec::new(),
@@ -110,12 +128,16 @@ pub async fn start(
     tasks.push(tokio::spawn(health::run(ctx.clone(), shutdown.clone())));
     // (1.1.0, P10) Usage metering of this machine (`usage.db`).
     tasks.push(tokio::spawn(usage::run(ctx.clone(), shutdown.clone())));
+    // (1.2.2) Removal of the images this machine pulled and no longer uses.
+    tasks.push(tokio::spawn(images::run(ctx.clone(), shutdown.clone())));
     // (1.2.2) On ingress machines: the wake listener and the route activity reports.
     tasks.push(tokio::spawn(wake::serve(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(route_activity::run(
         ctx.clone(),
         shutdown.clone(),
     )));
+    // (1.2.2) On ingress machines: the probes of the machines behind the loaded routes.
+    tasks.push(tokio::spawn(reach::run(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(feed(ctx, shutdown)));
     Ok(tasks)
 }
@@ -158,6 +180,7 @@ async fn publish_overlay(ctx: MachineContext, mut shutdown: tokio::sync::watch::
 struct FeedInputs {
     endpoint_stamp: (usize, u64),
     dns: Option<crate::net::dns::DnsTable>,
+    askers: crate::net::dns::DnsAskers,
     peers: Vec<PeerRoute>,
     policy: PolicySet,
     routes: Option<Vec<ResolvedRoute>>,
@@ -187,6 +210,7 @@ async fn prepare_feed(
         let inputs = FeedInputs {
             endpoint_stamp,
             dns,
+            askers: crate::net::dns::askers_from_view(&view),
             peers: crate::net::peers_from_view(&view),
             policy: crate::net::policy_from_view(&view),
             routes: ingress.then(|| crate::net::routes_from_view(&view)),
@@ -316,6 +340,9 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
     // content digest), not for every new view. A machine whose apps reach thousands of
     // endpoints otherwise rebuilds thousands of names on a runtime worker per status change.
     let mut dns_of: Option<(usize, u64)> = None;
+    // Who may resolve which names follows this machine's pods and the connections: cheap,
+    // built for every view and published when it changed.
+    let mut askers_of: Option<crate::net::dns::DnsAskers> = None;
     // (1.2.1) Stored certificates whose key is still missing (tried again every pass).
     let mut keys = certificates::KeyState::default();
     loop {
@@ -352,10 +379,13 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                 let block = v.record.block;
                 match prepare_feed(v.clone(), dns_of, ingress).await {
                     Ok(inputs) => {
-                        if let Some(table) = inputs.dns {
-                            ctx.dns.update(table);
+                        let askers = (askers_of.as_ref() != Some(&inputs.askers))
+                            .then(|| inputs.askers.clone());
+                        if inputs.dns.is_some() {
                             dns_of = Some(inputs.endpoint_stamp);
                         }
+                        ctx.dns.update(inputs.dns, askers);
+                        askers_of = Some(inputs.askers);
                         let mut ok = true;
                         if let Err(e) = ctx.net.apply_policy(&inputs.policy).await {
                             tracing::warn!("policy update failed: {e}");

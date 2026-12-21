@@ -1,0 +1,10 @@
+Processing /home/dev/nca123/work-pycmp008/dist/nabedra_container_apps-1.2.2.tar.gz
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: nabedra-container-apps
+  Building wheel for nabedra-container-apps (pyproject.toml): started
+  Building wheel for nabedra-container-apps (pyproject.toml): finished with status 'done'
+  Created wheel for nabedra-container-apps: filename=nabedra_container_apps-1.2.2-py3-none-any.whl size=107451 sha256=f1c19c90fc6c7f463f0ca7c901dafe379b6112755fb39b0607c8383614beb34a
+  Stored in directory: /tmp/pip-ephem-wheel-cache-ye63dhs1/wheels/bb/01/56/8a0bb2a8cdf0476df4cfe583cb455191f6f71af70f513033cf
+Successfully built nabedra-container-apps
+{"proof": {"interfaces": ["lo"], "dns_pypi_org": "gaierror: [Errno -3] Temporary failure in name resolution", "connect_1.1.1.1:443": "OSError: [Errno 101] Network is unreachable", "connect_172.31.238.12:7400": "OSError: [Errno 101] Network is unreachable"}, "returncode": 0}

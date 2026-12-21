@@ -24,6 +24,7 @@
 pub mod admin;
 #[cfg(feature = "legacy-v1")]
 pub(crate) mod admission;
+pub(crate) mod audit;
 pub mod client;
 pub mod http;
 mod pagination;
@@ -116,8 +117,7 @@ pub async fn serve(
 
     if let Some(cluster) = &ctx.cluster {
         let tls = crate::auth::PeerTls::new(&cluster.identity)?;
-        let listener =
-            http::TlsListener::bind(ctx.cfg.listen, tls.server, shutdown.clone()).await?;
+        let listener = http::TlsListener::bind(ctx.cfg.listen, tls, shutdown.clone()).await?;
         let mut app = peer::routes(ctx.clone());
         let control_plane = cluster.identity.control_plane();
         if control_plane {

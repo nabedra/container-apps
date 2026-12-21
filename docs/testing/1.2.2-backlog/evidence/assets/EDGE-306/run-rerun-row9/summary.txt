@@ -1,0 +1,17 @@
+invocations 4 meeting the expectation 4
+
+reject: 4 invocations, rows [9]
+  answer ('raw', 'refused', 'daemon', 400, 'invalid') 2
+  answer ('sdk', 'refused', 'sdk-construct', None, 'invalid') 2
+  revision unchanged: 4
+  every watched version unchanged: 4
+  apps and jobs list unchanged: 4
+  API state keys changed (none): 4
+  stored tables changed (none): 4
+  idempotency rows added, total over invocations: 0
+
+accept: 0 invocations, rows []
+  revision +1: 0
+  every declared id at version == revision: 0
+
+settled dump before: 4  three controllers equal before: 4

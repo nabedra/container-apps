@@ -1,0 +1,27 @@
+commit 84d11b8d9b33f5e2a65a59467cb309800968e8af; mode product; binary /home/dev/nca123/rel/nca-4d75c7d5 sha256 8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56
+docker 29.1.3; Python 3.13.18;  22:58:13 up  7:03,  1 user,  load average: 6.95, 20.61, 22.58
+nca 1.2.2
+machine docker 26.1.5+dfsg1
+--- infra (22:58:15, load 6.8)
+NOTE infrastructure job vresp (on volume.*): 200
+ok   an infrastructure job is accepted
+NOTE app with a persistent volume (starts the responder run): 200
+ok   the run hr-2cf731a33189cbfe has a container on m1
+ok   the run's pod holds NCA_API_KEY (environment names ['GPG_KEY', 'NCA_API_KEY', 'NCA_ATTEMPT_TIMEOUT_MS', 'NCA_ENDPOINT', 'NCA_EVENT']); endpoint https://172.31.240.11:7400
+NOTE key metadata (secret and CA left out): {"cluster_id": "db58920d-8925-4821-a080-edb20f3315ba", "token_id": "6c8062f49ee1", "version": 1}
+ok   allowed: daemon info: GET /v3/info -> 200
+ok   allowed: volume list: GET /v3/volumes -> 200 items 1
+ok   outside: machine inventory (the role's read, not the run's action): GET /v3/machines -> 403 forbidden {"error":{"code":"forbidden","message":"outside responder attempt scope","request_id":"req_d897de6c43534c0099828923c530f4d9"}}
+ok   outside: cluster status (the role's read, not the run's action): GET /v3/cluster/status -> 403 forbidden {"error":{"code":"forbidden","message":"outside responder attempt scope","request_id":"req_8456c86cf5b7426a802cd077211f6d13"}}
+ok   outside: app list: GET /v3/apps -> 403 forbidden {"error":{"code":"forbidden","message":"scope infrastructure cannot call GET /v3/apps","request_id":"req_aafc8ad941454260bd314df57d08f739"}}
+ok   outside: secrets: GET /v3/secrets -> 403 forbidden {"error":{"code":"forbidden","message":"scope infrastructure cannot call GET /v3/secrets","request_id":"req_cf790ce235c6498a94ab66f32ca29a32"}}
+ok   outside: runs: GET /v3/runs -> 403 forbidden {"error":{"code":"forbidden","message":"scope infrastructure cannot call GET /v3/runs","request_id":"req_4de49093fae146dd81f9ff157c2f0c39"}}
+ok   outside: certificates: GET /v3/certificates -> 403 forbidden {"error":{"code":"forbidden","message":"scope infrastructure cannot call GET /v3/certificates","request_id":"req_594df618e6d54a60ac93af587909f3a3"}}
+ok   outside: deploy (dry run): POST /v3/deploy -> 403 forbidden {"error":{"code":"forbidden","message":"scope infrastructure cannot call POST /v3/deploy","request_id":"req_5daebd9666ed4752990a50e7b59ff05a"}}
+ok   outside: issue an admin token: POST /v3/tokens -> 403 forbidden {"error":{"code":"forbidden","message":"scope infrastructure cannot call POST /v3/tokens","request_id":"req_f0084129482b48609391945433e81d04"}}
+ok   outside: invite a controller: POST /v3/machines:invite -> 403 forbidden {"error":{"code":"forbidden","message":"outside responder attempt scope","request_id":"req_b9a38c0fc126489aac00d4306992b789"}}
+ok   outside: remove an app: DELETE /v3/apps/sec014-nonexistent -> 403 forbidden {"error":{"code":"forbidden","message":"scope infrastructure cannot call DELETE /v3/apps/{app_id}","request_id":"req_8b5190f5eebc44cf9f4e324239c4a9ca"}}
+ok   outside: cancel a run: POST /v3/runs/not-a-run:cancel -> 403 forbidden {"error":{"code":"forbidden","message":"scope infrastructure cannot call POST /v3/runs/{run_id}","request_id":"req_b9a4b77fd8e747729d93a8ee20c41433"}}
+ok   outside: another request's volume answer: POST /v3/volumes/not-this-request:done -> 403 forbidden {"error":{"code":"forbidden","message":"outside responder attempt scope","request_id":"req_9e1b32d30e0042998f1026bdeb383e01"}}
+0 failed
+exit 0

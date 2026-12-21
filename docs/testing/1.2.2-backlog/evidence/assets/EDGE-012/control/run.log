@@ -1,0 +1,1028 @@
+ROLES {"control": true, "followers": ["m2", "m4"], "leader": "m1", "load1": "4.77"}
+CHECK {"detail": "voters ['0000000000000001', '0000000000000002', '0000000000000004'] leader 0000000000000001", "id": "E1", "name": "4 active machines, 3 voters, a leader, a quorum", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "the first dump of the series is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "21", "id": "E2", "name": "the corpus has at least 12 documents", "ok": true}
+CASE {"id": "D01", "kind": "secret-app", "load1": "4.79", "title": "app env names a missing secret"}
+CHECK {"detail": "status=200 rc=None", "id": "D01", "name": "D01 sdk@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D01", "name": "D01 sdk@m1: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D01", "name": "D01 sdk@m1: the message contains the missing name ['e012s01']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D01", "name": "D01 sdk@m1: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "['app_status/d01a', 'apps/d01a', 'events/count', 'events/last', 'pods/d01a', 'sources/d01a', 'status/revision']", "id": "D01", "name": "D01 sdk@m1: API state identical before and after", "ok": false}
+CHECK {"detail": "{'m1': ['app_activation', 'app_decl', 'deployment', 'event', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta'], 'm2': ['app_activation', 'app_decl', 'deployment', 'event', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta'], 'm4': ['app_activation', 'app_decl', 'deployment', 'event', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta']}", "id": "D01", "name": "D01 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d01a']", "id": "D01", "name": "D01 sdk@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D01", "name": "D01 sdk@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D01", "name": "D01 sdk@m2: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D01", "name": "D01 sdk@m2: the message contains the missing name ['e012s01']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D01", "name": "D01 sdk@m2: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D01", "name": "D01 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D01", "name": "D01 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d01a']", "id": "D01", "name": "D01 sdk@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D01", "name": "D01 sdk@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D01", "name": "D01 sdk@m4: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D01", "name": "D01 sdk@m4: the message contains the missing name ['e012s01']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D01", "name": "D01 sdk@m4: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D01", "name": "D01 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D01", "name": "D01 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d01a']", "id": "D01", "name": "D01 sdk@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D01", "name": "D01 raw@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D01", "name": "D01 raw@m1: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D01", "name": "D01 raw@m1: the message contains the missing name ['e012s01']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D01", "name": "D01 raw@m1: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D01", "name": "D01 raw@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D01", "name": "D01 raw@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d01a']", "id": "D01", "name": "D01 raw@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D01", "name": "D01 cli@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D01", "name": "D01 cli@m1: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D01", "name": "D01 cli@m1: the message contains the missing name ['e012s01']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D01", "name": "D01 cli@m1: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D01", "name": "D01 cli@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D01", "name": "D01 cli@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d01a']", "id": "D01", "name": "D01 cli@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D01", "name": "D01 cli@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D01", "name": "D01 cli@m2: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D01", "name": "D01 cli@m2: the message contains the missing name ['e012s01']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D01", "name": "D01 cli@m2: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D01", "name": "D01 cli@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D01", "name": "D01 cli@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d01a']", "id": "D01", "name": "D01 cli@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D01", "name": "D01 cli@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D01", "name": "D01 cli@m4: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D01", "name": "D01 cli@m4: the message contains the missing name ['e012s01']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D01", "name": "D01 cli@m4: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D01", "name": "D01 cli@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D01", "name": "D01 cli@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d01a']", "id": "D01", "name": "D01 cli@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D01", "name": "D01 (dry run) raw@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D01", "name": "D01 (dry run) raw@m1: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D01", "name": "D01 (dry run) raw@m1: the message contains the missing name ['e012s01']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D01", "name": "D01 (dry run) raw@m1: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D01", "name": "D01 (dry run) raw@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D01", "name": "D01 (dry run) raw@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "['d01a']", "id": "D01", "name": "D01 (dry run) raw@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "", "id": "E-dump", "name": "D01 twin after ['secret e012s01 set']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D01", "name": "twin sdk@m2: accepted", "ok": true}
+CHECK {"detail": "1 1", "id": "D01", "name": "twin: the cluster revision rose by exactly 1 (1 to 1)", "ok": false}
+CHECK {"detail": "", "id": "D01", "name": "twin: app d01a exists", "ok": true}
+CHECK {"detail": "", "id": "D01", "name": "twin: the declaration of d01a names e012s01", "ok": true}
+CHECK {"detail": "[]", "id": "D01", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D01 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D02", "kind": "secret-app", "load1": "4.76", "title": "the same, an app that would run a pod (scale 1)"}
+CHECK {"detail": "status=200 rc=None", "id": "D02", "name": "D02 sdk@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D02", "name": "D02 sdk@m1: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D02", "name": "D02 sdk@m1: the message contains the missing name ['e012s02']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D02", "name": "D02 sdk@m1: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "['app_status/d02a', 'apps/d02a', 'events/count', 'events/last', 'pods/d02a', 'sources/d02a', 'status/revision']", "id": "D02", "name": "D02 sdk@m1: API state identical before and after", "ok": false}
+CHECK {"detail": "{'m1': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'resource', 'revision_v2', 'state_meta'], 'm2': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'resource', 'revision_v2', 'state_meta'], 'm4': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'p", "id": "D02", "name": "D02 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d02a']", "id": "D02", "name": "D02 sdk@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D02", "name": "D02 sdk@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D02", "name": "D02 sdk@m2: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D02", "name": "D02 sdk@m2: the message contains the missing name ['e012s02']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D02", "name": "D02 sdk@m2: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D02", "name": "D02 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'event', 'pod_detail', 'state_meta'], 'm2': ['deployment', 'event', 'pod_detail', 'state_meta'], 'm4': ['deployment', 'event', 'pod_detail', 'state_meta']}", "id": "D02", "name": "D02 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d02a']", "id": "D02", "name": "D02 sdk@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D02", "name": "D02 sdk@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D02", "name": "D02 sdk@m4: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D02", "name": "D02 sdk@m4: the message contains the missing name ['e012s02']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D02", "name": "D02 sdk@m4: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "['events/count', 'events/last', 'pods/d02a']", "id": "D02", "name": "D02 sdk@m4: API state identical before and after", "ok": false}
+CHECK {"detail": "{'m1': ['allocation', 'deployment', 'state_meta'], 'm2': ['allocation', 'deployment', 'state_meta'], 'm4': ['allocation', 'deployment', 'state_meta']}", "id": "D02", "name": "D02 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d02a']", "id": "D02", "name": "D02 sdk@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D02", "name": "D02 raw@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D02", "name": "D02 raw@m2: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D02", "name": "D02 raw@m2: the message contains the missing name ['e012s02']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D02", "name": "D02 raw@m2: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D02", "name": "D02 raw@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D02", "name": "D02 raw@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d02a']", "id": "D02", "name": "D02 raw@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D02", "name": "D02 cli@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D02", "name": "D02 cli@m1: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D02", "name": "D02 cli@m1: the message contains the missing name ['e012s02']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D02", "name": "D02 cli@m1: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D02", "name": "D02 cli@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D02", "name": "D02 cli@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d02a']", "id": "D02", "name": "D02 cli@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D02", "name": "D02 cli@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D02", "name": "D02 cli@m2: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D02", "name": "D02 cli@m2: the message contains the missing name ['e012s02']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D02", "name": "D02 cli@m2: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D02", "name": "D02 cli@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D02", "name": "D02 cli@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d02a']", "id": "D02", "name": "D02 cli@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D02", "name": "D02 cli@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D02", "name": "D02 cli@m4: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D02", "name": "D02 cli@m4: the message contains the missing name ['e012s02']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D02", "name": "D02 cli@m4: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D02", "name": "D02 cli@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D02", "name": "D02 cli@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d02a']", "id": "D02", "name": "D02 cli@m4: nothing of the document exists afterwards", "ok": false}
+C1 {"app": "d02a", "pods": [{"message": "start failed: the allocation has an application secret without a committed version", "state": "failed"}], "ready": 0, "running": 1, "status_message": "pod d02a:0:57: start failed: the allocation has an application secret without a committed version", "status_state": "rolling_out", "waited": 60}
+CHECK {"detail": "ready=0 state=rolling_out pods=[{'state': 'failed', 'message': 'start failed: the allocation has an application secret without a committed version'}]", "id": "C1", "name": "d02a was accepted with a missing secret and has no ready pod after the wait", "ok": true}
+CHECK {"detail": "[{'state': 'failed', 'message': 'start failed: the allocation has an application secret without a committed version'}]", "id": "C1", "name": "d02a: no pod is running or ready, and a pod is failed or carries a message", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D02 after the observation of the pods: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D02 twin after ['secret e012s02 set']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D02", "name": "twin raw@m4: accepted", "ok": true}
+CHECK {"detail": "3 4", "id": "D02", "name": "twin: the cluster revision rose by exactly 1 (3 to 4)", "ok": true}
+CHECK {"detail": "", "id": "D02", "name": "twin: app d02a exists", "ok": true}
+CHECK {"detail": "", "id": "D02", "name": "twin: the declaration of d02a names e012s02", "ok": true}
+CHECK {"detail": "ready", "id": "D02", "name": "twin: app d02a is ready within 180 s", "ok": true}
+CHECK {"detail": "[]", "id": "D02", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D02 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D03", "kind": "secret-app", "load1": "2.21", "title": "3-app batch, the bad app is the second"}
+CHECK {"detail": "status=200 rc=None", "id": "D03", "name": "D03 sdk@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D03", "name": "D03 sdk@m1: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D03", "name": "D03 sdk@m1: the message contains the missing name ['e012s03']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D03", "name": "D03 sdk@m1: the referring field is named (resources[1].env[\"K\"])", "ok": false}
+CHECK {"detail": "['app_status/d03a', 'app_status/d03b', 'app_status/d03c', 'apps/d03a', 'apps/d03b', 'apps/d03c', 'events/count', 'events/last']", "id": "D03", "name": "D03 sdk@m1: API state identical before and after", "ok": false}
+CHECK {"detail": "{'m1': ['app_activation', 'app_decl', 'deployment', 'event', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta'], 'm2': ['app_activation', 'app_decl', 'deployment', 'event', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta'], 'm4': ['app_activation', 'app_decl', 'deployment', 'event', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta']}", "id": "D03", "name": "D03 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d03a', 'd03b', 'd03c']", "id": "D03", "name": "D03 sdk@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D03", "name": "D03 sdk@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D03", "name": "D03 sdk@m2: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D03", "name": "D03 sdk@m2: the message contains the missing name ['e012s03']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D03", "name": "D03 sdk@m2: the referring field is named (resources[1].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D03", "name": "D03 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D03", "name": "D03 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d03a', 'd03b', 'd03c']", "id": "D03", "name": "D03 sdk@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D03", "name": "D03 sdk@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D03", "name": "D03 sdk@m4: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D03", "name": "D03 sdk@m4: the message contains the missing name ['e012s03']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D03", "name": "D03 sdk@m4: the referring field is named (resources[1].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D03", "name": "D03 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D03", "name": "D03 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d03a', 'd03b', 'd03c']", "id": "D03", "name": "D03 sdk@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D03", "name": "D03 raw@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D03", "name": "D03 raw@m4: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D03", "name": "D03 raw@m4: the message contains the missing name ['e012s03']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D03", "name": "D03 raw@m4: the referring field is named (resources[1].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D03", "name": "D03 raw@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D03", "name": "D03 raw@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d03a', 'd03b', 'd03c']", "id": "D03", "name": "D03 raw@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D03", "name": "D03 cli@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D03", "name": "D03 cli@m1: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D03", "name": "D03 cli@m1: the message contains the missing name ['e012s03']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D03", "name": "D03 cli@m1: the referring field is named (resources[1].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D03", "name": "D03 cli@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D03", "name": "D03 cli@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d03a', 'd03b', 'd03c']", "id": "D03", "name": "D03 cli@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D03", "name": "D03 cli@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D03", "name": "D03 cli@m2: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D03", "name": "D03 cli@m2: the message contains the missing name ['e012s03']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D03", "name": "D03 cli@m2: the referring field is named (resources[1].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D03", "name": "D03 cli@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D03", "name": "D03 cli@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d03a', 'd03b', 'd03c']", "id": "D03", "name": "D03 cli@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D03", "name": "D03 cli@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D03", "name": "D03 cli@m4: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D03", "name": "D03 cli@m4: the message contains the missing name ['e012s03']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D03", "name": "D03 cli@m4: the referring field is named (resources[1].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D03", "name": "D03 cli@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D03", "name": "D03 cli@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d03a', 'd03b', 'd03c']", "id": "D03", "name": "D03 cli@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "", "id": "E-dump", "name": "D03 twin after ['secret e012s03 set']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=None code=None msg=", "id": "D03", "name": "twin cli@m1: accepted", "ok": true}
+CHECK {"detail": "5 5", "id": "D03", "name": "twin: the cluster revision rose by exactly 1 (5 to 5)", "ok": false}
+CHECK {"detail": "", "id": "D03", "name": "twin: app d03a exists", "ok": true}
+CHECK {"detail": "", "id": "D03", "name": "twin: app d03b exists", "ok": true}
+CHECK {"detail": "", "id": "D03", "name": "twin: app d03c exists", "ok": true}
+CHECK {"detail": "", "id": "D03", "name": "twin: the declaration of d03b names e012s03", "ok": true}
+CHECK {"detail": "[]", "id": "D03", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D03 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D04", "kind": "secret-app", "load1": "1.80", "title": "3-app batch, the bad app is the first"}
+CHECK {"detail": "status=200 rc=None", "id": "D04", "name": "D04 sdk@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D04", "name": "D04 sdk@m1: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D04", "name": "D04 sdk@m1: the message contains the missing name ['e012s04']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D04", "name": "D04 sdk@m1: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "['app_status/d04a', 'app_status/d04b', 'app_status/d04c', 'apps/d04a', 'apps/d04b', 'apps/d04c', 'events/count', 'events/last']", "id": "D04", "name": "D04 sdk@m1: API state identical before and after", "ok": false}
+CHECK {"detail": "{'m1': ['app_activation', 'app_decl', 'deployment', 'event', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta'], 'm2': ['app_activation', 'app_decl', 'deployment', 'event', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta'], 'm4': ['app_activation', 'app_decl', 'deployment', 'event', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta']}", "id": "D04", "name": "D04 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d04a', 'd04b', 'd04c']", "id": "D04", "name": "D04 sdk@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D04", "name": "D04 sdk@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D04", "name": "D04 sdk@m2: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D04", "name": "D04 sdk@m2: the message contains the missing name ['e012s04']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D04", "name": "D04 sdk@m2: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D04", "name": "D04 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D04", "name": "D04 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d04a', 'd04b', 'd04c']", "id": "D04", "name": "D04 sdk@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D04", "name": "D04 sdk@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D04", "name": "D04 sdk@m4: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D04", "name": "D04 sdk@m4: the message contains the missing name ['e012s04']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D04", "name": "D04 sdk@m4: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D04", "name": "D04 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D04", "name": "D04 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d04a', 'd04b', 'd04c']", "id": "D04", "name": "D04 sdk@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D04", "name": "D04 raw@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D04", "name": "D04 raw@m1: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D04", "name": "D04 raw@m1: the message contains the missing name ['e012s04']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D04", "name": "D04 raw@m1: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D04", "name": "D04 raw@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D04", "name": "D04 raw@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d04a', 'd04b', 'd04c']", "id": "D04", "name": "D04 raw@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "", "id": "E-dump", "name": "D04 twin after ['secret e012s04 set']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D04", "name": "twin sdk@m2: accepted", "ok": true}
+CHECK {"detail": "6 6", "id": "D04", "name": "twin: the cluster revision rose by exactly 1 (6 to 6)", "ok": false}
+CHECK {"detail": "", "id": "D04", "name": "twin: app d04a exists", "ok": true}
+CHECK {"detail": "", "id": "D04", "name": "twin: app d04b exists", "ok": true}
+CHECK {"detail": "", "id": "D04", "name": "twin: app d04c exists", "ok": true}
+CHECK {"detail": "", "id": "D04", "name": "twin: the declaration of d04a names e012s04", "ok": true}
+CHECK {"detail": "[]", "id": "D04", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D04 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D05", "kind": "secret-app", "load1": "1.69", "title": "3-app batch, the bad app is the third"}
+CHECK {"detail": "status=200 rc=None", "id": "D05", "name": "D05 sdk@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D05", "name": "D05 sdk@m1: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D05", "name": "D05 sdk@m1: the message contains the missing name ['e012s05']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D05", "name": "D05 sdk@m1: the referring field is named (resources[2].env[\"K\"])", "ok": false}
+CHECK {"detail": "['app_status/d05a', 'app_status/d05b', 'app_status/d05c', 'apps/d05a', 'apps/d05b', 'apps/d05c', 'events/count', 'events/last']", "id": "D05", "name": "D05 sdk@m1: API state identical before and after", "ok": false}
+CHECK {"detail": "{'m1': ['app_activation', 'app_decl', 'deployment', 'event', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta'], 'm2': ['app_activation', 'app_decl', 'deployment', 'event', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta'], 'm4': ['app_activation', 'app_decl', 'deployment', 'event', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta']}", "id": "D05", "name": "D05 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d05a', 'd05b', 'd05c']", "id": "D05", "name": "D05 sdk@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D05", "name": "D05 sdk@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D05", "name": "D05 sdk@m2: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D05", "name": "D05 sdk@m2: the message contains the missing name ['e012s05']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D05", "name": "D05 sdk@m2: the referring field is named (resources[2].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D05", "name": "D05 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D05", "name": "D05 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d05a', 'd05b', 'd05c']", "id": "D05", "name": "D05 sdk@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D05", "name": "D05 sdk@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D05", "name": "D05 sdk@m4: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D05", "name": "D05 sdk@m4: the message contains the missing name ['e012s05']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D05", "name": "D05 sdk@m4: the referring field is named (resources[2].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D05", "name": "D05 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D05", "name": "D05 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d05a', 'd05b', 'd05c']", "id": "D05", "name": "D05 sdk@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D05", "name": "D05 raw@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D05", "name": "D05 raw@m2: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D05", "name": "D05 raw@m2: the message contains the missing name ['e012s05']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D05", "name": "D05 raw@m2: the referring field is named (resources[2].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D05", "name": "D05 raw@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D05", "name": "D05 raw@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d05a', 'd05b', 'd05c']", "id": "D05", "name": "D05 raw@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "", "id": "E-dump", "name": "D05 twin after ['secret e012s05 set']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D05", "name": "twin raw@m4: accepted", "ok": true}
+CHECK {"detail": "7 7", "id": "D05", "name": "twin: the cluster revision rose by exactly 1 (7 to 7)", "ok": false}
+CHECK {"detail": "", "id": "D05", "name": "twin: app d05a exists", "ok": true}
+CHECK {"detail": "", "id": "D05", "name": "twin: app d05b exists", "ok": true}
+CHECK {"detail": "", "id": "D05", "name": "twin: app d05c exists", "ok": true}
+CHECK {"detail": "", "id": "D05", "name": "twin: the declaration of d05c names e012s05", "ok": true}
+CHECK {"detail": "[]", "id": "D05", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D05 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D06", "kind": "secret-app", "load1": "1.97", "title": "a secret in a file of an app (files, not env)"}
+CHECK {"detail": "status=200 rc=None", "id": "D06", "name": "D06 sdk@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D06", "name": "D06 sdk@m1: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D06", "name": "D06 sdk@m1: the message contains the missing name ['e012s06']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D06", "name": "D06 sdk@m1: the referring field is named (resources[0].files[\"/etc/e012\"])", "ok": false}
+CHECK {"detail": "['app_status/d06a', 'apps/d06a', 'events/count', 'events/last', 'pods/d06a', 'sources/d06a', 'status/revision']", "id": "D06", "name": "D06 sdk@m1: API state identical before and after", "ok": false}
+CHECK {"detail": "{'m1': ['app_activation', 'app_decl', 'deployment', 'event', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta'], 'm2': ['app_activation', 'app_decl', 'deployment', 'event', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta'], 'm4': ['app_activation', 'app_decl', 'deployment', 'event', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta']}", "id": "D06", "name": "D06 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d06a']", "id": "D06", "name": "D06 sdk@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D06", "name": "D06 sdk@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D06", "name": "D06 sdk@m2: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D06", "name": "D06 sdk@m2: the message contains the missing name ['e012s06']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D06", "name": "D06 sdk@m2: the referring field is named (resources[0].files[\"/etc/e012\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D06", "name": "D06 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D06", "name": "D06 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d06a']", "id": "D06", "name": "D06 sdk@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D06", "name": "D06 sdk@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D06", "name": "D06 sdk@m4: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D06", "name": "D06 sdk@m4: the message contains the missing name ['e012s06']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D06", "name": "D06 sdk@m4: the referring field is named (resources[0].files[\"/etc/e012\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D06", "name": "D06 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D06", "name": "D06 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d06a']", "id": "D06", "name": "D06 sdk@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D06", "name": "D06 raw@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D06", "name": "D06 raw@m4: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D06", "name": "D06 raw@m4: the message contains the missing name ['e012s06']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D06", "name": "D06 raw@m4: the referring field is named (resources[0].files[\"/etc/e012\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D06", "name": "D06 raw@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D06", "name": "D06 raw@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d06a']", "id": "D06", "name": "D06 raw@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "", "id": "E-dump", "name": "D06 twin after ['secret e012s06 set']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D06", "name": "twin sdk@m1: accepted", "ok": true}
+CHECK {"detail": "8 8", "id": "D06", "name": "twin: the cluster revision rose by exactly 1 (8 to 8)", "ok": false}
+CHECK {"detail": "", "id": "D06", "name": "twin: app d06a exists", "ok": true}
+CHECK {"detail": "", "id": "D06", "name": "twin: the declaration of d06a names e012s06", "ok": true}
+CHECK {"detail": "[]", "id": "D06", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D06 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D07", "kind": "secret-app", "load1": "1.87", "title": "an app that exists is redeployed with a missing secret (the state it would leave)"}
+CHECK {"detail": "", "id": "E-dump", "name": "D07 pre-existing ['d07a']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 rc=None", "id": "D07", "name": "D07 sdk@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D07", "name": "D07 sdk@m1: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D07", "name": "D07 sdk@m1: the message contains the missing name ['e012s07b']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D07", "name": "D07 sdk@m1: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "['app_status/d07a', 'apps/d07a', 'events/count', 'events/last', 'status/revision']", "id": "D07", "name": "D07 sdk@m1: API state identical before and after", "ok": false}
+CHECK {"detail": "{'m1': ['app_decl', 'deployment', 'event', 'pinned_secret', 'resource', 'revision_v2', 'state_meta'], 'm2': ['app_decl', 'deployment', 'event', 'pinned_secret', 'resource', 'revision_v2', 'state_meta'], 'm4': ['app_decl', 'deployment', 'event', 'pinned_secret', 'resource', 'revision_v2', 'state_meta']}", "id": "D07", "name": "D07 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "[]", "id": "D07", "name": "D07 sdk@m1: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=200 rc=None", "id": "D07", "name": "D07 sdk@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D07", "name": "D07 sdk@m2: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D07", "name": "D07 sdk@m2: the message contains the missing name ['e012s07b']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D07", "name": "D07 sdk@m2: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D07", "name": "D07 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D07", "name": "D07 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "[]", "id": "D07", "name": "D07 sdk@m2: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=200 rc=None", "id": "D07", "name": "D07 sdk@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D07", "name": "D07 sdk@m4: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D07", "name": "D07 sdk@m4: the message contains the missing name ['e012s07b']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D07", "name": "D07 sdk@m4: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D07", "name": "D07 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D07", "name": "D07 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "[]", "id": "D07", "name": "D07 sdk@m4: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=200 rc=None", "id": "D07", "name": "D07 raw@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D07", "name": "D07 raw@m1: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D07", "name": "D07 raw@m1: the message contains the missing name ['e012s07b']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D07", "name": "D07 raw@m1: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D07", "name": "D07 raw@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D07", "name": "D07 raw@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "[]", "id": "D07", "name": "D07 raw@m1: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D07 twin after ['secret e012s07b set']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D07", "name": "twin sdk@m2: accepted", "ok": true}
+CHECK {"detail": "10 10", "id": "D07", "name": "twin: the cluster revision rose by exactly 1 (10 to 10)", "ok": false}
+CHECK {"detail": "", "id": "D07", "name": "twin: app d07a exists", "ok": true}
+CHECK {"detail": "", "id": "D07", "name": "twin: the declaration of d07a names e012s07b", "ok": true}
+CHECK {"detail": "[]", "id": "D07", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D07 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D08", "kind": "secret-cron", "load1": "1.61", "title": "scheduled job env names a missing secret"}
+CHECK {"detail": "status=200 rc=None", "id": "D08", "name": "D08 sdk@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D08", "name": "D08 sdk@m1: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D08", "name": "D08 sdk@m1: the message contains the missing name ['e012s08']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D08", "name": "D08 sdk@m1: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "['jobs/d08j', 'status/revision']", "id": "D08", "name": "D08 sdk@m1: API state identical before and after", "ok": false}
+CHECK {"detail": "{'m1': ['cron_state', 'decl', 'deployment', 'job_identity', 'resource', 'revision_v2', 'state_meta'], 'm2': ['cron_state', 'decl', 'deployment', 'job_identity', 'resource', 'revision_v2', 'state_meta'], 'm4': ['cron_state', 'decl', 'deployment', 'job_identity', 'resource', 'revision_v2', 'state_meta']}", "id": "D08", "name": "D08 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d08j']", "id": "D08", "name": "D08 sdk@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D08", "name": "D08 sdk@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D08", "name": "D08 sdk@m2: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D08", "name": "D08 sdk@m2: the message contains the missing name ['e012s08']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D08", "name": "D08 sdk@m2: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D08", "name": "D08 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D08", "name": "D08 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d08j']", "id": "D08", "name": "D08 sdk@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D08", "name": "D08 sdk@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D08", "name": "D08 sdk@m4: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D08", "name": "D08 sdk@m4: the message contains the missing name ['e012s08']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D08", "name": "D08 sdk@m4: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D08", "name": "D08 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D08", "name": "D08 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d08j']", "id": "D08", "name": "D08 sdk@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D08", "name": "D08 raw@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D08", "name": "D08 raw@m2: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D08", "name": "D08 raw@m2: the message contains the missing name ['e012s08']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D08", "name": "D08 raw@m2: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D08", "name": "D08 raw@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D08", "name": "D08 raw@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d08j']", "id": "D08", "name": "D08 raw@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D08", "name": "D08 cli@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D08", "name": "D08 cli@m1: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D08", "name": "D08 cli@m1: the message contains the missing name ['e012s08']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D08", "name": "D08 cli@m1: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D08", "name": "D08 cli@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D08", "name": "D08 cli@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d08j']", "id": "D08", "name": "D08 cli@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D08", "name": "D08 cli@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D08", "name": "D08 cli@m2: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D08", "name": "D08 cli@m2: the message contains the missing name ['e012s08']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D08", "name": "D08 cli@m2: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D08", "name": "D08 cli@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D08", "name": "D08 cli@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d08j']", "id": "D08", "name": "D08 cli@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D08", "name": "D08 cli@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D08", "name": "D08 cli@m4: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D08", "name": "D08 cli@m4: the message contains the missing name ['e012s08']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D08", "name": "D08 cli@m4: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D08", "name": "D08 cli@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D08", "name": "D08 cli@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d08j']", "id": "D08", "name": "D08 cli@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "", "id": "E-dump", "name": "D08 twin after ['secret e012s08 set']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D08", "name": "twin raw@m4: accepted", "ok": true}
+CHECK {"detail": "11 11", "id": "D08", "name": "twin: the cluster revision rose by exactly 1 (11 to 11)", "ok": false}
+CHECK {"detail": "", "id": "D08", "name": "twin: job d08j exists", "ok": true}
+CHECK {"detail": "", "id": "D08", "name": "twin: the declaration of d08j names e012s08", "ok": true}
+CHECK {"detail": "[]", "id": "D08", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D08 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D09", "kind": "secret-cron", "load1": "1.54", "title": "3-resource batch, the bad scheduled job is the second"}
+CHECK {"detail": "status=200 rc=None", "id": "D09", "name": "D09 sdk@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D09", "name": "D09 sdk@m1: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D09", "name": "D09 sdk@m1: the message contains the missing name ['e012s09']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D09", "name": "D09 sdk@m1: the referring field is named (resources[1].env[\"K\"])", "ok": false}
+CHECK {"detail": "['app_status/d09a', 'app_status/d09c', 'apps/d09a', 'apps/d09c', 'events/count', 'events/last', 'jobs/d09j', 'pods/d09a']", "id": "D09", "name": "D09 sdk@m1: API state identical before and after", "ok": false}
+CHECK {"detail": "{'m1': ['app_activation', 'app_decl', 'cron_state', 'decl', 'deployment', 'event', 'job_identity', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta'], 'm2': ['app_activation', 'app_decl', 'cron_state', 'decl', 'deployment', 'event', 'job_identity', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta'], 'm4': ['app_activation', 'app_decl', 'cron_state', 'decl', 'deployment', 'event', 'job_identity', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta']}", "id": "D09", "name": "D09 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d09a', 'd09j', 'd09c']", "id": "D09", "name": "D09 sdk@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D09", "name": "D09 sdk@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D09", "name": "D09 sdk@m2: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D09", "name": "D09 sdk@m2: the message contains the missing name ['e012s09']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D09", "name": "D09 sdk@m2: the referring field is named (resources[1].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D09", "name": "D09 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D09", "name": "D09 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d09a', 'd09j', 'd09c']", "id": "D09", "name": "D09 sdk@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D09", "name": "D09 sdk@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D09", "name": "D09 sdk@m4: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D09", "name": "D09 sdk@m4: the message contains the missing name ['e012s09']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D09", "name": "D09 sdk@m4: the referring field is named (resources[1].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D09", "name": "D09 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D09", "name": "D09 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d09a', 'd09j', 'd09c']", "id": "D09", "name": "D09 sdk@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D09", "name": "D09 raw@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D09", "name": "D09 raw@m4: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D09", "name": "D09 raw@m4: the message contains the missing name ['e012s09']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D09", "name": "D09 raw@m4: the referring field is named (resources[1].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D09", "name": "D09 raw@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D09", "name": "D09 raw@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d09a', 'd09j', 'd09c']", "id": "D09", "name": "D09 raw@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D09", "name": "D09 cli@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D09", "name": "D09 cli@m1: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D09", "name": "D09 cli@m1: the message contains the missing name ['e012s09']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D09", "name": "D09 cli@m1: the referring field is named (resources[1].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D09", "name": "D09 cli@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D09", "name": "D09 cli@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d09a', 'd09j', 'd09c']", "id": "D09", "name": "D09 cli@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D09", "name": "D09 cli@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D09", "name": "D09 cli@m2: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D09", "name": "D09 cli@m2: the message contains the missing name ['e012s09']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D09", "name": "D09 cli@m2: the referring field is named (resources[1].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D09", "name": "D09 cli@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D09", "name": "D09 cli@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d09a', 'd09j', 'd09c']", "id": "D09", "name": "D09 cli@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D09", "name": "D09 cli@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D09", "name": "D09 cli@m4: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D09", "name": "D09 cli@m4: the message contains the missing name ['e012s09']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D09", "name": "D09 cli@m4: the referring field is named (resources[1].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D09", "name": "D09 cli@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D09", "name": "D09 cli@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d09a', 'd09j', 'd09c']", "id": "D09", "name": "D09 cli@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "", "id": "E-dump", "name": "D09 twin after ['secret e012s09 set']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=None code=None msg=", "id": "D09", "name": "twin cli@m1: accepted", "ok": true}
+CHECK {"detail": "12 12", "id": "D09", "name": "twin: the cluster revision rose by exactly 1 (12 to 12)", "ok": false}
+CHECK {"detail": "", "id": "D09", "name": "twin: app d09a exists", "ok": true}
+CHECK {"detail": "", "id": "D09", "name": "twin: job d09j exists", "ok": true}
+CHECK {"detail": "", "id": "D09", "name": "twin: app d09c exists", "ok": true}
+CHECK {"detail": "", "id": "D09", "name": "twin: the declaration of d09j names e012s09", "ok": true}
+CHECK {"detail": "[]", "id": "D09", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D09 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D10", "kind": "secret-handler", "load1": "1.55", "title": "event job env names a missing secret"}
+CHECK {"detail": "status=200 rc=None", "id": "D10", "name": "D10 sdk@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D10", "name": "D10 sdk@m1: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D10", "name": "D10 sdk@m1: the message contains the missing name ['e012s10']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D10", "name": "D10 sdk@m1: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "['jobs/d10h', 'status/revision']", "id": "D10", "name": "D10 sdk@m1: API state identical before and after", "ok": false}
+CHECK {"detail": "{'m1': ['decl', 'deployment', 'job_identity', 'resource', 'revision_v2', 'state_meta'], 'm2': ['decl', 'deployment', 'job_identity', 'resource', 'revision_v2', 'state_meta'], 'm4': ['decl', 'deployment', 'job_identity', 'resource', 'revision_v2', 'state_meta']}", "id": "D10", "name": "D10 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d10h']", "id": "D10", "name": "D10 sdk@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D10", "name": "D10 sdk@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D10", "name": "D10 sdk@m2: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D10", "name": "D10 sdk@m2: the message contains the missing name ['e012s10']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D10", "name": "D10 sdk@m2: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D10", "name": "D10 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D10", "name": "D10 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d10h']", "id": "D10", "name": "D10 sdk@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D10", "name": "D10 sdk@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D10", "name": "D10 sdk@m4: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D10", "name": "D10 sdk@m4: the message contains the missing name ['e012s10']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D10", "name": "D10 sdk@m4: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D10", "name": "D10 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D10", "name": "D10 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d10h']", "id": "D10", "name": "D10 sdk@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D10", "name": "D10 raw@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D10", "name": "D10 raw@m1: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D10", "name": "D10 raw@m1: the message contains the missing name ['e012s10']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D10", "name": "D10 raw@m1: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D10", "name": "D10 raw@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D10", "name": "D10 raw@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d10h']", "id": "D10", "name": "D10 raw@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D10", "name": "D10 cli@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D10", "name": "D10 cli@m1: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D10", "name": "D10 cli@m1: the message contains the missing name ['e012s10']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D10", "name": "D10 cli@m1: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D10", "name": "D10 cli@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D10", "name": "D10 cli@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d10h']", "id": "D10", "name": "D10 cli@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D10", "name": "D10 cli@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D10", "name": "D10 cli@m2: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D10", "name": "D10 cli@m2: the message contains the missing name ['e012s10']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D10", "name": "D10 cli@m2: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D10", "name": "D10 cli@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D10", "name": "D10 cli@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d10h']", "id": "D10", "name": "D10 cli@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D10", "name": "D10 cli@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D10", "name": "D10 cli@m4: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D10", "name": "D10 cli@m4: the message contains the missing name ['e012s10']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D10", "name": "D10 cli@m4: the referring field is named (resources[0].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D10", "name": "D10 cli@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D10", "name": "D10 cli@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d10h']", "id": "D10", "name": "D10 cli@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "", "id": "E-dump", "name": "D10 twin after ['secret e012s10 set']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D10", "name": "twin sdk@m2: accepted", "ok": true}
+CHECK {"detail": "13 13", "id": "D10", "name": "twin: the cluster revision rose by exactly 1 (13 to 13)", "ok": false}
+CHECK {"detail": "", "id": "D10", "name": "twin: job d10h exists", "ok": true}
+CHECK {"detail": "", "id": "D10", "name": "twin: the declaration of d10h names e012s10", "ok": true}
+CHECK {"detail": "[]", "id": "D10", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D10 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D11", "kind": "secret-handler", "load1": "1.28", "title": "3-resource batch, the bad event job is the third"}
+CHECK {"detail": "status=200 rc=None", "id": "D11", "name": "D11 sdk@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D11", "name": "D11 sdk@m1: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D11", "name": "D11 sdk@m1: the message contains the missing name ['e012s11']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D11", "name": "D11 sdk@m1: the referring field is named (resources[2].env[\"K\"])", "ok": false}
+CHECK {"detail": "['app_status/d11a', 'app_status/d11b', 'apps/d11a', 'apps/d11b', 'events/count', 'events/last', 'jobs/d11h', 'pods/d11a']", "id": "D11", "name": "D11 sdk@m1: API state identical before and after", "ok": false}
+CHECK {"detail": "{'m1': ['app_activation', 'app_decl', 'decl', 'deployment', 'event', 'job_identity', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta'], 'm2': ['app_activation', 'app_decl', 'decl', 'deployment', 'event', 'job_identity', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta'], 'm4': ['app_activation', 'app_decl', 'decl', 'deployment', 'event', 'job_identity', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta']}", "id": "D11", "name": "D11 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d11a', 'd11b', 'd11h']", "id": "D11", "name": "D11 sdk@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D11", "name": "D11 sdk@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D11", "name": "D11 sdk@m2: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D11", "name": "D11 sdk@m2: the message contains the missing name ['e012s11']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D11", "name": "D11 sdk@m2: the referring field is named (resources[2].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D11", "name": "D11 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D11", "name": "D11 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d11a', 'd11b', 'd11h']", "id": "D11", "name": "D11 sdk@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D11", "name": "D11 sdk@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D11", "name": "D11 sdk@m4: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D11", "name": "D11 sdk@m4: the message contains the missing name ['e012s11']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D11", "name": "D11 sdk@m4: the referring field is named (resources[2].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D11", "name": "D11 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D11", "name": "D11 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d11a', 'd11b', 'd11h']", "id": "D11", "name": "D11 sdk@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=200 rc=None", "id": "D11", "name": "D11 raw@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=200 code=None rc=None msg=None", "id": "D11", "name": "D11 raw@m2: answer is invalid", "ok": false}
+CHECK {"detail": "None", "id": "D11", "name": "D11 raw@m2: the message contains the missing name ['e012s11']", "ok": false}
+CHECK {"detail": "path=None msg=None", "id": "D11", "name": "D11 raw@m2: the referring field is named (resources[2].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D11", "name": "D11 raw@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D11", "name": "D11 raw@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d11a', 'd11b', 'd11h']", "id": "D11", "name": "D11 raw@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D11", "name": "D11 cli@m1: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D11", "name": "D11 cli@m1: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D11", "name": "D11 cli@m1: the message contains the missing name ['e012s11']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D11", "name": "D11 cli@m1: the referring field is named (resources[2].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D11", "name": "D11 cli@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D11", "name": "D11 cli@m1: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d11a', 'd11b', 'd11h']", "id": "D11", "name": "D11 cli@m1: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D11", "name": "D11 cli@m2: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D11", "name": "D11 cli@m2: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D11", "name": "D11 cli@m2: the message contains the missing name ['e012s11']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D11", "name": "D11 cli@m2: the referring field is named (resources[2].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D11", "name": "D11 cli@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D11", "name": "D11 cli@m2: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d11a', 'd11b', 'd11h']", "id": "D11", "name": "D11 cli@m2: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "status=None rc=0", "id": "D11", "name": "D11 cli@m4: not accepted", "ok": false}
+CHECK {"detail": "exc=None status=None code=None rc=0 msg=", "id": "D11", "name": "D11 cli@m4: answer is invalid", "ok": false}
+CHECK {"detail": "", "id": "D11", "name": "D11 cli@m4: the message contains the missing name ['e012s11']", "ok": false}
+CHECK {"detail": "path=None msg=", "id": "D11", "name": "D11 cli@m4: the referring field is named (resources[2].env[\"K\"])", "ok": false}
+CHECK {"detail": "[]", "id": "D11", "name": "D11 cli@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}", "id": "D11", "name": "D11 cli@m4: stored state identical before and after on m1, m2 and m4", "ok": false}
+CHECK {"detail": "['d11a', 'd11b', 'd11h']", "id": "D11", "name": "D11 cli@m4: nothing of the document exists afterwards", "ok": false}
+CHECK {"detail": "", "id": "E-dump", "name": "D11 twin after ['secret e012s11 set']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D11", "name": "twin raw@m4: accepted", "ok": true}
+CHECK {"detail": "14 14", "id": "D11", "name": "twin: the cluster revision rose by exactly 1 (14 to 14)", "ok": false}
+CHECK {"detail": "", "id": "D11", "name": "twin: app d11a exists", "ok": true}
+CHECK {"detail": "", "id": "D11", "name": "twin: app d11b exists", "ok": true}
+CHECK {"detail": "", "id": "D11", "name": "twin: job d11h exists", "ok": true}
+CHECK {"detail": "", "id": "D11", "name": "twin: the declaration of d11h names e012s11", "ok": true}
+CHECK {"detail": "[]", "id": "D11", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D11 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D13", "kind": "connection-target", "load1": "1.85", "title": "app connects_to an app that does not exist"}
+CHECK {"detail": "status=400 rc=None", "id": "D13", "name": "D13 sdk@m1: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t13\" needs an app with a primary port", "id": "D13", "name": "D13 sdk@m1: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t13\" needs an app with a primary port", "id": "D13", "name": "D13 sdk@m1: the message contains the missing name ['e012t13']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t13\" needs an app with a primary port", "id": "D13", "name": "D13 sdk@m1: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D13", "name": "D13 sdk@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D13", "name": "D13 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D13", "name": "D13 sdk@m1: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D13", "name": "D13 sdk@m2: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t13\" needs an app with a primary port", "id": "D13", "name": "D13 sdk@m2: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t13\" needs an app with a primary port", "id": "D13", "name": "D13 sdk@m2: the message contains the missing name ['e012t13']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t13\" needs an app with a primary port", "id": "D13", "name": "D13 sdk@m2: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D13", "name": "D13 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D13", "name": "D13 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D13", "name": "D13 sdk@m2: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D13", "name": "D13 sdk@m4: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t13\" needs an app with a primary port", "id": "D13", "name": "D13 sdk@m4: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t13\" needs an app with a primary port", "id": "D13", "name": "D13 sdk@m4: the message contains the missing name ['e012t13']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t13\" needs an app with a primary port", "id": "D13", "name": "D13 sdk@m4: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D13", "name": "D13 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D13", "name": "D13 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D13", "name": "D13 sdk@m4: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D13", "name": "D13 raw@m4: not accepted", "ok": true}
+CHECK {"detail": "exc=None status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t13\" needs an app with a primary port", "id": "D13", "name": "D13 raw@m4: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t13\" needs an app with a primary port", "id": "D13", "name": "D13 raw@m4: the message contains the missing name ['e012t13']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t13\" needs an app with a primary port", "id": "D13", "name": "D13 raw@m4: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D13", "name": "D13 raw@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D13", "name": "D13 raw@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D13", "name": "D13 raw@m4: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D13 twin after ['deployed e012t13']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D13", "name": "twin sdk@m1: accepted", "ok": true}
+CHECK {"detail": "15 16", "id": "D13", "name": "twin: the cluster revision rose by exactly 1 (15 to 16)", "ok": true}
+CHECK {"detail": "", "id": "D13", "name": "twin: app d13a exists", "ok": true}
+CHECK {"detail": "", "id": "D13", "name": "twin: the declaration of d13a names e012t13", "ok": true}
+CHECK {"detail": "[]", "id": "D13", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D13 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D14", "kind": "connection-target", "load1": "2.46", "title": "the same through the UDP form of the entry"}
+CHECK {"detail": "status=400 rc=None", "id": "D14", "name": "D14 sdk@m1: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t14\" needs an app with a primary port", "id": "D14", "name": "D14 sdk@m1: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t14\" needs an app with a primary port", "id": "D14", "name": "D14 sdk@m1: the message contains the missing name ['e012t14']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t14\" needs an app with a primary port", "id": "D14", "name": "D14 sdk@m1: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D14", "name": "D14 sdk@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D14", "name": "D14 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D14", "name": "D14 sdk@m1: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D14", "name": "D14 sdk@m2: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t14\" needs an app with a primary port", "id": "D14", "name": "D14 sdk@m2: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t14\" needs an app with a primary port", "id": "D14", "name": "D14 sdk@m2: the message contains the missing name ['e012t14']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t14\" needs an app with a primary port", "id": "D14", "name": "D14 sdk@m2: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D14", "name": "D14 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D14", "name": "D14 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D14", "name": "D14 sdk@m2: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D14", "name": "D14 sdk@m4: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t14\" needs an app with a primary port", "id": "D14", "name": "D14 sdk@m4: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t14\" needs an app with a primary port", "id": "D14", "name": "D14 sdk@m4: the message contains the missing name ['e012t14']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t14\" needs an app with a primary port", "id": "D14", "name": "D14 sdk@m4: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D14", "name": "D14 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D14", "name": "D14 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D14", "name": "D14 sdk@m4: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D14", "name": "D14 raw@m1: not accepted", "ok": true}
+CHECK {"detail": "exc=None status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t14\" needs an app with a primary port", "id": "D14", "name": "D14 raw@m1: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t14\" needs an app with a primary port", "id": "D14", "name": "D14 raw@m1: the message contains the missing name ['e012t14']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t14\" needs an app with a primary port", "id": "D14", "name": "D14 raw@m1: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D14", "name": "D14 raw@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D14", "name": "D14 raw@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D14", "name": "D14 raw@m1: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D14 twin after ['deployed e012t14']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D14", "name": "twin sdk@m2: accepted", "ok": true}
+CHECK {"detail": "17 18", "id": "D14", "name": "twin: the cluster revision rose by exactly 1 (17 to 18)", "ok": true}
+CHECK {"detail": "", "id": "D14", "name": "twin: app d14a exists", "ok": true}
+CHECK {"detail": "", "id": "D14", "name": "twin: the declaration of d14a names e012t14", "ok": true}
+CHECK {"detail": "[]", "id": "D14", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D14 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D15", "kind": "connection-target", "load1": "2.24", "title": "an app that exists is redeployed with a grant to a missing app (the state it would leave)"}
+CHECK {"detail": "", "id": "E-dump", "name": "D15 pre-existing ['d15a']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D15", "name": "D15 sdk@m1: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t15\" needs an app with a primary port", "id": "D15", "name": "D15 sdk@m1: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t15\" needs an app with a primary port", "id": "D15", "name": "D15 sdk@m1: the message contains the missing name ['e012t15']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t15\" needs an app with a primary port", "id": "D15", "name": "D15 sdk@m1: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D15", "name": "D15 sdk@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D15", "name": "D15 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D15", "name": "D15 sdk@m1: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D15", "name": "D15 sdk@m2: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t15\" needs an app with a primary port", "id": "D15", "name": "D15 sdk@m2: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t15\" needs an app with a primary port", "id": "D15", "name": "D15 sdk@m2: the message contains the missing name ['e012t15']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t15\" needs an app with a primary port", "id": "D15", "name": "D15 sdk@m2: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D15", "name": "D15 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D15", "name": "D15 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D15", "name": "D15 sdk@m2: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D15", "name": "D15 sdk@m4: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t15\" needs an app with a primary port", "id": "D15", "name": "D15 sdk@m4: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t15\" needs an app with a primary port", "id": "D15", "name": "D15 sdk@m4: the message contains the missing name ['e012t15']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t15\" needs an app with a primary port", "id": "D15", "name": "D15 sdk@m4: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D15", "name": "D15 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D15", "name": "D15 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D15", "name": "D15 sdk@m4: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D15", "name": "D15 raw@m2: not accepted", "ok": true}
+CHECK {"detail": "exc=None status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t15\" needs an app with a primary port", "id": "D15", "name": "D15 raw@m2: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t15\" needs an app with a primary port", "id": "D15", "name": "D15 raw@m2: the message contains the missing name ['e012t15']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t15\" needs an app with a primary port", "id": "D15", "name": "D15 raw@m2: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D15", "name": "D15 raw@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D15", "name": "D15 raw@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D15", "name": "D15 raw@m2: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D15 twin after ['deployed e012t15']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D15", "name": "twin raw@m4: accepted", "ok": true}
+CHECK {"detail": "20 21", "id": "D15", "name": "twin: the cluster revision rose by exactly 1 (20 to 21)", "ok": true}
+CHECK {"detail": "", "id": "D15", "name": "twin: app d15a exists", "ok": true}
+CHECK {"detail": "", "id": "D15", "name": "twin: the declaration of d15a names e012t15", "ok": true}
+CHECK {"detail": "[]", "id": "D15", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D15 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D16", "kind": "cron-app", "load1": "2.08", "title": "scheduled job connects_to an app that does not exist"}
+CHECK {"detail": "status=400 rc=None", "id": "D16", "name": "D16 sdk@m1: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t16\" needs an app with a primary port", "id": "D16", "name": "D16 sdk@m1: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t16\" needs an app with a primary port", "id": "D16", "name": "D16 sdk@m1: the message contains the missing name ['e012t16']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t16\" needs an app with a primary port", "id": "D16", "name": "D16 sdk@m1: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D16", "name": "D16 sdk@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D16", "name": "D16 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D16", "name": "D16 sdk@m1: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D16", "name": "D16 sdk@m2: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t16\" needs an app with a primary port", "id": "D16", "name": "D16 sdk@m2: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t16\" needs an app with a primary port", "id": "D16", "name": "D16 sdk@m2: the message contains the missing name ['e012t16']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t16\" needs an app with a primary port", "id": "D16", "name": "D16 sdk@m2: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D16", "name": "D16 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D16", "name": "D16 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D16", "name": "D16 sdk@m2: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D16", "name": "D16 sdk@m4: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t16\" needs an app with a primary port", "id": "D16", "name": "D16 sdk@m4: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t16\" needs an app with a primary port", "id": "D16", "name": "D16 sdk@m4: the message contains the missing name ['e012t16']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t16\" needs an app with a primary port", "id": "D16", "name": "D16 sdk@m4: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D16", "name": "D16 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D16", "name": "D16 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D16", "name": "D16 sdk@m4: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D16", "name": "D16 raw@m4: not accepted", "ok": true}
+CHECK {"detail": "exc=None status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t16\" needs an app with a primary port", "id": "D16", "name": "D16 raw@m4: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t16\" needs an app with a primary port", "id": "D16", "name": "D16 raw@m4: the message contains the missing name ['e012t16']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t16\" needs an app with a primary port", "id": "D16", "name": "D16 raw@m4: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D16", "name": "D16 raw@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D16", "name": "D16 raw@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D16", "name": "D16 raw@m4: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D16 twin after ['deployed e012t16']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D16", "name": "twin sdk@m1: accepted", "ok": true}
+CHECK {"detail": "22 23", "id": "D16", "name": "twin: the cluster revision rose by exactly 1 (22 to 23)", "ok": true}
+CHECK {"detail": "", "id": "D16", "name": "twin: job d16j exists", "ok": true}
+CHECK {"detail": "", "id": "D16", "name": "twin: the declaration of d16j names e012t16", "ok": true}
+CHECK {"detail": "[]", "id": "D16", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D16 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D17", "kind": "extra", "load1": "2.35", "title": "event job connects_to an app that does not exist"}
+CHECK {"detail": "status=400 rc=None", "id": "D17", "name": "D17 sdk@m1: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t17\" needs an app with a primary port", "id": "D17", "name": "D17 sdk@m1: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t17\" needs an app with a primary port", "id": "D17", "name": "D17 sdk@m1: the message contains the missing name ['e012t17']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t17\" needs an app with a primary port", "id": "D17", "name": "D17 sdk@m1: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D17", "name": "D17 sdk@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D17", "name": "D17 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D17", "name": "D17 sdk@m1: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D17", "name": "D17 sdk@m2: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t17\" needs an app with a primary port", "id": "D17", "name": "D17 sdk@m2: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t17\" needs an app with a primary port", "id": "D17", "name": "D17 sdk@m2: the message contains the missing name ['e012t17']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t17\" needs an app with a primary port", "id": "D17", "name": "D17 sdk@m2: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D17", "name": "D17 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D17", "name": "D17 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D17", "name": "D17 sdk@m2: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D17", "name": "D17 sdk@m4: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t17\" needs an app with a primary port", "id": "D17", "name": "D17 sdk@m4: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t17\" needs an app with a primary port", "id": "D17", "name": "D17 sdk@m4: the message contains the missing name ['e012t17']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t17\" needs an app with a primary port", "id": "D17", "name": "D17 sdk@m4: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D17", "name": "D17 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D17", "name": "D17 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D17", "name": "D17 sdk@m4: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D17", "name": "D17 raw@m1: not accepted", "ok": true}
+CHECK {"detail": "exc=None status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t17\" needs an app with a primary port", "id": "D17", "name": "D17 raw@m1: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t17\" needs an app with a primary port", "id": "D17", "name": "D17 raw@m1: the message contains the missing name ['e012t17']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t17\" needs an app with a primary port", "id": "D17", "name": "D17 raw@m1: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D17", "name": "D17 raw@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D17", "name": "D17 raw@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D17", "name": "D17 raw@m1: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D17 twin after ['deployed e012t17']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D17", "name": "twin sdk@m2: accepted", "ok": true}
+CHECK {"detail": "24 25", "id": "D17", "name": "twin: the cluster revision rose by exactly 1 (24 to 25)", "ok": true}
+CHECK {"detail": "", "id": "D17", "name": "twin: job d17h exists", "ok": true}
+CHECK {"detail": "", "id": "D17", "name": "twin: the declaration of d17h names e012t17", "ok": true}
+CHECK {"detail": "[]", "id": "D17", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D17 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D18", "kind": "extra", "load1": "3.90", "title": "manual job connects_to an app that does not exist"}
+CHECK {"detail": "status=400 rc=None", "id": "D18", "name": "D18 sdk@m1: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t18\" needs an app with a primary port", "id": "D18", "name": "D18 sdk@m1: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t18\" needs an app with a primary port", "id": "D18", "name": "D18 sdk@m1: the message contains the missing name ['e012t18']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t18\" needs an app with a primary port", "id": "D18", "name": "D18 sdk@m1: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D18", "name": "D18 sdk@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D18", "name": "D18 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D18", "name": "D18 sdk@m1: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D18", "name": "D18 sdk@m2: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t18\" needs an app with a primary port", "id": "D18", "name": "D18 sdk@m2: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t18\" needs an app with a primary port", "id": "D18", "name": "D18 sdk@m2: the message contains the missing name ['e012t18']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t18\" needs an app with a primary port", "id": "D18", "name": "D18 sdk@m2: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D18", "name": "D18 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D18", "name": "D18 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D18", "name": "D18 sdk@m2: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D18", "name": "D18 sdk@m4: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t18\" needs an app with a primary port", "id": "D18", "name": "D18 sdk@m4: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t18\" needs an app with a primary port", "id": "D18", "name": "D18 sdk@m4: the message contains the missing name ['e012t18']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t18\" needs an app with a primary port", "id": "D18", "name": "D18 sdk@m4: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D18", "name": "D18 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D18", "name": "D18 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D18", "name": "D18 sdk@m4: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D18", "name": "D18 raw@m2: not accepted", "ok": true}
+CHECK {"detail": "exc=None status=400 code=invalid rc=None msg=resources[0].connects_to: target \"e012t18\" needs an app with a primary port", "id": "D18", "name": "D18 raw@m2: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].connects_to: target \"e012t18\" needs an app with a primary port", "id": "D18", "name": "D18 raw@m2: the message contains the missing name ['e012t18']", "ok": true}
+CHECK {"detail": "path=resources[0].connects_to msg=resources[0].connects_to: target \"e012t18\" needs an app with a primary port", "id": "D18", "name": "D18 raw@m2: the referring field is named (resources[0].connects_to)", "ok": true}
+CHECK {"detail": "[]", "id": "D18", "name": "D18 raw@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D18", "name": "D18 raw@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D18", "name": "D18 raw@m2: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D18 twin after ['deployed e012t18']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D18", "name": "twin raw@m4: accepted", "ok": true}
+CHECK {"detail": "26 27", "id": "D18", "name": "twin: the cluster revision rose by exactly 1 (26 to 27)", "ok": true}
+CHECK {"detail": "", "id": "D18", "name": "twin: job d18j exists", "ok": true}
+CHECK {"detail": "", "id": "D18", "name": "twin: the declaration of d18j names e012t18", "ok": true}
+CHECK {"detail": "[]", "id": "D18", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D18 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D20", "kind": "extra", "load1": "3.70", "title": "the password of a private image's login names a missing secret"}
+CHECK {"detail": "status=503 rc=None", "id": "D20", "name": "D20 sdk@m1: not accepted", "ok": true}
+CHECK {"detail": "exc=UnavailableError status=503 code=unavailable rc=None msg=could not resolve image \"172.31.252.29:5000/live/busybox:stable\": the registry is unreachable", "id": "D20", "name": "D20 sdk@m1: answer is invalid", "ok": false}
+CHECK {"detail": "could not resolve image \"172.31.252.29:5000/live/busybox:stable\": the registry is unreachable", "id": "D20", "name": "D20 sdk@m1: the message contains the missing name ['e012s20']", "ok": false}
+CHECK {"detail": "path=None msg=could not resolve image \"172.31.252.29:5000/live/busybox:stable\": the registry is unreachable", "id": "D20", "name": "D20 sdk@m1: the referring field is named (resources[0].image.credentials.password)", "ok": false}
+CHECK {"detail": "[]", "id": "D20", "name": "D20 sdk@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D20", "name": "D20 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D20", "name": "D20 sdk@m1: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=503 rc=None", "id": "D20", "name": "D20 sdk@m2: not accepted", "ok": true}
+CHECK {"detail": "exc=UnavailableError status=503 code=unavailable rc=None msg=could not resolve image \"172.31.252.29:5000/live/busybox:stable\": the registry is unreachable", "id": "D20", "name": "D20 sdk@m2: answer is invalid", "ok": false}
+CHECK {"detail": "could not resolve image \"172.31.252.29:5000/live/busybox:stable\": the registry is unreachable", "id": "D20", "name": "D20 sdk@m2: the message contains the missing name ['e012s20']", "ok": false}
+CHECK {"detail": "path=None msg=could not resolve image \"172.31.252.29:5000/live/busybox:stable\": the registry is unreachable", "id": "D20", "name": "D20 sdk@m2: the referring field is named (resources[0].image.credentials.password)", "ok": false}
+CHECK {"detail": "[]", "id": "D20", "name": "D20 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D20", "name": "D20 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D20", "name": "D20 sdk@m2: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=503 rc=None", "id": "D20", "name": "D20 sdk@m4: not accepted", "ok": true}
+CHECK {"detail": "exc=UnavailableError status=503 code=unavailable rc=None msg=could not resolve image \"172.31.252.29:5000/live/busybox:stable\": the registry is unreachable", "id": "D20", "name": "D20 sdk@m4: answer is invalid", "ok": false}
+CHECK {"detail": "could not resolve image \"172.31.252.29:5000/live/busybox:stable\": the registry is unreachable", "id": "D20", "name": "D20 sdk@m4: the message contains the missing name ['e012s20']", "ok": false}
+CHECK {"detail": "path=None msg=could not resolve image \"172.31.252.29:5000/live/busybox:stable\": the registry is unreachable", "id": "D20", "name": "D20 sdk@m4: the referring field is named (resources[0].image.credentials.password)", "ok": false}
+CHECK {"detail": "[]", "id": "D20", "name": "D20 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D20", "name": "D20 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D20", "name": "D20 sdk@m4: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=503 rc=None", "id": "D20", "name": "D20 raw@m4: not accepted", "ok": true}
+CHECK {"detail": "exc=None status=503 code=unavailable rc=None msg=could not resolve image \"172.31.252.29:5000/live/busybox:stable\": the registry is unreachable", "id": "D20", "name": "D20 raw@m4: answer is invalid", "ok": false}
+CHECK {"detail": "could not resolve image \"172.31.252.29:5000/live/busybox:stable\": the registry is unreachable", "id": "D20", "name": "D20 raw@m4: the message contains the missing name ['e012s20']", "ok": false}
+CHECK {"detail": "path=None msg=could not resolve image \"172.31.252.29:5000/live/busybox:stable\": the registry is unreachable", "id": "D20", "name": "D20 raw@m4: the referring field is named (resources[0].image.credentials.password)", "ok": false}
+CHECK {"detail": "[]", "id": "D20", "name": "D20 raw@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D20", "name": "D20 raw@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D20", "name": "D20 raw@m4: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D20 twin after ['secret e012s20 set']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D20", "name": "twin sdk@m1: accepted", "ok": true}
+CHECK {"detail": "27 28", "id": "D20", "name": "twin: the cluster revision rose by exactly 1 (27 to 28)", "ok": true}
+CHECK {"detail": "", "id": "D20", "name": "twin: app d20a exists", "ok": true}
+CHECK {"detail": "", "id": "D20", "name": "twin: the declaration of d20a names e012s20", "ok": true}
+CHECK {"detail": "[]", "id": "D20", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D20 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "I", "kind": "image", "load1": "3.00", "title": "an image is not a reference"}
+CHECK {"detail": "['d20a']", "id": "I1", "name": "a login exists in the cluster for the registry host of the fixture image (app d20a)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "I1 before: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "None None", "id": "I1", "name": "plain image on the host of a declared login: accepted", "ok": true}
+CHECK {"detail": "28 29", "id": "I1", "name": "the cluster revision rose by exactly 1", "ok": true}
+CHECK {"detail": "", "id": "I1", "name": "the app i1a exists and its image is the plain string", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "I1 after: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "503 unavailable could not resolve image \"nosuchregistry.example.test/acme/web:1\": the registry is unreachable", "id": "I2", "name": "sdk@m1: an image on an unknown host is refused as 503 unavailable, not as a missing login", "ok": true}
+CHECK {"detail": "could not resolve image \"nosuchregistry.example.test/acme/web:1\": the registry is unreachable", "id": "I2", "name": "sdk@m1: the message names no login, credential or secret", "ok": true}
+CHECK {"detail": "([], {})", "id": "I2", "name": "sdk@m1: state identical, i2a not created", "ok": true}
+CHECK {"detail": "503 unavailable could not resolve image \"nosuchregistry.example.test/acme/web:1\": the registry is unreachable", "id": "I2", "name": "raw@m2: an image on an unknown host is refused as 503 unavailable, not as a missing login", "ok": true}
+CHECK {"detail": "could not resolve image \"nosuchregistry.example.test/acme/web:1\": the registry is unreachable", "id": "I2", "name": "raw@m2: the message names no login, credential or secret", "ok": true}
+CHECK {"detail": "([], {})", "id": "I2", "name": "raw@m2: state identical, i2a not created", "ok": true}
+CASE {"id": "D21", "kind": "extra", "load1": "2.21", "title": "a webhook's signing secret names a missing secret"}
+CHECK {"detail": "status=400 rc=None", "id": "D21", "name": "D21 sdk@m1: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].secret.secret: secret \"e012s21\" does not exist", "id": "D21", "name": "D21 sdk@m1: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].secret.secret: secret \"e012s21\" does not exist", "id": "D21", "name": "D21 sdk@m1: the message contains the missing name ['e012s21']", "ok": true}
+CHECK {"detail": "path=resources[0].secret.secret msg=resources[0].secret.secret: secret \"e012s21\" does not exist", "id": "D21", "name": "D21 sdk@m1: the referring field is named (resources[0].secret.secret)", "ok": true}
+CHECK {"detail": "[]", "id": "D21", "name": "D21 sdk@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D21", "name": "D21 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D21", "name": "D21 sdk@m1: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D21", "name": "D21 sdk@m2: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].secret.secret: secret \"e012s21\" does not exist", "id": "D21", "name": "D21 sdk@m2: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].secret.secret: secret \"e012s21\" does not exist", "id": "D21", "name": "D21 sdk@m2: the message contains the missing name ['e012s21']", "ok": true}
+CHECK {"detail": "path=resources[0].secret.secret msg=resources[0].secret.secret: secret \"e012s21\" does not exist", "id": "D21", "name": "D21 sdk@m2: the referring field is named (resources[0].secret.secret)", "ok": true}
+CHECK {"detail": "[]", "id": "D21", "name": "D21 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D21", "name": "D21 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D21", "name": "D21 sdk@m2: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D21", "name": "D21 sdk@m4: not accepted", "ok": true}
+CHECK {"detail": "exc=ValidationError status=400 code=invalid rc=None msg=resources[0].secret.secret: secret \"e012s21\" does not exist", "id": "D21", "name": "D21 sdk@m4: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].secret.secret: secret \"e012s21\" does not exist", "id": "D21", "name": "D21 sdk@m4: the message contains the missing name ['e012s21']", "ok": true}
+CHECK {"detail": "path=resources[0].secret.secret msg=resources[0].secret.secret: secret \"e012s21\" does not exist", "id": "D21", "name": "D21 sdk@m4: the referring field is named (resources[0].secret.secret)", "ok": true}
+CHECK {"detail": "[]", "id": "D21", "name": "D21 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D21", "name": "D21 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D21", "name": "D21 sdk@m4: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=400 rc=None", "id": "D21", "name": "D21 raw@m1: not accepted", "ok": true}
+CHECK {"detail": "exc=None status=400 code=invalid rc=None msg=resources[0].secret.secret: secret \"e012s21\" does not exist", "id": "D21", "name": "D21 raw@m1: answer is invalid", "ok": true}
+CHECK {"detail": "resources[0].secret.secret: secret \"e012s21\" does not exist", "id": "D21", "name": "D21 raw@m1: the message contains the missing name ['e012s21']", "ok": true}
+CHECK {"detail": "path=resources[0].secret.secret msg=resources[0].secret.secret: secret \"e012s21\" does not exist", "id": "D21", "name": "D21 raw@m1: the referring field is named (resources[0].secret.secret)", "ok": true}
+CHECK {"detail": "[]", "id": "D21", "name": "D21 raw@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D21", "name": "D21 raw@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D21", "name": "D21 raw@m1: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D21 twin after ['secret e012s21 set']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D21", "name": "twin sdk@m2: accepted", "ok": true}
+CHECK {"detail": "29 30", "id": "D21", "name": "twin: the cluster revision rose by exactly 1 (29 to 30)", "ok": true}
+CHECK {"detail": "", "id": "D21", "name": "twin: webhook d21w exists", "ok": true}
+CHECK {"detail": "", "id": "D21", "name": "twin: the declaration of d21w names e012s21", "ok": true}
+CHECK {"detail": "[]", "id": "D21", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D21 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D19", "kind": "connection-source", "load1": "2.09", "title": "no document can name a source"}
+CHECK {"detail": "400 {'code': 'invalid', 'message': 'resources[0].kind: unknown deployment kind', 'path': 'resources[0].kind', 'request_id': 'req_408fb7e64e9a4f4891b9826d6c53e3ba'}", "id": "D19", "name": "kind connection: 400 invalid", "ok": true}
+CHECK {"detail": "resources[0].kind", "id": "D19", "name": "kind connection: path resources[0].kind", "ok": true}
+CHECK {"detail": "([], {})", "id": "D19", "name": "kind connection: state identical", "ok": true}
+CHECK {"detail": "400 {'code': 'invalid', 'message': 'resources[0].source: unknown field', 'path': 'resources[0].source', 'request_id': 'req_9b877803833d4e6886f8fce658857c1a'}", "id": "D19", "name": "source field on an app: 400 invalid", "ok": true}
+CHECK {"detail": "resources[0].source", "id": "D19", "name": "source field on an app: path resources[0].source", "ok": true}
+CHECK {"detail": "([], {})", "id": "D19", "name": "source field on an app: state identical", "ok": true}
+CHECK {"detail": "404 {'code': 'not_found', 'message': 'no such route', 'request_id': 'req_11493275b69d47f9a61179cec6121438'}", "id": "D19", "name": "GET connections: 404 not_found", "ok": true}
+CHECK {"detail": "([], {})", "id": "D19", "name": "GET connections: state identical", "ok": true}
+CHECK {"detail": "404 {'code': 'not_found', 'message': 'no such route', 'request_id': 'req_d09c8bed517845ed86ccd71e15e21f41'}", "id": "D19", "name": "POST connections: 404 not_found", "ok": true}
+CHECK {"detail": "([], {})", "id": "D19", "name": "POST connections: state identical", "ok": true}
+CASE {"id": "D22", "kind": "extra", "load1": "2.16", "title": "source and target in one document"}
+CHECK {"detail": "", "id": "E-dump", "name": "D22 before: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "None None", "id": "D22", "name": "source and target in one document: accepted", "ok": true}
+CHECK {"detail": "30", "id": "D22", "name": "the cluster revision rose by exactly 1", "ok": true}
+CHECK {"detail": "[('app', 'd22s')]", "id": "D22", "name": "the target lists the source", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D22 after: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "D12", "kind": "shared-volume", "load1": "2.31", "title": "app with a shared volume, no volume handler in the cluster"}
+CHECK {"detail": "status=409 rc=None", "id": "D12", "name": "D12 sdk@m1: not accepted", "ok": true}
+CHECK {"detail": "exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m1: answer is invalid", "ok": false}
+CHECK {"detail": "external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m1: the message contains the missing name ['d12v', 'volume.create']", "ok": true}
+CHECK {"detail": "path=None msg=external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m1: the referring field is named (volumes)", "ok": false}
+CHECK {"detail": "[]", "id": "D12", "name": "D12 sdk@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D12", "name": "D12 sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D12", "name": "D12 sdk@m1: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=409 rc=None", "id": "D12", "name": "D12 sdk@m2: not accepted", "ok": true}
+CHECK {"detail": "exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m2: answer is invalid", "ok": false}
+CHECK {"detail": "external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m2: the message contains the missing name ['d12v', 'volume.create']", "ok": true}
+CHECK {"detail": "path=None msg=external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m2: the referring field is named (volumes)", "ok": false}
+CHECK {"detail": "[]", "id": "D12", "name": "D12 sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D12", "name": "D12 sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D12", "name": "D12 sdk@m2: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=409 rc=None", "id": "D12", "name": "D12 sdk@m4: not accepted", "ok": true}
+CHECK {"detail": "exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m4: answer is invalid", "ok": false}
+CHECK {"detail": "external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m4: the message contains the missing name ['d12v', 'volume.create']", "ok": true}
+CHECK {"detail": "path=None msg=external storage requires an active responder for volume.create", "id": "D12", "name": "D12 sdk@m4: the referring field is named (volumes)", "ok": false}
+CHECK {"detail": "[]", "id": "D12", "name": "D12 sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D12", "name": "D12 sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D12", "name": "D12 sdk@m4: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=409 rc=None", "id": "D12", "name": "D12 raw@m2: not accepted", "ok": true}
+CHECK {"detail": "exc=None status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create", "id": "D12", "name": "D12 raw@m2: answer is invalid", "ok": false}
+CHECK {"detail": "external storage requires an active responder for volume.create", "id": "D12", "name": "D12 raw@m2: the message contains the missing name ['d12v', 'volume.create']", "ok": true}
+CHECK {"detail": "path=None msg=external storage requires an active responder for volume.create", "id": "D12", "name": "D12 raw@m2: the referring field is named (volumes)", "ok": false}
+CHECK {"detail": "[]", "id": "D12", "name": "D12 raw@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D12", "name": "D12 raw@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D12", "name": "D12 raw@m2: nothing of the document exists afterwards", "ok": true}
+CASE {"id": "D12b", "kind": "extra", "load1": "2.28", "title": "the same with a persistent volume (an external one needs the same handler)"}
+CHECK {"detail": "status=409 rc=None", "id": "D12b", "name": "D12b sdk@m1: not accepted", "ok": true}
+CHECK {"detail": "exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m1: answer is invalid", "ok": false}
+CHECK {"detail": "external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m1: the message contains the missing name ['d12pv', 'volume.create']", "ok": true}
+CHECK {"detail": "path=None msg=external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m1: the referring field is named (volumes)", "ok": false}
+CHECK {"detail": "[]", "id": "D12b", "name": "D12b sdk@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D12b", "name": "D12b sdk@m1: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D12b", "name": "D12b sdk@m1: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=409 rc=None", "id": "D12b", "name": "D12b sdk@m2: not accepted", "ok": true}
+CHECK {"detail": "exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m2: answer is invalid", "ok": false}
+CHECK {"detail": "external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m2: the message contains the missing name ['d12pv', 'volume.create']", "ok": true}
+CHECK {"detail": "path=None msg=external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m2: the referring field is named (volumes)", "ok": false}
+CHECK {"detail": "[]", "id": "D12b", "name": "D12b sdk@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D12b", "name": "D12b sdk@m2: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D12b", "name": "D12b sdk@m2: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=409 rc=None", "id": "D12b", "name": "D12b sdk@m4: not accepted", "ok": true}
+CHECK {"detail": "exc=ConflictError status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m4: answer is invalid", "ok": false}
+CHECK {"detail": "external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m4: the message contains the missing name ['d12pv', 'volume.create']", "ok": true}
+CHECK {"detail": "path=None msg=external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b sdk@m4: the referring field is named (volumes)", "ok": false}
+CHECK {"detail": "[]", "id": "D12b", "name": "D12b sdk@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D12b", "name": "D12b sdk@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D12b", "name": "D12b sdk@m4: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "status=409 rc=None", "id": "D12b", "name": "D12b raw@m4: not accepted", "ok": true}
+CHECK {"detail": "exc=None status=409 code=conflict rc=None msg=external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b raw@m4: answer is invalid", "ok": false}
+CHECK {"detail": "external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b raw@m4: the message contains the missing name ['d12pv', 'volume.create']", "ok": true}
+CHECK {"detail": "path=None msg=external storage requires an active responder for volume.create", "id": "D12b", "name": "D12b raw@m4: the referring field is named (volumes)", "ok": false}
+CHECK {"detail": "[]", "id": "D12b", "name": "D12b raw@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D12b", "name": "D12b raw@m4: stored state identical before and after on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D12b", "name": "D12b raw@m4: nothing of the document exists afterwards", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D12 twin after ['volume handler d12vh deployed']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D12", "name": "twin raw@m4: accepted", "ok": true}
+CHECK {"detail": "32 33", "id": "D12", "name": "twin: the cluster revision rose by exactly 1 (32 to 33)", "ok": true}
+CHECK {"detail": "", "id": "D12", "name": "twin: app d12a exists", "ok": true}
+CHECK {"detail": "", "id": "D12", "name": "twin: the declaration of d12a names d12v", "ok": true}
+CHECK {"detail": "[]", "id": "D12", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D12 after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D12b twin after ['volume handler d12vh deployed']: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "status=200 code=None msg=None", "id": "D12b", "name": "twin sdk@m1: accepted", "ok": true}
+CHECK {"detail": "33 34", "id": "D12b", "name": "twin: the cluster revision rose by exactly 1 (33 to 34)", "ok": true}
+CHECK {"detail": "", "id": "D12b", "name": "twin: app d12b exists", "ok": true}
+CHECK {"detail": "", "id": "D12b", "name": "twin: the declaration of d12b names d12pv", "ok": true}
+CHECK {"detail": "[]", "id": "D12b", "name": "twin: no declaration in the API names a missing secret or app", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "D12b after twin: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CHECK {"detail": "", "id": "E-end", "name": "the stored declarations of m1, m2 and m4 are equal", "ok": true}
+CHECK {"detail": "[]", "id": "E-end", "name": "m1: no stored declaration names a missing secret or app", "ok": true}
+CHECK {"detail": "[]", "id": "E-end", "name": "m2: no stored declaration names a missing secret or app", "ok": true}
+CHECK {"detail": "[]", "id": "E-end", "name": "m4: no stored declaration names a missing secret or app", "ok": true}
+CHECK {"detail": "[]", "id": "E-end", "name": "the API holds no declaration that names a missing secret or app", "ok": true}
+CHECK {"detail": "[]", "id": "E-scan", "name": "no made-up secret value is in any output file", "ok": true}
+FAILED D01 D01 sdk@m1: not accepted: status=200 rc=None
+FAILED D01 D01 sdk@m1: answer is invalid: exc=None status=200 code=None rc=None msg=None
+FAILED D01 D01 sdk@m1: the message contains the missing name ['e012s01']: None
+FAILED D01 D01 sdk@m1: the referring field is named (resources[0].env["K"]): path=None msg=None
+FAILED D01 D01 sdk@m1: API state identical before and after: ['app_status/d01a', 'apps/d01a', 'events/count', 'events/last', 'pods/d01a', 'sources/d01a', 'status/revision']
+FAILED D01 D01 sdk@m1: stored state identical before and after on m1, m2 and m4: {'m1': ['app_activation', 'app_decl', 'deployment', 'event', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta'], 'm2': ['app_activation', 'app_decl', 'deployment', 'event', 'lifecycle_app', 'resource', 'revision_v2', 'state_meta'], 'm4': ['app_activation', 'app_decl', 'deployment', 'event', '
+FAILED D01 D01 sdk@m1: nothing of the document exists afterwards: ['d01a']
+FAILED D01 D01 sdk@m2: not accepted: status=200 rc=None
+FAILED D01 D01 sdk@m2: answer is invalid: exc=None status=200 code=None rc=None msg=None
+FAILED D01 D01 sdk@m2: the message contains the missing name ['e012s01']: None
+FAILED D01 D01 sdk@m2: the referring field is named (resources[0].env["K"]): path=None msg=None
+FAILED D01 D01 sdk@m2: stored state identical before and after on m1, m2 and m4: {'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}
+FAILED D01 D01 sdk@m2: nothing of the document exists afterwards: ['d01a']
+FAILED D01 D01 sdk@m4: not accepted: status=200 rc=None
+FAILED D01 D01 sdk@m4: answer is invalid: exc=None status=200 code=None rc=None msg=None
+FAILED D01 D01 sdk@m4: the message contains the missing name ['e012s01']: None
+FAILED D01 D01 sdk@m4: the referring field is named (resources[0].env["K"]): path=None msg=None
+FAILED D01 D01 sdk@m4: stored state identical before and after on m1, m2 and m4: {'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}
+FAILED D01 D01 sdk@m4: nothing of the document exists afterwards: ['d01a']
+FAILED D01 D01 raw@m1: not accepted: status=200 rc=None
+FAILED D01 D01 raw@m1: answer is invalid: exc=None status=200 code=None rc=None msg=None
+FAILED D01 D01 raw@m1: the message contains the missing name ['e012s01']: None
+FAILED D01 D01 raw@m1: the referring field is named (resources[0].env["K"]): path=None msg=None
+FAILED D01 D01 raw@m1: stored state identical before and after on m1, m2 and m4: {'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}
+FAILED D01 D01 raw@m1: nothing of the document exists afterwards: ['d01a']
+FAILED D01 D01 cli@m1: not accepted: status=None rc=0
+FAILED D01 D01 cli@m1: answer is invalid: exc=None status=None code=None rc=0 msg=
+FAILED D01 D01 cli@m1: the message contains the missing name ['e012s01']: 
+FAILED D01 D01 cli@m1: the referring field is named (resources[0].env["K"]): path=None msg=
+FAILED D01 D01 cli@m1: stored state identical before and after on m1, m2 and m4: {'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}
+FAILED D01 D01 cli@m1: nothing of the document exists afterwards: ['d01a']
+FAILED D01 D01 cli@m2: not accepted: status=None rc=0
+FAILED D01 D01 cli@m2: answer is invalid: exc=None status=None code=None rc=0 msg=
+FAILED D01 D01 cli@m2: the message contains the missing name ['e012s01']: 
+FAILED D01 D01 cli@m2: the referring field is named (resources[0].env["K"]): path=None msg=
+FAILED D01 D01 cli@m2: stored state identical before and after on m1, m2 and m4: {'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}
+FAILED D01 D01 cli@m2: nothing of the document exists afterwards: ['d01a']
+FAILED D01 D01 cli@m4: not accepted: status=None rc=0
+FAILED D01 D01 cli@m4: answer is invalid: exc=None status=None code=None rc=0 msg=
+FAILED D01 D01 cli@m4: the message contains the missing name ['e012s01']: 
+FAILED D01 D01 cli@m4: the referring field is named (resources[0].env["K"]): path=None msg=
+FAILED D01 D01 cli@m4: stored state identical before and after on m1, m2 and m4: {'m1': ['deployment', 'state_meta'], 'm2': ['deployment', 'state_meta'], 'm4': ['deployment', 'state_meta']}
+FAILED D01 D01 cli@m4: nothing of the document exists afterwards: ['d01a']
+FAILED D01 D01 (dry run) raw@m1: not accepted: status=200 rc=None
+FAILED D01 D01 (dry run) raw@m1: answer is invalid: exc=None status=200 code=None rc=None msg=None
+FAILED D01 D01 (dry run) raw@m1: the message contains the missing name ['e012s01']: None
+FAILED D01 D01 (dry run) raw@m1: the referring field is named (resources[0].env["K"]): path=None msg=None
+FAILED D01 D01 (dry run) raw@m1: nothing of the document exists afterwards: ['d01a']
+FAILED D01 twin: the cluster revision rose by exactly 1 (1 to 1): 1 1
+FAILED D02 D02 sdk@m1: not accepted: status=200 rc=None
+FAILED D02 D02 sdk@m1: answer is invalid: exc=None status=200 code=None rc=None msg=None
+FAILED D02 D02 sdk@m1: the message contains the missing name ['e012s02']: None
+FAILED D02 D02 sdk@m1: the referring field is named (resources[0].env["K"]): path=None msg=None
+FAILED D02 D02 sdk@m1: API state identical before and after: ['app_status/d02a', 'apps/d02a', 'events/count', 'events/last', 'pods/d02a', 'sources/d02a', 'status/revision']
+FAILED D02 D02 sdk@m1: stored state identical before and after on m1, m2 and m4: {'m1': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'resource', 'revision_v2', 'state_meta'], 'm2': ['allocation', 'allocation_extra', 'alloca
+FAILED D02 D02 sdk@m1: nothing of the document exists afterwards: ['d02a']
+FAILED D02 D02 sdk@m2: not accepted: status=200 rc=None
+FAILED D02 D02 sdk@m2: answer is invalid: exc=None status=200 code=None rc=None msg=None
+FAILED D02 D02 sdk@m2: the message contains the missing name ['e012s02']: None
+FAILED D02 D02 sdk@m2: the referring field is named (resources[0].env["K"]): path=None msg=None
+FAIL: 441 failures of 941 expectations

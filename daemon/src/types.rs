@@ -623,9 +623,22 @@ pub enum Command {
     RecordUsage {
         reports: Vec<UsageReport>,
     },
-    TrimUsage {
-        /// `YYYY-MM-DD` (UTC); rows of earlier days are dropped.
-        before_day: String,
+    /// (1.2.3) Seals what accumulated since the last seal into delivery batches of at most
+    /// `batch_records` records (`usage::seal`). Proposed by the leader every `every`.
+    SealUsage {
+        batch_records: u32,
+    },
+    /// (1.2.3) Batches the receiver acknowledged (`usage::deliver`): deleted from the outbox,
+    /// their resources free for a new record. With `set_error`, `last_error` replaces the
+    /// committed one. `failing` announces `usage.delivery_failing` once.
+    AckUsage {
+        seqs: Vec<u64>,
+        #[serde(default)]
+        set_error: bool,
+        #[serde(default)]
+        last_error: Option<String>,
+        #[serde(default)]
+        failing: Option<UsageFailing>,
     },
     // extend here: P3 (app runtime, `state/rollout.rs`)
     SetRolloutState {
@@ -677,6 +690,21 @@ pub enum Command {
         days: u32,
     },
     // end of 1.2.1 commands
+    // 1.2.3 label quotas (`state/quota.rs`)
+    /// Replaces the whole quota of the label pair `key=value` (`value` `*`: every value of the
+    /// key without its own); `None` is unlimited.
+    SetQuota {
+        key: String,
+        value: String,
+        cpu_milli: Option<u64>,
+        memory_bytes: Option<u64>,
+        pods: Option<u64>,
+    },
+    /// Answers [`Outcome::Applied`]: whether a quota was removed.
+    RemoveQuota {
+        key: String,
+        value: String,
+    },
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in
     /// order, and a rejected one changes nothing while the others still apply. Answers
@@ -837,7 +865,27 @@ pub struct DeploymentBatch {
     pub resources: Vec<(DeclKind, AppDecl)>,
     pub positions: Vec<usize>,
     pub adopt: Vec<String>,
-    pub expected: Option<String>,
+    pub expected: Option<BTreeMap<String, Value>>,
+    /// EDGE-024: the disks of the machines storing a `local` persistent volume that this
+    /// deploy grows, as they reported them just before the proposal. Apply refuses a growth
+    /// beyond them; a machine missing here is held to its accounted disk only.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub measured: Vec<MeasuredVolume>,
+}
+
+/// EDGE-024: what one machine reported (`GET /peer/v1/volumes/usage`) of a `local` persistent
+/// volume that a deploy grows.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MeasuredVolume {
+    pub app: String,
+    pub volume: String,
+    pub machine: MachineId,
+    /// Copies of the volume on the machine: one per slot stored there.
+    pub copies: u64,
+    /// Bytes all those copies hold together.
+    pub held_bytes: u64,
+    /// Free bytes of the file system holding them.
+    pub free_bytes: u64,
 }
 
 // extend here: P2
@@ -936,9 +984,10 @@ pub enum DeclKind {
     Connection,
     Cron,
     Webhook,
-    Prices,
     /// The cluster's bounds on the number of workers (one per cluster).
     MachineScale,
+    /// (1.2.3) Where usage records are posted (one per cluster).
+    UsageWebhook,
 }
 
 impl DeclKind {
@@ -948,8 +997,8 @@ impl DeclKind {
             DeclKind::Connection => "connection",
             DeclKind::Cron => "cron",
             DeclKind::Webhook => "webhook",
-            DeclKind::Prices => "prices",
             DeclKind::MachineScale => "machine_scale",
+            DeclKind::UsageWebhook => "usage_webhook",
         }
     }
 }
@@ -1251,6 +1300,16 @@ pub struct UsageReport {
     pub rows: Vec<UsageRow>,
     #[serde(default)]
     pub meters: Vec<UsageMeter>,
+    /// (1.2.3) The metering the rows belong to: the `since` of the `UsageWebhook` the machine
+    /// metered for (cluster clock). Apply takes the rows only while that webhook is deployed.
+    #[serde(default)]
+    pub since: Option<Millis>,
+    /// (1.2.3) The machine's usage clock at this settle (wall clock plus
+    /// `usage_clock_offset_ms`): the rows and meter totals count every open meter up to it, so
+    /// a record its usage goes in ends there (`state::usage::seal`); once committed, rows of
+    /// days that ended before it no longer change.
+    #[serde(default)]
+    pub settled_ms: Millis,
 }
 
 /// One metered allocation (or the machine's own capacity, `kind: "machine"`) as of a report.
@@ -1292,23 +1351,72 @@ pub fn usage_meter_id(instance: &InstanceId, generation: u64, allocated_at: LogI
     format!("{instance}@{generation}@{allocated_at}")
 }
 
-/// One `usage_days` row (plan `cluster/usage.md`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct UsageRow {
-    pub day: String,
-    pub kind: String,
-    pub resource_id: String,
-    pub labels: Labels,
-    pub machine_labels: Labels,
-    pub pod_ms: u64,
-    pub cpu_reserved_core_ms: u64,
-    pub cpu_used_core_ms: u64,
-    pub cpu_burst_core_ms: u64,
-    pub memory_reserved_mib_ms: u64,
-    pub memory_used_mib_ms: u64,
-    pub memory_burst_mib_ms: u64,
-    pub disk_mib_ms: u64,
+/// The quantity columns of usage, in one place: [`UsageRow`]'s fields, [`USAGE_COLUMNS`]
+/// (the columns of `usage_days`, the keys of a delivered record's `usage`) and the
+/// conversions between them are all generated from this one list. A new quantity is one more
+/// name here and its `INTEGER NOT NULL DEFAULT 0` column in `usage_days` (`state/schema.rs`;
+/// `usage` checks at compile time that the schema has every column).
+macro_rules! usage_row {
+    ($($q:ident),* $(,)?) => {
+        /// One `usage_days` row (plan `cluster/usage.md`), as a worker reports it: cumulative
+        /// day totals of one key.
+        #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+        #[serde(default)]
+        pub struct UsageRow {
+            pub day: String,
+            pub kind: String,
+            pub resource_id: String,
+            pub labels: Labels,
+            pub machine_labels: Labels,
+            $(pub $q: u64,)*
+            /// (1.2.3) The settle that last changed this row on its machine. Apply skips a row
+            /// whose settle the cluster already committed: it holds nothing new.
+            pub seq: u64,
+        }
+
+        /// The quantity columns, in the order of [`UsageQuantities`].
+        pub const USAGE_COLUMNS: &[&str] = &[$(stringify!($q)),*];
+
+        impl UsageRow {
+            /// The quantities in [`USAGE_COLUMNS`] order.
+            pub fn quantities(&self) -> UsageQuantities {
+                [$(self.$q),*]
+            }
+            /// Sets every quantity from [`USAGE_COLUMNS`] order.
+            pub fn set_quantities(&mut self, q: UsageQuantities) {
+                let [$($q),*] = q;
+                $(self.$q = $q;)*
+            }
+        }
+    };
+}
+
+usage_row!(
+    pod_ms,
+    cpu_reserved_core_ms,
+    cpu_used_core_ms,
+    cpu_burst_core_ms,
+    memory_reserved_mib_ms,
+    memory_used_mib_ms,
+    memory_burst_mib_ms,
+    disk_mib_ms,
+    ingress_bytes,
+    egress_bytes,
+    private_bytes,
+);
+
+/// How many quantity columns there are.
+pub const USAGE_COLUMN_COUNT: usize = USAGE_COLUMNS.len();
+/// One value per quantity column, in [`USAGE_COLUMNS`] order.
+pub type UsageQuantities = [u64; USAGE_COLUMN_COUNT];
+
+/// (1.2.3) `usage.delivery_failing`: the batch that has gone longest without an
+/// acknowledgement, since when, and the last reason.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UsageFailing {
+    pub batch: String,
+    pub since: Millis,
+    pub error: String,
 }
 
 /// Most commands one [`Command::Batch`] carries: an entry stays small enough to replicate
@@ -1513,6 +1621,8 @@ pub enum WakeResult {
     Expired,
     /// No such app, or its scale is not `Autoscale` with `min == 0`.
     NotWakeable,
+    /// (1.2.3) One more pod would take a label group of the app over its quota.
+    OverQuota,
 }
 
 /// Operator state of a machine (rule "Machine state"). Removal deletes the row.
@@ -2278,6 +2388,8 @@ pub mod event_type {
             WEBHOOK_TEST = "webhook.test",
             CERTIFICATE_ADDED = "certificate.added", CERTIFICATE_REMOVED = "certificate.removed",
             CERTIFICATE_EXPIRING = "certificate.expiring", CERTIFICATE_EXPIRED = "certificate.expired",
+            USAGE_DELIVERY_FAILING = "usage.delivery_failing",
+            USAGE_DELIVERY_RECOVERED = "usage.delivery_recovered",
         }
         legacy {
             MACHINE_CORDONED = "machine.cordoned",
@@ -2530,6 +2642,10 @@ pub struct PolicyRule {
     /// Empty: all ports.
     pub ports: Vec<u16>,
     pub protocol: Protocol,
+    /// The grant the rule comes from (an app, a direction of a connection, a route), as the
+    /// conntrack mark of the flows it admits. Stable while the grant exists.
+    #[serde(default)]
+    pub id: u32,
 }
 
 /// The whole forward ruleset for one machine, applied atomically with `nft -f`.
@@ -2538,11 +2654,23 @@ pub struct PolicyRule {
 pub struct PolicySet {
     pub pod_cidr: Ipv4Net,
     pub block: Ipv4Net,
+    /// New connections this machine's pods may open (`from` is local).
     pub allow: Vec<PolicyRule>,
     /// (P8) Local handler-run addresses: the only pods that may reach the instance metadata
     /// service (169.254.169.254).
     #[serde(default)]
     pub imds: Vec<Ipv4Addr>,
+    /// New connections from other machines this machine's pods may accept (`to` is local).
+    #[serde(default)]
+    pub inbound: Vec<PolicyRule>,
+    /// Every grant that touches this machine's pods, its withdrawn pods that still run
+    /// included, with all the pods on each side and no ports: what an established flow
+    /// between pods needs to keep passing.
+    #[serde(default)]
+    pub established: Vec<PolicyRule>,
+    /// Every pod address the view names (and the peers' bridge gateways).
+    #[serde(default)]
+    pub known: Vec<Ipv4Addr>,
 }
 
 /// A route with its ready upstreams, as `trait Proxy` loads it.
@@ -2691,10 +2819,11 @@ pub struct View {
     pub record: MachineRecord,
     pub allocations: Vec<ViewAllocation>,
     pub secrets: Vec<SealedSecret>,
-    /// Endpoints of every app this machine's pods may reach, including their own apps.
+    /// Endpoints of this machine's apps and of every app at the other end of one of their
+    /// connections: the pods its pods may reach, and the pods that may reach them.
     pub endpoints: Vec<Endpoint>,
     pub connections: Vec<Connection>,
-    /// Only on ingress machines.
+    /// Every route on ingress machines; on other machines the routes of their own apps.
     pub routes: Vec<Route>,
     pub peers: Vec<PeerRoute>,
     /// Daemon-scope webhooks are not here; cluster webhooks are delivered by the leader.

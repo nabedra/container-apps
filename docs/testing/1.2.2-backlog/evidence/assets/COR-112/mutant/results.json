@@ -1,0 +1,441 @@
+{
+ "results": {
+  "C0 sixty calls": {
+   "pass": true,
+   "required": true,
+   "detail": "60 calls, 60 distinct (seed, case)"
+  },
+  "C1 answers": {
+   "pass": true,
+   "required": true,
+   "detail": {
+    "wrong": [],
+    "wrong_count": 0,
+    "messages_seen": {
+     "ok": [
+      "receiver answered 200"
+     ],
+     "busy": [
+      "receiver answered 503"
+     ],
+     "dead": [
+      "connect to 172.31.241.30:9699: Connection refused (os error 111)"
+     ]
+    }
+   }
+  },
+  "C2 receiver counts": {
+   "pass": true,
+   "required": true,
+   "detail": {
+    "wrong": [],
+    "wrong_count": 0,
+    "checked": 40,
+    "total_requests_in_test_and_window": 40
+   }
+  },
+  "C2b nothing else arrived": {
+   "pass": true,
+   "required": true,
+   "detail": "43 requests since the test started (expected 20 + 20 + 3 extras = 43)"
+  },
+  "C2c 30 s after each answer": {
+   "pass": true,
+   "required": true,
+   "detail": "window end = last answer + 30 s, so every call has at least 30 s after its own answer"
+  },
+  "C3 newest cursor": {
+   "pass": false,
+   "required": true,
+   "detail": {
+    "baseline_head": 46,
+    "after_head": 109,
+    "calls_with_new_events": 60,
+    "first": [
+     {
+      "seed": 20,
+      "case": "ok",
+      "same": [
+       47
+      ],
+      "other": [
+       47
+      ]
+     },
+     {
+      "seed": 1,
+      "case": "ok",
+      "same": [
+       47,
+       48,
+       49
+      ],
+      "other": [
+       47,
+       48,
+       49
+      ]
+     },
+     {
+      "seed": 7,
+      "case": "busy",
+      "same": [
+       47,
+       48,
+       49
+      ],
+      "other": [
+       47,
+       48,
+       49
+      ]
+     }
+    ],
+    "event_table_max_seq": {
+     "m1": [
+      46,
+      109
+     ],
+     "m2": [
+      46,
+      109
+     ],
+     "m4": [
+      46,
+      109
+     ]
+    }
+   }
+  },
+  "C4 deliveries": {
+   "pass": true,
+   "required": true,
+   "detail": {
+    "calls_whose_list_changed": [],
+    "webhooks_whose_list_differs_after": [],
+    "rows_before": {
+     "cor112-s01-ok": 38,
+     "cor112-s02-ok": 38,
+     "cor112-s03-ok": 38,
+     "cor112-s04-ok": 38,
+     "cor112-s05-ok": 38,
+     "cor112-s06-ok": 38,
+     "cor112-s07-ok": 38,
+     "cor112-s08-ok": 38,
+     "cor112-s09-ok": 38,
+     "cor112-s10-ok": 38,
+     "cor112-s11-ok": 38,
+     "cor112-s12-ok": 38,
+     "cor112-s13-ok": 38,
+     "cor112-s14-ok": 38,
+     "cor112-s15-ok": 38,
+     "cor112-s16-ok": 38,
+     "cor112-s17-ok": 38,
+     "cor112-s18-ok": 38,
+     "cor112-s19-ok": 38,
+     "cor112-s20-ok": 38
+    }
+   }
+  },
+  "C5 stored state, tables changed": {
+   "pass": false,
+   "required": true,
+   "detail": {
+    "changed_per_controller": {
+     "m1": [
+      "event",
+      "state_meta",
+      "webhook_cursor"
+     ],
+     "m2": [
+      "event",
+      "state_meta",
+      "webhook_cursor"
+     ],
+     "m4": [
+      "event",
+      "state_meta",
+      "webhook_cursor"
+     ]
+    },
+    "tables": 88,
+    "skipped": [
+     "applied"
+    ],
+    "applied_changed": {
+     "m1": true,
+     "m2": true,
+     "m4": true
+    }
+   }
+  },
+  "C5b controllers agree": {
+   "pass": true,
+   "required": false,
+   "detail": {
+    "tables_that_differ_between_controllers": {
+     "baseline": [],
+     "after": []
+    }
+   }
+  },
+  "C6 webhook cursors": {
+   "pass": false,
+   "required": true,
+   "detail": {
+    "rows_per_controller": {
+     "m1": 63,
+     "m2": 63,
+     "m4": 63
+    },
+    "unchanged": false,
+    "equal_across_controllers": true
+   }
+  },
+  "C6b claim, delivery, dead-letter tables": {
+   "pass": true,
+   "required": true,
+   "detail": {
+    "unchanged_per_controller": {
+     "m1": [
+      true,
+      true,
+      true
+     ],
+     "m2": [
+      true,
+      true,
+      true
+     ],
+     "m4": [
+      true,
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "C7 API collections": {
+   "pass": false,
+   "required": true,
+   "detail": {
+    "changed": [
+     "events"
+    ],
+    "events": 46,
+    "webhooks": 63,
+    "revision": [
+     40,
+     40
+    ]
+   }
+  },
+  "C8 next delivered event": {
+   "pass": false,
+   "required": true,
+   "detail": {
+    "wrong": [
+     {
+      "seed": 1,
+      "case": "busy",
+      "cursor_changed": [
+       "'cor112-s01-busy',46",
+       "'cor112-s01-busy',109"
+      ]
+     },
+     {
+      "seed": 1,
+      "case": "dead",
+      "cursor_changed": [
+       "'cor112-s01-dead',46",
+       "'cor112-s01-dead',109"
+      ]
+     },
+     {
+      "seed": 2,
+      "case": "busy",
+      "cursor_changed": [
+       "'cor112-s02-busy',46",
+       "'cor112-s02-busy',109"
+      ]
+     },
+     {
+      "seed": 2,
+      "case": "dead",
+      "cursor_changed": [
+       "'cor112-s02-dead',46",
+       "'cor112-s02-dead',109"
+      ]
+     },
+     {
+      "seed": 3,
+      "case": "busy",
+      "cursor_changed": [
+       "'cor112-s03-busy',46",
+       "'cor112-s03-busy',109"
+      ]
+     }
+    ],
+    "wrong_count": 40,
+    "webhooks_checked": 60,
+    "sample": {
+     "01-ok": {
+      "expected_next": 110,
+      "first_real_request": 110,
+      "delivery_rows_after_baseline": [
+       [
+        110,
+        "delivered",
+        1
+       ],
+       [
+        111,
+        "delivered",
+        1
+       ]
+      ],
+      "cursor_unchanged_while_undelivered": null
+     },
+     "01-busy": {
+      "expected_next": 110,
+      "first_real_request": 110,
+      "delivery_rows_after_baseline": [
+       [
+        110,
+        "pending",
+        5
+       ]
+      ],
+      "cursor_unchanged_while_undelivered": false
+     },
+     "01-dead": {
+      "expected_next": 110,
+      "first_real_request": null,
+      "delivery_rows_after_baseline": [
+       [
+        110,
+        "pending",
+        5
+       ]
+      ],
+      "cursor_unchanged_while_undelivered": false
+     },
+     "02-ok": {
+      "expected_next": 110,
+      "first_real_request": 110,
+      "delivery_rows_after_baseline": [
+       [
+        110,
+        "delivered",
+        1
+       ],
+       [
+        111,
+        "delivered",
+        1
+       ]
+      ],
+      "cursor_unchanged_while_undelivered": null
+     },
+     "02-busy": {
+      "expected_next": 110,
+      "first_real_request": 110,
+      "delivery_rows_after_baseline": [
+       [
+        110,
+        "pending",
+        5
+       ]
+      ],
+      "cursor_unchanged_while_undelivered": false
+     },
+     "02-dead": {
+      "expected_next": 110,
+      "first_real_request": null,
+      "delivery_rows_after_baseline": [
+       [
+        110,
+        "pending",
+        5
+       ]
+      ],
+      "cursor_unchanged_while_undelivered": false
+     }
+    }
+   }
+  },
+  "H1 calls overlapped": {
+   "pass": true,
+   "required": true,
+   "detail": {
+    "peak_calls_in_flight": 12,
+    "overlapping_pairs_of_different_seeds": 324,
+    "first_send_to_last_answer_s": 3.69
+   }
+  },
+  "H2 leader and followers": {
+   "pass": true,
+   "required": true,
+   "detail": {
+    "leader_id": "0000000000000001",
+    "calls_to_leader": 25,
+    "calls_to_followers": 35,
+    "per_controller": {
+     "m1": 25,
+     "m2": 19,
+     "m4": 16
+    }
+   }
+  },
+  "H3 receiver outside the machines": {
+   "pass": true,
+   "required": false,
+   "detail": {
+    "request_sources": [
+     "172.31.241.11",
+     "172.31.241.12",
+     "172.31.241.14"
+    ]
+   }
+  },
+  "H4 request came from the controller that took the call": {
+   "pass": true,
+   "required": false,
+   "detail": "40 of 40 requests came from the address of the controller the call was sent to"
+  },
+  "X1 extra statuses": {
+   "pass": true,
+   "required": false,
+   "detail": {
+    "x204": [
+     {
+      "ok": true,
+      "message": "receiver answered 204"
+     },
+     null
+    ],
+    "x404": [
+     {
+      "ok": false,
+      "message": "receiver answered 404"
+     },
+     null
+    ],
+    "x302": [
+     {
+      "ok": false,
+      "message": "receiver answered 302 (redirects are not followed)"
+     },
+     null
+    ]
+   }
+  }
+ },
+ "failed_required": [
+  "C3 newest cursor",
+  "C5 stored state, tables changed",
+  "C6 webhook cursors",
+  "C7 API collections",
+  "C8 next delivered event"
+ ]
+}

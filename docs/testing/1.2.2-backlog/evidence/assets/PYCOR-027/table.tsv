@@ -1,0 +1,956 @@
+row	rule	kind	row type	mark	expected	arguments	ctor	from_dict	deploy call	requests logged	result	note
+1	min	AS	rule		valid	min=1, max=3	accepted	accepted	accepted	2	ok	
+2	min	AS	rule		valid	min=2, max=10	accepted	accepted	accepted	1	ok	
+3	min	AS	rule		valid	min=5, max=100	accepted	accepted	accepted	1	ok	
+4	min	AS	rule		valid	min=1, max=1	accepted	accepted	accepted	1	ok	
+5	min	AS	rule		valid	min=7, max=7	accepted	accepted	accepted	1	ok	
+6	min	AS	rule		valid	min=100, max=100	accepted	accepted	accepted	1	ok	
+7	min	AS	rule		valid	max=4	accepted	accepted	accepted	1	ok	
+8	min	AS	rule		valid	min=1000, max=2000	accepted	accepted	accepted	1	ok	
+9	min	AS	rule		invalid at min	min=-1, max=3	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+10	min	AS	rule		invalid at min	min=-100, max=3	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+11	min	AS	rule		invalid at min	min=1.5, max=3	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+12	min	AS	rule		invalid at min	min=1.0, max=3	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+13	min	AS	rule		invalid at min	min=0.0, max=3	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+14	min	AS	rule		invalid at min	min='1', max=3	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+15	min	AS	rule		invalid at min	min='0', max=3	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+16	min	AS	rule		invalid at min	min=True, max=3	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+17	min	AS	rule		invalid at min	min=False, max=3	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+18	min	AS	rule		invalid at min	min=None, max=3	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+19	min	AS	rule		invalid at min	min=nan, max=3	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+20	min	AS	rule		invalid at min	min=inf, max=3	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+21	min	AS	rule		invalid at min	min=[1], max=3	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+22	min	AS	rule		invalid at min	min=b'1', max=3	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+23	min	AS	rule		invalid at min	min=-1099511627776, max=3	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+24	max	AS	rule		valid	min=1, max=1	accepted	accepted	accepted	1	ok	
+25	max	AS	rule		valid	min=1, max=2	accepted	accepted	accepted	1	ok	
+26	max	AS	rule		valid	min=1, max=3	accepted	accepted	accepted	1	ok	
+27	max	AS	rule		valid	min=1, max=20	accepted	accepted	accepted	1	ok	
+28	max	AS	rule		valid	min=1, max=100	accepted	accepted	accepted	1	ok	
+29	max	AS	rule		valid	min=1, max=10000	accepted	accepted	accepted	1	ok	
+30	max	AS	rule		invalid at max	min=1, max=0	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	
+31	max	AS	rule		invalid at max	min=1, max=-1	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	
+32	max	AS	rule		invalid at max	min=1, max=-50	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	
+33	max	AS	rule		invalid at max	min=1, max=1.5	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	
+34	max	AS	rule		invalid at max	min=1, max=2.0	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	
+35	max	AS	rule		invalid at max	min=1, max=3.0	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	
+36	max	AS	rule		invalid at max	min=1, max='3'	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	
+37	max	AS	rule		invalid at max	min=1, max=''	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	
+38	max	AS	rule		invalid at max	min=1, max=True	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	
+39	max	AS	rule		invalid at max	min=1, max=False	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	
+40	max	AS	rule		invalid at max	min=1, max=None	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	
+41	max	AS	rule		invalid at max	min=1, max=nan	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	
+42	max	AS	rule		invalid at max	min=1, max=inf	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	
+43	max	AS	rule		invalid at max	min=1, max=[3]	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	
+44	max	AS	rule		invalid at max	min=1, max=b'3'	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	
+45	max	AS	rule		invalid at max	min=1	TypeError	ValidationError@max	TypeError	0	ok	max is required: a missing keyword is Python's TypeError; from_dict names `max`
+46	max	AS	rule		invalid at max	(defaults)	TypeError	ValidationError@max	TypeError	0	ok	no argument at all
+47	min<=max	AS	rule		invalid at min	min=3, max=2	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	v2.md section 5: min=3, max=2 is reported at scale.min
+48	min<=max	AS	rule		invalid at min	min=2, max=1	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+49	min<=max	AS	rule		invalid at min	min=10, max=9	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+50	min<=max	AS	rule		invalid at min	min=100, max=1	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	
+51	min<=max	AS	rule		invalid at max	min=1, max=0	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	v2.md section 5: min=1, max=0 is reported at scale.max
+52	min<=max	AS	rule		invalid at max	min=5, max=0	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	
+53	min<=max	AS	rule		invalid at max	min=0, max=0	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	
+54	min	AS	info		valid	min=4294967295, max=4294967295	accepted	accepted	accepted	1	ok	the daemon's wire type is u32; the record names no upper bound
+55	max	AS	info		invalid at max	min=1, max=4294967296	ValidationError@max	ValidationError@max	ValidationError@max	0	ok	2**32: above the daemon's u32
+56	min	AS	info		invalid at min	min=4294967296, max=4294967296	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	2**32: above the daemon's u32
+57	min<=max	AS	info		invalid at min	min=-1, max=-2	ValidationError@min	ValidationError@min	ValidationError@min	0	ok	two defects at once: which field is named is not in the record
+58	min=0	AA	rule	1.2:1	invalid at min	min=0, max=3  | app: metrics_port=9100	ValidationError@scale.min	ValidationError@scale.min	ValidationError@scale.min	0	ok	no route: default CPU rule
+59	min=0	AA	rule	1.2:1	invalid at min	min=0, max=3, rules=[M.memory(target=80)]  | app: metrics_port=9100	ValidationError@scale.min	ValidationError@scale.min	ValidationError@scale.min	0	ok	no route: Metric.memory only
+60	min=0	AA	rule	1.2:1	invalid at min	min=0, max=3, rules=[M.cpu(target=70)]  | app: metrics_port=9100	ValidationError@scale.min	ValidationError@scale.min	ValidationError@scale.min	0	ok	no route: CPU only
+61	min=0	AA	rule	1.2:1	invalid at min	min=0, max=3, rules=[M.cpu(target=70), M.memory(target=80)]  | app: metrics_port=9100	ValidationError@scale.min	ValidationError@scale.min	ValidationError@scale.min	0	ok	no route: CPU and memory
+62	min=0	AA	rule	1.2:1	invalid at min	min=0, max=3, rules=[M.custom('queue', target=10, source='external', aggregation='mean')]  | app: metrics_port=9100	ValidationError@scale.min	ValidationError@scale.min	ValidationError@scale.min	0	ok	no route: external mean
+63	min=0	AA	rule	1.2:1	invalid at min	min=0, max=3, rules=[M.cpu(target=50), M.custom('queue', target=10, source='external', aggregation='mean')]  | app: metrics_port=9100	ValidationError@scale.min	ValidationError@scale.min	ValidationError@scale.min	0	ok	no route: CPU and external mean
+64	min=0	AA	rule	1.2:1	invalid at min	min=0, max=3, rules=[M.custom('queue', target=10, source='app', aggregation='total')]  | app: metrics_port=9100	ValidationError@scale.min	ValidationError@scale.min	ValidationError@scale.min	0	ok	no route: app total (metrics_port set)
+65	min=0	AA	rule	1.2:1	invalid at min	min=0, max=3, rules=[M.custom('queue', target=10, source='app', aggregation='mean')]  | app: metrics_port=9100	ValidationError@scale.min	ValidationError@scale.min	ValidationError@scale.min	0	ok	no route: app mean (metrics_port set)
+66	min=0	AA	rule	1.2:1	invalid at min	min=0, max=3, rules=[M.cpu(target=70), M.custom('queue', target=10, source='app', aggregation='total')]  | app: metrics_port=9100	ValidationError@scale.min	ValidationError@scale.min	ValidationError@scale.min	0	ok	no route: CPU and app total (metrics_port set)
+67	min=0	AA	rule		valid	min=0, max=3, rules=[M.custom('queue', target=10, source='external', aggregation='total')]	accepted	accepted	accepted	1	ok	no route: external total
+68	min=0	AA	rule		valid	min=0, max=3, rules=[M.cpu(target=70), M.custom('queue', target=10, source='external', aggregation='total')]	accepted	accepted	accepted	1	ok	no route: CPU and external total
+69	min=0	AA	rule		valid	min=0, max=3, rules=[M.custom('queue', target=10, source='external', aggregation='total'), M.custom('other', target=...(138 chars)	accepted	accepted	accepted	1	ok	no route: external total and mean
+70	min=0	AA	rule		valid	min=0, max=3, rules=[M.custom('queue', target=10, source='external')]	accepted	accepted	accepted	1	ok	no route: external, aggregation by default (total)
+71	min=0	AA	rule		valid	min=0, max=3, rules=[M.custom('queue', target=10, source='external', aggregation='total', max_age='5m')]	accepted	accepted	accepted	1	ok	no route: external total, max_age 5m
+72	min=0	AA	rule		valid	min=0, max=1, rules=[M.custom('queue', target=10, source='external', aggregation='total')]	accepted	accepted	accepted	1	ok	min=0, max=1 and an external total rule: boundary
+73	min=0	AA	rule		valid	min=0, max=3, rules=[M.custom('queue', target=10, source='external', aggregation='total')]  | app: metrics_port=9100	accepted	accepted	accepted	1	ok	with metrics_port as well
+74	min=0	AA	rule	1.2:1	valid	min=0, max=3  | app: metrics_port=9100, routes=['web.example.com']	accepted	accepted	accepted	1	ok	a route: default CPU rule
+75	min=0	AA	rule	1.2:1	valid	min=0, max=3, rules=[M.memory(target=80)]  | app: metrics_port=9100, routes=['web.example.com']	accepted	accepted	accepted	1	ok	a route: Metric.memory only
+76	min=0	AA	rule	1.2:1	valid	min=0, max=3, rules=[M.custom('queue', target=10, source='external', aggregation='mean')]  | app: metrics_port=9100, routes=['web.example.com']	accepted	accepted	accepted	1	ok	a route: external mean
+77	min=0	AA	rule	1.2:1	valid	min=0, max=3, rules=[M.custom('queue', target=10, source='app', aggregation='mean')]  | app: metrics_port=9100, routes=['web.example.com']	accepted	accepted	accepted	1	ok	a route: app mean
+78	min=0	AA	rule	1.2:1	valid	min=0, max=3, rules=[M.cpu(target=70), M.memory(target=80)]  | app: metrics_port=9100, routes=['web.example.com']	accepted	accepted	accepted	1	ok	a route: CPU and memory
+79	min=0	AA	rule	1.2:1	valid	min=0, max=3  | app: routes=[Route('web.example.com', path='/api', https='internal')]	accepted	accepted	accepted	1	ok	a Route object
+80	min=0	AA	rule	1.2:1	valid	min=0, max=3  | app: routes=['a.example.com', 'b.example.com']	accepted	accepted	accepted	1	ok	two routes
+81	min=0	AA	rule	1.2:1	valid	min=0, max=20  | app: routes=['web.example.com'], port=80	accepted	accepted	accepted	1	ok	release-1.2.2.md example: max 20, a route
+82	min=0	AS	info	1.2:2	valid	min=0, max=3  | app: metrics_port=9100, routes=['web.example.com']	accepted	accepted	accepted	1	ok	Autoscale alone knows no routes: the rule is the app's (v3.md path scale.min); the object is accepted
+83	min=0	AS	info	1.2:2	valid	min=0, max=3, rules=[M.memory(target=80)]  | app: metrics_port=9100, routes=['web.example.com']	accepted	accepted	accepted	1	ok	same, memory rule
+84	min=0	AS	info	1.2:2	valid	min=0, max=3, rules=[M.custom('queue', target=10, source='external', aggregation='mean')]  | app: metrics_port=9100, routes=['web.example.com']	accepted	accepted	accepted	1	ok	same, mean rule
+85	rules	AS	rule		valid	min=1, max=5	accepted	accepted	accepted	1	ok	
+86	rules	AS	rule		valid	min=1, max=5, rules=[M.cpu(target=70)]	accepted	accepted	accepted	1	ok	
+87	rules	AS	rule		valid	min=1, max=5, rules=[M.memory(target=80)]	accepted	accepted	accepted	1	ok	
+88	rules	AS	rule		valid	min=1, max=5, rules=[M.cpu(target=70), M.memory(target=80)]	accepted	accepted	accepted	1	ok	
+89	rules	AS	rule		valid	min=1, max=5, rules=[M.custom('a', target=5, source='external')]	accepted	accepted	accepted	1	ok	
+90	rules	AS	rule		valid	min=1, max=5, rules=[M.custom('a', target=5, source='external'), M.custom('b', target=7, source='external', aggregation='mean')]	accepted	accepted	accepted	1	ok	
+91	rules	AS	rule		valid	min=1, max=5, rules=[M.cpu(target=70), M.memory(target=80), M.custom('a', target=5, source='external'), M.custom('b'...(147 chars)	accepted	accepted	accepted	1	ok	
+92	rules	AS	rule		valid	min=1, max=5, rules=(M.cpu(target=60),)	accepted	accepted	accepted	1	ok	
+93	rules	AS	rule		valid	min=1, max=5, rules=[M.custom('a', target=1, source='external'), M.custom('A', target=1, source='external')]	accepted	accepted	accepted	1	ok	
+94	rules	AS	rule		valid	min=1, max=5, rules=[M.cpu(target=100)]	accepted	accepted	accepted	1	ok	
+95	rules	AS	rule		valid	min=1, max=5, rules=[M.custom('q1', target=1), M.custom('q2', target=2, aggregation='mean')]	accepted	accepted	accepted	1	ok	
+96	rules	AS	info		valid	min=1, max=5, rules=[M.custom('cpu', target=1, source='external'), M.cpu(target=50)]	accepted	accepted	accepted	1	ok	a custom rule named like a type: not in the record
+97	rules	AS	rule		invalid at rules	min=1, max=5, rules=[]	ValidationError@rules	ValidationError@rules	ValidationError@rules	0	ok	not empty when given
+98	rules	AS	rule		invalid at rules	min=1, max=5, rules=()	ValidationError@rules	ValidationError@rules	ValidationError@rules	0	ok	
+99	rules	AS	rule		invalid at rules	min=1, max=5, rules=M.cpu(target=70)	ValidationError@rules	-	ValidationError@rules	0	ok	not a list of rules
+100	rules	AS	rule		invalid at rules	min=1, max=5, rules='cpu'	ValidationError@rules	-	ValidationError@rules	0	ok	not a list of rules
+101	rules	AS	rule		invalid at rules	min=1, max=5, rules=5	ValidationError@rules	-	ValidationError@rules	0	ok	not a list of rules
+102	rules	AS	rule		invalid at rules	min=1, max=5, rules=True	ValidationError@rules	-	ValidationError@rules	0	ok	not a list of rules
+103	rules	AS	rule		invalid at rules	min=1, max=5, rules=b'x'	ValidationError@rules	-	ValidationError@rules	0	ok	not a list of rules
+104	rules	AS	rule		invalid at rules	min=1, max=5, rules={'type': 'cpu', 'target': 70}	ValidationError@rules	ValidationError@rules	ValidationError@rules	0	ok	a dict is no list of rules
+105	rules	AS	rule		invalid at rules	min=1, max=5, rules=['cpu']	ValidationError@rules[0]	-	ValidationError@rules[0]	0	ok	an item that is no Metric
+106	rules	AS	rule		invalid at rules	min=1, max=5, rules=[None]	ValidationError@rules[0]	-	ValidationError@rules[0]	0	ok	an item that is no Metric
+107	rules	AS	rule		invalid at rules	min=1, max=5, rules=[5]	ValidationError@rules[0]	-	ValidationError@rules[0]	0	ok	an item that is no Metric
+108	rules	AS	rule		invalid at rules	min=1, max=5, rules=[[M.cpu(target=70)]]	ValidationError@rules[0]	-	ValidationError@rules[0]	0	ok	an item that is no Metric
+109	rules	AS	rule		invalid at rules	min=1, max=5, rules=[<class 'object'>]	ValidationError@rules[0]	-	ValidationError@rules[0]	0	ok	an item that is no Metric
+110	rules	AS	rule		invalid at rules	min=1, max=5, rules=[{'type': 'cpu', 'target': 70}]	ValidationError@rules[0]	-	ValidationError@rules[0]	0	ok	a dict where a Metric belongs (as from_dict input it is the wire form and valid)
+111	rules	AS	rule		invalid at type	min=1, max=5, rules=[M.cpu(target=70), M.cpu(target=50)]	ValidationError@rules[1].type	ValidationError@rules[1].type	ValidationError@rules[1].type	0	ok	two cpu rules
+112	rules	AS	rule		invalid at type	min=1, max=5, rules=[M.cpu(target=70), M.cpu(target=70)]	ValidationError@rules[1].type	ValidationError@rules[1].type	ValidationError@rules[1].type	0	ok	two equal cpu rules
+113	rules	AS	rule		invalid at type	min=1, max=5, rules=[M.memory(target=70), M.memory(target=50)]	ValidationError@rules[1].type	ValidationError@rules[1].type	ValidationError@rules[1].type	0	ok	two memory rules
+114	rules	AS	rule		invalid at type	min=1, max=5, rules=[M.cpu(target=70), M.memory(target=50), M.cpu(target=10)]	ValidationError@rules[2].type	ValidationError@rules[2].type	ValidationError@rules[2].type	0	ok	
+115	rules	AS	rule		invalid at name	min=1, max=5, rules=[M.custom('a', target=5, source='external'), M.custom('a', target=9, source='external', aggregation='mean')]	ValidationError@rules[1].name	ValidationError@rules[1].name	ValidationError@rules[1].name	0	ok	two custom rules with one name
+116	rules	AS	rule		invalid at name	min=1, max=5, rules=[M.custom('a', target=5, source='external'), M.custom('a', target=5, source='external')]	ValidationError@rules[1].name	ValidationError@rules[1].name	ValidationError@rules[1].name	0	ok	
+117	rules	AS	rule		invalid at name	min=1, max=5, rules=[M.custom('a', target=5, source='external'), M.custom('b', target=7, source='external', aggregat...(152 chars)	ValidationError@rules[2].name	ValidationError@rules[2].name	ValidationError@rules[2].name	0	ok	
+118	rules	AS	rule		invalid at name	min=1, max=5, rules=[M.cpu(target=70), M.custom('a', target=5, source='external'), M.custom('a', target=1, source='external')]	ValidationError@rules[2].name	ValidationError@rules[2].name	ValidationError@rules[2].name	0	ok	
+119	rules	AS	rule		invalid at target	min=1, max=5, rules=[M.cpu(target=70), M.memory(target=0)]	ValidationError@target	ValidationError@rules[1].target	ValidationError@target	0	ok	an invalid rule inside the list (Metric.memory(target=0) is refused when it is built; from_dict names rules[1].target)
+120	source=app	AA	rule		invalid at source	min=1, max=5, rules=[M.custom('queue', target=10, source='app', aggregation='total')]	ValidationError@scale.rules[0].source	ValidationError@scale.rules[0].source	ValidationError@scale.rules[0].source	0	ok	no metrics_port: app total
+121	source=app	AA	rule		invalid at source	min=1, max=5, rules=[M.custom('queue', target=10, source='app', aggregation='mean')]	ValidationError@scale.rules[0].source	ValidationError@scale.rules[0].source	ValidationError@scale.rules[0].source	0	ok	no metrics_port: app mean
+122	source=app	AA	rule		invalid at source	min=1, max=5, rules=[M.custom('queue', target=10)]	ValidationError@scale.rules[0].source	ValidationError@scale.rules[0].source	ValidationError@scale.rules[0].source	0	ok	no metrics_port: source by default (app)
+123	source=app	AA	rule		invalid at source	min=1, max=5, rules=[M.cpu(target=70), M.custom('queue', target=10, source='app', aggregation='total')]	ValidationError@scale.rules[1].source	ValidationError@scale.rules[1].source	ValidationError@scale.rules[1].source	0	ok	no metrics_port: CPU then app
+124	source=app	AA	rule		invalid at source	min=1, max=5, rules=[M.custom('queue', target=10, source='external', aggregation='total'), M.custom('other', target=...(113 chars)	ValidationError@scale.rules[1].source	ValidationError@scale.rules[1].source	ValidationError@scale.rules[1].source	0	ok	no metrics_port: external then app (second rule)
+125	source=app	AA	rule		invalid at source	min=1, max=5, rules=[M.custom('queue', target=10, source='app', aggregation='total')]  | app: routes=['web.example.com']	ValidationError@scale.rules[0].source	ValidationError@scale.rules[0].source	ValidationError@scale.rules[0].source	0	ok	no metrics_port: a route does not give a metrics port
+126	source=app	AA	rule		invalid at source	min=1, max=5, rules=[M.custom('queue', target=10, source='app', aggregation='total')]  | app: port=9100	ValidationError@scale.rules[0].source	ValidationError@scale.rules[0].source	ValidationError@scale.rules[0].source	0	ok	no metrics_port: port 9100 is not a metrics port
+127	source=app	AA	rule		valid	min=1, max=5, rules=[M.custom('queue', target=10, source='app', aggregation='total')]  | app: metrics_port=9100	accepted	accepted	accepted	1	ok	app total
+128	source=app	AA	rule		valid	min=1, max=5, rules=[M.custom('queue', target=10, source='app', aggregation='mean')]  | app: metrics_port=9100	accepted	accepted	accepted	1	ok	app mean
+129	source=app	AA	rule		valid	min=1, max=5, rules=[M.custom('queue', target=10)]  | app: metrics_port=9100, port=80	accepted	accepted	accepted	1	ok	source by default (app)
+130	source=app	AA	rule		valid	min=1, max=5, rules=[M.custom('queue', target=10, source='external', aggregation='total')]	accepted	accepted	accepted	1	ok	external needs none
+131	source=app	AA	rule		valid	min=1, max=5, rules=[M.custom('queue', target=10, source='external', aggregation='total'), M.custom('o', target=3, s...(114 chars)	accepted	accepted	accepted	1	ok	two external
+132	source=app	AA	rule		valid	min=1, max=5, rules=[M.cpu(target=70)]	accepted	accepted	accepted	1	ok	cpu needs none
+133	source=app	AA	rule		valid	min=1, max=5, rules=[M.custom('queue', target=10, source='app', aggregation='total')]  | app: metrics_port=1	accepted	accepted	accepted	1	ok	metrics_port 1
+134	source=app	AA	rule		valid	min=1, max=5, rules=[M.custom('queue', target=10, source='app', aggregation='total')]  | app: metrics_port=65535	accepted	accepted	accepted	1	ok	metrics_port 65535
+135	scale_up_cooldown	AS	rule		valid	min=1, max=3, scale_up_cooldown='1ms'	accepted	accepted	accepted	1	ok	
+136	scale_up_cooldown	AS	rule		valid	min=1, max=3, scale_up_cooldown='250ms'	accepted	accepted	accepted	1	ok	
+137	scale_up_cooldown	AS	rule		valid	min=1, max=3, scale_up_cooldown='30s'	accepted	accepted	accepted	1	ok	
+138	scale_up_cooldown	AS	rule		valid	min=1, max=3, scale_up_cooldown='90s'	accepted	accepted	accepted	1	ok	
+139	scale_up_cooldown	AS	rule		valid	min=1, max=3, scale_up_cooldown='5m'	accepted	accepted	accepted	1	ok	
+140	scale_up_cooldown	AS	rule		valid	min=1, max=3, scale_up_cooldown='1h'	accepted	accepted	accepted	1	ok	
+141	scale_up_cooldown	AS	rule		valid	min=1, max=3, scale_up_cooldown='2d'	accepted	accepted	accepted	1	ok	
+142	scale_up_cooldown	AS	rule		valid	min=1, max=3, scale_up_cooldown='1000d'	accepted	accepted	accepted	1	ok	
+143	scale_up_cooldown	AS	rule	1.2:3	valid	min=1, max=3, scale_up_cooldown=30	accepted	accepted	accepted	1	ok	
+144	scale_up_cooldown	AS	rule	1.2:3	valid	min=1, max=3, scale_up_cooldown=0.5	accepted	accepted	accepted	1	ok	
+145	scale_up_cooldown	AS	rule	1.2:3	valid	min=1, max=3, scale_up_cooldown=1.5	accepted	accepted	accepted	1	ok	
+146	scale_up_cooldown	AS	rule	1.2:3	valid	min=1, max=3, scale_up_cooldown=datetime.timedelta(seconds=45)	accepted	accepted	accepted	1	ok	
+147	scale_up_cooldown	AS	rule	1.2:3	valid	min=1, max=3, scale_up_cooldown=datetime.timedelta(microseconds=1000)	accepted	accepted	accepted	1	ok	
+148	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown='0s'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+149	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown='0ms'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+150	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown='0d'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+151	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown='-1s'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+152	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown='-5m'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+153	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=''	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+154	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=' '	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+155	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown='abc'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+156	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown='5'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+157	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown='5 m'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+158	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown='1.5s'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+159	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown='1x'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+160	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=' 5m'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+161	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown='5m '	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+162	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown='1M'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+163	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown='s'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+164	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown='1w'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+165	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown='+5s'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+166	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown='1e3s'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+167	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown='5ms5'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+168	scale_up_cooldown	AS	rule	1.2:3	invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=0	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+169	scale_up_cooldown	AS	rule	1.2:3	invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=0.0	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+170	scale_up_cooldown	AS	rule	1.2:3	invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=-1	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+171	scale_up_cooldown	AS	rule	1.2:3	invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=-0.5	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+172	scale_up_cooldown	AS	rule	1.2:3	invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=0.0005	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+173	scale_up_cooldown	AS	rule	1.2:3	invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=1.0005	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+174	scale_up_cooldown	AS	rule	1.2:3	invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=datetime.timedelta(0)	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+175	scale_up_cooldown	AS	rule	1.2:3	invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=datetime.timedelta(days=-1, seconds=86399)	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+176	scale_up_cooldown	AS	rule	1.2:3	invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=datetime.timedelta(microseconds=1)	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+177	scale_up_cooldown	AS	rule	1.2:3	invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=datetime.timedelta(microseconds=1500)	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+178	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=True	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+179	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=False	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+180	scale_up_cooldown	AS	rule	1.2:3	invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=nan	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+181	scale_up_cooldown	AS	rule	1.2:3	invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=inf	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+182	scale_up_cooldown	AS	rule	1.2:3	invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=-inf	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+183	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=None	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+184	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=b'5s'	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+185	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown=['5s']	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+186	scale_up_cooldown	AS	rule		invalid at scale_up_cooldown	min=1, max=3, scale_up_cooldown={'s': 5}	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	ValidationError@scale_up_cooldown	0	ok	
+187	scale_down_cooldown	AS	rule		valid	min=1, max=3, scale_down_cooldown='1ms'	accepted	accepted	accepted	1	ok	
+188	scale_down_cooldown	AS	rule		valid	min=1, max=3, scale_down_cooldown='30s'	accepted	accepted	accepted	1	ok	
+189	scale_down_cooldown	AS	rule		valid	min=1, max=3, scale_down_cooldown='5m'	accepted	accepted	accepted	1	ok	
+190	scale_down_cooldown	AS	rule		valid	min=1, max=3, scale_down_cooldown='2d'	accepted	accepted	accepted	1	ok	
+191	scale_down_cooldown	AS	rule	1.2:3	valid	min=1, max=3, scale_down_cooldown=30	accepted	accepted	accepted	1	ok	
+192	scale_down_cooldown	AS	rule	1.2:3	valid	min=1, max=3, scale_down_cooldown=datetime.timedelta(seconds=45)	accepted	accepted	accepted	1	ok	
+193	scale_down_cooldown	AS	rule		invalid at scale_down_cooldown	min=1, max=3, scale_down_cooldown='0s'	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	0	ok	
+194	scale_down_cooldown	AS	rule		invalid at scale_down_cooldown	min=1, max=3, scale_down_cooldown='-1s'	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	0	ok	
+195	scale_down_cooldown	AS	rule		invalid at scale_down_cooldown	min=1, max=3, scale_down_cooldown=''	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	0	ok	
+196	scale_down_cooldown	AS	rule		invalid at scale_down_cooldown	min=1, max=3, scale_down_cooldown='abc'	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	0	ok	
+197	scale_down_cooldown	AS	rule		invalid at scale_down_cooldown	min=1, max=3, scale_down_cooldown='5'	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	0	ok	
+198	scale_down_cooldown	AS	rule		invalid at scale_down_cooldown	min=1, max=3, scale_down_cooldown='1.5s'	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	0	ok	
+199	scale_down_cooldown	AS	rule	1.2:3	invalid at scale_down_cooldown	min=1, max=3, scale_down_cooldown=0	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	0	ok	
+200	scale_down_cooldown	AS	rule	1.2:3	invalid at scale_down_cooldown	min=1, max=3, scale_down_cooldown=0.0	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	0	ok	
+201	scale_down_cooldown	AS	rule	1.2:3	invalid at scale_down_cooldown	min=1, max=3, scale_down_cooldown=-1	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	0	ok	
+202	scale_down_cooldown	AS	rule	1.2:3	invalid at scale_down_cooldown	min=1, max=3, scale_down_cooldown=0.0005	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	0	ok	
+203	scale_down_cooldown	AS	rule	1.2:3	invalid at scale_down_cooldown	min=1, max=3, scale_down_cooldown=datetime.timedelta(0)	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	0	ok	
+204	scale_down_cooldown	AS	rule		invalid at scale_down_cooldown	min=1, max=3, scale_down_cooldown=True	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	0	ok	
+205	scale_down_cooldown	AS	rule		invalid at scale_down_cooldown	min=1, max=3, scale_down_cooldown=False	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	0	ok	
+206	scale_down_cooldown	AS	rule	1.2:3	invalid at scale_down_cooldown	min=1, max=3, scale_down_cooldown=nan	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	0	ok	
+207	scale_down_cooldown	AS	rule		invalid at scale_down_cooldown	min=1, max=3, scale_down_cooldown=None	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	ValidationError@scale_down_cooldown	0	ok	
+208	cpu.target	ME	rule		valid	M.cpu(target=0.001)	accepted	accepted	accepted	1	ok	
+209	cpu.target	ME	rule		valid	M.cpu(target=0.5)	accepted	accepted	accepted	1	ok	
+210	cpu.target	ME	rule		valid	M.cpu(target=1)	accepted	accepted	accepted	1	ok	
+211	cpu.target	ME	rule		valid	M.cpu(target=10)	accepted	accepted	accepted	1	ok	
+212	cpu.target	ME	rule		valid	M.cpu(target=50)	accepted	accepted	accepted	1	ok	
+213	cpu.target	ME	rule		valid	M.cpu(target=70)	accepted	accepted	accepted	1	ok	
+214	cpu.target	ME	rule		valid	M.cpu(target=99.99)	accepted	accepted	accepted	1	ok	
+215	cpu.target	ME	rule		valid	M.cpu(target=100)	accepted	accepted	accepted	1	ok	
+216	cpu.target	ME	rule		valid	M.cpu(target=100.0)	accepted	accepted	accepted	1	ok	
+217	cpu.target	ME	rule		valid	M.cpu(target=1e-09)	accepted	accepted	accepted	1	ok	
+218	cpu.target	ME	rule		valid	M.cpu(target=5e-324)	accepted	accepted	accepted	1	ok	
+219	cpu.target	ME	rule		invalid at target	M.cpu(target=0)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+220	cpu.target	ME	rule		invalid at target	M.cpu(target=0.0)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+221	cpu.target	ME	rule		invalid at target	M.cpu(target=-0.0)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+222	cpu.target	ME	rule		invalid at target	M.cpu(target=-1)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+223	cpu.target	ME	rule		invalid at target	M.cpu(target=-0.1)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+224	cpu.target	ME	rule		invalid at target	M.cpu(target=-100)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+225	cpu.target	ME	rule		invalid at target	M.cpu(target=100.5)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+226	cpu.target	ME	rule		invalid at target	M.cpu(target=100.0001)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+227	cpu.target	ME	rule		invalid at target	M.cpu(target=100.000000001)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+228	cpu.target	ME	rule		invalid at target	M.cpu(target=101)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+229	cpu.target	ME	rule		invalid at target	M.cpu(target=1000)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+230	cpu.target	ME	rule		invalid at target	M.cpu(target=1000000000.0)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+231	cpu.target	ME	rule		invalid at target	M.cpu(target=nan)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+232	cpu.target	ME	rule		invalid at target	M.cpu(target=inf)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+233	cpu.target	ME	rule		invalid at target	M.cpu(target=-inf)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+234	cpu.target	ME	rule		invalid at target	M.cpu(target=True)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+235	cpu.target	ME	rule		invalid at target	M.cpu(target=False)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+236	cpu.target	ME	rule		invalid at target	M.cpu(target='70')	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+237	cpu.target	ME	rule		invalid at target	M.cpu(target='')	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+238	cpu.target	ME	rule		invalid at target	M.cpu(target=None)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+239	cpu.target	ME	rule		invalid at target	M.cpu(target=[70])	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+240	cpu.target	ME	rule		invalid at target	M.cpu(target=b'70')	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+241	cpu.target	ME	rule		invalid at target	M.cpu(target={'v': 70})	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+242	cpu.target	ME	rule		invalid at target	M.cpu(target=(1+0j))	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+243	memory.target	ME	rule		valid	M.memory(target=0.5)	accepted	accepted	accepted	1	ok	
+244	memory.target	ME	rule		valid	M.memory(target=1)	accepted	accepted	accepted	1	ok	
+245	memory.target	ME	rule		valid	M.memory(target=80)	accepted	accepted	accepted	1	ok	
+246	memory.target	ME	rule		valid	M.memory(target=99.9)	accepted	accepted	accepted	1	ok	
+247	memory.target	ME	rule		valid	M.memory(target=100)	accepted	accepted	accepted	1	ok	
+248	memory.target	ME	rule		invalid at target	M.memory(target=0)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+249	memory.target	ME	rule		invalid at target	M.memory(target=-1)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+250	memory.target	ME	rule		invalid at target	M.memory(target=100.5)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+251	memory.target	ME	rule		invalid at target	M.memory(target=101)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+252	memory.target	ME	rule		invalid at target	M.memory(target=nan)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+253	memory.target	ME	rule		invalid at target	M.memory(target=inf)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+254	memory.target	ME	rule		invalid at target	M.memory(target=True)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+255	memory.target	ME	rule		invalid at target	M.memory(target='80')	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+256	memory.target	ME	rule		invalid at target	M.memory(target=None)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+257	custom.name	ME	rule		valid	M.custom('queue_depth', target=1)	accepted	accepted	accepted	1	ok	
+258	custom.name	ME	rule		valid	M.custom('q', target=1)	accepted	accepted	accepted	1	ok	
+259	custom.name	ME	rule		valid	M.custom('Q', target=1)	accepted	accepted	accepted	1	ok	
+260	custom.name	ME	rule		valid	M.custom('_x', target=1)	accepted	accepted	accepted	1	ok	
+261	custom.name	ME	rule		valid	M.custom('a_b_c', target=1)	accepted	accepted	accepted	1	ok	
+262	custom.name	ME	rule		valid	M.custom('a:b', target=1)	accepted	accepted	accepted	1	ok	
+263	custom.name	ME	rule		valid	M.custom('queue:depth', target=1)	accepted	accepted	accepted	1	ok	
+264	custom.name	ME	rule		valid	M.custom('q1', target=1)	accepted	accepted	accepted	1	ok	
+265	custom.name	ME	rule		valid	M.custom('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', target=1)	accepted	accepted	accepted	1	ok	
+266	custom.name	ME	rule		valid	M.custom('A9_:', target=1)	accepted	accepted	accepted	1	ok	
+267	custom.name	ME	rule		valid	M.custom('queue_depth_total', target=1)	accepted	accepted	accepted	1	ok	
+268	custom.name	ME	rule		valid	M.custom('__', target=1)	accepted	accepted	accepted	1	ok	
+269	custom.name	ME	rule		valid	M.custom('q_99999999999999999999', target=1)	accepted	accepted	accepted	1	ok	
+270	custom.name	ME	rule		invalid at name	M.custom('', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+271	custom.name	ME	rule		invalid at name	M.custom(' ', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+272	custom.name	ME	rule		invalid at name	M.custom('queue depth', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+273	custom.name	ME	rule		invalid at name	M.custom('queue-depth', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+274	custom.name	ME	rule		invalid at name	M.custom('-', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+275	custom.name	ME	rule		invalid at name	M.custom('-a', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+276	custom.name	ME	rule		invalid at name	M.custom('1abc', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+277	custom.name	ME	rule		invalid at name	M.custom('9', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+278	custom.name	ME	rule		invalid at name	M.custom('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+279	custom.name	ME	rule		invalid at name	M.custom('a.b', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+280	custom.name	ME	rule		invalid at name	M.custom('a/b', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+281	custom.name	ME	rule		invalid at name	M.custom('é', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+282	custom.name	ME	rule		invalid at name	M.custom('a b', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+283	custom.name	ME	rule		invalid at name	M.custom(' a', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+284	custom.name	ME	rule		invalid at name	M.custom('a ', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+285	custom.name	ME	rule		invalid at name	M.custom('a\n', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+286	custom.name	ME	rule		invalid at name	M.custom('a\x00', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+287	custom.name	ME	rule		invalid at name	M.custom('a-b', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+288	custom.name	ME	rule		invalid at name	M.custom('a*', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+289	custom.name	ME	rule		invalid at name	M.custom('a$', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+290	custom.name	ME	rule		invalid at name	M.custom(None, target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+291	custom.name	ME	rule		invalid at name	M.custom(5, target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+292	custom.name	ME	rule		invalid at name	M.custom(True, target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+293	custom.name	ME	rule		invalid at name	M.custom(b'q', target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+294	custom.name	ME	rule		invalid at name	M.custom(['q'], target=1)	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	
+295	custom.target	ME	rule		valid	M.custom('q', target=0.001)	accepted	accepted	accepted	1	ok	
+296	custom.target	ME	rule		valid	M.custom('q', target=1)	accepted	accepted	accepted	1	ok	
+297	custom.target	ME	rule		valid	M.custom('q', target=10)	accepted	accepted	accepted	1	ok	
+298	custom.target	ME	rule		valid	M.custom('q', target=100)	accepted	accepted	accepted	1	ok	
+299	custom.target	ME	rule		valid	M.custom('q', target=100.5)	accepted	accepted	accepted	1	ok	
+300	custom.target	ME	rule		valid	M.custom('q', target=1000000000.0)	accepted	accepted	accepted	1	ok	
+301	custom.target	ME	rule		valid	M.custom('q', target=5e-324)	accepted	accepted	accepted	1	ok	
+302	custom.target	ME	rule		invalid at target	M.custom('q', target=0)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+303	custom.target	ME	rule		invalid at target	M.custom('q', target=0.0)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+304	custom.target	ME	rule		invalid at target	M.custom('q', target=-1)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+305	custom.target	ME	rule		invalid at target	M.custom('q', target=-0.5)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+306	custom.target	ME	rule		invalid at target	M.custom('q', target=nan)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+307	custom.target	ME	rule		invalid at target	M.custom('q', target=inf)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+308	custom.target	ME	rule		invalid at target	M.custom('q', target=-inf)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+309	custom.target	ME	rule		invalid at target	M.custom('q', target=True)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+310	custom.target	ME	rule		invalid at target	M.custom('q', target=False)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+311	custom.target	ME	rule		invalid at target	M.custom('q', target='10')	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+312	custom.target	ME	rule		invalid at target	M.custom('q', target='')	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+313	custom.target	ME	rule		invalid at target	M.custom('q', target=None)	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+314	custom.target	ME	rule		invalid at target	M.custom('q', target=[1])	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+315	custom.target	ME	rule		invalid at target	M.custom('q', target=b'1')	ValidationError@target	ValidationError@target	ValidationError@target	0	ok	
+316	custom.aggregation	ME	rule		valid	M.custom('q', target=1, aggregation='total')	accepted	accepted	accepted	1	ok	
+317	custom.aggregation	ME	rule		valid	M.custom('q', target=1, aggregation='mean')	accepted	accepted	accepted	1	ok	
+318	custom.aggregation	ME	rule		invalid at aggregation	M.custom('q', target=1, aggregation='sum')	ValidationError@aggregation	ValidationError@aggregation	ValidationError@aggregation	0	ok	
+319	custom.aggregation	ME	rule		invalid at aggregation	M.custom('q', target=1, aggregation='Total')	ValidationError@aggregation	ValidationError@aggregation	ValidationError@aggregation	0	ok	
+320	custom.aggregation	ME	rule		invalid at aggregation	M.custom('q', target=1, aggregation='TOTAL')	ValidationError@aggregation	ValidationError@aggregation	ValidationError@aggregation	0	ok	
+321	custom.aggregation	ME	rule		invalid at aggregation	M.custom('q', target=1, aggregation='avg')	ValidationError@aggregation	ValidationError@aggregation	ValidationError@aggregation	0	ok	
+322	custom.aggregation	ME	rule		invalid at aggregation	M.custom('q', target=1, aggregation='average')	ValidationError@aggregation	ValidationError@aggregation	ValidationError@aggregation	0	ok	
+323	custom.aggregation	ME	rule		invalid at aggregation	M.custom('q', target=1, aggregation='')	ValidationError@aggregation	ValidationError@aggregation	ValidationError@aggregation	0	ok	
+324	custom.aggregation	ME	rule		invalid at aggregation	M.custom('q', target=1, aggregation=' total')	ValidationError@aggregation	ValidationError@aggregation	ValidationError@aggregation	0	ok	
+325	custom.aggregation	ME	rule		invalid at aggregation	M.custom('q', target=1, aggregation='total ')	ValidationError@aggregation	ValidationError@aggregation	ValidationError@aggregation	0	ok	
+326	custom.aggregation	ME	rule		invalid at aggregation	M.custom('q', target=1, aggregation='max')	ValidationError@aggregation	ValidationError@aggregation	ValidationError@aggregation	0	ok	
+327	custom.aggregation	ME	rule		invalid at aggregation	M.custom('q', target=1, aggregation=5)	ValidationError@aggregation	ValidationError@aggregation	ValidationError@aggregation	0	ok	
+328	custom.aggregation	ME	rule		invalid at aggregation	M.custom('q', target=1, aggregation=True)	ValidationError@aggregation	ValidationError@aggregation	ValidationError@aggregation	0	ok	
+329	custom.aggregation	ME	rule		invalid at aggregation	M.custom('q', target=1, aggregation=['total'])	ValidationError@aggregation	ValidationError@aggregation	ValidationError@aggregation	0	ok	
+330	custom.aggregation	ME	rule		invalid at aggregation	M.custom('q', target=1, aggregation=b'total')	ValidationError@aggregation	ValidationError@aggregation	ValidationError@aggregation	0	ok	
+331	custom.source	ME	rule		valid	M.custom('q', target=1, source='app')	accepted	accepted	accepted	1	ok	
+332	custom.source	ME	rule		valid	M.custom('q', target=1, source='external')	accepted	accepted	accepted	1	ok	
+333	custom.source	ME	rule		invalid at source	M.custom('q', target=1, source='internal')	ValidationError@source	ValidationError@source	ValidationError@source	0	ok	
+334	custom.source	ME	rule		invalid at source	M.custom('q', target=1, source='App')	ValidationError@source	ValidationError@source	ValidationError@source	0	ok	
+335	custom.source	ME	rule		invalid at source	M.custom('q', target=1, source='EXTERNAL')	ValidationError@source	ValidationError@source	ValidationError@source	0	ok	
+336	custom.source	ME	rule		invalid at source	M.custom('q', target=1, source='')	ValidationError@source	ValidationError@source	ValidationError@source	0	ok	
+337	custom.source	ME	rule		invalid at source	M.custom('q', target=1, source='pod')	ValidationError@source	ValidationError@source	ValidationError@source	0	ok	
+338	custom.source	ME	rule		invalid at source	M.custom('q', target=1, source=' app')	ValidationError@source	ValidationError@source	ValidationError@source	0	ok	
+339	custom.source	ME	rule		invalid at source	M.custom('q', target=1, source='app ')	ValidationError@source	ValidationError@source	ValidationError@source	0	ok	
+340	custom.source	ME	rule		invalid at source	M.custom('q', target=1, source='cluster')	ValidationError@source	ValidationError@source	ValidationError@source	0	ok	
+341	custom.source	ME	rule		invalid at source	M.custom('q', target=1, source=5)	ValidationError@source	ValidationError@source	ValidationError@source	0	ok	
+342	custom.source	ME	rule		invalid at source	M.custom('q', target=1, source=True)	ValidationError@source	ValidationError@source	ValidationError@source	0	ok	
+343	custom.source	ME	rule		invalid at source	M.custom('q', target=1, source=['app'])	ValidationError@source	ValidationError@source	ValidationError@source	0	ok	
+344	custom.source	ME	rule		invalid at source	M.custom('q', target=1, source=b'app')	ValidationError@source	ValidationError@source	ValidationError@source	0	ok	
+345	custom.max_age	ME	rule		valid	M.custom('q', target=1, max_age='1ms')	accepted	accepted	accepted	1	ok	
+346	custom.max_age	ME	rule		valid	M.custom('q', target=1, max_age='60s')	accepted	accepted	accepted	1	ok	
+347	custom.max_age	ME	rule		valid	M.custom('q', target=1, max_age='90s')	accepted	accepted	accepted	1	ok	
+348	custom.max_age	ME	rule		valid	M.custom('q', target=1, max_age='2h')	accepted	accepted	accepted	1	ok	
+349	custom.max_age	ME	rule		valid	M.custom('q', target=1, max_age='1d')	accepted	accepted	accepted	1	ok	
+350	custom.max_age	ME	rule	1.2:3	valid	M.custom('q', target=1, max_age=30)	accepted	accepted	accepted	1	ok	
+351	custom.max_age	ME	rule	1.2:3	valid	M.custom('q', target=1, max_age=1.5)	accepted	accepted	accepted	1	ok	
+352	custom.max_age	ME	rule	1.2:3	valid	M.custom('q', target=1, max_age=datetime.timedelta(seconds=120))	accepted	accepted	accepted	1	ok	
+353	custom.max_age	ME	rule		invalid at max_age	M.custom('q', target=1, max_age='0s')	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+354	custom.max_age	ME	rule		invalid at max_age	M.custom('q', target=1, max_age='0ms')	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+355	custom.max_age	ME	rule		invalid at max_age	M.custom('q', target=1, max_age='-1s')	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+356	custom.max_age	ME	rule		invalid at max_age	M.custom('q', target=1, max_age='')	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+357	custom.max_age	ME	rule		invalid at max_age	M.custom('q', target=1, max_age='abc')	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+358	custom.max_age	ME	rule		invalid at max_age	M.custom('q', target=1, max_age='5')	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+359	custom.max_age	ME	rule		invalid at max_age	M.custom('q', target=1, max_age='1.5s')	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+360	custom.max_age	ME	rule		invalid at max_age	M.custom('q', target=1, max_age='1x')	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+361	custom.max_age	ME	rule		invalid at max_age	M.custom('q', target=1, max_age=' 1m')	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+362	custom.max_age	ME	rule		invalid at max_age	M.custom('q', target=1, max_age='1M')	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+363	custom.max_age	ME	rule	1.2:3	invalid at max_age	M.custom('q', target=1, max_age=0)	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+364	custom.max_age	ME	rule	1.2:3	invalid at max_age	M.custom('q', target=1, max_age=-1)	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+365	custom.max_age	ME	rule	1.2:3	invalid at max_age	M.custom('q', target=1, max_age=0.0005)	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+366	custom.max_age	ME	rule	1.2:3	invalid at max_age	M.custom('q', target=1, max_age=datetime.timedelta(0))	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+367	custom.max_age	ME	rule		invalid at max_age	M.custom('q', target=1, max_age=True)	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+368	custom.max_age	ME	rule		invalid at max_age	M.custom('q', target=1, max_age=False)	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+369	custom.max_age	ME	rule	1.2:3	invalid at max_age	M.custom('q', target=1, max_age=nan)	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+370	custom.max_age	ME	rule	1.2:3	invalid at max_age	M.custom('q', target=1, max_age=inf)	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+371	custom.max_age	ME	rule		invalid at max_age	M.custom('q', target=1, max_age=b'5s')	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+372	custom.max_age	ME	rule		invalid at max_age	M.custom('q', target=1, max_age=['5s'])	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	
+373	cpu.fields	ME	info		invalid at name	M.raw(type='cpu', target=70, name='x')	ValidationError@name	ValidationError@name	ValidationError@name	0	ok	v2.md section 7.1: a cpu or memory rule is {type, target}
+374	cpu.fields	ME	info		invalid at aggregation	M.raw(type='cpu', target=70, aggregation='total')	ValidationError@aggregation	ValidationError@aggregation	ValidationError@aggregation	0	ok	v2.md section 7.1: a cpu or memory rule is {type, target}
+375	cpu.fields	ME	info		invalid at source	M.raw(type='cpu', target=70, source='app')	ValidationError@source	ValidationError@source	ValidationError@source	0	ok	v2.md section 7.1: a cpu or memory rule is {type, target}
+376	cpu.fields	ME	info		invalid at max_age	M.raw(type='cpu', target=70, max_age='60s')	ValidationError@max_age	ValidationError@max_age	ValidationError@max_age	0	ok	v2.md section 7.1: a cpu or memory rule is {type, target}
+377	type	ME	info		invalid at type	M.raw(type='disk', target=70)	ValidationError@type	ValidationError@type	ValidationError@type	0	ok	the three types are cpu, memory and custom (v2.md section 7.1)
+378	type	ME	info		invalid at type	M.raw(type='CPU', target=70)	ValidationError@type	ValidationError@type	ValidationError@type	0	ok	the three types are cpu, memory and custom (v2.md section 7.1)
+379	type	ME	info		invalid at type	M.raw(type='', target=70)	ValidationError@type	ValidationError@type	ValidationError@type	0	ok	the three types are cpu, memory and custom (v2.md section 7.1)
+380	type	ME	info		invalid at type	M.raw(type='gpu', target=70)	ValidationError@type	ValidationError@type	ValidationError@type	0	ok	the three types are cpu, memory and custom (v2.md section 7.1)
+381	type	ME	info		invalid at type	M.raw(type=None, target=70)	ValidationError@type	ValidationError@type	ValidationError@type	0	ok	the three types are cpu, memory and custom (v2.md section 7.1)
+382	type	ME	info		invalid at type	M.raw(type=5, target=70)	ValidationError@type	ValidationError@type	ValidationError@type	0	ok	the three types are cpu, memory and custom (v2.md section 7.1)
+383	connects_to	APP	rule	1.2:6	valid	connects_to=['db']	accepted	accepted	accepted	1	ok	one TCP grant
+384	connects_to	APP	rule	1.2:6	valid	connects_to=['db', 'cache']	accepted	accepted	accepted	1	ok	two targets
+385	connects_to	APP	rule	1.2:6	valid	connects_to=['db/udp']	accepted	accepted	accepted	1	ok	one UDP grant
+386	connects_to	APP	rule	1.2:6	valid	connects_to=['db', 'db/udp']	accepted	accepted	accepted	1	ok	TCP and UDP to one target
+387	connects_to	APP	rule	1.2:6	valid	connects_to=['a']	accepted	accepted	accepted	1	ok	one-letter label
+388	connects_to	APP	rule	1.2:6	valid	connects_to=['0db']	accepted	accepted	accepted	1	ok	digit first
+389	connects_to	APP	rule	1.2:6	valid	connects_to=['9']	accepted	accepted	accepted	1	ok	digits only
+390	connects_to	APP	rule	1.2:6	valid	connects_to=['a-b-c']	accepted	accepted	accepted	1	ok	hyphens inside
+391	connects_to	APP	rule	1.2:6	valid	connects_to=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa']	accepted	accepted	accepted	1	ok	63 characters
+392	connects_to	APP	rule	1.2:6	valid	connects_to=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/udp']	accepted	accepted	accepted	1	ok	63 characters, UDP
+393	connects_to	APP	rule	1.2:6	valid	connects_to=['a-b/udp']	accepted	accepted	accepted	1	ok	hyphen, UDP
+394	connects_to	APP	rule	1.2:6	valid	connects_to=('db', 'cache/udp')	accepted	accepted	accepted	1	ok	a tuple
+395	connects_to	APP	rule	1.2:6	valid	connects_to=[]	accepted	accepted	accepted	1	ok	none
+396	connects_to	APP	rule	1.2:6	valid	connects_to=['x1', 'x2', 'x3', 'x4/udp']	accepted	accepted	accepted	1	ok	four targets
+397	connects_to	APP	rule	1.2:6	valid	connects_to=['tcp']	accepted	accepted	accepted	1	ok	a target called tcp
+398	connects_to	APP	rule	1.2:6	valid	connects_to=['udp']	accepted	accepted	accepted	1	ok	a target called udp
+399	connects_to	APP	rule	1.2:6	valid	connects_to=<removed>	accepted	accepted	accepted	1	ok	omitted
+400	connects_to	APP	rule	1.2:6	valid	connects_to=['db/udp', 'cache/udp']	accepted	accepted	accepted	1	ok	two UDP grants
+401	connects_to	APP	rule	1.2:6	valid	connects_to=None	accepted	-	accepted	1	ok	None is the Python default; null on the wire is not stated
+402	connects_to	JOB	rule	1.2:6	valid	connects_to=['db']	accepted	accepted	accepted	1	ok	a job as the source: TCP
+403	connects_to	JOB	rule	1.2:6	valid	connects_to=['db/udp']	accepted	accepted	accepted	1	ok	a job as the source: UDP
+404	connects_to	JOB	rule	1.2:6	valid	connects_to=['db', 'cache/udp']	accepted	accepted	accepted	1	ok	a job as the source: both
+405	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+406	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['A']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+407	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['DB']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+408	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['d_b']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+409	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['-db']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+410	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['db-']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+411	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+412	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/udp']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+413	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['d b']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+414	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['d.b']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+415	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['db.internal']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+416	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['é']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+417	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['db:80']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+418	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['http://db']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+419	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['db\n']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+420	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=[' db']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+421	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['db ']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+422	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['*']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+423	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['d$b']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+424	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['0.db']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+425	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['db/']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+426	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['/db']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+427	connects_to.target	JOB	rule	1.2:6	invalid at connects_to	connects_to=['DB']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+428	connects_to.target	JOB	rule	1.2:6	invalid at connects_to	connects_to=['d_b']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+429	connects_to.target	JOB	rule	1.2:6	invalid at connects_to	connects_to=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+430	connects_to.target	JOB	rule	1.2:6	invalid at connects_to	connects_to=['d b']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+431	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['db', 'D_B']	ValidationError@connects_to[1]	ValidationError@connects_to[1]	ValidationError@connects_to[1]	0	ok	the second entry is the bad one: connects_to[1]
+432	connects_to.target	APP	rule	1.2:6	invalid at connects_to	connects_to=['db/udp', '-x/udp']	ValidationError@connects_to[1]	ValidationError@connects_to[1]	ValidationError@connects_to[1]	0	ok	
+433	connects_to.self	APP	rule	1.2:6	invalid at connects_to	connects_to=['t']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	source equals target
+434	connects_to.self	APP	rule	1.2:6	invalid at connects_to	connects_to=['t/udp']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	source equals target
+435	connects_to.self	APP	rule	1.2:6	invalid at connects_to	connects_to=['db', 't']	ValidationError@connects_to[1]	ValidationError@connects_to[1]	ValidationError@connects_to[1]	0	ok	source equals target
+436	connects_to.self	APP	rule	1.2:6	invalid at connects_to	connects_to=['t', 'db']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	source equals target
+437	connects_to.self	APP	rule	1.2:6	invalid at connects_to	connects_to=['db/udp', 't/udp']	ValidationError@connects_to[1]	ValidationError@connects_to[1]	ValidationError@connects_to[1]	0	ok	source equals target
+438	connects_to.self	APP	rule	1.2:6	invalid at connects_to	connects_to=['db', 'db/udp', 't']	ValidationError@connects_to[2]	ValidationError@connects_to[2]	ValidationError@connects_to[2]	0	ok	source equals target
+439	connects_to.self	APP	rule	1.2:6	invalid at connects_to	id='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', connects_to=['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	63 characters
+440	connects_to.self	JOB	info	1.2:6	valid	connects_to=['t']	accepted	accepted	accepted	1	ok	a job is not an app: its id is no app id, so the grant names another workload; not in the record, the daemon accepts it
+441	connects_to.protocol	APP	rule	1.2:6	invalid at connects_to	connects_to=['db/UDP']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+442	connects_to.protocol	APP	rule	1.2:6	invalid at connects_to	connects_to=['db/Udp']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+443	connects_to.protocol	APP	rule	1.2:6	invalid at connects_to	connects_to=['db/sctp']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+444	connects_to.protocol	APP	rule	1.2:6	invalid at connects_to	connects_to=['db/']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+445	connects_to.protocol	APP	rule	1.2:6	invalid at connects_to	connects_to=['db//udp']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+446	connects_to.protocol	APP	rule	1.2:6	invalid at connects_to	connects_to=['db/udp/udp']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+447	connects_to.protocol	APP	rule	1.2:6	invalid at connects_to	connects_to=['/udp']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+448	connects_to.protocol	APP	rule	1.2:6	invalid at connects_to	connects_to=['db/ udp']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+449	connects_to.protocol	APP	rule	1.2:6	invalid at connects_to	connects_to=['db/udp ']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+450	connects_to.protocol	APP	rule	1.2:6	invalid at connects_to	connects_to=['db/tcp/udp']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+451	connects_to.protocol	APP	rule	1.2:6	invalid at connects_to	connects_to=['db/icmp']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+452	connects_to.protocol	APP	rule	1.2:6	invalid at connects_to	connects_to=['db/0']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+453	connects_to.protocol	APP	rule	1.2:6	invalid at connects_to	connects_to=['db/udp\n']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	
+454	connects_to.protocol	APP	info	1.2:6	invalid at connects_to	connects_to=['db/tcp']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	v3.md: `app` for TCP and `app/udp` for UDP; whether an explicit /tcp spelling is accepted is not stated
+455	connects_to.duplicate	APP	rule	1.2:6	invalid at connects_to	connects_to=['db', 'db']	ValidationError@connects_to[1]	ValidationError@connects_to[1]	ValidationError@connects_to[1]	0	ok	plans/1.2.0/networking-and-storage.md rejects duplicates
+456	connects_to.duplicate	APP	rule	1.2:6	invalid at connects_to	connects_to=['db/udp', 'db/udp']	ValidationError@connects_to[1]	ValidationError@connects_to[1]	ValidationError@connects_to[1]	0	ok	plans/1.2.0/networking-and-storage.md rejects duplicates
+457	connects_to.duplicate	APP	rule	1.2:6	invalid at connects_to	connects_to=['a', 'b', 'a']	ValidationError@connects_to[2]	ValidationError@connects_to[2]	ValidationError@connects_to[2]	0	ok	plans/1.2.0/networking-and-storage.md rejects duplicates
+458	connects_to.duplicate	APP	rule	1.2:6	invalid at connects_to	connects_to=['db', 'cache', 'db']	ValidationError@connects_to[2]	ValidationError@connects_to[2]	ValidationError@connects_to[2]	0	ok	plans/1.2.0/networking-and-storage.md rejects duplicates
+459	connects_to.duplicate	APP	rule	1.2:6	invalid at connects_to	connects_to=['db/udp', 'x', 'db/udp']	ValidationError@connects_to[2]	ValidationError@connects_to[2]	ValidationError@connects_to[2]	0	ok	plans/1.2.0/networking-and-storage.md rejects duplicates
+460	connects_to.type	APP	rule	1.2:6	invalid at connects_to	connects_to=5	ValidationError@connects_to	ValidationError@connects_to	ValidationError@connects_to	0	ok	not a list
+461	connects_to.type	APP	rule	1.2:6	invalid at connects_to	connects_to=True	ValidationError@connects_to	ValidationError@connects_to	ValidationError@connects_to	0	ok	not a list
+462	connects_to.type	APP	rule	1.2:6	invalid at connects_to	connects_to=b'db'	ValidationError@connects_to	ValidationError@connects_to	ValidationError@connects_to	0	ok	not a list
+463	connects_to.type	APP	rule	1.2:6	invalid at connects_to	connects_to=1.5	ValidationError@connects_to	ValidationError@connects_to	ValidationError@connects_to	0	ok	not a list
+464	connects_to.type	APP	info	1.2:6	invalid at connects_to	connects_to='db'	ValidationError@connects_to	ValidationError@connects_to	ValidationError@connects_to	0	ok	a bare string is no list of apps; not in the record
+465	connects_to.type	APP	rule	1.2:6	invalid at connects_to	connects_to=[5]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	an item that is no string
+466	connects_to.type	APP	rule	1.2:6	invalid at connects_to	connects_to=[None]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	an item that is no string
+467	connects_to.type	APP	rule	1.2:6	invalid at connects_to	connects_to=[True]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	an item that is no string
+468	connects_to.type	APP	rule	1.2:6	invalid at connects_to	connects_to=[b'db']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	an item that is no string
+469	connects_to.type	APP	rule	1.2:6	invalid at connects_to	connects_to=[['db']]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	an item that is no string
+470	connects_to.type	APP	rule	1.2:6	invalid at connects_to	connects_to=[{'a': 'b'}]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	an item that is no string
+471	connects_to.type	APP	rule	1.2:6	invalid at connects_to	connects_to=['db', 1]	ValidationError@connects_to[1]	ValidationError@connects_to[1]	ValidationError@connects_to[1]	0	ok	an item that is no string
+472	connects_to.type	APP	rule	1.2:6	invalid at connects_to	connects_to=[None, 'db']	ValidationError@connects_to[0]	ValidationError@connects_to[0]	ValidationError@connects_to[0]	0	ok	an item that is no string
+473	source	APP	rule	1.2:6	valid	id='a', connects_to=['db']	accepted	accepted	accepted	1	ok	the source is the app's id
+474	source	APP	rule	1.2:6	valid	id='a1', connects_to=['db']	accepted	accepted	accepted	1	ok	the source is the app's id
+475	source	APP	rule	1.2:6	valid	id='0a', connects_to=['db']	accepted	accepted	accepted	1	ok	the source is the app's id
+476	source	APP	rule	1.2:6	valid	id='9', connects_to=['db']	accepted	accepted	accepted	1	ok	the source is the app's id
+477	source	APP	rule	1.2:6	valid	id='a-b', connects_to=['db']	accepted	accepted	accepted	1	ok	the source is the app's id
+478	source	APP	rule	1.2:6	valid	id='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', connects_to=['db']	accepted	accepted	accepted	1	ok	the source is the app's id
+479	source	APP	rule	1.2:6	valid	id='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx9', connects_to=['db']	accepted	accepted	accepted	1	ok	the source is the app's id
+480	source	APP	rule	1.2:6	invalid at id	id='', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+481	source	APP	rule	1.2:6	invalid at id	id='A', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+482	source	APP	rule	1.2:6	invalid at id	id='A1', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+483	source	APP	rule	1.2:6	invalid at id	id='a_b', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+484	source	APP	rule	1.2:6	invalid at id	id='-a', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+485	source	APP	rule	1.2:6	invalid at id	id='a-', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+486	source	APP	rule	1.2:6	invalid at id	id='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+487	source	APP	rule	1.2:6	invalid at id	id='a b', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+488	source	APP	rule	1.2:6	invalid at id	id='a.b', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+489	source	APP	rule	1.2:6	invalid at id	id='é', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+490	source	APP	rule	1.2:6	invalid at id	id='a/b', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+491	source	APP	rule	1.2:6	invalid at id	id='a\n', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+492	source	APP	rule	1.2:6	invalid at id	id='UPPER', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+493	source	APP	rule	1.2:6	invalid at id	id=5, connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+494	source	APP	rule	1.2:6	invalid at id	id=None, connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+495	source	APP	rule	1.2:6	invalid at id	id=True, connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+496	source	APP	rule	1.2:6	invalid at id	id=b'a', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+497	source	APP	rule	1.2:6	invalid at id	id=['a'], connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	the source is the app's id
+498	source	JOB	rule	1.2:6	invalid at id	id='A', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+499	source	JOB	rule	1.2:6	invalid at id	id='a_b', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+500	source	JOB	rule	1.2:6	invalid at id	id='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+501	source	JOB	rule	1.2:6	invalid at id	id='', connects_to=['db']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+502	bidirectional	PAIR	rule	1.2:6	valid	apps=[('a', ['b']), ('b', ['a'])]	accepted	accepted	accepted	1	ok	a bidirectional connection is two grants, one per source
+503	bidirectional	PAIR	rule	1.2:6	valid	apps=[('a', ['b/udp']), ('b', ['a/udp'])]	accepted	accepted	accepted	1	ok	the same over UDP
+504	bidirectional	PAIR	rule	1.2:6	valid	apps=[('a', ['b', 'b/udp']), ('b', ['a'])]	accepted	accepted	accepted	1	ok	TCP and UDP one way, TCP back
+505	bidirectional	PAIR	rule	1.2:6	valid	apps=[('a', ['b', 'c']), ('b', ['a', 'c/udp']), ('c', ['a/udp'])]	accepted	accepted	accepted	1	ok	three apps, a ring of grants
+506	bidirectional	APP	info	1.2:6	invalid at bidirectional	bidirectional=True	TypeError	ValidationError@bidirectional	TypeError	0	ok	the keyword is gone (implementation.md: 'Move each direction to its source'): refused as an unknown argument
+507	bidirectional	APP	info	1.2:6	invalid at bidirectional	bidirectional=False	TypeError	ValidationError@bidirectional	TypeError	0	ok	same, False
+508	name	APP	info	1.2:6	invalid at connection_name	connection_name='web-api'	TypeError	ValidationError@connection_name	TypeError	0	ok	a connection's name is gone (implementation.md: 'Report old names for audit')
+509	protocol	APP	info	1.2:6	invalid at protocol	protocol='udp'	TypeError	ValidationError@protocol	TypeError	0	ok	the protocol is the suffix of the entry
+510	id	WH	rule	1.2:4	valid	id='a'	accepted	accepted	accepted	1	ok	
+511	id	WH	rule	1.2:4	valid	id='ops-slack'	accepted	accepted	accepted	1	ok	
+512	id	WH	rule	1.2:4	valid	id='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'	accepted	accepted	accepted	1	ok	
+513	id	WH	rule	1.2:4	valid	id='0a'	accepted	accepted	accepted	1	ok	
+514	id	WH	rule	1.2:4	valid	id='9'	accepted	accepted	accepted	1	ok	
+515	id	WH	rule	1.2:4	valid	id='alerts'	accepted	accepted	accepted	1	ok	
+516	id	WH	rule	1.2:4	valid	id='x-y-z'	accepted	accepted	accepted	1	ok	
+517	id	WH	rule	1.2:4	invalid at id	id=''	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+518	id	WH	rule	1.2:4	invalid at id	id='A'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+519	id	WH	rule	1.2:4	invalid at id	id='Ops'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+520	id	WH	rule	1.2:4	invalid at id	id='a_b'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+521	id	WH	rule	1.2:4	invalid at id	id='-a'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+522	id	WH	rule	1.2:4	invalid at id	id='a-'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+523	id	WH	rule	1.2:4	invalid at id	id='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+524	id	WH	rule	1.2:4	invalid at id	id='a b'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+525	id	WH	rule	1.2:4	invalid at id	id='a.b'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+526	id	WH	rule	1.2:4	invalid at id	id='é'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+527	id	WH	rule	1.2:4	invalid at id	id='a/b'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+528	id	WH	rule	1.2:4	invalid at id	id='a\n'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+529	id	WH	rule	1.2:4	invalid at id	id=5	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+530	id	WH	rule	1.2:4	invalid at id	id=None	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+531	id	WH	rule	1.2:4	invalid at id	id=True	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+532	id	WH	rule	1.2:4	invalid at id	id=b'a'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+533	id	WH	rule	1.2:4	invalid at id	id=['a']	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+534	id	WH	rule	1.2:4	invalid at id	id=<removed>	TypeError	ValidationError@id	TypeError	0	ok	no id
+535	id	WH	info	1.2:4	invalid at id	id=<removed>, name='ops'	TypeError	ValidationError@id	TypeError	0	ok	the old keyword `name`: Python's TypeError (the daemon says 'name: use id'); from_dict reports the missing `id` first
+536	url	WH	rule		valid	url='https://hooks.example.com/nca'	accepted	accepted	accepted	1	ok	
+537	url	WH	rule		valid	url='https://a.b'	accepted	accepted	accepted	1	ok	
+538	url	WH	rule		valid	url='https://h.example.com:8443/p'	accepted	accepted	accepted	1	ok	
+539	url	WH	rule		valid	url='https://h.example.com/p?x=1&y=2'	accepted	accepted	accepted	1	ok	
+540	url	WH	rule		valid	url='https://10.0.0.5/x'	accepted	accepted	accepted	1	ok	
+541	url	WH	rule		valid	url='https://example.com'	accepted	accepted	accepted	1	ok	
+542	url	WH	rule		valid	url='https://example.com/'	accepted	accepted	accepted	1	ok	
+543	url	WH	rule		valid	url='https://a-b.example.com/x/y/z'	accepted	accepted	accepted	1	ok	
+544	url	WH	rule		valid	url='https://EXAMPLE.com/x'	accepted	accepted	accepted	1	ok	
+545	url	WH	rule		valid	url='https://example.com:443/x'	accepted	accepted	accepted	1	ok	
+546	url	WH	rule		valid	url='https://[2001:db8::1]:8443/x'	accepted	accepted	accepted	1	ok	
+547	url	WH	rule		valid	url='https://h.example.com/a%20b'	accepted	accepted	accepted	1	ok	
+548	url	WH	rule		valid	url='https://xn--bcher-kva.example/x'	accepted	accepted	accepted	1	ok	
+549	url	WH	rule		valid	url='https://h/x'	accepted	accepted	accepted	1	ok	
+550	url	WH	rule		invalid at url	url='http://hooks.example.com/nca'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+551	url	WH	rule		invalid at url	url='HTTP://h.example.com'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+552	url	WH	rule		invalid at url	url='ftp://h.example.com'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+553	url	WH	rule		invalid at url	url='ws://h.example.com'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+554	url	WH	rule		invalid at url	url='h.example.com/x'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+555	url	WH	rule		invalid at url	url='//h.example.com/x'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+556	url	WH	rule		invalid at url	url='/x'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+557	url	WH	rule		invalid at url	url=''	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+558	url	WH	rule		invalid at url	url=' '	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+559	url	WH	rule		invalid at url	url='https://'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+560	url	WH	rule		invalid at url	url='https:///x'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+561	url	WH	rule		invalid at url	url='https:/h.example.com'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+562	url	WH	rule		invalid at url	url='https//h.example.com'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+563	url	WH	rule		invalid at url	url='https://u@h.example.com/x'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+564	url	WH	rule		invalid at url	url='https://u:p@h.example.com/x'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+565	url	WH	rule		invalid at url	url='https://:p@h.example.com/x'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+566	url	WH	rule		invalid at url	url='https://h.example.com/x#f'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+567	url	WH	rule		invalid at url	url='https://h.example.com/#'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+568	url	WH	rule		invalid at url	url='https://h.example.com#f'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+569	url	WH	rule		invalid at url	url='https://h.example.com/ x'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+570	url	WH	rule		invalid at url	url='https://h .example.com/x'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+571	url	WH	rule		invalid at url	url='https://h.example.com/x\n'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+572	url	WH	rule		invalid at url	url='https://h.example.com:99999/x'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+573	url	WH	rule		invalid at url	url='https://h.example.com:abc/x'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+574	url	WH	rule		invalid at url	url='https://h.example.com:-1/x'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+575	url	WH	rule		invalid at url	url='https://[::1/x'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+576	url	WH	rule		invalid at url	url='mailto:a@b.c'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+577	url	WH	rule		invalid at url	url='javascript:alert(1)'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+578	url	WH	rule		invalid at url	url=5	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+579	url	WH	rule		invalid at url	url=None	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+580	url	WH	rule		invalid at url	url=True	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+581	url	WH	rule		invalid at url	url=b'https://h.example.com'	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+582	url	WH	rule		invalid at url	url=['https://h.example.com']	ValidationError@url	ValidationError@url	ValidationError@url	0	ok	
+583	url	WH	rule		invalid at url	url=<removed>	TypeError	ValidationError@url	TypeError	0	ok	no url
+584	url.target	WH	info		invalid at url	url='https://169.254.169.254/latest'	accepted	accepted	accepted	1	MISMATCH: ctor gave accepted, wanted ValidationError naming url | deploy gave accepted, wanted ValidationError naming url | from_dict gave accepted, wanted ValidationError naming url | 1 request(s) reached the endpoint: POST /v3/deploy	v2.md section 7.4: invalid at url (link-local: cloud metadata); decided by the daemon at the API node
+585	url.target	WH	info		invalid at url	url='https://0.0.0.0/x'	accepted	accepted	accepted	1	MISMATCH: ctor gave accepted, wanted ValidationError naming url | deploy gave accepted, wanted ValidationError naming url | from_dict gave accepted, wanted ValidationError naming url | 1 request(s) reached the endpoint: POST /v3/deploy	v2.md section 7.4: invalid at url (the unspecified address); decided by the daemon at the API node
+586	url.target	WH	info		invalid at url	url='https://[fe80::1]/x'	accepted	accepted	accepted	1	MISMATCH: ctor gave accepted, wanted ValidationError naming url | deploy gave accepted, wanted ValidationError naming url | from_dict gave accepted, wanted ValidationError naming url | 1 request(s) reached the endpoint: POST /v3/deploy	v2.md section 7.4: invalid at url (link-local IPv6); decided by the daemon at the API node
+587	url.target	WH	info		invalid at url	url='https://127.1/x'	accepted	accepted	accepted	1	MISMATCH: ctor gave accepted, wanted ValidationError naming url | deploy gave accepted, wanted ValidationError naming url | from_dict gave accepted, wanted ValidationError naming url | 1 request(s) reached the endpoint: POST /v3/deploy	v2.md section 7.4: invalid at url (IPv4 not in dotted decimal); decided by the daemon at the API node
+588	url.target	WH	info		invalid at url	url='https://2130706433/x'	accepted	accepted	accepted	1	MISMATCH: ctor gave accepted, wanted ValidationError naming url | deploy gave accepted, wanted ValidationError naming url | from_dict gave accepted, wanted ValidationError naming url | 1 request(s) reached the endpoint: POST /v3/deploy	v2.md section 7.4: invalid at url (IPv4 as one number); decided by the daemon at the API node
+589	url.target	WH	info		invalid at url	url='https://localhost/x'	accepted	accepted	accepted	1	MISMATCH: ctor gave accepted, wanted ValidationError naming url | deploy gave accepted, wanted ValidationError naming url | from_dict gave accepted, wanted ValidationError naming url | 1 request(s) reached the endpoint: POST /v3/deploy	v2.md section 7.4: invalid at url (localhost); decided by the daemon at the API node
+590	url.target	WH	info		invalid at url	url='https://127.0.0.1/x'	accepted	accepted	accepted	1	MISMATCH: ctor gave accepted, wanted ValidationError naming url | deploy gave accepted, wanted ValidationError naming url | from_dict gave accepted, wanted ValidationError naming url | 1 request(s) reached the endpoint: POST /v3/deploy	v2.md section 7.4: invalid at url (loopback); decided by the daemon at the API node
+591	url.target	WH	info		invalid at url	url='https://app.localhost/x'	accepted	accepted	accepted	1	MISMATCH: ctor gave accepted, wanted ValidationError naming url | deploy gave accepted, wanted ValidationError naming url | from_dict gave accepted, wanted ValidationError naming url | 1 request(s) reached the endpoint: POST /v3/deploy	v2.md section 7.4: invalid at url (under .localhost); decided by the daemon at the API node
+592	url.target	WH	info		invalid at url	url='https://h.example.com:0/x'	accepted	accepted	accepted	1	MISMATCH: ctor gave accepted, wanted ValidationError naming url | deploy gave accepted, wanted ValidationError naming url | from_dict gave accepted, wanted ValidationError naming url | 1 request(s) reached the endpoint: POST /v3/deploy	v2.md section 7.4: invalid at url (port 0); decided by the daemon at the API node
+593	url	WH	info		invalid at url	url='https://h\u200b.example.com/x'	accepted	accepted	accepted	1	MISMATCH: ctor gave accepted, wanted ValidationError naming url | deploy gave accepted, wanted ValidationError naming url | from_dict gave accepted, wanted ValidationError naming url | 1 request(s) reached the endpoint: POST /v3/deploy	a zero-width space in the host: the daemon refuses a bad host name
+594	url.host	WH	info		invalid at url	url='https://h_x.example.com/x'	accepted	accepted	accepted	1	MISMATCH: ctor gave accepted, wanted ValidationError naming url | deploy gave accepted, wanted ValidationError naming url | from_dict gave accepted, wanted ValidationError naming url | 1 request(s) reached the endpoint: POST /v3/deploy	a host the daemon refuses as a bad host name (validate/webhook.rs); not in the record
+595	url.host	WH	info		invalid at url	url='https://-a.example.com/x'	accepted	accepted	accepted	1	MISMATCH: ctor gave accepted, wanted ValidationError naming url | deploy gave accepted, wanted ValidationError naming url | from_dict gave accepted, wanted ValidationError naming url | 1 request(s) reached the endpoint: POST /v3/deploy	a host the daemon refuses as a bad host name (validate/webhook.rs); not in the record
+596	url.host	WH	info		invalid at url	url='https://a..example.com/x'	accepted	accepted	accepted	1	MISMATCH: ctor gave accepted, wanted ValidationError naming url | deploy gave accepted, wanted ValidationError naming url | from_dict gave accepted, wanted ValidationError naming url | 1 request(s) reached the endpoint: POST /v3/deploy	a host the daemon refuses as a bad host name (validate/webhook.rs); not in the record
+597	url.host	WH	info		invalid at url	url='https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.com/x'	accepted	accepted	accepted	1	MISMATCH: ctor gave accepted, wanted ValidationError naming url | deploy gave accepted, wanted ValidationError naming url | from_dict gave accepted, wanted ValidationError naming url | 1 request(s) reached the endpoint: POST /v3/deploy	a host the daemon refuses as a bad host name (validate/webhook.rs); not in the record
+598	url.host	WH	info		invalid at url	url='https://example.com./x'	accepted	accepted	accepted	1	MISMATCH: ctor gave accepted, wanted ValidationError naming url | deploy gave accepted, wanted ValidationError naming url | from_dict gave accepted, wanted ValidationError naming url | 1 request(s) reached the endpoint: POST /v3/deploy	a host the daemon refuses as a bad host name (validate/webhook.rs); not in the record
+599	url	WH	info		valid	url='HTTPS://h.example.com/x'	accepted	accepted	accepted	1	ok	scheme in capitals: the daemon accepts it (RFC 3986: case-insensitive)
+600	events.type	WH	rule		valid	events=['app.created']	accepted	accepted	accepted	1	ok	
+601	events.type	WH	rule		valid	events=['app.updated']	accepted	accepted	accepted	1	ok	
+602	events.type	WH	rule		valid	events=['app.ready']	accepted	accepted	accepted	1	ok	
+603	events.type	WH	rule		valid	events=['app.degraded']	accepted	accepted	accepted	1	ok	
+604	events.type	WH	rule		valid	events=['app.stopped']	accepted	accepted	accepted	1	ok	
+605	events.type	WH	rule		valid	events=['app.deleted']	accepted	accepted	accepted	1	ok	
+606	events.type	WH	rule		valid	events=['pod.scheduled']	accepted	accepted	accepted	1	ok	
+607	events.type	WH	rule		valid	events=['pod.started']	accepted	accepted	accepted	1	ok	
+608	events.type	WH	rule		valid	events=['pod.ready']	accepted	accepted	accepted	1	ok	
+609	events.type	WH	rule		valid	events=['pod.draining']	accepted	accepted	accepted	1	ok	
+610	events.type	WH	rule		valid	events=['pod.stopped']	accepted	accepted	accepted	1	ok	
+611	events.type	WH	rule		valid	events=['pod.failed']	accepted	accepted	accepted	1	ok	
+612	events.type	WH	rule		valid	events=['machine.joined']	accepted	accepted	accepted	1	ok	
+613	events.type	WH	rule		valid	events=['machine.ready']	accepted	accepted	accepted	1	ok	
+614	events.type	WH	rule		valid	events=['machine.suspected']	accepted	accepted	accepted	1	ok	
+615	events.type	WH	rule		valid	events=['machine.lost']	accepted	accepted	accepted	1	ok	
+616	events.type	WH	rule		valid	events=['machine.drained']	accepted	accepted	accepted	1	ok	
+617	events.type	WH	rule		valid	events=['machine.left']	accepted	accepted	accepted	1	ok	
+618	events.type	WH	rule		valid	events=['machine.idle']	accepted	accepted	accepted	1	ok	
+619	events.type	WH	rule		valid	events=['capacity.needed']	accepted	accepted	accepted	1	ok	
+620	events.type	WH	rule		valid	events=['volume.create']	accepted	accepted	accepted	1	ok	
+621	events.type	WH	rule		valid	events=['volume.attach']	accepted	accepted	accepted	1	ok	
+622	events.type	WH	rule		valid	events=['volume.detach']	accepted	accepted	accepted	1	ok	
+623	events.type	WH	rule		valid	events=['volume.resize']	accepted	accepted	accepted	1	ok	
+624	events.type	WH	rule		valid	events=['volume.delete']	accepted	accepted	accepted	1	ok	
+625	events.type	WH	rule		valid	events=['route.ready']	accepted	accepted	accepted	1	ok	
+626	events.type	WH	rule		valid	events=['route.failed']	accepted	accepted	accepted	1	ok	
+627	events.type	WH	rule		valid	events=['run.started']	accepted	accepted	accepted	1	ok	
+628	events.type	WH	rule		valid	events=['run.succeeded']	accepted	accepted	accepted	1	ok	
+629	events.type	WH	rule		valid	events=['run.failed']	accepted	accepted	accepted	1	ok	
+630	events.type	WH	rule		valid	events=['run.cancelled']	accepted	accepted	accepted	1	ok	
+631	events.prefix	WH	rule		valid	events=['app.*']	accepted	accepted	accepted	1	ok	
+632	events.prefix	WH	rule		valid	events=['pod.*']	accepted	accepted	accepted	1	ok	
+633	events.prefix	WH	rule		valid	events=['machine.*']	accepted	accepted	accepted	1	ok	
+634	events.prefix	WH	rule		valid	events=['capacity.*']	accepted	accepted	accepted	1	ok	
+635	events.prefix	WH	rule		valid	events=['volume.*']	accepted	accepted	accepted	1	ok	
+636	events.prefix	WH	rule		valid	events=['route.*']	accepted	accepted	accepted	1	ok	
+637	events.prefix	WH	rule		valid	events=['run.*']	accepted	accepted	accepted	1	ok	
+638	events.list	WH	rule		valid	events=['app.created', 'pod.failed', 'run.*']	accepted	accepted	accepted	1	ok	
+639	events.list	WH	rule		valid	events=['volume.*', 'machine.idle']	accepted	accepted	accepted	1	ok	
+640	events.list	WH	rule		valid	events=('capacity.needed',)	accepted	accepted	accepted	1	ok	
+641	events.list	WH	rule		valid	events=['app.created', 'app.ready', 'app.degraded']	accepted	accepted	accepted	1	ok	
+642	events.list	WH	rule		valid	events=['pod.scheduled', 'pod.started', 'pod.ready', 'pod.draining', 'pod.stopped', 'pod.failed']	accepted	accepted	accepted	1	ok	
+643	events.list	WH	rule		valid	events=['app.*', 'pod.*', 'machine.*', 'capacity.*']	accepted	accepted	accepted	1	ok	
+644	events.empty	WH	rule		invalid at events	events=[]	ValidationError@events	ValidationError@events	ValidationError@events	0	ok	nonempty
+645	events.empty	WH	rule		invalid at events	events=()	ValidationError@events	ValidationError@events	ValidationError@events	0	ok	
+646	events.empty	WH	rule		invalid at events	events=None	ValidationError@events	ValidationError@events	ValidationError@events	0	ok	
+647	events.invalid	WH	rule		invalid at events	events=['*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+648	events.invalid	WH	rule		invalid at events	events=['a.*.b']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+649	events.invalid	WH	rule		invalid at events	events=['*.x']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+650	events.invalid	WH	rule		invalid at events	events=['nope.*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+651	events.invalid	WH	rule		invalid at events	events=['nope.created']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+652	events.invalid	WH	rule		invalid at events	events=['']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+653	events.invalid	WH	rule		invalid at events	events=['app.']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+654	events.invalid	WH	rule		invalid at events	events=['app.nope']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+655	events.invalid	WH	rule		invalid at events	events=['app']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+656	events.invalid	WH	rule		invalid at events	events=['.*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+657	events.invalid	WH	rule		invalid at events	events=['app.*.*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+658	events.invalid	WH	rule		invalid at events	events=['APP.*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+659	events.invalid	WH	rule		invalid at events	events=['app.Created']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+660	events.invalid	WH	rule		invalid at events	events=['app.created ']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+661	events.invalid	WH	rule		invalid at events	events=[' app.created']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+662	events.invalid	WH	rule		invalid at events	events=['app.*x']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+663	events.invalid	WH	rule		invalid at events	events=['app*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+664	events.invalid	WH	rule		invalid at events	events=['app.cre*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+665	events.invalid	WH	rule		invalid at events	events=['**']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+666	events.invalid	WH	rule		invalid at events	events=['*.*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+667	events.invalid	WH	rule		invalid at events	events=['pod.*.*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+668	events.invalid	WH	rule		invalid at events	events=['app..created']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+669	events.invalid	WH	rule		invalid at events	events=['capacity.needed.*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+670	events.invalid	WH	rule		invalid at events	events=['daemon.started']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+671	events.invalid	WH	rule		invalid at events	events=['cell.created']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+672	events.invalid	WH	rule		invalid at events	events=['blueprint.created']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+673	events.invalid	WH	rule	1.2:7	invalid at events	events=['machine.cordoned']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+674	events.invalid	WH	rule	1.2:7	invalid at events	events=['route.created']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+675	events.invalid	WH	rule	1.2:7	invalid at events	events=['route.deleted']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+676	events.invalid	WH	rule	1.2:7	invalid at events	events=['volume.created']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+677	events.invalid	WH	rule	1.2:7	invalid at events	events=['volume.attached']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+678	events.invalid	WH	rule	1.2:7	invalid at events	events=['volume.detached']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+679	events.invalid	WH	rule	1.2:7	invalid at events	events=['volume.failed']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+680	events.invalid	WH	rule	1.2:7	invalid at events	events=['volume.deleted']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+681	events.invalid	WH	rule	1.2:7	invalid at events	events=['capacity.required']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+682	events.invalid	WH	rule	1.2:7	invalid at events	events=['capacity.requested']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+683	events.invalid	WH	rule	1.2:7	invalid at events	events=['capacity.available']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+684	events.invalid	WH	rule	1.2:7	invalid at events	events=['capacity.failed']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+685	events.invalid	WH	rule	1.2:7	invalid at events	events=['job.*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+686	events.invalid	WH	rule	1.2:7	invalid at events	events=['job.started']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+687	events.invalid	WH	rule		invalid at events	events=['run.*.*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+688	events.invalid	WH	rule		invalid at events	events=['pod.scheduled.x']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+689	events.invalid	WH	rule		invalid at events	events=['webhook.*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+690	events.invalid	WH	rule		invalid at events	events=['event.*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+691	events.invalid	WH	rule		invalid at events	events=['cluster.*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+692	events.invalid	WH	rule		invalid at events	events=['secret.*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+693	events.invalid	WH	rule		invalid at events	events=['deployment.*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+694	events.invalid	WH	rule		invalid at events	events=[1]	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+695	events.invalid	WH	rule		invalid at events	events=[None]	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+696	events.invalid	WH	rule		invalid at events	events=[True]	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+697	events.invalid	WH	rule		invalid at events	events=[b'app.*']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+698	events.invalid	WH	rule		invalid at events	events=[['app.*']]	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	
+699	events.invalid	WH	rule		invalid at events	events=['app.created', 'nope.*']	ValidationError@events[1]	ValidationError@events[1]	ValidationError@events[1]	0	ok	the second item is the bad one: events[1]
+700	events.invalid	WH	rule		invalid at events	events=['app.created', '']	ValidationError@events[1]	ValidationError@events[1]	ValidationError@events[1]	0	ok	
+701	events.invalid	WH	rule		invalid at events	events='app.created'	ValidationError@events	ValidationError@events	ValidationError@events	0	ok	a bare string is no sequence
+702	events.invalid	WH	rule		invalid at events	events=5	ValidationError@events	ValidationError@events	ValidationError@events	0	ok	
+703	events.duplicate	WH	rule		invalid at events	events=['app.created', 'app.created']	ValidationError@events[1]	ValidationError@events[1]	ValidationError@events[1]	0	ok	no duplicates
+704	events.duplicate	WH	rule		invalid at events	events=['app.*', 'app.*']	ValidationError@events[1]	ValidationError@events[1]	ValidationError@events[1]	0	ok	no duplicates
+705	events.duplicate	WH	rule		invalid at events	events=['pod.failed', 'app.ready', 'pod.failed']	ValidationError@events[2]	ValidationError@events[2]	ValidationError@events[2]	0	ok	no duplicates
+706	events.duplicate	WH	rule		invalid at events	events=['capacity.needed', 'capacity.needed']	ValidationError@events[1]	ValidationError@events[1]	ValidationError@events[1]	0	ok	no duplicates
+707	events.duplicate	WH	rule		invalid at events	events=['run.*', 'volume.*', 'run.*']	ValidationError@events[2]	ValidationError@events[2]	ValidationError@events[2]	0	ok	no duplicates
+708	events.overlap	WH	rule		valid	events=['app.*', 'app.created']	accepted	accepted	accepted	1	ok	a pattern and an event it covers: v2.md 7.4 says 'no duplicates' (an exact repeat); an ordinary webhook accepts the overlap
+709	events.overlap	WH	rule		valid	events=['app.created', 'app.*']	accepted	accepted	accepted	1	ok	a pattern and an event it covers: v2.md 7.4 says 'no duplicates' (an exact repeat); an ordinary webhook accepts the overlap
+710	events.overlap	WH	rule		valid	events=['volume.*', 'volume.create']	accepted	accepted	accepted	1	ok	a pattern and an event it covers: v2.md 7.4 says 'no duplicates' (an exact repeat); an ordinary webhook accepts the overlap
+711	events.overlap	WH	rule		valid	events=['pod.*', 'pod.failed', 'app.*']	accepted	accepted	accepted	1	ok	a pattern and an event it covers: v2.md 7.4 says 'no duplicates' (an exact repeat); an ordinary webhook accepts the overlap
+712	events.infra	WH	rule		valid	infrastructure=True, events=['volume.*']	accepted	accepted	accepted	1	ok	an infrastructure webhook with actionable events
+713	events.infra	WH	rule		valid	infrastructure=True, events=['volume.create', 'volume.attach']	accepted	accepted	accepted	1	ok	an infrastructure webhook with actionable events
+714	events.infra	WH	rule		valid	infrastructure=True, events=['machine.idle']	accepted	accepted	accepted	1	ok	an infrastructure webhook with actionable events
+715	events.infra	WH	rule		valid	infrastructure=True, events=['volume.*', 'machine.idle']	accepted	accepted	accepted	1	ok	an infrastructure webhook with actionable events
+716	events.infra	WH	rule		invalid at events	infrastructure=True, events=['volume.*', 'volume.create']	ValidationError@events[1]	ValidationError@events[1]	ValidationError@events[1]	0	ok	an infrastructure webhook refuses any overlap and any repeat
+717	events.infra	WH	rule		invalid at events	infrastructure=True, events=['volume.create', 'volume.*']	ValidationError@events[1]	ValidationError@events[1]	ValidationError@events[1]	0	ok	an infrastructure webhook refuses any overlap and any repeat
+718	events.infra	WH	rule		invalid at events	infrastructure=True, events=['volume.attach', 'volume.attach']	ValidationError@events[1]	ValidationError@events[1]	ValidationError@events[1]	0	ok	an infrastructure webhook refuses any overlap and any repeat
+719	events.infra	WH	rule		invalid at events	infrastructure=True, events=['volume.*', 'volume.*']	ValidationError@events[1]	ValidationError@events[1]	ValidationError@events[1]	0	ok	an infrastructure webhook refuses any overlap and any repeat
+720	events.infra	WH	info		invalid at events	infrastructure=True, events=['app.created']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	infrastructure needs actionable events (v3.md Job row, 'Only actionable event subscriptions accept infrastructure=true'); not in the record
+721	events.job	JOB	rule		invalid at on	on=['app.*', 'app.created']	ValidationError@on[1]	ValidationError@on[1]	ValidationError@on[1]	0	ok	a job refuses overlapping patterns within its `on` (plans/1.2.0/jobs.md:36)
+722	events.job	JOB	rule		invalid at on	on=['app.created', 'app.*']	ValidationError@on[1]	ValidationError@on[1]	ValidationError@on[1]	0	ok	a job refuses overlapping patterns within its `on` (plans/1.2.0/jobs.md:36)
+723	events.job	JOB	rule		invalid at on	on=['volume.*', 'volume.create']	ValidationError@on[1]	ValidationError@on[1]	ValidationError@on[1]	0	ok	a job refuses overlapping patterns within its `on` (plans/1.2.0/jobs.md:36)
+724	events.job	JOB	rule		invalid at on	on=['app.created', 'app.created']	ValidationError@on[1]	ValidationError@on[1]	ValidationError@on[1]	0	ok	a job refuses overlapping patterns within its `on` (plans/1.2.0/jobs.md:36)
+725	events.job	JOB	rule		valid	on=['app.*', 'pod.*']	accepted	accepted	accepted	1	ok	a job with patterns that do not overlap
+726	events.job	JOB	rule		valid	on=['app.created', 'pod.failed', 'run.*']	accepted	accepted	accepted	1	ok	a job with patterns that do not overlap
+727	events.type	WH	info		invalid at events	events=['webhook.test']	ValidationError@events[0]	ValidationError@events[0]	ValidationError@events[0]	0	ok	v2.md 12.2: 'sent only by :test, never committed'; the record reads 'event types of section 12'
+728	secret	WH	rule		valid	secret=Secret('hook-key')	accepted	accepted	accepted	1	ok	
+729	secret	WH	rule		valid	secret=Secret('a')	accepted	accepted	accepted	1	ok	
+730	secret	WH	rule		valid	secret=Secret('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')	accepted	accepted	accepted	1	ok	
+731	secret	WH	rule		invalid at secret	secret='whsec-plain-key-never-send-0123456789'	ValidationError@secret	ValidationError@secret	ValidationError@secret	0	ok	a string where a Secret belongs
+732	secret	WH	rule		invalid at secret	secret='hook-key'	ValidationError@secret	ValidationError@secret	ValidationError@secret	0	ok	a string where a Secret belongs
+733	secret	WH	rule		invalid at secret	secret=''	ValidationError@secret	ValidationError@secret	ValidationError@secret	0	ok	a string where a Secret belongs
+734	secret	WH	rule		invalid at secret	secret=' '	ValidationError@secret	ValidationError@secret	ValidationError@secret	0	ok	a string where a Secret belongs
+735	secret	WH	rule		invalid at secret	secret='s3cret'	ValidationError@secret	ValidationError@secret	ValidationError@secret	0	ok	a string where a Secret belongs
+736	secret	WH	rule		invalid at secret	secret=None	ValidationError@secret	ValidationError@secret	ValidationError@secret	0	ok	
+737	secret	WH	rule		invalid at secret	secret=5	ValidationError@secret	ValidationError@secret	ValidationError@secret	0	ok	
+738	secret	WH	rule		invalid at secret	secret=True	ValidationError@secret	ValidationError@secret	ValidationError@secret	0	ok	
+739	secret	WH	rule		invalid at secret	secret=b'key'	ValidationError@secret	ValidationError@secret	ValidationError@secret	0	ok	
+740	secret	WH	rule		invalid at secret	secret={'secret': 'hook-key'}	ValidationError@secret	-	ValidationError@secret	0	ok	
+741	secret	WH	rule		invalid at secret	secret=['hook-key']	ValidationError@secret	ValidationError@secret	ValidationError@secret	0	ok	
+742	secret	WH	rule		invalid at secret	secret=b'whsec-plain-key-never-send-0123456789'	ValidationError@secret	ValidationError@secret	ValidationError@secret	0	ok	
+743	secret	WH	rule	1.2:5	invalid at secret	secret=<removed>	TypeError	ValidationError@secret	TypeError	0	ok	v3.md (after the fix): the webhook's `secret` is required; a missing secret is TypeError for the constructor, ValidationError at `secret` from from_dict
+744	infrastructure	WH	rule		valid	infrastructure=False	accepted	accepted	accepted	1	ok	explicit False
+745	infrastructure	WH	info		invalid at infrastructure	infrastructure='yes'	ValidationError@infrastructure	ValidationError@infrastructure	ValidationError@infrastructure	0	ok	not in the record: the flag is a bool
+746	infrastructure	WH	info		invalid at infrastructure	infrastructure=1	ValidationError@infrastructure	ValidationError@infrastructure	ValidationError@infrastructure	0	ok	not in the record: the flag is a bool
+747	infrastructure	WH	info		invalid at infrastructure	infrastructure=0	ValidationError@infrastructure	ValidationError@infrastructure	ValidationError@infrastructure	0	ok	not in the record: the flag is a bool
+748	infrastructure	WH	info		invalid at infrastructure	infrastructure=None	ValidationError@infrastructure	ValidationError@infrastructure	ValidationError@infrastructure	0	ok	not in the record: the flag is a bool
+749	infrastructure	WH	info		invalid at infrastructure	infrastructure='true'	ValidationError@infrastructure	ValidationError@infrastructure	ValidationError@infrastructure	0	ok	not in the record: the flag is a bool
+750	currency	PS	rule		valid	currency='USD'	accepted	accepted	accepted	1	ok	
+751	currency	PS	rule		valid	currency='EUR'	accepted	accepted	accepted	1	ok	
+752	currency	PS	rule		valid	currency='GBP'	accepted	accepted	accepted	1	ok	
+753	currency	PS	rule		valid	currency='JPY'	accepted	accepted	accepted	1	ok	
+754	currency	PS	rule		valid	currency='XYZ'	accepted	accepted	accepted	1	ok	
+755	currency	PS	rule		valid	currency='AAA'	accepted	accepted	accepted	1	ok	
+756	currency	PS	rule		valid	currency='ZZZ'	accepted	accepted	accepted	1	ok	
+757	currency	PS	rule		invalid at currency	currency='usd'	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+758	currency	PS	rule		invalid at currency	currency='Usd'	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+759	currency	PS	rule		invalid at currency	currency='US'	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+760	currency	PS	rule		invalid at currency	currency='USDD'	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+761	currency	PS	rule		invalid at currency	currency=''	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+762	currency	PS	rule		invalid at currency	currency='U1D'	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+763	currency	PS	rule		invalid at currency	currency='US$'	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+764	currency	PS	rule		invalid at currency	currency='U D'	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+765	currency	PS	rule		invalid at currency	currency=' USD'	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+766	currency	PS	rule		invalid at currency	currency='USD '	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+767	currency	PS	rule		invalid at currency	currency='USD\n'	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+768	currency	PS	rule		invalid at currency	currency='éUR'	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+769	currency	PS	rule		invalid at currency	currency='1'	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+770	currency	PS	rule		invalid at currency	currency='ÜSD'	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+771	currency	PS	rule		invalid at currency	currency=5	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+772	currency	PS	rule		invalid at currency	currency=None	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+773	currency	PS	rule		invalid at currency	currency=True	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+774	currency	PS	rule		invalid at currency	currency=b'USD'	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+775	currency	PS	rule		invalid at currency	currency=['USD']	ValidationError@currency	ValidationError@currency	ValidationError@currency	0	ok	
+776	basis	PS	rule		valid	basis='reserved'	accepted	accepted	accepted	1	ok	
+777	basis	PS	rule		valid	basis='used'	accepted	accepted	accepted	1	ok	
+778	basis	PS	rule		valid	basis='reserved+burst'	accepted	accepted	accepted	1	ok	
+779	basis	PS	rule		invalid at basis	basis='Reserved'	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+780	basis	PS	rule		invalid at basis	basis='USED'	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+781	basis	PS	rule		invalid at basis	basis='used+burst'	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+782	basis	PS	rule		invalid at basis	basis='burst'	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+783	basis	PS	rule		invalid at basis	basis='reserved+'	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+784	basis	PS	rule		invalid at basis	basis='+burst'	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+785	basis	PS	rule		invalid at basis	basis='reserved +burst'	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+786	basis	PS	rule		invalid at basis	basis='reserved + burst'	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+787	basis	PS	rule		invalid at basis	basis=''	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+788	basis	PS	rule		invalid at basis	basis=' used'	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+789	basis	PS	rule		invalid at basis	basis='used '	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+790	basis	PS	rule		invalid at basis	basis='reserved,burst'	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+791	basis	PS	rule		invalid at basis	basis='reserved+burst+used'	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+792	basis	PS	rule		invalid at basis	basis=None	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+793	basis	PS	rule		invalid at basis	basis=5	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+794	basis	PS	rule		invalid at basis	basis=True	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+795	basis	PS	rule		invalid at basis	basis=['used']	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+796	basis	PS	rule		invalid at basis	basis=b'used'	ValidationError@basis	ValidationError@basis	ValidationError@basis	0	ok	
+797	rules	PS	rule		valid	rules=[P()]	accepted	accepted	accepted	1	ok	a one-rule sheet that is the default rule
+798	rules	PS	rule		valid	rules=[P(match={'tier': 'gpu'}, cpu_core_hour='0.012'), P()]	accepted	accepted	accepted	1	ok	a specific rule, then the default
+799	rules	PS	rule		valid	rules=[P(match={'tier': 'gpu'}, cpu_core_hour='0.012'), P(match={'zone': 'a'}), P()]	accepted	accepted	accepted	1	ok	two specific rules, then the default
+800	rules	PS	rule		valid	rules=[P(match={}, cpu_core_hour='0.04', memory_gib_hour='0.005', disk_gib_month='0.10')]	accepted	accepted	accepted	1	ok	a one-rule sheet, match {} spelled out
+801	rules	PS	rule		valid	rules=[P(match=None, cpu_core_hour='0.04')]	accepted	accepted	accepted	1	ok	a one-rule sheet, match None
+802	rules	PS	rule		valid	rules=[P(), P()]	accepted	accepted	accepted	1	ok	two default rules
+803	rules	PS	rule		valid	rules=[P(), P(match={'tier': 'gpu'}, cpu_core_hour='0.012'), P()]	accepted	accepted	accepted	1	ok	a default rule first
+804	rules	PS	rule		valid	rules=(P(match={'tier': 'gpu'}, cpu_core_hour='0.012'), P())	accepted	accepted	accepted	1	ok	a tuple of rules
+805	rules	PS	rule		valid	rules=[P(match={'a': 'b', 'c': 'd'}), P()]	accepted	accepted	accepted	1	ok	two labels in match
+806	rules	PS	rule		invalid at rules	rules=[]	ValidationError@rules	ValidationError@rules	ValidationError@rules	0	ok	nonempty
+807	rules	PS	rule		invalid at rules	rules=()	ValidationError@rules	ValidationError@rules	ValidationError@rules	0	ok	
+808	rules	PS	rule		invalid at rules	rules=None	ValidationError@rules	ValidationError@rules	ValidationError@rules	0	ok	rules None
+809	rules	PS	rule		invalid at rules	rules=<removed>	TypeError	ValidationError@rules	TypeError	0	ok	rules is required
+810	rules	PS	rule		invalid at rules	rules=P()	ValidationError@rules	ValidationError@rules	ValidationError@rules	0	ok	not a list of Price
+811	rules	PS	rule		invalid at rules	rules='x'	ValidationError@rules	ValidationError@rules	ValidationError@rules	0	ok	not a list of Price
+812	rules	PS	rule		invalid at rules	rules=5	ValidationError@rules	ValidationError@rules	ValidationError@rules	0	ok	not a list of Price
+813	rules	PS	rule		invalid at rules	rules=True	ValidationError@rules	ValidationError@rules	ValidationError@rules	0	ok	not a list of Price
+814	rules	PS	rule		invalid at rules	rules=b'x'	ValidationError@rules	ValidationError@rules	ValidationError@rules	0	ok	not a list of Price
+815	rules	PS	rule		invalid at rules	rules=['x']	ValidationError@rules[0]	ValidationError@rules[0]	ValidationError@rules[0]	0	ok	an item that is no Price
+816	rules	PS	rule		invalid at rules	rules=[None]	ValidationError@rules[0]	ValidationError@rules[0]	ValidationError@rules[0]	0	ok	an item that is no Price
+817	rules	PS	rule		invalid at rules	rules=[5]	ValidationError@rules[0]	ValidationError@rules[0]	ValidationError@rules[0]	0	ok	an item that is no Price
+818	rules	PS	rule		invalid at rules	rules=[[P(match={'tier': 'gpu'}, cpu_core_hour='0.012')]]	ValidationError@rules[0]	ValidationError@rules[0]	ValidationError@rules[0]	0	ok	an item that is no Price
+819	rules	PS	rule		invalid at rules	rules=[P(), 'x']	ValidationError@rules[1]	ValidationError@rules[1]	ValidationError@rules[1]	0	ok	an item that is no Price
+820	rules	PS	rule		invalid at rules	rules=[{'match': {}}]	ValidationError@rules[0]	-	ValidationError@rules[0]	0	ok	a dict where a Price belongs (as from_dict input: the wire form, valid)
+821	rules.last	PS	rule		invalid at match	rules=[P(match={'tier': 'gpu'}, cpu_core_hour='0.012')]	ValidationError@rules[0].match	ValidationError@rules[0].match	ValidationError@rules[0].match	0	ok	only a specific rule
+822	rules.last	PS	rule		invalid at match	rules=[P(match={'tier': 'gpu'}, cpu_core_hour='0.012'), P(match={'zone': 'a'})]	ValidationError@rules[1].match	ValidationError@rules[1].match	ValidationError@rules[1].match	0	ok	two specific rules
+823	rules.last	PS	rule		invalid at match	rules=[P(), P(match={'tier': 'gpu'}, cpu_core_hour='0.012')]	ValidationError@rules[1].match	ValidationError@rules[1].match	ValidationError@rules[1].match	0	ok	the default rule is not last
+824	rules.last	PS	rule		invalid at match	rules=[P(match={'a': 'b'}, cpu_core_hour='1')]	ValidationError@rules[0].match	ValidationError@rules[0].match	ValidationError@rules[0].match	0	ok	a one-rule sheet that is not the default
+825	rules.last	PS	rule		invalid at match	rules=[P(), P(), P(match={'a': 'b'})]	ValidationError@rules[2].match	ValidationError@rules[2].match	ValidationError@rules[2].match	0	ok	a specific rule after two defaults
+826	price.cpu_core_hour	PR	rule		valid	cpu_core_hour='0.012'	accepted	accepted	accepted	1	ok	
+827	price.cpu_core_hour	PR	rule		valid	cpu_core_hour='0'	accepted	accepted	accepted	1	ok	
+828	price.cpu_core_hour	PR	rule		valid	cpu_core_hour='1'	accepted	accepted	accepted	1	ok	
+829	price.cpu_core_hour	PR	rule		valid	cpu_core_hour='0.0016'	accepted	accepted	accepted	1	ok	
+830	price.cpu_core_hour	PR	rule		valid	cpu_core_hour='0.040'	accepted	accepted	accepted	1	ok	
+831	price.cpu_core_hour	PR	rule		valid	cpu_core_hour='123456.5'	accepted	accepted	accepted	1	ok	
+832	price.cpu_core_hour	PR	rule		valid	cpu_core_hour='007'	accepted	accepted	accepted	1	ok	
+833	price.cpu_core_hour	PR	rule		valid	cpu_core_hour='00.5'	accepted	accepted	accepted	1	ok	
+834	price.cpu_core_hour	PR	rule		valid	cpu_core_hour='0.000000000000000001'	accepted	accepted	accepted	1	ok	
+835	price.cpu_core_hour	PR	rule		valid	cpu_core_hour='0.999999999999999999'	accepted	accepted	accepted	1	ok	
+836	price.cpu_core_hour	PR	rule		valid	cpu_core_hour='111111111111111111'	accepted	accepted	accepted	1	ok	
+837	price.cpu_core_hour	PR	rule		valid	cpu_core_hour='10.10'	accepted	accepted	accepted	1	ok	
+838	price.cpu_core_hour	PR	rule		valid	cpu_core_hour='99999999999999999.5'	accepted	accepted	accepted	1	ok	
+839	price.cpu_core_hour	PR	rule		valid	cpu_core_hour='100'	accepted	accepted	accepted	1	ok	
+840	price.cpu_core_hour	PR	rule		valid	cpu_core_hour='0.10'	accepted	accepted	accepted	1	ok	
+841	price.cpu_core_hour	PR	rule		valid	cpu_core_hour='3.141592653589793238'	accepted	accepted	accepted	1	ok	
+842	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour=0.012	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+843	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour=1	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+844	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour=0	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+845	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour=0.0	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+846	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour=True	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+847	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour=False	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+848	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour=None	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+849	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='-1'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+850	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='-0.5'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+851	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='abc'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+852	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour=''	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+853	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour=' '	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+854	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='1.'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+855	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='.5'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+856	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='+1'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+857	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='1e3'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+858	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='1E3'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+859	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='0.1111111111111111111'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+860	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='1.0000000000000000000'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+861	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour=' 1'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+862	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='1 '	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+863	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='1\n'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+864	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='1,5'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+865	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='1.5.5'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+866	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='1..5'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+867	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='0x10'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+868	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='1_000'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+869	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='NaN'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+870	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='Infinity'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+871	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='-0'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+872	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='٣'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+873	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='１'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+874	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='1.５'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+875	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour=b'1'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+876	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour=['1']	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+877	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour={'v': '1'}	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+878	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='1/2'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+879	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='1 000'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+880	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='$1'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+881	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='1e-3'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+882	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='.'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+883	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='-'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+884	price.cpu_core_hour	PR	rule		invalid at cpu_core_hour	cpu_core_hour='--1'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	
+885	price.memory_gib_hour	PR	rule		valid	memory_gib_hour='0.0016'	accepted	accepted	accepted	1	ok	
+886	price.memory_gib_hour	PR	rule		valid	memory_gib_hour='0'	accepted	accepted	accepted	1	ok	
+887	price.memory_gib_hour	PR	rule		valid	memory_gib_hour='5'	accepted	accepted	accepted	1	ok	
+888	price.memory_gib_hour	PR	rule		valid	memory_gib_hour='0.000000000000000001'	accepted	accepted	accepted	1	ok	
+889	price.memory_gib_hour	PR	rule		valid	memory_gib_hour='0.10'	accepted	accepted	accepted	1	ok	
+890	price.memory_gib_hour	PR	rule		invalid at memory_gib_hour	memory_gib_hour=0.0016	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	0	ok	
+891	price.memory_gib_hour	PR	rule		invalid at memory_gib_hour	memory_gib_hour=1	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	0	ok	
+892	price.memory_gib_hour	PR	rule		invalid at memory_gib_hour	memory_gib_hour=True	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	0	ok	
+893	price.memory_gib_hour	PR	rule		invalid at memory_gib_hour	memory_gib_hour=None	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	0	ok	
+894	price.memory_gib_hour	PR	rule		invalid at memory_gib_hour	memory_gib_hour='-1'	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	0	ok	
+895	price.memory_gib_hour	PR	rule		invalid at memory_gib_hour	memory_gib_hour='abc'	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	0	ok	
+896	price.memory_gib_hour	PR	rule		invalid at memory_gib_hour	memory_gib_hour=''	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	0	ok	
+897	price.memory_gib_hour	PR	rule		invalid at memory_gib_hour	memory_gib_hour='1.'	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	0	ok	
+898	price.memory_gib_hour	PR	rule		invalid at memory_gib_hour	memory_gib_hour='.5'	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	0	ok	
+899	price.memory_gib_hour	PR	rule		invalid at memory_gib_hour	memory_gib_hour='+1'	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	0	ok	
+900	price.memory_gib_hour	PR	rule		invalid at memory_gib_hour	memory_gib_hour='1e3'	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	0	ok	
+901	price.memory_gib_hour	PR	rule		invalid at memory_gib_hour	memory_gib_hour='0.1111111111111111111'	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	0	ok	
+902	price.memory_gib_hour	PR	rule		invalid at memory_gib_hour	memory_gib_hour=b'1'	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	0	ok	
+903	price.disk_gib_month	PR	rule		valid	disk_gib_month='0.0016'	accepted	accepted	accepted	1	ok	
+904	price.disk_gib_month	PR	rule		valid	disk_gib_month='0'	accepted	accepted	accepted	1	ok	
+905	price.disk_gib_month	PR	rule		valid	disk_gib_month='5'	accepted	accepted	accepted	1	ok	
+906	price.disk_gib_month	PR	rule		valid	disk_gib_month='0.000000000000000001'	accepted	accepted	accepted	1	ok	
+907	price.disk_gib_month	PR	rule		valid	disk_gib_month='0.10'	accepted	accepted	accepted	1	ok	
+908	price.disk_gib_month	PR	rule		invalid at disk_gib_month	disk_gib_month=0.0016	ValidationError@disk_gib_month	ValidationError@disk_gib_month	ValidationError@disk_gib_month	0	ok	
+909	price.disk_gib_month	PR	rule		invalid at disk_gib_month	disk_gib_month=1	ValidationError@disk_gib_month	ValidationError@disk_gib_month	ValidationError@disk_gib_month	0	ok	
+910	price.disk_gib_month	PR	rule		invalid at disk_gib_month	disk_gib_month=True	ValidationError@disk_gib_month	ValidationError@disk_gib_month	ValidationError@disk_gib_month	0	ok	
+911	price.disk_gib_month	PR	rule		invalid at disk_gib_month	disk_gib_month=None	ValidationError@disk_gib_month	ValidationError@disk_gib_month	ValidationError@disk_gib_month	0	ok	
+912	price.disk_gib_month	PR	rule		invalid at disk_gib_month	disk_gib_month='-1'	ValidationError@disk_gib_month	ValidationError@disk_gib_month	ValidationError@disk_gib_month	0	ok	
+913	price.disk_gib_month	PR	rule		invalid at disk_gib_month	disk_gib_month='abc'	ValidationError@disk_gib_month	ValidationError@disk_gib_month	ValidationError@disk_gib_month	0	ok	
+914	price.disk_gib_month	PR	rule		invalid at disk_gib_month	disk_gib_month=''	ValidationError@disk_gib_month	ValidationError@disk_gib_month	ValidationError@disk_gib_month	0	ok	
+915	price.disk_gib_month	PR	rule		invalid at disk_gib_month	disk_gib_month='1.'	ValidationError@disk_gib_month	ValidationError@disk_gib_month	ValidationError@disk_gib_month	0	ok	
+916	price.disk_gib_month	PR	rule		invalid at disk_gib_month	disk_gib_month='.5'	ValidationError@disk_gib_month	ValidationError@disk_gib_month	ValidationError@disk_gib_month	0	ok	
+917	price.disk_gib_month	PR	rule		invalid at disk_gib_month	disk_gib_month='+1'	ValidationError@disk_gib_month	ValidationError@disk_gib_month	ValidationError@disk_gib_month	0	ok	
+918	price.disk_gib_month	PR	rule		invalid at disk_gib_month	disk_gib_month='1e3'	ValidationError@disk_gib_month	ValidationError@disk_gib_month	ValidationError@disk_gib_month	0	ok	
+919	price.disk_gib_month	PR	rule		invalid at disk_gib_month	disk_gib_month='0.1111111111111111111'	ValidationError@disk_gib_month	ValidationError@disk_gib_month	ValidationError@disk_gib_month	0	ok	
+920	price.disk_gib_month	PR	rule		invalid at disk_gib_month	disk_gib_month=b'1'	ValidationError@disk_gib_month	ValidationError@disk_gib_month	ValidationError@disk_gib_month	0	ok	
+921	price.fields	PR	rule		valid	cpu_core_hour='0.012', memory_gib_hour='0.0016', disk_gib_month='0.10'	accepted	accepted	accepted	1	ok	all three at once
+922	price.fields	PR	rule		invalid at memory_gib_hour	cpu_core_hour='0.012', memory_gib_hour='bad', disk_gib_month='0.10'	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	ValidationError@memory_gib_hour	0	ok	the middle one is bad
+923	price.fields	PR	rule		invalid at cpu_core_hour	cpu_core_hour=0.012, memory_gib_hour='bad'	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	ValidationError@cpu_core_hour	0	ok	two bad: the first in document order
+924	price.fields	PR	rule		valid	(defaults)	accepted	accepted	accepted	1	ok	no price at all: the defaults are "0"
+925	price.big	PR	info		valid	cpu_core_hour='1000000000000000000'	accepted	accepted	accepted	1	ok	19 integer digits: the record's regex allows it; the daemon refuses more than 18 integer digits (validate/prices.rs)
+926	price.match	PR	rule		valid	match={}	accepted	accepted	accepted	1	ok	
+927	price.match	PR	rule		valid	match={'tier': 'gpu'}	accepted	accepted	accepted	1	ok	
+928	price.match	PR	rule		valid	match={'capacity_type': 'spot'}	accepted	accepted	accepted	1	ok	
+929	price.match	PR	rule		valid	match={'a': ''}	accepted	accepted	accepted	1	ok	
+930	price.match	PR	rule		valid	match={'k1': 'v1', 'k2': 'v2'}	accepted	accepted	accepted	1	ok	
+931	price.match	PR	rule		valid	match={'a.b_c-d': 'v'}	accepted	accepted	accepted	1	ok	
+932	price.match	PR	rule		valid	match={'a': 'é'}	accepted	accepted	accepted	1	ok	
+933	price.match	PR	rule		valid	match={'a': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(264 chars)	accepted	accepted	accepted	1	ok	
+934	price.match	PR	rule		valid	match=None	accepted	accepted	accepted	1	ok	
+935	price.match	PR	rule		invalid at match	match={'a': 1}	ValidationError@match["a"]	ValidationError@match["a"]	ValidationError@match["a"]	0	ok	
+936	price.match	PR	rule		invalid at match	match={'a': None}	ValidationError@match["a"]	ValidationError@match["a"]	ValidationError@match["a"]	0	ok	
+937	price.match	PR	rule		invalid at match	match={'a': True}	ValidationError@match["a"]	ValidationError@match["a"]	ValidationError@match["a"]	0	ok	
+938	price.match	PR	rule		invalid at match	match={'a': b'x'}	ValidationError@match["a"]	ValidationError@match["a"]	ValidationError@match["a"]	0	ok	
+939	price.match	PR	rule		invalid at match	match={'a': ['x']}	ValidationError@match["a"]	ValidationError@match["a"]	ValidationError@match["a"]	0	ok	
+940	price.match	PR	rule		invalid at match	match={'a': 1.5}	ValidationError@match["a"]	ValidationError@match["a"]	ValidationError@match["a"]	0	ok	
+941	price.match	PR	rule		invalid at match	match={1: 'a'}	ValidationError@match	ValidationError@match	ValidationError@match	0	ok	
+942	price.match	PR	rule		invalid at match	match={None: 'a'}	ValidationError@match	ValidationError@match	ValidationError@match	0	ok	
+943	price.match	PR	rule		invalid at match	match={True: 'a'}	ValidationError@match	ValidationError@match	ValidationError@match	0	ok	
+944	price.match	PR	rule		invalid at match	match='a=b'	ValidationError@match	ValidationError@match	ValidationError@match	0	ok	
+945	price.match	PR	rule		invalid at match	match=[('a', 'b')]	ValidationError@match	ValidationError@match	ValidationError@match	0	ok	
+946	price.match	PR	rule		invalid at match	match=5	ValidationError@match	ValidationError@match	ValidationError@match	0	ok	
+947	price.match	PR	rule		invalid at match	match=['a']	ValidationError@match	ValidationError@match	ValidationError@match	0	ok	
+948	price.match	PR	rule		invalid at match	match=True	ValidationError@match	ValidationError@match	ValidationError@match	0	ok	
+949	price.match	PR	info		invalid at match	match={'A': 'x'}	ValidationError@match["A"]	ValidationError@match["A"]	ValidationError@match["A"]	0	ok	v2.md section 1 'Labels' rules (the match is a label map); not in the record
+950	price.match	PR	info		invalid at match	match={'': 'x'}	ValidationError@match[""]	ValidationError@match[""]	ValidationError@match[""]	0	ok	v2.md section 1 'Labels' rules (the match is a label map); not in the record
+951	price.match	PR	info		invalid at match	match={'a b': 'x'}	ValidationError@match["a b"]	ValidationError@match["a b"]	ValidationError@match["a b"]	0	ok	v2.md section 1 'Labels' rules (the match is a label map); not in the record
+952	price.match	PR	info		invalid at match	match={'-a': 'x'}	ValidationError@match["-a"]	ValidationError@match["-a"]	ValidationError@match["-a"]	0	ok	v2.md section 1 'Labels' rules (the match is a label map); not in the record
+953	price.match	PR	info		invalid at match	match={'a': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(265 chars)	ValidationError@match["a"]	ValidationError@match["a"]	ValidationError@match["a"]	0	ok	v2.md section 1 'Labels' rules (the match is a label map); not in the record
+954	price.match	PR	info		invalid at match	match={'a': 'x\n'}	ValidationError@match["a"]	ValidationError@match["a"]	ValidationError@match["a"]	0	ok	v2.md section 1 'Labels' rules (the match is a label map); not in the record
+955	price.match	PR	info		invalid at match	match={'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk': 'x'}	ValidationError@match["kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"]	ValidationError@match["kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"]	ValidationError@match["kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"]	0	ok	v2.md section 1 'Labels' rules (the match is a label map); not in the record

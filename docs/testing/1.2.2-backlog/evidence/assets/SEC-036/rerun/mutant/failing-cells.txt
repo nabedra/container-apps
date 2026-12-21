@@ -1,0 +1,104 @@
+raft (ReadIndex to the leader) | worker m3 | expected 403 `requires a control-plane identity` | observed 200 
+raft (ReadIndex to the leader) | worker m5 | expected 403 `requires a control-plane identity` | observed 200 
+raft (ReadIndex to the leader) | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+raft (ReadIndex to the leader) | worker CA claims controller m2's name, no unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+raft (ReadIndex to the leader) | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+raft (ReadIndex to the leader) | worker CA, worker m3's name, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+raft (ReadIndex to the leader) | cluster CA, worker m3's name, no unit, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+raft (ReadIndex to the leader) | worker CA, machine 99 (not a member) | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+usage (voter to voter) | worker m3 | expected 403 `requires a control-plane identity` | observed 403 only a voter hands usage on
+usage (voter to voter) | worker m5 | expected 403 `requires a control-plane identity` | observed 403 only a voter hands usage on
+usage (voter to voter) | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+usage (voter to voter) | worker CA claims controller m2's name, no unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+usage (voter to voter) | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+usage (voter to voter) | worker CA, worker m3's name, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+usage (voter to voter) | cluster CA, worker m3's name, no unit, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+usage (voter to voter) | worker CA, machine 99 (not a member) | expected 403 `requires a control-plane identity` | observed 410 machine 0000000000000063 was removed from the cluster
+metric (voter to voter) | worker m3 | expected 403 `requires a control-plane identity` | observed 403 only a voter hands custom metrics on
+metric (voter to voter) | worker m5 | expected 403 `requires a control-plane identity` | observed 403 only a voter hands custom metrics on
+metric (voter to voter) | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+metric (voter to voter) | worker CA claims controller m2's name, no unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+metric (voter to voter) | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+metric (voter to voter) | worker CA, worker m3's name, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+metric (voter to voter) | cluster CA, worker m3's name, no unit, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+metric (voter to voter) | worker CA, machine 99 (not a member) | expected 403 `requires a control-plane identity` | observed 410 machine 0000000000000063 was removed from the cluster
+webhook-protocol | worker m3 | expected 403 `requires a control-plane identity` | observed 200 
+webhook-protocol | worker m5 | expected 403 `requires a control-plane identity` | observed 200 
+webhook-protocol | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+webhook-protocol | worker CA claims controller m2's name, no unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+webhook-protocol | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+webhook-protocol | worker CA, worker m3's name, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+webhook-protocol | cluster CA, worker m3's name, no unit, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+webhook-protocol | worker CA, machine 99 (not a member) | expected 403 `requires a control-plane identity` | observed 410 machine 0000000000000063 was removed from the cluster
+instance logs | worker m3 | expected 403 `requires a control-plane identity` | observed 404 no container for s36none/web/0 on this machine
+instance logs | worker m5 | expected 403 `requires a control-plane identity` | observed 404 no container for s36none/web/0 on this machine
+instance logs | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+instance logs | worker CA claims controller m2's name, no unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+instance logs | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+instance logs | worker CA, worker m3's name, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+instance logs | cluster CA, worker m3's name, no unit, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+instance logs | worker CA, machine 99 (not a member) | expected 403 `requires a control-plane identity` | observed 410 machine 0000000000000063 was removed from the cluster
+instance exec | worker m3 | expected 403 `requires a control-plane identity` | observed 404 no container for s36none/web/0 on this machine
+instance exec | worker m5 | expected 403 `requires a control-plane identity` | observed 404 no container for s36none/web/0 on this machine
+instance exec | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+instance exec | worker CA claims controller m2's name, no unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+instance exec | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+instance exec | worker CA, worker m3's name, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+instance exec | cluster CA, worker m3's name, no unit, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+instance exec | worker CA, machine 99 (not a member) | expected 403 `requires a control-plane identity` | observed 410 machine 0000000000000063 was removed from the cluster
+job logs | worker m3 | expected 403 `requires a control-plane identity` | observed 404 no log kept for s36none/job/1 on this machine
+job logs | worker m5 | expected 403 `requires a control-plane identity` | observed 404 no log kept for s36none/job/1 on this machine
+job logs | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+job logs | worker CA claims controller m2's name, no unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+job logs | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+job logs | worker CA, worker m3's name, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+job logs | cluster CA, worker m3's name, no unit, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+job logs | worker CA, machine 99 (not a member) | expected 403 `requires a control-plane identity` | observed 410 machine 0000000000000063 was removed from the cluster
+volumes/usage | worker m3 | expected 403 `requires a control-plane identity` | observed 400 scope: unknown variant `z`, expected one of `pod`, `machine`, `app`, `cluster`
+volumes/usage | worker m5 | expected 403 `requires a control-plane identity` | observed 400 scope: unknown variant `z`, expected one of `pod`, `machine`, `app`, `cluster`
+volumes/usage | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+volumes/usage | worker CA claims controller m2's name, no unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+volumes/usage | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+volumes/usage | worker CA, worker m3's name, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+volumes/usage | cluster CA, worker m3's name, no unit, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+volumes/usage | worker CA, machine 99 (not a member) | expected 403 `requires a control-plane identity` | observed 410 machine 0000000000000063 was removed from the cluster
+termination | worker m3 | expected 403 `requires a control-plane identity` | observed 200 
+termination | worker m5 | expected 403 `requires a control-plane identity` | observed 200 
+termination | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+termination | worker CA claims controller m2's name, no unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+termination | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+termination | worker CA, worker m3's name, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+termination | cluster CA, worker m3's name, no unit, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+termination | worker CA, machine 99 (not a member) | expected 403 `requires a control-plane identity` | observed 410 machine 0000000000000063 was removed from the cluster
+admin relay, no key | worker m3 | expected 403 `requires a control-plane identity` | observed 401 a bearer token is required
+admin relay, no key | worker m5 | expected 403 `requires a control-plane identity` | observed 401 a bearer token is required
+admin relay, no key | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, no key | worker CA claims controller m2's name, no unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, no key | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, no key | worker CA, worker m3's name, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, no key | cluster CA, worker m3's name, no unit, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, no key | worker CA, machine 99 (not a member) | expected 403 `requires a control-plane identity` | observed 410 machine 0000000000000063 was removed from the cluster
+admin relay, valid admin key | worker m3 | expected 403 `requires a control-plane identity` | observed 200 
+admin relay, valid admin key | worker m5 | expected 403 `requires a control-plane identity` | observed 200 
+admin relay, valid admin key | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, valid admin key | worker CA claims controller m2's name, no unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, valid admin key | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, valid admin key | worker CA, worker m3's name, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, valid admin key | cluster CA, worker m3's name, no unit, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, valid admin key | worker CA, machine 99 (not a member) | expected 403 `requires a control-plane identity` | observed 410 machine 0000000000000063 was removed from the cluster
+admin relay, local-operator header, no key | worker m3 | expected 403 `requires a control-plane identity` | observed 200 
+admin relay, local-operator header, no key | worker m5 | expected 403 `requires a control-plane identity` | observed 200 
+admin relay, local-operator header, no key | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, local-operator header, no key | worker CA claims controller m2's name, no unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, local-operator header, no key | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, local-operator header, no key | worker CA, worker m3's name, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, local-operator header, no key | cluster CA, worker m3's name, no unit, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, local-operator header, no key | worker CA, machine 99 (not a member) | expected 403 `requires a control-plane identity` | observed 410 machine 0000000000000063 was removed from the cluster
+admin relay, write with valid admin key | worker m3 | expected 403 `requires a control-plane identity` | observed 200 
+admin relay, write with valid admin key | worker m5 | expected 403 `requires a control-plane identity` | observed 200 
+admin relay, write with valid admin key | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, write with valid admin key | worker CA claims controller m2's name, no unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, write with valid admin key | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, write with valid admin key | worker CA, worker m3's name, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, write with valid admin key | cluster CA, worker m3's name, no unit, another key | expected 403 `requires a control-plane identity` | observed 403 the worker has no current receiver authorization
+admin relay, write with valid admin key | worker CA, machine 99 (not a member) | expected 403 `requires a control-plane identity` | observed 410 machine 0000000000000063 was removed from the cluster

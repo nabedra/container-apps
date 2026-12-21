@@ -1,0 +1,38 @@
+diff --git a/daemon/src/api/v2/mod.rs b/daemon/src/api/v2/mod.rs
+index 19de512d..cde2b699 100644
+--- a/daemon/src/api/v2/mod.rs
++++ b/daemon/src/api/v2/mod.rs
+@@ -174,6 +174,7 @@ pub fn router(ctx: ApiContext) -> Router {
+             get(usage_webhook::get).delete(usage_webhook::remove),
+         )
+         .route("/v3/usage-webhook:test", post(usage_webhook::test))
++        .route("/v3/prices", get(info::info))
+         // §11.13 local socket only
+         .route("/v3/local/status", get(local::status))
+         .route("/v3/local/init", post(local::init))
+diff --git a/daemon/src/api/v2/runs.rs b/daemon/src/api/v2/runs.rs
+index 23603ccf..821ca274 100644
+--- a/daemon/src/api/v2/runs.rs
++++ b/daemon/src/api/v2/runs.rs
+@@ -30,7 +30,7 @@ fn not_found(id: &str) -> Error {
+ /// removal of its pod. `None` before that (and for a run that never got a pod). A lookup
+ /// failure leaves it `None` rather than failing the read of the run.
+ fn run_usage(state: &crate::state::StateReader, run: &wire::CronRun) -> Option<wire::UsageRow> {
+-    if !terminal(run.state) {
++    if terminal(run.state) {
+         return None;
+     }
+     let (t, closed) = state.usage_run(&run.id).ok()??;
+diff --git a/daemon/src/state/deploy.rs b/daemon/src/state/deploy.rs
+index 84f367bf..f726d61f 100644
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -299,6 +299,8 @@ pub fn deployment_id(seq: u64) -> String {
+     format!("d-{seq}")
+ }
+ 
++pub struct PriceSheet;
++
+ /// The row of a public deployment ID.
+ pub fn parse_deployment_id(id: &str) -> Option<u64> {
+     let n = id.strip_prefix("d-")?;

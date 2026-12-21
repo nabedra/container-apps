@@ -1,0 +1,140 @@
+label control; commit 2d68f36e9d9db26b8156109db5ad921621d11712; binary /home/dev/nca123/rel/mut-EDGE-009-ctl sha256 062b5ce84b54bf10fd016f241febe8cbf5cd38dc8b536f5f14c620b00facf485
+start 19:07:11; uptime: load average: 0.08, 0.87, 2.73
+free on C: 58G
+retention.patch sha256 5845a771d00f1bca; cursor-wins.patch sha256 4c2e3eadadd22462
+cluster up 19:07:56, uptime: load average: 0.77, 0.93, 2.66
+cluster status: voters 3 leader 0000000000000001
+[19:07:57 +   0.03s load 0.77 0.93 2.66] voters ['0000000000000001', '0000000000000002', '0000000000000004'], leader 0000000000000001, head 8
+[19:07:57 +   0.04s load 0.77 0.93 2.66] produce to head 99: head now 8, apps [], counter 0
+[19:07:57 +   0.09s load 0.77 0.93 2.66] step 1 new: 1 events in 40 ms, head 9
+[19:07:57 +   0.15s load 0.77 0.93 2.66] step 2 new: 1 events in 38 ms, head 10
+[19:07:57 +   0.20s load 0.77 0.93 2.66] step 3 new: 1 events in 36 ms, head 11
+[19:07:57 +   0.26s load 0.77 0.93 2.66] step 4 new: 1 events in 35 ms, head 12
+[19:07:57 +   0.31s load 0.77 0.93 2.66] step 5 new: 1 events in 34 ms, head 13
+[19:07:57 +   0.35s load 0.77 0.93 2.66] step 6 upd: 1 events in 25 ms, head 14
+[19:07:57 +   0.39s load 0.77 0.93 2.66] step 7 upd: 1 events in 28 ms, head 15
+[19:07:57 +   0.43s load 0.77 0.93 2.66] step 8 upd: 1 events in 24 ms, head 16
+[19:07:57 +   0.49s load 0.77 0.93 2.66] step 9 upd: 1 events in 32 ms, head 17
+[19:07:57 +   0.53s load 0.77 0.93 2.66] step 10 upd: 1 events in 26 ms, head 18
+[19:07:57 +   0.57s load 0.77 0.93 2.66] step 11 upd: 1 events in 26 ms, head 19
+[19:07:57 +   0.62s load 0.77 0.93 2.66] step 12 upd: 1 events in 28 ms, head 20
+[19:08:03 +   6.06s load 0.95 0.97 2.66] reached head 99 (target 99) after 91 steps
+[19:08:03 +   6.07s load 0.95 0.97 2.66] dump tail at 99 on m1 (events after 95): 96 app.updated ts 1797793681278 (2.2 s ago); 97 app.updated ts 1797793681321 (2.1 s ago); 98 app.updated ts 1797793681363 (2.1 s ago); 99 app.updated ts 1797793681404 (2.1 s ago)
+phase setup1 exit 0 at 19:08:03, uptime: load average: 0.95, 0.97, 2.66
+quiet 90 s from 19:08:03
+[19:09:33 +   0.02s load 0.64 0.87 2.47] produce to head 450: head now 99, apps ['e9-a0', 'e9-a1', 'e9-a2', 'e9-a3', 'e9-a4'], counter 91
+[19:09:33 +   0.07s load 0.64 0.87 2.47] step 1 upd: 1 events in 28 ms, head 100
+[19:09:34 +   0.11s load 0.64 0.87 2.47] step 2 upd: 1 events in 26 ms, head 101
+[19:09:34 +   0.15s load 0.64 0.87 2.47] step 3 upd: 1 events in 27 ms, head 102
+[19:09:34 +   0.19s load 0.64 0.87 2.47] step 4 upd: 1 events in 23 ms, head 103
+[19:09:34 +   0.23s load 0.64 0.87 2.47] step 5 upd: 1 events in 23 ms, head 104
+[19:09:34 +   0.27s load 0.64 0.87 2.47] step 6 upd: 1 events in 25 ms, head 105
+[19:09:34 +   0.32s load 0.64 0.87 2.47] step 7 upd: 1 events in 28 ms, head 106
+[19:09:34 +   0.36s load 0.64 0.87 2.47] step 8 upd: 1 events in 25 ms, head 107
+[19:09:34 +   0.40s load 0.64 0.87 2.47] step 9 upd: 1 events in 23 ms, head 108
+[19:09:34 +   0.44s load 0.64 0.87 2.47] step 10 upd: 1 events in 25 ms, head 109
+[19:09:34 +   0.48s load 0.64 0.87 2.47] step 11 upd: 1 events in 28 ms, head 110
+[19:09:34 +   0.53s load 0.64 0.87 2.47] step 12 upd: 1 events in 25 ms, head 111
+[19:09:50 +  16.97s load 0.80 0.89 2.44] reached head 450 (target 450) after 351 steps
+[19:09:50 +  16.98s load 0.80 0.89 2.44] dump tail at 450 on m1 (events after 446): 447 app.updated ts 1797793788668 (2.2 s ago); 448 app.updated ts 1797793788714 (2.2 s ago); 449 app.updated ts 1797793788761 (2.1 s ago); 450 app.updated ts 1797793788824 (2.1 s ago)
+phase setup2 exit 0 at 19:09:50, uptime: load average: 0.80, 0.89, 2.44
+[19:13:44 +   0.02s load 0.28 0.57 1.96] topup: head 451
+[19:13:44 +   0.03s load 0.28 0.57 1.96] produce to head 500: head now 451, apps ['e9-a0', 'e9-a1', 'e9-a2', 'e9-a3', 'e9-a4'], counter 442
+[19:13:44 +   0.07s load 0.28 0.57 1.96] step 1 upd: 1 events in 30 ms, head 452
+[19:13:44 +   0.12s load 0.28 0.57 1.96] step 2 upd: 1 events in 25 ms, head 453
+[19:13:44 +   0.16s load 0.28 0.57 1.96] step 3 upd: 1 events in 26 ms, head 454
+[19:13:44 +   0.20s load 0.28 0.57 1.96] step 4 upd: 1 events in 25 ms, head 455
+[19:13:44 +   0.24s load 0.28 0.57 1.96] step 5 upd: 1 events in 26 ms, head 456
+[19:13:44 +   0.28s load 0.28 0.57 1.96] step 6 upd: 1 events in 23 ms, head 457
+[19:13:44 +   0.33s load 0.28 0.57 1.96] step 7 upd: 1 events in 27 ms, head 458
+[19:13:44 +   0.37s load 0.28 0.57 1.96] step 8 upd: 1 events in 26 ms, head 459
+[19:13:44 +   0.41s load 0.28 0.57 1.96] step 9 upd: 1 events in 25 ms, head 460
+[19:13:44 +   0.45s load 0.28 0.57 1.96] step 10 upd: 1 events in 24 ms, head 461
+[19:13:44 +   0.49s load 0.28 0.57 1.96] step 11 upd: 1 events in 22 ms, head 462
+[19:13:44 +   0.53s load 0.28 0.57 1.96] step 12 upd: 1 events in 26 ms, head 463
+[19:13:48 +   4.06s load 0.42 0.59 1.96] reached head 500 (target 500) after 49 steps
+[19:13:48 +   4.06s load 0.42 0.59 1.96] dump tail at 500 on m1 (events after 496): 497 app.updated ts 1797794026226 (2.2 s ago); 498 app.updated ts 1797794026268 (2.1 s ago); 499 app.updated ts 1797794026310 (2.1 s ago); 500 app.updated ts 1797794026351 (2.1 s ago)
+[19:13:48 +   4.07s load 0.42 0.59 1.96] dump events after 440 on m1 (events after 440): 441 app.updated ts 1797793788397 (240.0 s ago); 442 app.updated ts 1797793788442 (240.0 s ago); 443 app.updated ts 1797793788491 (239.9 s ago); 444 app.updated ts 1797793788535 (239.9 s ago); 445 app.updated ts 1797793788581 (239.8 s ago); 446 app.updated ts 1797793788624 (239.8 s ago); 447 app.updated ts 1797793788668 (239.7 s ago); 448 app.updated ts 1797793788714 (239.7 s ago); 449 app.updated ts 1797793788761 (239.7 s ago); 450 app.updated ts 1797793788824 (239.6 s ago); 451 machine.idle ts 1797793972840 (55.6 s ago); 452 app.updated ts 1797794024379 (4.0 s ago); 453 app.updated ts 1797794024423 (4.0 s ago); 454 app.updated ts 1797794024466 (3.9 s ago); 455 app.updated ts 1797794024507 (3.9 s ago); 456 app.updated ts 1797794024547 (3.9 s ago); 457 app.updated ts 1797794024590 (3.8 s ago); 458 app.updated ts 1797794024630 (3.8 s ago); 459 app.updated ts 1797794024672 (3.7 s ago); 460 app.updated ts 1797794024713 (3.7 s ago); 461 app.updated ts 1797794024754 (3.7 s ago); 462 app.updated ts 1797794024796 (3.6 s ago); 463 app.updated ts 1797794024837 (3.6 s ago); 464 app.updated ts 1797794024877 (3.5 s ago); 465 app.updated ts 1797794024916 (3.5 s ago); 466 app.updated ts 1797794024958 (3.5 s ago); 467 app.updated ts 1797794024998 (3.4 s ago); 468 app.updated ts 1797794025038 (3.4 s ago); 469 app.updated ts 1797794025077 (3.3 s ago); 470 app.updated ts 1797794025116 (3.3 s ago); 471 app.updated ts 1797794025157 (3.3 s ago); 472 app.updated ts 1797794025197 (3.2 s ago); 473 app.updated ts 1797794025237 (3.2 s ago); 474 app.updated ts 1797794025281 (3.1 s ago); 475 app.updated ts 1797794025320 (3.1 s ago); 476 app.updated ts 1797794025362 (3.0 s ago); 477 app.updated ts 1797794025409 (3.0 s ago); 478 app.updated ts 1797794025448 (3.0 s ago); 479 app.updated ts 1797794025491 (2.9 s ago); 480 app.updated ts 1797794025537 (2.9 s ago); 481 app.updated ts 1797794025575 (2.8 s ago); 482 app.updated ts 1797794025617 (2.8 s ago); 483 app.updated ts 1797794025660 (2.8 s ago); 484 app.updated ts 1797794025700 (2.7 s ago); 485 app.updated ts 1797794025738 (2.7 s ago); 486 app.updated ts 1797794025779 (2.6 s ago); 487 app.updated ts 1797794025819 (2.6 s ago); 488 app.updated ts 1797794025860 (2.6 s ago); 489 app.updated ts 1797794025901 (2.5 s ago); 490 app.updated ts 1797794025941 (2.5 s ago); 491 app.updated ts 1797794025980 (2.4 s ago); 492 app.updated ts 1797794026020 (2.4 s ago); 493 app.updated ts 1797794026064 (2.3 s ago); 494 app.updated ts 1797794026104 (2.3 s ago); 495 app.updated ts 1797794026144 (2.3 s ago); 496 app.updated ts 1797794026185 (2.2 s ago); 497 app.updated ts 1797794026226 (2.2 s ago); 498 app.updated ts 1797794026268 (2.1 s ago); 499 app.updated ts 1797794026310 (2.1 s ago); 500 app.updated ts 1797794026351 (2.1 s ago)
+phase topup exit 0 at 19:13:48, uptime: load average: 0.42, 0.59, 1.96
+[19:13:48 +   0.07s load 0.42 0.59 1.96] wait: (head, first retained) {'m1': (500, 1), 'm2': (500, 1), 'm4': (500, 1)}
+[19:14:28 +  39.40s load 0.22 0.52 1.88] wait: (head, first retained) {'m1': (500, 3), 'm2': (500, 3), 'm4': (500, 3)}
+[19:14:33 +  44.72s load 0.20 0.51 1.87] wait: (head, first retained) {'m1': (500, 7), 'm2': (500, 7), 'm4': (500, 7)}
+[19:14:38 +  50.05s load 0.18 0.50 1.86] wait: (head, first retained) {'m1': (500, 18), 'm2': (500, 18), 'm4': (500, 18)}
+[19:14:43 +  54.31s load 0.17 0.49 1.85] wait: (head, first retained) {'m1': (500, 100), 'm2': (500, 100), 'm4': (500, 100)}
+[19:14:43 +  54.32s load 0.17 0.49 1.85] dump first retained after the trim on m1 (events after 99): 100 app.updated ts 1797793773934 (309.3 s ago); 101 app.updated ts 1797793773974 (309.2 s ago); 102 app.updated ts 1797793774018 (309.2 s ago); 103 app.updated ts 1797793774060 (309.1 s ago); 104 app.updated ts 1797793774101 (309.1 s ago); 105 app.updated ts 1797793774141 (309.1 s ago)
+[19:14:43 +  54.32s load 0.17 0.49 1.85] wait done: (head, first retained) {'m1': (500, 100), 'm2': (500, 100), 'm4': (500, 100)}
+phase wait exit 0 at 19:14:43, uptime: load average: 0.17, 0.49, 1.85
+[19:14:43 +   0.02s load 0.17 0.49 1.85] seed 20261220; voters ['0000000000000001', '0000000000000002', '0000000000000004']; leader id 0000000000000001 = m1
+[19:14:43 +   0.09s load 0.17 0.49 1.85] dump first retained on m1: status 410
+[19:14:43 +   0.10s load 0.17 0.49 1.85] dump newest on m1 (events after 496): 497 app.updated ts 1797794026226 (57.5 s ago); 498 app.updated ts 1797794026268 (57.5 s ago); 499 app.updated ts 1797794026310 (57.4 s ago); 500 app.updated ts 1797794026351 (57.4 s ago)
+[19:14:43 +   0.10s load 0.17 0.49 1.85] OK   setup: 3 voters: voter_ids ['0000000000000001', '0000000000000002', '0000000000000004']
+[19:14:43 +   0.10s load 0.17 0.49 1.85] OK   setup: head 500 and first retained event 100 on all three controllers: (head, first) {'m1': (500, 100), 'm2': (500, 100), 'm4': (500, 100)}
+[19:14:43 +   0.10s load 0.17 0.49 1.85] controller order (seed 20261220): ['m2', 'm1', 'm4']
+[19:14:43 +   0.13s load 0.17 0.49 1.85] --- controller m2: head 500, first retained 100
+[19:14:43 +   0.14s load 0.17 0.49 1.85] OK   m2 1 page 1 from cursor 200: status 200, ids 201..250 (50), token len52:3fbfa112
+[19:14:43 +   0.15s load 0.17 0.49 1.85] OK   m2 2 T alone (page 2): status 200, ids 251..300 (50), token len52:26de61ad, body 12034 bytes sha 8527c6668893
+[19:14:43 +   0.15s load 0.17 0.49 1.85] m2 variant order (seed 20261220): ['cursor 400', 'cursor 0', 'cursor 50']
+[19:14:43 +   0.16s load 0.17 0.49 1.85] FAIL m2 3 T plus cursor 400 equals T alone: status 200 (T alone 200), body 12034 bytes sha adbcbff2032e (T alone 12034, 8527c6668893), headers equal True, ids 401..450 (50), code None
+[19:14:43 +   0.17s load 0.17 0.49 1.85] FAIL m2 3 T plus cursor 0 equals T alone: status 400 (T alone 200), body 170 bytes sha e24355a3dfb6 (T alone 12034, 8527c6668893), headers equal False, ids none, code invalid
+[19:14:43 +   0.18s load 0.17 0.49 1.85] FAIL m2 3 T plus cursor 50 equals T alone: status 400 (T alone 200), body 170 bytes sha e24355a3dfb6 (T alone 12034, 8527c6668893), headers equal False, ids none, code invalid
+[19:14:43 +   0.19s load 0.17 0.49 1.85] OK   m2 3 T alone again equals the first answer: sha 8527c6668893 and 8527c6668893
+[19:14:43 +   0.20s load 0.17 0.49 1.85] OK   m2 4 cursor 50 alone is an expired-cursor answer: status 410, code cursor_expired
+[19:14:43 +   0.21s load 0.17 0.49 1.85] OK   m2 4 extra: cursor 99 alone (first retained is 100): status 200, ids 100..149 (50)
+[19:14:43 +   0.27s load 0.17 0.49 1.85] OK   m2 5 following next_page_token from cursor 200: 6 pages, 300 ids 201..500 (300), statuses [200, 200, 200, 200, 200, 200]
+[19:14:43 +   0.27s load 0.17 0.49 1.85] m2 wrong cursors of the second traversal (seed 20261220): [400, 100000000000, 400, 50, 400, 0]
+[19:14:43 +   0.31s load 0.17 0.49 1.85] FAIL m2 5 same traversal with a wrong cursor on every page after the first: 3 pages, ids 201..450 (100) NOT CONSECUTIVE, bodies equal page by page [True, False, False]
+[19:14:43 +   0.32s load 0.17 0.49 1.85] OK   m2 6 reading B: T' alone (page 3): status 200, ids 301..350 (50)
+[19:14:43 +   0.33s load 0.17 0.49 1.85] FAIL m2 6 reading B: T' plus cursor 400 equals T' alone: status 200, sha adbcbff2032e (T' alone 17a6861ae6a6), ids 401..450 (50)
+[19:14:43 +   0.34s load 0.17 0.49 1.85] FAIL m2 6 reading B: T' plus cursor 0 equals T' alone: status 400, sha e24355a3dfb6 (T' alone 17a6861ae6a6), ids none
+[19:14:43 +   0.35s load 0.17 0.49 1.85] FAIL m2 6 reading B: T' plus cursor 50 equals T' alone: status 400, sha e24355a3dfb6 (T' alone 17a6861ae6a6), ids none
+[19:14:43 +   0.36s load 0.17 0.49 1.85] m2 extra (not graded): T plus cursor=abc -> status 400, code invalid, ids none
+[19:14:43 +   0.37s load 0.17 0.49 1.85] m2 extra (not graded): bad token plus cursor 200 -> status 400, code invalid
+[19:14:47 +   3.39s load 0.15 0.48 1.84] OK   m2 7 cluster.watch(cursor=200) yields 201..500 once each, in order: 300 events after 0.01 s, ids 201..500 (300), 0 more in the next 3 s, ended after close True, error None
+[19:14:47 +   3.40s load 0.15 0.48 1.84] OK   m2 7 cluster.watch(cursor=50) raises CursorExpiredError: error CursorExpiredError status 410 code cursor_expired, 0 events yielded
+[19:14:47 +   3.42s load 0.15 0.48 1.84] --- controller m1(leader): head 500, first retained 100
+[19:14:47 +   3.43s load 0.15 0.48 1.84] OK   m1(leader) 1 page 1 from cursor 200: status 200, ids 201..250 (50), token len52:3fbfa112
+[19:14:47 +   3.44s load 0.15 0.48 1.84] OK   m1(leader) 2 T alone (page 2): status 200, ids 251..300 (50), token len52:26de61ad, body 12034 bytes sha 8527c6668893
+[19:14:47 +   3.44s load 0.15 0.48 1.84] m1(leader) variant order (seed 20261220): ['cursor 400', 'cursor 0', 'cursor 50']
+[19:14:47 +   3.44s load 0.15 0.48 1.84] FAIL m1(leader) 3 T plus cursor 400 equals T alone: status 200 (T alone 200), body 12034 bytes sha adbcbff2032e (T alone 12034, 8527c6668893), headers equal True, ids 401..450 (50), code None
+[19:14:47 +   3.45s load 0.15 0.48 1.84] FAIL m1(leader) 3 T plus cursor 0 equals T alone: status 400 (T alone 200), body 170 bytes sha e24355a3dfb6 (T alone 12034, 8527c6668893), headers equal False, ids none, code invalid
+[19:14:47 +   3.46s load 0.15 0.48 1.84] FAIL m1(leader) 3 T plus cursor 50 equals T alone: status 400 (T alone 200), body 170 bytes sha e24355a3dfb6 (T alone 12034, 8527c6668893), headers equal False, ids none, code invalid
+[19:14:47 +   3.47s load 0.15 0.48 1.84] OK   m1(leader) 3 T alone again equals the first answer: sha 8527c6668893 and 8527c6668893
+[19:14:47 +   3.48s load 0.15 0.48 1.84] OK   m1(leader) 4 cursor 50 alone is an expired-cursor answer: status 410, code cursor_expired
+[19:14:47 +   3.49s load 0.15 0.48 1.84] OK   m1(leader) 4 extra: cursor 99 alone (first retained is 100): status 200, ids 100..149 (50)
+[19:14:47 +   3.55s load 0.15 0.48 1.84] OK   m1(leader) 5 following next_page_token from cursor 200: 6 pages, 300 ids 201..500 (300), statuses [200, 200, 200, 200, 200, 200]
+[19:14:47 +   3.55s load 0.15 0.48 1.84] m1(leader) wrong cursors of the second traversal (seed 20261220): [0, 400, 50, 50, 100000000000, 400]
+[19:14:47 +   3.57s load 0.15 0.48 1.84] FAIL m1(leader) 5 same traversal with a wrong cursor on every page after the first: 2 pages, ids 201..250 (50), bodies equal page by page [True, False]
+[19:14:47 +   3.58s load 0.15 0.48 1.84] OK   m1(leader) 6 reading B: T' alone (page 3): status 200, ids 301..350 (50)
+[19:14:47 +   3.59s load 0.15 0.48 1.84] FAIL m1(leader) 6 reading B: T' plus cursor 400 equals T' alone: status 200, sha adbcbff2032e (T' alone 17a6861ae6a6), ids 401..450 (50)
+[19:14:47 +   3.60s load 0.15 0.48 1.84] FAIL m1(leader) 6 reading B: T' plus cursor 0 equals T' alone: status 400, sha e24355a3dfb6 (T' alone 17a6861ae6a6), ids none
+[19:14:47 +   3.60s load 0.15 0.48 1.84] FAIL m1(leader) 6 reading B: T' plus cursor 50 equals T' alone: status 400, sha e24355a3dfb6 (T' alone 17a6861ae6a6), ids none
+[19:14:47 +   3.61s load 0.15 0.48 1.84] m1(leader) extra (not graded): T plus cursor=abc -> status 400, code invalid, ids none
+[19:14:47 +   3.62s load 0.15 0.48 1.84] m1(leader) extra (not graded): bad token plus cursor 200 -> status 400, code invalid
+[19:14:50 +   6.64s load 0.15 0.48 1.84] OK   m1(leader) 7 cluster.watch(cursor=200) yields 201..500 once each, in order: 300 events after 0.01 s, ids 201..500 (300), 0 more in the next 3 s, ended after close True, error None
+[19:14:50 +   6.65s load 0.15 0.48 1.84] OK   m1(leader) 7 cluster.watch(cursor=50) raises CursorExpiredError: error CursorExpiredError status 410 code cursor_expired, 0 events yielded
+[19:14:50 +   6.67s load 0.14 0.48 1.83] --- controller m4: head 500, first retained 100
+[19:14:50 +   6.68s load 0.14 0.48 1.83] OK   m4 1 page 1 from cursor 200: status 200, ids 201..250 (50), token len52:3fbfa112
+[19:14:50 +   6.69s load 0.14 0.48 1.83] OK   m4 2 T alone (page 2): status 200, ids 251..300 (50), token len52:26de61ad, body 12034 bytes sha 8527c6668893
+[19:14:50 +   6.69s load 0.14 0.48 1.83] m4 variant order (seed 20261220): ['cursor 400', 'cursor 50', 'cursor 0']
+[19:14:50 +   6.71s load 0.14 0.48 1.83] FAIL m4 3 T plus cursor 400 equals T alone: status 200 (T alone 200), body 12034 bytes sha adbcbff2032e (T alone 12034, 8527c6668893), headers equal True, ids 401..450 (50), code None
+[19:14:50 +   6.72s load 0.14 0.48 1.83] FAIL m4 3 T plus cursor 50 equals T alone: status 400 (T alone 200), body 170 bytes sha e24355a3dfb6 (T alone 12034, 8527c6668893), headers equal False, ids none, code invalid
+[19:14:50 +   6.73s load 0.14 0.48 1.83] FAIL m4 3 T plus cursor 0 equals T alone: status 400 (T alone 200), body 170 bytes sha e24355a3dfb6 (T alone 12034, 8527c6668893), headers equal False, ids none, code invalid
+[19:14:50 +   6.74s load 0.14 0.48 1.83] OK   m4 3 T alone again equals the first answer: sha 8527c6668893 and 8527c6668893
+[19:14:50 +   6.75s load 0.14 0.48 1.83] OK   m4 4 cursor 50 alone is an expired-cursor answer: status 410, code cursor_expired
+[19:14:50 +   6.76s load 0.14 0.48 1.83] OK   m4 4 extra: cursor 99 alone (first retained is 100): status 200, ids 100..149 (50)
+[19:14:50 +   6.84s load 0.14 0.48 1.83] OK   m4 5 following next_page_token from cursor 200: 6 pages, 300 ids 201..500 (300), statuses [200, 200, 200, 200, 200, 200]
+[19:14:50 +   6.84s load 0.14 0.48 1.83] m4 wrong cursors of the second traversal (seed 20261220): [100000000000, 0, 50, 0, 50, 50]
+[19:14:50 +   6.86s load 0.14 0.48 1.83] FAIL m4 5 same traversal with a wrong cursor on every page after the first: 2 pages, ids 201..250 (50), bodies equal page by page [True, False]
+[19:14:50 +   6.87s load 0.14 0.48 1.83] OK   m4 6 reading B: T' alone (page 3): status 200, ids 301..350 (50)
+[19:14:50 +   6.88s load 0.14 0.48 1.83] FAIL m4 6 reading B: T' plus cursor 400 equals T' alone: status 200, sha adbcbff2032e (T' alone 17a6861ae6a6), ids 401..450 (50)
+[19:14:50 +   6.90s load 0.14 0.48 1.83] FAIL m4 6 reading B: T' plus cursor 50 equals T' alone: status 400, sha e24355a3dfb6 (T' alone 17a6861ae6a6), ids none
+[19:14:50 +   6.91s load 0.14 0.48 1.83] FAIL m4 6 reading B: T' plus cursor 0 equals T' alone: status 400, sha e24355a3dfb6 (T' alone 17a6861ae6a6), ids none
+[19:14:50 +   6.91s load 0.14 0.48 1.83] m4 extra (not graded): T plus cursor=abc -> status 400, code invalid, ids none
+[19:14:50 +   6.92s load 0.14 0.48 1.83] m4 extra (not graded): bad token plus cursor 200 -> status 400, code invalid
+[19:14:53 +   9.94s load 0.14 0.48 1.83] OK   m4 7 cluster.watch(cursor=200) yields 201..500 once each, in order: 300 events after 0.01 s, ids 201..500 (300), 0 more in the next 3 s, ended after close True, error None
+[19:14:53 +   9.95s load 0.14 0.48 1.83] OK   m4 7 cluster.watch(cursor=50) raises CursorExpiredError: error CursorExpiredError status 410 code cursor_expired, 0 events yielded
+[19:14:53 +  10.01s load 0.14 0.48 1.83] OK   setup: head and first retained event unchanged after the checks: before {'m1': (500, 100), 'm2': (500, 100), 'm4': (500, 100)}, after {'m1': (500, 100), 'm2': (500, 100), 'm4': (500, 100)}
+[19:14:53 +  10.01s load 0.14 0.48 1.83] 30 of 51 rows OK, 21 FAIL
+phase test exit 1 at 19:14:53, uptime: load average: 0.14, 0.48, 1.83
+test exit 1; end 19:14:53, uptime: load average: 0.14, 0.48, 1.83
+left with this prefix: containers 0 networks 0 volumes 0

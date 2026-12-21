@@ -3,8 +3,9 @@
 //! public app declaration into the 1.0.0 resource rows (change-map 2.1, 2.4).
 //!
 //! Compare-and-commit (change-map 2.4), all inside one apply transaction:
-//! 1. `expected_revision` (the SDK's `expected_revision`, `If-Match`) against
-//!    `state_meta.cluster_revision`: a mismatch is `conflict` and nothing is written.
+//! 1. A deploy carries no precondition. A removal or rollback with `If-Match` (the SDK's
+//!    `if_version`) is compared with that resource's own version ([`check_version`]): a
+//!    mismatch is `conflict` and nothing is written.
 //! 2. `ImagePin::Reuse` takes the stored pin of the same image string; missing is `conflict`.
 //! 3. Per app, `sha256(canonical(declared) || canonical(image -> pinned ref))` against
 //!    `app_decl.normalized_hash`: equal is `unchanged` (no revision, no rollout), so two
@@ -56,7 +57,8 @@ pub(crate) fn cluster_revision(c: &Connection) -> Result<u64> {
 }
 
 /// Bumps the cluster revision and returns the new value. Packages committing other
-/// declarative changes (connections, crons, webhooks, prices) call this once per command.
+/// declarative changes (connections, crons, webhooks, machine scale, usage webhook) call this
+/// once per command.
 pub(crate) fn bump_cluster_revision(ctx: &Ctx<'_>) -> Result<u64> {
     if let Some(batch) = &ctx.batch {
         let current = cluster_revision(ctx.c)?;
@@ -261,7 +263,8 @@ fn revision_row(
 }
 
 /// Appends one history entry of a declaration and keeps the newest [`HISTORY_KEEP`]. Other
-/// declaration packages (connections, crons, webhooks, prices) record their history here too.
+/// declaration packages (connections, crons, webhooks, machine scale, usage webhook) record
+/// their history here too.
 pub(crate) fn append_revision(
     ctx: &Ctx<'_>,
     kind: &str,
@@ -312,10 +315,11 @@ pub fn parse_deployment_id(id: &str) -> Option<u64> {
 /// Every deploy, rollback and restart command appends exactly one row, a no-op included
 /// (v2.md §10.1). Callers: this file for apps (`kind` `"app"` or `"batch"`, one target per
 /// app, `generation` = the app's pod generation after the commit), and the packages of the
-/// other declarations through `DeployDecl` (`kind` `"connection"`, `"cron"`, `"webhook"` or
-/// `"prices"`, `resource_id` as in §10.1, `targets` empty: `GET /v2/deployments/{id}` then
-/// answers `ready` with `apps: []`). `revision` is the cluster revision after the command
-/// (unchanged on a no-op). Rows older than [`DEPLOYMENT_RETENTION_MS`] are trimmed here.
+/// other declarations through `DeployDecl` (`kind` `"connection"`, `"cron"`, `"webhook"`,
+/// `"machine_scale"` or `"usage_webhook"`, `resource_id` as in §10.1, `targets` empty:
+/// `GET /v2/deployments/{id}` then answers `ready` with `apps: []`). `revision` is the cluster
+/// revision after the command (unchanged on a no-op). Rows older than
+/// [`DEPLOYMENT_RETENTION_MS`] are trimmed here.
 pub(crate) fn record_deployment(
     ctx: &Ctx<'_>,
     kind: &str,
@@ -849,6 +853,16 @@ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -
             Some(s) => Some(parse_declared("", &s.declared)?),
             None => None,
         };
+        // (1.2.3) A relabel cuts the app's usage records here.
+        if let Some(s) = &cand.stored {
+            super::usage::relabeled(
+                ctx,
+                "app",
+                &cand.id,
+                &super::usage::declared_labels(&s.declared),
+                &super::usage::declared_labels(&cand.declared),
+            )?;
+        }
         write_decl(
             ctx.c,
             &AppDeclRow {
@@ -1115,7 +1129,8 @@ fn route_taken(cand: &Candidate, j: usize, r: &wire::Route, owner: &str) -> Erro
 /// External coverage is checked against the entire final graph in responders.rs.
 /// Against the stored volume rows (declared or retained): the same type, never smaller, and a
 /// local persistent volume grows only if every machine storing one of its slots has the
-/// growth free (EDGE-024, `conflict` naming the machine, the needed and the free size).
+/// growth free (EDGE-024, `conflict` naming the machine, the needed and the free size): in
+/// its accounted disk and, for a v3 deploy, on the file system it measured before the proposal.
 /// extend here: P7
 fn check_shared_volume_handlers(
     ctx: &Ctx<'_>,
@@ -1136,6 +1151,11 @@ fn check_shared_volume_handlers(
     // machine storing one of its slots (`volume_home`; a slot not placed yet needs no room
     // now): machine -> (bytes needed, path and volume of the first growth there).
     let mut growth: BTreeMap<MachineId, (u64, String, String)> = BTreeMap::new();
+    // And the real free disk those machines reported before a v3 deploy was proposed
+    // (`DeploymentBatch::measured`; a machine that did not answer is not in it): machine ->
+    // (bytes needed, bytes free, path and volume of the first growth there).
+    let measured = ctx.batch.as_ref().map_or(&[][..], |w| &w.measured[..]);
+    let mut on_disk: BTreeMap<MachineId, (u128, u64, String, String)> = BTreeMap::new();
     for (i, (id, app)) in apps.iter().enumerate() {
         for (path, v) in &app.volumes {
             let Some((kept, _)) = db::get_typed::<Volume>(ctx.c, Kind::Volume, id, &v.name)? else {
@@ -1170,23 +1190,41 @@ fn check_shared_volume_handlers(
                         format!("cannot shrink volume {:?} from {was} bytes", v.name),
                     ));
                 }
-                if now > was && super::machines::local_volume_size(&kept).1 {
-                    let mut st = ctx.c.prepare_cached(
-                        "SELECT machine FROM volume_home WHERE scope = ?1 AND volume = ?2",
-                    )?;
-                    let homes = st
-                        .query_map(params![id, v.name], |r| r.get::<_, String>(0))?
-                        .collect::<rusqlite::Result<Vec<String>>>()?;
-                    for m in homes.iter().filter_map(|m| m.parse::<MachineId>().ok()) {
+                if grows_locally(&kept, now) {
+                    let homes = volume_homes(ctx.c, id, &v.name)?;
+                    for m in &homes {
                         let e = growth
-                            .entry(m)
+                            .entry(*m)
                             .or_insert_with(|| (0, at(i, path, "size"), v.name.clone()));
                         e.0 = e.0.saturating_add(now - was);
+                    }
+                    // The same growth against what each storing machine measured on its disk
+                    // before the proposal: every slot there needs the new size, less the bytes
+                    // the copies there already hold.
+                    let mut slots: BTreeMap<MachineId, u64> = BTreeMap::new();
+                    for m in homes {
+                        *slots.entry(m).or_default() += 1;
+                    }
+                    for (m, n) in slots {
+                        let Some(u) = measured
+                            .iter()
+                            .find(|u| u.machine == m && u.app == *id && u.volume == v.name)
+                        else {
+                            continue;
+                        };
+                        let need = (u128::from(now) * u128::from(n.max(u.copies)))
+                            .saturating_sub(u128::from(u.held_bytes));
+                        let e = on_disk.entry(m).or_insert_with(|| {
+                            (0, u.free_bytes, at(i, path, "size"), v.name.clone())
+                        });
+                        e.0 = e.0.saturating_add(need);
+                        e.1 = e.1.min(u.free_bytes);
                     }
                 }
             }
         }
     }
+    let size = crate::v2::units::canonical_size;
     for (m, (needed, path, name)) in growth {
         // A slot whose machine is gone holds no data anywhere and stays pending (FT-304).
         let Some(rec) = db::get_machine(ctx.c, m)? else {
@@ -1196,7 +1234,6 @@ fn check_shared_volume_handlers(
             .available()
             .2;
         if i128::from(needed) > free {
-            let size = crate::v2::units::canonical_size;
             first.offer(
                 Error::conflict(format!(
                     "{path}: growing volume {name:?} needs {} more disk on machine {m}, which has {} free",
@@ -1207,7 +1244,87 @@ fn check_shared_volume_handlers(
             );
         }
     }
+    for (m, (needed, free, path, name)) in on_disk {
+        if needed > u128::from(free) {
+            first.offer(
+                Error::conflict(format!(
+                    "{path}: growing volume {name:?} needs {} more disk on machine {m}, whose \
+                     file system has {} free",
+                    size(u64::try_from(needed).unwrap_or(u64::MAX)),
+                    size(free),
+                ))
+                .with_path(path),
+            );
+        }
+    }
     Ok(())
+}
+
+/// The name and size of every `local` volume with a size in a normalized app declaration.
+pub(super) fn local_volumes(declared: &Value) -> Vec<(String, u64)> {
+    declared["volumes"]
+        .as_object()
+        .into_iter()
+        .flat_map(|m| m.values())
+        .filter_map(|v| wire::from_value::<wire::VolumeDecl>(v).ok())
+        .filter(|v| v.kind == wire::VolumeType::Local)
+        .filter_map(|v| Some((v.name, v.size?)))
+        .collect()
+}
+
+/// Whether `now` grows the stored volume `kept`, a `local` persistent volume whose slots
+/// keep their data on the machines that store them (EDGE-024).
+fn grows_locally(kept: &Volume, now: u64) -> bool {
+    let was = kept.size.as_deref().and_then(|s| parse_bytes(s).ok());
+    was.is_some_and(|was| now > was) && super::machines::local_volume_size(kept).1
+}
+
+/// The machine of every slot of volume `name` of `app` that stores its data (`volume_home`),
+/// one entry per slot.
+fn volume_homes(c: &Connection, app: &str, name: &str) -> Result<Vec<MachineId>> {
+    let mut st =
+        c.prepare_cached("SELECT machine FROM volume_home WHERE scope = ?1 AND volume = ?2")?;
+    let homes = st
+        .query_map(params![app, name], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<String>>>()?;
+    Ok(homes.iter().filter_map(|m| m.parse().ok()).collect())
+}
+
+/// EDGE-024: a `local` persistent volume that a deploy grows, and the machines storing its
+/// slots, which the API node asks for their disk before it proposes the deploy.
+pub(crate) struct LocalGrowth {
+    pub app: String,
+    pub volume: String,
+    pub scope: VolumeScope,
+    pub machines: Vec<MachineRecord>,
+}
+
+/// The [`LocalGrowth`]s of `apps` against the committed volume rows; the same growths
+/// [`check_shared_volume_handlers`] checks in apply.
+pub(super) fn local_growths(c: &Connection, apps: &[&AppDecl]) -> Result<Vec<LocalGrowth>> {
+    let mut out = Vec::new();
+    for d in apps {
+        for (name, now) in local_volumes(&d.declared) {
+            let Some((kept, _)) = db::get_typed::<Volume>(c, Kind::Volume, &d.id, &name)? else {
+                continue;
+            };
+            if !grows_locally(&kept, now) {
+                continue;
+            }
+            let ids: BTreeSet<MachineId> = volume_homes(c, &d.id, &name)?.into_iter().collect();
+            let mut machines = Vec::with_capacity(ids.len());
+            for id in ids {
+                machines.extend(db::get_machine(c, id)?);
+            }
+            out.push(LocalGrowth {
+                app: d.id.clone(),
+                volume: name,
+                scope: kept.scope,
+                machines,
+            });
+        }
+    }
+    Ok(out)
 }
 
 /// Call site for the handlers package (P8): the app's largest handler `cpu`/`memory` plus the
@@ -1934,6 +2051,7 @@ pub(super) fn check_version(
         .optional()?
     };
     if actual.map(db::u) != Some(expected) {
+        let kind = if kind == "cron" { "job" } else { kind };
         return Err(Error::conflict(format!("stale {kind} version for {id}")));
     }
     Ok(())
@@ -2007,6 +2125,7 @@ fn referrers(c: &Connection, app: &str) -> Result<Vec<String>> {
         Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
     })? {
         let (kind, id) = row?;
+        let kind = if kind == "cron" { "job" } else { kind.as_str() };
         users.push(format!("{kind} {id:?}"));
     }
     // Connection rows written by 1.0.0 (`app` or `app/pod` ends).
@@ -2014,7 +2133,15 @@ fn referrers(c: &Connection, app: &str) -> Result<Vec<String>> {
         let x: Connection_ = db::typed(&row)?;
         let side = |s: &str| s.split('/').next() == Some(app);
         if side(&x.source) || side(&x.target) {
-            let label = format!("connection {:?}", row.name);
+            // A grant belongs to the app or job that declares it: name that.
+            let label = if row.name.starts_with("grant:") {
+                match x.source.strip_prefix("_job-") {
+                    Some(job) => format!("job {job:?}"),
+                    None => format!("app {:?}", x.source),
+                }
+            } else {
+                format!("connection {:?}", row.name)
+            };
             if !users.contains(&label) {
                 users.push(label);
             }

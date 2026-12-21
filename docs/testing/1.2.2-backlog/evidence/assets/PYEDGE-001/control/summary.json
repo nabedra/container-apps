@@ -1,0 +1,92 @@
+{
+ "failed": [
+  "E4",
+  "E5",
+  "E6",
+  "E7",
+  "W",
+  "E10"
+ ],
+ "load_end": [
+  6.0537109375,
+  10.0732421875,
+  15.16357421875
+ ],
+ "passed": [
+  "P1",
+  "E2",
+  "E3",
+  "E8",
+  "E9"
+ ],
+ "python": "3.11.18",
+ "run": "pe1e008",
+ "sentences": [
+  {
+   "detail": "{\"main\": {\"connect\": [[\"MainThread\", \"('172.31.253.12', 7400)\"]], \"getaddrinfo\": [[\"MainThread\", \"nca-bl-pyedge001-m2.test\"], [\"nca-resolve\", \"nca-bl-pyedge001-m2.test\"]]}, \"raw\": {\"connect\": [[\"probe-raw\", \"('172.31.253.12', 7400)\"], [\"probe-second\", \"('172.31.253.12', 7400)\"]], \"getaddrinfo\": [[\"probe-raw\", \"nca-bl-pyedge001-m2.test\"], [\"probe-second\", \"nca-bl-pyedge001-m2.test\"], [\"nca-resolve\", \"nca-bl-pyedge001-m2.test\"]]}, \"second\": {\"connect\": [[\"probe-raw\", \"('172.31.253.12', 7400)\"], [\"probe-second\", \"('172.31.253.12', 7400)\"]], \"getaddrinfo\": [[\"probe-second\", \"nca-bl-pyedge001-m2.test\"], [\"nca-resolve\", \"nca-bl-pyedge001-m2.test\"]]}}",
+   "id": "P1",
+   "pass": true,
+   "text": "the audit hook records a name lookup and a connect, from the main thread, a second thread, the SDK's resolver thread and a raw socket thread"
+  },
+  {
+   "detail": "items {reader-watch-sync: 28, reader-watch-async: 28, reader-applog: 14, reader-runlog: 12}, live log lines {'reader-applog': 14, 'reader-runlog': 12}, events made by the second client: 14 runs, pooled idle 3, blocked in {\"nca-watch#126760229963456\": \"_transport.py:314 _ready\", \"reader-applog#126760246748864\": \"_transport.py:314 _ready\", \"reader-runlog#126760212129472\": \"_transport.py:314 _ready\", \"reader-watch-async#126760220522176\": \"selectors.py:468 select\", \"reader-watch-sync#126760238356160\": \"_transport.py:314 _ready\"}",
+   "id": "E2",
+   "pass": true,
+   "text": "Deployment, App, 250 secrets, sync Watch, async Watch, app log follow and run log follow are open with items having flowed and every stream silent and blocked at the close"
+  },
+  {
+   "detail": "7 {'ESTAB': 7} (4 streams + 3 pooled idle); to m4 (the second client): 1",
+   "id": "E3",
+   "pass": true,
+   "text": "ss shows the open connections of the process to the endpoint before the close"
+  },
+  {
+   "detail": "reader-watch-sync still running 2.0 s after close(); reader-watch-async still running 2.0 s after close()",
+   "id": "E4",
+   "pass": false,
+   "text": "the 4 blocked iterator threads end within 2.0 s of close(), by exhaustion or by TransportError saying the client is closed"
+  },
+  {
+   "detail": "first 0 at None s after close() returned; 19 samples, last {'ESTAB': 2}, before {'ESTAB': 7}",
+   "id": "E5",
+   "pass": false,
+   "text": "ss shows 0 connections of the process to the endpoint within 2 s of close()"
+  },
+  {
+   "detail": "67 methods in 71 calls (found 70, excluded ['close', 'from_env', 'resources_from_dict']); not ok [('status', 'ClusterStatus', 5), ('resources', 'ClusterResources', 0), ('metrics', 'Metrics', 0), ('deploy', 'Deployment', 0), ('watch', 'Watch', 0), ('apps.list', 'list', 5), ('apps.get', 'App', 0), ('apps.remove', 'list', 0), ('apps.sources', 'list', 0), ('apps.set_max_runtime', 'NotFoundError', 0), ('apps.start', 'NotFoundError', 5), ('apps.stop', 'NotFoundError', 5), ('apps.restart', 'NotFoundError', 5), ('apps.rollback', 'NotFoundError', 5), ('apps.status', 'AppStatus', 5), ('apps.metrics', 'Metrics', 0), ('apps.pods', 'list', 0), ('apps.history', 'list', 0), ('apps.logs', 'LogStream', 0), ('apps.metrics_push', 'NotFoundError', 5), ('machines.list', 'list', 5), ('machines.get', 'Machine', 0), ('machines.drain_status', 'dict', 0), ('machines.metrics', 'Metrics', 0), ('machines.pods', 'list', 0), ('machines.invite', 'Token', 0), ('machines.label', 'NoneType', 0), ('machines.drain', 'NotFoundError', 0), ('machines.remove', 'NoneType', 5), ('secrets.list', 'list', 0), ('secrets.get', 'SecretInfo', 0), ('secrets.set', 'SecretInfo', 0), ('secrets.remove', 'NoneType', 0), ('volumes.list', 'list', 0), ('volumes.get', 'NotFoundError', 0), ('volumes.remove', 'NotFoundError', 0), ('volumes.done', 'NotFoundError', 0), ('volumes.failed', 'NotFoundError', 5), ('jobs.list', 'list', 5), ('jobs.get', 'Job', 0), ('jobs.run', 'JobRun', 0), ('jobs.remove', 'NoneType', 0), ('jobs.pause', 'NoneType', 0), ('jobs.resume', 'NoneType', 0), ('jobs.runs.list', 'list', 0), ('jobs.runs.get', 'JobRun', 0), ('jobs.runs.cancel', 'NoneType', 0), ('jobs.runs.wait', 'JobRun', 0), ('jobs.runs.logs', 'LogStream', 0), ('tokens.create', 'Token', 5), ('tokens.list', 'list', 0), ('tokens.revoke', 'NoneType', 0), ('usage.query', 'list', 0), ('usage.costs', 'NotFoundError', 0), ('prices.get', 'NotFoundError', 5), ('prices.remove', 'NoneType', 0), ('webhooks.list', 'list', 0), ('webhooks.get', 'NotFoundError', 0), ('webhooks.remove', 'NoneType', 0), ('webhooks.test', 'NotFoundError', 0), ('webhooks.deliveries', 'NotFoundError', 5), ('certificates.add', 'Certificate', 0), ('certificates.list', 'list', 0), ('certificates.get', 'NotFoundError', 0), ('certificates.remove', 'NoneType', 0), ('machine_scale.get', 'NotFoundError', 0), ('machine_scale.remove', 'NoneType', 0), ('deploy#preview', 'Deployment', 0), ('watch#cursor', 'Watch', 0), ('apps.logs#follow', 'LogStream', 5), ('jobs.runs.logs#follow', 'LogStream', 5)]; unlisted []; table names not found []; messages ['None', 'app \"pe1e008-scr\" not found', 'machine 00000000000000ff not found', 'no certificate \"0123456789ab\"', 'no machine scale is deployed', 'no price sheet is deployed', 'no price sheet is deployed: deploy one (POST /v3/deploy) or pass \"prices\"', 'unknown volume request', 'volume not found', 'webhook \"pe1e008-hook\" not found']",
+   "id": "E6",
+   "pass": false,
+   "text": "every public method of Cluster and its collections raises exactly TransportError saying the client is closed, with no socket event and no send"
+  },
+  {
+   "detail": "[{\"call\": \"Deployment.status\", \"events\": 5, \"message\": null, \"raised\": null, \"seconds\": 0.0053}, {\"call\": \"Deployment.wait_ready\", \"events\": 0, \"message\": null, \"raised\": null, \"seconds\": 0.0027}, {\"call\": \"deploy#preview\", \"events\": 0, \"message\": null, \"raised\": null, \"seconds\": 0.036}]",
+   "id": "E7",
+   "pass": false,
+   "text": "Deployment.status, Deployment.wait_ready and the commit of an earlier Preview raise TransportError saying the client is closed, with no socket event and no send"
+  },
+  {
+   "detail": "250 secrets, App pe1e008-web, Deployment d-10",
+   "id": "E8",
+   "pass": true,
+   "text": "the list of 250 secrets, the App, the Deployment, the Preview and new specs stay usable, with no socket event"
+  },
+  {
+   "detail": "3 closes and a with block raised nothing, [0.0002, 0.0001, 0.0002] s",
+   "id": "E9",
+   "pass": true,
+   "text": "a second close() (3 more, one from another thread, and a with block) raises nothing and records no socket event"
+  },
+  {
+   "detail": "100 socket events ['socket.__new__', 'socket.connect', 'socket.getaddrinfo'], 103 network send attempts [[88.5497, 126760229963456, 'nca-watch', 'SSLSocket.send', 1437, '2'], [88.5499, 126760238356160, 'reader-watch-sync', 'SSLSocket.send', 1437, '2'], [90.5853, 126760246748864, 'call-status', 'SSLSocket.send', 1423, '2'], [90.5866, 126760246748864, 'call-resources', 'SSLSocket.send', 1426, '2'], [90.5897, 126760246748864, 'call-metrics', 'SSLSocket.send', 1424, '2'], [90.5925, 126760246748864, 'call-deploy', 'SSLSocket.send', 1535, '2'], [90.5926, 126760246748864, 'call-deploy', 'SSLSocket.send', 459, '2'], [90.6173, 126760246748864, 'call-watch', 'SSLSocket.send', 1440, '2'], [90.623, 126760246748864, 'call-apps.list', 'SSLSocket.send', 1437, '2'], [90.6264, 126760246748864, 'call-apps.get', 'SSLSocket.send', 1425, '2'], [90.6294, 126760246748864, 'call-apps.remove', 'SSLSocket.send', 1498, '2'], [90.6445, 126760246748864, 'call-apps.sources', 'SSLSocket.send', 1433, '2'], [90.6476, 126760246748864, 'call-apps.set_max_runtime', 'SSLSocket.send', 1560, '2'], [90.6477, 126760246748864, 'call-apps.set_max_runtime', 'SSLSocket.send', 24, '2'], [90.6666, 126760246748864, 'call-apps.start', 'SSLSocket.send', 1549, '2'], [90.6667, 126760246748864, 'call-apps.start', 'SSLSocket.send', 2, '2'], [90.6709, 126760246748864, 'call-apps.stop', 'SSLSocket.send', 1548, '2'], [90.671, 126760246748864, 'call-apps.stop', 'SSLSocket.send', 2, '2'], [90.6749, 126760246748864, 'call-apps.restart', 'SSLSocket.send', 1551, '2'], [90.675, 126760246748864, 'call-apps.restart', 'SSLSocket.send', 2, '2'], [90.6787, 126760246748864, 'call-apps.rollback', 'SSLSocket.send', 1553, '2'], [90.6787, 126760246748864, 'call-apps.rollback', 'SSLSocket.send', 15, '2'], [90.6822, 126760246748864, 'call-apps.status', 'SSLSocket.send', 1432, '2'], [90.6851, 126760246748864, 'call-apps.metrics', 'SSLSocket.send', 1433, '2'], [90.6875, 126760246748864, 'call-apps.pods', 'SSLSocket.send', 1430, '2'], [90.6907, 126760246748864, 'call-apps.history', 'SSLSocket.send', 1441, '2'], [90.6932, 126760246748864, 'call-apps.logs', 'SSLSocket.send', 1436, '2'], [90.7056, 126760246748864, 'call-apps.metrics_push', 'SSLSocket.send', 1552, '2'], [90.7056, 126760246748864, 'call-apps.metrics_push', 'SSLSocket.send', 65, '2'], [90.7099, 126760246748864, 'call-machines.list', 'SSLSocket.send', 1430, '2'], [90.7133, 126760246748864, 'call-machines.get', 'SSLSocket.send', 1434, '2'], [90.7161, 126760246748864, 'call-machines.drain_status', 'SSLSocket.send', 1440, '2'], [90.7189, 126760246748864, 'call-machines.metrics', 'SSLSocket.send', 1442, '2'], [90.7215, 126760246748864, 'call-machines.pods', 'SSLSocket.send', 1439, '2'], [90.7244, 126760246748864, 'call-machines.invite', 'SSLSocket.send', 1543, '2'], [90.7245, 126760246748864, 'call-machines.invite', 'SSLSocket.send', 62, '2'], [90.7393, 126760246748864, 'call-machines.invite', 'SSLSocket.send', 1554, '2'], [90.7394, 126760246748864, 'call-machines.invite', 'SSLSocket.send', 2, '2'], [90.7546, 126760246748864, 'call-machines.label', 'SSLSocket.send', 1559, '2'], [90.7547, 126760246748864, 'call-machines.label', 'SSLSocket.send', 32, '2'], [90.7737, 126760246748864, 'call-machines.drain', 'SSLSocket.send', 1559, '2'], [90.7739, 126760246748864, 'call-machines.drain', 'SSLSocket.send', 17, '2'], [90.7812, 126760246748864, 'call-machines.remove', 'SSLSocket.send', 1507, '2'], [90.7842, 126760246748864, 'call-secrets.list', 'SSLSocket.send', 1416, '2'], [90.7864, 126760246748864, 'call-secrets.list', 'SSLSocket.send', 1492, '2'], [90.7891, 126760246748864, 'call-secrets.list', 'SSLSocket.send', 1492, '2'], [90.7923, 126760246748864, 'call-secrets.get', 'SSLSocket.send', 1429, '2'], [90.795, 126760246748864, 'call-secrets.set', 'SSLSocket.send', 1547, '2'], [90.7951, 126760246748864, 'call-secrets.set', 'SSLSocket.send', 22, '2'], [90.8092, 126760246748864, 'call-secrets.remove', 'SSLSocket.send', 1502, '2'], [90.8225, 126760246748864, 'call-volumes.list', 'SSLSocket.send', 1435, '2'], [90.8255, 126760246748864, 'call-volumes.get', 'SSLSocket.send', 1428, '2'], [90.8289, 126760246748864, 'call-volumes.remove', 'SSLSocket.send', 1501, '2'], [90.8442, 126760246748864, 'call-volumes.done', 'SSLSocket.send', 1564, '2'], [90.8443, 126760246748864, 'call-volumes.done', 'SSLSocket.send', 23, '2'], [90.8621, 126760246748864, 'call-volumes.failed', 'SSLSocket.send', 1568, '2'], [90.8622, 126760246748864, 'call-volumes.failed', 'SSLSocket.send', 22, '2'], [90.8803, 126760246748864, 'call-jobs.list', 'SSLSocket.send', 1413, '2'], [90.8835, 126760246748864, 'call-jobs.get', 'SSLSocket.send', 1424, '2'], [90.8864, 126760246748864, 'call-jobs.run', 'SSLSocket.send', 1547, '2'], [90.8865, 126760246748864, 'call-jobs.run', 'SSLSocket.send', 2, '2'], [90.9099, 126760246748864, 'call-jobs.remove', 'SSLSocket.send', 1499, '2'], [90.9339, 126760246748864, 'call-jobs.pause', 'SSLSocket.send', 1548, '2'], [90.9341, 126760246748864, 'call-jobs.pause', 'SSLSocket.send', 2, '2'], [91.6437, 126760246748864, 'call-jobs.resume', 'SSLSocket.send', 1549, '2'], [91.6439, 126760246748864, 'call-jobs.resume', 'SSLSocket.send', 2, '2'], [91.9143, 126760246748864, 'call-jobs.runs.list', 'SSLSocket.send', 1456, '2'], [91.9361, 126760246748864, 'call-jobs.runs.get', 'SSLSocket.send', 1432, '2'], [91.9396, 126760246748864, 'call-jobs.runs.cancel', 'SSLSocket.send', 1557, '2'], [91.9398, 126760246748864, 'call-jobs.runs.cancel', 'SSLSocket.send', 2, '2'], [91.9429, 126760246748864, 'call-jobs.runs.wait', 'SSLSocket.send', 1432, '2'], [91.946, 126760246748864, 'call-jobs.runs.logs', 'SSLSocket.send', 1443, '2'], [91.9593, 126760246748864, 'call-tokens.create', 'SSLSocket.send', 1534, '2'], [91.9594, 126760246748864, 'call-tokens.create', 'SSLSocket.send', 37, '2'], [91.976, 126760246748864, 'call-tokens.create', 'SSLSocket.send', 1554, '2'], [91.9761, 126760246748864, 'call-tokens.create', 'SSLSocket.send', 2, '2'], [92.0102, 126760246748864, 'call-tokens.list', 'SSLSocket.send', 1415, '2'], [92.0135, 126760246748864, 'call-tokens.revoke', 'SSLSocket.send', 1501, '2'], [92.0503, 126760246748864, 'call-usage.query', 'SSLSocket.send', 1462, '2'], [92.0541, 126760246748864, 'call-usage.costs', 'SSLSocket.send', 1489, '2'], [92.0542, 126760246748864, 'call-usage.costs', 'SSLSocket.send', 103, '2'], [92.0608, 126760246748864, 'call-prices.get', 'SSLSocket.send', 1415, '2'], [92.064, 126760246748864, 'call-prices.remove', 'SSLSocket.send', 1488, '2'], [92.0793, 126760246748864, 'call-webhooks.list', 'SSLSocket.send', 1417, '2'], [92.0824, 126760246748864, 'call-webhooks.get', 'SSLSocket.send', 1430, '2'], [92.0866, 126760246748864, 'call-webhooks.remove', 'SSLSocket.send', 1503, '2'], [92.1247, 126760246748864, 'call-webhooks.test', 'SSLSocket.send', 1502, '2'], [92.1249, 126760246748864, 'call-webhooks.test', 'SSLSocket.send', 2, '2'], [92.132, 126760246748864, 'call-webhooks.deliveries', 'SSLSocket.send', 1450, '2'], [92.1355, 126760246748864, 'call-certificates.add', 'SSLSocket.send', 1542, '2'], [92.1356, 126760246748864, 'call-certificates.add', 'SSLSocket.send', 1968, '2'], [92.159, 126760246748864, 'call-certificates.list', 'SSLSocket.send', 1421, '2'], [92.1619, 126760246748864, 'call-certificates.get', 'SSLSocket.send', 1434, '2'], [92.1653, 126760246748864, 'call-certificates.remove', 'SSLSocket.send', 1507, '2'], [92.1996, 126760246748864, 'call-machine_scale.get', 'SSLSocket.send', 1422, '2'], [92.2029, 126760246748864, 'call-machine_scale.remove', 'SSLSocket.send', 1495, '2'], [92.2179, 126760246748864, 'call-deploy#preview', 'SSLSocket.send', 1535, '2'], [92.218, 126760246748864, 'call-deploy#preview', 'SSLSocket.send', 968, '2'], [92.254, 126760246748864, 'call-watch#cursor', 'SSLSocket.send', 1435, '2'], [92.2587, 126760246748864, 'call-apps.logs#follow', 'SSLSocket.send', 1448, '2'], [92.2725, 126760246748864, 'call-jobs.runs.logs#follow', 'SSLSocket.send', 1455, '2'], [92.281, 126760246748864, 'call-Deployment.status', 'SSLSocket.send', 1425, '2'], [92.284, 126760246748864, 'call-Deployment.wait_ready', 'SSLSocket.send', 1425, '2']], sends on other socket families (not network): [[90.6157, 126760229963456, 'nca-watch', 'socket.send', 1, '1'], [90.6429, 126760212129472, 'nca-watch', 'socket.send', 1, '1'], [92.155, 126760212129472, 'nca-watch', 'socket.send', 1, '1'], [92.2526, 126760212129472, 'nca-watch', 'socket.send', 1, '1']], ss to m2 {'ESTAB': 2}, ss to m4 (the second client, never closed) {'ESTAB': 1}",
+   "id": "W",
+   "pass": false,
+   "text": "from the call of close() until the later Cluster, the process recorded no socket event and no send attempt, from any thread, and ss still shows 0 connections to the endpoint"
+  },
+  {
+   "detail": "revision differs; app_count differs; apps differs; jobs differs; app_pods differs; machine_pods differs; runs differs; containers differs",
+   "id": "E10",
+   "pass": false,
+   "text": "the cluster is unchanged by the close: revision, versions, pods, runs and containers equal before and after (snapshot by a later Cluster)"
+  }
+ ]
+}

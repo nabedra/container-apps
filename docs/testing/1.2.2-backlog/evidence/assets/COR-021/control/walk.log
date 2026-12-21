@@ -1,0 +1,20 @@
+22:22:55 start; load ['30.78', '25.12', '19.13']
+22:22:56 cluster status 200; leader_id 0000000000000001 (controller m1)
+22:22:57 fixture check: OK
+22:23:34 seed 3: 16 failure(s); quiet True; load ['26.88', '24.79', '19.27']
+22:23:34 seed 1: 16 failure(s); quiet True; load ['26.88', '24.79', '19.27']
+22:23:34 seed 2: 16 failure(s); quiet True; load ['26.88', '24.79', '19.27']
+22:23:34 done: {"seeds": [1, 2, 3], "threads": 3, "elapsed_s": 38, "load_start": ["30.78", "25.12", "19.13"], "load_end": ["26.88", "24.79", "19.27"], "requests": 5949, "walks": 273, "failures": 48, "seeds_not_quiet": [], "leader_id": "0000000000000001", "requests_per_controller": {"m1": 1997, "m2": 1988, "m4": 1964}}
+22:23:34   tokens: {'reference': 37, 'walks': 21, 'failed_walks': 0, 'X1_ok': 3, 'X1_n': 3, 'X2_equal': 3, 'X1_token_bytes_equal': 3}
+22:23:34   certificates: {'reference': 37, 'walks': 21, 'failed_walks': 0, 'X1_ok': 3, 'X1_n': 3, 'X2_equal': 3, 'X1_token_bytes_equal': 3}
+22:23:34   machines: {'reference': 4, 'walks': 21, 'failed_walks': 0, 'X1_ok': 0, 'X1_n': 0, 'X2_equal': 3, 'X1_token_bytes_equal': 0}
+22:23:34   events: {'reference': 461, 'walks': 21, 'failed_walks': 0, 'X1_ok': 3, 'X1_n': 3, 'X2_equal': 3, 'X1_token_bytes_equal': 3}
+22:23:34   jobs: {'reference': 37, 'walks': 21, 'failed_walks': 0, 'X1_ok': 3, 'X1_n': 3, 'X2_equal': 3, 'X1_token_bytes_equal': 3}
+22:23:34   history: {'reference': 37, 'walks': 21, 'failed_walks': 0, 'X1_ok': 3, 'X1_n': 3, 'X2_equal': 3, 'X1_token_bytes_equal': 3}
+22:23:34   runs: {'reference': 37, 'walks': 21, 'failed_walks': 0, 'X1_ok': 3, 'X1_n': 3, 'X2_equal': 3, 'X1_token_bytes_equal': 3}
+22:23:34   secrets: {'reference': 37, 'walks': 21, 'failed_walks': 0, 'X1_ok': 3, 'X1_n': 3, 'X2_equal': 3, 'X1_token_bytes_equal': 3}
+22:23:34   deliveries: {'reference': 37, 'walks': 21, 'failed_walks': 0, 'X1_ok': 3, 'X1_n': 3, 'X2_equal': 3, 'X1_token_bytes_equal': 3}
+22:23:34   volumes: {'reference': 37, 'walks': 21, 'failed_walks': 12, 'X1_ok': 3, 'X1_n': 3, 'X2_equal': 3, 'X1_token_bytes_equal': 3}
+22:23:34   apps: {'reference': 37, 'walks': 21, 'failed_walks': 0, 'X1_ok': 3, 'X1_n': 3, 'X2_equal': 3, 'X1_token_bytes_equal': 3}
+22:23:34   webhooks: {'reference': 37, 'walks': 21, 'failed_walks': 0, 'X1_ok': 3, 'X1_n': 3, 'X2_equal': 3, 'X1_token_bytes_equal': 3}
+22:23:34   pods: {'reference': 37, 'walks': 21, 'failed_walks': 12, 'X1_ok': 3, 'X1_n': 3, 'X2_equal': 3, 'X1_token_bytes_equal': 3}

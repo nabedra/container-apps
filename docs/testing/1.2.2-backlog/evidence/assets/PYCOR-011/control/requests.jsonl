@@ -1,0 +1,88 @@
+{"body": "", "case": "history/order", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "", "case": "history/order", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history"}
+{"body": "", "case": "history/paging cap 100 limit None", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "", "case": "history/paging cap 100 limit None", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history"}
+{"body": "", "case": "history/paging cap 100 limit None", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?page_token=tok-100-ad573668"}
+{"body": "", "case": "history/paging cap 100 limit None", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?page_token=tok-200-27badc98"}
+{"body": "", "case": "history/paging cap 100 limit 1", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "", "case": "history/paging cap 100 limit 1", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=1"}
+{"body": "", "case": "history/paging cap 100 limit 3", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "", "case": "history/paging cap 100 limit 3", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=3"}
+{"body": "", "case": "history/paging cap 100 limit 5", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "", "case": "history/paging cap 100 limit 5", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=5"}
+{"body": "", "case": "history/paging cap 100 limit 100", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "", "case": "history/paging cap 100 limit 100", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=100"}
+{"body": "", "case": "history/paging cap 100 limit 150", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "", "case": "history/paging cap 100 limit 150", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=150"}
+{"body": "", "case": "history/paging cap 100 limit 150", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=150&page_token=tok-100-ad573668"}
+{"body": "", "case": "history/paging cap 100 limit 1000", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "", "case": "history/paging cap 100 limit 1000", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=1000"}
+{"body": "", "case": "history/paging cap 100 limit 1000", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=1000&page_token=tok-100-ad573668"}
+{"body": "", "case": "history/paging cap 100 limit 1000", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=1000&page_token=tok-200-27badc98"}
+{"body": "", "case": "history/paging cap 2 limit None", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "", "case": "history/paging cap 2 limit None", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history"}
+{"body": "", "case": "history/paging cap 2 limit None", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?page_token=tok-2-d4735e3a"}
+{"body": "", "case": "history/paging cap 2 limit None", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?page_token=tok-4-4b227777"}
+{"body": "", "case": "history/paging cap 2 limit None", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?page_token=tok-6-e7f6c011"}
+{"body": "", "case": "history/paging cap 2 limit 1", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "", "case": "history/paging cap 2 limit 1", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=1"}
+{"body": "", "case": "history/paging cap 2 limit 3", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "", "case": "history/paging cap 2 limit 3", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=3"}
+{"body": "", "case": "history/paging cap 2 limit 3", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=3&page_token=tok-2-d4735e3a"}
+{"body": "", "case": "history/paging cap 2 limit 5", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "", "case": "history/paging cap 2 limit 5", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=5"}
+{"body": "", "case": "history/paging cap 2 limit 5", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=5&page_token=tok-2-d4735e3a"}
+{"body": "", "case": "history/paging cap 2 limit 5", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=5&page_token=tok-4-4b227777"}
+{"body": "", "case": "history/paging cap 2 limit 100", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "", "case": "history/paging cap 2 limit 100", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=100"}
+{"body": "", "case": "history/paging cap 2 limit 100", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=100&page_token=tok-2-d4735e3a"}
+{"body": "", "case": "history/paging cap 2 limit 100", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=100&page_token=tok-4-4b227777"}
+{"body": "", "case": "history/paging cap 2 limit 100", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=100&page_token=tok-6-e7f6c011"}
+{"body": "", "case": "history/paging cap 2 limit 150", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "", "case": "history/paging cap 2 limit 150", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=150"}
+{"body": "", "case": "history/paging cap 2 limit 150", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=150&page_token=tok-2-d4735e3a"}
+{"body": "", "case": "history/paging cap 2 limit 150", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=150&page_token=tok-4-4b227777"}
+{"body": "", "case": "history/paging cap 2 limit 150", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=150&page_token=tok-6-e7f6c011"}
+{"body": "", "case": "history/paging cap 2 limit 1000", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "", "case": "history/paging cap 2 limit 1000", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=1000"}
+{"body": "", "case": "history/paging cap 2 limit 1000", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=1000&page_token=tok-2-d4735e3a"}
+{"body": "", "case": "history/paging cap 2 limit 1000", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=1000&page_token=tok-4-4b227777"}
+{"body": "", "case": "history/paging cap 2 limit 1000", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/apps/web/history?limit=1000&page_token=tok-6-e7f6c011"}
+{"body": "", "case": "rollback/web/2/40/None", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":2}", "case": "rollback/web/2/40/None", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "4a2013da202248b596d6615aa5d5df70", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/web:rollback"}
+{"body": "", "case": "rollback/web/2/40/7", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":2}", "case": "rollback/web/2/40/7", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "d85c55588fa740ca91826c1c0a7a191b", "if-match": "7", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/web:rollback"}
+{"body": "", "case": "rollback/web/2/40/0", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":2}", "case": "rollback/web/2/40/0", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "54a33c6eeb5c4d54bc584df87c0fab00", "if-match": "0", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/web:rollback"}
+{"body": "", "case": "rollback/web/12/13/None", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":12}", "case": "rollback/web/12/13/None", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "5e34bd68dc514c53beaeaa30adf07435", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/web:rollback"}
+{"body": "", "case": "rollback/web/12/13/7", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":12}", "case": "rollback/web/12/13/7", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "4c84e8218e61454c873b9ac527994862", "if-match": "7", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/web:rollback"}
+{"body": "", "case": "rollback/web/12/13/0", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":12}", "case": "rollback/web/12/13/0", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "2cad7f4cd7c44097a0e04a173731fbe3", "if-match": "0", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/web:rollback"}
+{"body": "", "case": "rollback/a/39/40/None", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":39}", "case": "rollback/a/39/40/None", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "5e88de9a85634c62b72d84079f16543b", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/a:rollback"}
+{"body": "", "case": "rollback/a/39/40/7", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":39}", "case": "rollback/a/39/40/7", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "5b87283807614c0d9b6f705e9cc4913d", "if-match": "7", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/a:rollback"}
+{"body": "", "case": "rollback/a/39/40/0", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":39}", "case": "rollback/a/39/40/0", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "78e6531dce224a9f8f73ffa46624ca3c", "if-match": "0", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/a:rollback"}
+{"body": "", "case": "rollback/my-app-2/40/41/None", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":40}", "case": "rollback/my-app-2/40/41/None", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "b2e75fbe8fec483193e1590cbfc2322e", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/my-app-2:rollback"}
+{"body": "", "case": "rollback/my-app-2/40/41/7", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":40}", "case": "rollback/my-app-2/40/41/7", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "788cd014f57841db8cdb74dfc18a902f", "if-match": "7", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/my-app-2:rollback"}
+{"body": "", "case": "rollback/my-app-2/40/41/0", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":40}", "case": "rollback/my-app-2/40/41/0", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "2c36e70a2534411297869f7355d3af15", "if-match": "0", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/my-app-2:rollback"}
+{"body": "", "case": "rollback/web/1/1000000007/None", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":1}", "case": "rollback/web/1/1000000007/None", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "c00d4ac970404498b87e798706b64d99", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/web:rollback"}
+{"body": "", "case": "rollback/web/1/1000000007/7", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":1}", "case": "rollback/web/1/1000000007/7", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "2aa87067eb2e4b7eb92791167e895001", "if-match": "7", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/web:rollback"}
+{"body": "", "case": "rollback/web/1/1000000007/0", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":1}", "case": "rollback/web/1/1000000007/0", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "6509afba5824434bb75b6005a58d3c43", "if-match": "0", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/web:rollback"}
+{"body": "", "case": "rollback/web/7/6/None", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":7}", "case": "rollback/web/7/6/None", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "06bb8a8f7d8f4b52861909e5f3144f3a", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/web:rollback"}
+{"body": "", "case": "rollback/web/7/6/7", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":7}", "case": "rollback/web/7/6/7", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "cda87864e2e14512845c4d77719455f6", "if-match": "7", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/web:rollback"}
+{"body": "", "case": "rollback/web/7/6/0", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":7}", "case": "rollback/web/7/6/0", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "ffef0563d3c64eeb8244ebe75e20e440", "if-match": "0", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/web:rollback"}
+{"body": "", "case": "rollback/unreadable", "headers": {"x-nca-api-version": "3"}, "method": "GET", "target": "/v3/info"}
+{"body": "{\"revision\":2}", "case": "rollback/unreadable", "headers": {"content-type": "application/json; charset=utf-8", "idempotency-key": "93457f411a9f4c6994a0512ef3c25559", "x-nca-api-version": "3"}, "method": "POST", "target": "/v3/apps/web:rollback"}

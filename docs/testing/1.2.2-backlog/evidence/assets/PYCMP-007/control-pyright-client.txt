@@ -1,0 +1,2 @@
+1 errors, 0 warnings, 25 informations
+error client.py:13: Stub file not found for "nabedra_container_apps" [reportMissingTypeStubs]

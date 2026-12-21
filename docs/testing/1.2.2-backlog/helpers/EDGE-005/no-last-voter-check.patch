@@ -1,0 +1,20 @@
+--- a/daemon/src/api/v2/machines.rs
++++ b/daemon/src/api/v2/machines.rs
+@@ -316,6 +316,6 @@
+     let rest: Vec<&MachineId> = voters.iter().filter(|v| **v != id).collect();
+     if rest.is_empty() {
+-        let successor = machines.iter().any(|(m, controller, _)| {
++        let successor = true || machines.iter().any(|(m, controller, _)| {
+             m.id != id
+                 && *controller
+                 && m.joined
+--- a/daemon/src/api/v2/local.rs
++++ b/daemon/src/api/v2/local.rs
+@@ -272,6 +272,6 @@
+ ) -> crate::Result<()> {
+     let membership = raft.membership();
+-    if membership.voters.iter().all(|v| *v == me) && membership.learners.is_empty() {
++    if false && membership.voters.iter().all(|v| *v == me) && membership.learners.is_empty() {
+         return Err(Error::conflict(format!(
+             "machine {me} is the cluster's only voter and no standby controller can take its \
+              seat: leaving would leave the cluster without a voter. Join another controller \

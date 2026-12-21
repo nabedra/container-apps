@@ -1,0 +1,488 @@
+{
+ "taken_out": [
+  "1 x nca_v1\\.[A-Za-z0-9_=.-]+",
+  "1 x review_token (a preview's commit token)"
+ ],
+ "files": [
+  {
+   "name": "cluster_status",
+   "route": "/v3/cluster/status",
+   "method": "GET",
+   "target": "/v3/cluster/status",
+   "status": 200,
+   "bytes": 257,
+   "sha256": "769cf0cfa4233416a679ff11281a0ebf89eb7de6b7169975534f29ca29fc7e22",
+   "redacted": false
+  },
+  {
+   "name": "cluster_resources",
+   "route": "/v3/cluster/resources",
+   "method": "GET",
+   "target": "/v3/cluster/resources",
+   "status": 200,
+   "bytes": 367,
+   "sha256": "8a4adac6c43b5bff5ea6e4e12e36db37c2c8f24be6c3550afd58162f9000fc97",
+   "redacted": false
+  },
+  {
+   "name": "cluster_metrics",
+   "route": "/v3/cluster/metrics",
+   "method": "GET",
+   "target": "/v3/cluster/metrics",
+   "status": 200,
+   "bytes": 80,
+   "sha256": "b77c4b9f2d8ae4f3231c4ebf8f0d82c5eb7b048091c40ef70e8daa65e367da30",
+   "redacted": false
+  },
+  {
+   "name": "apps_list",
+   "route": "/v3/apps",
+   "method": "GET",
+   "target": "/v3/apps",
+   "status": 200,
+   "bytes": 1480,
+   "sha256": "3eb612745a8172b5edd70fdc344bee693d446c0e0b22b0a250e1a67733f03dc1",
+   "redacted": false
+  },
+  {
+   "name": "app_get",
+   "route": "/v3/apps/{id}",
+   "method": "GET",
+   "target": "/v3/apps/web",
+   "status": 200,
+   "bytes": 618,
+   "sha256": "2a6a3b85eed4509a3da333b17d9db1fd9d1fd530322291fdb0e4160c71b6632e",
+   "redacted": false
+  },
+  {
+   "name": "app_status",
+   "route": "/v3/apps/{id}/status",
+   "method": "GET",
+   "target": "/v3/apps/web/status",
+   "status": 200,
+   "bytes": 235,
+   "sha256": "45d65222167bb470f67985a66bc747ee95fe983d7f1305c2028c3f5ce3374e99",
+   "redacted": false
+  },
+  {
+   "name": "app_pods",
+   "route": "/v3/apps/{id}/pods",
+   "method": "GET",
+   "target": "/v3/apps/web/pods",
+   "status": 200,
+   "bytes": 936,
+   "sha256": "7a695f3ad125fa42c8a37edc56e3fdda21015473b2ee65ef2e44fee5b89071d2",
+   "redacted": false
+  },
+  {
+   "name": "app_history",
+   "route": "/v3/apps/{id}/history",
+   "method": "GET",
+   "target": "/v3/apps/web/history",
+   "status": 200,
+   "bytes": 5152,
+   "sha256": "7ebe7c955a444e2a8a73b8c83e84fbb88c8cf704166b027bdc85831c9d31489f",
+   "redacted": false
+  },
+  {
+   "name": "app_metrics",
+   "route": "/v3/apps/{id}/metrics",
+   "method": "GET",
+   "target": "/v3/apps/web/metrics",
+   "status": 200,
+   "bytes": 79,
+   "sha256": "cb9a375e70706b84a69c26ba4fcd0928785c3ee382c857db9013d35004072d39",
+   "redacted": false
+  },
+  {
+   "name": "app_sources",
+   "route": "/v3/apps/{id}/sources",
+   "method": "GET",
+   "target": "/v3/apps/web/sources",
+   "status": 200,
+   "bytes": 77,
+   "sha256": "c25fd2a4a909a3d6e2010374246b555c7b4f2cd087f572993cc593a3f20ac941",
+   "redacted": false
+  },
+  {
+   "name": "jobs_list",
+   "route": "/v3/jobs",
+   "method": "GET",
+   "target": "/v3/jobs",
+   "status": 200,
+   "bytes": 854,
+   "sha256": "fdb011c065ca1579d462bd4cdf72cbc0eff907597d727e252e59d410ffaa64c3",
+   "redacted": false
+  },
+  {
+   "name": "job_get",
+   "route": "/v3/jobs/{id}",
+   "method": "GET",
+   "target": "/v3/jobs/report",
+   "status": 200,
+   "bytes": 384,
+   "sha256": "6edc4e5b6638c4ed078ed5bd4fd9f167cd0a50889dbd47bea409b054df864862",
+   "redacted": false
+  },
+  {
+   "name": "job_get_scheduled",
+   "route": "/v3/jobs/{id} (scheduled)",
+   "method": "GET",
+   "target": "/v3/jobs/nightly",
+   "status": 200,
+   "bytes": 434,
+   "sha256": "8d8c2bfb3e37cba5e59842cef93d5d6f54f7d0bba955a4adbb71644a6bab40a5",
+   "redacted": false
+  },
+  {
+   "name": "runs_list",
+   "route": "/v3/runs",
+   "method": "GET",
+   "target": "/v3/runs?job_id=report",
+   "status": 200,
+   "bytes": 4090,
+   "sha256": "639859de9a26b7cdd0c62a5423dbf8c11246465a8192330dfc1448b865972c3e",
+   "redacted": false
+  },
+  {
+   "name": "run_get",
+   "route": "/v3/runs/{id}",
+   "method": "GET",
+   "target": "/v3/runs/r-ac4072c56831536b",
+   "status": 200,
+   "bytes": 906,
+   "sha256": "ffa2a401a3bfd0ad6207ea213ad2f84ee5cdf2dd1c899e70a7e711b64ace1db3",
+   "redacted": false
+  },
+  {
+   "name": "machines_list",
+   "route": "/v3/machines",
+   "method": "GET",
+   "target": "/v3/machines",
+   "status": 200,
+   "bytes": 2738,
+   "sha256": "ec45f9a9cc3da64b2eef2213902d35376022fc4170d8c2d167f49932b49a99f4",
+   "redacted": false
+  },
+  {
+   "name": "machine_get",
+   "route": "/v3/machines/{id}",
+   "method": "GET",
+   "target": "/v3/machines/0000000000000001",
+   "status": 200,
+   "bytes": 694,
+   "sha256": "a8d380c7c312ba22538257f06d80d6792d6c125e20bbfa66943ff0225beb0424",
+   "redacted": false
+  },
+  {
+   "name": "machine_pods",
+   "route": "/v3/machines/{id}/pods",
+   "method": "GET",
+   "target": "/v3/machines/0000000000000001/pods",
+   "status": 200,
+   "bytes": 1391,
+   "sha256": "f82ea1f674947a3fc02f7e74991312d10ca6e457969adaa7c3656646ed7b3fe2",
+   "redacted": false
+  },
+  {
+   "name": "machine_metrics",
+   "route": "/v3/machines/{id}/metrics",
+   "method": "GET",
+   "target": "/v3/machines/0000000000000001/metrics",
+   "status": 200,
+   "bytes": 80,
+   "sha256": "791b5c58e26dfc326412d08957b1495a10c1d421cfc8057a76e07a96f781c236",
+   "redacted": false
+  },
+  {
+   "name": "machine_drain",
+   "route": "/v3/machines/{id}/drain",
+   "method": "GET",
+   "target": "/v3/machines/0000000000000001/drain",
+   "status": 200,
+   "bytes": 139,
+   "sha256": "56208cd248e68b11abfafebebe82de1af6d813d51ed4d043a9c828ff7b08d076",
+   "redacted": false
+  },
+  {
+   "name": "machine_scale",
+   "route": "/v3/machine-scale",
+   "method": "GET",
+   "target": "/v3/machine-scale",
+   "status": 200,
+   "bytes": 53,
+   "sha256": "b477ba2b196c64a798087da2457a782e023a9ad62444e01199fbf7ae6f0b754d",
+   "redacted": false
+  },
+  {
+   "name": "volumes_list",
+   "route": "/v3/volumes",
+   "method": "GET",
+   "target": "/v3/volumes",
+   "status": 200,
+   "bytes": 566,
+   "sha256": "8ce7921490b8566ab2791fc55f3f6315b9a969806392143611c23014b8a17547",
+   "redacted": false
+  },
+  {
+   "name": "volume_get",
+   "route": "/v3/volumes/{id}",
+   "method": "GET",
+   "target": "/v3/volumes/v-31121f2549a3c81f",
+   "status": 200,
+   "bytes": 265,
+   "sha256": "2f975448fa991e05909feeefdb9c24e1e492de95971a2a0b7006ed2562947004",
+   "redacted": false
+  },
+  {
+   "name": "secrets_list",
+   "route": "/v3/secrets",
+   "method": "GET",
+   "target": "/v3/secrets",
+   "status": 200,
+   "bytes": 158,
+   "sha256": "25a76f5c52bb187629af10e384127a5904c813d01e6bf08087cddfae5df93115",
+   "redacted": false
+  },
+  {
+   "name": "secret_get",
+   "route": "/v3/secrets/{name}",
+   "method": "GET",
+   "target": "/v3/secrets/db-password",
+   "status": 200,
+   "bytes": 61,
+   "sha256": "ee39f730bf6f4e6f3faa19ac21798d390cfa0424d8419aa8c127acd534dd3b80",
+   "redacted": false
+  },
+  {
+   "name": "tokens_list",
+   "route": "/v3/tokens",
+   "method": "GET",
+   "target": "/v3/tokens",
+   "status": 200,
+   "bytes": 832,
+   "sha256": "d2f77303c47e929263b337cd030a26c9f4d42cd7c40203bf57f8e5c535261371",
+   "redacted": false
+  },
+  {
+   "name": "webhooks_list",
+   "route": "/v3/webhooks",
+   "method": "GET",
+   "target": "/v3/webhooks",
+   "status": 200,
+   "bytes": 193,
+   "sha256": "9e6417371708f3de06132dd121fda5a0cdf5337df1930a257a7c5524d61de0ed",
+   "redacted": false
+  },
+  {
+   "name": "webhook_get",
+   "route": "/v3/webhooks/{id}",
+   "method": "GET",
+   "target": "/v3/webhooks/audit",
+   "status": 200,
+   "bytes": 158,
+   "sha256": "15a8f73165a95bdc1e1babdf9be7fc241a46633d30bb0f7b2a01cf7e23651d81",
+   "redacted": false
+  },
+  {
+   "name": "webhook_deliveries",
+   "route": "/v3/webhooks/{id}/deliveries",
+   "method": "GET",
+   "target": "/v3/webhooks/audit/deliveries",
+   "status": 200,
+   "bytes": 406,
+   "sha256": "cf86f4e8af84007ebb466e8b8dcfb83d1555300c10cbcf209351e65c2b6bee2b",
+   "redacted": false
+  },
+  {
+   "name": "prices_get",
+   "route": "/v3/prices",
+   "method": "GET",
+   "target": "/v3/prices",
+   "status": 200,
+   "bytes": 245,
+   "sha256": "c9ebfb6d5c472614ffc5ab0f2f75e99d1295476eff202c462df1136816bee7ae",
+   "redacted": false
+  },
+  {
+   "name": "usage_query",
+   "route": "/v3/usage",
+   "method": "GET",
+   "target": "/v3/usage?start=2026-12-13&end=2026-12-15&group_by=app_id,kind",
+   "status": 200,
+   "bytes": 1567,
+   "sha256": "af2cd514de6a8164d489185a0fe46c9124e746a47e1c883641ebb216b2febe72",
+   "redacted": false
+  },
+  {
+   "name": "usage_daily",
+   "route": "/v3/usage (daily, 2 keys)",
+   "method": "GET",
+   "target": "/v3/usage?start=2026-12-13&end=2026-12-15&group_by=app_id,kind&daily=true",
+   "status": 200,
+   "bytes": 1615,
+   "sha256": "cca57afa48b2a366e4ec5965b73e78bc7efdee1eb55063a9373ecf46f997ba47",
+   "redacted": false
+  },
+  {
+   "name": "usage_costs",
+   "route": "/v3/usage:costs",
+   "method": "POST",
+   "target": "/v3/usage:costs",
+   "status": 200,
+   "bytes": 900,
+   "sha256": "3eb9fd20ad75ebd8cd4185292d27939d9d3faae845afca0ec8b1537bf4efec2f",
+   "redacted": false
+  },
+  {
+   "name": "certificates_list",
+   "route": "/v3/certificates",
+   "method": "GET",
+   "target": "/v3/certificates",
+   "status": 200,
+   "bytes": 273,
+   "sha256": "ed91f8b7005834a0a358ee7aec1024d79dd8f8d85ace09343203aae73d51cfa7",
+   "redacted": false
+  },
+  {
+   "name": "certificate_get",
+   "route": "/v3/certificates/{id}",
+   "method": "GET",
+   "target": "/v3/certificates/4be7168f749f",
+   "status": 200,
+   "bytes": 238,
+   "sha256": "0c5d0e9b389c9ccdf5be446dd67c8057cae3e1b0d5736b62ef289f6bf151cd74",
+   "redacted": false
+  },
+  {
+   "name": "deployment_get",
+   "route": "/v3/deployments/{id}",
+   "method": "GET",
+   "target": "/v3/deployments/d-16",
+   "status": 200,
+   "bytes": 334,
+   "sha256": "d553ddc072cf7d67a245aff9f3e76bc78702942997911024f6ec0a40e93e7a7b",
+   "redacted": false
+  },
+  {
+   "name": "deployment_get_ready",
+   "route": "/v3/deployments/{id} (ready)",
+   "method": "GET",
+   "target": "/v3/deployments/d-6",
+   "status": 200,
+   "bytes": 312,
+   "sha256": "4484cf0be31ed0f15f42fe298515346cf6fa688869dff7294d9eafad4ce7ae43",
+   "redacted": false
+  },
+  {
+   "name": "w_deploy_preview",
+   "route": "POST /v3/deploy (dry_run)",
+   "method": "POST",
+   "target": "/v3/deploy",
+   "status": 200,
+   "bytes": 358,
+   "sha256": "f9a50956f9f4209601ce223c80b9630131cb9825d607ef9441ecc1a95a3e18db",
+   "redacted": true
+  },
+  {
+   "name": "w_deploy",
+   "route": "POST /v3/deploy",
+   "method": "POST",
+   "target": "/v3/deploy",
+   "status": 200,
+   "bytes": 251,
+   "sha256": "46ff74fed16c9dad2835a3e34441736055051c1c15fa4d8a40b13d35be62ac29",
+   "redacted": false
+  },
+  {
+   "name": "w_restart",
+   "route": "POST /v3/apps/{id}:restart",
+   "method": "POST",
+   "target": "/v3/apps/worker:restart",
+   "status": 200,
+   "bytes": 115,
+   "sha256": "de38ae199d1fa5b8fe0c5f9ba2b30f796cc233c107de801b63649feb7b2c3efe",
+   "redacted": false
+  },
+  {
+   "name": "w_rollback",
+   "route": "POST /v3/apps/{id}:rollback",
+   "method": "POST",
+   "target": "/v3/apps/api:rollback",
+   "status": 200,
+   "bytes": 246,
+   "sha256": "8951bef1130620d1889aafe4038a076a8280361d4ee9ec6f7691f8e47769e873",
+   "redacted": false
+  },
+  {
+   "name": "w_job_run",
+   "route": "POST /v3/jobs/{id}/runs",
+   "method": "POST",
+   "target": "/v3/jobs/report/runs",
+   "status": 201,
+   "bytes": 591,
+   "sha256": "503d42c0dac220f3e1ae1f4d960b415d221969b9b6f6aeed15e03e194e6f62d1",
+   "redacted": false
+  },
+  {
+   "name": "w_webhook_test",
+   "route": "POST /v3/webhooks/{id}:test",
+   "method": "POST",
+   "target": "/v3/webhooks/audit:test",
+   "status": 200,
+   "bytes": 89,
+   "sha256": "0b2c8ec25e5122533c0eeec68673d1ec96718e5fe66cdb883f04387e82baca2d",
+   "redacted": false
+  },
+  {
+   "name": "w_secret_set",
+   "route": "PUT /v3/secrets/{name}",
+   "method": "PUT",
+   "target": "/v3/secrets/db-password",
+   "status": 200,
+   "bytes": 61,
+   "sha256": "ee39f730bf6f4e6f3faa19ac21798d390cfa0424d8419aa8c127acd534dd3b80",
+   "redacted": false
+  },
+  {
+   "name": "w_token_create",
+   "route": "POST /v3/tokens",
+   "method": "POST",
+   "target": "/v3/tokens",
+   "status": 201,
+   "bytes": 116,
+   "sha256": "0ebbbc72a76d348d56311b11b1673d1c84b74dd71bac69e7222e03dd6e94dae1",
+   "redacted": true
+  },
+  {
+   "name": "events_page",
+   "route": "/v3/events (page mode)",
+   "method": "GET",
+   "target": "/v3/events?limit=40",
+   "status": 200,
+   "bytes": 10306,
+   "sha256": "5ff1ad3bb9738ea824e83b3951825ddd8a45a6c63383dbf59e8b47f12ed60d5f",
+   "redacted": false
+  },
+  {
+   "name": "app_logs",
+   "route": "/v3/apps/{id}/logs",
+   "method": "GET",
+   "target": "/v3/apps/worker/logs?tail=8",
+   "status": 200,
+   "bytes": 840,
+   "sha256": "cae90244990f3736d72973cc6890be2b7e68beadd0913115e05829dd24f19782",
+   "redacted": false
+  },
+  {
+   "name": "run_logs",
+   "route": "/v3/runs/{id}/logs",
+   "method": "GET",
+   "target": "/v3/runs/r-ac4072c56831536b/logs",
+   "status": 200,
+   "bytes": 171,
+   "sha256": "3de9cb199f59b355ea8657f65076140bd2d2b312e6c1f484d6aae499e31cc747",
+   "redacted": false
+  }
+ ]
+}

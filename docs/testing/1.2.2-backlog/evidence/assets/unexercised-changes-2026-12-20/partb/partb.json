@@ -1,0 +1,78 @@
+{
+ "tag": "d031d4",
+ "results": [
+  {
+   "check": "B2",
+   "what": "19 calls, ids '.' and '..' (38 calls)",
+   "expected": "ValidationError, 0 connect events, 0 sends in each",
+   "observed": "all as expected",
+   "ok": true
+  },
+  {
+   "check": "B2b",
+   "what": "the same 19 calls with '...' and '.x' (valid IDs)",
+   "expected": "not refused by the SDK: at least 1 send, an answer of the cluster",
+   "observed": "38 of 38 went out",
+   "ok": true
+  },
+  {
+   "check": "B3",
+   "what": "jobs.remove('chkd031d4-job', if_version=1015) (current 15)",
+   "expected": "ConflictError, 'stale job version for chkd031d4-job', no 'cron'; job still there",
+   "observed": "ConflictError: conflict: stale job version for chkd031d4-job (request req_83e723ba310a4f5a8f53aa69128ddc31); job still listed: True",
+   "ok": true
+  },
+  {
+   "check": "B3b",
+   "what": "jobs.remove('chkd031d4-job', if_version=15) (the current version)",
+   "expected": "no error, the job is gone",
+   "observed": "no error; job gone: True",
+   "ok": true
+  },
+  {
+   "check": "B3c",
+   "what": "apps.remove('chkd031d4-api', if_version=1017) (current 17), for contrast",
+   "expected": "ConflictError, 'stale app version for chkd031d4-api'",
+   "observed": "ConflictError: conflict: stale app version for chkd031d4-api (request req_d2abbfa4716e4dc8a2981488a795803b)",
+   "ok": true
+  },
+  {
+   "check": "B5",
+   "what": "apps.remove('chkd031d4-api') while app 'chkd031d4-web' connects to it over tcp and udp",
+   "expected": "ConflictError containing exactly: app \"chkd031d4-api\" is still referenced by app \"chkd031d4-web\"; no 'connection', no 'grant:', chkd031d4-web named once",
+   "observed": "ConflictError: conflict: app \"chkd031d4-api\" is still referenced by app \"chkd031d4-web\" (request req_77f699cac85a4269a18799ef2764271d)",
+   "ok": true
+  },
+  {
+   "check": "B5b",
+   "what": "apps.remove('chkd031d4-api') while job 'chkd031d4-report' connects to it",
+   "expected": "ConflictError containing exactly: app \"chkd031d4-api\" is still referenced by job \"chkd031d4-report\"; no 'connection', no 'grant:'",
+   "observed": "ConflictError: conflict: app \"chkd031d4-api\" is still referenced by job \"chkd031d4-report\" (request req_d83644327813424c9e2babbee5fc43e2)",
+   "ok": true
+  },
+  {
+   "check": "B4",
+   "what": "machine_scale.remove(if_version=1020) (current 20)",
+   "expected": "ConflictError; the MachineScale is still there",
+   "observed": "ConflictError: conflict: stale machine_scale version for machine_scale (request req_62749f01300648e48181d7b794cde01b); still there: True",
+   "ok": true
+  },
+  {
+   "check": "B4b",
+   "what": "machine_scale.remove(if_version=20) (the current version)",
+   "expected": "no error, get() raises NotFoundError",
+   "observed": "no error; gone: True",
+   "ok": true
+  }
+ ],
+ "before": {
+  "apps": 0,
+  "jobs": 0,
+  "revision": 14
+ },
+ "after": {
+  "apps": 0,
+  "jobs": 0,
+  "scale": false
+ }
+}

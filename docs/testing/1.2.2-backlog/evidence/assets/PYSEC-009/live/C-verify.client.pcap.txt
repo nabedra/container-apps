@@ -1,0 +1,12 @@
+17:53:14.762708 eth0  Out IP 172.31.235.30.37838 > 172.31.235.12.7400: Flags [S], seq 3795495747, win 64240, options [mss 1460,sackOK,TS val 2234772802 ecr 0,nop,wscale 10], length 0
+17:53:14.762829 eth0  Out IP 172.31.235.30.37838 > 172.31.235.12.7400: Flags [.], ack 3186384476, win 63, options [nop,nop,TS val 2234772802 ecr 2355377887], length 0
+17:53:14.763364 eth0  Out IP 172.31.235.30.37838 > 172.31.235.12.7400: Flags [P.], seq 0:517, ack 1, win 63, options [nop,nop,TS val 2234772802 ecr 2355377887], length 517
+17:53:14.763839 eth0  Out IP 172.31.235.30.37838 > 172.31.235.12.7400: Flags [.], ack 1425, win 66, options [nop,nop,TS val 2234772803 ecr 2355377888], length 0
+17:53:14.766012 eth0  Out IP 172.31.235.30.37838 > 172.31.235.12.7400: Flags [P.], seq 517:627, ack 1425, win 66, options [nop,nop,TS val 2234772805 ecr 2355377888], length 110
+17:53:14.766309 eth0  Out IP 172.31.235.30.37838 > 172.31.235.12.7400: Flags [P.], seq 627:2046, ack 1609, win 69, options [nop,nop,TS val 2234772805 ecr 2355377890], length 1419
+17:53:14.767193 eth0  Out IP 172.31.235.30.37838 > 172.31.235.12.7400: Flags [P.], seq 2046:3465, ack 2045, win 72, options [nop,nop,TS val 2234772806 ecr 2355377891], length 1419
+17:53:14.770030 eth0  Out IP 172.31.235.30.37838 > 172.31.235.12.7400: Flags [P.], seq 3465:4900, ack 2716, win 74, options [nop,nop,TS val 2234772809 ecr 2355377893], length 1435
+17:53:14.772499 eth0  Out IP 172.31.235.30.37838 > 172.31.235.12.7400: Flags [P.], seq 4900:6329, ack 3112, win 76, options [nop,nop,TS val 2234772812 ecr 2355377896], length 1429
+17:53:14.773885 eth0  Out IP 172.31.235.30.37838 > 172.31.235.12.7400: Flags [F.], seq 6329, ack 3628, win 76, options [nop,nop,TS val 2234772813 ecr 2355377897], length 0
+17:53:14.774062 eth0  Out IP 172.31.235.30.37838 > 172.31.235.12.7400: Flags [R], seq 3795502078, win 0, length 0
+

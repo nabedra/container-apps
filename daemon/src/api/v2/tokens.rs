@@ -51,20 +51,25 @@ pub async fn list(r: Req) -> ApiResult {
     )?;
     super::deploy::read_barrier(&r).await?;
     let page = state.api_tokens(&pagination.request, now_ms())?;
-    let items: Vec<Token> = page
-        .items
-        .iter()
-        .filter_map(|t| {
-            Some(Token {
-                id: t.id.0.clone(),
-                scope: t.scope()?,
-                value: None,
-                bootstrap: None,
-                expires_at: t.expires_at,
-                uses_left: t.uses_left,
-            })
-        })
-        .collect();
+    let mut items: Vec<Token> = Vec::new();
+    for t in &page.items {
+        let Some(scope) = t.scope() else { continue };
+        // A deploy key lists the workloads it can still deploy.
+        let workloads = if scope == Scope::Deploy {
+            Some(state.read(|c| crate::v3::live_grants(c, &t.labels))?)
+        } else {
+            None
+        };
+        items.push(Token {
+            id: t.id.0.clone(),
+            scope,
+            value: None,
+            bootstrap: None,
+            expires_at: t.expires_at,
+            uses_left: t.uses_left,
+            workloads,
+        });
+    }
     ok(&json!({
         "items": items,
         "next_page_token": pagination.next_token(page.next_page_token)?,
@@ -110,7 +115,10 @@ pub async fn confirm(r: Req) -> ApiResult {
         id: TokenId(id.clone()),
         by: r.caller.token_id(),
     };
-    propose(&r, command).await?;
+    // A confirmation of an active token, or a retry, activates nothing.
+    if let Outcome::Applied { applied: true } = propose(&r, command).await? {
+        r.audit("token.confirmed", &format!("token/{id}"));
+    }
     ok(&TokenConfirmed { id, active: true })
 }
 
@@ -118,8 +126,14 @@ pub async fn confirm(r: Req) -> ApiResult {
 /// Not retroactive: machines that joined with a join token stay.
 pub async fn revoke(r: Req) -> ApiResult {
     let id = TokenId(r.id()?.to_string());
+    let subject = format!("token/{}", id.0);
     match propose(&r, Command::RevokeToken { id }).await {
-        Ok(_) => ok(&json!({"revoked": true})),
+        Ok(outcome) => {
+            if !matches!(outcome, Outcome::Replayed { .. }) {
+                r.audit("token.revoked", &subject);
+            }
+            ok(&json!({"revoked": true}))
+        }
         Err(e) if e.code == ErrorCode::NotFound => ok(&json!({"revoked": false})),
         Err(e) => Err(e.into()),
     }
@@ -212,8 +226,10 @@ async fn issue(
         bootstrap,
         expires_at,
         uses_left,
+        workloads: (scope == Scope::Deploy).then(|| labels.keys().cloned().collect()),
     };
     let body = serde_json::to_vec(&answer).map_err(Error::internal)?;
+    let subject = format!("token/{}", answer.id);
     drop(answer);
     let sealed = data_key.seal(&body)?;
     let command = Command::PutToken {
@@ -235,7 +251,10 @@ async fn issue(
     };
     match propose(r, command).await? {
         Outcome::Replayed { response } => replay(state, data_key, &owner, &response),
-        _ => Ok(raw_json(StatusCode::CREATED, body)),
+        _ => {
+            r.audit("token.created", &subject);
+            Ok(raw_json(StatusCode::CREATED, body))
+        }
     }
 }
 

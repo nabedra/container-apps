@@ -1,0 +1,11 @@
+--- /home/dev/nca123/t12/sdk/python/src/nabedra_container_apps/_transport.py	2026-12-16 19:56:31.089745110 +0100
++++ /home/dev/nca123/rel/mut-PYEDGE-011/nabedra_container_apps/_transport.py	2026-12-16 20:36:24.589980086 +0100
+@@ -817,7 +817,7 @@
+                 cancelled = False
+                 try:
+                     deadline = None if self._idle is None else time.monotonic() + self._idle
+-                    data = self._reader.read(deadline)
++                    data = b"".join(iter(lambda: self._reader.read(None if self._idle is None else time.monotonic() + self._idle), b""))  # CONTROL: the whole body first
+                 except _Cancelled:
+                     cancelled = True
+                 except _Deadline:

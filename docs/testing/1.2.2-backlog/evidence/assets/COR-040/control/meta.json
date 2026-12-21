@@ -1,0 +1,416 @@
+{
+ "leader": "m1",
+ "follower": "m2",
+ "cli": "m4",
+ "nca_bin": "/home/dev/nca123/rel/mut-COR-040",
+ "rate": "24mbit",
+ "phases": "A,B",
+ "seeds": "1-5",
+ "width": 5,
+ "budget_min": 45.0,
+ "load_at_start": [
+  "32.47",
+  "28.93",
+  "34.96"
+ ],
+ "started_utc": "2026-12-20 11:03:55",
+ "phase_A_s": 106.6,
+ "phase_B_s": 173.9,
+ "seeds_run": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "load_at_end": [
+  "31.34",
+  "31.83",
+  "34.78"
+ ],
+ "ended_utc": "2026-12-20 11:08:36",
+ "observer_stats": {
+  "leader/c40canon": {
+   "polls": 152,
+   "absent_404": 8,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.507,
+   "gap_p50": 0.2,
+   "gap_p99": 0.473,
+   "gaps_over_0.5": 1
+  },
+  "follower/c40canon": {
+   "polls": 152,
+   "absent_404": 8,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.537,
+   "gap_p50": 0.199,
+   "gap_p99": 0.481,
+   "gaps_over_0.5": 1
+  },
+  "cli/c40canon": {
+   "polls": 15,
+   "absent_404": 0,
+   "errors": 2,
+   "error_samples": [
+    [
+     4.522,
+     "ValueError: exit 1: {\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c40canon\\\" not found (request req_d0716d86fea647a0ad41b495df702988)\",\"path\":null}}"
+    ],
+    [
+     36.465,
+     "ValueError: exit 1: {\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c40canon\\\" not found (request req_e105e0d4550241d09b96bfb036a37750)\",\"path\":null}}"
+    ]
+   ],
+   "gap_max": 2.056,
+   "gap_p50": 1.995,
+   "gap_p99": 2.056,
+   "gaps_over_0.5": 14
+  },
+  "leader/c40fstart": {
+   "polls": 113,
+   "absent_404": 9,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.515,
+   "gap_p50": 0.2,
+   "gap_p99": 0.425,
+   "gaps_over_0.5": 1
+  },
+  "follower/c40fstart": {
+   "polls": 114,
+   "absent_404": 9,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.44,
+   "gap_p50": 0.2,
+   "gap_p99": 0.405,
+   "gaps_over_0.5": 0
+  },
+  "cli/c40fstart": {
+   "polls": 12,
+   "absent_404": 0,
+   "errors": 1,
+   "error_samples": [
+    [
+     48.92,
+     "ValueError: exit 1: {\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c40fstart\\\" not found (request req_ce6d0651f32541a289a4367b9fc8f051)\",\"path\":null}}"
+    ]
+   ],
+   "gap_max": 2.163,
+   "gap_p50": 2.004,
+   "gap_p99": 2.163,
+   "gaps_over_0.5": 11
+  },
+  "leader/c40fcrash": {
+   "polls": 222,
+   "absent_404": 9,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.499,
+   "gap_p50": 0.201,
+   "gap_p99": 0.406,
+   "gaps_over_0.5": 0
+  },
+  "follower/c40fcrash": {
+   "polls": 220,
+   "absent_404": 9,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.474,
+   "gap_p50": 0.2,
+   "gap_p99": 0.385,
+   "gaps_over_0.5": 0
+  },
+  "cli/c40fcrash": {
+   "polls": 23,
+   "absent_404": 0,
+   "errors": 1,
+   "error_samples": [
+    [
+     49.2,
+     "ValueError: exit 1: {\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c40fcrash\\\" not found (request req_a86fc1a83ee84cdc9d14e1df9dfd7573)\",\"path\":null}}"
+    ]
+   ],
+   "gap_max": 2.083,
+   "gap_p50": 1.999,
+   "gap_p99": 2.083,
+   "gaps_over_0.5": 22
+  },
+  "leader/c40ignore": {
+   "polls": 265,
+   "absent_404": 8,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.442,
+   "gap_p50": 0.2,
+   "gap_p99": 0.367,
+   "gaps_over_0.5": 0
+  },
+  "follower/c40ignore": {
+   "polls": 263,
+   "absent_404": 9,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.436,
+   "gap_p50": 0.2,
+   "gap_p99": 0.404,
+   "gaps_over_0.5": 0
+  },
+  "cli/c40ignore": {
+   "polls": 27,
+   "absent_404": 0,
+   "errors": 1,
+   "error_samples": [
+    [
+     49.098,
+     "ValueError: exit 1: {\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c40ignore\\\" not found (request req_d415ff2f534e418db26fdfc0419ac92b)\",\"path\":null}}"
+    ]
+   ],
+   "gap_max": 2.066,
+   "gap_p50": 2.0,
+   "gap_p99": 2.066,
+   "gaps_over_0.5": 26
+  },
+  "leader/c40fpull": {
+   "polls": 271,
+   "absent_404": 9,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.511,
+   "gap_p50": 0.2,
+   "gap_p99": 0.425,
+   "gaps_over_0.5": 1
+  },
+  "follower/c40fpull": {
+   "polls": 269,
+   "absent_404": 9,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.497,
+   "gap_p50": 0.2,
+   "gap_p99": 0.41,
+   "gaps_over_0.5": 0
+  },
+  "cli/c40fpull": {
+   "polls": 28,
+   "absent_404": 0,
+   "errors": 1,
+   "error_samples": [
+    [
+     48.975,
+     "ValueError: exit 1: {\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c40fpull\\\" not found (request req_8676c2bf02094c5eaf4b349ecbe88aa3)\",\"path\":null}}"
+    ]
+   ],
+   "gap_max": 2.145,
+   "gap_p50": 2.003,
+   "gap_p99": 2.145,
+   "gaps_over_0.5": 27
+  },
+  "leader/machines": {
+   "polls": 814,
+   "absent_404": 0,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 1.361,
+   "gap_p50": 0.2,
+   "gap_p99": 0.615,
+   "gaps_over_0.5": 11
+  },
+  "follower/machines": {
+   "polls": 795,
+   "absent_404": 0,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 1.681,
+   "gap_p50": 0.201,
+   "gap_p99": 0.707,
+   "gaps_over_0.5": 15
+  },
+  "leader/c40s04": {
+   "polls": 157,
+   "absent_404": 9,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.971,
+   "gap_p50": 0.2,
+   "gap_p99": 0.839,
+   "gaps_over_0.5": 3
+  },
+  "follower/c40s04": {
+   "polls": 152,
+   "absent_404": 8,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 1.022,
+   "gap_p50": 0.201,
+   "gap_p99": 0.889,
+   "gaps_over_0.5": 5
+  },
+  "cli/c40s04": {
+   "polls": 17,
+   "absent_404": 0,
+   "errors": 1,
+   "error_samples": [
+    [
+     117.779,
+     "ValueError: exit 1: {\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c40s04\\\" not found (request req_80e29543127140c2b0848df9d68b01df)\",\"path\":null}}"
+    ]
+   ],
+   "gap_max": 2.326,
+   "gap_p50": 1.995,
+   "gap_p99": 2.326,
+   "gaps_over_0.5": 16
+  },
+  "leader/c40s01": {
+   "polls": 74,
+   "absent_404": 9,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.53,
+   "gap_p50": 0.202,
+   "gap_p99": 0.53,
+   "gaps_over_0.5": 2
+  },
+  "follower/c40s01": {
+   "polls": 72,
+   "absent_404": 9,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.581,
+   "gap_p50": 0.205,
+   "gap_p99": 0.581,
+   "gaps_over_0.5": 3
+  },
+  "cli/c40s01": {
+   "polls": 8,
+   "absent_404": 0,
+   "errors": 2,
+   "error_samples": [
+    [
+     150.148,
+     "ValueError: exit 1: {\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c40s01\\\" not found (request req_243eb9d4d39a40dab896482d47137bac)\",\"path\":null}}"
+    ],
+    [
+     168.147,
+     "ValueError: exit 1: {\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c40s01\\\" not found (request req_45caede55f1d4442ae44161b9e770753)\",\"path\":null}}"
+    ]
+   ],
+   "gap_max": 2.162,
+   "gap_p50": 2.013,
+   "gap_p99": 2.162,
+   "gaps_over_0.5": 7
+  },
+  "leader/c40s05": {
+   "polls": 65,
+   "absent_404": 9,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.511,
+   "gap_p50": 0.208,
+   "gap_p99": 0.511,
+   "gaps_over_0.5": 2
+  },
+  "follower/c40s05": {
+   "polls": 64,
+   "absent_404": 9,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.574,
+   "gap_p50": 0.205,
+   "gap_p99": 0.574,
+   "gaps_over_0.5": 2
+  },
+  "cli/c40s05": {
+   "polls": 7,
+   "absent_404": 0,
+   "errors": 2,
+   "error_samples": [
+    [
+     152.601,
+     "ValueError: exit 1: {\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c40s05\\\" not found (request req_7928f336430b4bf8a396b271a3f6b718)\",\"path\":null}}"
+    ],
+    [
+     168.626,
+     "ValueError: exit 1: {\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c40s05\\\" not found (request req_a25a29a6d0fb418fa9669c7b0a51a1cb)\",\"path\":null}}"
+    ]
+   ],
+   "gap_max": 2.288,
+   "gap_p50": 2.004,
+   "gap_p99": 2.288,
+   "gaps_over_0.5": 6
+  },
+  "leader/c40s02": {
+   "polls": 59,
+   "absent_404": 9,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.486,
+   "gap_p50": 0.202,
+   "gap_p99": 0.486,
+   "gaps_over_0.5": 0
+  },
+  "follower/c40s02": {
+   "polls": 57,
+   "absent_404": 9,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.571,
+   "gap_p50": 0.209,
+   "gap_p99": 0.571,
+   "gaps_over_0.5": 2
+  },
+  "cli/c40s02": {
+   "polls": 7,
+   "absent_404": 0,
+   "errors": 1,
+   "error_samples": [
+    [
+     155.433,
+     "ValueError: exit 1: {\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c40s02\\\" not found (request req_927954424b4d4676bc02fd4665694dec)\",\"path\":null}}"
+    ]
+   ],
+   "gap_max": 2.163,
+   "gap_p50": 2.053,
+   "gap_p99": 2.163,
+   "gaps_over_0.5": 6
+  },
+  "leader/c40s03": {
+   "polls": 773,
+   "absent_404": 10,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.996,
+   "gap_p50": 0.2,
+   "gap_p99": 0.385,
+   "gaps_over_0.5": 4
+  },
+  "follower/c40s03": {
+   "polls": 768,
+   "absent_404": 10,
+   "errors": 0,
+   "error_samples": [],
+   "gap_max": 0.992,
+   "gap_p50": 0.2,
+   "gap_p99": 0.475,
+   "gaps_over_0.5": 5
+  },
+  "cli/c40s03": {
+   "polls": 80,
+   "absent_404": 0,
+   "errors": 1,
+   "error_samples": [
+    [
+     119.38,
+     "ValueError: exit 1: {\"error\":{\"code\":\"not_found\",\"message\":\"app \\\"c40s03\\\" not found (request req_8e2db07105834fd1a42e2b5f11762d01)\",\"path\":null}}"
+    ]
+   ],
+   "gap_max": 2.485,
+   "gap_p50": 2.004,
+   "gap_p99": 2.485,
+   "gaps_over_0.5": 79
+  }
+ }
+}

@@ -1,0 +1,22 @@
+--- a/daemon/src/state/blueprint.rs
++++ b/daemon/src/state/blueprint.rs
+@@ -1225,8 +1225,17 @@
+     pod: &str,
+     replicas: u32,
+ ) -> Result<()> {
+-    for a in db::allocs_with_prefix(ctx.c, &format!("{app}/{pod}/"))? {
+-        if a.instance.ordinal >= replicas && a.state == AllocationState::Active {
++    // Mutant: release the lowest slots first instead of the highest.
++    let active: Vec<_> = db::allocs_with_prefix(ctx.c, &format!("{app}/{pod}/"))?
++        .into_iter()
++        .filter(|a| a.state == AllocationState::Active)
++        .collect();
++    let mut ordinals: Vec<u32> = active.iter().map(|a| a.instance.ordinal).collect();
++    ordinals.sort_unstable();
++    ordinals.dedup();
++    let dropped = ordinals.len().saturating_sub(replicas as usize);
++    for a in active {
++        if ordinals[..dropped].contains(&a.instance.ordinal) {
+             super::alloc::release(ctx, &a.instance, a.generation, false, None)?;
+         }
+     }

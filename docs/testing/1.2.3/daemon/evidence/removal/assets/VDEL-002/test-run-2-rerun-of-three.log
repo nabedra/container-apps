@@ -1,0 +1,52 @@
+warning: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.3 (/home/dev/nca124/a4/daemon)
+    Finished `test` profile [optimized] target(s) in 55.58s
+     Running tests/v3_usage_removed.rs (target/debug/deps/v3_usage_removed-c79b249500465c46)
+
+running 3 tests
+[S4] prices alone: POST /v3/deploy -> 400 {"error":{"code":"invalid","message":"resources[0].kind: unknown deployment resource","path":"resources[0].kind","request_id":"req_a1a9ec0a476b446e9a044042ae6bc915"}}
+[S4] prices alone: message "resources[0].kind: unknown deployment resource", path Some("resources[0].kind")
+[S4] app, then prices: POST /v3/deploy -> 400 {"error":{"code":"invalid","message":"resources[1].kind: unknown deployment resource","path":"resources[1].kind","request_id":"req_11cca0aeed6546689886181eac62f78c"}}
+[S4] app, then prices: message "resources[1].kind: unknown deployment resource", path Some("resources[1].kind")
+[S4] prices, then app: POST /v3/deploy -> 400 {"error":{"code":"invalid","message":"resources[0].kind: unknown deployment resource","path":"resources[0].kind","request_id":"req_b8f124243baf45d1984b5f7ee2e2bfa3"}}
+[S4] prices, then app: message "resources[0].kind: unknown deployment resource", path Some("resources[0].kind")
+[S4] deploy_decl of kind prices: refused: json: command: unknown variant `prices`, expected one of `app`, `connection`, `cron`, `webhook`, `machine_scale`, `usage_webhook` at line 1 column 263 (request req_68143e10e5844067ab2d6a439aaddda2) (invalid)
+[S4] set_cluster_config usage_retention_days = 30: committed, applied as: {"Err":{"code":"invalid","message":"unknown cluster setting \"usage_retention_days\""}}
+[S4] set_cluster_config usage_retention_days = null: committed, applied as: {"Err":{"code":"invalid","message":"unknown cluster setting \"usage_retention_days\""}}
+2026-12-20T16:54:55.362349Z ERROR openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send HeartbeatProgress: target=3, leader_vote: StreamId(3), sending_time: 16:54:55.360414(heartbeat_round=55) to RaftCore; when:(send HeartbeatProgress)
+2026-12-20T16:54:55.362487Z ERROR openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send HeartbeatProgress: target=2, leader_vote: StreamId(2), sending_time: 16:54:55.360414(heartbeat_round=55) to RaftCore; when:(send HeartbeatProgress)
+test prices_resource_is_invalid_and_changes_nothing ... ok
+[S8] apps.metrics: {"cpu_usage":0.3,"custom":{},"memory_usage":67108864,"timestamp":1797785699338}
+[S8] the finished run: {"attempt":1,"attempts":[{"attempt":1,"created_at":1797785699346,"exit_code":0,"finished_at":1797785702417,"machine_id":"0000000000000001","message":null,"pending_ms":35,"pod_id":"_crons:usage-job.r-3e1dcefb1a36e227:1","started_at":1797785699381,"state":"succeeded"}],"created_at":1797785699346,"event_id":null,"exit_code":0,"finished_at":1797785702417,"id":"r-3e1dcefb1a36e227","image":"docker.io/fixture/usage-job@sha256:7131a36ef3e43da03889fd002731bfe2dd4ede982a1ee2a7350b04d1c9ea2020","job_id":"usage-job","job_incarnation":1,"message":null,"reason":null,"revision":1,"scheduled_at":null,"started_at":1797785699381,"state":"succeeded","trigger":"manual","usage":{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":963,"cpu_used_core_ms":0,"day":null,"disk_mib_ms":0,"group":{"job_id":"usage-job"},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":493312,"memory_used_mib_ms":30800,"pod_ms":1927}}
+
+thread 'finished_job_run_usage_and_app_metrics_still_answer' (2791958) panicked at tests/v3_usage_removed.rs:1095:5:
+[S8] usage.pod_ms is 1927: the pod ran for 3 s
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test finished_job_run_usage_and_app_metrics_still_answer ... FAILED
+[S5] nca no-such-command: exit 2, stderr "error: unrecognized subcommand 'no-such-command'"
+[S5] nca prices get: exit 2, stderr "error: unrecognized subcommand 'prices'"
+[S5] nca prices: exit 2, stderr "error: unrecognized subcommand 'prices'"
+[S5] nca costs: exit 2, stderr "error: unrecognized subcommand 'costs'"
+[S5] nca costs --start 2026-12-01 --end 2026-12-01: exit 2, stderr "error: unrecognized subcommand 'costs'"
+[S5] nca usage: exit 2, stderr "The cluster's usage webhook (declared with `nca deploy`, kind usage_webhook)"
+[S5] nca usage --start 2026-12-01 --end 2026-12-01 --group-by app_id: exit 2, stderr "error: unexpected argument '--start' found"
+[S5] nca usage --help: exit 0, stderr ""
+[S5] nca usage --help commands: ["help", "status", "test"]
+[S5] nca --help: exit 0, stderr ""
+[S5] nca --help commands: ["install", "uninstall", "status", "start", "stop", "restart", "logs", "version", "init", "join", "context", "cluster", "events", "local-webhook", "webhook", "machines", "machine", "apps", "app", "quota", "quotas", "deploy", "jobs", "job", "token", "secret", "cert", "volumes", "volume", "machine-scale", "usage", "help"]
+[S5] nca quotas: exit 0, stderr ""
+[S5] nca usage status: exit 1, stderr "error: not_found: no usage webhook is deployed (request req_3ea157eb6723440ebab14ee328fb9328)"
+test removed_cli_commands_are_unknown ... ok
+
+failures:
+
+failures:
+    finished_job_run_usage_and_app_metrics_still_answer
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 10.89s
+
+error: test failed, to rerun pass `--test v3_usage_removed`
+run exit 101

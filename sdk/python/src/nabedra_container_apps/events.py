@@ -177,7 +177,6 @@ class Watch:
                 if (
                     not isinstance(item, str)
                     or not item
-                    or not item.isascii()
                     or not item.isprintable()
                     or any(c in item for c in ", \t\r\n")
                 ):
@@ -332,8 +331,9 @@ class Watch:
                         raise TransportError("the client is closed")
                     self._resume(broken)
                     continue
-                if not isinstance(value, dict) or "id" not in value:
-                    continue  # not an event line
+                # The daemon's only lines that are not events, the empty keepalive line and the
+                # ``{"error": {...}}`` line that ends the stream, never get here (``Stream``): this
+                # is an event, and one that cannot be read ends the watch.
                 event_or_error: Event | ContainerAppsError
                 try:
                     event_or_error = Event._from_wire(value)
@@ -388,18 +388,30 @@ class Watch:
         return self
 
     async def __anext__(self) -> Event:
-        pending = self._pending
-        if pending is None:
-            pending = concurrent.futures.Future()
-            self._pending = pending
-            threading.Thread(target=self._fill, args=(pending,), name="nca-watch", daemon=True).start()
-        # A cancelled await leaves the event in ``_pending`` for the next call: nothing is lost.
-        event = await asyncio.shield(asyncio.wrap_future(pending))
-        if self._pending is pending:
+        while True:
+            pending = self._pending
+            if pending is None:
+                pending = concurrent.futures.Future()
+                self._pending = pending
+                threading.Thread(target=self._fill, args=(pending,), name="nca-watch", daemon=True).start()
+            # A cancelled await leaves the read in ``_pending`` for the next call: nothing is lost.
+            # Any other outcome, an event or the error that ended the watch, goes to the first call
+            # that sees it; another task that awaited the same read goes on to the next one.
+            try:
+                event = await asyncio.shield(asyncio.wrap_future(pending))
+            except asyncio.CancelledError:
+                raise
+            except BaseException:
+                if self._pending is not pending:
+                    continue
+                self._pending = None
+                raise
+            if self._pending is not pending:
+                continue
             self._pending = None
-        if event is None:
-            raise StopAsyncIteration
-        return event
+            if event is None:
+                raise StopAsyncIteration
+            return event
 
     def _fill(self, future: concurrent.futures.Future[Event | None]) -> None:
         try:

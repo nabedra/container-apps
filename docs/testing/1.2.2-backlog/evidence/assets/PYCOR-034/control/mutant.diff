@@ -1,0 +1,42 @@
+--- /home/dev/nca123/t4/sdk/python/src/nabedra_container_apps/_deployment.py	2026-12-16 19:26:48.607406927 +0000
++++ /home/dev/nca123/rel/mut-PYCOR-034/src/nabedra_container_apps/_deployment.py	2026-12-20 15:32:16.014645596 +0000
+@@ -12,7 +12,7 @@
+ from ._common import timeout_seconds, wait_until
+ from ._transport import Transport, seg
+ from ._units import JSON, Timeout
+-from .status import Change, DeploymentAction, DeploymentStatus, _Wire
++from .status import AppStatus, Change, DeploymentAction, DeploymentStatus, _Wire
+ 
+ __all__ = ["Deployment", "Preview"]
+ 
+@@ -96,6 +96,21 @@
+         data = self._transport.request("GET", f"/v3/deployments/{seg(self.id)}", budget=budget)
+         return DeploymentStatus._from_wire(data)
+ 
++    def _mutant_status(self, budget: float | None) -> DeploymentStatus:
++        real = self._status(budget)  # only to learn which apps the deployment names; its state is ignored
++        apps = [
++            AppStatus._from_wire(self._transport.request("GET", f"/v3/apps/{seg(entry.id)}/status", budget=budget))
++            for entry in real.apps
++        ]
++        failed = next((a for a in apps if a.state == "failed"), None)
++        if failed is not None:
++            return DeploymentStatus(real.id, real.revision, "failed", apps, f"{failed.id}: {failed.message or 'failed'}")
++        if any(a.state == "stopped" for a in apps):
++            return DeploymentStatus(real.id, real.revision, "stopped", apps, None)
++        if all(a.state == "ready" for a in apps):
++            return DeploymentStatus(real.id, real.revision, "ready", apps, None)
++        return DeploymentStatus(real.id, real.revision, "rolling_out", apps, None)
++
+     def wait_ready(self, *, timeout: Timeout | None = "5m") -> DeploymentStatus:
+         """Waits until the committed generation is ready and returns its status.
+ 
+@@ -108,7 +123,7 @@
+         seen: list[DeploymentStatus] = []
+ 
+         def poll(budget: float | None) -> DeploymentStatus | None:
+-            status = self._status(budget)
++            status = self._mutant_status(budget)
+             seen[:] = [status]
+             state = status.state
+             detail = f": {status.message}" if status.message else ""

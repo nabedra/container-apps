@@ -1,0 +1,4 @@
+nca-grow-main-1-g2 Up 4 minutes
+nca-web-a-main-0-g2 Up 5 minutes
+nca-grow-main-0-g2 Up 5 minutes
+nca-web-b-main-0-g2 Up 5 minutes

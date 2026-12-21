@@ -64,6 +64,20 @@ pub fn deployment_grants(c: &Connection, workloads: &[String]) -> Result<wire::L
     Ok(grants)
 }
 
+/// The grants of a deploy token that still give access ([`allowed`]): a workload removed,
+/// recreated or made infrastructure since the token was issued is left out.
+pub fn live_grants(c: &Connection, grants: &wire::Labels) -> Result<Vec<String>> {
+    let mut live = Vec::new();
+    for key in grants.keys() {
+        match allowed(c, grants, key) {
+            Ok(_) => live.push(key.clone()),
+            Err(e) if e.code == crate::error::ErrorCode::Forbidden => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(live)
+}
+
 fn allowed(c: &Connection, grants: &wire::Labels, key: &str) -> Result<Value> {
     let deny = || Error::forbidden("workload outside token scope");
     let expected = grants.get(key).ok_or_else(deny)?;
@@ -158,7 +172,7 @@ pub fn internal(kind: &str, spec: Value) -> Result<Value> {
     let Value::Object(mut m) = spec else {
         return Err(Error::invalid_at("spec", "expected an object"));
     };
-    if kind == "prices" || kind == "machine_scale" {
+    if kind == "machine_scale" || kind == "usage_webhook" {
         return Ok(Value::Object(m));
     }
     let id = m

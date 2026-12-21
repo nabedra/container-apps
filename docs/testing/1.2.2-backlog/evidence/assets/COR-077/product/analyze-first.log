@@ -1,0 +1,202 @@
+PASS declaration A: no connection, no port {"connects_to": [], "health": null, "id": "same", "image": "172.31.249.29:5000/live/py077:1", "labels": {}, "metrics_port": null, "other_connects_to": [], "port": null, "requires": {}, "routes": [], "scale": 4, "sources_same": []}
+PASS declaration B: no connection, no port {"connects_to": [], "health": null, "id": "same", "image": "172.31.249.29:5000/live/py077:2", "labels": {}, "metrics_port": null, "other_connects_to": [], "port": null, "requires": {}, "routes": [], "scale": 4, "sources_same": []}
+PASS declaration C: no connection, no port {"connects_to": [], "health": null, "id": "same", "image": "172.31.249.29:5000/live/py077:2", "labels": {}, "metrics_port": null, "other_connects_to": [], "port": null, "requires": {}, "routes": [], "scale": 6, "sources_same": []}
+PASS declarations recorded before each probe set {}
+PASS A: one probe per ordered pair and port {"expected": 48, "probes": 48}
+PASS A: the pods span at least 2 machines {"machines": ["m1", "m2", "m3", "m4"], "placement": {"0": "m1 100.64.0.5 same:0:93", "1": "m2 100.64.1.3 same:1:93", "2": "m3 100.64.2.3 same:2:93", "3": "m4 100.64.3.3 same:3:93"}}
+PASS A: at least 24 of 48 probes cross machines {"cross": 48, "cross_pairs": 12, "local": 0}
+PASS A: the receiver logged every passed probe once {"logged_nonces": 48, "logged_total": 48, "passed": 0}
+FAIL A: 48 of 48 probes succeed {"cross_passed": "0/48", "failed": 48, "local_passed": "0/0", "passed": 0, "per_port": {"tcp/40000": "0/12", "tcp/5432": "0/12", "tcp/80": "0/12", "udp/5353": "0/12"}, "probes": 48, "reasons": {"reply host='main-0', want '62d78350a60a'": 12, "reply host='main-1', want 'a527cee1d050'": 12, "reply host='main-2', want '758853dc7913'": 12, "reply host='main-3', want 'e5502d186b4c'": 12}, "sec_max": 0.1995, "sec_median": 0.0937}
+  failed probes (src slot, dst slot, port, crosses machines, reason):
+    [0, 1, 'tcp/80', True, "reply host='main-1', want 'a527cee1d050'"]
+    [0, 1, 'tcp/5432', True, "reply host='main-1', want 'a527cee1d050'"]
+    [0, 1, 'tcp/40000', True, "reply host='main-1', want 'a527cee1d050'"]
+    [0, 1, 'udp/5353', True, "reply host='main-1', want 'a527cee1d050'"]
+    [0, 2, 'tcp/80', True, "reply host='main-2', want '758853dc7913'"]
+    [0, 2, 'tcp/5432', True, "reply host='main-2', want '758853dc7913'"]
+    [0, 2, 'tcp/40000', True, "reply host='main-2', want '758853dc7913'"]
+    [0, 2, 'udp/5353', True, "reply host='main-2', want '758853dc7913'"]
+    [0, 3, 'tcp/80', True, "reply host='main-3', want 'e5502d186b4c'"]
+    [0, 3, 'tcp/5432', True, "reply host='main-3', want 'e5502d186b4c'"]
+    [0, 3, 'tcp/40000', True, "reply host='main-3', want 'e5502d186b4c'"]
+    [0, 3, 'udp/5353', True, "reply host='main-3', want 'e5502d186b4c'"]
+    [1, 0, 'tcp/80', True, "reply host='main-0', want '62d78350a60a'"]
+    [1, 0, 'tcp/5432', True, "reply host='main-0', want '62d78350a60a'"]
+    [1, 0, 'tcp/40000', True, "reply host='main-0', want '62d78350a60a'"]
+    [1, 0, 'udp/5353', True, "reply host='main-0', want '62d78350a60a'"]
+    [1, 2, 'tcp/80', True, "reply host='main-2', want '758853dc7913'"]
+    [1, 2, 'tcp/5432', True, "reply host='main-2', want '758853dc7913'"]
+    [1, 2, 'tcp/40000', True, "reply host='main-2', want '758853dc7913'"]
+    [1, 2, 'udp/5353', True, "reply host='main-2', want '758853dc7913'"]
+    [1, 3, 'tcp/80', True, "reply host='main-3', want 'e5502d186b4c'"]
+    [1, 3, 'tcp/5432', True, "reply host='main-3', want 'e5502d186b4c'"]
+    [1, 3, 'tcp/40000', True, "reply host='main-3', want 'e5502d186b4c'"]
+    [1, 3, 'udp/5353', True, "reply host='main-3', want 'e5502d186b4c'"]
+    [2, 0, 'tcp/80', True, "reply host='main-0', want '62d78350a60a'"]
+    [2, 0, 'tcp/5432', True, "reply host='main-0', want '62d78350a60a'"]
+    [2, 0, 'tcp/40000', True, "reply host='main-0', want '62d78350a60a'"]
+    [2, 0, 'udp/5353', True, "reply host='main-0', want '62d78350a60a'"]
+    [2, 1, 'tcp/80', True, "reply host='main-1', want 'a527cee1d050'"]
+    [2, 1, 'tcp/5432', True, "reply host='main-1', want 'a527cee1d050'"]
+    [2, 1, 'tcp/40000', True, "reply host='main-1', want 'a527cee1d050'"]
+    [2, 1, 'udp/5353', True, "reply host='main-1', want 'a527cee1d050'"]
+    [2, 3, 'tcp/80', True, "reply host='main-3', want 'e5502d186b4c'"]
+    [2, 3, 'tcp/5432', True, "reply host='main-3', want 'e5502d186b4c'"]
+    [2, 3, 'tcp/40000', True, "reply host='main-3', want 'e5502d186b4c'"]
+    [2, 3, 'udp/5353', True, "reply host='main-3', want 'e5502d186b4c'"]
+    [3, 0, 'tcp/80', True, "reply host='main-0', want '62d78350a60a'"]
+    [3, 0, 'tcp/5432', True, "reply host='main-0', want '62d78350a60a'"]
+    [3, 0, 'tcp/40000', True, "reply host='main-0', want '62d78350a60a'"]
+    [3, 0, 'udp/5353', True, "reply host='main-0', want '62d78350a60a'"]
+    [3, 1, 'tcp/80', True, "reply host='main-1', want 'a527cee1d050'"]
+    [3, 1, 'tcp/5432', True, "reply host='main-1', want 'a527cee1d050'"]
+    [3, 1, 'tcp/40000', True, "reply host='main-1', want 'a527cee1d050'"]
+    [3, 1, 'udp/5353', True, "reply host='main-1', want 'a527cee1d050'"]
+    [3, 2, 'tcp/80', True, "reply host='main-2', want '758853dc7913'"]
+    [3, 2, 'tcp/5432', True, "reply host='main-2', want '758853dc7913'"]
+    [3, 2, 'tcp/40000', True, "reply host='main-2', want '758853dc7913'"]
+    [3, 2, 'udp/5353', True, "reply host='main-2', want '758853dc7913'"]
+PASS dA: probes from the pod of the other app all fail {"other_pod": "m1 100.64.0.4", "probes": 16, "reasons": {"tcp: ConnectionRefusedError: [Errno 111] Connection refused": 12, "udp: OSError: [Errno 113] Host is unreachable": 4}, "refused": 16, "through": 0, "to_a_different_machine": 12, "to_other_machine": 4}
+PASS B: one probe per ordered pair and port {"expected": 48, "probes": 48}
+PASS B: the pods span at least 2 machines {"machines": ["m1", "m2", "m3"], "placement": {"0": "m1 100.64.0.6 same:0:116", "1": "m1 100.64.0.7 same:1:127", "2": "m2 100.64.1.4 same:2:143", "3": "m3 100.64.2.4 same:3:160"}}
+PASS B: at least 24 of 48 probes cross machines {"cross": 40, "cross_pairs": 10, "local": 8}
+PASS B: the receiver logged every passed probe once {"logged_nonces": 48, "logged_total": 48, "passed": 0}
+FAIL B: 48 of 48 probes succeed {"cross_passed": "0/40", "failed": 48, "local_passed": "0/8", "passed": 0, "per_port": {"tcp/40000": "0/12", "tcp/5432": "0/12", "tcp/80": "0/12", "udp/5353": "0/12"}, "probes": 48, "reasons": {"reply host='main-0', want '00795a6e84bf'": 12, "reply host='main-1', want '26f08d293f55'": 12, "reply host='main-2', want '4d31b05a64ff'": 12, "reply host='main-3', want '7039c9caec2a'": 12}, "sec_max": 0.1716, "sec_median": 0.0696}
+  failed probes (src slot, dst slot, port, crosses machines, reason):
+    [0, 1, 'tcp/80', False, "reply host='main-1', want '26f08d293f55'"]
+    [0, 1, 'tcp/5432', False, "reply host='main-1', want '26f08d293f55'"]
+    [0, 1, 'tcp/40000', False, "reply host='main-1', want '26f08d293f55'"]
+    [0, 1, 'udp/5353', False, "reply host='main-1', want '26f08d293f55'"]
+    [0, 2, 'tcp/80', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [0, 2, 'tcp/5432', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [0, 2, 'tcp/40000', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [0, 2, 'udp/5353', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [0, 3, 'tcp/80', True, "reply host='main-3', want '7039c9caec2a'"]
+    [0, 3, 'tcp/5432', True, "reply host='main-3', want '7039c9caec2a'"]
+    [0, 3, 'tcp/40000', True, "reply host='main-3', want '7039c9caec2a'"]
+    [0, 3, 'udp/5353', True, "reply host='main-3', want '7039c9caec2a'"]
+    [1, 0, 'tcp/80', False, "reply host='main-0', want '00795a6e84bf'"]
+    [1, 0, 'tcp/5432', False, "reply host='main-0', want '00795a6e84bf'"]
+    [1, 0, 'tcp/40000', False, "reply host='main-0', want '00795a6e84bf'"]
+    [1, 0, 'udp/5353', False, "reply host='main-0', want '00795a6e84bf'"]
+    [1, 2, 'tcp/80', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [1, 2, 'tcp/5432', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [1, 2, 'tcp/40000', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [1, 2, 'udp/5353', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [1, 3, 'tcp/80', True, "reply host='main-3', want '7039c9caec2a'"]
+    [1, 3, 'tcp/5432', True, "reply host='main-3', want '7039c9caec2a'"]
+    [1, 3, 'tcp/40000', True, "reply host='main-3', want '7039c9caec2a'"]
+    [1, 3, 'udp/5353', True, "reply host='main-3', want '7039c9caec2a'"]
+    [2, 0, 'tcp/80', True, "reply host='main-0', want '00795a6e84bf'"]
+    [2, 0, 'tcp/5432', True, "reply host='main-0', want '00795a6e84bf'"]
+    [2, 0, 'tcp/40000', True, "reply host='main-0', want '00795a6e84bf'"]
+    [2, 0, 'udp/5353', True, "reply host='main-0', want '00795a6e84bf'"]
+    [2, 1, 'tcp/80', True, "reply host='main-1', want '26f08d293f55'"]
+    [2, 1, 'tcp/5432', True, "reply host='main-1', want '26f08d293f55'"]
+    [2, 1, 'tcp/40000', True, "reply host='main-1', want '26f08d293f55'"]
+    [2, 1, 'udp/5353', True, "reply host='main-1', want '26f08d293f55'"]
+    [2, 3, 'tcp/80', True, "reply host='main-3', want '7039c9caec2a'"]
+    [2, 3, 'tcp/5432', True, "reply host='main-3', want '7039c9caec2a'"]
+    [2, 3, 'tcp/40000', True, "reply host='main-3', want '7039c9caec2a'"]
+    [2, 3, 'udp/5353', True, "reply host='main-3', want '7039c9caec2a'"]
+    [3, 0, 'tcp/80', True, "reply host='main-0', want '00795a6e84bf'"]
+    [3, 0, 'tcp/5432', True, "reply host='main-0', want '00795a6e84bf'"]
+    [3, 0, 'tcp/40000', True, "reply host='main-0', want '00795a6e84bf'"]
+    [3, 0, 'udp/5353', True, "reply host='main-0', want '00795a6e84bf'"]
+    [3, 1, 'tcp/80', True, "reply host='main-1', want '26f08d293f55'"]
+    [3, 1, 'tcp/5432', True, "reply host='main-1', want '26f08d293f55'"]
+    [3, 1, 'tcp/40000', True, "reply host='main-1', want '26f08d293f55'"]
+    [3, 1, 'udp/5353', True, "reply host='main-1', want '26f08d293f55'"]
+    [3, 2, 'tcp/80', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [3, 2, 'tcp/5432', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [3, 2, 'tcp/40000', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [3, 2, 'udp/5353', True, "reply host='main-2', want '4d31b05a64ff'"]
+PASS dB: probes from the pod of the other app all fail {"other_pod": "m1 100.64.0.4", "probes": 16, "reasons": {"tcp: ConnectionRefusedError: [Errno 111] Connection refused": 12, "udp: OSError: [Errno 113] Host is unreachable": 4}, "refused": 16, "through": 0, "to_a_different_machine": 8, "to_other_machine": 8}
+PASS C: one probe per ordered pair and port {"expected": 120, "probes": 120}
+PASS C: the pods span at least 2 machines {"machines": ["m1", "m2", "m3", "m4"], "placement": {"0": "m1 100.64.0.6 same:0:116", "1": "m1 100.64.0.7 same:1:127", "2": "m2 100.64.1.4 same:2:143", "3": "m3 100.64.2.4 same:3:160", "4": "m4 100.64.3.4 same:4:176", "5": "m2 100.64.1.5 same:5:176"}}
+PASS C: crossing probes {"cross": 104, "cross_pairs": 26, "local": 16}
+PASS C: the receiver logged every passed probe once {"logged_nonces": 120, "logged_total": 120, "passed": 0}
+FAIL C: 120 of 120 probes succeed {"cross_passed": "0/104", "failed": 120, "local_passed": "0/16", "passed": 0, "per_port": {"tcp/40000": "0/30", "tcp/5432": "0/30", "tcp/80": "0/30", "udp/5353": "0/30"}, "probes": 120, "reasons": {"reply host='main-0', want '00795a6e84bf'": 20, "reply host='main-1', want '26f08d293f55'": 20, "reply host='main-2', want '4d31b05a64ff'": 20, "reply host='main-3', want '7039c9caec2a'": 20, "reply host='main-4', want '3d4e306359c6'": 20, "reply host='main-5', want '9184ba8f274b'": 20}, "sec_max": 0.7187, "sec_median": 0.0991}
+  failed probes (src slot, dst slot, port, crosses machines, reason):
+    [0, 1, 'tcp/80', False, "reply host='main-1', want '26f08d293f55'"]
+    [0, 1, 'tcp/5432', False, "reply host='main-1', want '26f08d293f55'"]
+    [0, 1, 'tcp/40000', False, "reply host='main-1', want '26f08d293f55'"]
+    [0, 1, 'udp/5353', False, "reply host='main-1', want '26f08d293f55'"]
+    [0, 2, 'tcp/80', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [0, 2, 'tcp/5432', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [0, 2, 'tcp/40000', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [0, 2, 'udp/5353', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [0, 3, 'tcp/80', True, "reply host='main-3', want '7039c9caec2a'"]
+    [0, 3, 'tcp/5432', True, "reply host='main-3', want '7039c9caec2a'"]
+    [0, 3, 'tcp/40000', True, "reply host='main-3', want '7039c9caec2a'"]
+    [0, 3, 'udp/5353', True, "reply host='main-3', want '7039c9caec2a'"]
+    [0, 4, 'tcp/80', True, "reply host='main-4', want '3d4e306359c6'"]
+    [0, 4, 'tcp/5432', True, "reply host='main-4', want '3d4e306359c6'"]
+    [0, 4, 'tcp/40000', True, "reply host='main-4', want '3d4e306359c6'"]
+    [0, 4, 'udp/5353', True, "reply host='main-4', want '3d4e306359c6'"]
+    [0, 5, 'tcp/80', True, "reply host='main-5', want '9184ba8f274b'"]
+    [0, 5, 'tcp/5432', True, "reply host='main-5', want '9184ba8f274b'"]
+    [0, 5, 'tcp/40000', True, "reply host='main-5', want '9184ba8f274b'"]
+    [0, 5, 'udp/5353', True, "reply host='main-5', want '9184ba8f274b'"]
+    [1, 0, 'tcp/80', False, "reply host='main-0', want '00795a6e84bf'"]
+    [1, 0, 'tcp/5432', False, "reply host='main-0', want '00795a6e84bf'"]
+    [1, 0, 'tcp/40000', False, "reply host='main-0', want '00795a6e84bf'"]
+    [1, 0, 'udp/5353', False, "reply host='main-0', want '00795a6e84bf'"]
+    [1, 2, 'tcp/80', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [1, 2, 'tcp/5432', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [1, 2, 'tcp/40000', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [1, 2, 'udp/5353', True, "reply host='main-2', want '4d31b05a64ff'"]
+    [1, 3, 'tcp/80', True, "reply host='main-3', want '7039c9caec2a'"]
+    [1, 3, 'tcp/5432', True, "reply host='main-3', want '7039c9caec2a'"]
+    [1, 3, 'tcp/40000', True, "reply host='main-3', want '7039c9caec2a'"]
+    [1, 3, 'udp/5353', True, "reply host='main-3', want '7039c9caec2a'"]
+    [1, 4, 'tcp/80', True, "reply host='main-4', want '3d4e306359c6'"]
+    [1, 4, 'tcp/5432', True, "reply host='main-4', want '3d4e306359c6'"]
+    [1, 4, 'tcp/40000', True, "reply host='main-4', want '3d4e306359c6'"]
+    [1, 4, 'udp/5353', True, "reply host='main-4', want '3d4e306359c6'"]
+    [1, 5, 'tcp/80', True, "reply host='main-5', want '9184ba8f274b'"]
+    [1, 5, 'tcp/5432', True, "reply host='main-5', want '9184ba8f274b'"]
+    [1, 5, 'tcp/40000', True, "reply host='main-5', want '9184ba8f274b'"]
+    [1, 5, 'udp/5353', True, "reply host='main-5', want '9184ba8f274b'"]
+    [2, 0, 'tcp/80', True, "reply host='main-0', want '00795a6e84bf'"]
+    [2, 0, 'tcp/5432', True, "reply host='main-0', want '00795a6e84bf'"]
+    [2, 0, 'tcp/40000', True, "reply host='main-0', want '00795a6e84bf'"]
+    [2, 0, 'udp/5353', True, "reply host='main-0', want '00795a6e84bf'"]
+    [2, 1, 'tcp/80', True, "reply host='main-1', want '26f08d293f55'"]
+    [2, 1, 'tcp/5432', True, "reply host='main-1', want '26f08d293f55'"]
+    [2, 1, 'tcp/40000', True, "reply host='main-1', want '26f08d293f55'"]
+    [2, 1, 'udp/5353', True, "reply host='main-1', want '26f08d293f55'"]
+    [2, 3, 'tcp/80', True, "reply host='main-3', want '7039c9caec2a'"]
+    [2, 3, 'tcp/5432', True, "reply host='main-3', want '7039c9caec2a'"]
+    [2, 3, 'tcp/40000', True, "reply host='main-3', want '7039c9caec2a'"]
+    [2, 3, 'udp/5353', True, "reply host='main-3', want '7039c9caec2a'"]
+    [2, 4, 'tcp/80', True, "reply host='main-4', want '3d4e306359c6'"]
+    [2, 4, 'tcp/5432', True, "reply host='main-4', want '3d4e306359c6'"]
+    [2, 4, 'tcp/40000', True, "reply host='main-4', want '3d4e306359c6'"]
+    [2, 4, 'udp/5353', True, "reply host='main-4', want '3d4e306359c6'"]
+    [2, 5, 'tcp/80', False, "reply host='main-5', want '9184ba8f274b'"]
+    [2, 5, 'tcp/5432', False, "reply host='main-5', want '9184ba8f274b'"]
+    [2, 5, 'tcp/40000', False, "reply host='main-5', want '9184ba8f274b'"]
+    [2, 5, 'udp/5353', False, "reply host='main-5', want '9184ba8f274b'"]
+PASS dC: probes from the pod of the other app all fail {"other_pod": "m1 100.64.0.4", "probes": 24, "reasons": {"tcp: ConnectionRefusedError: [Errno 111] Connection refused": 18, "udp: OSError: [Errno 113] Host is unreachable": 6}, "refused": 24, "through": 0, "to_a_different_machine": 16, "to_other_machine": 8}
+PASS B: the deploy rolled to a new image and new pod ids {"after": {"same:0:116": "172.31.249.29:5000/live/py077@sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898", "same:1:127": "172.31.249.29:5000/live/py077@sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898", "same:2:143": "172.31.249.29:5000/live/py077@sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898", "same:3:160": "172.31.249.29:5000/live/py077@sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898"}, "before": {"same:0:93": "172.31.249.29:5000/live/py077@sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5", "same:1:93": "172.31.249.29:5000/live/py077@sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5", "same:2:93": "172.31.249.29:5000/live/py077@sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5", "same:3:93": "172.31.249.29:5000/live/py077@sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5"}}
+
+EAGER (a new pod probes its peers from its first moment)
+  A:same:0:93: container start to process start 2176 ms; cycles 53; first cycle with peers at 0.505; attempts 636, ok 632; first success at 0.505 s after process start; attempts before it 0 (all failed: True); failed at or after it 4 {'target ready in the polls on both sides': 4}; resolve errors 0
+     failure kinds: {('tcp', 'TimeoutError: timed out'): 3, ('udp', 'TimeoutError: timed out'): 1}
+  A:same:1:93: container start to process start 2273 ms; cycles 55; first cycle with peers at 0.406; attempts 660, ok 656; first success at 0.406 s after process start; attempts before it 0 (all failed: True); failed at or after it 4 {'target ready in the polls on both sides': 4}; resolve errors 0
+     failure kinds: {('tcp', 'TimeoutError: timed out'): 3, ('udp', 'TimeoutError: timed out'): 1}
+  A:same:2:93: container start to process start 2693 ms; cycles 60; first cycle with peers at 0.504; attempts 712, ok 697; first success at 0.504 s after process start; attempts before it 0 (all failed: True); failed at or after it 15 {'target ready in the polls on both sides': 15}; resolve errors 0
+     failure kinds: {('tcp', 'ConnectionRefusedError: [Errno 111] Conn'): 11, ('udp', 'ConnectionRefusedError: [Errno 111] Conn'): 4}
+  A:same:3:93: container start to process start 2588 ms; cycles 59; first cycle with peers at 0.502; attempts 700, ok 684; first success at 0.502 s after process start; attempts before it 0 (all failed: True); failed at or after it 16 {'target ready in the polls on both sides': 16}; resolve errors 0
+     failure kinds: {('tcp', 'ConnectionRefusedError: [Errno 111] Conn'): 12, ('udp', 'ConnectionRefusedError: [Errno 111] Conn'): 4}
+  B:same:0:116: container start to process start 1382 ms; cycles 57; first cycle with peers at 0.314; attempts 788, ok 788; first success at 0.314 s after process start; attempts before it 0 (all failed: True); failed at or after it 0 {}; resolve errors 0
+  B:same:1:127: container start to process start 1484 ms; cycles 53; first cycle with peers at 0.501; attempts 720, ok 720; first success at 0.501 s after process start; attempts before it 0 (all failed: True); failed at or after it 0 {}; resolve errors 0
+  B:same:2:143: container start to process start 1853 ms; cycles 60; first cycle with peers at 0.506; attempts 816, ok 812; first success at 0.506 s after process start; attempts before it 0 (all failed: True); failed at or after it 4 {'target not ready/listed': 4}; resolve errors 0
+     failure kinds: {('tcp', 'ConnectionRefusedError: [Errno 111] Conn'): 3, ('udp', 'OSError: [Errno 113] No route to host'): 1}
+  B:same:3:160: container start to process start 1199 ms; cycles 57; first cycle with peers at 0.506; attempts 772, ok 772; first success at 0.506 s after process start; attempts before it 0 (all failed: True); failed at or after it 0 {}; resolve errors 0
+  C:same:4:176: container start to process start 1679 ms; cycles 47; first cycle with peers at 0.619; attempts 940, ok 940; first success at 0.619 s after process start; attempts before it 0 (all failed: True); failed at or after it 0 {}; resolve errors 0
+  C:same:5:176: container start to process start 1897 ms; cycles 54; first cycle with peers at 0.603; attempts 1004, ok 984; first success at 0.603 s after process start; attempts before it 0 (all failed: True); failed at or after it 20 {'target ready in the polls on both sides': 20}; resolve errors 0
+     failure kinds: {('tcp', 'ConnectionRefusedError: [Errno 111] Conn'): 15, ('udp', 'ConnectionRefusedError: [Errno 111] Conn'): 5}
+
+20 of 23 checks hold; failing: ['A: 48 of 48 probes succeed', 'B: 48 of 48 probes succeed', 'C: 120 of 120 probes succeed']

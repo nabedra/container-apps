@@ -1,0 +1,4 @@
+commit ef86bcbbd0d05be8d38e2ae3db056ef1f42e58a9; binary /home/dev/nca123/rel/nca-a725db55 sha256 e15c395479d302225695bd41b891a9a8bcac1b290eecea289d802db843a584c7; init flags: 
+ 19:04:09 up  3:09,  1 user,  load average: 10.62, 9.60, 10.63
+Prepared nca-bl-cor070 at 172.31.241.29:5000; log /home/dev/nca123/live-nca-bl-cor070/fixture.log
+three machines active;  19:05:01 up  3:10,  1 user,  load average: 10.90, 9.84, 10.66

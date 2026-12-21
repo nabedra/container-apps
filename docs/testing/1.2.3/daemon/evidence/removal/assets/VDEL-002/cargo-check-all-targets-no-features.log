@@ -1,0 +1,86 @@
+warning: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+    Checking nabedra-container-apps v1.2.3 (/home/dev/nca124/a4/daemon)
+warning: value assigned to `last` is never read
+   --> tests/review_status_rollout.rs:180:20
+    |
+180 |     let mut last = String::new();
+    |                    ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nabedra-container-apps` (test "review_status_rollout") generated 1 warning
+warning: variable `lag` is assigned to, but never used
+   --> tests/v2_runtime.rs:336:9
+    |
+336 |     let mut lag = Duration::ZERO;
+    |         ^^^^^^^
+    |
+    = note: consider using `_lag` instead
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `lag` is never read
+   --> tests/v2_runtime.rs:343:17
+    |
+343 |                 lag = release.elapsed();
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nabedra-container-apps` (test "v2_runtime") generated 2 warnings
+warning: variable does not need to be mutable
+   --> tests/review_admission.rs:707:9
+    |
+707 |     let mut run =
+    |         ----^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `BTreeMap`
+  --> tests/webhook_protocol.rs:18:24
+   |
+18 | use std::collections::{BTreeMap, BTreeSet};
+   |                        ^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nabedra-container-apps` (test "review_admission") generated 1 warning (run `cargo fix --test "review_admission" -p nabedra-container-apps` to apply 1 suggestion)
+warning: field `at` is never read
+  --> tests/webhook_protocol.rs:40:5
+   |
+35 | struct Receipt {
+   |        ------- field in this struct
+...
+40 |     at: Instant,
+   |     ^^
+   |
+   = note: `Receipt` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nabedra-container-apps` (test "webhook_protocol") generated 2 warnings (run `cargo fix --test "webhook_protocol" -p nabedra-container-apps` to apply 1 suggestion)
+warning: value assigned to `held` is never read
+    --> tests/review_gap_sim.rs:1332:10
+     |
+1332 |     let (mut held, mut pending) = (0, 0);
+     |          ^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `pending` is never read
+    --> tests/review_gap_sim.rs:1332:20
+     |
+1332 |     let (mut held, mut pending) = (0, 0);
+     |                    ^^^^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+
+warning: `nabedra-container-apps` (test "review_gap_sim") generated 2 warnings
+    Finished `dev` profile [unoptimized] target(s) in 2m 37s
+exit 0

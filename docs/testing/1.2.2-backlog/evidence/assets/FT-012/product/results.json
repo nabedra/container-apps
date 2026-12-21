@@ -1,0 +1,1610 @@
+{
+ "checks": {
+  "S1: scale 3 of both apps: six ready pods, pulled from the registry through the proxy": {
+   "ok": true,
+   "pods": {
+    "ft012a": [
+     [
+      "ft012a:0:42",
+      "m1"
+     ],
+     [
+      "ft012a:1:42",
+      "m2"
+     ],
+     [
+      "ft012a:2:42",
+      "m3"
+     ]
+    ],
+    "ft012b": [
+     [
+      "ft012b:0:42",
+      "m1"
+     ],
+     [
+      "ft012b:1:42",
+      "m2"
+     ],
+     [
+      "ft012b:2:42",
+      "m3"
+     ]
+    ]
+   }
+  },
+  "S2: four ready pods, two per app, and the pinned digests are the digests the registry holds for the tags": {
+   "ok": true,
+   "pinned": {
+    "ft012a": "b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5",
+    "ft012b": "08a8e4e05884bb698feded37d3bead7230dd6b4c70f1a9e78287a981e5074b77"
+   },
+   "registry": {
+    "ft012a": "sha256:b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5",
+    "ft012b": "sha256:08a8e4e05884bb698feded37d3bead7230dd6b4c70f1a9e78287a981e5074b77"
+   }
+  },
+  "S3: every pod's machine holds the pinned image of its pod, and all three machines hold both images": {
+   "ok": true,
+   "pods": {
+    "ft012a:0:42": {
+     "machine": "m1",
+     "image_present": true,
+     "image": "ft012.registry.test:5000/live/ft012a@sha256:b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5"
+    },
+    "ft012a:1:42": {
+     "machine": "m2",
+     "image_present": true,
+     "image": "ft012.registry.test:5000/live/ft012a@sha256:b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5"
+    },
+    "ft012b:0:42": {
+     "machine": "m1",
+     "image_present": true,
+     "image": "ft012.registry.test:5000/live/ft012b@sha256:08a8e4e05884bb698feded37d3bead7230dd6b4c70f1a9e78287a981e5074b77"
+    },
+    "ft012b:1:42": {
+     "machine": "m2",
+     "image_present": true,
+     "image": "ft012.registry.test:5000/live/ft012b@sha256:08a8e4e05884bb698feded37d3bead7230dd6b4c70f1a9e78287a981e5074b77"
+    }
+   },
+   "present": {
+    "m1": {
+     "ft012a": true,
+     "ft012b": true
+    },
+    "m2": {
+     "ft012a": true,
+     "ft012b": true
+    },
+    "m3": {
+     "ft012a": true,
+     "ft012b": true
+    }
+   }
+  },
+  "R1: all four pods ready within 60 s of apps.restart(ft012a)": {
+   "ok": true,
+   "listing_stable": true,
+   "ready_new_s": 17.83,
+   "listing_clean_s": 31.91,
+   "old_pods": {
+    "ft012a:0:42": "m1",
+    "ft012a:1:42": "m2"
+   },
+   "new_pods": {
+    "ft012a:0:67": "m3",
+    "ft012a:1:82": "m1"
+   },
+   "load": [
+    "20.48",
+    "16.80",
+    "19.94"
+   ]
+  },
+  "R1: the pods of ft012b kept their container ids": {
+   "ok": true,
+   "ids": [
+    [
+     "m1",
+     "ft012b/main/0",
+     "3b6e73f5d45cf1095e30f85da079f3346d197845a188e1858ed563195b4f1399"
+    ],
+    [
+     "m2",
+     "ft012b/main/1",
+     "692c9604a7a999f5d825604f09b0c17f7cccaa354b114674c8102b667c841997"
+    ]
+   ]
+  },
+  "R2: all four pods ready within 60 s of apps.restart(ft012b)": {
+   "ok": true,
+   "listing_stable": true,
+   "ready_new_s": 19.02,
+   "listing_clean_s": 34.06,
+   "old_pods": {
+    "ft012b:0:42": "m1",
+    "ft012b:1:42": "m2"
+   },
+   "new_pods": {
+    "ft012b:0:93": "m3",
+    "ft012b:1:102": "m1"
+   },
+   "load": [
+    "27.75",
+    "19.08",
+    "20.56"
+   ]
+  },
+  "R2: the pods of ft012a kept their container ids": {
+   "ok": true,
+   "ids": [
+    [
+     "m1",
+     "ft012a/main/1",
+     "a88715750f76f32aca4826f141f2cb02595683367b169623eeb2e987e0d0b858"
+    ],
+    [
+     "m3",
+     "ft012a/main/0",
+     "493506e30edac9b02a5a46ee17577cc3d0e7b458511228cfea87e6aea57ece62"
+    ]
+   ]
+  },
+  "K1: all four pods ready within 60 s of docker kill of one container of ft012a": {
+   "ok": true,
+   "listing_stable": true,
+   "ready_s": 4.2,
+   "started_again_s": 2.8,
+   "pod": "ft012a:0:67",
+   "machine": "m3",
+   "saw_not_ready": true,
+   "same_container_id": true,
+   "load": [
+    "23.02",
+    "18.61",
+    "20.37"
+   ]
+  },
+  "K1: the other containers kept their ids": {
+   "ok": true,
+   "ids": [
+    [
+     "m1",
+     "ft012a/main/1",
+     "a88715750f76f32aca4826f141f2cb02595683367b169623eeb2e987e0d0b858"
+    ],
+    [
+     "m1",
+     "ft012b/main/1",
+     "27deab82795c30a79594e4e9de7f35b5c03fba8aa337fc0b5ede14aa0cd68536"
+    ],
+    [
+     "m3",
+     "ft012b/main/0",
+     "710e61009ecda3b3b5752ba798e30c24b06051de348300d2ff70b9a88a0b3835"
+    ]
+   ]
+  },
+  "K2: all four pods ready within 60 s of docker kill of one container of ft012b": {
+   "ok": true,
+   "listing_stable": true,
+   "ready_s": 4.17,
+   "started_again_s": 3.52,
+   "pod": "ft012b:0:93",
+   "machine": "m3",
+   "saw_not_ready": false,
+   "same_container_id": true,
+   "load": [
+    "22.24",
+    "18.58",
+    "20.34"
+   ]
+  },
+  "K2: the other containers kept their ids": {
+   "ok": true,
+   "ids": [
+    [
+     "m1",
+     "ft012a/main/1",
+     "a88715750f76f32aca4826f141f2cb02595683367b169623eeb2e987e0d0b858"
+    ],
+    [
+     "m1",
+     "ft012b/main/1",
+     "27deab82795c30a79594e4e9de7f35b5c03fba8aa337fc0b5ede14aa0cd68536"
+    ],
+    [
+     "m3",
+     "ft012a/main/0",
+     "493506e30edac9b02a5a46ee17577cc3d0e7b458511228cfea87e6aea57ece62"
+    ]
+   ]
+  },
+  "L1: all four pods ready within 60 s of a liveness failure of one pod of ft012a": {
+   "ok": true,
+   "listing_stable": true,
+   "ready_s": 49.78,
+   "started_again_s": 48.65,
+   "pod": "ft012a:0:67",
+   "machine": "m3",
+   "saw_not_ready": true,
+   "same_container_id": true,
+   "load": [
+    "45.17",
+    "25.45",
+    "22.57"
+   ]
+  },
+  "L1: the other containers kept their ids": {
+   "ok": true,
+   "ids": [
+    [
+     "m1",
+     "ft012a/main/1",
+     "a88715750f76f32aca4826f141f2cb02595683367b169623eeb2e987e0d0b858"
+    ],
+    [
+     "m1",
+     "ft012b/main/1",
+     "27deab82795c30a79594e4e9de7f35b5c03fba8aa337fc0b5ede14aa0cd68536"
+    ],
+    [
+     "m3",
+     "ft012b/main/0",
+     "710e61009ecda3b3b5752ba798e30c24b06051de348300d2ff70b9a88a0b3835"
+    ]
+   ]
+  },
+  "L2: all four pods ready within 60 s of a liveness failure of one pod of ft012b": {
+   "ok": true,
+   "listing_stable": true,
+   "ready_s": 51.64,
+   "started_again_s": 50.33,
+   "pod": "ft012b:0:93",
+   "machine": "m3",
+   "saw_not_ready": true,
+   "same_container_id": true,
+   "load": [
+    "44.12",
+    "28.54",
+    "23.81"
+   ]
+  },
+  "L2: the other containers kept their ids": {
+   "ok": true,
+   "ids": [
+    [
+     "m1",
+     "ft012a/main/1",
+     "a88715750f76f32aca4826f141f2cb02595683367b169623eeb2e987e0d0b858"
+    ],
+    [
+     "m1",
+     "ft012b/main/1",
+     "27deab82795c30a79594e4e9de7f35b5c03fba8aa337fc0b5ede14aa0cd68536"
+    ],
+    [
+     "m3",
+     "ft012a/main/0",
+     "493506e30edac9b02a5a46ee17577cc3d0e7b458511228cfea87e6aea57ece62"
+    ]
+   ]
+  },
+  "R3: all four pods ready within 60 s of apps.restart(ft012a)": {
+   "ok": true,
+   "listing_stable": true,
+   "ready_new_s": 17.21,
+   "listing_clean_s": 30.21,
+   "old_pods": {
+    "ft012a:0:67": "m3",
+    "ft012a:1:82": "m1"
+   },
+   "new_pods": {
+    "ft012a:0:170": "m2",
+    "ft012a:1:181": "m3"
+   },
+   "load": [
+    "11.93",
+    "20.74",
+    "22.48"
+   ]
+  },
+  "R3: the pods of ft012b kept their container ids": {
+   "ok": true,
+   "ids": [
+    [
+     "m1",
+     "ft012b/main/1",
+     "27deab82795c30a79594e4e9de7f35b5c03fba8aa337fc0b5ede14aa0cd68536"
+    ],
+    [
+     "m3",
+     "ft012b/main/0",
+     "710e61009ecda3b3b5752ba798e30c24b06051de348300d2ff70b9a88a0b3835"
+    ]
+   ]
+  },
+  "R4: all four pods ready within 60 s of apps.restart(ft012b)": {
+   "ok": true,
+   "listing_stable": true,
+   "ready_new_s": 23.48,
+   "listing_clean_s": 37.49,
+   "old_pods": {
+    "ft012b:0:93": "m3",
+    "ft012b:1:102": "m1"
+   },
+   "new_pods": {
+    "ft012b:0:201": "m2",
+    "ft012b:1:215": "m3"
+   },
+   "load": [
+    "30.64",
+    "22.80",
+    "22.85"
+   ]
+  },
+  "R4: the pods of ft012a kept their container ids": {
+   "ok": true,
+   "ids": [
+    [
+     "m2",
+     "ft012a/main/0",
+     "a8e19602da1c445f7c957dcd776927e16c64c41b96282a2135b8e0f02d5383df"
+    ],
+    [
+     "m3",
+     "ft012a/main/1",
+     "ac2023eeb0f998cbe5aba3fdedbce2ba4de344fd7608b04edfe12d695307eee2"
+    ]
+   ]
+  },
+  "R5: all four pods ready within 60 s of apps.restart(ft012a)": {
+   "ok": true,
+   "listing_stable": true,
+   "ready_new_s": 16.73,
+   "listing_clean_s": 30.73,
+   "old_pods": {
+    "ft012a:0:170": "m2",
+    "ft012a:1:181": "m3"
+   },
+   "new_pods": {
+    "ft012a:0:230": "m1",
+    "ft012a:1:240": "m2"
+   },
+   "load": [
+    "16.40",
+    "20.36",
+    "21.99"
+   ]
+  },
+  "R5: the pods of ft012b kept their container ids": {
+   "ok": true,
+   "ids": [
+    [
+     "m2",
+     "ft012b/main/0",
+     "5f57d54c37f28e7945aac280ce4351ce305324fee95572746f20fd07271e3577"
+    ],
+    [
+     "m3",
+     "ft012b/main/1",
+     "a0798b11cc72ebbc60804b2490fe752761071fce6bd58168e9d2d91bb46e56be"
+    ]
+   ]
+  },
+  "O1: zero registry requests for the two digests during the whole outage (all four failure modes)": {
+   "ok": true,
+   "for_digests": 0,
+   "for_repositories": 0,
+   "requests_total": 0,
+   "tls_probes": 0,
+   "syn_by_source_not_mine": {},
+   "engine_pull_calls": {},
+   "seconds": 960.4
+  },
+  "O1a: the 503 phase alone lasted 600 s and logged zero requests for the digests": {
+   "ok": true,
+   "seconds": 600.0,
+   "requests_total": 0,
+   "engine_pull_calls": {},
+   "paths": []
+  },
+  "O2: zero pod.failed events during the whole outage (literal)": {
+   "ok": false,
+   "count": 2,
+   "events": [
+    {
+     "id": 55,
+     "t_s": 113.69,
+     "pod": "ft012a:0:67",
+     "exit_code": 137,
+     "message": "container exited with code 137"
+    },
+    {
+     "id": 60,
+     "t_s": 130.84,
+     "pod": "ft012b:0:93",
+     "exit_code": 137,
+     "message": "container exited with code 137"
+    }
+   ]
+  },
+  "O2a: no pod.failed event other than a killed container's own exit (on that pod, within 10 s of my kill)": {
+   "ok": true,
+   "killed_exit_events": [
+    {
+     "id": 55,
+     "t_s": 113.69,
+     "pod": "ft012a:0:67",
+     "exit_code": 137,
+     "message": "container exited with code 137",
+     "kill": "K1"
+    },
+    {
+     "id": 60,
+     "t_s": 130.84,
+     "pod": "ft012b:0:93",
+     "exit_code": 137,
+     "message": "container exited with code 137",
+     "kill": "K2"
+    }
+   ],
+   "other": []
+  },
+  "O3: no pod changed state, machine or readiness outside an action window; no container died, was killed or removed outside one": {
+   "ok": true,
+   "pod_transitions": [],
+   "container_events": [],
+   "windows": [
+    [
+     "R1",
+     20.9,
+     63.9
+    ],
+    [
+     "R2",
+     64.7,
+     109.9
+    ],
+    [
+     "K1",
+     111.6,
+     127.1
+    ],
+    [
+     "K2",
+     127.6,
+     139.9
+    ],
+    [
+     "L1",
+     141.2,
+     202.7
+    ],
+    [
+     "L2",
+     205.4,
+     268.2
+    ],
+    [
+     "R3",
+     605.6,
+     647.7
+    ],
+    [
+     "R4",
+     732.1,
+     781.2
+    ],
+    [
+     "R5",
+     845.9,
+     887.9
+    ]
+   ]
+  },
+  "O4: after the outage four pods are ready": {
+   "ok": true,
+   "pods": {
+    "ft012a": [
+     [
+      "ft012a:0:230",
+      "m1"
+     ],
+     [
+      "ft012a:1:240",
+      "m2"
+     ]
+    ],
+    "ft012b": [
+     [
+      "ft012b:0:201",
+      "m2"
+     ],
+     [
+      "ft012b:1:215",
+      "m3"
+     ]
+    ]
+   }
+  },
+  "C1: the control fails the zero-requests criterion: logged requests for the deleted image's digest, from its machine only": {
+   "ok": true,
+   "requests_for_digests": 7,
+   "sources": [
+    "172.31.240.12"
+   ],
+   "digests": [
+    "b016a02c4f1b"
+   ],
+   "attempt_times_s": [
+    0.9,
+    2.0,
+    4.0,
+    8.1,
+    16.2,
+    32.2,
+    64.3
+   ]
+  },
+  "C2: the control fails the zero-pod.failed criterion: pod.failed for that pod only": {
+   "ok": true,
+   "events": [
+    {
+     "id": 104,
+     "t_s": 4.02,
+     "pod": "ft012a:1:240",
+     "exit_code": null,
+     "message": "pull failed: docker: 500 received unexpected HTTP status: 503 Service Unavailable"
+    }
+   ]
+  },
+  "C3: while the registry is down the pod is failed, the other three pods are ready": {
+   "ok": true,
+   "pods": {
+    "ft012a": [
+     [
+      "ft012a:0:230",
+      "m1",
+      "ready",
+      true,
+      ""
+     ],
+     [
+      "ft012a:1:240",
+      "m2",
+      "failed",
+      false,
+      "pull failed: docker: 500 received unexpected HTTP status: 503 Service Unavailabl"
+     ]
+    ],
+    "ft012b": [
+     [
+      "ft012b:0:201",
+      "m2",
+      "ready",
+      true,
+      ""
+     ],
+     [
+      "ft012b:1:215",
+      "m3",
+      "ready",
+      true,
+      ""
+     ]
+    ]
+   },
+   "failed_at_s": 1.5
+  },
+  "C4: the three other pods kept their container ids": {
+   "ok": true,
+   "ids": [
+    [
+     "m1",
+     "ft012a/main/0",
+     "bc159a19e6aeda8079a758e8f1580c7b0628178b131de265dfc256c261226035"
+    ],
+    [
+     "m2",
+     "ft012b/main/0",
+     "5f57d54c37f28e7945aac280ce4351ce305324fee95572746f20fd07271e3577"
+    ],
+    [
+     "m3",
+     "ft012b/main/1",
+     "a0798b11cc72ebbc60804b2490fe752761071fce6bd58168e9d2d91bb46e56be"
+    ]
+   ]
+  },
+  "C5: when the proxy passes again the pod becomes ready": {
+   "ok": true,
+   "ready_after_back_s": 34.4
+  }
+ },
+ "actions": [
+  {
+   "label": "R1",
+   "kind": "restart",
+   "app": "ft012a",
+   "deployment": "d-3",
+   "t_call": 1797369302.61,
+   "call_s": 0.031,
+   "ready_new_s": 17.83,
+   "listing_clean_s": 31.91,
+   "stable": true,
+   "old_pods": {
+    "ft012a:0:42": "m1",
+    "ft012a:1:42": "m2"
+   },
+   "new_pods": {
+    "ft012a:0:67": "m3",
+    "ft012a:1:82": "m1"
+   },
+   "unaffected_app": "ft012b",
+   "unaffected_ids_equal": true,
+   "containers_before": [
+    [
+     "m1",
+     "ft012a/main/0",
+     "c74fe7cfc8d5",
+     "running"
+    ],
+    [
+     "m2",
+     "ft012a/main/1",
+     "b3e24b751a1a",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012b/main/0",
+     "3b6e73f5d45c",
+     "running"
+    ],
+    [
+     "m2",
+     "ft012b/main/1",
+     "692c9604a7a9",
+     "running"
+    ]
+   ],
+   "containers_after": [
+    [
+     "m3",
+     "ft012a/main/0",
+     "493506e30eda",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012a/main/1",
+     "a88715750f76",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012b/main/0",
+     "3b6e73f5d45c",
+     "running"
+    ],
+    [
+     "m2",
+     "ft012b/main/1",
+     "692c9604a7a9",
+     "running"
+    ]
+   ],
+   "load": [
+    "20.48",
+    "16.80",
+    "19.94"
+   ]
+  },
+  {
+   "label": "R2",
+   "kind": "restart",
+   "app": "ft012b",
+   "deployment": "d-4",
+   "t_call": 1797369346.478,
+   "call_s": 0.068,
+   "ready_new_s": 19.02,
+   "listing_clean_s": 34.06,
+   "stable": true,
+   "old_pods": {
+    "ft012b:0:42": "m1",
+    "ft012b:1:42": "m2"
+   },
+   "new_pods": {
+    "ft012b:0:93": "m3",
+    "ft012b:1:102": "m1"
+   },
+   "unaffected_app": "ft012a",
+   "unaffected_ids_equal": true,
+   "containers_before": [
+    [
+     "m3",
+     "ft012a/main/0",
+     "493506e30eda",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012a/main/1",
+     "a88715750f76",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012b/main/0",
+     "3b6e73f5d45c",
+     "running"
+    ],
+    [
+     "m2",
+     "ft012b/main/1",
+     "692c9604a7a9",
+     "running"
+    ]
+   ],
+   "containers_after": [
+    [
+     "m3",
+     "ft012a/main/0",
+     "493506e30eda",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012a/main/1",
+     "a88715750f76",
+     "running"
+    ],
+    [
+     "m3",
+     "ft012b/main/0",
+     "710e61009ecd",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012b/main/1",
+     "27deab82795c",
+     "running"
+    ]
+   ],
+   "load": [
+    "27.75",
+    "19.08",
+    "20.56"
+   ]
+  },
+  {
+   "label": "K1",
+   "kind": "kill",
+   "app": "ft012a",
+   "pod": "ft012a:0:67",
+   "machine": "m3",
+   "container_before": "493506e30edac9b02a5a46ee17577cc3d0e7b458511228cfea87e6aea57ece62",
+   "t_call": 1797369393.329,
+   "ready_s": 4.2,
+   "started_again_s": 2.8,
+   "saw_not_ready": true,
+   "stable": true,
+   "container_after": [
+    "493506e30edac9b02a5a46ee17577cc3d0e7b458511228cfea87e6aea57ece62"
+   ],
+   "same_container_id": true,
+   "docker_events": [
+    [
+     0.19,
+     "kill",
+     "493506e30eda",
+     "",
+     "9"
+    ],
+    [
+     0.52,
+     "die",
+     "493506e30eda",
+     "137",
+     ""
+    ],
+    [
+     2.8,
+     "start",
+     "493506e30eda",
+     "",
+     ""
+    ]
+   ],
+   "unaffected_ids_equal": true,
+   "containers_after": [
+    [
+     "m3",
+     "ft012a/main/0",
+     "493506e30eda",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012a/main/1",
+     "a88715750f76",
+     "running"
+    ],
+    [
+     "m3",
+     "ft012b/main/0",
+     "710e61009ecd",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012b/main/1",
+     "27deab82795c",
+     "running"
+    ]
+   ],
+   "load": [
+    "23.02",
+    "18.61",
+    "20.37"
+   ]
+  },
+  {
+   "label": "K2",
+   "kind": "kill",
+   "app": "ft012b",
+   "pod": "ft012b:0:93",
+   "machine": "m3",
+   "container_before": "710e61009ecda3b3b5752ba798e30c24b06051de348300d2ff70b9a88a0b3835",
+   "t_call": 1797369409.368,
+   "ready_s": 4.17,
+   "started_again_s": 3.52,
+   "saw_not_ready": false,
+   "stable": true,
+   "container_after": [
+    "710e61009ecda3b3b5752ba798e30c24b06051de348300d2ff70b9a88a0b3835"
+   ],
+   "same_container_id": true,
+   "docker_events": [
+    [
+     0.06,
+     "kill",
+     "710e61009ecd",
+     "",
+     "9"
+    ],
+    [
+     0.25,
+     "die",
+     "710e61009ecd",
+     "137",
+     ""
+    ],
+    [
+     3.52,
+     "start",
+     "710e61009ecd",
+     "",
+     ""
+    ]
+   ],
+   "unaffected_ids_equal": true,
+   "containers_after": [
+    [
+     "m3",
+     "ft012a/main/0",
+     "493506e30eda",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012a/main/1",
+     "a88715750f76",
+     "running"
+    ],
+    [
+     "m3",
+     "ft012b/main/0",
+     "710e61009ecd",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012b/main/1",
+     "27deab82795c",
+     "running"
+    ]
+   ],
+   "load": [
+    "22.24",
+    "18.58",
+    "20.34"
+   ]
+  },
+  {
+   "label": "L1",
+   "kind": "liveness",
+   "app": "ft012a",
+   "pod": "ft012a:0:67",
+   "machine": "m3",
+   "container_before": "493506e30edac9b02a5a46ee17577cc3d0e7b458511228cfea87e6aea57ece62",
+   "t_call": 1797369422.913,
+   "ready_s": 49.78,
+   "started_again_s": 48.65,
+   "saw_not_ready": true,
+   "stable": true,
+   "container_after": [
+    "493506e30edac9b02a5a46ee17577cc3d0e7b458511228cfea87e6aea57ece62"
+   ],
+   "same_container_id": true,
+   "docker_events": [
+    [
+     44.37,
+     "kill",
+     "493506e30eda",
+     "",
+     "15"
+    ],
+    [
+     47.4,
+     "kill",
+     "493506e30eda",
+     "",
+     "9"
+    ],
+    [
+     47.89,
+     "stop",
+     "493506e30eda",
+     "",
+     ""
+    ],
+    [
+     47.9,
+     "die",
+     "493506e30eda",
+     "137",
+     ""
+    ],
+    [
+     48.65,
+     "start",
+     "493506e30eda",
+     "",
+     ""
+    ]
+   ],
+   "unaffected_ids_equal": true,
+   "containers_after": [
+    [
+     "m3",
+     "ft012a/main/0",
+     "493506e30eda",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012a/main/1",
+     "a88715750f76",
+     "running"
+    ],
+    [
+     "m3",
+     "ft012b/main/0",
+     "710e61009ecd",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012b/main/1",
+     "27deab82795c",
+     "running"
+    ]
+   ],
+   "load": [
+    "45.17",
+    "25.45",
+    "22.57"
+   ]
+  },
+  {
+   "label": "L2",
+   "kind": "liveness",
+   "app": "ft012b",
+   "pod": "ft012b:0:93",
+   "machine": "m3",
+   "container_before": "710e61009ecda3b3b5752ba798e30c24b06051de348300d2ff70b9a88a0b3835",
+   "t_call": 1797369487.155,
+   "ready_s": 51.64,
+   "started_again_s": 50.33,
+   "saw_not_ready": true,
+   "stable": true,
+   "container_after": [
+    "710e61009ecda3b3b5752ba798e30c24b06051de348300d2ff70b9a88a0b3835"
+   ],
+   "same_container_id": true,
+   "docker_events": [
+    [
+     46.18,
+     "kill",
+     "710e61009ecd",
+     "",
+     "15"
+    ],
+    [
+     49.21,
+     "kill",
+     "710e61009ecd",
+     "",
+     "9"
+    ],
+    [
+     49.61,
+     "stop",
+     "710e61009ecd",
+     "",
+     ""
+    ],
+    [
+     49.62,
+     "die",
+     "710e61009ecd",
+     "137",
+     ""
+    ],
+    [
+     50.33,
+     "start",
+     "710e61009ecd",
+     "",
+     ""
+    ]
+   ],
+   "unaffected_ids_equal": true,
+   "containers_after": [
+    [
+     "m3",
+     "ft012a/main/0",
+     "493506e30eda",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012a/main/1",
+     "a88715750f76",
+     "running"
+    ],
+    [
+     "m3",
+     "ft012b/main/0",
+     "710e61009ecd",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012b/main/1",
+     "27deab82795c",
+     "running"
+    ]
+   ],
+   "load": [
+    "44.12",
+    "28.54",
+    "23.81"
+   ]
+  },
+  {
+   "label": "R3",
+   "kind": "restart",
+   "app": "ft012a",
+   "deployment": "d-5",
+   "t_call": 1797369887.328,
+   "call_s": 0.055,
+   "ready_new_s": 17.21,
+   "listing_clean_s": 30.21,
+   "stable": true,
+   "old_pods": {
+    "ft012a:0:67": "m3",
+    "ft012a:1:82": "m1"
+   },
+   "new_pods": {
+    "ft012a:0:170": "m2",
+    "ft012a:1:181": "m3"
+   },
+   "unaffected_app": "ft012b",
+   "unaffected_ids_equal": true,
+   "containers_before": [
+    [
+     "m3",
+     "ft012a/main/0",
+     "493506e30eda",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012a/main/1",
+     "a88715750f76",
+     "running"
+    ],
+    [
+     "m3",
+     "ft012b/main/0",
+     "710e61009ecd",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012b/main/1",
+     "27deab82795c",
+     "running"
+    ]
+   ],
+   "containers_after": [
+    [
+     "m2",
+     "ft012a/main/0",
+     "a8e19602da1c",
+     "running"
+    ],
+    [
+     "m3",
+     "ft012a/main/1",
+     "ac2023eeb0f9",
+     "running"
+    ],
+    [
+     "m3",
+     "ft012b/main/0",
+     "710e61009ecd",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012b/main/1",
+     "27deab82795c",
+     "running"
+    ]
+   ],
+   "load": [
+    "11.93",
+    "20.74",
+    "22.48"
+   ]
+  },
+  {
+   "label": "R4",
+   "kind": "restart",
+   "app": "ft012b",
+   "deployment": "d-6",
+   "t_call": 1797370013.86,
+   "call_s": 0.073,
+   "ready_new_s": 23.48,
+   "listing_clean_s": 37.49,
+   "stable": true,
+   "old_pods": {
+    "ft012b:0:93": "m3",
+    "ft012b:1:102": "m1"
+   },
+   "new_pods": {
+    "ft012b:0:201": "m2",
+    "ft012b:1:215": "m3"
+   },
+   "unaffected_app": "ft012a",
+   "unaffected_ids_equal": true,
+   "containers_before": [
+    [
+     "m2",
+     "ft012a/main/0",
+     "a8e19602da1c",
+     "running"
+    ],
+    [
+     "m3",
+     "ft012a/main/1",
+     "ac2023eeb0f9",
+     "running"
+    ],
+    [
+     "m3",
+     "ft012b/main/0",
+     "710e61009ecd",
+     "running"
+    ],
+    [
+     "m1",
+     "ft012b/main/1",
+     "27deab82795c",
+     "running"
+    ]
+   ],
+   "containers_after": [
+    [
+     "m2",
+     "ft012a/main/0",
+     "a8e19602da1c",
+     "running"
+    ],
+    [
+     "m3",
+     "ft012a/main/1",
+     "ac2023eeb0f9",
+     "running"
+    ],
+    [
+     "m2",
+     "ft012b/main/0",
+     "5f57d54c37f2",
+     "running"
+    ],
+    [
+     "m3",
+     "ft012b/main/1",
+     "a0798b11cc72",
+     "running"
+    ]
+   ],
+   "load": [
+    "30.64",
+    "22.80",
+    "22.85"
+   ]
+  },
+  {
+   "label": "R5",
+   "kind": "restart",
+   "app": "ft012a",
+   "deployment": "d-7",
+   "t_call": 1797370127.651,
+   "call_s": 0.014,
+   "ready_new_s": 16.73,
+   "listing_clean_s": 30.73,
+   "stable": true,
+   "old_pods": {
+    "ft012a:0:170": "m2",
+    "ft012a:1:181": "m3"
+   },
+   "new_pods": {
+    "ft012a:0:230": "m1",
+    "ft012a:1:240": "m2"
+   },
+   "unaffected_app": "ft012b",
+   "unaffected_ids_equal": true,
+   "containers_before": [
+    [
+     "m2",
+     "ft012a/main/0",
+     "a8e19602da1c",
+     "running"
+    ],
+    [
+     "m3",
+     "ft012a/main/1",
+     "ac2023eeb0f9",
+     "running"
+    ],
+    [
+     "m2",
+     "ft012b/main/0",
+     "5f57d54c37f2",
+     "running"
+    ],
+    [
+     "m3",
+     "ft012b/main/1",
+     "a0798b11cc72",
+     "running"
+    ]
+   ],
+   "containers_after": [
+    [
+     "m1",
+     "ft012a/main/0",
+     "bc159a19e6ae",
+     "running"
+    ],
+    [
+     "m2",
+     "ft012a/main/1",
+     "ad5d0ff0a633",
+     "running"
+    ],
+    [
+     "m2",
+     "ft012b/main/0",
+     "5f57d54c37f2",
+     "running"
+    ],
+    [
+     "m3",
+     "ft012b/main/1",
+     "a0798b11cc72",
+     "running"
+    ]
+   ],
+   "load": [
+    "16.40",
+    "20.36",
+    "21.99"
+   ]
+  }
+ ],
+ "phases": {
+  "503": {
+   "t0": 1797369281.736,
+   "probe": {
+    "machine": "m1",
+    "t": 1797369281.776,
+    "output": "172.31.240.27   ft012.registry.test | HTTP/1.1 503 Service Unavailable | rc=0"
+   },
+   "t1": 1797369881.741285,
+   "seconds": 600.0
+  },
+  "refused": {
+   "t0": 1797369881.7751,
+   "mode": "refuse",
+   "probe": {
+    "machine": "m1",
+    "t": 1797369881.845,
+    "output": "172.31.240.27   ft012.registry.test | bash: connect: Connection refused | bash: line 1: /dev/tcp/ft012.registry.test/5000: Connection refused | rc=1"
+   },
+   "t1": 1797370001.7894247,
+   "seconds": 120.0
+  },
+  "timeout": {
+   "t0": 1797370001.8876,
+   "mode": "hang",
+   "probe": {
+    "machine": "m1",
+    "t": 1797370001.897,
+    "output": "172.31.240.27   ft012.registry.test | rc=124"
+   },
+   "t1": 1797370121.8877234,
+   "seconds": 120.0
+  },
+  "name": {
+   "t0": 1797370121.9941,
+   "mode": "503",
+   "probe": {
+    "machine": "m1",
+    "t": 1797370122.241,
+    "output": "resolve=failed | bash: line 1: ft012.registry.test: Name or service not known | bash: line 1: /dev/tcp/ft012.registry.test/5000: Invalid argument | rc=1"
+   },
+   "t1": 1797370241.994216,
+   "seconds": 120.0
+  }
+ },
+ "reports": {
+  "503": {
+   "name": "503 phase",
+   "t0": 1797369281.736,
+   "t1": 1797369881.741,
+   "seconds": 600.0,
+   "requests_total": 0,
+   "requests_for_digests": 0,
+   "requests_for_repositories": 0,
+   "request_paths": [],
+   "tls_probes": 0,
+   "syn_by_source_not_mine": {},
+   "proxy_errors": 0,
+   "my_probe_requests": 1,
+   "engine_pull_calls": {},
+   "pod_failed": [
+    {
+     "id": 55,
+     "t_s": 113.69,
+     "pod": "ft012a:0:67",
+     "exit_code": 137,
+     "message": "container exited with code 137"
+    },
+    {
+     "id": 60,
+     "t_s": 130.84,
+     "pod": "ft012b:0:93",
+     "exit_code": 137,
+     "message": "container exited with code 137"
+    }
+   ]
+  },
+  "refused": {
+   "name": "refused phase",
+   "t0": 1797369881.775,
+   "t1": 1797370001.789,
+   "seconds": 120.0,
+   "requests_total": 0,
+   "requests_for_digests": 0,
+   "requests_for_repositories": 0,
+   "request_paths": [],
+   "tls_probes": 0,
+   "syn_by_source_not_mine": {},
+   "proxy_errors": 0,
+   "my_probe_requests": 0,
+   "engine_pull_calls": {},
+   "pod_failed": []
+  },
+  "timeout": {
+   "name": "timeout phase",
+   "t0": 1797370001.888,
+   "t1": 1797370121.888,
+   "seconds": 120.0,
+   "requests_total": 0,
+   "requests_for_digests": 0,
+   "requests_for_repositories": 0,
+   "request_paths": [],
+   "tls_probes": 0,
+   "syn_by_source_not_mine": {},
+   "proxy_errors": 0,
+   "my_probe_requests": 1,
+   "engine_pull_calls": {},
+   "pod_failed": []
+  },
+  "name": {
+   "name": "name phase",
+   "t0": 1797370121.994,
+   "t1": 1797370241.994,
+   "seconds": 120.0,
+   "requests_total": 0,
+   "requests_for_digests": 0,
+   "requests_for_repositories": 0,
+   "request_paths": [],
+   "tls_probes": 0,
+   "syn_by_source_not_mine": {},
+   "proxy_errors": 0,
+   "my_probe_requests": 0,
+   "engine_pull_calls": {},
+   "pod_failed": []
+  },
+  "whole": {
+   "name": "whole outage",
+   "t0": 1797369281.736,
+   "t1": 1797370242.177,
+   "seconds": 960.4,
+   "requests_total": 0,
+   "requests_for_digests": 0,
+   "requests_for_repositories": 0,
+   "request_paths": [],
+   "tls_probes": 0,
+   "syn_by_source_not_mine": {},
+   "proxy_errors": 0,
+   "my_probe_requests": 2,
+   "engine_pull_calls": {},
+   "pod_failed": [
+    {
+     "id": 55,
+     "t_s": 113.69,
+     "pod": "ft012a:0:67",
+     "exit_code": 137,
+     "message": "container exited with code 137"
+    },
+    {
+     "id": 60,
+     "t_s": 130.84,
+     "pod": "ft012b:0:93",
+     "exit_code": 137,
+     "message": "container exited with code 137"
+    }
+   ]
+  },
+  "control": {
+   "name": "control",
+   "t0": 1797370258.947,
+   "t1": 1797370359.042,
+   "seconds": 100.1,
+   "requests_total": 14,
+   "requests_for_digests": 7,
+   "requests_for_repositories": 7,
+   "request_paths": [
+    "GET /v2/ 503",
+    "GET /v2/live/ft012a/manifests/sha256:b016a02c4f1bae88dd2f265d860778d3b51d6 503"
+   ],
+   "tls_probes": 7,
+   "syn_by_source_not_mine": {
+    "172.31.240.12": 21
+   },
+   "proxy_errors": 0,
+   "my_probe_requests": 0,
+   "engine_pull_calls": {
+    "m2": [
+     [
+      3.94,
+      "POST",
+      "/images/create?fromImage=ft012.registry.test%3A5000%2Flive%2Fft012a&tag=sha256%3Ab016a02c4f1bae88dd2f265d860778d3b51d620"
+     ],
+     [
+      4.98,
+      "POST",
+      "/images/create?fromImage=ft012.registry.test%3A5000%2Flive%2Fft012a&tag=sha256%3Ab016a02c4f1bae88dd2f265d860778d3b51d620"
+     ],
+     [
+      7.01,
+      "POST",
+      "/images/create?fromImage=ft012.registry.test%3A5000%2Flive%2Fft012a&tag=sha256%3Ab016a02c4f1bae88dd2f265d860778d3b51d620"
+     ],
+     [
+      11.06,
+      "POST",
+      "/images/create?fromImage=ft012.registry.test%3A5000%2Flive%2Fft012a&tag=sha256%3Ab016a02c4f1bae88dd2f265d860778d3b51d620"
+     ],
+     [
+      19.15,
+      "POST",
+      "/images/create?fromImage=ft012.registry.test%3A5000%2Flive%2Fft012a&tag=sha256%3Ab016a02c4f1bae88dd2f265d860778d3b51d620"
+     ],
+     [
+      35.23,
+      "POST",
+      "/images/create?fromImage=ft012.registry.test%3A5000%2Flive%2Fft012a&tag=sha256%3Ab016a02c4f1bae88dd2f265d860778d3b51d620"
+     ],
+     [
+      67.26,
+      "POST",
+      "/images/create?fromImage=ft012.registry.test%3A5000%2Flive%2Fft012a&tag=sha256%3Ab016a02c4f1bae88dd2f265d860778d3b51d620"
+     ]
+    ]
+   },
+   "pod_failed": [
+    {
+     "id": 104,
+     "t_s": 4.02,
+     "pod": "ft012a:1:240",
+     "exit_code": null,
+     "message": "pull failed: docker: 500 received unexpected HTTP status: 503 Service Unavailable"
+    }
+   ]
+  }
+ },
+ "control": {
+  "target": "ft012a:1:240",
+  "machine": "m2",
+  "failed_at_s": 1.5,
+  "ready_after_back_s": 34.4,
+  "mid_pods": {
+   "ft012a": [
+    {
+     "id": "ft012a:0:230",
+     "slot": 0,
+     "machine": "m1",
+     "generation": 4,
+     "state": "ready",
+     "ready": true,
+     "message": null,
+     "image": "ft012.registry.test:5000/live/ft012a@sha256:b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5"
+    },
+    {
+     "id": "ft012a:1:240",
+     "slot": 1,
+     "machine": "m2",
+     "generation": 4,
+     "state": "failed",
+     "ready": false,
+     "message": "pull failed: docker: 500 received unexpected HTTP status: 503 Service Unavailable",
+     "image": "ft012.registry.test:5000/live/ft012a@sha256:b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5"
+    }
+   ],
+   "ft012b": [
+    {
+     "id": "ft012b:0:201",
+     "slot": 0,
+     "machine": "m2",
+     "generation": 3,
+     "state": "ready",
+     "ready": true,
+     "message": null,
+     "image": "ft012.registry.test:5000/live/ft012b@sha256:08a8e4e05884bb698feded37d3bead7230dd6b4c70f1a9e78287a981e5074b77"
+    },
+    {
+     "id": "ft012b:1:215",
+     "slot": 1,
+     "machine": "m3",
+     "generation": 3,
+     "state": "ready",
+     "ready": true,
+     "message": null,
+     "image": "ft012.registry.test:5000/live/ft012b@sha256:08a8e4e05884bb698feded37d3bead7230dd6b4c70f1a9e78287a981e5074b77"
+    }
+   ]
+  }
+ }
+}

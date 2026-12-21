@@ -1,0 +1,41 @@
+id	input	expected	actual	socket_events
+A1	'https://cluster.example.com'	https://cluster.example.com:443	https://cluster.example.com:443	0
+A2	'https://cluster.example.com:7400'	https://cluster.example.com:7400	https://cluster.example.com:7400	0
+A3	'192.168.1.10:7400'	https://192.168.1.10:7400	https://192.168.1.10:7400	0
+A4	'cluster.example.com'	https://cluster.example.com:7400	https://cluster.example.com:7400	0
+A5	'192.168.1.10'	https://192.168.1.10:7400	https://192.168.1.10:7400	0
+A6	'[::1]'	https://[::1]:7400	https://[::1]:7400	0
+A7	'[::1]:7400'	https://[::1]:7400	https://[::1]:7400	0
+A8	'https://[::1]'	https://[::1]:443	https://[::1]:443	0
+A9	'https://[::1]:7400'	https://[::1]:7400	https://[::1]:7400	0
+A10	'https://cluster.example.com/'	https://cluster.example.com:443	https://cluster.example.com:443	0
+A11	'https://cluster.example.com:7400/'	https://cluster.example.com:7400	https://cluster.example.com:7400	0
+A12	'cluster.example.com:7400/'	https://cluster.example.com:7400	https://cluster.example.com:7400	0
+A13	'CLUSTER.EXAMPLE.COM'	https://cluster.example.com:7400	https://cluster.example.com:7400	0
+A14	'https://Cluster.Example.COM:7400'	https://cluster.example.com:7400	https://cluster.example.com:7400	0
+A15	'https://[FD00::A]:7400'	https://[fd00::a]:7400	https://[fd00::a]:7400	0
+A16	'cluster.example.com:1'	https://cluster.example.com:1	https://cluster.example.com:1	0
+A17	'cluster.example.com:65535'	https://cluster.example.com:65535	https://cluster.example.com:65535	0
+A18	'https://CLUSTER.EXAMPLE.COM/'	https://cluster.example.com:443	https://cluster.example.com:443	0
+R1	'http://cluster.example.com'	ValidationError	None: None	0
+R2	'http://192.168.1.10:7400'	ValidationError	None: None	0
+R3	'ftp://cluster.example.com'	ValidationError	ValidationError: invalid: endpoint must use the https:// scheme	0
+R4	'ws://cluster.example.com'	ValidationError	ValidationError: invalid: endpoint must use the https:// scheme	0
+R5	'tcp://cluster.example.com:7400'	ValidationError	ValidationError: invalid: endpoint must use the https:// scheme	0
+R6	'https://svc-acct:hunter2xyz@cluster.example.com'	ValidationError	ValidationError: invalid: endpoint must not contain user information	0
+R7	'svc-acct:hunter2xyz@cluster.example.com:7400'	ValidationError	ValidationError: invalid: endpoint must not contain user information	0
+R8	'https://admin:s3cr3t-pw@[::1]:7400'	ValidationError	ValidationError: invalid: endpoint must not contain user information	0
+R9	'https://cluster.example.com?x=1'	ValidationError	ValidationError: invalid: endpoint must not have a query string	0
+R10	'https://cluster.example.com#frag'	ValidationError	ValidationError: invalid: endpoint must not have a fragment	0
+R11	'https://cluster.example.com/api'	ValidationError	ValidationError: invalid: endpoint must not have a path other than /	0
+R12	''	ValidationError	ValidationError: invalid: endpoint must not be empty	0
+R13	' '	ValidationError	ValidationError: invalid: endpoint must be ASCII without whitespace or control characters	0
+R14	'https://cluster example.com'	ValidationError	ValidationError: invalid: endpoint must be ASCII without whitespace or control characters	0
+R15	'https://:7400'	ValidationError	ValidationError: invalid: endpoint has no host	0
+R16	'cluster.example.com:0'	ValidationError	ValidationError: invalid: endpoint port must be an integer from 1 to 65535	0
+R17	'cluster.example.com:65536'	ValidationError	ValidationError: invalid: endpoint port must be an integer from 1 to 65535	0
+R18	'cluster.example.com:abc'	ValidationError	ValidationError: invalid: endpoint port must be an integer from 1 to 65535	0
+R19	'cluster.example.com:-1'	ValidationError	ValidationError: invalid: endpoint port must be an integer from 1 to 65535	0
+R20	None	ValidationError	ValidationError: invalid: endpoint must be a string	0
+R21	7400	ValidationError	ValidationError: invalid: endpoint must be a string	0
+R22	b'https://cluster.example.com'	ValidationError	ValidationError: invalid: endpoint must be a string	0

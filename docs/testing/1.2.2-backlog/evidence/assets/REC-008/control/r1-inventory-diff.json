@@ -1,0 +1,38 @@
+{
+ "links": {
+  "added": [
+   "eth0@if1183 UP",
+   "veth079768a@if5 UP",
+   "veth493be82@if12 UP",
+   "veth98c7ead@if8 UP",
+   "vethab22fda@if10 UP"
+  ],
+  "removed": [
+   "eth0@if1148 UP",
+   "veth512766b@if10 UP",
+   "veth61e4b6c@if8 UP",
+   "veth900244d@if12 UP",
+   "vetha2def5b@if6 UP"
+  ]
+ },
+ "listeners": {
+  "added": [
+   "tcp 127.0.0.11:42711",
+   "tcp 127.0.0.1:38501",
+   "udp 127.0.0.11:41810"
+  ],
+  "removed": [
+   "tcp 127.0.0.11:34975",
+   "tcp 127.0.0.1:43123",
+   "udp 127.0.0.11:41992"
+  ]
+ },
+ "wireguard": {
+  "added": [
+   "7: nca-wg: <POINTOPOINT,NOARP,UP,LOWER_UP> mtu 1420 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000"
+  ],
+  "removed": [
+   "5: nca-wg: <POINTOPOINT,NOARP,UP,LOWER_UP> mtu 1420 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000"
+  ]
+ }
+}

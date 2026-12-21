@@ -1,0 +1,4 @@
+S4a refused	attempts	5	requests=1	groups=1	waits=[0.598, 1.139, 2.066, 4.488]	raise_after_break=8.292	class=TransportError	ok
+S4b hang-up	attempts	5	requests=6	groups=5	waits=[0.527, 1.163, 2.183, 4.274]	raise_after_break=8.152	class=TransportError	ok
+S4c 503	attempts	5	requests=6	groups=5	waits=[0.515, 1.069, 2.378, 4.268]	raise_after_break=8.235	class=UnavailableError	ok
+R4 pooled	attempts	5	requests=7	groups=5	waits=[0.517, 1.09, 2.194, 4.461]	raise_after_break=8.267	class=TransportError	ok

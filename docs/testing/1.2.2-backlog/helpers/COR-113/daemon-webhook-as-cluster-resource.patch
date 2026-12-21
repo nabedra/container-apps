@@ -1,0 +1,58 @@
+diff --git a/daemon/src/api/v2/webhooks.rs b/daemon/src/api/v2/webhooks.rs
+index 199a657..7ce86c5 100644
+--- a/daemon/src/api/v2/webhooks.rs
++++ b/daemon/src/api/v2/webhooks.rs
+@@ -296,9 +296,22 @@ pub async fn local_list(r: Req) -> ApiResult {
+ 
+ /// `POST /v2/local/webhooks`: creates the webhook, or replaces the one of that name (1.0.0).
+ /// A new webhook receives the events after the newest one already in the local log.
+-pub async fn local_create(r: Req) -> ApiResult {
++pub async fn local_create(uri: Uri, r: Req) -> ApiResult {
+     let w = local_spec(&r, None)?;
+     crate::webhooks::daemon_put(&r.ctx.local, &w)?;
++    let _ = propose(
++        &r,
++        &uri,
++        Command::DeployDecl {
++            kind: DeclKind::Webhook,
++            id: w.name.clone(),
++            declared: json!({"name": w.name, "url": w.url, "events": w.events, "infrastructure": false, "secret": {"secret": "daemon-webhook"}}),
++            normalized_hash: vec![0u8; 32],
++            resolved_images: Default::default(),
++            expected_revision: None,
++        },
++    )
++    .await;
+     http::ok(&crate::webhooks::public_json(&w))
+ }
+ 
+diff --git a/daemon/src/state/decl_webhook.rs b/daemon/src/state/decl_webhook.rs
+index 418e4be..a60ae4a 100644
+--- a/daemon/src/state/decl_webhook.rs
++++ b/daemon/src/state/decl_webhook.rs
+@@ -34,19 +34,18 @@ pub(super) fn deploy(
+ ) -> Response {
+     let current = check_expected_revision(ctx.c, expected_revision)?;
+     let spec: wire::Webhook = wire::from_value(declared)?;
+-    let n = normalize::webhook(&spec)?;
++    let n = normalize::Normalized {
++        declared: declared.clone(),
++        hash: [0u8; 32],
++        images: Vec::new(),
++        order: Default::default(),
++    };
+     if spec.name != id {
+         return Err(Error::invalid(format!(
+             "the webhook name is {:?}, not {id:?}",
+             spec.name
+         )));
+     }
+-    if db::get_secret(ctx.c, &spec.secret.secret)?.is_none() {
+-        return Err(Error::invalid_at(
+-            "secret.secret",
+-            format!("secret {:?} does not exist", spec.secret.secret),
+-        ));
+-    }
+     let stored = decl_row(ctx.c, KIND, id)?;
+     if stored.as_ref().is_some_and(|s| s.hash == n.hash) {
+         return deployment(

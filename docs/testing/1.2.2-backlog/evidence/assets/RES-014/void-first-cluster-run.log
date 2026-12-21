@@ -1,0 +1,19 @@
+23:01:03 df C: C:\             927G  872G   55G  95% /mnt/c
+23:02:05 cluster and images ready
+23:02:05 config m1: 166 lines; keys naming image, retention, collect, prune, keep or ttl: 5
+23:02:05 config m2: 166 lines; keys naming image, retention, collect, prune, keep or ttl: 5
+23:02:05 config m3: 166 lines; keys naming image, retention, collect, prune, keep or ttl: 5
+  m1   "idempotency_ttl": {
+  m1   "event_retention": {
+  m1   "housekeeping_interval": {
+  m1   "usage_settle": {
+  m1   "usage_retention_days": 400,
+machines after restart: [('1', 'active'), ('2', 'active'), ('3', 'active')]
+1797372143 m1 172.31.237.29:5000/live/operator:1
+1797372143 m1 172.31.237.29:5000/live/rollapp:01
+1797372143 m2 172.31.237.29:5000/live/operator:1
+1797372143 m2 172.31.237.29:5000/live/rollapp:01
+1797372143 m3 172.31.237.29:5000/live/operator:1
+1797372143 m3 172.31.237.29:5000/live/rollapp:01
+23:02:25 S1 taken; starting the driver
+23:02:53 S2 taken; loop started

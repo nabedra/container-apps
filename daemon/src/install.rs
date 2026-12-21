@@ -174,9 +174,11 @@ pub(crate) async fn install_async() -> Result<()> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (NodeConfig::default(), true),
         Err(e) => return Err(Error::internal(format!("{}: {e}", cfg_path.display()))),
     };
-    crate::docker::Docker::new(config.docker_socket.clone())
-        .check_reachable()
-        .await?;
+    let docker = crate::docker::Docker::new(config.docker_socket.clone());
+    let net = crate::net::LinuxNet::new(std::sync::Arc::new(config.clone()));
+    for note in crate::check_host(&docker, &net, false).await? {
+        eprintln!("warning: {note} (nca init and nca join need it)");
+    }
 
     ensure_dir(CONFIG_DIR, 0o700)?;
     ensure_dir(DATA_DIR, 0o700)?;
@@ -224,9 +226,9 @@ pub fn uninstall(purge: bool) -> Result<Vec<String>> {
 /// can be installed and enrolled again from scratch. In order, after the daemon is stopped:
 /// every container labelled `nca.*` (workloads, job and handler runs, the Caddy proxy) with
 /// its anonymous volumes; the Docker bridge network (`bridge_network`, its bridge device);
-/// the `inet nca*` nftables tables; the WireGuard device (its routes go with it), the
-/// legacy VXLAN device and a bridge device left behind; the `DOCKER-USER` accept rule for
-/// overlay traffic; then `/run/nca`, the data directory and `/etc/nca`. Every step runs even
+/// the `inet nca*` and `netdev nca_ports` nftables tables; the WireGuard device (its routes
+/// go with it), the legacy VXLAN device and a bridge device left behind; the `DOCKER-USER`
+/// accept rule for overlay traffic; then `/run/nca`, the data directory and `/etc/nca`. Every step runs even
 /// when an earlier one failed; the answer lists what was removed, and a step that failed
 /// makes the whole command fail naming it.
 pub async fn uninstall_async(purge: bool) -> Result<Vec<String>> {
@@ -331,7 +333,8 @@ async fn purge_docker(cfg: &NodeConfig, removed: &mut Vec<String>, failed: &mut 
     }
 }
 
-/// nftables tables `inet nca*`, the overlay and legacy devices, the `DOCKER-USER` rule.
+/// nftables tables `inet nca*` and `netdev nca_ports`, the overlay and legacy devices, the
+/// `DOCKER-USER` rule.
 async fn purge_host_network(cfg: &NodeConfig, removed: &mut Vec<String>, failed: &mut Vec<String>) {
     let run = |program: &'static str, args: Vec<String>| async move {
         crate::net::run(program, &args, None).await
@@ -345,7 +348,9 @@ async fn purge_host_network(cfg: &NodeConfig, removed: &mut Vec<String>, failed:
                 else {
                     continue;
                 };
-                if family != "inet" || !(name == "nca" || name.starts_with("nca_")) {
+                if !matches!(family, "inet" | "netdev")
+                    || !(name == "nca" || name.starts_with("nca_"))
+                {
                     continue;
                 }
                 match run("nft", s(&["delete", "table", family, name])).await {

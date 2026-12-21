@@ -134,7 +134,7 @@ class RetryMatrixTests(MatrixCase):
                     self.assertEqual(len(requests), 1)
 
     def test_pyft_004_incompatible_api_is_final_and_unavailable(self) -> None:
-        for row in [r for r in distinct() if r.id in {"apps.get", "apps.stop", "secrets.rotate", "usage.query"}]:
+        for row in [r for r in distinct() if r.id in {"apps.get", "apps.stop", "secrets.rotate"}]:
             with self.subTest(row.id), fast_backoff():
                 result, requests = self.attempt(row, error(400, "incompatible_api", "speaks 3"))
                 self.assertIsInstance(result, nca.UnavailableError)
@@ -429,8 +429,8 @@ class TokenIssuanceTests(EffectCase):
 
 class UnsupportedFeatureTests(MatrixCase):
     def test_pycor_033_each_planned_feature_raises_unavailable_error_after_at_most_five_attempts(self) -> None:
-        """PYCOR-033*: the 12 calls of the record that are single requests (``App(scale=Autoscale)`` is a deploy)."""
-        wanted = {"apps.metrics_push", "usage.query", "usage.costs", "prices.get", "prices.deploy", "prices.remove", "webhooks.list",
+        """PYCOR-033*: the 8 calls of the record that are single requests (``App(scale=Autoscale)`` is a deploy)."""
+        wanted = {"apps.metrics_push", "webhooks.list",
                   "webhooks.get", "webhooks.deploy", "webhooks.remove", "webhooks.test", "webhooks.deliveries"}
         rows = [r for r in distinct() if r.id in wanted]
         self.assertEqual({r.id for r in rows}, wanted)
@@ -454,7 +454,7 @@ class UnsupportedFeatureTests(MatrixCase):
 
     def test_pycor_033_the_same_endpoint_answering_normally_lets_each_call_work(self) -> None:
         for row in distinct():
-            if row.id in {"usage.query", "prices.get", "webhooks.list"}:
+            if row.id in {"webhooks.list"}:
                 with self.subTest(row.id):
                     result, requests = self.attempt(row, Reply(row.status, row.response))
                     self.assertNotIsInstance(result, Exception)

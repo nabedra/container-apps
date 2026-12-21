@@ -1,0 +1,85 @@
+seed 337466091 leader 0000000000000001 load start 33.65 21.35 11.44 24/4515 2162568 load end 41.02 36.86 21.23 56/4401 2364621
+ok    a1: 3 pods ready before the stop
+ok    a1: 3 containers of a1 run before the stop
+ok    a1: within 30 s of the stop no machine lists a container of a1 in any state
+ok    a1: after the stop every controller reads stopped true, running_pods 0, desired_pods 3
+ok    a1: all three controllers read the same revision, generation and history after the stop
+ok    a1: the declaration read after the stop equals the declaration before it
+ok    a1: identical redeploy 1 through m2 answers action 'unchanged'
+ok    a1: identical redeploy 1 keeps the cluster revision (1)
+ok    a1: after identical redeploy 1 every controller reads stopped true, running_pods 0, same revision, generation, history
+ok    a1: after identical redeploy 1 no container of a1 exists on any machine
+ok    a1: after identical redeploy 1 the declaration equals the one before the stop
+ok    a1: identical redeploy 2 through m1 answers action 'unchanged'
+ok    a1: identical redeploy 2 keeps the cluster revision (1)
+ok    a1: after identical redeploy 2 every controller reads stopped true, running_pods 0, same revision, generation, history
+ok    a1: after identical redeploy 2 no container of a1 exists on any machine
+ok    a1: after identical redeploy 2 the declaration equals the one before the stop
+ok    a1: identical redeploy 3 through m2 answers action 'unchanged'
+ok    a1: identical redeploy 3 keeps the cluster revision (1)
+ok    c1: the deploy of the job creates it
+ok    c1: after jobs.pause every controller reads paused true
+ok    c1: the pause was made before the first occurrence B1
+FALSE a1: after identical redeploy 3 every controller reads stopped true, running_pods 0, same revision, generation, history
+ok    a1: after identical redeploy 3 no container of a1 exists on any machine
+ok    a1: after identical redeploy 3 the declaration equals the one before the stop
+ok    a1: redeploy with env V=2 through m1 answers action 'updated'
+FALSE a1: the redeploy with a changed env moves the cluster revision by exactly 1
+ok    a1: after the changed-env redeploy every controller reads stopped true, running_pods 0, ready_pods 0, desired_pods 3, listed pods 0
+ok    a1: after the changed-env redeploy the app revision is not the one before and equals on every controller
+ok    a1: the declaration now carries env V=2 and the same scale
+ok    c1: the identical redeploy answers action 'unchanged'
+ok    c1: the identical redeploy comes before B1
+ok    c1: after the identical redeploy every controller reads paused true and the same version as after the pause
+ok    a1: 30 s after the changed-env redeploy no container of a1 exists
+ok    a1: and every controller still reads stopped true, running_pods 0
+ok    a1: the event log holds no pod.scheduled, pod.started, pod.ready or app.ready of a1 between the stop and the start
+ok    a1: apps.start gives 3 ready pods within 120 s
+ok    a1: after the start status says stopped false, desired_pods 3, ready_pods 3, running_pods 3 and 3 containers run
+ok    a1: the 3 containers started by apps.start carry the changed env V=2
+ok    (info) a2: 3 pods ready before the stop
+ok    a2: redeploy with scale 2 through m1 answers action 'updated'
+ok    (info) a2: after a redeploy with scale 2 the app is still stopped, 0 pods run, desired_pods is 2
+ok    (info) a2: apps.start gives exactly 2 ready pods and 2 containers (the declared scale 2, not 3)
+ok    c1: the redeploy with timeout 30m answers action 'updated'
+ok    c1: that redeploy comes after B1 and before B2
+ok    c1: after the changed-timeout redeploy every controller reads paused true, timeout 1800000 ms and a newer version
+ok    c1: no run exists at B3+10 s: the three occurrences B1, B2, B3 created none (every poll since the pause listed 0 runs)
+ok    c1: the job is still paused at B3+10 s on every controller
+ok    c1: after jobs.resume every controller reads paused false
+ok    c1: the resume comes after B3 and before B4
+ok    c1: no run is created between the resume and B4 (no run replays an occurrence missed while paused)
+ok    c1: exactly one run exists at B4+20 s and its scheduled time is B4
+ok    c1: the run was first seen in a poll that ended at or after B4 (not before)
+ok    (info) c1: the run trigger is the schedule
+ok    a1: no sample of any machine's docker ps -a lists a container of a1 from 5.3 s to 74.6 s after the stop (318 samples)
+ok    a1: Docker logged no create, start or restart of a container of a1 between the stop call and the start call
+ok    a1: Docker logged no create, start or restart of a container of a1 between the changed-env redeploy and the start call
+ok    a1: every status read from 5.1 s after the stop to the start call (69 reads, round the three controllers) has stopped true, running_pods 0, ready_pods 0 and no listed pod
+ok    (info) c1: Docker logged no container create that is not of a1 or a2 from the pause to the resume (a run's container would be one)
+
+a1 base {'cluster_revision': 1, 'desired_pods': 3, 'generation': 1, 'history': 1, 'revision': 1} gone after stop s 3.39 ready after start s 5.99
+a1 redeploy {'label': 'identical redeploy 1', 'via': 'm2', 'action': 'unchanged', 'revision': 1, 'deployment': 'd-2'} containers 0 views {'m1': (1, 1, 1, 1, True, 0), 'm2': (1, 1, 1, 1, True, 0), 'm4': (1, 1, 1, 1, True, 0)}
+a1 redeploy {'label': 'identical redeploy 2', 'via': 'm1', 'action': 'unchanged', 'revision': 1, 'deployment': 'd-3'} containers 0 views {'m1': (1, 1, 1, 1, True, 0), 'm2': (1, 1, 1, 1, True, 0), 'm4': (1, 1, 1, 1, True, 0)}
+a1 redeploy {'label': 'identical redeploy 3', 'via': 'm2', 'action': 'unchanged', 'revision': 1, 'deployment': 'd-4'} containers 0 views {'m1': (1, 1, 2, 1, True, 0), 'm2': (1, 1, 2, 1, True, 0), 'm4': (1, 1, 2, 1, True, 0)}
+a1 redeploy {'label': 'redeploy with env V=2', 'via': 'm1', 'action': 'updated', 'revision': 3, 'deployment': 'd-6'} containers None views {'m1': (3, 2, 3, 2, True, 0), 'm2': (3, 2, 3, 2, True, 0), 'm4': (3, 2, 3, 2, True, 0)}
+a1 docker {"creates_while_stopped": [], "listed_while_stopped": [], "samples": {"m1": 80, "m2": 79, "m3": 79, "m4": 80}, "window_s": [5.3, 74.6]}
+a2 [{'action': 'updated', 'at': 1797784744.293, 'changes': ["Change(action='update', kind='app', resource_id='a2', requires_rollout=False)"], 'deployment': 'd-8', 'label': 'redeploy with scale 2', 'revision': 4, 'via': 'm1'}]
+c1 occurrences [1797784680, 1797784740, 1797784800, 1797784860, 1797784920, 1797784980]
+c1 deploy {'action': 'created', 'at': 1797784685.6701055, 'revision': 2, 'via': 'm2'}
+c1 pause {'after_B0_s': 5.85, 'at': 1797784685.8458922, 'via': 'm1'}
+c1 identical_redeploy {'action': 'unchanged', 'after_B0_s': 26.11, 'at': 1797784706.1148217, 'revision': 3, 'via': 'm2'}
+c1 timeout_redeploy {'action': 'updated', 'after_B1_s': 21.21, 'at': 1797784761.2108588, 'revision': 5, 'via': 'm1'}
+c1 resume {'after_B3_s': 27.32, 'at': 1797784887.316998, 'before_B4_s': 32.68, 'via': 'm2'}
+c1 runs_at_B4_plus_20 [{'created_at': 1797784920.078, 'id': 'r-f1c9bd59f2cbaa26', 'scheduled_at': 1797784920.0, 'state': 'succeeded', 'trigger': 'schedule'}]
+c1 first_run_seen_after_B4_s 0.75
+c1 polls_while_paused 183
+c1 docker_creates_after_B4 [{'action': 'create', 'after_ta': 1.58, 'alloc': '_crons/c1.r-f1c9bd59f2cbaa26/1', 'app': '_crons', 'machine': 'm4', 'name': 'nca-_crons-c1.r-f1c9bd59f2cbaa26-1-g1'}]
+
+0.0 load 33.65 cluster
+15.9 load 36.37 a1 stop called
+49.5 load 43.34 c1 paused
+59.2 load 43.05 a1 holding after the env redeploy
+90.5 load 46.50 a1 start called
+251.0 load 50.79 c1 resumed
+summary {'errors': {}, 'failing_required': 2, 'required': 53}

@@ -1,0 +1,87 @@
+bcd6ca8ef6832698900bde37dfa26ef7244cdfc625f9678381d37b21ecda1ba1
+c975493a5f1021d5c4012c089aeb415779d77aa404f057aab237f8d329486042
+Failed to connect to system scope bus via local transport: No such file or directory
+16:14:56 ok after 3s: systemd boot on m1
+cc62936810a8e36dcd775a3f8d5f0f2b04c14151bedd6d5cd2273a73bc9f5928
+Failed to connect to system scope bus via local transport: No such file or directory
+16:14:59 ok after 3s: systemd boot on m2
+7c702f36032ca63ee2891875c507e19143b88ca1ecfb69fb54abaf13e7943c58
+Failed to connect to system scope bus via local transport: No such file or directory
+16:15:03 ok after 3s: systemd boot on m3
+efbce3dadbff1464511a5c3a12b256df65ad6d0b05853c749fdcdfece99faef5
+Failed to connect to system scope bus via local transport: No such file or directory
+16:15:06 ok after 3s: systemd boot on m4
+983d8c69434402222e1d163df93e0c3ce3106b0bf659c05ac7203c8ab65471d9
+dfc37349d1450c7b5d3ab68867631d23d961720f287d637e30ca71277a28899e
+{}16:15:07 ok after 0s: registry 127.0.0.1:33007
+The push refers to repository [127.0.0.1:33007/live/busybox]
+034d6572bf28: Pushed
+stable: digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f size: 610
+
+ Info -> Not all multiplatform-content is present and only the available single-platform image was pushed
+         [31msha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662[0m -> [32msha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f[0m
+26.1.5+dfsg1
+16:15:11 ok after 0s: inner Docker on m1
+Loaded image: caddy:2.10.2
+Loaded image: coredns/coredns:1.13.1
+stable: Pulling from live/busybox
+034d6572bf28: Pulling fs layer
+034d6572bf28: Verifying Checksum
+034d6572bf28: Download complete
+034d6572bf28: Pull complete
+Digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+Status: Downloaded newer image for 172.31.254.29:5000/live/busybox:stable
+172.31.254.29:5000/live/busybox:stable
+26.1.5+dfsg1
+16:15:19 ok after 0s: inner Docker on m2
+Loaded image: caddy:2.10.2
+Loaded image: coredns/coredns:1.13.1
+stable: Pulling from live/busybox
+034d6572bf28: Pulling fs layer
+034d6572bf28: Download complete
+034d6572bf28: Pull complete
+Digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+Status: Downloaded newer image for 172.31.254.29:5000/live/busybox:stable
+172.31.254.29:5000/live/busybox:stable
+26.1.5+dfsg1
+16:15:28 ok after 0s: inner Docker on m3
+Loaded image: caddy:2.10.2
+Loaded image: coredns/coredns:1.13.1
+stable: Pulling from live/busybox
+034d6572bf28: Pulling fs layer
+034d6572bf28: Verifying Checksum
+034d6572bf28: Download complete
+034d6572bf28: Pull complete
+Digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+Status: Downloaded newer image for 172.31.254.29:5000/live/busybox:stable
+172.31.254.29:5000/live/busybox:stable
+26.1.5+dfsg1
+16:15:38 ok after 0s: inner Docker on m4
+Loaded image: caddy:2.10.2
+Loaded image: coredns/coredns:1.13.1
+stable: Pulling from live/busybox
+034d6572bf28: Pulling fs layer
+034d6572bf28: Verifying Checksum
+034d6572bf28: Download complete
+034d6572bf28: Pull complete
+Digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+Status: Downloaded newer image for 172.31.254.29:5000/live/busybox:stable
+172.31.254.29:5000/live/busybox:stable
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+16:15:54 ok after 0s: NCA socket on m1
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+16:15:58 ok after 1s: NCA socket on m2
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+16:16:00 ok after 0s: NCA socket on m3
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+16:16:06 ok after 0s: NCA socket on m4
+{
+  "machine": "0000000000000002"
+}
+{
+  "machine": "0000000000000003"
+}
+{
+  "machine": "0000000000000004"
+}
+16:16:40 ok after 4s: four active machines

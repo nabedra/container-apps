@@ -1,0 +1,10 @@
+cluster 1 machines: [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active')]
+cluster 2 machines: [('0000000000000001', 'active')]
+nca 1.2.2
+0
+/usr/bin/curl
+/usr/bin/openssl
+/usr/bin/tcpdump
+/usr/sbin/iptables
+/usr/sbin/update-ca-certificates
+setup rc=0

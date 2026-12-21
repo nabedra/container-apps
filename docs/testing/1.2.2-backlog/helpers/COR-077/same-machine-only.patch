@@ -1,0 +1,11 @@
+--- a/daemon/src/net/mod.rs
++++ b/daemon/src/net/mod.rs
+@@ -439,7 +439,7 @@
+     // declaration) have no implicit peer access.
+     for app in local.keys().filter(|name| !name.starts_with('_')) {
+         let from = pick(&local, (app, None));
+-        let to = pick(&all, (app, None));
++        let to = pick(&local, (app, None));
+         push(from, to, &[], Protocol::Tcp);
+         push(from, to, &[], Protocol::Udp);
+     }

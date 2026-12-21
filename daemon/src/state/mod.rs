@@ -45,15 +45,16 @@ pub mod cluster_config; // P0 (P6, P10 add keys)
 mod decl; // P2, P4, P5, P10 (one function each)
 mod decl_connection; // P5b
 mod decl_machine_scale; // 1.2.2
-mod decl_prices; // P10
+mod decl_usage_webhook; // 1.2.3
 mod decl_webhook; // P5b
 mod deploy; // P2
 pub mod drain; // P6
 pub mod handlers; // P8
+pub mod quota; // 1.2.3 label quotas
 pub mod rollout; // P3
 pub mod shortage; // P6
 pub mod tokens; // P1
-mod usage; // P10
+pub(crate) mod usage; // P10
 pub mod volumes_v2; // P7
 
 pub(crate) use alloc::quota_limits;
@@ -583,14 +584,17 @@ fn apply_one(
     Ok(response)
 }
 
-/// (1.1.0, change-map 2.8) `state_meta.state_format` of a 1.1.0 state database. nca 1.0.0
-/// wrote no mark: its state is format 1.
-pub const STATE_FORMAT: i64 = 3;
+/// (1.1.0, change-map 2.8) `state_meta.state_format` of the state database this build writes and
+/// reads; also the format of a backup (`cluster::backup_file`) and of a data directory
+/// (`cluster::keys::DATA_FORMAT`). nca 1.0.0 wrote no mark: its state is format 1. Format 2 is
+/// nca 1.1, format 3 nca 1.2.0 to 1.2.2, format 4 (1.2.3: the usage tables of `UsageWebhook`)
+/// this build. Raised whenever an on-disk format changes: no earlier state is read.
+pub const STATE_FORMAT: i64 = 4;
 const STATE_FORMAT_KEY: &str = "state_format";
 
 /// The state format of the database `schema` (`main` or `snap`, of `conn`) when it holds a
-/// cluster this build cannot read: machines but no format 3 mark. `None` when it is format 3
-/// or holds no cluster yet (a new database).
+/// cluster this build cannot read: machines but no [`STATE_FORMAT`] mark. `None` when it is of
+/// this format or holds no cluster yet (a new database).
 pub(crate) fn foreign_state_format(
     conn: &rusqlite::Connection,
     schema: &str,
@@ -627,12 +631,11 @@ pub(crate) fn foreign_state_format(
 /// The refusal of state in format `found` (DECISIONS 22: no backwards compatibility).
 /// `what` names it ("state.db", "this backup"); `remedy` says what to do instead.
 pub(crate) fn state_format_refusal(what: &str, found: i64, remedy: &str) -> String {
-    let writer = if found == 2 {
-        "nca 1.1"
-    } else if found < STATE_FORMAT {
-        "nca 1.0.0"
-    } else {
-        "a later nca"
+    let writer = match found {
+        3 => "nca 1.2.0 to 1.2.2",
+        2 => "nca 1.1",
+        f if f < STATE_FORMAT => "nca 1.0.0",
+        _ => "a later nca",
     };
     format!(
         "{what} holds state format {found} (written by {writer}); nca {} reads state format \
@@ -963,11 +966,13 @@ pub struct ClusterSnapshot {
     /// slot's pod runs only in that zone.
     #[serde(default)]
     pub volume_zones: Vec<(String, String, u32, String)>,
-    /// (instance, machine, bytes): the declared size of the local persistent volumes each
-    /// instance stores on its home machine (retained volumes of removed apps included). It is
-    /// reserved there while the instance has no allocation on that machine.
+    /// (instance, machine, bytes, unmounted bytes): the declared size of the local persistent
+    /// volumes each instance stores on its home machine (retained volumes of removed apps
+    /// included), and the part of it the instance's pod does not mount now. All of it is
+    /// reserved there while the instance has no allocation on that machine, the unmounted
+    /// part while it has one.
     #[serde(default)]
-    pub volume_home_disk: Vec<(InstanceId, MachineId, u64)>,
+    pub volume_home_disk: Vec<(InstanceId, MachineId, u64, u64)>,
     // extend here: decision 56 (1.1.0) the leader's liveness view (`machines::liveness`),
     // leader memory, never committed; empty on any other node.
     /// Machines the leader's failure detection suspects, or has not heard from within one
@@ -978,6 +983,10 @@ pub struct ClusterSnapshot {
     /// member that stopped acknowledging the leader).
     #[serde(default)]
     pub suspected: std::collections::BTreeSet<MachineId>,
+    /// (1.2.3) Label quotas, the labels of the workloads they bound and what each group holds
+    /// (`quota::QuotaBook`); empty when no quota exists.
+    #[serde(default)]
+    pub quotas: quota::QuotaBook,
 }
 
 /// A job run the jobs pass still drives.
