@@ -220,22 +220,6 @@ impl UsageReceiver {
         self.script(move |_| Reply::status(status));
     }
 
-    /// Reads every request and closes the connection without answering, from now on.
-    pub fn close_without_answer(&self) {
-        self.script(|_| Reply::close());
-    }
-
-    /// Replies by request number: `replies[n - 1]` for the n-th request from now on counted
-    /// from the first request this call sees, then `then` for every later one.
-    pub fn answer_sequence(&self, replies: Vec<Reply>, then: Reply) {
-        let first = self.count() + 1;
-        self.script(move |r| {
-            r.n.checked_sub(first)
-                .and_then(|i| replies.get(i).cloned())
-                .unwrap_or_else(|| then.clone())
-        });
-    }
-
     /// Every request received so far, in arrival order.
     pub fn requests(&self) -> Vec<Received> {
         self.st.reqs.lock().unwrap().clone()
@@ -243,19 +227,6 @@ impl UsageReceiver {
 
     pub fn count(&self) -> usize {
         self.st.reqs.lock().unwrap().len()
-    }
-
-    /// Requests for the batch `id`, in arrival order.
-    pub fn requests_of(&self, id: &str) -> Vec<Received> {
-        self.requests()
-            .into_iter()
-            .filter(|r| r.batch_id().as_deref() == Some(id))
-            .collect()
-    }
-
-    /// TLS handshakes that failed (a client that does not trust the certificate).
-    pub fn tls_errors(&self) -> usize {
-        self.st.tls_errors.load(std::sync::atomic::Ordering::SeqCst)
     }
 }
 

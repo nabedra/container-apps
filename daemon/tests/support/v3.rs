@@ -1,12 +1,9 @@
 //! Cluster start-up and credentials on the v3 API only, for tests that run on a base whose
 //! daemon refuses every `/v2` path ("admin API v2 is retired; use v3").
 //!
-//! The v2-era [`Cluster::init`], [`Cluster::join`], [`Cluster::wait_serving`] and
-//! [`Cluster::join_token`] go through `/v2/...`, so they cannot be used on this base. These
-//! functions do the same work the way the other v3 tests do (`v3_placement.rs`,
+//! These functions start a cluster the way the `v3` tests do (`v3_placement.rs`,
 //! `v3_scale_meter.rs`): `cluster::init`, a restart into the enrolled state, `POST
-//! /v3/machines:invite` plus `:confirm`, `cluster::join`, and `GET /v3/local/status`. The old
-//! helpers are left as they are.
+//! /v3/machines:invite` plus `:confirm`, `cluster::join`, and `GET /v3/local/status`.
 
 use super::{Admin, Cluster, LONG, NodeOpts, wait_until};
 use nabedra_container_apps::cluster::{InitOptions, init};

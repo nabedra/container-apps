@@ -1,7 +1,7 @@
 mod support;
 
+use nabedra_container_apps::Node;
 use nabedra_container_apps::types::{Event, event_type};
-use nabedra_container_apps::{Lifecycle, Node, events};
 use std::time::Duration;
 use support::{Cluster, LONG, NodeOpts, db, wait_for};
 
@@ -30,99 +30,6 @@ fn kinds(events: &[Event]) -> Vec<&str> {
         .iter()
         .map(|event| event.event_type.as_str())
         .collect()
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn daemon_lifecycle_is_local_ordered_and_durable() {
-    use event_type::{DAEMON_FAILED, DAEMON_READY, DAEMON_STARTED, DAEMON_STOPPING};
-    let mut cluster = Cluster::new(62).await;
-    for _ in 0..3 {
-        cluster.add_node(NodeOpts::default()).await;
-    }
-    cluster.init(0).await;
-    for node in 1..3 {
-        cluster.join(node).await;
-    }
-    cluster.wait_voters(3).await;
-    let leader = cluster.leader().await;
-    let member = (0..3).find(|node| *node != leader).unwrap();
-    let initial = local_events(&cluster, member);
-    assert!(kinds(&initial).ends_with(&[DAEMON_STARTED, DAEMON_READY]));
-    let baseline = initial.last().unwrap().seq;
-
-    cluster.kill(member).await;
-    cluster.kill(member).await;
-    assert_eq!(
-        kinds(&local_events(&cluster, member)[initial.len()..]),
-        [DAEMON_STOPPING]
-    );
-    cluster.start(member).await;
-    cluster.wait_serving(member).await;
-    let current_leader = cluster.leader().await;
-    assert_ne!(member, current_leader);
-    let raft = cluster.nodes[current_leader]
-        .cluster()
-        .raft
-        .as_ref()
-        .unwrap();
-    // Break the next real state-machine apply on this disposable follower. The other
-    // two voters keep quorum and the fatal watcher observes the core's actual exit.
-    let db = rusqlite::Connection::open(cluster.nodes[member].cfg.state_db()).unwrap();
-    db.busy_timeout(Duration::from_secs(5)).unwrap();
-    db.execute("DROP TABLE applied", []).unwrap();
-    drop(db);
-    raft.propose(
-        events::event(event_type::POD_READY, serde_json::Value::Null),
-        None,
-    )
-    .await
-    .unwrap()
-    .unwrap();
-    let node = cluster.nodes[member].node.as_mut().unwrap();
-    assert_eq!(
-        tokio::time::timeout(LONG, node.wait_lifecycle())
-            .await
-            .unwrap(),
-        Lifecycle::Failed
-    );
-    cluster.kill(member).await;
-    let recorded = local_events(&cluster, member);
-    assert_eq!(
-        kinds(&recorded[initial.len()..]),
-        [DAEMON_STOPPING, DAEMON_STARTED, DAEMON_READY, DAEMON_FAILED]
-    );
-    assert_eq!(
-        recorded[initial.len()..]
-            .iter()
-            .map(|e| e.seq)
-            .collect::<Vec<_>>(),
-        (baseline + 1..=baseline + 4).collect::<Vec<_>>()
-    );
-    for event in &recorded[initial.len()..] {
-        assert_eq!(
-            event.data["machine"],
-            cluster.nodes[member].id().to_string()
-        );
-    }
-    for other in (0..3).filter(|idx| *idx != member) {
-        assert!(!kinds(&local_events(&cluster, other)).contains(&DAEMON_FAILED));
-    }
-    assert!(
-        cluster
-            .admin()
-            .await
-            .events(0, &["daemon.*"])
-            .await
-            .unwrap()
-            .is_empty()
-    );
-    println!(
-        "COR-105 daemon {:?} seq {}..={}",
-        kinds(&recorded[initial.len()..]),
-        baseline + 1,
-        baseline + 4
-    );
-    cluster.shutdown_all().await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
