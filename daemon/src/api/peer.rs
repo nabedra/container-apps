@@ -591,6 +591,8 @@ async fn status(
     body: Bytes,
 ) -> ApiResult {
     let from = caller(me)?;
+    let request: crate::machine::status::WorkerStatus = parse_body(&body)?;
+    let shares_entry = crate::machine::status::shares_entry(&request);
     let crate::machine::status::WorkerStatus {
         report,
         starts,
@@ -598,7 +600,7 @@ async fn status(
         routes,
         volumes,
         deleted_disks,
-    } = parse_body(&body)?;
+    } = request;
     if report.machine != from {
         return Err(Error::forbidden("a machine may only report its own instances").into());
     }
@@ -607,13 +609,17 @@ async fn status(
         .raft
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
-    let starts = crate::machine::status::ingest_starts(raft, from, &starts).await?;
+    // The starts are recorded first: a pod's start is never behind its Ready.
+    let with_report: &[_] = if shares_entry { &starts } else { &[] };
+    if !shares_entry {
+        crate::machine::status::ingest_starts(raft, from, &starts).await?;
+    }
     let restarts = crate::machine::status::ingest_restarts(raft, from, &restarts).await?;
     let routes = crate::machine::status::ingest_routes(raft, from, &routes).await?;
     let volumes = crate::machine::status::ingest_volumes(raft, from, &volumes).await?;
     let deleted_disks =
         crate::machine::status::ingest_deleted_disks(raft, from, &deleted_disks).await?;
-    let status = crate::machine::status::ingest(raft, &ctx.metrics, report).await?;
+    let status = crate::machine::status::ingest(raft, &ctx.metrics, with_report, report).await?;
     ok(&crate::machine::status::WorkerAck {
         status,
         starts,
