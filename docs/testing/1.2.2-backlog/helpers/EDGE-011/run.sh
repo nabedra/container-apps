@@ -2,14 +2,14 @@
 # EDGE-011: the full run on the product binary, then the control on the mutant, each on a new cluster of 4 Docker machines
 # (controllers m1, m2, m4, worker m3). Usage: bash run.sh [full|rerun|control|both]  (rerun: D4 alone)   (default both)
 # The control binary is built first when it does not exist:
-#   ~/nca123/bin/mutant docs/testing/1.2.2-backlog/helpers/EDGE-011/keep-last-duplicate.patch ~/nca123/rel/mut-EDGE-011 2d68f36e
+#   ~/nca123/bin/mutant docs/testing/1.2.2-backlog/helpers/EDGE-011/keep-last-duplicate.patch ~/nca123/rel/mut-EDGE-011 77423c0a
 # Leaves nothing behind except the mutant binary, which is deleted by hand at the end.
 set -uo pipefail
 export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-edge011} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.235} LIVE_CLONE=${LIVE_CLONE:-t}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ROOT=$(cd "$HERE/../../../../.." && pwd)
-ASSETS=$HERE/../../evidence/assets/EDGE-011
-PRODUCT=$HOME/nca123/rel/nca-2d68f36e
+ASSETS=$HERE/../../evidence/assets/EDGE-011/rerun
+PRODUCT=$HOME/nca123/rel/nca-77423c0a
 MUT=$HOME/nca123/rel/mut-EDGE-011
 PY=${PY:-python3}
 which=${1:-both}
@@ -43,7 +43,7 @@ if [ "$which" = full ] || [ "$which" = both ]; then
 fi
 
 if [ "$which" = rerun ]; then  # the document D4 alone, on a new cluster (the first run sent it with a member the daemon refuses on its own)
-    OUT=$ASSETS/rerun-d4
+    OUT=$ASSETS/run-d4
     cluster_up "$OUT" "$PRODUCT" || exit 2
     nice -n 19 "$PY" "$HERE/check.py" --out "$OUT" --only D4 >"$OUT/run.log" 2>&1
     echo "rerun exit $?" | tee -a "$OUT/uptime.txt"
@@ -53,7 +53,7 @@ fi
 
 if [ "$which" = control ] || [ "$which" = both ]; then
     OUT=$ASSETS/control
-    [ -x "$MUT" ] || ~/nca123/bin/mutant "$HERE/keep-last-duplicate.patch" "$MUT" 2d68f36e || exit 2
+    [ -x "$MUT" ] || ~/nca123/bin/mutant "$HERE/keep-last-duplicate.patch" "$MUT" 77423c0a || exit 2
     cluster_up "$OUT" "$MUT" || exit 2
     nice -n 19 "$PY" "$HERE/check.py" --out "$OUT" --control >"$OUT/run.log" 2>&1
     echo "control exit $?" | tee -a "$OUT/uptime.txt"

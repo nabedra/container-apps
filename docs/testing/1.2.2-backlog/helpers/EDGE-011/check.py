@@ -23,7 +23,7 @@ from urllib.parse import quote
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from lib import (CONTROLLERS, IMAGE, KW, Raw, Snap, errors, idem_delta, jdump, live, nca, sdk, settled,  # noqa: E402
+from lib import (CONTROLLERS, IMAGE, KW, Raw, Snap, cli, errors, idem_delta, jdump, live, nca, sdk, settled,  # noqa: E402
                  wait_until)
 
 parser = argparse.ArgumentParser()
@@ -258,6 +258,51 @@ def phase_refuse(series):
             refuse(series, f"R-{vehicle}", f"{vehicle} / {form}", next_machine(), method, path, body, absent=absent)
 
 
+# ------------------------------------------------------------------------------------------------------------------- extra rows
+def phase_extra(series):
+    """Second attempt: the empty secret name through GET, PUT and DELETE of ``/v3/secrets/`` on each controller, through the SDK and through
+    the CLI. Reported apart (ids start with ``X-``)."""
+    for method, eid in (("PUT", "X-secret-empty-put"), ("GET", "X-secret-empty-get"), ("DELETE", "X-secret-empty-delete")):
+        for machine in ORDER:
+            say("CASE", id=eid, controller=machine, load1=load1())
+            body = {"value": made_up()} if method == "PUT" else None
+            refuse(series, eid, f"{method} /v3/secrets/ (empty name)", machine, method, "/v3/secrets/", body)
+    sdk_calls = (("X-sdk-secret-set", lambda: LC[0].secrets.set("", made_up())), ("X-sdk-secret-get", lambda: LC[0].secrets.get("")),
+                 ("X-sdk-secret-remove", lambda: LC[0].secrets.remove("")))
+    for eid, call in sdk_calls:
+        say("CASE", id=eid, load1=load1())
+        before = series.snap
+        try:
+            call()
+            out = dict(ok=True, exc=None, code=None, message=None)
+        except errors.ContainerAppsError as e:
+            out = dict(ok=False, exc=type(e).__name__, code=getattr(e, "code", None), message=e.message)
+        after = Snap(LC[0])
+        series.snap = after
+        api_ch, tab_ch = before.diff(after)
+        check(eid, "SDK call with the empty name: raises ValidationError with code invalid", not out["ok"] and out["exc"] == "ValidationError"
+              and out["code"] == "invalid", out)
+        check(eid, "state identical (API and stored)", not api_ch and not tab_ch, (api_ch[:8], tab_ch))
+        ROWS.append(dict(id=eid, send="SDK (client-side refusal, nothing sent)", controller=LEADER[0], leader=LEADER[0], method="SDK",
+                         status="", code=out["code"], path="", secs="", load1=load1(), api_keys_changed=len(api_ch),
+                         tables_changed=json.dumps(tab_ch), idempotency_rows_added="", sends=0, message=f"{out['exc']}: {str(out['message'])[:200]}"))
+    cli_calls = (("X-cli-secret-set", ("secret", "set", "", "--value-stdin"), True), ("X-cli-secret-get", ("secret", "get", ""), False),
+                 ("X-cli-secret-remove", ("secret", "remove", ""), False))
+    for eid, args, with_stdin in cli_calls:
+        say("CASE", id=eid, load1=load1())
+        before = series.snap
+        rc, so, se = cli("m1", *args, stdin=(made_up() + "\n") if with_stdin else None)
+        after = Snap(LC[0])
+        series.snap = after
+        api_ch, tab_ch = before.diff(after)
+        text = (so + se).strip()
+        check(eid, "CLI call with the empty name: non-zero exit and the text invalid", rc != 0 and "invalid" in text.lower(), f"rc={rc} out={text[:200]}")
+        check(eid, "state identical (API and stored)", not api_ch and not tab_ch, (api_ch[:8], tab_ch))
+        ROWS.append(dict(id=eid, send="CLI (client-side refusal, nothing sent)", controller="m1", leader=LEADER[0], method="CLI", status=rc,
+                         code="", path="", secs="", load1=load1(), api_keys_changed=len(api_ch), tables_changed=json.dumps(tab_ch),
+                         idempotency_rows_added="", sends=0, message=text[:240]))
+
+
 # ------------------------------------------------------------------------------------------------------------------- duplicates
 DUPS = {
     "D1": dict(title="two apps with one id in one deploy", ids=["e011d1"],
@@ -423,6 +468,7 @@ def main():
         return finish(started)
     phase_accept(series, names)
     phase_refuse(series)
+    phase_extra(series)
     phase_dups(series)
     phase_live()
     return finish(started)

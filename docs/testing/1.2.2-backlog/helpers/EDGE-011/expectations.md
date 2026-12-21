@@ -96,3 +96,39 @@ vehicle where it can reach the validator.
 4. 5 duplicate documents refused `invalid` with nothing committed: 5 of 5 (and the SDK send of D1).
 5. A 63-character app id on the live cluster is deployed with a pod ready (L1); `<id>.internal` resolves from a pod of another app (L2, L3).
 6. The control accepts the duplicate documents (5 of 5 raw sends) and the check fails on them.
+
+## Second and last attempt on `77423c0a` (written before the run)
+
+Binary `~/nca123/rel/nca-77423c0a` (sha256 starts `6f7b6d29`, read at the start of each run), control built from `77423c0a` as
+`mut-EDGE-011` (`keep-last-duplicate.patch` applies to it unchanged: `git apply --check` is clean). A new cluster for each run (prefix
+`nca-bl-edge011`, subnet `172.31.235`, free at the start). The output goes to `evidence/assets/EDGE-011/rerun/{run,control}`.
+
+Changes of the check, and the reason of each:
+
+1. **No change to any expectation.** The empty secret name through `PUT /v3/secrets/` was expected `invalid` with the state unchanged
+   in the first attempt, and is expected so now. Reason it can now hold: `daemon/src/api/v2/mod.rs` routes `GET`, `PUT` and `DELETE`
+   `/v3/secrets/` to the handlers of a named secret (#460), whose name check refuses the empty name with `400 invalid`.
+2. **D4 is sent in its corrected form from the start** (the volumes as the SDK writes them, no `retain`; `ec2dc1f8`). Reason: the
+   first attempt found the fault of the harness; the check script already has the corrected form and the "refused for the repeated
+   name" expectation (`WHY`).
+3. **Kept** from the first attempt, unchanged: D5 built as a dictionary (the SDK refuses a repeated grant before it sends), and the
+   resend of a write answered `503` or `504` with the same body and `Idempotency-Key` (see "Retry rule").
+4. **Extra rows, reported apart from the 7 x 9 refusals and not counted in them** (prefix `X-` in `run.log` and `sends.tsv`). Each is
+   expected `invalid` and the state unchanged. They were not in the first attempt.
+   - `X-secret-empty-put`, `X-secret-empty-get`, `X-secret-empty-delete`: the empty secret name in the path (`PUT`, `GET`, `DELETE`
+     `/v3/secrets/`), each sent once on each of the three controllers (leader m1, then the two followers, so that a request forwarded
+     by a follower is among them): 9 sends. Expected for each: R1 not 2xx, R2 HTTP 400 and `error.code` `invalid`, R3 the API state
+     identical, R4 the stored state of m1, m2 and m4 identical (the same definitions as for the 63 refusals). For `PUT` the body is
+     `{"value": <made up>}`, for `GET` and `DELETE` none.
+   - `X-sdk-secret-set`, `X-sdk-secret-get`, `X-sdk-secret-remove`: `cluster.secrets.set("", <made up>)`, `.get("")`, `.remove("")`
+     through the SDK on the leader. Expected: each raises `ValidationError` (code `invalid`), state identical (API and stored). The SDK
+     refuses a bad name before it sends (`sdk/python/src/nabedra_container_apps/_secrets.py` line 18, `_common.py` line 119), so no
+     request reaches the daemon: that is what is recorded, and it is not read as a test of the daemon route.
+   - `X-cli-secret-set`, `X-cli-secret-get`, `X-cli-secret-remove`: `nca secret set "" --value-stdin` (the made-up value on stdin),
+     `nca secret get ""` and `nca secret remove ""` run on m1. Expected: a non-zero exit, the text `invalid` in the output, state
+     identical (API and stored). The CLI refuses an empty name before it sends (`daemon/src/cli/mod.rs` lines 559 to 565 and 2811
+     to 2814: `Error::invalid("empty secret name")`), so no request reaches the daemon either.
+5. **Control**: the same `check.py --control` on the mutant built from `77423c0a`. Expected as before: D1 to D5 accepted (their R1
+   to R5 and twin expectations fail); the nine extra rows are not touched by the patch and hold as on the product.
+
+The pass reading for each sentence of the record is the list above ("Pass for each sentence"), with sentence 3 now expecting 63 of 63.
