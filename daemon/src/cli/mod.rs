@@ -866,6 +866,7 @@ pub async fn version(g: &Global) -> Result<()> {
 pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<()> {
     use std::sync::Arc;
     init_tracing();
+    let _ = crate::update::machine::installed_binary();
     let path = config.unwrap_or_else(|| PathBuf::from("/etc/nca/config.json"));
     let mut cfg: crate::NodeConfig = match std::fs::read(&path) {
         Ok(b) => serde_json::from_slice(&b)
@@ -2916,6 +2917,12 @@ pub async fn machine_scale(g: &Global, c: MachineScaleCmd) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// `nca update-guard` (1.2.4): run by the unit `nca-update-guard` only.
+pub fn update_guard(data_dir: &Path) -> Result<()> {
+    init_tracing();
+    crate::update::machine::guard(data_dir)
 }
 
 /// `nca usage status` and `nca usage test` (1.2.3).

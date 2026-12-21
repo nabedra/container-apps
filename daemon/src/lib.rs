@@ -928,6 +928,12 @@ impl Node {
             images: Default::default(),
         };
         tasks.extend(machine::start(mctx.clone(), shutdown_rx.clone()).await?);
+        // (1.2.4) Moves this machine when an update reaches it.
+        tasks.push(tokio::spawn(update::machine::agent(
+            mctx.clone(),
+            raft.clone(),
+            shutdown_rx.clone(),
+        )));
         {
             // Rule "Boot fencing": once the machine side has removed every container after a
             // `gone`, the whole node stops.

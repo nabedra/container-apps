@@ -122,6 +122,13 @@ pub enum Command {
     /// The cluster's usage webhook (declared with `nca deploy`, kind usage_webhook).
     #[command(subcommand)]
     Usage(UsageCmd),
+    /// Puts the previous binary back when an update does not come up. Run by the unit
+    /// nca-update-guard, which an update starts; it does nothing without an update.
+    #[command(hide = true)]
+    UpdateGuard {
+        #[arg(long)]
+        data_dir: std::path::PathBuf,
+    },
 }
 
 /// `--reserve-*`: resources kept for the system on this machine (both init and join).
