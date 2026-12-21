@@ -501,6 +501,7 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::ExpirePendingTokens { now } => super::tokens::expire_pending(ctx, *now),
         // extend here: P0/P6/P10
         Command::SetClusterConfig { key, value } => super::cluster_config::set(ctx, key, value),
+        Command::Update { op } => super::update::apply(ctx, op),
         // extend here: P6
         Command::UpdateMachineFacts {
             machine,

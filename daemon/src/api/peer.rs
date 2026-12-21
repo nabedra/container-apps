@@ -68,6 +68,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route(crate::raft::net::USAGE_PATH, post(usage))
         .route(crate::raft::net::METRIC_PATH, post(metric))
         .route(crate::usage::REPORT_PATH, post(usage_report))
+        .route(crate::update::REPORT_PATH, post(update_report))
         .route("/peer/v1/instances/{app}/{pod}/{n}/logs", get(logs))
         .route("/peer/v1/instances/{app}/{pod}/{n}/exec", post(exec))
         .route("/peer/v1/jobs/{app}/{pod}/{n}/logs", get(job_logs))
@@ -127,6 +128,7 @@ async fn peer_auth(
                 | ASSIGNMENT_SECRETS_PATH
                 | INGRESS_CERTIFICATE_KEYS_PATH
                 | crate::usage::REPORT_PATH
+                | crate::update::REPORT_PATH
         )
     {
         return ApiError(Error::forbidden(
@@ -1160,6 +1162,45 @@ async fn usage_report(
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
     ok(&crate::usage::accept_report(raft, state, from, report)?)
+}
+
+/// (1.2.4) `POST /peer/v1/update`: the version a machine runs as an active member, or its try to
+/// move to the target that failed (`update::machine`). Repeated until answered, so a repeat
+/// changes nothing.
+async fn update_report(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    let machine = caller(me)?;
+    let report: crate::update::machine::Report = parse_body(&body)?;
+    let (cluster, state) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    if !crate::v2::daemon_version_compatible(&report.version) {
+        return Err(crate::v2::daemon_version_error(Some(&report.version)).into());
+    }
+    let op = match report.failed {
+        Some(f) => UpdateOp::Failed {
+            machine,
+            attempt: f.attempt,
+            reason: f.reason.chars().take(1_000).collect(),
+        },
+        None => {
+            let known = state.machine(machine)?;
+            if known.is_some_and(|m| m.info.daemon_version == report.version) {
+                return ok(&serde_json::json!({}));
+            }
+            UpdateOp::Runs {
+                machine,
+                version: report.version,
+            }
+        }
+    };
+    raft.propose_no_read(Command::Update { op }, None).await??;
+    ok(&serde_json::json!({}))
 }
 
 /// `POST /peer/v1/metric`: a custom metric another voter received (`RaftHandle::share_metric`),

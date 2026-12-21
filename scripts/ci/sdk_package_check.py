@@ -6,7 +6,7 @@ What the record asks, and where this script does it:
   1. `python -m build` produces the wheel and the sdist; the wheel tag is `py3-none-any`;
      the sha256 of both artifacts is printed.                                  (step 1)
   2. for each of Python 3.11, 3.12, 3.13 and 3.14: the wheel and the sdist each go into their own
-     fresh venv; importing gives `__version__` 1.2.3, equal to
+     fresh venv; importing gives `__version__` 1.2.4, equal to
      `importlib.metadata.version("nabedra-container-apps")`; the installed file lists of the two
      venvs are equal and hold `py.typed`; with NCA_ENDPOINT and NCA_API_KEY set,
      `Cluster(url, api_key=key).status()` succeeds in both venvs.             (step 2)
@@ -396,7 +396,7 @@ def main() -> int:
     parser.add_argument("--keep", action="store_true", help="keep the work directory")
     parser.add_argument("--require-smoke", action="store_true",
                         help="fail when NCA_ENDPOINT and NCA_API_KEY are not set (the status() smoke must run)")
-    parser.add_argument("--version", default="1.2.3", help="the version both artifacts must report (default 1.2.3)")
+    parser.add_argument("--version", default="1.2.4", help="the version both artifacts must report (default 1.2.4)")
     args = parser.parse_args()
 
     have_cluster = bool(os.environ.get("NCA_ENDPOINT") and os.environ.get("NCA_API_KEY"))

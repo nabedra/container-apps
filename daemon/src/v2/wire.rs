@@ -648,6 +648,30 @@ pub struct UsageWebhook {
     pub split_by: Option<String>,
 }
 
+fn yes() -> bool {
+    true
+}
+
+/// (1.2.4) `Updates`: whether the cluster updates itself every day, and the release source
+/// (`null`: the default one). `normalize::updates` checks the rules.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Updates {
+    #[serde(default = "yes")]
+    pub automatic: bool,
+    #[serde(default)]
+    pub source: Option<String>,
+}
+
+impl Default for Updates {
+    fn default() -> Updates {
+        Updates {
+            automatic: true,
+            source: None,
+        }
+    }
+}
+
 // ───────────────────────────── §7.6 and §11 request bodies ─────────────────────────────
 
 /// `PUT /v2/secrets/{name}`, `POST /v2/secrets/{name}:rotate`. Never printed.
@@ -1217,6 +1241,7 @@ pub enum DeploymentKind {
     Webhook,
     MachineScale,
     UsageWebhook,
+    Updates,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

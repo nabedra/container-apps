@@ -1,6 +1,9 @@
 # Release binaries: on a `v*` tag (or by hand for an existing tag), build `nca` for Linux x86_64
-# and aarch64 on native runners, then attach `nca-linux-amd64`, `nca-linux-arm64` and
-# `SHA256SUMS` to that tag's GitHub release. These are the names `Token.bootstrap` downloads;
+# and aarch64 on native runners, then attach `nca-linux-amd64`, `nca-linux-arm64`,
+# `SHA256SUMS`, `release.json` and `release.json.sig` to that tag's GitHub release. The last two
+# are what a running cluster checks before it updates itself (docs/api/v3.md, "Updates"); they
+# are signed with the secret NCA_RELEASE_SIGNING_KEY (a PEM Ed25519 private key whose public
+# half is in daemon/release-keys), and the run fails before it builds when it is missing. These are the names `Token.bootstrap` downloads;
 # it verifies the binary against `SHA256SUMS` from the same release before running it. A release that does not exist yet is created as a
 # draft, so a person publishes it. The tag must match daemon/Cargo.toml's version (`v1.2.0`).
 # Built on Ubuntu 22.04 so the binaries need glibc 2.35 or later.
@@ -27,7 +30,21 @@ env:
   TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
+  signing-key:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check that the signing key is set
+        env:
+          KEY: ${{ secrets.NCA_RELEASE_SIGNING_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::the secret NCA_RELEASE_SIGNING_KEY is not set: a release without a signed release.json can't be installed by any cluster" >&2
+            exit 1
+          fi
+
   build:
+    needs: signing-key
     strategy:
       fail-fast: true
       matrix:
@@ -81,6 +98,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.TAG }}
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -90,6 +110,14 @@ jobs:
         run: |
           sha256sum nca-linux-amd64 nca-linux-arm64 > SHA256SUMS
           cat SHA256SUMS
+      - name: Write and sign release.json
+        env:
+          KEY: ${{ secrets.NCA_RELEASE_SIGNING_KEY }}
+        run: |
+          key="$RUNNER_TEMP/release-signing.key"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$KEY" > "$key")
+          python3 scripts/release/sign_release.py dist --version "${TAG#v}" --key "$key"
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -99,4 +127,5 @@ jobs:
             gh release create "$TAG" --draft --verify-tag --title "$TAG" \
               --notes "Linux binaries for $TAG. Verify with: sha256sum -c SHA256SUMS"
           fi
-          gh release upload "$TAG" dist/nca-linux-amd64 dist/nca-linux-arm64 dist/SHA256SUMS --clobber
+          gh release upload "$TAG" dist/nca-linux-amd64 dist/nca-linux-arm64 dist/SHA256SUMS \
+            dist/release.json dist/release.json.sig --clobber

@@ -1,6 +1,6 @@
 # Nabedra Container Apps Python SDK
 
-Release 1.2.3 uses admin API v3. It requires Python 3.11 or newer and uses the standard library. Install from the repository root with `python -m pip install ./sdk/python`.
+Release 1.2.4 uses admin API v3. It requires Python 3.11 or newer and uses the standard library. Install from the repository root with `python -m pip install ./sdk/python`.
 
 ## Connect and deploy
 
@@ -174,6 +174,21 @@ Use `cluster.machines.invite()` for enrollment. `cluster.tokens.create(scope="de
 `cluster.apps.logs("web")` and `cluster.jobs.runs.logs(run_id)` return a `LogStream`, an iterator of `Log` that holds its own connection. Use it in a `with` block, or call `close()`, when you stop early.
 
 Every class these calls return can be imported from the package root for type annotations, for example `JobRun`, `LogStream` and `Source` (an entry of `cluster.apps.sources("db")`), and the collections `JobCollection`, `JobRunCollection` and `MachineScaleCollection`.
+
+## Updates
+
+A cluster moves itself to a newer release of `nca` once a day while apps keep running. There is nothing to set up.
+
+```python
+from nabedra_container_apps import Cluster, Updates
+
+with Cluster.from_env() as cluster:
+    print(cluster.updates.status())                # version, state, last and next check, every machine
+    cluster.updates.start()                        # look for a release now instead of waiting
+    cluster.deploy(Updates(automatic=False))       # only when you call start()
+```
+
+`Updates(source="https://...")` reads releases from a mirror. This package is updated with `pip`.
 
 ## Concurrency and errors
 

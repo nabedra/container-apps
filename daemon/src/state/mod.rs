@@ -53,6 +53,7 @@ pub mod quota; // 1.2.3 label quotas
 pub mod rollout; // P3
 pub mod shortage; // P6
 pub mod tokens; // P1
+pub(crate) mod update; // 1.2.4
 pub(crate) mod usage; // P10
 pub mod volumes_v2; // P7
 
@@ -533,9 +534,9 @@ fn apply_one(
 /// (1.1.0, change-map 2.8) `state_meta.state_format` of the state database this build writes and
 /// reads; also the format of a backup (`cluster::backup_file`) and of a data directory
 /// (`cluster::keys::DATA_FORMAT`). nca 1.0.0 wrote no mark: its state is format 1. Format 2 is
-/// nca 1.1, format 3 nca 1.2.0 to 1.2.2, format 4 (1.2.3: the usage tables of `UsageWebhook`)
-/// this build. Raised whenever an on-disk format changes: no earlier state is read.
-pub const STATE_FORMAT: i64 = 4;
+/// nca 1.1, format 3 nca 1.2.0 to 1.2.2, format 4 nca 1.2.3, format 5 (1.2.4: the tables of
+/// `state::update`) this build. Raised whenever an on-disk format changes: no earlier state is read.
+pub const STATE_FORMAT: i64 = 5;
 const STATE_FORMAT_KEY: &str = "state_format";
 
 /// The state format of the database `schema` (`main` or `snap`, of `conn`) when it holds a
@@ -578,6 +579,7 @@ pub(crate) fn foreign_state_format(
 /// `what` names it ("state.db", "this backup"); `remedy` says what to do instead.
 pub(crate) fn state_format_refusal(what: &str, found: i64, remedy: &str) -> String {
     let writer = match found {
+        4 => "nca 1.2.3",
         3 => "nca 1.2.0 to 1.2.2",
         2 => "nca 1.1",
         f if f < STATE_FORMAT => "nca 1.0.0",
@@ -590,7 +592,7 @@ pub(crate) fn state_format_refusal(what: &str, found: i64, remedy: &str) -> Stri
     )
 }
 
-/// Refuses a database of another format, then marks this one as format 4.
+/// Refuses a database of another format, then marks this one with this build's.
 fn mark_state_format(conn: &rusqlite::Connection) -> Result<()> {
     if let Some(found) = foreign_state_format(conn, "main")? {
         return Err(Error::invalid(state_format_refusal(

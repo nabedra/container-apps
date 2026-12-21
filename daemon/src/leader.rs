@@ -218,6 +218,8 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(crate::usage::deliver::UsageDeliveryTask::default()));
     // extend here: 1.2.1 certificates
     tasks.push(Box::new(CertificateExpiryTask));
+    // 1.2.4: nca updates itself
+    tasks.push(Box::new(crate::update::cluster::UpdateTask::default()));
     tasks
 }
 

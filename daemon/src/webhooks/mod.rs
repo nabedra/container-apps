@@ -191,7 +191,7 @@ async fn delivery_response(
 /// TLS for cluster webhooks: the system roots plus `NodeConfig.extra_webhook_roots` (PEM
 /// files), built once per distinct root list. A root file that cannot be read fails the
 /// attempt (and is read again on the next one); it is never skipped silently.
-fn cluster_tls(extra: &[std::path::PathBuf]) -> Result<Arc<rustls::ClientConfig>> {
+pub(crate) fn cluster_tls(extra: &[std::path::PathBuf]) -> Result<Arc<rustls::ClientConfig>> {
     use rustls::pki_types::{CertificateDer, pem::PemObject};
     type Cache = std::sync::Mutex<HashMap<Vec<std::path::PathBuf>, Arc<rustls::ClientConfig>>>;
     static CACHE: OnceLock<Cache> = OnceLock::new();

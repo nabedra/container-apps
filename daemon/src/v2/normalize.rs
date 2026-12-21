@@ -330,6 +330,48 @@ pub fn usage_webhook(spec: &wire::UsageWebhook) -> Result<Normalized, Error> {
     })))
 }
 
+/// (1.2.4) Validates and normalizes an `Updates`: `source` is an HTTPS URL that carries no
+/// credentials (it is shown in the status) and names a directory, or `null`.
+pub fn updates(spec: &wire::Updates) -> Result<Normalized, Error> {
+    let source = match &spec.source {
+        None => None,
+        Some(url) => {
+            let authority = url.split('/').nth(2).unwrap_or_default();
+            if authority.contains('@') {
+                return Err(Error::invalid_at(
+                    "source",
+                    "must not contain a user name or a password",
+                ));
+            }
+            if url.contains('?') {
+                return Err(Error::invalid_at("source", "must not have a query ('?')"));
+            }
+            if url.len() > 2_048 {
+                return Err(Error::invalid_at("source", "must be at most 2048 bytes"));
+            }
+            let url = validate::webhook::https_url("source", url).map_err(update_source)?;
+            Some(url.trim_end_matches('/').to_string())
+        }
+    };
+    Ok(Normalized::new(
+        serde_json::json!({"automatic": spec.automatic, "source": source}),
+    ))
+}
+
+/// An error of the webhook URL rules in the words of an update source.
+pub(crate) fn update_source(mut e: Error) -> Error {
+    e.message = e
+        .message
+        .replace(
+            "a webhook cannot target it",
+            "a release source can't be there",
+        )
+        .replace("(cluster webhooks are HTTPS only)", "")
+        .trim_end()
+        .to_string();
+    e
+}
+
 /// The one canonical JSON encoding (v2.md §8.7): object keys sorted by their UTF-8 bytes, no
 /// insignificant whitespace, strings escaped as `serde_json` escapes them, numbers as
 /// `serde_json` prints them. Independent of `serde_json`'s map ordering features.

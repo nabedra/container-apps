@@ -51,7 +51,7 @@ WantedBy=multi-user.target\n",
 }
 
 /// Quotes a path for an `ExecStart=` line when it needs it.
-fn systemd_quote(p: &Path) -> String {
+pub(crate) fn systemd_quote(p: &Path) -> String {
     let s = p.to_string_lossy();
     if s.chars()
         .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '-' | '_' | '.' | '+'))
@@ -216,6 +216,10 @@ pub async fn uninstall_async(purge: bool) -> Result<Vec<String>> {
         systemctl(&["daemon-reload"])?;
         removed.push(format!("unit {UNIT_PATH}"));
     }
+    removed.extend(crate::update::machine::uninstall(
+        &cfg.data_dir,
+        &binary_path()?,
+    ));
     let mut failed: Vec<String> = Vec::new();
     if purge {
         purge_docker(&cfg, &mut removed, &mut failed).await;
