@@ -89,6 +89,14 @@ The live part runs first, on the cluster before the seeds.
   3 controllers, the machine rows of the 3 controllers are equal, and the loser has no machine row (its install id is in no
   row) and no block (4 rows, 4 distinct blocks).
 
+Reading of the arrival time of a request at a controller (fixed before the counted run, after a trial on the cluster that was
+then thrown away): tcpdump on each controller keeps the packets to port 7400 whose TCP payload starts with a TLS application-data
+record (byte `0x17`); the request is the first such packet of at least 300 payload bytes of a connection at or after the
+client's write (seeds) or at or after the start of the `nca join` process (live part); the client's own Finished record is
+smaller. Its capture time (nanoseconds, the controller's receive time) is the arrival. In the live part every packet of that kind
+from the joiner's address is stored in `live.json` beside the one taken as the request. The packet captures are kept out of the
+repository (they hold encrypted requests).
+
 ## Negative control
 
 The check is run unchanged on a fresh cluster of the same shape whose controllers run a binary built from
