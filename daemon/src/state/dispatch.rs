@@ -217,21 +217,22 @@ impl DispatchChanges {
             Command::RemoveMachine { id, .. } => {
                 self.removed.insert(*id);
             }
-            Command::Allocate {
-                instance,
-                generation,
-                ..
-            } if *generation > 1 => {
-                self.include_rollout(c, index, instance, *generation, false);
+            // Only the machine the pod was placed on: it starts the pod from this view.
+            Command::Allocate { machine, .. } => {
+                self.allocation_views.insert(*machine, index);
             }
             Command::Release {
                 instance,
                 generation,
                 confirmed: false,
                 ..
-            } => {
-                self.include_rollout(c, index, instance, *generation, true);
-            }
+            } => match retiring_machine(c, instance, *generation, index) {
+                Ok(Some(machine)) => {
+                    self.allocation_views.insert(machine, index);
+                }
+                Ok(None) => {}
+                Err(error) => tracing::debug!(%error, "cannot prioritize rollout view build"),
+            },
             _ => {}
         }
         if let Err(error) = self.include_stop_gates(c, index) {
@@ -268,23 +269,6 @@ impl DispatchChanges {
         }
         Ok(())
     }
-
-    fn include_rollout(
-        &mut self,
-        c: &Connection,
-        index: LogIndex,
-        instance: &InstanceId,
-        generation: u64,
-        retiring: bool,
-    ) {
-        match rollout_target(c, instance, generation, index, retiring) {
-            Ok(Some(machine)) => {
-                self.allocation_views.insert(machine, index);
-            }
-            Ok(None) => {}
-            Err(error) => tracing::debug!(%error, "cannot prioritize rollout view build"),
-        }
-    }
 }
 
 /// One advisory expedited build per allocation cursor and per machine each quarter second.
@@ -294,30 +278,28 @@ pub(crate) struct AllocationViewWake {
     claimed: Mutex<(LogIndex, Instant)>,
 }
 
-/// A rollout may wake only the actual owner of a changed allocation. Both its old
-/// and new generations have to be present in applied state.
-fn rollout_target(
+/// The machine of a copy that `index` began to stop while a newer generation of its slot is
+/// ready. No other stop is expedited.
+fn retiring_machine(
     c: &Connection,
     instance: &InstanceId,
     generation: u64,
     index: LogIndex,
-    retiring: bool,
 ) -> rusqlite::Result<Option<MachineId>> {
     let machine: Option<String> = c
         .prepare_cached(
             "SELECT a.machine FROM allocation AS a
              WHERE a.instance = ?1 AND a.generation = ?2 AND a.changed_at = ?3
-             AND a.state = CASE WHEN ?4 THEN 'stopping' ELSE 'active' END
+             AND a.state = 'stopping'
              AND EXISTS (SELECT 1 FROM allocation AS b
                          WHERE b.instance = a.instance AND b.state = 'active' AND b.status = 'ready'
-                         AND (CASE WHEN ?4 THEN b.generation > ?2 ELSE b.generation < ?2 END))",
+                         AND b.generation > ?2)",
         )?
         .query_row(
             params![
                 instance.to_string(),
                 super::db::i(generation),
-                super::db::i(index),
-                retiring
+                super::db::i(index)
             ],
             |row| row.get(0),
         )
@@ -415,34 +397,23 @@ mod tests {
     }
 
     #[test]
-    fn rollout_hint_requires_current_committed_change_and_old_and_new_generations() {
+    fn a_stop_is_expedited_only_once_a_newer_generation_is_ready() {
         let c = Connection::open_in_memory().unwrap();
         c.execute_batch(
             "CREATE TABLE allocation (
                  instance TEXT, generation INTEGER, changed_at INTEGER,
                  machine TEXT, state TEXT, status TEXT);
-             INSERT INTO allocation VALUES ('app/web/0', 2, 10, '0000000000000002', 'active', 'scheduled');",
+             INSERT INTO allocation VALUES ('app/web/0', 2, 10, '0000000000000002', 'active', 'scheduled');
+             INSERT INTO allocation VALUES ('app/web/0', 1, 15, '0000000000000001', 'stopping', 'ready');",
         ).unwrap();
         let instance = InstanceId::new("app", "web", 0);
-        assert_eq!(rollout_target(&c, &instance, 2, 10, false).unwrap(), None);
-        c.execute_batch(
-            "INSERT INTO allocation VALUES ('app/web/0', 1, 4, '0000000000000001', 'active', 'ready');",
-        ).unwrap();
-        assert_eq!(
-            rollout_target(&c, &instance, 2, 10, false).unwrap(),
-            Some(MachineId(2))
-        );
-        assert_eq!(rollout_target(&c, &instance, 2, 9, false).unwrap(), None);
-        c.execute_batch(
-            "UPDATE allocation SET changed_at = 15, state = 'stopping' WHERE generation = 1;",
-        )
-        .unwrap();
-        assert_eq!(rollout_target(&c, &instance, 1, 15, true).unwrap(), None);
+        assert_eq!(retiring_machine(&c, &instance, 1, 15).unwrap(), None);
         c.execute_batch("UPDATE allocation SET status = 'ready' WHERE generation = 2;")
             .unwrap();
         assert_eq!(
-            rollout_target(&c, &instance, 1, 15, true).unwrap(),
+            retiring_machine(&c, &instance, 1, 15).unwrap(),
             Some(MachineId(1))
         );
+        assert_eq!(retiring_machine(&c, &instance, 1, 14).unwrap(), None);
     }
 }
