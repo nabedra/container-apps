@@ -5,11 +5,13 @@
 | Repository | nabedra/container-apps |
 | Baseline | Not set. The work starts after 1.2.4 |
 | Plan | Not written |
-| Rubric frozen | No. The owner reads it first. |
+| Rubric frozen | 2026-12-21, before any product code. |
 
 Use case, from [docs/product/USE_CASES.md](../../../product/USE_CASES.md): "I can link a private cluster to my platform and control it from there."
 
 ## The shape the records assume
+
+The owner makes a token on the platform's website and runs `nca setup <token>` on the first machine. The other machines join as in any cluster.
 
 The cluster calls one HTTPS route of the platform's website. The call carries the answers that are ready, and the website's answer carries the next requests for the `/v3` API. The cluster carries them out on its own API. Nothing else is needed on either side, so it works from a serverless website such as nabedra.com.
 
@@ -21,7 +23,7 @@ Seven records: [cluster_link.csv](rubrics/cluster_link.csv) and [performance.csv
 
 | Record | Name | Kind | Status | Note |
 |---|---|---|---|---|
-| VLINK-001 | One command links a cluster to a website, with no open port | use-case | PENDING | No check has run. |
+| VLINK-001 | One command sets up the first machine and links the cluster to a website | use-case | PENDING | No check has run. |
 | VLINK-002 | The website can use the whole API through the link | use-case | PENDING | No check has run. |
 | VLINK-003 | A link can do only what the owner allowed | invariant | PENDING | No check has run. |
 | VLINK-004 | The owner can cut a link off at any time | liveness | PENDING | No check has run. |
@@ -33,12 +35,16 @@ Seven records: [cluster_link.csv](rubrics/cluster_link.csv) and [performance.csv
 
 - The scopes of API keys are enough. There is no finer limit, such as which image repositories or domains a platform may use.
 - The simplest implementation that lets nabedra.com control the cluster.
-- The cluster is either in a private network that can only reach the platform, or public.
+- One token from the website and one command on the first controller. The rest is the normal setup. The owner left the command's name open, and `nca setup` is what the records use.
+- The cluster is either in a private network that can only reach the platform, or public. Its apps are served to their users straight from the cluster, by the domain attached on the platform.
 
-## Proposed, until the owner has read them
+## Chosen while writing
+
+The owner has not confirmed these one by one.
 
 - Five things are outside every link, `admin` included (VLINK-003). With an API key, a backup or a controller of its own, a platform would keep access after the owner cut it off.
 - A restored backup brings back no link (VLINK-004). An old backup would otherwise bring back a link the owner had removed.
+- The token is swapped for a key the cluster makes itself (VLINK-001). A token typed in a command stays in the shell's history, so it must be worthless afterwards. This one was added at the freeze.
 - No streams through the link (VLINK-002). The website asks for new log lines instead.
 
 ## Not covered
