@@ -615,6 +615,46 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             },
         ),
         Command::RemoveQuota { key, value } => super::quota::remove(ctx, key, value),
+        // 1.2.5 cluster links
+        Command::PutLink {
+            id,
+            url,
+            name,
+            code_hash,
+            code,
+            key,
+            token_hash,
+            scope,
+            workloads,
+        } => super::links::put(
+            ctx,
+            &super::links::NewLink {
+                id,
+                url,
+                name: name.as_deref(),
+                code_hash,
+                code,
+                key,
+                token_hash,
+                scope,
+                workloads,
+            },
+        ),
+        Command::SetLinkState {
+            id,
+            state,
+            reason,
+            last_answer_at,
+            connected,
+        } => super::links::set_state(
+            ctx,
+            id,
+            *state,
+            reason.as_deref(),
+            *last_answer_at,
+            *connected,
+        ),
+        Command::RemoveLink { id } => super::links::remove(ctx, id),
         Command::Batch { commands } => batch(ctx, commands),
     }
 }

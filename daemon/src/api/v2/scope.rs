@@ -55,8 +55,12 @@ pub fn is_join_scope(scope: Scope) -> bool {
 }
 
 /// `POST /v2/machines:invite` (v2.md §4): `admin` invites either role, `infrastructure`
-/// workers only; nothing else invites.
-pub fn may_invite(scope: Scope, role: MachineRole) -> crate::Result<()> {
+/// workers only; nothing else invites. (1.2.5) A cluster link of either scope invites workers
+/// only: a controller would hold the cluster's keys after the link is gone.
+pub fn may_invite(caller: &Principal, scope: Scope, role: MachineRole) -> crate::Result<()> {
+    if caller.link().is_some() && role == MachineRole::Controller {
+        return Err(Error::forbidden("a cluster link can invite workers only"));
+    }
     match (scope, role) {
         (Scope::Admin, _) | (Scope::Infrastructure, MachineRole::Worker) => Ok(()),
         (Scope::Infrastructure, MachineRole::Controller) => Err(Error::forbidden(

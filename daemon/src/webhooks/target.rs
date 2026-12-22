@@ -18,6 +18,19 @@ pub(crate) fn policy(
     cfg: &crate::NodeConfig,
     state: &crate::state::StateReader,
 ) -> Result<TargetPolicy> {
+    build(cfg, Some(state))
+}
+
+/// (1.2.5) [`policy`] on a machine that is in no cluster yet: the same rule, with only this
+/// machine's own ports and address to refuse.
+pub(crate) fn policy_before_cluster(cfg: &crate::NodeConfig) -> Result<TargetPolicy> {
+    build(cfg, None)
+}
+
+fn build(
+    cfg: &crate::NodeConfig,
+    state: Option<&crate::state::StateReader>,
+) -> Result<TargetPolicy> {
     let mut ports: BTreeSet<u16> = [cfg.listen.port(), cfg.caddy_admin.port()].into();
     let mut machines: BTreeSet<IpAddr> = BTreeSet::new();
     if let Some(a) = cfg.advertise {
@@ -28,7 +41,7 @@ pub(crate) fn policy(
         limit: Some(1_000),
         page_token: None,
     };
-    loop {
+    while let Some(state) = state {
         let p = state.machines(&page)?;
         for m in p.items {
             ports.insert(m.info.advertise.port());
@@ -164,6 +177,7 @@ pub(crate) fn check_local_url(policy: &TargetPolicy, url: &str) -> Result<()> {
 /// counts and is retried on the usual backoff, then dead-lettered like any failure).
 pub(super) fn pick(
     policy: &TargetPolicy,
+    to: super::Receiver,
     host: &str,
     addrs: impl IntoIterator<Item = SocketAddr>,
 ) -> Result<SocketAddr> {
@@ -178,8 +192,12 @@ pub(super) fn pick(
     }
     match first_refusal {
         Some((addr, why)) => Err(Error::invalid(format!(
-            "webhook host {host} resolves to {addr}, which {why}; not delivered (a webhook cannot target it)"
+            "{to} host {host} resolves to {addr}, which {why}; {}",
+            match to {
+                super::Receiver::Webhook => "not delivered (a webhook cannot target it)",
+                super::Receiver::Website => "not called",
+            }
         ))),
-        None => Err(Error::unavailable("webhook host has no address")),
+        None => Err(Error::unavailable(format!("{to} host has no address"))),
     }
 }

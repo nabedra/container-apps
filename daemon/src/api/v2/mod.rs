@@ -25,6 +25,7 @@ pub mod deploy; // P2
 pub mod deployments; // P2
 pub mod events; // P5
 pub mod info; // P1
+pub mod links; // 1.2.5 cluster links
 pub mod local; // P0 (unowned routes, see the file)
 pub mod machine_scale; // 1.2.2
 pub mod machines; // P6 (P9: cluster_metrics, metrics)
@@ -43,7 +44,7 @@ use super::ApiContext;
 use super::http::{self, ApiError, ApiResult, Caller, ConnInfo};
 use crate::auth::Principal;
 use crate::error::Error;
-use crate::types::TokenId;
+use crate::types::{TokenId, now_ms};
 use crate::v2::wire::Scope;
 use crate::v2::{API_VERSION_HEADER, API_VERSION_STR, CLUSTER_ID_HEADER, DAEMON_VERSION_HEADER};
 use axum::Router;
@@ -52,7 +53,7 @@ use axum::extract::{ConnectInfo, DefaultBodyLimit, FromRequest, MatchedPath, Sta
 use axum::http::{HeaderMap, HeaderValue, Method, Request, Response};
 use axum::middleware::Next;
 use axum::response::IntoResponse;
-use axum::routing::{any, get, post};
+use axum::routing::{any, delete, get, post};
 use std::collections::HashMap;
 
 /// Prefix of admin requests relayed by a member to a voter (`api::relay`).
@@ -150,6 +151,9 @@ pub fn router(ctx: ApiContext) -> Router {
             "/v3/quotas/{key}/{value}",
             get(quotas::get).put(quotas::put).delete(quotas::remove),
         )
+        // 1.2.5 cluster links
+        .route("/v3/links", get(links::list).post(links::add))
+        .route("/v3/links/{id}", delete(links::remove))
         // §11.10 crons and runs
         .route("/v3/jobs", get(crons::list))
         .route(
@@ -386,6 +390,13 @@ fn percent_decode(s: &str) -> String {
 
 // ───────────────────────────── authentication ─────────────────────────────
 
+/// (1.2.5) A request of a cluster link, by the link's id: the leader's loop puts it on the
+/// requests a website gave it and serves them with this router. It is an extension of the
+/// request, so nothing that arrives on a socket can carry it. Such a request has no other
+/// identity: its bearer and every other credential on it are ignored.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LinkCaller(pub String);
+
 /// What [`authenticate`] learnt of a request before it answered.
 #[derive(Default)]
 struct Seen {
@@ -467,6 +478,7 @@ async fn authenticate(
     let query = http::query_map(req.uri().query());
     let target = target(req.method(), &template, &path)?;
     let gate = gate(req.method(), &template, target.verb.as_deref(), &query);
+    let link = req.extensions().get::<LinkCaller>().cloned();
     let forwarded = req.extensions().get::<super::peer::PeerMachine>().is_some();
     let local = !forwarded
         && req
@@ -478,9 +490,23 @@ async fn authenticate(
         Some(verb) => format!("{method} {template}:{verb}"),
         None => format!("{method} {template}"),
     });
+    if let Some(LinkCaller(id)) = link {
+        let (_, state) = voter(ctx)?;
+        // The link's token row, by its id: gone with the link.
+        let id = TokenId(id);
+        let role = state
+            .token_record(&id)?
+            .filter(|t| t.usable(now_ms()))
+            .and_then(|t| t.scope())
+            .map(crate::auth::Role::of_scope)
+            .ok_or_else(|| Error::unauthenticated("this cluster link was removed"))?;
+        let principal = Principal::Token { id, role };
+        seen.principal = Some(principal.clone());
+        links::check_allowed(req.method(), &template, target.verb.as_deref(), gate)?;
+        req.headers_mut().remove(axum::http::header::AUTHORIZATION);
+        return authorize(state, req, principal, gate, &template, target).map(Ok);
+    }
     let bearer = http::bearer(req.headers())?;
-    let target_verb = target.verb.clone();
-    req.extensions_mut().insert(target);
 
     if gate == Gate::Local {
         if !local {
@@ -499,6 +525,7 @@ async fn authenticate(
             return Err(Error::forbidden("only on the local Unix socket"));
         }
         seen.principal = Some(Principal::Local);
+        req.extensions_mut().insert(target);
         req.extensions_mut().insert(Caller(Principal::Local));
         req.extensions_mut().insert(CallerScope(Scope::Admin));
         return Ok(Ok(req));
@@ -548,6 +575,7 @@ async fn authenticate(
         if bearer.is_none() {
             return Err(Error::unauthenticated("a join token is required"));
         }
+        req.extensions_mut().insert(target);
         req.extensions_mut().insert(Caller(Principal::Token {
             id: TokenId("join".into()),
             role: crate::auth::Role::Join,
@@ -562,6 +590,20 @@ async fn authenticate(
         None => return Err(Error::unauthenticated("a bearer token is required")),
     };
     seen.principal = Some(principal.clone());
+    authorize(state, req, principal, gate, &template, target).map(Ok)
+}
+
+/// What the scope of a verified caller allows: an API key's, the operator's, or (1.2.5) a cluster
+/// link's. The request then carries its caller, scope and target.
+fn authorize(
+    state: &crate::state::StateReader,
+    mut req: Request<Body>,
+    principal: Principal,
+    gate: Gate,
+    template: &str,
+    target: Target,
+) -> crate::Result<Request<Body>> {
+    let path = strip_relay(req.uri().path()).to_string();
     let caller_scope = scope::scope_of(&principal)?;
     if caller_scope == Scope::Deploy {
         let caller = Caller(principal.clone());
@@ -570,7 +612,7 @@ async fn authenticate(
         })?;
     } else if caller_scope == Scope::Billing {
         // 1.2.3: a billing key calls the routes of its own list only, whatever their gate.
-        if !quotas::billing_allows(req.method(), &template, target_verb.as_deref()) {
+        if !quotas::billing_allows(req.method(), template, target.verb.as_deref()) {
             return Err(Error::forbidden(format!(
                 "scope billing cannot call {} {template}",
                 req.method()
@@ -594,9 +636,10 @@ async fn authenticate(
             )
         })?;
     }
+    req.extensions_mut().insert(target);
     req.extensions_mut().insert(Caller(principal));
     req.extensions_mut().insert(CallerScope(caller_scope));
-    Ok(Ok(req))
+    Ok(req)
 }
 
 // ───────────────────────────── handshake (v2.md §2) ─────────────────────────────

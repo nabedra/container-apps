@@ -1595,6 +1595,10 @@ pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Res
 /// each run in flight (`token.run`). The live database keeps them; a restore deletes every
 /// token row anyway ([`reset_restored_state`]).
 ///
+/// (1.2.5) A cluster link goes too, with its token row: its key and its code are sealed with the
+/// data key the backup carries, so whoever holds the file could speak to the website as this
+/// cluster. A restored cluster has no links.
+///
 /// No rollback journal is written (it would hold the pages being cleared; a failed backup
 /// discards the stage anyway), `secure_delete` overwrites the cleared cells where they were,
 /// and the final `VACUUM` of [`backup`] leaves no free page or unused space behind.
@@ -1607,7 +1611,9 @@ fn strip_credentials(b: &rusqlite::Connection) -> Result<()> {
     }
     b.execute_batch(
         "PRAGMA secure_delete = ON;
-         UPDATE token SET sealed_response = NULL WHERE sealed_response IS NOT NULL;",
+         UPDATE token SET sealed_response = NULL WHERE sealed_response IS NOT NULL;
+         DELETE FROM token WHERE id IN (SELECT id FROM link);
+         DELETE FROM link;",
     )?;
     Ok(())
 }
@@ -1751,6 +1757,7 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
          DELETE FROM machine_overlay;
          DELETE FROM machine_identity;
          DELETE FROM token;
+         DELETE FROM link;
          DELETE FROM raft_meta;
          INSERT OR IGNORE INTO removed_machine (id, install_id) SELECT id, install_id FROM machine;
          UPDATE applied SET log_idx = 0;
@@ -1853,8 +1860,9 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 /// blocks until the restored leader removes them.
 ///
 /// Reset in [`reset_restored_state`]: credentials and trust (every token, including join
-/// tokens and per-run handler keys, machine identities and overlay keys; the restored cluster
-/// has new signing roots, see [`init`]), Raft positions, and the old machines' membership:
+/// tokens and per-run handler keys, every cluster link, machine identities and overlay keys; the
+/// restored cluster has new signing roots, see [`init`]), Raft positions, and the old machines'
+/// membership:
 /// every machine record is `leaving`, not joined and committed unreachable, and is fenced by
 /// a tombstone. No old machine is listed (`GET /v3/machines` skips tombstoned records,
 /// DECISIONS 27 and 40). A fenced machine never reports again, so its allocations are released

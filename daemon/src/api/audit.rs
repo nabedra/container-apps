@@ -5,8 +5,8 @@
 //!
 //! `INFO nca::audit: audit action="token.revoked" subject="token/<id>" actor="token/<id>" outcome="ok" request_id="req_..."`
 //!
-//! `actor` is `token/<id>` for a key or join token, `local` for the Unix socket. Every value
-//! is written through the log formatter's field quoting (`Debug` of a string): a quote, a
+//! `actor` is `token/<id>` for a key or join token, `link/<id>` for a cluster link (1.2.5),
+//! `local` for the Unix socket. Every value is written through the log formatter's field quoting (`Debug` of a string): a quote, a
 //! backslash, a newline or another control character is escaped, so no value can end its
 //! field or start a line of its own. A line holds names and ids only: never a secret value,
 //! an API key, a join token, a key digest or a request body.
@@ -40,6 +40,9 @@ pub(crate) fn method_name(method: &axum::http::Method) -> &'static str {
 
 /// How a caller is named in an audit line.
 pub(crate) fn actor(principal: &Principal) -> String {
+    if let Some(id) = principal.link() {
+        return format!("link/{id}");
+    }
     match principal {
         Principal::Token { id, .. } => format!("token/{}", id.0),
         Principal::Local => "local".to_string(),
