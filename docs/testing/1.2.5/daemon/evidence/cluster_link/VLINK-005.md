@@ -185,7 +185,7 @@ cluster was run for it.
   2 s (sent 17:53:42.869 to 45.270), then 6 were answered after 1,003 to 1,033 ms. The even ones between them were
   answered. With two pods taken in turn, this points at **one of the two pods**; which one, the data does not say.
 - At 17:53:42.969 to 43.218 the answered requests took up to 286 ms and the client itself sent up to 49 ms late:
-  the laptop as a whole stalled for a moment.
+  which suggests the laptop as a whole stalled for a moment.
 - The link's only call nearby was the ordinary one 56.04 s into the `500` period. R1 made the same call at
   56.03 s with no effect.
 - The first check's journals were kept filtered (`link|leader|election|vote|term|Started|Stopp|audit`). The filter
