@@ -1,0 +1,24 @@
+{
+ "finished_wall": 1797929088.173,
+ "client": "deploy",
+ "endpoint": "https://172.31.201.12:7400",
+ "app": "rolling",
+ "apps": 5,
+ "started_wall": 1797928874.085,
+ "sent": 41,
+ "unfinished": 0,
+ "deploy_ok": 41,
+ "deploy_failed": 0,
+ "deploy_over_10s": 0,
+ "ready": 40,
+ "not_ready": 1,
+ "ready_states": {
+  "ready": 40,
+  "superseded": 1
+ },
+ "max_deploy_ms": 4710.4,
+ "max_ready_ms": 24798.8,
+ "errors": [
+  "DeploymentError: deployment: deployment d-10 superseded: generation 3 replaced generation 2 [code deployment]"
+ ]
+}
