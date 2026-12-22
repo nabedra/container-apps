@@ -45,7 +45,13 @@ pub struct LeaderContext {
     pub metrics: Arc<std::sync::Mutex<crate::scaling::Metrics>>,
     /// (C) Tag-to-digest resolution for the scheduler (G22).
     pub resolver: Arc<dyn crate::scheduler::DigestResolver>,
+    /// (1.2.5) This daemon's own admin API, once it is up: what a cluster link's requests go
+    /// through (`link`).
+    pub api: ApiSlot,
 }
+
+/// Set by the node when it starts its API server, after the leader tasks.
+pub type ApiSlot = Arc<std::sync::OnceLock<axum::Router>>;
 
 impl LeaderContext {
     /// Stamps `at = now_ms()` and proposes as leader of `self.term`.
@@ -220,6 +226,8 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(CertificateExpiryTask));
     // 1.2.4: nca updates itself
     tasks.push(Box::new(crate::update::cluster::UpdateTask::default()));
+    // 1.2.5: cluster links
+    tasks.push(Box::new(crate::link::LinkTask::default()));
     tasks
 }
 
@@ -264,6 +272,7 @@ pub async fn run(
     contact: Arc<ContactTracker>,
     metrics: Arc<std::sync::Mutex<crate::scaling::Metrics>>,
     resolver: Arc<dyn crate::scheduler::DigestResolver>,
+    api: ApiSlot,
     mut shutdown: tokio::sync::watch::Receiver<bool>,
 ) {
     let mut leader_rx = raft.leader_watch();
@@ -296,6 +305,7 @@ pub async fn run(
                     contact: contact.clone(),
                     metrics: metrics.clone(),
                     resolver: resolver.clone(),
+                    api: api.clone(),
                 };
                 tracing::info!(term, "became leader; starting leader tasks");
                 current = Some((term, tokio::spawn(run_term(ctx))));

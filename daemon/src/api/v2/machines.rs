@@ -661,7 +661,16 @@ pub async fn remove(r: Req) -> ApiResult {
     })
     .await?;
     let Some((m, controller, _)) = machines.iter().find(|(m, ..)| m.id == id) else {
-        return http::ok(&serde_json::json!({"removed": false}));
+        // The retry of the request that removed it answers what that one did.
+        let removed = match key(&r)? {
+            Some(k) => state.idempotency(&k.key)?.is_some_and(|saved| {
+                saved.token == k.token
+                    && saved.request_hash == k.request_hash
+                    && saved.response.get("Ok").is_some()
+            }),
+            None => false,
+        };
+        return http::ok(&serde_json::json!({"removed": removed}));
     };
     infrastructure_worker_only(&r, id, *controller)?;
     let group = cluster.raft.as_ref().is_some_and(|raft| {

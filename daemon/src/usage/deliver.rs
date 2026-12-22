@@ -20,6 +20,7 @@
 use crate::Result;
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::types::*;
+use crate::webhooks::status_text;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 use tokio::task::{Id, JoinSet};
@@ -54,17 +55,6 @@ fn backoff(attempts: u32) -> Duration {
     BACKOFF_MIN
         .saturating_mul(1u32 << attempts.saturating_sub(1).min(16))
         .min(BACKOFF_MAX)
-}
-
-/// `"503 Service Unavailable"`.
-fn status_text(status: u16) -> String {
-    let reason = axum::http::StatusCode::from_u16(status)
-        .ok()
-        .and_then(|s| s.canonical_reason());
-    match reason {
-        Some(r) => format!("{status} {r}"),
-        None => status.to_string(),
-    }
 }
 
 fn short(s: &str) -> String {

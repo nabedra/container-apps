@@ -296,12 +296,31 @@ pub(crate) async fn post_signed(
     Ok(post(cfg, targets, request).await?.status().as_u16())
 }
 
+/// `"503 Service Unavailable"`.
+pub(crate) fn status_text(status: u16) -> String {
+    let reason = axum::http::StatusCode::from_u16(status)
+        .ok()
+        .and_then(|s| s.canonical_reason());
+    match reason {
+        Some(r) => format!("{status} {r}"),
+        None => status.to_string(),
+    }
+}
+
 /// The largest answer [`post_json`] reads.
 const JSON_ANSWER_LIMIT: usize = 8 << 20;
 
+/// What [`post_json`] got back.
+pub(crate) struct JsonAnswer {
+    pub status: u16,
+    pub body: Bytes,
+    /// When the head of the answer arrived.
+    pub at: Instant,
+}
+
 /// (1.2.5) One HTTPS `POST` of `body` (JSON) to the website of a cluster link, under the same
-/// target policy, trust roots and connector as [`post_signed`]: the answer's status and body
-/// (at most 8 MiB). `bearer` is the link's key; without one no `Authorization` is sent.
+/// target policy, trust roots and connector as [`post_signed`]: the answer, its body at most
+/// 8 MiB. `bearer` is the link's key; without one no `Authorization` is sent.
 /// `timeout` bounds the whole exchange, so it includes the time the website holds the call.
 /// Redirects are not followed: a 3xx is just a status, and the key goes to no other host.
 /// Errors name the host or the address, never the path, the query, the key or the body.
@@ -312,7 +331,7 @@ pub(crate) async fn post_json(
     bearer: Option<&str>,
     body: Vec<u8>,
     timeout: Duration,
-) -> Result<(u16, Bytes)> {
+) -> Result<JsonAnswer> {
     use http_body_util::{BodyExt, Limited};
     let started = Instant::now();
     let authorization = bearer.map(|key| format!("Bearer {key}"));
@@ -329,6 +348,7 @@ pub(crate) async fn post_json(
         timeout,
     };
     let response = post(cfg, targets, request).await?;
+    let at = Instant::now();
     let status = response.status().as_u16();
     let answer = tokio::time::timeout(
         timeout.saturating_sub(started.elapsed()),
@@ -336,8 +356,18 @@ pub(crate) async fn post_json(
     )
     .await
     .map_err(|_| Error::unavailable(format!("the answer did not end within {timeout:?}")))?
-    .map_err(|e| Error::unavailable(format!("the answer could not be read: {e}")))?;
-    Ok((status, answer.to_bytes()))
+    .map_err(|e| {
+        Error::unavailable(if e.is::<http_body_util::LengthLimitError>() {
+            format!("its answer is larger than {} MiB", JSON_ANSWER_LIMIT >> 20)
+        } else {
+            format!("the answer could not be read: {e}")
+        })
+    })?;
+    Ok(JsonAnswer {
+        status,
+        body: answer.to_bytes(),
+        at,
+    })
 }
 
 /// Who a request goes to, as its errors name it.

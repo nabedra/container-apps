@@ -77,6 +77,12 @@ fn outer_layers(app: axum::Router, ctx: ApiContext) -> axum::Router {
         .layer(axum::middleware::from_fn(http::request_id))
 }
 
+/// (1.2.5) The admin API without a listener, its layers included: the leader serves the requests
+/// of cluster links with it (`link`), each marked with its `v2::LinkCaller`.
+pub(crate) fn in_process(ctx: ApiContext) -> axum::Router {
+    outer_layers(admin_routes(ctx.clone()).fallback(http::fallback), ctx)
+}
+
 /// Serves both routers on the TLS listener (peer paths require a cluster certificate) and
 /// the admin router on the Unix socket (`0600`, root).
 pub async fn serve(

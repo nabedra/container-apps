@@ -9,7 +9,7 @@ use crate::v2::wire::Scope;
 use base64::Engine;
 
 const PREFIX: &str = "ncal_";
-/// The longest cluster name, as `nca init` takes it.
+/// The longest cluster name, as `nca setup` takes it.
 const NAME_MAX: usize = 128;
 
 /// A decoded token. Its `Debug` leaves the code out.
@@ -94,8 +94,7 @@ impl LinkToken {
 
     /// The host (and port) of the website, for messages.
     pub fn host(&self) -> &str {
-        let rest = self.url.strip_prefix("https://").unwrap_or(&self.url);
-        rest.split(['/', '?']).next().unwrap_or(rest)
+        host_of(&self.url)
     }
 
     /// What the cluster remembers the token by: SHA-256 of its website and its code.
@@ -106,6 +105,12 @@ impl LinkToken {
         hash.update(self.code.as_bytes());
         hash.finish().as_ref().to_vec()
     }
+}
+
+/// The host (and port) of a link's `https://` address.
+pub(super) fn host_of(url: &str) -> &str {
+    let rest = url.strip_prefix("https://").unwrap_or(url);
+    rest.split(['/', '?']).next().unwrap_or(rest)
 }
 
 /// What the website answers a `check` call; the fields a link's other calls use are ignored.
@@ -134,13 +139,13 @@ pub async fn check(
     let body = serde_json::to_vec(&serde_json::json!({ "check": true, "code": token.code }))
         .map_err(Error::internal)?;
     let host = token.host();
-    let (status, answer) = post_json(cfg, &targets, &token.url, None, body, cfg.webhook_timeout)
+    let answer = post_json(cfg, &targets, &token.url, None, body, cfg.webhook_timeout)
         .await
         .map_err(|e| match e.code {
             ErrorCode::Invalid => bad(e.message),
             _ => Error::unavailable(format!("the website {host} did not answer: {}", e.message)),
         })?;
-    match status {
+    match answer.status {
         200 => {}
         401 => {
             return Err(bad(format!(
@@ -153,7 +158,7 @@ pub async fn check(
             )));
         }
     }
-    let answer: Answer = serde_json::from_slice(&answer).map_err(|_| {
+    let answer: Answer = serde_json::from_slice(&answer.body).map_err(|_| {
         Error::unavailable(format!(
             "the website {host} did not answer as a link's website does"
         ))

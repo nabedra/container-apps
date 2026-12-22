@@ -58,6 +58,8 @@ hyper = { version = "=1.12.0", default-features = false, features = ["client", "
 hyper-util = { version = "=0.1.21", default-features = false, features = ["client-legacy", "server", "http1", "tokio"] }
 http-body-util = "=0.1.5"
 axum = { version = "=0.8.9", default-features = false, features = ["http1", "tokio", "json", "query", "matched-path"] }
+# `ServiceExt::oneshot`: a cluster link's requests go through the daemon's own router (1.2.5).
+tower = { version = "=0.5.3", default-features = false, features = ["util"] }
 
 # CLI, serialisation, ids, encodings
 clap = { version = "=4.6.7", features = ["derive"] }
