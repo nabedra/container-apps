@@ -1,0 +1,9 @@
+https://github.com/nabedra/container-apps/actions/runs/51069372235
+kernel 7.0.0-1024-azure, 4 CPUs, 15983 MiB memory, 84G free on /
+docker 29.4.2, cgroup cgroup2fs, inotify instances 1024
+rel/CURRENT ~/nca123/rel/nca-dc03f741 (nca 1.2.3)
+build_seconds=219
+images_seconds=30
+check_seconds=1617
+binary sha256 150c5cf235577f98e58ae8dc1e202df68dae38ed39732a8ac75e41d778d5a251
+lines 'wg could not configure' in the journals of m1 to m4: 355 344 259 338 
