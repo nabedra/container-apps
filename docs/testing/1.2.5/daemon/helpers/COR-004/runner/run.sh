@@ -196,10 +196,21 @@ host_facts() {
         sudo grep '^wg ' /sys/kernel/security/apparmor/profiles || echo "no AppArmor profile wg"
         df -h / | tail -1
         command -v nca || echo "no nca before the check"
+        for p in wg nft ip; do command -v "$p" || echo "no program $p on the runner image"; done
         ls -d /etc/systemd/system/nca* /var/lib/nca /etc/nca 2>/dev/null || echo "no nca unit or directory before the check"
         uptime
     } >"$OUT/runner-facts.txt" 2>&1
     while IFS= read -r l; do say "CHECK runner: $l"; done <"$OUT/runner-facts.txt"
+}
+
+# The programs the daemon runs, which the runner image does not all have: what ci.yml's install smoke
+# and the first check's virtual machines install before nca.
+provision() {
+    sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l bash -c \
+        'apt-get update -q && apt-get install -y -q --no-install-recommends wireguard-tools nftables' >"$OUT/provision.log" 2>&1
+    check run runner "premise: wg, nft and ip are on the runner" \
+        "$(command -v wg >/dev/null && sudo sh -c 'command -v nft && command -v ip' >/dev/null; echo $?)" \
+        "$(grep -E '^(Setting up|wireguard-tools|nftables)' "$OUT/provision.log" | tr '\n' ' ')"
 }
 
 # The product is what record.yml built from this checkout; only docs/ may differ from $PRODUCT.
@@ -340,8 +351,17 @@ join_item() { # ITEM MACHINE
 join_left() {
     local token cmd st before after
     log "== ct left: m4 leaves the cluster and keeps its daemon"
-    st=$(mrun ct:m4 'nca machine leave 2>&1' </dev/null | redact)
-    log "leave: $st"
+    # A machine just joined may not have its authorization to leave yet: ask again, at most 60 s.
+    local left=1 t0=$SECONDS
+    while :; do
+        st=$(mrun ct:m4 'nca machine leave 2>&1' </dev/null)
+        left=$?
+        log "leave: exit $left: $(redact <<<"$st")"
+        [ "$left" = 0 ] && break
+        [ $((SECONDS - t0)) -lt 60 ] || break
+        sleep 2
+    done
+    check left docker_stopped "premise: m4 left the cluster" "$left" "$(redact <<<"$st"), $((SECONDS - t0)) s after the first try"
     for _ in $(seq 60); do
         mrun ct:m4 'nca --json status 2>/dev/null' </dev/null | grep -qE '"initialised": ?false' && break
         sleep 2
@@ -395,6 +415,7 @@ build_control() {
 
 log "start: COR-004 runner, part $PART, scripts at $(git -C "$ROOT" rev-parse --short HEAD); $(uptime)"
 host_facts
+provision
 product_binary
 
 if [ "$MODE" = product ]; then

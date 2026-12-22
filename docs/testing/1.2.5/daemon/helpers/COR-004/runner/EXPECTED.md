@@ -86,3 +86,15 @@ The build of the same commit with `control.patch` (`check_host` in `daemon/src/l
 once), made on the runner: `setup` with each of the five items missing on the runner, and `join` with each of
 the two Docker items missing, refused halves only. The control shows something when, for every item and
 command, check 1 or 2 is false.
+
+## Added after run 1 (harness faults; no criterion changed)
+
+Run 1 (`docker_stopped`, https://github.com/nabedra/container-apps/actions/runs/51173871963, scripts at
+`0cdee570`) showed two faults of this harness. `docker_stopped` is dispatched once more.
+
+- The runner image has no `wg`. The restored `nca setup` was refused with `the program wg is missing:
+  install the package wireguard-tools`. `run.sh` now installs `wireguard-tools` and `nftables` on the runner
+  before anything, as `ci.yml`'s install smoke and the first check's virtual machine disk do.
+- The left-machine addition ran `nca machine leave` less than a second after the join, and it was refused
+  (`the worker has no current receiver authorization`). The leave is now asked again for at most 60 s, and
+  its success is a premise. Every refusal it prints is kept in the log.
