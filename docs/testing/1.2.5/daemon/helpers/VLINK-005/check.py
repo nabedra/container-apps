@@ -72,12 +72,17 @@ def compiling():
     return len(done.stdout.splitlines())
 
 
+def own_build():
+    return subprocess.run(["pgrep", "-f", "nca127/bin/build .*/rel/t-l5/"], capture_output=True).returncode == 0
+
+
 def gate():
     started = now()
-    while load1() >= 8 and now() - started < 1800:
+    while (load1() >= 8 or own_build()) and now() - started < 1800:
         time.sleep(30)
     return {"waited_s": round(now() - started, 1), "load1": load1(), "uptime": uptime(),
-            "compile_processes": compiling()}
+            "compile_processes": compiling(),
+            "own_build_running": own_build()}
 
 
 def link_list():
