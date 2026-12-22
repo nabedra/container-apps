@@ -643,6 +643,7 @@ def unconfirmed():
     pending for 5 minutes, so it is made anew once it is older than 2."""
     if time.monotonic() - W.get("unconfirmed_at", -1000) > 120:
         W["unconfirmed"], W["unconfirmed_at"] = new_api_key("read", confirm=False)[0]["id"], time.monotonic()
+        W.setdefault("made_here", set()).add(W["unconfirmed"])
     return W["unconfirmed"]
 
 
@@ -663,7 +664,7 @@ def inventory():
         ("webhooks", "/v3/webhooks", ("id", "version")), ("quotas", "/v3/quotas", ("key", "value", "pods")),
         ("volumes", "/v3/volumes", ("id", "state")), ("machines", "/v3/machines", ("id", "role", "state", "labels")),
     ]:
-        items = adm("GET", path)["items"]
+        items = [i for i in adm("GET", path)["items"] if i.get("id") not in W.get("made_here", ())]
         keep[label] = sorted((json.dumps({f: i.get(f) for f in fields}, sort_keys=True) for i in items))
     return keep
 
