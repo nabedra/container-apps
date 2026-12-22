@@ -80,3 +80,16 @@ h (required): pods of 42 GiB with a disk in zone a, 43 GiB with a disk in zone b
 
 A build of `be1fcf99` whose `pending_pods` (`daemon/src/state/shortage.rs`) also counts every placed app pod that is not
 ready (`count-every-pending-pod.patch`), run on scenario a only: `a.state` passes and `a.zero` fails.
+
+## Second attempt (added before any run of it; nothing above is changed)
+
+- Product: `dffcb3e0`, which leaves out of the pods that wait for room every pod whose volume has an unanswered create,
+  attach or resize, or has failed. Such a pod's message, when it has no machine, also names the volume it waits for or
+  says that the volume failed. A pod whose volume was never asked for still counts.
+- The record's "no machine has room for any of the pods except in (a)" makes d2 and e2 the record's scenarios (d) and
+  (e). d1 and e1, where the pod holds a machine, stay in the run with the same required checks.
+- No line of `check.py`, `run.sh`, `up.sh`, `proxy.py` or `imds.py` changes. The checks that read a pod's message
+  (`a.state`, c1 in `c.state`, `d1.state`, the placed create in f) read pods that hold a machine; the new text is added
+  only for pods with no machine, and no check reads theirs. Every expectation above stands, including zero events in d2
+  and e2.
+- The negative control is the same patch, built on `dffcb3e0`, again on scenario a only.

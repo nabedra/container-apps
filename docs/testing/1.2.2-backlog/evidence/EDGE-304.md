@@ -118,6 +118,6 @@ The product run (about 30 minutes; the script makes its own cluster):
     bash docs/testing/1.2.2-backlog/helpers/EDGE-304/run.sh OUT_DIR
 
 The negative control, after `~/nca123/bin/live clean` (`helpers/EDGE-304/count-every-pending-pod.patch` built with
-`~/nca123/bin/mutant <patch> ~/nca123/rel/mut-EDGE-304 be1fcf99`):
+`~/nca123/bin/mutant <patch> ~/nca123/rel/mut-EDGE-304 dffcb3e0`):
 
     NCA_BIN=~/nca123/rel/mut-EDGE-304 bash docs/testing/1.2.2-backlog/helpers/EDGE-304/run.sh OUT_MUT a
