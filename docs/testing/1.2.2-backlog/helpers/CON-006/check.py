@@ -604,7 +604,7 @@ async def cli_part(home: Path) -> None:
         write_file(dv)
         token = (await ok(rng.choice(NODES), "deploy", "-f", str(path), "--dry-run"))["review_token"]
         target = rng.choice([r for r in local[-40:] if r[1] != v])
-        commands = [(a, ("deploy", "-f", str(path), "--review-token", token)),
+        commands = [(a, ("deploy", "-f", str(path), f"--review-token={token}")),
                     (b, ("app", "rollback", app, str(target[0]), "--if-version", str(version)))]
         order = [0, 1]
         rng.shuffle(order)
