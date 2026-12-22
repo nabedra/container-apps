@@ -3,7 +3,7 @@
 For the testers of VSET-001, VLINK-001 to 007 and the older records that 1.2.5 changed. Read this top to bottom before anything else. The scripts record; none of them decides pass or fail. Do not write your own bring-up or website; report what is missing.
 
 ```bash
-git fetch origin && git checkout origin/check/V125-shared-2 -- docs/testing/1.2.5/daemon/helpers/shared   # until it is merged
+git fetch origin && git checkout origin/check/V125-shared-3 -- docs/testing/1.2.5/daemon/helpers/shared   # until it is merged
 ```
 
 ## What it is
@@ -30,8 +30,8 @@ cd ~/nca127/<clone>
 S=$PWD/docs/testing/1.2.5/daemon/helpers/shared
 ~/nca127/bin/quiet wait
 python3 -I $S/selftest.py | tail -1                      # the website does what this file says: "0 BAD"
-B=~/nca127/rel/nca-125-5b6b96b6                          # the release build your task names; or:
-# B=~/nca127/rel/<yours>/nca; ~/nca127/bin/build origin/release/1.2.5 $B
+B=~/nca127/rel/<yours>/nca                               # or the release build your task names
+[ -x $B ] || ~/nca127/bin/build origin/release/1.2.5 $B
 
 bash $S/cluster.sh up --binary $B --controllers 3 --workers 1 --token a
 eval "$(bash $S/cluster.sh env)"                         # FIX_*, WEB, WEB2, NCA_FIXTURE_IMAGE
@@ -57,21 +57,22 @@ bash $S/cluster.sh down
 
 ## What the cluster does that a check has to know
 
-From the loop (`daemon/src/link/`) and seen against release build `5b6b96b6`:
+From the loop (`daemon/src/link/`) at `3b5e15ad`. A row or sentence marked **(read)** is taken from that code and from `docs/api/v3.md` "Cluster links", and was **not observed** with this fixture against a cluster. The other rows were seen against release build `5b6b96b6`, before the loop changed, and the code behind them has not changed since.
 
 | What | For a check |
 |---|---|
 | After a call without a new request, the next one starts 2 s after it started | A website that answers at once: a request waits up to 2 s before the cluster gets it (`latency_ms` up to 2000). A website that holds: 5 to 20 ms |
-| `wait` is 30000, but 0 for the first call of a leader's term and after a failed call | Such a call is not held |
+| **(read)** `wait` is 30000, or 0: in every call that only brings answers; until a call of the leader's term is answered; until the website has taken the key; after a failed call, until one is answered; and, to learn the website's clock, after that clock was set and about once an hour, at most 3 calls in a row while the answers do not tell it within 2 s (the call took longer, or no `now`) | A call with `wait` 0 is not held. A `wait` of 0 in the log is no fault |
+| **(read)** The cluster learns the website's clock from `now`, to within the time the quickest calls took. A website has to put `now` into **every** answer and answer a call with `wait` 0 at once | The fixture does both. `stall_ms` waits before `now` is read: the call is long, the `now` is fresh. `transit_ms` waits after it: the answer is old on arrival |
 | At most two calls at once; one until the website has taken the key, and one after a failure | `concurrent` is 1 or 2 |
-| A failed call is made again after 1, 2, 4, 8, 16, then 25 s | After an outage the link can take 25 s to come back. Start the clock of a record where the record says, not at the first call |
-| A call is given up after 40 s, the `check` call after 10 s. A website's answer may be 8 MiB | `stall_ms=45000` and `pad_bytes` of 9 MiB fail; 7 MiB passes |
-| `413` to a call with answers is not a failure: fewer answers next time, and one that is refused alone becomes an error with status `413` | The link stays `connected`. `status=413` mostly hits a call without answers, which is a failure (`failing`, "answered 413"): use `arm("too_large")`. Under `max_call_bytes` with many answers `413` and success alternate, because the batch doubles again |
+| **(read)** A failed call is made again after 1, 2, 4, 8, 16, then 25 s, and never later than 30 s after it started (but at least 1 s after it failed) | A website that refused or answered with an error is called within 25 s of being well again. One that hung is called at most 30 s after the last call started; a hang that began during a held call takes that call's 40 s and 1 s. Start the clock of a record where the record says, not at the first call |
+| **(read)** A call is given up after 40 s, one that asks for requests with `wait` 0 after 25 s (and every `wait` 0 call while the link is `failing`), the `check` call after 10 s, connecting after 5 s. A website's answer may be 8 MiB | `stall_ms=45000` fails every call (the `check` call from 10000 on). From 25000 to 40000, on a website that answers at once, only the `wait` 0 calls that ask for requests fail, so a connected link may stay connected until the next one, and then fails for as long as the switch is on. `pad_bytes` of 9 MiB fails; 7 MiB passes |
+| **(read)** `413` to a call with answers is not a failure: the next call brings at most half as many bytes of answers, that size is **kept for 10 minutes**, then twice that is tried, and so on up to 8 MiB. A `wait` 0 call that asks for requests brings at most 1 MiB. An answer that is refused alone becomes an error with status `413`, code `invalid`: about its size only, the request was carried out | The link stays `connected`. `status=413` mostly hits a call without answers, which is a failure (`failing`, "answered 413"): use `arm("too_large")`. Under `max_call_bytes`, once the size that fits is found no call is refused for 10 minutes. One `arm("too_large")` on a call with one small answer leaves a size so small that each call brings one answer, for tens of minutes. A new leader or a restarted daemon starts at 8 MiB (`cluster.sh daemon $(cluster.sh caller a) restart`) |
 | A write without an `Idempotency-Key` gets `<link id>-<request id>` | The website does not see it. A request given again makes no second change and answers the first result. `headers={"Idempotency-Key": ...}` replaces it |
-| `before` more than 23 h after `now` | `400 invalid`; passed: `503`; passed but already carried out: the first result |
+| **(read)** A request starts only while the website's clock, taken as high as the cluster's knowledge allows plus 1 s, is before `before`; checked before every try. Otherwise `503 unavailable`, unless it was carried out before (then the first result). `before` more than 23 h after `now`: `400 invalid` | Two texts: "the time in which this request could start (`before`) **had passed**: it was not carried out" and "... **may have passed**: it was not carried out. The website's clock is only known to within N s here, ...". Match `it was not carried out`, not `had passed`. The leader's journal has the text at info level with `link=` and `request=`. `left_ms` of 1000 or less is never carried out; give a request that is to run much more than its way to the cluster |
 | It reads `name` from the `check` call only | `set(name=)` changes nothing on a link that exists |
 | `given` in a result is how often the website sent the request | Two calls that cross give 2 although the cluster ran it once. Count writes in the cluster (a secret's `version`, the events), not in `given` |
-| A change of leader drops the calls; the new leader starts with `wait` 0 | It happens without a fault when the laptop is busy (seen at load 10). A `failing` the old leader had not committed is then gone from `nca link list`. `peer` in the log and `cluster.sh leader` show it |
+| **(read)** A change of leader drops the calls. The new leader starts with `wait` 0, with no knowledge of the website's clock and the full answer size, and commits the link's state after its first call whatever it is | It happens without a fault when the laptop is busy (seen at load 10). Until the new leader's first call ends (up to 25 s with a website that hangs), `nca link list` shows what the old one committed. A request with little time left can get "may have passed". `peer` in the log and `cluster.sh leader` show it |
 | `nca link remove` | The held call is closed about 0.2 s after the command returns (`client_gone`); no later call |
 
 ## cluster.sh
@@ -123,7 +124,7 @@ From a check, on the WSL host (`from website import Website`, or through `client
 
 Shell: `cluster.sh web ctl web set status=500`, `... ctl web state`.
 
-The log (`$FIX_WORK/web/web/calls.jsonl`, one line per call, written when it ends): `seq`, `t` (arrival, Unix ms), `end_t` (when the website was done with it: compare with `t` for how long the cluster waited), `mono_ms`, `peer`, `kind` (`check`, `link`, `tls_failed`, `other_route`, `not_json`, `unreadable`), `link`, `key_sha256`, `key_len`, `has_code`, `fields`, `cluster_id`, `version`, `wait`, `running`, `answers` (id, status, headers, body cut to 2,000 characters, `body_len`, `body_sha256`), `concurrent` (calls of the link in flight), `held_ms`, `client_gone`, `refused`, `fault`, `bound`, `mentions_token`, `mentions_code_elsewhere`, `user_agent`, `daemon_version` (the header `X-NCA-Daemon-Version`), `sent` (status, request ids, `now`, `before`, bytes, `extra`, time). No key, code or token is ever in it; join tokens and API keys inside answers are replaced there (`web.result` has them whole).
+The log (`$FIX_WORK/web/web/calls.jsonl`, one line per call, written when it ends): `seq`, `t` (arrival, Unix ms), `end_t` (when the website was done with it: compare with `t` for how long the cluster waited), `mono_ms`, `peer`, `kind` (`check`, `link`, `tls_failed`, `other_route`, `not_json`, `unreadable`), `link`, `key_sha256`, `key_len`, `has_code`, `fields`, `cluster_id`, `version`, `wait`, `running`, `answers` (id, status, headers, body cut to 2,000 characters, `body_len`, `body_sha256`), `concurrent` (calls of the link in flight), `held_ms`, `stalled_ms`, `transit_ms`, `client_gone`, `refused`, `fault`, `bound`, `mentions_token`, `mentions_code_elsewhere`, `user_agent`, `daemon_version` (the header `X-NCA-Daemon-Version`), `sent` (status, request ids, `now`, `before`, bytes, `extra`, time). No key, code or token is ever in it; join tokens and API keys inside answers are replaced there (`web.result` has them whole).
 
 ### Switches and the record sentences they serve
 
@@ -149,7 +150,7 @@ The log (`$FIX_WORK/web/web/calls.jsonl`, one line per call, written when it end
 | `set(status=500)`, `set(status=401)` | VLINK-005 (4) "the website answers `500` for 2 minutes and then `401` for 2 minutes" |
 | `set(refuse_key=True)`, `revoke(label)` | VLINK-005 "While it is broken, `nca link list` gives the reason in words, a refused key included" |
 | `set(max_call_bytes=N)`, `arm("too_large")` | Plan section 3 "`413` means the answers were too large"; VLINK-002 "replaced by an error that says to ask for less" |
-| `set(pad_bytes=)`, `set(garbage=)`, `set(close=True)`, `set(stall_ms=45000)`, `set(status=302)` | VLINK-005 "When the platform is down or answers with an error, for any length of time, the cluster keeps trying": an answer over 8 MiB, one that is no JSON, a closed connection, a call past the 40 s limit, a redirect |
+| `set(pad_bytes=)`, `set(garbage=)`, `set(close=True)`, `set(stall_ms=45000)`, `set(status=302)` | VLINK-005 "When the platform is down or answers with an error, for any length of time, the cluster keeps trying": an answer over 8 MiB, one that is no JSON, a closed connection, a call past its limit (25 or 40 s), a redirect |
 | `arm("drop_requests", n)` | VLINK-006 "the connection is cut before the cluster got the requests" |
 | `arm("drop_answers", n)`, `arm("lose_ack", n)` | VLINK-006 "between the commit and the answer": the answers never reach the website (`drop_answers`), or reach it and the cluster gets no `200` (`lose_ack`, the repeat is counted in `count`) |
 | `arm("half_response", n)` | VLINK-006 "or in the middle of the answer" |
@@ -157,6 +158,7 @@ The log (`$FIX_WORK/web/web/calls.jsonl`, one line per call, written when it end
 | `queue(..., left_ms=-1000)` | VLINK-006 "20 deploys whose time has passed: each is answered `503`" |
 | `set(clock_offset_ms=600000)`, then `left_ms=30000` | VLINK-006 "with the cluster's clock 10 minutes behind the website's ... a deploy with 30 s left is carried out". Containers share the host's clock, so the website's clock is put ahead; only the difference is seen |
 | `set(clock_offset_ms=±3600000)` | VLINK-006 "The time is read against the platform's clock, not the cluster's" |
+| `set(transit_ms=20000)`, then `left_ms=5000` | VLINK-006 "A request whose time has passed is not carried out and is answered `503 unavailable`", when the time passes while the answer is on its way (example below) |
 | `result()["latency_ms"]`, `cluster.sh fw delay 25` | VLINK-007 "The time runs from the moment the website has the request to the arrival of its answer", "a delay of 25 ms each way" |
 
 Faults of machines, not of the website (VLINK-005):
@@ -170,13 +172,26 @@ Faults of machines, not of the website (VLINK-005):
 
 With a website that holds calls (`mode="hold"`):
 
-- `status`, `refuse_key`, `close`, `revoke` and `stop()` end a held call at once. `garbage`, `pad_bytes` and `stall_ms` apply when it is answered, `max_call_bytes` and `refuse_code` to the next call: queue a request to end the held one.
+- `status`, `refuse_key`, `close`, `revoke` and `stop()` end a held call at once. `garbage`, `pad_bytes`, `stall_ms` and `transit_ms` apply when it is answered, `max_call_bytes` and `refuse_code` to the next call: queue a request to end the held one.
 - `arm("status")`, `arm("close")` fit the next call to arrive, which may be up to 30 s away.
-- A call that arrived while `stall_ms` was on stays stalled after it is switched off; the cluster gives it up 40 s after it arrived. The same in the other kind.
+- An answer that is already waiting under `stall_ms` or `transit_ms` stays delayed after the switch is off; **(read)** the cluster gives the call up 40 s after it started it, or 25 s for a `wait` 0 call that asks for requests. The same in the other kind.
 - `again(id)` of an answered request goes to a call made 500 ms or more after the answer, and a held call is ended for it. Sent in an older call, the cluster would take it for two calls that crossed and drop it.
 - The call that carries a request to the cluster usually arrived before the request was queued, so `calls(since=mark)` does not have it.
 
 `arm` faults apply to the next `count` calls they fit, once each, in the order armed; `state()["hits"]` lists each with the ids of the requests or answers it hit, so "each of the three cut points was hit at least once" is counted there.
+
+### An answer that is slow on its way (`transit_ms`)
+
+`stall_ms` waits and then reads the clock, so its answer says the right time when it arrives. `transit_ms` reads the clock (`now`, and the `before` the request got when it was queued) and then waits, as a network or a proxy that holds an answer up does. In the call log `sent.t - sent.now` is the delay (with `clock_offset_ms` 0), and the entry has `transit_ms`. It applies to every `200`, the answer to a `check` call and to a call that only brings answers included.
+
+```python
+web.set(transit_ms=20000)                                # `now` is written, the answer arrives 20 s later
+late = via(web, "a", "POST", "/v3/deploy", deploy(app("web", stamp="old", domain="web.test")), left_ms=5000)
+web.set(transit_ms=0)
+print(late["status"], late["body"])                      # (read) 503 ... (`before`) had passed: it was not carried out
+```
+
+The website behaviour was tried by `selftest.py`; this example was **not run** against a cluster. A request given in a delayed answer counts as `given` only once it was sent. Check in the log that the delayed answer's `sent.now` is below the request's `before`: only then did the time pass on the way. Keep the delay at 20000 or less, under the 25 s of a `wait` 0 call: a longer one can fail the call instead of delaying it, and then the request does not count as given. With a website that holds calls the hold and the delay add up against 40 s: `set(hold_max_ms=5000)` first, wait a second (a call held longer than that ends at once), then set `transit_ms`. With requests flowing (`feed`), a second call (one bringing answers) may be given the same request.
 
 "The same token with another key" (VLINK-001 (5)):
 
@@ -214,7 +229,9 @@ The cluster under test needs `allow_loopback_webhooks` and `extra_webhook_roots 
 
 Against release build `5b6b96b6` on 2026-12-22, 3 controllers and 1 worker: the worked example above; the admin key taken from the output of `nca setup <token>`; two `check` calls, then calls with a 43-character key, the code in the first only, no violation; `GET /v3/info` through the link `200` and the link `connected`; 5 s of `feed` with every request answered once. Every switch and armed fault once in both kinds of website; `cluster.sh setup` with a token (again on `m1`, a second website from `m2`, refused on the worker); `POST /v3/links` with each refusal; removal during a held call; probe; search of journals, events, databases and logs for the secrets; `kill -9` and `isolate` of the machine that calls; the self-test inside the website's container.
 
-Not proven against a cluster: `clients.py flows` on a capture of a linked cluster, `load` through a link, `fw cut` and `fw delay` with a linked cluster, the in-process website with a Rust harness.
+Changed after that run: the loop (PR #634). The rows and sentences marked **(read)** above follow the code at `3b5e15ad`; `transit_ms` was tried by `selftest.py` against the website alone.
+
+Not proven against a cluster: `transit_ms`, `clients.py flows` on a capture of a linked cluster, `load` through a link, `fw cut` and `fw delay` with a linked cluster, the in-process website with a Rust harness.
 
 If the website refuses or misreads something the cluster sends, find out which side follows `plans/1.2.5` section 3 and `docs/api/v3.md`: `selftest.py` says what the website does, and a difference between the two texts and either side goes to the orchestrator.
 
@@ -250,7 +267,7 @@ The ref must be pushed. `build` waits for `quiet` and queues behind one lock. Th
 - `docker restart` of a website container loses its route to the cluster's network and its state. Use `web.stop()` / `web.start()` or `fw cut`.
 - The call log file (`calls.jsonl`, and the copy `observe.sh` takes) has a call only once it ended; `web.calls()` has the open ones too.
 - `clients.Direct` gives up connecting to a machine after 3 s and tries the next: with `isolate` a request can take that much longer.
-- `nca setup` with the token a linked cluster already has makes no call and ends `0`; on a worker it ends `1` (`forbidden`).
+- `nca setup` with the token a linked cluster already has makes no `check` call and ends `0` while the link is `connected`; **(read)** while it is `failing` it waits 30 s for it and ends `1`. On a worker it ends `1` (`forbidden`).
 - A stopped website refuses connections; `fw cut web` lets them time out. Which one a record means is yours to say in `EXPECTED.md`.
 - `isolate` of a controller also cuts it from the platform. `cut` does not.
 - A rolling update holds a new pod healthy for 10 s before the old one goes, so a changed deploy of an app is ready after about 13 s.

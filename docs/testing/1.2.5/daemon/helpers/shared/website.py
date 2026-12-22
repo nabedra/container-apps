@@ -56,6 +56,7 @@ SWITCHES = {
     "refuse_key": False,      # 401 to every call that carries a key
     "close": False,           # the call is read, then the connection is closed without an answer
     "stall_ms": 0,            # every answer is sent this much later (past the cluster's limit: 45000)
+    "transit_ms": 0,          # the same, but waited after `now` was written: the answer is old on arrival
     "check_delay_ms": 0,      # only the answer to a check call is sent this much later
     "max_call_bytes": None,   # 413 to a call whose body is larger
     "pad_bytes": 0,           # this many bytes of filler in every 200 answer (its read limit: 8 MiB)
@@ -751,6 +752,9 @@ class Site:
         if cut == "drop_requests":
             call["sent"] = {"status": None, "requests": [e["id"] for e in due], "lost": True}
             raise Fault()
+        if switches["transit_ms"]:      # `now` is written: the answer is this long on its way
+            call["transit_ms"] = switches["transit_ms"]
+            self._sleep(switches["transit_ms"], conn, call)
         with self.cv:
             sent_mono = mono_ms()
             for entry in due:
