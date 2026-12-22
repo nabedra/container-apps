@@ -68,7 +68,7 @@ From "the machine knows about the pod" to the first HTTP answer, nginx, median o
 - The CPU limit is applied when the pod becomes ready. Until then it may use free CPU. A pod that never becomes ready gets the limit at the latest after its startup deadline. The memory limit holds from the first instant.
 - `nca` connects the pod to the network itself where that is faster than Docker's bridge.
 - `crun` runs the containers when the machine has it, else `runc`. `nca setup`, `nca join` and a self-update put it in place without restarting Docker or a running container. Without it everything works, only slower.
-- An app that is deployed has its next container created, not started, on a machine likely to get its next pod, when that costs no memory worth naming. It is removed with the app, and replaced when the app changes. It is no pod: it appears in no list, meter, quota or event.
+- Containers created in advance are left out: a container's labels and environment cannot change after it is made, and they hold what is known only when a pod is placed.
 
 ### D. No registry lookup in the scheduler
 
@@ -88,7 +88,7 @@ From "the machine knows about the pod" to the first HTTP answer, nginx, median o
 
 ### I. A container that dies is noticed at once
 
-`docker.rs`, `machine/reconciler.rs`. After C and E are in. A machine finds out that a container died when its view changes or at its 5 s look, so an app reads `ready` for up to 4 s after its pod was killed (found by the check of COR-211, PR #608). The machine follows Docker's event stream and looks at a container the moment it exits. The 5 s look stays, for events lost while the stream was down.
+`docker.rs`, `machine/reconciler.rs`. After C and E are in. A machine finds out that a container died when its view changes or at its 5 s look, so an app reads `ready` for up to 4 s after its pod was killed (found by the check of COR-211, PR #608). The machine follows Docker's event stream and looks at a container the moment it exits, and puts the pods' bridge back the moment a `docker system prune` removes its network. The 5 s look stays, for events lost while the stream was down.
 
 ### H. Delete what is dead
 
