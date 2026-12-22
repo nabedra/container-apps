@@ -92,3 +92,11 @@ once more, or only then.
 
 `SMOKE=1 run.sh` (40 writes, 4 cuts) may be used to make the harness compile and start. No result of it is
 counted and nothing above changes after it.
+
+One smoke run was made (seed 1, 2026-12-22). It showed two faults of the harness, fixed before the counted
+run; no expectation above was changed:
+
+- A deploy's answer names its app as `resource_id` `app/<id>` (the deployment is a `batch`); the harness had
+  compared it with `<id>`.
+- After `lose_ack` only the answers that were in the cut call come again. The harness had waited for a second
+  answer to all 5 of the wave, so it sat out its 180 s. "After `lose_ack`: answered twice" above means those.

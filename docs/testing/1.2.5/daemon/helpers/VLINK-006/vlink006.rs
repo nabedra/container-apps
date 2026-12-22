@@ -178,6 +178,19 @@ impl Web {
         }
         out
     }
+    /// The requests whose answers were in the call of the newest hit of `kind`.
+    async fn last_hit(&self, kind: &str) -> Vec<String> {
+        let state = self.op(json!({"op": "state"})).await;
+        state["hits"]
+            .as_array()
+            .expect("hits")
+            .iter()
+            .rev()
+            .find(|h| h["kind"] == kind)
+            .and_then(|h| h["answers"].as_array())
+            .map(|a| a.iter().filter_map(|i| i.as_str().map(str::to_string)).collect())
+            .unwrap_or_default()
+    }
     async fn arm(&self, kind: &str, count: usize, value: Option<u64>) {
         self.op(json!({"op": "arm", "kind": kind, "count": count, "value": value}))
             .await;
@@ -639,10 +652,18 @@ async fn vlink006_seed() {
             );
             stopped = Some(victim);
         }
-        let need = if cut == Some("lose_ack") { 2 } else { 1 };
-        let missing = web.wait_answers(&wave_ids, need, WAIT_ANSWERS).await;
+        let missing = web.wait_answers(&wave_ids, 1, WAIT_ANSWERS).await;
         if !missing.is_empty() {
-            report.obs("answered", false, format!("wave {w} (cut {cut:?}): {} without {need} answers after 180 s", missing.len()));
+            report.obs("answered", false, format!("wave {w} (cut {cut:?}): {} without an answer after 180 s", missing.len()));
+        }
+        if cut == Some("lose_ack") {
+            // The cluster brings the answers of the unacknowledged call again; wait for that, so
+            // that they are not in the call the next cut hits.
+            let lost = web.last_hit("lose_ack").await;
+            let missing = web.wait_answers(&lost, 2, WAIT_ANSWERS).await;
+            if lost.is_empty() || !missing.is_empty() {
+                report.obs("answered", false, format!("wave {w}: {} of {} unacknowledged answers not brought again", missing.len(), lost.len()));
+            }
         }
         if let Some(kind) = cut {
             let hit = web.hits().await.get(kind).copied().unwrap_or(0) - before_hits.get(kind).copied().unwrap_or(0);
@@ -723,8 +744,8 @@ async fn vlink006_seed() {
             let fits = match kind {
                 Kind::Deploy { app, value } => {
                     result["status"] == 200
-                        && body["resource_id"] == app.as_str()
-                        && snap.entries(value).iter().any(|(a, rev)| a == app && body["revision"] == *rev)
+                        && body["resource_id"] == format!("app/{app}")
+                        && snap.entries(value).iter().any(|(a, rev)| *a == app.as_str() && body["revision"] == *rev)
                 }
                 Kind::Run { job } => {
                     result["status"] == 201
