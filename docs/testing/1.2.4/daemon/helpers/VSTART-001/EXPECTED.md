@@ -78,3 +78,5 @@ The pull recorder is checked after each counted part: `docker pull` of the prese
 must appear in the recorded events, after the counted window.
 
 Second run: before each counted part, no `cargo`, `rustc` or `sccache` compile job runs on the host and no container of this run other than this check's exists (`docker ps` shows no name starting with `nca-u`, `nca-tf` or `nca-st`); the 1-minute load is below 8.
+
+Third run: the conditions of the second run hold again (no compile job on the host, no container of this run other than this check's, load below 8 before each counted part); the build under test is `start/tail` at `da12b62c`.
