@@ -1,6 +1,6 @@
 //! Linux WireGuard cryptokey routing for the pod prefixes in a machine's view.
 
-use super::{argv, run, valid_ifname};
+use super::{argv, netlink, run, valid_ifname};
 use crate::types::{Ipv4Net, MachineId, OverlayIdentity, PeerRoute};
 use crate::{Error, NodeConfig, Result};
 use serde_json::Value;
@@ -128,17 +128,15 @@ async fn ip_json(args: &[&str]) -> Result<Vec<Value>> {
 /// Delete the managed legacy transport before touching the bridge or setting up WireGuard.
 pub(super) async fn remove_legacy_device(cfg: &NodeConfig) -> Result<()> {
     valid_ifname(&cfg.vxlan_device)?;
-    for link in ip_json(&["-j", "link", "show", "type", "vxlan"]).await? {
-        if link["ifname"].as_str() == Some(cfg.vxlan_device.as_str()) {
-            run(
-                "ip",
-                &argv(&["link", "del", "dev", &cfg.vxlan_device]),
-                None,
-            )
-            .await?;
+    let device = cfg.vxlan_device.clone();
+    netlink::blocking(move || {
+        let mut socket = netlink::Socket::route()?;
+        if socket.link(&device)?.is_some_and(|l| l.kind == "vxlan") {
+            socket.delete_link(&device)?;
         }
-    }
-    Ok(())
+        Ok(())
+    })
+    .await
 }
 
 /// Creates the device where it is missing and sets the key, listen port, MTU and link state
@@ -513,50 +511,25 @@ pub(super) async fn check_sessions(
     Ok(())
 }
 
-async fn reconcile_routes(dev: &str, gateway: Ipv4Addr, desired: BTreeSet<Ipv4Net>) -> Result<()> {
-    let routes = ip_json(&["-j", "-4", "route", "show", "dev", dev]).await?;
-    let mut installed = BTreeMap::new();
-    let src = gateway.to_string();
-    for route in &routes {
-        let Some(dst) = route["dst"]
-            .as_str()
-            .and_then(|dst| dst.parse::<Ipv4Net>().ok())
-        else {
-            continue;
-        };
-        if !desired.contains(&dst) {
-            run(
-                "ip",
-                &argv(&["route", "del", &dst.to_string(), "dev", dev]),
-                None,
-            )
-            .await?;
-        } else {
-            let direct =
-                route.get("gateway").is_none() && route["prefsrc"].as_str() == Some(src.as_str());
-            installed.insert(dst, direct);
+/// Makes the routes through the device those to `desired`, by difference.
+fn reconcile_routes(dev: &str, gateway: Ipv4Addr, desired: &BTreeSet<Ipv4Net>) -> Result<()> {
+    let mut socket = netlink::Socket::route()?;
+    let link = socket
+        .link(dev)?
+        .ok_or_else(|| Error::unavailable(format!("no device {dev}")))?
+        .index;
+    let mut installed = BTreeSet::new();
+    for route in socket.routes(link)? {
+        if !desired.contains(&route.to) {
+            socket.delete_route(route.to, link)?;
+        } else if route.gateway.is_none() && route.source == Some(gateway) {
+            installed.insert(route.to);
         }
     }
-    for dst in desired
-        .iter()
-        .filter(|dst| installed.get(dst) != Some(&true))
-    {
+    for to in desired.difference(&installed) {
         // The bridge gateway belongs to this machine's assigned block. It is also the
         // inner source for host-originated requests (Caddy) and routes replies to this peer.
-        run(
-            "ip",
-            &argv(&[
-                "route",
-                "replace",
-                &dst.to_string(),
-                "dev",
-                dev,
-                "src",
-                &src,
-            ]),
-            None,
-        )
-        .await?;
+        socket.replace_route(*to, link, gateway)?;
     }
     Ok(())
 }
@@ -574,5 +547,6 @@ pub(super) async fn reconcile(
     let desired = desired_peers(own, identity, peers)?;
     reconcile_peers(dev, &desired, memory).await?;
     let blocks = desired.values().map(|(block, _, _)| *block).collect();
-    reconcile_routes(dev, super::gateway(own), blocks).await
+    let dev = dev.to_string();
+    netlink::blocking(move || reconcile_routes(&dev, super::gateway(own), &blocks)).await
 }

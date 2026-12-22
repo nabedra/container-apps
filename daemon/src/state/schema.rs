@@ -10,6 +10,21 @@ PRAGMA synchronous = FULL;
 PRAGMA foreign_keys = ON;
 PRAGMA busy_timeout = 5000;";
 
+/// Runs `f` on `conn` (opened with [`PRAGMAS`], in no transaction) without waiting for the disk
+/// at its commits. The commits keep their order: the next commit that does wait makes them
+/// durable too, and what a power loss takes is always the newest of them, never one in the
+/// middle. A daemon that stops or is killed loses none. Only for what is derived from durable
+/// data or is safe to do again.
+pub(crate) fn unsynced<T>(
+    conn: &mut rusqlite::Connection,
+    f: impl FnOnce(&mut rusqlite::Connection) -> rusqlite::Result<T>,
+) -> rusqlite::Result<T> {
+    conn.pragma_update(None, "synchronous", "NORMAL")?;
+    let result = f(conn);
+    conn.pragma_update(None, "synchronous", "FULL")?;
+    result
+}
+
 /// Voters and standbys only.
 pub const RAFT_DB: &str = "
 CREATE TABLE IF NOT EXISTS log  (idx INTEGER PRIMARY KEY, term INTEGER NOT NULL, entry BLOB NOT NULL);

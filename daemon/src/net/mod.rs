@@ -8,10 +8,13 @@
 //! peers, policy and DNS records, so the machine side only feeds them. (1.2.3) [`meter`]:
 //! the per-pod network byte counters, in a table of their own beside the policy.
 //!
-//! Every name or address that reaches `ip` or `nft` is validated or typed first (R7).
+//! Links, routes and neighbours are changed over [`netlink`], rules through `nft` (the
+//! library, not the program). Every name or address that reaches either is validated or typed first (R7).
 
 pub mod dns;
 pub mod meter;
+pub mod netlink;
+mod nft;
 pub mod overlay;
 pub mod policy;
 mod ports;
@@ -25,7 +28,8 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 
-/// Upper bound on one `ip`, `wg`, `nft`, `modprobe` or `iptables` invocation.
+/// Upper bound on one `ip`, `wg`, `nft`, `modprobe` or `iptables` invocation, and on one
+/// text handed to `libnftables`.
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(15);
 /// At most this much of a failing command's stderr goes into an error message.
 const STDERR_LIMIT: usize = 512;
@@ -51,6 +55,9 @@ pub struct LinuxNet {
     overlay_identity: tokio::sync::OnceCell<OverlayIdentity>,
     /// What this run wrote to or accepted from the WireGuard device (guarded by `HOST_LOCK`).
     overlay_memory: std::sync::Mutex<overlay::Memory>,
+    /// What the last [`HostNet::ensure`] made sure of, while nothing went wrong since: the
+    /// same again is not looked at until the periodic repair.
+    ensured: std::sync::Mutex<Option<Ensured>>,
     /// Whether the kernel takes the pod interface guards, checked once.
     ports_supported: tokio::sync::OnceCell<bool>,
     /// The pod interfaces this run guarded ([`ports`]).
@@ -60,16 +67,53 @@ pub struct LinuxNet {
     meter_inputs: std::sync::Mutex<Option<(Ipv4Net, Ipv4Net)>>,
 }
 
+/// The bridge and the overlay device by their indexes (a device made again has a new one),
+/// the block they carry and the peers they reach.
+#[derive(Clone, PartialEq, Eq)]
+struct Ensured {
+    block: Ipv4Net,
+    devices: [u32; 2],
+    peers: Vec<PeerRoute>,
+}
+
 impl LinuxNet {
     pub fn new(cfg: std::sync::Arc<crate::NodeConfig>) -> Self {
         Self {
             cfg,
             overlay_identity: tokio::sync::OnceCell::new(),
             overlay_memory: std::sync::Mutex::new(overlay::Memory::default()),
+            ensured: std::sync::Mutex::new(None),
             ports_supported: tokio::sync::OnceCell::new(),
             port_memory: std::sync::Mutex::new(ports::Memory::default()),
             meter_inputs: std::sync::Mutex::new(None),
         }
+    }
+
+    /// The indexes of the bridge and the overlay device, when both are there and up.
+    async fn devices(&self) -> Result<Option<[u32; 2]>> {
+        let names = [
+            self.cfg.bridge_device.clone(),
+            self.cfg.wireguard_device.clone(),
+        ];
+        netlink::blocking(move || {
+            let mut socket = netlink::Socket::route()?;
+            let mut indexes = [0; 2];
+            for (name, index) in names.iter().zip(&mut indexes) {
+                match socket.link(name)? {
+                    Some(link) if link.up => *index = link.index,
+                    _ => return Ok(None),
+                }
+            }
+            Ok(Some(indexes))
+        })
+        .await
+    }
+
+    fn set_ensured(&self, ensured: Option<Ensured>) {
+        *self
+            .ensured
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = ensured;
     }
 
     /// (1.2.3) Installs the metering table for `block` in `pod_cidr` where it is missing or
@@ -81,10 +125,9 @@ impl LinuxNet {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = Some((block, pod_cidr));
         let _guard = METER_LOCK.lock().await;
         let (text, fingerprint) = meter::render(block, pod_cidr);
-        if installed_as(meter::TABLE, &fingerprint, None).await {
-            return Ok(());
+        if !installed_as(meter::TABLE, &fingerprint, None).await {
+            nft::nft(&text).await?;
         }
-        run("nft", &argv(&["-f", "-"]), Some(text.as_bytes())).await?;
         Ok(())
     }
 
@@ -123,11 +166,13 @@ impl LinuxNet {
     }
 }
 
+const TABLES: &str = "list tables inet";
+
 /// Whether the kernel holds `table inet TABLE` with exactly the rules of `fingerprint` (and,
 /// with `absent`, does not hold that other table): then applying the same text again would
 /// change nothing, and is skipped.
 async fn installed_as(table: &str, fingerprint: &str, absent: Option<&str>) -> bool {
-    let Ok(tables) = run("nft", &argv(&["list", "tables", "inet"]), None).await else {
+    let Ok(tables) = nft::nft(TABLES).await else {
         return false;
     };
     if !policy::lists_table(&tables, table)
@@ -135,15 +180,8 @@ async fn installed_as(table: &str, fingerprint: &str, absent: Option<&str>) -> b
     {
         return false;
     }
-    let listing = argv(&[
-        "-s",
-        "list",
-        "chain",
-        "inet",
-        table,
-        policy::FINGERPRINT_CHAIN,
-    ]);
-    match run("nft", &listing, None).await {
+    let listing = format!("list chain inet {table} {}", policy::FINGERPRINT_CHAIN);
+    match nft::nft(&listing).await {
         Ok(text) => policy::installed_fingerprint(&text) == Some(fingerprint),
         Err(_) => false,
     }
@@ -158,7 +196,7 @@ static METER_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// (1.2.3) Whether `nft` answers and lists no `inet nca_meter` table.
 async fn meter_missing() -> bool {
-    run("nft", &argv(&["list", "tables", "inet"]), None)
+    nft::nft(TABLES)
         .await
         .is_ok_and(|tables| !policy::lists_table(&tables, meter::TABLE))
 }
@@ -222,9 +260,11 @@ impl HostNet for LinuxNet {
         let _auth = OVERLAY_AUTH_LOCK.lock().await;
         valid_ifname(&self.cfg.bridge_device)?;
         valid_ifname(&self.cfg.wireguard_device)?;
+        // While the table of the earlier run still tells which version wrote it.
+        adopt_docker_user_rule(&self.cfg).await;
         // DECISIONS 50: tables an earlier run of the daemon installed stay as they are (the
         // feed and the authorization task replace them by the same rules once they run).
-        let installed = run("nft", &argv(&["list", "tables", "inet"]), None).await?;
+        let installed = nft::nft(TABLES).await?;
         let text = policy::render_startup_guards(
             &installed,
             block,
@@ -234,7 +274,7 @@ impl HostNet for LinuxNet {
             self.listener_ports(),
         );
         if !text.is_empty() {
-            run("nft", &argv(&["-f", "-"]), Some(text.as_bytes())).await?;
+            nft::nft(&text).await?;
         }
         overlay::remove_legacy_device(&self.cfg).await
     }
@@ -247,13 +287,37 @@ impl HostNet for LinuxNet {
     async fn ensure(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()> {
         let block = block.trunc();
         let _guard = HOST_LOCK.lock().await;
-        self.ensure_bridge_and_device(block).await?;
+        let devices = self.devices().await?;
+        let before = self
+            .ensured
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take()
+            .filter(|ensured| ensured.block == block && Some(ensured.devices) == devices);
+        if before
+            .as_ref()
+            .is_some_and(|ensured| ensured.peers == peers)
+        {
+            self.set_ensured(before);
+            return Ok(());
+        }
+        if before.is_none() {
+            self.ensure_bridge_and_device(block).await?;
+        }
         let identity = self.local_overlay_identity().await?;
-        overlay::reconcile(&self.cfg, block, identity, peers, &self.overlay_memory).await
+        overlay::reconcile(&self.cfg, block, identity, peers, &self.overlay_memory).await?;
+        self.set_ensured(self.devices().await?.map(|devices| Ensured {
+            block,
+            devices,
+            peers: peers.to_vec(),
+        }));
+        Ok(())
     }
 
     async fn repair_overlay(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()> {
         let _guard = HOST_LOCK.lock().await;
+        // Whatever goes wrong here, the next view looks at everything again.
+        self.set_ensured(None);
         let identity = self.local_overlay_identity().await?;
         overlay::ensure_device(&self.cfg, identity).await?;
         // Also on this periodic pass: a rule the operator adds after ours is put before it.
@@ -265,7 +329,13 @@ impl HostNet for LinuxNet {
             peers,
             &self.overlay_memory,
         )
-        .await
+        .await?;
+        self.set_ensured(self.devices().await?.map(|devices| Ensured {
+            block: block.trunc(),
+            devices,
+            peers: peers.to_vec(),
+        }));
+        Ok(())
     }
 
     async fn check_overlay(
@@ -307,10 +377,9 @@ impl HostNet for LinuxNet {
         );
         // DECISIONS 50: the same set again (a restart, a view that did not change it) is
         // left as the kernel holds it.
-        if installed_as(policy::OVERLAY_AUTH_TABLE, &fingerprint, None).await {
-            return Ok(());
+        if !installed_as(policy::OVERLAY_AUTH_TABLE, &fingerprint, None).await {
+            nft::nft(&text).await?;
         }
-        run("nft", &argv(&["-f", "-"]), Some(text.as_bytes())).await?;
         Ok(())
     }
 
@@ -333,38 +402,27 @@ impl HostNet for LinuxNet {
             policy::render_linux(rules, &self.cfg.bridge_device, &self.cfg.wireguard_device);
         // DECISIONS 50: a ruleset the kernel already holds (after a restart, or a view that
         // changed nothing the policy depends on) is not replaced.
-        if installed_as(policy::TABLE, &fingerprint, Some(policy::STARTUP_TABLE)).await {
-            return Ok(());
+        if !installed_as(policy::TABLE, &fingerprint, Some(policy::STARTUP_TABLE)).await {
+            nft::nft(&text).await?;
         }
-        run(
-            "nft",
-            &["-f".to_string(), "-".to_string()],
-            Some(text.as_bytes()),
-        )
-        .await?;
         Ok(())
     }
 
     async fn forget_pod_addresses(&self, addrs: &[Ipv4Addr]) -> Result<()> {
         valid_ifname(&self.cfg.bridge_device)?;
-        // `flush` succeeds when no entry matches, so an address the kernel never learned
-        // (or already forgot) is not an error.
-        for addr in addrs {
-            run(
-                "ip",
-                &argv(&[
-                    "neigh",
-                    "flush",
-                    "to",
-                    &format!("{addr}/32"),
-                    "dev",
-                    &self.cfg.bridge_device,
-                ]),
-                None,
-            )
-            .await?;
-        }
-        Ok(())
+        let (bridge, addrs) = (self.cfg.bridge_device.clone(), addrs.to_vec());
+        netlink::blocking(move || {
+            let mut socket = netlink::Socket::route()?;
+            // A bridge that is gone took its entries along.
+            let Some(bridge) = socket.link(&bridge)? else {
+                return Ok(());
+            };
+            for addr in addrs {
+                socket.delete_neighbour(addr, bridge.index)?;
+            }
+            Ok(())
+        })
+        .await
     }
 
     async fn guard_pods(&self, pods: &[(ContainerId, Ipv4Addr)], started: bool) {
@@ -378,11 +436,10 @@ impl HostNet for LinuxNet {
         ports::report(&self.port_memory, result);
     }
 
-    /// One `nft -j list table`. A table found missing (deleted by hand) is put back from the
+    /// One JSON listing of the table. A table found missing (deleted by hand) is put back from the
     /// last policy's inputs and reads as no counters.
     async fn read_meter(&self) -> Result<HashMap<Ipv4Addr, crate::machine::netmeter::NetCounters>> {
-        let listing = argv(&["-j", "list", "table", "inet", meter::TABLE]);
-        match run("nft", &listing, None).await {
+        match nft::json(&format!("list table inet {}", meter::TABLE)).await {
             Ok(text) => meter::parse(&text),
             Err(e) if meter_missing().await => {
                 let inputs = *self
@@ -402,7 +459,7 @@ impl HostNet for LinuxNet {
     async fn forget_meter(&self, addr: Ipv4Addr) -> Result<()> {
         let _guard = METER_LOCK.lock().await;
         let text = meter::render_forget(addr);
-        match run("nft", &argv(&["-f", "-"]), Some(text.as_bytes())).await {
+        match nft::nft(&text).await {
             Ok(_) => Ok(()),
             // No table, no counters to end.
             Err(_) if meter_missing().await => Ok(()),
@@ -1000,6 +1057,10 @@ async fn br_netfilter_loaded() -> bool {
 
 /// Docker's chain for the operator's own `FORWARD` rules, and for our one exception.
 const DOCKER_USER: &str = "DOCKER-USER";
+/// The comment that tells our rule there from the operator's. A rule without it is theirs,
+/// whatever it says: the documentation tells them to add the same accept before a rule that
+/// drops everything.
+const DOCKER_USER_MARK: &str = "nca-overlay";
 /// Set while a `DOCKER-USER` failure has been logged: a failure that persists warns once.
 static DOCKER_USER_WARNED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
@@ -1012,35 +1073,17 @@ static DOCKER_USER_WARNED: std::sync::atomic::AtomicBool =
 /// Runs on every new view and every overlay repair pass. Best effort: without Docker's
 /// iptables integration there is nothing to open.
 async fn allow_overlay_in_docker_filter(cfg: &crate::NodeConfig) {
-    let spec = argv(&[
-        "-i",
-        &cfg.wireguard_device,
-        "-o",
-        &cfg.bridge_device,
-        "-j",
-        "ACCEPT",
-    ]);
-    let rule = |op: &[&str]| {
-        let mut v = argv(&["-w", "5"]);
-        v.extend(argv(op));
-        v.extend(spec.iter().cloned());
-        v
-    };
+    let spec = docker_user_spec(cfg, true);
     let result = async {
-        let listing = run("iptables", &argv(&["-w", "5", "-S", DOCKER_USER]), None).await?;
-        let own = format!("-A {DOCKER_USER} {}", spec.join(" "));
+        let listing = docker_user(&["-S"], "").await?;
+        let own = format!("-A {DOCKER_USER} {spec}");
         let (insert, deletes) = docker_user_plan(&listing, &own);
         // The new copy first, then the earlier ones: overlay traffic is never without it.
         if let Some(at) = insert {
-            run(
-                "iptables",
-                &rule(&["-I", DOCKER_USER, &at.to_string()]),
-                None,
-            )
-            .await?;
+            docker_user(&["-I", &at.to_string()], &spec).await?;
         }
         for _ in 0..deletes {
-            run("iptables", &rule(&["-D", DOCKER_USER]), None).await?;
+            docker_user(&["-D"], &spec).await?;
         }
         Ok::<_, Error>(())
     }
@@ -1055,6 +1098,90 @@ async fn allow_overlay_in_docker_filter(cfg: &crate::NodeConfig) {
     }
 }
 
+/// The overlay exception as `iptables -S` prints it after the chain's name. Without the mark
+/// it is the rule of daemons up to 1.2.4.
+fn docker_user_spec(cfg: &crate::NodeConfig, marked: bool) -> String {
+    let mark = if marked {
+        format!("-m comment --comment {DOCKER_USER_MARK} ")
+    } else {
+        String::new()
+    };
+    format!(
+        "-i {} -o {} {mark}-j ACCEPT",
+        cfg.wireguard_device, cfg.bridge_device
+    )
+}
+
+/// `iptables OPERATION DOCKER-USER [NUMBER] SPEC`; the answer without the quotes that some
+/// versions put around a comment.
+async fn docker_user(operation: &[&str], spec: &str) -> Result<String> {
+    let mut args = argv(&["-w", "5", operation[0], DOCKER_USER]);
+    args.extend(argv(&operation[1..]));
+    args.extend(spec.split_whitespace().map(String::from));
+    Ok(run("iptables", &args, None).await?.replace('"', ""))
+}
+
+/// Marks the rule that a daemon up to 1.2.4 left in `DOCKER-USER`, in its place and at once.
+/// Such a daemon kept exactly one, last; an operator's copy is told from it by who ran here
+/// before: only those daemons write the set `to` into the policy table, which the first
+/// policy of this version replaces. So this happens once after an update (again after a
+/// rollback), and never on a machine that no older daemon ran on.
+async fn adopt_docker_user_rule(cfg: &crate::NodeConfig) {
+    let older = format!(
+        "list set inet {} {}",
+        policy::TABLE,
+        policy::SET_BEFORE_1_2_5
+    );
+    if nft::nft(&older).await.is_err() {
+        return;
+    }
+    let (marked, unmarked) = (docker_user_spec(cfg, true), docker_user_spec(cfg, false));
+    let result = async {
+        let listing = docker_user(&["-S"], "").await?;
+        if let Some(at) = older_docker_user_rule(&listing, &marked, &unmarked) {
+            docker_user(&["-R", &at.to_string()], &marked).await?;
+        }
+        Ok::<_, Error>(())
+    };
+    if let Err(e) = result.await {
+        tracing::warn!(error = %e, "cannot mark the DOCKER-USER rule of the previous version");
+    }
+}
+
+/// Removes our rule from `DOCKER-USER`, and no other; how many copies there were. Runs before
+/// the policy table goes, which tells whether an unmarked rule is ours.
+pub(crate) async fn remove_docker_user_rule(cfg: &crate::NodeConfig) -> usize {
+    adopt_docker_user_rule(cfg).await;
+    let spec = docker_user_spec(cfg, true);
+    let mut removed = 0;
+    while removed < 16 && docker_user(&["-D"], &spec).await.is_ok() {
+        removed += 1;
+    }
+    removed
+}
+
+/// The rules of the `DOCKER-USER` `listing` up to its first bare `-j RETURN`: those a packet
+/// can reach.
+fn docker_user_rules(listing: &str) -> Vec<&str> {
+    let bare_return = format!("-A {DOCKER_USER} -j RETURN");
+    listing
+        .lines()
+        .map(str::trim_end)
+        .filter(|l| l.starts_with("-A "))
+        .take_while(|l| *l != bare_return)
+        .collect()
+}
+
+/// The number of the rule an older daemon left: the last one that is not marked, if it is
+/// the `unmarked` exception.
+fn older_docker_user_rule(listing: &str, marked: &str, unmarked: &str) -> Option<usize> {
+    let line = |spec: &str| format!("-A {DOCKER_USER} {spec}");
+    let (marked, unmarked) = (line(marked), line(unmarked));
+    let rules = docker_user_rules(listing);
+    let last = rules.iter().rposition(|rule| *rule != marked)?;
+    (rules[last] == unmarked).then_some(last + 1)
+}
+
 /// Where our rule `own` (as `iptables -S` prints it) belongs in the `DOCKER-USER` `listing`:
 /// once, after every other rule, directly before the chain's first bare `-j RETURN` (Docker
 /// up to 27 ends the chain with one) or last. Returns the rule number at which to insert a
@@ -1062,17 +1189,9 @@ async fn allow_overlay_in_docker_filter(cfg: &crate::NodeConfig) {
 /// to delete after that. Each delete is by spec, so it removes the earliest copy and never
 /// another line. A copy after the bare `RETURN` is never reached and is left to leave/purge.
 fn docker_user_plan(listing: &str, own: &str) -> (Option<usize>, usize) {
-    let bare_return = format!("-A {DOCKER_USER} -j RETURN");
-    let rules: Vec<&str> = listing
-        .lines()
-        .map(str::trim_end)
-        .filter(|l| l.starts_with("-A "))
-        .collect();
-    let end = rules
-        .iter()
-        .position(|r| *r == bare_return)
-        .unwrap_or(rules.len());
-    let copies = rules[..end].iter().filter(|r| **r == own).count();
+    let rules = docker_user_rules(listing);
+    let end = rules.len();
+    let copies = rules.iter().filter(|r| **r == own).count();
     if end > 0 && rules[end - 1] == own {
         (None, copies - 1)
     } else {
