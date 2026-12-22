@@ -65,4 +65,4 @@ All apps run at the same time on one cluster, each a separate app with its own r
 ## Negative controls
 
 - Criterion 9: patch `rollback-on-failure.patch` (the apply of a new `failed` rollout state also rolls the app back to its previous revision). Run on `p-b` alone for 120 s. Expected: criterion 5 fails (an extra revision).
-- Criterion 16: patch `retire-on-start.patch` (a ready old pod is retired when its replacement's container runs, not when it is ready). Run on `l-c` alone for 120 s. Expected: criterion 11 fails (a v1 container stops).
+- Criterion 16: patch `retire-on-start.patch` (a ready old pod is retired when its replacement's container runs, not when it is ready, in the reconciler and in the apply step that re-checks the release). Run on `l-c` alone for 120 s. Expected: criterion 11 fails (a v1 container stops).

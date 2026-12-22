@@ -16,3 +16,20 @@
          })
      } else {
          rows.iter().any(|q| replaces(q)) || ready_in_pod > 0
+--- a/daemon/src/state/alloc.rs
++++ b/daemon/src/state/alloc.rs
+@@ -990,6 +990,14 @@
+ 
+     let halted = rollout_halted(ctx.c, instance, current)?;
+     for next in db::allocs_of_instance(ctx.c, instance)? {
++        // MUTANT FT-202: the apply step also lets the old pod go once its replacement runs.
++        if next.generation > old.generation
++            && next.state == AllocationState::Active
++            && super::rollout::detail_at(ctx.c, instance, next.generation, next.allocated_at)?
++                .is_some_and(|d| d.status.as_deref() == Some("running"))
++        {
++            return Ok(true);
++        }
+         if next.allocated_at == old.allocated_at
+             || next.generation < old.generation
+             || next.state != AllocationState::Active
