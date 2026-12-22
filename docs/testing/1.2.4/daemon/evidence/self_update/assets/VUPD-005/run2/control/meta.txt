@@ -1,0 +1,15 @@
+scenario=control
+cluster_binary=/home/dev/nca127/rel/t-u5b/A-inplace
+cluster_binary_sha=547ce809bca366521e6b3118298ab0ec25c8c8c5b1ad24869e7d6f21f3567a77
+plain_a_sha=a7b4a428e6ee07f62f436e0ca6b051216f1f01d0cb4b9647c673f564fe204062
+b_sha=3b42e311837ad9ae66e322b1a1d8dfbb76001470a72a8be2f0431067584610e3
+b_size=44021808
+product_ref=573ac3c523a27337ced78e3afb02e4b2fccc8b1b
+commit=09519edfbdc61771b9b3125b8fd1847b70e74b11
+leader=m1
+mover=m2
+uptime_start= 12:32:28 up 2 days, 13:15,  1 user,  load average: 3.90, 3.33, 5.32 (waited 0s for load)
+t0=1797942748
+start=1797942761.658
+wait_result=not-waited (control)
+uptime_end= 12:35:24 up 2 days, 13:18,  1 user,  load average: 1.94, 2.76, 4.75
