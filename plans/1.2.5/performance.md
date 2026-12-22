@@ -49,7 +49,7 @@ From "the machine knows about the pod" to the first HTTP answer, nginx, median o
 - An old pod leaves only when its own replacement is ready and has stayed healthy for 10 s. The holds overlap.
 - When nothing fits, one pod counts as missing, as today: a rollout never makes MachineScale ask for a machine per replica.
 - A failed rollout retires nothing more. The first new pod that crash-loops or misses the deadline fails it.
-- Apps with a persistent volume keep stop-then-start, one slot at a time.
+- Apps with a persistent volume keep stop-then-start, one slot at a time. The next slot waits until the new pod of the last one gets traffic. Before, it waited only until that pod was ready, which is 10 s earlier, and with 3 slots two of them served nothing for 20 s (found by the check of COR-210, PR #609). Such a rollout gets longer by about 10 s for each slot. The fix is written on `fix/stateful-rollout-waits-for-traffic`. It changes what `apply` stores, so it needs the same gate as `AllocateSurge`: with one machine on 1.2.4 left, both the stored rows and the order of the slots stay as they are today.
 - The limit of one extra pod is also part of how `Allocate` is applied (`state/alloc.rs:699`), on every voter. A new Raft command, `AllocateSurge`, places an extra pod without it. The leader uses it only when every machine runs 1.2.5 or newer, by the same gate as the link commands. Until then a rollout goes one pod at a time.
 - After a failed rollout the new pod that failed stays, so that its logs can be read. The other new pods that are not ready are removed.
 
@@ -85,6 +85,10 @@ From "the machine knows about the pod" to the first HTTP answer, nginx, median o
 ### G. Programs become function calls
 
 `net/`. `ip`, `nft` and `nsenter` on the path of a pod start and of a view change become netlink messages, the interface those programs use themselves. `wg` is left to [the plan for it](../wireguard-netlink.md), which can use the same module.
+
+### I. A container that dies is noticed at once
+
+`docker.rs`, `machine/reconciler.rs`. After C and E are in. A machine finds out that a container died when its view changes or at its 5 s look, so an app reads `ready` for up to 4 s after its pod was killed (found by the check of COR-211, PR #608). The machine follows Docker's event stream and looks at a container the moment it exits. The 5 s look stays, for events lost while the stream was down.
 
 ### H. Delete what is dead
 
