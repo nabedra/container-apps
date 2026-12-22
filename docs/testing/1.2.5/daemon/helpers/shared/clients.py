@@ -68,9 +68,12 @@ class Direct:
         send.update(headers or {})
         failure = None
         for host in [endpoint] if endpoint else self.endpoints:
-            connection = http.client.HTTPSConnection(host, 7400, timeout=timeout, context=self.key.tls_context())
+            # A machine that a check has isolated answers nothing: give up connecting to it after 3 s.
+            connection = http.client.HTTPSConnection(host, 7400, timeout=min(3, timeout),
+                                                     context=self.key.tls_context())
             try:
                 connection.connect()
+                connection.sock.settimeout(timeout)
             except OSError as error:
                 failure = error
                 connection.close()

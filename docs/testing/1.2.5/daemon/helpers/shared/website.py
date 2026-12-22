@@ -45,6 +45,7 @@ CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 SECRET_TEXT = re.compile(r"(nca_v1\.[A-Za-z0-9_.\-=]+|ncaj_[A-Za-z0-9_\-=]+|nca_tok_[A-Za-z0-9_\-]+|ncal_[A-Za-z0-9_\-]+)")
 KEY_FORMAT = re.compile(r"[A-Za-z0-9_-]{43}")
 LOG_BODY = 2000
+SETTLED_MS = 500
 
 # The switches and their value at the start. `set` changes them for every link, or with `label` for one.
 SWITCHES = {
@@ -70,7 +71,8 @@ ARMED = {
     "half_response": "an answer that carries requests is cut in the middle",
     "drop_answers": "a call that carries answers is closed without 200; the answers are not recorded",
     "lose_ack": "a call that carries answers is recorded, then closed without 200",
-    "status": "the next call is answered with status `value`; its answers are not recorded",
+    "too_large": "a call that carries answers is answered 413; the answers are not recorded",
+    "status":"the next call is answered with status `value`; its answers are not recorded",
     "close": "the next call is closed without an answer",
     "stall": "the answer to the next call is sent `value` ms later",
 }
@@ -121,8 +123,8 @@ class Link:
         self.checks = 0
         self.inflight = 0
         self.last_call = None
-        self.last_peer = None
-        self.first_ok_ms = None     # arrival of the first call with the key that was answered 200
+        self.last_peer = None       # of the last call that was no check and carried the link's key
+        self.first_ok_ms = None     # arrival of the first call with the key whose 200 the cluster can read
         self.order = []             # request ids in queue order
         self.feed = None
 
@@ -150,6 +152,7 @@ class Site:
         self.cert_name = "good"
         self.listener = None
         self.open = set()
+        self.current = {}           # seq -> the log entry of a call in flight
         self.probing = None
 
     # ── tokens and switches ──
@@ -257,7 +260,9 @@ class Site:
                                         "left_ms": left_ms, "id": id}])[0]
 
     def again(self, id):
-        """Give this request once more in the next answer, whether or not it is answered or running."""
+        """Give this request once more, whether it is answered or running or not. An answered one goes
+        out in the answer to a call that comes SETTLED_MS or more after its answer (see `_due`); a
+        held call is ended for it."""
         with self.cv:
             self.requests[id]["again"] += 1
             self.cv.notify_all()
@@ -346,14 +351,20 @@ class Site:
                     "now_ms": now_ms(), "mono_ms": mono_ms(), "url": self.url}
 
     def calls(self, since=0, label=None, last=None):
-        """Log entries with seq > since (of one link); `last` keeps only the newest ones."""
-        self.log_file.flush()
-        out = []
-        with open(os.path.join(self.dir, "calls.jsonl")) as file:
-            for line in file:
-                entry = json.loads(line)
-                if entry.get("seq", 0) > since and (label is None or entry.get("link") == label):
-                    out.append(entry)
+        """Log entries with seq > since (of one link), in order of arrival; `last` keeps only the newest
+        ones. A call that has not ended (a held or a stalled one) is in it too, with `open`: true and
+        what is known of it so far."""
+        entries = {}
+        with self.cv:               # no call moves from "in flight" to the log meanwhile
+            self.log_file.flush()
+            with open(os.path.join(self.dir, "calls.jsonl")) as file:
+                for line in file:
+                    entry = json.loads(line)
+                    entries[entry["seq"]] = entry
+            for seq, call in self.current.items():
+                entries[seq] = dict(call.copy(), open=True)
+                entries[seq].pop("_counted", None)
+        out = [e for seq, e in sorted(entries.items()) if seq > since and (label is None or e.get("link") == label)]
         return out[-int(last):] if last else out
 
     def mark(self):
@@ -472,6 +483,8 @@ class Site:
             self.open.add(raw)
         call = {"seq": seq, "t": now_ms(), "mono_ms": mono_ms(), "peer": peer, "kind": "unreadable", "link": None,
                 "fault": [], "sent": None}
+        with self.cv:
+            self.current[seq] = call
         conn = None
         cert = self.cert_name
         try:
@@ -499,7 +512,9 @@ class Site:
                 label = call.pop("_counted", None)
                 if label:
                     self.links[label].inflight -= 1
-            self._log(call)
+                call["end_t"] = now_ms()
+                del self.current[seq]
+                self._log(call)
 
     def _serve(self, conn, call):
         head = b""
@@ -524,6 +539,7 @@ class Site:
                 return
             body += chunk
         call.update(method=method, path=path, user_agent=headers.get("user-agent"),
+                    daemon_version=headers.get("x-nca-daemon-version"),
                     content_type=headers.get("content-type"), header_names=sorted(headers), bytes_in=len(body))
         if method != "POST" or path != self.path:
             call["kind"] = "other_route"
@@ -564,7 +580,10 @@ class Site:
                 link.inflight += 1
                 call["_counted"] = link.label
                 call["concurrent"] = link.inflight
-                link.last_call, link.last_peer = call["t"], call["peer"]
+                link.last_call = call["t"]
+                # Not by a check, and not by another caller's key: `cluster.sh caller` names a machine.
+                if not check and key and link.key in (None, key):
+                    link.last_peer = call["peer"]
             # Whether any token or code of the website appears anywhere in the call but the code field.
             rest = json.dumps({k: v for k, v in data.items() if k != "code"}) + json.dumps(headers)
             call["mentions_token"] = any(l.token in rest or l.token in body.decode("utf-8", "replace")
@@ -584,6 +603,8 @@ class Site:
             raise Fault()
         if answers and self._take_armed(label, {"drop_answers"}, call)[0]:
             raise Fault()
+        if answers and self._take_armed(label, {"too_large"}, call)[0]:
+            return self._reply(conn, call, 413, b'{"error":"too large"}')
         if switches["max_call_bytes"] is not None and len(body) > switches["max_call_bytes"]:
             call["fault"].append("max_call_bytes")
             return self._reply(conn, call, 413, b'{"error":"too large"}')
@@ -642,8 +663,10 @@ class Site:
         with self.cv:
             while True:
                 switches = self.switches(label)
-                due = self._due(link, running, switches)
+                due = self._due(link, running, switches, call["mono_ms"])
                 if due or switches["mode"] != "hold" or not wait:
+                    break
+                if self._repeat_waits(link):
                     break
                 left = began + min(wait, switches["hold_max_ms"]) / 1000 - time.monotonic()
                 if left <= 0 or link.revoked:
@@ -656,6 +679,9 @@ class Site:
                     call["held_ms"] = round((time.monotonic() - began) * 1000, 1)
                     raise Fault()
                 changed = self.switches(label)
+                if changed["close"]:
+                    call["fault"].append("close")
+                    raise Fault()
                 if changed["status"] is not None or changed["refuse_key"]:
                     break
         call["held_ms"] = round((time.monotonic() - began) * 1000, 1)
@@ -666,18 +692,35 @@ class Site:
         if status is not None:
             call["fault"].append("status")
             return self._reply(conn, call, int(status), b'{"error":"switch"}')
-        if link.first_ok_ms is None:
-            link.first_ok_ms = call["t"]
-        return self._respond(conn, call, label, due, switches)
+        self._respond(conn, call, label, due, switches)
+        # Only now: an answer that was dropped, cut, no JSON or over the cluster's 8 MiB is none to
+        # the cluster, which brings the code again.
+        if not call["sent"].get("cut") and switches["garbage"] is None and call["sent"]["bytes"] <= 8 << 20:
+            with self.cv:
+                if link.first_ok_ms is None:
+                    link.first_ok_ms = call["t"]
 
-    def _due(self, link, running, switches):
-        """The unanswered requests that are not running, and those `again` asked for."""
+    def _due(self, link, running, switches, arrived):
+        """The unanswered requests that are not running, and those `again` asked for. `arrived` is the
+        call's. A repeat of an answered request goes only to a call that came SETTLED_MS after the
+        answer: the cluster drops one in a call it made before it had the 200 (two calls that
+        crossed), and nobody would see the repeat."""
         due = []
         for rid in link.order:
             entry = self.requests[rid]
-            if entry["again"] > 0 or (entry["answer"] is None and (switches["give_running"] or rid not in running)):
+            answer = entry["answer"]
+            if answer is None:
+                if entry["again"] > 0 or switches["give_running"] or rid not in running:
+                    due.append(entry)
+            elif entry["again"] > 0 and arrived >= answer["mono"] + SETTLED_MS:
                 due.append(entry)
         return due
+
+    def _repeat_waits(self, link):
+        """Whether a held call is to end, so that the next one can bring a repeat."""
+        now = mono_ms()
+        return any(e["again"] > 0 and e["answer"] is not None and now >= e["answer"]["mono"] + SETTLED_MS
+                   for e in (self.requests[rid] for rid in link.order))
 
     def _respond(self, conn, call, label, due, switches):
         stall = switches["stall_ms"]
