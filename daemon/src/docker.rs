@@ -1759,6 +1759,21 @@ impl ContainerRuntime for Docker {
     /// Docker lists a container as exited before it says `die`. It says `oom` while the container
     /// still runs, and `die` after it if that ended it: there is nothing to look at before.
     async fn follow(&self, news: &tokio::sync::Notify) -> Result<()> {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        // Docker 24 and later stops its containers and then waits up to 5 s for open requests,
+        // this one included. An idle connection it closes first, so the end of one says when to
+        // let go.
+        let gone = |e: std::io::Error| Error::unavailable(format!("docker socket: {e}"));
+        let mut idle = tokio::net::UnixStream::connect(&self.socket)
+            .await
+            .map_err(gone)?;
+        idle.write_all(b"GET /_ping HTTP/1.1\r\nHost: docker\r\n\r\n")
+            .await
+            .map_err(gone)?;
+        let stopping = async {
+            let mut answer = [0; 1024];
+            while matches!(idle.read(&mut answer).await, Ok(n) if n > 0) {}
+        };
         let filter = json!({"type": ["container", "network"], "event": ["die", "destroy"]});
         // Docker answers a moment before it listens: `since` has it repeat that moment.
         let now = now_ms();
@@ -1779,7 +1794,7 @@ impl ContainerRuntime for Docker {
         }
         news.notify_one();
         let mut event = Vec::new();
-        Self::drain(resp.into_body(), |chunk| {
+        let events = Self::drain(resp.into_body(), |chunk| {
             for part in chunk.split_inclusive(|b| *b == b'\n') {
                 event.extend_from_slice(part);
                 if part.ends_with(b"\n") {
@@ -1790,8 +1805,11 @@ impl ContainerRuntime for Docker {
                 }
             }
             Ok(())
-        })
-        .await
+        });
+        tokio::select! {
+            end = events => end,
+            () = stopping => Ok(()),
+        }
     }
 
     async fn container_started(&self, container: &ContainerStatus) -> Result<bool> {
