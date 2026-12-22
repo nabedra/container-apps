@@ -16,12 +16,13 @@ parts=${*:-live seeds}
 mkdir -p "$out"
 status=0
 
-gate() { # wait up to 30 minutes for a 1 minute load below 12, then go on anyway
-    for _ in $(seq 60); do
+gate() { # wait up to 30 minutes (CON013_GATE_SECONDS) for a 1 minute load below 12, then go on anyway
+    local end=$((SECONDS + ${CON013_GATE_SECONDS:-1800}))
+    while [ $SECONDS -lt $end ]; do
         awk '{exit !($1 < 12)}' /proc/loadavg && return
         sleep 30
     done
-    echo "load gate: still $(cut -d' ' -f1 /proc/loadavg) after 30 minutes, starting anyway"
+    echo "load gate: still $(cut -d' ' -f1 /proc/loadavg) after ${CON013_GATE_SECONDS:-1800} s, starting anyway"
 }
 
 for part in $parts; do
