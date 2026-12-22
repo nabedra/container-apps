@@ -107,7 +107,7 @@ if [ -f $db ]; then
   for k in $(q "select key from identity order by key"); do
     case "$k" in
       machine_id|install_id|cluster_id|block|advertise) echo "IDENT|$k|$(q "select cast(value as text) from identity where key='$k'")" ;;
-      *) echo "IDENT|$k|sha256:$(q "select hex(value) from identity where key='$k'" | sha256sum | cut -c1-64)" ;;
+      *) echo "IDENT|$k|sha256:$(q "select hex(value) from identity where key='$k'" | sha256sum | cut -c1-16)" ;;
     esac
   done
   echo "CERTDER|$(q "select cast(value as text) from identity where key='cert.pem'" | openssl x509 -noout -fingerprint -sha256)"
